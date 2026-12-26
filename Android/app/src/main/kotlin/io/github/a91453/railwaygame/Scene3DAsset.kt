@@ -91,13 +91,14 @@ object Scene3DAsset {
      * read from the records' headers alone, so what is worth drawing is chosen
      * before any vertex is read.
      */
-    fun meshTriangles(file: File): Map<String, Int> {
+    fun meshTriangles(file: File): Map<String, Int> = mapReadOnly(file) { meshTriangles(it) }
+
+    /** Decision 2287: the same of a pack in any buffer. */
+    fun meshTriangles(source: ByteBuffer): Map<String, Int> {
         val out = LinkedHashMap<String, Int>()
-        mapReadOnly(file) { source ->
-            readPack(source) { name, indexCount ->
-                out[name] = indexCount / 3
-                false
-            }
+        readPack(source) { name, indexCount ->
+            out[name] = indexCount / 3
+            false
         }
         return out
     }

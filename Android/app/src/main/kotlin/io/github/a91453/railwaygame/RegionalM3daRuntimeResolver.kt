@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import java.io.File
+import java.nio.ByteBuffer
 
 /** Decision 1721: where the 3D map reads the live world's regional pack from. */
 internal sealed interface RegionalPackSource {
@@ -9,8 +10,44 @@ internal sealed interface RegionalPackSource {
     /** In the APK (Taipei's): its trains and landmarks are the map's bundled ones. */
     data class Bundled(override val pack: RegionalM3daPack, val assetPath: String) : RegionalPackSource
 
+    /** Decision 2287: a whole pack that is not Taipei's, wherever it lies. What cannot be read throws. */
+    sealed interface Whole : RegionalPackSource {
+        fun meshTriangles(): Map<String, Int>
+
+        fun loadMeshes(include: (name: String) -> Boolean): Map<String, PackedMesh3D>
+
+        /** The text of the anchors file beside it, `null` for none or one too long to be one. */
+        fun anchorsText(): String?
+    }
+
     /** A whole pack downloaded into `filesDir/assetpacks/scene3d/`, or (decision 1737) read in place under its external root. */
-    data class OnDisk(override val pack: RegionalM3daPack, val file: File) : RegionalPackSource
+    data class OnDisk(override val pack: RegionalM3daPack, val file: File) : Whole {
+        override fun meshTriangles(): Map<String, Int> = Scene3DAsset.meshTriangles(file)
+
+        override fun loadMeshes(include: (name: String) -> Boolean): Map<String, PackedMesh3D> = Scene3DAsset.loadPack(file, include)
+
+        override fun anchorsText(): String? =
+            anchorsFileBeside(file)?.takeIf { it.isFile && it.length() <= MAX_ANCHORS_FILE_BYTES }?.readText()
+    }
+
+    /** Decision 2287: a whole pack of an install-time asset pack ([PlayInstallTimeAssetPack]), read among the game's own assets. */
+    data class InstalledWithGame(
+        override val pack: RegionalM3daPack,
+        val assetPath: String,
+        private val assets: InstalledSceneAssets,
+    ) : Whole {
+        private fun open(path: String): ByteBuffer = requireNotNull(assets.open(path)) { "No asset $path" }
+
+        override fun meshTriangles(): Map<String, Int> = Scene3DAsset.meshTriangles(open(assetPath))
+
+        override fun loadMeshes(include: (name: String) -> Boolean): Map<String, PackedMesh3D> =
+            Scene3DAsset.loadPack(open(assetPath), include)
+
+        override fun anchorsText(): String? {
+            val path = assetPath.substringBeforeLast('/') + "/" + anchorsFileName(pack.regionKey)
+            return assets.open(path)?.takeIf { it.remaining() <= MAX_ANCHORS_FILE_BYTES }?.let { Charsets.UTF_8.decode(it).toString() }
+        }
+    }
 
     /** Not downloaded, damaged or unfinished: the bundled trains, and no landmarks. */
     data class Unavailable(override val pack: RegionalM3daPack) : RegionalPackSource
@@ -29,7 +66,8 @@ internal data class RegionalTrainMeshPair(val cab: String, val mid: String)
  *   Sanyō, a blank map, a sandbox) has no pack.
  * - [supplementaryPackFor] (decision 1983): the download that adds northern
  *   Taiwan's other landmarks to Taipei's bundled pack, never in its place.
- * - [sourceFor]: Taipei's pack is in the APK; the others are read from the
+ * - [sourceFor]: Taipei's pack is in the APK, and Taiwan's other two are
+ *   installed with it (decision 2287); the others are read from the
  *   disk only when [RegionalM3daPackLocator.resolveReadablePackFile] finds
  *   them whole, an external (Play Asset Delivery) root first (decision 1737).
  * - [trainMeshes]: which of a regional pack's train sets stands in for each
@@ -81,16 +119,24 @@ internal object RegionalM3daRuntimeResolver {
 
     /**
      * Where [pack] is read from: Taipei's in the APK ([Scene3DAsset.TAIPEI_PACK_PATH]),
-     * another one in [packRoot] when it is whole there; [RegionalPackSource.Unavailable]
+     * one that came with the game (decision 2287) among [installed]'s assets when it
+     * is whole there, another one in [packRoot] when it is whole there; [RegionalPackSource.Unavailable]
      * when it is not (or there is no [packRoot]). `null` for no pack.
      */
     fun sourceFor(
         pack: RegionalM3daPack?,
         packRoot: File?,
+        installed: InstalledSceneAssets? = null,
         externalRootFor: (RegionalM3daPack) -> File? = { null },
     ): RegionalPackSource? {
         pack ?: return null
         if (pack.isBundledInApk) return RegionalPackSource.Bundled(pack, pack.bundledAssetPath ?: Scene3DAsset.TAIPEI_PACK_PATH)
+        // Decision 2287: the one of this very version of the game, before any file left from another.
+        val assetPath = pack.installTimeAssetPath
+        if (installed != null && assetPath != null) {
+            val source = RegionalPackSource.InstalledWithGame(pack, assetPath, installed)
+            if (runCatching { source.meshTriangles().isNotEmpty() }.getOrDefault(false)) return source
+        }
         // Decision 1737: a whole pack under its external (Play Asset Delivery) root first, read in place.
         val external = runCatching { externalRootFor(pack) }.getOrNull()
             ?.let { RegionalM3daPackLocator.resolveExternalPackFile(pack, it) }
@@ -103,15 +149,17 @@ internal object RegionalM3daRuntimeResolver {
     fun sourceFor(
         region: WorldRegionInfo?,
         packRoot: File?,
+        installed: InstalledSceneAssets? = null,
         externalRootFor: (RegionalM3daPack) -> File? = { null },
-    ): RegionalPackSource? = sourceFor(packFor(region), packRoot, externalRootFor)
+    ): RegionalPackSource? = sourceFor(packFor(region), packRoot, installed, externalRootFor)
 
     /** Decision 1983: where [supplementaryPackFor]'s pack is read from, `null` where there is none. */
     fun supplementarySourceFor(
         region: WorldRegionInfo?,
         packRoot: File?,
+        installed: InstalledSceneAssets? = null,
         externalRootFor: (RegionalM3daPack) -> File? = { null },
-    ): RegionalPackSource? = sourceFor(supplementaryPackFor(region), packRoot, externalRootFor)
+    ): RegionalPackSource? = sourceFor(supplementaryPackFor(region), packRoot, installed, externalRootFor)
 
     /**
      * Whether Taipei's bundled landmarks stand in [region]'s world: Taipei's
@@ -263,7 +311,7 @@ internal object RegionalM3daRuntimeResolver {
     }
 
     /**
-     * The train meshes of [source]'s pack, read from the disk ([Scene3DAsset.loadPack]),
+     * The train meshes of [source]'s pack, read where it lies ([Scene3DAsset.loadPack]),
      * only those [trainMeshes] picks; empty for a bundled, unavailable or
      * unreadable pack, or one with none of its region's trains. Decision 2227:
      * scans record headers first ([Scene3DAsset.meshTriangles]) so only the
@@ -271,9 +319,9 @@ internal object RegionalM3daRuntimeResolver {
      * carry every auto-derived train set. Runs off the main thread; never throws.
      */
     fun loadTrainMeshes(source: RegionalPackSource?): RegionalTrainMeshes? {
-        val onDisk = source as? RegionalPackSource.OnDisk ?: return null
-        val pack = onDisk.pack
-        val headerNames = runCatching { Scene3DAsset.meshTriangles(onDisk.file).keys }.getOrNull() ?: return null
+        val whole = source as? RegionalPackSource.Whole ?: return null
+        val pack = whole.pack
+        val headerNames = runCatching { whole.meshTriangles().keys }.getOrNull() ?: return null
         val picks = trainMeshes(pack, headerNames)
         if (picks.isEmpty()) return null
         val wanted = HashSet<String>(picks.size * 2)
@@ -282,7 +330,7 @@ internal object RegionalM3daRuntimeResolver {
             wanted.add(pair.mid)
         }
         val meshes = runCatching {
-            Scene3DAsset.loadPack(onDisk.file) { name -> name in wanted }
+            whole.loadMeshes { name -> name in wanted }
         }.getOrNull() ?: return null
         val byVariant = LinkedHashMap<TrainModelVariant, Pair<PackedMesh3D, PackedMesh3D>>()
         for ((variant, pair) in picks) {

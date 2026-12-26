@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Stage overseas regional 3D (.m3da + _anchors.json) and 2D (.pmtiles) assets
-into Google Play Asset Delivery on-demand modules (decision 2232).
+"""Stage the regional 3D (.m3da + _anchors.json) and 2D (.pmtiles) assets into
+the Google Play Asset Delivery modules (decisions 2232 and 2287).
 
     python3 -I tools/android-probe/stage-pad-packs.py \
         --scene3d-dir regional-scene3d-packs \
@@ -9,8 +9,9 @@ into Google Play Asset Delivery on-demand modules (decision 2232).
     python3 -I tools/android-probe/stage-pad-packs.py --clean --android-dir Android
     python3 -I tools/android-probe/stage-pad-packs.py --selftest
 
-Each of the four Android 1.0 on-demand PAD modules (`pack_hongkong`,
-`pack_kyushu`, `pack_kansai`, `pack_rovaniemi`; 4 of Play's 100-pack quota)
+Each of the five Android 1.0 PAD modules (on-demand `pack_hongkong`,
+`pack_kyushu`, `pack_kansai`, `pack_rovaniemi`, and install-time
+`pack_taiwan_3d`, whose base map is in the APK; 5 of Play's 100-pack quota)
 keeps only a tiny committed `src/main/assets/<packName>_meta.json` in Git so
 local development and PR CI stay fast and green without large binaries in Git.
 
@@ -21,10 +22,13 @@ Before building a Play release `.aab`, this script stages:
   `mappacks/<mainFolder>/terrain.pmtiles` when present
 
 Every staged file is verified before exit (M3DA header, JSON array start,
-PMTiles v3 header >= 127 bytes). Uses only the Python standard library.
+PMTiles v3 header >= 127 bytes, and the landmarks of REQUIRED_LANDMARKS both
+anchored and in their pack). A generated `*_pack.m3da` that no module takes
+fails the run, so no region is dropped from a release unseen. Uses only the Python standard library.
 """
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -37,12 +41,12 @@ PMTILES_HEADER_BYTES = 127
 PMTILES_MAGIC_V3 = b"PMTiles\x03"
 M3DA_MAGIC = b"M3DA"
 
-# (gradle_module_name, m3da_region_key, (main_basemap_folder, *prefecture_part_folders))
+# (gradle_module_name, (m3da_region_key, ...), (main_basemap_folder, *prefecture_part_folders))
 PAD_PACKS = (
-    ("pack_hongkong", "hongKong", ("hongkong",)),
+    ("pack_hongkong", ("hongKong",), ("hongkong",)),
     (
         "pack_kyushu",
-        "kyushu",
+        ("kyushu",),
         (
             "fukuoka",
             "fukuoka-kagoshima",
@@ -56,7 +60,7 @@ PAD_PACKS = (
     ),
     (
         "pack_kansai",
-        "kansai",
+        ("kansai",),
         (
             "kansai",
             "kansai-hyogo",
@@ -66,8 +70,16 @@ PAD_PACKS = (
             "kansai-wakayama",
         ),
     ),
-    ("pack_rovaniemi", "rovaniemi", ("rovaniemi",)),
+    ("pack_rovaniemi", ("rovaniemi",), ("rovaniemi",)),
+    # Decision 2287: installed with the game; Taiwan's base map is in the APK.
+    ("pack_taiwan_3d", ("taipeiNorth", "taiwanSouth"), ()),
 )
+
+# Decision 2287: landmarks a release never goes out without, by region key.
+REQUIRED_LANDMARKS = {
+    "taipeiNorth": ("tw-station-hsr-taoyuan", "tw-station-a18-taoyuan-hsr"),
+    "taiwanSouth": ("tw-station-hsr-taichung", "tw-station-hsr-zuoying", "tw-landmark-kaohsiung-new-station", "tw-landmark-changhua-roundhouse"),
+}
 
 
 def repo_root() -> Path:
@@ -89,6 +101,19 @@ def verify_anchors(path: Path) -> None:
         first = f.read(1)
         if first != b"[":
             raise ValueError(f"Anchors JSON does not start with '[': {path}")
+
+
+def verify_required_landmarks(region_key: str, m3da: Path, anchors: Path) -> None:
+    required = REQUIRED_LANDMARKS.get(region_key, ())
+    if not required:
+        return
+    anchored = {item["name"] for item in json.loads(anchors.read_text(encoding="utf-8"))}
+    packed = m3da.read_bytes()
+    for name in required:
+        # A mesh's record begins with its name's length and the name.
+        record = len(name.encode()).to_bytes(4, "little") + name.encode()
+        if name not in anchored or record not in packed:
+            raise ValueError(f"Landmark {name} is missing from {m3da.name} or {anchors.name}")
 
 
 def verify_pmtiles(path: Path) -> None:
@@ -136,16 +161,21 @@ def stage_packs(
             raise ValueError(f"sea_box.py not found at {candidate}")
         sea_box_script = candidate
 
+    staged_keys = {key for _, region_keys, _ in PAD_PACKS for key in region_keys}
+    for generated in sorted(scene3d_dir.glob("*_pack.m3da")):
+        if generated.name.removesuffix("_pack.m3da") not in staged_keys:
+            raise ValueError(f"No PAD module takes {generated.name}: it would be left out of the release")
+
     clean_packs(android_dir)
     totals: dict[str, int] = {}
     lines = [
         "## Android Play Asset Delivery Regional Packs",
         "",
-        "| PAD Module | Region Key | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Total |",
+        "| PAD Module | Region Keys | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Total |",
         "| --- | --- | ---: | ---: | ---: |",
     ]
 
-    for pack_name, region_key, basemap_folders in PAD_PACKS:
+    for pack_name, region_keys, basemap_folders in PAD_PACKS:
         module_dir = android_dir / pack_name
         assets_dir = module_dir / "src" / "main" / "assets"
         if not assets_dir.is_dir():
@@ -154,21 +184,24 @@ def stage_packs(
         scene_dst = assets_dir / "scene3d"
         scene_dst.mkdir(parents=True, exist_ok=True)
 
-        src_m3da = scene3d_dir / f"{region_key}_pack.m3da"
-        src_anchors = scene3d_dir / f"{region_key}_anchors.json"
-        dst_m3da = scene_dst / src_m3da.name
-        dst_anchors = scene_dst / src_anchors.name
+        scene_bytes = 0
+        for region_key in region_keys:
+            src_m3da = scene3d_dir / f"{region_key}_pack.m3da"
+            src_anchors = scene3d_dir / f"{region_key}_anchors.json"
+            dst_m3da = scene_dst / src_m3da.name
+            dst_anchors = scene_dst / src_anchors.name
 
-        if not src_m3da.is_file():
-            raise ValueError(f"Missing generated 3D pack: {src_m3da}")
-        if not src_anchors.is_file():
-            raise ValueError(f"Missing generated anchors file: {src_anchors}")
+            if not src_m3da.is_file():
+                raise ValueError(f"Missing generated 3D pack: {src_m3da}")
+            if not src_anchors.is_file():
+                raise ValueError(f"Missing generated anchors file: {src_anchors}")
 
-        shutil.copy2(src_m3da, dst_m3da)
-        shutil.copy2(src_anchors, dst_anchors)
-        verify_m3da(dst_m3da)
-        verify_anchors(dst_anchors)
-        scene_bytes = dst_m3da.stat().st_size + dst_anchors.stat().st_size
+            shutil.copy2(src_m3da, dst_m3da)
+            shutil.copy2(src_anchors, dst_anchors)
+            verify_m3da(dst_m3da)
+            verify_anchors(dst_anchors)
+            verify_required_landmarks(region_key, dst_m3da, dst_anchors)
+            scene_bytes += dst_m3da.stat().st_size + dst_anchors.stat().st_size
 
         basemap_bytes = 0
         for index, folder in enumerate(basemap_folders):
@@ -194,11 +227,12 @@ def stage_packs(
         total = scene_bytes + basemap_bytes
         totals[pack_name] = total
         mb = 1024 * 1024
+        keys = ", ".join(region_keys)
         lines.append(
-            f"| `:{pack_name}` | `{region_key}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
+            f"| `:{pack_name}` | `{keys}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
         )
         print(
-            f"staged :{pack_name} ({region_key}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB = {total / mb:.2f} MB",
+            f"staged :{pack_name} ({keys}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB = {total / mb:.2f} MB",
             flush=True,
         )
 
@@ -216,8 +250,22 @@ def selftest() -> bool:
         buf[: len(PMTILES_MAGIC_V3)] = PMTILES_MAGIC_V3
         return bytes(buf)
 
-    def make_m3da() -> bytes:
-        return M3DA_MAGIC + b"\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00"
+    def landmarks_of(region_key: str) -> tuple[str, ...]:
+        return REQUIRED_LANDMARKS.get(region_key, ("a",))
+
+    def make_m3da(names: tuple[str, ...] = ("a",)) -> bytes:
+        records = b"".join(len(n.encode()).to_bytes(4, "little") + n.encode() for n in names)
+        return M3DA_MAGIC + b"\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00" + records
+
+    def make_anchors(names: tuple[str, ...]) -> str:
+        return json.dumps([{"name": n, "latitude": 0, "longitude": 0, "baseHeight": 0} for n in names])
+
+    def expect_refused(what: str) -> None:
+        try:
+            stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
+        except ValueError:
+            return
+        raise AssertionError(f"Expected {what} to fail")
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -227,9 +275,11 @@ def selftest() -> bool:
         summary = root / "summary.md"
         scene_dir.mkdir()
 
-        for pack_name, region_key, folders in PAD_PACKS:
-            (scene_dir / f"{region_key}_pack.m3da").write_bytes(make_m3da())
-            (scene_dir / f"{region_key}_anchors.json").write_text('[{"name":"a","latitude":0,"longitude":0,"baseHeight":0}]', encoding="utf-8")
+        for pack_name, region_keys, folders in PAD_PACKS:
+            for region_key in region_keys:
+                names = landmarks_of(region_key)
+                (scene_dir / f"{region_key}_pack.m3da").write_bytes(make_m3da(names))
+                (scene_dir / f"{region_key}_anchors.json").write_text(make_anchors(names), encoding="utf-8")
             assets = android_dir / pack_name / "src" / "main" / "assets"
             assets.mkdir(parents=True)
             (assets / f"{pack_name}_meta.json").write_text("{}", encoding="utf-8")
@@ -248,30 +298,52 @@ def selftest() -> bool:
         assert (android_dir / "pack_hongkong/src/main/assets/mappacks/hongkong/terrain.pmtiles").is_file()
         assert (android_dir / "pack_kyushu/src/main/assets/mappacks/fukuoka-yamaguchi/basemap.pmtiles").is_file()
         assert (android_dir / "pack_kansai/src/main/assets/mappacks/kansai-kyoto/basemap.pmtiles").is_file()
-        assert "4/100 packs" in summary.read_text(encoding="utf-8")
+        # Decision 2287: both halves of Taiwan, 3D alone, in the one install-time module.
+        assert dict((p[0], p[1]) for p in PAD_PACKS)["pack_taiwan_3d"] == ("taipeiNorth", "taiwanSouth")
+        taiwan = android_dir / "pack_taiwan_3d/src/main/assets"
+        assert sorted(f.name for f in (taiwan / "scene3d").iterdir()) == [
+            "taipeiNorth_anchors.json", "taipeiNorth_pack.m3da", "taiwanSouth_anchors.json", "taiwanSouth_pack.m3da",
+        ]
+        assert not (taiwan / "mappacks").exists()
+        assert totals["pack_taiwan_3d"] == sum(f.stat().st_size for f in (taiwan / "scene3d").iterdir())
+        assert "5/100 packs" in summary.read_text(encoding="utf-8")
+        assert "`taipeiNorth, taiwanSouth`" in summary.read_text(encoding="utf-8")
 
         # Clean removes staged assets while keeping per-pack metadata intact.
         clean_packs(android_dir)
         assert (android_dir / "pack_hongkong/src/main/assets/pack_hongkong_meta.json").is_file()
         assert not (android_dir / "pack_hongkong/src/main/assets/scene3d").exists()
         assert not (android_dir / "pack_hongkong/src/main/assets/mappacks").exists()
+        assert (taiwan / "pack_taiwan_3d_meta.json").is_file()
+        assert not (taiwan / "scene3d").exists()
+
+        # Decision 2287: a release without half of Taiwan, or one of its named landmarks, is refused.
+        for region_key in ("taipeiNorth", "taiwanSouth"):
+            names = landmarks_of(region_key)
+            pack = scene_dir / f"{region_key}_pack.m3da"
+            anchors = scene_dir / f"{region_key}_anchors.json"
+            pack.unlink()
+            expect_refused(f"no {pack.name}")
+            pack.write_bytes(make_m3da(names[1:]))
+            expect_refused(f"{names[0]} without a mesh")
+            pack.write_bytes(make_m3da(names))
+            anchors.write_text(make_anchors(names[1:]), encoding="utf-8")
+            expect_refused(f"{names[0]} without an anchor")
+            anchors.write_text(make_anchors(names), encoding="utf-8")
+        # So is a generated pack that no module takes, as Taiwan's two once were.
+        (scene_dir / "tokyo_pack.m3da").write_bytes(make_m3da())
+        expect_refused("a pack no module takes")
+        (scene_dir / "tokyo_pack.m3da").unlink()
+        stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
 
         # Corrupt M3DA is rejected.
         (scene_dir / "hongKong_pack.m3da").write_bytes(b"BAD!" + b"\x00" * 32)
-        try:
-            stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
-            raise AssertionError("Expected corrupt M3DA to fail")
-        except ValueError:
-            pass
+        expect_refused("corrupt M3DA")
 
         # Corrupt PMTiles is rejected.
         (scene_dir / "hongKong_pack.m3da").write_bytes(make_m3da())
         (mappacks_dir / "hongkong/basemap.pmtiles").write_bytes(b"PMTiles\x02" + b"\x00" * 200)
-        try:
-            stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
-            raise AssertionError("Expected PMTiles v2 to fail")
-        except ValueError:
-            pass
+        expect_refused("PMTiles v2")
 
     print("stage-pad-packs: selftest passed")
     return True

@@ -259,6 +259,8 @@ jobs:
       # Decision 2232: populate the four on-demand Google Play Asset Delivery
       # regional modules (pack_hongkong, pack_kyushu, pack_kansai, pack_rovaniemi)
       # with generated 3D .m3da + _anchors.json and sea-box-grown 2D .pmtiles.
+      # Decision 2287: and the install-time pack_taiwan_3d with taipeiNorth's and
+      # taiwanSouth's 3D files.
       - name: Stage Play Asset Delivery regional packs
         run: |
           python3 -I tools/android-probe/stage-pad-packs.py \

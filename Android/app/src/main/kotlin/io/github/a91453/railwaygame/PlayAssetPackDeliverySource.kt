@@ -18,7 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
  * both the region's 3D scene assets (`scene3d/<regionKey>_pack.m3da` and
  * `scene3d/<regionKey>_anchors.json`) and its 2D base map tiles
  * (`mappacks/<folder>/basemap.pmtiles`, plus `terrain.pmtiles` for main folders).
- * Taiwan remains bundled inside the base APK.
+ * Taiwan comes with the game: its map and Taipei's landmarks in the base APK, its
+ * other landmarks in an install-time pack ([PlayInstallTimeAssetPack]).
  */
 enum class PlayRegionalAssetPack(
     /** Gradle `com.android.asset-pack` module & Play Asset Delivery pack name. */
@@ -98,6 +99,35 @@ enum class PlayRegionalAssetPack(
          */
         fun ofStoredName(name: String): PlayRegionalAssetPack? = ofPackName(name)
             ?: entries.firstOrNull { pack -> name == pack.m3daPack.padPackName || pack.basemapFolders.any { it.padPackName == name } }
+    }
+}
+
+/**
+ * Decision 2287: the asset packs Google Play installs with the game, before it is
+ * first opened. Not a [PlayRegionalAssetPack] on purpose: such a pack is never
+ * fetched, cancelled or removed, and Play gives it no folder
+ * (`getPackLocation` answers `null`), so it is read as the APK's own assets are,
+ * through [InstalledSceneAssets].
+ */
+enum class PlayInstallTimeAssetPack(
+    /** Gradle `com.android.asset-pack` module & Play Asset Delivery pack name. */
+    val packName: String,
+    val m3daPacks: List<RegionalM3daPack>,
+) {
+    /** All of Taiwan's landmarks and trains but those of the bundled Taipei pack. */
+    TAIWAN_3D("pack_taiwan_3d", listOf(RegionalM3daPack.TAIPEI_NORTH, RegionalM3daPack.TAIWAN_SOUTH)),
+    ;
+
+    val gradleModulePath: String get() = ":$packName"
+
+    companion object {
+        val GRADLE_MODULE_PATHS: List<String> = entries.map { it.gradleModulePath }
+
+        fun ofM3daPack(pack: RegionalM3daPack): PlayInstallTimeAssetPack? = entries.firstOrNull { pack in it.m3daPacks }
+
+        /** Whether [name] is one of these, or one of decision 1745's names of a 3D pack in one: never to be handed to `removePack`. */
+        fun holds(name: String): Boolean =
+            entries.any { pack -> name == pack.packName || pack.m3daPacks.any { it.padPackName == name } }
     }
 }
 

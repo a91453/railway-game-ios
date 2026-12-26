@@ -483,7 +483,7 @@ class RegionalLandmarkAnchorsTest {
         assertTrue(bundledTriangles in 1 until LOW_RAM_REGIONAL_LANDMARK_TRIANGLES)
         val names = (0 until 60).map { "north-%02d".format(it) }
         val anchors = names.withIndex().map { (i, name) -> RegionalLandmarkAnchor(name, taipeiFrame.latitude(i * 10.0), taipeiFrame.longitude(0.0), 0f) }
-        fun pack(region: RegionalM3daPack, triangles: Int) = RegionalLandmarkPack(region, File("none"), anchors, names.associateWith { triangles })
+        fun pack(region: RegionalM3daPack, triangles: Int) = RegionalLandmarkPack(region, RegionalPackSource.OnDisk(region, File("none")), anchors, names.associateWith { triangles })
         val fourGb = GuardSnapshot(deviceMemoryTier = DeviceMemoryTier.LOW_RAM_4GB)
         for ((guard, triangleLimit, countLimit) in listOf(
             Triple(null, MAX_REGIONAL_LANDMARK_TRIANGLES, MAX_REGIONAL_LANDMARKS),
@@ -520,7 +520,7 @@ class RegionalLandmarkAnchorsTest {
         // Set on the land just uploaded, so after the effect that uploads it.
         assertTrue(map.indexOf("controller.uploadCorridorMesh(sceneMesh)") < map.indexOf("controller.applyRegionalLandmarks(spots, meshes)"))
         // Decision 1988 & 2232: northern Taiwan's pack too, counted with the bundled one, with PAD external root lookup.
-        assertTrue(map.contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)"))
+        assertTrue(map.contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, installedScenes, latestRegionalExternalRootFor)"))
         assertTrue(map.contains("bundled = landmarks.besideBundled(controller.bundledLandmarkTriangles)"))
         assertTrue(map.contains("if (memoryDegraded && RegionalM3daRuntimeResolver.supplementaryPackFor(region) != null) {\n                    controller.markRegionalLandmarksNeeded()"))
         assertFalse(StringsAndWiringTestSources.source("RegionalLandmarkAnchors.kt").contains("import android"))
