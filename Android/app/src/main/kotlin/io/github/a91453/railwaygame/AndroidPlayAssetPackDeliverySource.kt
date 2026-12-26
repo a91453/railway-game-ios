@@ -1,6 +1,13 @@
 package io.github.a91453.railwaygame
 
+import android.app.Activity
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import com.google.android.play.core.assetpacks.AssetPackException
 import com.google.android.play.core.assetpacks.AssetPackManager
 import com.google.android.play.core.assetpacks.AssetPackManagerFactory
@@ -10,10 +17,14 @@ import com.google.android.play.core.assetpacks.model.AssetPackErrorCode
 import com.google.android.play.core.assetpacks.model.AssetPackStatus
 import java.io.File
 import java.util.EnumMap
+import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 // Decision 2232: Google Play Asset Delivery runtime adapter backed by
 // `com.google.android.play:asset-delivery-ktx`. Every Play Core call is
@@ -36,6 +47,28 @@ object PlayAssetDeliveryFactory {
 }
 
 /**
+ * Decision 2250: lends [delivery] this screen's activity for Play's own dialog
+ * ([PlayAssetPackDeliverySource.showConfirmation]) and tells [onAnswer] what the
+ * player said there: `false` when they closed it in any other way too. Nothing
+ * where there is no Play to ask, a preview among them.
+ */
+@Composable
+internal fun PlayConfirmationDialogHost(delivery: PlayAssetPackDeliverySource, onAnswer: (accepted: Boolean) -> Unit) {
+    val play = delivery as? AndroidPlayAssetPackDeliverySource ?: return
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        play.confirmationClosed()
+        onAnswer(result.resultCode == Activity.RESULT_OK)
+    }
+    DisposableEffect(play, launcher) {
+        play.confirmationLauncher = launcher
+        onDispose {
+            play.confirmationLauncher = null
+            play.confirmationClosed()
+        }
+    }
+}
+
+/**
  * Live [PlayAssetPackDeliverySource] powered by Google Play's [AssetPackManager].
  * Registers a single [AssetPackStateUpdateListener] on creation and unregisters
  * it on [close].
@@ -44,6 +77,13 @@ internal class AndroidPlayAssetPackDeliverySource(
     private val manager: AssetPackManager,
 ) : PlayAssetPackDeliverySource {
     private val closed = AtomicBoolean(false)
+
+    /** Decision 2250: what Play's dialog is opened with, while a screen lends it ([PlayConfirmationDialogHost]). */
+    @Volatile
+    var confirmationLauncher: ActivityResultLauncher<IntentSenderRequest>? = null
+
+    /** Whether the dialog is open: a second tap does not open another. */
+    private val isAsking = AtomicBoolean(false)
 
     private val states: Map<PlayRegionalAssetPack, MutableStateFlow<PlayAssetPackStatus>> =
         EnumMap<PlayRegionalAssetPack, MutableStateFlow<PlayAssetPackStatus>>(PlayRegionalAssetPack::class.java).apply {
@@ -115,17 +155,34 @@ internal class AndroidPlayAssetPackDeliverySource(
         }
     }
 
-    override fun remove(pack: PlayRegionalAssetPack): Boolean {
+    override fun showConfirmation(): Boolean {
         if (closed.get()) return false
-        return runCatching {
-            manager.removePack(pack.packName)
-                .addOnSuccessListener {
-                    if (!closed.get()) {
-                        states.getValue(pack).value = PlayAssetPackStatus.NotInstalled
-                    }
-                }
-            true
-        }.getOrDefault(false)
+        val launcher = confirmationLauncher ?: return false
+        if (!isAsking.compareAndSet(false, true)) return true
+        val isShown = runCatching { manager.showConfirmationDialog(launcher) }.getOrDefault(false)
+        if (!isShown) isAsking.set(false)
+        return isShown
+    }
+
+    /** The dialog was answered, or went away with its screen. */
+    fun confirmationClosed() {
+        isAsking.set(false)
+    }
+
+    override suspend fun remove(pack: PlayRegionalAssetPack): Boolean {
+        if (closed.get()) return false
+        val isRemoved = try {
+            suspendCancellableCoroutine { waiting ->
+                manager.removePack(pack.packName)
+                    .addOnCompleteListener(Executor { it.run() }) { task -> waiting.resume(task.isSuccessful) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            false
+        }
+        if (isRemoved && !closed.get()) states.getValue(pack).value = PlayAssetPackStatus.NotInstalled
+        return isRemoved
     }
 
     override fun refresh() {

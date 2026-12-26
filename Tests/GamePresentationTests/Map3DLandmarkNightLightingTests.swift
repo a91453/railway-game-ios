@@ -105,7 +105,7 @@ final class Map3DLandmarkNightLightingTests: XCTestCase {
     static let darkOnPurpose: Set<String> = [
         "tw-lalu-island", "suizenji-fuji-mound", "suizenji-stone-bridge-west", "suizenji-stone-bridge-east",
         "yehliu-queens-head", "yehliu-mushroom-rock-a", "yehliu-mushroom-rock-b", "kagoshima-tree-kamou-ookusu",
-        "jp-yoshinogari-sanctuary", "jp-yoshinogari-watchtower",
+        "jp-yoshinogari-sanctuary", "jp-yoshinogari-watchtower", "jp-landmark-oka-castle-ruins",
         "rovaniemi-car-loading-ramp", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-tree-island",
         "hk-park-carousel", "hk-park-teacups",
     ]
@@ -125,7 +125,7 @@ final class Map3DLandmarkNightLightingTests: XCTestCase {
         }
         XCTAssertEqual(dark, [], "lit nowhere at night")
         XCTAssertEqual(darkFar, [], "lit close by, dark from afar")
-        XCTAssertGreaterThanOrEqual(lit, 300)
+        XCTAssertGreaterThanOrEqual(lit, 306)
         for id in Self.darkOnPurpose {
             guard let landmark = Map3DLandmarkRegistry.registration(id) else { XCTFail("\(id) is no landmark"); continue }
             XCTAssertFalse(Self.isLit(landmark.model(full: true)), "\(id) is lit")
@@ -165,11 +165,10 @@ final class Map3DLandmarkNightLightingTests: XCTestCase {
         XCTAssertGreaterThan(lantern, 15)
         XCTAssertGreaterThan(tower, 15)
         // The windowed halls that had no window lit before.
-        for id in ["tw-fenqihu-garage", "jp-bungo-mori-roundhouse", "hk-peninsula-hotel", "kagoshima-city-hall", "hk-m-plus"] {
+        for id in ["tw-fenqihu-garage", "tw-landmark-changhua-roundhouse", "jp-bungo-mori-roundhouse", "hk-peninsula-hotel", "kagoshima-city-hall", "hk-m-plus"] {
             let mesh = Map3DLandmarkRegistry.registration(id)?.model(full: true).vertices ?? []
             XCTAssertTrue(mesh.contains { $0.layer == LandmarkMesh.curtain }, "\(id): its windows")
         }
-        XCTAssertTrue(Map3DChanghuaRoundhouse.model(full: true).vertices.contains { $0.layer == LandmarkMesh.curtain })
     }
 
     /// The two truss bridges' steel glows in its own colour, their decks

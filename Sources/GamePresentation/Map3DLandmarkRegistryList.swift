@@ -38,6 +38,7 @@ extension Map3DLandmarkRegistry {
         Map3DMiramarWheel.registration,
         Map3DFortSanDomingo.registration,
         Map3DBaguashanBuddha.registration,
+        Map3DChanghuaRoundhouse.registration,
         Map3DDragonTigerPagodas.registration,
         Map3DHKObservationWheel.registration,
         Map3DCienPagoda.registration,
@@ -53,6 +54,7 @@ extension Map3DLandmarkRegistry {
         Map3DHKPalaceMuseum.registration,
         Map3DTianTanBuddha.registration,
         Map3DPoLinMonastery.registration,
+        Map3DPoLinPaifang.registration,
         Map3DGuanduBridge.registration,
         Map3DKumamotoCastleKeep.registration,
         Map3DKumamotoCastleUto.registration,
@@ -355,6 +357,11 @@ extension Map3DLandmarkRegistry {
         Map3DSendaiKyushuStation.grounds,
         Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
+        Map3DKemijarviStation.registration,
+        Map3DOkaCastle.registration,
+        Map3DHKCoastalDefence.registration,
+        Map3DTaichungHSRStation.registration,
+        Map3DTaichungHSRStation.grounds,
         Map3DZuoyingStation.registration,
     ]
 }

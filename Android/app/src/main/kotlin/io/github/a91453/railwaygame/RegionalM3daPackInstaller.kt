@@ -290,6 +290,8 @@ internal enum class RegionalPackInstallProblem {
     NOT_IN_MANIFEST,
     /** [RegionalM3daPackCoordinator]'s: what the host gave is no manifest ([RegionalM3daManifest.parse]). */
     BAD_MANIFEST,
+    /** [RegionalM3daPackCoordinator]'s: the store waits for the player's word, and its dialog could not be opened. */
+    CONFIRMATION_UNAVAILABLE,
 }
 
 /** What [RegionalM3daPackInstaller.install] did. */

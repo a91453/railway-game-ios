@@ -63,6 +63,12 @@ extension Map3DScene.Builder {
     static let islandCover = Map3DBaseMap.Cover.grass
     static let islandLift: Float = 0.0175
 
+    /// Decision 2259: how far under the water areas a river's line lies,
+    /// metres. The tiles draw a wide river both ways, its line down the
+    /// middle of its area: at one height and in one colour that never
+    /// showed, but the area's depth and shores would flicker with it.
+    static let waterwaySink: Float = 0.008
+
     /// Decision 1299: paired with Reversed-Z clip-space depth bias in
     /// `Map3DShaders.metal`, carriageway and marking layers sit tightly above
     /// `sidewalkLift` (0.5–2.0 cm instead of 2–12 cm), cutting the floating
@@ -128,6 +134,10 @@ extension Map3DScene.Builder {
         // Decision 822: a river's or a lake's islands (its holes) under
         // every cover, so one the tiles give no cover of its own is no
         // bare ground in the water (IMG_5324's grey strips).
+        // Decision 2259: the shorelines, before the water is laid.
+        state.water.shore = Map3DWaterShore(outlines: map.waterOutlines, round: Map3DBaseMap.Bounds(
+            minX: (region.minX - originX) / Self.metre, minZ: (region.minY - originY) / Self.metre,
+            maxX: (region.maxX - originX) / Self.metre, maxZ: (region.maxY - originY) / Self.metre))
         for area in map.areas where area.cover == .water && !area.isSea {
             for island in area.rings.dropFirst() where island.count >= 3 {
                 addArea(Map3DBaseMap.Area(cover: Self.islandCover, rings: [island], bounds: area.bounds), lift: Self.islandLift,
@@ -142,7 +152,7 @@ extension Map3DScene.Builder {
         mark("land cover and water")
         for waterway in map.waterways {
             addStrip(waterway.points, bounds: waterway.bounds, width: waterway.kind.width,
-                     lift: Self.lift(of: .water), color: Map3DPalette.water, paint: nil, water: true, taking: &taken.whole)
+                     lift: Self.lift(of: .water) - Self.waterwaySink, color: Map3DPalette.water, paint: nil, water: true, taking: &taken.whole)
         }
         mark("land cover and water")
         addRoads(map.roads, taking: &taken.byRoads)
@@ -467,11 +477,13 @@ extension Map3DScene.Builder {
                     // under it (the woods on a valley's side were the
                     // squares' triangles, light and dark); water flat.
                     let normals = area.cover == .water ? nil : points.map { groundNormal(x: $0.x, z: $0.z) }
+                    let shore = state.water.shore
                     mesh(at: middle) {
                         let start = $0.vertices.count
                         $0.addFlat(points, triangles: triangles, color: color, paint: paint, normals: normals)
-                        // Decision 356: water mirrors the sky.
-                        if area.cover == .water { $0.makeWater(from: start) }
+                        // Decision 356: water mirrors the sky. Decision
+                        // 2259: and shows how near the shore it is.
+                        if area.cover == .water { $0.makeWater(from: start, proximity: shore.proximity) }
                     }
                 }
                 if takes && covered > cellArea / 2 {
@@ -860,7 +872,7 @@ extension Map3DScene.Builder {
                 mesh(at: middle) {
                     let start = $0.vertices.count
                     $0.addFlat(corners, triangles: triangles, color: color, paint: paint)
-                    if water { $0.makeWater(from: start) }
+                    if water { $0.makeWater(from: start) { _, _ in Map3DWaterAtmosphereOptical.channelProximity } }
                     if roadMarking { $0.makeRoadMarking(from: start) }
                 }
                 take(from: a, to: b, half: half, into: &taken)
@@ -992,7 +1004,7 @@ extension Map3DScene.Builder {
         mesh(at: Map3DPoint(Float(joint.x), 0, Float(joint.z))) {
             let start = $0.vertices.count
             $0.addFlat(points, triangles: triangles, color: color, paint: paint)
-            if water { $0.makeWater(from: start) }
+            if water { $0.makeWater(from: start) { _, _ in Map3DWaterAtmosphereOptical.channelProximity } }
             if roadMarking { $0.makeRoadMarking(from: start) }
         }
     }

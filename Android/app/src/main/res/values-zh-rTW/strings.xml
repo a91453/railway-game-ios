@@ -430,7 +430,7 @@
     <string name="storage_region_total_fmt">共 %1$s</string>
     <string name="storage_maps_total_fmt">所有地圖共 %1$s</string>
     <string name="storage_store_managed">由應用程式商店管理</string>
-    <string name="storage_store_managed_hint">由應用程式商店管理的地圖要從商店移除，這裡不會刪除。</string>
+    <string name="storage_store_managed_hint">從應用程式商店下載的地圖可以在這裡移除，之後隨時能重新下載。</string>
     <string name="storage_pressure_low">空間不多了。移除不玩的地圖可以騰出空間。</string>
     <string name="storage_pressure_critical">空間幾乎用完了，存檔與下載地圖可能會失敗。</string>
     <!-- Decision 2007: downloading a map from the storage tab. -->
@@ -457,6 +457,19 @@
     <plurals name="storage_download_partial_fmt">
         <item quantity="other">可以玩了，但還缺 %1$d 個部分。</item>
     </plurals>
+    <!-- Decision 2250: a download that waits for the player, and removing a downloaded map. -->
+    <string name="storage_download_wait_wifi">正在等 Wi-Fi。連上後會自動開始下載，也可以現在就用行動數據下載。</string>
+    <string name="storage_download_wait_permission">Google Play 需要你同意才能下載這張地圖。遊戲可能會先更新並重新啟動；如果重新啟動了，請再下載一次。</string>
+    <string name="storage_download_use_mobile_action">使用行動數據</string>
+    <string name="storage_download_allow_action">前往 Google Play 確認</string>
+    <string name="storage_download_error_confirm">Google Play 目前無法請你確認。請連上 Wi-Fi 後再試一次。</string>
+    <string name="storage_remove_action_fmt">移除已下載的地圖（%1$s）</string>
+    <string name="storage_remove_confirm_fmt">要從這台裝置移除「%1$s」的地圖嗎？這張地圖上的存檔會留著，重新下載後就能再開。</string>
+    <string name="storage_remove_confirm_action">移除</string>
+    <string name="storage_remove_in_use">你正在玩這張地圖。換到其他地圖的遊戲後才能移除。</string>
+    <string name="storage_remove_running">正在移除地圖…</string>
+    <string name="storage_remove_done_fmt">已移除地圖，釋放 %1$s。</string>
+    <string name="storage_remove_failed">地圖沒有移除成功，請稍後再試。</string>
     <!-- Decision 1724: the operations advisors' cards. -->
     <string name="advisor_clearing_heading">電子票證清分</string>
     <string name="advisor_clearing_estimate_tag">試算</string>

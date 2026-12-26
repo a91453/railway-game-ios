@@ -88,6 +88,8 @@ import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MapPackDownloadControls
 import io.github.a91453.railwaygame.MapPackLayer
 import io.github.a91453.railwaygame.MapPackStorageSnapshot
+import io.github.a91453.railwaygame.PackConfirmationReason
+import io.github.a91453.railwaygame.RegionRemovalUiState
 import io.github.a91453.railwaygame.CombinedMapPackStorageReport
 import io.github.a91453.railwaygame.CombinedRegionStorageRow
 import io.github.a91453.railwaygame.LaunchStorageRegion
@@ -1245,6 +1247,7 @@ fun SettingsSavesPanelContent(
                 lastCleanupFreedBytes = lastCleanupFreedBytes,
                 onCleanup = onCleanupStorageRemnants,
                 downloads = packDownloads,
+                activeRegionId = activeRegionId,
             )
         }
     }
@@ -1577,6 +1580,7 @@ private fun StorageTabContent(
     onCleanup: () -> Unit,
     combined: CombinedMapPackStorageReport? = null,
     downloads: MapPackDownloadControls? = null,
+    activeRegionId: String? = null,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -1647,7 +1651,7 @@ private fun StorageTabContent(
 
     // Decision 1745: the five launch maps' 2D and 3D packs together, with the space warning.
     if (combined != null) {
-        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup, downloads = downloads)
+        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup, downloads = downloads, activeRegionId = activeRegionId)
         return
     }
 
@@ -1720,8 +1724,8 @@ private fun packStatusLabel(status: RegionalPackStatus): Pair<String, Color> {
 /**
  * Decision 1745: the space warning, each launch map's 2D map and 3D map with
  * their status and size, the maps' total, and a cleanup of damaged and
- * unfinished files under the app's own folders; maps the app store manages
- * are said to be removed through it. Decision 2007: with [downloads], how each
+ * unfinished files under the app's own folders. Decision 2250: a map the app
+ * store brought has a button to remove it ([RegionRemovalRow]). Decision 2007: with [downloads], how each
  * map's downloads go, here alone, for they change many times a second.
  */
 @Composable
@@ -1730,10 +1734,14 @@ private fun CombinedStorageSection(
     lastCleanupFreedBytes: Long?,
     onCleanup: () -> Unit,
     downloads: MapPackDownloadControls? = null,
+    activeRegionId: String? = null,
 ) {
     val c = AlongTheme.colors
     val downloadStates = downloads?.states?.collectAsStateWithLifecycle()?.value.orEmpty()
-    val isDownloading = downloadStates.values.any { it.basemap.isUnderWay || it.scene.isUnderWay }
+    val isDownloading = downloadStates.values.any { it.basemap.isWriting || it.scene.isWriting }
+    val removals = downloads?.removals?.collectAsStateWithLifecycle()?.value.orEmpty()
+    // Decision 2250: the one map whose removal the player has been asked to confirm.
+    var pendingRemoval by remember { mutableStateOf<LaunchStorageRegion?>(null) }
     val policy = rememberPanelLayoutPolicy()
     val sectionTitle = AlongTheme.typography.cardTitle.copy(fontSize = 12.sp)
 
@@ -1757,6 +1765,23 @@ private fun CombinedStorageSection(
             if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.divider))
             CombinedRegionRow(row = row)
             if (downloads != null) RegionDownloadRows(row.region, downloadStates[row.region] ?: RegionDownloads(), downloads)
+            if (downloads != null) {
+                val states = downloadStates[row.region] ?: RegionDownloads()
+                RegionRemovalRow(
+                    region = row.region,
+                    removal = removals[row.region] ?: RegionRemovalUiState.Idle,
+                    isRemovable = row.region in downloads.removable && !states.basemap.isUnderWay && !states.scene.isUnderWay,
+                    isPlaying = LaunchStorageRegion.of(activeRegionId) == row.region,
+                    bytes = row.totalBytes,
+                    isConfirming = pendingRemoval == row.region,
+                    onAsk = { pendingRemoval = row.region },
+                    onKeep = { pendingRemoval = null },
+                    onRemove = {
+                        pendingRemoval = null
+                        downloads.onRemove(row.region)
+                    },
+                )
+            }
         }
         Text(
             text = stringResource(R.string.storage_maps_total_fmt, formatStorageBytes(combined.totalInstalledBytes)),
@@ -1855,6 +1880,8 @@ private fun CombinedRegionRow(row: CombinedRegionStorageRow) {
  * Decision 2007: under a map's row, a line for each layer being downloaded or
  * just over with, and the one button it then has: to download what is not on the
  * device, to cancel, or to try again. Nothing for a layer with none of these.
+ * Decision 2250: one that waits for the player says why, with a button of its
+ * own above Cancel to have their say.
  */
 @Composable
 private fun RegionDownloadRows(region: LaunchStorageRegion, states: RegionDownloads, downloads: MapPackDownloadControls) {
@@ -1872,6 +1899,7 @@ private fun RegionDownloadRows(region: LaunchStorageRegion, states: RegionDownlo
                 color = when (state) {
                     is RegionDownloadUiState.Failed -> c.statusRed
                     is RegionDownloadUiState.PartiallyInstalled -> c.statusOrange
+                    is RegionDownloadUiState.AwaitingConfirmation -> c.statusOrange
                     RegionDownloadUiState.Installed -> c.statusGreen
                     else -> c.textSecondary
                 },
@@ -1885,6 +1913,24 @@ private fun RegionDownloadRows(region: LaunchStorageRegion, states: RegionDownlo
                 modifier = Modifier.fillMaxWidth(),
                 color = c.accentTeal,
                 trackColor = c.divider,
+            )
+        }
+        if (state is RegionDownloadUiState.AwaitingConfirmation) {
+            val label = stringResource(
+                when (state.reason) {
+                    PackConfirmationReason.WAITING_FOR_WIFI -> R.string.storage_download_use_mobile_action
+                    PackConfirmationReason.PLAY_PERMISSION -> R.string.storage_download_allow_action
+                },
+            )
+            val layerName = stringResource(
+                if (layer == MapPackLayer.BASEMAP) R.string.storage_download_2d_fmt else R.string.storage_download_3d_fmt,
+                label,
+            )
+            AlongActionButton(
+                text = label,
+                style = CtaStyle.TEAL,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$regionName · $layerName" },
+                onClick = { downloads.onConfirm(region, layer) },
             )
         }
         val isOffered = layer in downloads.offered[region].orEmpty()
@@ -1912,11 +1958,87 @@ private fun RegionDownloadRows(region: LaunchStorageRegion, states: RegionDownlo
     }
 }
 
+/**
+ * Decision 2250: under a map's row, the button to take off the device what the
+ * app store brought of it, asked for twice, and how that went. The map being
+ * played stays: the row says so instead.
+ */
+@Composable
+private fun RegionRemovalRow(
+    region: LaunchStorageRegion,
+    removal: RegionRemovalUiState,
+    isRemovable: Boolean,
+    isPlaying: Boolean,
+    bytes: Long,
+    isConfirming: Boolean,
+    onAsk: () -> Unit,
+    onKeep: () -> Unit,
+    onRemove: () -> Unit,
+) {
+    val c = AlongTheme.colors
+    val policy = rememberPanelLayoutPolicy()
+    val regionName = stringResource(launchRegionNameRes(region))
+    val (statusText, statusColor) = when (removal) {
+        RegionRemovalUiState.Idle -> null to c.textSecondary
+        RegionRemovalUiState.Removing -> stringResource(R.string.storage_remove_running) to c.textSecondary
+        is RegionRemovalUiState.Removed ->
+            stringResource(R.string.storage_remove_done_fmt, formatStorageBytes(removal.freedBytes)) to c.statusGreen
+        RegionRemovalUiState.Failed -> stringResource(R.string.storage_remove_failed) to c.statusRed
+    }
+    if (statusText != null) {
+        Text(text = statusText, color = statusColor, style = AlongTheme.typography.microLabel)
+    }
+    if (!isRemovable || removal == RegionRemovalUiState.Removing) return
+    if (isPlaying) {
+        Text(
+            text = stringResource(R.string.storage_remove_in_use),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
+    } else if (!isConfirming) {
+        val label = stringResource(R.string.storage_remove_action_fmt, formatStorageBytes(bytes))
+        AlongActionButton(
+            text = label,
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "$regionName · $label" },
+            onClick = onAsk,
+        )
+    } else {
+        Text(
+            text = stringResource(R.string.storage_remove_confirm_fmt, regionName),
+            color = c.textPrimary,
+            style = AlongTheme.typography.bodyCompact,
+        )
+        AdaptiveActionPair(stacked = policy.stackActionButtons) { keepModifier, removeModifier ->
+            CompactActionPill(
+                label = stringResource(R.string.action_cancel),
+                accent = c.textSecondary,
+                bg = c.surfaceCard,
+                onClick = onKeep,
+                modifier = keepModifier,
+            )
+            CompactActionPill(
+                label = stringResource(R.string.storage_remove_confirm_action),
+                accent = c.statusRed,
+                bg = c.statusRedBg,
+                onClick = onRemove,
+                modifier = removeModifier,
+            )
+        }
+    }
+}
+
 /** Decision 2007: how a download goes or how it ended, `null` when there was none. */
 @Composable
 private fun downloadStatusText(state: RegionDownloadUiState): String? = when (state) {
     RegionDownloadUiState.Idle -> null
     RegionDownloadUiState.CheckingSpace -> stringResource(R.string.storage_download_preparing)
+    is RegionDownloadUiState.AwaitingConfirmation -> stringResource(
+        when (state.reason) {
+            PackConfirmationReason.WAITING_FOR_WIFI -> R.string.storage_download_wait_wifi
+            PackConfirmationReason.PLAY_PERMISSION -> R.string.storage_download_wait_permission
+        },
+    )
     is RegionDownloadUiState.Downloading -> {
         val bytes = if (state.totalBytes > 0L) {
             stringResource(

@@ -1,0 +1,2 @@
+en: On the 3D map, the sea and rivers now turn pale green near the shore with foam along the water's edge, and the horizon glows toward the sun at dawn and dusk.
+zh: 3D 地圖的海與河靠岸變成淺青綠，岸邊有一陣一陣的浪沫；清晨與黃昏，太陽那一側的遠方會泛起暖光。

@@ -518,54 +518,43 @@ struct Map3DTrainShell {
 
     var axles: [Float] { style.gauge > 1.2 && style.length > 22 ? [-1.25, 1.25] : [-1.05, 1.05] }
 
+    /// The floor's underside, which the bogies carry and the equipment
+    /// hangs from: just under the body's lowest line.
+    var seat: Float { style.floor - 0.04 }
+
+    /// The body's underside `across` from the car's middle: the section
+    /// rises from its lowest line to its sides.
+    func belly(_ across: Float) -> Float {
+        let c = powf(min(1, across / style.halfWidth), 1 / style.sideRound)
+        return style.floor + height * (0.5 - 0.5 * powf((1 - c * c).squareRoot(), style.topRound))
+    }
+
+    /// Decision 2246: the bogies and the underfloor equipment, the shared
+    /// recipe's (``Map3DTrainRunningGear``).
     mutating func addRunningGear() {
-        let gauge = style.gauge, radius: Float = 0.43
-        let wheelbase = axles.last! - axles.first!
-        // The skirt's openings: covers between the bogies and the ends,
-        // clear of each bogie by a hand's breadth.
-        let opening = wheelbase + 2 * radius + 0.5
+        let plain = detail == .far ? Map3DTrainRunningGear.Detail.plain : .near
+        let gear = Map3DTrainRunningGear(gauge: style.gauge, axles: axles, radius: 0.43, seat: seat, detail: plain)
+        // Clear of each bogie's frame by a hand's breadth.
+        let opening = gear.frameReach + 0.16
         var cuts: [Float] = [-half + 0.2]
-        for c in bogieCentres { cuts += [c - opening / 2, c + opening / 2] }
+        for c in bogieCentres { cuts += [c - opening, c + opening] }
         cuts.append(cab ? noseStart + style.nose * 0.25 : half - 0.2)
-        let underTop = style.floor + 0.02
+        let out = style.halfWidth * 0.84
         for i in stride(from: 0, to: cuts.count - 1, by: 2) where cuts[i + 1] - cuts[i] > 0.4 {
-            let from = cuts[i], to = cuts[i + 1], middle = (from + to) / 2
+            let from = cuts[i], to = cuts[i + 1]
             if style.skirtCover {
                 // A high-speed car's side skirt hangs over its underframe.
                 for sign: Float in [-1, 1] {
                     let z = sign * (flank(style.floor + 0.05) - 0.02)
-                    builder.box(middle, 0.34, z, to - from, 0.06, underTop - 0.34, style.skirt)
+                    builder.box((from + to) / 2, 0.34, z, to - from, 0.06, style.floor + 0.02 - 0.34, style.skirt)
                 }
             } else {
-                // Equipment hung between the bogies.
-                let boxes = max(1, Int((to - from) / 3.2))
-                for b in 0..<boxes {
-                    let x = from + (to - from) * (Float(b) + 0.5) / Float(boxes)
-                    builder.box(x, 0.42, 0, min(2.6, (to - from) / Float(boxes) - 0.4), style.halfWidth * 1.5, underTop - 0.42, Map3DTrainStyle.under)
-                }
+                builder.trainUnderfloor(from: from, to: to, halfWidth: out, bottom: 0.26, seat: seat, into: belly(out) - seat + 0.03, detail: plain)
             }
         }
         // The frame over the bogies, set in from the sides.
-        builder.box(0, underTop - 0.14, 0, cuts.last! - cuts.first!, style.halfWidth * 1.6, 0.16, Map3DTrainStyle.under)
-        for c in bogieCentres {
-            if detail == .far {
-                builder.box(c, 0, 0, wheelbase + 2 * radius, gauge + 0.3, 0.74, Map3DTrainStyle.under)
-                continue
-            }
-            // The bolster and the two side frames.
-            builder.box(c, 0.56, 0, 1.0, gauge + 0.1, 0.22, Map3DTrainStyle.under)
-            for sign: Float in [-1, 1] {
-                let z = sign * (gauge / 2 + 0.16)
-                builder.box(c, 0.32, z, wheelbase + 0.7, 0.14, 0.26, Map3DTrainStyle.lampHousing)
-                for a in axles {
-                    builder.box(c + a, 0.28, z + sign * 0.03, 0.3, 0.16, 0.3, Map3DTrainStyle.under)
-                    // The ten-sided wheel's flat bottom on the rail.
-                    let hub = radius * cosf(Float.pi / 10)
-                    builder.civicTube(Map3DPoint(c + a, hub, sign * (gauge / 2 - 0.02)), Map3DPoint(c + a, hub, sign * (gauge / 2 + 0.1)),
-                                      radius: radius, color: Map3DStreetModel.tyre, sides: 10)
-                }
-            }
-        }
+        builder.box((cuts.first! + cuts.last!) / 2, seat, 0, cuts.last! - cuts.first!, style.halfWidth * 1.6, 0.06, Map3DTrainRunningGear.deep)
+        for c in bogieCentres { builder.trainBogie(at: c, gear) }
     }
 
     mutating func addRoof() {

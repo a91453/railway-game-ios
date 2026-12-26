@@ -228,16 +228,18 @@ final class Map3DC341IntegrationTests: XCTestCase {
 
     /// The C341's near cars are #1323's as they were: only a far version is
     /// added to the file. (Hashes and triangle counts of main's models.)
+    /// Decision 2246: and the shared bogies and underfloor equipment, 628 to
+    /// 640 triangles a car more (3,894, 3,306, 3,318 and 3,894 before).
     func testTheNearCarsAreAsTheyWere() {
-        let expected: [Map3DC341.Unit: (Int, String)] = [.dm: (3_894, "1d3126772903596f"), .t: (3_306, "3c5d71adac8d5bed"),
-                                                         .m: (3_318, "efeebcf7d2605071"), .rear: (3_894, "5c62cacb91cb8ea2")]
+        let expected: [Map3DC341.Unit: (Int, String)] = [.dm: (4_522, "61ce3208afa3e5c4"), .t: (3_946, "a3c3c7140bbd5392"),
+                                                         .m: (3_946, "cfb6f50b9b940ea2"), .rear: (4_522, "5a9e6d6d6cdeddb7")]
         for unit in Map3DC341.Unit.allCases {
             XCTAssertEqual(Map3DC341.model(unit).triangleCount, expected[unit]?.0, "\(unit)")
             XCTAssertEqual(hash(Map3DC341.model(unit)), expected[unit]?.1, "\(unit)")
             XCTAssertEqual(Map3DC341.model(unit, far: false).vertices, Map3DC341.model(unit).vertices, "\(unit)")
         }
-        XCTAssertEqual(Map3DC341.formation().triangleCount, 21_036)
-        XCTAssertEqual(hash(Map3DC341.formation()), "d7474750ed37008f")
+        XCTAssertEqual(Map3DC341.formation().triangleCount, 24_828)
+        XCTAssertEqual(hash(Map3DC341.formation()), "f713feb52a66e3a5")
         // The four static units are in the tools' pack (K1-1), and nothing else of the C341's: the sets' cars are their own models.
         for unit in Map3DC341.Unit.allCases {
             XCTAssertNotNil(Map3DModelPack.studies.index(of: "c341-" + unit.rawValue), "\(unit)")
@@ -250,12 +252,13 @@ final class Map3DC341IntegrationTests: XCTestCase {
     // MARK: Triangles (decision 433)
 
     func testTheTriangleBudget() throws {
-        // The cars of the old set: #900's recipe, as main drew it.
+        // The cars of the old set: #900's recipe, as main drew it then
+        // (decision 2246: with the shared bogies and equipment, 812 more).
         let old = Map3DTrainSet.multipleUnit("metroC381", asset: "02_HSR_MRT_3x2-02", lineColoured: true).build()
-        let oldCab = old.head.triangleCount, oldMiddle = old.middle?.triangleCount ?? 0
-        XCTAssertEqual(oldCab, 2_360)
-        XCTAssertEqual(old.tail?.triangleCount, 2_360)
-        XCTAssertEqual(oldMiddle, 1_800)
+        XCTAssertEqual(old.head.triangleCount, 3_172)
+        XCTAssertEqual(old.tail?.triangleCount, 3_172)
+        XCTAssertEqual(old.middle?.triangleCount, 2_612)
+        let oldCab = 2_360, oldMiddle = 1_800
         // A far car is no heavier than the old near one: the cab cars against its cab car, T and M against its middle car.
         for (unit, ceiling) in [("head", oldCab), ("tail", oldCab), ("car", oldMiddle), ("centre", oldMiddle)] {
             let model = pack.models[try XCTUnwrap(pack.index(of: "set-metroC341Far-\(unit)"), unit)]

@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark hk-chi-lin-nunnery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-chi-lin-nunnery" : {
-      "hash" : "acdceba755ba075e",
-      "triangles" : 3904
+      "hash" : "a7ae68810ff095e3",
+      "triangles" : 8498
     },
     "hk-chi-lin-nunnery-far" : {
-      "hash" : "9fb5b4d1432e4e22",
-      "triangles" : 1356
+      "hash" : "01e8952e77164883",
+      "triangles" : 3400
     }
   }
 }

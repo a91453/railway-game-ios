@@ -4,9 +4,9 @@ import Foundation
 import XCTest
 
 /// Decision 1162: the map's ground is not drawn over a landmark's floor.
-/// The two roundhouses' yards stand level on the highest drawn ground
-/// under them (Bungo-Mori's stalls, pit and tracks were up to 0.8 m
-/// under it, Changhua's stalls' floor 0.26 m); and a landmark added from
+/// Bungo-Mori's roundhouse's yard stands level on the highest drawn ground
+/// under it (its stalls, pit and tracks were up to 0.8 m under it;
+/// Changhua's is `Map3DChanghuaRoundhouseTests`'); and a landmark added from
 /// now on (a model brought into the game) whose ground rises half a metre
 /// or more over its floor turns this red until it is fixed or written
 /// into ``sunkByDesign`` with its reason.
@@ -320,12 +320,32 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // church's is higher too, and as the map draws it the ground is over
         // none of their path, steps or doors (`Map3DKemijarviChurchTests`).
         "fi-landmark-kemijarvi-church",
+        // Decision 2247, three on their hills: Chi Lin Nunnery (`sink`
+        // 5.92 m), Oka Castle's ruins (22.81 m) and the Coastal Defence
+        // Museum (34.87 m): this measure reads the ground before its corners
+        // are the surveyed ones and the valley under the museum's bridge is
+        // cut, and takes the ground at the middle for the floor of courts
+        // and baileys metres apart in height. As the map draws it the ground
+        // is over none of their floors (`Map3DDecision2247LandmarksTests`).
+        "hk-chi-lin-nunnery", "jp-landmark-oka-castle-ruins", "hk-landmark-coastal-defence-museum",
         // Decision 2243, Wong Tai Sin Temple (`sink` 5.14 m), 23 terraces up
         // a hillside: this measure takes the ground at its middle for the
         // floor of all of them, 7.5 m apart in height. Where the ground lies
         // over their paving the map cuts it away (`terraces`), which this
         // measure does not read (`Map3DWongTaiSinTests`).
         "hk-wong-tai-sin",
+        // Decision 2262, the Tian Tan Buddha (`sink` 24.18 m), Po Lin
+        // Monastery (3.25 m) and its stone arch (3.09 m) down one hillside:
+        // this measure reads the ground before its corners are the terrain
+        // file's, and takes the ground at each one's middle for the floor of
+        // all of it: of the 268 steps that climb 29 m to the Buddha, and of
+        // the monastery's courts and its upper terrace 5.3 m over them. Set
+        // into the hill on purpose are the stairs' retaining walls, the feet
+        // of the refectory, of the two northern guest houses and of the
+        // south-eastern wall, and the arc of stone posts. Where the ground
+        // lies over their paving the map cuts it away (`terraces`), which
+        // this measure does not read (`Map3DTianTanBuddhaTests`).
+        "hk-tiantan-buddha", "hk-po-lin-hall", "hk-po-lin-paifang",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
@@ -389,33 +409,6 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         let heights: [Float] = landmark.model(full: true).vertices.map(\.z)
         let floors = heights.filter { (z: Float) -> Bool in z > 0.001 && z < 0.3 }
         XCTAssertGreaterThanOrEqual(floors.min() ?? 1, 0.049, "the lowest floor over the yard's cap")
-    }
-
-    /// Changhua: its yard on the highest ground under it, its stalls'
-    /// floor (a centimetre over its foot) over the yard's cap; its
-    /// turntable on the highest ground under its pit.
-    func testChanghuaRoundhouseIsNotUnderTheGround() throws {
-        let over = try XCTUnwrap(Self.taipeiOver().first { $0.id == "changhuaRoundhouse" })
-        XCTAssertLessThan(over.over, Self.between)
-        XCTAssertEqual(Map3DTaipeiLandmark.changhuaRoundhouse.yard, Map3DPalette.ballast)
-        let landmark = Map3DTaipeiLandmark.changhuaRoundhouse
-        var (builder, _) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: landmark.latitude,
-                                                                        longitude: landmark.longitude, half: 400)
-        let yard = try XCTUnwrap(builder.yard(under: landmark.model(full: true), colour: Map3DPalette.ballast, centre: .zero, rotation: 0))
-        XCTAssertLessThan(yard.top, 0.01, "its cap under the stalls' floor")
-        XCTAssertLessThan(yard.bottom, yard.top - LandmarkMesh.plinthTuck + 0.001)
-
-        let place = Map3DDepotFacilities.turntablePlace
-        var (table, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: "taiwan", latitude: place.latitude, longitude: place.longitude, half: 300)
-        XCTAssertFalse(table.addRoundhouseTurntable(frame: frame).isEmpty)
-        let r = Map3DDepotFacilities.pitRadius - 1
-        var high = -Float.infinity
-        for x in stride(from: -r, through: r, by: 1) {
-            for z in stride(from: -r, through: r, by: 1) where x * x + z * z <= r * r { high = max(high, table.drawnGround(x: x, z: z)) }
-        }
-        // The pit's floor, 3 cm over its foot, over all of the ground.
-        let floors = table.nearMeshes.values.flatMap(\.vertices).filter { $0.color == Map3DDepotFacilities.dark }.map(\.position.y)
-        XCTAssertGreaterThan(try XCTUnwrap(floors.min()), high, "the pit's floor over the ground")
     }
 
     /// Decision 798's later note: Hong Kong's landmarks made before the

@@ -492,7 +492,7 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     /// Decision 1342: the sets whose cars open the doors of
     /// ``Map3DTrainDoorTable`` (and the N700S Kamome's own).
-    static let studioFleet = ["n700sKamome", "emu800", "emu900", "emu700", "emu3000", "taoyuanAirport1000",
+    static let studioFleet = ["metroC381", "n700sKamome", "emu800", "emu900", "emu700", "emu3000", "taoyuanAirport1000",
                               "taoyuanAirport2000", "mtrSouthIslandLine", "MONORAIL", "jrWest223", "jrWest225",
                               "jrWest323", "jrWest281", "jrWest271", "osakaMetro30000", "hankyu2300", "hanshin1000",
                               // Decision 1347: the green tram, its cars two sections each.
@@ -511,6 +511,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DN700A.key, Map3DKagoshimaTram9500.key, Map3DKumamotoTram1200.key, Map3DNagasakiTram300.key, Map3DKyushu305.key]
         // Decision 2239: Hong Kong's urban line train.
         + [Map3DMTRUrbanLine.key]
+        // Decision 2251: and its East Rail line train.
+        + [Map3DMTREastRailLine.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -632,8 +634,10 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 1843: the five-train pack adds 9 meshes and 16 roles / 76 doors
         // (N700A 6 roles / 20 doors; Kagoshima 9500, Kumamoto 1200 and Nagasaki 300 each 2 roles / 8 doors; JR Kyushu 305 4 roles / 32 doors).
         // decision 2239: Hong Kong's urban line train adds 3 meshes and 10 doors on each of four roles.
-        XCTAssertEqual(used.count, 259)
-        XCTAssertEqual(doors, 2206)
+        // decision 2245: the Taipei Metro C381 adds 3 meshes and 4 roles of 8 doors.
+        // decision 2251: its East Rail line train adds 4 meshes, 10 doors on each of five roles and 4 on the first class car.
+        XCTAssertEqual(used.count, 266)
+        XCTAssertEqual(doors, 2292)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
