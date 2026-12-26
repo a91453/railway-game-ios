@@ -194,10 +194,12 @@ extension GameWorld {
         let counts = MapLayers.waitingPassengerCounts(in: self)
         for station in stations {
             let waiting = counts[station.id] ?? 0
-            // Decision 506: an expanded station holds more.
-            if waiting >= station.capacity {
+            // Decision 506: an expanded station holds more; decision 1854,
+            // so does one with escalators.
+            let capacity = station.capacity + undergroundCapacity(of: station.id)
+            if waiting >= capacity {
                 alerts.append(MapAlert(kind: .full(waiting: waiting), station: station.id, location: station.location))
-            } else if waiting * 2 >= station.capacity {
+            } else if waiting * 2 >= capacity {
                 alerts.append(MapAlert(kind: .crowded(waiting: waiting), station: station.id, location: station.location))
             }
         }

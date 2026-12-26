@@ -1477,7 +1477,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         // Confirm zero mutation to GameCore world or save version.
         XCTAssertEqual(world, worldBefore)
-        XCTAssertEqual(SavedGame.currentVersion, 131)
+        XCTAssertEqual(SavedGame.currentVersion, 132)
     }
 
     // MARK: - 12. The Picker and the 3D Map (Decision 1834)
@@ -1736,6 +1736,6 @@ final class TrainAppearanceOverrideTests: XCTestCase {
 
         reopened.restoreDefaultTrainAppearance(on: worn)
         XCTAssertNil(store.rawPayload(for: "row:\(row)"), "nothing chosen, nothing kept")
-        XCTAssertEqual(SavedGame.currentVersion, 131)
+        XCTAssertEqual(SavedGame.currentVersion, 132)
     }
 }

@@ -910,7 +910,7 @@ final class EconomyDepthTests: XCTestCase {
         var world = try JSONDecoder().decode(SavedGame.self, from: Data(contentsOf: url)).world
         XCTAssertFalse(world.economyDepth)
         let again = String(decoding: try JSONEncoder().encode(SavedGame(world: world)), as: UTF8.self)
-        XCTAssertTrue(again.contains("\"saveVersion\":131"))
+        XCTAssertTrue(again.contains("\"saveVersion\":132"))
         XCTAssertFalse(again.contains("economyDepth"))
         world.setEconomyDepth(true, seed: 5)
         try world.advance(ticks: 10)

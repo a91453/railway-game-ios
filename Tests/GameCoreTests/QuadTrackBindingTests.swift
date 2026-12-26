@@ -450,7 +450,7 @@ final class QuadTrackBindingTests: XCTestCase {
         XCTAssertEqual(game.world.quadTrackBindings, [])
         XCTAssertEqual(game.world.railwaySnapshot().quadTrackBindings, [])
         let again = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(game)) as? [String: Any])
-        XCTAssertEqual(again["saveVersion"] as? Int, 131)
+        XCTAssertEqual(again["saveVersion"] as? Int, 132)
         XCTAssertNil((again["world"] as? [String: Any])?["quadTrackBindings"])
     }
 

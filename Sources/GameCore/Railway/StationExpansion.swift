@@ -79,17 +79,22 @@ extension GameWorld {
     // MARK: - Queries
 
     /// How many passengers may wait at station `id` (decision 506): 4,000,
-    /// or its expansion's; 4,000 for an unknown station.
+    /// or its expansion's, and more for its links between storeys (decision
+    /// 1854); 4,000 for an unknown station.
     public func stationCapacity(of id: StationID) -> Int64 {
-        station(id: id)?.capacity ?? StationPassengers.capacity
+        (station(id: id)?.capacity ?? StationPassengers.capacity) + undergroundCapacity(of: id)
     }
 
-    /// The capacities of the expanded stations, empty when none is: the
+    /// The capacities of the expanded stations and of those with links
+    /// between storeys, empty when none is: the
     /// release step looks a station up here only when one is.
     var expandedStationCapacities: [StationID: Int64] {
         var capacities: [StationID: Int64] = [:]
         for station in stations {
             if let expansion = station.expansion { capacities[station.id] = expansion.capacity }
+        }
+        for entry in underground.stations where entry.capacity > 0 {
+            capacities[entry.station, default: StationPassengers.capacity] += entry.capacity
         }
         return capacities
     }

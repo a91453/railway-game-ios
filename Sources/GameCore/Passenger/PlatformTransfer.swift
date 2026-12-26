@@ -114,7 +114,9 @@ extension GameWorld {
         if rise >= PlatformTransferRules.levelMetres * unit {
             let step = PlatformTransferRules.levelMetres * unit
             let steps = (rise + step - 1) / step
-            return PlatformChange(kind: .otherLevel, walkSeconds: walk, climbSeconds: steps * PlatformTransferRules.climbSecondsPerStep)
+            // Decision 1854: the station's escalators save some of it.
+            let saved = undergroundClimbSaving(from: a, at: middleA.z, to: b, at: middleB.z, steps: steps)
+            return PlatformChange(kind: .otherLevel, walkSeconds: walk, climbSeconds: steps * PlatformTransferRules.climbSecondsPerStep - saved)
         }
         if a.edge != b.edge, isIsland(a, geometryA, middleA, b, geometryB, middleB) {
             return PlatformChange(kind: .acrossPlatform)

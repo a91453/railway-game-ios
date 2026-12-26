@@ -268,6 +268,7 @@ extension LedgerEntry.Kind {
         case .dailyLineFee: language.text("High-speed line upkeep (daily)", "高鐵維護費（日結）")
         case .hourlyExport: language.text("Sold outside (hourly)", "外銷收入（小時）")
         case .dailyStorage: language.text("Storage rent (daily)", "倉租（日結）")
+        case .dailyUnderground: language.text("Underground malls and escalators (daily)", "地下街與電扶梯（日結）")
         }
     }
 }
@@ -316,6 +317,9 @@ extension LedgerItem {
         case .lineFee: language.text("High-speed line upkeep", "高鐵維護費")
         case .exportRevenue: language.text("Sold outside", "外銷收入")
         case .storageRent: language.text("Storage rent", "倉租")
+        case .undergroundMallRevenue: language.text("Underground mall takings", "地下街收入")
+        case .undergroundMallUpkeep: language.text("Underground mall upkeep", "地下街維護")
+        case .verticalLinkUpkeep: language.text("Escalator and lift upkeep", "電扶梯與電梯維護")
         }
     }
 }

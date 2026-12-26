@@ -9,7 +9,7 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
     private let date = Date(timeIntervalSince1970: 1_700_000_000)
 
     private func entry(
-        _ id: String = "autosave.json", version: Int? = 131, bytes: Int? = 1_024, problem: SaveError? = nil
+        _ id: String = "autosave.json", version: Int? = 132, bytes: Int? = 1_024, problem: SaveError? = nil
     ) -> SaveLibrary.Entry {
         SaveLibrary.Entry(
             id: id, kind: SaveLibrary.isAutosave(id) ? .autosave : .manual,
@@ -32,12 +32,12 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
     }
 
     func testCurrentSaveAndExactLimitNeedNoMigrationOrBackup() async throws {
-        XCTAssertEqual(SavedGame.currentVersion, 131)
+        XCTAssertEqual(SavedGame.currentVersion, 132)
         let result = await Advisor.report(entries: [entry(bytes: 33_554_432)], in: .english)
         let report = try XCTUnwrap(result)
         XCTAssertFalse(report.needsReview)
-        XCTAssertTrue(report.title.contains("v131"))
-        XCTAssertEqual(report.rows.first?.compatibility, "Save v131 · No migration needed")
+        XCTAssertTrue(report.title.contains("v132"))
+        XCTAssertEqual(report.rows.first?.compatibility, "Save v132 · No migration needed")
         XCTAssertEqual(report.rows.first?.capacity, "Remaining until 32 MiB · 0 B")
         XCTAssertTrue(report.protection.hasPrefix("No earlier autosaves"))
         XCTAssertTrue(report.backupAdvice.contains("3 backups"))
@@ -49,15 +49,15 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
         let result = await Advisor.report(entries: entries, in: .traditionalChinese)
         let report = try XCTUnwrap(result)
         XCTAssertTrue(report.needsReview)
-        XCTAssertEqual(report.rows.last?.compatibility, "請先備份，再逐步遷移 · v1 → v30 → v65 → v95 → v115 → v125 → v131")
+        XCTAssertEqual(report.rows.last?.compatibility, "請先備份，再逐步遷移 · v1 → v30 → v65 → v95 → v115 → v125 → v132")
         XCTAssertTrue(report.protection.contains("2 份"))
         let recent = await Advisor.report(entries: [entry(version: 126)], in: .english)
-        XCTAssertEqual(recent?.rows.first?.compatibility, "Back up first, then migrate in stages · v126 → v131")
+        XCTAssertEqual(recent?.rows.first?.compatibility, "Back up first, then migrate in stages · v126 → v132")
     }
 
     func testFutureLegacyOversizedAndUnreadableAreReportedIndependently() async throws {
         let entries = [
-            entry("future.json", version: nil, problem: .newerVersion(132)),
+            entry("future.json", version: nil, problem: .newerVersion(133)),
             entry("large.json", bytes: 33_554_433),
             entry("old.json", version: 0),
             entry("missing.json", version: nil, bytes: nil, problem: .fileSystem),
@@ -66,7 +66,7 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
         let report = try XCTUnwrap(result)
         XCTAssertEqual(report.rows.map(\.id), entries.map(\.id))
         XCTAssertTrue(report.rows.allSatisfy(\.needsReview))
-        XCTAssertEqual(report.rows[0].compatibility, "Save v132 · Update the app to open it.")
+        XCTAssertEqual(report.rows[0].compatibility, "Save v133 · Update the app to open it.")
         XCTAssertEqual(report.rows[1].capacity, "Over the 32 MiB limit by 1 B")
         XCTAssertEqual(report.rows[2].compatibility, "Save v0 · Unsupported version")
         XCTAssertEqual(report.rows[3].compatibility, "Save version unavailable")
@@ -130,8 +130,8 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
         _ = try library.saveAutosaveSlot(world, at: date.addingTimeInterval(-900))
         let file = try SaveLibrary.encode(world, at: date)
         let json = String(decoding: file, as: UTF8.self)
-        for version in [125, 132] {
-            let other = json.replacingOccurrences(of: #""saveVersion":131"#, with: #""saveVersion":\#(version)"#)
+        for version in [125, 133] {
+            let other = json.replacingOccurrences(of: #""saveVersion":132"#, with: #""saveVersion":\#(version)"#)
             try Data(other.utf8).write(to: directory.appendingPathComponent("save-\(version).json"))
         }
         func contents() throws -> [String: Data] {
@@ -145,11 +145,11 @@ final class SaveMigrationIntegrityAdvisorTests: XCTestCase {
         XCTAssertEqual(cached, listed)
         let result = await Advisor.report(entries: cached, in: .english)
         let report = try XCTUnwrap(result)
-        XCTAssertEqual(report.rows.map(\.id), ["autosave.json", "autosave-1.json", "save-125.json", "save-132.json"])
+        XCTAssertEqual(report.rows.map(\.id), ["autosave.json", "autosave-1.json", "save-125.json", "save-133.json"])
         let remaining = 33_554_432 - (try XCTUnwrap(before["autosave.json"])).count
         XCTAssertTrue(report.rows[0].capacity.contains(remaining.groupedText))
-        XCTAssertTrue(report.rows[2].compatibility.hasSuffix("v125 → v131"))
-        XCTAssertTrue(report.rows[3].compatibility.contains("v132"))
+        XCTAssertTrue(report.rows[2].compatibility.hasSuffix("v125 → v132"))
+        XCTAssertTrue(report.rows[3].compatibility.contains("v133"))
         XCTAssertEqual(library.headersRead, reads)
         XCTAssertEqual(try contents(), before)
     }

@@ -5,7 +5,7 @@
 // a local save against a cloud save without silently losing either.
 //
 // Data and checks only: nothing here reads or writes a file, changes
-// `SavedGame`, its version (131), a fixture in `SaveFixtures/`, a golden
+// `SavedGame`, its version (132), a fixture in `SaveFixtures/`, a golden
 // scenario or a replay. ``SaveMigrationIntegrityEngine`` computes on these
 // tables; `SaveMigrationIntegrityTests` holds the sixteen canonical cases
 // to their lines, and
@@ -238,8 +238,8 @@ enum SaveMigrationIntegrityRegistry {
     // MARK: Bounds (exactMath)
 
     static let minimumSupportedSchemaVersion = 1
-    static let currentSchemaVersion = 131
-    static let maxDirectHopCount = 130
+    static let currentSchemaVersion = 132
+    static let maxDirectHopCount = 131
     static let maxSavePayloadBytes = 33_554_432
     static let requiredHeaderBytes = 24
 
@@ -265,8 +265,8 @@ enum SaveMigrationIntegrityRegistry {
 
     static let tunables: [SaveIntegrityTunable] = [
         SaveIntegrityTunable(key: "minimumSupportedSchemaVersion", value: 1, unit: "version", provenance: .exactMath),
-        SaveIntegrityTunable(key: "currentSchemaVersion", value: 131, unit: "version", provenance: .exactMath),
-        SaveIntegrityTunable(key: "maxDirectHopCount", value: 130, unit: "count", provenance: .exactMath),
+        SaveIntegrityTunable(key: "currentSchemaVersion", value: 132, unit: "version", provenance: .exactMath),
+        SaveIntegrityTunable(key: "maxDirectHopCount", value: 131, unit: "count", provenance: .exactMath),
         SaveIntegrityTunable(key: "maxSavePayloadBytes", value: 33_554_432, unit: "B", provenance: .exactMath),
         SaveIntegrityTunable(key: "requiredHeaderBytes", value: 24, unit: "B", provenance: .exactMath),
         SaveIntegrityTunable(key: "autosaveRotationLimit", value: 2, unit: "count", provenance: .gameDefault),
@@ -275,14 +275,14 @@ enum SaveMigrationIntegrityRegistry {
         SaveIntegrityTunable(key: "perStepOverheadMs", value: 100, unit: "ms", provenance: .gameDefault),
     ]
 
-    /// Six epochs, contiguous, from version 1 to version 131.
+    /// Six epochs, contiguous, from version 1 to version 132.
     static let epochs: [SaveMigrationEpoch] = [
         SaveMigrationEpoch(id: "E1", fromVersion: 1, toVersion: 30, title: "基礎網格", budgetMsPerVersion: 20),
         SaveMigrationEpoch(id: "E2", fromVersion: 30, toVersion: 65, title: "時刻表與車庫", budgetMsPerVersion: 30),
         SaveMigrationEpoch(id: "E3", fromVersion: 65, toVersion: 95, title: "實景地圖與多語", budgetMsPerVersion: 40),
         SaveMigrationEpoch(id: "E4", fromVersion: 95, toVersion: 115, title: "閉塞號誌與票務", budgetMsPerVersion: 30),
         SaveMigrationEpoch(id: "E5", fromVersion: 115, toVersion: 125, title: "多區延伸與編組", budgetMsPerVersion: 40),
-        SaveMigrationEpoch(id: "E6", fromVersion: 125, toVersion: 131, title: "1.0 正式結構", budgetMsPerVersion: 50),
+        SaveMigrationEpoch(id: "E6", fromVersion: 125, toVersion: 132, title: "1.0 正式結構", budgetMsPerVersion: 50),
     ]
 
     /// The live file and its three backup generations, in load order.

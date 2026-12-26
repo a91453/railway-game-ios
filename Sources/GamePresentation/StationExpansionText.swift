@@ -49,7 +49,7 @@ public struct StationExpansionCard: Hashable, Sendable {
         guard let station = world.station(id: id), !station.isDepot, !station.isSignal else { return nil }
         self.station = id
         expansion = station.expansion
-        capacity = station.capacity
+        capacity = world.stationCapacity(of: id)
         waiting = world.passengers.first { $0.station == id }?.waitingCount ?? 0
         let people = world.stationExpansionPeople(of: id)
         self.people = people

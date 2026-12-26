@@ -1803,6 +1803,12 @@ extension StepOutcome: Codable {
             try container.encode("airRouteRefused", forKey: .result)
         case .rejected(.invalidMelody), .rejected(.tooManyMelodies), .rejected(.unknownPlayerMelody):
             try container.encode("playerMelodyRefused", forKey: .result)
+        // Decision 1854: no golden scenario builds underground, and the
+        // golden schema reads none of these back.
+        case .rejected(.invalidUndergroundMall), .rejected(.undergroundMallOverlaps), .rejected(.undergroundMallNearTunnel),
+             .rejected(.stationHasNoUndergroundAccess), .rejected(.unknownUndergroundMall), .rejected(.invalidVerticalLink),
+             .rejected(.stationLevelMissing), .rejected(.verticalLinkLimitReached), .rejected(.stationHasUnderground):
+            try container.encode("undergroundRefused", forKey: .result)
         // Decision 515: no golden scenario lays mountain track, and the
         // golden schema does not read it back.
         case .rejected(.trainCannotClimb(let id)):

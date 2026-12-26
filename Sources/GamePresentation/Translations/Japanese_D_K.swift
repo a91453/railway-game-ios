@@ -325,6 +325,7 @@ Equity	純資産
 Equivalent Focal Length	35mm判換算焦点距離
 Erase	消去
 Ershui and Shuili stations on the Jiji Line now have their real-life station buildings on the 3D map.	集集線の二水駅と水里駅が、3D地図で実際の駅舎を再現した建物になりました。
+Escalator and lift upkeep	エスカレーターとエレベーターの維持費
 Est. every {0} min	約 {0} 分間隔
 Est. train weight {0} t · Equivalent ruling grade {1}‰	推定列車総重量 {0} t · 換算勾配 {1}‰
 Estimate in seconds · up to {0} departures an hour each way	秒単位の試算・片方向あたり毎時最大{0}本

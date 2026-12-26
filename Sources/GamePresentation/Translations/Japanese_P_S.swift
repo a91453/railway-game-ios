@@ -92,6 +92,7 @@ Pick the minutes, then Every … min	間隔を選び、「…分間隔」をタ�
 Pick the station your new track starts at, then the sight's.	新しい線路の起点の駅を選び、次に名所の駅を選びます。
 Pick the station your new track starts at: riders change lines there.	新しい線路の起点の駅を選びます。乗客はそこで路線を乗り換えます。
 Pick the track between two stations, away from the trains.	駅と駅の間の線路を、列車から離れたところで選びましょう。
+Pick two different levels to join.	異なる2つの階を選んでください。
 Pick two different stations.	異なる2駅を選んでください。
 Pick two stations to compare.	比べる駅を2つ選んでください。
 Picked	選択済み
