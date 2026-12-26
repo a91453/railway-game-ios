@@ -348,5 +348,6 @@ extension Map3DLandmarkRegistry {
         Map3DIsahayaMeganebashi.registration,
         Map3DNakatsuCastle.registration,
         Map3DYufuinStation.registration,
+        Map3DZuoyingStation.registration,
     ]
 }
