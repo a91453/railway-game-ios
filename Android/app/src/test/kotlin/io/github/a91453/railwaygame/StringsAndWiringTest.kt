@@ -243,11 +243,12 @@ class StringsAndWiringTest {
         // decision 2007 the storage tab's map downloads and why one failed (20, and a plural);
         // decision 2017 the festive decorations' switch (2);
         // decision 2034 the network's records and its postcard (10);
-        // decision 2223 the goals and the opening festival (41).
-        assertEquals(723, english.size)
+        // decision 2223 the goals and the opening festival (41);
+        // decision 2250 a download that waits for the player, and removing a downloaded map (12).
+        assertEquals(735, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 723, table.size)
+            assertEquals("$folder: how many strings", 735, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -393,11 +394,15 @@ class StringsAndWiringTest {
             "storage_download_2d_action", "storage_download_3d_action", "storage_download_2d_fmt", "storage_download_3d_fmt",
             "storage_download_preparing", "storage_download_progress_fmt", "storage_download_progress_unknown_fmt",
             "storage_download_part_fmt", "storage_download_verifying", "storage_download_done", "storage_download_cancelled",
+            // Decision 2250.
+            "storage_download_wait_wifi", "storage_download_wait_permission",
+            "storage_download_use_mobile_action", "storage_download_allow_action",
         )
         val errors = listOf(
             "storage_download_error_space_fmt", "storage_download_error_connection", "storage_download_error_link",
             "storage_download_error_check", "storage_download_error_busy", "storage_download_error_write",
             "storage_download_error_not_offered", "storage_download_error_built_in", "storage_download_error_running",
+            "storage_download_error_confirm",
         )
         val needed = shown + errors
         val english = strings("values")
@@ -463,6 +468,47 @@ class StringsAndWiringTest {
         assertEquals(2, effects.size)
         assertTrue(effects[0].contains("RegionalM3daRuntimeResolver.loadTrainMeshes("))
         assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)"))
+    }
+
+    @Test
+    fun decision2250_waitingForThePlayer_andRemovingAMap_areSaidInEveryLanguage_andWired() {
+        val needed = listOf(
+            "storage_remove_action_fmt", "storage_remove_confirm_fmt", "storage_remove_confirm_action", "storage_remove_in_use",
+            "storage_remove_running", "storage_remove_done_fmt", "storage_remove_failed",
+        )
+        val english = strings("values")
+        assertEquals(needed.toSet(), english.keys.filter { it.startsWith("storage_remove_") }.toSet())
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in needed) {
+                val text = table.getValue(name)
+                assertEquals("$folder/$name", if (name.endsWith("_fmt")) 1 else 0, arguments(text).size)
+                for (word in listOf("pmtiles", "m3da", "assetpacks", "mappack", "scene3d", "removepack", "asset delivery")) {
+                    assertFalse("$folder/$name says $word", text.lowercase().contains(word))
+                }
+                if (folder != languages.first()) assertTrue("$folder/$name is the English", text != english.getValue(name))
+            }
+        }
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in needed) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        // Asked for twice, and never the map being played.
+        val row = panel.substring(panel.indexOf("private fun RegionRemovalRow("), panel.indexOf("private fun downloadStatusText("))
+        assertTrue(row.indexOf("if (isPlaying) {") in 0 until row.indexOf("onClick = onAsk"))
+        assertTrue(row.indexOf("onClick = onAsk") in 0 until row.indexOf("onClick = onRemove"))
+
+        // The store's dialog has the activity, its answer reaches the hub, and the game is saved before it opens.
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("PlayConfirmationDialogHost(playAssetDelivery) { accepted -> packDownloadHub?.confirmationAnswered(accepted) }"))
+        assertTrue(screen.contains("beforeConfirmation = { session.autosaveIfChanged() },"))
+        assertTrue(screen.contains("onConfirm = { region, layer -> hub.confirm(region, layer) },"))
+        assertTrue(screen.contains("onRemove = { region -> hub.remove(region) },"))
+        val adapter = source("AndroidPlayAssetPackDeliverySource.kt")
+        assertTrue(adapter.contains("manager.showConfirmationDialog(launcher)"))
+        assertTrue(adapter.contains("manager.removePack(pack.packName)"))
+        // The store's files are the store's to delete.
+        for (name in listOf("AndroidPlayAssetPackDeliverySource.kt", "MapPackDownloadHub.kt")) {
+            assertFalse(name, Regex("""\.delete(Recursively)?\(""").containsMatchIn(source(name)))
+        }
     }
 
     @Test
