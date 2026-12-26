@@ -64,6 +64,7 @@ Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
 Default	標準
 Default (35°)	標準（35°）
+Default Window	いつもの車窓に戻す
 Dejima	出島
 Delay	遅延
 Delay on	遅延の発生先
@@ -547,6 +548,7 @@ Free play has no fares or running costs, and you set each station's ridership. B
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
 Free region: {0}. Other regions need {1}.	無料地域：{0}。ほかの地域には「{1}」が必要です。
+Free seat	空席
 Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
 Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
 Freight	貨物
@@ -575,6 +577,7 @@ From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏�
 From {0} · {1}	{0}から · {1}
 From {0}{1}. Tap where it ends, or drag there from the start.	{0}{1}から。終点をタップするか、始点からドラッグしてください。
 Front	先頭
+Front of the train	列車の前方
 Froze {0} at {1}	{1}に{0}フリーズ
 Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%下がります。
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。

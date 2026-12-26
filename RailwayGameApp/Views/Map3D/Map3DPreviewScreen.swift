@@ -172,6 +172,8 @@ struct Map3DPreviewScreen: View {
     @State private var outsideCab: Map3DFollow.View = .back
     /// Decision 1142: the side of a train the window view looks out of.
     @AppStorage(Map3DFollow.WindowSide.storageKey) private var windowSide: Map3DFollow.WindowSide = .left
+    /// Decision 2258: the window seat the player picked in a train.
+    @State private var windowSeats = Map3DWindowSeats()
     /// Decision 1966: whether the cab view of a train is the low one.
     @AppStorage(Map3DFollow.lowCabKey) private var lowCab = false
     /// Decision 1186 (`TRAIN-SIM-3D-CAB`): whether to show the 3D cab interior in `.cab` follow view.
@@ -408,6 +410,7 @@ struct Map3DPreviewScreen: View {
                     overview: overview,
                     followView: $followView,
                     trainView: $followView[leavingCabTo: outsideCab],
+                    windowSeats: windowSeats,
                     reduceMotion: reduceMotion,
                     santaDrone: feed.santaDrone,
                     takeSantaReins: takeSantaReins,
@@ -822,6 +825,7 @@ struct Map3DPreviewScreen: View {
             )
             .onAppear { isCameraSpotsPresented = true }
         }
+        .modifier(SeatPickerSheets(session: session, seats: windowSeats))
         .modifier(ManualDriveChallengeSheets(session: session))
         // Playable 3D (Step 1): present management sheets directly over 3D so
         // dismissing drops the player right back at their exact 3D viewpoint.
@@ -908,7 +912,7 @@ struct Map3DPreviewScreen: View {
         }
         // Its half sheet leaves the controls above it in reach; what one of
         // them puts up takes the overview's place.
-        .onChange(of: showsMenuCover || menuPrompts.isAsking || showsCameraSpots || photo.snapshot != nil) { _, isInterrupted in
+        .onChange(of: showsMenuCover || menuPrompts.isAsking || showsCameraSpots || windowSeats.isChoosing || photo.snapshot != nil) { _, isInterrupted in
             if isInterrupted, sheetPanel.wrappedValue == .networkOverview { map3DScreen.panel = nil }
         }
     }
@@ -1530,6 +1534,9 @@ struct Map3DPreviewScreen: View {
             var follow = Map3DFollow(train: train.id, view: view)
             follow.lookScale = lookScale
             follow.windowSide = windowSide
+            // Decision 2258: the player's own ride, not the driver's or the
+            // idle mode's.
+            if ambient == nil, session.manualDrivePhase == nil { follow.windowSeat = windowSeats.seat(in: train.id) }
             // Decision 1966: from the driver's seat while driving by hand,
             // where the follow bar and its button are away.
             follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil
@@ -2040,6 +2047,7 @@ struct Map3DPreviewScreen: View {
         sheetPanel.wrappedValue != nil || isIn3DPanelPresented
             || showsMenuCover || isMenuCoverPresented || menuPrompts.isAsking
             || showsCameraSpots || isCameraSpotsPresented
+            || windowSeats.isChoosing || windowSeats.isPresented
             || photo.snapshot != nil || isSnapshotPresented
             || session.manualDriveChallenge?.sheet != nil || session.manualDriveChallenge?.asksToGiveUp == true
     }
@@ -3003,6 +3011,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     /// Decision 1890: ``followView`` for a train's bar, whose Cab button
     /// tapped again goes back out of the cab.
     @Binding var trainView: Map3DFollow.View
+    /// Decision 2258: the window seat picked in a train.
+    let windowSeats: Map3DWindowSeats
     let reduceMotion: Bool
     /// Decision 1954: Santa's sleigh flown by the player, and its taking
     /// over from the pass followed.
@@ -3095,7 +3105,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             if driving {
                 EmptyView()
             } else if let train = session.followedTrain {
-                Map3DFollowBar(train: train, session: session, view: $trainView, takePhoto: takePhoto,
+                Map3DFollowBar(train: train, session: session, view: $trainView, seats: windowSeats, takePhoto: takePhoto,
                                openPhotoMode: openPhotoMode, gauge: hud.joinsSpeedToBar ? driver : nil)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if let bus = session.busFollowBar {

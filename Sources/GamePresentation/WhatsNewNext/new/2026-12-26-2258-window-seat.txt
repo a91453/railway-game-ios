@@ -1,0 +1,2 @@
+en: Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.
+zh: 3D 車窗視角可以自己選車廂和靠窗座位，還會標出靠海側與夕陽側。

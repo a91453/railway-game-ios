@@ -207,6 +207,7 @@ Location is off for this app. Search for a place or move the map instead, or tur
 Location not allowed	位置情報が未許可
 Locked	ロック中
 Locked land	未開放の土地
+Locomotive	機関車
 Long section	縦断面
 Long section and costs	縦断面と費用
 Long-haul wide-body jet	長距離大型ワイドボディ機

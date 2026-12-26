@@ -118,10 +118,24 @@ private struct Map3DFollowChoice: View {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): a train's window side; tapping
     /// the chosen window button again turns to the other side.
     var windowSide: Binding<Map3DFollow.WindowSide>?
+    /// Decision 2258: the seat picked in the train, whose window is then the
+    /// one shown and turned: to the seat across the aisle.
+    var seat: SeatSide?
     /// Decision 1944: a train's bar, whose Cab button tapped in the cab goes
     /// back out of it (decision 1890), and says so.
     var leavesCab = false
     @Environment(\.alongTheme) private var theme
+
+    struct SeatSide: Sendable {
+        let side: Map3DFollow.WindowSide
+        let turn: @MainActor @Sendable () -> Void
+    }
+
+    /// The seat this button shows and turns, when it is the chosen window
+    /// view of a train.
+    private var shownSeat: SeatSide? {
+        option == .window && selection == .window ? seat : nil
+    }
 
     /// The window side this button shows and turns, when it is the chosen
     /// window view of a train.
@@ -131,18 +145,21 @@ private struct Map3DFollowChoice: View {
 
     var body: some View {
         let blocked = unavailable != nil && selection != option
+        let shownSide = shownSeat?.side ?? side?.wrappedValue
         Button {
             // Decision 578 (FOLLOWVIEW-2): a screenshot run once kept 後方
             // after its tap on 車窗; the UI test trace says whether the
             // action ran, if it happens again.
             UITestTrace.action("map3D.follow.\(option.rawValue) (was \(selection.rawValue))")
-            if let side {
+            if let shownSeat {
+                shownSeat.turn()
+            } else if let side {
                 side.wrappedValue = side.wrappedValue.other
             } else {
                 selection = option
             }
         } label: {
-            Text(verbatim: side.map { $0.wrappedValue.text(in: language) }
+            Text(verbatim: shownSide.map { $0.text(in: language) }
                  ?? (aircraft ? option.aircraftText(in: language) : ferry ? option.ferryText(in: language) : option.text(in: language)))
                 .font(.caption.weight(.bold))
                 .fixedSize()
@@ -164,7 +181,7 @@ private struct Map3DFollowChoice: View {
         }
         .buttonStyle(Map3DFollowChoiceStyle())
         .disabled(blocked)
-        .accessibilityHint(Text(verbatim: unavailable ?? side.map { $0.wrappedValue.hint(in: language) } ?? (santa ? SantaFlight.hint(option, in: language) : aircraft ? option.aircraftHint(in: language)
+        .accessibilityHint(Text(verbatim: unavailable ?? shownSide.map { $0.hint(in: language) } ?? (santa ? SantaFlight.hint(option, in: language) : aircraft ? option.aircraftHint(in: language)
                                                           : ferry ? option.ferryHint(in: language)
                                                           : leavesCab ? option.followBarHint(selection: selection, in: language)
                                                           : option.hint(in: language))))
@@ -211,6 +228,8 @@ struct Map3DFollowBar: View {
     let train: Train
     let session: GameSession
     @Binding var view: Map3DFollow.View
+    /// Decision 2258: the window seat picked, and its sheet.
+    let seats: Map3DWindowSeats
     /// Decision 403 (續二): takes a photo of the 3D map.
     let takePhoto: () -> Void
     /// Decision 1903: the photo mode, whose own button is put away.
@@ -328,13 +347,15 @@ struct Map3DFollowBar: View {
         // Decision 578: the station view waits while the next stop is too far.
         let stationOffered = Map3DFollow.stationViewIsOffered(remainingMetres: session.map3DWorld.map3DMetresToLookoutStop(of: train.id))
         let tooFar = Map3DFollow.stationTooFarText(in: language)
+        // Decision 2258: the side of the seat picked, as the train runs.
+        let seat = seatSide
         // A sendable closure, not main-actor code (CRASHSWEEP): the bar's
         // two layouts stand in a ViewThatFits, which SwiftUI's asynchronous
         // renderer may measure, and build, off the main thread (CRASH101).
         return ForEach(Map3DFollow.View.allCases, id: \.self) { @Sendable option in
             Map3DFollowChoice(option: option, selection: selection, language: language,
                               unavailable: option == .station && !stationOffered ? tooFar : nil, windowSide: side,
-                              leavesCab: true)
+                              seat: seat, leavesCab: true)
         }
     }
 
@@ -389,6 +410,17 @@ struct Map3DFollowBar: View {
             .accessibilityIdentifier("map3D.follow.cabInterior")
             Map3DLowCabButton(isOn: $lowCab, language: session.language)
         }
+        if view == .window, consist != nil {
+            Button {
+                seats.isChoosing = true
+            } label: {
+                roundIcon("chair.fill")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: Map3DWindowSeatPicker.title(in: session.language)))
+            .accessibilityHint(Text(verbatim: Map3DWindowSeatPicker.buttonHint(in: session.language)))
+            .accessibilityIdentifier("map3D.follow.seat")
+        }
         if CabAnnouncerMode.allows(view: view) {
             Button {
                 cabAnnouncerEnabled.toggle()
@@ -412,6 +444,15 @@ struct Map3DFollowBar: View {
         .accessibilityIdentifier("map3D.follow.horn")
         Map3DFollowPhotoButton(language: session.language, takePhoto: takePhoto, openPhotoMode: openPhotoMode)
             .equatable()
+    }
+
+    /// Decision 2258: the train's seats; `nil` for one that carries goods.
+    private var consist: Map3DWindowSeatConsist? { Map3DWindowSeatConsist(train: train, in: session.map3DWorld) }
+
+    private var seatSide: Map3DFollowChoice.SeatSide? {
+        guard let choice = seats.choice, let seat = seats.seat(in: train.id), let consist else { return nil }
+        let seats = seats
+        return .init(side: consist.place(of: seat).side == .left ? .left : .right) { seats.choice = choice.opposite }
     }
 
     /// The horn's symbol: SF Symbols 5's horn, or a speaker where a system
