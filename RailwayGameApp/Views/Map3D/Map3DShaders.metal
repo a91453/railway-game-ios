@@ -67,7 +67,8 @@ static inline float3 map3dDecodeOctNormal(float2 e) {
 // rules (Map3DLighting.nightWindowRows: per surface layer, two to a row, the
 // share lit and the brightest glass), then decision 356's reflections
 // (Map3DReflection.rows): the strength (0 leaves them out), the ripples'
-// seconds and how much of the sun shows; the zenith; the glint's colour.
+// seconds and how much of the sun shows; the zenith; the glint's colour
+// (decision 2259: the two rows' w the level way toward a low sun, x and z).
 // Decision 357: then the sun's shadow map (Map3DSunShadow.rows): from the
 // scene to the map, then its strength (0 leaves it out), a texel of it, the
 // normal's offset in metres and the depth's bias.
@@ -474,6 +475,31 @@ static inline float map3dHorizonFade(float far, float fogNear, float fogFar, flo
     return farShare * grazing;
 }
 
+// Decision 2259: the air toward a low sun, as Map3DWaterAtmosphereOptical
+// holds the same numbers: the sine of the sun's height up to which it glows
+// whole and from which not at all; the lobe's power and strength, the wide
+// one of the sky's own round its sun (map3dSkyFragment), so the far ground
+// and the sky behind it meet; its colour.
+constant float2 sunScatterHeights = {0.12, 0.34};
+constant float2 sunScatterLobe = {12.0, 0.18};
+constant float3 sunScatterColour = {1.0, 0.82, 0.60};
+
+// The level way toward `sun`, as long as the air toward it glows.
+static inline float2 map3dSunScatterWay(float3 sun, float shown) {
+    float level = length(sun.xz);
+    if (level <= 1e-4 || shown <= 0.0) { return float2(0.0); }
+    float low = 1.0 - smoothstep(sunScatterHeights.x, sunScatterHeights.y, sun.y);
+    return sun.xz / level * (min(shown, 1.0) * low * pow(level, sunScatterLobe.x));
+}
+
+// What it adds to the fog's colour along `way`.
+static inline float3 map3dSunScatter(float3 way, float2 toward) {
+    float strength = length(toward);
+    if (strength <= 1e-4) { return float3(0.0); }
+    float facing = max(dot(way.xz, toward) / strength, 0.0);
+    return sunScatterColour * (pow(facing, sunScatterLobe.x) * sunScatterLobe.y * strength);
+}
+
 // Decision 1909 (YEO-1): the last fifth of the ground built round the
 // camera's target dissolves too, at slopes map3dHorizonFade leaves alone
 // (a leaning view from high up sees that edge 14 degrees down). Matches
@@ -721,7 +747,9 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(world, far, way.y, uniforms));
     float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
     float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
-    half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch));
+    // Decision 2259: and toward a low sun the fog glows as the sky there.
+    half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch)
+                          + map3dSunScatter(way, float2(uniforms.zenith.w, uniforms.glint.w)));
     half fogged = half(fog);
     half glowKeep = (1.0h - fogged * 0.7h) * half(1.0 - smoothstep(horizonFadeTail.z, horizonFadeTail.w, fog));
     half3 finished = map3dFinish(mix(lit, fogTint, fogged) + glow * glowKeep);
@@ -773,6 +801,59 @@ static float2 map3dRipple(float2 p, float t, float footprint) {
         slope += w.xy * (w.w * w.z * cos(dot(runs, bent) + rippleRuns[i].x * t + rippleRuns[i].y) * kept);
     }
     return slope * 0.045;
+}
+
+// Decision 2259: the water by how near the shore it is (a water vertex's u:
+// 1 on the shoreline, 0 at sea and on water nobody marked, which stays as it
+// was), as Map3DWaterAtmosphereOptical holds the same numbers. How deep it
+// is taken to be out at sea, in metres, and the share of the light a metre
+// takes; the shallows' colour, and how far the shoreline turns to it, how
+// much flatter its ripples lie and how much less of the sky it mirrors.
+constant float waterUnmarked = 0.001;
+constant float2 waterDepth = {12.0, 0.16};
+constant float3 waterShallow = {0.651, 0.918, 0.859};
+constant float3 waterShallowShares = {0.85, 0.45, 0.40};
+// The foam: from which proximity it lies, the metres the proximity falls to
+// 1 / e in, how far off the shore the line comes in to and how much farther
+// it draws back; half its width, its strength, a breath's seconds and the
+// strength left when drawn back; from how far off it fades and is gone; the
+// night's share; its colour. Then two long waves along the shore (which way,
+// radians a metre, phase), and how far they put the breath out of step
+// (radians) and the line out of true (metres).
+constant float4 foamShore = {0.55, 80.0, 4.5, 5.5};
+constant float4 foamLine = {2.2, 0.72, 5.0, 0.45};
+constant float2 foamFar = {180.0, 650.0};
+constant float foamNight = 0.70;
+constant float3 foamColour = {0.965, 0.985, 0.980};
+constant float4 foamWaves[2] = {{0.83, 0.56, 0.045, 0.0}, {-0.48, 0.88, 0.13, 2.1}};
+constant float2 foamWander = {1.2, 0.8};
+
+// How much of the shallows shows: what comes back up through the water,
+// less what is left of it at the deepest.
+static inline float map3dShallowShare(float proximity) {
+    float least = exp(-waterDepth.x * waterDepth.y);
+    return (exp(-waterDepth.x * (1.0 - saturate(proximity)) * waterDepth.y) - least) / (1.0 - least);
+}
+
+// How much of the foam's white covers the water at `p` (the wrapped place,
+// as map3dRipple's), `far` metres from the eye.
+static inline float map3dShoreFoam(float proximity, float2 p, float t, float far, constant Map3DUniforms &uniforms) {
+    if (proximity <= foamShore.x) { return 0.0; }
+    float seen = (1.0 - smoothstep(foamFar.x, foamFar.y, far)) * (1.0 - foamNight * map3dNightFall(uniforms.shade.y))
+        * (1.0 - saturate(uniforms.clayOverview.x));
+    if (seen <= 0.0) { return 0.0; }
+    float step = 2.0 * M_PI_F / patternWrap;
+    float2 wander;
+    for (int i = 0; i < 2; i++) {
+        float4 w = foamWaves[i];
+        wander[i] = sin(dot(round(w.xy * w.z / step) * step, p) + w.w);
+    }
+    // The proximity taken back to metres off the shore.
+    float metres = -foamShore.y * log(min(proximity, 1.0));
+    float breath = 0.5 + 0.5 * sin(2.0 * M_PI_F * t / foamLine.z + wander.x * foamWander.x);
+    float off = (metres - foamShore.z - foamShore.w * breath - foamWander.y * wander.y) / foamLine.x;
+    return foamLine.y * exp(-off * off) * (1.0 - (1.0 - foamLine.w) * breath) * (0.8 + 0.2 * wander.x * wander.y)
+        * smoothstep(foamShore.x, 1.0, proximity) * seen;
 }
 
 // Decision 450 (Map3DReflection): a train's glass's share of the window
@@ -1198,17 +1279,30 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     float3 normal = normalize(in.normal);
     bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
     float3 toEye = normalize(uniforms.eye.xyz - in.world);
+    // Decision 2259: the shallows along a shore, and the foam on them.
+    float shallow = 0.0, foam = 0.0;
+    if (enableSurfaceArray && in.layer < -2.5 && in.layer > -3.5 && in.surfaceAt.x > waterUnmarked) {
+        shallow = map3dShallowShare(in.surfaceAt.x);
+        // In the ink look by hue alone: a step of brightness in its few
+        // bands would draw a hard edge along the shallows.
+        float3 grey = float3(0.2126, 0.7152, 0.0722);
+        float even = uniforms.inkOutline.x > 0.0 ? dot(float3(base), grey) / dot(waterShallow, grey) : 1.0;
+        base = mix(base, half3(waterShallow * even), half(shallow * waterShallowShares.x));
+        if (mirrors) { foam = map3dShoreFoam(in.surfaceAt.x, in.wrapped, uniforms.mirror.y, distance(in.world, uniforms.eye.xyz), uniforms); }
+        base = mix(base, half3(foamColour), half(foam));
+    }
     // Decision 357: the sun's share, also on what glints in it.
     float sunSeen;
     if (enableSurfaceArray && mirrors && in.layer < -2.5 && in.layer > -3.5) {
         // Water: tilted by its ripples, the sky by Fresnel's share, and
         // the sun's glint on them (sample shadow once with rippled normal).
         float2 slope = map3dRipple(in.wrapped, uniforms.mirror.y, length(fwidth(in.wrapped)));
+        slope *= 1.0 - waterShallowShares.y * shallow;
         normal = normalize(float3(-slope.x, 1.0, -slope.y));
         sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
         float3 r = reflect(-toEye, normal);
         float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(toEye, normal), 0.0), 4.0);
-        mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x));
+        mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x * (1.0 - waterShallowShares.z * shallow) * (1.0 - foam)));
         float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
         glow += half3(uniforms.glint.rgb * ((pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.2) * uniforms.mirror.z * uniforms.mirror.x * sunSeen));
     } else {
@@ -1970,7 +2064,9 @@ fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUn
     // Decision 349: the haze on the ground (a ray that meets nothing taken
     // 60 km), in the fog's colour, and the picture's finish, as on the city.
     half haze = half(map3dHaze(sky.stars.y, d, 60000.0, sky.stars.z, sky.stars.w));
-    colour = mix(colour, half3(sky.horizon.rgb), haze);
+    // Decision 2259: the haze glows toward a low sun as the ground's fog.
+    half3 hazeTint = half3(sky.horizon.rgb + map3dSunScatter(d, map3dSunScatterWay(sky.sun.xyz, sky.sun.w)));
+    colour = mix(colour, hazeTint, haze);
     return half4(map3dFinish(colour), 1.0h);
 }
 

@@ -264,6 +264,9 @@ extension Map3DScene.Builder {
         /// The corners a water cell touches, at the bank's height
         /// (``bankGround(x:z:)``); NaN at a corner none does.
         var banks = CornerHeights()
+        /// Decision 2259: the base map's shorelines, for how near one its
+        /// water's vertices are. Set before its areas are laid.
+        var shore = Map3DWaterShore()
     }
 
     /// Decision 1057: `fields`' runways' cells are land whatever the

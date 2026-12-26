@@ -251,7 +251,35 @@ struct Map3DBaseMap: Sendable {
     /// Decision 611: how much of a tunnel's line in from its end is kept.
     static let tunnelReach: Double = 60
 
+    /// Decision 2259: a tile's water, whole, and the tile's own square: what
+    /// the shorelines are read from (``Map3DWaterShore``).
+    struct WaterOutline: Sendable {
+        /// The outer ring, then its holes.
+        let rings: [[Point]]
+        let tile: Bounds
+        /// The outer ring's box; `nil` with no outer ring.
+        let box: Bounds?
+
+        init(rings: [[Point]], tile: Bounds) {
+            self.rings = rings
+            self.tile = tile
+            guard let outer = rings.first, let first = outer.first else {
+                box = nil
+                return
+            }
+            var low = first, high = first
+            for p in outer {
+                low = Point(x: min(low.x, p.x), z: min(low.z, p.z))
+                high = Point(x: max(high.x, p.x), z: max(high.z, p.z))
+            }
+            box = Bounds(minX: low.x, minZ: low.z, maxX: high.x, maxZ: high.z)
+        }
+    }
+
     var areas: [Area] = []
+    /// Decision 2259: the water of the tiles as far round as ``bridges``,
+    /// so a region built apart finds the shores just past its own edge.
+    var waterOutlines: [WaterOutline] = []
     var roads: [Road] = []
     var tunnelEnds: [TunnelEnd] = []
     var waterways: [Waterway] = []
@@ -267,6 +295,7 @@ struct Map3DBaseMap: Sendable {
     /// others its ground roads.
     init(areas: [Area] = [], roads: [Road] = [], waterways: [Waterway] = [], tunnelEnds: [TunnelEnd] = []) {
         self.areas = areas
+        waterOutlines = areas.filter { $0.cover == .water }.map { WaterOutline(rings: $0.rings, tile: $0.bounds) }
         self.tunnelEnds = tunnelEnds
         self.roads = roads
         self.waterways = waterways
@@ -363,10 +392,17 @@ struct Map3DBaseMap: Sendable {
                     // Decision 391 (後來, RIVER-BRIDGE-CLEARANCE): the
                     // tile's own water: its sea and rivers, not its lakes
                     // and ponds (a park's bridges lie low over them).
+                    // Decision 2259: and all of it, for its shores.
                     if layer.name == "water" {
-                        for feature in layer.features where feature.kind == .polygon && Self.cover(layer: "water", class: feature.string("class")) != nil
-                            && !Self.isLake(layer: "water", class: feature.string("class")) {
-                            for polygon in feature.polygons { water.append(polygon.map { $0.map(scene) }) }
+                        for feature in layer.features where feature.kind == .polygon && Self.cover(layer: "water", class: feature.string("class")) != nil {
+                            let isLake = Self.isLake(layer: "water", class: feature.string("class"))
+                            for polygon in feature.polygons {
+                                let rings = polygon.map { $0.map(scene) }
+                                if !isLake { water.append(rings) }
+                                // As ``add(_:bounds:tile:scene:)`` leaves out.
+                                if feature.string("class") == "lake", Self.isSpeck(rings, in: tileBounds) { continue }
+                                waterOutlines.append(WaterOutline(rings: rings, tile: tileBounds))
+                            }
                         }
                     } else if layer.name == "waterway" {
                         for feature in layer.features where feature.kind == .line && feature.string("brunnel") != "tunnel" {
