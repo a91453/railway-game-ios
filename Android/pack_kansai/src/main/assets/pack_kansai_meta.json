@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "packName": "pack_kansai",
+  "regionId": "jp-kansai",
+  "deliveryType": "on-demand",
+  "m3daRegionKey": "kansai",
+  "basemapFolders": [
+    "kansai",
+    "kansai-hyogo",
+    "kansai-kyoto",
+    "kansai-nara",
+    "kansai-shiga",
+    "kansai-wakayama"
+  ]
+}

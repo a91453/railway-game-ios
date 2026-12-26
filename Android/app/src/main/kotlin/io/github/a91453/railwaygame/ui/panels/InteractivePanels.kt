@@ -76,6 +76,8 @@ import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.GuardSnapshot
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
+import io.github.a91453.railwaygame.OperationalAdvisorLanguage
+import io.github.a91453.railwaygame.OverseasCatalogLines
 import io.github.a91453.railwaygame.PackDownloadErrorKind
 import io.github.a91453.railwaygame.RegionDownloadUiState
 import io.github.a91453.railwaygame.RegionDownloads
@@ -177,7 +179,7 @@ private fun localizedCatalogLineName(line: BuyableLineSummary): String = when (l
     "ntdlrt:V" -> stringResource(R.string.catalog_line_ntdlrt_v)
     "ntalrt:K" -> stringResource(R.string.catalog_line_ntalrt_k)
     "sanying:LB" -> stringResource(R.string.catalog_line_sanying_lb)
-    else -> line.defaultName
+    else -> OverseasCatalogLines.name(line.key, OperationalAdvisorLanguage.of(rememberPanelLocale().language)) ?: line.defaultName
 }
 
 @Composable
@@ -388,6 +390,8 @@ fun BuildPanelLeaf(
             )
         }
 
+        RealLineSalesSection()
+
         if (filtered.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -456,12 +460,14 @@ fun BuildPanelLeaf(
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            CompactTagPill(
-                                text = stringResource(
-                                    if (item.isLightRail) R.string.build_tag_light_rail else R.string.build_tag_metro,
-                                ),
-                                color = accent,
-                            )
+                            if (!OverseasCatalogLines.isMainLine(item.key)) {
+                                CompactTagPill(
+                                    text = stringResource(
+                                        if (item.isLightRail) R.string.build_tag_light_rail else R.string.build_tag_metro,
+                                    ),
+                                    color = accent,
+                                )
+                            }
                             if (item.isElevated) {
                                 CompactTagPill(
                                     text = stringResource(R.string.build_tag_elevated),

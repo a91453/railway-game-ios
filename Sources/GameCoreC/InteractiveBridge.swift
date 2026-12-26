@@ -44,15 +44,18 @@ struct SuspendedLineSnapshot: Equatable {
     let runHours: LineRunHours?
 }
 
-private struct CatalogStopSpec {
+struct CatalogStopSpec {
     let name: String
     let latitude: Double
     let longitude: Double
     let demandKind: StationDemandKind
     let dailyTrips: Int64
+    /// Decision 2229: which way the line runs through the station, in degrees clockwise from
+    /// north, where the way from the station before to the one after turns too sharply.
+    var headingDegrees: Double?
 }
 
-private struct CatalogLineSpec {
+struct CatalogLineSpec {
     let key: String
     let code: String
     let name: String
@@ -60,17 +63,34 @@ private struct CatalogLineSpec {
     let isElevated: Bool
     let isLightRail: Bool
     let elevationMetres: Int64
-    let trainType: TrainType
+    /// `nil` for the game's first type, as a branch line's (decision 315).
+    let trainType: TrainType?
     let carsPerTrain: Int
     let initialTrains: Int
     let defaultHeadwayMinutes: Int64
     let stops: [CatalogStopSpec]
+    /// Decision 2229: laid on the ground, neither raised nor underground.
+    var isAtGrade = false
+    /// Decision 2229: on the state's track (decision 828), which the
+    /// company does not pay for: Finland's.
+    var isStateTrack = false
+    /// Decision 2229: how far its track lies to the left of its stations'
+    /// points, in metres, clear of another line's at a station both call at.
+    var trackOffsetMetres: Int64 = 0
+    /// Decision 2229: whether its trains keep to the right (decision 564).
+    var keepsRight = true
+    /// Decision 2229: two platforms at each end instead of one, room for
+    /// the fleet the line is sold with.
+    var hasTwoPlatformEnds = false
+    /// Decision 2229: how far a curve between two stations reaches out along their headings at
+    /// most, in metres: farther on a long stretch, so its bends are wide.
+    var longestCurveReachMetres: Int64 = 600
 }
 
 // Authentic Greater Taipei & Taoyuan rail corridors sourced from RealRailways
 // coordinates, vertically separated by >= 10 m (>= TrackStructure.clearance 8 m)
 // so any subset can be constructed in any order without track conflicts.
-private let taiwanLineCatalog: [CatalogLineSpec] = [
+let taiwanLineCatalog: [CatalogLineSpec] = [
     CatalogLineSpec(
         key: "tymc:A",
         code: "A",
@@ -264,7 +284,7 @@ private func catalogSpecs(for box: WorldBox) -> [CatalogLineSpec] {
     let margin: Int64 = 64 * 500
     let w = box.world.bounds.width
     let h = box.world.bounds.height
-    return taiwanLineCatalog.filter { spec in
+    return (taiwanLineCatalog + overseasLineCatalog).filter { spec in
         spec.stops.allSatisfy { stop in
             let pt = frame.planPoint(latitude: stop.latitude, longitude: stop.longitude)
             return pt.x >= margin && pt.x <= w - margin && pt.y >= margin && pt.y <= h - margin
@@ -388,7 +408,8 @@ private func placeAndEnableTrain(
 }
 
 /// Constructs `spec` on `draft` using only authoritative `GameWorld` commands:
-/// smooth double-track corridor with single-track terminal turnback platforms,
+/// smooth double-track corridor with single-track terminal turnback platforms
+/// (or two platforms at each end, decision 2229),
 /// level 160 m station platforms, grade-separated elevation, and initial rolling stock.
 private func constructCatalogLine(
     _ spec: CatalogLineSpec,
@@ -407,7 +428,10 @@ private func constructCatalogLine(
     let maxGround = groundUnits.max() ?? 0
     let targetZ: Int64
     let structure: TrackStructure
-    if spec.isElevated {
+    if spec.isAtGrade {
+        targetZ = (minGround + maxGround) / 2
+        structure = .automatic
+    } else if spec.isElevated {
         let wanted = spec.elevationMetres * WorldCoordinate.unitsPerMetre
         targetZ = max(wanted, maxGround + 8 * WorldCoordinate.unitsPerMetre)
         structure = .elevated
@@ -421,6 +445,11 @@ private func constructCatalogLine(
     var tangents: [(Double, Double)] = []
     tangents.reserveCapacity(count)
     for i in 0..<count {
+        if let heading = spec.stops[i].headingDegrees {
+            let radians = heading * .pi / 180
+            tangents.append((sin(radians), -cos(radians)))
+            continue
+        }
         let prev = i > 0 ? stopPoints[i - 1] : stopPoints[0]
         let next = i + 1 < count ? stopPoints[i + 1] : stopPoints[count - 1]
         tangents.append(normalize2D(Double(next.x - prev.x), Double(next.y - prev.y)))
@@ -429,7 +458,9 @@ private func constructCatalogLine(
     // Platform length 160 m (10,240 units) easily fits 4-car metro & light rail consists.
     let halfPlat = Double(80 * WorldCoordinate.unitsPerMetre)
     // Track centre-to-centre separation 10 m (±5 m = ±320 units, well above 4 m trackSpacing).
-    let halfTrackSep = Double(5 * WorldCoordinate.unitsPerMetre)
+    // Track A, the one trains leave the first station on, lies to the right of the way they
+    // go, or to the left where they keep left (decision 2229).
+    let halfTrackSep = Double((spec.keepsRight ? 5 : -5) * WorldCoordinate.unitsPerMetre)
     // Turnout transition length 240 m (< 512 m partingReach) so Track A and Track B
     // reach full 10 m separation well before spacing checks begin.
     let turnoutLen = Double(240 * WorldCoordinate.unitsPerMetre)
@@ -450,10 +481,10 @@ private func constructCatalogLine(
     stationNodes.reserveCapacity(count)
 
     for i in 0..<count {
-        let c = stopPoints[i]
         let t = tangents[i]
         let n = (-t.1, t.0) // left perpendicular normal
-        let isTerminus = (i == 0 || i == count - 1)
+        let c = offsetPoint(stopPoints[i], along: n, dist: Double(spec.trackOffsetMetres * WorldCoordinate.unitsPerMetre))
+        let isTerminus = !spec.hasTwoPlatformEnds && (i == 0 || i == count - 1)
 
         if isTerminus {
             let pIn = offsetPoint(c, along: t, dist: -halfPlat)
@@ -483,10 +514,31 @@ private func constructCatalogLine(
         }
     }
 
+    // Where the first and last stations' platforms meet the line's turnouts: the platform's
+    // own end, or, with two platforms (decision 2229), the node both run into 160 m on.
+    struct StationEnd {
+        let node: TrackNodeID
+        let point: PlanPoint
+    }
+    let throatLen = Double(160 * WorldCoordinate.unitsPerMetre)
+    let throatHandle = Double(64 * WorldCoordinate.unitsPerMetre)
+    func stationEnd(_ index: Int, outward: Bool) throws(GameError) -> StationEnd {
+        let nodes = stationNodes[index]
+        guard spec.hasTwoPlatformEnds else {
+            return StationEnd(node: outward ? nodes.outA : nodes.inA, point: outward ? nodes.ptOutA : nodes.ptInA)
+        }
+        let t = tangents[index]
+        let centre = offsetPoint(outward ? nodes.ptOutA : nodes.ptInA, along: (-t.1, t.0), dist: -halfTrackSep)
+        let point = offsetPoint(centre, along: t, dist: outward ? throatLen : -throatLen)
+        return StationEnd(node: try draft.buildTrackNode(at: WorldCoordinate(x: point.x, y: point.y, z: targetZ)), point: point)
+    }
+    let start = try stationEnd(0, outward: true)
+    let end = try stationEnd(count - 1, outward: false)
+
     // Short double-track turnout nodes 240 m past terminus 0 and 240 m before terminus count-1.
     let t0 = tangents[0]
     let n0 = (-t0.1, t0.0)
-    let startBase = offsetPoint(stationNodes[0].ptOutA, along: t0, dist: turnoutLen)
+    let startBase = offsetPoint(start.point, along: t0, dist: turnoutLen)
     let ptDivA = offsetPoint(startBase, along: n0, dist: halfTrackSep)
     let ptDivB = offsetPoint(startBase, along: n0, dist: -halfTrackSep)
     let divA = try draft.buildTrackNode(at: WorldCoordinate(x: ptDivA.x, y: ptDivA.y, z: targetZ))
@@ -494,7 +546,7 @@ private func constructCatalogLine(
 
     let tLast = tangents[count - 1]
     let nLast = (-tLast.1, tLast.0)
-    let endBase = offsetPoint(stationNodes[count - 1].ptInA, along: tLast, dist: -turnoutLen)
+    let endBase = offsetPoint(end.point, along: tLast, dist: -turnoutLen)
     let ptConvA = offsetPoint(endBase, along: nLast, dist: halfTrackSep)
     let ptConvB = offsetPoint(endBase, along: nLast, dist: -halfTrackSep)
     let convA = try draft.buildTrackNode(at: WorldCoordinate(x: ptConvA.x, y: ptConvA.y, z: targetZ))
@@ -517,17 +569,17 @@ private func constructCatalogLine(
 
     // Start terminus turnout: S0.outA -> divA and S0.outA -> divB
     plans.append(TrackEdgePlan(
-        from: stationNodes[0].outA, to: divA,
+        from: start.node, to: divA,
         curve: .cubic(
-            offsetPoint(stationNodes[0].ptOutA, along: t0, dist: turnoutHandle),
+            offsetPoint(start.point, along: t0, dist: turnoutHandle),
             offsetPoint(ptDivA, along: t0, dist: -turnoutHandle)
         ),
         profile: .uniform, structure: structure
     ))
     plans.append(TrackEdgePlan(
-        from: stationNodes[0].outA, to: divB,
+        from: start.node, to: divB,
         curve: .cubic(
-            offsetPoint(stationNodes[0].ptOutA, along: t0, dist: turnoutHandle),
+            offsetPoint(start.point, along: t0, dist: turnoutHandle),
             offsetPoint(ptDivB, along: t0, dist: -turnoutHandle)
         ),
         profile: .uniform, structure: structure
@@ -535,22 +587,42 @@ private func constructCatalogLine(
 
     // End terminus turnout: convA -> SLast.inA and convB -> SLast.inA
     plans.append(TrackEdgePlan(
-        from: convA, to: stationNodes[count - 1].inA,
+        from: convA, to: end.node,
         curve: .cubic(
             offsetPoint(ptConvA, along: tLast, dist: turnoutHandle),
-            offsetPoint(stationNodes[count - 1].ptInA, along: tLast, dist: -turnoutHandle)
+            offsetPoint(end.point, along: tLast, dist: -turnoutHandle)
         ),
         profile: .uniform, structure: structure
     ))
     plans.append(TrackEdgePlan(
-        from: convB, to: stationNodes[count - 1].inA,
+        from: convB, to: end.node,
         curve: .cubic(
             offsetPoint(ptConvB, along: tLast, dist: turnoutHandle),
-            offsetPoint(stationNodes[count - 1].ptInA, along: tLast, dist: -turnoutHandle)
+            offsetPoint(end.point, along: tLast, dist: -turnoutHandle)
         ),
         profile: .uniform, structure: structure
     ))
 
+    // Decision 2229: each end's two platforms into the node they share.
+    if spec.hasTwoPlatformEnds {
+        let first = stationNodes[0], last = stationNodes[count - 1]
+        for (node, point) in [(first.outA, first.ptOutA), (first.outB ?? first.outA, first.ptOutB ?? first.ptOutA)] {
+            plans.append(TrackEdgePlan(
+                from: node, to: start.node,
+                curve: .cubic(offsetPoint(point, along: t0, dist: throatHandle), offsetPoint(start.point, along: t0, dist: -throatHandle)),
+                profile: .uniform, structure: structure
+            ))
+        }
+        for (node, point) in [(last.inA, last.ptInA), (last.inB ?? last.inA, last.ptInB ?? last.ptInA)] {
+            plans.append(TrackEdgePlan(
+                from: end.node, to: node,
+                curve: .cubic(offsetPoint(end.point, along: tLast, dist: throatHandle), offsetPoint(point, along: tLast, dist: -throatHandle)),
+                profile: .uniform, structure: structure
+            ))
+        }
+    }
+
+    let longestReach = Double(spec.longestCurveReachMetres * WorldCoordinate.unitsPerMetre)
     for i in 0..<(count - 1) {
         let a = stationNodes[i]
         let b = stationNodes[i + 1]
@@ -563,7 +635,7 @@ private func constructCatalogLine(
         let ptToA = (i + 1 == count - 1) ? ptConvA : b.ptInA
 
         let distA = hypot(Double(ptToA.x - ptFromA.x), Double(ptToA.y - ptFromA.y))
-        let hA = max(Double(64 * 80), min(distA * 0.30, Double(64 * 600)))
+        let hA = max(Double(64 * 80), min(distA * 0.30, longestReach))
         let c1A = offsetPoint(ptFromA, along: tA, dist: hA)
         let c2A = offsetPoint(ptToA, along: tB, dist: -hA)
         plans.append(TrackEdgePlan(
@@ -577,7 +649,7 @@ private func constructCatalogLine(
         let ptToB = (i + 1 == count - 1) ? ptConvB : (b.ptInB ?? b.ptInA)
 
         let distB = hypot(Double(ptToB.x - ptFromB.x), Double(ptToB.y - ptFromB.y))
-        let hB = max(Double(64 * 80), min(distB * 0.30, Double(64 * 600)))
+        let hB = max(Double(64 * 80), min(distB * 0.30, longestReach))
         let c1B = offsetPoint(ptFromB, along: tA, dist: hB)
         let c2B = offsetPoint(ptToB, along: tB, dist: -hB)
         plans.append(TrackEdgePlan(
@@ -596,7 +668,20 @@ private func constructCatalogLine(
     }
     try ensureGroundBlocks(for: controlPoints, in: &draft)
 
-    let builtEdges = try draft.buildTrackEdges(plans)
+    let builtEdges: [TrackEdgeID]
+    if spec.isStateTrack {
+        // Decision 2229: as the purchase on iOS lays it (decision 828), on
+        // the line's own gauge.
+        let gauge = TrackGauge.ofRealLine(spec.key)
+        let gauged = plans.map {
+            TrackEdgePlan(from: $0.from, to: $0.to, curve: $0.curve, profile: $0.profile, structure: $0.structure, gauge: gauge)
+        }
+        var laid: [TrackEdgeID] = []
+        try draft.layStateTrack { (world: inout GameWorld) throws(GameError) in laid = try world.buildTrackEdges(gauged) }
+        builtEdges = laid
+    } else {
+        builtEdges = try draft.buildTrackEdges(plans)
+    }
     let totalTrackUnits: Int64 = builtEdges.reduce(0) { acc, edgeID in
         acc + (draft.trackGeometry(of: edgeID)?.length ?? 0)
     }
@@ -637,7 +722,7 @@ private func constructCatalogLine(
     if let code = LineCode(spec.code) {
         try draft.setLineCode(line.id, to: code)
     }
-    try draft.setLineKeepsRight(line.id, to: true)
+    try draft.setLineKeepsRight(line.id, to: spec.keepsRight)
     try draft.setLineServiceWindow(line.id, to: .allDay)
     try draft.setLineTrainsInService(
         line.id,
@@ -671,7 +756,11 @@ private func constructCatalogLine(
 
     for tIdx in 0..<spec.initialTrains {
         let trainName = "\(spec.name) #\(tIdx + 1)"
-        let train = try draft.purchaseTrain(named: trainName, as: spec.trainType)
+        let train = if let type = spec.trainType {
+            try draft.purchaseTrain(named: trainName, as: type)
+        } else {
+            try draft.purchaseTrain(named: trainName)
+        }
         if spec.carsPerTrain > 1 {
             try draft.setTrainCars(train.id, to: spec.carsPerTrain)
         }
@@ -719,7 +808,7 @@ private func quoteCatalogLine(_ spec: CatalogLineSpec, box: WorldBox) -> Catalog
         }
         let metres = max(1_000, Int64(totalMetres.rounded()))
         let pricingLengths = max(1, (metres * 2) / 16)
-        let factor: Int64 = spec.isElevated ? 3 : 5
+        let factor: Int64 = spec.isStateTrack ? 0 : spec.isAtGrade ? 1 : spec.isElevated ? 3 : 5
         let trackCost = pricingLengths * box.world.economy.costs.track.amount * factor
         let stationCost = Int64(spec.stops.count) * box.world.economy.costs.station.amount
         let trainCost = Int64(spec.initialTrains) * box.world.purchaseCost(of: spec.trainType, cars: spec.carsPerTrain).amount
@@ -845,7 +934,8 @@ public func worldCreateTaiwanNew(_ managementMode: Int32) -> UnsafeMutableRawPoi
 
 // MARK: - Build Catalog & Purchase C Exports
 
-/// Number of real Taiwan corridors available in the build catalog for `world`.
+/// Number of real lines in the build catalog for `world`'s map: Taiwan's, Hong Kong's or
+/// Rovaniemi's (decision 2229); 0 on a map with none.
 @c(rg_world_catalog_count)
 public func worldCatalogCount(_ handle: UnsafeMutableRawPointer?) -> Int32 {
     guard let box = WorldBox.from(handle) else { return 0 }
@@ -881,7 +971,7 @@ public func worldCatalogInfo(
     if affordable { flags |= 2 }
     if spec.isElevated { flags |= 4 }
     if spec.isLightRail { flags |= 8 }
-    if !spec.isElevated { flags |= 16 }
+    if !spec.isElevated, !spec.isAtGrade { flags |= 16 }
 
     let values: [Int64] = [
         Int64(spec.colorRgb),

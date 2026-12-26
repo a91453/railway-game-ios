@@ -117,6 +117,7 @@ object RegionalBasemapStorage {
         localInstalled: MutableList<File>,
     ): BasemapFolderInspection {
         val external = externalRoots[folder.padPackName]
+            ?: PlayRegionalAssetPack.ofBasemapFolder(folder)?.packName?.let { externalRoots[it] }
         var bytes = 0L
         var fromExternal = false
         var externalDamaged = false
@@ -124,6 +125,7 @@ object RegionalBasemapStorage {
         for (name in PACK_FILES) {
             val externalCandidates = listOfNotNull(
                 external?.let { File(File(it, folder.directory), name) },
+                external?.let { File(File(File(it, "mappacks"), folder.directory), name) },
                 external?.let { File(it, name) },
             )
             val externalChecks = externalCandidates.map { it to check(it) }

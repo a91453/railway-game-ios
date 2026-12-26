@@ -231,4 +231,16 @@ object RegionalM3daPackLocator {
         runCatching {
             externalCandidates(pack, externalRoot).firstOrNull { validateM3daHeader(it).isValid }
         }.getOrNull()
+
+    /**
+     * Decision 2232: the `<regionKey>_anchors.json` beside [pack]'s whole `.m3da`
+     * under [externalRoot] (Play Asset Delivery `assetsPath()`), or `null` when
+     * missing, empty, or over [MAX_ANCHORS_FILE_BYTES]. Never throws, never writes.
+     */
+    fun resolveExternalAnchorsFile(pack: RegionalM3daPack, externalRoot: File): File? =
+        runCatching {
+            val packFile = resolveExternalPackFile(pack, externalRoot) ?: return@runCatching null
+            val anchors = File(packFile.parentFile, anchorsFileName(pack.regionKey))
+            anchors.takeIf { it.isFile && it.length() in 1L..MAX_ANCHORS_FILE_BYTES }
+        }.getOrNull()
 }

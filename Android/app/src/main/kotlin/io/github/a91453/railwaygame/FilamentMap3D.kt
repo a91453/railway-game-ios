@@ -261,6 +261,11 @@ fun FilamentMap3D(
      */
     regionalPackRoot: File? = null,
     /**
+     * Decision 2232: optional Play Asset Delivery `assetsPath()` lookup per
+     * regional 3D pack, tried before [regionalPackRoot].
+     */
+    regionalExternalRootFor: (RegionalM3daPack) -> File? = { null },
+    /**
      * Decision 1734: the player's train look per line ([TrainLiveryPicker],
      * decision 1732's choices kept on the device), applied on the next frame.
      * Empty (the default) draws every line with its automatic model.
@@ -322,6 +327,7 @@ fun FilamentMap3D(
     val latestOnRideSound by rememberUpdatedState(onRideSound)
     val latestOnFireworkBoom by rememberUpdatedState(onFireworkBoom)
     val latestTakeOpeningShow by rememberUpdatedState(takeOpeningShow)
+    val latestRegionalExternalRootFor by rememberUpdatedState(regionalExternalRootFor)
     val latestOnGraphicsProbeChange by rememberUpdatedState(onGraphicsProbeChange)
     val latestOn3DUnavailable by rememberUpdatedState(on3DUnavailable)
     val latestSuspended by rememberUpdatedState(suspended)
@@ -396,7 +402,7 @@ fun FilamentMap3D(
                 }
                 val trains = withContext(Dispatchers.IO) {
                     RegionalM3daRuntimeResolver.loadTrainMeshes(
-                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot),
+                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot, latestRegionalExternalRootFor),
                     )
                 }
                 if (runtimeGuard?.state?.value?.memoryDegraded == true ||
@@ -423,7 +429,7 @@ fun FilamentMap3D(
                     controller.markRegionalLandmarksNeeded()
                 }
                 regionalLandmarks = withContext(Dispatchers.IO) {
-                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded)
+                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)
                 }
             }
     }
