@@ -36,35 +36,35 @@
       "triangles" : 72
     },
     "set-aonami1000-car" : {
-      "hash" : "251abea08ab07838",
+      "hash" : "c4068404b58ec43e",
       "triangles" : 3416
     },
     "set-aonami1000-head" : {
-      "hash" : "22c4524b3bd3b4fe",
+      "hash" : "6363b4da632351fe",
       "triangles" : 3904
     },
     "set-aonami1000-panto" : {
-      "hash" : "251abea08ab07838",
+      "hash" : "c4068404b58ec43e",
       "triangles" : 3416
     },
     "set-aonami1000-tail" : {
-      "hash" : "f5ba941e89966eff",
+      "hash" : "6cdd7c232513c5b9",
       "triangles" : 3904
     },
     "set-aonami1000Far-car" : {
-      "hash" : "a7ae80b5f3912719",
+      "hash" : "9f1141603ed0fad2",
       "triangles" : 1448
     },
     "set-aonami1000Far-head" : {
-      "hash" : "d620dd71bb3a7871",
+      "hash" : "8eef38775167a404",
       "triangles" : 1628
     },
     "set-aonami1000Far-panto" : {
-      "hash" : "a7ae80b5f3912719",
+      "hash" : "9f1141603ed0fad2",
       "triangles" : 1448
     },
     "set-aonami1000Far-tail" : {
-      "hash" : "dc139d5564c2ba24",
+      "hash" : "97a63a6a38ef6dfa",
       "triangles" : 1628
     }
   }

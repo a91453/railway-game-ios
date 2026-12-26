@@ -20,19 +20,19 @@
       "triangles" : 80
     },
     "set-kyushuKiha185-head" : {
-      "hash" : "6acde1cd9de55764",
+      "hash" : "c8bf3970e9c26179",
       "triangles" : 4418
     },
     "set-kyushuKiha185-tail" : {
-      "hash" : "a010fcc79910ea06",
+      "hash" : "b6eb0694ee78b1f2",
       "triangles" : 4418
     },
     "set-kyushuKiha185Far-head" : {
-      "hash" : "e427e2af7493119",
+      "hash" : "95385c2db3447f41",
       "triangles" : 2082
     },
     "set-kyushuKiha185Far-tail" : {
-      "hash" : "3b34e124c626f01c",
+      "hash" : "f6631d5732229ab5",
       "triangles" : 2082
     }
   }

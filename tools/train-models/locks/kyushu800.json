@@ -16,15 +16,15 @@
       "triangles" : 90
     },
     "set-kyushu800-car" : {
-      "hash" : "ccb256ce50248ad6",
+      "hash" : "672edaae45df74ae",
       "triangles" : 2301
     },
     "set-kyushu800-head" : {
-      "hash" : "b8307f62f5d02b07",
+      "hash" : "114fdfe2690fa95",
       "triangles" : 2846
     },
     "set-kyushu800-tail" : {
-      "hash" : "d9bcb7fab9dd071b",
+      "hash" : "7a99af8557e2a2e",
       "triangles" : 2846
     }
   }

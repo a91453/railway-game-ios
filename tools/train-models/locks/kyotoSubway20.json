@@ -36,35 +36,35 @@
       "triangles" : 92
     },
     "set-kyotoSubway20-car" : {
-      "hash" : "352af41a66c8fdf6",
+      "hash" : "e46de46d832fa679",
       "triangles" : 3696
     },
     "set-kyotoSubway20-head" : {
-      "hash" : "73d9f833642d2f8b",
+      "hash" : "48f90f1286d944ad",
       "triangles" : 4214
     },
     "set-kyotoSubway20-panto" : {
-      "hash" : "487ee7437e3ff042",
+      "hash" : "779590a9ea8b21c1",
       "triangles" : 4048
     },
     "set-kyotoSubway20-tail" : {
-      "hash" : "f55ac7dfaf575163",
+      "hash" : "33598f687b0ba155",
       "triangles" : 4214
     },
     "set-kyotoSubway20Far-car" : {
-      "hash" : "7e81a9f8d5e3701f",
+      "hash" : "8168d3d4ca44fdb6",
       "triangles" : 1488
     },
     "set-kyotoSubway20Far-head" : {
-      "hash" : "60a3601099f87e8d",
+      "hash" : "c14d86e6b18dcaeb",
       "triangles" : 1918
     },
     "set-kyotoSubway20Far-panto" : {
-      "hash" : "a54f57845889c0d0",
+      "hash" : "611b232e84f6141f",
       "triangles" : 1720
     },
     "set-kyotoSubway20Far-tail" : {
-      "hash" : "d692f0e4f8d01b07",
+      "hash" : "842868c9dac0c5b2",
       "triangles" : 1918
     }
   }

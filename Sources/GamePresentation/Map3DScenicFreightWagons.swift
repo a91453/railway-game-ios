@@ -45,7 +45,7 @@ enum Map3DScenicFreightWagons {
     static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model {
         let name = file(kind) + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
         else { return Map3DFreightWagons.model(.empty, far: far) }
         return mesh
     }
