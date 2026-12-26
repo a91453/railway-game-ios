@@ -25,7 +25,7 @@ class OpeningEventEngineTest {
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         assertEquals(
             "OpeningEvent.swift changed: carry the change over to OpeningEventEngine.kt, then lock the new one",
-            "4a30342dcba5224a70887054e116fccbccf60ba31757451bc0d911d7d4a03dca", hash,
+            "b013b275872f618d4c83e73b95fdc8bb21fd8d1d37610dad4eb3784b42918327", hash,
         )
     }
 
