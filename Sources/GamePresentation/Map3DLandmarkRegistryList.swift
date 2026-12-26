@@ -38,6 +38,7 @@ extension Map3DLandmarkRegistry {
         Map3DMiramarWheel.registration,
         Map3DFortSanDomingo.registration,
         Map3DBaguashanBuddha.registration,
+        Map3DChanghuaRoundhouse.registration,
         Map3DDragonTigerPagodas.registration,
         Map3DHKObservationWheel.registration,
         Map3DCienPagoda.registration,

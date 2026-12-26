@@ -4,8 +4,8 @@ import Map3DMeshData
 
 // Decision 441: a depot is seen as one in 3D. Beside each depot station
 // (`Station.isDepot`) stands a three-track maintenance shed in place of a
-// passenger building, and at the Changhua Roundhouse (attraction t071) a
-// turntable, the only one: a modern depot has none.
+// passenger building. (Its turntable at the Changhua Roundhouse left with
+// decision 2252, whose model has its own.)
 //
 // Decision 785 (continued, 2026-11-30): four studio depot parts from
 // the private assets repository's
@@ -17,10 +17,10 @@ import Map3DMeshData
 // (`depot-track-base`), each with a near and `-far` LOD mesh encoded by
 // `tools/train-models/glb_to_swift.py` in `Map3DDepotPartsMesh.swift`.
 //
-// Both earlier recipes are the private reference's Railway Facilities Pack 01
+// The earlier recipe is the private reference's Railway Facilities Pack 01
 // (`Railway/railway-asset-pipeline-2026-10-22/tools/railway-asset-pipeline/railway_facilities_pack01.py`,
-// `build_shed` and `build_turntable`), its boxes and sizes laid again here
-// as native recipes in the station kit's builder; no mesh, texture or file
+// `build_shed`), its boxes and sizes laid again here
+// as a native recipe in the station kit's builder; no mesh, texture or file
 // of the pack is read. The pack's axes are x front, y left, z up from the
 // box's middle; the kit's x front, y up from the box's foot, z right.
 
@@ -112,7 +112,7 @@ public enum Map3DDepotParts {
     }
 }
 
-/// The depot's maintenance shed and the roundhouse's turntable.
+/// The depot's maintenance shed.
 public enum Map3DDepotFacilities {
     /// The pack's colours not in ``Map3DPalette``: its steel, dark and
     /// glass, and its wall (the first of the concrete walls, #C9CCD5;
@@ -197,56 +197,6 @@ public enum Map3DDepotFacilities {
         return mesh
     }()
 
-    /// The turntable's pit, to the outside of its rim, and its bridge.
-    public static let pitRadius: Float = 13
-    public static let bridgeLength: Float = 24
-
-    /// `depot-turntable-a`: a pit with a concrete rim, a pivot, a 24 m
-    /// bridge (+x along it) with sleepers, rails, a railing each side and
-    /// a yellow plate at each end, and a small operator's cabin on it. Its
-    /// middle on the ground at the origin.
-    public static let turntable: Map3DMesh = {
-        var kit = StationKitBuilder()
-        kit.disk(y: 0.03, radius: 12.35, color: dark, sides: 32)
-        kit.ring(from: 0, to: 0.38, inner: 12.35, outer: pitRadius, color: Map3DPalette.concrete, sides: 32)
-        kit.cylinder(0, 0.08, 0, radius: 0.62, height: 0.64, color: steel, sides: 16)
-        kit.box(0, 0.43, 0, bridgeLength, 2.8, 0.38, steel)
-        kit.box(0, 0.79, 0, 23.6, 2.45, 0.08, dark)
-        for index in -10...10 { kit.box(Float(index) * 1.08, 0.865, 0, 0.16, 2.35, 0.11, Map3DPalette.ballast) }
-        for z: Float in [-0.5335, 0.5335] { kit.box(0, 0.97, z, 23.6, 0.075, 0.1, Map3DPalette.railTop) }
-        for z: Float in [-1.27, 1.27] {
-            kit.box(0, 1.6925, z, 23, 0.055, 0.055, steel)
-            kit.box(0, 1.2275, z, 23, 0.045, 0.045, steel)
-            for x: Float in [-11.2, -8, -4, 0, 4, 8, 11.2] { kit.box(x, 0.725, z, 0.055, 0.055, 1.25, steel) }
-        }
-        for x: Float in [-11.9, 11.9] { kit.box(x, 0.975, 0, 0.12, 2.7, 0.55, Map3DPalette.platformEdge) }
-        kit.box(3.8, 0.625, 1.72, 2.2, 1.35, 1.75, wall)
-        kit.box(3.8, 2.36, 1.72, 2.45, 1.55, 0.12, Map3DPalette.roof)
-        kit.box(4.91, 1.21, 1.72, 0.06, 0.78, 0.82, glass)
-        return kit.mesh
-    }()
-
-    /// The turntable far off: its pit and its bridge as a box.
-    public static let turntableFar: Map3DMesh = {
-        var kit = StationKitBuilder()
-        kit.disk(y: 0.03, radius: pitRadius, color: dark, sides: 12)
-        kit.mesh.addBox(base: .zero, forward: Map3DPoint(1, 0, 0), length: bridgeLength, width: 2.8, height: 1.2,
-                        top: steel, side: steel)
-        return kit.mesh
-    }()
-
-    /// Where the Changhua Roundhouse's turntable stands, and the middle of
-    /// the roundhouse it serves (``Map3DTaipeiLandmark/changhuaRoundhouse``'s
-    /// origin, the middle of OpenStreetMap's box round way 220285047).
-    /// Decision 1154: the pit stands on OpenStreetMap's turntable (way
-    /// 220285048, ODbL), 6.64 m east and 32.91 m south of that middle, the
-    /// focus the stalls and their tracks radiate from
-    /// (``LandmarkMesh/roundhouseFocus``); decision 441 had found it 22.3 m
-    /// south, as the largest clear disc in the outline's hull. Its bridge
-    /// lies towards that middle, along stall 6's track.
-    public static let roundhouse = (latitude: 24.0858608, longitude: 120.5401168)
-    public static let turntablePlace = (latitude: 24.0858608 - 32.91 / 110_759.58, longitude: 120.5401168 + 6.64 / 101_712.67)
-
     /// Decision 785: which of the depot yard kit's systems a depot's shed
     /// is built for, from the types of the trains its lines keep there:
     /// tall enough for every one of them. A railway, high-speed or other
@@ -322,33 +272,6 @@ extension StationKitBuilder {
                  centre - x - v + w, centre + x - v + w, centre + x + v + w, centre - x + v + w]
         for f in [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]] {
             face(f.map { p[$0] }, inside: centre, color: color)
-        }
-    }
-
-    /// A flat disc facing up, `y` over the origin.
-    mutating func disk(y: Float, radius: Float, color: UInt32, sides: Int) {
-        let centre = Map3DPoint(0, y, 0)
-        for i in 0..<sides {
-            let a0 = Float(i) * 2 * Float.pi / Float(sides), a1 = Float(i + 1) * 2 * Float.pi / Float(sides)
-            face([centre, Map3DPoint(cosf(a0) * radius, y, sinf(a0) * radius), Map3DPoint(cosf(a1) * radius, y, sinf(a1) * radius)],
-                 inside: centre - Map3DPoint(0, 1, 0), color: color)
-        }
-    }
-
-    /// A ring round the origin from height `from` to `to`, `inner` to
-    /// `outer` metres out: its top and its two sides.
-    mutating func ring(from: Float, to: Float, inner: Float, outer: Float, color: UInt32, sides: Int) {
-        let middle = (inner + outer) / 2
-        for i in 0..<sides {
-            let a0 = Float(i) * 2 * Float.pi / Float(sides), a1 = Float(i + 1) * 2 * Float.pi / Float(sides)
-            func at(_ r: Float, _ a: Float, _ y: Float) -> Map3DPoint { Map3DPoint(cosf(a) * r, y, sinf(a) * r) }
-            let mid = (a0 + a1) / 2
-            face([at(inner, a0, to), at(inner, a1, to), at(outer, a1, to), at(outer, a0, to)],
-                 inside: at(middle, mid, from), color: color)
-            face([at(outer, a0, from), at(outer, a1, from), at(outer, a1, to), at(outer, a0, to)],
-                 inside: at(middle, mid, (from + to) / 2), color: color)
-            face([at(inner, a1, from), at(inner, a0, from), at(inner, a0, to), at(inner, a1, to)],
-                 inside: at(middle, mid, (from + to) / 2), color: color)
         }
     }
 }
@@ -722,43 +645,6 @@ extension Map3DScene.Builder {
             }
         }
         return best.map { ($0.origin, $0.forward) }
-    }
-
-    /// Decision 441: on a real-world map, the Changhua Roundhouse's
-    /// turntable where it stands, its bridge towards the roundhouse; none
-    /// where the player's track or platforms come. Close up the pack's
-    /// turntable, far off its pit and a box for its bridge. The cells it
-    /// stands on, none when it is not in the scene.
-    mutating func addRoundhouseTurntable(frame: RealWorldFrame) -> Set<Map3DScene.ChunkKey> {
-        let place = Map3DDepotFacilities.turntablePlace, house = Map3DDepotFacilities.roundhouse
-        let at = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
-        guard contains(x: at.x, y: at.y) else { return [] }
-        let toward = frame.worldPosition(latitude: house.latitude, longitude: house.longitude)
-        let centre = point(x: at.x, y: at.y, height: 0), middle = point(x: toward.x, y: toward.y, height: 0)
-        let forward = Map3DPoint(middle.x - centre.x, 0, middle.z - centre.z).normalized ?? Map3DPoint(1, 0, 0)
-        let size = 2 * Map3DDepotFacilities.pitRadius
-        let outline = Map3DMesh.footprint(centre: centre, forward: forward, length: size, width: size)
-        guard isClearOfTrack(outline) else { return [] }
-        // Decision 1162: on the highest ground under its pit, as the
-        // roundhouse's yard (``Map3DTaipeiLandmark/yard``), on a gravel
-        // pad capped just under its rim down past the lowest: on the
-        // lowest, the pit's floor 3 cm over it was under the ground on its
-        // uphill side.
-        let heights = Map3DDepotFacilities.samples(outline, step: 2).map { drawnGround(x: $0.x, z: $0.z) }
-        let high = heights.max() ?? 0, low = heights.min() ?? 0
-        let foot = Map3DPoint(centre.x, high, centre.z)
-        let pad = Map3DPoint(centre.x, low - LandmarkMesh.plinthTuck, centre.z)
-        let saved = target
-        defer { target = saved }
-        for (level, model) in [(Target.near, Map3DDepotFacilities.turntable), (.far, Map3DDepotFacilities.turntableFar)] {
-            target = level
-            mesh(at: foot) { mesh in
-                mesh.append(model, at: foot, forward: forward)
-                mesh.addBox(base: pad, forward: forward, length: size, width: size,
-                            height: high - Map3DTaipeiLandmark.yardUnder - pad.y, top: Map3DPalette.ballast, side: Map3DPalette.ballast)
-            }
-        }
-        return cells(under: outline)
     }
 }
 

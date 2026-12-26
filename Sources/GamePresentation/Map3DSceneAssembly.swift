@@ -243,6 +243,8 @@ extension Map3DScene {
         // Decision 1020: the station landmarks over the track that runs
         // through them.
         if let worldFrame { builder.addHongKongLandmarks(frame: worldFrame, snapshot: snapshot) }
+        // Decision 581, later: the locomotives in the Changhua Roundhouse.
+        if let worldFrame { builder.addRoundhouseStock(frame: worldFrame) }
         // Decision 1109: and Ocean Park's cable car between its two
         // stations, where both stand.
         oceanParkCableway = builder.addOceanParkCableway(frame: worldFrame)
@@ -260,9 +262,6 @@ extension Map3DScene {
         let exteriors = worldFrame.map { builder.addStationExteriors(snapshot, frame: $0) } ?? [:]
         let landmarkCells = landmarks.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) }
             .union(exteriors.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) })
-        // Decision 441: the Changhua Roundhouse's turntable; no street
-        // furniture or city lot on it, but the real buildings round it stay.
-        let turntable = worldFrame.map { builder.addRoundhouseTurntable(frame: $0) } ?? []
         // Decision 321: the stations' canopies and buildings from the
         // station kit, a plaza where a building stands; Taipei's and
         // Kaohsiung's are the landmarks, where they stand (decision 370,
@@ -290,9 +289,9 @@ extension Map3DScene {
         // (``onTrack(_:)``, ``underRailway(_:)``). Their cells still
         // keep no city lot.
         let realClear = stationCells.subtracting(builder.state.stations.outlineOnlyCells).union(runways)
-        // What the track, the stations, the runways, the landmarks and
-        // the turntable take: no prop, bush or forest tree on it.
-        let builtOn = stations.union(landmarkCells).union(turntable)
+        // What the track, the stations, the runways and the landmarks
+        // take: no prop, bush or forest tree on it.
+        let builtOn = stations.union(landmarkCells)
         builder.indexTrackOutline()
         // Decision 263: on a map not of the real world, seeded streets
         // between the lots, clear of the track and the platforms but where
@@ -462,11 +461,11 @@ extension Map3DScene {
                 // Decision 723: the cells the real buildings cover little
                 // of, which the houses along the roads are laid on, between
                 // them.
-                thinlyBuilt = builder.thinlyBuilt(but: scenes.union(taken.whole).union(turntable))
-                cityTaken = taken.whole.union(standing).union(turntable)
+                thinlyBuilt = builder.thinlyBuilt(but: scenes.union(taken.whole))
+                cityTaken = taken.whole.union(standing)
             } else {
                 if farBuildingsOnly {
-                    cityTaken = taken.whole.union(standing).union(turntable)
+                    cityTaken = taken.whole.union(standing)
                 }
                 // After the footprints here, as before: no scene has both,
                 // and what each layer added (decision 709) stays as it was.

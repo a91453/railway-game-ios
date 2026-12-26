@@ -285,7 +285,7 @@ public enum OpeningLandmarkPhoto {
     /// Every landmark the map draws: where, how wide and how high, metres.
     static let places: [(latitude: Double, longitude: Double, width: Float, height: Float)] =
         Map3DLandmarkRegistry.landmarks.map { ($0.latitude, $0.longitude, max($0.size.x, $0.size.y), $0.size.z) }
-            // Decision 2230: include the 17 legacy Taiwan landmarks (Taipei 101,
+            // Decision 2230: include the legacy Taiwan landmarks (Taipei 101,
             // Taipei Main Station, CKS Memorial Hall, etc.) so photographing
             // them counts for the Opening Festival mission.
             + Map3DTaipeiLandmark.allCases.map { landmark in
