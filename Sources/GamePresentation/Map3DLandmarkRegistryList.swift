@@ -330,6 +330,7 @@ extension Map3DLandmarkRegistry {
         Map3DSumiyoshiTaisha.registration,
         Map3DHeijoDaigokuden.registration,
         Map3DHoryujiSaiin.registration,
+        Map3DSaidaijiNara.registration,
         Map3DTaipeiEastGate.registration,
         Map3DTaipeiSmallSouthGate.registration,
         Map3DYasakaShrine.registration,
@@ -350,6 +351,8 @@ extension Map3DLandmarkRegistry {
         Map3DOunaskoskenSilta.registration,
         Map3DIsahayaMeganebashi.registration,
         Map3DNakatsuCastle.registration,
+        Map3DSendaiKyushuStation.registration,
+        Map3DSendaiKyushuStation.grounds,
         Map3DYilanStation.registration,
         Map3DYufuinStation.registration,
     ]
