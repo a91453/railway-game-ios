@@ -509,6 +509,7 @@ Rovaniemi Airport	ロヴァニエミ空港
 Rovaniemi Church	ロヴァニエミ教会
 Rovaniemi Local Heritage Museum	ロヴァニエミ郷土博物館
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
+Rovaniemi on the 3D map: rebuilt Santa Claus Village with the Arctic Circle line, double-deck Ounaskoski Bridge and Kemijärvi Station.	ロヴァニエミを強化：北極圏ライン付きサンタクロース村を刷新し、オウナスコスキ併用橋とケミヤルヴィ駅を追加。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
 Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
@@ -942,6 +943,7 @@ Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC 
 South	南
 South-Link Line	南廻線
 Southern Branch of the Palace Museum	故宮南院
+Southern Taiwan landmarks rebuilt: Fo Guang Shan Buddha Museum with eight pagodas, Chihkan Tower garden and Dragon & Tiger Pagodas.	南台湾の名所を刷新：高雄・仏光山仏陀記念館の八塔、台南・赤崁楼の庭園全域、蓮池潭の龍虎塔。
 Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
