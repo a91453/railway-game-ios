@@ -292,13 +292,36 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
         XCTAssertFalse(north.addSharedLandmark("tw-xiluo-span", foot: .zero, turn: 0, at: .zero))
     }
 
-    /// What it saves on the GPU, by the landmarks' budget's count (32 bytes
-    /// a packed vertex, 4 an index, 56 an instance; `testTheBudgets`): six
-    /// models once each and 62 records in the place of 62 copies.
-    func testTheMemoryItSaves() throws {
-        func bytes(_ mesh: Map3DMesh) -> Int {
-            mesh.vertices.count * MemoryLayout<Map3DPackedVertex>.stride + mesh.indices.count * MemoryLayout<UInt32>.stride
+    /// Decision 2267: a chunk's own meshes, with the landmarks copied into
+    /// them where they stand, go to the GPU with each vertex once and draw
+    /// the triangles they did, in the order the chunk's index ranges count
+    /// on (``Map3DScene/Chunk/baseIndexCount``, its far levels).
+    func testAChunksMeshesKeepTheirTriangles() throws {
+        let chunks = try laid(.pagodas).builder.chunks()
+        var before = 0, after = 0
+        for chunk in chunks {
+            for (mesh, name) in [(chunk.mesh, "mesh"), (chunk.far, "far"), (chunk.close, "close"), (chunk.standIn, "standIn"),
+                                 (chunk.shadows, "shadows"), (chunk.facade, "facade")] where !mesh.isEmpty {
+                let plain = Map3DPackedMesh(mesh, welding: false), welded = Map3DPackedMesh(mesh)
+                XCTAssertEqual(welded.indices.count, plain.indices.count)
+                XCTAssertNil(plain.indices.indices.first {
+                    !plain.vertices[Int(plain.indices[$0])].hasSameBits(as: welded.vertices[Int(welded.indices[$0])])
+                }, "\(chunk.column),\(chunk.row) \(name)")
+                before += plain.gpuBytes
+                after += welded.gpuBytes
+            }
         }
+        XCTAssertGreaterThan(chunks.reduce(0) { $0 + $1.far.triangleCount }, 4_000, "the measure: Fo Guang Shan's main hall copied into them")
+        XCTAssertLessThan(after, before)
+        print("PACKED-MESH-2267 Fo Guang Shan's chunks: \(before) bytes, \(after) with each vertex once")
+    }
+
+    /// What it saves on the GPU, by the landmarks' budget's count (32 bytes
+    /// a packed vertex, each once since decision 2267, 4 an index, 56 an
+    /// instance; `testTheBudgets`): six models once each and 62 records in
+    /// the place of 62 copies.
+    func testTheMemoryItSaves() throws {
+        func bytes(_ mesh: Map3DMesh) -> Int { Map3DPackedMesh(mesh).budgetBytes }
         var copies = 0, shared = 0, records = 0
         for place in Place.allCases {
             for (name, count) in place.counts {
@@ -309,8 +332,8 @@ final class Map3DLandmarkInstancesTests: XCTestCase {
             }
         }
         XCTAssertEqual(records, 62 * 56)
-        XCTAssertEqual(copies, 9_032_688)
-        XCTAssertEqual(shared, 715_176)
-        XCTAssertEqual(copies - shared - records, 8_314_040, "8.31 MB")
+        XCTAssertEqual(copies, 6_396_528)
+        XCTAssertEqual(shared, 517_480)
+        XCTAssertEqual(copies - shared - records, 5_875_576, "5.88 MB")
     }
 }

@@ -89,11 +89,8 @@ public enum Map3DCityKitPrototypes {
         public var triangleCount: Int { mesh.triangleCount }
 
         /// The bytes its vertex and index buffers take on the GPU
-        /// (``Map3DPackedVertex``, 16-bit indices where they fit).
-        public var gpuBytes: Int {
-            let indexBytes = Map3DPackedVertex.canUseUInt16Indices(vertexCount: mesh.vertices.count) ? 2 : 4
-            return mesh.vertices.count * MemoryLayout<Map3DPackedVertex>.stride + mesh.indices.count * indexBytes
-        }
+        /// (``Map3DPackedMesh``, 16-bit indices where they fit).
+        public var gpuBytes: Int { Map3DPackedMesh(mesh).gpuBytes }
 
         init(_ raw: Map3DMesh) {
             var looked = raw
