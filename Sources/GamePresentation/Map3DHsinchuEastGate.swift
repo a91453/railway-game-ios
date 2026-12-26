@@ -24,7 +24,7 @@ enum Map3DHsinchuEastGate {
                   Map3DPalette.cityOfficeWalls[3], Map3DPalette.timber, Map3DPalette.heritageBrick, Map3DPalette.cityRoofs[2].color,
                   Map3DPalette.paved, Map3DPalette.signBracket, Map3DPalette.hallWalls[0], Map3DPalette.hallRoofs[0],
                   Map3DPalette.patinaGreen, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick],
-        glass: [],
+        glass: [], floodlit: [9, 12, 13, 16, 18],
         encoded: encoded,
         // 10.78 m over its ground.
         size: (8.90, 12.38, 11.03))

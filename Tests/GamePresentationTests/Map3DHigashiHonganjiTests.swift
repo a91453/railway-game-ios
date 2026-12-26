@@ -52,7 +52,7 @@ final class Map3DHigashiHonganjiTests: XCTestCase {
                 XCTAssertEqual((along.low + along.high) / 2, ridge.north, accuracy: 0.02, ridge.name)
                 XCTAssertEqual(try reach(tops.map(\.z)).high, ridge.top, accuracy: 0.02, ridge.name)
             }
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

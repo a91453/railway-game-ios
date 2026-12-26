@@ -20,7 +20,7 @@
       "triangles" : 4
     },
     "set-STEAM-car" : {
-      "hash" : "e4450c1bf76605af",
+      "hash" : "babea2a0bf21e1f6",
       "triangles" : 1944
     },
     "set-STEAM-head" : {
@@ -28,7 +28,7 @@
       "triangles" : 8092
     },
     "set-STEAM-tail" : {
-      "hash" : "e82d5e416a39a90",
+      "hash" : "33ed115d7ecf3296",
       "triangles" : 2024
     },
     "set-STEAM-tender" : {
@@ -36,7 +36,7 @@
       "triangles" : 3048
     },
     "set-STEAMFar-car" : {
-      "hash" : "64469c90b118a905",
+      "hash" : "944e377a285598e4",
       "triangles" : 566
     },
     "set-STEAMFar-head" : {
@@ -44,7 +44,7 @@
       "triangles" : 2296
     },
     "set-STEAMFar-tail" : {
-      "hash" : "aba7abd4f86b4e83",
+      "hash" : "93be9c226843f551",
       "triangles" : 614
     },
     "set-STEAMFar-tender" : {

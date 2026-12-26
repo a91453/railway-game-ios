@@ -29,7 +29,7 @@ final class Map3DTaipeiDomeTests: XCTestCase {
                 XCTAssertEqual(try XCTUnwrap(model.vertices.map(\.z).max()), landmark.size.z, accuracy: 0.011, landmark.id)
                 // Its windows are glass, lit at night, all upright; nothing
                 // else is.
-                let panes = model.vertices.filter { $0.layer != LandmarkMesh.plain }
+                let panes = model.vertices.filter { $0.isWindow }
                 XCTAssertEqual(Set(panes.map(\.color)), Set(glass), landmark.id)
                 XCTAssertTrue(panes.allSatisfy { $0.layer == Map3DVertex.curtainGlass && abs($0.nz) < 0.05 }, landmark.id)
             }

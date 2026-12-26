@@ -36,35 +36,35 @@
       "triangles" : 64
     },
     "set-jrcentral315-car" : {
-      "hash" : "7c9a1ba0520d36aa",
+      "hash" : "2e283c3600da46ac",
       "triangles" : 3584
     },
     "set-jrcentral315-head" : {
-      "hash" : "81927f9736ce8bc5",
+      "hash" : "f1ef6615dbcc9474",
       "triangles" : 4540
     },
     "set-jrcentral315-panto" : {
-      "hash" : "be38452b284c4530",
+      "hash" : "49cad798ab08285d",
       "triangles" : 3932
     },
     "set-jrcentral315-tail" : {
-      "hash" : "fb39a1b8467645e0",
+      "hash" : "79ff6af9d859e919",
       "triangles" : 4540
     },
     "set-jrcentral315Far-car" : {
-      "hash" : "4a123fff726ef608",
+      "hash" : "19c48c478510252c",
       "triangles" : 1420
     },
     "set-jrcentral315Far-head" : {
-      "hash" : "ec588e8b08b470f3",
+      "hash" : "d648187027d7de28",
       "triangles" : 2056
     },
     "set-jrcentral315Far-panto" : {
-      "hash" : "aba75f66075b3641",
+      "hash" : "6dfa40108aac0645",
       "triangles" : 1600
     },
     "set-jrcentral315Far-tail" : {
-      "hash" : "42e366f7423eadf6",
+      "hash" : "14f2d7c1912e614f",
       "triangles" : 2056
     }
   }

@@ -24,7 +24,7 @@ enum Map3DAmagasakiCastle {
         palette: [Map3DPalette.paved, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.arcade,
                   Map3DPalette.limestoneWarm, Map3DPalette.timber, Map3DPalette.ballast, Map3DPalette.concrete,
                   Map3DPalette.plaza, Map3DPalette.embankment, Map3DPalette.water, Map3DPalette.signBracket],
-        glass: [11],
+        glass: [11], floodlit: [0],
         encoded: encoded,
         size: (58.20, 61.44, 27.39))
 }

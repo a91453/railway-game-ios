@@ -89,6 +89,13 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
             self.frames = frames
             self.framesLeft = framesLeft
         }
+
+        /// CRASH-182: whether it is `other` with no stack and less said of
+        /// it, as an earlier build kept it.
+        func isBare(of other: Event) -> Bool {
+            frames.isEmpty && self != other && kind == other.kind && time == other.time && stamp == other.stamp && duration == other.duration
+                && app == other.app && system == other.system && (other.detail ?? "").hasPrefix(detail ?? "")
+        }
     }
 
     /// One frame of a call stack, as the system gives it, unsymbolicated:
@@ -174,7 +181,7 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
     /// nothing when it is not one. An event already kept is not added again
     /// (the app also reads past payloads at each start).
     public mutating func record(diagnostics json: Data) {
-        guard let payload = try? JSONDecoder().decode(RawDiagnosticPayload.self, from: json) else { return }
+        guard let payload = try? JSONDecoder().decode(RawDiagnosticPayload.self, from: Self.withoutDeepFrames(json)) else { return }
         let time = Self.time(payload.timeStampEnd) ?? Self.time(payload.timeStampBegin)
         let stamp = time == nil ? payload.timeStampEnd ?? payload.timeStampBegin : nil
         let groups: [(Event.Kind, [RawDiagnostic]?)] = [
@@ -186,7 +193,12 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
             for diagnostic in diagnostics ?? [] {
                 var event = Self.event(kind, diagnostic, time: time)
                 event.stamp = stamp
-                if !events.contains(event) {
+                // CRASH-182: one an earlier build kept without its stack,
+                // read again now that this can read it, takes its place.
+                if let bare = events.firstIndex(where: { $0.isBare(of: event) }) {
+                    events[bare] = event
+                    added = true
+                } else if !events.contains(event) {
                     events.append(event)
                     added = true
                 }
@@ -372,6 +384,13 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
             if let code = meta?.exceptionCode { details.append("code \(code)") }
             if let reason = meta?.terminationReason { details.append(reason) }
             if let message = meta?.exceptionReason?.composedMessage { details.append(message) }
+            // CRASH-182: which memory it touched ("STACK GUARD" of which
+            // thread, a mapped file, none), all there is to go by when the
+            // system gives no stack.
+            if let region = nonEmpty(meta?.virtualMemoryRegionInfo) {
+                let line = region.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+                details.append("memory: \(line.prefix(mostRegionText))")
+            }
         case .cpu:
             if let total = meta?.totalCPUTime { details.append("CPU \(total)" + (meta?.totalSampledTime.map { " / \($0)" } ?? "")) }
         case .diskWrites:
@@ -379,21 +398,29 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
         }
         let app = meta?.appVersion.map { version in meta?.appBuildVersion.map { "\(version) (\($0))" } ?? version }
         let path = heaviestPath(diagnostic.callStackTree)
+        if kind == .crash, path.isEmpty {
+            // CRASH-182: whether the system gave no stack or this read none.
+            details.append(diagnostic.callStackTree.map { "no frames in \($0.callStacks?.count ?? 0) call stacks" } ?? "no call stack given")
+        }
         return Event(
             kind: kind, time: time, duration: duration, detail: details.isEmpty ? nil : details.joined(separator: ", "), app: app,
             system: meta?.osVersion, frames: Array(path.prefix(mostFrames)), framesLeft: max(0, path.count - mostFrames)
         )
     }
 
-    /// The stack of the thread the event is attributed to (the first when
-    /// none is), innermost first. The tree's roots are the outermost
+    /// The stack of the thread the event is attributed to (the first with
+    /// frames when none is, or when that one has none), innermost first. The tree's roots are the outermost
     /// frames, each frame's sub-frames what it called; this follows from
     /// the root the frame with the most samples (the first of those tied)
     /// down to the innermost, leaving out the kernel's frames (no binary
     /// to symbolicate them with).
     private static func heaviestPath(_ tree: RawCallStackTree?) -> [Frame] {
         guard let stacks = tree?.callStacks, !stacks.isEmpty else { return [] }
-        let stack = stacks.first { $0.threadAttributed == true } ?? stacks[0]
+        let attributed = stacks.filter { $0.threadAttributed == true }, others = stacks.filter { $0.threadAttributed != true }
+        return (attributed + others).lazy.map(heaviestPath(in:)).first { !$0.isEmpty } ?? []
+    }
+
+    private static func heaviestPath(in stack: RawCallStack) -> [Frame] {
         var path: [Frame] = []
         var next = heaviest(stack.callStackRootFrames)
         var depth = 0
@@ -409,6 +436,46 @@ public struct DeviceDiagnostics: Codable, Hashable, Sendable {
             depth += 1
         }
         return path.reversed()
+    }
+
+    /// How much of the text on the memory a crash touched is kept.
+    private static let mostRegionText = 400
+
+    /// `JSONDecoder` reads nothing nested deeper than 512, two for each
+    /// frame of a call stack.
+    static let deepestNesting = 500
+
+    /// CRASH-182: `json` with the arrays nested past ``deepestNesting``
+    /// emptied. A stack that ran out is hundreds of calls deep, and the
+    /// whole payload was lost for it; now only its innermost calls are,
+    /// those of one that calls itself being the same all the way.
+    static func withoutDeepFrames(_ json: Data) -> Data {
+        var kept: [UInt8] = []
+        kept.reserveCapacity(json.count)
+        var depth = 0, isInText = false, isEscaped = false
+        /// The depth of the array being left out.
+        var leftOut: Int?
+        for byte in json {
+            let isStructure = !isInText
+            if isInText {
+                if isEscaped { isEscaped = false } else if byte == UInt8(ascii: "\\") { isEscaped = true } else if byte == UInt8(ascii: "\"") { isInText = false }
+            } else if byte == UInt8(ascii: "\"") {
+                isInText = true
+            }
+            if isStructure, byte == UInt8(ascii: "[") || byte == UInt8(ascii: "{") {
+                depth += 1
+                if leftOut == nil, depth >= deepestNesting, byte == UInt8(ascii: "[") {
+                    leftOut = depth
+                    kept.append(byte)
+                }
+            }
+            if isStructure, byte == UInt8(ascii: "]") || byte == UInt8(ascii: "}") {
+                if leftOut == depth { leftOut = nil }
+                depth -= 1
+            }
+            if leftOut == nil { kept.append(byte) }
+        }
+        return Data(kept)
     }
 
     /// Where the kernel's addresses begin on Apple's 64-bit systems.
@@ -542,12 +609,13 @@ private struct RawDiagnostic: Decodable {
 private struct RawMetaData: Decodable {
     var appVersion, appBuildVersion, osVersion: String?
     var hangDuration, launchDuration, totalCPUTime, totalSampledTime, writesCaused, terminationReason: String?
+    var virtualMemoryRegionInfo: String?
     var exceptionType, exceptionCode, signal: Int?
     var exceptionReason: RawExceptionReason?
 
     enum CodingKeys: String, CodingKey {
         case appVersion, appBuildVersion, osVersion, hangDuration, launchDuration, totalCPUTime, totalSampledTime, writesCaused
-        case terminationReason, exceptionType, exceptionCode, signal, exceptionReason
+        case terminationReason, exceptionType, exceptionCode, signal, exceptionReason, virtualMemoryRegionInfo
     }
 
     init(from decoder: Decoder) throws {
@@ -565,6 +633,7 @@ private struct RawMetaData: Decodable {
         exceptionCode = c.lenient(.exceptionCode)
         signal = c.lenient(.signal)
         exceptionReason = c.lenient(.exceptionReason)
+        virtualMemoryRegionInfo = c.lenient(.virtualMemoryRegionInfo)
     }
 }
 

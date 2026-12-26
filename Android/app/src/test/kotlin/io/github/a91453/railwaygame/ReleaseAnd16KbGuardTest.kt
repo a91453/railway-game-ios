@@ -86,4 +86,20 @@ class ReleaseAnd16KbGuardTest {
         // The APKs are checked after both are built.
         assertTrue(job.indexOf("check-apk-16kb.py \"\$RUNNER_TEMP/app-debug-opengl.apk\"") > job.indexOf("cp app/build/outputs/apk/debug/app-debug.apk \"\$RUNNER_TEMP/app-debug-opengl.apk\""))
     }
+
+    @Test
+    fun decision2265_aSwiftSourceTheTestsReadRunsThemAgain() {
+        val gradle = File(appDir, "build.gradle.kts").readText()
+        val inputs = block(gradle, "tasks.withType<Test>().configureEach").substringBefore(".withPropertyName(\"filesTheTestsRead\")")
+        for ((folder, patterns) in listOf(
+            "GameCore" to """"**/*.swift"""",
+            "GameCoreC" to """"**/*.swift", "**/*.h", "**/*.c"""",
+            "GameCoreJNI" to """"**/*.h", "**/*.c"""",
+            "Map3DTrackLayout" to """"**/*.swift"""",
+            "GamePresentation" to """"*.swift", "Translations/*.swift"""",
+        )) {
+            val line = "fileTree(repository.resolve(\"Sources/$folder\")) { include($patterns) },"
+            assertTrue("the tests' inputs lack $line", inputs.contains(line))
+        }
+    }
 }

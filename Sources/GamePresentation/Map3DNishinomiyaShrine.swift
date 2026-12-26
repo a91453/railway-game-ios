@@ -30,7 +30,7 @@ enum Map3DNishinomiyaShrine {
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terracottaTile,
                   Map3DPalette.terrazzo, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.water],
         // paneSky: the assembly hall's windows.
-        glass: [6],
+        glass: [6], floodlit: [9, 11, 15, 16],
         encoded: encoded,
         // The shrine's own buildings (OpenStreetMap ways) that its far
         // model, which clears the ground, leaves out or stands beside:

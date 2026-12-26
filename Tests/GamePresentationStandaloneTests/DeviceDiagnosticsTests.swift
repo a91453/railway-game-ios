@@ -177,6 +177,69 @@ final class DeviceDiagnosticsTests: XCTestCase {
         XCTAssertNil(DeviceDiagnostics().reportText(in: .english))
     }
 
+    private func crash(_ metadata: String, stacks: String?) -> Data {
+        let tree = stacks.map { ", \"callStackTree\": {\"callStacks\": [\($0)]}" } ?? ""
+        return data("""
+            {"timeStampEnd": "2026-12-26 15:31:02 +0000", "crashDiagnostics": [{"diagnosticMetaData":
+              {"exceptionType": 1, "exceptionCode": 2, "signal": 11, "appVersion": "0.8.0", "appBuildVersion": "182"\(metadata)}\(tree)}]}
+            """)
+    }
+
+    /// CRASH-182: a stack that ran out is nested deeper than `JSONDecoder`
+    /// reads; the crash is kept, with the frames down to there.
+    func testACrashWithAStackHundredsOfCallsDeepIsKept() throws {
+        for calls in [240, 249, 250, 256, 600, 2_000] {
+            var stack = ""
+            for call in 0..<calls { stack += "{\"binaryName\": \"a]}\\\"[{\", \"address\": \(call + 1), \"subFrames\": [" }
+            stack += String(repeating: "]}", count: calls)
+            var diagnostics = DeviceDiagnostics()
+            diagnostics.record(diagnostics: crash("", stacks: "{\"threadAttributed\": true, \"callStackRootFrames\": [\(stack)]}"))
+            let event = try XCTUnwrap(diagnostics.events.first, "\(calls) calls")
+            XCTAssertEqual(event.frames.count, DeviceDiagnostics.mostFrames, "\(calls) calls")
+            XCTAssertGreaterThanOrEqual(event.frames.count + event.framesLeft, min(calls, 240), "\(calls) calls")
+            XCTAssertEqual(event.frames.first?.binary, "a]}\"[{")
+        }
+        let shallow = data(Self.hangPayload)
+        XCTAssertEqual(DeviceDiagnostics.withoutDeepFrames(shallow), shallow)
+    }
+
+    /// CRASH-182: a crash whose attributed thread has no frames shows
+    /// another thread's; one with none at all says so, and which memory it
+    /// touched.
+    func testACrashWithoutAStackSaysWhatThereIs() throws {
+        let frame = "{\"threadAttributed\": false, \"callStackRootFrames\": [{\"binaryName\": \"RailwayGame\", \"address\": 7}]}"
+        var diagnostics = DeviceDiagnostics()
+        diagnostics.record(diagnostics: crash("", stacks: "{\"threadAttributed\": true, \"callStackRootFrames\": []}, \(frame)"))
+        XCTAssertEqual(diagnostics.events.first?.frames.map(\.address), [7])
+
+        diagnostics = DeviceDiagnostics()
+        diagnostics.record(diagnostics: crash("", stacks: "{\"threadAttributed\": true}"))
+        XCTAssertEqual(diagnostics.events.first?.detail, "EXC_BAD_ACCESS (1), SIGSEGV (11), code 2, no frames in 1 call stacks")
+
+        diagnostics = DeviceDiagnostics()
+        diagnostics.record(diagnostics: crash(", \"virtualMemoryRegionInfo\": \"0x16b is in\\n  STACK GUARD\"", stacks: nil))
+        XCTAssertEqual(diagnostics.events.first?.detail,
+                       "EXC_BAD_ACCESS (1), SIGSEGV (11), code 2, memory: 0x16b is in STACK GUARD, no call stack given")
+    }
+
+    /// CRASH-182: a crash an earlier build kept without its stack is
+    /// replaced, not told twice, when its payload is read again.
+    func testACrashKeptBareIsReplacedWhenReadAgain() throws {
+        let old = DeviceDiagnostics.Event(
+            kind: .crash, time: DeviceDiagnostics.time("2026-12-26 15:31:02 +0000"), duration: nil,
+            detail: "EXC_BAD_ACCESS (1), SIGSEGV (11), code 2", app: "0.8.0 (182)", system: nil, frames: [], framesLeft: 0
+        )
+        let kept = try JSONEncoder().encode(["events": [old]])
+        var fields = try XCTUnwrap(JSONSerialization.jsonObject(with: kept) as? [String: Any])
+        fields["days"] = [Any]()
+        var diagnostics = DeviceDiagnostics.decoded(try JSONSerialization.data(withJSONObject: fields))
+        XCTAssertEqual(diagnostics.events, [old])
+        for _ in 0..<2 {
+            diagnostics.record(diagnostics: crash("", stacks: nil))
+            XCTAssertEqual(diagnostics.events.map(\.detail), ["EXC_BAD_ACCESS (1), SIGSEGV (11), code 2, no call stack given"])
+        }
+    }
+
     func testOnlyTheNewestAreKeptAndLongStacksAreCut() throws {
         var diagnostics = DeviceDiagnostics()
         // A stack deeper than is kept: 60 frames, the root outermost, each

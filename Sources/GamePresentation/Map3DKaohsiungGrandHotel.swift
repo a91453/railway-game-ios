@@ -24,7 +24,7 @@ enum Map3DKaohsiungGrandHotel {
                   Map3DPalette.houseWalls[1].color, Map3DPalette.patinaGreen, Map3DPalette.trainRed, Map3DPalette.hallWalls[3],
                   Map3DPalette.slateRoofTile, Map3DPalette.cityRoofs[2].color, Map3DPalette.arcade, Map3DPalette.heritageBrick,
                   Map3DPalette.gold, Map3DPalette.hallRoofs[3], Map3DPalette.trunk, Map3DPalette.terracottaTile],
-        glass: [8],
+        glass: [8], floodlit: [3, 6, 12],
         encoded: encoded,
         // 35.98 m over its forecourt.
         size: (115.87, 69.28, 37.98))

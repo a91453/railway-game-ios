@@ -1,8 +1,9 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 988: the 700T, the owner's old 700 series cars painted as the
-/// real train, in the place of the recipe's 700T and its far set.
+/// Decision 2260: the 700T, the studio's cars near and far, in the place
+/// of the owner's old 700 series cars painted as the real train (decision
+/// 988).
 final class Map3DTHSR700TTests: XCTestCase {
     private let white = Map3DTrainShapeRefresh.highSpeedBodyColor
     private let orange = Map3DTrainShapeRefresh.highSpeedBandColor
@@ -27,7 +28,7 @@ final class Map3DTHSR700TTests: XCTestCase {
         // pantograph's head is under the 5.2 m wire.
         XCTAssertEqual(try XCTUnwrap(Map3DTHSR700T.model(.cab)).maximum.z, 3.88, accuracy: 0.02)
         XCTAssertEqual(try XCTUnwrap(Map3DTHSR700T.model(.middle)).maximum.z, 3.65, accuracy: 0.02)
-        XCTAssertEqual(try XCTUnwrap(Map3DTHSR700T.model(.pantograph)).maximum.z, 4.61, accuracy: 0.02)
+        XCTAssertEqual(try XCTUnwrap(Map3DTHSR700T.model(.pantograph)).maximum.z, 4.90, accuracy: 0.02)
     }
 
     /// The bogies stand where the real car's do (3.75 m from a coupling
@@ -94,6 +95,7 @@ final class Map3DTHSR700TTests: XCTestCase {
         XCTAssertEqual(Map3DTHSR700T.meshPalette, [
             white, orange, Map3DPalette.dark, Map3DPalette.tankStand, Map3DTrainStyle.glass,
             Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.steel,
+            Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
         ])
         XCTAssertEqual(orange, Map3DPalette.highSpeedOrange)
         for unit in Map3DTHSR700T.Unit.allCases {
@@ -108,7 +110,8 @@ final class Map3DTHSR700TTests: XCTestCase {
             let line = side.filter { $0.color == Map3DPalette.dark && $0.z < 2.02 }.map(\.z)
             XCTAssertEqual(try XCTUnwrap(line.min()), 1.88, accuracy: 0.01, "\(unit.rawValue): the line on the band")
             XCTAssertEqual(try XCTUnwrap(line.max()), 1.99, accuracy: 0.01, "\(unit.rawValue): the line's top")
-            let glass = side.filter { $0.color == Map3DTrainStyle.glass }.map(\.z)
+            // The windows are set into the wall, their glass 1.616 m out.
+            let glass = model.vertices.filter { $0.x > -8 && $0.x < -1 && abs($0.y) > 1.60 && $0.color == Map3DTrainStyle.glass }.map(\.z)
             XCTAssertGreaterThan(try XCTUnwrap(glass.min()), 1.99, "\(unit.rawValue): the line under the windows")
             // White under the band, down to the skirt.
             XCTAssertTrue(side.contains { $0.color == white && $0.z < 1.2 }, unit.rawValue)
@@ -158,7 +161,7 @@ final class Map3DTHSR700TTests: XCTestCase {
             let model = try XCTUnwrap(Map3DTHSR700T.model(unit))
             let wall = model.vertices.filter { abs($0.y) > 1.68 }
             let frame = wall.filter { $0.color == Map3DPalette.steel }.map(\.z)
-            let glass = wall.filter { $0.color == Map3DTrainStyle.glass }.map(\.z)
+            let glass = model.vertices.filter { abs($0.y) > 1.60 && $0.color == Map3DTrainStyle.glass }.map(\.z)
             let top = try XCTUnwrap(frame.max(), unit.rawValue), sill = try XCTUnwrap(frame.min(), unit.rawValue)
             XCTAssertGreaterThan(top, try XCTUnwrap(glass.max()), "\(unit.rawValue): the frame's top over the door's window")
             XCTAssertLessThan(top, 3.2, unit.rawValue)
@@ -177,7 +180,8 @@ final class Map3DTHSR700TTests: XCTestCase {
             var walls: [(points: [Map3DPoint], color: UInt32)] = []
             for first in stride(from: 0, to: model.vertices.count, by: 3) {
                 let points = model.vertices[first..<first + 3].map { Map3DPoint($0.x, $0.y, $0.z) }
-                if points.allSatisfy({ abs($0.y) > 1.68 }) { walls.append((points, model.vertices[first].color)) }
+                let least: Float = model.vertices[first].color == Map3DTrainStyle.glass ? 1.60 : 1.68
+                if points.allSatisfy({ abs($0.y) > least }) { walls.append((points, model.vertices[first].color)) }
             }
             for door in Map3DTHSR700T.doors(unit) {
                 XCTAssertGreaterThan(door.x.upperBound - door.x.lowerBound, 0.7, unit.rawValue)
@@ -206,15 +210,16 @@ final class Map3DTHSR700TTests: XCTestCase {
 
     /// Each coupled end has its hood, as the real train's joints have:
     /// the body's outline (its white over its skirt's grey, the full width
-    /// and height) drawn out to 2 cm from the coupling, so two cars are
-    /// 4 cm apart and not 0.6 m of open air beside a narrow gangway. The
+    /// and height) drawn out to 2 cm from the coupling on the middle line
+    /// and 38 mm less for each metre to the side, so two cars are 4 cm
+    /// apart there and do not meet at their sides on a curve. The
     /// band and the line are not carried across it.
     func testTheHoodsCloseTheGapBetweenCars() throws {
         for unit in Map3DTHSR700T.Unit.allCases {
             let model = try XCTUnwrap(Map3DTHSR700T.model(unit))
             let half = Map3DTHSR700T.length(unit) / 2
             for end: Float in unit.isCab ? [-1] : [-1, 1] {
-                let rim = model.vertices.filter { abs($0.x * end - (half - Map3DTHSR700T.hoodGap)) < 0.002 && $0.color != Map3DPalette.dark }
+                let rim = model.vertices.filter { $0.x * end > half - 0.092 && $0.x * end < half - Map3DTHSR700T.hoodGap + 0.002 && $0.color != Map3DPalette.dark }
                 let name = "\(unit.rawValue) \(end)"
                 XCTAssertEqual(rim.map { abs($0.y) }.max() ?? 0, 1.69, accuracy: 0.01, "\(name): as wide as the body")
                 XCTAssertEqual(rim.map(\.z).max() ?? 0, 3.65, accuracy: 0.01, "\(name): to the roof")
@@ -312,7 +317,7 @@ final class Map3DTHSR700TTests: XCTestCase {
             var spans: [ClosedRange<Float>] = []
             for first in stride(from: 0, to: model.vertices.count, by: 3) {
                 let corners = model.vertices[first..<first + 3]
-                guard corners.allSatisfy({ $0.y > 1.68 && $0.color == Map3DTrainStyle.glass && $0.z > 2.055 && $0.z < 2.565 }) else { continue }
+                guard corners.allSatisfy({ $0.y > 1.60 && $0.color == Map3DTrainStyle.glass && $0.z > 2.055 && $0.z < 2.565 }) else { continue }
                 spans.append((corners.map(\.x).min() ?? 0)...(corners.map(\.x).max() ?? 0))
             }
             var merged: [ClosedRange<Float>] = []
@@ -383,20 +388,18 @@ final class Map3DTHSR700TTests: XCTestCase {
 
     /// It has the recipe's 700T's place: the high-speed trains' set, the
     /// garage's high-speed row, the paints of decision 983; and the far
-    /// set's key names it now, so nothing that kept it is left without a
-    /// train.
+    /// set's key is its own far set's again.
     func testItHasTheRecipes700TsPlace() throws {
         let key = Map3DTHSR700T.key
-        XCTAssertNil(Map3DTrainSet.byKey[Map3DTHSR700T.formerFarKey])
-        XCTAssertEqual(Map3DTrainSet.named(Map3DTHSR700T.formerFarKey)?.key, key)
+        XCTAssertNotNil(Map3DTrainSet.byKey[Map3DTHSR700T.formerFarKey])
+        XCTAssertEqual(Map3DTrainSet.named(Map3DTHSR700T.formerFarKey)?.key, Map3DTHSR700T.formerFarKey)
         XCTAssertNotNil(Map3DModelPack.standard.layout(forType: Map3DTHSR700T.formerFarKey, count: 12))
         XCTAssertEqual(Map3DTrainSet.named("HSR")?.key, key)
         XCTAssertEqual(Map3DTrainSet.variant(of: "HSR", number: 2), "HSR")
-        // No far set: a car is under two thousand triangles, drawn as far
-        // as any train's model.
-        XCTAssertNil(try XCTUnwrap(Map3DTrainSet.byKey[key]).far)
-        XCTAssertFalse(Map3DTrainSet.nearOnly.contains(key))
-        XCTAssertEqual(Map3DTrainSet.reach(of: "HSR"), Map3DTrains.modelReach)
+        // Its far set from 500 m out: a near car is up to 9,464 triangles.
+        XCTAssertEqual(try XCTUnwrap(Map3DTrainSet.byKey[key]).far, Map3DTHSR700T.formerFarKey)
+        XCTAssertTrue(Map3DTrainSet.nearOnly.contains(key))
+        XCTAssertEqual(Map3DTrainSet.reach(of: "HSR"), Map3DTrainSet.tramReach)
         let entry = try XCTUnwrap(Map3DShowcase.entry(key))
         XCTAssertEqual(entry.category, .highSpeed)
         XCTAssertEqual(entry.defaultCars, 12)
@@ -413,6 +416,53 @@ final class Map3DTHSR700TTests: XCTestCase {
                            model.vertices.filter { $0.color == orange }.count, unit.rawValue)
             XCTAssertEqual(zip(painted, model.vertices).filter { $0.color != $1.color }.count,
                            model.vertices.filter { $0.color == orange }.count, unit.rawValue)
+        }
+    }
+
+    /// Decision 2260: each unit's light version has the near one's size,
+    /// less than 45 % of its triangles, no colour the near one has not,
+    /// and is in the pack for every car of the train; the teal paint
+    /// changes its band too.
+    func testTheFarCarsAreTheNearOnesLighter() throws {
+        let teal = try XCTUnwrap(Map3DTrainShapeRefresh.highSpeedPaints.paints.first)
+        var near = 0, far = 0
+        for (unit, count) in [(Map3DTHSR700T.Unit.cab, 2), (.middle, 8), (.pantograph, 2)] {
+            let full = try XCTUnwrap(Map3DTHSR700T.model(unit)), light = try XCTUnwrap(Map3DTHSR700T.model(unit, far: true), unit.rawValue)
+            near += full.triangleCount * count
+            far += light.triangleCount * count
+            XCTAssertLessThan(Float(light.triangleCount), Float(full.triangleCount) * 0.45, unit.rawValue)
+            for (a, b) in [(full.minimum, light.minimum), (full.maximum, light.maximum)] {
+                XCTAssertEqual(a.x, b.x, accuracy: 0.005, unit.rawValue)
+                XCTAssertEqual(a.y, b.y, accuracy: 0.005, unit.rawValue)
+                XCTAssertEqual(a.z, b.z, accuracy: 0.005, unit.rawValue)
+            }
+            XCTAssertTrue(Set(light.vertices.map(\.color)).isSubset(of: Set(full.vertices.map(\.color))), unit.rawValue)
+            XCTAssertTrue(light.vertices.contains { $0.color == orange }, unit.rawValue)
+            XCTAssertFalse(teal.painted(light.vertices).contains { $0.color == orange }, unit.rawValue)
+        }
+        XCTAssertEqual(near, 57_652)
+        XCTAssertEqual(far, 23_024)
+        XCTAssertEqual(TrainPaintFamily.named(set: Map3DTHSR700T.formerFarKey)?.id, Map3DTrainShapeRefresh.highSpeedPaints.id)
+        for role in ["head", "car", "panto", "carBack", "pantoBack", "tail"] {
+            XCTAssertNotNil(Map3DModelPack.standard.index(of: "set-\(Map3DTHSR700T.formerFarKey)-\(role)"), role)
+        }
+    }
+
+    /// Decision 2260: at night every passenger window is lit, the cab
+    /// car's fourteen a side and its doors' too, near and far, and the
+    /// windscreen is not, at either end of the train.
+    func testTheCabIsDarkAtNight() throws {
+        let pack = Map3DModelPack.standard
+        XCTAssertEqual(Map3DTHSR700T.cabReach, 7.7, accuracy: 0.001)
+        for key in [Map3DTHSR700T.key, Map3DTHSR700T.formerFarKey] {
+            for (role, ahead) in [("head", Float(1)), ("tail", -1)] {
+                let name = "set-\(key)-\(role)", index = try XCTUnwrap(pack.index(of: name))
+                XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DTHSR700T.cabReach, name)
+                let lit = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)].vertices.map { $0.x * ahead }
+                XCTAssertEqual(lit.max() ?? 0, 5.2, accuracy: 0.4, "\(name): the front door's window is lit, the windscreen is not")
+                XCTAssertLessThan(lit.min() ?? 0, -10, "\(name): and the back door's")
+                XCTAssertTrue(pack.models[index].vertices.contains { $0.layer == Map3DVertex.trainGlass && $0.x * ahead > 6 }, "\(name): the windscreen is glass by day")
+            }
         }
     }
 }

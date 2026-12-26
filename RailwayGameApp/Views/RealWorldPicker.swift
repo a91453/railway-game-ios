@@ -160,23 +160,23 @@ struct RealWorldPicker: View {
                 if size != .zero, let isSideBySide {
                     if isSideBySide {
                         HStack(spacing: 0) {
-                            preview
+                            Preview(host: self)
                             Divider()
                             // At accessibility sizes the map summaries wrap
                             // over many screens in a 360 pt column. Give the
                             // list more width while keeping the map usable.
-                            places
+                            Places(host: self)
                                 .frame(width: dynamicTypeSize.isAccessibilitySize ? size.width * 0.6 : min(360, size.width / 2))
                         }
                     } else {
                         VStack(spacing: 0) {
-                            preview
+                            Preview(host: self)
                                 .frame(height: CGFloat(RealWorldPickerLayout.portraitPreviewHeight(
                                     containerHeight: Double(size.height), isSearching: isSearchOpen
                                 )))
                                 .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: isSearchOpen)
                             Divider()
-                            places
+                            Places(host: self)
                         }
                     }
                 }
@@ -242,6 +242,20 @@ struct RealWorldPicker: View {
             launcher.pendingUnlock = nil
             unlockPresentation = MapUnlockPresentation(region: region)
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct Preview: View {
+        let host: RealWorldPicker
+        var body: some View { host.preview }
+    }
+
+    private struct Places: View {
+        let host: RealWorldPicker
+        var body: some View { host.places }
     }
 
     /// Apple's map with the game's map drawn as a square round its middle.

@@ -210,7 +210,8 @@ public enum Map3DTrainDoors {
             centre: Map3DSeries700.doors(.green), reverseCars: true, reversePanto: true)
         add(Map3DTHSR700T.key, Map3DTHSR700T.doors(.cab), car: Map3DTHSR700T.doors(.middle),
             panto: Map3DTHSR700T.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle))
+        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle),
+            panto: Map3DKyushu800.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DKyushu787.key, Map3DKyushu787.doors(.cab), tail: Map3DKyushu787.doors(.cabPantograph),
             car: Map3DKyushu787.doors(.middle), panto: Map3DKyushu787.doors(.middlePantograph), reverseCars: true)
         add(Map3DKyushu815.key, Map3DKyushu815.doors(.motor), tail: Map3DKyushu815.doors(.trailer))
@@ -836,7 +837,7 @@ public enum Map3DTrainDoors {
             if start.x <= mid { rear.append(start) }
             guard min(start.x, end.x) < mid, max(start.x, end.x) > mid else { continue }
             // Always interpolate from low to high so shared edges meet
-            // exactly. Each triangle has one flat normal and material.
+            // exactly. Each triangle has one material.
             let lo = start.x < end.x ? start : end, hi = start.x < end.x ? end : start
             let t = (mid - lo.x) / (hi.x - lo.x)
             var cut = lo
@@ -845,6 +846,8 @@ public enum Map3DTrainDoors {
             cut.z += (hi.z - lo.z) * t
             cut.u += (hi.u - lo.u) * t
             cut.v += (hi.v - lo.v) * t
+            let normal = Map3DTrainNormals.between(lo, hi, at: t)
+            (cut.nx, cut.ny, cut.nz) = (normal.x, normal.y, normal.z)
             front.append(cut)
             rear.append(cut)
         }

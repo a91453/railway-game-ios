@@ -31,6 +31,7 @@ enum Map3DCourtOfFinalAppeal {
         // plus `--centre` shift (+0.57 m east, -0.17 m north).
         latitude: 22.2809105, longitude: 114.1603630,
         palette: palette,
+        glass: [5], floodlit: [0], glowing: [4],
         encoded: encoded,
         // 38.00 m by 70.00 m turned 15.7° clockwise, 40.00 m to the Tudor crown.
         size: (54.37, 77.35, 40.00))

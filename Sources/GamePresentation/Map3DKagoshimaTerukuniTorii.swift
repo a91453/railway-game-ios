@@ -23,6 +23,7 @@ enum Map3DKagoshimaTerukuniTorii {
         // OSM node 877252402 (31.5939840, 130.5517689; `--centre` shift 0.00 m).
         latitude: 31.5939840, longitude: 130.5517689,
         palette: palette,
+        floodlit: [1],
         encoded: encoded,
         size: (19.28, 28.60, 20.00))
 }

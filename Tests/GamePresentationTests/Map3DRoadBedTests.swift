@@ -396,7 +396,12 @@ final class Map3DRoadBedTests: XCTestCase {
             XCTAssertLessThanOrEqual(last - here, 4 * (0.25 + Map3DRoadBed.ramp) + 0.02, "no steeper than its ground and the ramp")
             last = here
         }
-        for x: Float in [250, 400, 460] {
+        // Decision 2255: the ramp on a hill already too steep is spread further down it, so that
+        // the street is as little steeper than the hill as it can be: gone within 100 m.
+        let foot = try XCTUnwrap(top(460, 512, in: all, colour: Map3DPalette.road(.minor))) - hill(460) - minor
+        XCTAssertGreaterThanOrEqual(foot, -0.02)
+        XCTAssertLessThan(foot, 0.2)
+        for x: Float in [250, 400] {
             XCTAssertEqual(try XCTUnwrap(top(x, 512, in: all, colour: Map3DPalette.road(.minor)), "\(x)"), hill(x) + minor, accuracy: 0.02, "on its own ground at \(x)")
         }
         // Its own kerbs level all the way (its ground is level across).
@@ -439,6 +444,9 @@ final class Map3DRoadBedTests: XCTestCase {
         let west = road(line, kind: .tertiary, bounds: .init(minX: 0, minZ: 0, maxX: 480, maxZ: 1_024))
         let east = road(line, kind: .tertiary, bounds: .init(minX: 480, minZ: 0, maxX: 1_024, maxZ: 1_024))
         let split = triangles(built(hillside, roads: [west, east])), whole = triangles(built(hillside, roads: [road(line, kind: .tertiary)]))
+        // No step where the tiles meet (decision 2255: it was up to 6 cm on a hill this steep).
+        let ends = [Float(479.95), 480.05].map { x in top(x, 300 + (x - 200) * 2 / 3, in: split, colour: Map3DPalette.road(.tertiary)) }
+        XCTAssertEqual(try XCTUnwrap(ends[1]) - (try XCTUnwrap(ends[0])), 0.1 / 4, accuracy: 0.01, "the hill's own rise over 10 cm")
         for x: Float in [380, 470, 479, 481, 490, 600] {
             let z = 300 + (x - 200) * 2 / 3
             let a = try XCTUnwrap(top(x, z, in: split, colour: Map3DPalette.road(.tertiary)), "\(x)")
@@ -466,10 +474,11 @@ final class Map3DRoadBedTests: XCTestCase {
         let pBed = try XCTUnwrap(builder.state.roadBed.level(at: .init(x: 512, z: 512), along: (1, 0), onDeck: false))
         let mBed = try XCTUnwrap(builder.state.roadBed.level(at: .init(x: 512, z: 512), along: (0, 1), onDeck: false))
         XCTAssertEqual(pBed, mBed, accuracy: 0.01, "intersecting roads share exact junction elevation")
-        // Compare against minor alone (without primary): minor at 512 would be driven by primary's bed height.
+        // The minor road's own way there has no say in it: with only its few metres across the
+        // junction, the primary's height is the same (the junction level, as decision 2255 holds it).
         var alone = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: rough.bounds), world: rough)
         alone.trackCover = Map3DTrackCover(rough.railwaySnapshot(), builder: &alone)
-        alone.state.roadBed = alone.roadBed(of: Map3DBaseMap(roads: [road([(100, 512), (900, 512)], kind: .primary)]))
+        alone.state.roadBed = alone.roadBed(of: Map3DBaseMap(roads: [primaryRoad, road([(512, 500), (512, 524)], kind: .minor)]))
         let primaryAlone = try XCTUnwrap(alone.state.roadBed.level(at: .init(x: 512, z: 512), along: (1, 0), onDeck: false))
         XCTAssertEqual(pBed, primaryAlone, accuracy: 0.01, "higher road class owns the junction height")
     }

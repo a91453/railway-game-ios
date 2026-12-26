@@ -47,7 +47,7 @@ final class Map3DHoryujiSaiinTests: XCTestCase {
             XCTAssertEqual(tip.x, -13.54, accuracy: 0.5)
             XCTAssertEqual(tip.y, -12.92, accuracy: 0.5)
             XCTAssertEqual(try XCTUnwrap(corners.filter { abs($0.x - 17.9) < 8 && abs($0.y + 7.3) < 8 }.map(\.z).max()), 17.37, accuracy: 0.02)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

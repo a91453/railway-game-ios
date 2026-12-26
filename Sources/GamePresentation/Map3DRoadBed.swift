@@ -283,6 +283,18 @@ struct Map3DRoadBed: Sendable {
         }
     }
 
+    /// Decision 2255: the steepest a road is drawn off a bridge, a little under what the 3D
+    /// audit allows its class. Motorways keep to `Map3DRoadGrade`'s.
+    static func steepest(_ kind: Map3DBaseMap.RoadKind, ramp: Bool) -> Double {
+        switch kind {
+        case .motorway: 0.045
+        case .trunk: 0.05
+        case .primary, .secondary: 0.06
+        case .tertiary: 0.08
+        case .minor, .service: 0.09
+        }
+    }
+
     /// The bed's height `distance` metres along `along` / `levels`.
     static func level(along: [Double], levels: [Float], at distance: Double) -> Float {
         guard !levels.isEmpty else { return 0 }
@@ -579,16 +591,10 @@ extension Map3DScene.Builder {
             }
         }
 
-        // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
-        var smoothed = raw
-        for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 {
-            let isSurvey = surveyHits[r].contains(true)
-            let radius = isSurvey ? Bed.surveyRadius : Bed.smoothRadius
-            let sigma = isSurvey ? Bed.surveySigma : Bed.smoothSigma
-            let inv2s2 = -0.5 / (sigma * sigma)
+        /// Piece `r`'s heights along it, with those of the roads it carries on into for `radius` metres
+        /// past each end, and where its own begin among them.
+        func extended(_ r: Int, by radius: Double) -> (along: [Double], levels: [Float], own: Int) {
             let myLength = alongs[r][alongs[r].count - 1]
-
-            // Build local neighborhood points for piece `r` extending across chainPrev / chainNext up to `radius`.
             var extS: [Double] = []
             var extY: [Float] = []
             var visited: Set<Int> = [r]
@@ -621,7 +627,6 @@ extension Map3DScene.Builder {
             for item in backNodes.reversed() { extS.append(item.s); extY.append(item.y) }
             let myStartIdx = extS.count
             for idx in alongs[r].indices { extS.append(alongs[r][idx]); extY.append(raw[r][idx]) }
-            let myEndIdx = extS.count
 
             // Forward extension
             curLink = chainNext[r]
@@ -648,6 +653,27 @@ extension Map3DScene.Builder {
                 }
                 fwdOffset += lLen
             }
+            return (extS, extY, myStartIdx)
+        }
+
+        // Decision 2255: the elevation data's lone peaks and pits (a 20 m grid's one wrong point,
+        // a crease of the 64 m ground) are no road's. Across a road's pieces, so that both sides of
+        // a tile's edge lose the same ones: what a height becomes hangs on two spikes' width round it.
+        let filtered = result.pieces.indices.map { r -> [Float] in
+            guard !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 else { return raw[r] }
+            let (along, levels, own) = extended(r, by: Map3DRoadSlope.spikeWidth * 2)
+            return Array(Map3DRoadSlope.withoutSpikes(levels, along: along)[own..<(own + raw[r].count)])
+        }
+        raw = filtered
+
+        // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
+        var smoothed = raw
+        for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 {
+            let isSurvey = surveyHits[r].contains(true)
+            let radius = isSurvey ? Bed.surveyRadius : Bed.smoothRadius
+            let sigma = isSurvey ? Bed.surveySigma : Bed.smoothSigma
+            let inv2s2 = -0.5 / (sigma * sigma)
+            let (extS, extY, myStartIdx) = extended(r, by: radius)
 
             // Evaluate local linear regression at each station on piece `r`
             var lo = 0, hi = 0
@@ -683,7 +709,6 @@ extension Map3DScene.Builder {
                     smoothed[r][idx] = clamped
                 }
             }
-            _ = myEndIdx
         }
 
         // Preserve exact non-water fixed site levels (airfield runways, etc.); water cells keep smooth bank level.
@@ -1160,6 +1185,131 @@ extension Map3DScene.Builder {
                     applyAnchors(piece: r, anchors: combined)
                 }
             }
+        }
+
+        // 4e. Decision 2255: hold each road to its class's grade, the higher classes first.
+        levelSteepRoads()
+
+        /// Cuts and fills the ground roads where they are steeper than ``Map3DRoadBed/steepest(_:ramp:)``,
+        /// class by class: a class's roads meet each other at one height, and the classes over it where
+        /// those have settled. Level crossings, landmark bridges' decks, fixed sites and motorways keep theirs.
+        func levelSteepRoads() {
+            typealias Slope = Map3DRoadSlope
+            // Beside each sample, the road running along with it (as in 4d).
+            func beside(_ r: Int, _ i: Int) -> [(piece: Int, s: Double)] {
+                let p = places[r][i], way = ways[r][i]
+                var found: [(piece: Int, s: Double)] = []
+                for (other, seg) in segCells[segKey(p.x, p.z)] ?? [] where other != r {
+                    guard chainPrev[r]?.piece != other && chainNext[r]?.piece != other else { continue }
+                    let op = result.pieces[other], a = op.points[seg - 1], b = op.points[seg]
+                    let dx = b.x - a.x, dz = b.z - a.z, len = hypot(dx, dz)
+                    guard len > 0.01 else { continue }
+                    let share = ((p.x - a.x) * dx + (p.z - a.z) * dz) / (len * len)
+                    guard share >= 0 && share <= 1, abs(dx * way.x + dz * way.z) >= 0.85 * len else { continue }
+                    guard hypot(a.x + dx * share - p.x, a.z + dz * share - p.z) <= result.pieces[r].half + op.half + Bed.join else { continue }
+                    found.append((other, op.distances[seg - 1] + len * share))
+                }
+                return found
+            }
+            var meetings: [Int: [(own: Double, other: Int, there: Double)]] = [:]
+            for junction in junctions {
+                for m in junction.members {
+                    for o in junction.members where o.piece != m.piece { meetings[m.piece, default: []].append((m.s, o.piece, o.s)) }
+                }
+            }
+            for (chained, atStart) in [(chainPrev, true), (chainNext, false)] {
+                for (r, link) in chained.enumerated() {
+                    guard let link, let end = alongs[r].last, let there = alongs[link.piece].last else { continue }
+                    meetings[r, default: []].append((atStart ? 0 : end, link.piece, link.reverse == atStart ? 0 : there))
+                }
+            }
+            let level = result.pieces.indices.filter { !result.pieces[$0].onBridge && places[$0].count >= 2 }
+            var first: [Int: Int] = [:], count = 0
+            for r in level { first[r] = count; count += places[r].count }
+            var slope = Slope()
+            /// The two samples of piece `r` either side of `s`, and how far between them it is.
+            func between(_ r: Int, _ s: Double) -> (Int, Int, Float) {
+                let along = alongs[r], near = nearestSampleIndex(piece: r, targetS: s)
+                let low = min(max(along[near] > s ? near - 1 : near, 0), along.count - 2)
+                let share = (s - along[low]) / max(along[low + 1] - along[low], 1e-6)
+                return (first[r]! + low, first[r]! + low + 1, Float(min(max(share, 0), 1)))
+            }
+            // A road keeps its height where a bridge begins: the bridge's own slope hangs on it.
+            var abutments: [Int: Set<Int>] = [:]
+            for bridge in result.pieces where bridge.onBridge {
+                for p in [bridge.points[0], bridge.points[bridge.points.count - 1]] {
+                    for (r, seg) in segCells[segKey(p.x, p.z)] ?? [] where first[r] != nil {
+                        let a = result.pieces[r].points[seg - 1], near = Map3DRoadBridges.nearest(p, a, result.pieces[r].points[seg])
+                        guard near.distance <= 0.8 else { continue }
+                        let i = between(r, result.pieces[r].distances[seg - 1] + hypot(near.point.x - a.x, near.point.z - a.z))
+                        if i.2 < 1 { abutments[r, default: []].insert(i.0 - first[r]!) }
+                        if i.2 > 0 { abutments[r, default: []].insert(i.1 - first[r]!) }
+                    }
+                }
+            }
+            for r in level {
+                let piece = result.pieces[r], own = first[r]!, along = alongs[r]
+                let stays = piece.kind == .motorway
+                let grade = Bed.steepest(piece.kind, ramp: piece.isRamp)
+                let plateaus = pieceAnchors[r].filter { $0.plateau > 0 }, hasPavement = Self.sidewalk(of: piece.kind) > 0 && !piece.isRamp
+                let mouths = [0, along.count - 1].filter { i in
+                    map.tunnelEnds.contains { hypot($0.point.x - places[r][i].x, $0.point.z - places[r][i].z) <= 0.8 }
+                }.map { along[$0] }
+                for i in along.indices {
+                    let p = places[r][i], h = smoothed[r][i]
+                    var node = Slope.Node(x: east + p.x, z: south + p.z, height: h, low: h, high: h, rank: piece.priority)
+                    let held = stays || railPinned[r].contains(i) || abutments[r]?.contains(i) == true
+                        || (deckAnchors[r]?.contains { abs($0.s - along[i]) < 0.01 } ?? false)
+                        || (!state.levels.isEmpty && fixedLevel(at: p)?.kind == .ground)
+                    if !held {
+                        let ground = drawnGround(x: Float(p.x), z: Float(p.z))
+                        node.high = max(h, (surveyHits[r][i] ? min(ground, h) : ground) + Slope.tallestFill)
+                        // Neither under the water's edge nor through a building.
+                        let bank = bankGround(x: Float(p.x), z: Float(p.z)) - ground > 0.3
+                        if !bank && !result.buildingGuard.clampReaches(at: p, along: ways[r][i], half: piece.half, minusReach: piece.half, plusReach: piece.half).blocked {
+                            node.low = min(ground - Slope.deepestCut, h - Slope.surveyedCut)
+                        }
+                    }
+                    slope.nodes.append(node)
+                    guard i > 0, !stays else { continue }
+                    let length = along[i] - along[i - 1], middle = (along[i] + along[i - 1]) / 2
+                    var climb = grade * length
+                    if plateaus.contains(where: { abs($0.s - middle) <= $0.plateau }) {
+                        climb = 0
+                    } else if hasPavement, plateaus.contains(where: { abs($0.s - middle) <= $0.plateau + Slope.cornerReach }) {
+                        climb *= Slope.cornerShare
+                    }
+                    for mouth in mouths { climb *= min(max((abs(middle - mouth) - Slope.tunnelLevel) / Slope.tunnelEase, 0), 1) }
+                    slope.links.append(.init(from: own + i - 1, to: own + i, climb: Float(climb), length: Float(length)))
+                }
+                guard !stays else { continue }
+                for meeting in meetings[r] ?? [] where first[meeting.other] != nil {
+                    let i = nearestSampleIndex(piece: r, targetS: meeting.own), other = meeting.other
+                    if result.pieces[other].priority == piece.priority {
+                        guard other > r else { continue }
+                        // One height: a crossing's middle is level, so the samples nearest it are as good as it.
+                        let j = nearestSampleIndex(piece: other, targetS: meeting.there)
+                        slope.links.append(.init(from: own + i, to: first[other]! + j, climb: 0, length: 0))
+                    } else if result.pieces[other].priority > piece.priority {
+                        let there = between(other, meeting.there)
+                        slope.meetings.append(.init(node: own + i, first: there.0, second: there.1, share: there.2))
+                    }
+                }
+                for i in along.indices {
+                    for (other, s) in beside(r, i) where first[other] != nil {
+                        guard abs(Bed.level(along: alongs[other], levels: smoothed[other], at: s) - smoothed[r][i]) <= Bed.merged else { continue }
+                        if result.pieces[other].priority == piece.priority {
+                            let j = nearestSampleIndex(piece: other, targetS: s)
+                            slope.links.append(.init(from: own + i, to: first[other]! + j, climb: abs(smoothed[other][j] - smoothed[r][i]), length: 0))
+                        } else if result.pieces[other].priority > piece.priority {
+                            let there = between(other, s)
+                            slope.meetings.append(.init(node: own + i, first: there.0, second: there.1, share: there.2))
+                        }
+                    }
+                }
+            }
+            let levelled = slope.levelled()
+            for r in level where result.pieces[r].kind != .motorway { smoothed[r] = Array(levelled[first[r]!..<(first[r]! + places[r].count)]) }
         }
 
         // 5. Align bridge ends (`onBridge == true`) cleanly with adjoining ground road elevations

@@ -1,0 +1,2 @@
+en: Updating every overseas map in one day now goes through, and a map waiting for tomorrow's copy limit no longer says its download can't be used.
+zh: 一天內可以更新完所有海外地圖；要等到明天才能繼續的地圖，不會再顯示「下載的資料無法使用」。

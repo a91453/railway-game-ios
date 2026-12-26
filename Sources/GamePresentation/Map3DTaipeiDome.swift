@@ -19,7 +19,7 @@ enum Map3DTaipeiDome {
         // plinthTread, paneSky: all existing slots.
         palette: [Map3DPalette.hallWalls[0], Map3DPalette.tankSteel, Map3DPalette.shutterGrey, Map3DPalette.hallWalls[2],
                   Map3DPalette.steel, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.paneSky],
-        glass: [7],
+        glass: [7], floodlit: [4],
         encoded: encoded,
         // The shopping centre (OpenStreetMap way 442195152) is wrapped
         // round the west of it, 0.2 m from its wall: the middle of its

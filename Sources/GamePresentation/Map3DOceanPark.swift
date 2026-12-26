@@ -72,7 +72,8 @@ enum Map3DOceanParkTower {
         id: "hk-ocean-park-tower", map: "hongkong",
         // OSM way 92241278 (the tower's round base station).
         latitude: 22.2336703, longitude: 114.1703929,
-        palette: palette, encoded: encoded,
+        palette: palette,
+        glass: [3], floodlit: [6], glowing: [1], encoded: encoded,
         // The 15.6 m round base, 72 m to the antenna's tip.
         size: (15.60, 15.60, 72.00))
 }
@@ -91,7 +92,8 @@ enum Map3DOceanParkAquarium {
         // OSM way 96936293's middle, an 87 m by 64 m outline turned 126°
         // (`--turn 126`).
         latitude: 22.2458626, longitude: 114.1746654,
-        palette: palette, encoded: encoded,
+        palette: palette,
+        floodlit: [2], encoded: encoded,
         // 70 m by 50 m turned 126°, 30 m to the egg's top.
         size: (81.60, 86.02, 30.00))
 }
@@ -117,7 +119,8 @@ enum Map3DOceanParkCoaster {
         // its model's 0 is its lowest foot, this far under the ground at
         // its middle (decision 913's sink).
         sink: 21.94,
-        palette: palette, encoded: encoded,
+        palette: palette,
+        floodlit: [0], encoded: encoded,
         // 160.23 m by 65.12 m turned 91°, 34 m to the top of the track
         // on level ground; 60.73 m from its lowest foot on the slope.
         size: (64.74, 160.15, 60.73))
@@ -142,7 +145,8 @@ enum Map3DOceanParkWheel {
         // The far model: the near one's base and bearings, its legs as
         // bars (`tools/landmarks/ocean_park_wheel_far.py`), the studio's
         // far stand keeping 108 of the near one's 132 triangles.
-        palette: palette, encoded: encoded.merging(["hk-ocean-park-wheel-far": farStand]) { $1 },
+        palette: palette,
+        floodlit: [2], encoded: encoded.merging(["hk-ocean-park-wheel-far": farStand]) { $1 },
         // The A-frame and its base (`--only-node stand`), turned 19°, to
         // the axle's bearing.
         size: (18.38, 14.66, 18.48),
@@ -184,7 +188,8 @@ enum Map3DOceanParkCableStationLower {
         // cable lines' lower ends; the line runs 106.1° clockwise from
         // east up the hill (`--turn -16`).
         latitude: 22.2464683, longitude: 114.1764632,
-        palette: palette, encoded: encoded,
+        palette: palette,
+        glass: [2], floodlit: [4], encoded: encoded,
         // 40 m by 20 m turned 16° clockwise, 12 m to the plant rooms.
         size: (43.96, 30.26, 12.00))
 }
@@ -196,7 +201,8 @@ enum Map3DOceanParkCableStationUpper {
         id: "hk-ocean-park-cable-station-upper", map: "hongkong",
         // The middle between OSM's two cable lines' upper ends.
         latitude: 22.2336701, longitude: 114.1724903,
-        palette: Map3DOceanParkCableStationLower.palette, encoded: encoded,
+        palette: Map3DOceanParkCableStationLower.palette,
+        glass: [2], floodlit: [4], encoded: encoded,
         size: (43.96, 30.26, 12.00))
 }
 

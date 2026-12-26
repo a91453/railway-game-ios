@@ -31,6 +31,7 @@ enum Map3DKumamotoCityHall {
         // `--centre` shift (-2.62 m east, -1.37 m north).
         latitude: 32.8032581, longitude: 130.7080370,
         palette: palette,
+        glass: [1, 6],
         encoded: encoded,
         size: (106.08, 123.24, 64.10))
 }

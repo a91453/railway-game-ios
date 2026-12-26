@@ -41,7 +41,7 @@ final class Map3DWakayamaCastleTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(top(10...35, 14...33)), full ? 19.48 : 19.44, accuracy: 0.011)
             XCTAssertEqual(try XCTUnwrap(top(-49 ... -34, -9 ... 7)), full ? 15.32 : 14.44, accuracy: 0.011)
             XCTAssertEqual(try XCTUnwrap(top(-15 ... 1, -24 ... -12)), full ? 14.28 : 13.54, accuracy: 0.011)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, "it has no glass")
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, "it has no glass")
         }
     }
 

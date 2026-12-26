@@ -110,7 +110,7 @@ public enum Map3DOpeningLivery {
     static func isShell(
         _ vertices: [Map3DVertex], _ first: Int, minimum: Map3DPoint, maximum: Map3DPoint, top: Float, darkBody: DarkBody? = nil, noses: Noses = Noses()
     ) -> Bool {
-        let a = vertices[first]
+        let a = vertices[first], normal = Map3DTrainNormals.faceNormal(vertices, first)
         guard a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel,
               darkBody?.isGlassColoured == true || !Map3DTrainLights.isGlass(a.color), !Map3DTrainLights.lensColours.contains(a.color) else { return false }
         // The middle of its box, not its own: the two halves of a square
@@ -119,11 +119,11 @@ public enum Map3DOpeningLivery {
         let tall = maximum.z - minimum.z, up = (middle.z - minimum.z) / tall
         let fromEnd = min(middle.x - minimum.x, maximum.x - middle.x), onNose = middle.x > noses.front || middle.x < noses.back
         let own = Map3DChristmasLivery.channels(a.color), light = Map3DChristmasLivery.luminance(a.color)
-        let isBand = a.color >> 24 != 0xFF, isSide = abs(a.ny) >= Map3DChristmasLivery.sideward
+        let isBand = a.color >> 24 != 0xFF, isSide = abs(normal.y) >= Map3DChristmasLivery.sideward
         let isStrong = !isBand && Map3DGlow.saturation(a.color) > strong
         // What looks down is the underside; on a nose some faces are wound
         // the other way.
-        guard a.nz > -0.5 || (onNose && up > 0.35) else { return false }
+        guard normal.z > -0.5 || (onNose && up > 0.35) else { return false }
         // A front's low yellow and black warning board stays.
         if isStrong, !isSide, up < 0.4, own[0] >= own[1], own[1] > own[2], own[1] > own[0] * 0.6 { return false }
         // The car's own strong colours (a red roof, a coloured hem or cab
@@ -138,7 +138,7 @@ public enum Map3DOpeningLivery {
             // bonnet. What stands on the roof is not the shell, but at the
             // car's very ends the front's own upper edge.
             guard middle.z <= top + (onNose || (!isSide && fromEnd < 1) ? Map3DChristmasLivery.roofOver : 0.05) else { return false }
-            if !onNose, a.nz >= Map3DChristmasLivery.upward, middle.z >= top - Map3DChristmasLivery.roofUnder { return false }
+            if !onNose, normal.z >= Map3DChristmasLivery.upward, middle.z >= top - Map3DChristmasLivery.roofUnder { return false }
         }
         // The outside of a side wall, not the seats and poles behind the glass.
         if isSide, !onNose {
@@ -174,7 +174,7 @@ public enum Map3DOpeningLivery {
         let half = max(abs(minimum.y), abs(maximum.y)), bottom = minimum.z + (maximum.z - minimum.z) * lowest, waist = (bottom + top) / 2
         struct Face { let colour: UInt32, area: Float, isHigh: Bool, isGlassColoured: Bool, isPainted: Bool }
         var faces: [Face] = [], hasPanes = false
-        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(vertices[first].ny) >= Map3DChristmasLivery.sideward {
+        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(Map3DTrainNormals.faceNormal(vertices, first).y) >= Map3DChristmasLivery.sideward {
             let a = vertices[first], b = vertices[first + 1].position, c = vertices[first + 2].position
             let middle = (a.position + b + c) * (1 / 3)
             if panes.contains(a.layer) { hasPanes = true }

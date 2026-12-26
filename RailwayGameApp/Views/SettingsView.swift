@@ -176,33 +176,139 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                languageSection
-                appearanceSection
-                currencySection
-                soundSection
-                mapSection
-                drivingSection
-                lineColoursSection
+                LanguagePart(host: self)
+                AppearancePart(host: self)
+                CurrencyPart(host: self)
+                SoundPart(host: self)
+                MapPart(host: self)
+                DrivingPart(host: self)
+                LineColoursPart(host: self)
                 if let session {
-                    eventsSection(session)
-                    secretarySection(session.language)
+                    EventsPart(host: self, session: session)
+                    // Decision 2257: this game's money rules.
+                    WorldRulesSection(session: session)
+                    SecretaryPart(host: self, language: session.language)
                 }
                 if let session {
-                    map3DSection(session)
+                    Map3DPart(host: self, session: session)
                 }
-                garageSection
+                GaragePart(host: self)
                 if GameWebsite.home != nil {
-                    previewSection
+                    PreviewPart(host: self)
                 }
                 if TestBuild.isTest {
-                    testSection
+                    TestPart(host: self)
                 }
                 if let store, store.snapshot.isPaywallActive {
-                    purchasesSection(store)
+                    PurchasesPart(host: self, store: store)
                 }
-                aboutSection
+                AboutPart(host: self)
             }
             .listStyle(.insetGrouped)
+            .modifier(Covers(host: self))
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("settings.done")
+                }
+            }
+        }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct Covers: ViewModifier {
+        let host: SettingsView
+        func body(content: Content) -> some View { host.covers(content) }
+    }
+
+    private struct LanguagePart: View {
+        let host: SettingsView
+        var body: some View { host.languageSection }
+    }
+
+    private struct AppearancePart: View {
+        let host: SettingsView
+        var body: some View { host.appearanceSection }
+    }
+
+    private struct CurrencyPart: View {
+        let host: SettingsView
+        var body: some View { host.currencySection }
+    }
+
+    private struct SoundPart: View {
+        let host: SettingsView
+        var body: some View { host.soundSection }
+    }
+
+    private struct MapPart: View {
+        let host: SettingsView
+        var body: some View { host.mapSection }
+    }
+
+    private struct DrivingPart: View {
+        let host: SettingsView
+        var body: some View { host.drivingSection }
+    }
+
+    private struct LineColoursPart: View {
+        let host: SettingsView
+        var body: some View { host.lineColoursSection }
+    }
+
+    private struct EventsPart: View {
+        let host: SettingsView
+        let session: GameSession
+        var body: some View { host.eventsSection(session) }
+    }
+
+    private struct SecretaryPart: View {
+        let host: SettingsView
+        let language: DisplayLanguage
+        var body: some View { host.secretarySection(language) }
+    }
+
+    private struct Map3DPart: View {
+        let host: SettingsView
+        let session: GameSession
+        var body: some View { host.map3DSection(session) }
+    }
+
+    private struct GaragePart: View {
+        let host: SettingsView
+        var body: some View { host.garageSection }
+    }
+
+    private struct PreviewPart: View {
+        let host: SettingsView
+        var body: some View { host.previewSection }
+    }
+
+    private struct TestPart: View {
+        let host: SettingsView
+        var body: some View { host.testSection }
+    }
+
+    private struct PurchasesPart: View {
+        let host: SettingsView
+        let store: IAPStoreModel
+        var body: some View { host.purchasesSection(store) }
+    }
+
+    private struct AboutPart: View {
+        let host: SettingsView
+        var body: some View { host.aboutSection }
+    }
+
+    private func covers(_ content: some View) -> some View {
+        content
             .fullScreenCover(item: $cityViewArea) { area in
                 CityView3D(area: area, close: { cityViewArea = nil })
             }
@@ -230,17 +336,6 @@ struct SettingsView: View {
             } message: {
                 Text(verbatim: languageNote ?? "")
             }
-            .navigationTitle("Settings")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .accessibilityIdentifier("settings.done")
-                }
-            }
-        }
     }
 
     /// Decision 257: the game's own language menu, as on the reference's
@@ -725,9 +820,9 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        // Decision 1812 (F4): daily copy byte budget reached.
-        if MapPackDownloads.isCopyBudgetExceeded(city) {
-            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
+        // Decision 1812 (F4) & 2266: why the rest waits until tomorrow.
+        if let paused = MapPackChoices.pauseNote(city, status: status, in: language) {
+            Text(verbatim: paused)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -900,9 +995,9 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        // Decision 1812 (F4): daily copy byte budget reached.
-        if MapPackDownloads.isCopyBudgetExceeded(part) {
-            Text(verbatim: MapPackCopyBudget.exhaustedNote(in: language))
+        // Decision 1812 (F4) & 2266: why the rest waits until tomorrow.
+        if let paused = MapPackChoices.pauseNote(part, status: status, in: language) {
+            Text(verbatim: paused)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

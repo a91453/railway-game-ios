@@ -21,7 +21,7 @@ final class Map3DHKKaiTakStadiumTests: XCTestCase {
         XCTAssertEqual(landmark.latitude, 22.3222132, accuracy: 1e-7)
         XCTAssertEqual(landmark.longitude, 114.1973556, accuracy: 1e-7)
         XCTAssertEqual(Map3DLandmarkRegistry.registration(landmark.id)?.id, landmark.id)
-        XCTAssertTrue(landmark.glass.isEmpty)
+        XCTAssertEqual(landmark.glass, [6, 7], "its blue panes and its dark ones, lit at night (decision 2242)")
         XCTAssertTrue(landmark.bandedGlass.isEmpty)
         XCTAssertEqual(landmark.plinth, Map3DPalette.concrete)
         XCTAssertEqual(landmark.sink, 0)
@@ -47,8 +47,9 @@ final class Map3DHKKaiTakStadiumTests: XCTestCase {
         XCTAssertEqual(near.indices.count / 3, 5_154)
         XCTAssertEqual(far.indices.count / 3, 2_482)
         XCTAssertLessThan(far.indices.count * 2, near.indices.count, "far strictly less than half near (48.2%)")
-        XCTAssertEqual(Map3DLandmarkRegistryTests.hash(near), "d27e3fc8eb5acef4")
-        XCTAssertEqual(Map3DLandmarkRegistryTests.hash(far), "562b698dd017c261")
+        // Decision 2242: its windows and the crown's lilac band lit.
+        XCTAssertEqual(Map3DLandmarkRegistryTests.hash(near), "8e35eb0f228edc57")
+        XCTAssertEqual(Map3DLandmarkRegistryTests.hash(far), "a751a3d9d49ff751")
 
         for model in [near, far] {
             let name = model.full ? "near" : "far"

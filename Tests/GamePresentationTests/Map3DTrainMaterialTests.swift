@@ -73,7 +73,7 @@ final class Map3DTrainMaterialTests: XCTestCase {
                 }
                 XCTAssertTrue(train, "\(recipe.name): only a train's faces")
                 XCTAssertTrue(before.layer == Map3DVertex.plain || before.layer == Map3DVertex.glowing, recipe.name)
-                XCTAssertGreaterThanOrEqual(before.nz, Map3DTrainMaterial.lowestNormal, recipe.name)
+                XCTAssertGreaterThanOrEqual(Map3DTrainNormals.faceNormal(recipe.vertices, start).z, Map3DTrainMaterial.lowestNormal, recipe.name)
                 XCTAssertTrue(after.allSatisfy { (0...1).contains($0.u) }, recipe.name)
                 if layer == Map3DVertex.trainSteel {
                     XCTAssertTrue(stainless, recipe.name)

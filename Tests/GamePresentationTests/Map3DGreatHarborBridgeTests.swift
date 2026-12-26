@@ -32,7 +32,7 @@ final class Map3DGreatHarborBridgeTests: XCTestCase {
         for full in [true, false] {
             let model = landmark.model(full: full), name = full ? "near" : "far"
             XCTAssertEqual(model.indices.count / 3, full ? 4_486 : 1_768, name)
-            XCTAssertTrue(model.vertices.allSatisfy { $0.layer == LandmarkMesh.plain }, name)
+            XCTAssertTrue(model.vertices.allSatisfy { !$0.isWindow }, name)
             let xs = model.vertices.map(\.x), ys = model.vertices.map(\.y)
             XCTAssertEqual(try XCTUnwrap(xs.min()), -39.04, accuracy: 0.011, name)
             XCTAssertEqual(try XCTUnwrap(xs.max()), full ? 39.04 : 38.95, accuracy: 0.011, name)

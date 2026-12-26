@@ -29,7 +29,7 @@ enum Map3DCementWagon {
     static func model(tail: Bool, far: Bool) -> Map3DModelPack.Model {
         let name = (tail ? "freight-cement-car-tail" : "freight-cement-car") + (far ? "-far" : "")
         guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
         else { return Map3DFreightWagons.model(tail ? .stoneTail : .stone, far: far) }
         return Map3DTrainSet.litLenses(mesh, front: false)
     }

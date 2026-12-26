@@ -28,27 +28,27 @@
       "triangles" : 60
     },
     "set-kitaOsaka8000-car" : {
-      "hash" : "28af80a4a3fc19b6",
+      "hash" : "901e0f6e770b4157",
       "triangles" : 3260
     },
     "set-kitaOsaka8000-head" : {
-      "hash" : "9c7648fb8fddf57c",
+      "hash" : "1ca39f0d09cf50f2",
       "triangles" : 3928
     },
     "set-kitaOsaka8000-tail" : {
-      "hash" : "cb9b5b2d44464fc4",
+      "hash" : "9ced90b3a9297459",
       "triangles" : 3928
     },
     "set-kitaOsaka8000Far-car" : {
-      "hash" : "4e53aeac5afea63e",
+      "hash" : "d15013a649d5495",
       "triangles" : 1416
     },
     "set-kitaOsaka8000Far-head" : {
-      "hash" : "48ddd3ae07687c88",
+      "hash" : "ddcf0e19f873c4f",
       "triangles" : 1870
     },
     "set-kitaOsaka8000Far-tail" : {
-      "hash" : "aed2116cd9daaab0",
+      "hash" : "bb1620aa3a2f3cef",
       "triangles" : 1870
     }
   }

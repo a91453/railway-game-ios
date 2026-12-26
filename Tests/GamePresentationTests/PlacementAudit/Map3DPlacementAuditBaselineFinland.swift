@@ -3,6 +3,9 @@
 ///
 /// Decision 2237: D11 38 → 36 in both, the roads onto the Candle Bridge
 /// brought to its deck (nothing else moved).
+///
+/// Decision 2255 (2026-12-27), roads held to their class's grade: D7 8 → 4,
+/// D10 34 → 31 and D11 36 → 33 in both.
 extension Map3DPlacementAuditBaseline {
     static let sampleFinland = CountryCounts(
         r1: 0,
@@ -15,11 +18,11 @@ extension Map3DPlacementAuditBaseline {
         d4: 0,
         d5: 2,
         d6: 1,
-        d7: 8,
+        d7: 4,
         d8: 0,
         d9: 5,
-        d10: 34,
-        d11: 36
+        d10: 31,
+        d11: 33
     )
 
     static let wholeFinland = CountryCounts(
@@ -33,10 +36,10 @@ extension Map3DPlacementAuditBaseline {
         d4: 0,
         d5: 2,
         d6: 1,
-        d7: 8,
+        d7: 4,
         d8: 0,
         d9: 5,
-        d10: 34,
-        d11: 36
+        d10: 31,
+        d11: 33
     )
 }

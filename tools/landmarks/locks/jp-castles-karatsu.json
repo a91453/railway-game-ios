@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark jp-castles-karatsu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "jp-castles-karatsu" : {
-      "hash" : "3c6c1a497e3e9a14",
+      "hash" : "2cad591463a363de",
       "triangles" : 4068
     },
     "jp-castles-karatsu-far" : {
-      "hash" : "4d9efb4a4386acb6",
+      "hash" : "3d20a1afa6d28c64",
       "triangles" : 408
     }
   }

@@ -4,43 +4,43 @@
   "lamps" : "2d6ddda9368d9d04",
   "models" : {
     "set-FREIGHTBULK-car" : {
-      "hash" : "b5da52f64582a7b3",
+      "hash" : "b5321624d3e85379",
       "triangles" : 2784
     },
     "set-FREIGHTBULK-centre" : {
-      "hash" : "b42023a619506766",
+      "hash" : "3dc036ddc1eb5eb4",
       "triangles" : 2664
     },
     "set-FREIGHTBULK-tail" : {
-      "hash" : "e80d6ec9de2fbd6f",
+      "hash" : "c4f06a7d560c6c85",
       "triangles" : 2824
     },
     "set-FREIGHTBULKFar-car" : {
-      "hash" : "5ac43b12e7207b5c",
+      "hash" : "b07577ae4408c634",
       "triangles" : 1304
     },
     "set-FREIGHTBULKFar-centre" : {
-      "hash" : "5f72c8bae06f014c",
+      "hash" : "2f46742a1df711bc",
       "triangles" : 1232
     },
     "set-FREIGHTBULKFar-tail" : {
-      "hash" : "faf29123717e33ae",
+      "hash" : "59e72e835cff0403",
       "triangles" : 1344
     },
     "set-FREIGHTCEMENT-car" : {
-      "hash" : "cdc77cb887ab0eda",
+      "hash" : "ab2090c024b8fc08",
       "triangles" : 1808
     },
     "set-FREIGHTCEMENT-tail" : {
-      "hash" : "d95e87a4a58f329b",
+      "hash" : "863c2c989b0ada04",
       "triangles" : 1832
     },
     "set-FREIGHTCEMENTFar-car" : {
-      "hash" : "6749fd68fa23ae9f",
+      "hash" : "f5b728bf866417f7",
       "triangles" : 804
     },
     "set-FREIGHTCEMENTFar-tail" : {
-      "hash" : "72483fc34f5ee4fb",
+      "hash" : "c46ecb8658b8e1ab",
       "triangles" : 828
     },
     "set-FREIGHTEMPTY-car" : {
@@ -60,15 +60,15 @@
       "triangles" : 772
     },
     "set-FREIGHTMIXED-car" : {
-      "hash" : "8cf136571a554d40",
+      "hash" : "e26c7a6905d5c231",
       "triangles" : 1720
     },
     "set-FREIGHTMIXED-centre" : {
-      "hash" : "87ab2a494e2b5332",
+      "hash" : "49fa948959a37e0a",
       "triangles" : 1360
     },
     "set-FREIGHTMIXED-fourth" : {
-      "hash" : "fbbe05694c3f0a94",
+      "hash" : "6544664782038ff7",
       "triangles" : 1424
     },
     "set-FREIGHTMIXED-tail" : {
@@ -76,15 +76,15 @@
       "triangles" : 3284
     },
     "set-FREIGHTMIXEDFar-car" : {
-      "hash" : "10317b134a6f7bea",
+      "hash" : "b0f1883c6f6f3224",
       "triangles" : 816
     },
     "set-FREIGHTMIXEDFar-centre" : {
-      "hash" : "58ae461b2e196b8c",
+      "hash" : "3ca83a63aaeb360",
       "triangles" : 628
     },
     "set-FREIGHTMIXEDFar-fourth" : {
-      "hash" : "bb9fdfce2de0f8e3",
+      "hash" : "5f7f6facab66afbe",
       "triangles" : 696
     },
     "set-FREIGHTMIXEDFar-tail" : {

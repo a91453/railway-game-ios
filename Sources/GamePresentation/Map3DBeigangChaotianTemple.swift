@@ -22,6 +22,7 @@ enum Map3DBeigangChaotianTemple {
                   Map3DPalette.redBrick, Map3DPalette.patinaGreen, Map3DPalette.limestoneWarm, Map3DPalette.terrazzo,
                   Map3DPalette.concrete, Map3DPalette.portal, Map3DPalette.ballast, Map3DPalette.arcade,
                   Map3DPalette.signBracket, Map3DPalette.trainRed],
+        floodlit: [1, 6, 13],
         encoded: encoded,
         // The small building across the lane west of the furnace.
         keeps: [(-25.8, -16.4)],
