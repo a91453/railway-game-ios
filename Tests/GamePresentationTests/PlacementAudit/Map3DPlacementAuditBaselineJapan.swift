@@ -95,7 +95,7 @@ extension Map3DPlacementAuditBaseline {
         d8: 0,
         d9: 7,
         d10: 35,
-        d11: 27
+        d11: 24
     )
 
     /// Nightly `48492641199` on 2026-12-10 (`main`): D5 10 → 8, D6 20 → 19.
@@ -143,21 +143,25 @@ extension Map3DPlacementAuditBaseline {
     /// Decision 2256 (2026-12-26): D4 13 → 12 (博多站 7 → 6): a high road
     /// crosses over a low viaduct instead of being pressed under it. The
     /// other road and track counts hold (macOS, Swift 6.4.3).
+    ///
+    /// Decision 2255 (2026-12-27), roads held to their class's grade: D2 16 → 14,
+    /// D5 12 → 10, D7 10 → 9, D10 75 → 68 and D11 123 → 103; the sample's D11
+    /// 27 → 24.
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
         r4: 0,
         d1: 12,
-        d2: 16,
+        d2: 14,
         d3: 0,
         d4: 12,
-        d5: 12,
+        d5: 10,
         d6: 19,
-        d7: 10,
+        d7: 9,
         d8: 0,
         d9: 23,
-        d10: 75,
-        d11: 123
+        d10: 68,
+        d11: 103
     )
 }

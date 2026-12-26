@@ -1,12 +1,16 @@
 /// Taiwan placement-audit baseline counts for ``Map3DPlacementAuditBaseline``.
 /// See `Map3DPlacementAuditBaseline.swift` for history and update rules.
 extension Map3DPlacementAuditBaseline {
+    /// Decision 2255 (2026-12-27): the scene is the game's now, with the surveyed
+    /// streets (`taiwan_road_levels.dat`) and the water (`taiwan_water.json`), so
+    /// these numbers do not compare with the ones before (D1 0, D10 0, D11 43): the
+    /// roads lie on the surveyed levels over the 64 m ground, which D10 counts.
     static let sampleTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 0,
+        d1: 1,
         d2: 0,
         d3: 0,
         d4: 0,
@@ -15,8 +19,8 @@ extension Map3DPlacementAuditBaseline {
         d7: 3,
         d8: 0,
         d9: 4,
-        d10: 0,
-        d11: 43
+        d10: 42,
+        d11: 14
     )
 
     /// Decision 1424 (2026-12-13): D7 8 → 9, red in the nightlies of
@@ -30,21 +34,28 @@ extension Map3DPlacementAuditBaseline {
     /// other lines gave identical counts, including both R4 grades.
     /// Decision 1845: R4 2 → 1 (the nightly of 2026-12-21 already counted
     /// one; the same with the terminals' double-track throats).
+    ///
+    /// Decision 2255 (2026-12-27): counted in the game's own scene, with the
+    /// surveyed streets and the water, and with roads held to their class's grade.
+    /// The same scene without the decision: D10 113, D11 127, all else as here. In
+    /// the plain scene before, D1 1, D4 5, D7 9, D10 3, D11 190. By region D11 is
+    /// 17 + 4 + 1 + 11 + 12 + 11 + 4 + 3 + 3; D9 (56) is underpasses in level
+    /// streets, which decision 611 gives no portal.
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
         r3: 0,
         r4: 1,
-        d1: 1,
+        d1: 14,
         d2: 2,
         d3: 0,
-        d4: 5,
+        d4: 6,
         d5: 1,
         d6: 0,
-        d7: 9,
+        d7: 12,
         d8: 0,
         d9: 56,
-        d10: 3,
-        d11: 190
+        d10: 110,
+        d11: 66
     )
 }

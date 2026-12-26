@@ -16,10 +16,12 @@ struct Map3DRoadSlope: Sendable {
         let rank: Int
     }
 
-    /// Two heights of one class joined: at most `climb` metres apart.
+    /// Two heights of one class joined, `length` metres of road between them: at most `climb`
+    /// metres apart. With no road between them (a tile's edge across a road) they stay as they are.
     struct Link: Sendable {
         let from: Int, to: Int
         let climb: Float
+        let length: Float
     }
 
     /// A height that meets a road of a higher class, `share` of the way from its node
@@ -42,9 +44,15 @@ struct Map3DRoadSlope: Sendable {
     /// How far a road that a survey already puts below the drawn ground may still be cut, metres.
     static let surveyedCut: Float = 2.5
     /// Where cutting and filling do not bring a stretch to its grade, how much steeper it is
-    /// tried each time, and how many times.
-    static let steepening: Float = 1.12
-    static let steepenings = 24
+    /// tried each time, and how many times; and how much steeper than the least that would do
+    /// it is let be, so that a steady hill keeps its ground instead of being moved for little.
+    static let steepening: Float = 1.06
+    static let steepenings = 48
+    static let steepeningEase: Float = 1.15
+    /// What such a road may climb besides, a metre along, for each time over its grade that it
+    /// climbs; and a stretch that is to be level (a junction's middle).
+    static let slopeGive: Float = 0.01
+    static let levelGive: Float = 0.002
     /// Peaks and pits of the elevation data narrower than `spikeWidth` metres along a road
     /// are levelled to `spikeKept` metres.
     static let spikeWidth: Double = 20
@@ -106,6 +114,7 @@ struct Map3DRoadSlope: Sendable {
             var place = [Int](repeating: -1, count: square.count)
             for (index, node) in own.enumerated() { place[local[node]] = index }
             var wanted = own.map { nodes[$0].height }, low = own.map { nodes[$0].low }, high = own.map { nodes[$0].high }
+            var joined = [Int]()
             for (index, node) in own.enumerated() where low[index] < high[index] {
                 for meeting in met[node] {
                     let one = meetings[meeting]
@@ -114,14 +123,24 @@ struct Map3DRoadSlope: Sendable {
                     wanted[index] += first + (second - first) * one.share
                     low[index] = wanted[index]
                     high[index] = wanted[index]
+                    joined.append(index)
                     break
                 }
             }
             let web = Web(count: own.count, links: inside.compactMap { number in
                 let link = links[number]
                 guard nodes[link.from].rank == rank else { return nil }
-                return (place[local[link.from]], place[local[link.to]], link.climb)
+                return (place[local[link.from]], place[local[link.to]], link.climb, link.length)
             })
+            // A junction's level middle goes with the road met there.
+            while let index = joined.popLast() {
+                for next in web.level(with: index) where low[next] < high[next] {
+                    wanted[next] = wanted[index]
+                    low[next] = wanted[index]
+                    high[next] = wanted[index]
+                    joined.append(next)
+                }
+            }
             for (index, height) in web.levelled(wanted, low: low, high: high).enumerated() { heights[local[own[index]]] = height }
         }
         return heights
@@ -153,29 +172,31 @@ struct Map3DRoadSlope: Sendable {
     /// One class's nodes in a square, each with the nodes it is joined to.
     private struct Web {
         private var starts: [Int]
-        private var ends: [(to: Int, climb: Float)]
+        private var ends: [(to: Int, climb: Float, length: Float)]
 
-        init(count: Int, links: [(from: Int, to: Int, climb: Float)]) {
+        init(count: Int, links: [(from: Int, to: Int, climb: Float, length: Float)]) {
             starts = [Int](repeating: 0, count: count + 1)
             for link in links { starts[link.from + 1] += 1; starts[link.to + 1] += 1 }
             for index in 0..<count { starts[index + 1] += starts[index] }
             var next = starts
-            ends = [(to: Int, climb: Float)](repeating: (0, 0), count: links.count * 2)
+            ends = [(to: Int, climb: Float, length: Float)](repeating: (0, 0, 0), count: links.count * 2)
             for link in links {
-                ends[next[link.from]] = (link.to, link.climb); next[link.from] += 1
-                ends[next[link.to]] = (link.from, link.climb); next[link.to] += 1
+                ends[next[link.from]] = (link.to, link.climb, link.length); next[link.from] += 1
+                ends[next[link.to]] = (link.from, link.climb, link.length); next[link.to] += 1
             }
         }
 
-        /// The highest heights at or under `heights` that climb no more than the links allow,
-        /// each `steeper` times over.
-        private func under(_ heights: [Float], steeper: Float = 1) -> [Float] {
+        /// The nodes joined to `node` that are to be at its height.
+        func level(with node: Int) -> [Int] { ends[starts[node]..<starts[node + 1]].filter { $0.climb == 0 }.map(\.to) }
+
+        /// The highest heights at or under `heights` that climb no more than the links allow.
+        private func under(_ heights: [Float]) -> [Float] {
             var lowest = heights
             var heap = Heap()
             func spread(_ node: Int) {
                 for index in starts[node]..<starts[node + 1] {
-                    let (to, climb) = ends[index]
-                    let height = lowest[node] + climb * steeper
+                    let (to, climb, _) = ends[index]
+                    let height = lowest[node] + climb
                     if height < lowest[to] - 1e-4 {
                         lowest[to] = height
                         heap.push(.init(height: height, node: to))
@@ -190,42 +211,57 @@ struct Map3DRoadSlope: Sendable {
         }
 
         /// The lowest heights at or over `heights` that climb no more than the links allow.
-        private func over(_ heights: [Float], steeper: Float = 1) -> [Float] {
-            under(heights.map { -$0 }, steeper: steeper).map { -$0 }
+        private func over(_ heights: [Float]) -> [Float] {
+            under(heights.map { -$0 }).map { -$0 }
         }
 
         /// `heights` held to the links' climbs between `low` and `high`: halfway between the
-        /// highest road under them and the lowest over them. Between a place that may be no
-        /// lower and one that may be no higher, too close for the climb, the links between
-        /// climb as much more as it takes, evenly.
+        /// highest road under them and the lowest over them, neither of a height that `low` and
+        /// `high` keep the road from, so that a ridge is not felt further off than it moves the
+        /// road. Between a place that may be no lower and one that may be no higher, too close
+        /// for the climb, the links between climb as much more as it takes, evenly; there the
+        /// road is cut no deeper than it is filled, or a long hill would sink and be as steep.
         func levelled(_ heights: [Float], low: [Float], high: [Float]) -> [Float] {
             let steep = heights.indices.contains { node in
                 (starts[node]..<starts[node + 1]).contains { abs(heights[node] - heights[ends[$0].to]) > ends[$0].climb + 0.005 }
             }
             guard steep else { return heights }
             var web = self
-            var steeper: Float = 1, ceiling = under(high), floor = over(low)
+            var low = low
             var needed = [Float](repeating: 1, count: heights.count)
+            /// The links as steep as `needed` has them, `eased` with a little to spare.
+            func steepen(eased: Bool) {
+                for node in heights.indices {
+                    for index in starts[node]..<starts[node + 1] {
+                        var more = max(needed[node], needed[ends[index].to])
+                        guard more > 1 else { continue }
+                        if eased { more *= Map3DRoadSlope.steepeningEase }
+                        web.ends[index].climb = ends[index].climb * more
+                        if eased {
+                            let give = ends[index].climb > 0 ? Map3DRoadSlope.slopeGive : Map3DRoadSlope.levelGive
+                            web.ends[index].climb += give * ends[index].length * (more - 1)
+                        }
+                    }
+                }
+            }
+            var ceiling = under(high), floor = over(low), isEased = true
             for _ in 0..<Map3DRoadSlope.steepenings {
                 let stuck = heights.indices.filter { floor[$0] > ceiling[$0] + 0.01 }
                 guard !stuck.isEmpty else { break }
-                steeper *= Map3DRoadSlope.steepening
-                for node in stuck { needed[node] = steeper }
-                ceiling = under(high, steeper: steeper); floor = over(low, steeper: steeper)
-            }
-            if steeper > 1 {
-                for node in heights.indices {
-                    for index in starts[node]..<starts[node + 1] {
-                        let more = max(needed[node], needed[ends[index].to])
-                        web.ends[index].climb = ends[index].climb * more + 0.02 * (more - 1)
-                    }
+                for node in stuck {
+                    needed[node] *= Map3DRoadSlope.steepening
+                    low[node] = max(low[node], heights[node] - Map3DRoadSlope.tallestFill)
                 }
+                steepen(eased: false)
+                ceiling = web.under(high); floor = web.over(low); isEased = false
+            }
+            if !isEased {
+                steepen(eased: true)
                 ceiling = web.under(high); floor = web.over(low)
             }
-            let down = web.under(heights), up = web.over(heights)
+            let up = web.over(zip(heights, ceiling).map { min($0, $1) }), down = web.under(zip(heights, floor).map { max($0, $1) })
             return heights.indices.map { node in
-                let road = floor[node] <= ceiling[node] ? max(floor[node], min(ceiling[node], (up[node] + down[node]) * 0.5))
-                    : (floor[node] + ceiling[node]) * 0.5
+                let road = floor[node] <= ceiling[node] ? (up[node] + down[node]) * 0.5 : (floor[node] + ceiling[node]) * 0.5
                 return max(low[node], min(high[node], road))
             }
         }

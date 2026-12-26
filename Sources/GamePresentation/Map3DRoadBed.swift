@@ -542,12 +542,6 @@ extension Map3DScene.Builder {
         }
         _ = cell
 
-        // Decision 2255: the elevation data's lone peaks and pits (a 20 m grid's one wrong point,
-        // a crease of the 64 m ground) are no road's.
-        for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway {
-            raw[r] = Map3DRoadSlope.withoutSpikes(raw[r], along: alongs[r])
-        }
-
         // 2. Discover degree-2 collinear continuations across tile seams / road splits for smooth LOESS.
         struct EndpointInfo { let piece: Int; let atStart: Bool; let point: Point; let away: (x: Double, z: Double) }
         var endBuckets: [Map3DScene.ChunkKey: [EndpointInfo]] = [:]
@@ -597,16 +591,10 @@ extension Map3DScene.Builder {
             }
         }
 
-        // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
-        var smoothed = raw
-        for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 {
-            let isSurvey = surveyHits[r].contains(true)
-            let radius = isSurvey ? Bed.surveyRadius : Bed.smoothRadius
-            let sigma = isSurvey ? Bed.surveySigma : Bed.smoothSigma
-            let inv2s2 = -0.5 / (sigma * sigma)
+        /// Piece `r`'s heights along it, with those of the roads it carries on into for `radius` metres
+        /// past each end, and where its own begin among them.
+        func extended(_ r: Int, by radius: Double) -> (along: [Double], levels: [Float], own: Int) {
             let myLength = alongs[r][alongs[r].count - 1]
-
-            // Build local neighborhood points for piece `r` extending across chainPrev / chainNext up to `radius`.
             var extS: [Double] = []
             var extY: [Float] = []
             var visited: Set<Int> = [r]
@@ -639,7 +627,6 @@ extension Map3DScene.Builder {
             for item in backNodes.reversed() { extS.append(item.s); extY.append(item.y) }
             let myStartIdx = extS.count
             for idx in alongs[r].indices { extS.append(alongs[r][idx]); extY.append(raw[r][idx]) }
-            let myEndIdx = extS.count
 
             // Forward extension
             curLink = chainNext[r]
@@ -666,6 +653,27 @@ extension Map3DScene.Builder {
                 }
                 fwdOffset += lLen
             }
+            return (extS, extY, myStartIdx)
+        }
+
+        // Decision 2255: the elevation data's lone peaks and pits (a 20 m grid's one wrong point,
+        // a crease of the 64 m ground) are no road's. Across a road's pieces, so that both sides of
+        // a tile's edge lose the same ones: what a height becomes hangs on two spikes' width round it.
+        let filtered = result.pieces.indices.map { r -> [Float] in
+            guard !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 else { return raw[r] }
+            let (along, levels, own) = extended(r, by: Map3DRoadSlope.spikeWidth * 2)
+            return Array(Map3DRoadSlope.withoutSpikes(levels, along: along)[own..<(own + raw[r].count)])
+        }
+        raw = filtered
+
+        // 3. Longitudinal LOESS (weighted local linear fit) across each road & collinear continuations.
+        var smoothed = raw
+        for r in result.pieces.indices where !result.pieces[r].onBridge && result.pieces[r].kind != .motorway && alongs[r].count >= 2 {
+            let isSurvey = surveyHits[r].contains(true)
+            let radius = isSurvey ? Bed.surveyRadius : Bed.smoothRadius
+            let sigma = isSurvey ? Bed.surveySigma : Bed.smoothSigma
+            let inv2s2 = -0.5 / (sigma * sigma)
+            let (extS, extY, myStartIdx) = extended(r, by: radius)
 
             // Evaluate local linear regression at each station on piece `r`
             var lo = 0, hi = 0
@@ -701,7 +709,6 @@ extension Map3DScene.Builder {
                     smoothed[r][idx] = clamped
                 }
             }
-            _ = myEndIdx
         }
 
         // Preserve exact non-water fixed site levels (airfield runways, etc.); water cells keep smooth bank level.
@@ -1273,16 +1280,16 @@ extension Map3DScene.Builder {
                         climb *= Slope.cornerShare
                     }
                     for mouth in mouths { climb *= min(max((abs(middle - mouth) - Slope.tunnelLevel) / Slope.tunnelEase, 0), 1) }
-                    slope.links.append(.init(from: own + i - 1, to: own + i, climb: Float(climb)))
+                    slope.links.append(.init(from: own + i - 1, to: own + i, climb: Float(climb), length: Float(length)))
                 }
                 guard !stays else { continue }
                 for meeting in meetings[r] ?? [] where first[meeting.other] != nil {
                     let i = nearestSampleIndex(piece: r, targetS: meeting.own), other = meeting.other
                     if result.pieces[other].priority == piece.priority {
                         guard other > r else { continue }
+                        // One height: a crossing's middle is level, so the samples nearest it are as good as it.
                         let j = nearestSampleIndex(piece: other, targetS: meeting.there)
-                        let apart = abs(along[i] - meeting.own) + abs(alongs[other][j] - meeting.there)
-                        slope.links.append(.init(from: own + i, to: first[other]! + j, climb: Float(grade * apart)))
+                        slope.links.append(.init(from: own + i, to: first[other]! + j, climb: 0, length: 0))
                     } else if result.pieces[other].priority > piece.priority {
                         let there = between(other, meeting.there)
                         slope.meetings.append(.init(node: own + i, first: there.0, second: there.1, share: there.2))
@@ -1293,7 +1300,7 @@ extension Map3DScene.Builder {
                         guard abs(Bed.level(along: alongs[other], levels: smoothed[other], at: s) - smoothed[r][i]) <= Bed.merged else { continue }
                         if result.pieces[other].priority == piece.priority {
                             let j = nearestSampleIndex(piece: other, targetS: s)
-                            slope.links.append(.init(from: own + i, to: first[other]! + j, climb: abs(smoothed[other][j] - smoothed[r][i])))
+                            slope.links.append(.init(from: own + i, to: first[other]! + j, climb: abs(smoothed[other][j] - smoothed[r][i]), length: 0))
                         } else if result.pieces[other].priority > piece.priority {
                             let there = between(other, s)
                             slope.meetings.append(.init(node: own + i, first: there.0, second: there.1, share: there.2))

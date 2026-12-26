@@ -12,7 +12,7 @@ final class Map3DRoadSlopeTests: XCTestCase {
         for s in stride(from: 0, through: length, by: 2) {
             let h = height(s)
             slope.nodes.append(.init(x: x + s, z: z, height: h, low: h - cut, high: h + fill, rank: rank))
-            if s > 0 { slope.links.append(.init(from: slope.nodes.count - 2, to: slope.nodes.count - 1, climb: grade * 2)) }
+            if s > 0 { slope.links.append(.init(from: slope.nodes.count - 2, to: slope.nodes.count - 1, climb: grade * 2, length: 2)) }
         }
         return first..<slope.nodes.count
     }
@@ -50,6 +50,43 @@ final class Map3DRoadSlopeTests: XCTestCase {
         let heights = slope.levelled()
         XCTAssertLessThanOrEqual(steepest(heights), 0.255)
         for (height, node) in zip(heights, slope.nodes) { XCTAssertEqual(height, node.height, accuracy: 4.6) }
+    }
+
+    /// A hill steeper than cutting and filling can ease keeps its ground: cutting all of it
+    /// would sink the road and leave it as steep.
+    func testALongSteadyHillKeepsItsGround() {
+        var slope = Slope()
+        let all = road(&slope, length: 1000, grade: 0.09) { Float($0 / 4) }
+        let heights = slope.levelled()
+        for index in all where (300.0...700).contains(slope.nodes[index].x) {
+            XCTAssertEqual(heights[index], slope.nodes[index].height, accuracy: 0.05, "at \(slope.nodes[index].x) m")
+        }
+    }
+
+    /// A ridge moves the road no further off than cutting and filling reach.
+    func testARidgeLeavesThePlainAlone() {
+        var slope = Slope()
+        // 20 m up and down again in 64 m each way, at 500 m.
+        let all = road(&slope, length: 1000, grade: 0.05) { Float(20 * max(0, 1 - abs($0 - 500) / 64)) }
+        let heights = slope.levelled()
+        for index in all where abs(slope.nodes[index].x - 500) > 64 + 60 { XCTAssertEqual(heights[index], 0, accuracy: 0.005, "at \(slope.nodes[index].x) m") }
+        XCTAssertLessThan(heights[250], 20 - 0.2, "the ridge is cut")
+    }
+
+    /// A road cut in two at a tile's edge: both ends at one height, and each half's as the whole
+    /// road's, on a hill far steeper than its grade.
+    func testTwoPiecesOfARoadMeetWithoutAStep() {
+        func hill(_ x: Double) -> Float { Float(x / 4 + 2 * sin(x / 13)) }
+        var whole = Slope(), split = Slope()
+        _ = road(&whole, length: 800, grade: 0.08) { hill($0) }
+        let west = road(&split, length: 400, grade: 0.08) { hill($0) }
+        let east = road(&split, x: 400, length: 400, grade: 0.08) { hill($0 + 400) }
+        split.links.append(.init(from: west.upperBound - 1, to: east.lowerBound, climb: 0, length: 0))
+        let one = whole.levelled(), two = split.levelled()
+        XCTAssertEqual(two[west.upperBound - 1], two[east.lowerBound], accuracy: 0.001, "no step where they meet")
+        for index in one.indices {
+            XCTAssertEqual(two[index < west.upperBound ? index : index + 1], one[index], accuracy: 0.005, "at \(index * 2) m")
+        }
     }
 
     func testAHeldHeightStaysAndASideRoadFollowsTheRoadItMeets() {
