@@ -167,10 +167,10 @@ final class Map3DEMU700IntegrationTests: XCTestCase {
 
     private static let unitPins: [String: String] = [
         // Decision 1106: the studio's tra-emu700-2026-12 revision 1; the ET and the EM are one body.
-        "emc": "4506 3a54c96cf0b4ea3d", "emc-far": "1996 ee5d61c6e8df03af",
-        "ep": "4192 580340849484ec3d", "ep-far": "1900 29655a22aec545c3",
-        "et": "3652 d16ff6217e870914", "et-far": "1592 d2cce8cedd612051",
-        "em": "3652 d16ff6217e870914", "em-far": "1592 d2cce8cedd612051",
+        "emc": "4506 790a7a5dda9009bf", "emc-far": "1996 7d4f204ca4cded65",
+        "ep": "4192 c3d2c0427b198981", "ep-far": "1900 f65285897e150463",
+        "et": "3652 51fbe5267a516a68", "et-far": "1592 7cca313dd59c1d8d",
+        "em": "3652 51fbe5267a516a68", "em-far": "1592 7cca313dd59c1d8d",
     ]
 
     // MARK: Which trains are EMU700s

@@ -2,11 +2,12 @@ import Foundation
 import XCTest
 @testable import GamePresentation
 
-/// Decision 2268: a studio train's painted curves are lit as curves
-/// (``Map3DTrainNormals``), and nothing else about it changes.
+/// Decisions 2268 and 2281: a studio train's painted curves are lit as
+/// curves (``Map3DTrainNormals``), across a livery's bands too, and nothing
+/// else about it changes.
 final class Map3DTrainAutoSmoothTests: XCTestCase {
-    private static let white = Map3DColor.rgb(0xE8E8E8), red = Map3DColor.rgb(0xC02020)
-    private static let palette: [UInt32] = [white, red, Map3DTrainStyle.glass, Map3DTrainStyle.headlamp]
+    private static let white = Map3DColor.rgb(0xE8E8E8), orange = Map3DColor.rgb(0xE06820)
+    private static let palette: [UInt32] = [white, orange, Map3DTrainStyle.glass, Map3DTrainStyle.headlamp]
     private typealias Triangle = (Int, Int, Int, paint: Int)
 
     /// A mesh as `glb_to_swift.py` encodes it, decoded as a train's: paint 2
@@ -98,18 +99,53 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
         XCTAssertLessThan(degrees(seam, wide), degrees(seam, narrow) / 4)
     }
 
-    /// A seam of two colours, of paint and glass or of paint and a lamp
-    /// stays hard, and glass and lamps are never smoothed themselves.
-    func testNothingRunsOnAcrossMaterials() throws {
-        for paints in [[0, 1], [0, 2], [0, 3], [2, 2], [3, 3]] { try assertFlat(bent(15, paints: paints), "\(paints)") }
-        // Two white panels by a red one: only the white seam is smoothed.
-        let v = try bent(15, paints: [0, 0, 1])
-        try assertFlat(Array(v[12..<18]), "the red panel")
+    /// Decision 2281: a livery's band on one curved shell (white by orange
+    /// at 12°) is lit the same from both sides of its edge, between the two.
+    func testABandsEdgeOnACurveIsLitTheSameFromBothSides() throws {
+        for paints in [[0, 1], [1, 0]] {
+            let v = try bent(12, paints: paints)
+            let first = try own(v, 0), second = try own(v, 6)
+            let seam = Dictionary(grouping: 0..<12, by: { v[$0].position }).values.filter { corners in
+                corners.contains { $0 < 6 } && corners.contains { $0 >= 6 }
+            }
+            XCTAssertEqual(seam.count, 2, "a seam has two ends")
+            for corners in seam {
+                let lit = normal(v[corners[0]])
+                XCTAssertTrue(corners.allSatisfy { normal(v[$0]) == lit }, "the same from both sides")
+                XCTAssertEqual(lit.length, 1, accuracy: 1e-5)
+                XCTAssertGreaterThan(degrees(lit, first), 3)
+                XCTAssertGreaterThan(degrees(lit, second), 3)
+                XCTAssertEqual(degrees(lit, first) + degrees(lit, second), 12, accuracy: 0.1, "between the two")
+            }
+            XCTAssertEqual(v.map(\.color), paints.flatMap { [UInt32](repeating: Self.palette[$0], count: 6) }, "the band's edge is as sharp as it was")
+        }
+    }
+
+    /// Two colours that meet at 25° or more (a door's frame, a fold in the
+    /// body) keep their edge, where one colour is a curve up to 35°.
+    func testTwoColoursKeepTheirEdgeFromTwentyFiveDegrees() throws {
+        XCTAssertEqual(Map3DTrainNormals.crossColorSmoothCosThreshold, cos(25 * Float.pi / 180), accuracy: 1e-6)
+        for angle: Float in [26, 30, 40] { try assertFlat(bent(angle, paints: [0, 1]), "\(angle)°") }
+        let under = try bent(24, paints: [0, 1])
+        XCTAssertTrue(try under.indices.contains { normal(under[$0]) != (try own(under, $0 / 3 * 3)) }, "24° is a curve")
+        // White, white, orange, 30° apart: only the white seam is smoothed.
+        let v = try bent(30, paints: [0, 0, 1])
+        try assertFlat(Array(v[12..<18]), "the orange panel")
         let middle = try own(v, 6)
         for corner in v[6..<12] where v[12..<18].contains(where: { $0.position == corner.position }) {
-            XCTAssertEqual(normal(corner), middle, "the white panel at the red one")
+            XCTAssertEqual(normal(corner), middle, "the white panel at the orange one")
         }
         XCTAssertTrue(v[6..<12].contains { normal($0) != middle }, "the white seam is a curve")
+    }
+
+    /// Glass and lamps are never smoothed, nor the paint by them, however
+    /// little they turn from it.
+    func testGlassAndLampsStayHard() throws {
+        for angle: Float in [5, 15] {
+            for paints in [[0, 2], [2, 0], [1, 2], [0, 3], [3, 0], [1, 3], [2, 2], [3, 3], [2, 3]] {
+                try assertFlat(bent(angle, paints: paints), "\(paints) at \(angle)°")
+            }
+        }
     }
 
     /// A mesh that names no glass is no train's, unless it says so.
@@ -143,12 +179,15 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
         typealias East = Map3DMTREastRailLine
         typealias Urban = Map3DMTRUrbanLine
         typealias Shinkansen = Map3DShinkansen500
+        typealias HighSpeed = Map3DTHSR700T
         return cars(East.encoded, East.meshPalette, East.glassIndex, East.cabGlassIndex,
                     ["mtr-east-rail-line-cab": 0.25, "mtr-east-rail-line-cab-far": 0.15, "mtr-east-rail-line-car": 0.05])
             + cars(Urban.encoded, Urban.urbanPalette, Urban.glassIndex, Urban.cabGlassIndex,
                    ["mtr-urban-line-cab": 0.1, "mtr-urban-line-cab-far": 0.05, "mtr-urban-line-car": 0.02])
             + cars(Shinkansen.encoded, Shinkansen.meshPalette, Shinkansen.glassIndex, Shinkansen.cabGlassIndex,
                    ["shinkansen-500-cab": 0.5, "shinkansen-500-cab-far": 0.5, "shinkansen-500-mid": 0.2])
+            + cars(HighSpeed.encoded, HighSpeed.meshPalette, HighSpeed.glassIndex, HighSpeed.cabGlassIndex,
+                   ["thsr-700t-cab": 0.5, "thsr-700t-cab-far": 0.5, "thsr-700t-middle": 0.05])
             + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, nil,
                    ["tra-emu3000-ed": 0.5, "tra-emu3000-ed-far": 0.4, "tra-emu3000-em": 0.3])
             + cars(Map3DN700S.encoded, Map3DN700S.meshPalette, Map3DN700S.glassIndex, nil, ["n700s-cab": 0.15])
@@ -177,6 +216,29 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
             XCTAssertTrue(sound, "\(car.name): a normal not one long, or over 35° from its face")
             XCTAssertTrue(hard, "\(car.name): its glass or lamps were smoothed")
             XCTAssertGreaterThan(Double(turned), Double(flat.count) * car.least, "\(car.name): its curves are smoothed")
+        }
+    }
+
+    /// Decision 2281: along a band's edge on a real nose, two painted faces
+    /// of different colours under 25° apart are lit nearly the same where
+    /// they meet, far nearer than they face.
+    func testARealNosesBandsAreLitAsOneShell() throws {
+        for car in Self.cars where ["thsr-700t-cab", "shinkansen-500-cab", "tra-emu3000-ed", "mtr-east-rail-line-cab"].contains(car.name) {
+            let flat = try car.vertices(smooth: false), smooth = try car.vertices(smooth: true)
+            var apart: Float = 0, lit: Float = 0, seams = 0
+            for corners in Dictionary(grouping: flat.indices, by: { flat[$0].position }).values {
+                for a in corners where normal(smooth[a]) != normal(flat[a]) {
+                    for b in corners where flat[a].color < flat[b].color && normal(smooth[b]) != normal(flat[b]) {
+                        let angle = degrees(normal(flat[a]), normal(flat[b]))
+                        guard angle > 2, angle < 25 else { continue }
+                        seams += 1
+                        apart += angle
+                        lit += degrees(normal(smooth[a]), normal(smooth[b]))
+                    }
+                }
+            }
+            XCTAssertGreaterThan(seams, 50, car.name)
+            XCTAssertLessThan(lit, apart * 0.25, "\(car.name): \(lit / Float(seams))° lit, \(apart / Float(seams))° faced")
         }
     }
 

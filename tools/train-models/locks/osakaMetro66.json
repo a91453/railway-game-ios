@@ -36,35 +36,35 @@
       "triangles" : 136
     },
     "set-osakaMetro66-car" : {
-      "hash" : "21a1f9f3d41cb6ba",
+      "hash" : "90f05c97a3294c79",
       "triangles" : 3744
     },
     "set-osakaMetro66-head" : {
-      "hash" : "1cf0272851ac6680",
+      "hash" : "cf48d5e83dc1dec",
       "triangles" : 4478
     },
     "set-osakaMetro66-panto" : {
-      "hash" : "b67ad813d2b0ec65",
+      "hash" : "21bcb3319ff9d9ba",
       "triangles" : 4200
     },
     "set-osakaMetro66-tail" : {
-      "hash" : "1958c62bd89b9213",
+      "hash" : "c53d6cdba544c095",
       "triangles" : 4478
     },
     "set-osakaMetro66Far-car" : {
-      "hash" : "d79a9e077984496c",
+      "hash" : "357d8c9c906f0ae1",
       "triangles" : 1432
     },
     "set-osakaMetro66Far-head" : {
-      "hash" : "750ed1223149c4cf",
+      "hash" : "82e9784efe64bc28",
       "triangles" : 1918
     },
     "set-osakaMetro66Far-panto" : {
-      "hash" : "e96b8a568777b242",
+      "hash" : "6c16b682efd362b",
       "triangles" : 1744
     },
     "set-osakaMetro66Far-tail" : {
-      "hash" : "45ed54b4b4ac3283",
+      "hash" : "c4fd681579d324f3",
       "triangles" : 1918
     }
   }

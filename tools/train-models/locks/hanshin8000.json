@@ -36,35 +36,35 @@
       "triangles" : 64
     },
     "set-hanshin8000-head" : {
-      "hash" : "1f0a7b58bc021e43",
+      "hash" : "46ddbefa0d6e53c3",
       "triangles" : 4190
     },
     "set-hanshin8000-panto" : {
-      "hash" : "ed6c685148fc13d7",
+      "hash" : "dd37611ffa02981f",
       "triangles" : 3364
     },
     "set-hanshin8000-pantoBack" : {
-      "hash" : "bb4974fc9b05d962",
+      "hash" : "71f4d54cad668daa",
       "triangles" : 3364
     },
     "set-hanshin8000-tail" : {
-      "hash" : "a89d18df6f4e1f4f",
+      "hash" : "d2aa86cbccd0f92d",
       "triangles" : 4190
     },
     "set-hanshin8000Far-head" : {
-      "hash" : "621830089a3a53dc",
+      "hash" : "66c00bbb93de0794",
       "triangles" : 1962
     },
     "set-hanshin8000Far-panto" : {
-      "hash" : "2149ced3876ed32d",
+      "hash" : "f7fa84b988b05211",
       "triangles" : 1356
     },
     "set-hanshin8000Far-pantoBack" : {
-      "hash" : "a79a0b20ffcfa020",
+      "hash" : "d0c3c93f3d6fa710",
       "triangles" : 1356
     },
     "set-hanshin8000Far-tail" : {
-      "hash" : "3faf9e595ecbb526",
+      "hash" : "16c9b19115b62d6a",
       "triangles" : 1962
     }
   }

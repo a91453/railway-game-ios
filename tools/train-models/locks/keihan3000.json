@@ -52,51 +52,51 @@
       "triangles" : 68
     },
     "set-keihan3000-car" : {
-      "hash" : "7736ea8a9ca5b0d2",
+      "hash" : "f52008de7a8db069",
       "triangles" : 2880
     },
     "set-keihan3000-centre" : {
-      "hash" : "1ddb20b7815de03f",
+      "hash" : "dda87cccae1e9ea",
       "triangles" : 3112
     },
     "set-keihan3000-fourth" : {
-      "hash" : "561d51aa3fa9035f",
+      "hash" : "7a979c1932c7813b",
       "triangles" : 3112
     },
     "set-keihan3000-head" : {
-      "hash" : "60452a47324da9a4",
+      "hash" : "efcb5aa9bad85740",
       "triangles" : 5074
     },
     "set-keihan3000-panto" : {
-      "hash" : "9c9b3a409ef3f7ed",
+      "hash" : "2219f309e83448ee",
       "triangles" : 3192
     },
     "set-keihan3000-tail" : {
-      "hash" : "63ac8757b76b4df3",
+      "hash" : "5986e951d3262244",
       "triangles" : 5074
     },
     "set-keihan3000Far-car" : {
-      "hash" : "1266be13d40d7e2",
+      "hash" : "e17cc752c4a0e24d",
       "triangles" : 1328
     },
     "set-keihan3000Far-centre" : {
-      "hash" : "ca914dcd20b6a381",
+      "hash" : "d0eefd8d99776f3d",
       "triangles" : 1352
     },
     "set-keihan3000Far-fourth" : {
-      "hash" : "a98e73b398c77d83",
+      "hash" : "75bc470c23dc5d22",
       "triangles" : 1352
     },
     "set-keihan3000Far-head" : {
-      "hash" : "60d41358e5fa37b2",
+      "hash" : "82016026b3e5c769",
       "triangles" : 2536
     },
     "set-keihan3000Far-panto" : {
-      "hash" : "db77a06e9b70ccd5",
+      "hash" : "1425e43087b13546",
       "triangles" : 1508
     },
     "set-keihan3000Far-tail" : {
-      "hash" : "878a92babe1fc46",
+      "hash" : "683be9714ce3d8f7",
       "triangles" : 2536
     }
   }

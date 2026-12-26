@@ -32,11 +32,11 @@
       "triangles" : 2316
     },
     "set-MAGLEV-head" : {
-      "hash" : "4538272bf53fc53c",
+      "hash" : "16064ee62975b95",
       "triangles" : 4014
     },
     "set-MAGLEV-tail" : {
-      "hash" : "ca956d4e85406c73",
+      "hash" : "517c3d8f6b16cc9a",
       "triangles" : 4014
     },
     "set-MAGLEVFar-car" : {
@@ -44,11 +44,11 @@
       "triangles" : 1024
     },
     "set-MAGLEVFar-head" : {
-      "hash" : "c2ca49082c824e46",
+      "hash" : "5162e865154463cf",
       "triangles" : 1362
     },
     "set-MAGLEVFar-tail" : {
-      "hash" : "c5c30d8f4717f253",
+      "hash" : "c55ecdb51aebd14a",
       "triangles" : 1362
     }
   }

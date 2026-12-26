@@ -36,35 +36,35 @@
       "triangles" : 60
     },
     "set-keio5000-car" : {
-      "hash" : "4b74b1f0f55c09c6",
+      "hash" : "2d5eb044185530e0",
       "triangles" : 3000
     },
     "set-keio5000-head" : {
-      "hash" : "7a71fa09c78bd0ca",
+      "hash" : "baae4d4188e758cf",
       "triangles" : 4146
     },
     "set-keio5000-panto" : {
-      "hash" : "112c3c52793333cb",
+      "hash" : "f39572a8246e57bd",
       "triangles" : 3348
     },
     "set-keio5000-tail" : {
-      "hash" : "3e7765705dac91a1",
+      "hash" : "f04f658174208c06",
       "triangles" : 4146
     },
     "set-keio5000Far-car" : {
-      "hash" : "d0bba272e6489f28",
+      "hash" : "7d01df832ddf6c8c",
       "triangles" : 1204
     },
     "set-keio5000Far-head" : {
-      "hash" : "3846d798647deb02",
+      "hash" : "50d8e5c16966f9de",
       "triangles" : 1984
     },
     "set-keio5000Far-panto" : {
-      "hash" : "e955d18248995d37",
+      "hash" : "ab88ab2a80f6d23",
       "triangles" : 1408
     },
     "set-keio5000Far-tail" : {
-      "hash" : "8674cdf7633a0f6f",
+      "hash" : "8a594122fbd90469",
       "triangles" : 1984
     }
   }

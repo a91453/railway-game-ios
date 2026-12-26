@@ -230,13 +230,13 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
     /// EPs, the light version the studio's far car.
     func testTheNearAndLightUnitsAreAsTheyWere() {
         // Decision 2268: their curves smoothed, only the normals changed.
-        let em = (3_640, "50d1ac3833c11bcf"), ep = (4_208, "a04236a214707f71")
-        let emFar = (1_396, "70b7879c363c43c5"), epFar = (1_704, "66d5300c7ee071bd")
+        let em = (3_640, "ab1be2886baf31e7"), ep = (4_208, "be2e5bef7683f11")
+        let emFar = (1_396, "14fc31c85f9a5e81"), epFar = (1_704, "8b61d5ad1e9bae79")
         let near: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (4_682, "cd1342a3f704c444"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
+            .ed: (4_682, "9cfa1e4d1d1fcfa7"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
         ]
         let light: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (2_178, "fd768b3913f1c58c"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
+            .ed: (2_178, "e4e1cf66c17356c5"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
         ]
         for role in Map3DEMU900.Role.allCases {
             XCTAssertEqual(Map3DEMU900.model(role).triangleCount, near[role]?.0, "\(role)")
