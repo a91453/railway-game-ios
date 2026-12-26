@@ -4,14 +4,15 @@ import io.github.a91453.railwaygame.DisplayTextEngine.DisplayLanguage
 
 /*
  * Decision 2213 (Android 1:1 port of `Sources/GamePresentation/Map3DFollow.swift`,
- * 1,439 lines, Swift 6.4.4): the 3D map's camera following a train, a bus, a
+ * 1,503 lines, Swift 6.4.4): the 3D map's camera following a train, a bus, a
  * cabin, a boat, a real timetable's train or an aircraft; the guard that keeps
  * it out of the hill at a tunnel; the flight from one camera to another; and
  * which stop the station view watches from.
  *
  * With it, only as far as these rules read them: `Map3DPoint`, `Map3DMatrix`,
- * `Map3DCamera`, `Map3DPick.Space`, `Map3DSpeedSense.cabLens` and
- * `Map3DNextDeparture`'s platform.
+ * `Map3DCamera`, `Map3DPick.Space`, `Map3DSpeedSense.cabLens`,
+ * `Map3DNextDeparture`'s platform and, for a seat in a car (decision 2258),
+ * `Map3DWindowSeatConsist`'s place of it.
  *
  * Parts of the Swift file are translated from Mini Tokyo 3D
  * (https://github.com/nagix/mini-tokyo-3d, commit 220adf8, `src/map.js`
@@ -612,7 +613,13 @@ internal object Map3DFollowEngine {
         val rig: Rig? = null,
         /** The fastest this train runs, metres a second; `null` where not known. */
         val maxSpeed: Float? = null,
+        /** The train's cars, front to back, and its seats, for a seat in one of them ([Follow.windowSeat], decision 2258). */
+        val cars: List<Car> = emptyList(),
+        val seats: SeatConsist? = null,
     ) {
+        /** One car on the rail: its two ends, and the drawn ground over its middle. */
+        data class Car(val front: Point, val back: Point, val ground: Float? = null, val inTunnel: Boolean = false)
+
         /** A camera a vehicle places itself: [offset] from [anchor], facing [heading], [lookDown] under level. */
         data class Rig(
             val anchor: Point,
@@ -626,6 +633,62 @@ internal object Map3DFollowEngine {
         /** Where the window view sits: out to the left, over and ahead of the middle. */
         data class Window(val across: Float, val height: Float, val lookDown: Float, val ahead: Float = 0f)
     }
+
+    /**
+     * A train's cars as its seats need them (`Map3DWindowSeatConsist`), as far
+     * as the camera reads it: where a seat is in the train as it runs now.
+     */
+    data class SeatConsist(
+        val layout: Map3DPassengerSeatLayout,
+        val carCount: Long,
+        val carLengthMm: Long,
+        val carWidthMm: Long,
+        /** Whether car 1 runs last. */
+        val isReversed: Boolean = false,
+        /** Locomotives at the front and the back as it runs, where nobody sits. */
+        val locomotivesAhead: Long = 0L,
+        val locomotivesBehind: Long = 0L,
+    ) {
+        /** The place of physical car [index] in the train as it runs, and back. */
+        fun travelIndex(index: Long): Long = if (isReversed) carCount - 1L - index else index
+
+        /** [selection] in this train: the nearest car with seats, and a row that car has. */
+        fun fitted(selection: Map3DPassengerWindowSeatSelection): Map3DPassengerWindowSeatSelection {
+            val car = travelIndex(minOf(maxOf(selection.carIndex, 0L), carCount - 1L))
+            val place = minOf(maxOf(car, locomotivesAhead), carCount - 1L - locomotivesBehind)
+            val bays = Map3DPassengerWindowSeatEngine.baysPerSide(layout, carLengthMm)
+            return Map3DPassengerWindowSeatSelection(travelIndex(place), minOf(maxOf(selection.bayIndex, 0L), bays - 1L), selection.side)
+        }
+
+        /** Where [selection] looks out of the train: its car from the leading one, and the seat in that car, in metres. */
+        fun place(selection: Map3DPassengerWindowSeatSelection): SeatPlace {
+            val seat = fitted(selection)
+            val along = Map3DPassengerWindowSeatEngine.bayLocalLongitudinalMm(
+                layout = layout,
+                carLengthMm = carLengthMm,
+                bayCount = Map3DPassengerWindowSeatEngine.baysPerSide(layout, carLengthMm),
+                bayIndex = seat.bayIndex,
+            )
+            return SeatPlace(
+                car = travelIndex(seat.carIndex).toInt(),
+                ahead = (if (isReversed) -along else along).toFloat() / 1_000f,
+                across = (carWidthMm / 2L + Map3DPassengerWindowSeatRegistry.WINDOW_BODY_CLEARANCE_MM).toFloat() / 1_000f,
+                height = Map3DPassengerWindowSeatRegistry.DEFAULT_WINDOW_EYE_HEIGHT_MM.toFloat() / 1_000f,
+                lookDown = Map3DPassengerWindowSeatRegistry.DEFAULT_WINDOW_LOOK_DOWN_DECIDEG.toFloat() / 10f * PI_FLOAT / 180f,
+                side = if (isReversed) seat.side.opposite else seat.side,
+            )
+        }
+    }
+
+    /** A seat's window in the train as it runs now (`Map3DWindowSeatConsist.Place`). */
+    data class SeatPlace(
+        val car: Int,
+        val ahead: Float,
+        val across: Float,
+        val height: Float,
+        val lookDown: Float,
+        val side: Map3DWindowSide,
+    )
 
     // endregion
 
@@ -902,6 +965,8 @@ internal object Map3DFollowEngine {
         val scale: Float = 1f,
         /** The distance of this one look from beside, in [scale]'s place while it lasts. */
         val lookScale: Float? = null,
+        /** The seat of a train the window view looks out from; `null` looks out of the train's middle on [windowSide]. */
+        val windowSeat: Map3DPassengerWindowSeatSelection? = null,
     ) {
         val train: TrainID? get() = (subject as? Subject.Train)?.id
         val bus: BusID? get() = (subject as? Subject.Bus)?.id
@@ -910,7 +975,7 @@ internal object Map3DFollowEngine {
         val realTrain: RealTrainID? get() = (subject as? Subject.RealTrain)?.id
         val aircraft: FlightID? get() = (subject as? Subject.Aircraft)?.id
 
-        /** What Swift's `var`s allow: the view, the window's side, the low cab, the lookout and the distance changed. */
+        /** What Swift's `var`s allow: the view, the window's side, the low cab, the lookout, the distance and the seat changed. */
         fun with(
             view: View = this.view,
             windowSide: WindowSide = this.windowSide,
@@ -918,7 +983,8 @@ internal object Map3DFollowEngine {
             lookout: Lookout? = this.lookout,
             scale: Float = this.scale,
             lookScale: Float? = this.lookScale,
-        ): Follow = Follow(subject, view, windowSide, lowCab, lookout, scale, lookScale)
+            windowSeat: Map3DPassengerWindowSeatSelection? = this.windowSeat,
+        ): Follow = Follow(subject, view, windowSide, lowCab, lookout, scale, lookScale, windowSeat)
 
         /** Whether a train is followed, the player's or a real timetable's. */
         val isOnRails: Boolean get() = subject is Subject.Train || subject is Subject.RealTrain
@@ -987,7 +1053,27 @@ internal object Map3DFollowEngine {
             return cameraLooking(eye, target, widened(WATCH_LENS, widen), next).copy(roll = 0f)
         }
 
+        /** The camera from [windowSeat], along its own car's rails and square to them; `null` with no seat or no cars drawn. */
+        private fun seatCamera(head: Pose, from: Camera): Camera? {
+            if (windowSeat == null || train == null || head.seats == null || head.cars.isEmpty()) return null
+            val place = head.seats.place(windowSeat)
+            val car = head.cars[minOf(place.car, head.cars.size - 1)]
+            val along = car.front - car.back
+            val way = along.normalized ?: return from
+            val level = Point(along.x, 0f, along.z).normalized ?: return from
+            val out = Point(level.z, 0f, -level.x) * (if (place.side == Map3DWindowSide.LEFT) 1f else -1f)
+            val tilt = PI_FLOAT / 2f - place.lookDown
+            val next = from.copy(heading = heading(out), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
+            // A car drawn shorter than its seats were laid out for keeps them off its ends.
+            val end = most(0f, along.length / 2f - Map3DPassengerWindowSeatRegistry.END_CLEARANCE_GUARD_MM.toFloat() / 1_000f)
+            var eye = (car.front + car.back) * 0.5f + way * least(most(place.ahead, -end), end) + out * place.across
+            eye = eye.copy(y = eye.y + place.height)
+            if (car.ground != null && !car.inTunnel) eye = eye.copy(y = most(eye.y, car.ground + place.height))
+            return next.copy(target = targetFrom(eye, next.forward, next.distance, tilt))
+        }
+
         private fun windowCamera(head: Pose, from: Camera): Camera {
+            seatCamera(head, from)?.let { return it }
             // Fixed to the car, turned with it at once. A bus keeps right, so
             // its window is the right one; a train's is the side chosen.
             val forward = head.forward

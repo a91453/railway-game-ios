@@ -142,6 +142,8 @@ final class CommandEditTests: XCTestCase {
             .setLineDepots(line, [station, StationID(rawValue: 5)]),
             .settleDrivenRun(DrivenRun(train: train, outcome: .stopped, offset: -45, lateness: 5_200, overspeed: 0, usedEmergency: false)),
             .settleDrivenRun(DrivenRun(train: train, outcome: .stopped, offset: 0, lateness: 0, overspeed: 0, usedEmergency: false, assisted: true)),
+            .setWorldRules(.forgivingBuilder), .setEconomyDepth(true, seed: 7, regionMultiplier: 2),
+            .acceptGovernmentContract(1), .declineGovernmentContract(2), .setFreightExpress(station, true),
         ]
         let entries = edits.enumerated().map { CommandLog.Entry(time: Int64($0.offset), action: .command(.edit($0.element))) }
         let data = try JSONEncoder().encode(entries)

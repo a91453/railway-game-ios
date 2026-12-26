@@ -135,7 +135,7 @@ final class Map3DMaibaraStationTests: XCTestCase {
     }
 
     /// The model's edges on the ground, each once.
-    private static func edges(_ model: LandmarkMesh, at centre: Map3DPoint) -> [(Map3DPoint, Map3DPoint)] {
+    static func edges(_ model: LandmarkMesh, at centre: Map3DPoint) -> [(Map3DPoint, Map3DPoint)] {
         var seen = Set<[Int32]>(), edges: [(Map3DPoint, Map3DPoint)] = []
         for at in stride(from: 0, to: model.indices.count - 2, by: 3) {
             let t = (0..<3).map { model.vertices[Int(model.indices[at + $0])] }
@@ -150,7 +150,7 @@ final class Map3DMaibaraStationTests: XCTestCase {
 
     /// How far `a` to `b` is from the nearest of `edges` on the ground, 0
     /// where it crosses one.
-    private static func apart(_ edges: [(Map3DPoint, Map3DPoint)], _ a: Map3DPoint, _ b: Map3DPoint) -> Float {
+    static func apart(_ edges: [(Map3DPoint, Map3DPoint)], _ a: Map3DPoint, _ b: Map3DPoint) -> Float {
         func side(_ p: Map3DPoint, _ q: Map3DPoint, _ r: Map3DPoint) -> Float { (q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x) }
         var least = Float.infinity
         for (c, d) in edges {

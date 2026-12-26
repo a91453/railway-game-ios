@@ -8,12 +8,12 @@ import Map3DMeshData
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 1.6`:
 /// how far its feet reach under its own ground.
 ///
-/// The High Speed Rail's real rails are 18.4 m over the ground; the game
-/// draws them 8.25 m up, 11.2 m once the line is bought, and sets a station
-/// on them. In one piece with it Taiwan Railway's and the MRT's halls were
-/// pressed to a third of their height, so those and the covered ways are a
-/// landmark of their own that stays on the ground (``grounds``), from the
-/// same origin.
+/// The High Speed Rail's real rails are 18.4 m over the ground, and since
+/// decision 2254 (``HighSpeedStationHeights``) the game's are there too,
+/// whether or not the line is bought: the hall stands as it was made. Taiwan
+/// Railway's and the MRT's halls and the covered ways are a landmark of
+/// their own that stays on the ground (``grounds``), from the same origin,
+/// whatever the height of the rails the player lays there.
 enum Map3DTaichungHSRStation {
     /// The High Speed Rail's hall, platforms and viaduct.
     static let registration = Map3DLandmarkRegistration(

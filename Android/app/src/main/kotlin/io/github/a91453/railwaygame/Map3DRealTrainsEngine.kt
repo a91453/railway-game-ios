@@ -2115,6 +2115,12 @@ internal object Map3DRealTrainsEngine {
                     bore = { dist -> aH + (bH - aH) * (dist / endAlong).toFloat() }
                 }
                 val siteBought = bought[track.system]
+                // Decision 2254: the high-speed stations' own heights.
+                val stations = if (track.system == HighSpeedStationHeights.system) {
+                    HighSpeedStationHeights.stations.map { frame.worldPosition(it.latitude, it.longitude) to it.track }
+                } else {
+                    emptyList()
+                }
                 val viaduct = ViaductKind.of(track.system)
                 val embedded = track.system in EMBEDDED_REAL_SYSTEMS
                 val gauges = drawnGauges(track.system, hooks.mapGauge)
@@ -2135,6 +2141,16 @@ internal object Map3DRealTrainsEngine {
                         val flat = point(sample.x, sample.y, 0.0)
                         val drawn = hooks.drawnGround(flat.x, flat.z)
                         var height = sample.height.toFloat()
+                        if (stations.isNotEmpty() && track.kind != RailTrackKind.TUNNEL && sample.height > 0) {
+                            height = HighSpeedStationHeights.raised(
+                                sample.height,
+                                stations.map { (place, level) ->
+                                    val dx = sample.x - place.x
+                                    val dy = sample.y - place.y
+                                    StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
+                                },
+                            ).toFloat()
+                        }
                         val inTunnel: Boolean
                         if (bore != null) {
                             height = bore(sample.along) - drawn

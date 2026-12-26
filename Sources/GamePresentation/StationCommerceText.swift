@@ -61,11 +61,11 @@ public struct StationCommerceCard: Hashable, Sendable {
         yesterday = now.net
         if allowed, let next = station.commerce.map(\.next) ?? .convenienceStore {
             let then = world.stationCommerceDay(of: id, level: next, onDay: day)
-            let extra = then.net - now.net
+            let extra = then.net - now.net, price = world.ruleModifiers.constructionCost(next.price)
             offer = Offer(
-                level: next, price: next.price, extraPerDay: extra,
-                paybackTenths: Self.paybackTenths(price: next.price, perDay: extra),
-                affordable: world.economy.canAfford(next.price)
+                level: next, price: price, extraPerDay: extra,
+                paybackTenths: Self.paybackTenths(price: price, perDay: extra),
+                affordable: world.economy.canAfford(price)
             )
         } else {
             offer = nil
@@ -133,10 +133,11 @@ extension GameSession {
         let next = station.commerce.map(\.next) ?? .convenienceStore
         guard let next else { return }
         let command: PlayerCommand.Edit = station.commerce == nil ? .buildStationCommerce(id) : .upgradeStationCommerce(id)
+        let price = world.ruleModifiers.constructionCost(next.price)
         perform(.edit(command)) { _, _, _ in
             language.text(
-                "\(station.name) has a \(next.title(in: language).lowercased()) for \(next.price.moneyText).",
-                "\(station.name)開了\(next.title(in: .traditionalChinese))，花費 \(next.price.moneyText)。"
+                "\(station.name) has a \(next.title(in: language).lowercased()) for \(price.moneyText).",
+                "\(station.name)開了\(next.title(in: .traditionalChinese))，花費 \(price.moneyText)。"
             )
         }
     }

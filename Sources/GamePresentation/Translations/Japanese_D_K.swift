@@ -62,8 +62,13 @@ Debt ratio	負債比率
 Decrease	減少
 Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
+Deeper economy	本格経営
+Deeper economy needs management mode.	本格経営は経営モードでのみ使えます。
+Deeper economy off.	本格経営をオフにしました。
+Deeper economy on. The first contract may come on the 1st of next month.	本格経営をオンにしました。来月1日から政府の契約が出ることがあります。
 Default	標準
 Default (35°)	標準（35°）
+Default Window	いつもの車窓に戻す
 Dejima	出島
 Delay	遅延
 Delay on	遅延の発生先
@@ -271,6 +276,7 @@ Each type of train your company owns goes on show the next day and raises the mu
 Earlier Autosaves	以前の自動保存
 Earlier Versions	以前のバージョン
 Early morning is quiet here. Homes or offices nearby can build up the morning rush.	この駅は早朝〜午前が静かです。周辺に住宅やオフィスを増やすと朝ラッシュが育ちます。
+Earned so far {0}	これまでの獲得額 {0}
 Earned the company nothing: score over {0} to earn	会社への収益なし：{0}点を超えると獲得
 Earned the company {0} · {1} aboard	会社に{0}の収益 · 乗客{1}人
 Earthwork	土工
@@ -314,6 +320,8 @@ End	終点
 End Tour	巡礼を終了
 End crossover	終点側渡り線
 End of the run	運行終了
+Ended	終了
+Ended on day {0}, having earned {1}	{0}日目に終了、獲得額 {1}
 Ending here	当駅止まり
 Energy	エネルギー
 Energy (daily)	エネルギー（日次）
@@ -365,6 +373,7 @@ Every {0} min · {1} buses · {2} riders/day	{0} 分間隔・{1} 台・昨日 {2
 Everyone gets the same map until Sunday night, Taiwan time: {0} days left.	台湾時間の日曜深夜まで全員が同じ地図で遊びます：残り{0}日。
 Everyone gets this map this week. {0} The fewer days it takes, the better.	今週は全員が同じ地図で遊びます。{0}かかった日数が少ないほど高評価です。
 Everything connects.	すべてつながっています。
+Everything is free	すべて無料
 Example · {0}	例 · {0}
 Exhibition	展示会
 Exhibits	展示
@@ -384,6 +393,7 @@ Export	書き出し
 Express	優等列車
 Express 	急行 
 Express Coach	高速バス
+Express cargo	宅配貨物
 Extend a line and read its card.	路線を延長し、路線カードを読みます。
 Extra {0}	臨時{0}
 Extra, extra! All three towns are connected by rail as of today, and the bus queues have vanished because everyone's on the platforms.	号外、号外！今日、3つの町がすべて鉄道でつながりました。バス停の行列は消えて、みんなホームに集まっています。
@@ -532,6 +542,7 @@ For driving a train by hand. Local convention: in Taiwan, Japan and Hong Kong, p
 For {0} backups, keep {1} rotating autosaves and a separate copy before migration.	バックアップは、自動保存を順に入れ替える {1} 世代と移行前に別途保存する 1 世代の計 {0} 世代を推奨します。
 Forecast	予報
 Forestry Museum of Lapland	ラップランド森林博物館
+Forgiving building	やさしい建設
 Formosa Star sightseeing train	環島之星
 Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
@@ -547,6 +558,7 @@ Free play has no fares or running costs, and you set each station's ridership. B
 Free play: no fares or running costs, building costs nothing, and you set each station's ridership.	フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。
 Free play: the city takes it over for nothing.	フリープレイ：無償で都市が引き継ぎます。
 Free region: {0}. Other regions need {1}.	無料地域：{0}。ほかの地域には「{1}」が必要です。
+Free seat	空席
 Freezes and exits recorded on this device:	この端末で記録されたフリーズと終了：
 Freezes that day by length: {0}.	その日のフリーズ（長さ別）：{0}。
 Freight	貨物
@@ -575,6 +587,7 @@ From {0} to {1} residents within 800 m within {2} days.	{2}日以内に800m圏�
 From {0} · {1}	{0}から · {1}
 From {0}{1}. Tap where it ends, or drag there from the start.	{0}{1}から。終点をタップするか、始点からドラッグしてください。
 Front	先頭
+Front of the train	列車の前方
 Froze {0} at {1}	{1}に{0}フリーズ
 Fuel and power cost {0}% less for {1} days.	燃料・電力費が{1}日間{0}%下がります。
 Fuel and power cost {0}% more for {1} days.	燃料・電力費が{1}日間{0}%上がります。
@@ -655,6 +668,7 @@ Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
 Give up	あきらめる
 Give up this challenge?	このチャレンジをやめますか？
+Give up: {0}	あきらめる：{0}
 Glover Garden	グラバー園
 Go	移動
 Go Back to an Autosave?	自動保存に戻りますか？
@@ -690,6 +704,7 @@ Goods	一般貨物
 Goods need a yard at each end.	貨物には両端に貨物ヤードが必要です。
 Got It	了解
 Got it	了解
+Government contracts	政府との契約
 Grade {0}	評価 {0}
 Gradient Profile	線路縦断面
 Grand Piano	グランドピアノ
@@ -998,6 +1013,8 @@ In Lines, each leg of a line has a route menu; the map button beside it outlines
 In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
+In hand	契約中
+In hand {0} of {1}	契約中 {0}／{1}件
 In iCloud	iCloudに保存済み
 In narrow windows on iPad, the side panel turns into a bottom drawer so the map is no longer squeezed.	iPad の狭いウインドウではサイドパネルが下からのドロワーになり、地図が狭くならなくなりました。
 In new games, each bus route has a daily satisfaction score that nudges its riders up or down, and road works, fuel prices and car-free days come and go.	新しいゲームでは、バス路線ごとに毎日の満足度があり利用者が増減します。道路工事、燃料・電気代の変動、カーフリーデーも起こります。
@@ -1254,6 +1271,7 @@ Keelung to Hsinchu inside a year, and Teng-Yun's become famous for it. Tell this
 Keelung to Twatutia is open, as in 1891!	基隆〜大稲埕が開通、1891年と同じです！
 Keep Driving	運転を続ける
 Keep Playing	続ける
+Keep this losing line running for {0} days with at least {1} runs a day, counted one way each.	この赤字路線を{0}日間、1日{1}便以上（片道で数えます）運行し続けます。
 Keep trains at the ends	列車を両端に留める
 Keep {0}'s trains at the depot {1}, nearer its ends? Its trains run there empty when they are not needed, a shorter way.	{0}の列車を、両端に近い車両基地{1}に置きますか？不要なときの回送が短くなります。
 Keihan 13000 series	京阪 13000系
@@ -1349,6 +1367,7 @@ Kyushu stations and landmarks: Hakata, Yufuin, Sendai and Izumi Stations, plus F
 Kyushu's two-car Kawasemi Yamasemi and four-car 783 series trains join the garage and local runs, with opening doors.	九州に「かわせみ やませみ」2両編成と783系4両編成を追加し、客用ドア開閉にも対応しました。
 Kyushu’s weather	九州の天気
 deadlocked	デッドロック
+deeper economy on	本格経営オン
 demolish this building	この建物を解体
 dep	発
 device {0}	端末 {0}

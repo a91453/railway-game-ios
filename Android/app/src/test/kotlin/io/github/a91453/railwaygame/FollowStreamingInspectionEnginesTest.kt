@@ -207,7 +207,7 @@ class FollowStreamingInspectionEnginesTest {
     // region Locks and guards
 
     private val sources = listOf(
-        "Map3DFollow" to "09ef13f5f2f7c7158235375b3aa538e51a339b2ef38ed47bc7e32a1a64094905",
+        "Map3DFollow" to "11a2d7e103664818ae08624f35703fa2b13ec33a3551ee02976bedbf8d7d389f",
         "Map3DStreaming" to "6c0713173d4b9676fc626982bdc2d18fb92a73857356a1dedb38e0145e56c795",
         "Map3DBuildingInspection" to "6824718a7176932526122080f43ec7160e157336221f7ce847fdaa63322171d2",
     )
@@ -215,7 +215,7 @@ class FollowStreamingInspectionEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val bare = mapOf(
-            "Map3DFollow" to "c9ae875444f41178fb1034f93a939bf31644b136023a6886bd1c6993c96d22a6",
+            "Map3DFollow" to "5137a55eba14d8433720c8f1a03bbac6a33a6c58fc2bddb919246825969f36d5",
             "Map3DStreaming" to "7ea944742b401f3df305890ad11e3b1e5d9c1e82e920e8792c6ac6c5f0757283",
             "Map3DBuildingInspection" to "9fc55c8963078e36cb4d936846b6a1ddd1c3931b13bf0ad9c8a68ec85d9ff1df",
             "Map3DBuildingWireframe" to "86a763b966b3fb9a3673f0637b962873d10a7b0ae923540876209c782fcca347",
@@ -388,6 +388,70 @@ class FollowStreamingInspectionEnginesTest {
             out += c.viewProjection.columns.joinToString(",") { h(it) }
         }
         return out
+    }
+
+    /**
+     * Decision 2258: the window view from a seat, the same eighteen as
+     * `Map3DWindowSeatRideTests.testTheSeatsOfTheAndroidTwin`: a train on a
+     * falling curve, a locomotive at its front, its third car in a cutting and
+     * its last in a tunnel. The numbers are Swift's, to a thousandth.
+     */
+    @Test
+    fun theWindowSeatsAreSwifts() {
+        val points = listOf(
+            Point(0f, 5f, 0f), Point(-19.8f, 5.2f, 2.6f), Point(-38.9f, 5.4f, 8.1f), Point(-56.7f, 5.6f, 17f), Point(-72.6f, 5.8f, 29f),
+        )
+        val grounds = listOf(null, null, 9f, 20f)
+        val cars = (0 until 4).map { Pose.Car(points[it], points[it + 1], grounds[it], inTunnel = it == 3) }
+        val bare = Pose(
+            forward = Point(1f, 0f, 0f), nose = points[0], rail = points[0], middle = Point(-60f, 5f, -290f), length = 160f, speed = 20f,
+        )
+        val from = Camera.of(Point(0f, 0f, 0f), 500f, 0f, Viewport(390f, 844f))
+        val seats = listOf(
+            Map3DPassengerWindowSeatSelection(0L, 0L, Map3DWindowSide.LEFT),
+            Map3DPassengerWindowSeatSelection(2L, 3L, Map3DWindowSide.RIGHT),
+            Map3DPassengerWindowSeatSelection(9L, 99L, Map3DWindowSide.LEFT),
+        )
+        val follow = Follow.train(TrainID(7L), View.WINDOW)
+        val asBefore = follow.camera(bare, from, 0.1)
+        val seen = mutableListOf<List<Float>>()
+        for (layout in Map3DPassengerSeatLayout.entries) {
+            for (reversed in listOf(false, true)) {
+                val consist = Rules.SeatConsist(layout, 4L, 20_000L, 2_900L, reversed, locomotivesAhead = 1L)
+                val pose = bare.copy(cars = cars, seats = consist)
+                assertEquals("no seat picked", asBefore, follow.camera(pose, from, 0.1))
+                for (seat in seats) {
+                    val riding = follow.with(windowSeat = seat)
+                    assertEquals("no cars drawn", asBefore, riding.camera(bare, from, 0.1))
+                    val camera = riding.camera(pose, from, 0.1)
+                    seen += listOf(camera.target.x, camera.target.y, camera.target.z, camera.heading)
+                }
+            }
+        }
+        val swift = """
+            -40.617 5.146 -55.460 -0.280
+            -25.639 8.906 70.288 2.678
+            -106.519 5.666 -22.517 -0.647
+            -32.359 5.666 75.746 2.495
+            -40.617 5.146 -55.460 -0.280
+            -6.552 5.146 62.840 2.861
+            -39.897 5.138 -55.668 -0.280
+            -18.260 8.906 66.599 2.678
+            -107.118 5.674 -22.065 -0.647
+            -32.957 5.674 76.197 2.495
+            -48.545 5.229 -53.177 -0.280
+            -5.831 5.138 62.632 2.861
+            -39.825 5.137 -55.688 -0.280
+            -16.986 8.906 65.962 2.678
+            -107.178 5.675 -22.020 -0.647
+            -33.017 5.675 76.243 2.495
+            -49.914 5.243 -52.783 -0.280
+            -5.759 5.137 62.611 2.861
+        """.trimIndent().lines().map { line -> line.split(" ").map { it.toFloat() } }
+        assertEquals(swift.size, seen.size)
+        swift.zip(seen).forEachIndexed { line, (wanted, got) ->
+            for (index in wanted.indices) assertEquals("seat $line", wanted[index], got[index], 0.002f)
+        }
     }
 
     @Test

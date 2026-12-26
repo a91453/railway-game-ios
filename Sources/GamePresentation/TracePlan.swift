@@ -173,7 +173,7 @@ extension GameSession {
                     range = range.lowerBound...path.length + TrackRise.carriedInset
                     carriedEnds.end = true
                 }
-                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length, rail: stretch.rail)
+                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length, rail: stretch.rail, stands: stretch.stands)
             }
         }
         // Decision 513: a new end elsewhere stands near where the tool puts

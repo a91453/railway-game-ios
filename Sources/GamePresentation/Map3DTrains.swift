@@ -295,6 +295,14 @@ public enum Map3DTrains {
         /// when the train runs through the quad-pose pipeline; empty for all
         /// existing non-quad trains (D0 zero-diff).
         public var carSegments: [Segment] = []
+        /// Decision 2258: the cars of the train the camera follows, front to
+        /// back, for a seat in one of them (``Map3DFollow/windowSeat``);
+        /// empty for every other train. ``carSegments`` stays a quad-track
+        /// train's.
+        public var rideCars: [Map3DFollow.Pose.Car] = []
+        /// Decision 2258: the seats of that train, set by who reads the
+        /// world.
+        public var seats: Map3DWindowSeatConsist?
 
         public init(train: TrainID, point: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), nose: Map3DPoint? = nil,
                     ground: Float? = nil, inTunnel: Bool = false, cabVariant: Map3DCabVariant = .standard) {
@@ -313,7 +321,7 @@ public enum Map3DTrains {
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
             Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature,
-                             maxSpeed: maxSpeed)
+                             maxSpeed: maxSpeed, cars: rideCars, seats: seats)
         }
     }
 
@@ -458,6 +466,8 @@ public enum Map3DTrains {
             var bases: [Map3DPoint] = []
             // Decision 1355: per-car 3D segments for quad-pose picking/occlusion parity.
             var quadSegments: [Head.Segment] = []
+            // Decision 2258: the followed train's cars, for a seat in one.
+            var rideCars: [Map3DFollow.Pose.Car] = []
             let runSpeed: Float = motion.duration > 0 ? Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration) : 0
             let headIndex = frame.heads.count
             defer {
@@ -478,6 +488,7 @@ public enum Map3DTrains {
                     if !quadSegments.isEmpty {
                         frame.heads[headIndex].carSegments = quadSegments
                     }
+                    frame.heads[headIndex].rideCars = rideCars
                     if line.count >= 3 {
                         let v0 = Map3DPoint(line[0].x - line[1].x, 0, line[0].z - line[1].z)
                         let v1 = Map3DPoint(line[1].x - line[2].x, 0, line[1].z - line[2].z)
@@ -541,6 +552,7 @@ public enum Map3DTrains {
                 if quadEvaluated != nil {
                     quadSegments.append(Head.Segment(front: a, back: b, inTunnel: inTunnelAtMid))
                 }
+                if run.train == headlamp { rideCars.append(.init(front: a, back: b, ground: under?.height, inTunnel: inTunnelAtMid)) }
                 if let under, under.inTunnel {
                     if buried, under.height - base.y <= Map3DXRay.deepest {
                         frame.buried.append(Map3DXRay.Car(back: b, front: a, colour: stripe ?? side))
