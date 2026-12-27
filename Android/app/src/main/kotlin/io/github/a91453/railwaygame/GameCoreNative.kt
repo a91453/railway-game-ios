@@ -102,6 +102,17 @@ object GameCoreNative {
         vertices: ByteBuffer, indices: ByteBuffer,
     ): Boolean
 
+    /**
+     * Decision 2289: the station landmarks standing on the drawn land ([StationLandmark.pack]),
+     * in place of those told before: [sceneMeshCounts] then leaves out what they take the place
+     * of. 1 when they are others than before, 0 when the same, -1 when they could not be read
+     * (nothing changes). A world just made has none; never saved.
+     */
+    @JvmStatic external fun setSuppressedStations(world: Long, landmarks: DoubleArray): Int
+
+    /** For each of them, in their order, the scene height of the drawn rails its own go on; NaN where it stands on the ground. */
+    @JvmStatic external fun suppressedStationRails(world: Long): FloatArray?
+
     @JvmStatic external fun economySummary(world: Long): LongArray?
     @JvmStatic external fun stationsScenePos(world: Long): FloatArray?
     @JvmStatic external fun lineCount(world: Long): Int

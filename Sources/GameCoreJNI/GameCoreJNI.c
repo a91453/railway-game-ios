@@ -192,6 +192,29 @@ static jboolean scene_mesh_copy(
     return ok != 0 && vc <= (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES) && ic <= (int32_t)(ind_bytes / (jlong)sizeof(uint32_t));
 }
 
+static jint set_suppressed_stations(JNIEnv *env, jclass type, jlong world, jdoubleArray values) {
+    (void)type;
+    if (values == NULL) return -1;
+    jsize count = (*env)->GetArrayLength(env, values);
+    jdouble *numbers = (*env)->GetDoubleArrayElements(env, values, NULL);
+    if (numbers == NULL) return -1;
+    jint result = rg_world_set_suppressed_stations(world_of(world), numbers, count);
+    (*env)->ReleaseDoubleArrayElements(env, values, numbers, JNI_ABORT);
+    return result;
+}
+
+static jfloatArray suppressed_station_rails(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t count = rg_world_suppressed_station_rails(world_of(world), NULL, 0);
+    float *heights = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (heights == NULL) return NULL;
+    rg_world_suppressed_station_rails(world_of(world), heights, count);
+    jfloatArray result = (*env)->NewFloatArray(env, count);
+    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, count, heights);
+    free(heights);
+    return result;
+}
+
 static jlongArray economy_summary(JNIEnv *env, jclass type, jlong world) {
     (void)type;
     int64_t raw[RG_ECONOMY_SUMMARY_STRIDE] = {0};
@@ -791,6 +814,8 @@ static const JNINativeMethod methods[] = {
     {"trains3d", "(JLjava/nio/ByteBuffer;)I", (void *)trains_3d},
     {"sceneMeshCounts", "(JFFF)[I", (void *)scene_mesh_counts},
     {"sceneMeshCopy", "(JFFFLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z", (void *)scene_mesh_copy},
+    {"setSuppressedStations", "(J[D)I", (void *)set_suppressed_stations},
+    {"suppressedStationRails", "(J)[F", (void *)suppressed_station_rails},
     {"economySummary", "(J)[J", (void *)economy_summary},
     {"stationsScenePos", "(J)[F", (void *)stations_scene_pos},
     {"lineCount", "(J)I", (void *)line_count},

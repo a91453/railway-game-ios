@@ -37,6 +37,9 @@ final class WorldBox {
     let sceneOrigin: (x: Double, y: Double)
     var cachedScene3D: Scene3DMesh?
     var cachedScene3DKey: Scene3DCacheKey?
+    /// Decision 2289: the station landmarks the app has stood on the land; the
+    /// drawing's own, never saved.
+    var stationLandmarks: [StationLandmarkSite] = []
     var cachedLineHeadway: [Int: (level: ServiceLevel?, assignedCount: Int, minutes: Int64?)] = [:]
     var cachedStationSceneXYZ: [Float]?
     var cachedSaveData: Data?

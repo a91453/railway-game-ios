@@ -513,6 +513,6 @@ class FilamentMap3DScreenDoorsWiringTest {
         assertTrue("not at every tick", run.indexOf(read) < run.indexOf("while (!closed) {"))
         val swap = body(session, "    private fun swapActiveWorld(")
         assertTrue("the last world's are gone before this one's land", swap.indexOf("screenDoors.value = ScreenDoorPlan.EMPTY") in 0 until swap.indexOf("rebuildWorldGeometry(ctx)"))
-        assertTrue("elapsed, screenDoors)" in body(session, "    private fun buildScene3D("))
+        assertTrue("elapsed, screenDoors, stationRails(world))" in body(session, "    private fun buildScene3D("))
     }
 }

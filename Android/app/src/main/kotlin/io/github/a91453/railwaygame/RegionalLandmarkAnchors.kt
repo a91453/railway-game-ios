@@ -17,6 +17,8 @@ data class RegionalLandmarkAnchor(
     val latitude: Double,
     val longitude: Double,
     val baseHeight: Float,
+    /** Decision 2289: what it is to the station it stands over; `null` for no station's building, or a pack from before that. */
+    val station: StationLandmark? = null,
 )
 
 /** A landmark chosen to be drawn, its middle at scene ([sceneX], [sceneZ]). */
@@ -25,6 +27,8 @@ internal data class RegionalLandmarkSpot(
     val sceneX: Double,
     val sceneZ: Double,
     val triangles: Int,
+    /** Decision 2289: the scene height of the drawn rails its own go on ([Scene3DMeshData.stationRails]); `null` for none. */
+    val rails: Float? = null,
 )
 
 /**
@@ -121,7 +125,7 @@ private fun anchorOf(item: Any?): RegionalLandmarkAnchor? {
     val latitude = number("latitude")?.takeIf { it in -90.0..90.0 } ?: return null
     val longitude = number("longitude")?.takeIf { it in -180.0..180.0 } ?: return null
     val baseHeight = number("baseHeight")?.toFloat()?.takeIf { it.isFinite() } ?: return null
-    return RegionalLandmarkAnchor(name, latitude, longitude, baseHeight)
+    return RegionalLandmarkAnchor(name, latitude, longitude, baseHeight, StationLandmark.from(fields["stationSuppression"]))
 }
 
 /**
