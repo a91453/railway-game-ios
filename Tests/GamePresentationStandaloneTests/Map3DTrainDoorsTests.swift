@@ -518,6 +518,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DMTREastRailLine.key]
         // Decision 2292: and its airport railway's two.
         + [Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey]
+        // Decision 2310: the Finnish intercity behind either locomotive.
+        + [Map3DFinlandSr2.key, Map3DFinlandSr3.key]
         // Decision 2276: the Kyushu Shinkansen's N700.
         + [Map3DKyushuN700.key]
         // Decision 2301: the Puyuma.
@@ -547,8 +549,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
     /// MRT express's baggage car (decision 1342) and Hong Kong's Airport
     /// Express's (decision 2292), the locomotives at the
     /// head of the hauled, push-pull and Blue Train sets and the CT273's
-    /// tender (decision 1353).
-    static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", "BLUE"]).map { "set-\($0)-head" })
+    /// tender (decision 1353), and the Finnish intercity's (decision 2310).
+    static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", Map3DFinlandSr2.key, Map3DFinlandSr3.key, "BLUE"]).map { "set-\($0)-head" })
         .union(["set-taoyuanAirport2000-tail", "set-mtrAirportExpress-tail", "set-SUMMER-tender"])
 
     /// Decision 1342: each door of the table is its run of triangles, all
@@ -651,8 +653,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // and 10 on each of the Tung Chung line's four.
         // decision 2301: the TEMU2000 adds 3 meshes and 4 doors on each of six roles.
         // decision 2306: the TEMU1000 adds 3 meshes and 4 doors on each of four roles.
-        XCTAssertEqual(used.count, 281)
-        XCTAssertEqual(doors, 2412)
+        // decision 2310: the Finnish intercity adds 2 meshes and 4 doors on the coach and the control car of each of its two sets.
+        XCTAssertEqual(used.count, 283)
+        XCTAssertEqual(doors, 2428)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

@@ -68,8 +68,8 @@ public enum Map3DFinlandSr2 {
 
 extension Map3DFinlandSr2 {
     /// Decision 782: its set, near and far, its showcase row and its
-    /// cars' triangles (the Sr2 11,704 near and 4,080 far, the coach
-    /// 6,736 and 3,076, FINLAND-TRAINS-2's control car 7,104 and 3,362)
+    /// cars' triangles (the Sr2 11,704 near and 4,080 far, decision 2310's
+    /// coach 5,234 and 2,180 and its control car 6,900 and 2,840)
     /// and lengths (the Sr2 19.02 m, the coach 26.40 m, the control car
     /// 27.40 m).
     static let registration = Map3DTrainRegistration(
@@ -79,7 +79,7 @@ extension Map3DFinlandSr2 {
             Map3DShowcase.Entry(key, "Finnish intercity, Sr2 electric", "芬蘭城際列車（Sr2 電力機車）", .finland,
                                 cars: cars, most: 10, gauge: 1.524),
         ],
-        triangles: 3_000...11_710, length: 19.0...27.45)
+        triangles: 2_100...11_710, length: 19.0...27.45)
 }
 
 extension Map3DTrainSet {

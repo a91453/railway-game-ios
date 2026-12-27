@@ -7,7 +7,7 @@ import XCTest
 final class Map3DFinlandTrains2Tests: XCTestCase {
     func testAllThreeDecodeNearAndFarInTheSameFrame() throws {
         let cars: [(String, Map3DModelPack.Model?, Map3DModelPack.Model?, Float, Float)] = [
-            ("sr3", Map3DFinlandSr3.model(), Map3DFinlandSr3.model(far: true), 19.04, 3.02),
+            ("sr3", Map3DFinlandSr3.model(), Map3DFinlandSr3.model(far: true), 19.05, 3.02),
             ("control", Map3DFinlandControlCar.model(), Map3DFinlandControlCar.model(far: true), 27.40, 3.2),
             ("sleeper", Map3DFinlandSleeper.model(), Map3DFinlandSleeper.model(far: true), 26.40, 3.2),
             // Decision 914.
@@ -50,6 +50,10 @@ final class Map3DFinlandTrains2Tests: XCTestCase {
         let lamps = control.vertices.filter { $0.color == Map3DTrainStyle.headlamp }.map(\.x)
         XCTAssertGreaterThan(lamps.min() ?? 0, 12, "the headlamps at the cab")
         XCTAssertNotNil(Map3DTrainLights.windowModel(of: control))
+        // Decision 2310: the cab's own glass at the cab end, as the windows'.
+        XCTAssertEqual(Map3DFinlandControlCar.meshPalette.count, Map3DFinlandControlCar.cabGlassIndex + 1)
+        XCTAssertEqual(Map3DFinlandControlCar.meshPalette[Map3DFinlandControlCar.cabGlassIndex], Map3DTrainStyle.glass)
+        XCTAssertTrue(control.vertices.contains { $0.layer == Map3DVertex.trainGlass && $0.x > 12.7 }, "the windscreen")
         XCTAssertNotNil(Map3DTrainLights.windowModel(of: try XCTUnwrap(Map3DFinlandSleeper.model())))
     }
 
@@ -77,7 +81,7 @@ final class Map3DFinlandTrains2Tests: XCTestCase {
             XCTAssertEqual(try names(key), expected, key)
         }
         let sr3 = try XCTUnwrap(pack.layout(forType: Map3DFinlandSr3.key, count: count))
-        XCTAssertEqual(sr3.map(\.length).reduce(0, +), 19.04 + 26.40 * 5 + 27.40, accuracy: 0.15)
+        XCTAssertEqual(sr3.map(\.length).reduce(0, +), 19.05 + 26.40 * 5 + 27.40, accuracy: 0.15)
         let night = try XCTUnwrap(pack.layout(forType: Map3DFinlandSleeper.key, count: count))
         let nightLength: Float = 19.02 + 26.40 * 5 + 26.70
         XCTAssertEqual(night.map(\.length).reduce(0, +), nightLength, accuracy: 0.15)

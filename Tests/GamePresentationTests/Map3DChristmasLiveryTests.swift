@@ -197,11 +197,18 @@ final class Map3DChristmasLiveryTests: XCTestCase {
     func testAFlatFrontKeepsItsWreath() throws {
         let pack = Map3DModelPack.standard
         for name in ["commuter-cab", "set-emu500-head", "set-mtrUrbanLine-head", "set-wenhu370-head", "set-danhaiLRT-head",
-                     "set-pushPull-head", "set-ALISHAN-head", "set-emu800-head"] {
+                     "set-pushPull-head", "set-finlandIntercitySr3-head", "set-ALISHAN-head", "set-emu800-head"] {
             let index = try XCTUnwrap(pack.index(of: name), name)
             let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
             let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
             XCTAssertNil(dresser.longNose(1), name)
+        }
+        // Decision 2310: the Finnish control car, its cab facing back.
+        for name in ["set-finlandIntercity-tail", "set-finlandIntercitySr3-tail"] {
+            let index = try XCTUnwrap(pack.index(of: name), name)
+            let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
+            let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
+            XCTAssertNil(dresser.longNose(-1), name)
         }
     }
 

@@ -461,6 +461,7 @@ Fine adjust (±2 m)	微調整（±2 m）
 Finish	完了
 Finish Line · {0} stations	路線を完成 · {0}駅
 Finland	フィンランド
+Finland's double-deck intercity trains have new 3D models, with a curved cab on the control car, recessed windows and doors that open at stations.	フィンランドの2階建てインターシティが新しい3Dモデルになりました。制御車の先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅ではドアが外へせり出してから横に開きます。
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
 Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
