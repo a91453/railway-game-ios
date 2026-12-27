@@ -68,7 +68,7 @@ enum Map3DSkyGateBridge {
     static let roadApproach: Float = 250
 
     /// The OpenStreetMap way of the track on it, and whose is laid there.
-    static let way = 394_999_725, system = "jrwest"
+    static let way = 394_999_725, systems: Set<String> = ["jrwest", "nankai"]
     /// The height that track is laid at over the sea, metres: its rails are
     /// drawn ``Map3DScene/railLift`` over it.
     static var trackLevel: Double { Double(rail) - Double(Map3DScene.railLift) }

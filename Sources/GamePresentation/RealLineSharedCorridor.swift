@@ -191,8 +191,22 @@ struct SharedCorridorSpec: Hashable, Sendable {
     /// the other line's platforms.
     let calls: [String]
     let overtaking: [Overtaking]
+    /// Decision 2305: whether the four tracks of the two lines stand at both
+    /// ends of the stretch with one line's two outside the other's
+    /// (``RealLineLane/Shared``), so each of the line's tracks comes onto
+    /// the other's of its own way by a turnout and none crosses another:
+    /// ``RealLineLaying/corridorTurnouts(first:second:way:tracks:)``, not
+    /// the flying junction.
+    let joinsByTurnouts: Bool
+    /// Decision 2305: whether it is laid so under the simple rules too: two
+    /// lines whose real track is one, laid on one drawing, have no other
+    /// ground to lie on.
+    let sharesUnderSimpleRules: Bool
 
-    init(line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = []) {
+    init(
+        line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = [],
+        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false
+    ) {
         self.line = line
         self.host = host
         self.merge = merge
@@ -200,6 +214,8 @@ struct SharedCorridorSpec: Hashable, Sendable {
         self.tracks = tracks
         self.calls = calls
         self.overtaking = overtaking
+        self.joinsByTurnouts = joinsByTurnouts
+        self.sharesUnderSimpleRules = sharesUnderSimpleRules
     }
 }
 
@@ -244,6 +260,20 @@ extension SharedCorridorSpec {
         line: "jrwest:HRK", host: "jrwest:S", merge: .past("日根野"), diverge: .lineEnd
     )
 
+    /// Decision 2305: Nankai's Airport Line and JR's Kansai Airport Line on
+    /// the one pair of tracks of Sky Gate Bridge R's lower deck, from past
+    /// Rinku Town to short of Kansai Airport, each its own platforms at both
+    /// stations: whichever is bought second runs on the track of the first
+    /// (Haruka on JR's, as before).
+    static let nankaiOnKanku = SharedCorridorSpec(
+        line: "nankai:NKA", host: "jrwest:S", merge: .past("臨空城"), diverge: .before("關西機場"),
+        joinsByTurnouts: true, sharesUnderSimpleRules: true
+    )
+    static let kankuOnNankai = SharedCorridorSpec(
+        line: "jrwest:S", host: "nankai:NKA", merge: .past("臨空城"), diverge: .before("關西機場"),
+        joinsByTurnouts: true, sharesUnderSimpleRules: true
+    )
+
     /// Decision 1823: the Zhonghe–Xinlu Line's Xinzhuang branch on the
     /// Luzhou branch's track, from the line's south end to past Daqiaotou,
     /// where the two part. Neither is for sale, so it is not one of
@@ -253,7 +283,7 @@ extension SharedCorridorSpec {
     )
 
     /// The real stretches of shared track.
-    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKanku]
+    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
 
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {

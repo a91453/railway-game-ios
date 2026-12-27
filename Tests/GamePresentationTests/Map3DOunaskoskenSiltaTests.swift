@@ -167,7 +167,7 @@ final class Map3DOunaskoskenSiltaTests: XCTestCase {
             let isKansai = file.path.contains("MapPacks/kansai")
             XCTAssertEqual(held.count, isKansai ? 2 : file.path.contains("rovaniemi") ? 1 : 0, file.path)
             for one in held {
-                XCTAssertEqual(one.system, isKansai ? Map3DSkyGateBridge.system : "vr")
+                XCTAssertEqual(one.system, isKansai ? "jrwest" : "vr")
                 XCTAssertEqual(try XCTUnwrap(one.rail), isKansai ? Map3DSkyGateBridge.trackLevel : Double(Self.rails - Map3DScene.railLift), accuracy: 0.001)
             }
         }

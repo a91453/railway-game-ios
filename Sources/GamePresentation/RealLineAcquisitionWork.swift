@@ -335,6 +335,7 @@ final class RealLineLayingWork: @unchecked Sendable {
         let offset: Double
         let islands: [[Double]]
         let platform: Double
+        let shared: ClosedRange<Double>?
     }
 
     private var keptInLanes: [Kept: WorldPath] = [:]
@@ -342,10 +343,11 @@ final class RealLineLayingWork: @unchecked Sendable {
     /// ``RealLineLaying/keptInLane(_:beside:lane:offset:islands:platform:)``,
     /// `other` the drawing of the line the lane is beside.
     func keptInLane(
-        _ way: WorldPath, beside other: WorldPath, lane: RealLineLane, offset: Double, islands: [(along: Double, offset: Double)], platform: Double
+        _ way: WorldPath, beside other: WorldPath, lane: RealLineLane, offset: Double, islands: [(along: Double, offset: Double)], platform: Double,
+        shared: ClosedRange<Double>? = nil
     ) -> WorldPath {
-        once(\.keptInLanes, Kept(way: way.points, lane: lane, offset: offset, islands: islands.map { [$0.along, $0.offset] }, platform: platform)) {
-            RealLineLaying.keptInLane(way, beside: other, lane: lane, offset: offset, islands: islands, platform: platform)
+        once(\.keptInLanes, Kept(way: way.points, lane: lane, offset: offset, islands: islands.map { [$0.along, $0.offset] }, platform: platform, shared: shared)) {
+            RealLineLaying.keptInLane(way, beside: other, lane: lane, offset: offset, islands: islands, platform: platform, shared: shared)
         }
     }
 

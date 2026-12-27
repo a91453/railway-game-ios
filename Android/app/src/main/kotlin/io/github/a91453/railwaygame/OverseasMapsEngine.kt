@@ -408,7 +408,22 @@ internal object OverseasMapsEngine {
 
     data class RealLineLane(
         val beside: String, val offset: Double, val turnCosine: Double = 0.8, val sharesIslands: Boolean = false,
-    )
+        /** Decision 2305: the stretch it shares the other's track along. */
+        val shared: Shared? = null,
+    ) {
+        /**
+         * Decision 2305: two lines on one pair of tracks between two stations both call at (iOS `RealLineLane.Shared`):
+         * where short of [from] the second track moves off the first ([spreads]) and the height it goes under the
+         * other's at, how far past the platforms the tracks have closed onto the other's drawing, where short of [to]
+         * they part from it ([opens]) and where the second comes back over the other's no lower than [over]. In metres.
+         */
+        data class Shared(
+            val from: String, val to: String, val spreads: Stretch, val under: Double, val closes: Double,
+            val opens: Stretch, val returns: Stretch, val over: Double,
+        )
+
+        data class Stretch(val begins: Double, val ends: Double)
+    }
 
     val overseas = mapOf(
         OverseasMap.hongKong to RailwaySystem("hkmtr", "MTR", "港鐵", mapOf(
@@ -559,7 +574,13 @@ internal object OverseasMapsEngine {
             RealLineLane(beside = "jrwest:S", offset = 30.0, turnCosine = 0.5),
         ),
         "nankai:NKA" to listOf(
-            RealLineLane(beside = "jrwest:S", offset = 25.0, turnCosine = 0.5, sharesIslands = true),
+            RealLineLane(
+                beside = "jrwest:S", offset = 25.0, turnCosine = 0.5, sharesIslands = true,
+                shared = RealLineLane.Shared(
+                    from = "臨空城", to = "關西機場", spreads = RealLineLane.Stretch(900.0, 640.0), under = 10.2, closes = 450.0,
+                    opens = RealLineLane.Stretch(2_350.0, 1_950.0), returns = RealLineLane.Stretch(1_640.0, 1_340.0), over = 7.4,
+                ),
+            ),
         ),
     )
 
