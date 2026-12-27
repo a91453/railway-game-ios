@@ -230,7 +230,7 @@ final class Map3DWuriStationsTests: XCTestCase {
 
     /// The lowest of `mesh` right over `at` that is over the street (upright
     /// faces are over nothing).
-    private static func lowest(of mesh: Map3DMesh, over at: Map3DPoint) -> Float? {
+    static func lowest(of mesh: Map3DMesh, over at: Map3DPoint) -> Float? {
         var lowest: Float?
         for i in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
             let a = mesh.vertices[Int(mesh.indices[i])], b = mesh.vertices[Int(mesh.indices[i + 1])], c = mesh.vertices[Int(mesh.indices[i + 2])]
@@ -244,7 +244,7 @@ final class Map3DWuriStationsTests: XCTestCase {
         return lowest
     }
 
-    private static func inside(_ p: SIMD2<Float>, _ ring: [SIMD2<Float>]) -> Bool {
+    static func inside(_ p: SIMD2<Float>, _ ring: [SIMD2<Float>]) -> Bool {
         var odd = false
         for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) where (a.y > p.y) != (b.y > p.y) {
             if p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { odd.toggle() }

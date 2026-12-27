@@ -55,10 +55,10 @@ final class KansaiStationTrackAlignmentTests: XCTestCase {
     // MARK: - The rule
 
     /// Only Shin-Osaka and, since decision 2273, Shalun beside high-speed
-    /// Tainan, and since decision 2295 TRA's Wuri beside the MRT's viaduct,
-    /// have a ceiling over their rails: every other station landmark reads
+    /// Tainan, since decision 2295 TRA's Wuri beside the MRT's viaduct, and
+    /// since decision 2308 the MRT's Daqing beside TRA's, have a ceiling over their rails: every other station landmark reads
     /// the rails under it as it did.
-    func testOnlyShinOsakaShalunAndWuriHaveACeiling() throws {
+    func testOnlyShinOsakaShalunWuriAndDaqingHaveACeiling() throws {
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.maxRailAboveGround, 15)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.railHeight, 5.9)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.keepsBelow, 1.2)
@@ -67,7 +67,9 @@ final class KansaiStationTrackAlignmentTests: XCTestCase {
         XCTAssertLessThan(shalun, try XCTUnwrap(Map3DTainanHSRStation.registration.station?.railHeight), "under the high-speed line's rails")
         let wuri = try XCTUnwrap(Map3DWuriTRAStation.registration.station?.maxRailAboveGround)
         XCTAssertLessThan(wuri, try XCTUnwrap(Map3DWuriMRTStation.registration.station?.railHeight), "under the MRT's rails")
-        let ceilings = [Map3DShinOsakaStation.registration.id, Map3DTainanHSRStation.shalun.id, Map3DWuriTRAStation.registration.id]
+        XCTAssertEqual(Map3DDaqingMRTStation.registration.station?.maxRailAboveGround, 14.1, "under Taiwan Railway's rails once its station is bought")
+        let ceilings = [Map3DShinOsakaStation.registration.id, Map3DTainanHSRStation.shalun.id, Map3DWuriTRAStation.registration.id,
+                        Map3DDaqingMRTStation.registration.id]
         for landmark in Map3DLandmarkRegistry.landmarks where !ceilings.contains(landmark.id) {
             XCTAssertNil(landmark.station?.maxRailAboveGround, landmark.id)
         }
