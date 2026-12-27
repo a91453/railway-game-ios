@@ -4795,10 +4795,16 @@ extension RealLineLaying {
                     return refused("The line's stations do not fit here.", "這條線的車站放不下。")
                 }
                 // Nodes along its ramps, so that it keeps to them, far enough
-                // apart for a turnout between them.
+                // apart for a turnout between them; none so near the end of
+                // the bridge's deck that it takes the place of the deck's own
+                // there (``RealLineAcquisition/railDeckNodes(_:length:forced:keepOut:rise:)``),
+                // which the track is level from.
+                let deckEnds = carried.filter { $0.rail != nil }.flatMap { [$0.range.lowerBound, $0.range.upperBound] }
                 for (low, high) in [(stretch.a, stretch.low), (stretch.high, stretch.b)] {
                     let count = ((high - low) / (120 * metre)).rounded(.down)
-                    forced += (0...Int(count)).map { low + (high - low) * Double($0) / count }.filter { !spans[from].contains($0) }
+                    forced += (0...Int(count)).map { low + (high - low) * Double($0) / count }.filter { node in
+                        !spans[from].contains(node) && !deckEnds.contains { abs($0 - node) < RealWorldDemo.shortestEdge }
+                    }
                 }
                 islands.append((stretch.a, stretch.low, stretch.high, stretch.b, 2 * RealLineAcquisition.islandSpacing, true))
                 // Where it crosses the other's: from where it is within a

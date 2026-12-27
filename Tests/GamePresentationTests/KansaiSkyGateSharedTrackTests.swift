@@ -23,10 +23,11 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
         var length = 0.0, heights: Set<Int64> = []
         for edge in world.network.edges {
             guard let geometry = world.trackGeometry(of: edge.id) else { continue }
-            let step = 5 * WorldCoordinate.unitsPerMetre
-            for along in stride(from: step / 2, to: geometry.length, by: Int(step)) {
+            let step: Int64 = 5 * WorldCoordinate.unitsPerMetre
+            for along in stride(from: step / 2, to: geometry.length, by: Int64.Stride(step)) {
                 let point = geometry.location(at: along).position
-                guard hypot(Double(point.x - at.x), Double(point.y - at.y)) < reach * metre else { continue }
+                let east = Double(point.x) - at.x, south = Double(point.y) - at.y
+                guard (east * east + south * south).squareRoot() < reach * metre else { continue }
                 length += 5
                 heights.insert(point.z)
             }
@@ -48,7 +49,7 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
         for id in Self.both {
             let acquisition = try XCTUnwrap(world.acquisition(of: id), "\(label) \(id)", file: file, line: line)
             let bought = try XCTUnwrap(acquisition.line.flatMap { world.line(id: $0) }, "\(label) \(id)", file: file, line: line)
-            XCTAssertNotNil(world.lineJourney(bought), "\(label) \(id): from end to end", file: file, line: line)
+            XCTAssertNotNil(world.lineJourney(bought.id), "\(label) \(id): from end to end", file: file, line: line)
             let own = Set(acquisition.track ?? [])
             var ends = 0
             for preference in bought.routePreferences {
