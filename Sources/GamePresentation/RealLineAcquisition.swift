@@ -2834,7 +2834,10 @@ extension RealLineLaying {
         // its lane as before. Decision 1919: only a line one of whose lanes
         // shares an island (``RealLineLane/sharesIslands``), as any other
         // is laid the same without them (Haruka's 16 tries of 39).
-        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !onlyOnSharedTrack, !landCheckOnly
+        // Decision 2305: nor where it was tried on the other's track: first
+        // beside it at the shared islands (``laidOfferSharingCorridors``).
+        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !onlyOnSharedTrack, !landCheckOnly,
+              !(laysSharedTrack(of: line) && Self.corridorSpec(of: line.id).map { world.acquisition(of: $0.host) != nil } == true)
         else { return laid }
         var plain = self
         plain.laneIslands = false

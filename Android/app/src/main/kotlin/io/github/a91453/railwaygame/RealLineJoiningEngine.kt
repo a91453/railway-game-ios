@@ -833,7 +833,9 @@ internal object RealLineJoiningEngine {
      * Decision 1289: whether the trains of [line], whose purchase laid the
      * track [own], run over [track] between two of its stops next to each
      * other, either way, the stops named [first] tried first
-     * (`passes(_:laidOn:over:first:in:)`).
+     * (`passes(_:laidOn:over:first:in:)`). Decision 2305: two stops its own
+     * track joins from platform to platform are not asked, so that of two
+     * lines each declared on the other's only the one laid onto it holds it.
      */
     fun passes(
         line: GameWorldEngine.ServiceLine,
@@ -844,8 +846,10 @@ internal object RealLineJoiningEngine {
     ): Boolean {
         val meet = world.network.nodes.any { node -> node.ends.any { it.edge in own } && node.ends.any { it.edge in track } }
         if (!meet) return false
+        val whole = joined(own, world)
+        fun pieces(stop: StationID) = platforms(world, stop).mapNotNullTo(HashSet()) { whole[it.edge] }
         val named = line.stops.filterTo(HashSet()) { stop -> GameWorldEngine.station(world, stop)?.let { it.name in first } == true }
-        val legs = line.stops.zipWithNext().flatMap { (a, b) -> listOf(a to b, b to a) }
+        val legs = line.stops.zipWithNext().filter { (a, b) -> pieces(a).none { it in pieces(b) } }.flatMap { (a, b) -> listOf(a to b, b to a) }
         val ways = ways(world)
         for ((from, to) in legs.filter { it.first in named } + legs.filter { it.first !in named }) {
             for (platform in platforms(world, from)) {
@@ -862,6 +866,29 @@ internal object RealLineJoiningEngine {
             }
         }
         return false
+    }
+
+    /** Decision 2305: which of [edges] are joined to one another at nodes, by those edges alone: one number a joined piece (`joined(_:in:)`). */
+    private fun joined(edges: Set<TrackEdgeID>, world: GameWorldEngine.GameWorld): Map<TrackEdgeID, Int> {
+        val meeting = HashMap<TrackEdgeID, HashSet<TrackEdgeID>>()
+        for (node in world.network.nodes) {
+            val here = node.ends.map { it.edge }.filter { it in edges }
+            for (edge in here) meeting.getOrPut(edge) { HashSet() } += here
+        }
+        val piece = HashMap<TrackEdgeID, Int>()
+        for (first in edges.sorted()) {
+            if (first in piece) continue
+            val number = piece.size
+            piece[first] = number
+            val open = arrayListOf(first)
+            while (open.isNotEmpty()) {
+                for (next in meeting[open.removeAt(open.size - 1)].orEmpty()) if (next !in piece) {
+                    piece[next] = number
+                    open += next
+                }
+            }
+        }
+        return piece
     }
 
     // endregion

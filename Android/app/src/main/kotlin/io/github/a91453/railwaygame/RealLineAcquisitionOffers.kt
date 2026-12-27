@@ -116,6 +116,8 @@ internal object RealLineAcquisitionOffers {
         val optionalDepot: Boolean = false, val hasHost: Boolean = false, val hasPlatformEnds: Boolean = false,
         /** Decision 2305: whether the line has a lane beside its host's track (`SharedCorridorSpec.besideHost`) and none of its own. */
         val hasLaneBesideHost: Boolean = false,
+        /** Decision 2305: whether its lane lies on its host's drawing (`laysSharedTrack(of:)`): laid beside it before its islands are given up. */
+        val laysSharedTrack: Boolean = false,
         val hasTrackLeft: Boolean = false, val sharesIslands: Boolean = false, val landCheckOnly: Boolean = false,
         val gradedSystems: Set<String> = setOf("jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"),
     )
@@ -206,7 +208,7 @@ internal object RealLineAcquisitionOffers {
                     }
                 }
                 3 -> if (o.align && inputs.hasPlatformEnds && !inputs.hasTrackLeft) o.copy(align = false) else return first
-                4 -> if (o.islands && inputs.sharesIslands && !o.onlyOnSharedTrack) o.copy(islands = false) else return first
+                4 -> if (o.islands && inputs.sharesIslands && !o.onlyOnSharedTrack && !(o.corridors && inputs.hasHost && inputs.laysSharedTrack)) o.copy(islands = false) else return first
                 else -> if (inputs.optionalDepot) o.copy(depot = false) else return first
             }
             return search(plain, depth + 1).takeIf { it.acquired } ?: first

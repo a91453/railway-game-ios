@@ -38,7 +38,7 @@ import kotlin.math.min
  * 1. Source SHA-256 locks (as committed, and with comments and whitespace out);
  * 2. JDK 17, determinism and single-top-level-object checks on both engines;
  * 3. Hand-worked regressions, those of `RealLineJoiningTests.swift` among them;
- * 4. Six Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
+ * 4. Seven Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
  *    seeded questions, and both demos laid from the app's own railway data and
  *    built edge by edge, their worlds compared by their saves' SHA-256.
  */
@@ -137,8 +137,8 @@ class HighSpeedDemoAndJoiningEnginesTest {
     @Test
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
-            "HighSpeedDemo.swift" to ("e7acad0692e3bb4f387308ee2a40a4fc753d24229d104bb62ce7cdd80f6b57ac" to "82146273cbd2a9339db039e84e818c3a2981dfb81098e030b8f9ffb8038b44ac"),
-            "RealLineJoining.swift" to ("a67e3ae3deffd3493e0a65172aabdefbca185711cb3382575cf2d071ade4ee9c" to "534db83a7918e0680dc0ba063dc88c7c68a5e03480dad9354095421cf7b14058"),
+            "HighSpeedDemo.swift" to ("4297f02cf356868eb47f7a22b1fbc320c790f2e995aadcabcf3bd73aed07c898" to "6cd9ef7512bea840f41580faeb279fd38ed3c5aca302c9988ed71e23e0cd141a"),
+            "RealLineJoining.swift" to ("b82d322c050953de7cf919862232821fc3e3359af45c59d9769da2d61e13f184" to "6bb5f796b7bdf75477524550f53d003de48a71bd1e4b44dfd7b148334032f9aa"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -147,7 +147,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "5308a5c820a7d963b3fa96879629baa238ee56efc5a91ef96c27c88449d72342", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedMiaoliTracks.swift", "10389441eeb8fce5fd377c048bd59fb5af5ad1962bd81e0f65c6ba4b74260a21", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "fe5f09c5df49855ffe9ce9d6df5735a1586901386a56b7ad16de70062410b537", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "5f0551e6bedd430f455a32beab8a3912ef819c8e40c005f65da260e8761c3760", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -807,7 +807,80 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val joined = RealLineJoiningEngine.joinedTracks("ntdlrt:V", LineRuns(ends, overnight, tracks), green(sides, LineRuns(listOf("紅樹林", "Q"), theirs).takeIf { index % 10 != 0 }))
             say("joined", table(joined.tracks))
         }
-        golden("corridors", out, 677, "0e3587aa5b78ef26f40ee36c67e69c8d3344511e8321f0aef1f0be75cf6d9e46")
+        // Decision 2305 declared Nankai's Airport Line and JR's on each other's track: two lines more, the rest as it was.
+        golden("corridors", out.filterNot { it.startsWith("spec ") && "nankai:NKA" in it }, 677, "0e3587aa5b78ef26f40ee36c67e69c8d3344511e8321f0aef1f0be75cf6d9e46")
+        golden("corridors with the bridge", out, 679, "9f75ec442ed963b0009d0610ef4ce124ddcee0b7c823342e451d915b06b28b0c")
+    }
+
+    /**
+     * Decision 2305: the turnouts onto a track between a line's two, the heights it is held under the track passing over
+     * it, the other platform of its own at a stop that names one, and the way along the stretch the two share.
+     */
+    @Test
+    fun `golden sweep of the bridge two companies share`() {
+        val rng = Rng(0x2305_0001uL)
+        val out = ArrayList<String>()
+        for (index in 0 until 40) {
+            val world = world()
+            val centre = way(rng, 24, 16_000, if (index % 2 == 0) 3 else 1, if (index % 2 == 0) 40 else 0)
+            val near = lay(world, beside(centre, -160.0)).edges
+            val far = lay(world, beside(centre, 160.0)).edges
+            out += "world $index ${near.size} ${far.size}"
+            val samples = TrackSamples((near + far).toSet(), world)
+            val line = WorldPath(centre.map { it.point })
+            repeat(24) {
+                val along = rng.real(0, line.length.toInt())
+                val at = line.point(along)
+                val tangent = line.tangent(along)
+                val heading = if (rng.one(2)) tangent else tangent.reversed
+                val side = if (rng.one(2)) 1.0 else -1.0
+                val first = at + tangent.normal * (side * rng.real(420, 860))
+                val second = at - tangent.normal * (side * rng.real(420, 860))
+                val secondWay = (heading + heading.normal * (rng.real(-4, 4) / 100)).unit
+                val made = RealLineJoiningEngine.corridorTurnouts(first, second, heading, secondWay, samples, isOnlyAtNodes = rng.one(2))
+                out += "turnout " + (made?.let { "${it.nearIsFirst} ${it.height} ${it.over.size} ${on(it.onFar)} ${it.under.size} ${on(it.onNear)}" } ?: "nil")
+            }
+            val off = rng.real(-700, 700)
+            val start = rng.real(0, (line.length / 2).toInt())
+            val under = RealLineJoiningEngine.corridorUnder(samples, WorldPath(beside(centre, off).map { it.point }), start)
+            out += "under ${under.size} " + under.joinToString(",") { "${r(it.range.lower)} ${r(it.low)} ${r(it.high)}" }
+            // A line at three stations, one platform named: another of its own there, none where only the other's is.
+            val stops = listOf(2, 8, 14)
+            val stations = stops.map { GameWorldOperationsEngine.buildStation(world, "S$it", centre[it].point.plan).done().id }
+            for ((stop, k) in stops.withIndex()) for (track in listOf(near, far)) {
+                if (!rng.one(5) && k < track.size) GameWorldOperationsEngine.addTrackPlatform(world, stations[stop], track[k], 1_000L, 4_000L)
+            }
+            val track = (near + far).filter { !rng.one(3) }.toSet()
+            val asked = ArrayList<LineRoutePreference>()
+            repeat(4) {
+                val to = rng.below(3)
+                val all = world.network.platformsOf(stations[to])
+                if (all.isNotEmpty()) asked += LineRoutePreference((to + 1) % 3, to, platform = all[rng.below(all.size)])
+            }
+            val kept = RealLineJoiningEngine.keptToOwnPlatforms(asked, stations, world.network, track)
+            out += "kept " + kept.joinToString(" ; ") { "${it.from}>${it.to} ${it.platform.edge.number} ${it.alternates.map { x -> x.edge.number }}" }
+        }
+        // The lane of the stretch the two lines share, over a way a little off the other's.
+        val nankai = OverseasMapsEngine.lanes("nankai:NKA").first { it.shared != null }
+        val lane = RealLineAcquisitionGeometry.Lane(nankai.beside, nankai.offset, nankai.turnCosine, nankai.sharesIslands, nankai.shared)
+        for (index in 0 until 48) {
+            val points = (0..50).map { CatalogWorldVector(it * 20_000.0, it * it * 16.0) }
+            val a = rng.real(-3_000, 3_000)
+            val b = rng.real(-2_000, 2_000)
+            val way = points.mapIndexed { k, q -> CatalogWorldVector(q.x, q.y + (a + b * k / 50)) }
+            val from = rng.real(150_000, 250_000)
+            val to = rng.real(600_000, 900_000)
+            val side = if (index % 2 == 0) 1.0 else -1.0
+            val islands = listOf(
+                RealLineAcquisitionGeometry.Island(from, side * 704), RealLineAcquisitionGeometry.Island(to, side * rng.real(300, 1_600)),
+            )
+            val moved = RealLineAcquisitionGeometry.keptInLane(
+                RealLineAcquisitionGeometry.Path(way), RealLineAcquisitionGeometry.Path(points), lane, side * 1_600, islands, 5_120.0,
+                if (index % 6 == 5) null else from..to,
+            ).points
+            out += "lane ${moved.size} " + moved.indices.step(16).joinToString(" ") { "${r(moved[it].x)}:${r(moved[it].y)}" }
+        }
+        golden("bridge", out, 1_128, "82aa01a070a00579b9801bcc2dfe11cb80805f077f4f4a73e607f38fa491314b")
     }
 
     /** The Green Mountain Line, whose Hongshulin the Blue Coast Line's trains run on to. */

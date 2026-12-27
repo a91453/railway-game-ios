@@ -163,11 +163,12 @@ final class Map3DOunaskoskenSiltaTests: XCTestCase {
             let structures = try RealRailStructures(data: Data(contentsOf: file)).structures
             count += structures.count
             let held = structures.filter { $0.rail != nil }
-            // Decision 2236: and Sky Gate Bridge R's, JR's two (`Map3DSkyGateBridgeTests`).
+            // Decision 2236: and Sky Gate Bridge R's, JR's two and, since
+            // decision 2305, Nankai's on the same tracks (`Map3DSkyGateBridgeTests`).
             let isKansai = file.path.contains("MapPacks/kansai")
-            XCTAssertEqual(held.count, isKansai ? 2 : file.path.contains("rovaniemi") ? 1 : 0, file.path)
+            XCTAssertEqual(held.count, isKansai ? 3 : file.path.contains("rovaniemi") ? 1 : 0, file.path)
+            XCTAssertEqual(Set(held.map(\.system)), isKansai ? Map3DSkyGateBridge.systems : held.isEmpty ? [] : ["vr"], file.path)
             for one in held {
-                XCTAssertEqual(one.system, isKansai ? "jrwest" : "vr")
                 XCTAssertEqual(try XCTUnwrap(one.rail), isKansai ? Map3DSkyGateBridge.trackLevel : Double(Self.rails - Map3DScene.railLift), accuracy: 0.001)
             }
         }
