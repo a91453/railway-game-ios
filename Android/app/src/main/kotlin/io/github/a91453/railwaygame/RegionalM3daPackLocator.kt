@@ -7,7 +7,8 @@ import java.io.RandomAccessFile
 /**
  * Decision 1717: the 3D packs of the regions open to play, as decision
  * 1716's encoder names them (`<regionKey>_pack.m3da`). Only Taipei's is in the
- * APK; the others are to come as downloads into [RegionalM3daPackLocator.packRoot].
+ * APK; Taiwan's other two are installed with it ([installTimeAssetPath], decision
+ * 2287), and the rest come as downloads.
  * [mapRegionId] is the map the pack belongs to (all three Taiwan packs are the
  * Taiwan map: decision 1983's [TAIPEI_NORTH] adds northern Taiwan's other
  * landmarks to the bundled [TAIPEI]).
@@ -33,6 +34,9 @@ enum class RegionalM3daPack(
 
     /** Its path among the APK's assets, `null` for a pack the APK does not carry. */
     val bundledAssetPath: String? get() = if (isBundledInApk) "scene3d/$fileName" else null
+
+    /** Decision 2287: its path among the assets of the install-time pack it comes in ([PlayInstallTimeAssetPack]), `null` for one in none. */
+    val installTimeAssetPath: String? get() = if (PlayInstallTimeAssetPack.ofM3daPack(this) != null) "scene3d/$fileName" else null
 }
 
 /** What a pack on the disk is. */
@@ -155,8 +159,8 @@ object RegionalM3daPackLocator {
     }
 
     /**
-     * Each live region's pack: [RegionalPackStatus.BUNDLED] when the APK carries
-     * it ([bundledAssetSize] answers its size; `null` for an asset that is not
+     * Each live region's pack: [RegionalPackStatus.BUNDLED] when the APK or an
+     * install-time pack beside it (decision 2287) carries it ([bundledAssetSize] answers its size; `null` for an asset that is not
      * there), otherwise what lies in [packRoot]: a whole pack, a damaged one, a
      * `.part` of one, or nothing.
      */
@@ -186,7 +190,7 @@ object RegionalM3daPackLocator {
         val remnantBytes = partBytes + damagedBytes
         val external = externalRoots[pack]?.let { resolveExternalPackFile(pack, it) }
 
-        val bundledBytes = pack.bundledAssetPath?.let { path -> runCatching { bundledAssetSize(path) }.getOrNull() }
+        val bundledBytes = (pack.bundledAssetPath ?: pack.installTimeAssetPath)?.let { path -> runCatching { bundledAssetSize(path) }.getOrNull() }
         val (status, bytes) = when {
             bundledBytes != null -> RegionalPackStatus.BUNDLED to bundledBytes.coerceAtLeast(0L)
             external != null -> RegionalPackStatus.INSTALLED to external.length()

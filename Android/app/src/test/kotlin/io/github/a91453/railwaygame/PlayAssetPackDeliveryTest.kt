@@ -174,12 +174,12 @@ class PlayAssetPackDeliveryTest {
         assertEquals(PlayRegionalAssetPack.KANSAI, PlayRegionalAssetPack.ofRegionId("jp-kansai"))
         assertEquals(PlayRegionalAssetPack.ROVANIEMI, PlayRegionalAssetPack.ofRegionId("rovaniemi"))
 
-        // Taiwan is bundled in base APK; unknown/unreleased regions are never mapped.
+        // Taiwan comes with the game (decision 2287: its landmarks in an install-time pack); unknown/unreleased regions are never mapped.
         for (nonPad in listOf("taiwan", null, "", "tokyo", "nagoya", "sandbox")) {
             assertNull("$nonPad", PlayRegionalAssetPack.ofRegionId(nonPad))
         }
         assertNull(PlayRegionalAssetPack.ofLaunchRegion(LaunchStorageRegion.TAIWAN))
-        assertNull(PlayRegionalAssetPack.ofM3daPack(RegionalM3daPack.TAIPEI))
+        for (pack in LaunchStorageRegion.TAIWAN.scenePacks) assertNull("$pack", PlayRegionalAssetPack.ofM3daPack(pack))
         assertNull(PlayRegionalAssetPack.ofBasemapMap(RegionalBasemapMap.TAIWAN))
 
         // Every pack name is valid for Google Play (lowercase letters, digits, underscores, unique).

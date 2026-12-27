@@ -171,5 +171,10 @@ class ReleaseBundleWiringTest {
             assertTrue("stage-pad-packs.py missing ${pack.packName}", scriptText.contains("\"${pack.packName}\""))
             assertTrue("stage-pad-packs.py missing ${pack.m3daPack.regionKey}", scriptText.contains("\"${pack.m3daPack.regionKey}\""))
         }
+        // Decision 2287: Taiwan's too, both halves in the one module.
+        for (pack in PlayInstallTimeAssetPack.entries) {
+            val keys = pack.m3daPacks.joinToString(", ") { "\"${it.regionKey}\"" }
+            assertTrue("stage-pad-packs.py missing ${pack.packName}", scriptText.contains("(\"${pack.packName}\", ($keys), ())"))
+        }
     }
 }

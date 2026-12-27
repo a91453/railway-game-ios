@@ -4277,7 +4277,12 @@ private fun bundledAssetSize(assets: AssetManager, path: String): Long? {
     val present = runCatching { assets.list(folder)?.contains(name) == true }.getOrDefault(false)
     if (!present) return null
     return runCatching { assets.openFd(path).use { it.length } }.getOrNull()
-        ?: RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES
+        ?: if (path == Scene3DAsset.TAIPEI_PACK_PATH) {
+            RegionalM3daPackLocator.TAIPEI_BUNDLED_ESTIMATE_BYTES
+        } else {
+            // Decision 2287: another pack is no size of Taipei's.
+            runCatching { assets.open(path).use { it.available().toLong() } }.getOrNull()
+        }
 }
 
 /**

@@ -320,6 +320,8 @@ fun FilamentMap3D(
     takeOpeningShow: (() -> Boolean)? = null,
 ) {
     val context = LocalContext.current
+    // Decision 2287: Taiwan's landmarks and trains, installed with the game.
+    val installedScenes = remember(context) { AndroidInstalledSceneAssets(context.applicationContext.assets) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
@@ -402,7 +404,7 @@ fun FilamentMap3D(
                 }
                 val trains = withContext(Dispatchers.IO) {
                     RegionalM3daRuntimeResolver.loadTrainMeshes(
-                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot, latestRegionalExternalRootFor),
+                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot, installedScenes, latestRegionalExternalRootFor),
                     )
                 }
                 if (runtimeGuard?.state?.value?.memoryDegraded == true ||
@@ -429,7 +431,7 @@ fun FilamentMap3D(
                     controller.markRegionalLandmarksNeeded()
                 }
                 regionalLandmarks = withContext(Dispatchers.IO) {
-                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)
+                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, installedScenes, latestRegionalExternalRootFor)
                 }
             }
     }
