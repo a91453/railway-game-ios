@@ -267,10 +267,12 @@ internal object RealLineAcquisitionPlanning {
         val text: (String, String) -> String = { en, _ -> en },
         val carried: (Geometry.Path) -> List<Engine.Carried> = { emptyList() },
         val seamRise: ((Geometry.Path, Long, Long) -> Geometry.Rise?)? = null,
-        /** The same line laid from another's track, with the whole line's timetable; not read yet (docs/handoff/ANDROID-PR184C.md). */
+        /** The same line laid from another's track, with the whole line's timetable (decisions 1067 and 1255). */
         val whenJoining: Geography? = null,
-        /** A station's name as the game shows it, by its Chinese one; not read yet. */
+        /** A station's name as the game shows it, by its Chinese one. */
         val shown: (String) -> String = { it },
+        /** Where a station of [fullStops] really is, by its Chinese name; `null` where the caller does not know. */
+        val place: (String) -> Depot.Geo? = { null },
     )
 
     private class TerrainRise(private val value: Ground.TrackRise) : Geometry.Rise {
@@ -329,7 +331,8 @@ internal object RealLineAcquisitionPlanning {
             ground = result.ground, startsOnTrack = result.startsOnTrack, crossings = result.crossings) to kept
     }
 
-    private fun join(world: GameWorld, drawing: Drawing, full: List<String>, traced: Geometry.Path): Drawing? {
+    private fun join(world: GameWorld, drawing: Drawing, geo: Geography, frame: CatalogWorldFrame, traced: Geometry.Path): Drawing? {
+        val full = geo.fullStops
         val input = drawing.layout
         val line = input.line
         val host = line.after ?: return null
@@ -370,7 +373,11 @@ internal object RealLineAcquisitionPlanning {
             fromAcross = across?.let { start -> { piece -> crossingPiece(piece, start, edges, world) } })
         val station = end?.station ?: requireNotNull(leaving).station
         val before = full.take(stop).map { n ->
-            val existing = world.stations.firstOrNull { it.name == n && !it.isDepot } ?: return null
+            // By either name, for the game may have been begun in another language, and the one that stands there.
+            val named = world.stations.filter { !it.isDepot && (it.name == n || it.name == geo.shown(n)) }
+            val real = geo.place(n)?.let { Demo.WorldVector(frame.worldPosition(it.latitude, it.longitude)) }
+            val existing = (if (real == null) named.firstOrNull() else named.minByOrNull { (Demo.WorldVector(it.point) - real).length }
+                ?.takeIf { (Demo.WorldVector(it.point) - real).length <= 450 * Engine.METRE }) ?: return null
             Build.Stop(n, existing.point, existing.id, drawing.stops.first().demand)
         }
         val data = input.stations.toMutableList()
@@ -432,10 +439,16 @@ internal object RealLineAcquisitionPlanning {
     }
 
     fun drawing(world: GameWorld, line: Engine.RealBranchLine, geo: Geography, options: Offers.Options): Drawing? {
+        if (options.joining && geo.whenJoining != null) return drawing(world, line, geo.whenJoining, options)
         if (options.joining && line.id == "hanshin:HSN" && line.stops.firstOrNull() == "尼崎") {
             val namba = geo.stations["大阪難波"] ?: return null
+            // The runs count the stations laid, one fewer before each; Amagasaki itself is then none of them.
+            val calls = geo.timetable.calls.map { call ->
+                val run = call.run
+                call.copy(run = run.copy(from = run.from - 1, to = run.to - 1, passes = run.passes.map { it - 1 }.filter { it >= 0 }))
+            }
             return drawing(world, line.copy(stops = line.stops.drop(1)),
-                geo.copy(stations = geo.stations + ("大阪難波" to namba.copy(tracks = 8))), options)
+                geo.copy(stations = geo.stations + ("大阪難波" to namba.copy(tracks = 8)), timetable = geo.timetable.copy(calls = calls)), options)
         }
         val anchor = world.geoAnchor ?: return null
         val frame = CatalogWorldFrame(CatalogGeoAnchor(anchor.latitude, anchor.longitude), world.geoAnchorBounds ?: world.bounds)
@@ -443,7 +456,7 @@ internal object RealLineAcquisitionPlanning {
         if (line.stops.size < 2) return null
         val stations = line.stops.map { geo.stations[it] ?: return null }
         val sites = if (!options.depot) emptyList() else
-            geo.depotCatalog?.bought(line.runsID, options.realDepots, world.blockSections) ?: geo.depots
+            geo.depotCatalog?.let { if (options.realDepots) it.bought(line.runsID, false, world.blockSections) else it.sites(line.runsID) } ?: geo.depots
         val surveyed = sites.map { site ->
             SurveyedDepot(site, listOf(site.junction, site.yard.start, site.yard.end).map { project(it).depotPoint() },
                 site.traced?.nodes.orEmpty().map { frame.worldPosition(it.latitude, it.longitude).depotPoint() })
@@ -530,7 +543,7 @@ internal object RealLineAcquisitionPlanning {
         if (zigzag != null) return drawing.copy(zigzag = zigzag, timetable = timetable.copy(signals = setOf("第一分道", "第二分道")))
         if (line.id == "jrkyushu:HH") return drawing.copy(timetable = timetable.copy(signals = timetable.signals + "立野折返線"))
         if (!options.joining) return drawing
-        val joined = join(world, drawing, geo.fullStops, traced) ?: return null
+        val joined = join(world, drawing, geo, frame, traced) ?: return null
         return joined.copy(carried = geo.carried(joined.path))
     }
 
@@ -601,7 +614,7 @@ internal object RealLineAcquisitionPlanning {
     private fun laidOffer(
         world: GameWorld, line: Engine.RealBranchLine, environment: Build.Environment, geo: Geography, whereItStood: Boolean,
     ): Offer {
-        val sites = geo.depotCatalog?.bought(line.runsID, true, world.blockSections) ?: geo.depots
+        val sites = geo.depotCatalog?.bought(line.runsID, false, world.blockSections) ?: geo.depots
         val simple = geo.depotCatalog?.sites(line.runsID) ?: geo.depots
         val inputs = Offers.Inputs(
             hasTracedDepot = geo.depotCatalog != null && sites.any { it.traced != null },
@@ -693,7 +706,7 @@ internal object RealLineAcquisitionPlanning {
             val second = Laying.Second(0.0, path.length, 0.0, 0.0, positions.indices)
             val turnouts = connections.sites?.let { Laying.ringTurnouts(it, positions.map { p -> p.station }) }.orEmpty()
             Laying.Junctions(listOf(second), emptyList(), emptyList(), turnouts.flatMap { it.marks }, turnouts)
-        } else Laying.junctions(input, positions, d.timetable.turning(line), connections)
+        } else Laying.junctions(input, positions, d.timetable.turning(service), connections)
             ?: return@laidOffer failure(Problem.SECOND_TRACK)
         val leads = if (o.secondLeads && initial.turnouts.isNotEmpty()) secondLeads(d, positions, initial) else initial
         val junctions = Laying.throatCrossovers(leads, positions, service.keepsRight)

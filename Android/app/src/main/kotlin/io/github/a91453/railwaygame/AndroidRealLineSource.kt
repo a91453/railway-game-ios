@@ -197,6 +197,7 @@ internal class AndroidRealLineSource(
             mountainShapes = if (line.isForestRailway) listOf("AFR_MAIN", "AFR_SHENMU").associateWith { shape("afr_sched|$it") } else emptyMap(),
             depotCatalog = depots, text = { english, chinese -> language.pick(english, chinese, chinese) },
             carried = { way -> stretches.getOrPut(way) { structures.stretches(way, reach) } }, shown = ::shown,
+            place = { data.stations["${line.system}|$it"]?.point },
         )
         val leaves = line.leavesAt ?: return whole
         // Laid from the other line's track, its trains run the whole line's timetable (decisions 1067 and 1255).
