@@ -216,21 +216,29 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Decision 2267: a vertex many triangles share is on the GPU once
     /// (``Map3DPackedMesh``, what the renderer makes its buffers of), so
     /// each mesh is counted so, turned as it stands. The cap stays.
+    /// Decision 2302: a landmark laid into its chunk's mesh takes 24 bytes
+    /// a vertex and 8 more for each with a place on a texture
+    /// (``Map3DCompactMesh``); a shared one's meshes, drawn as instances,
+    /// still 32. The cap stays.
     func testTheBudgets() {
         let square = 8_192.0
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
-        var bytes: [String: Int] = [:], unwelded: [String: Int] = [:]
+        var bytes: [String: Int] = [:], before: [String: Int] = [:]
         var shared: Set<String> = []
         func count(_ near: LandmarkMesh, _ far: LandmarkMesh, turned rotation: Float = 0, sharing name: String?, on map: String) {
+            var instanced = false
             if let name, Map3DLandmarkPrototypes.useSharedMeshes, let prototype = Map3DLandmarkPrototypes.index(of: name),
                Map3DLandmarkPrototypes.all[prototype].instanceable {
+                instanced = true
                 bytes[map, default: 0] += MemoryLayout<Map3DPackedInstance>.stride
+                before[map, default: 0] += MemoryLayout<Map3DPackedInstance>.stride
                 guard shared.insert(name).inserted else { return }
             }
             for model in [near, far] {
                 let mesh = model.placed(origin: .zero, ground: 0, rotation: rotation)
-                bytes[map, default: 0] += Map3DPackedMesh(mesh).budgetBytes
-                unwelded[map, default: 0] += Map3DPackedMesh(mesh, welding: false).budgetBytes
+                let packed = Map3DPackedMesh(mesh)
+                bytes[map, default: 0] += instanced ? packed.budgetBytes : Map3DCompactMesh(packed).budgetBytes
+                before[map, default: 0] += packed.budgetBytes
             }
         }
         for landmark in Map3DLandmarkRegistry.landmarks {
@@ -272,7 +280,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             }
             XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 60_000_000, "\(map): every landmark's meshes, near and far")
-            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(unwelded[map] ?? 0) before decision 2267), fullest square \(most) triangles")
+            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles")
         }
         XCTAssertEqual(shared.count, Map3DLandmarkPrototypes.all.count, "every shared mesh counted, once")
     }
@@ -282,22 +290,22 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// count. Their bytes are printed and may not grow; whether the 60 MB
     /// takes them in waits for a measurement on a phone. One moved into the
     /// registry leaves this list and counts there. Decision 2267: each
-    /// vertex counted once, as the budget does.
+    /// vertex counted once, and decision 2302: at 24 bytes, as the budget does.
     func testTheLandmarksOutsideTheBudgetDoNotGrow() {
         func bytes(_ meshes: [LandmarkMesh]) -> Int {
-            meshes.reduce(0) { $0 + Map3DPackedMesh(vertices: $1.vertices, indices: $1.indices).budgetBytes }
+            meshes.reduce(0) { $0 + Map3DCompactMesh(Map3DPackedMesh(vertices: $1.vertices, indices: $1.indices)).budgetBytes }
         }
         var measured: [(name: String, bytes: Int)] = Map3DTaipeiLandmark.allCases.map { landmark in
             ("\(landmark)", bytes([landmark.model(full: true), landmark.model(full: false)]))
         }
         measured.append(("formosaEntrances", bytes(Map3DFormosaEntrances.models(full: true) + Map3DFormosaEntrances.models(full: false))))
         let most: [String: Int] = [
-            "taipei101": 710_712, "taipeiMainStation": 805_120, "kaohsiungMainStation": 63_872, "kaohsiung85SkyTower": 615_616,
-            "shinKongLifeTower": 384_784, "kaohsiungMusicCenter": 835_240,
-            "chiangKaiShekMemorialHall": 403_248,
-            "libertySquareGate": 415_624, "nationalTheater": 448_192, "nationalConcertHall": 444_544, "presidentialOffice": 575_912,
-            "ximenRedHouse": 359_224, "sunYatSenMemorialHall": 386_352, "grandHotel": 623_168,
-            "formosaEntrances": 452_000,
+            "taipei101": 563_648, "taipeiMainStation": 629_488, "kaohsiungMainStation": 63_840, "kaohsiung85SkyTower": 500_992,
+            "shinKongLifeTower": 318_656, "kaohsiungMusicCenter": 650_504,
+            "chiangKaiShekMemorialHall": 315_504,
+            "libertySquareGate": 324_888, "nationalTheater": 353_752, "nationalConcertHall": 351_656, "presidentialOffice": 474_072,
+            "ximenRedHouse": 284_776, "sunYatSenMemorialHall": 304_848, "grandHotel": 491_440,
+            "formosaEntrances": 353_904,
         ]
         for (name, bytes) in measured {
             print("LANDMARK-OUTSIDE \(name): \(bytes) bytes")

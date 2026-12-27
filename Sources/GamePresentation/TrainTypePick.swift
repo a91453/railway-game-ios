@@ -47,17 +47,29 @@ extension GameSession {
     /// stood will not take it.
     static func refit(_ id: TrainID, to type: TrainType?, in world: inout GameWorld) throws(GameError) {
         guard let train = world.train(id: id) else { throw .unknownTrain(id) }
-        guard let position = train.position else {
+        try refit(train, in: &world) { world throws(GameError) in
             try world.setTrainType(id, to: type)
             try world.runAsItsType(id, ranAs: train.type)
-            return
         }
+    }
+
+    /// The same with `cars` cars instead of another type (decision 2303).
+    static func refit(_ id: TrainID, toCars cars: Int, in world: inout GameWorld) throws(GameError) {
+        guard let train = world.train(id: id) else { throw .unknownTrain(id) }
+        try refit(train, in: &world) { world throws(GameError) in try world.setTrainCars(id, to: cars) }
+    }
+
+    /// Runs `change` on `train` while it is off the track, then puts it back.
+    private static func refit(
+        _ train: Train, in world: inout GameWorld, change: (inout GameWorld) throws(GameError) -> Void
+    ) throws(GameError) {
+        let id = train.id
+        guard let position = train.position else { return try change(&world) }
         let line = world.assignedLine(of: id)
         let pattern = world.assignedPattern(of: id)
         if line != nil { try world.unassignTrain(id) }
         if world.train(id: id)?.position != nil { try world.unplaceTrain(id) }
-        try world.setTrainType(id, to: type)
-        try world.runAsItsType(id, ranAs: train.type)
+        try change(&world)
         // The track it held was let go when it was taken off.
         var back = world
         if (try? back.placeTrain(id, at: position)) != nil {

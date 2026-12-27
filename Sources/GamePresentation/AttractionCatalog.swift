@@ -344,11 +344,15 @@ public enum AttractionCatalog {
         Spot("fi10", "凱米耶爾維教堂", "Kemijärvi Church", .temple, 200, 66.71546, 27.43843),
     ]
 
-    /// Decision 894: Japan's sights, round Fukuoka; decision 994: and the
+    /// Japan's sights: Kyushu's and Yamaguchi's, then Kansai's (decision
+    /// 2304), whose later place keeps the earlier ones' numbers.
+    public static let japanSpots: [Spot] = kyushuSpots + kansaiSpots
+
+    /// Decision 894: the sights round Fukuoka; decision 994: and the
     /// rest of Fukuoka, Saga and Kumamoto prefectures; decision 997: and
     /// Nagasaki Prefecture's; decisions 1070 and 1115: and Kagoshima's and
-    /// Yamaguchi's.
-    public static let japanSpots: [Spot] = [
+    /// Yamaguchi's; decision 1128: and Oita's and Miyazaki's.
+    public static let kyushuSpots: [Spot] = [
         // Way 772670439, the 3D map's tower (decision 854).
         Spot("jp01", "福岡塔", "Fukuoka Tower", .landmark, 400, 33.59333, 130.35151),
         // Way 28445837, the 3D map's dome.
@@ -661,6 +665,170 @@ public enum AttractionCatalog {
         Spot("jp147", "西都原古墳群", "Saitobaru Burial Mounds", .museum, 250, 32.11382, 131.39407),
         // Way 287809086, the main building of 1932.
         Spot("jp148", "宮崎縣廳", "Miyazaki Prefectural Office", .landmark, 250, 31.91106, 131.42385),
+    ]
+
+    /// Decision 2304: Kansai's sights, each at an element of the
+    /// OpenStreetMap extract of December 2026 (ODbL 1.0; a way or relation
+    /// at the middle of its bounds). The ratings leave a new game's 16 km
+    /// map at most three sights of 400, which ask for a line
+    /// (``MapAlerts/alertedSightStars``). New ones go at the end.
+    public static let kansaiSpots: [Spot] = [
+        // Osaka Prefecture's 20.
+        // Way 34619038, the keep.
+        Spot("ks01", "大阪城", "Osaka Castle", .landmark, 400, 34.68737, 135.52585),
+        // Way 254319878.
+        Spot("ks02", "通天閣", "Tsutenkaku Tower", .landmark, 350, 34.65254, 135.50631),
+        // Node 4029007869.
+        Spot("ks03", "道頓堀", "Dotonbori", .nightMarket, 400, 34.66903, 135.50157),
+        // Node 4161997589, the market.
+        Spot("ks04", "黑門市場", "Kuromon Market", .nightMarket, 300, 34.66533, 135.50698),
+        // Way 410957183, its longest stretch.
+        Spot("ks05", "心齋橋筋商店街", "Shinsaibashi-suji Shopping Street", .town, 300, 34.67335, 135.50136),
+        // Relation 6994284.
+        Spot("ks06", "海遊館", "Osaka Aquarium Kaiyukan", .museum, 350, 34.65488, 135.42892),
+        // Way 382746499, the Ferris wheel by the harbour.
+        Spot("ks07", "天保山", "Tempozan", .harbour, 250, 34.65620, 135.43097),
+        // Relation 3389505.
+        Spot("ks08", "梅田藍天大廈", "Umeda Sky Building", .landmark, 350, 34.70530, 135.49014),
+        // Way 579077537, the temple's grounds.
+        Spot("ks09", "四天王寺", "Shitennoji Temple", .temple, 300, 34.65463, 135.51640),
+        // Way 186423245, the shrine's grounds.
+        Spot("ks10", "住吉大社", "Sumiyoshi Taisha", .temple, 350, 34.61271, 135.49300),
+        // Way 363304259.
+        Spot("ks11", "大阪天滿宮", "Osaka Temmangu Shrine", .temple, 300, 34.69615, 135.51278),
+        // Way 231449189.
+        Spot("ks12", "國立國際美術館", "The National Museum of Art, Osaka", .museum, 250, 34.69169, 135.49209),
+        // Node 4920617728.
+        Spot("ks13", "大阪歷史博物館", "Osaka Museum of History", .museum, 250, 34.68262, 135.52081),
+        // Way 173693696.
+        Spot("ks14", "大阪市立美術館", "Osaka City Museum of Fine Arts", .museum, 250, 34.65009, 135.51049),
+        // Way 1368703227, the Tower of the Sun.
+        Spot("ks15", "萬博紀念公園・太陽之塔", "Expo'70 Commemorative Park", .landmark, 350, 34.80952, 135.53240),
+        // Node 962963605, the falls.
+        Spot("ks16", "箕面瀑布", "Minoh Falls", .mountain, 300, 34.85389, 135.47197),
+        // Way 30908252, the burial mound.
+        Spot("ks17", "大仙陵古墳", "Nintoku-tenno-ryo Kofun", .landmark, 350, 34.56342, 135.48678),
+        // Way 573872905, the keep.
+        Spot("ks18", "岸和田城", "Kishiwada Castle", .landmark, 250, 34.45879, 135.37077),
+        // Way 54037338.
+        Spot("ks19", "中之島公園", "Nakanoshima Park", .town, 250, 34.69242, 135.50777),
+        // Way 641161666, the temple's grounds.
+        Spot("ks20", "勝尾寺", "Katsuoji Temple", .temple, 300, 34.86559, 135.49248),
+        // Kyoto Prefecture's 22.
+        // Way 336641107, the temple's grounds.
+        Spot("ks21", "清水寺", "Kiyomizu-dera Temple", .temple, 400, 34.99442, 135.78448),
+        // Way 899425893, the main hall; the grounds (way 96291583) climb the mountain behind it.
+        Spot("ks22", "伏見稻荷大社", "Fushimi Inari Taisha", .temple, 400, 34.96717, 135.77335),
+        // Node 6199656003, the Golden Pavilion.
+        Spot("ks23", "金閣寺", "Kinkaku-ji", .temple, 400, 35.03952, 135.72845),
+        // Way 87960601, the Silver Pavilion.
+        Spot("ks24", "銀閣寺", "Ginkaku-ji", .temple, 350, 35.02654, 135.79804),
+        // Way 519319727, the bridge.
+        Spot("ks25", "嵐山・渡月橋", "Togetsu-kyo Bridge", .mountain, 350, 35.01287, 135.67776),
+        // Way 409723494, the temple's grounds.
+        Spot("ks26", "天龍寺", "Tenryu-ji", .temple, 350, 35.01617, 135.67462),
+        // Way 57111281, the grounds.
+        Spot("ks27", "二條城", "Nijo-jo Castle", .landmark, 350, 35.01396, 135.74851),
+        // Way 554879249, the grounds.
+        Spot("ks28", "京都御所", "Kyoto Imperial Palace", .landmark, 300, 35.02526, 135.76235),
+        // Way 328903218, the shrine's grounds.
+        Spot("ks29", "八坂神社", "Yasaka Shrine", .temple, 350, 35.00349, 135.77839),
+        // Way 27908626, the street south of Shijo.
+        Spot("ks30", "祇園花見小路", "Hanamikoji Street", .town, 350, 35.00268, 135.77485),
+        // Way 772134672, the arcade.
+        Spot("ks31", "錦市場", "Nishiki Market", .nightMarket, 350, 35.00503, 135.76471),
+        // Relation 5333011.
+        Spot("ks32", "京都塔", "Kyoto Tower", .landmark, 300, 34.98756, 135.75933),
+        // Way 290375264.
+        Spot("ks33", "京都鐵道博物館", "Kyoto Railway Museum", .museum, 350, 34.98649, 135.74271),
+        // Way 100296031, the Phoenix Hall.
+        Spot("ks34", "平等院", "Byodoin Temple", .temple, 400, 34.88929, 135.80760),
+        // Way 31842037.
+        Spot("ks35", "三十三間堂", "Sanjusangen-do", .temple, 350, 34.98799, 135.77178),
+        // Way 359896810, the temple's grounds.
+        Spot("ks36", "東寺", "To-ji Temple", .temple, 350, 34.98119, 135.74771),
+        // Way 352013907, the temple's grounds.
+        Spot("ks37", "南禪寺", "Nanzen-ji", .temple, 300, 35.01162, 135.79268),
+        // Way 356686305, its middle stretch.
+        Spot("ks38", "哲學之道", "Philosopher's Path", .town, 300, 35.02559, 135.79572),
+        // Way 98106488, the shrine's grounds.
+        Spot("ks39", "下鴨神社", "Shimogamo Shrine", .temple, 300, 35.03697, 135.77273),
+        // Way 98103477, the temple's grounds.
+        Spot("ks40", "龍安寺", "Ryoan-ji Temple", .temple, 350, 35.03349, 135.71806),
+        // Way 343853160.
+        Spot("ks41", "貴船神社", "Kifune Shrine", .temple, 300, 35.12181, 135.76300),
+        // Way 472691724, the sandbar.
+        Spot("ks42", "天橋立", "Amanohashidate", .coast, 400, 35.56799, 135.19288),
+        // Hyogo Prefecture's 12.
+        // Way 99457921.
+        Spot("ks43", "神戶港塔", "Kobe Port Tower", .landmark, 400, 34.68263, 135.18672),
+        // Way 529083594.
+        Spot("ks44", "美利堅公園", "Meriken Park", .harbour, 300, 34.68324, 135.18833),
+        // Way 283443790.
+        Spot("ks45", "南京町", "Nankinmachi", .nightMarket, 350, 34.68799, 135.18808),
+        // Node 4409743589.
+        Spot("ks46", "北野異人館街", "Kitano-cho Historic District", .town, 350, 34.70126, 135.18973),
+        // Way 677780046, the shrine's grounds.
+        Spot("ks47", "生田神社", "Ikuta Shrine", .temple, 300, 34.69477, 135.19049),
+        // Way 262667576, the Kin-no-Yu bath house in the town.
+        Spot("ks48", "有馬溫泉", "Arima Onsen", .hotSpring, 400, 34.79679, 135.24794),
+        // Node 1513935256, the summit.
+        Spot("ks49", "六甲山", "Mt. Rokko", .mountain, 350, 34.77799, 135.26374),
+        // Node 4826443727, the lookout.
+        Spot("ks50", "摩耶山掬星台", "Mt. Maya Kikuseidai", .mountain, 300, 34.73395, 135.20670),
+        // Way 400448368, the bridge.
+        Spot("ks51", "明石海峽大橋", "Akashi Kaikyo Bridge", .landmark, 350, 34.61685, 135.02106),
+        // Node 2078509079.
+        Spot("ks52", "舞子海上步道", "Maiko Marine Promenade", .coast, 250, 34.63114, 135.03303),
+        // Way 320467169.
+        Spot("ks53", "須磨海濱公園", "Suma Seaside Park", .coast, 250, 34.64390, 135.12746),
+        // Way 182492589.
+        Spot("ks54", "兵庫縣立美術館", "Hyogo Prefectural Museum of Art", .museum, 250, 34.69923, 135.21815),
+        // Nara Prefecture's 9.
+        // Way 43558119, the Great Buddha Hall.
+        Spot("ks55", "東大寺", "Todai-ji Temple", .temple, 400, 34.68899, 135.83987),
+        // Way 1123268906, the Middle Gate at the main shrine.
+        Spot("ks56", "春日大社", "Kasugataisha Shrine", .temple, 350, 34.68149, 135.84847),
+        // Way 454304197, the lawn at Ukigumo; the park (way 456314269) reaches far into the hills.
+        Spot("ks57", "奈良公園", "Nara Park", .town, 350, 34.68390, 135.84140),
+        // Way 1134439456, the temple's grounds.
+        Spot("ks58", "興福寺", "Kohfukuji", .temple, 350, 34.68318, 135.83190),
+        // Way 43549741, the temple's grounds.
+        Spot("ks59", "法隆寺", "Horyu-ji", .temple, 400, 34.61398, 135.73598),
+        // Way 208682432, the temple's grounds.
+        Spot("ks60", "藥師寺", "Yakushiji Temple", .temple, 300, 34.66873, 135.78452),
+        // Node 5654119556.
+        Spot("ks61", "平城宮跡", "Nara Palace Site Historical Park", .landmark, 300, 34.69059, 135.79585),
+        // Way 179810887, the Zao Hall of Kinpusen-ji.
+        Spot("ks62", "吉野山", "Mt. Yoshino", .mountain, 350, 34.36838, 135.85885),
+        // Way 1455208274.
+        Spot("ks63", "石舞台古墳", "Ishibutai Kofun", .landmark, 250, 34.46685, 135.82614),
+        // Shiga Prefecture's 6.
+        // Way 405835515, the Konpon Chudo hall.
+        Spot("ks64", "比叡山延曆寺", "Enryakuji Temple", .temple, 350, 35.07044, 135.84094),
+        // Way 363244224, the keep.
+        Spot("ks65", "彥根城", "Hikone Castle", .landmark, 400, 35.27648, 136.25192),
+        // Way 1460649870, the temple's grounds.
+        Spot("ks66", "石山寺", "Ishiyamadera Temple", .temple, 300, 34.96041, 135.90549),
+        // Way 120574059, Hakuun Bridge over the moat.
+        Spot("ks67", "近江八幡・八幡堀", "Hachimanbori Moat", .town, 300, 35.13982, 136.09060),
+        // Node 297870907, the glass house on the square.
+        Spot("ks68", "長濱黑壁廣場", "Kurokabe Square", .town, 300, 35.38068, 136.26708),
+        // Way 585711663, the park among the inns.
+        Spot("ks69", "雄琴溫泉", "Ogoto Onsen", .hotSpring, 250, 35.08899, 135.89366),
+        // Wakayama Prefecture's 6.
+        // Way 1363855538, the temple's grounds.
+        Spot("ks70", "高野山金剛峯寺", "Kongobuji Temple", .temple, 400, 34.21398, 135.58365),
+        // Way 382680050, the mausoleum.
+        Spot("ks71", "高野山奧之院", "Okunoin", .temple, 350, 34.22335, 135.60573),
+        // Node 402167963.
+        Spot("ks72", "和歌山城", "Wakayama Castle", .landmark, 350, 34.22765, 135.17151),
+        // Way 718344919, the temple's grounds.
+        Spot("ks73", "紀三井寺", "Kimiidera Temple", .temple, 300, 34.18487, 135.18973),
+        // Way 1053833785.
+        Spot("ks74", "淡嶋神社", "Awashima Shrine", .temple, 250, 34.27370, 135.06669),
+        // Node 4459340589, Furo Bridge on the bay.
+        Spot("ks75", "和歌浦", "Wakanoura", .coast, 250, 34.18677, 135.17273),
     ]
 
     /// Decision 894: every country's table, Taiwan's first.

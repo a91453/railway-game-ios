@@ -115,6 +115,7 @@ struct StationMasterCorner: View {
     /// middle of the map, new advice waits, and is said once it has gone.
     @State private var goalCheckShows = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.onMap3D) private var onMap3D
     /// Decision 194, later: a losing line's bubble opens the line panel.
     @Environment(GameScreenState.self) private var screen
 
@@ -654,8 +655,13 @@ struct StationMasterCorner: View {
     /// Decision 508: after "I'll do it myself", a first-line step names
     /// its control.
     private func said(_ advice: StationMasterAdvice?) -> String {
-        if guiding, let guide { return guide.text(in: session.language) }
-        return advice?.text(in: session.language) ?? StationMasterAdvice.allWellText(in: session.language)
+        let words = if guiding, let guide {
+            guide.text(in: session.language)
+        } else {
+            advice?.text(in: session.language) ?? StationMasterAdvice.allWellText(in: session.language)
+        }
+        // Decision 2303: the 3D map's Build by its own name.
+        return onMap3D ? MapStageHUD.namingTheDocksBuild(words, in: session.language) : words
     }
 
     /// What it says in a glass bubble, its text laid out by `sized`, after

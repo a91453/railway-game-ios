@@ -108,20 +108,31 @@ final class Map3DPackedMeshTests: XCTestCase {
         XCTAssertEqual(welded.gpuBytes, 3 * 32 + 90_000 * 2)
     }
 
-    /// What the renderer makes a scene mesh's buffers of is this, so what
-    /// the budget counts is what the GPU holds.
+    /// What the renderer makes a scene mesh's buffers of is this at 24
+    /// bytes a vertex (decision 2302, ``Map3DCompactMesh``), and this as it
+    /// is for a mesh drawn as instances, so what the budget counts is what
+    /// the GPU holds.
     func testTheRendererSendsIt() throws {
         XCTAssertTrue(Map3DPackedMesh.weldsVertices)
         let view = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DMetalView.swift")
         let text = try String(contentsOf: view, encoding: .utf8)
-        let start = try XCTUnwrap(text.range(of: "static func makeIndexedMesh(")).lowerBound
-        let end = try XCTUnwrap(text.range(of: "\n    }\n", range: start..<text.endIndex)).lowerBound
-        let body = text[start..<end]
-        XCTAssertTrue(body.contains("let packed = Map3DPackedMesh(mesh)\n"))
-        XCTAssertTrue(body.contains("makeBuffer(packed.vertices, device: device)"))
-        XCTAssertTrue(body.contains("packUInt16Indices(packed.indices)"))
-        XCTAssertFalse(body.contains("mesh.vertices"))
-        XCTAssertFalse(body.contains("mesh.indices"))
+        func body(_ head: String) throws -> Substring {
+            let start = try XCTUnwrap(text.range(of: head)).lowerBound
+            return text[start..<(try XCTUnwrap(text.range(of: "\n    }\n", range: start..<text.endIndex)).lowerBound)]
+        }
+        let chunks = try body("static func makeIndexedMesh(_ mesh: Map3DMesh,"), instanced = try body("static func makeInstancedMesh(")
+        XCTAssertTrue(chunks.contains("let compact = Map3DCompactMesh(mesh)\n"))
+        XCTAssertTrue(chunks.contains("device.makeBuffer(length: compact.vertexBytes, options: .storageModeShared)"))
+        XCTAssertTrue(chunks.contains("compact.writeVertices(to: vertices.contents())"))
+        XCTAssertTrue(chunks.contains("placesOffset: compact.placesOffset, indices: compact.indices,"))
+        XCTAssertTrue(instanced.contains("let packed = Map3DPackedMesh(mesh)\n"))
+        XCTAssertTrue(instanced.contains("makeBuffer(packed.vertices, device: device)"))
+        XCTAssertTrue(instanced.contains("placesOffset: 0, indices: packed.indices,"))
+        for body in [chunks, instanced] {
+            XCTAssertFalse(body.contains("mesh.vertices"))
+            XCTAssertFalse(body.contains("mesh.indices"))
+        }
+        XCTAssertTrue(try body("private static func makeIndexedMesh(").contains("packUInt16Indices(indices)"))
     }
 }

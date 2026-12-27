@@ -1085,11 +1085,13 @@ struct LinesPanel: View {
     /// how.
     private func firstLineHeading(_ need: FirstLineNeed) -> some View {
         let language = session.language
+        // Decision 2303: the 3D map's Build by its own name.
+        let detail = need.detail(in: language)
         return VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: need.title(in: language))
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
-            Text(verbatim: need.detail(in: language))
+            Text(verbatim: onMap3D ? MapStageHUD.namingTheDocksBuild(detail, in: language) : detail)
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -1103,6 +1105,7 @@ struct LinesPanel: View {
     /// goes there: Build, its track tools chosen.
     private func firstLineSection(_ need: FirstLineNeed) -> some View {
         let language = session.language
+        let title = need.buttonTitle(in: language)
         return Section {
             firstLineHeading(need)
             Button {
@@ -1116,7 +1119,7 @@ struct LinesPanel: View {
                 }
             } label: {
                 Label {
-                    Text(verbatim: need.buttonTitle(in: language))
+                    Text(verbatim: onMap3D ? MapStageHUD.namingTheDocksBuild(title, in: language) : title)
                         .fontWeight(.semibold)
                 } icon: {
                     Image(systemName: need.buttonSymbol)
@@ -3408,6 +3411,10 @@ struct LinesPanel: View {
             Text(verbatim: language.text("Now: ", "目前：") + memo.trainsRowText(line.id, of: session))
                 .font(.subheadline.monospacedDigit())
                 .accessibilityIdentifier("line.headway.now")
+            // Decision 2303: longer or shorter trains of the same type,
+            // where the line's trains are counted.
+            TrainCarsEditor(session: session, scope: .line(line.id), identifier: "line.cars")
+                .id(line.id)
             // Decision 1344: what one more train would buy, before buying it.
             Button {
                 showsCapacity = true

@@ -460,8 +460,11 @@ final class Map3DMetalView: MTKView {
 
     /// Track 4a: a packed scene mesh on the GPU (32 B vertices + automatic
     /// `UInt16` indices when `vertices.count <= 65_535`, falling back to `UInt32`).
+    /// Decision 2302: a chunk's own at 24 B (``Map3DCompactMesh``), its
+    /// places on a texture from `placesOffset` of the same buffer.
     struct IndexedMesh {
         let vertices: MTLBuffer
+        var placesOffset = 0
         let indices: MTLBuffer
         let indexCount: Int
         let indexType: MTLIndexType
@@ -472,6 +475,8 @@ final class Map3DMetalView: MTKView {
     /// are made on the thread that built them (``Map3DReadyChunks``).
     struct Chunk {
         let vertices: MTLBuffer
+        /// Decision 2302: as ``IndexedMesh/placesOffset``.
+        let placesOffset: Int
         let indices: MTLBuffer
         let indexCount: Int
         let indexType: MTLIndexType
@@ -700,9 +705,9 @@ final class Map3DMetalView: MTKView {
     static func make(samples asked: Int = 4) -> Map3DMetalView? {
         guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
               let library = device.makeDefaultLibrary(),
-              let packedVertexFunction = library.makeFunction(name: "map3dPackedVertex"),
+              let compactVertexFunction = library.makeFunction(name: "map3dCompactVertex"),
               let instancedFunction = library.makeFunction(name: "map3dInstancedVertex"),
-              let packedShadowVertex = library.makeFunction(name: "map3dPackedShadowVertex"),
+              let compactShadowVertex = library.makeFunction(name: "map3dCompactShadowVertex"),
               let shadowVertex = library.makeFunction(name: "map3dShadowVertex"),
               let boxVertex = library.makeFunction(name: "map3dBoxVertex"),
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
@@ -724,7 +729,7 @@ final class Map3DMetalView: MTKView {
         vertexDescriptor.attributes[3].offset = 28
         vertexDescriptor.attributes[3].bufferIndex = 0
         vertexDescriptor.layouts[0].stride = MemoryLayout<Map3DVertex>.stride
-        // Track 4a: 32-byte packed vertex descriptor for scene chunk meshes & shadows (-20%).
+        // Track 4a: 32-byte packed vertex descriptor for the models drawn as instances (-20%).
         let packedVertexDescriptor = MTLVertexDescriptor()
         packedVertexDescriptor.attributes[0].format = .float3
         packedVertexDescriptor.attributes[0].offset = 0
@@ -742,6 +747,22 @@ final class Map3DMetalView: MTKView {
         packedVertexDescriptor.attributes[4].offset = 28
         packedVertexDescriptor.attributes[4].bufferIndex = 0
         packedVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DPackedVertex>.stride
+        // Decision 2302: 24 bytes for the scene chunks' meshes and shadows,
+        // their places on a texture apart (`bindVertices`).
+        let compactVertexDescriptor = MTLVertexDescriptor()
+        compactVertexDescriptor.attributes[0].format = .float3
+        compactVertexDescriptor.attributes[0].offset = 0
+        compactVertexDescriptor.attributes[0].bufferIndex = 0
+        compactVertexDescriptor.attributes[1].format = .short2Normalized
+        compactVertexDescriptor.attributes[1].offset = 12
+        compactVertexDescriptor.attributes[1].bufferIndex = 0
+        compactVertexDescriptor.attributes[2].format = .uchar4Normalized
+        compactVertexDescriptor.attributes[2].offset = 16
+        compactVertexDescriptor.attributes[2].bufferIndex = 0
+        compactVertexDescriptor.attributes[3].format = .short2
+        compactVertexDescriptor.attributes[3].offset = 20
+        compactVertexDescriptor.attributes[3].bufferIndex = 0
+        compactVertexDescriptor.layouts[0].stride = MemoryLayout<Map3DCompactVertex>.stride
 
         let backfaceTint = isBackfaceTintEnabled()
         let archiveURL = backfaceTint ? nil : shaderArchiveURL(deviceName: device.name)
@@ -837,28 +858,28 @@ final class Map3DMetalView: MTKView {
 
         // Specialized opaque/instanced matrix (strictly <= 10 PSOs).
         guard let chunkFull = makeSpecializedPipeline(
-            vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+            vertex: compactVertexFunction, fragmentName: "map3dOpaqueFragment",
             constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
                                             enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false),
-            vertexLayout: packedVertexDescriptor
+            vertexLayout: compactVertexDescriptor
         ),
               let chunkFull1Tap = makeSpecializedPipeline(
-                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  vertex: compactVertexFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
                                                   enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
-                  vertexLayout: packedVertexDescriptor
+                  vertexLayout: compactVertexDescriptor
               ),
               let chunkNoShadow = makeSpecializedPipeline(
-                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  vertex: compactVertexFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: true,
                                                   enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false),
-                  vertexLayout: packedVertexDescriptor
+                  vertexLayout: compactVertexDescriptor
               ),
               let chunkNoShadowLite = makeSpecializedPipeline(
-                  vertex: packedVertexFunction, fragmentName: "map3dOpaqueFragment",
+                  vertex: compactVertexFunction, fragmentName: "map3dOpaqueFragment",
                   constants: Map3DShaderConstants(enableSunShadow: false, shadowSingleTap: false, enableReflections: false,
                                                   enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false),
-                  vertexLayout: packedVertexDescriptor
+                  vertexLayout: compactVertexDescriptor
               ),
               let farBoxShadow = makeSpecializedPipeline(
                   vertex: boxVertex, fragmentName: "map3dFarFragment",
@@ -924,11 +945,11 @@ final class Map3DMetalView: MTKView {
               let depthState = device.makeDepthStencilState(descriptor: depthDescriptor),
               let surfaces = makeSurfaces(device: device, queue: queue),
               let seeThroughPipeline = makeSpecializedPipeline(
-                  vertex: packedVertexFunction, fragmentName: "map3dSeeThroughFragment",
+                  vertex: compactVertexFunction, fragmentName: "map3dSeeThroughFragment",
                   constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: false, enableReflections: true,
                                                   enableDetailTex: true, enableSurfaceArray: true, enableAlphaDiscard: false,
                                                   enableSeeThrough: true),
-                  vertexLayout: packedVertexDescriptor, alphaToCoverage: true
+                  vertexLayout: compactVertexDescriptor, alphaToCoverage: true
               ),
               let boxSeeThroughPipeline = makeSpecializedPipeline(
                   vertex: boxVertex, fragmentName: "map3dFarSeeThroughFragment",
@@ -965,8 +986,8 @@ final class Map3DMetalView: MTKView {
         shadowDepthDescriptor.depthCompareFunction = .greaterEqual
         shadowDepthDescriptor.isDepthWriteEnabled = false
         guard let chunkShadowPipeline = makeShadowPipeline(
-                  vertex: packedShadowVertex,
-                  vertexLayout: packedVertexDescriptor,
+                  vertex: compactShadowVertex,
+                  vertexLayout: compactVertexDescriptor,
                   enableHeightGuard: false
               ),
               let dynamicShadowPipeline = makeShadowPipeline(
@@ -992,11 +1013,11 @@ final class Map3DMetalView: MTKView {
         view.glassDrawing = glassDrawing
         // Track 4b: dedicated Bayer 4×4 dissolve pipelines for newly streamed chunks.
         view.revealPipeline = makeSpecializedPipeline(
-            vertex: packedVertexFunction, fragmentName: "map3dRevealFragment",
+            vertex: compactVertexFunction, fragmentName: "map3dRevealFragment",
             constants: Map3DShaderConstants(enableSunShadow: true, shadowSingleTap: true, enableReflections: true,
                                             enableDetailTex: false, enableSurfaceArray: true, enableAlphaDiscard: false,
                                             enableRevealDither: true),
-            vertexLayout: packedVertexDescriptor
+            vertexLayout: compactVertexDescriptor
         )
         view.boxRevealPipeline = makeSpecializedPipeline(
             vertex: boxVertex, fragmentName: "map3dFarRevealFragment",
@@ -1096,12 +1117,12 @@ final class Map3DMetalView: MTKView {
             }
         }
         // Decision 357: the city's depth from the sun, no colour.
-        if let packedSunVertex = library.makeFunction(name: "map3dPackedSunDepthVertex"),
+        if let compactSunVertex = library.makeFunction(name: "map3dCompactSunDepthVertex"),
            let sunInstanced = library.makeFunction(name: "map3dSunDepthInstancedVertex"),
            let sunBoxes = library.makeFunction(name: "map3dSunDepthBoxVertex") {
             let sun = MTLRenderPipelineDescriptor()
-            sun.vertexFunction = packedSunVertex
-            sun.vertexDescriptor = packedVertexDescriptor
+            sun.vertexFunction = compactSunVertex
+            sun.vertexDescriptor = compactVertexDescriptor
             sun.depthAttachmentPixelFormat = .depth16Unorm
             let sunDepth = MTLDepthStencilDescriptor()
             sunDepth.depthCompareFunction = .less
@@ -1552,8 +1573,8 @@ final class Map3DMetalView: MTKView {
     private func landmarkPrototype(_ index: Int) -> (near: IndexedMesh, far: IndexedMesh)? {
         if let made = landmarkPrototypes[index] { return made }
         guard let device, Map3DLandmarkPrototypes.all.indices.contains(index),
-              let near = Self.makeIndexedMesh(Map3DLandmarkPrototypes.all[index].near, device: device),
-              let far = Self.makeIndexedMesh(Map3DLandmarkPrototypes.all[index].far, device: device) else { return nil }
+              let near = Self.makeInstancedMesh(Map3DLandmarkPrototypes.all[index].near, device: device),
+              let far = Self.makeInstancedMesh(Map3DLandmarkPrototypes.all[index].far, device: device) else { return nil }
         landmarkPrototypes[index] = (near, far)
         return (near, far)
     }
@@ -1580,7 +1601,7 @@ final class Map3DMetalView: MTKView {
     private func cityKitPrototype(_ index: Int) -> IndexedMesh? {
         if let made = cityKitPrototypes[index] { return made }
         guard let device, Map3DCityKitPrototypes.all.indices.contains(index),
-              let made = Self.makeIndexedMesh(Map3DCityKitPrototypes.all[index].mesh, device: device) else { return nil }
+              let made = Self.makeInstancedMesh(Map3DCityKitPrototypes.all[index].mesh, device: device) else { return nil }
         cityKitPrototypes[index] = made
         return made
     }
@@ -2396,18 +2417,40 @@ final class Map3DMetalView: MTKView {
     }
 
     /// `mesh`'s buffers on `device`, `nil` for an empty one. Decision 2267:
-    /// each vertex once (``Map3DPackedMesh``, which the landmarks' budget
-    /// counts by).
+    /// each vertex once; decision 2302: at 24 bytes, its place on a texture
+    /// apart (``Map3DCompactMesh``, which the landmarks' budget counts by).
     nonisolated static func makeIndexedMesh(_ mesh: Map3DMesh, device: MTLDevice) -> IndexedMesh? {
+        guard !mesh.isEmpty else { return nil }
+        let compact = Map3DCompactMesh(mesh)
+        guard let vertices = device.makeBuffer(length: compact.vertexBytes, options: .storageModeShared) else { return nil }
+        compact.writeVertices(to: vertices.contents())
+        return makeIndexedMesh(vertices, placesOffset: compact.placesOffset, indices: compact.indices,
+                               short: compact.usesUInt16Indices, device: device)
+    }
+
+    /// The same for a mesh drawn as instances (decisions 1437 and 1989),
+    /// whose vertex stage is the trains': 32 bytes a vertex
+    /// (``Map3DPackedMesh``).
+    nonisolated static func makeInstancedMesh(_ mesh: Map3DMesh, device: MTLDevice) -> IndexedMesh? {
         guard !mesh.isEmpty else { return nil }
         let packed = Map3DPackedMesh(mesh)
         guard let vertices = makeBuffer(packed.vertices, device: device) else { return nil }
-        if packed.usesUInt16Indices {
-            guard let indices = makeBuffer(Map3DPackedVertex.packUInt16Indices(packed.indices), device: device) else { return nil }
-            return IndexedMesh(vertices: vertices, indices: indices, indexCount: packed.indices.count, indexType: .uint16)
-        }
-        guard let indices = makeBuffer(packed.indices, device: device) else { return nil }
-        return IndexedMesh(vertices: vertices, indices: indices, indexCount: packed.indices.count, indexType: .uint32)
+        return makeIndexedMesh(vertices, placesOffset: 0, indices: packed.indices, short: packed.usesUInt16Indices, device: device)
+    }
+
+    nonisolated private static func makeIndexedMesh(_ vertices: MTLBuffer, placesOffset: Int, indices: [UInt32], short: Bool,
+                                                    device: MTLDevice) -> IndexedMesh? {
+        guard let buffer = short ? makeBuffer(Map3DPackedVertex.packUInt16Indices(indices), device: device) : makeBuffer(indices, device: device)
+        else { return nil }
+        return IndexedMesh(vertices: vertices, placesOffset: placesOffset, indices: buffer, indexCount: indices.count, indexType: short ? .uint16 : .uint32)
+    }
+
+    /// Decision 2302: a chunk mesh's vertices for `map3dCompactVertex`, and
+    /// the table of their places on a texture (none of which a vertex reads
+    /// when there is no table, but the slot must hold a buffer).
+    private static func bindVertices(_ vertices: MTLBuffer, placesOffset: Int, to encoder: MTLRenderCommandEncoder) {
+        encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+        encoder.setVertexBuffer(vertices, offset: placesOffset, index: 4)
     }
 
     /// `chunk` made ready to draw on `device`: its props sorted into runs,
@@ -2444,7 +2487,7 @@ final class Map3DMetalView: MTKView {
             props = (instances, sorted.runs, sorted.shapes)
         }
         let signs = buffer(chunk.signs.flatMap(\.floats)).map { (instances: $0, count: chunk.signs.count) }
-        var made = Chunk(vertices: main.vertices, indices: main.indices, indexCount: main.indexCount, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
+        var made = Chunk(vertices: main.vertices, placesOffset: main.placesOffset, indices: main.indices, indexCount: main.indexCount, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
                      far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, cityKits: cityKits, standIn: standIn, shadows: shadows,
                      shadowsHasDarkShadow: shadowKinds.hasDarkShadow, shadowsHasLightPool: shadowKinds.hasLightPool,
                      props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
@@ -2870,12 +2913,18 @@ final class Map3DMetalView: MTKView {
             frameBuffers.advance()
         }
         var trainBoxes: (mesh: IndexedMesh, triangles: Int)?
-        if let mesh = boxMesh, let vertices = fill(.boxVertices, Map3DPackedVertex.pack(mesh.vertices)) {
-            if Map3DPackedVertex.canUseUInt16Indices(vertexCount: mesh.vertices.count),
-               let indices = fill(.boxIndices, Map3DPackedVertex.packUInt16Indices(mesh.indices)) {
-                trainBoxes = (IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint16), mesh.triangleCount)
-            } else if let indices = fill(.boxIndices, mesh.indices) {
-                trainBoxes = (IndexedMesh(vertices: vertices, indices: indices, indexCount: mesh.indices.count, indexType: .uint32), mesh.triangleCount)
+        // Drawn under the chunks' pipeline, so laid out as they are
+        // (decision 2302), but its vertices not looked through for doubles.
+        if let boxMesh, !boxMesh.isEmpty, let device {
+            let mesh = Map3DCompactMesh(boxMesh, welding: false)
+            if let vertices = frameBuffers.buffer(.boxVertices, bytes: mesh.vertexBytes,
+                                                  make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
+                mesh.writeVertices(to: vertices.contents())
+                let short = mesh.usesUInt16Indices
+                if let indices = short ? fill(.boxIndices, Map3DPackedVertex.packUInt16Indices(mesh.indices)) : fill(.boxIndices, mesh.indices) {
+                    trainBoxes = (IndexedMesh(vertices: vertices, placesOffset: mesh.placesOffset, indices: indices, indexCount: mesh.indices.count,
+                                              indexType: short ? .uint16 : .uint32), boxMesh.triangleCount)
+                }
             }
         }
         var trainShadows: (mesh: IndexedMesh, triangles: Int)?
@@ -3056,10 +3105,10 @@ final class Map3DMetalView: MTKView {
                 }
             }
         }
-        func drawIndexedRange(vertices: MTLBuffer, indices: MTLBuffer, indexType: MTLIndexType, indexStride: Int,
+        func drawIndexedRange(vertices: MTLBuffer, placesOffset: Int, indices: MTLBuffer, indexType: MTLIndexType, indexStride: Int,
                               start: Int, count: Int, stationRange: Range<Int>) {
             guard count > 0 else { return }
-            encoder.setVertexBuffer(vertices, offset: 0, index: 0)
+            Self.bindVertices(vertices, placesOffset: placesOffset, to: encoder)
             let end = start + count
             guard clayActive, !stationRange.isEmpty else {
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: indexType, indexBuffer: indices,
@@ -3111,20 +3160,20 @@ final class Map3DMetalView: MTKView {
         func drawCity(_ chunk: Chunk, afar: Map3DFarDetail.Counts, detailed: Bool, seen: Bool) {
             if detailed, seen, chunk.indexCount > chunk.baseIndexCount {
                 let city = chunk.indexCount - chunk.baseIndexCount
-                drawIndexedRange(vertices: chunk.vertices, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
+                drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
                                  start: chunk.baseIndexCount, count: city, stationRange: chunk.stationNearRange)
             }
             // The kit buildings' boxes, but not over their models close up.
             if detailed, !chunk.closeUp, let standIn = chunk.standIn {
                 setFragmentClayPreserved(false)
-                encoder.setVertexBuffer(standIn.vertices, offset: 0, index: 0)
+                Self.bindVertices(standIn.vertices, placesOffset: standIn.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: standIn.indexCount, indexType: standIn.indexType,
                                               indexBuffer: standIn.indices, indexBufferOffset: 0)
                 drawCalls += 1
                 triangles += standIn.indexCount / 3
             }
             if !detailed, chunk.share < .ground, let far = chunk.far, afar.far > 0 {
-                drawIndexedRange(vertices: far.vertices, indices: far.indices, indexType: far.indexType, indexStride: far.indexStride,
+                drawIndexedRange(vertices: far.vertices, placesOffset: far.placesOffset, indices: far.indices, indexType: far.indexType, indexStride: far.indexStride,
                                  start: 0, count: afar.far, stationRange: chunk.stationFarRange)
             }
         }
@@ -3165,7 +3214,7 @@ final class Map3DMetalView: MTKView {
             }
             let count = detailed ? (!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.base
             if count > 0 {
-                drawIndexedRange(vertices: chunk.vertices, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
+                drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
                                  start: 0, count: count, stationRange: chunk.stationNearRange)
             }
             // Decision 394: under the ground, only its ground, track and
@@ -3175,7 +3224,7 @@ final class Map3DMetalView: MTKView {
             // stays solid.
             if chunk.closeUp, let close = chunk.close {
                 setFragmentClayPreserved(false)
-                encoder.setVertexBuffer(close.vertices, offset: 0, index: 0)
+                Self.bindVertices(close.vertices, placesOffset: close.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: close.indexCount, indexType: close.indexType,
                                               indexBuffer: close.indices, indexBufferOffset: 0)
                 drawCalls += 1
@@ -3183,7 +3232,7 @@ final class Map3DMetalView: MTKView {
             }
             if chunk.frontsUp, let facade = chunk.facade {
                 setFragmentClayPreserved(false)
-                encoder.setVertexBuffer(facade.vertices, offset: 0, index: 0)
+                Self.bindVertices(facade.vertices, placesOffset: facade.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: facade.indexCount, indexType: facade.indexType,
                                               indexBuffer: facade.indices, indexBufferOffset: 0)
                 drawCalls += 1
@@ -3298,7 +3347,7 @@ final class Map3DMetalView: MTKView {
         let opaqueSceneDrawCalls = drawCalls - sunShadowDrawCalls
         let movingItemsBegan = CACurrentMediaTime()
         if let boxes = trainBoxes {
-            encoder.setVertexBuffer(boxes.mesh.vertices, offset: 0, index: 0)
+            Self.bindVertices(boxes.mesh.vertices, placesOffset: boxes.mesh.placesOffset, to: encoder)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: boxes.mesh.indexCount, indexType: boxes.mesh.indexType,
                                           indexBuffer: boxes.mesh.indices, indexBufferOffset: 0)
             drawCalls += 1
@@ -4446,6 +4495,7 @@ private extension Map3DMetalView {
         // Decision 1217 (PR 2B): version tag invalidates older cached vertex pipelines
         // built before `map3dInstancedVertex` / `map3dSunDepthInstancedVertex` switched
         // to 32-byte `Map3DPackedVertexIn` and full-pipeline FP16 textures.
-        return directory.appendingPathComponent("\(buildPart)-p32-\(gpuPart).metallibcache")
+        // Decision 2302: and before the chunks' switched to 24 bytes.
+        return directory.appendingPathComponent("\(buildPart)-p24-\(gpuPart).metallibcache")
     }
 }

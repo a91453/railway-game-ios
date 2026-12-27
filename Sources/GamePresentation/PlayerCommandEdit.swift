@@ -51,6 +51,8 @@ extension PlayerCommand {
         /// put back where it stood (decision 960), on a line back on its
         /// service.
         case refitTrain(TrainID, TrainType?)
+        /// The same with another number of cars (decision 2303).
+        case refitTrainCars(TrainID, cars: Int)
         /// A train of a type with its cars bought off the track (decision
         /// 960: the train types opened from the fleet).
         case purchaseTrainOfType(name: String, TrainType?, cars: Int)
@@ -367,6 +369,8 @@ extension GameSession {
             if let line = world.assignedLine(of: id) {
                 outcome.highSpeed = try world.planAtHighSpeedWhenRunByHighSpeedSets(line)
             }
+        case .refitTrainCars(let id, let cars):
+            try Self.refit(id, toCars: cars, in: &world)
         case .purchaseTrainOfType(let name, let type, let cars):
             let train: Train
             if let type { train = try world.purchaseTrain(named: name, as: type) } else { train = try world.purchaseTrain(named: name) }

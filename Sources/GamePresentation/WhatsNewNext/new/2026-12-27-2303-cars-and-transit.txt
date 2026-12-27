@@ -1,0 +1,2 @@
+en: Change how many cars a line's trains have right on its page, with the cost and capacity shown first. Buses, cable cars and ferries are together under Transit, on the 3D map too, which now has the ★ for sights.
+zh: 路線頁可直接加減車廂，先看費用與運能；公車、纜車、渡輪都在「接駁」，3D 地圖也一點就到，上方還多了觀光景點的 ★。

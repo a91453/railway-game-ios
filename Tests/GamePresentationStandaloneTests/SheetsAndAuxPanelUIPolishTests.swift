@@ -191,7 +191,7 @@ final class SheetsAndAuxPanelUIPolishTests: XCTestCase {
     func testTheBannersChipsAreTouchedOver44PointsAndApart() throws {
         let banner = try section(of: "ControlPanel.swift", from: "struct StatusBanner: View {")
         XCTAssertFalse(banner.contains("reach:"))
-        XCTAssertEqual(count("TouchTargetButtonStyle(size: BannerChip.size)", in: banner), 4)
+        XCTAssertEqual(count("TouchTargetButtonStyle(size: BannerChip.size)", in: banner), 5)
         XCTAssertTrue(try source("ControlPanel.swift").contains("static let size = CGSize(width: 44, height: 23)"))
         // The ✕ reaches 9 down and the row under it 10.5 up.
         XCTAssertTrue(banner.contains("VStack(alignment: .leading, spacing: 20) {"))

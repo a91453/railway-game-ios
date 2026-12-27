@@ -56,7 +56,7 @@ internal object PlayerCommandEngine {
         "setEconomyMode", "setFareRules", "setDayPass", "borrow",
         "repayLoan", "takeTermLoan", "repayTermLoanEarly", "setServiceDay",
         "purchaseTrain", "sellTrain", "sellTrainWhereItStands", "setTrainCars",
-        "setTrainType", "refitTrain", "purchaseTrainOfType", "assignUnplacedTrain",
+        "setTrainType", "refitTrain", "refitTrainCars", "purchaseTrainOfType", "assignUnplacedTrain",
         "setTrainRate", "resumeTrain", "sendTrain", "reverseTrain",
         "unplaceTrain", "setTrainPerformance", "restoreTrainFactoryPerformance", "setTrainTimetable",
         "startTrainService", "stopTrainService", "assignTrain", "unassignTrain",
@@ -636,7 +636,7 @@ internal object PlayerCommandEngine {
             Kind.buildBlueprint -> language.text("build this blueprint", "興建這份藍圖", "この計画案を建設する")
             Kind.edit -> when (command.name) {
                 "purchaseTrain" -> language.text("buy a train", "買列車", "列車を購入")
-                "setTrainCars" -> language.text("add cars", "加掛車廂", "車両を増結")
+                "setTrainCars", "refitTrainCars" -> language.text("add cars", "加掛車廂", "車両を増結")
                 "setTrainType", "refitTrain" -> language.text("change the train's type", "更換車型", "車種を変更")
                 "purchaseTrainOfType" -> language.text("buy a train", "買列車", "列車を購入")
                 "assignUnplacedTrain" -> language.text("assign the train to a line", "配屬列車", "列車を路線に割り当て")

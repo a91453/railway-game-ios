@@ -125,7 +125,8 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     case city
     case remove
     case train
-    /// Buses, roads and ferries (``ConstructionTool/bus``).
+    /// Buses, roads and ferries (``ConstructionTool/bus``); in the bar it
+    /// stands for the cable car too (``FeederMode``, decision 2303).
     case bus
     case zoning
     case passingLoop
@@ -136,15 +137,20 @@ public enum Map3DQuickBuildTool: CaseIterable, Hashable, Sendable {
     /// Buys land, on the network overview (``GameSession/isChoosingMapTile``).
     case expandMap
 
-    /// The five always in the bar.
-    public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .remove, .train]
+    /// The six always in the bar.
+    public static let main: [Map3DQuickBuildTool] = [.track, .station, .city, .bus, .remove, .train]
     /// Those the bar's More menu lists, in order.
-    public static let more: [Map3DQuickBuildTool] = [
-        .bus, .zoning, .passingLoop, .depot, .cableway, .sell, .expandMap,
-    ]
+    public static let more: [Map3DQuickBuildTool] = [.zoning, .passingLoop, .depot, .sell, .expandMap]
 
     /// Whether the More menu lists it.
     public var isInMoreMenu: Bool { Self.more.contains(self) }
+
+    /// Whether the bar's Transit stands for it (decision 2303).
+    public var isFeeder: Bool { self == .bus || self == .cableway }
+
+    /// Whether the map draws what is around it while it is out: the zones,
+    /// the land for sale, the roads and routes there are (decision 1859).
+    public var showsBackdrop: Bool { isInMoreMenu || isFeeder }
 
     /// Its name in the bar.
     public func title(in language: DisplayLanguage) -> String {
@@ -325,7 +331,7 @@ extension GameSession {
         case .train:
             selectTool(.train)
         case .bus:
-            choose(.bus)
+            selectTool(.bus)
         case .zoning:
             choose(.zoning)
         case .passingLoop:

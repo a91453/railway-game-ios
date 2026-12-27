@@ -1,0 +1,229 @@
+// Decision 2302, after verify-metal.swift.txt in the same program: chunks of
+// real landmarks on a textured ground, drawn from 24-byte vertices and their
+// table of places (Map3DCompactMesh, the app's own shader) and from the
+// 32-byte ones they replaced (packed-reference.metal.txt). Every pixel and
+// every depth must be the same.
+// BEGIN COMPACT SCENES
+@MainActor func compactScene(_ landmarks: [Map3DLandmarkRegistration]) -> Map3DMesh {
+    var vertices: [Map3DVertex] = [], indices: [UInt32] = []
+    func add(_ mesh: Map3DMesh, _ x: Float, _ z: Float) {
+        let first = UInt32(vertices.count)
+        for vertex in mesh.vertices {
+            var moved = vertex
+            moved.x += x
+            moved.z += z
+            vertices.append(moved)
+        }
+        indices += mesh.indices.map { $0 + first }
+    }
+    let across = Int(Double(landmarks.count).squareRoot().rounded(.up)), apart: Float = 160
+    for (i, landmark) in landmarks.enumerated() {
+        let x = Float(i % across) * apart, z = Float(i / across) * apart
+        // Its square of ground after it, in turn every textured surface: a
+        // vertex with a place then follows some without, as in a chunk.
+        add(landmark.model(full: true).placed(origin: Map3DPoint(0, 0, 0), ground: 0, rotation: 0), x, z)
+        let half = apart / 2, layer = Float(i % 18)
+        let corners = [(-half, -half), (-half, half), (half, half), (half, -half)].map { cornerX, cornerZ in
+            Map3DVertex(Map3DPoint(cornerX, -0.5, cornerZ), normal: Map3DPoint(0, 1, 0), color: 0xffa0b0a8,
+                        u: (cornerX + half) / 40, v: (cornerZ + half) / 40, layer: layer)
+        }
+        add(Map3DMesh(vertices: corners, indices: [0, 1, 2, 0, 2, 3]), x, z)
+    }
+    return Map3DMesh(vertices: vertices, indices: indices)
+}
+@MainActor func compactScenes() -> [(name: String, mesh: Map3DMesh)] {
+    let own = Map3DLandmarkRegistry.landmarks.filter { $0.map == "taiwan" && $0.sharedMesh == nil }
+    return [("one", compactScene(Array(own.prefix(1)))), ("many", compactScene(Array(own.prefix(16))))]
+}
+// END COMPACT SCENES
+
+let reference = try device.makeLibrary(URL: URL(fileURLWithPath: CommandLine.arguments[3]))
+@MainActor func layout(_ attributes: [(MTLVertexFormat, Int)], stride: Int) -> MTLVertexDescriptor {
+    let layout = MTLVertexDescriptor()
+    for (i, attribute) in attributes.enumerated() {
+        layout.attributes[i].format = attribute.0
+        layout.attributes[i].offset = attribute.1
+        layout.attributes[i].bufferIndex = 0
+    }
+    layout.layouts[0].stride = stride
+    return layout
+}
+let compactLayout = layout([(.float3, 0), (.short2Normalized, 12), (.uchar4Normalized, 16), (.short2, 20)],
+                           stride: MemoryLayout<Map3DCompactVertex>.stride)
+let packedLayout = layout([(.float3, 0), (.short2Normalized, 12), (.uchar4Normalized, 16), (.float2, 20), (.short, 28)],
+                          stride: MemoryLayout<Map3DPackedVertex>.stride)
+
+/// Something to see of a place on a texture: a pattern of its own per layer.
+let patternSide = 64
+let patternDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: patternSide, height: patternSide, mipmapped: false)
+patternDescriptor.textureType = .type2DArray
+patternDescriptor.arrayLength = 24
+patternDescriptor.storageMode = .shared
+patternDescriptor.usage = .shaderRead
+let patterns = device.makeTexture(descriptor: patternDescriptor)!
+for slice in 0..<24 {
+    var texels: [UInt8] = []
+    for y in 0..<patternSide {
+        for x in 0..<patternSide {
+            let grey = UInt8(truncatingIfNeeded: x * (3 + slice) ^ y * (5 + slice))
+            texels += [grey, UInt8(x * 4), UInt8(y * 4), 255]
+        }
+    }
+    patterns.replace(region: MTLRegionMake2D(0, 0, patternSide, patternSide), mipmapLevel: 0, slice: slice, withBytes: texels,
+                     bytesPerRow: patternSide * 4, bytesPerImage: patternSide * patternSide * 4)
+}
+
+/// A mesh's buffers as Map3DMetalView makes them; `places` is `nil` for the
+/// 32-byte vertices, which hold their own.
+struct Drawn { let vertices: MTLBuffer; let places: Int?; let indices: MTLBuffer; let count: Int; let type: MTLIndexType }
+@MainActor func indexBuffer(_ indices: [UInt32], short: Bool) -> MTLBuffer {
+    short ? buffer(Map3DPackedVertex.packUInt16Indices(indices))! : buffer(indices)!
+}
+@MainActor func compactBuffers(_ mesh: Map3DCompactMesh) -> Drawn {
+    let vertices = device.makeBuffer(length: mesh.vertexBytes, options: .storageModeShared)!
+    mesh.writeVertices(to: vertices.contents())
+    return Drawn(vertices: vertices, places: mesh.placesOffset, indices: indexBuffer(mesh.indices, short: mesh.usesUInt16Indices),
+                 count: mesh.indices.count, type: mesh.usesUInt16Indices ? .uint16 : .uint32)
+}
+@MainActor func packedBuffers(_ mesh: Map3DPackedMesh) -> Drawn {
+    Drawn(vertices: buffer(mesh.vertices)!, places: nil, indices: indexBuffer(mesh.indices, short: mesh.usesUInt16Indices),
+          count: mesh.indices.count, type: mesh.usesUInt16Indices ? .uint16 : .uint32)
+}
+
+/// What a pass draws: the colour's bytes (none for the sun's depth) and
+/// every pixel's depth.
+struct Frame: Equatable { let colour: [UInt8]; let depth: [UInt32] }
+enum Stage: String, CaseIterable { case chunk, far, shadow, sunDepth }
+@MainActor func frame(_ drawn: Drawn, _ stage: Stage, matrix: [Float], u: [Float], side: Int) throws -> Frame {
+    let compact = drawn.places != nil, d = MTLRenderPipelineDescriptor()
+    let name = switch stage {
+    case .chunk, .far: compact ? "map3dCompactVertex" : "probePackedVertex"
+    case .shadow: compact ? "map3dCompactShadowVertex" : "probePackedShadowVertex"
+    case .sunDepth: compact ? "map3dCompactSunDepthVertex" : "probePackedSunDepthVertex"
+    }
+    // No constants given: every feature at its default, as an unspecialized stage.
+    let unset = MTLFunctionConstantValues()
+    d.vertexFunction = try (compact ? library : reference).makeFunction(name: name, constantValues: unset)
+    d.vertexDescriptor = compact ? compactLayout : packedLayout
+    d.depthAttachmentPixelFormat = .depth32Float
+    switch stage {
+    case .chunk: d.fragmentFunction = try library.makeFunction(name: "map3dFragment", constantValues: unset)
+    case .far: d.fragmentFunction = try library.makeFunction(name: "map3dFarFragment", constantValues: unset)
+    case .shadow: d.fragmentFunction = try library.makeFunction(name: "map3dShadowFragment", constantValues: unset)
+    case .sunDepth: break
+    }
+    let pass = MTLRenderPassDescriptor()
+    var colour: MTLTexture?
+    if stage != .sunDepth {
+        let cd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: side, height: side, mipmapped: false)
+        cd.storageMode = .shared
+        cd.usage = .renderTarget
+        colour = device.makeTexture(descriptor: cd)
+        d.colorAttachments[0].pixelFormat = .bgra8Unorm
+        pass.colorAttachments[0].texture = colour
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColor(red: 0.5, green: 0.65, blue: 0.8, alpha: 1)
+    }
+    let dd = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .depth32Float, width: side, height: side, mipmapped: false)
+    dd.usage = .renderTarget
+    dd.storageMode = .private
+    let depth = device.makeTexture(descriptor: dd)!
+    pass.depthAttachment.texture = depth
+    pass.depthAttachment.loadAction = .clear
+    pass.depthAttachment.clearDepth = 0
+    pass.depthAttachment.storeAction = .store
+    let state = MTLDepthStencilDescriptor()
+    state.depthCompareFunction = .greater
+    state.isDepthWriteEnabled = true
+    let command = queue.makeCommandBuffer()!, encoder = command.makeRenderCommandEncoder(descriptor: pass)!
+    encoder.setRenderPipelineState(try device.makeRenderPipelineState(descriptor: d))
+    encoder.setDepthStencilState(device.makeDepthStencilState(descriptor: state))
+    encoder.setCullMode(.none)
+    encoder.setFragmentTexture(patterns, index: 0)
+    encoder.setFragmentTexture(noSun, index: 1)
+    (stage == .sunDepth ? matrix : u).withUnsafeBytes { bytes in
+        encoder.setVertexBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+        encoder.setFragmentBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+    }
+    encoder.setVertexBuffer(drawn.vertices, offset: 0, index: 0)
+    if let places = drawn.places { encoder.setVertexBuffer(drawn.vertices, offset: places, index: 4) }
+    encoder.drawIndexedPrimitives(type: .triangle, indexCount: drawn.count, indexType: drawn.type, indexBuffer: drawn.indices, indexBufferOffset: 0)
+    encoder.endEncoding()
+    let row = side * 4, read = device.makeBuffer(length: row * side, options: .storageModeShared)!
+    let blit = command.makeBlitCommandEncoder()!
+    blit.copy(from: depth, sourceSlice: 0, sourceLevel: 0, sourceOrigin: MTLOrigin(x: 0, y: 0, z: 0),
+              sourceSize: MTLSize(width: side, height: side, depth: 1), to: read, destinationOffset: 0,
+              destinationBytesPerRow: row, destinationBytesPerImage: row * side)
+    blit.endEncoding()
+    command.commit()
+    command.waitUntilCompleted()
+    if let error = command.error { throw error }
+    var bytes: [UInt8] = []
+    if let colour {
+        bytes = [UInt8](repeating: 0, count: row * side)
+        colour.getBytes(&bytes, bytesPerRow: row, from: MTLRegionMake2D(0, 0, side, side), mipmapLevel: 0)
+    }
+    let depths = UnsafeBufferPointer(start: read.contents().assumingMemoryBound(to: UInt32.self), count: side * side)
+    return Frame(colour: bytes, depth: Array(depths))
+}
+
+var compared: [[String: Any]] = [], wrongTableSeen = false
+let compactSide = 512
+for scene in compactScenes() {
+    let packed = Map3DPackedMesh(scene.mesh), compact = Map3DCompactMesh(packed)
+    precondition(!compact.places.isEmpty && compact.places.count < compact.vertices.count, "A chunk has vertices of both kinds")
+    let before = packedBuffers(packed), after = compactBuffers(compact)
+    var low = Map3DPoint(.infinity, .infinity, .infinity), high = Map3DPoint(-.infinity, -.infinity, -.infinity)
+    for v in packed.vertices {
+        low = Map3DPoint(min(low.x, v.x), min(low.y, v.y), min(low.z, v.z))
+        high = Map3DPoint(max(high.x, v.x), max(high.y, v.y), max(high.z, v.z))
+    }
+    let centre = Map3DPoint((low.x + high.x) / 2, (low.y + high.y) / 2, (low.z + high.z) / 2)
+    let radius = max(high.x - low.x, high.y - low.y, high.z - low.z) * 0.6, reach = radius * 6
+    for (view, way) in [("isometric", Map3DPoint(1, 0.8, 1)), ("street", Map3DPoint(-1, 0.15, 0.6)), ("above", Map3DPoint(0.02, 1, 0.03))] {
+        let away = way.normalized!, eye = Map3DPoint(centre.x + away.x * radius * 2, centre.y + away.y * radius * 2, centre.z + away.z * radius * 2)
+        let look = Map3DPoint(-away.x, -away.y, -away.z)
+        let right = look.cross(Map3DPoint(0, 1, 0)).normalized!, up = right.cross(look).normalized!
+        let matrix: [Float] = [right.x / radius, up.x / radius, -look.x / reach, 0, right.y / radius, up.y / radius, -look.y / reach, 0,
+                               right.z / radius, up.z / radius, -look.z / reach, 0,
+                               -right.dot(centre) / radius, -up.dot(centre) / radius, 0.5 + look.dot(centre) / reach, 1]
+        for night in [Float(0), 1] {
+            var u = uniforms(matrix: matrix, eye: eye, night: night)
+            // No fog over a scene this wide; shadows and night windows on.
+            u[40] = 100_000
+            u[41] = 200_000
+            u[44] = 1
+            u.replaceSubrange(48..<112, with: [Float](repeating: 0.6, count: 64))
+            for stage in Stage.allCases {
+                let old = try frame(before, stage, matrix: matrix, u: u, side: compactSide)
+                let new = try frame(after, stage, matrix: matrix, u: u, side: compactSide)
+                let name = "compact-\(scene.name)/\(view)\(night > 0 ? "-night" : "-day")-\(stage.rawValue)"
+                let drawnPixels = old.depth.reduce(0) { $0 + ($1 != 0 ? 1 : 0) }
+                if stage == .chunk {
+                    try png(Picture(bytes: new.colour, depth: 0, side: compactSide), name)
+                    try png(Picture(bytes: old.colour, depth: 0, side: compactSide), name + "-32-bytes")
+                }
+                precondition(drawnPixels > compactSide * compactSide / 100, "\(name) drew next to nothing")
+                if old != new {
+                    let colours = zip(old.colour, new.colour).map { abs(Int($0) - Int($1)) }
+                    let depths = zip(old.depth, new.depth).filter { $0 != $1 }.count
+                    fatalError("\(name): \(colours.filter { $0 > 0 }.count) colour bytes (by at most \(colours.max() ?? 0)) and \(depths) depths differ")
+                }
+                compared.append(["name": name, "pixels_drawn": drawnPixels, "different": 0])
+                // The table one row out must show, or the pictures prove
+                // nothing about the places.
+                if stage == .chunk {
+                    let wrong = Drawn(vertices: after.vertices, places: compact.placesOffset - 8, indices: after.indices, count: after.count, type: after.type)
+                    if try frame(wrong, stage, matrix: matrix, u: u, side: compactSide) != old { wrongTableSeen = true }
+                }
+            }
+        }
+    }
+    print("\(scene.name): \(compact.vertices.count) vertices, \(compact.places.count) with a place, \(packed.vertices.count * 32) -> \(compact.vertexBytes) bytes")
+}
+precondition(wrongTableSeen, "A table of places one row out was not detected")
+try JSONSerialization.data(withJSONObject: ["device": device.name, "compared": compared, "wrong_table_mutation_rejected": true,
+                                            "limits": "Offscreen macOS Metal, not an iOS device; landmarks on a drawn ground, not a whole chunk."] as [String: Any],
+                           options: [.prettyPrinted, .sortedKeys]).write(to: output.appendingPathComponent("compact-verification.json"))
+print("VERIFIED 24-byte vertices draw the 32-byte ones' \(compared.count) pictures bit for bit")

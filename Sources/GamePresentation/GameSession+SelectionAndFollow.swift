@@ -494,6 +494,9 @@ extension GameSession {
     public func selectTool(_ newTool: ConstructionTool) {
         guard newTool != tool else { return }
         tool = newTool
+        // Decision 2303: the cable car is the Transit tool's, chosen after
+        // this (``setFeederMode(_:)``); the network opens on its track.
+        if newTool == .network || newTool == .bus, networkMode == .cableway { setNetworkMode(.build) }
         clearBusDraft()
         clearRoadDraft()
         buildingSite = nil

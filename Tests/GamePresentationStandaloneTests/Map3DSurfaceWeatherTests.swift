@@ -498,7 +498,7 @@ final class Map3DSurfaceWeatherTests: XCTestCase {
             return sun[0].z == 0.0 && sun[2].z == 0.0;
         }
         """))
-        for head in ["vertex float4 map3dSunDepthVertex(", "vertex float4 map3dPackedSunDepthVertex(", "vertex float4 map3dSunDepthInstancedVertex("] {
+        for head in ["vertex float4 map3dSunDepthVertex(", "vertex float4 map3dCompactSunDepthVertex(", "vertex float4 map3dSunDepthInstancedVertex("] {
             let body = try function(head, in: source).body
             XCTAssertTrue(body.contains(") && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }"), head)
         }

@@ -568,7 +568,12 @@ struct Map3DPreviewScreen: View {
             driver: driver,
             hud: hud,
             // Decision 1840: in the dock's camera row while it shows.
-            showsLookButtons: showsLookButtons && !showsDock,
+            // Decision 2303: nor while building, where they pushed what
+            // stands under this row into the building bar.
+            showsLookButtons: MapStageHUD.cornerHasLookButtons(
+                offersThem: showsLookButtons, showsDock: showsDock, isBuilding: quickBuildTool != nil
+            ),
+            showsMessages: quickBuildTool == nil,
             joinsClockToSpeed: own.joinsClockToSpeed,
             foldsClock: hud.mode == .landscapePhone && besidePanel != nil,
             coverTrailing: coverTrailing,
@@ -586,6 +591,8 @@ struct Map3DPreviewScreen: View {
             takePhoto: takePhoto,
             onClockDepth: { clockDepth = $0 }
         )
+        // Decision 2303: the finances its message leads to open here.
+        .environment(map3DScreen)
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
     }
 
@@ -611,6 +618,7 @@ struct Map3DPreviewScreen: View {
             stationMaster: stationMaster(isShown: showsStationMaster),
             quickBuildTool: quickBuildTool,
             buildsInTwoRows: buildsInTwoRows,
+            mapWidth: screenWidth,
             showsLineDraft: showsLineDraft,
             discoveryTour: discoveryTour,
             cameraSpots: cameraSpots,
@@ -1199,7 +1207,8 @@ struct Map3DPreviewScreen: View {
     }
 
     /// The network overview (decision 1866), or on a game played on the 2D
-    /// map the way back to it (or Close); and Build.
+    /// map the way back to it (or Close); and, where there are no five tools,
+    /// Build.
     @ViewBuilder
     private func placeButtons(language: DisplayLanguage, stage: MapStage, isDriving: Bool, showsTools: Bool, lightsOverview: Bool) -> some View {
         if stage == .scene3D, canOpenOverview {
@@ -1242,19 +1251,11 @@ struct Map3DPreviewScreen: View {
             .accessibilityLabel(Text(verbatim: language.text("Close", "關閉")))
             .accessibilityIdentifier("map3D.close")
     }
-    if build != nil, showsTools {
-        // Decision 1848: building starts here, on the 3D map, laying track
-        // first; pressed again it ends, as the 2D map's Build. The tutorial
-        // builds on the 2D map (decision 313).
-        Button {
-            if session.tutorial != nil || !canManage {
-                leaveToBuild()
-            } else if quickBuildTool == nil {
-                enterQuickBuild(.track)
-            } else {
-                exitQuickBuild()
-            }
-        } label: {
+    if build != nil, showsTools, MapStageHUD.cornerHasBuild(canManage: canManage, isTutorial: session.tutorial != nil) {
+        // The tutorial builds on the 2D map (decision 313). Decision 2303:
+        // elsewhere building starts from the five tools' own Build, not a
+        // second one here.
+        Button(action: leaveToBuild) {
             Label {
                 Text(verbatim: language.text("Build", "建設"))
             } icon: {
@@ -1265,7 +1266,6 @@ struct Map3DPreviewScreen: View {
             .frame(minWidth: 44, minHeight: 44)
             .glassBackground(in: Capsule(), interactive: true)
         }
-        .accessibilityAddTraits(quickBuildTool == nil ? [] : .isSelected)
         .accessibilityIdentifier("map3D.build")
     }
     }
@@ -1917,7 +1917,7 @@ struct Map3DPreviewScreen: View {
         // Decision 1859: what the More menu's tools would build, and what
         // the remove tool would take down.
         let toolPreview = quickBuildTool == nil ? nil : session.map3DToolPreview
-        let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.isInMoreMenu == true, let square = miniMapCamera.square {
+        let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.showsBackdrop == true, let square = miniMapCamera.square {
             session.map3DToolBackdropKey(round: square)
         } else { nil }
 
@@ -2685,9 +2685,9 @@ struct Map3DPreviewScreen: View {
         return unfoldedTool == nil ? 74 : 126
     }
 
-    /// Decision 1848: the building bar's five tools and their controls do
-    /// not fit one row on a phone.
-    private var buildsInTwoRows: Bool { screenWidth < 700 }
+    /// Decision 1848: the building bar's tools and their controls do not fit
+    /// one row on a phone.
+    private var buildsInTwoRows: Bool { screenWidth < CGFloat(Map3DBuildBarFit.oneRowWidth) }
 
     @ViewBuilder private var companyBar: some View {
         if let launcher, canManage, !Self.screenshotClean, session.tutorial == nil {
@@ -3083,6 +3083,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     let driver: Map3DDriverHUD?
     let hud: MapStageHUD
     let showsLookButtons: Bool
+    /// Decision 2303: while building, what a command did stands over the
+    /// building bar instead.
+    let showsMessages: Bool
     /// Decision 1903 (``MapStageHUD/OwnControls/joinsClockToSpeed``).
     let joinsClockToSpeed: Bool
     /// The speed alone, not the clock and the place under it: beside a panel
@@ -3212,7 +3215,7 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                     .padding(.top, 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if !screenshotClean {
+            if !screenshotClean, showsMessages {
                 // Decision 1840: what a command here did, or why not. The 2D
                 // map's banner under it tells VoiceOver.
                 StatusBanner(session: session, announces: false)
@@ -3272,6 +3275,8 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
     let stationMaster: Map3DStationMaster?
     let quickBuildTool: Map3DQuickBuildTool?
     let buildsInTwoRows: Bool
+    /// How wide the map is, for the building bar (``Map3DBuildBarFit``).
+    let mapWidth: CGFloat
     /// Decision 1848: a new line is being picked, its bar in the dock's place.
     let showsLineDraft: Bool
     let discoveryTour: RailDiscoveryTour?
@@ -3419,11 +3424,15 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else if !screenshotClean, canManageIn3D, session.tutorial == nil {
                 if let quickBuildTool {
+                    // Decision 2303: in one column with the bar and its
+                    // words, so neither ever lies over the other.
+                    StatusBanner(session: session, announces: false)
                     Map3DBuildBar(
                         session: session,
                         language: language,
                         activeTool: quickBuildTool,
                         isNarrow: buildsInTwoRows,
+                        width: mapWidth,
                         switchTool: startQuickBuild,
                         openOverview: openLandMap,
                         makeBuiltLine: makeBuiltLine,

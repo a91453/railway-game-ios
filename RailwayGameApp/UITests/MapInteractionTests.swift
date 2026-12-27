@@ -1504,11 +1504,11 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(sidings.becomesHittable(within: 10))
     }
 
-    /// Decision 574's next step (the owner on 112.1: the mode row slid
-    /// only now and then, and once the panel had been closed it stood at
-    /// its start, the chosen Cable car half cut off): Cable car can be
-    /// reached, and with the panel closed and opened again it is still
-    /// chosen and in view, without sliding the row.
+    /// Decision 574's next step (the owner on 112.1: once the panel had been
+    /// closed the mode row stood at its start, the chosen Cable car half cut
+    /// off): Cable car can be reached, and with the panel closed and opened
+    /// again it is still chosen and in view. Decision 2303: in the transit
+    /// tool's row, with the buses and the ferries.
     func testTheChosenModeIsInViewWhenTheToolOpensAgain() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -1520,17 +1520,17 @@ final class MapInteractionTests: XCTestCase {
         app.bringStartButtonIntoView(newGame)
         newGame.tap()
         app.chooseBlankMap()
-        func openNetwork() {
+        func openTransit() {
             let buildEntry = app.buttons["dock.build"]
             XCTAssertTrue(buildEntry.appears(within: 10))
             buildEntry.tap()
-            let network = app.buttons["tool.network"]
-            XCTAssertTrue(network.appears(within: 10))
-            network.waitUntilSettled()
-            if !network.isSelected { network.tap() }
+            let transit = app.buttons["tool.bus"]
+            XCTAssertTrue(transit.appears(within: 10))
+            transit.waitUntilSettled()
+            if !transit.isSelected { transit.tap() }
         }
-        openNetwork()
-        let cable = app.networkMode("Cable car")
+        openTransit()
+        let cable = app.feederMode("Cable car")
         XCTAssertTrue(cable.becomesHittable(within: 10), "Cable car can be reached")
         cable.tap()
         XCTAssertTrue(app.descendants(matching: .any)["network.cablewayAngle"].firstMatch.appears(within: 10), "The cable car's options")
@@ -1538,9 +1538,8 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(done.becomesHittable(within: 10))
         done.tap()
         XCTAssertTrue(cable.disappears(within: 10), "The panel closes")
-        openNetwork()
-        // Not slid: the row itself brings the chosen mode into view.
-        let chosen = app.networkModeElement("Cable car")
+        openTransit()
+        let chosen = app.feederMode("Cable car")
         XCTAssertTrue(chosen.appears(within: 10))
         XCTAssertTrue(chosen.becomesHittable(within: 10), "The chosen mode is in view when the panel opens again")
         XCTAssertTrue(chosen.isSelected, "Cable car is still chosen")
@@ -1670,7 +1669,9 @@ final class MapInteractionTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 120), "The 3D scene is shown")
         let stationMaster = app.buttons["stationMaster"]
         XCTAssertTrue(stationMaster.becomesHittable(within: 60), "The station master is on the 3D map")
-        XCTAssertTrue(app.buttons["map3D.build"].isHittable)
+        // Decision 2303: one Build, the five tools' own.
+        XCTAssertTrue(app.buttons["map3D.manage.build"].isHittable)
+        XCTAssertFalse(app.buttons["map3D.build"].exists, "No second Build in the corner")
         attach(app, named: "a new game in 3D")
         // Decision 508's first word, and the steps it names. In December
         // the week's mission comes first (decision 884); a tap puts it away.
@@ -1819,19 +1820,21 @@ final class MapInteractionTests: XCTestCase {
             XCTAssertTrue(close.appears(within: 10), "Pinching closer must not go back to the 2D map")
         }
         // Decision 1848: Build builds here, on the 3D map.
-        let build = app.buttons["map3D.build"]
-        XCTAssertTrue(build.becomesHittable(within: 10))
-        build.tap()
+        app.layTrackOnMap3D()
         let buildDone = app.buttons["map3D.buildBar.done"]
         XCTAssertTrue(buildDone.appears(within: 10), "Build opens the building bar on the 3D map")
         XCTAssertTrue(close.exists, "Build stays on the 3D map")
-        // Decision 1859: the bus tool, of the bar's More menu, opens here.
-        let more = app.buttons["map3D.buildBar.more"]
-        XCTAssertTrue(more.becomesHittable(within: 10))
-        more.tap()
+        // Decision 2303: the camera's buttons are away while building.
+        XCTAssertTrue(app.buttons["map3D.photoMode.open"].disappears(within: 5), "No camera buttons over the building bar's words")
+        // Decision 2303: the transit tool is in the bar, not under More.
         let bus = app.buttons["map3D.buildBar.bus"]
-        XCTAssertTrue(bus.becomesHittable(within: 10), "More lists the bus tool")
+        XCTAssertTrue(bus.becomesHittable(within: 10), "The bar has the transit tool")
         bus.tap()
+        for mode in ["cableways", "ferries", "buses"] {
+            let choice = app.buttons["map3D.buildBar.transit.\(mode)"]
+            XCTAssertTrue(choice.becomesHittable(within: 10), "\(mode) is one tap away")
+            choice.tap()
+        }
         XCTAssertTrue(buildDone.appears(within: 10))
         XCTAssertTrue(close.exists, "The bus tool stays on the 3D map")
         // A stop placed with a finger, then let go of with ✕.
@@ -2118,9 +2121,7 @@ final class MapInteractionTests: XCTestCase {
         if !close.appears(within: 10), open3D.isHittable { open3D.tap() }
         XCTAssertTrue(close.appears(within: 20), "The 3D map opens")
 
-        let build = app.buttons["map3D.build"]
-        XCTAssertTrue(build.becomesHittable(within: 20))
-        build.tap()
+        app.layTrackOnMap3D()
         let more = app.buttons["map3D.buildBar.more"]
         XCTAssertTrue(more.becomesHittable(within: 10))
         more.tap()
@@ -2148,6 +2149,16 @@ final class MapInteractionTests: XCTestCase {
 }
 
 private extension XCUIApplication {
+    /// The 3D map's Build, then Lay track, which opens the building bar.
+    func layTrackOnMap3D() {
+        let build = buttons["map3D.manage.build"]
+        XCTAssertTrue(build.becomesHittable(within: 20), "Build is among the 3D map's tools")
+        build.tap()
+        let track = buttons["map3D.manage.track"]
+        XCTAssertTrue(track.becomesHittable(within: 10), "Build unfolds its tools")
+        track.tap()
+    }
+
     /// The camera's zoom (`map.camera`): points per world unit; the
     /// closest zoom, 64 points per 16 m, is 0.0625.
     var cameraZoom: Double? {

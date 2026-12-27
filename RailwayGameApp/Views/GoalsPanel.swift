@@ -521,12 +521,7 @@ struct CompanyRankSection: View {
                             language: language, records: stamps, railways: session.railways, placeNames: session.placeNames, world: session.world
                         )
                     } label: {
-                        Label {
-                            Text(verbatim: StationStampPassport.summary(count: stamps.count, total: nil, in: language))
-                        } icon: {
-                            Image(systemName: "seal")
-                        }
-                        .font(.footnote)
+                        StationPassportLinkLabel(count: stamps.count, language: language)
                     }
                     .accessibilityIdentifier("goals.stamps")
                 }
