@@ -39,6 +39,86 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 184 (0.8.0 Five-Region Natural Cab Voices, Dense HSR Noise Barriers, Smooth 2.0 Fleet & Landmarks): five-region cab voices & 138 Kansai private-rail stations (2297); HSR Taoyuan/A18 (2248), Miaoli (2290), Tainan/Shalun (2273), Taichung (2293), Wuri pair (2295), real HSR heights (2254), dense-area noise barriers (2283); landmarks Wenwu Temple (2282), Changhua Roundhouse (2252), Huashan/NTMOFA/Intercontinental (2296), Yehliu/Miramar/Ci'en/Lalu (2294), Gushan/Cijin & Huis Ten Bosch (2280), Nobeoka (2224), Tian Tan Buddha (2262), Che Kung Temple (2270), Central Wheel (2274), Central towers (2253); trains EMU3000 (2286), 700T (2260), Kyushu 800 (2269) & N700 (2276), MTR Airport/Tung Chung (2292), East Rail/Urban fronts (2277/2279), 500 roof (2272), smooth curves & nose AO (2268/2281/2285); night lighting (2242), shore foam & horizon (2259), elevated roads (2256), window seat (2258), world rules & contracts (2257), passport districts (2261); fixes (2255, crash-stack, 2266, 2271, 2275, 2288).
+        Entry(
+            id: "2026-12-27-184",
+            items: [
+                Line(
+                    english: "Cabin announcements across all five maps have new natural voices, plus 138 newly voiced Kansai private-rail stations.",
+                    chinese: "全五區車內廣播全面換上全新自然語音，並補齊關西私鐵 138 座車站日英雙語站名播報。"
+                ),
+                Line(
+                    english: "Taiwan's 3D map has new models for HSR Taoyuan & A18, Miaoli, Tainan & Shalun, Taichung Station, and both Wuri stations.",
+                    chinese: "台灣高鐵桃園與機捷 A18、苗栗、臺南與沙崙、臺鐵臺中與烏日雙站均換上專屬 3D 模型。"
+                ),
+                Line(
+                    english: "New and rebuilt Taiwan 3D landmarks: Wenwu Temple, Changhua Roundhouse, Huashan 1914, NTMOFA, Taichung Baseball Stadium and more.",
+                    chinese: "台灣 3D 地圖新增與重塑文武廟、彰化扇形車庫、華山 1914、國美館、臺中洲際棒球場、野柳與美麗華等。"
+                ),
+                Line(
+                    english: "New 3D train models: Taiwan EMU3000 & 700T, Kyushu 800 & N700 series, and Hong Kong Airport Express & Tung Chung trains.",
+                    chinese: "台鐵 EMU3000、高鐵 700T、九州新幹線 800 與 N700 系及港鐵機場快綫與東涌綫換上全新 3D 列車。"
+                ),
+                Line(
+                    english: "Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.",
+                    chinese: "3D 列車車鼻與車頂改為平順曲面，流線車鼻不再出現深色波浪斑，跨色帶接縫也更滑順。"
+                ),
+                Line(
+                    english: "Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.",
+                    chinese: "香港 3D 地圖重塑天壇大佛與寶蓮禪寺、車公廟全園區、中環摩天輪，以及國金二期、中環中心與中銀大廈。"
+                ),
+                Line(
+                    english: "Japan's 3D map adds Nobeoka Station in Miyazaki and Huis Ten Bosch in Sasebo, plus Gushan & Cijin ferry piers in Kaohsiung.",
+                    chinese: "日本地圖新增宮崎延岡站與佐世保豪斯登堡，高雄新增鼓山與旗津輪渡站 3D 模型。"
+                ),
+                Line(
+                    english: "High-speed lines now place tall noise barriers only beside dense housing, schools and hospitals, keeping countryside views open.",
+                    chinese: "高鐵與新幹線只在密集住宅區、學校與醫院旁設 2.4 公尺隔音牆，其餘路段改矮護欄可賞景。"
+                ),
+                Line(
+                    english: "Elevated high-speed stations stand at their real height, and elevated roads now cross cleanly over low railway viaducts.",
+                    chinese: "台灣高架高鐵站改為真實高度（臺中最高），高架道路跨過較低鐵路高架且不再中途落地。"
+                ),
+                Line(
+                    english: "Landmarks light up at night on 3D maps, with shallow shore water, wave foam and warm dawn-and-dusk horizon glow.",
+                    chinese: "3D 地圖新增地標夜間亮燈、近岸淺青綠水色與浪沫，以及晨昏朝太陽一側的地平線暖光。"
+                ),
+                Line(
+                    english: "Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.",
+                    chinese: "3D 車窗視角可自由挑選車廂與靠窗座位，並直接標出靠海側與夕陽側。"
+                ),
+                Line(
+                    english: "Choose money rules in new games or settings, take government contracts for subsidies, and send express cargo from freight yards.",
+                    chinese: "新遊戲與設定可選收支規則；開啟深度經營後可接政府合約領補助，貨運場支援快遞運送。"
+                ),
+                Line(
+                    english: "The station stamp passport adds a Districts page showing local food along each line and your badge progress.",
+                    chinese: "車站紀念章護照新增「街區美食」頁，可查看沿線街區在地美食與每條路線的徽章進度。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Traffic lights and pedestrian signals on the 3D map no longer stand in rivers or on empty ground under bridges and viaducts.",
+                    chinese: "修正 3D 地圖跨河大橋水面與高架橋下空地誤冒紅綠燈與行人號誌的問題。"
+                ),
+                Line(
+                    english: "Opening a saved game directly into the 3D map no longer crashes, and 3D map rebuilds use less working memory.",
+                    chinese: "修正開啟存檔進 3D 地圖時可能閃退的問題，並降低 3D 地圖開啟與重建的工作記憶體。"
+                ),
+                Line(
+                    english: "On the 3D map, roads up close no longer dip and jump over uneven ground, and hillside roads climb more smoothly.",
+                    chinese: "3D 地圖近看馬路不再忽高忽低，山坡路段起伏也更平順自然。"
+                ),
+                Line(
+                    english: "High-speed trains now appear on the 3D map around more stations and long straight stretches even before you buy the line.",
+                    chinese: "修正還沒買高鐵時，3D 地圖部分車站與長直線路段看不到高速列車的問題。"
+                ),
+                Line(
+                    english: "Updating every overseas map in one day now succeeds without false copy-limit errors.",
+                    chinese: "修正一天內更新完所有海外地圖時，等待隔天限額卻誤報「下載資料無法使用」的問題。"
+                ),
+            ]
+        ),
         // 182 (0.8.0 Blueprint, Trip Challenge, Opening Festival & 5-Region 2.0 Fleet/Landmark Wave): Blueprint mode (1917), Trip Challenge (1915), Network Timelapse (1916), Opening Festival 1/7-1/31 (2173); Japan smooth-nose 2.0 trains (500 series 2169, 281 Haruka 2240, Nankai Rapi:t 2190, Kintetsu Hinotori 2228, JR Kyushu 787 2206 & 885 2154); Metro sliding-door 2.0 trains (Taipei C381 2245, MTR Q-Train 2239, MTR East Rail R-Train 2251); Taiwan 2.0 stations & landmarks (Taichung HSR complex 2244, Zuoying HSR 2235, Yilan Station 2222, Fo Guang Shan 2211, Chihkan Tower 2189, Dragon & Tiger Pagodas 2198); Hong Kong 2.0 (Wong Tai Sin 2243, Chi Lin Nunnery & Coastal Defence 2247, Cultural Centre 2231, Clock Tower 2220, Tsui Sing Lau 2130); Kyushu 2.0 (Hakata 2179, Yufuin 2226, Sendai 2225, Izumi 2234, Fukuoka Dome & Oka Castle 2247, Nakatsu Castle 2160, Isahaya Meganebashi 2158); Kansai 2.0 (Horyuji 2155, Saidaiji 2233, Kansai Airport Sky Gate Bridge 2236); Rovaniemi 2.0 (Santa Claus Village 2147, Ounaskoski Bridge 2162, Kemijärvi Station 2247); fixes (2167, 2168, 2183, 2205, 2237, berth-behind-ending-train, overview-first-pack, overview-map-parts).
         Entry(
             id: "2026-12-26-182",

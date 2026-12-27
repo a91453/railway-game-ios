@@ -741,6 +741,7 @@ Cab announcements now play pre-synthesized local and English station names acros
 Cab chime (1 bar)	車内チャイム（1小節）
 Cab chime: {0}	車内チャイム: {0}
 Cabin	ゴンドラ
+Cabin announcements across all five maps have new natural voices, plus 138 newly voiced Kansai private-rail stations.	5地域すべての車内放送を自然な新音声に一新し、関西私鉄138駅の日英アナウンスを追加しました。
 Cabin announcements across all five maps have new studio-mastered voices, plus 138 newly voiced Kansai private-rail stations.	全5地域の車内アナウンスを自然な新音声へ刷新し、関西私鉄138駅の日英駅名放送を追加しました。
 Cabin announcements now speak common phrases in natural recorded voices in each region's language and English, with station names read by your device's best voice.	車内放送の定型フレーズが各地域の言語と英語の自然な収録音声（天井スピーカーの音色と間合い付き）になり、駅名は端末の最適な音声で読み上げます。
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
@@ -871,6 +872,7 @@ Choose a station	駅を選択
 Choose a type	車種を選ぶ
 Choose a type on a line's page no longer gets stuck, and the N700 is back in the Japan catalogue.	路線ページの「車種を選ぶ」で止まらなくなり、日本の車種カタログにN700が表示されるようになりました。
 Choose it as a line's depot on the line panel.	路線パネルで路線の車両基地に選んでください。
+Choose money rules in new games or settings, take government contracts for subsidies, and send express cargo from freight yards.	新規ゲームや設定で収支ルールを選べ、政府契約の補助金や貨物ヤードの急行貨物に対応しました。
 Choose money rules when you start a game or in the settings, take government contracts for subsidies, and send express cargo from freight yards.	収支ルールをゲームの開始時や設定で選べるようになりました。政府との契約で補助金を受け取ったり、貨物ヤードから宅配貨物を送ったりできます。
 Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。

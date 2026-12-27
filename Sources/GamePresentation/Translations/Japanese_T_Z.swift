@@ -82,6 +82,7 @@ Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Tra
 Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.	台湾に彰化・員林・斗六・新営の専用3D駅舎を追加。安坑・淡海・文湖・北屯・大寮・博多は実在配線の車両基地となり複数編成を縦列留置できます。
 Taiwan railway history	台湾の鉄道史
 Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.	台湾の新駅モデル：高鉄台中3路線連絡駅、高鉄左営・新左営駅、宜蘭駅と向かいの丟丟噹森林。
+Taiwan's 3D map has new models for HSR Taoyuan & A18, Miaoli, Tainan & Shalun, Taichung Station, and both Wuri stations.	台湾の高鉄桃園・空港MRT A18、苗栗、台南・沙崙、台中駅と烏日両駅に専用3Dモデルを導入しました。
 Taiwan's 3D map has the whole Changhua Roundhouse yard: twelve open stalls with their smokejacks, the turntable in its brick pit, the viewing deck and two oil tanks.	台湾の3D地図で、彰化扇形車庫の構内全体を再現しました。煙出しの付いた12線の車庫、れんが造りのピットにある転車台、展望デッキ、2基の油タンクがあります。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
@@ -680,6 +681,7 @@ The station is already at its largest.	この駅はすでに最大規模です�
 The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
+The station stamp passport adds a Districts page showing local food along each line and your badge progress.	駅スタンプパスポートに「街とグルメ」ページを追加し、沿線の名物と路線のバッジ進捗が見られます。
 The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.	駅スタンプ帳に「沿線グルメ」ページを追加しました。路線ごとに沿線の駅とご当地グルメを見られ、列車の運行で進む路線バッジの達成度もわかります。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
 The street is packed and I've run out of noodles by two o'clock! My mother used to say the railway reached Neiwan in 1951 and the town came alive. I think she'd say it has come alive again.	老街は人でいっぱいで、2時にはもう米粉が売り切れ！母がよく言ってたわ。1951年に鉄道が内湾まで来て、町が生き返ったって。今また生き返ったって言うと思う。
@@ -1021,6 +1023,7 @@ Traffic control is off. Trains no longer wait for each other.	運行管理がオ
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
 Traffic control on	運行管理オン
+Traffic lights and pedestrian signals on the 3D map no longer stand in rivers or on empty ground under bridges and viaducts.	3D地図で橋の下の川面や高架下の空き地に信号機や歩行者信号が立つ不具合を修正しました。
 Traffic lights and pedestrian signals on the 3D map no longer stand in the river or on empty ground under bridges and elevated roads.	3D地図で、川に架かる橋の下の水面や高架道路の下の空き地に、信号機や歩行者用信号が立たなくなりました。
 Train	列車
 Train 1	列車1
@@ -1226,6 +1229,7 @@ Updated. Reopen the game if the map does not refresh.	更新しました。地�
 Updated: {0} runs the latest timetable from now on.	更新しました：{0}はこれから最新のダイヤで運行します。
 Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Updating every overseas map in one day now goes through, and a map waiting for tomorrow's copy limit no longer says its download can't be used.	海外の地図を1日ですべて更新できるようになりました。コピー上限のため翌日を待っている地図に「ダウンロードしたデータを使えません」と表示されることもなくなりました。
+Updating every overseas map in one day now succeeds without false copy-limit errors.	海外地図を1日でまとめて更新できるようになり、待機時の誤ったエラー表示を修正しました。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
