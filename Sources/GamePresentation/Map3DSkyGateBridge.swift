@@ -63,9 +63,10 @@ enum Map3DSkyGateBridge {
     static let approach: Float = 280
 
     /// How far before its Rinku Town end the road is up at its height, metres:
-    /// to where the railway has come out from under the carriageway that
-    /// crosses over it.
-    static let roadApproach: Float = 250
+    /// to where both companies' tracks have come out from under the
+    /// carriageways that cross over them. Nankai's joins JR's farther back
+    /// than JR's own comes under the road (decision 2305).
+    static let roadApproach: Float = 440
 
     /// The OpenStreetMap way of the track on it, and whose is laid there.
     static let way = 394_999_725, systems: Set<String> = ["jrwest", "nankai"]
