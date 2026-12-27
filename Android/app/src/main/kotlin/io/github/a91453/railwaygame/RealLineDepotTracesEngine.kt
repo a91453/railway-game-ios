@@ -365,7 +365,21 @@ internal object RealLineDepotTracesEngine {
             Berth(way = 506315946, nodes = listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 148, 190, 191, 192, 193, 194, 195, 196, 215, 216, 217, 218, 219, 220, 221)),
             Berth(way = 1595832878, nodes = listOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 148, 190, 191, 192, 193, 194, 195, 196, 215, 216, 222, 223, 224)),
         )
-    ) }
+    ).withApproach(listOf(
+        // Decision 2298: north out of Beitun Main Station down the middle trackway of its model, then back to the real lead.
+        Node(24.1891411, 120.7086376, Level.surface),
+        Node(24.1892378, 120.7086150, Level.surface),
+        Node(24.1893451, 120.7086000, Level.surface),
+        Node(24.1894545, 120.7085945, Level.surface),
+        Node(24.1895651, 120.7085958, Level.surface),
+        Node(24.1896766, 120.7086009, Level.surface),
+        Node(24.1897608, 120.7086077, Level.surface),
+        Node(24.1898688, 120.7085955, Level.surface),
+        Node(24.1900254, 120.7085513, Level.surface),
+        Node(24.1902450, 120.7084998, Level.surface),
+        Node(24.1904302, 120.7084597, Level.surface),
+        Node(24.1905516, 120.7084231, Level.surface),
+    )) }
     val chaozhou by lazy { RealLineDepotTrace(
         root = 7444071601,
         nodes = listOf(

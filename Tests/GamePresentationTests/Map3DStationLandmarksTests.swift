@@ -68,6 +68,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-zuoying",
             // Decision 2244: Taichung's high-speed station, Xinwuri and the metro's (Map3DTaichungHSRStationTests).
             "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
+            // Decision 2298: the Taichung MRT's Beitun Main (Map3DBeitunMainStationTests).
+            "tw-station-tmrt-beitun-main",
             // Decision 2295: TRA's and the Taichung MRT's Wuri (Map3DWuriStationsTests).
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             // Decision 2248: HSR Taoyuan and the Airport MRT's A18 (Map3DTaoyuanHSRStationTests).
@@ -116,6 +118,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-hsr-miaoli",
                         "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
                         "tw-station-tra-wuri", "tw-station-tmrt-wuri",
+                        "tw-station-tmrt-beitun-main",
                         "tw-station-tra-taichung",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
@@ -134,6 +137,10 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertNil(Map3DTaichungHSRStation.grounds.station?.railHeight, "Xinwuri and the MRT stay on the ground")
         XCTAssertEqual(Map3DTaichungHSRStation.grounds.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DTaichungHSRStation.grounds.station?.maxShift, 0)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.railHeight, 2.5)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.keepsBelow, 1.25)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.railHeight, 2.36)
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.maxRailAboveGround, 4, "not the MRT's viaduct")
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.suppressesPlatforms, .all)
@@ -243,6 +250,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-kaohsiung-c11-love-pier",
             "tw-station-hsr-zuoying",
             "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
+            "tw-station-tmrt-beitun-main",
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",

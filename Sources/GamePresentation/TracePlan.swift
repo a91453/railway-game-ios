@@ -251,6 +251,15 @@ extension GameSession {
                 rise = levelled
             }
         }
+        // Decision 2298: on the ground too, a new end where a platform
+        // begins or ends (a terminal's, whose real line stops with its
+        // platform: Beitun Main Station) stands at the platform's height,
+        // not at the ground's right under the end: held to that, the last
+        // piece of track sloped and the platform on it was refused.
+        if onGround {
+            if case .point = start, levelSpans.contains(where: { $0.lowerBound <= 0 }) { looseEnds.start = true }
+            if case .point = end, levelSpans.contains(where: { $0.upperBound >= path.length }) { looseEnds.end = true }
+        }
         if carriedEnds.start || looseEnds.start { from = WorldCoordinate(x: from.x, y: from.y, z: rise.node(at: 0)) }
         if carriedEnds.end || looseEnds.end { to = WorldCoordinate(x: to.x, y: to.y, z: rise.node(at: path.length)) }
 
