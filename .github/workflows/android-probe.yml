@@ -18,6 +18,12 @@ name: Android probe
 # run them too. Such a change alone runs only the unit-tests job: `changes`
 # tells it from one the emulator probe or the APK needs. No JVM test reads the
 # two folders left out (next build's news, the announcer's audio clips).
+#
+# Decision 2307: of the package's tests, only GameCore's and the three
+# GamePresentation classes the emulator runs start the emulator probe. A pull
+# request that changes another test file no longer compiles it for Android.
+# The Swift SDK and the NDK are not cached: downloading both is some 6 s of
+# that step's 38, and a pull request's cache is read by no other pull request.
 on:
   pull_request:
     paths:
@@ -72,11 +78,13 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          # Decision 2265. The emulator probe also runs for the package's tests;
-          # the C interface and the APK also for the app and its map tiles.
+          # Decision 2265. The emulator probe also runs for the tests it runs
+          # (the `run` job's filters; all of GameCoreTests, for its helpers;
+          # decision 2307, checked by swift-shards-selftest.sh); the C
+          # interface and the APK also for the app and its map tiles.
           # Anything else that starts this workflow runs the JVM tests alone.
           core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
-          tests='^Tests/'
+          tests='^Tests/(GameCoreTests/|GamePresentation(Standalone)?Tests/(Map3DPortableMath|Map3DEMU3000|Map3DModelPackLock)Tests\.swift$)'
           app='^(Android/|RailwayGameApp/Resources/BaseMap/|tools/basemap/(sea_box|slim_tiles)\.py$)'
           swift_probe=true
           app_build=true
