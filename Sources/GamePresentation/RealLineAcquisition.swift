@@ -2541,6 +2541,10 @@ struct RealLineLaying: Sendable {
     /// a line refused so is laid on a way of its own as before. Off but
     /// where the session has it on (``GameSession/sharesCorridors``).
     var sharesCorridors = false
+    /// Decision 2305: laid onto the track the two lines share or refused:
+    /// no way of its own beside it instead. On while the line's own track
+    /// of before still stands there, which is taken up first.
+    var onlyOnSharedTrack = false
     /// Decision 1694: whether a depot with a site on its real tracks
     /// (``RealLineDepotSite/onRealTracks``) is laid there. Off but where
     /// the session has it on (``GameSession/depotsOnRealTracks``).
@@ -2600,7 +2604,13 @@ extension RealLineLaying {
     /// line bought before decision 462 lies on the ground at Zhuzhong
     /// whichever it was.
     func offer(for line: RealBranchLine) -> RealLineOffer {
-        let laid = laidOffer(for: line)
+        // Decision 2305: a line laid beside the track it shares would clear
+        // what it left on that track before, and leave it standing.
+        var first = self
+        if Self.corridorSpec(of: line.id)?.joinsByTurnouts == true, !landCheckOnly, RealLineClearing.left(in: world, for: line) != nil {
+            first.onlyOnSharedTrack = true
+        }
+        let laid = first.laidOffer(for: line)
         if landCheckOnly { return laid.offer }
         // Decision 528: refused where the same line, bought and removed
         // before, left its track, laid again on the world without that
@@ -2752,7 +2762,7 @@ extension RealLineLaying {
         // track of the line it runs on (that line's track taken where a
         // junction would cut it, a train of its on the way), laid on a
         // way of its own as before.
-        guard laid.offer.acquisition == nil, sharesCorridors, !landCheckOnly,
+        guard laid.offer.acquisition == nil, sharesCorridors, !onlyOnSharedTrack, !landCheckOnly,
               SharedCorridorSpec.declared(of: line.id).contains(where: { world.acquisition(of: $0.host) != nil }) else { return laid }
         var plain = self
         plain.sharesCorridors = false
@@ -2784,7 +2794,7 @@ extension RealLineLaying {
         // its lane as before. Decision 1919: only a line one of whose lanes
         // shares an island (``RealLineLane/sharesIslands``), as any other
         // is laid the same without them (Haruka's 16 tries of 39).
-        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !landCheckOnly else { return laid }
+        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !onlyOnSharedTrack, !landCheckOnly else { return laid }
         var plain = self
         plain.laneIslands = false
         let again = plain.laidOfferInLanes(for: line, whereItStood: whereItStood)
