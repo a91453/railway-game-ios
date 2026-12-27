@@ -1,11 +1,12 @@
-/// Decision 1951: the back pantograph of the Finnish locomotives raised to
+/// Decision 1951: the back pantograph of the Finnish Sr2 raised to
 /// the 6.1 m wire (decision 1937, ``Map3DOverheadLook/finland``). The local
-/// studio modelled both of a locomotive's lowered; a locomotive runs with
-/// one up, the one behind. So the Sr2's and the Sr3's (``Map3DFinlandSr2``,
-/// ``Map3DFinlandSr3``) back one is taken off its base plate and a raised
+/// studio modelled both of the locomotive's lowered; a locomotive runs with
+/// one up, the one behind. So the Sr2's (``Map3DFinlandSr2``)
+/// back one is taken off its base plate and a raised
 /// one, in the model's own colours, stands there instead: one lower arm,
 /// an upper arm of two rods spread under the head, and the head's two
 /// contact strips across the track. The front one stays down.
+/// Decision 2310: the Sr3's (``Map3DFinlandSr3``) is raised in its mesh.
 struct Map3DFinlandPantograph {
     /// A joint in the car's side view: how far behind the middle and how
     /// high over the rails, metres.
@@ -34,12 +35,6 @@ struct Map3DFinlandPantograph {
         foot: Joint(back: 5.85, up: 4.07), knee: Joint(back: 4.55, up: 5.07), head: Joint(back: 6.00, up: 6.02),
         rodFoot: 5.05, strip: 1.56, arm: Map3DFinlandSr2.meshPalette[5], frame: Map3DFinlandSr2.meshPalette[5],
         plateTop: 4.04, lowest: 4.025, reach: 4.5...6.2)
-
-    /// The Sr3's: its knee towards the cab, its lower arm red.
-    static let sr3 = Map3DFinlandPantograph(
-        foot: Joint(back: 5.75, up: 4.03), knee: Joint(back: 7.06, up: 5.05), head: Joint(back: 5.37, up: 6.02),
-        rodFoot: 6.60, strip: 1.70, arm: Map3DFinlandSr3.meshPalette[9], frame: Map3DFinlandSr3.meshPalette[6],
-        plateTop: 3.99, lowest: 3.97, reach: 4.9...7.25)
 
     /// `model` with its back pantograph up; `far`, without its rod and its
     /// head's horns, its strips one bar.

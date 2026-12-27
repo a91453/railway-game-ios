@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train finlandNight (Map3DFinlandSleeper): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 24,
-  "lamps" : "bd30a6f002d6981e",
+  "lamps" : "8330a3dd3621e301",
   "models" : {
     "light-set-finlandNight-car" : {
       "hash" : "b8eff880127a33e9",
@@ -144,8 +144,8 @@
       "triangles" : 6846
     },
     "set-finlandNightSr3-head" : {
-      "hash" : "499becb16e901189",
-      "triangles" : 4828
+      "hash" : "a481c4898364c41f",
+      "triangles" : 7272
     },
     "set-finlandNightSr3-panto" : {
       "hash" : "5b05f2b7e9722fe9",
@@ -168,8 +168,8 @@
       "triangles" : 3162
     },
     "set-finlandNightSr3Far-head" : {
-      "hash" : "64b371e6eef0d38",
-      "triangles" : 2140
+      "hash" : "6413aa9e02c2d333",
+      "triangles" : 2916
     },
     "set-finlandNightSr3Far-panto" : {
       "hash" : "efe431881654e87d",

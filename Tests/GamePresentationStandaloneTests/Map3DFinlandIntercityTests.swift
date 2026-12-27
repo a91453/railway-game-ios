@@ -47,6 +47,62 @@ final class Map3DFinlandIntercityTests: XCTestCase {
         XCTAssertTrue(coach.vertices.contains { $0.color == Map3DPalette.crown && abs($0.x) < 4 }, "the green band")
     }
 
+    /// Decision 2310: every saloon window of the coach and the control car
+    /// lights at night, those by the gangways too; the cab's, and the
+    /// locomotive's, never.
+    func testEverySaloonWindowLightsAndNoCabsDoes() throws {
+        let pack = Map3DModelPack.standard
+        for key in [Map3DFinlandSr2.key, Map3DFinlandSr3.key] {
+            for name in ["set-\(key)-car", "set-\(key)Far-car", "set-\(key)-tail", "set-\(key)Far-tail"] {
+                let index = try XCTUnwrap(pack.index(of: name), name), model = pack.models[index]
+                let lit = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)].vertices
+                var saloon = 0, cab = 0
+                for start in stride(from: 0, to: model.vertices.count, by: 3) where model.vertices[start].layer == Map3DVertex.trainGlass {
+                    // The control car's cab glass: over 11 m back from the middle, the last window before it 7.2 m.
+                    if name.hasSuffix("-tail"), model.vertices[start].x < -9 { cab += 1 } else { saloon += 1 }
+                }
+                XCTAssertEqual(lit.count / 3, saloon, name)
+                XCTAssertEqual(cab > 0, name.hasSuffix("-tail"), name)
+                XCTAssertGreaterThan(lit.map(\.x).max() ?? 0, 10.8, "\(name): the window by the gangway")
+                if cab > 0 { XCTAssertGreaterThan(lit.map(\.x).min() ?? -20, -9, "\(name): the cab is dark") }
+            }
+            XCTAssertNil(pack.lights[try XCTUnwrap(pack.index(of: "set-\(key)-head"))]?.windows, key)
+        }
+    }
+
+    /// Decision 2310: two low doors a side open on the coach and the
+    /// control car, the same ones behind either locomotive, whose own doors
+    /// stay shut.
+    func testTheCoachesAndTheControlCarOpenTheirDoors() throws {
+        let doors = Map3DTrainDoors.definitions
+        for key in [Map3DFinlandSr2.key, Map3DFinlandSr3.key] {
+            XCTAssertNil(doors["set-\(key)-head"], key)
+            for role in ["car", "tail"] {
+                let own = try XCTUnwrap(doors["set-\(key)-\(role)"], key)
+                XCTAssertEqual(own.map(\.side).sorted(), [-1, -1, 1, 1], "\(key) \(role)")
+                XCTAssertTrue(own.allSatisfy { !$0.crew && $0.z.lowerBound < 0.5 && $0.x.upperBound - $0.x.lowerBound < 1 }, "\(key) \(role)")
+            }
+        }
+        let mesh = try XCTUnwrap(Map3DTrainDoorTable.doors[Map3DFinlandControlCar.name])
+        let tail = try XCTUnwrap(doors["set-\(Map3DFinlandSr3.key)-tail"])
+        XCTAssertEqual(tail.map(\.x.lowerBound), mesh.map { -$0.x.upperBound }, "turned round with the car")
+        // The leaves push out before they slide, and the dark plate behind an open door is 6 cm clear of them.
+        let pack = Map3DModelPack.standard
+        for key in [Map3DFinlandSr2.key, Map3DFinlandSr3.key] {
+            for role in ["car", "tail"] {
+                let rig = try XCTUnwrap(pack.index(of: "set-\(key)-\(role)").flatMap { pack.doorRigs[$0] }, "\(key) \(role)")
+                XCTAssertFalse(rig.slidesInside)
+                XCTAssertEqual(rig.leaves.count, 4)
+                for leaf in rig.leaves {
+                    XCTAssertEqual(abs(leaf.travel), 0.72, accuracy: 0.0001)
+                    let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min())
+                    let plate = try XCTUnwrap(rig.mesh.vertices[try XCTUnwrap(rig.backings[leaf.side])].map { abs($0.y) }.min())
+                    XCTAssertEqual(inner - plate, 0.06, accuracy: 0.001, "\(key) \(role)")
+                }
+            }
+        }
+    }
+
     /// The Sr2 at the front, five coaches behind and FINLAND-TRAINS-2's
     /// control car at the back, its tail lamps lit, each car at its own
     /// length.

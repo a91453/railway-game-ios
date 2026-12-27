@@ -2,7 +2,8 @@ import XCTest
 @testable import GamePresentation
 
 /// Decision 1951: the back pantographs of the Finnish Sr2 and Sr3 are up,
-/// on the 6.1 m wire of decision 1937.
+/// on the 6.1 m wire of decision 1937. Decision 2310: the Sr3's in its own
+/// mesh, the Sr2's by ``Map3DFinlandPantograph``.
 final class Map3DFinlandPantographTests: XCTestCase {
     private struct Locomotive {
         let name: String, model: Map3DModelPack.Model, pantograph: Map3DFinlandPantograph, far: Bool
@@ -10,12 +11,17 @@ final class Map3DFinlandPantographTests: XCTestCase {
         let lowered: Int
     }
 
+    /// The Sr2 and the Sr3, near and far, as the game draws them.
+    private func raised() throws -> [(name: String, model: Map3DModelPack.Model)] {
+        try locomotives().map { ($0.name, $0.model) } + [("Sr3", try XCTUnwrap(Map3DFinlandSr3.model())),
+                                                         ("Sr3 far", try XCTUnwrap(Map3DFinlandSr3.model(far: true)))]
+    }
+
+    /// The Sr2's, whose raised pantograph the game puts on.
     private func locomotives() throws -> [Locomotive] {
         [
             Locomotive(name: "Sr2", model: try XCTUnwrap(Map3DFinlandSr2.model()), pantograph: .sr2, far: false, lowered: 108),
             Locomotive(name: "Sr2 far", model: try XCTUnwrap(Map3DFinlandSr2.model(far: true)), pantograph: .sr2, far: true, lowered: 108),
-            Locomotive(name: "Sr3", model: try XCTUnwrap(Map3DFinlandSr3.model()), pantograph: .sr3, far: false, lowered: 156),
-            Locomotive(name: "Sr3 far", model: try XCTUnwrap(Map3DFinlandSr3.model(far: true)), pantograph: .sr3, far: true, lowered: 132),
         ]
     }
 
@@ -25,7 +31,7 @@ final class Map3DFinlandPantographTests: XCTestCase {
     func testTheBackPantographReachesTheWire() throws {
         let wire = Map3DOverheadLook(.finland).contact
         XCTAssertEqual(wire, 6.1)
-        for item in try locomotives() {
+        for item in try raised() {
             XCTAssertEqual(item.model.maximum.z, wire, accuracy: 0.02, item.name)
             let top = try XCTUnwrap(item.model.vertices.map(\.z).max())
             XCTAssertEqual(top, wire, accuracy: 0.02, item.name)
@@ -52,18 +58,17 @@ final class Map3DFinlandPantographTests: XCTestCase {
     /// left, and nothing else of the studio's model went with it.
     func testOnlyTheLoweredBackPantographIsReplaced() throws {
         for item in try locomotives() {
-            let encoded = item.name.hasPrefix("Sr2") ? Map3DFinlandSr2.encoded[Map3DFinlandSr2.name + (item.far ? "-far" : "")]
-                : Map3DFinlandSr3.encoded[Map3DFinlandSr3.name + (item.far ? "-far" : "")]
+            let encoded = Map3DFinlandSr2.encoded[Map3DFinlandSr2.name + (item.far ? "-far" : "")]
             let data = try XCTUnwrap(Data(base64Encoded: try XCTUnwrap(encoded), options: .ignoreUnknownCharacters))
             let studio = try XCTUnwrap(Map3DRedCommuter.decodedMesh(
-                [UInt8](data), named: item.name, palette: item.name.hasPrefix("Sr2") ? Map3DFinlandSr2.meshPalette : Map3DFinlandSr3.meshPalette))
+                [UInt8](data), named: item.name, palette: Map3DFinlandSr2.meshPalette))
             let gone = stride(from: 0, to: studio.vertices.count, by: 3).filter { item.pantograph.isLowered(studio.vertices[$0..<$0 + 3]) }
             XCTAssertEqual(gone.count, item.lowered, item.name)
             let parts = item.pantograph.parts(far: item.far)
             XCTAssertEqual(parts.count / 3, item.far ? 72 : 168, item.name)
             XCTAssertEqual(item.model.triangleCount, studio.triangleCount - item.lowered + parts.count / 3, item.name)
             // What is left, and what is gone, are closed by themselves.
-            XCTAssertTrue(Self.isClosed(gone.flatMap { Array(studio.vertices[$0..<$0 + 3]) }, openings: item.name.hasPrefix("Sr2") ? 48 : 0), item.name)
+            XCTAssertTrue(Self.isClosed(gone.flatMap { Array(studio.vertices[$0..<$0 + 3]) }, openings: 48), item.name)
         }
     }
 
@@ -106,6 +111,54 @@ final class Map3DFinlandPantographTests: XCTestCase {
                 }
             }
             XCTAssertEqual(held.count, boxes.count, "\(item.name): no part floats")
+        }
+    }
+
+    /// Decision 2310: the Sr3's mesh has both its pantographs, the back one
+    /// up and the front one down, their lower arms the palette's red. The
+    /// whole locomotive is watertight, and no part of it floats: from the
+    /// largest on, each runs into one before it.
+    func testTheSr3sOwnPantographIsUpWatertightAndHeld() throws {
+        for item in try raised().suffix(2) {
+            let v = item.model.vertices
+            let red = v.filter { $0.color == Map3DPalette.trainRed }
+            XCTAssertGreaterThan(red.filter { $0.x < 0 }.map(\.z).max() ?? 0, 4.6, "\(item.name): the back arm up")
+            XCTAssertLessThan(red.filter { $0.x > 0 }.map(\.z).max() ?? 9, 4.41, "\(item.name): the front arm down")
+            struct Corner: Hashable { let x: Int, y: Int, z: Int }
+            struct Edge: Hashable { let from: Corner, to: Corner }
+            func corner(_ v: Map3DVertex) -> Corner {
+                Corner(x: Int((v.x * 1_000).rounded()), y: Int((v.y * 1_000).rounded()), z: Int((v.z * 1_000).rounded()))
+            }
+            var edges: [Edge: Int] = [:], parent: [Corner: Corner] = [:]
+            func root(_ c: Corner) -> Corner {
+                var c = c
+                while let up = parent[c], up != c { c = up }
+                return c
+            }
+            for start in stride(from: 0, to: v.count, by: 3) {
+                let c = (0..<3).map { corner(v[start + $0]) }
+                for i in 0..<3 {
+                    edges[Edge(from: c[i], to: c[(i + 1) % 3]), default: 0] += 1
+                    if parent[c[i]] == nil { parent[c[i]] = c[i] }
+                }
+                for i in 1..<3 { parent[root(c[i])] = root(c[0]) }
+            }
+            XCTAssertTrue(edges.allSatisfy { edges[Edge(from: $0.key.to, to: $0.key.from)] == $0.value }, "\(item.name): watertight")
+            var boxes: [Corner: (low: [Int], high: [Int])] = [:]
+            for c in parent.keys {
+                let at = [c.x, c.y, c.z], box = boxes[root(c)] ?? (at, at)
+                boxes[root(c)] = (zip(box.low, at).map { min($0, $1) }, zip(box.high, at).map { max($0, $1) })
+            }
+            let parts = boxes.values.sorted { $0.high[0] - $0.low[0] > $1.high[0] - $1.low[0] }
+            var held = [0], next = 0
+            while next < held.count {
+                let a = parts[held[next]]
+                next += 1
+                for index in parts.indices where !held.contains(index) {
+                    if (0..<3).allSatisfy({ a.low[$0] <= parts[index].high[$0] && parts[index].low[$0] <= a.high[$0] }) { held.append(index) }
+                }
+            }
+            XCTAssertEqual(held.count, parts.count, "\(item.name): no part floats")
         }
     }
 
