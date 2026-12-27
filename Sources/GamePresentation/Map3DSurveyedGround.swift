@@ -68,6 +68,7 @@ enum Map3DSurveyedGrounds {
         Map3DHyogoMuseumOfArt.ground,
         Map3DHKTsangTaiUk.ground,
         Map3DHKKwaiTsingTerminals.ground,
+        Map3DHepingPowerPlant.ground,
     ]
 }
 

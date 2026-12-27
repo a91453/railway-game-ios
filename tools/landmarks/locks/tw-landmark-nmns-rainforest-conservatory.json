@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-nmns-rainforest-conservatory: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-nmns-rainforest-conservatory" : {
+      "hash" : "2e9c98c4fe99ef7d",
+      "triangles" : 5980
+    },
+    "tw-landmark-nmns-rainforest-conservatory-far" : {
+      "hash" : "7eded80287d8b305",
+      "triangles" : 2688
+    }
+  }
+}

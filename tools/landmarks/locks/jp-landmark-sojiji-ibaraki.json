@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-sojiji-ibaraki: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-sojiji-ibaraki" : {
+      "hash" : "55f6f94cab6a96fc",
+      "triangles" : 5990
+    },
+    "jp-landmark-sojiji-ibaraki-far" : {
+      "hash" : "d0c86a4c70301202",
+      "triangles" : 2600
+    }
+  }
+}
