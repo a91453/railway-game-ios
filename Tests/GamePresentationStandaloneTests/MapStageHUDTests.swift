@@ -239,6 +239,44 @@ final class MapStageHUDTests: XCTestCase {
         XCTAssertTrue(map3D.contains("MapStageHUD(width: Double(stageSize.width), height: Double(stageSize.height))"))
     }
 
+    // MARK: - Decision 2303: one Build, and nothing over the building bar
+
+    func testTheCornerHasBuildOnlyWhereThereAreNoFiveTools() {
+        XCTAssertFalse(MapStageHUD.cornerHasBuild(canManage: true, isTutorial: false))
+        XCTAssertTrue(MapStageHUD.cornerHasBuild(canManage: true, isTutorial: true), "the tutorial builds on the 2D map")
+        XCTAssertTrue(MapStageHUD.cornerHasBuild(canManage: false, isTutorial: false))
+    }
+
+    func testTheCornerHasTheCamerasButtonsNeitherBesideTheDockNorWhileBuilding() {
+        XCTAssertTrue(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: false, isBuilding: false))
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: true, isBuilding: false), "under the dock's camera")
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: false, isBuilding: true))
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: false, showsDock: false, isBuilding: false))
+    }
+
+    func testTheWordsNameTheDocksBuildAsItIsLabelled() {
+        let advice = StationMasterAdvice.buildTrack
+        XCTAssertEqual(MapStageHUD.namingTheDocksBuild(advice.text(in: .traditionalChinese), in: .traditionalChinese), "歡迎！點鐵鎚「建造」，鋪一段軌道吧。")
+        for language in [DisplayLanguage.english, .japanese] {
+            XCTAssertEqual(MapStageHUD.namingTheDocksBuild(advice.text(in: language), in: language), advice.text(in: language))
+            XCTAssertTrue(advice.text(in: language).contains(MapStageHUD.Tool.build.title(in: language)), "\(language)")
+        }
+        for need in [FirstLineNeed.stations(0), .stations(1)] {
+            let detail = MapStageHUD.namingTheDocksBuild(need.detail(in: .traditionalChinese), in: .traditionalChinese)
+            XCTAssertTrue(detail.contains("「建造」") && !detail.contains("「建設」"), detail)
+        }
+    }
+
+    /// The message and the building bar's words stand in one column.
+    func testWhileBuildingTheMessageStandsOverTheBuildingBar() throws {
+        let map3D = try source("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertTrue(map3D.contains("showsMessages: quickBuildTool == nil,"))
+        XCTAssertTrue(map3D.contains("if !screenshotClean, showsMessages {"))
+        let bottom = try block("private struct Map3DBottomBarStack<", to: "\n}\n", in: map3D)
+        let bar = try XCTUnwrap(bottom.range(of: "Map3DBuildBar("))
+        XCTAssertTrue(bottom[..<bar.lowerBound].contains("StatusBanner(session: session, announces: false)"))
+    }
+
     func testAFleetRowFollowsItsTrainOverTheThreeDMap() throws {
         let fleet = try source("FleetOverviewSheet.swift")
         XCTAssertTrue(fleet.contains("if onMap3D, train.position != nil { session.followTrain(train.id) }"))

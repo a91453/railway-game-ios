@@ -3319,6 +3319,7 @@ struct Map3DStationMaster: View {
             answerFirstLineGuide: { launcher.chooseFirstLineGuide($0) },
             moment: told
         )
+        .environment(\.onMap3D, true)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background {
             Map3DStationMasterWatch(session: session) { told = $0 }
