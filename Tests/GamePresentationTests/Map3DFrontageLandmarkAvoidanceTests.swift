@@ -137,6 +137,30 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
         XCTAssertTrue(builder.layFrontage(cells[0], density: 1, shops: false, blocked: []).flatirons.isEmpty)
     }
 
+    /// Decision 2293: nor does a tower or a block of the game's city, alone
+    /// in its cell, stand up through one; the next cell's stands.
+    func testNoCityTowerOnALandmark() {
+        var (builder, cells, west, north) = street()
+        builder.state.baseMap.roadLines = []
+        builder.state.baseMap.roadKinds = []
+        builder.target = .near
+        func triangles(_ builder: Builder) -> Int { builder.nearMeshes.values.reduce(0) { $0 + $1.triangleCount } }
+        func laid(_ cell: Map3DScene.ChunkKey, _ use: LandUse, on builder: Builder) -> Int {
+            var builder = builder
+            let before = triangles(builder)
+            builder.addCity(CitySkyline(lots: [.init(row: cell.row, column: cell.column, use: use, density: 4)], time: GameTime(minutes: 0)), clearOf: [])
+            return triangles(builder) - before
+        }
+        var kept = builder
+        // A roof over the first cell's middle, 10 m of it.
+        kept.coverGround(under: model([(x: -5...5, y: -5...5)]).placed(origin: Map3DPoint(west + 32, 0, north + 32), ground: 0, rotation: 20))
+        for use in [LandUse.office, .residential, .commercial] {
+            for cell in cells { XCTAssertGreaterThan(laid(cell, use, on: builder), 0, "\(use): the case") }
+            XCTAssertEqual(laid(cells[0], use, on: kept), 0, "\(use): on the landmark")
+            XCTAssertEqual(laid(cells[1], use, on: kept), laid(cells[1], use, on: builder), "\(use): beside it")
+        }
+    }
+
     /// A map that lays no houses along its roads keeps nothing.
     func testNothingIsKeptWhereNoHouseIsLaidAlongTheRoads() {
         var (builder, _, west, north) = street()

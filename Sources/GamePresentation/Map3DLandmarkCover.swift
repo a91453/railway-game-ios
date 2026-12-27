@@ -169,6 +169,17 @@ extension Map3DScene.Builder {
         coverGround(under: landmark.model(full: true).placed(origin: centre, ground: 0, rotation: 0))
     }
 
+    /// Decision 2293: whether a building of the game's city, `side` metres
+    /// square round `middle`, reaches a landmark's ground. The real buildings
+    /// keep the lots they stand on; a station's own outline under the track
+    /// is not among them (``underRailway(_:)``), so a tower stood up through
+    /// the roof of the landmark drawn there.
+    func reachesLandmark(squareRound middle: Map3DPoint, side: Float) -> Bool {
+        guard !state.landmarks.cover.isEmpty else { return false }
+        let square = StreetHouse(middle: middle, front: Map3DPoint(0, 0, 1), along: Map3DPoint(1, 0, 0), width: side, depth: side)
+        return state.landmarks.cover.reaches(square, cells: cells(under: square.corners))
+    }
+
     /// Whether `box`, whose outline on the ground is `corners` (a house laid
     /// along a road), reaches a real building (decision 723) or a landmark
     /// (decision 2079).

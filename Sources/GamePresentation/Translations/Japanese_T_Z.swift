@@ -25,6 +25,7 @@ Taichung Metro Green Line	台中MRTグリーンライン
 Taichung Metro Green Line train	台中MRTグリーンライン車両
 Taichung Metro Green line	台中MRTグリーンライン
 Taichung Metro riders by station	台中MRTの駅別利用者
+Taichung Station looks new on the 3D map: its sweeping white roof with slanting skylights, branching white columns, the great steps in front and the platforms on the viaduct. The 1917 red-brick station still stands beside it.	3D地図で台中駅が新しいモデルになりました。斜めの天窓が並ぶ弧状の大屋根、枝分かれする白い柱、駅前の大階段、高架ホームを再現しています。1917年の赤れんがの旧駅舎も隣に残っています。
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
 Taichung building map (2022)	台中市建物図（2022年）

@@ -237,8 +237,8 @@ enum Map3DHsinchuStation {
 /// Decision 945 (continued): Old Taichung's 1917 Tatsuno-style red-brick
 /// national-monument station (with its 1949 left brick wing), from the same
 /// studio ticket (`#863`), replacing the kit's `taichung` recipe and the
-/// procedural old-station block inside `taichungTRA` (while keeping the 2016
-/// elevated hall): red brick with pale terrazzo horizontal bands, steep slate
+/// procedural old-station block inside `taichungTRA` (the 2016 elevated
+/// station is ``Map3DTaichungTRAStation``): red brick with pale terrazzo horizontal bands, steep slate
 /// hipped roof, symmetrical Baroque pediments, central verdigris clock spire,
 /// and front colonnade canopy (no lettering).
 enum Map3DTaichungOldStation {

@@ -30,14 +30,15 @@ final class Map3DLandmarkColoursTests: XCTestCase {
         let at = frame.worldPosition(latitude: hall.latitude, longitude: hall.longitude)
         let middle = plain.point(x: at.x, y: at.y, height: 0), home = plain.key(of: middle)
 
-        /// Shop colours in the hall's chunk and the two east of it.
+        /// Shop colours in the hall's chunk and the two west of it (Taichung
+        /// Station, decision 2293, stands in the one east of it).
         func chunks(withHall: Bool) -> [Map3DScene.Chunk] {
             var builder = plain
             if withHall { XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(hall.id)) }
             for target in [Builder.Target.near, .far, .close, .standIn, .facade] {
                 builder.target = target
-                for east in 0...2 {
-                    let at = middle + Map3DPoint(Float(east) * Map3DScene.chunkSize, 0, 0)
+                for west in 0...2 {
+                    let at = middle + Map3DPoint(-Float(west) * Map3DScene.chunkSize, 0, 0)
                     for colour in shared {
                         builder.mesh(at: at) {
                             $0.addBox(base: at, forward: Map3DPoint(1, 0, 0), length: 4, width: 4, height: 3, top: colour, side: colour)
@@ -48,14 +49,14 @@ final class Map3DLandmarkColoursTests: XCTestCase {
             return builder.takeChunks()
         }
         let with = chunks(withHall: true), without = chunks(withHall: false)
-        func chunk(_ chunks: [Map3DScene.Chunk], _ east: Int) throws -> Map3DScene.Chunk {
-            try XCTUnwrap(chunks.first { $0.column == home.column + east && $0.row == home.row })
+        func chunk(_ chunks: [Map3DScene.Chunk], _ west: Int) throws -> Map3DScene.Chunk {
+            try XCTUnwrap(chunks.first { $0.column == home.column - west && $0.row == home.row })
         }
-        for east in 1...2 {
-            let a = try chunk(with, east), b = try chunk(without, east)
+        for west in 1...2 {
+            let a = try chunk(with, west), b = try chunk(without, west)
             for (name, mesh) in [("mesh", \Map3DScene.Chunk.mesh), ("far", \.far), ("close", \.close), ("standIn", \.standIn), ("facade", \.facade)] {
                 XCTAssertFalse(b[keyPath: mesh].vertices.isEmpty, name)
-                XCTAssertEqual(a[keyPath: mesh].vertices, b[keyPath: mesh].vertices, "\(name), \(east) east")
+                XCTAssertEqual(a[keyPath: mesh].vertices, b[keyPath: mesh].vertices, "\(name), \(west) west")
                 XCTAssertTrue(Set(b[keyPath: mesh].vertices.map(\.color)).isDisjoint(with: shared), "the measure: the look changes them, \(name)")
             }
         }
