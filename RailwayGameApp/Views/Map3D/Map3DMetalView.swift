@@ -723,7 +723,7 @@ final class Map3DMetalView: MTKView {
         else { return nil }
         // Decision 2311: beside the pipelines made here, on another thread,
         // so the first frame does not make them on this one.
-        Task.detached(priority: .userInitiated) { Map3DWarmUp.readyTables() }
+        Task.detached(priority: .userInitiated) { guard !Task.isCancelled else { return }; Map3DWarmUp.readyTables() }
         let samples = Map3DQuality.supportedSamples(asked) { device.supportsTextureSampleCount($0) }
         // 40-byte vertex descriptor for pre-baked Map3DModelPack models, glass & xray.
         let vertexDescriptor = MTLVertexDescriptor()
