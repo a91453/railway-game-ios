@@ -44,9 +44,10 @@ final class NarrowWindowLayoutSourceTests: XCTestCase {
         XCTAssertFalse(settings.contains("VStack(spacing: 8) { controls(light) }"))
         // Decision 1913: the row is wider than the 420 points the spots and
         // the shutter keep to, and its ends stand clear of the edge, so a
-        // phone held sideways does not cut the last button off.
+        // phone held sideways does not cut the last button off. Decision
+        // 2315: 600 points before the exposure's three buttons joined it.
         XCTAssertTrue(settings.contains(".contentMargins(.horizontal, 4, for: .scrollContent)"))
-        XCTAssertTrue(settings.contains("private static let rowWidth: CGFloat = 600"))
+        XCTAssertTrue(settings.contains("private static let rowWidth: CGFloat = 680"))
         XCTAssertTrue(settings.contains(".frame(maxWidth: Self.rowWidth)"))
         let bar = try type("struct Map3DPhotoBar: View {", in: source("Map3D/Map3DPhotoMode.swift"))
         XCTAssertFalse(bar.contains(".frame(maxWidth: 420)"), "nothing round the row narrows it")

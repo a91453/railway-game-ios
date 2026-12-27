@@ -188,6 +188,11 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
                    ["shinkansen-500-cab": 0.5, "shinkansen-500-cab-far": 0.5, "shinkansen-500-mid": 0.2])
             + cars(HighSpeed.encoded, HighSpeed.meshPalette, HighSpeed.glassIndex, HighSpeed.cabGlassIndex,
                    ["thsr-700t-cab": 0.5, "thsr-700t-cab-far": 0.5, "thsr-700t-middle": 0.05])
+            // Decision 2310: the Finnish Sr3 (its glass the cab windows' dark) and control car.
+            + cars(Map3DFinlandSr3.encoded, Map3DFinlandSr3.meshPalette, Map3DFinlandSr3.maskIndex, nil,
+                   ["finland-sr3-loco": 0.1, "finland-sr3-loco-far": 0.1])
+            + cars(Map3DFinlandControlCar.encoded, Map3DFinlandControlCar.meshPalette, Map3DFinlandControlCar.glassIndex,
+                   Map3DFinlandControlCar.cabGlassIndex, ["finland-ic-control-car-cab": 0.1, "finland-ic-control-car-cab-far": 0.1])
             + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, Map3DEMU3000.cabGlassIndex,
                    ["tra-emu3000-ed": 0.5, "tra-emu3000-ed-far": 0.4, "tra-emu3000-em": 0.3])
             + cars(Map3DN700S.encoded, Map3DN700S.meshPalette, Map3DN700S.glassIndex, nil, ["n700s-cab": 0.15])
@@ -226,7 +231,7 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
     /// of different colours under 25° apart are lit nearly the same where
     /// they meet, far nearer than they face.
     func testARealNosesBandsAreLitAsOneShell() throws {
-        for car in Self.cars where ["thsr-700t-cab", "shinkansen-500-cab", "tra-emu3000-ed", "mtr-east-rail-line-cab"].contains(car.name) {
+        for car in Self.cars where ["thsr-700t-cab", "shinkansen-500-cab", "tra-emu3000-ed", "finland-ic-control-car-cab", "mtr-east-rail-line-cab"].contains(car.name) {
             let flat = try car.vertices(smooth: false), smooth = try car.vertices(smooth: true)
             var apart: Float = 0, lit: Float = 0, seams = 0
             for corners in Dictionary(grouping: flat.indices, by: { flat[$0].position }).values {

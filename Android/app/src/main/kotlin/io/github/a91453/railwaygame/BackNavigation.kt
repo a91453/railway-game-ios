@@ -11,6 +11,9 @@ enum class HudPanel {
 
     /** Decision 2223: the goals, and the opening festival's card. */
     GOALS,
+
+    /** Decision 2314: the sights reached and the districts' local food. */
+    PASSPORT,
 }
 
 /** Low-frequency UI state only. A dialog takes window focus away from the game. */

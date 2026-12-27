@@ -1342,8 +1342,15 @@ final class Map3DChunkStreamer {
         guard let maker = view?.chunkMaker else { return }
         let generation = generation, source = built.source, focus = built.focus
         wholeBuild = Task.detached(priority: .userInitiated) { [weak self] in
-            guard let scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
-            let ready = maker.make(scene.chunks)
+            guard var scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
+            // Decision 2311: each chunk's vertices let go as its buffers
+            // are made, as a streamed block's are (decision 1408): only a
+            // device of little memory builds here, and the whole scene
+            // stood twice over until the main thread took it.
+            scene.setMeshesAside()
+            var chunks = scene.chunksWithMeshes()
+            scene.letGoOfMeshesOnTheGPU()
+            let ready = maker.make(consuming: &chunks)
             await self?.showWhole(scene, ready: ready, generation: generation)
         }
     }

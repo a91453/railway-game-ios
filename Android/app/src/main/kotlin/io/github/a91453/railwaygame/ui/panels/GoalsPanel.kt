@@ -72,6 +72,8 @@ class GoalsPanelProps internal constructor(
     /** Sends the opening's fireworks up over the 3D map. */
     internal val onLaunchFireworks: () -> Unit,
     internal val onOpen: () -> Unit,
+    /** Decision 2314: the way to the passport; `null` leaves it out. */
+    internal val passport: PassportPanelProps? = null,
 )
 
 /** Why there are no fireworks to send up. */
@@ -134,6 +136,7 @@ internal fun GoalsPanelLeaf(props: GoalsPanelProps, onClose: () -> Unit) {
             )
         }
         if (economy != null) NextStepsCard(steps)
+        props.passport?.let { PassportEntry(it) }
     }
 }
 

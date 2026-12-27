@@ -244,11 +244,12 @@ class StringsAndWiringTest {
         // decision 2017 the festive decorations' switch (2);
         // decision 2034 the network's records and its postcard (10);
         // decision 2223 the goals and the opening festival (41);
-        // decision 2250 a download that waits for the player, and removing a downloaded map (12).
-        assertEquals(735, english.size)
+        // decision 2250 a download that waits for the player, and removing a downloaded map (12);
+        // decision 2314 the cars of a line's trains (9), and the sights and the local food (15).
+        assertEquals(759, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 735, table.size)
+            assertEquals("$folder: how many strings", 759, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -1771,7 +1772,7 @@ class StringsAndWiringTest {
         assertTrue(interactive.contains("R.string.a11y_headway_shorter"))
         assertTrue(interactive.contains("R.string.a11y_headway_longer"))
         val stepper = interactive.substring(
-            interactive.indexOf("private fun StepperButton("),
+            interactive.indexOf("internal fun StepperButton("),
             interactive.indexOf("private fun CompactActionPill("),
         )
         assertTrue(stepper.contains("description: String,"))
@@ -1779,7 +1780,7 @@ class StringsAndWiringTest {
         assertTrue(stepper.contains("clearAndSetSemantics {}"))
 
         val interactiveChip = interactive.substring(
-            interactive.indexOf("private fun InteractiveFilterChip("),
+            interactive.indexOf("internal fun InteractiveFilterChip("),
             interactive.indexOf("private fun CompactTagPill("),
         )
         assertTrue(interactiveChip.contains("role = Role.RadioButton,"))

@@ -62,6 +62,7 @@ Dear Ma, with times so hard and the Great Kanto Earthquake on top of it, the com
 Dear Ma, work on the Sun Moon Lake power plant began this year, and soon everything the mountains need will come up from Ershui on the railway they're laying. Malaria and dysentery are everywhere, and the stretchers carrying men down the hill never stop.	母さんへ。今年、日月潭の発電所の工事が始まりました。山で使うものは、これから敷く鉄道でみんな二水から運び上げるそうです。マラリアと赤痢があちこちで流行っていて、山から担架で運び下ろされる人が途切れません。
 Debt ratio	負債比率
 Decrease	減少
+Decrease Exposure	露出を下げる
 Deep Navy	ディープネイビー
 Deep tunnel (−3)	大深度トンネル（−3）
 Deeper economy	本格経営
@@ -397,6 +398,7 @@ Expected if late	遅れ時の予測
 Expert	エキスパート
 Expo'70 Commemorative Park	万博記念公園・太陽の塔
 Export	書き出し
+Exposure Compensation	露出補正
 Express	優等列車
 Express 	急行 
 Express Coach	高速バス
@@ -461,6 +463,7 @@ Fine adjust (±2 m)	微調整（±2 m）
 Finish	完了
 Finish Line · {0} stations	路線を完成 · {0}駅
 Finland	フィンランド
+Finland's double-deck intercity trains have new 3D models, with a curved cab on the control car, recessed windows and doors that open at stations.	フィンランドの2階建てインターシティが新しい3Dモデルになりました。制御車の先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅ではドアが外へせり出してから横に開きます。
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
 Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
@@ -479,6 +482,7 @@ First train {0} · Last train {1}	始発 {0} · 終電 {1}
 First, build two stations	まず駅を2つ建設
 First-hour payment to the bus operator · {0} · No extra fare for ticket holders	最初の1時間のバス事業者への支払額 {0}・乗車券があれば追加運賃なし
 Fishing harbours and marinas have a new auction shed and lighthouse, with fishing boats, a yacht club and sailing boats, at your piers too.	漁港とマリーナに新しいせり場と灯台が入り、漁船・ヨットクラブ・帆船も加わりました。自分で建てた桟橋にも船が停まります。
+Fits a wide sweep of land and sky into one picture.	広い景色と空を1枚に収めます。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
@@ -555,8 +559,8 @@ Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
-Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
+Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
@@ -1076,6 +1080,7 @@ Income tax (daily): {0}% of each day's profit beyond {1}, paid at midnight	所�
 Income tax paid	所得税の支払
 Income tax: {0}% of the year's profit before tax, none up to {1}, worked out as the year closes and paid at the end of month {2} of the next. This year so far: {3}	所得税：年間の税引前利益の{0}%、{1}までは非課税。年末に算出し、翌年{2}月末に納付。今年のここまで：{3}
 Increase	増加
+Increase Exposure	露出を上げる
 Independent Simulation	独立制作のシミュレーション
 Indigenous Peoples Cultural Park	台湾原住民族文化園区
 Indigo	藍

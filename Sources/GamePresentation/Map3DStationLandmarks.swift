@@ -73,9 +73,10 @@ extension Map3DScene.Builder {
         /// (``Map3DStationLandmark/minRailHeight``).
         var lowest: Float = 0
         /// Decision 2308: the part of it that goes with another station's
-        /// floor, and where in the scene the seam between them is; `nil`
+        /// floor, where in the scene the seam between them is and
+        /// (decision 2312) how high the other's roof over it is; `nil`
         /// with no such part, or with the other station not standing.
-        var joined: (part: Map3DStationLandmark.Connection, at: Map3DPoint)?
+        var joined: (part: Map3DStationLandmark.Connection, at: Map3DPoint, roof: Float?)?
         var stands: Bool { share <= Map3DScene.Builder.stationCutShare && (rails?.drawn ?? .infinity) >= lowest }
 
         /// Decision 2222: whether it stands for a station with the middle
@@ -117,12 +118,19 @@ extension Map3DScene.Builder {
             }
             // Decision 2308: the way across, as it was built, to the other
             // station's floor.
-            if let (part, at) = joined {
+            if let (part, at, roof) = joined {
                 let move = Map3DPoint(at.x - centre.x - part.seam.x, at.y - part.seam.z, at.z - centre.z + part.seam.y)
-                for (i, vertex) in model.vertices.enumerated() where part.holds(x: vertex.x, y: vertex.y) {
-                    vertices[i].x += move.x
-                    vertices[i].z += move.z
-                    if vertex.z > part.above { vertices[i].y = vertex.z + move.y }
+                for (i, vertex) in model.vertices.enumerated() where vertex.z <= part.top && part.holds(x: vertex.x, y: vertex.y) {
+                    let share = part.eased(x: vertex.x, y: vertex.y)
+                    vertices[i].x += move.x * share
+                    vertices[i].z += move.z * share
+                    guard vertex.z > part.above else { continue }
+                    if let own = part.roof?.seam, let roof {
+                        // Decision 2312: from floor to roof as at the other's.
+                        vertices[i].y = at.y + (vertex.z - part.seam.z) * (roof - at.y) / (own - part.seam.z)
+                    } else {
+                        vertices[i].y = vertex.z + move.y
+                    }
                 }
             }
             return Map3DMesh(vertices: vertices, indices: mesh.indices)
@@ -395,13 +403,14 @@ extension Map3DScene.Builder {
     /// other wherever it is in the list and whichever block draws it; `nil`
     /// where the other does not stand.
     private mutating func connected(_ landmark: Map3DLandmarkRegistration, snapshot: RailwaySnapshot?,
-                                    frame: RealWorldFrame) -> (part: Map3DStationLandmark.Connection, at: Map3DPoint)? {
+                                    frame: RealWorldFrame) -> (part: Map3DStationLandmark.Connection, at: Map3DPoint, roof: Float?)? {
         guard let part = landmark.station?.connection, let other = Map3DLandmarkRegistry.registration(part.landmark),
               other.station != nil, other.station?.connection == nil else { return nil }
         let place = stationLandmarkPlace(other, snapshot: snapshot, frame: frame)
         guard place.stands else { return nil }
         let seam = part.otherSeam
-        return (part, Map3DPoint(place.centre.x + seam.x, place.height(of: seam.z), place.centre.z - seam.y))
+        return (part, Map3DPoint(place.centre.x + seam.x, place.height(of: seam.z), place.centre.z - seam.y),
+                part.roof.map { place.height(of: $0.other) })
     }
 
     /// Each station's platform middles (from the whole network so every

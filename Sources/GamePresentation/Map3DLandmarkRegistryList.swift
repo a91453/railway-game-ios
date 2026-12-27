@@ -374,6 +374,8 @@ extension Map3DLandmarkRegistry {
         Map3DBeitunMainStation.registration,
         Map3DDaqingTRAStation.registration,
         Map3DDaqingMRTStation.registration,
+        Map3DSongzhuTRAStation.registration,
+        Map3DSongzhuMRTStation.registration,
         Map3DTaichungTRAStation.registration,
         Map3DZuoyingStation.registration,
         Map3DGushanFerry.registration,

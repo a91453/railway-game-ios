@@ -132,9 +132,14 @@ class RegionalLandmarkAnchorsStationTest {
         assertTrue(session.contains("if (GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stations)) == 1) {"))
         // Another world starts with none, as its handle does.
         assertTrue(session.contains("ctx.world = newWorld\n        stationLandmarks = emptyList()"))
-        // The same world with a line bought in it is another handle, told of those still standing before it is drawn.
-        val bought = session.substringAfter("ctx.world = bought.world\n").substringBefore("rebuildWorldGeometry(ctx)")
-        assertTrue(bought.contains("GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))"))
+        // The same world with a line bought in it, or a train's cars changed, is another handle, told of those still standing before it is drawn.
+        val goesOn = session.substringAfter("    private fun goOnIn(").substringBefore("\n    }\n")
+        assertTrue(
+            goesOn.indexOf("ctx.world = world\n") in 0 until
+                goesOn.indexOf("GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))"),
+        )
+        val bought = session.substringAfter("    internal fun acquireRealLines(").substringBefore("\n    }\n")
+        assertTrue(bought.indexOf("goOnIn(ctx, bought.world)") in 0 until bought.indexOf("rebuildWorldGeometry(ctx)"))
         assertEquals("every handle there is", 2, Regex("ctx\\.world = ").findAll(session).count())
     }
 }

@@ -152,7 +152,13 @@ import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
+import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
+import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
+import io.github.a91453.railwaygame.ui.panels.PassportTab
 import io.github.a91453.railwaygame.ui.panels.RealLineSales
+import io.github.a91453.railwaygame.ui.panels.SightsHudTile
+import io.github.a91453.railwaygame.ui.panels.TrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewProps
@@ -294,6 +300,7 @@ private class OperationalHudProps(
     val networkRecords: NetworkRecordsProps? = null,
     /** Decision 2223: the goals and the opening festival; `null` where there is no game to read. */
     val goals: GoalsPanelProps? = null,
+    val passport: PassportPanelProps? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -377,6 +384,8 @@ fun GameScreen(
     var overviewLineId by remember { mutableStateOf<Long?>(null) }
     // Decision 1970: a followed train seen from low over its rails; off at the start of every ride.
     var railLevelView by remember { mutableStateOf(false) }
+    // Decision 2314: the passport's page last chosen.
+    var passportTab by rememberSaveable { mutableStateOf(PassportTab.SIGHTS) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
     var focusNonce by remember { mutableLongStateOf(0L) }
     var lastActiveSpeed by remember {
@@ -684,6 +693,25 @@ fun GameScreen(
     }
     // Decision 1870: the line card's headway for each period reads and changes the game through this.
     val lineHeadwayEditing = remember(session) { LineHeadwayEditing(session.lineHeadways, session::setLinePeriodHeadway) }
+    // Decision 2314: the sights and the local food; the ★ and the goals open it, each at its own page.
+    val passportProps = PassportPanelProps(
+        state = session.passport,
+        regionId = liveRegion?.regionId,
+        tab = passportTab,
+        onTab = { passportTab = it },
+        onLook = session::openPassport,
+        onOpen = { tab ->
+            val isShown = activePanel == HudPanel.PASSPORT && passportTab == tab
+            passportTab = tab
+            activePanel = if (isShown) HudPanel.NONE else HudPanel.PASSPORT
+        },
+    )
+    // Decision 2314: the line page's train length control does the same.
+    val trainCarsEditing = remember(session) {
+        TrainCarsEditing(
+            session.trainCars, session::openTrainCars, session::lookAgainAtTrainCars, session::closeTrainCars, session::pressTrainCars,
+        )
+    }
 
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
@@ -763,6 +791,8 @@ fun GameScreen(
         preset = CameraPreset3D.LIVE_TRAIN
     }
     val isFollowingTrain = mode == ViewMode.MAP_3D && preset == CameraPreset3D.LIVE_TRAIN
+    // Decision 2314: a ride taken at rail level unlocks the local food of the station it ends at.
+    LaunchedEffect(session, railLevelView, isFollowingTrain) { session.isRidingAtRailLevel = railLevelView && isFollowingTrain }
     LaunchedEffect(isFollowingTrain) {
         if (!isFollowingTrain) miniMapOpenedWhileFollowing = false
         if (!isFollowingTrain) railLevelView = false
@@ -1129,6 +1159,7 @@ fun GameScreen(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
+                    LocalTrainCarsEditing provides trainCarsEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                 ) {
                     GameHudOverlay(
@@ -1255,7 +1286,9 @@ fun GameScreen(
                                 openingFestival.show.ask()
                             },
                             onOpen = { activePanel = HudPanel.GOALS },
+                            passport = passportProps,
                         ),
+                        passport = passportProps,
                     )
                 }
 
@@ -2158,6 +2191,7 @@ fun GameHudOverlay(
     packDownloadHub: MapPackDownloadHub? = null,
     networkRecords: NetworkRecordsProps? = null,
     goals: GoalsPanelProps? = null,
+    passport: PassportPanelProps? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2234,6 +2268,7 @@ fun GameHudOverlay(
         packDownloadHub = packDownloadHub,
         networkRecords = networkRecords,
         goals = goals,
+        passport = passport,
     )
 
     AlongSafeHudBox(
@@ -2483,6 +2518,7 @@ private fun TabletFoldableHudLayout(
                             compact = maxWidth < 980.dp,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
                         )
+                        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                     }
                     if (showDevTelemetry) {
                         DevTelemetryLeaf(
@@ -2533,12 +2569,15 @@ private fun TabletFoldableHudLayout(
                             modifier = Modifier.testTag("status"),
                         )
                     }
-                    FinanceStatusPillLeaf(
-                        economyFlow = ops.economyFlow,
-                        active = activePanel == HudPanel.FINANCE,
-                        compact = maxWidth < 740.dp,
-                        onClick = { onTogglePanel(HudPanel.FINANCE) },
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        FinanceStatusPillLeaf(
+                            economyFlow = ops.economyFlow,
+                            active = activePanel == HudPanel.FINANCE,
+                            compact = maxWidth < 740.dp,
+                            onClick = { onTogglePanel(HudPanel.FINANCE) },
+                        )
+                        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
+                    }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2731,6 +2770,7 @@ private fun PhoneLandscapeRailHudLayout(
                             compact = true,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
                         )
+                        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                     }
                 }
                 if (!inlineFinance || showDevTelemetry) {
@@ -2745,6 +2785,7 @@ private fun PhoneLandscapeRailHudLayout(
                                 compact = true,
                                 onClick = { onTogglePanel(HudPanel.FINANCE) },
                             )
+                            if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         }
                         if (showDevTelemetry) {
                             DevTelemetryLeaf(
@@ -2952,6 +2993,7 @@ private fun NarrowBottomSheetHudLayout(
                             compact = maxWidth < 600.dp,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
                         )
+                        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         if (mode == ViewMode.MAP_2D) {
                             Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
                         }
@@ -3021,6 +3063,8 @@ private fun NarrowBottomSheetHudLayout(
                         }
                         if (mode == ViewMode.MAP_2D) {
                             Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
+                        } else {
+                            SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         }
                     }
                 } else {
@@ -3155,6 +3199,7 @@ private fun NarrowStackedHudSecondRow(
             compact = true,
             onClick = { onTogglePanel(HudPanel.FINANCE) },
         )
+        if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
         if (mode == ViewMode.MAP_2D) {
             Legacy2DFallbackPill(onReturnTo3D = { onLegacy2DChange(false) })
         }
@@ -4137,6 +4182,7 @@ private fun PanelBody(
         HudPanel.RECORDS -> ops.networkRecords?.let { NetworkRecordsPanelLeaf(it) } ?: Unit
         HudPanel.POSTCARD -> ops.networkRecords?.let { NetworkPostcardPanelLeaf(it) } ?: Unit
         HudPanel.GOALS -> ops.goals?.let { GoalsPanelLeaf(it, onClose) } ?: Unit
+        HudPanel.PASSPORT -> ops.passport?.let { PassportPanelLeaf(it, onClose) } ?: Unit
         HudPanel.NONE -> Unit
     }
 }

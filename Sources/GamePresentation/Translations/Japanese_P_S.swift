@@ -101,6 +101,7 @@ Pick the track between two stations, away from the trains.	駅と駅の間の線
 Pick two different stations.	異なる2駅を選んでください。
 Pick two stations to compare.	比べる駅を2つ選んでください。
 Picked	選択済み
+Picks one train or building out from the town around it.	街並みの中から、列車や建物を1つ際立たせます。
 Pier {0}	桟橋 {0}
 Pinch Closer for 3D	ピンチで寄って3D
 Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ドラッグで移動、2本指で回転。
@@ -751,6 +752,7 @@ Set when a line runs, how often and where it stops.	路線の運行時間、運�
 Sets outbound and inbound melodies for this line; station overrides take priority.	この路線の往路と復路の発車メロディを設定します。駅の個別設定が優先されます。
 Sets the camera up again by the track, ahead of where the train is now.	いまの列車の位置より前方の線路脇に、カメラを据え直します。
 Sets the camera up by the track ahead of the train and turns it with the train as it passes.	列車の前方の線路脇にカメラを据え、通過する列車をカメラが追いかけます。
+Sets the exposure back to 0 EV.	露出を0 EVに戻します。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Sets when its trips start and end over the day.	1日のうち旅客がいつ出発・到着するかを決めます。
 Settings	設定
@@ -950,6 +952,7 @@ Some riders find a scooter quicker. More trains will win them back.	スクータ
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
 Songbailing Shoutian Temple	松柏嶺受天宮
 Songkran	ソンクラーン
+Songzhu's two stations in Taichung have their own 3D models: the Taiwan Railway station's long wavy silver roof with thirteen round skylights, the metro station's two-winged roof and tall station house, and the covered bridge that joins them.	台中・松竹の2つの駅に専用の3Dモデルが登場。台鉄の駅は13の丸い天窓が並ぶ銀色の波形の大屋根、台中MRTの駅は左右に分かれた屋根と背の高い駅舎を再現し、2つの駅は屋根付きの連絡橋でつながっています。
 Sort	並べ替え
 Sort Again Now	今すぐ並べ替え
 Sort by	並べ替え
@@ -1205,6 +1208,7 @@ Sun Yat-sen Memorial Hall	国父紀念館
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
 Sunset side	夕日側
+Super Telephoto	超望遠
 Support	サポート・お問い合わせ
 Surface	地平
 Surroundings	周辺と土地

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-songzhu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-songzhu" : {
+      "hash" : "76880879dfa79b4d",
+      "triangles" : 8856
+    },
+    "tw-station-tmrt-songzhu-far" : {
+      "hash" : "d5bb3998d4d51f54",
+      "triangles" : 3900
+    }
+  }
+}
