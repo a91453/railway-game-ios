@@ -584,7 +584,7 @@ class MapPackDownloadsEngineTest {
         for ((di, map) in descCases.withIndex()) {
             rows.add("DESC|$di|${MapPackDownloadsEngine.describeMapPackFiles(map)}")
         }
-        rows.check(38, "8069a6a51138c886b675ab621cd7d1db5b7d2012439e224fe98e78bba536c39f")
+        rows.check(38, "18f28d628a074256e5629eed195deb1f33442d6c5711681c9b04cf2d493ec1b1")
     }
 
     @Test

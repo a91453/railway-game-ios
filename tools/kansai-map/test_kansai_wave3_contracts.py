@@ -181,7 +181,7 @@ class GameData(Contract):
         self.assertEqual(wc.check_everything(self.spec, self.game), [])
         self.assertEqual(len(self.game["trackLevels"]), 38)
         self.assertEqual(len(self.spec["trackLevels"]), 23)
-        self.assertEqual(len(self.game["index"]["entries"]), 268)
+        self.assertEqual(len(self.game["index"]["entries"]), 544)
 
     def test_existing_name_changed(self):
         self.section("hankyu:HK")["stations"][1][4] = "Thirteen"

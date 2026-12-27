@@ -291,6 +291,7 @@ class Repository:
                         path = os.path.join(directory, name)
                         self.files[path] = SwiftFile(path)
         self.literals = None
+        self._naming_index = None
         self.sources = [f for p, f in sorted(self.files.items()) if p.startswith("Sources/")]
         self.tests = [f for p, f in sorted(self.files.items()) if p.startswith("Tests/")]
         member_files = {}
@@ -384,10 +385,39 @@ class Repository:
             raise Unfollowed(f"{f.path}: declares nothing a test can name")
         return names
 
+    def _build_naming_index(self):
+        """One-pass index of every path-component token matching ["/]TOKEN["/.]."""
+        # Any token without ", /, or \n that matches ["/]TOKEN["/.] starts right
+        # after " or / and ends right before ", /, or . on the same line.
+        index = {}
+        segment = re.compile(r'["/]([^"/\n]+)')
+        for f in self.files.values():
+            seen = set()
+            text = f.text
+            n = len(text)
+            for m in segment.finditer(text):
+                body = m.group(1)
+                end_pos = m.end()
+                if end_pos < n and text[end_pos] in ('"', "/"):
+                    seen.add(body)
+                if "." in body:
+                    pos = body.find(".")
+                    while pos != -1:
+                        if pos > 0:
+                            seen.add(body[:pos])
+                        pos = body.find(".", pos + 1)
+            for tok in seen:
+                index.setdefault(tok, []).append(f)
+        self._naming_index = index
+
     def naming(self, component):
         """The Swift files that name a path component in a string."""
-        pattern = re.compile(r'["/]' + re.escape(component) + r'["/.]')
-        return [f for f in self.files.values() if pattern.search(f.text)]
+        if not component or '"' in component or "/" in component or "\n" in component:
+            pattern = re.compile(r'["/]' + re.escape(component) + r'["/.]')
+            return [f for f in self.files.values() if pattern.search(f.text)]
+        if self._naming_index is None:
+            self._build_naming_index()
+        return list(self._naming_index.get(component, ()))
 
     def reached_by_data(self, path):
         parts = path.split("/")
