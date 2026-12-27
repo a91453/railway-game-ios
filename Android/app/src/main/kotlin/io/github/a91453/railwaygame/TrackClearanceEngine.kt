@@ -440,19 +440,26 @@ internal class TrackClearanceNetwork(
     /** The edges in ascending order, as GameCore keeps them. */
     val edges: List<TrackClearanceEdge>,
     platforms: List<BlockSectionsPlatform> = emptyList(),
+    /** Gives an edge's shape, by its id: worked out here, or as it was the last time. */
+    geometryOf: (Long, () -> TrackClearanceGeometry?) -> TrackClearanceGeometry? = { _, make -> make() },
 ) {
     private val nodesByID = nodes.associateBy { it.id }
     private val edgesByID = edges.associateBy { it.id }
     private val edgesByNode: Map<Long, List<TrackClearanceEdge>>
     private val shapes: Map<Long, TrackClearanceShape>
-    private val edgeSpans: Map<Long, List<BlockSectionsSpan>>
+
+    /** Cut when first asked for: laying a line asks for shapes only. */
+    private val edgeSpans: Map<Long, List<BlockSectionsSpan>> by lazy {
+        val platformsByEdge = platforms.groupBy { it.edge }
+        edges.associate { edge -> edge.id to BlockSectionsEngine.spans(edge.id, length(edge.id), platformsByEdge[edge.id].orEmpty()) }
+    }
 
     init {
         require(edges.zipWithNext().all { (one, next) -> one.id < next.id }) { "A network's edges are in ascending order." }
         shapes = edges.associate { edge ->
             val from = requireNotNull(nodesByID[edge.from]) { "Edge ${edge.id} has no node ${edge.from}." }
             val to = requireNotNull(nodesByID[edge.to]) { "Edge ${edge.id} has no node ${edge.to}." }
-            val geometry = requireNotNull(TrackClearanceGeometry.of(from.position, to.position, edge.curve, edge.profile)) {
+            val geometry = requireNotNull(geometryOf(edge.id) { TrackClearanceGeometry.of(from.position, to.position, edge.curve, edge.profile) }) {
                 "Edge ${edge.id} has no geometry."
             }
             val underground = TrackClearanceShape.underground(edge.structure, edge.sections, geometry.length)
@@ -461,10 +468,6 @@ internal class TrackClearanceNetwork(
         val ends = mutableMapOf<Long, MutableList<TrackClearanceEdge>>()
         for (edge in edges) for (node in listOf(edge.from, edge.to)) ends.getOrPut(node) { mutableListOf() } += edge
         edgesByNode = ends
-        val platformsByEdge = platforms.groupBy { it.edge }
-        edgeSpans = edges.associate { edge ->
-            edge.id to BlockSectionsEngine.spans(edge.id, length(edge.id), platformsByEdge[edge.id].orEmpty())
-        }
     }
 
     fun node(id: Long): TrackClearanceNode? = nodesByID[id]

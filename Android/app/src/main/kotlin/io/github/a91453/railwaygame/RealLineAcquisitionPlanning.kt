@@ -214,6 +214,7 @@ internal object RealLineAcquisitionPlanning {
                 turnout != null -> {
                     val marks = turnout.marks.map { pieces[0].index(it) to pieces[second].index(it) }
                     if (marks.any { it.first < 0 || it.second < 0 }) return null
+                    if (site.strip != null) Depot.strip(site, path, j, nodes, marks.map { it.second }, pieces.size, length, survey, second) else
                     Depot.lay(site, data.points, path, j, nodes, marks, pieces.size, length, survey, onFirst, second,
                         lineGrade = line.depotLeadGrade)
                 }
