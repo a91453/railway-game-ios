@@ -21,13 +21,22 @@ internal interface RealLineSource {
     val railways: Long
     val environment: Build.Environment
 
-    /** Reads the railways of [world]'s map where they are not in yet, off this thread, and says when they are. */
-    fun prepare(world: GameWorld, ready: () -> Unit) = Unit
+    /**
+     * Reads the railways of [world]'s map where they are not in yet, off this thread. `true` while
+     * they are on their way: [done] is then called, on any thread, once they are in or cannot be had.
+     */
+    fun prepare(world: GameWorld, done: () -> Unit): Boolean = false
     fun sale(world: GameWorld): Sale
     fun offer(world: GameWorld, line: RealBranchLine): Offer
 }
 
 internal object RealLineBundles {
+    /** Every line that is sold as a real one on some map, by its id. */
+    val everyLine: Set<String> by lazy {
+        (RealLineAcquisitionEngine.urbanLines + RealLineAcquisitionEngine.overseasLines)
+            .mapTo(HashSet()) { RealLineAcquisitionEngine.dataSystem(it.system) + ":" + it.network }
+    }
+
     /**
      * Decision 862, `RealLineLaying.offer(for:)`: the lines one after another, each on a world with
      * those before it bought. The first laid is the first the company's land reaches. A line that
@@ -93,7 +102,26 @@ internal class RealLineDesk(
 
     data class State(
         val bundles: List<List<RealBranchLine>> = emptyList(), val card: Card? = null, val acquired: Acquired? = null,
-    )
+        /** The map's railways are being read: what is for sale is not known yet. */
+        val preparing: Boolean = false,
+    ) {
+        /**
+         * Decision 2291: a real line for sale takes the place of the plainer one of the same name in
+         * [catalog], so the player never sees both. One already built stays listed, and its real
+         * line is not sold beside it ([forSale]). Without real railways the catalog is as it was.
+         */
+        fun listed(catalog: List<BuyableLineSummary>): List<BuyableLineSummary> {
+            if (preparing) return catalog.filter { it.isOwned || it.key !in RealLineBundles.everyLine }
+            val sold = bundles.flatMapTo(HashSet()) { bundle -> bundle.map { it.id } }
+            return if (sold.isEmpty()) catalog else catalog.filter { it.isOwned || it.key !in sold }
+        }
+
+        /** [bundles] without the lines the company already runs from [catalog]. */
+        fun forSale(catalog: List<BuyableLineSummary>): List<List<RealBranchLine>> {
+            val built = catalog.filter { it.isOwned }.mapTo(HashSet()) { it.key }
+            return bundles.map { bundle -> bundle.filter { it.id !in built } }.filter { it.isNotEmpty() }
+        }
+    }
 
     data class Bought(val world: Long, val acquired: Acquired, val price: Money)
 
@@ -105,16 +133,33 @@ internal class RealLineDesk(
         _state.value = change(_state.value)
     }
 
-    /** Works out what is for sale in the native [world]. */
+    /** The native world last looked at, while it is in play: whose lines are listed once its railways are in. */
+    private var looked: Long? = null
+
+    /** Works out what is for sale in the native [world], once its map's railways are read. */
     fun look(world: Long) {
         val source = source ?: return
+        looked = world
         val opened = RealLineHandover.read(world, bridge)
+        var listed = false
+        val preparing = opened != null && source.prepare(opened.world) {
+            post {
+                listed = true
+                looked?.let { list(RealLineHandover.read(it, bridge)) }
+            }
+        }
+        if (!preparing) list(opened) else if (!listed) show { it.copy(bundles = emptyList(), preparing = true) }
+    }
+
+    private fun list(opened: RealLineHandover.Opened?) {
+        val source = source ?: return
         val bundles = opened?.let { session.realLineSale(it.world, source.railways) { source.sale(it.world) }.bundles }.orEmpty()
-        show { it.copy(bundles = bundles) }
+        show { it.copy(bundles = bundles, preparing = false) }
     }
 
     /** Another world is in play: nothing worked out for the last one stands. */
     fun worldChanged() {
+        looked = null
         session.closeRealLineOffer()
         show { State() }
     }

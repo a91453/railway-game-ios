@@ -52,8 +52,8 @@ internal fun interface RealRailwayFiles {
          * downloaded, [packs] by its name, or copied into [managed].
          */
         fun onDevice(asset: (String) -> ByteArray?, managed: File?, packs: () -> Map<String, File>) = RealRailwayFiles { map, name ->
-            val folder = map.folder ?: return@RealRailwayFiles asset("$ASSETS/$name")
             try {
+                val folder = map.folder ?: return@RealRailwayFiles asset("$ASSETS/$name")
                 RegionalBasemapPackLocator.candidates(BasemapPackFolder(folder), name, managed, packs()).firstOrNull { it.isFile }?.readBytes()
             } catch (_: IOException) {
                 null
@@ -87,10 +87,12 @@ internal class AndroidRealLineSource(
         private set
     override val environment: Build.Environment = AndroidRealLineEnvironment
 
-    override fun prepare(world: GameWorld, ready: () -> Unit) {
-        val map = RealRailwayMap.of(world) ?: return
+    override fun prepare(world: GameWorld, done: () -> Unit): Boolean {
+        val map = RealRailwayMap.of(world) ?: return false
         synchronized(lock) {
-            if (loaded?.map == map || loading == map) return
+            if (loaded?.map == map) return false
+            // The one who asked first is told when it is in.
+            if (loading == map) return true
             loading = map
         }
         background {
@@ -100,10 +102,11 @@ internal class AndroidRealLineSource(
                 if (loading != map) return@synchronized false
                 loading = null
                 if (data != null) keep(map, data)
-                data != null
+                true
             }
-            if (current) ready()
+            if (current) done()
         }
+        return true
     }
 
     /** Only one map's railways at a time: Kyushu's timetables alone are some megabytes. */
@@ -115,7 +118,8 @@ internal class AndroidRealLineSource(
 
     private fun read(map: RealRailwayMap): RealRailwayData? = try {
         RealRailwayData.read(map == RealRailwayMap.TAIWAN, { files.read(map, it) }, { files.read(RealRailwayMap.TAIWAN, it) })
-    } catch (wrong: RealRailwayFileException) {
+    } catch (wrong: Exception) {
+        // Whatever is wrong with a pack, its map is sold the plainer lines it always was.
         problem("${map.name}: ${wrong.message}")
         null
     }
@@ -140,7 +144,7 @@ internal class AndroidRealLineSource(
         fun point(system: String, name: String) = at.data.stations["$system|$name"]?.point?.let { at.frame.worldPosition(it.latitude, it.longitude) }
         val runs = { lines: Map<String, RealLineRuns> -> lines.mapValues { (_, line) -> Offers.Runs(line.stops, line.ring) } }
         return Offers.workOutRealLineSale(
-            runs(at.data.branchRuns), runs(at.data.metroRuns), world.acquisitions.mapTo(HashSet()) { it.realLine }, world.blockSections,
+            runs(at.data.branchRuns), runs(at.data.metroRuns.filterKeys { it.substringBefore(' ') !in ON_ANOTHERS_TRACK }), world.acquisitions.mapTo(HashSet()) { it.realLine }, world.blockSections,
             onMap = { system, name -> point(system, name)?.let { WorldBoundsEngine.contains(world.bounds, it.plan) } == true },
             junctionDistance = distance@{ host, system, first ->
                 val here = point(system, first) ?: return@distance null
@@ -234,6 +238,14 @@ internal class AndroidRealLineSource(
     companion object {
         /** `RealLineAcquisition.besideOffset`. */
         private const val BESIDE = 30 * Engine.METRE
+
+        /**
+         * The Airport Express and Haruka run on the Tung Chung and Kansai Airport lines' own track
+         * (`SharedCorridorSpec.declared`), which is not laid on Android yet: beside the line they
+         * share it with they cannot be bought, and one line of a group that cannot be stops them all.
+         * The plainer lines of the same names stay for sale instead.
+         */
+        val ON_ANOTHERS_TRACK = setOf("hkmtr:AEL", "jrwest:HRK")
 
         private fun Surveys.Point.geo() = Depot.Geo(latitude, longitude)
         private fun site(from: Surveys.RealLineDepotSite) = Depot.Site(

@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import kotlin.concurrent.thread
 
 /**
  * Android Phase 2 & 3 3D-First Activity (decisions 1191 & 1193): boots directly into
@@ -51,6 +52,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var session: GameSession
     private lateinit var audio: AudioEngine
     private val runtimeGuard = RuntimeMemoryThermalController()
+
+    /** Decision 2291: where Play put the overseas maps, asked for once a game on one of them looks for its real lines. */
+    private val mapPacks = lazy { PlayAssetDeliveryFactory.create(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -177,6 +181,17 @@ class MainActivity : ComponentActivity() {
             continueSavedGame = continueSavedGame,
             // Read when an autosave is written: the language may change while the game runs.
             autosaveName = { getString(R.string.saves_autosave_label) },
+            realLineSource = AndroidRealLineSource(
+                files = RealRailwayFiles.onDevice(
+                    asset = { name -> assets.open(name).use { it.readBytes() } },
+                    managed = RegionalBasemapPackLocator.packRoot(applicationContext.filesDir),
+                    packs = { mapPacks.value.externalBasemapRoots() },
+                ),
+                // Read at each purchase, as the autosave's name is.
+                language = { OperationalAdvisorLanguage.of(resources.configuration.locales[0]?.language) },
+                background = { work -> thread(name = "RealRailways", isDaemon = true) { work() } },
+                problem = { Log.w(TAG, "No real lines for sale: $it") },
+            ),
         )
         setContent {
             var themePreference by rememberSaveable { mutableStateOf(initialThemePreference) }
@@ -279,6 +294,7 @@ class MainActivity : ComponentActivity() {
         runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
         session.close(waitMillis = CLOSE_WAIT_MILLIS)
+        if (mapPacks.isInitialized()) mapPacks.value.close()
         super.onDestroy()
     }
 
