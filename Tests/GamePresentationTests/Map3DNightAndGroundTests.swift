@@ -104,7 +104,9 @@ final class Map3DNightAndGroundTests: XCTestCase {
             XCTAssertTrue(pools.contains { abs($0.x - head.x) < 0.01 && abs($0.z - head.z) < 0.01 }, "a pool under \(head)")
         }
         // Shadows stay black: only the pools carry a colour.
-        XCTAssertTrue(scene.chunks.flatMap(\.shadows.vertices).allSatisfy { $0.color & 0x00FF_FFFF == 0 || $0.color & 0x00FF_FFFF == Map3DProp.lampLight & 0x00FF_FFFF })
+        // Decision 2313: Taiwan's warm white, or an old stretch's sodium.
+        let lights = Set([0, Map3DLampLight.warmLED.colour & 0x00FF_FFFF, Map3DLampLight.sodium.colour & 0x00FF_FFFF])
+        XCTAssertTrue(scene.chunks.flatMap(\.shadows.vertices).allSatisfy { lights.contains($0.color & 0x00FF_FFFF) })
     }
 
     /// The light on a roof turns from the sun to the moon without a step at

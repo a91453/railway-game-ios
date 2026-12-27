@@ -8,6 +8,8 @@ import io.github.a91453.railwaygame.Map3DRealGroundEngine.Cover
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.Earcut
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.GroundHooks
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.JapanPoleKind
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.LampLens
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.LampLight
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.NatureTreeSpecies
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.Point2D
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.PropFreePlan
@@ -182,8 +184,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealGround.swift",
-                raw = "73761f923156eb8922b8106381506e987667c4618631f36f2170e096679c8b70",
-                bare = "27c3a0ef208d2a4737f8d59f4cb83073714e436dd9804d40ace3079d7cfdc57d",
+                raw = "7ad32b7ca67139a64c2925603192eff57b7c769b4dd5232258103751a32367c7",
+                bare = "c991d1f7970e732ccd5bb88bf2b5e8d9e5f3f9189a8aeb153eb94a03e8322316",
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
@@ -233,6 +235,14 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertTrue(gr.contains("static let median = 1.0"))
         assertTrue(gr.contains("static let farthest = 30.0"))
         assertTrue(gr.contains("static let doubleLampReach: Float = 2.25"))
+        val palette = swift("Map3DPalette.swift")
+        assertTrue(palette.contains("static let lampCoolWhite = Map3DColor.rgb(0xD9EDFF)"))
+        assertTrue(palette.contains("static let lampSodiumPool = Map3DColor.rgb(0xFFB62B)"))
+        assertTrue(palette.contains("static let lampSodiumHead = Map3DColor.rgb(0xFFA01A)"))
+        val lighting = swift("Map3DStreetLighting.swift")
+        assertTrue(lighting.contains("static let lampStretchBits: Int32 = ${Map3DRealGroundEngine.LAMP_STRETCH_BITS}"))
+        assertTrue(lighting.contains("static let below: Float = ${LampLens.BELOW}"))
+        assertTrue(lighting.contains("static let wider: Float = ${LampLens.WIDER}"))
         assertTrue(gr.contains("static let lampPoolRadius: Float = 9"))
         assertTrue(gr.contains("static let lampPoolStrength: Float = 0.55"))
         assertEquals(0.0175f, Map3DRealGroundEngine.ISLAND_LIFT, 0f)
@@ -726,6 +736,32 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertEquals("G2 SHA-256", G2_EXPECTED_SHA, sha256(lines.joinToString("\n")))
     }
 
+    /**
+     * Decision 2313: Swift 6.4.3, unmodified `Map3DLampLight`, `Map3DStreetRegion.sodiumShare(_:)` and
+     * `lampLight(_:at:)`, and `Map3DLampLens`' two faces and their corners (IEEE-754 hex bits).
+     */
+    @Test
+    fun goldenSweepG4RegionalStreetLightsMatchesSwift643() {
+        val lines = ArrayList<String>()
+        for (light in LampLight.entries) lines += "LIGHT|${light.kelvin}|${hu(light.colour)}|${hu(light.head)}"
+        val rng = Rng(0x2313_0001uL)
+        val places = List(200) { (rng.next().toInt() shr 12) to (rng.next().toInt() shr 12) }
+        for (region in listOf(StreetRegion.TAIWAN, StreetRegion.HONG_KONG, StreetRegion.FINLAND, StreetRegion.JAPAN)) {
+            for (kind in RoadKind.entries) {
+                lines += "SODIUM|$region|${kind.rawValue}|${region.mainLampLight.kelvin}|${hf(region.sodiumShare(kind))}|" +
+                    places.joinToString("") { (x, z) -> LampLight.entries.indexOf(region.lampLight(kind, x, z)).toString() }
+            }
+        }
+        for ((name, lens) in listOf("street" to STREET_LENS, "japan" to JAPAN_POLE_LENS)) {
+            for (forward in listOf(Point(1f, 0f, 0f), Point(0f, 0f, -1f), Point(0.6f, 0f, 0.8f))) {
+                val instance = Map3DRealGroundEngine.PropInstance.prop(0, Point(10f, 1f, 20f), forward, 1f, LampLight.SODIUM.head)
+                lines += "LENS|$name|" + lens.corners(instance).joinToString(";") { hp(it) }
+            }
+        }
+        assertEquals("G4 line count", 37, lines.size)
+        assertEquals("G4 SHA-256", "94d9047c157c9f984fa3b8bbaa56cbbecab17848ba11ffcd5b7dcdf38a4fea1f", sha256(lines.joinToString("\n")))
+    }
+
     @Test
     fun goldenSweepG3Map3DRealTrainsMatchesSwift644() {
         val lines = ArrayList<String>()
@@ -1115,6 +1151,53 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertTrue(finlandBuilder.props.values.flatten().none { it.transform[12] > -95f && it.transform[14] < 50f })
     }
 
+    /** Decision 2313: each street light's pool in its own colour, and a lit face under each head that is not warm. */
+    @Test
+    fun realGroundEngineStreetLightsTakeTheirRegionsColour() {
+        val b = Bounds(-4_000.0, -4_000.0, 4_000.0, 4_000.0)
+        val roads = (0 until 12).flatMap { i ->
+            val z = i * 300.0 - 1_800.0
+            listOf(
+                Road(RoadKind.PRIMARY, isRamp = false, listOf(Point2D(-3_000.0, z), Point2D(3_000.0, z)), b),
+                Road(RoadKind.MINOR, isRamp = false, listOf(Point2D(-3_000.0, z + 150.0), Point2D(3_000.0, z + 150.0)), b),
+            )
+        }
+        fun built(region: StreetRegion): Map3DRealGroundEngine.Builder = Map3DRealGroundEngine.Builder(
+            streets = region,
+            hooks = object : GroundHooks {
+                override val finlandLampModel = 101
+                override val japanPoleModels = JapanPoleKind.entries.associateWith { 200 + it.ordinal }
+                override val streetLampLens = STREET_LENS
+                override val japanPoleLampLens = JAPAN_POLE_LENS
+            },
+        ).also {
+            it.addStreetProps(roads)
+            it.addLampPools()
+        }
+        for (region in StreetRegion.entries) {
+            val builder = built(region)
+            val pools = builder.pools.groupingBy { it.colour }.eachCount()
+            val lit = setOf(region.mainLampLight, LampLight.SODIUM).filter { it != LampLight.SODIUM || region != StreetRegion.FINLAND }
+            assertEquals("$region", lit.map { it.colour }.toSet(), pools.keys)
+            val old = pools[LampLight.SODIUM.colour] ?: 0
+            assertTrue("$region", old * 4 < (pools[region.mainLampLight.colour] ?: 0))
+            // A face under every head but the warm white's.
+            val cold = builder.pools.count { it.colour != LampLight.WARM_LED.colour }
+            assertEquals("$region", cold, builder.lenses.size)
+            assertEquals("$region", lit.filter { it != LampLight.WARM_LED }.map { it.head }.toSet(), builder.lenses.map { it.colour }.toSet())
+            for (lens in builder.lenses) {
+                val normal = requireNotNull((lens.corners[1] - lens.corners[0]).cross(lens.corners[2] - lens.corners[0]).normalized)
+                assertTrue("seen from below", normal.y < -0.99f)
+            }
+            // The trees and plain poles keep their own tints.
+            val others = builder.props.values.flatten().filter { it.model == 3 }
+            assertTrue(others.all { it.stripeR == 1f && it.stripeG == 1f && it.stripeB == 1f })
+        }
+        assertNull("a model with no light", LampLens.of(emptyList()))
+        val lens = requireNotNull(LampLens.of(listOf(Point(1f, 2f, 5f), Point(3f, 2.5f, 5.1f))))
+        assertEquals(LampLens(1f - 0.04f, 2f - 0.04f, 3f + 0.04f, 2.5f + 0.04f, 5f - 0.03f), lens)
+    }
+
     @Test
     fun realGroundEngineRaisedCutsLeapAndUncoveredBinarySearch() {
         val builder = Map3DRealGroundEngine.Builder(
@@ -1394,6 +1477,10 @@ class Map3DStationsGroundTrainsEnginesTest {
     companion object {
         private const val G1_EXPECTED_COUNT = 173
         private const val G1_EXPECTED_SHA = "806f9dd6d0b421bb7c21f08060c669c6a38f23c90d1e01589dfa187c04f2965c"
+        /** `Map3DLampLens.street` and `.japanesePole`, as Swift measures them on the locked lamp models. */
+        private val STREET_LENS = LampLens(-0.14f, 1.94f, 0.14f, 2.56f, 8.45f)
+        private val JAPAN_POLE_LENS = LampLens(-0.134f, 0.331f, 0.134f, 0.869f, 6.3599997f)
+
         private const val G2_EXPECTED_COUNT = 161
         private const val G2_EXPECTED_SHA = "a4eba126ee6866f0d89e3ecac184d334d9f81753dacfc9aa71646ebfe31cc6dd"
         private const val G3_EXPECTED_COUNT = 958
