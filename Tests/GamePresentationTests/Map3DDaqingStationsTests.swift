@@ -173,8 +173,8 @@ final class Map3DDaqingStationsTests: XCTestCase {
             }
             XCTAssertFalse(builder.state.stations.houseFootprints.contains { $0.contains(where: place.plan.covers) }, "\(what): a station house in it")
             XCTAssertFalse(builder.state.underground.exits.values.joined().contains { place.plan.covers($0.point) }, "\(what): an entrance in it")
-            try checkStreets(landmark, &builder, place, frame, name)
-            try checkBuildings(landmark, &builder, place, frame, name)
+            try Self.checkStreets(landmark, &builder, place, frame, name)
+            try Self.checkBuildings(landmark, &builder, place, frame, name)
             try checkSeam(&builder, snapshot, frame, what)
         }
     }
@@ -205,10 +205,12 @@ final class Map3DDaqingStationsTests: XCTestCase {
         }
     }
 
-    private func checkStreets(_ landmark: Map3DLandmarkRegistration, _ builder: inout Map3DScene.Builder, _ place: Map3DScene.Builder.StationLandmarkPlace,
-                              _ frame: RealWorldFrame, _ name: String) throws {
+    /// No street within `reach` metres east or north of `landmark` runs
+    /// through anything of it.
+    static func checkStreets(_ landmark: Map3DLandmarkRegistration, _ builder: inout Map3DScene.Builder, _ place: Map3DScene.Builder.StationLandmarkPlace,
+                             _ frame: RealWorldFrame, _ name: String, reach: (east: Float, north: Float) = (95, 75)) throws {
         let stood = [true, false].map { place.stood(landmark.model(full: $0)) }
-        let tiles = try BaseMapTiles(data: Data(contentsOf: Self.base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped))
+        let tiles = try BaseMapTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan.pmtiles"), options: .alwaysMapped))
         var under = 0, least = Float.infinity
         for road in Map3DBaseMap(tiles: tiles, frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY).groundRoads {
             for (a, b) in zip(road.points, road.points.dropFirst()) {
@@ -216,26 +218,26 @@ final class Map3DDaqingStationsTests: XCTestCase {
                 for step in 0..<steps {
                     let t = Float(step) / Float(steps)
                     let at = Map3DPoint(Float(a.x) + Float(b.x - a.x) * t, 0, Float(a.z) + Float(b.z - a.z) * t)
-                    guard abs(at.x - place.centre.x) < 95, abs(at.z - place.centre.z) < 75,
+                    guard abs(at.x - place.centre.x) < reach.east, abs(at.z - place.centre.z) < reach.north,
                           let lowest = stood.compactMap({ Map3DWuriStationsTests.lowest(of: $0, over: at) }).min() else { continue }
                     under += 1
                     least = min(least, lowest - builder.drawnGround(x: at.x, z: at.z))
                 }
             }
         }
-        print("DECISION-2308 \(name): \(landmark.id): streets under it: \(under) places, \(least) m")
+        print("\(name): \(landmark.id): streets under it: \(under) places, \(least) m")
         XCTAssertGreaterThan(least, 4.5, "\(name): \(landmark.id): a street through it")
     }
 
     /// Of the map's buildings within 200 m only its own are not drawn, and
     /// none of the others is under anything of it.
-    private func checkBuildings(_ landmark: Map3DLandmarkRegistration, _ builder: inout Map3DScene.Builder, _ place: Map3DScene.Builder.StationLandmarkPlace,
-                                _ frame: RealWorldFrame, _ name: String) throws {
+    static func checkBuildings(_ landmark: Map3DLandmarkRegistration, _ builder: inout Map3DScene.Builder, _ place: Map3DScene.Builder.StationLandmarkPlace,
+                               _ frame: RealWorldFrame, _ name: String) throws {
         let spot = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         let origin = builder.point(x: spot.x, y: spot.y, height: 0)
         func local(_ p: Map3DPoint) -> SIMD2<Float> { SIMD2(p.x - origin.x, origin.z - p.z) }
         let points = Set([true, false].flatMap { place.stood(landmark.model(full: $0)).vertices }.map { local($0.position) })
-        let footprints = try FootprintTiles(data: Data(contentsOf: Self.base.appendingPathComponent("taiwan_buildings.pmtiles"), options: .alwaysMapped))
+        let footprints = try FootprintTiles(data: Data(contentsOf: base.appendingPathComponent("taiwan_buildings.pmtiles"), options: .alwaysMapped))
         builder.target = .near
         func triangles(_ builder: Map3DScene.Builder) -> Int { builder.nearMeshes.values.reduce(0) { $0 + $1.triangleCount } }
         let placed = triangles(builder)
@@ -253,7 +255,7 @@ final class Map3DDaqingStationsTests: XCTestCase {
                 XCTAssertFalse(points.contains { Map3DWuriStationsTests.inside($0, ring) }, "\(name): the building round \(middle) stands in \(landmark.id)")
             }
         }
-        print("DECISION-2308 \(name): \(landmark.id): buildings gone \(gone), drawn \(drawn)")
+        print("\(name): \(landmark.id): buildings gone \(gone), drawn \(drawn)")
         XCTAssertGreaterThan(drawn, 20, landmark.id)
     }
 
@@ -266,13 +268,13 @@ final class Map3DDaqingStationsTests: XCTestCase {
     private static let base = Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap")
 
     /// Its vertex at `spot`, `up` metres over its foot.
-    private static func corner(of model: LandmarkMesh, at spot: SIMD2<Float>, up: Float) throws -> Int {
+    static func corner(of model: LandmarkMesh, at spot: SIMD2<Float>, up: Float) throws -> Int {
         try XCTUnwrap(model.vertices.firstIndex { abs($0.x - spot.x) < 0.011 && abs($0.y - spot.y) < 0.011 && abs($0.z - up) < 0.011 }, "\(spot) \(up)")
     }
 
     /// The most ground, square metres, one triangle of `a` and one of `b`
     /// both cover, seen from above.
-    private static func overlap(_ a: Map3DMesh, _ b: Map3DMesh) -> Float {
+    static func overlap(_ a: Map3DMesh, _ b: Map3DMesh) -> Float {
         typealias Flat = (corners: [SIMD2<Float>], low: SIMD2<Float>, high: SIMD2<Float>)
         func box(_ points: [SIMD2<Float>]) -> (low: SIMD2<Float>, high: SIMD2<Float>) {
             points.reduce((points[0], points[0])) { (pointwiseMin($0.0, $1), pointwiseMax($0.1, $1)) }
