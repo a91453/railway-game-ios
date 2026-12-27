@@ -950,6 +950,7 @@ Some riders find a scooter quicker. More trains will win them back.	スクータ
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
 Songbailing Shoutian Temple	松柏嶺受天宮
 Songkran	ソンクラーン
+Songzhu's two stations in Taichung have their own 3D models: the Taiwan Railway station's long wavy silver roof with thirteen round skylights, the metro station's two-winged roof and tall station house, and the covered bridge that joins them.	台中・松竹の2つの駅に専用の3Dモデルが登場。台鉄の駅は13の丸い天窓が並ぶ銀色の波形の大屋根、台中MRTの駅は左右に分かれた屋根と背の高い駅舎を再現し、2つの駅は屋根付きの連絡橋でつながっています。
 Sort	並べ替え
 Sort Again Now	今すぐ並べ替え
 Sort by	並べ替え

@@ -72,6 +72,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tmrt-beitun-main",
             // Decision 2308: TRA's and the Taichung MRT's Daqing (Map3DDaqingStationsTests).
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
+            // Decision 2312: TRA's and the Taichung MRT's Songzhu (Map3DSongzhuStationsTests).
+            "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
             // Decision 2295: TRA's and the Taichung MRT's Wuri (Map3DWuriStationsTests).
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             // Decision 2248: HSR Taoyuan and the Airport MRT's A18 (Map3DTaoyuanHSRStationTests).
@@ -122,6 +124,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-tra-wuri", "tw-station-tmrt-wuri",
                         "tw-station-tmrt-beitun-main",
                         "tw-station-tra-daqing", "tw-station-tmrt-daqing",
+                        "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
                         "tw-station-tra-taichung",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
@@ -145,13 +148,16 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DBeitunMainStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DBeitunMainStation.registration.station?.maxShift, 0)
         for (landmark, rails, shift) in [(Map3DDaqingTRAStation.registration, 10.75, 4.5),
-                                         (Map3DDaqingMRTStation.registration, 16.35, 0)] as [(Map3DLandmarkRegistration, Float, Float)] {
+                                         (Map3DDaqingMRTStation.registration, 16.35, 0),
+                                         (Map3DSongzhuTRAStation.registration, 10.51, 4.5),
+                                         (Map3DSongzhuMRTStation.registration, 16.77, 0)] as [(Map3DLandmarkRegistration, Float, Float)] {
             XCTAssertEqual(landmark.station?.railHeight, rails)
             XCTAssertEqual(landmark.station?.keepsBelow, 1.6)
             XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
             XCTAssertEqual(landmark.station?.maxShift, shift)
         }
-        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.connection != nil }.map(\.id), ["tw-station-tmrt-daqing"])
+        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.connection != nil }.map(\.id),
+                       ["tw-station-tmrt-daqing", "tw-station-tmrt-songzhu"])
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.railHeight, 2.36)
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.maxRailAboveGround, 4, "not the MRT's viaduct")
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.suppressesPlatforms, .all)
@@ -263,6 +269,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
             "tw-station-tmrt-beitun-main",
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
+            "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",

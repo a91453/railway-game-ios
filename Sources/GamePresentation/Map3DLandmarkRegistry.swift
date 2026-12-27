@@ -418,14 +418,33 @@ public struct Map3DStationLandmark: Sendable {
         /// (the feet of its columns and lift) on this station's ground.
         public let outline: [(x: Float, y: Float)]
         public let above: Float
+        /// Decision 2312: the most over the model's foot the part reaches:
+        /// what is higher within ``outline`` is the station's own and stays
+        /// with it (Songzhu's station house, which its bridge runs in under).
+        public let top: Float
+        /// Decision 2312: how high over each model's foot the roof over the
+        /// way across is, for the two to meet at the seam as the floors do:
+        /// between floor and roof the part is stretched or squeezed as the
+        /// other station is; `nil` for a part that keeps its own height.
+        public let roof: (seam: Float, other: Float)?
+        /// Decision 2312: where, along the way across, it begins to move
+        /// across with the other station and where it is all the way there,
+        /// for a part whose near end stays in its own station; `nil` for one
+        /// that moves as a whole.
+        public let easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))?
 
         public init(landmark: String, seam: (x: Float, y: Float, z: Float), otherSeam: (x: Float, y: Float, z: Float),
-                    outline: [(x: Float, y: Float)], above: Float) {
+                    outline: [(x: Float, y: Float)], above: Float, top: Float = .infinity,
+                    roof: (seam: Float, other: Float)? = nil,
+                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil) {
             self.landmark = landmark
             self.seam = seam
             self.otherSeam = otherSeam
             self.outline = outline
             self.above = above
+            self.top = top
+            self.roof = roof
+            self.easing = easing
         }
 
         /// Whether `(x, y)`, metres east and north of the model's origin,
@@ -437,6 +456,15 @@ public struct Map3DStationLandmark: Sendable {
                 if side > 0 { left = true } else if side < 0 { right = true }
             }
             return left != right
+        }
+
+        /// Decision 2312: how much of the way to the other station what is
+        /// at `(x, y)` moves (``easing``): 0 at its own station's end, 1 at
+        /// the other's.
+        func eased(x: Float, y: Float) -> Float {
+            guard let (from, to) = easing else { return 1 }
+            let way = (x: to.x - from.x, y: to.y - from.y)
+            return max(0, min(1, ((x - from.x) * way.x + (y - from.y) * way.y) / (way.x * way.x + way.y * way.y)))
         }
     }
 
