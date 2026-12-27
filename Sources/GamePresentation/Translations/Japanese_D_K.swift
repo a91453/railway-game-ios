@@ -136,7 +136,7 @@ Diesel railcar recordings	気動車の録音
 Diesel · no wire needed	ディーゼル・非電化区間も走行可
 Difficulty	難易度
 Digiroad	Digiroad
-Digital Terrain Model	Digital Terrain Model
+Digital Terrain Model	数値地形モデル（Digital Terrain Model）
 Digital Terrain Model, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data.	Digital Terrain Model、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Digitraffic licence	Digitraffic ライセンス
 Direct	乗り換えなし
@@ -303,6 +303,7 @@ Electric train recordings	電車の録音
 Elephant Mountain	象山
 Elevated	高架
 Elevated +{0} m	高架 +{0} m
+Elevated roads now cross over low railway viaducts instead of ducking under them, slip roads come down only after leaving the main road, and Taiwan's elevated roads no longer drop to the ground midway.	高架道路が低い鉄道高架の下にもぐらず、上を越えるようになりました。ランプは本線から分かれてから下り、台湾の高架道路が途中で地面まで下がることもなくなりました。
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
 Elevated stations on lines you buy now stand at a real viaduct's height, about 10 m up, instead of climbing higher than the viaduct either side.	買収した路線の高架駅は実際の高架の高さ（地上約10 m）になり、両側の高架より高く飛び出さなくなりました。
@@ -807,6 +808,8 @@ Hides the list.	一覧を隠します。
 High Frequency	高頻度接続
 High Quality	高画質
 High Speed Rail	高鉄
+High Speed Rail Tainan Station and Shalun Station next door look new on the 3D map: a curved hall roof with two long skylights and an oval light well, platforms high on the viaduct, and a covered walkway between the two.	3D地図で高鉄台南駅と隣の台鉄沙崙駅が新しいモデルになりました。2本の天窓と楕円形の吹き抜けを備えた弧状の屋根、高架ホーム、両駅を結ぶ屋根付き連絡通路を再現しています。
+High Speed Rail Taoyuan Station and the Airport MRT's A18 station look new on the 3D map: white columns, solar panels and skylights on the hall, the curled steel sculpture on the plaza, and A18's slanted roof over its viaduct.	3D地図の高鉄桃園駅と桃園空港MRTのA18駅を一新しました。白い柱、駅舎のソーラーパネルと天窓、広場にある渦巻く鋼の彫刻、高架上のA18駅の斜めの屋根が見どころです。
 High Speed Rail operating statistics	高鉄の営業統計
 High Speed Railway (data.gov.tw)	高速鉄路（data.gov.tw）
 High school	高校
@@ -826,6 +829,7 @@ High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+High-speed trains now show on the 3D map around more stations and along long straight stretches of line, before you buy the line.	路線を買収する前でも、3D地図のより多くの駅の周辺や長い直線区間で、高速列車が見えるようになりました。
 Hinoki Village	桧意森活村
 Hirado Castle	平戸城
 Hirado Xavier Memorial Church	平戸ザビエル記念教会
@@ -876,7 +880,9 @@ Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Rail
 Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
+Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
+Hong Kong's East Rail line train has a rounder front, with curved silver cheeks and a curved coupler cover.	香港の東鉄線の列車が、より丸みのある前面になりました。両脇の銀色の部分と連結器カバーがなめらかな曲面です。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong's Hung Hom Station now has its white wave-roof concourse and multi-storey car park north of Hong Kong Coliseum.	香港マップの紅磡駅に、白い波状屋根のコンコースと立体駐車場、高架デッキが香港コロシアム北側に加わりました。
 Hong Kong's Kai Tak Stadium now stands at Kai Tak Sports Park with its blue-to-lilac faceted oval bowl and closed white roof.	香港・啓徳スポーツパークに啓徳スタジアムが登場。青紫の多面体ファサードと白い開閉式屋根を再現しています。
@@ -886,6 +892,7 @@ Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard, and modern Art Deco.	香港・ランタオ島竹篙湾の海浜に、童話パーク隣の3棟のリゾートホテル（ヴィクトリア様式・探検中庭様式・モダンアールデコ様式）が加わりました。
 Hong Kong's South Island Line and Tung Chung Line depot leads no longer hold up outgoing morning trains or overnight stabling.	香港の南港島線・東涌線で車庫連絡線に回送列車が滞留する不具合を修正し、夜間入庫と始発出庫が円滑になりました。
 Hong Kong's West Kowloon Cultural District now features the Xiqu Centre with its curved aluminium-fin lantern facade and parted-curtain corner arches.	香港・西九龍文化地区に戯曲センターが登場。曲線アルミフィンの提灯外観と幕が開くような大アーチを再現しています。
+Hong Kong's urban line train has a rounder front, with a curved brow, silver cheeks and coupler covers.	香港の市区線の列車が、より丸みのある前面になりました。前面の上部、両脇の銀色の部分、連結器カバーがなめらかな曲面です。
 Hong Kong, Lapland and Kyushu maps now show real local districts and place names for current location, station naming and city requests.	香港・ラップランド・九州の実在の地図に地域の行政区や地名を追加し、現在地表示・駅名付け・都市からの依頼に反映しました。
 Hong Kong: you start with about 33 by 33 km round Kowloon and buy the rest of its 63 by 45 km as your railway grows. You can buy the MTR's lines.	香港：最初は九龍周辺の約33×33 kmで始まり、鉄道の成長に合わせて約63×45 kmの残りを購入します。MTRの路線を買収できます。
 Hong Kong’s Railways	香港の鉄道

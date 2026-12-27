@@ -34,6 +34,7 @@ Landing fees	着陸料
 Landing in a minute	まもなく着陸
 Landmark	ランドマーク
 Landmarks at night show tidy rows of lit windows instead of a patchwork of lit blocks.	夜のランドマークの窓明かりが、まだらなブロックではなく整った窓の列になりました。
+Landmarks light up at night on the 3D maps: temple eaves, castle walls, bridges, towers and lighthouses stand out against the dark.	3D地図のランドマークが夜にライトアップされるようになりました。寺院の軒、城壁、橋、塔、灯台が暗闇に浮かび上がります。
 Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.	斜面のランドマークが地面に埋もれなくなりました。豊後森・彰化の扇形車庫、台北101、台北駅と高雄駅、香港のコンベンションセンターなど。斜面の公共建物も同様です。
 Lands at {0}	{0}着予定
 Language	言語
@@ -341,7 +342,7 @@ Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
 Metadata fingerprint · {0}	メタデータのフィンガープリント · {0}
 Metro	地下鉄
-Metro fleets rebuilt with sliding doors: Taipei Metro C381, Hong Kong Urban Line Q-Train and East Rail Line R-Train.	ドア開閉対応の新車両を追加：台北MRT C381、香港MTR市區線Q-Train、東鉄線R-Train（一等車黄ドア対応）。
+Metro fleets rebuilt with sliding doors: Taipei Metro C381, Hong Kong Urban Line Q-Train and East Rail Line R-Train.	ドア開閉対応の新車両を追加：台北MRT C381、香港MTR市区線Q-Train、東鉄線R-Train（一等車黄ドア対応）。
 Metropolis	大都会
 Mia	Mia
 Miaoli	苗栗
@@ -563,6 +564,7 @@ Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
 Neutral	ニュートラル
 New	追加
+New 3D models: Kaohsiung's Gushan and Cijin ferry terminals, and Huis Ten Bosch in Sasebo with its tall Dutch tower and gabled canal houses.	3D地図に新しいモデルが登場。高雄の鼓山・旗津フェリーターミナルと、佐世保のハウステンボスの高いオランダ風タワーや切妻屋根の運河沿いの街並みを収録しました。
 New Bus Route from Here	この駅から新しいバス路線
 New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
@@ -905,6 +907,9 @@ On Fukuoka’s map, how many passengers and flights the airport has in a day, an
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
 On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place names, on the flat map and the 3D map.	福岡の地図の海と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
 On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.	香港の3D地図で、中国銀行タワー、ICC、時計塔など8つのランドマークがより精細になり、ちらつかなくなりました。
+On Hong Kong's 3D map: all of Che Kung Temple at Sha Tin, with its gate and stone lions, red walls, bell and drum towers, eight stone generals and the old temple behind.	香港の3D地図で、沙田の車公廟全体を再現しました。門と石獅子、赤い壁、鐘楼と鼓楼、8体の石の武将像、奥に残る古い廟があります。
+On Hong Kong's 3D map: the Observation Wheel in Central with its 42 cabins, boarding deck, stairs and white tents, lit up after dark.	香港の3D地図で、中環の香港観覧車を一新しました。42台のゴンドラ、乗り場、階段、白いテントがそろい、夜はライトアップされます。
+On Hong Kong's 3D map: the Tian Tan Buddha with the six Devas and his 268 steps, all of Po Lin Monastery, and the stone arch and round altar on the piazza.	香港の3D地図で、天壇大仏に6体の天女像と268段の石段が加わりました。宝蓮寺の境内全体と、広場の石の牌坊、円形の祭壇も再現しています。
 On Hong Kong’s 3D map, how the roads rise and fall along the hills.	香港の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Hong Kong’s 3D map, the colour of the ground outside the city, its woods, scrub, grassland, farms and wetlands, and the trees in its woods.	香港の3D地図で、市街地以外の地面の色（森林、低木、草地、農地、湿地）と森林の木々。
 On Hong Kong’s 3D map, the footbridges and elevated walkways over its streets, open, covered or enclosed, at their real heights, with their stairs, ramps, escalators and lifts.	香港の3Dマップでは、道路をまたぐ歩道橋や高架歩道を実際の高さで再現しています。屋根のないもの、屋根付きのもの、屋内型のものがあり、階段やスロープ、エスカレーター、エレベーターも備えています。
@@ -923,6 +928,7 @@ On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and pla
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan's 3D map: all of Wenwu Temple at Sun Moon Lake, climbing the hill from the archway and red stone lions through its three halls to the stone gate at the top.	台湾の3D地図で日月潭の文武廟を境内まるごと刷新しました。山門と赤い石獅子、大石段、鐘鼓楼、三つの本殿、九龍壁、裏山の石門まで山の斜面に沿って立ち並びます。
 On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻
@@ -945,6 +951,8 @@ On the 3D map you can now open bus and ferry routes, build roads, cable cars, pa
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
+On the 3D map, roads up close no longer dip and jump over uneven ground, and roads in the hills climb more evenly.	3D地図を近くで見たとき、起伏のある場所で道路が急に沈んだり跳ね上がったりしなくなり、山あいの道路の坂もなめらかになりました。
+On the 3D map, the sea and rivers now turn pale green near the shore with foam along the water's edge, and the horizon glows toward the sun at dawn and dusk.	3D地図の海と川が岸の近くで淡い緑色になり、水際に白い泡が立つようになりました。朝夕は、太陽のある側の地平線が明るく染まります。
 On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。
 On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko Line at Nakasu-Kawabata all the way to Meinohama.	福岡マップの箱崎線列車が中洲川端から空港線へ直通し、姪浜まで乗り換えなしで運行するようになりました。
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
@@ -957,6 +965,7 @@ On the Japan map, Kagoshima now has the statue of Saigō Takamori at the foot of
 On the Japan map, Kumamoto Castle's Nagabei wall and Kumamoto City Hall are added, and Fukuoka's gas holders, water towers and brick-yard coal bunkers have new looks.	日本地図に熊本城の長塀と熊本市役所が加わり、福岡の球形ガスタンク、給水塔、れんが工場の給炭台が新しい外観になりました。
 On the Japan map, Kumamoto's Line B trams now run through from Kami-Kumamoto past Karashimacho to Kengunmachi on Line A's track.	日本の地図で、熊本市電B系統が上熊本から辛島町を経てA系統の線路で健軍町まで直通するようになりました。
 On the Japan map, Kumamoto, Kokura and Karatsu Castles now stand where they are, and Kumamoto and Tara stations have their real station buildings.	日本地図に熊本城・小倉城・唐津城が実際の場所に建ち、熊本駅と多良駅は実際の駅舎になりました。
+On the Japan map, Miyazaki now has Nobeoka Station: the civic hall's three tall concrete bays at its front, the timber-faced east entrance and two bridges over the tracks.	日本地図の宮崎に延岡駅が加わりました。駅前の複合施設にそびえるコンクリートの3連フレーム、木の壁の東口、線路をまたぐ2本の連絡橋を再現しています。
 On the Japan map, Mojiko station, the Former Moji Customs House and the Mitsui Club now stand in Mojiko, and Suizenji garden in Kumamoto has its Noh stage and two stone bridges.	日本地図の門司港に門司港駅・旧門司税関・旧門司三井倶楽部が建ち、熊本の水前寺成趣園には能楽殿と2つの石橋ができました。
 On the Japan map, Nagasaki now has Megane Bridge, Dejima's Front Gate and its bridge, the Peace Statue, the Fountain of Peace and the Mount Inasa observatory.	日本地図の長崎に、眼鏡橋、出島表門橋、平和祈念像、平和の泉、稲佐山展望台が加わりました。
 On the Japan map, Oura Church and the former Glover House now stand on the Nagasaki hillside above the Oura Tenshudo tram stop.	日本マップの長崎・南山手、大浦天主堂電停の上の丘に、大浦天主堂と旧グラバー住宅が建ちました。
@@ -1083,6 +1092,7 @@ Opening Festival {0}	開業記念祭 {0}
 Opening Festival: {0} done. Badge earned: {1}.	開業記念祭：「{0}」達成。バッジ獲得：{1}。
 Opening Festival: {0} done. The opening livery is yours to keep.	開業記念祭：「{0}」達成。「祝・開業」記念塗装をずっと使えます。
 Opening Stamp Collector	開業スタンプコレクター
+Opening a saved game into the 3D map no longer closes the game on some devices.	一部の端末で、セーブデータを3D地図で開くとゲームが終了してしまう問題を修正しました。
 Opening financing of {0} ({1}-year term) has been approved to help acquire your first real line. Repay when due or early in Finance.	最初の実在路線の買収に向けて、開業建設融資 {0}（期間{1}年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。
 Opening livery	開業記念塗装
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。

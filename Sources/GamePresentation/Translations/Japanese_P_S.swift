@@ -297,7 +297,7 @@ Range	範囲
 Rank {0}	{0}位
 Raohe Night Market	饒河街夜市
 Rapid	快速
-Raster Grids on Land Utilization	Raster Grids on Land Utilization
+Raster Grids on Land Utilization	土地利用ラスターデータ（Raster Grids on Land Utilization）
 Rate a year	年利
 Rate {0} / min	レート {0}／分
 Re-form the line's trains	路線の列車を組み替える
@@ -481,6 +481,7 @@ Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
+Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状

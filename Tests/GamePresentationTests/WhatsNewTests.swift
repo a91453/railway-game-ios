@@ -128,6 +128,33 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(Set(all).count, all.count, "a line added twice")
     }
 
+    /// Every line waiting in `WhatsNewNext/` has its Japanese already
+    /// (decision 2284), under its exact English: without it a player reading
+    /// Japanese would see the whole card of the next build in English.
+    func testTheNextBuildsLinesHaveJapanese() throws {
+        let folder = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/GamePresentation/WhatsNewNext", isDirectory: true)
+        // Kanji Japanese writes in a newer form: one left here is Chinese.
+        let chineseForms = Set("臺灣區權國學會經圖變轉實廣驛鐵寶觀樓澤濱舊發號氣體點樣壓對圓爐遲邊總縣單雙關數當黃戰條來與從將專")
+        for kind in ["new", "fixed"] {
+            let files = try FileManager.default.contentsOfDirectory(atPath: folder.appendingPathComponent(kind).path)
+            for file in files where file.hasSuffix(".txt") {
+                let text = try String(contentsOf: folder.appendingPathComponent(kind).appendingPathComponent(file), encoding: .utf8)
+                for line in text.split(separator: "\n") where line.hasPrefix("en: ") {
+                    let english = String(line.dropFirst(4))
+                    guard TranslationTable.japanese.has(DisplayTextTemplate(stringLiteral: english)) else {
+                        XCTFail("\(kind)/\(file) has no Japanese in Translations/Japanese_*.swift (WhatsNewNext/README.md): \(english)")
+                        continue
+                    }
+                    let japanese = DisplayLanguage.japanese.text(english, "")
+                    XCTAssertTrue(japanese.unicodeScalars.contains { (0x3041...0x30FA).contains($0.value) }, "\(file): \(japanese)")
+                    XCTAssertEqual(japanese.filter(chineseForms.contains), "", "\(file): \(japanese)")
+                }
+            }
+        }
+    }
+
     /// The newest entry has a Japanese translation for every item and fix.
     func testTheNewestEntryHasJapaneseTranslations() throws {
         let newest = try XCTUnwrap(WhatsNew.entries.first)
