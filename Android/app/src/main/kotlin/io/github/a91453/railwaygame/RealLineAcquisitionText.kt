@@ -167,6 +167,7 @@ internal class RealLineAcquisitionText(
     }
 
     fun preparingText() = text("Planning the line and its price…", "正在規劃路線與估價…", "路線と価格を計画中…")
+    fun loadingText() = text("Loading this map’s real lines…", "正在載入這張地圖的真實路線…", "このマップの実在路線を読み込み中…")
     fun forSaleTitle() = text("Real lines for sale", "可以收購的真實路線", "購入できる実在の路線")
     fun seePriceText() = text("See the price", "看價格", "価格を見る")
     fun buyText(bundle: List<RealLineAcquisitionEngine.RealBranchLine>) =

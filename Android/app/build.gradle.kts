@@ -22,6 +22,17 @@ val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
     from(repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt")) {
         into("licenses")
     }
+    // Decision 2291: Taiwan's real railways, the iOS app's own files (RealRailwayData.TAIWAN_FILES,
+    // which AndroidRealLineSourceTest holds this list to). The other maps' come in their packs.
+    from(repository.resolve("RailwayGameApp/Resources/RealRailways")) {
+        include(
+            "track_lines.geojson", "track_stations.geojson", "station_names.json", "metro_runs.json", "rail_structures.json",
+            "real_platforms.json", "tra_branch_runs.json", "tra_station_class.json", "tra_platforms.json", "tra_station_info.json",
+            "tra_ridership.json", "thsr_ridership.json", "trtc_ridership.json", "ntmc_circular_ridership.json", "krtc_ridership.json",
+            "tmrt_ridership.json", "tymc_ridership.json", "ntdlrt_ridership.json", "ntalrt_ridership.json", "sanying_ridership.json",
+        )
+        into("realrailways")
+    }
     into(gameAssets)
 }
 
@@ -587,6 +598,13 @@ tasks.withType<Test>().configureEach {
         placeAssets.resolve("places/taiwan_townships.txt"),
         // Decision 1950: PopulationGridTest reads these.
         fileTree(populationAssets) { include("population/*.bin") },
+        // Decision 2291: AndroidRealLineSourceTest buys real lines from these.
+        fileTree(repository.resolve("RailwayGameApp/Resources/RealRailways")) { include("*.json", "*.geojson") },
+        fileTree(repository.resolve("RailwayGameApp/Resources/MapPacks")) {
+            include(listOf("hongkong", "fukuoka", "kansai", "rovaniemi").flatMap { map ->
+                listOf("track_lines.geojson", "track_stations.geojson", "station_names.json", "metro_runs.json", "rail_structures.json").map { "$map/$it" }
+            })
+        },
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)

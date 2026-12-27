@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.BuyableLineSummary
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.RealLineAcquisitionEngine.RealBranchLine
 import io.github.a91453.railwaygame.RealLineAcquisitionText
@@ -51,10 +52,11 @@ internal val LocalRealLineSales = staticCompositionLocalOf<RealLineSales?> { nul
  * holds the game still. Drawn only where a map has real lines for sale.
  */
 @Composable
-internal fun ColumnScope.RealLineSalesSection() {
+internal fun ColumnScope.RealLineSalesSection(catalog: List<BuyableLineSummary>) {
     val sales = LocalRealLineSales.current ?: return
     val state by sales.state.collectAsStateWithLifecycle()
-    if (state.bundles.isEmpty() && state.card == null && state.acquired == null) return
+    val bundles = remember(state.bundles, catalog) { state.forSale(catalog) }
+    if (bundles.isEmpty() && state.card == null && state.acquired == null && !state.preparing) return
     val locales = LocalConfiguration.current.locales
     val language = OperationalAdvisorLanguage.of(if (locales.isEmpty) null else locales[0].language)
     val text = remember(language) { RealLineAcquisitionText(language) }
@@ -68,7 +70,7 @@ internal fun ColumnScope.RealLineSalesSection() {
             AlongActionButton(text = text.doneText(), modifier = Modifier.fillMaxWidth(), onClick = sales.dismissAcquired)
         }
     }
-    val bundles = state.bundles
+    if (state.preparing) SaleNote(text.loadingText(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     if (bundles.isNotEmpty()) SaleTitle(text.forSaleTitle())
     val card = state.card
     for (bundle in bundles) key(bundle.joinToString("+") { it.id }) {

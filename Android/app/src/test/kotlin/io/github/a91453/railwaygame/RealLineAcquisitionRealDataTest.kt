@@ -16,7 +16,7 @@ import io.github.a91453.railwaygame.RealLineDepotEngine as Depot
 /**
  * Decision 2214: Taiwan Railway's six branch lines as iOS's `RealLineAcquisitionTests` buys them,
  * from the repository's own stations, shapes and timetables (`tra.json`, `tra_branch_runs.json`),
- * on level ground. The app packs neither file: this checks the rules, not a line on sale.
+ * on level ground. This checks the rules; the lines the app sells are AndroidRealLineSourceTest's.
  */
 class RealLineAcquisitionRealDataTest {
     private companion object {

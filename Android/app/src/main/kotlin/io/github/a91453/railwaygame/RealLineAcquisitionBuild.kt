@@ -118,6 +118,7 @@ internal object RealLineAcquisitionBuild {
         val nodes = mutableListOf<List<TrackNodeID>>()
         val edges = mutableListOf<List<TrackEdgeID>>()
         val platforms = mutableMapOf<Int, MutableList<TrackPlatform>>()
+        val shapes = GameWorldEngine.TrackShapes()
         val system = plan.realLine.substringBefore(':')
         val stateTrack = Engine.runsOnStateTrack(plan.realLine)
         val movesHandles = plan.realLine in setOf("kumamotocity:B", "jrwest:S", "hanshin:HSN") || plan.pieces.any { it.gaps != null }
@@ -175,7 +176,7 @@ internal object RealLineAcquisitionBuild {
                 val stretch = mutableListOf<Int>()
                 fun finish() {
                     if (stretch.isEmpty()) return
-                    val result = Ops.buildTrackEdges(world, stretch.map(::edge)).get()
+                    val result = Ops.buildTrackEdges(world, stretch.map(::edge), shapes = shapes).get()
                     for ((i, id) in stretch.zip(result)) laid[i] = id
                     stretch.clear()
                 }
@@ -189,7 +190,7 @@ internal object RealLineAcquisitionBuild {
                         built.add(built.last())
                     } else {
                         val e = edge(i)
-                        built.add(Ops.buildTrackEdge(world, e.from, e.to, e.curve, e.profile, e.structure, e.mountain, e.system, e.gauge).get())
+                        built.add(Ops.buildTrackEdge(world, e.from, e.to, e.curve, e.profile, e.structure, e.mountain, e.system, e.gauge, shapes = shapes).get())
                     }
                 }
             }

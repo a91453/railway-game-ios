@@ -1652,7 +1652,33 @@ internal object GameWorldEngine {
         profile = TrackClearanceProfile(profile.startTransition, profile.endTransition),
     )
 
-    internal fun toClearanceNetwork(network: RailwayNetworkEngine.RailwayNetwork): TrackClearanceNetwork {
+    /**
+     * Decision 2291: edges' shapes, worked out once each while a line is laid an edge at a time. They
+     * are kept by all a shape is made of, so one is right in whichever world the edge is.
+     */
+    internal class TrackShapes {
+        private data class Key(val from: WorldCoordinate, val to: WorldCoordinate, val curve: TrackClearanceCurve, val profile: TrackProfile)
+
+        private val tracks = HashMap<Key, TrackGeometry>()
+        private val clearances = HashMap<Key, TrackClearanceGeometry>()
+
+        private fun key(network: RailwayNetworkEngine.RailwayNetwork, id: TrackEdgeID): Key? {
+            val edge = network.edge(id) ?: return null
+            return Key(network.node(edge.from)?.position ?: return null, network.node(edge.to)?.position ?: return null, edge.curve, edge.profile)
+        }
+
+        fun track(network: RailwayNetworkEngine.RailwayNetwork, id: TrackEdgeID): TrackGeometry? {
+            val key = key(network, id) ?: return null
+            return tracks[key] ?: network.geometry(id)?.also { tracks[key] = it }
+        }
+
+        fun clearance(network: RailwayNetworkEngine.RailwayNetwork, id: TrackEdgeID, make: () -> TrackClearanceGeometry?): TrackClearanceGeometry? {
+            val key = key(network, id) ?: return make()
+            return clearances[key] ?: make()?.also { clearances[key] = it }
+        }
+    }
+
+    internal fun toClearanceNetwork(network: RailwayNetworkEngine.RailwayNetwork, shapes: TrackShapes? = null): TrackClearanceNetwork {
         val nodes = network.nodes.map { n ->
             TrackClearanceNode(
                 id = n.id.number,
@@ -1672,7 +1698,7 @@ internal object GameWorldEngine {
                 },
             )
         }
-        return TrackClearanceNetwork(nodes = nodes, edges = edges)
+        return TrackClearanceNetwork(nodes = nodes, edges = edges) { id, make -> if (shapes == null) make() else shapes.clearance(network, TrackEdgeID(id), make) }
     }
 
     internal fun toSpacingNetwork(network: RailwayNetworkEngine.RailwayNetwork): TrackSpacingNetwork =
@@ -1728,7 +1754,7 @@ internal object GameWorldEngine {
         spacingAllowances = world.spacingAllowances.mapValues { it.value.left },
     )
 
-    internal fun toTrackSectionsWorld(world: GameWorld): TrackSectionsWorld {
+    internal fun toTrackSectionsWorld(world: GameWorld, shapes: TrackShapes? = null): TrackSectionsWorld {
         val edgeList = world.network.edges.map { edge ->
             TrackSectionsEdge(
                 id = edge.id,
@@ -1738,7 +1764,7 @@ internal object GameWorldEngine {
                 structure = edge.structure,
                 sections = edge.sections,
                 system = toRollingStockTrackSystem(edge.system),
-                geometry = world.network.geometry(edge.id),
+                geometry = if (shapes == null) world.network.geometry(edge.id) else shapes.track(world.network, edge.id),
             )
         }
         return TrackSectionsWorld(
