@@ -2834,7 +2834,8 @@ extension RealLineLaying {
         // its lane as before. Decision 1919: only a line one of whose lanes
         // shares an island (``RealLineLane/sharesIslands``), as any other
         // is laid the same without them (Haruka's 16 tries of 39).
-        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !onlyOnSharedTrack, !landCheckOnly else { return laid }
+        guard laid.offer.acquisition == nil, laneIslands, lanes[line.id]?.contains(where: \.sharesIslands) == true, !onlyOnSharedTrack, !landCheckOnly
+        else { return laid }
         var plain = self
         plain.laneIslands = false
         let again = plain.laidOfferInLanes(for: line, whereItStood: whereItStood)
@@ -2965,6 +2966,14 @@ extension RealLineLaying {
         return (drawn, runs, points, rail.system)
     }
 
+    /// Decision 2305: whether `line`'s lane lies on the other's drawing along
+    /// the stretch the two share (``RealLineLane/shared``): where the game
+    /// lays lines onto each other's track, by the rules it plays.
+    func laysSharedTrack(of line: RealBranchLine) -> Bool {
+        sharesCorridors && laneIslands && lanes[line.id]?.contains { $0.shared != nil } == true
+            && (world.blockSections || Self.corridorSpec(of: line.id)?.sharesUnderSimpleRules == true)
+    }
+
     /// Decision 753: `laid`, the way of `line`, kept to its side of the
     /// drawing of the line it is laid beside (``RealBranchLine/overseasLanes``)
     /// at least the lane's offset off it, where the two lie within
@@ -2982,14 +2991,6 @@ extension RealLineLaying {
     /// track stood 20 m from the Tung Chung Line's at Tsing Yi, the
     /// Disneyland Resort Line's 35 m at Sunny Bay, two stations side by
     /// side. `points` are the line's stops, `runs` its runs.
-    /// Decision 2305: whether `line`'s lane lies on the other's drawing along
-    /// the stretch the two share (``RealLineLane/shared``): where the game
-    /// lays lines onto each other's track, by the rules it plays.
-    func laysSharedTrack(of line: RealBranchLine) -> Bool {
-        sharesCorridors && laneIslands && lanes[line.id]?.contains { $0.shared != nil } == true
-            && (world.blockSections || Self.corridorSpec(of: line.id)?.sharesUnderSimpleRules == true)
-    }
-
     private func inLane(
         _ laid: WorldPath, of line: RealBranchLine, runs: RealLineRuns,
         frame: RealWorldFrame, railways: RealRailways, traces: RealRailwayTraces

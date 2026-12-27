@@ -66,7 +66,11 @@ internal object RealLineAcquisitionLaying {
         val marks get() = listOf(a, a + out, b - back, b)
         fun contains(low: Double, high: Double) = low > a + out + GAP && high < b - back - GAP
     }
-    data class Island(val a: Double, val low: Double, val high: Double, val b: Double, val out: Double = 6 * METRE)
+    data class Island(
+        val a: Double, val low: Double, val high: Double, val b: Double, val out: Double = 6 * METRE,
+        /** Decision 2305: out to the far side of another line's two tracks, over ramps with nodes along them. */
+        val isSpread: Boolean = false,
+    )
 
     /**
      * How far past its usual offset the second track stands [distance] along (iOS `islandOut`): out to an island's
@@ -76,6 +80,18 @@ internal object RealLineAcquisitionLaying {
         val island = islands.firstOrNull { distance > it.a && distance < it.b } ?: return 0.0
         val t = minOf((distance - island.a) / (island.low - island.a), (island.b - distance) / (island.b - island.high)).coerceIn(0.0, 1.0)
         return island.out * t * t * (3 - 2 * t)
+    }
+
+    /** Decision 2305: how fast it goes out there on a spread's ramps (iOS `spreadSlope`). */
+    fun spreadSlope(islands: List<Island>, distance: Double): Double {
+        val island = islands.firstOrNull { it.isSpread && distance > it.a && distance < it.b } ?: return 0.0
+        val ramp = when {
+            distance < island.low -> island.low - island.a
+            distance > island.high -> island.high - island.b
+            else -> return 0.0
+        }
+        val t = (distance - (if (ramp > 0) island.a else island.b)) / ramp
+        return island.out * 6 * t * (1 - t) / ramp
     }
     data class Crossover(val low: Double, val high: Double, val facing: Boolean)
     data class End(val at: Double, val short: Boolean)
@@ -332,7 +348,7 @@ internal object RealLineAcquisitionLaying {
             -OFFSET - islandOut(islands, main.distances[i])
         }
         return Parallel(
-            main.beside(indices, offsets, true), indices,
+            main.beside(indices, offsets, true, indices.map { -spreadSlope(islands, main.distances[it]) }), indices,
             if (ownStart) null else Build.NodeAt(0, a), if (ownEnd) null else Build.NodeAt(0, b),
         )
     }

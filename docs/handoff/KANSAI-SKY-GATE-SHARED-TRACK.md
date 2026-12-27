@@ -1,83 +1,95 @@
 # KANSAI-SKY-GATE-SHARED-TRACK：關西機場聯絡橋，JR 與南海共用一對軌道
 
-派工簡報 #336，決策 2305（已在 #3733 認領，決策檔還沒寫）。分支 `claude/project-thread-nf3920`。前一個工作階段壓縮 2 次，依決策 1895 停手交接。**還沒做完，不能合併。**
+派工簡報 #336、#338，決策 2305（已在 #3733 認領，決策檔還沒寫）。分支 `claude/project-thread-v486gw`，接替 #4386（那張不合併）。這個工作階段也壓縮了 2 次，依決策 1895 停手交接。**還有一個退步沒修（先南海後 JR 時兩條線都刪不掉），測試、Android、3D 量測與文件也還沒做完，不能合併。**
 
 ## 進度
 
-- 做到哪：只買南海時，兩軌已經走在 JR 的橋面上；兩家都買時還接不起來。先買 JR 再買南海，會退回旁邊的舊高架（和 main 一樣有假高架）；先買南海再買 JR，**關西機場線會買不下來**（main 上買得到，這是這個分支的退步）。
-- 已驗證什麼：Linux 探針實跑 NA、RSNA、NARS 三種順序的購買，數字在下面。沒有跑過任何單元測試，Kotlin 沒編譯過。
-- 下一步的第一個指令：`grep -n "let crosses = switch error" Sources/GamePresentation/RealLineAcquisition.swift`，在它前面印出每次重試的 `error` 與相撞那段軌道的兩端高度，再照「卡在哪裡」一處一處修。
+- 做到哪：兩種購買順序都買得到、都共用同一組雙軌；接不上時兩種順序也都買得到。先南海後 JR 時，關西機場線與空港線互相擋住、都不能刪，見「先修這個」。Kotlin 對應已改寫，**一次都沒編譯過**。
+- 已驗證什麼：Linux 探針實跑 12 種購買組合、4 個整天時刻表（下面有數字），0 死結。這些都是探針量的，單元測試的結果以 PR 說明為準。
+- 下一步的第一個指令：`grep -n "func passes" -A 20 Sources/GamePresentation/RealLineJoining.swift`，照「先修這個」改好，再跑 `swift build --build-tests -Xswiftc -warnings-as-errors -j 3` 與 `swift test --skip-build --filter KansaiSkyGateSharedTrackTests`。
+
+## 先修這個：先南海後 JR 時，兩條線都刪不掉
+
+最後一版的 NARS（真實與簡易規則都一樣）：刪關西機場線時說「請先刪除南海空港線」，刪空港線時又說「請先刪除關西機場線」。main 上兩條都刪得掉；這個分支較早的一版（v7）先刪關西機場線也可以，是後來改岔道位置之後才出現的。RSNA 沒有這個問題。
+
+- 已確認：存下來的世界裡，兩條線的月台設定都沒有用到對方的軌道。所以擋住的不是 `lineRunning(onTrackOf:in:)` 的前半段，是後半段的 `passes`。
+- 推測（還沒證實）：兩筆宣告方向相反，所以主線也會被當成客線問一次。`passes` 找的是「從自己的月台到下一站」的路，下一站的哪個月台都算，南海就可能找到開進 JR 月台的路，經過 JR 的軌道。
+- 建議的修法：`passes` 的終點只算這條線自己的月台（`own` 裡的）。改完要確認原本靠它擋下的路線仍然擋得住：跑 `SharedStationLayoutTests`、`RealLineBundleTests`、`RealLineJoiningTests` 與所有用到 `lineRemovalRefusal` 的測試。
+- `KansaiSkyGateSharedTrackTests.testTheSecondIsRemovedAndBoughtAgainOntoIt` 有測 NARS 刪掉後買的那條，修好前應該會紅。
 
 ## 設計
 
-四條軌道在橋的兩端都是「一家的兩軌在外、另一家的兩軌在內」，所以每一軌各用一組普通道岔接上同方向的那一軌，不必做立體交叉，也不會平面交叉。
+四條軌道在橋的兩端都是「一家的兩軌在外、另一家的兩軌在內」，所以每一軌各用一組普通道岔接上同方向的那一軌，不必做立體交叉。
 
-- 臨空城：南海第一軌在 JR 第一軌右側 11 m，第二軌在左側 16 m（JR 在 0 與 −5 m）。南海第二軌在車站靠陸地那一側從 JR 底下鑽過（不高於 10.2 m，JR 那裡是 18.4–19.3 m）。
-- 橋上：全部走 JR 的線形，軌道高 9.2 m（軌條 10.0 m）。
-- 過橋後：南海兩軌先分在 JR 兩側，第二軌再從 JR 上方跨回來（不低於 7.4 m，JR 這時應該已經下到隧道）。
-- 關西機場：南海在 JR 右側約 22 m 的相鄰月台。
+- 臨空城：南海兩軌在 JR 第一軌的 −15.9 與 +11.1 m，軌道高 14.0 m。
+- 橋上（沿線約 5,300–8,900 m）：只有一對軌道，走 JR 的線形，軌道高 9.2 m（軌條 10.0 m）。
+- 過橋後：南海第二軌在約 9,750–9,950 m 從 JR 上方跨回來（南海 7.4 m，JR −1.8 m）。
 - 後買的一家當客線，所以宣告兩筆方向相反的 `SharedCorridorSpec`（`nankaiOnKanku`、`kankuOnNankai`）；遙仍然跑在關西機場線上。簡易規則也共用（`sharesUnderSimpleRules`）。
-- 有客線在跑的時候，主線不能先拆（`LineRemoval` 原有的規則），這次不改：先拆客線，主線繼續營運。
+- 有客線在跑的時候主線不能先拆（`LineRemoval` 原有的規則），這次不改。
 
-主要程式：`RealLineLane.Shared`（`OverseasMaps.swift` 的南海空港線）、`RealLineLaying.laysSharedTrack(of:)`、`keptInLane(… shared:)`、`offer(for:)` 裡鋪兩段外擴的區塊、`corridorPlan(… spread:)`、`corridorTurnouts`、`divergesBetweenStations`；`Map3DSkyGateBridge.systems` 改成 JR 與南海都放在橋面高度；`RealLineLeftover.sharingLines` 讓先拆的那家留下的軌道能被接回。
+要看懂這些改動，先讀這幾處：
+
+| 位置 | 做什麼 |
+|---|---|
+| `RealLineLaying.laidOfferOnceClear` | 先只試共用。不成就在一份沒有列車的副本上再試：副本接得上，代表是列車壓在岔道位置，用既有文字請玩家等列車通過；副本也接不上，才照一般鋪法 |
+| `corridorTurnoutNodes`、`isOnlyAtNodes` | 岔道優先放在主線既有的節點（140–380 m 內），避開貼著走的軌道 |
+| `RealLineLane` 的 `besideHost` | 真的不能共用時改鋪在旁邊（關西機場線在南海左側 25 m），不再以 `invalidTrackGeometry` 被拒 |
+| `keptToOwnPlatforms(_:stops:on:in:)` | 終點站列出自己公司的另一個月台。少了它，南海的車會停進 JR 的月台，整天誤點變成 2／53／11 |
+| `RealLineBundle.on(_:)` | 換世界重算時要連 `lanes`、`trackLevels` 一起帶過去 |
+
+容易踩到的一點：`RealLineLayingWork` 只用「買哪條線」當快取的鍵，不看是哪個世界。換了世界一定要用 `on(world)` 開新的，不然會拿到舊世界的拒絕理由。
 
 ## 量到的數字
 
-只買南海（真實規則）：改前 82 段、2,305,445,828，改後 84 段、2,213,387,767，買完當下 0 死結；整天時刻表還沒跑。沿南海線量，左右是對 JR 第一軌的距離，單位公尺：
+R＝阪和線、S＝關西機場線、H＝遙、N＝南海本線、A＝南海空港線，照購買順序排。
 
-| 位置 | 第二軌 | 第一軌 | 軌道高 |
-|---|---|---|---|
-| 4,400（臨空城） | −15.6 | +11.4 | 14.1 |
-| 5,200 | −4.8 | +0.2 | 9.2 |
-| 6,000–8,400（橋上） | −4.3 到 +0.7 | +0.7 到 +5.7 | 9.2 |
-| 9,200 | −6.8 | +20.2 | 8.1 |
-| 9,600 | +16.7 | +32.2 | 7.3 |
-| 10,800（機場端） | +34.4 | +37.6 | 1.1 |
+**購買**（最後一版程式）：真實規則 NARSH、RSHNA、NRSHA、NARS、RSNA、RSH、NA、RS，簡易規則 NARS、RSNA、NA、RS，全部買得成，買完當下 0 死結。RSH 真實與 RS 簡易的整個世界和 main 逐位元組相同，所以沒買南海的玩家不受影響。
 
-改前（main `a98da890`）的整天時刻表，給改後對照。R＝阪和線、S＝關西機場線、H＝遙、N＝南海本線、A＝南海空港線，照購買順序排；全部 0 死結：
+| 買什麼 | main 價格（段數） | 改後價格（段數） |
+|---|---|---|
+| 空港線，先買 | 2,305,445,828（82） | 2,213,346,842（84） |
+| 空港線，JR 之後買 | 2,193,810,156 | 1,109,655,332（64） |
+| 關西機場線，南海之後買 | 2,384,465,064 | 1,413,579,757（65） |
 
-| 世界 | 沒發車 | 誤點 | 出庫誤點 | 尖峰最大間隔增加 |
-|---|---|---|---|---|
-| NA 真實 | 0 | 0 | 0 | 0 分 |
-| RSH 真實 | 1 | 34 | 11 | 27 分 |
-| RSHNA 真實 | 1 | 34 | 11 | 27 分 |
-| NARSH 真實 | 1 | 34 | 11 | 27 分 |
-| NA 簡易 | 0 | 0 | 0 | 0 分 |
-| RS 簡易 | 13 | 89 | 16 | 19 分 |
-| RSNA 簡易 | 11 | 60 | 17 | 16 分 |
-| NARS 簡易 | 11 | 60 | 17 | 16 分 |
+**整天時刻表**（沒發車／誤點／出庫誤點／尖峰最大間隔增加），全部 0 死結，機場各線與遙都是 0 誤點：
 
-簡報要求 0 誤點、0 沒發車，但只有 JR 時 main 本來就不是 0（決策 2236 也記過）。改後和這張表比，不放寬預算。
+| 世界 | main | 改後 |
+|---|---|---|
+| RSHNA 真實 | 1／34／11／27 分 | 相同 |
+| NARSH 真實 | 1／34／11／27 分 | 相同 |
+| NARS 簡易 | 11／60／17／16 分 | 相同 |
+| RSNA 簡易 | 11／60／17／16 分 | 11／58／16／19 分 |
+| NA 真實 | 0／0／0／0 分 | 相同（較早一版量的） |
 
-## 卡在哪裡
+RSNA 簡易只有阪和線不同：少 2 班誤點，但和歌山 08:21 的間隔是 18.5 分（main 15.5 分）。這一項變差，請總控看能不能接受；沒有放寬任何預算。前四列是在較早一版量的：NARSH、RSHNA 的最後一版世界和那一版逐位元組相同；簡易規則的兩列沒有再比，要補跑一次。
 
-兩種順序都找得到兩端的岔道位置（NARS：沿關西機場線 4,989 到 9,221；RSNA：沿空港線 2,607 到 6,838），都是鋪下去時被拒絕：`trackConflict`，兩軌交會但高度差不到 8 m。
+**接不上時**（用探針強制不准共用）：先 JR 再買空港線 2,178,692,914（68 段）；先南海再買關西機場線 2,396,041,926（85 段），之後遙也買得到。
 
-**先南海後 JR（NARS）**，每次重試撞到的地方不同：
+**白天買**：先南海時，10:16–10:31 每分鐘試買一次關西機場線，約一半的時刻買得成，其餘最多等 5 分鐘。先 JR 時，空港線 07:00 買得成，07:01–07:14 每分鐘都請玩家等候，07:15 又買得成。連等 14 分鐘偏長，要不要縮短請總控看。
 
-| 重試 | 沿關西機場線 | 南海軌道高 | 關西機場線的高度 |
-|---|---|---|---|
-| 高架，不清空交會處 | 78–138（日根野，撞阪和線；JR 先買時同樣先撞再靠重試過關） | 40.6 | 39.6–40.5 |
-| 高架與共用站一起抬高 | 9,832–9,979（南海第二軌跨回來的地方） | 7.4 到 6.7 | 5.9 到 5.3，要低於約 −0.6 |
-| 清空交會處 | 9,114–9,248（機場端岔道，在 9,221 前後） | 8.7 到 8.5 | 7.9 到 7.8 |
+**拆掉重買**（最後一版）：
 
-要修的有兩件：關西機場線在岔道處的高度要等於它接上的南海軌道，不能差 0.7 m；岔出去之後要在 9,830 之前下到南海第二軌底下。JR 先買時自己就會下去（9,500 是 −1.0 m、9,600 是 −2.2 m），當客線時沒有。共用走廊都失敗後的退路也以 `invalidTrackGeometry` 被拒，所以整條買不下來；退路至少要能買到。
+| 世界 | 做什麼 | 結果 |
+|---|---|---|
+| RSNA 真實 | 拆空港線再買；兩條都拆，再照兩種順序買 | 都成功 |
+| RSNA 簡易 | 兩條都拆，先買空港線 | 成功 |
+| RSHNA 真實 | 拆空港線再買 | 成功 |
+| main 存檔 NA | 拆空港線再買，接著買阪和線、關西機場線 | 成功 |
+| main 存檔 RSHNA | 拆空港線再買 | 成功，改成共用 |
+| main 存檔 NARS | 兩條都拆，先買空港線 | 成功，改成共用 |
+| NARS 真實、簡易 | 先拆關西機場線 | **被拒，兩條都拆不掉** |
 
-**先 JR 後南海（RSNA）**：撞到的是同一次鋪設中新產生的軌道（1433 號），退回後查不到位置。可能是 JR 被切開後的半段，也可能是南海自己的另一段，還沒確認。JR 在 9,500–9,600 是 −1.0 到 −2.2 m，南海第二軌在那裡要不低於 7.4 m，先查岔道到那裡爬不爬得上去。
-
-最後一次改動讓清空交會處時略過岔道外 200 m 內的並行軌道（`corridorTurnoutBeside`），兩種順序都沒有因此成功，修好後要重看它還需不需要。
+已知一種邊角：main 時買的 NARS 存檔，兩條都拆、先買關西機場線再買空港線，空港線會鋪在旁邊而不共用，和 main 一樣（較早一版量的）。
 
 ## 還沒做
 
-1. 修好上面兩種順序，再跑 RSH、RSHNA、NARSH、拆掉其中一家、拆掉重買、舊存檔載入（軌道不動、不當掉），真實與簡易規則都要。
-2. 整天時刻表，和上面的表比。
-3. 測試：`KansaiWave2BKeihanNankaiTests`、`TokyoCorridorEngineATests.testKansaisStoreysAndLanesAreLaidAsBefore`（只准空港線的指紋變；現在是遙 `33b301ac1e4390d2`、空港線 `ee733df2dff90b83`）、`Map3DSkyGateBridgeTests`（補只有南海的順序）、`Map3DRinkuGateTowerTests`、`SharedStationLayoutKansaiTests`、`RealLineBoughtAgainKansaiTests`、`KansaiEveryLineDualGroundTests`、`RealLineBundleTests`、`Map3DPlacementAuditKansaiTests`、`Map3DOunaskoskenSiltaTests`（橋面高度現在也給南海，`held.count` 可能不再是 2）。
-4. 3D：海上只剩一座橋；臨空門塔大樓每種順序都要站出來；重量決策 2236 §5（臨空城端被壓低的車道，見 `SKY-GATE-BRIDGE.md`，成因就是南海的假高架）與決策 2049 §6（機場站外坡道牆被穿過）改前改後。`Map3DRoadBridgeBuilder.swift` 被 Android 鎖雜湊，簡報不准改；假高架消失後若還需要改，先請總控裁決。
-5. Android：Kotlin 對應的第一版已寫在 `RealLineJoiningEngine.kt`、`OverseasMapsEngine.kt`、`RealLineAcquisitionGeometry.kt`、`RealLineAcquisitionLaying.kt`、`RealLineAcquisitionRebuild.kt`，沒有編譯過。Swift 定案後才更新 `RealLineAcquisitionEngineTest`、`HighSpeedDemoAndJoiningEnginesTest`、`OverseasAndOvertakeLoopEnginesTest` 的雜湊，並補 Kotlin 測試。在那之前這三個測試一定紅。
-6. 海面、臨空城、關西機場三處的改前改後圖，標明是 Linux 預覽。
-7. `docs/decisions/2305.md`、決策 2049、2236、1349 的補註、`SKY-GATE-BRIDGE.md`、`WhatsNewNext/new/` 小卡（含日文）。
-8. `doc_numbers.py --check`、`check_terms.py --check`、介面守則檢查，再請總控審。
+1. **Swift 測試**：新的 `KansaiSkyGateSharedTrackTests`（4 項）與改過的 `Map3DSkyGateBridgeTests` 要實跑。另外要跑 `TokyoCorridorEngineATests`（只准空港線的指紋變；現在是遙 `33b301ac1e4390d2`、空港線 `ee733df2dff90b83`，另有一份共用月台的清單）、`Map3DRinkuGateTowerTests`、`SharedStationLayoutKansaiTests`、`SharedStationLayoutAirportLinesTests`、`RealLineBoughtAgainKansaiTests`、`KansaiEveryLineDualGroundTests`、`RealLineBundleTests`、`Map3DOunaskoskenSiltaTests`（`held.count` 可能不再是 2）、`Map3DPlacementAuditTests` 的關西部分、`KansaiWave2BKeihanNankaiTests`、`KansaiHanwaKankuTests`、`RealLineJoiningTests`、`RealLineLaneRoundTripTests`、`RealLineQuadTrackTests`、`RealLineLayingPreferenceSweepTests`、`WhatsNewTests`。
+2. **Android**：先編譯改過的五個 Kotlin 檔（`RealLineJoiningEngine.kt`、`HighSpeedDemoEngine.kt`、`RealLineAcquisitionGeometry.kt`、`RealLineAcquisitionLaying.kt`、`RealLineAcquisitionOffers.kt`）。再更新鎖 Swift 雜湊的測試：`HighSpeedDemoAndJoiningEnginesTest`、`RealLineAcquisitionEngineTest`、`OverseasCatalogLinesTest`、`ExplorationBountySpecTest`、`OverseasAndOvertakeLoopEnginesTest`、`KansaiWave3AWiringSpecTest`、`KansaiWave3JRWiringSpecTest`、`TrainAppearanceOverrideEngineTest`、`TaiwanBranchThroughSpecTest`，每個檔有原文與去掉註解空白兩個值。`HighSpeedDemoAndJoiningEnginesTest` 的 `corridors` 對照值會變，因為多印兩筆宣告；更新前先拿掉那兩行，確認其餘算回舊值。最後補岔道、坡度、終點月台的 Swift／Kotlin 對拍。Kotlin 的規劃從不鋪共用走廊，所以沒有搬 `laidOfferOnceClear`，決策檔要寫明。在這之前 Android 的測試一定紅。
+3. **3D**：海上只剩一座橋、臨空門塔大樓每種順序都站出來；重量決策 2236 §5（main：只有 JR 時 36 m、兩家都買 156 m 的軌道上方有車道占到列車空間）與決策 2049 §6 改前改後。量測用的暫時測試已寫好，沒有編譯過，和探針放在一起。`Map3DRoadBridgeBuilder.swift` 被 Android 鎖雜湊，不准改。
+4. 海面、臨空城、關西機場三處的改前改後圖，標明「Linux 預覽」。
+5. `docs/decisions/2305.md`（五個角度、參考查核），決策 2049、2236、1349 與 `SKY-GATE-BRIDGE.md` 的補註，`WhatsNewNext/new/` 小卡（含日文）。
+6. `doc_numbers.py --check`、`check_terms.py --check`、介面守則檢查、CI 全綠，再請總控審。做完後刪掉這個檔。
 
-存檔版本 131、golden schema 79 不動，GameCore 沒有改。要改 GameCore 時先停下來附數據請總控裁決。
+平地規則沒有量過。實機畫面沒有看過。存檔版本 131、golden schema 79 不動，GameCore 沒有改；要改 GameCore 時先停下來附數據請總控裁決。
 
-量測用的探針（購買、匯出軌道、跑整天時刻表）與被拒紀錄沒有放進這個分支，交給總控一份，接手的人向總控拿。
+探針、除錯補丁、3D 量測用的暫時測試與全部紀錄沒有放進這個分支，向總控拿（資料夾 `handoff-336`，這一輪的在 `v486gw`）。

@@ -107,11 +107,15 @@ internal object RealLineAcquisitionOffers {
         val corridors: Boolean = false, val align: Boolean = true, val islands: Boolean = true,
         val depot: Boolean = true, val whereItStood: Boolean = false, val joining: Boolean = false,
         val shared: Boolean = false, val clearing: Boolean = false, val besideThrough: Boolean = false,
+        /** Decision 2305: laid onto the track the two lines share or refused (`onlyOnSharedTrack`), or in the lane beside it (`besideHost`). */
+        val onlyOnSharedTrack: Boolean = false, val besideHost: Boolean = false,
     )
 
     data class Inputs(
         val hasTracedDepot: Boolean = false, val hasSecondLead: Boolean = false,
         val optionalDepot: Boolean = false, val hasHost: Boolean = false, val hasPlatformEnds: Boolean = false,
+        /** Decision 2305: whether the line has a lane beside its host's track (`SharedCorridorSpec.besideHost`) and none of its own. */
+        val hasLaneBesideHost: Boolean = false,
         val hasTrackLeft: Boolean = false, val sharesIslands: Boolean = false, val landCheckOnly: Boolean = false,
         val gradedSystems: Set<String> = setOf("jreast", "keikyu", "keisei", "metro", "mm", "toei", "tokyu"),
     )
@@ -192,9 +196,17 @@ internal object RealLineAcquisitionOffers {
                     o.copy(realDepots = false)
                 }
                 1 -> if (o.grades && line.system in inputs.gradedSystems) o.copy(grades = false) else return first
-                2 -> if (o.corridors && inputs.hasHost) o.copy(corridors = false) else return first
+                2 -> {
+                    if (!o.corridors || !inputs.hasHost || o.onlyOnSharedTrack) return first
+                    val apart = o.copy(corridors = false)
+                    if (!inputs.hasLaneBesideHost) apart else {
+                        val alone = search(apart, depth + 1)
+                        if (alone.acquired) return alone
+                        apart.copy(besideHost = true)
+                    }
+                }
                 3 -> if (o.align && inputs.hasPlatformEnds && !inputs.hasTrackLeft) o.copy(align = false) else return first
-                4 -> if (o.islands && inputs.sharesIslands) o.copy(islands = false) else return first
+                4 -> if (o.islands && inputs.sharesIslands && !o.onlyOnSharedTrack) o.copy(islands = false) else return first
                 else -> if (inputs.optionalDepot) o.copy(depot = false) else return first
             }
             return search(plain, depth + 1).takeIf { it.acquired } ?: first

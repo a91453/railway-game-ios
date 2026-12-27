@@ -1043,7 +1043,9 @@ extension RealLineLaying {
             // first's.
             let ahead = secondTrack(at: along + RealLineAcquisition.metre) - secondTrack(at: along - RealLineAcquisition.metre)
             let found = spec.joinsByTurnouts
-                ? Self.corridorTurnouts(first: first, second: second, way: way, secondWay: onward ? ahead.unit : ahead.unit.reversed, tracks: samples, isOnlyAtNodes: atNodes)
+                ? Self.corridorTurnouts(
+                    first: first, second: second, way: way, secondWay: onward ? ahead.unit : ahead.unit.reversed, tracks: samples, isOnlyAtNodes: atNodes
+                )
                 : Self.corridorJunction(first: first, second: second, way: way, tracks: samples)
             guard let junction = found else { return nil }
             guard cuts.mayBeCut(near: junction.onNear.at, far: junction.onFar.at) else { return nil }
@@ -1111,12 +1113,14 @@ extension RealLineLaying {
     }
 
     /// Decision 2305: how far along a turnout onto the other's track is tried
-    /// again and how many times, how far from that track the line's own is where it begins, and
-    /// how long it is: a curve of some 700 m radius either way.
+    /// again and how many times, how far from that track the line's own is
+    /// where it begins, and the lengths it is tried in: curves of some 700 to
+    /// 2,000 m radius either way.
     static let corridorTurnoutStep = 20 * RealLineAcquisition.metre
     static let corridorTurnoutTries = 150
     static let corridorTurnoutApart = (4.6 * RealLineAcquisition.metre)...(10 * RealLineAcquisition.metre)
     static let corridorTurnoutLengths = [150, 200, 250].map { $0 * RealLineAcquisition.metre }
+    /// Decision 2305: how far ahead a node of that track's own is one to end on.
     static let corridorTurnoutNodes = (140 * RealLineAcquisition.metre)...(380 * RealLineAcquisition.metre)
     /// Decision 2305: the widest curve a turnout may part from that track by.
     static let corridorTurnoutParts = 5_000 * RealLineAcquisition.metre
@@ -1130,7 +1134,10 @@ extension RealLineLaying {
     /// each comes onto the one of its own way across nothing. `nil` where they
     /// do not stand so (Nankai's track of a game saved before the decision,
     /// both on JR's right), or one may not be cut.
-    static func corridorTurnouts(first: WorldVector, second: WorldVector, way: WorldVector, secondWay: WorldVector, tracks: TrackSamples, isOnlyAtNodes: Bool = false) -> CorridorJunction? {
+    /// Only onto nodes that track has already with `isOnlyAtNodes`.
+    static func corridorTurnouts(
+        first: WorldVector, second: WorldVector, way: WorldVector, secondWay: WorldVector, tracks: TrackSamples, isOnlyAtNodes: Bool = false
+    ) -> CorridorJunction? {
         // The second track lies on the same side of the first in every line
         // (``RealWorldDemo/TrackPlan``).
         let secondSide = (second - first).dot(way.normal)
@@ -1160,9 +1167,11 @@ extension RealLineLaying {
         // Its own nodes ahead first, the nearest first.
         let nodes = tracks.edges.flatMap { edge in edge.plainEnds.map { WorldVector($0.at.plan) } }.filter { node in
             let ahead = node - here.first.on.point
-            return corridorTurnoutNodes.contains(ahead.dot(here.first.on.way)) && abs(ahead.dot(here.first.on.way.normal)) < abs(toFirst) + corridorTurnoutApart.upperBound
+            return corridorTurnoutNodes.contains(ahead.dot(here.first.on.way))
+                && abs(ahead.dot(here.first.on.way.normal)) < abs(toFirst) + corridorTurnoutApart.upperBound
         }.sorted { ($0 - here.first.on.point).length < ($1 - here.first.on.point).length }
-        let places = nodes.map { (point: $0, isNode: true) } + (isOnlyAtNodes ? [] : corridorTurnoutLengths).map { (point: here.first.on.point + here.first.on.way * $0, isNode: false) }
+        let places = nodes.map { (point: $0, isNode: true) }
+            + (isOnlyAtNodes ? [] : corridorTurnoutLengths).map { (point: here.first.on.point + here.first.on.way * $0, isNode: false) }
         for place in places {
             guard let there = pair(abreastOf: place.point), there.first.on.cuts, there.second.on.cuts,
                   !place.isNode || nodes.contains(there.first.on.point) && nodes.contains(there.second.on.point),

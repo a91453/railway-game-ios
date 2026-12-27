@@ -5,8 +5,8 @@ import XCTest
 
 /// Decision 2236: Sky Gate Bridge R to Kansai Airport: the studio's four pieces
 /// as they were passed, laid as its table lays them and closed at every joint;
-/// JR's two tracks level on the lower deck whichever line is bought first,
-/// with room for a train and its wires; Nankai's viaduct left beside it; the
+/// the two tracks JR and Nankai share (decision 2305) level on the lower deck
+/// whichever line is bought first, with room for a train and its wires; the
 /// map's road on the upper deck; and a line bought before it left as it was.
 @MainActor
 final class Map3DSkyGateBridgeTests: XCTestCase {
@@ -84,12 +84,13 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         XCTAssertLessThan(worst, 0.01)
     }
 
-    /// JR's Kansai Airport Line, once bought, on the lower deck from end to
-    /// end: level, both its tracks between the barriers, nothing of the
-    /// bridge in the space a train and its wires take; with the Haruka, and
-    /// with Nankai's line before or after it.
-    func testJRsTrainsRunOnItsLowerDeck() throws {
-        for order in Self.orders where order.contains("jrwest:S") {
+    /// JR's Kansai Airport Line or Nankai's Airport Line, once bought, on the
+    /// lower deck from end to end: level, two tracks between the barriers,
+    /// nothing of the bridge in the space a train and its wires take; with the
+    /// Haruka too, and the same two tracks for both companies (decision 2305),
+    /// whichever is bought first.
+    func testTheTrainsRunOnItsLowerDeck() throws {
+        for order in Self.orders where !order.isEmpty {
             let game = try Self.game(order)
             let deck = try XCTUnwrap(game.builder.skyGateDeck, "\(order): the bridge does not stand")
             let solid = Self.Solid(game.builder.skyGateBridge(frame: game.frame))
@@ -129,8 +130,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         }
     }
 
-    /// It stands with nothing bought and with only Nankai's line, whose own
-    /// viaduct runs beside it; in full close by and from afar, its straight
+    /// It stands with nothing bought and with only Nankai's line; in full close by and from afar, its straight
     /// truss spans one shared mesh, its feet and its lamps' tops over the sea
     /// where the studio has them; and the game draws its rails on it, their
     /// beds down to its floor, and none of its own viaduct.

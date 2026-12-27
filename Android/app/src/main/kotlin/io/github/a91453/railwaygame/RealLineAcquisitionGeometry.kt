@@ -424,12 +424,14 @@ internal object RealLineAcquisitionGeometry {
     data class TrackPlan(val nodes: List<Node>, val distances: List<Double>, val curves: List<TrackClearanceCurve.Cubic>) {
         fun index(at: Double) = distances.indexOfFirst { abs(it - at) < 1 }.takeIf { it >= 0 }
 
-        fun beside(indices: List<Int>, offsets: List<Double>, following: Boolean): TrackPlan {
+        /** [slopes], how fast the offset grows at each node where a ramp has nodes along it (decision 2305); none, along this track's way. */
+        fun beside(indices: List<Int>, offsets: List<Double>, following: Boolean, slopes: List<Double> = emptyList()): TrackPlan {
             val ds = indices.map { distances[it] }
             val shifted = indices.mapIndexed { i, index ->
                 val n = nodes[index]
                 val dir = n.direction.unit
-                Node((n.point.vector + dir.normal * offsets[i]).plan, dir, n.height)
+                val slope = if (slopes.isEmpty()) 0.0 else slopes[i]
+                Node((n.point.vector + dir.normal * offsets[i]).plan, if (slope == 0.0) dir else (dir + dir.normal * slope).unit, n.height)
             }
             val edges = (0 until indices.lastIndex).map { i ->
                 val a = shifted[i]
