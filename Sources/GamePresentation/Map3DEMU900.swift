@@ -36,9 +36,7 @@ public enum Map3DEMU900 {
     public static func model(_ role: Role, reversed: Bool = false, far: Bool = false, light: Bool = false) -> Map3DModelPack.Model {
         let m: Map3DModelPack.Model
         // Decision 1106: every car the studio's, near and far; the `light`
-        // units are the studio's far cars, the ED's too since its
-        // revision-3 (decision 904's later note: 2,178 triangles, fewer
-        // than #1339's 2,188).
+        // units are the studio's far cars.
         if let studio = studioCar(role, far: far || light, named: id(role, reversed: reversed, far: far, light: light)) {
             m = studio
         } else {
@@ -51,20 +49,27 @@ public enum Map3DEMU900 {
     /// Decision 904: the colours of the studio cab's palette indices, in the
     /// order its material names were given to `glb_to_swift.py` (the
     /// brief's §4): body, roof, band, mask, glass, white, steel, dark,
-    /// headlamp, taillamp.
+    /// headlamp, taillamp; since decision 2319 the cab's own glass, last.
     static let meshPalette: [UInt32] = [
         bodyColor, roofColor, band, rubber, glass, Map3DPalette.tileWhite, Map3DPalette.steel, Map3DPalette.dark,
-        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern, glass,
     ]
+    /// The palette index of the saloon's windows, lit at night, the doors' too.
+    static let glassIndex = 4
+    /// Decision 2319: the palette index of the windscreen, the driver's side
+    /// windows and the crew doors' windows, dark at night.
+    static let cabGlassIndex = 10
+    /// The ED's glass ahead of this is all the cab's: the front passenger
+    /// door's ends at 5.81 m, the crew door's window begins at 6.55 m.
+    static let cabGlassFrom: Float = 6.2
+    /// How much of the ED's front the light does not reach at night: half
+    /// its length less ``cabGlassFrom``, past the usual cab's 2.8 m.
+    static let cabReach: Float = 21.58 / 2 - cabGlassFrom
 
-    /// The studio's mesh `role` is drawn with (``encoded``): decision 904's
-    /// driving car (ED), its cab at +x (the private assets repository's
-    /// `game-art-previews/docs/art/tra-emu900-face-2026-11/revision-2`, #217;
-    /// since decision 904's later note its reduced revision-3, #1006;
-    /// lessons in `docs/studio/lessons/tra-emu900-face.md`), and decision
-    /// 1106's middle cars (`tra-emu900-mid-2026-12/revision-2`, reviewed
-    /// twice; lessons in `docs/studio/lessons/tra-emu900-mid.md`): the EM900
-    /// for the three EMs, the EP900, its pantograph at +x, for the two EPs.
+    /// The studio's mesh `role` is drawn with (``encoded``), decision 2319's
+    /// (decisions 904 and 1106 brought in the first ones): the driving car
+    /// (ED), its cab at +x, the EM900 for the three EMs, and the EP900, its
+    /// pantograph at +x, for the two EPs.
     static func studioName(_ role: Role, far: Bool) -> String {
         let car: String
         switch role {
@@ -81,7 +86,8 @@ public enum Map3DEMU900 {
     static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
         guard let text = encoded[studioName(role, far: far)],
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 4) else { return nil }
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette,
+                                                          glass: glassIndex, cabGlass: cabGlassIndex) else { return nil }
         return decoded
     }
 
