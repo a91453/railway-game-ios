@@ -76,22 +76,30 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
     /// The line bought second runs on the first's track, so it is the one that
     /// can be removed; bought again it takes up what it left and is back on
     /// the bridge, and the other's track lies as it did.
+    /// Under either rules neither company's line holds the other's as well:
+    /// Nankai's, laid first, was once found on JR's track (its shortest way to
+    /// any platform at Kansai Airport), and neither could be removed.
     func testTheSecondIsRemovedAndBoughtAgainOntoIt() throws {
-        for order in [Self.jr + Self.nankai, Self.nankai + Self.jr] {
-            let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        for (rules, order) in [
+            (NewGameRules.realistic, Self.jr + Self.nankai), (.realistic, Self.nankai + Self.jr), (.simple, Self.nankai + Self.jr),
+        ] {
+            let session = try KansaiRailwaysTests.kansai(rules: rules)
             _ = try SharedStationLayoutTests.buy(order, on: session)
-            let second = order[3], first = order[1]
+            let second = order[3], first = order[1], label = "\(rules) \(order)"
             let host = try XCTUnwrap(session.world.acquisition(of: first)?.line)
-            XCTAssertNotNil(session.lineRemovalRefusal(host), "\(order): the other's trains run on it")
-            session.selectLine(try XCTUnwrap(session.world.acquisition(of: second)?.line))
+            XCTAssertNotNil(session.lineRemovalRefusal(host), "\(label): the other's trains run on it")
+            let guest = try XCTUnwrap(session.world.acquisition(of: second)?.line)
+            XCTAssertNil(session.lineRemovalRefusal(guest), label)
+            session.selectLine(guest)
             session.removeSelectedLine()
-            XCTAssertNil(session.world.acquisition(of: second), "\(order): \(session.message?.text ?? "")")
+            XCTAssertNil(session.world.acquisition(of: second), "\(label): \(session.message?.text ?? "")")
+            XCTAssertNil(session.lineRemovalRefusal(host), "\(label): nothing runs on it now")
             let track = session.world.acquisition(of: first)?.track ?? []
             func laid() -> [WorldCoordinate?] { track.map { session.world.trackGeometry(of: $0)?.location(at: 0).position } }
             let before = laid()
             _ = try SharedStationLayoutTests.buy([second], on: session)
-            XCTAssertEqual(laid(), before, "\(order)")
-            try checkShared(session, "\(order) \(second) again")
+            XCTAssertEqual(laid(), before, label)
+            try checkShared(session, "\(label) \(second) again")
         }
     }
 

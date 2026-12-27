@@ -581,6 +581,13 @@ extension RealLineLaying {
     /// track after, or leaves it before) are tried first, so a line that
     /// does run over it is found in a way or two (the removal's
     /// confirmation asks each time it is drawn).
+    ///
+    /// Decision 2305: two stops its own track joins from platform to
+    /// platform are not asked. The way found is the shortest to any
+    /// platform at the next stop, the other line's too, so the line laid
+    /// first (Nankai's, its track whole) would be found on the track of the
+    /// one laid onto it, each would hold the other, and neither could be
+    /// removed.
     static func passes(
         _ line: ServiceLine, laidOn own: Set<TrackEdgeID>, over track: Set<TrackEdgeID>, first: [String] = [], in world: GameWorld
     ) -> Bool {
@@ -588,10 +595,15 @@ extension RealLineLaying {
             node.ends.contains { own.contains($0.edge) } && node.ends.contains { track.contains($0.edge) }
         }
         guard meet else { return false }
+        let whole = joined(own, in: world)
+        func platforms(at stop: StationID) -> [TrackPlatform] { world.network.platforms(of: stop).filter { own.contains($0.edge) } }
+        func isWhole(_ from: StationID, _ to: StationID) -> Bool {
+            !Set(platforms(at: from).compactMap { whole[$0.edge] }).isDisjoint(with: platforms(at: to).compactMap { whole[$0.edge] })
+        }
         let named = Set(line.stops.filter { stop in world.station(id: stop).map { first.contains($0.name) } == true })
-        let legs = zip(line.stops, line.stops.dropFirst()).flatMap { [($0, $1), ($1, $0)] }
+        let legs = zip(line.stops, line.stops.dropFirst()).filter { !isWhole($0, $1) }.flatMap { [($0, $1), ($1, $0)] }
         for (from, to) in legs.filter({ named.contains($0.0) }) + legs.filter({ !named.contains($0.0) }) {
-            for platform in world.network.platforms(of: from) where own.contains(platform.edge) {
+            for platform in platforms(at: from) {
                 for direction in [TrackEdgeDirection.forward, .backward] {
                     let offset = direction == .forward ? platform.end : (world.network.edge(platform.edge)?.length ?? 0) - platform.start
                     let start = TrainPosition.onEdge(TrackTraversal(edge: platform.edge, direction: direction), offset: offset)
@@ -600,6 +612,26 @@ extension RealLineLaying {
             }
         }
         return false
+    }
+
+    /// Decision 2305: which of `edges` are joined to one another at nodes,
+    /// by those edges alone: the same number for each of a joined piece.
+    private static func joined(_ edges: Set<TrackEdgeID>, in world: GameWorld) -> [TrackEdgeID: Int] {
+        var piece: [TrackEdgeID: Int] = [:]
+        for first in edges.sorted() where piece[first] == nil {
+            let number = piece.count
+            piece[first] = number
+            var open = [first]
+            while let next = open.popLast() {
+                guard let edge = world.network.edge(next) else { continue }
+                for end in [edge.from, edge.to].flatMap({ world.network.node($0)?.ends ?? [] })
+                where edges.contains(end.edge) && piece[end.edge] == nil {
+                    piece[end.edge] = number
+                    open.append(end.edge)
+                }
+            }
+        }
+        return piece
     }
 }
 
