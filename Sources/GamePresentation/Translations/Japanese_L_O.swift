@@ -564,6 +564,7 @@ Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
 Neutral	ニュートラル
 New	追加
+New 3D models on Taiwan's map: the Queen's Head at Yehliu, the Miramar Ferris wheel in Taipei, and Ci'en Pagoda and Lalu Island at Sun Moon Lake.	台湾の3D地図に新しいモデルが登場。野柳の女王頭、台北の美麗華観覧車、日月潭の慈恩塔と拉魯島です。
 New 3D models: Kaohsiung's Gushan and Cijin ferry terminals, and Huis Ten Bosch in Sasebo with its tall Dutch tower and gabled canal houses.	3D地図に新しいモデルが登場。高雄の鼓山・旗津フェリーターミナルと、佐世保のハウステンボスの高いオランダ風タワーや切妻屋根の運河沿いの街並みを収録しました。
 New Bus Route from Here	この駅から新しいバス路線
 New Game Options	ニューゲームの設定

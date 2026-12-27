@@ -79,14 +79,17 @@ enum Map3DOitaUsaJinguGrove {
         drapes: true)
 }
 
-/// Ci'en Pagoda's grove: all round the hilltop but the white steps and
-/// forecourt to the north and the footpath and steps up from the south
-/// and west.
+/// Ci'en Pagoda's grove: all round the hilltop but the footpath up from
+/// the south and west. Decision 2294: without the trees where the pagoda's
+/// three terraces and its steps now stand (nine near, six far), its forest
+/// floor drawn back from them; the rest where it was, the woods on the lake's
+/// side with it, before the terraces' foundations.
 enum Map3DCienPagodaGrove {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-cien-pagoda-grove", map: "taiwan",
-        // The pagoda's middle (``Map3DCienPagoda``), moved 0.15 m west
-        // and 0.85 m south: `--centre`'s shift of the grove.
+        // The first pagoda's middle (decision 928), moved 0.15 m west and
+        // 0.85 m south, `--centre`'s shift of the grove: 2.77 m south of
+        // the pagoda's now (``Map3DCienPagoda``).
         latitude: 23.8419448, longitude: 120.9207995,
         // Its banks down to 1 m under the lowest ground under it, 19.18 m
         // below the hilltop at the pagoda's middle.

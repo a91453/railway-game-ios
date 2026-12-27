@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark yehliu-mushroom-rock-a: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "yehliu-mushroom-rock-a" : {
-      "hash" : "8d3537dc2f74faac",
-      "triangles" : 524
+      "hash" : "7eee7c18ae950f62",
+      "triangles" : 614
     },
     "yehliu-mushroom-rock-a-far" : {
-      "hash" : "d0aa27178fed7849",
-      "triangles" : 128
+      "hash" : "e5882cfadf46b49c",
+      "triangles" : 274
     }
   }
 }
