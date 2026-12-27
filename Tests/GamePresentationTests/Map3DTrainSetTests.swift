@@ -105,9 +105,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     : set.key == "metroC341" && [set.headName, set.tailName].contains(name) ? 4_500...4_600
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
                     : set.key == "sanying" ? 4_200...4_400
-                    // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
-                    // 3,036 the others near, 1,384 to 1,952 far.
-                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
+                    // Decision 2306: the studio's new Taroko, 6,766 a cab and 4,184
+                    // to 4,484 the others near, 1,876 to 2,506 far.
+                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_800...6_800
                     // Decision 2301: the studio's second Puyuma, 6,690 a cab and
                     // 3,956 to 4,080 the others near, 1,624 to 2,848 far.
                     : ["puyuma", "puyumaFar"].contains(set.key) ? 1_600...6_700
@@ -297,6 +297,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DNankai8300.key, Map3DNankai8300.key + "Far",
                        Map3DNankai12000.key, Map3DNankai12000.key + "Far",
                        Map3DKyushu305.key, Map3DKyushu305.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 2306: the Taroko's cars 3 and 6, their single-arm pantographs raised to 4.84 m.
+                    : [Map3DTEMU1000.key, Map3DTEMU1000.key + "Far"].contains(set.key) ? 4.0...4.85
                     // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
                     : muSky ? 3.9...4.6
                     // Decision 1602: the 2200 series' raised pantographs on cars 1, 4 and 6.

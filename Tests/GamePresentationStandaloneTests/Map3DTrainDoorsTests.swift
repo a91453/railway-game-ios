@@ -506,6 +506,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DKeio5000.key, Map3DKeikyu2100.key, Map3DOdakyu5000.key, Map3DTokyu2020.key]
         + [Map3DKyushuKawasemiYamasemi.key]
         + [Map3DKyushu783.key]
+        // Decision 2306: the Taroko.
+        + [Map3DTEMU1000.key]
         + [Map3DKeihan3000.key]
         + [Map3DKeihan13000.key]
         + [Map3DNankai12000.key]
@@ -648,8 +650,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2292: Hong Kong's airport railway adds 6 meshes, 4 doors on each of the Airport Express's three roles
         // and 10 on each of the Tung Chung line's four.
         // decision 2301: the TEMU2000 adds 3 meshes and 4 doors on each of six roles.
-        XCTAssertEqual(used.count, 278)
-        XCTAssertEqual(doors, 2396)
+        // decision 2306: the TEMU1000 adds 3 meshes and 4 doors on each of four roles.
+        XCTAssertEqual(used.count, 281)
+        XCTAssertEqual(doors, 2412)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

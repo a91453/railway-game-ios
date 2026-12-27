@@ -1237,6 +1237,23 @@ else
   sed 's/^/     | /' "$work/notes-selftest.txt" | grep -v '| ok ' | tail -10
   failures=$((failures + 1))
 fi
+notes_tests="$(sed -n 's/^NOTES_TESTS="\(.*\)"$/\1/p' "$script")"
+# Decision 2307: that tier also takes the Japanese of the release notes'
+# lines, so every test class that reads the whole translation tables, by
+# their files or row by row, is in it.
+checkout="$(cd "$(dirname "$script")/../.." && pwd)"
+table_readers="$(cd "$checkout" && grep -rlE 'GamePresentation/Translations|japaneseSource|japanese\.entries|table\.entries' \
+  Tests/GamePresentationTests Tests/GamePresentationStandaloneTests | sed -e 's|.*/||' -e 's|\.swift$||' | sort)"
+table_missing=""
+for class in $table_readers WhatsNewTests MoneyTextSourceTests; do
+  [[ " $notes_tests " == *" $class "* ]] || table_missing+=" $class"
+done
+if [[ "$(wc -w <<<"$table_readers")" -ge 3 && -z "$table_missing" ]]; then
+  echo "ok   pass  the notes tier runs the tests of the whole translation tables"
+else
+  echo "FAIL NOTES_TESTS lacks:$table_missing (readers found: $(tr '\n' ' ' <<<"$table_readers"))"
+  failures=$((failures + 1))
+fi
 notes="$work/notes-repo"
 mkdir -p "$notes/Sources/GamePresentation/WhatsNewNext/new"
 notes_file() {
@@ -1264,7 +1281,7 @@ expect_notes() {
   shift 2
   got="$(cd "$notes" && git diff --no-renames --name-only HEAD^1 HEAD | env "$@" "$script" decide 2>"$work/err.txt")" || got="exit $?"
   tier="$(sed -n 's/^tier=//p' <<<"$got")"
-  if [[ "$want" == notes && "$tier" == notes && "$got" == *'"tests":"WhatsNewTests ReviewL19FixTests","part":"1/1"'* && "$got" == *swift=true* ]] \
+  if [[ "$want" == notes && "$tier" == notes && "$got" == *"\"tests\":\"$notes_tests\",\"part\":\"1/1\""* && "$got" == *swift=true* ]] \
     || [[ "$want" == not-notes && -n "$tier" && "$tier" != notes ]]; then
     echo "ok   pass  decide: $what -> ${tier}"
   else
@@ -1277,6 +1294,23 @@ expect_notes notes "a pull request of the release notes alone" EVENT=pull_reques
 expect_notes not-notes "the release notes without NOTES_BASE" EVENT=pull_request LISTED=true
 expect_notes not-notes "the release notes labelled full-ci" EVENT=pull_request LISTED=true LABELS=full-ci NOTES_BASE=HEAD^1
 expect_notes not-notes "a push to main of the release notes" EVENT=push LISTED=true NOTES_BASE=HEAD^1
+# The same with the line's Japanese in its table (decision 2307); what else
+# in a table is refused is release-notes-only.py's own cases.
+mkdir -p "$notes/Sources/GamePresentation/Translations"
+japanese_file() {
+  printf '%s\n' 'extension TranslationTable {' '    static let japaneseSource_A_C = #"""' "$@" '"""#' '}' \
+    >"$notes/Sources/GamePresentation/Translations/Japanese_A_C.swift"
+}
+git -C "$notes" checkout -q -b japanese HEAD^1
+japanese_file $'Build\t建設'
+git -C "$notes" add -A
+git -C "$notes" -c user.name=t -c user.email=t@t commit -q --amend -m base
+git -C "$notes" checkout -q - -- Sources/GamePresentation/WhatsNew.swift
+japanese_file $'A.\t甲です。' $'Build\t建設'
+git -C "$notes" add -A
+git -C "$notes" -c user.name=t -c user.email=t@t commit -q -m release
+expect_notes notes "the release notes with their Japanese" EVENT=pull_request LISTED=true NOTES_BASE=HEAD^1
+git -C "$notes" checkout -q -
 cp "$work/notes-code.swift" "$notes/Sources/GamePresentation/WhatsNew.swift"
 git -C "$notes" -c user.name=t -c user.email=t@t commit -q -a --amend -m release
 expect_notes not-notes "the release notes beside code outside the entries" EVENT=pull_request LISTED=true NOTES_BASE=HEAD^1
@@ -1554,6 +1588,32 @@ if [[ -z "$ios_sync_err" ]]; then
   echo "ok   pass  ios-build.yml paths-ignore and change-key exclude lists match"
 else
   echo "FAIL ios-build.yml paths-ignore sync: $ios_sync_err"
+  failures=$((failures + 1))
+fi
+
+# Decision 2307: android-probe.yml starts its emulator for the test files the
+# emulator runs (and all of GameCoreTests), and for no other test file. Read
+# from the workflow: each class its `run` job names, wherever its file is.
+probe_err="$(cd "$(dirname "$script")/../.." && python3 -I - <<'PY' 2>&1
+import re, subprocess
+text = open(".github/workflows/android-probe.yml", encoding="utf-8").read()
+tests = re.search(r"\n          tests='([^']+)'\n", text)
+run = re.search(r"\n  run:\n(.*?)\n  [a-z][a-z-]*:\n", text, re.S)
+assert tests and run, "the tests pattern or the run job is gone"
+named = set(re.findall(r"\b(?:GameCoreTests|GamePresentation(?:Standalone)?Tests)\.(\w+)", run.group(1)))
+assert len(named) >= 6, f"the run job names only {sorted(named)}"
+files = subprocess.run(["git", "ls-files", "Tests"], check=True, capture_output=True, text=True).stdout.split("\n")[:-1]
+started = {path for path in files if re.search(tests.group(1), path)}
+wanted = {path for path in files if path.startswith("Tests/GameCoreTests/") or path.endswith(tuple(f"/{name}.swift" for name in named))}
+lost = named - {path.rsplit("/", 1)[-1].removesuffix(".swift") for path in files}
+assert not lost, f"no file of its own for {sorted(lost)}"
+assert started == wanted, f"not started: {sorted(wanted - started)}; started for nothing: {sorted(started - wanted)}"
+PY
+)" || probe_err+=" (failed)"
+if [[ -z "$probe_err" ]]; then
+  echo "ok   pass  android-probe.yml starts the emulator for the tests it runs there"
+else
+  echo "FAIL android-probe.yml's tests pattern: $probe_err"
   failures=$((failures + 1))
 fi
 

@@ -55,10 +55,11 @@ decision 185, `swift-shards.sh plan`; pushes since decision 413):
   request runs every shard (decision 1012's later note).
 - With the GamePresentation tests a pull request runs the short checkup,
   `TimetableCheckupTests` and `TimetableCheckupTaiwanTests`.
-- **Release notes only** (`WhatsNew.entries`, `WhatsNewNext/` lines, the What
-  to Test text, docs): only `WhatsNewTests` and `ReviewL19FixTests`, and no
-  macOS job (decision 1017, `release-notes-only.py`). The release pull request
-  takes no `full-ci` label.
+- **Release notes only** (`WhatsNew.entries`, `WhatsNewNext/` lines, the
+  Japanese of those lines in `Translations/Japanese_*.swift`, the What to Test
+  text, docs): only the classes of `NOTES_TESTS` in `swift-shards.sh`, and no
+  macOS job (decisions 1017 and 2307, `release-notes-only.py`). The release
+  pull request takes no `full-ci` label.
 - **The label `full-ci`** runs every shard of a pull request: add it, then
   re-run the pull request's run.
 - **`doc-numbers`** runs when a pull request or push changes a file
@@ -150,7 +151,7 @@ workflows' files.
 | `conflict-watch.yml` | After every push to `main`, and by hand, `tools/ci-watch/conflict_watch.py` comments on each open pull request into `main`, drafts too, that conflicts with `main`: 「和 main 衝突，CI 不會跑，請併 main」, once per head, as github-actions[bot], never with an at sign. A conflicting pull request gets no CI run at all, so the comment is what wakes its session, which then merges `main` and pushes (decision 830) |
 | `lessons-link.yml` | A pull request that adds or changes a file in `RailwayGameApp/Resources/Models/` or adds a `Map3D*.swift` under `Sources/GamePresentation/` names its lessons file, the private assets repository's `docs/studio/lessons/<model>.md`, in its description, or a line 「經驗：<reason>」; red otherwise (owner, 2026-11-20) |
 | `ios-compilation-cache.yml` | A push to `main` that changes GameCore, the package manifest or the Xcode project builds the app for the Simulator with `ios-build.yml`'s exact build command and saves the compilation cache pull requests read; no UI tests (decision 775's later note) |
-| `android-probe.yml` | The package and its fixtures on Android, the debug APK, the app's JVM tests; not part of the gate |
+| `android-probe.yml` | The package and its fixtures on an Android emulator (only for GameCore, the fixtures and the tests run there, decision 2307), the debug APK, the app's JVM tests; not part of the gate |
 | `android-release-aab.yml` | The Android release bundle, by hand only; a release is the owner's decision |
 | `audio-check.yml` | The game's audio is exactly what its tools make; only when its files change |
 | `gltf-validate.yml` | The Khronos validator over GLB and glTF files; only when its files change |

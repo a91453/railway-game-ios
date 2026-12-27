@@ -1,7 +1,7 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decision 906: the local studio's TEMU1000 (the Taroko).
+/// Decisions 906 and 2306: the local studio's TEMU1000 (the Taroko).
 final class Map3DTEMU1000Tests: XCTestCase {
     func testIndependentUnitsAndAssembly() {
         let parts = Map3DTEMU1000.Unit.allCases.map(Map3DTEMU1000.model)
@@ -57,6 +57,55 @@ final class Map3DTEMU1000Tests: XCTestCase {
         XCTAssertEqual(pack.models[layout[0].model].triangleCount, Map3DTEMU1000.model(.leading).triangleCount)
         XCTAssertTrue(layout.allSatisfy { $0.gap == 0 })
         XCTAssertEqual(layout.reduce(0) { $0 + $1.length }, 166.99, accuracy: 0.05)
+    }
+
+    /// Decision 2306: the cab's glass is a paint of its own, on the cab cars
+    /// alone, near and far, from ``Map3DTEMU1000/cabGlassFrom`` on; the
+    /// saloon's is behind it. At night the saloon's windows are lit and the
+    /// cab's are not.
+    func testTheCabGlassIsItsOwnAndDarkAtNight() throws {
+        XCTAssertEqual(Map3DTEMU1000.meshPalette.count, 12)
+        XCTAssertEqual(Map3DTEMU1000.meshPalette[Map3DTEMU1000.cabGlassIndex], Map3DTEMU1000.passengerGlass)
+        XCTAssertEqual(Map3DTEMU1000.meshPalette[Map3DTEMU1000.glassIndex], Map3DTEMU1000.passengerGlass)
+        let pack = Map3DModelPack.standard, from = Map3DTEMU1000.cabGlassFrom
+        for name in ["set-taroko-head", "set-taroko-tail", "set-tarokoFar-head", "set-tarokoFar-tail"] {
+            XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DTEMU1000.cabReach, name)
+            let nose: Float = name.hasSuffix("head") ? 1 : -1
+            let index = try XCTUnwrap(pack.index(of: name), name), car = pack.models[index]
+            var cab = 0, saloon = 0
+            for first in stride(from: 0, to: car.vertices.count, by: 3) where car.vertices[first].layer == Map3DVertex.trainGlass {
+                let xs = car.vertices[first ..< first + 3].map { $0.x * nose }
+                XCTAssertTrue(xs.allSatisfy { $0 > from } || xs.allSatisfy { $0 < from }, name)
+                if xs[0] > from { cab += 1 } else { saloon += 1 }
+            }
+            XCTAssertGreaterThan(cab, 0, name)
+            XCTAssertGreaterThan(saloon, 0, name)
+            let panes = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)]
+            XCTAssertEqual(panes.triangleCount, saloon, name)
+            XCTAssertTrue(panes.vertices.allSatisfy { $0.x * nose < from }, name)
+        }
+    }
+
+    /// Decision 2306: two single plug doors a side on each car: out 18 mm,
+    /// then 0.72 m along the wall, as the models' own check sweeps them.
+    func testEveryCarOpensTwoPlugDoorsASide() throws {
+        let pack = Map3DModelPack.standard
+        for role in ["head", "car", "panto", "tail"] {
+            let name = "set-taroko-\(role)"
+            let doors = try XCTUnwrap(Map3DTrainDoors.definitions[name], name)
+            XCTAssertEqual(doors.filter { $0.side > 0 }.count, 2, name)
+            XCTAssertEqual(doors.filter { $0.side < 0 }.count, 2, name)
+            let rig = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name)
+            XCTAssertEqual(rig.leaves.count, 4, name)
+            XCTAssertFalse(rig.slidesInside, name)
+            XCTAssertTrue(rig.leaves.allSatisfy { abs($0.travel) == 0.72 }, name)
+            // Shut, before they come out, no leaf reaches the dark plate behind its opening.
+            for leaf in rig.leaves {
+                let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min(), name)
+                let plate = try XCTUnwrap(rig.backings[leaf.side].flatMap { rig.mesh.vertices[$0].map { abs($0.y) }.max() }, name)
+                XCTAssertGreaterThan(inner, plate + 0.01, name)
+            }
+        }
     }
 
     /// The cab cars' own lamps lit, at the nose: the head lamps white and
