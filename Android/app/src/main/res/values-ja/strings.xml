@@ -846,4 +846,30 @@
     <string name="opening_fireworks_need_colour">「白模型俯瞰」をオフにすると花火を見られます。</string>
     <string name="opening_badge_earned_fmt">バッジ獲得：%1$s</string>
     <string name="opening_announcement">全線開業しました！1月31日まで、「目標」に3つの開業ミッションがあります。達成するとバッジがもらえます。</string>
+
+    <!-- Decision 2314: the cars of a line's trains, the sights and the local food. -->
+    <string name="train_cars_heading">1編成の両数</string>
+    <string name="train_cars_hint">この路線の列車の両数を増減できます。費用と輸送力を先に確かめられます。</string>
+    <string name="train_cars_open">両数を変更</string>
+    <string name="train_cars_done">完了</string>
+    <string name="train_cars_label">両数</string>
+    <string name="train_cars_whole_line">路線全体</string>
+    <string name="train_cars_reading">列車の編成を確認中…</string>
+    <string name="a11y_train_cars_fewer">1両減らす</string>
+    <string name="a11y_train_cars_more">1両増やす</string>
+    <string name="tool_sights">観光地</string>
+    <string name="passport_title">駅スタンプ帳と沿線グルメ</string>
+    <string name="passport_subtitle">沿線の観光地とご当地グルメ</string>
+    <string name="passport_food_count_fmt">沿線グルメ %1$d/%2$d</string>
+    <string name="passport_open_food">沿線グルメを見る</string>
+    <string name="passport_sights_count_fmt">行ける観光地 %1$d/%2$d</string>
+    <string name="passport_open_sights">観光地を見る</string>
+    <string name="passport_tab_sights">観光地</string>
+    <string name="passport_tab_food">沿線グルメ</string>
+    <string name="passport_sights_hint">★が多いほど有名な観光地です。800 m以内の駅に旅客列車が停まると、行けるようになります。</string>
+    <string name="passport_filter_all">すべて</string>
+    <string name="passport_filter_reached">行ける</string>
+    <string name="passport_filter_not_reached">まだ行けない</string>
+    <string name="passport_sights_none">該当する観光地はありません。</string>
+    <string name="passport_footer">列車で開通したページはこの端末に記録され、新しいゲームでも残ります。</string>
 </resources>

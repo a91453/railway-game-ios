@@ -294,6 +294,9 @@ class WorldSwitchGuardTest {
         assertEquals(7, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2214: a real line bought is one of them, once GameCore has taken it.
         val bought = session.substringAfter("internal fun acquireRealLines(").substringBefore("\n    }\n")
-        assertTrue(bought.indexOf("?: return@enqueueCommand") in 0 until bought.indexOf("unsaved.markPlayerChange()"))
+        assertTrue(bought.indexOf("?: return@enqueueCommand") in 0 until bought.indexOf("goOnIn(ctx, bought.world)"))
+        // Decision 2314: so are a train's cars, once changed; both go on in the world they made.
+        assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueCommand)" in session)
+        assertTrue("unsaved.markPlayerChange()" in session.substringAfter("    private fun goOnIn(").substringBefore("\n    }\n"))
     }
 }

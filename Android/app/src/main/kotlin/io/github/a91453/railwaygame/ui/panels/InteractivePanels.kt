@@ -2169,7 +2169,7 @@ private fun AdaptiveChoiceTiles(
 }
 
 @Composable
-private fun InteractiveFilterChip(
+internal fun InteractiveFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -2222,7 +2222,7 @@ private fun CompactTagPill(text: String, color: Color) {
 }
 
 @Composable
-private fun StepperButton(
+internal fun StepperButton(
     label: String,
     description: String,
     enabled: Boolean,

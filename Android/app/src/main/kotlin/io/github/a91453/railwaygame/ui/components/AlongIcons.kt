@@ -37,6 +37,9 @@ enum class AlongGlyph {
     Check,
     ChevronRight,
     MapPin,
+
+    /** Decision 2314: the sights, iOS's `star.fill`. */
+    Star,
     Wrench,
     Bus,
     Elevation,
@@ -166,6 +169,20 @@ fun AlongGlyphIcon(
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.50f, h * 0.86f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.82f, h * 0.32f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.18f, h * 0.32f), strokeWidth * 0.85f)
+            }
+            AlongGlyph.Star -> {
+                val path = Path().apply {
+                    for (point in 0 until 10) {
+                        // Point up, the inner corners of a regular five-pointed star between its tips.
+                        val angle = Math.toRadians(36.0 * point - 90.0)
+                        val radius = w * if (point % 2 == 0) 0.44f else 0.18f
+                        val x = w * 0.5f + radius * kotlin.math.cos(angle).toFloat()
+                        val y = h * 0.53f + radius * kotlin.math.sin(angle).toFloat()
+                        if (point == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+                drawPath(path, tint)
             }
             AlongGlyph.Target -> {
                 drawCircle(tint, radius = w * 0.30f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
