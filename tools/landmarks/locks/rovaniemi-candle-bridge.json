@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark rovaniemi-candle-bridge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "rovaniemi-candle-bridge" : {
-      "hash" : "20a0274d5972ebe5",
-      "triangles" : 1408
+      "hash" : "c6ce7858a7100487",
+      "triangles" : 5368
     },
     "rovaniemi-candle-bridge-far" : {
-      "hash" : "bbd8cad38d21cb24",
-      "triangles" : 376
+      "hash" : "f2c2e96f89e50603",
+      "triangles" : 2208
     }
   }
 }

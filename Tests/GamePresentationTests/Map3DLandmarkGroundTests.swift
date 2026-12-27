@@ -51,6 +51,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map draws it the ground is over none of its paving
         // (`Map3DWenwuTempleTests`).
         "tw-wenwu-temple",
+        // Decision 2317: the Ruisan coal washery over the Keelung River's
+        // gorge (`sink` 13.75 m, its yard on the ground at the middle), its
+        // foot under the river's bed; the ground over its yard and the gorge
+        // is cut away by its `terraces`, which this measure does not read
+        // (`Map3DDecision2317LandmarksTests`).
+        "tw-landmark-houtong-ruisan-coal-plant",
         // Decision 2296: this measure takes the ground at the middle for
         // their floor. The National Taiwan Museum of Fine Arts (`sink`
         // 2.5 m) stands on ground up to 2.03 m over that, cut away along its

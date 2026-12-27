@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-houtong-ruisan-coal-plant: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-houtong-ruisan-coal-plant" : {
+      "hash" : "caaff0df0c1a1b2f",
+      "triangles" : 5450
+    },
+    "tw-landmark-houtong-ruisan-coal-plant-far" : {
+      "hash" : "7903768c8253b192",
+      "triangles" : 2374
+    }
+  }
+}
