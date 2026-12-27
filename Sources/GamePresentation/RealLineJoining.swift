@@ -1015,10 +1015,16 @@ extension RealLineLaying {
         var cuts = CorridorCuts(in: world)
         func junction(at along: Double, onward: Bool) -> CorridorJunction? {
             let first = path.point(at: along), tangent = path.tangent(at: along)
-            let second = first - tangent.normal * (HighSpeedDemo.trackOffset + spread(along))
+            func secondTrack(at place: Double) -> WorldVector {
+                path.point(at: place) - path.tangent(at: place).normal * (HighSpeedDemo.trackOffset + spread(place))
+            }
+            let second = secondTrack(at: along)
             let way = onward ? tangent : tangent.reversed
+            // The second track's own way, which a ramp of its turns off the
+            // first's.
+            let ahead = secondTrack(at: along + RealLineAcquisition.metre) - secondTrack(at: along - RealLineAcquisition.metre)
             let found = spec.joinsByTurnouts
-                ? Self.corridorTurnouts(first: first, second: second, way: way, tracks: samples)
+                ? Self.corridorTurnouts(first: first, second: second, way: way, secondWay: onward ? ahead.unit : ahead.unit.reversed, tracks: samples)
                 : Self.corridorJunction(first: first, second: second, way: way, tracks: samples)
             guard let junction = found else { return nil }
             guard cuts.mayBeCut(near: junction.onNear.at, far: junction.onFar.at) else { return nil }
@@ -1079,8 +1085,10 @@ extension RealLineLaying {
     /// how long it is: a curve of some 700 m radius either way.
     static let corridorTurnoutStep = 20 * RealLineAcquisition.metre
     static let corridorTurnoutTries = 150
-    static let corridorTurnoutApart = (4.6 * RealLineAcquisition.metre)...(8 * RealLineAcquisition.metre)
-    static let corridorTurnout = 150 * RealLineAcquisition.metre
+    static let corridorTurnoutApart = (4.6 * RealLineAcquisition.metre)...(10 * RealLineAcquisition.metre)
+    static let corridorTurnoutLengths = [150, 200, 250].map { $0 * RealLineAcquisition.metre }
+    /// Decision 2305: the widest curve a turnout may part from that track by.
+    static let corridorTurnoutParts = 5_000 * RealLineAcquisition.metre
     /// Decision 2305: how far past a turnout the two lines' tracks may still
     /// lie nearer than ``crossingReach``: abreast, crossing nothing.
     static let corridorTurnoutBeside = 200 * RealLineAcquisition.metre
@@ -1091,7 +1099,7 @@ extension RealLineLaying {
     /// each comes onto the one of its own way across nothing. `nil` where they
     /// do not stand so (Nankai's track of a game saved before the decision,
     /// both on JR's right), or one may not be cut.
-    static func corridorTurnouts(first: WorldVector, second: WorldVector, way: WorldVector, tracks: TrackSamples) -> CorridorJunction? {
+    static func corridorTurnouts(first: WorldVector, second: WorldVector, way: WorldVector, secondWay: WorldVector, tracks: TrackSamples) -> CorridorJunction? {
         // The second track lies on the same side of the first in every line
         // (``RealWorldDemo/TrackPlan``).
         let secondSide = (second - first).dot(way.normal)
@@ -1102,11 +1110,30 @@ extension RealLineLaying {
         }
         guard let here = pair(abreastOf: first) else { return nil }
         let toFirst = here.first.side, toSecond = here.second.side - secondSide
-        guard toFirst * toSecond < 0, corridorTurnoutApart.contains(abs(toFirst)), corridorTurnoutApart.contains(abs(toSecond)),
-              let there = pair(abreastOf: here.first.on.point + here.first.on.way * corridorTurnout),
-              there.first.on.cuts, there.second.on.cuts else { return nil }
-        // Neither is the nearer: the first is called so.
-        return CorridorJunction(nearIsFirst: true, height: here.first.on.at.z, over: [], onFar: there.first.on, under: [], onNear: there.second.on)
+        guard toFirst * toSecond < 0, corridorTurnoutApart.contains(abs(toFirst)), corridorTurnoutApart.contains(abs(toSecond)) else { return nil }
+        // Whether a turnout's track, from `start` to `end` on the other's,
+        // stays on its own side of that track, parting from it all the way
+        // as a curve does: two tracks that near cross where either sways.
+        func parts(from start: WorldVector, _ startWay: WorldVector, to end: OnTrack, isFirst: Bool) -> Bool {
+            let reach = (end.point - start).length / 3
+            let one = start + startWay * reach, other = end.point - end.way * reach
+            let ownSide = isFirst ? toFirst : toSecond
+            return stride(from: 0.05, to: 0.9, by: 0.05).allSatisfy { t in
+                let u = 1 - t
+                let point = start * (u * u * u) + one * (3 * u * u * t) + other * (3 * u * t * t) + end.point * (t * t * t)
+                guard let beside = pair(abreastOf: point) else { return false }
+                let away = (end.point - point).length, side = isFirst ? beside.first.side : beside.second.side
+                return side * ownSide > 0 && abs(side) >= away * away / (2 * corridorTurnoutParts)
+            }
+        }
+        for length in corridorTurnoutLengths {
+            guard let there = pair(abreastOf: here.first.on.point + here.first.on.way * length), there.first.on.cuts, there.second.on.cuts,
+                  parts(from: first, way, to: there.first.on, isFirst: true), parts(from: second, secondWay, to: there.second.on, isFirst: false)
+            else { continue }
+            // Neither is the nearer: the first is called so.
+            return CorridorJunction(nearIsFirst: true, height: here.first.on.at.z, over: [], onFar: there.first.on, under: [], onNear: there.second.on)
+        }
+        return nil
     }
 
     /// Decision 1281: how the track nearer the other line's passes over

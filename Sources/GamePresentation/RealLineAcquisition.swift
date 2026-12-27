@@ -4688,7 +4688,7 @@ extension RealLineLaying {
         // stretch, over a ramp either side clear of the other stations and
         // of the second track's own ramps; where one does not fit, the
         // station keeps its two side platforms.
-        var islands: [(a: Double, low: Double, high: Double, b: Double, out: Double)] = []
+        var islands: [(a: Double, low: Double, high: Double, b: Double, out: Double, isSpread: Bool)] = []
         if !seconds.isEmpty {
             for stop in Set(line.islandStations.compactMap { runs.stops.firstIndex(of: $0) }).sorted()
             where stop > 0 && stop < runs.stops.count - 1 {
@@ -4699,7 +4699,7 @@ extension RealLineLaying {
                       !taken.contains(where: { $0.overlaps(reach) }) else { continue }
                 forced += [span.lowerBound - ramp, span.upperBound + ramp]
                 islands.append((
-                    span.lowerBound - ramp, span.lowerBound, span.upperBound, span.upperBound + ramp, RealLineAcquisition.islandSpacing - HighSpeedDemo.trackOffset
+                    span.lowerBound - ramp, span.lowerBound, span.upperBound, span.upperBound + ramp, RealLineAcquisition.islandSpacing - HighSpeedDemo.trackOffset, false
                 ))
                 taken.append(reach)
             }
@@ -4710,6 +4710,17 @@ extension RealLineLaying {
             for island in islands where distance > island.a && distance < island.b {
                 let t = min(1, max(0, min((distance - island.a) / (island.low - island.a), (island.b - distance) / (island.b - island.high))))
                 return island.out * t * t * (3 - 2 * t)
+            }
+            return 0
+        }
+        // Decision 2305: how fast it goes out there, on a spread's ramps,
+        // which have nodes along them.
+        func spreadSlope(_ distance: Double) -> Double {
+            for island in islands where island.isSpread && distance > island.a && distance < island.b {
+                let ramp = distance < island.low ? island.low - island.a : distance > island.high ? island.high - island.b : 0
+                guard ramp != 0 else { return 0 }
+                let t = (distance - (ramp > 0 ? island.a : island.b)) / ramp
+                return island.out * 6 * t * (1 - t) / ramp
             }
             return 0
         }
@@ -4738,7 +4749,7 @@ extension RealLineLaying {
                     let count = ((high - low) / (120 * metre)).rounded(.down)
                     forced += (0...Int(count)).map { low + (high - low) * Double($0) / count }.filter { !spans[from].contains($0) }
                 }
-                islands.append((stretch.a, stretch.low, stretch.high, stretch.b, 2 * RealLineAcquisition.islandSpacing))
+                islands.append((stretch.a, stretch.low, stretch.high, stretch.b, 2 * RealLineAcquisition.islandSpacing, true))
                 // Where it crosses the other's: from where it is within a
                 // train of the one track to where it is clear of the second.
                 let crossing = stride(from: stretch.a, to: stretch.b, by: 5 * metre).filter { place in
@@ -5177,7 +5188,8 @@ extension RealLineLaying {
             let beside = (!ownStart ? [a] + Array(inner...outer) : Array(a...outer)) + (ownEnd ? [] : [b])
             let plan = RealWorldDemo.TrackPlan(
                 beside: main, at: beside,
-                offsets: beside.map { ($0 == a && !ownStart) || ($0 == b && !ownEnd) ? 0 : -HighSpeedDemo.trackOffset - islandOut(main.distances[$0]) }, following: true
+                offsets: beside.map { ($0 == a && !ownStart) || ($0 == b && !ownEnd) ? 0 : -HighSpeedDemo.trackOffset - islandOut(main.distances[$0]) },
+                slopes: beside.map { -spreadSlope(main.distances[$0]) }, following: true
             )
             return (plan, beside, a, b)
         }
@@ -5797,7 +5809,7 @@ extension RealLineLaying {
                     let ends = ends(node, secondNode, into: into)
                     let first = WorldVector(ends.first.at.plan), second = WorldVector(ends.second.at.plan)
                     guard let junction = corridor.spec.joinsByTurnouts
-                        ? Self.corridorTurnouts(first: first, second: second, way: ends.first.way, tracks: corridor.tracks)
+                        ? Self.corridorTurnouts(first: first, second: second, way: ends.first.way, secondWay: ends.second.way, tracks: corridor.tracks)
                         : Self.corridorJunction(first: first, second: second, way: ends.first.way, tracks: corridor.tracks),
                           junction.nearIsFirst == corridor.merge.nearIsFirst,
                           let laid = Self.corridorPieces(junction, first: ends.first, second: ends.second, like: pieces[0]) else { return refusedToJoin() }

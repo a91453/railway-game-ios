@@ -1350,11 +1350,17 @@ extension RealWorldDemo.TrackPlan {
     /// (decision 202) tells them apart by the side they lead to, not by the
     /// rounding of tangents of different lengths (the Wenhu Line's trains
     /// toward the zoo took the other way's track and stood head to head).
-    init(beside plan: RealWorldDemo.TrackPlan, at indices: [Int], offsets: [Double], following: Bool = false) {
+    /// `slopes`, how fast the offset grows at each node where a ramp has
+    /// nodes along it (decision 2305): the track runs on through them the
+    /// way it is going, not back along `plan`'s at each; none, along `plan`'s.
+    init(beside plan: RealWorldDemo.TrackPlan, at indices: [Int], offsets: [Double], slopes: [Double] = [], following: Bool = false) {
         let distances = indices.map { plan.distances[$0] }
-        let nodes = zip(indices, offsets).map { index, offset in
-            let node = plan.nodes[index], direction = node.direction.unit
-            return (point: (WorldVector(node.point) + direction.normal * offset).plan, direction: direction)
+        let nodes = indices.indices.map { place in
+            let node = plan.nodes[indices[place]], direction = node.direction.unit, slope = slopes.isEmpty ? 0 : slopes[place]
+            return (
+                point: (WorldVector(node.point) + direction.normal * offsets[place]).plan,
+                direction: slope == 0 ? direction : (direction + direction.normal * slope).unit
+            )
         }
         path = plan.path
         structure = plan.structure
