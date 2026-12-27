@@ -243,6 +243,10 @@ public enum Map3DTrainDoors {
         add("emu700", meshes: ["head": "tra-emu700-emc", "car": "tra-emu700-em", "panto": "tra-emu700-ep",
                                "centre": "tra-emu700-em", "tail": "tra-emu700-emc", "carBack": "tra-emu700-em",
                                "pantoBack": "tra-emu700-ep", "centreBack": "tra-emu700-em"], turning: back)
+        // Decision 2306: the TEMU1000's two plug doors a side on every car, which
+        // come out and slide along the wall; the tail turned round.
+        add(Map3DTEMU1000.key, meshes: ["head": "temu1000-leading", "car": "temu1000-middle", "panto": "temu1000-pantograph",
+                                        "tail": "temu1000-leading"], turning: back)
         // The EMU3000's own roles (``Map3DEMU3000/gameName(_:far:)``): its
         // tenth car and the tail turned round.
         add("emu3000", meshes: ["head": "tra-emu3000-ed", "car": "tra-emu3000-em", "panto": "tra-emu3000-ep",

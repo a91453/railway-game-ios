@@ -87,6 +87,7 @@ Taiwan's 3D map has the whole Changhua Roundhouse yard: twelve open stalls with 
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
 Taiwan's Puyuma tilting train has a new 3D model, with a smooth rounded nose, recessed windows and doors that slide open at stations.	台鉄の普悠瑪号が新しい3Dモデルになりました。先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅でドアが開きます。
+Taiwan's Taroko tilting train has a new 3D model, with a smooth egg-shaped nose, recessed windows and plug doors that move out and slide open at stations.	台鉄の太魯閣号が新しい3Dモデルになりました。先頭部がなめらかな卵形になり、窓に奥行きがつき、駅ではドアが外へせり出してから横に開きます。
 Taiwan's high-speed stations on viaducts now stand at their real height, Taichung's highest of all: trains climb gently into the station and glide back down after it.	高架にある台湾高鉄の駅が実際の高さになりました。いちばん高いのは台中駅です。列車は駅の手前でゆるやかに上り、発車後はなだらかに下ります。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。

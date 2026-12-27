@@ -148,6 +148,8 @@ public enum Map3DTrainLights {
         ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
         ("set-" + Map3DKyushuAsoboy.key, Map3DKyushuAsoboy.cabReach),
         ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
+        // Decision 2306: past the Taroko's cab side windows, behind its nose, near and far.
+        ("set-" + Map3DTEMU1000.key, Map3DTEMU1000.cabReach),
         ("set-" + Map3DKitaOsaka9000.key, Map3DKitaOsaka9000.cabReach),
         ("set-" + Map3DHanshin5700.key, Map3DHanshin5700.cabReach),
         ("set-" + Map3DNankai8300.key, Map3DNankai8300.cabReach),

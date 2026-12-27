@@ -2542,36 +2542,36 @@
       "triangles": 84
     },
     "light-set-taroko-car": {
-      "hash": "48e2b76e5e7beb1d",
-      "triangles": 72
+      "hash": "85c39b233db95d7c",
+      "triangles": 376
     },
     "light-set-taroko-head": {
-      "hash": "e3e074795931da45",
-      "triangles": 60
+      "hash": "bad5e57f7ee84e83",
+      "triangles": 296
     },
     "light-set-taroko-panto": {
-      "hash": "48e2b76e5e7beb1d",
-      "triangles": 72
+      "hash": "85c39b233db95d7c",
+      "triangles": 376
     },
     "light-set-taroko-tail": {
-      "hash": "8c46f101fa492f45",
-      "triangles": 60
+      "hash": "bfcda52adaff7983",
+      "triangles": 296
     },
     "light-set-tarokoFar-car": {
-      "hash": "48e2b76e5e7beb1d",
-      "triangles": 72
+      "hash": "e75e71dc7c196be5",
+      "triangles": 88
     },
     "light-set-tarokoFar-head": {
-      "hash": "e3e074795931da45",
-      "triangles": 60
-    },
-    "light-set-tarokoFar-panto": {
-      "hash": "48e2b76e5e7beb1d",
+      "hash": "524d8303c81cb9d5",
       "triangles": 72
     },
+    "light-set-tarokoFar-panto": {
+      "hash": "e75e71dc7c196be5",
+      "triangles": 88
+    },
     "light-set-tarokoFar-tail": {
-      "hash": "8c46f101fa492f45",
-      "triangles": 60
+      "hash": "14eb0e7c0ea349d5",
+      "triangles": 72
     },
     "light-set-threeCarUrban-car": {
       "hash": "c93e9b9a33556dd1",
@@ -4422,36 +4422,36 @@
       "triangles": 1802
     },
     "set-taroko-car": {
-      "hash": "7b14eff25727572",
-      "triangles": 2840
+      "hash": "21a52e5ed6f06ec2",
+      "triangles": 4184
     },
     "set-taroko-head": {
-      "hash": "95714865993b6e44",
-      "triangles": 5240
+      "hash": "120ae09a6763b130",
+      "triangles": 6766
     },
     "set-taroko-panto": {
-      "hash": "db6ecbfd10b59376",
-      "triangles": 3036
+      "hash": "bb7306b01eb037a",
+      "triangles": 4484
     },
     "set-taroko-tail": {
-      "hash": "9c1e481d357b2e2",
-      "triangles": 5240
+      "hash": "773075a421aaaba1",
+      "triangles": 6766
     },
     "set-tarokoFar-car": {
-      "hash": "a2fe8f714517a6f9",
-      "triangles": 1384
+      "hash": "b7f1c9c8ab57cff3",
+      "triangles": 1876
     },
     "set-tarokoFar-head": {
-      "hash": "6cd82cc48f1aa5f1",
-      "triangles": 1952
+      "hash": "769474070ee39b14",
+      "triangles": 2506
     },
     "set-tarokoFar-panto": {
-      "hash": "d3e35f1136de83ee",
-      "triangles": 1480
+      "hash": "d0a3155b63694bd6",
+      "triangles": 1992
     },
     "set-tarokoFar-tail": {
-      "hash": "95b744839aa1671f",
-      "triangles": 1952
+      "hash": "5e77ce573bf52060",
+      "triangles": 2506
     },
     "set-threeCarUrban-car": {
       "hash": "2c77a5e56b18a53b",
@@ -4638,24 +4638,24 @@
       "triangles": 1252
     },
     "temu1000-formation": {
-      "hash": "5b4a51cf1d7228b3",
-      "triangles": 27912
+      "hash": "c31c4d17e9e5d9e3",
+      "triangles": 39236
     },
     "temu1000-leading": {
-      "hash": "2278fea762a841cd",
-      "triangles": 5240
+      "hash": "120ae09a6763b130",
+      "triangles": 6766
     },
     "temu1000-middle": {
-      "hash": "7b14eff25727572",
-      "triangles": 2840
+      "hash": "21a52e5ed6f06ec2",
+      "triangles": 4184
     },
     "temu1000-pantograph": {
-      "hash": "db6ecbfd10b59376",
-      "triangles": 3036
+      "hash": "bb7306b01eb037a",
+      "triangles": 4484
     },
     "temu1000-trailing": {
-      "hash": "b07e5c8879f26c22",
-      "triangles": 5240
+      "hash": "773075a421aaaba1",
+      "triangles": 6766
     },
     "temu2000-formation": {
       "hash": "ac83a97f76b319a7",
