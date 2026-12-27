@@ -977,7 +977,12 @@ internal object RealLineAcquisitionGeometry {
     ): Pair<Path, RealLineAcquisitionStations.LayoutInput> {
         val line = input.line
         val data = input.stations.toMutableList()
-        var traced = trace
+        // Decision 2290: Miaoli's tracks where the real ones are.
+        var traced = if (line.id != "thsr_sched:THSR") trace else {
+            HighSpeedMiaoliTracks.aligned(
+                trace.distances, frame, HighSpeedMiaoliTracks.BOUGHT_TRACK, { at -> trace.nearest(at).let { it.along to it.away } }, trace::point,
+            )?.let(::Path) ?: trace
+        }
         fun inside(v: Vector) = WorldBoundsEngine.contains(world.bounds, v.plan)
         val buffers = mutableMapOf<Int, Vector>()
         for (i in listOf(0, data.lastIndex)) {

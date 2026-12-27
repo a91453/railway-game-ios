@@ -293,7 +293,12 @@ internal object RealLineAcquisitionEngine {
         fun terminal() = listOf(Loop(island, 1), Loop(-between, 1), Loop(-between - island, 2))
         return when (id) {
             "thsr_sched:THSR" -> when {
-                !end -> if (name == "台中") four() else null
+                !end -> when (name) {
+                    "台中" -> four()
+                    // Decision 2290: each loop as far out as the real one.
+                    "苗栗" -> listOf(Loop(HighSpeedMiaoliTracks.LOOP_OFFSET, 1), Loop(-HighSpeedMiaoliTracks.LOOP_OFFSET, 1, true))
+                    else -> null
+                }
                 name == "左營" -> listOf(
                     Loop(island, 2), Loop(island + between, 3), Loop(2 * island + between, 4),
                     Loop(-between, 1), Loop(-between - island, 2), Loop(-2 * between - island, 3),

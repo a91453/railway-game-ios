@@ -337,6 +337,12 @@ public struct Map3DStationLandmark: Sendable {
     /// over it had stretched the whole station 3.75 times.
     public let maxRailAboveGround: Float?
 
+    /// Decision 2290: the lowest over its foot the drawn rails may be for
+    /// it to be put on them, 0 for any height: squeezed down onto lower ones
+    /// it would leave the streets under its deck no room (Miaoli's two, under
+    /// 5 m at 9.9 m), and it is not drawn; the game's own station is.
+    public let minRailHeight: Float
+
     /// Decision 1789: how far across the track under it this station landmark
     /// may shift to reduce clearance intrusion (metres, capped by
     /// ``Map3DScene/Builder/stationShift``). `nil` keeps the default 6 m
@@ -380,13 +386,15 @@ public struct Map3DStationLandmark: Sendable {
     public let platformReach: Float
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
+                ownsPlatforms: Bool = false,
                 middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
         self.keepsBelow = keepsBelow
         self.maxRailAboveGround = maxRailAboveGround
+        self.minRailHeight = minRailHeight
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
         self.middle = middle

@@ -69,7 +69,10 @@ extension Map3DScene.Builder {
         let intrusion: Float
         let share: Float
         let plan: LandmarkPlan
-        var stands: Bool { share <= Map3DScene.Builder.stationCutShare }
+        /// Decision 2290: how low over its foot the drawn rails may be
+        /// (``Map3DStationLandmark/minRailHeight``).
+        var lowest: Float = 0
+        var stands: Bool { share <= Map3DScene.Builder.stationCutShare && (rails?.drawn ?? .infinity) >= lowest }
 
         /// Decision 2222: whether it stands for a station with the middle
         /// of a platform at `point`: over it, or no further than `reach`
@@ -338,7 +341,8 @@ extension Map3DScene.Builder {
             let mesh = stood.stood(near)
             let intrusion = room.intrusion(of: mesh)
             return StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, keeps: keeps, room: room, intrusion: intrusion,
-                                        share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
+                                        share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan,
+                                        lowest: landmark.station?.minRailHeight ?? 0)
         }
         var made = placed(at: real)
         if made.intrusion > 0, reach >= Self.stationShiftStep, let across = room.across(near: real, within: max(half.x, half.y)) {

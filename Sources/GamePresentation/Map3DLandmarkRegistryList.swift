@@ -366,6 +366,7 @@ extension Map3DLandmarkRegistry {
         Map3DKemijarviStation.registration,
         Map3DOkaCastle.registration,
         Map3DHKCoastalDefence.registration,
+        Map3DMiaoliHSRStation.registration,
         Map3DTaichungHSRStation.registration,
         Map3DTaichungHSRStation.grounds,
         Map3DZuoyingStation.registration,

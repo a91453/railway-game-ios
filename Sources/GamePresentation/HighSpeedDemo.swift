@@ -585,7 +585,9 @@ public enum HighSpeedDemo {
             // Decision 661: every line a depot keeps is one of the kinds.
             guard spec.depots.allSatisfy({ $0.lines == nil || $0.lineIndices(in: spec.kinds) != nil }) else { throw .depotsDoNotFit }
             let depotLines = spec.depots.map { $0.lineIndices(in: spec.kinds) }
-            let path = WorldPath(points)
+            // Decision 2290: Miaoli's tracks where the real ones are.
+            let miaoli = spec.schedule == "thsr" ? spec.stationNames.firstIndex(of: "苗栗") : nil
+            let path = miaoli == nil ? WorldPath(points) : HighSpeedMiaoliTracks.aligned(WorldPath(points), frame: frame, track: HighSpeedMiaoliTracks.demoTrack)
             let platforms = stops.map { HighSpeedDemo.platformZone(on: path, at: $0.point, length: spec.platformLength) }
             self.stops = stops
             self.platforms = platforms
@@ -681,11 +683,17 @@ public enum HighSpeedDemo {
             // Each loop leaves its track a ramp before the platform's margin
             // and is beside it from there to the far margin; a second loop
             // leaves a ramp before that; the crossovers lie beyond.
+            // Decision 2290: Miaoli's straight on past its platforms, whose
+            // middle by the timetable's stop is not the real platforms'.
+            let straights = platforms.enumerated().map { station, zone in
+                let more = station == miaoli ? HighSpeedMiaoliTracks.demoRunOn : 0
+                return (zone.lowerBound - more)...(zone.upperBound + more)
+            }
             func loopNodes(_ zone: ClosedRange<Double>) -> [Double] {
                 [zone.lowerBound - margin - ramp, zone.lowerBound - margin, zone.upperBound + margin, zone.upperBound + margin + ramp]
             }
             func outerEnds(_ station: Int) -> (north: Double, south: Double) {
-                let nodes = loopNodes(platforms[station])
+                let nodes = loopNodes(straights[station])
                 return outer.contains(station) ? (nodes[0] - ramp, nodes[3] + ramp) : (nodes[0], nodes[3])
             }
             func crossoverNodes(_ station: Int) -> [[Double]] {
@@ -745,7 +753,7 @@ public enum HighSpeedDemo {
                 spec.depotLeads && ladder.serving == [last] && ladder.deadEnd < ladder.entry && ladder.west == 0 && ladder.entry < throat - ramp
             }
             var forced: [Double] = [0, path.length, junctions.north, upEnds.north, upEnds.south, junctions.south]
-            forced += between.flatMap { loopNodes(platforms[$0]) }
+            forced += between.flatMap { loopNodes(straights[$0]) }
             forced += outer.flatMap { [outerEnds($0).north, outerEnds($0).south] }
             forced += turnbacks.flatMap { crossoverNodes($0).flatMap { $0 } }
             // Decision 228: the ends' tracks' nodes, `k` ramps out for the
@@ -762,7 +770,7 @@ public enum HighSpeedDemo {
             // Decision 279: over the ground, at the heights the real line's
             // structures ask for, the stations' platforms and the depots'
             // sidings level.
-            let levels = platforms.map { ($0.lowerBound - margin)...($0.upperBound + margin) } + ladders.map { ladder in
+            let levels = straights.map { ($0.lowerBound - margin)...($0.upperBound + margin) } + ladders.map { ladder in
                 let nodes = depotNodes(ladder), far = nodes[nodes.count - 2]
                 return min(far, ladder.deadEnd)...max(far, ladder.deadEnd)
             }
@@ -772,7 +780,7 @@ public enum HighSpeedDemo {
             }
             self.ground = ground
             let plan = RealWorldDemo.TrackPlan(
-                path, forced: forced, avoiding: platforms, rise: rise, structure: rise == nil ? .surface : .automatic, tolerance: spec.tolerance,
+                path, forced: forced, avoiding: straights, rise: rise, structure: rise == nil ? .surface : .automatic, tolerance: spec.tolerance,
                 longestEdge: spec.longestEdge, heightFit: spec.heightFit
             )
             self.plan = plan
@@ -796,14 +804,15 @@ public enum HighSpeedDemo {
             func island(_ station: Int) -> Double { spec.islandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
             func outerIsland(_ station: Int) -> Double { spec.outerIslandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
             loops = Dictionary(uniqueKeysWithValues: between.map { station in
-                let at = loopNodes(platforms[station]).map(index), out = offset + island(station)
+                let at = loopNodes(straights[station]).map(index)
+                let out = station == miaoli ? HighSpeedMiaoliTracks.loopOffset : offset + island(station)
                 return (station, (
                     down: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [0, -out, -out, 0]),
                     up: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [offset, offset + out, offset + out, offset])
                 ))
             })
             outerLoops = Dictionary(uniqueKeysWithValues: outer.map { station in
-                let nodes = loopNodes(platforms[station]), ends = outerEnds(station)
+                let nodes = loopNodes(straights[station]), ends = outerEnds(station)
                 let at = [ends.north, nodes[1], nodes[2], ends.south].map(index), out = 2 * offset + island(station) + outerIsland(station)
                 return (station, (
                     down: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [0, -out, -out, 0]),

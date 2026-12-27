@@ -2,8 +2,8 @@
 import GameCore
 import XCTest
 
-/// Decision 929: the high-speed stations of Miaoli, Changhua, Yunlin and
-/// Chiayi are the studio's own models, stood as decision 625's studies.
+/// Decision 929: the high-speed stations of Changhua, Yunlin and Chiayi
+/// are the studio's own models, stood as decision 625's studies.
 final class Map3DHSRStudioStationTests: XCTestCase {
     typealias Station = Map3DHSRStudioStation
 
@@ -11,7 +11,7 @@ final class Map3DHSRStudioStationTests: XCTestCase {
     /// in its palette's colours, its hall's lamp band glowing.
     func testTheModelsDecode() throws {
         let counts: [Station: (near: Int, far: Int)] = [
-            .miaoli: (4544, 880), .changhua: (4620, 1168), .yunlin: (2656, 520), .chiayi: (3166, 666),
+            .changhua: (4620, 1168), .yunlin: (2656, 520), .chiayi: (3166, 666),
         ]
         for station in Station.allCases {
             let want = try XCTUnwrap(counts[station])
@@ -29,7 +29,6 @@ final class Map3DHSRStudioStationTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(Station.changhua.model()).vertices.contains { $0.color == Map3DPalette.trimBlue })
         XCTAssertTrue(try XCTUnwrap(Station.chiayi.model()).vertices.contains { $0.color == Map3DPalette.gymGreen })
         XCTAssertTrue(try XCTUnwrap(Station.chiayi.model()).vertices.contains { $0.color == Map3DPalette.paneSky }, "its skylight")
-        XCTAssertTrue(try XCTUnwrap(Station.miaoli.model()).vertices.contains { $0.color == Map3DPalette.tileWhite }, "its white columns")
     }
 
     /// The model's own gap for the viaduct: nothing within 7.5 m of its
@@ -51,7 +50,7 @@ final class Map3DHSRStudioStationTests: XCTestCase {
     /// Each is a study of its own, at its catalog station: the station
     /// lies on the model's viaduct, within its outlines.
     func testEachIsAStudyAtItsStation() throws {
-        XCTAssertEqual(Map3DExteriorStudy.allCases.filter { if case .studio = $0 { true } else { false } }.count, 4)
+        XCTAssertEqual(Map3DExteriorStudy.allCases.filter { if case .studio = $0 { true } else { false } }.count, 3)
         XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, Map3DExteriorStudy.allCases.count)
         for station in Station.allCases {
             let study = Map3DExteriorStudy.studio(station)

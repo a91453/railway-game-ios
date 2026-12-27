@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("902e0c55f68aa4cfab8766bdbd5663d03933028027dc9a817b06e0ab18e8cd2f", sha(source.readBytes()))
+        assertEquals("b778e0aa47c1064bf7297e20f6187bc2a35d74a8e73326f7fc2a460f1c9376ed", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -339,6 +339,16 @@ class RealLineAcquisitionEngineTest {
      * Decision 2224: the main track, one loop 5 m west and four 11, 17, 23 and 29 m east. The Nippo
      * Line runs south, so its right is west; world y grows southward.
      */
+    /** Decision 2290: Miaoli's loops as far out as the real ones, as Swift's `thsrMiaoliLoops`. */
+    @Test
+    fun `Miaoli's two loops stand where the real ones do`() {
+        val loops = requireNotNull(Engine.realLoops("thsr_sched", "THSR", "苗栗", false))
+        assertEquals(listOf(6.5, -6.5), loops.map { it.offset / Engine.METRE })
+        assertEquals(listOf(1, 1), loops.map { it.level })
+        assertEquals(listOf(false, true), loops.map { it.second })
+        assertNull(Engine.realLoops("thsr_sched", "THSR", "彰化", false))
+    }
+
     @Test fun nobeokaStandsItsLoopsAsTheRealStation() {
         val loops = requireNotNull(Engine.realLoops("jrkyushu", "NS", "延岡", true))
         assertEquals(listOf(-11.0, 5.0, -17.0, -23.0, -29.0), loops.map { it.offset / Engine.METRE })
