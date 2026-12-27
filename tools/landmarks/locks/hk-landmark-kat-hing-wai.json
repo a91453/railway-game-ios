@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-kat-hing-wai: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-kat-hing-wai" : {
+      "hash" : "1e61948789163e98",
+      "triangles" : 5554
+    },
+    "hk-landmark-kat-hing-wai-far" : {
+      "hash" : "d29a90b987620c4d",
+      "triangles" : 2352
+    }
+  }
+}

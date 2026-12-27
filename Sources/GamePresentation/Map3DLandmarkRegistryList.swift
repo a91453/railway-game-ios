@@ -379,5 +379,9 @@ extension Map3DLandmarkRegistry {
         Map3DNTMoFA.registration,
         Map3DIntercontinentalBaseball.registration,
         Map3DHuashan1914.registration,
+        Map3DHKNinaTower.registration,
+        Map3DHKTsangTaiUk.registration,
+        Map3DHKKwaiTsingTerminals.registration,
+        Map3DHKKatHingWai.registration,
     ]
 }

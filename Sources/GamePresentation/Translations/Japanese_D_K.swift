@@ -550,6 +550,7 @@ Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
