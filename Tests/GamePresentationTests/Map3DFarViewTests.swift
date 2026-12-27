@@ -308,11 +308,12 @@ final class Map3DFarViewTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
         let source = try Source()
         for (name, latitude, longitude) in [("Taipei Station", 25.0478, 121.5170), ("Nangang", 25.0522, 121.6067),
-                                            ("Taoyuan Airport", 25.0777, 121.2328), ("Kaohsiung Station", 22.6394, 120.3021)] {
+                                            ("Taoyuan Airport", 25.0777, 121.2328), ("Kaohsiung Station", 22.6394, 120.3021),
+                                            ("Taichung Station", 24.1372, 120.6869)] {
             let start = Date()
             let scene = Self.farthest(source, latitude: latitude, longitude: longitude).scene
             print("\(name): \(scene.chunks.count) chunks, built in \(Int(Date().timeIntervalSince(start))) s")
-            for distance in Self.distances {
+            for distance in (Self.distances + [4_450, 5_500]).sorted() {
                 let before = Self.frame(scene, distance: distance, level: 0), after = Self.frame(scene, distance: distance)
                 print("  \(Int(distance)) m, level \(Map3DFarDetail.level(distance: distance)) (from \(String(format: "%.1f", Map3DFarDetail.smallest(distance: distance))) m): \(after.chunks) chunks, \(before.triangles) → \(after.triangles) triangles (base \(before.parts[0]) → \(after.parts[0]), far \(before.parts[1]) → \(after.parts[1]), boxes \(before.parts[2]) → \(after.parts[2]), shadows \(before.parts[3]) → \(after.parts[3])), \(before.drawCalls) → \(after.drawCalls) draws")
             }
