@@ -95,6 +95,26 @@ final class Map3DBeitunMainStationTests: XCTestCase {
         try check(try await Map3DStudioStationPlacementTests.demo(at: "北屯總站", in: "tmrt", laid: true), "the demo", laid: false)
     }
 
+    /// The way a line runs on past its end into a depot with an approach:
+    /// along that, then on from the first real node well past it, as far as
+    /// the end's loops need. The same places and answers as Android's
+    /// `RealDepotAndQuadConnectionsEnginesTest`.
+    func testALineRunsOnAlongAnApproachBeforeTheRealLead() {
+        func place(_ x: Double, _ y: Double) -> WorldVector { WorldVector(x: x * 64, y: y * 64) }
+        let node = RealLineDepotTrace.Node(24, 120, .surface)
+        let real = [place(100, 0), place(150, 5), place(200, 10), place(260, 10), place(300, 20), place(300, 0), place(40, -3), place(90, 4)]
+        let trace = RealLineDepotTrace(root: 1, nodes: Array(repeating: node, count: 6), berths: [
+            RealLineDepotTrace.Berth(way: 1, nodes: [0, 1, 2, 3, 4]), RealLineDepotTrace.Berth(way: 2, nodes: [0, 1, 2, 3, 5]),
+        ]).with(approach: [node, node])
+        func runOn(_ least: Double) -> [WorldVector]? {
+            RealLineDepotLayout.Traced.runOn(of: trace, real: real, from: place(0, 0), leaving: WorldVector(x: 1, y: 0), least: least * 64)
+        }
+        XCTAssertEqual(trace.approachNodes, 6..<8)
+        XCTAssertEqual(runOn(180), [6, 7, 1, 2].map { real[$0] })
+        XCTAssertEqual(runOn(150), [6, 7, 1].map { real[$0] })
+        XCTAssertNil(runOn(400), "its first switch stands within the loops")
+    }
+
     private func check(_ session: GameSession, _ name: String, laid: Bool = true) throws {
         let world = session.world, snapshot = world.railwaySnapshot(), frame = try XCTUnwrap(RealWorldFrame(world: world))
         let landmark = Self.station
