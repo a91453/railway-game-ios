@@ -27,7 +27,6 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
     /// more than ``LandmarkMesh/plinthMost``, so their base stops there
     /// and the rest of their uphill side stays in the ground.
     static let stillSunk: Set<String> = [
-        "tw-cien-pagoda",
         // Decision 1070: Japan's re-centred terrain grid shifted gas-holder-701217745 out and kumamoto-castle-keep in;
         // decision 1115's re-centring shifted them back.
         "fukuoka-gas-holder-701217744", "fukuoka-gas-holder-701217745", "jp-shrines-yutoku-inari",
@@ -114,7 +113,9 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         let reached = try Self.standings.get().filter(\.landmark.takesDefaultPlinth)
         XCTAssertGreaterThanOrEqual(reached.count, 60)
         let before = reached.filter { $0.sunkBefore >= Self.sunk }, after = reached.filter { $0.sunk >= Self.sunk }
-        XCTAssertGreaterThanOrEqual(before.count, 40, "the measure: \(before.count) were sunk before")
+        // 40 until decision 2294, whose pagoda on its hilltop has a height of
+        // its own and is no longer among them.
+        XCTAssertGreaterThanOrEqual(before.count, 39, "the measure: \(before.count) were sunk before")
         XCTAssertEqual(Set(after.map(\.landmark.id)), Self.stillSunk)
         XCTAssertLessThanOrEqual(after.count, 8)
         for standing in reached {
