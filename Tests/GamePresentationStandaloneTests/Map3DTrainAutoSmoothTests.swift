@@ -149,7 +149,7 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
                    ["mtr-urban-line-cab": 0.1, "mtr-urban-line-cab-far": 0.05, "mtr-urban-line-car": 0.02])
             + cars(Shinkansen.encoded, Shinkansen.meshPalette, Shinkansen.glassIndex, Shinkansen.cabGlassIndex,
                    ["shinkansen-500-cab": 0.5, "shinkansen-500-cab-far": 0.5, "shinkansen-500-mid": 0.2])
-            + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, nil,
+            + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, Map3DEMU3000.cabGlassIndex,
                    ["tra-emu3000-ed": 0.5, "tra-emu3000-ed-far": 0.4, "tra-emu3000-em": 0.3])
             + cars(Map3DN700S.encoded, Map3DN700S.meshPalette, Map3DN700S.glassIndex, nil, ["n700s-cab": 0.15])
     }()

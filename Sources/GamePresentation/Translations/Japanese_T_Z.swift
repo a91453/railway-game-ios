@@ -82,6 +82,7 @@ Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus r
 Taiwan railway history	台湾の鉄道史
 Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.	台湾の新駅モデル：高鉄台中3路線連絡駅、高鉄左営・新左営駅、宜蘭駅と向かいの丟丟噹森林。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
+Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実在の地図に台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
