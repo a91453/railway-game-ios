@@ -260,6 +260,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKyushu885.key, Map3DKyushu885.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 2169: the 500 series' pantograph cars 2 and 7, raised to 4.74 m.
                     : [Map3DShinkansen500.key, Map3DShinkansen500.key + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2292: Hong Kong's airport railway, 3.7 m to the roof, the raised pantograph's strip at 4.85 m.
+                    : [Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.expressKey + "Far",
+                       Map3DMTRAirportLine.tungChungKey, Map3DMTRAirportLine.tungChungKey + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 2269: the 800 series' pantograph cars 2 and 5, raised to 4.90 m.
                     : [Map3DKyushu800.key, Map3DKyushu800.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 2276: the Kyushu N700's pantograph cars 2 and 7, raised to 4.58 m.

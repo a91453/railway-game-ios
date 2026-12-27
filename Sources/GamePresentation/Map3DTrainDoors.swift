@@ -258,6 +258,13 @@ public enum Map3DTrainDoors {
         add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
                                                   "panto": "mtr-south-island-line-pantograph",
                                                   "tail": "mtr-south-island-line-cab"], turning: back)
+        // Decision 2292: Hong Kong's airport railway. The Airport Express's
+        // tail is its baggage car, whose doors stay shut.
+        add(Map3DMTRAirportLine.expressKey, meshes: ["head": "mtr-airport-express-cab", "car": "mtr-airport-express-car",
+                                                     "panto": "mtr-airport-express-pantograph"], turning: back)
+        add(Map3DMTRAirportLine.tungChungKey, meshes: ["head": "mtr-tung-chung-cab", "car": "mtr-tung-chung-car",
+                                                       "panto": "mtr-tung-chung-pantograph", "tail": "mtr-tung-chung-cab"],
+            turning: back)
         // Decision 2239: Hong Kong's urban line train.
         add(Map3DMTRUrbanLine.key, meshes: ["head": "mtr-urban-line-cab", "car": "mtr-urban-line-car",
                                             "panto": "mtr-urban-line-pantograph", "tail": "mtr-urban-line-cab"], turning: back)
