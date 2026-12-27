@@ -1025,7 +1025,7 @@ extension PlayerCommand {
         case .edit(let edit):
             switch edit {
             case .purchaseTrain: language.text("buy a train", "買列車")
-            case .setTrainCars: language.text("add cars", "加掛車廂")
+            case .setTrainCars, .refitTrainCars: language.text("add cars", "加掛車廂")
             case .setTrainType, .refitTrain: language.text("change the train's type", "更換車型")
             case .purchaseTrainOfType: language.text("buy a train", "買列車")
             case .assignUnplacedTrain: language.text("assign the train to a line", "配屬列車")

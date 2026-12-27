@@ -410,6 +410,32 @@ public struct MapStageHUD: Equatable, Hashable, Sendable {
     /// under the clock, which a narrow window has no room beside.
     public var companyBarHasOwnRow: Bool { mode == .portraitPhone }
 
+    // MARK: The top leading corner (decision 2303)
+
+    /// Whether Build stands in the corner too: only where there are no five
+    /// tools to build with, and it leads to the 2D map's (the tutorial, or a
+    /// map only looked at). Beside the dock it was a second Build under
+    /// another name.
+    public static func cornerHasBuild(canManage: Bool, isTutorial: Bool) -> Bool {
+        !canManage || isTutorial
+    }
+
+    /// Whether the photo mode and what goes with it stand in the corner: not
+    /// while the dock holds them under its camera, nor while building, when
+    /// the dock is away: on a phone on its side their column pushed the
+    /// messages down onto the building bar's words.
+    public static func cornerHasLookButtons(offersThem: Bool, showsDock: Bool, isBuilding: Bool) -> Bool {
+        offersThem && !showsDock && !isBuilding
+    }
+
+    /// `text`, in `language`, with the 2D map's Build, 「建設」, named as the
+    /// dock names its own, 「建造」. In English and Japanese the two have one
+    /// name (in Japanese 「建設」).
+    public static func namingTheDocksBuild(_ text: String, in language: DisplayLanguage) -> String {
+        guard language == .traditionalChinese else { return text }
+        return text.replacing("「建設」", with: "「\(Tool.build.title(in: .traditionalChinese))」")
+    }
+
     // MARK: Following and driving (decision 1903)
 
     /// Decision 1903: which of the map's own controls stay while the camera

@@ -246,8 +246,9 @@ struct GameMenuPromptsHost: ViewModifier {
 }
 
 /// Decision 1840: the company on the 3D map, as the status bar has it on the
-/// 2D one: the cash, the city's requests, the news and the game menu. The
-/// time and the speed stand beside it (``Map3DClock``, ``SpeedControl``).
+/// 2D one: the cash, the city's requests, the sights (decision 2303), the
+/// news and the game menu. The time and the speed stand beside it
+/// (``Map3DClock``, ``SpeedControl``).
 struct Map3DCompanyBar: View {
     let session: GameSession
     let launcher: GameLauncher
@@ -260,6 +261,7 @@ struct Map3DCompanyBar: View {
         HStack(spacing: 10) {
             HUDCash(session: session)
             HUDRequestsButton(session: session)
+            HUDSightsButton(session: session)
             HUDNewsBell(session: session)
             GameMenu(
                 session: session,

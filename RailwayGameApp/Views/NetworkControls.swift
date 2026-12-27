@@ -1174,11 +1174,8 @@ struct NetworkModeRow: View {
     let session: GameSession
 
     /// The modes the row shows. Decision 266: in a lesson, only the modes
-    /// it has unlocked.
-    private var modes: [NetworkToolMode] {
-        let session = session
-        return NetworkToolMode.allCases.filter { session.allows($0) }
-    }
+    /// it has unlocked. Decision 2303: the cable car is the transit tool's.
+    private var modes: [NetworkToolMode] { session.trackModes }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -1201,6 +1198,79 @@ struct NetworkModeRow: View {
             }
         }
         .pickerStyle(.segmented)
+    }
+}
+
+/// The transit tool's modes (decision 2303): buses, cable cars, ferries and
+/// roads, chosen in one row where the network's stand. Segments where they
+/// fit, else chips that slide sideways.
+struct FeederModeRow: View {
+    let session: GameSession
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            FeederModePicker(session: session)
+                .accessibilityIdentifier("bus.mode")
+            ScrollView(.horizontal, showsIndicators: false) {
+                FeederModeChips(session: session)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .accessibilityIdentifier("bus.modeRow")
+        }
+    }
+}
+
+/// The transit tool's modes, one segment each. It stands in a ViewThatFits,
+/// so each segment is written out, with no row closure (CRASH101).
+private struct FeederModePicker: View {
+    let session: GameSession
+
+    var body: some View {
+        let language = session.language
+        Picker(selection: Binding(get: { session.feederMode ?? .buses }, set: { session.setFeederMode($0) })) {
+            Text(verbatim: FeederMode.buses.title(in: language)).tag(FeederMode.buses)
+            Text(verbatim: FeederMode.cableways.title(in: language)).tag(FeederMode.cableways)
+            Text(verbatim: FeederMode.ferries.title(in: language)).tag(FeederMode.ferries)
+            Text(verbatim: FeederMode.roads.title(in: language)).tag(FeederMode.roads)
+        } label: {
+            Text(verbatim: BuildToolbarButton.bus.title(in: language))
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+private struct FeederModeChips: View {
+    let session: GameSession
+
+    var body: some View {
+        HStack(spacing: 6) {
+            FeederModeChip(session: session, mode: .buses)
+            FeederModeChip(session: session, mode: .cableways)
+            FeederModeChip(session: session, mode: .ferries)
+            FeederModeChip(session: session, mode: .roads)
+        }
+    }
+}
+
+private struct FeederModeChip: View {
+    let session: GameSession
+    let mode: FeederMode
+
+    var body: some View {
+        let chosen = session.feederMode == mode
+        Button {
+            session.setFeederMode(mode)
+        } label: {
+            Text(verbatim: mode.title(in: session.language))
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+        }
+        // The style's 4 points above and below make it 44 high.
+        .buttonStyle(ThemeSelectableButtonStyle(isActive: chosen))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

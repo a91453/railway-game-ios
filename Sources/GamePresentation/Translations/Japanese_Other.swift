@@ -100,6 +100,7 @@ extension TranslationTable {
  {0} of them go on by your trains and {1} come by your trains to catch a coach.	うち{0}人があなたの列車に乗り継ぎ、{1}人があなたの列車で来てバスに乗ります。
  {0} of them {1} off the track, not assigned: 	うち{0}本は線路外で未割り当て：
  {0} of them {1} off the track, not assigned: there is no room at the line's first stop.	うち{0}本は線路外で未割り当て：路線の最初の停車駅に空きがありません。
+ {0} on a trip {1}.	運行中の{0}編成はそのままです。
  {0} opens at {1}.	{0}は{1}に運行開始します。
  {0} passing loops went in on its single track, so its trains pass each other there.	単線に待避線を{0}か所追加し、列車がそこで行き違います。
  {0} ran no trains, so it now runs {1} at every level.	{0}は列車を運行していなかったため、各時間帯で{1}本運行します。
@@ -422,6 +423,7 @@ extension TranslationTable {
 {0} is now a depot.	{0}を車両基地にしました。
 {0} is now a stop of {1}.	{0}を{1}の停車駅にしました。
 {0} is now {1}.	{0}は{1}になりました。
+{0} is on a trip: change its cars when it waits for its next one.	{0}は運行中です。駅で次の便を待っているときに両数を変更してください。
 {0} is on a trip: change its type when it waits for its next one.	{0}は運行中です：次の便を待っているときに車種を変更してください。
 {0} is open	{0}開業
 {0} is outside the map.	{0}は地図の外です。
@@ -781,6 +783,7 @@ extension TranslationTable {
 {0}° N	北緯{0}°
 {0}° S	南緯{0}°
 {0}° W	西経{0}°
+{0}–{1} cars	{0}–{1}両
 {0}–{1} to {2}: {3} riders / capacity {4}{5}	{0}–{1} {2}方面：{3}人／定員{4}{5}
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。

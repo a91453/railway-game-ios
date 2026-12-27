@@ -1022,6 +1022,8 @@ On track {0}, before the hall	館前の{0}番展示線
 On track {0}, under the car shed	車庫の{0}番展示線
 Once bought, it pays {0} a month for its upkeep.	購入後は維持費として毎月{0}かかります。
 Once on, roads can't be turned off. They grow a little each month. It's free.	一度オンにするとオフにできません。道路は毎月少しずつ伸びます。無料です。
+One car fewer	1両減らす
+One car more	1両増やす
 One end is too deep	片端が深すぎる
 One end is too high	片端が高すぎる
 One end would be {0} underground; track goes at most {1} deep.	片端が地下{0}になります。線路は地下{1}までです。
@@ -1060,6 +1062,7 @@ Open Collection in Settings and pick a train. One finger turns the camera round 
 Open Ferry Route	フェリー航路を開設
 Open Ferry Route · {0}	フェリー航路を開設 · {0}
 Open Finance	財務を開く
+Open Finances	財務を開く
 Open Government Data License	Open Government Data License
 Open Line	路線を開業
 Open Lines and pick the line. Under Headway and trains, choose how often a train should come, then tap the button once. The trains the line lacks are bought and set off evenly apart; if it has more than it needs, the extra ones go to no line: those waiting back to the depot, the others after their trip. If a time of day is set to more trains than the line has, a warning says so, with a button that buys the rest. On single track trains can only pass at stations, so a line holds just a few trains: to run more, build double track or passing loops (see "Why does my line run only one train at a time?").	「路線」を開いて路線を選びます。「運転間隔と列車数」で列車が来る間隔を選び、ボタンを1回タップします。足りない列車が購入され、等間隔で出発します。多すぎる列車は路線から外れ、待機中の列車は車両基地へ、走行中の列車はその運行を終えてから戻ります。ある時間帯に路線の列車より多い本数が設定されていると警告が出て、残りを購入するボタンが表示されます。単線では列車は駅でしか行き違えないので、走れる本数はわずかです。もっと走らせるには、複線か待避線を建設しましょう（「なぜ路線に列車が1本しか走らないの？」を参照）。
@@ -1235,6 +1238,7 @@ never over the seats	座席超過なし
 news	ニュース
 night skip	夜間スキップ
 no intervals	間隔なし
+no refund	返金なし
 no riders changing from real railways	実在の鉄道からの乗り換え客なし
 no riders from beyond the map's edge	地図の外からの旅客なし
 no track	線路なし

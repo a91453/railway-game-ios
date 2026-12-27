@@ -335,9 +335,10 @@ extension Map3DTapTests {
         XCTAssertNil(session.map3DQuickBuildTool)
         XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.main)
         XCTAssertEqual(session.map3DMoreTools, Map3DQuickBuildTool.more.filter { $0 != .expandMap }, "this game owns its whole map")
-        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more), Set(Map3DQuickBuildTool.allCases))
-        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["bus", "zoning", "passingLoop", "depot", "cableway", "sell", "expandMap"])
-        for tool in session.map3DQuickBuildTools + session.map3DMoreTools {
+        // Decision 2303: the bar's Transit stands for the cable car.
+        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more + [.cableway]), Set(Map3DQuickBuildTool.allCases))
+        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["zoning", "passingLoop", "depot", "sell", "expandMap"])
+        for tool in session.map3DQuickBuildTools + [.cableway] + session.map3DMoreTools {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DQuickBuildTool, tool)
             for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
@@ -425,8 +426,11 @@ extension Map3DTapTests {
     /// 1866).
     func testNoToolLeavesFor2D() throws {
         let screen = try view("Map3D/Map3DPreviewScreen.swift")
-        XCTAssertEqual(screen.components(separatedBy: "leaveToBuild()").count - 1, 3, "the button, the tutorial's own tools and the function")
-        XCTAssertTrue(screen.contains("if session.tutorial != nil || !canManage {\n                leaveToBuild()"))
+        XCTAssertEqual(screen.components(separatedBy: "leaveToBuild()").count - 1, 2, "the tutorial's own tools and the function")
+        // Decision 2303: the corner's button, only where there are no five
+        // tools (``MapStageHUD/cornerHasBuild(canManage:isTutorial:)``).
+        XCTAssertEqual(screen.components(separatedBy: "Button(action: leaveToBuild)").count - 1, 1)
+        XCTAssertTrue(screen.contains("MapStageHUD.cornerHasBuild(canManage: canManage, isTutorial: session.tutorial != nil) {"))
         XCTAssertTrue(screen.contains("guard session.tutorial == nil else { return leaveToBuild() }"))
         XCTAssertFalse(try view("Map3D/Map3DOverlayViews.swift").contains("map3D.buildBar.flat"))
         let overview = try view("MiniMapView.swift")
@@ -449,7 +453,7 @@ extension Map3DTapTests {
 
     func testBuildAndTheNewLineStayOnThe3DMap() throws {
         let screen = try view("Map3D/Map3DPreviewScreen.swift")
-        XCTAssertTrue(screen.contains("enterQuickBuild(.track)"))
+        XCTAssertTrue(screen.contains("startBuild: enterQuickBuild,"), "the five tools' Build")
         XCTAssertTrue(screen.contains("Map3DLineDraftBar("))
         XCTAssertTrue(screen.contains("session.confirmLineDraftOnMap3D()"))
         let bars = try view("Map3D/Map3DOverlayViews.swift")

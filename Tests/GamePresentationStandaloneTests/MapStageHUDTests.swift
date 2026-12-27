@@ -216,9 +216,13 @@ final class MapStageHUDTests: XCTestCase {
         for read in ["session.world", "session.map3DWorld", "session.shownClock"] {
             XCTAssertFalse(bar.contains(read), "Map3DCompanyBar reads \(read): read it in a view of its own (decision 377)")
         }
-        for part in ["HUDCash(", "HUDRequestsButton(", "HUDNewsBell(", "GameMenu("] {
+        for part in ["HUDCash(", "HUDRequestsButton(", "HUDSightsButton(", "HUDNewsBell(", "GameMenu("] {
             XCTAssertTrue(bar.contains(part), part)
         }
+        // Decision 2303: the star, in the same games as on the 2D map.
+        let star = try block("private struct HUDSightsButton: View {", to: "\n}\n", in: hud)
+        XCTAssertTrue(star.contains("if session.showsSightsButton {"))
+        XCTAssertTrue(star.contains("screen.panel = .tourism"))
     }
 
     func testTheThreeDMapKeepsItsIdentifiersAndTakesTheCameraOver() throws {
@@ -227,12 +231,50 @@ final class MapStageHUDTests: XCTestCase {
             XCTAssertTrue(map3D.contains("\"\(id)\""), id)
         }
         let overlays = try source("Map3D/Map3DOverlayViews.swift")
-        for id in ["map3D.manage.track", "map3D.manage.station", "map3D.manage.city"] {
+        for id in ["map3D.manage.track", "map3D.manage.station", "map3D.manage.city", "map3D.manage.transit"] {
             XCTAssertEqual(overlays.components(separatedBy: "\"\(id)\"").count, 2, id)
         }
         XCTAssertTrue(map3D.contains(".onChange(of: session.cameraRequest)"), "a \"show me\" flies the 3D camera")
         XCTAssertTrue(map3D.contains("request.distance3D(viewport: current.viewport)"))
         XCTAssertTrue(map3D.contains("MapStageHUD(width: Double(stageSize.width), height: Double(stageSize.height))"))
+    }
+
+    // MARK: - Decision 2303: one Build, and nothing over the building bar
+
+    func testTheCornerHasBuildOnlyWhereThereAreNoFiveTools() {
+        XCTAssertFalse(MapStageHUD.cornerHasBuild(canManage: true, isTutorial: false))
+        XCTAssertTrue(MapStageHUD.cornerHasBuild(canManage: true, isTutorial: true), "the tutorial builds on the 2D map")
+        XCTAssertTrue(MapStageHUD.cornerHasBuild(canManage: false, isTutorial: false))
+    }
+
+    func testTheCornerHasTheCamerasButtonsNeitherBesideTheDockNorWhileBuilding() {
+        XCTAssertTrue(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: false, isBuilding: false))
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: true, isBuilding: false), "under the dock's camera")
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: true, showsDock: false, isBuilding: true))
+        XCTAssertFalse(MapStageHUD.cornerHasLookButtons(offersThem: false, showsDock: false, isBuilding: false))
+    }
+
+    func testTheWordsNameTheDocksBuildAsItIsLabelled() {
+        let advice = StationMasterAdvice.buildTrack
+        XCTAssertEqual(MapStageHUD.namingTheDocksBuild(advice.text(in: .traditionalChinese), in: .traditionalChinese), "歡迎！點鐵鎚「建造」，鋪一段軌道吧。")
+        for language in [DisplayLanguage.english, .japanese] {
+            XCTAssertEqual(MapStageHUD.namingTheDocksBuild(advice.text(in: language), in: language), advice.text(in: language))
+            XCTAssertTrue(advice.text(in: language).contains(MapStageHUD.Tool.build.title(in: language)), "\(language)")
+        }
+        for need in [FirstLineNeed.stations(0), .stations(1)] {
+            let detail = MapStageHUD.namingTheDocksBuild(need.detail(in: .traditionalChinese), in: .traditionalChinese)
+            XCTAssertTrue(detail.contains("「建造」") && !detail.contains("「建設」"), detail)
+        }
+    }
+
+    /// The message and the building bar's words stand in one column.
+    func testWhileBuildingTheMessageStandsOverTheBuildingBar() throws {
+        let map3D = try source("Map3D/Map3DPreviewScreen.swift")
+        XCTAssertTrue(map3D.contains("showsMessages: quickBuildTool == nil,"))
+        XCTAssertTrue(map3D.contains("if !screenshotClean, showsMessages {"))
+        let bottom = try block("private struct Map3DBottomBarStack<", to: "\n}\n", in: map3D)
+        let bar = try XCTUnwrap(bottom.range(of: "Map3DBuildBar("))
+        XCTAssertTrue(bottom[..<bar.lowerBound].contains("StatusBanner(session: session, announces: false)"))
     }
 
     func testAFleetRowFollowsItsTrainOverTheThreeDMap() throws {
