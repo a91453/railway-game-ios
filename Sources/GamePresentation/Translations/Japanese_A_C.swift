@@ -741,6 +741,7 @@ Cab announcements now play pre-synthesized local and English station names acros
 Cab chime (1 bar)	車内チャイム（1小節）
 Cab chime: {0}	車内チャイム: {0}
 Cabin	ゴンドラ
+Cabin announcements across all five maps have new studio-mastered voices, plus 138 newly voiced Kansai private-rail stations.	全5地域の車内アナウンスを自然な新音声へ刷新し、関西私鉄138駅の日英駅名放送を追加しました。
 Cabin announcements now speak common phrases in natural recorded voices in each region's language and English, with station names read by your device's best voice.	車内放送の定型フレーズが各地域の言語と英語の自然な収録音声（天井スピーカーの音色と間合い付き）になり、駅名は端末の最適な音声で読み上げます。
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ
