@@ -60,6 +60,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws them the ground is over none of their paving
         // (`Map3DTaichungMuseumStadiumHuashanTests`).
         "tw-landmark-ntmofa", "tw-landmark-taichung-intercontinental-baseball",
+        // Decision 2300: measured here before its ground is laid: the map
+        // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
+        // and none of it is over its floors
+        // (`Map3DDecision2300LandmarksTests`).
+        "jp-landmark-nagai-stadium",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over

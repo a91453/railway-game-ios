@@ -379,5 +379,9 @@ extension Map3DLandmarkRegistry {
         Map3DNTMoFA.registration,
         Map3DIntercontinentalBaseball.registration,
         Map3DHuashan1914.registration,
+        Map3DNagaiStadium.registration,
+        Map3DHyogoMuseumOfArt.registration,
+        Map3DUsukiCastle.registration,
+        Map3DShinAsoOhashi.registration,
     ]
 }

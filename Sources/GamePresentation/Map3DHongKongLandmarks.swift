@@ -348,7 +348,7 @@ extension Map3DScene.Builder {
         // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
         // ground at its ends, where the roads come onto it: decision 2237,
         // the banks' the roads are laid on, not the water's edge.
-        if let deck, let ends = Self.deckEnds(of: model, deck: deck) {
+        if let deck, let ends = registration?.levelDeckEnds ?? Self.deckEnds(of: model, deck: deck) {
             found = bridgeFoot(deck: deck, ends: ends, centre: centre)
         }
         var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?

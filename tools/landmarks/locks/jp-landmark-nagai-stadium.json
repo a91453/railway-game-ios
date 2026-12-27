@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-nagai-stadium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-nagai-stadium" : {
+      "hash" : "06035a984dbb1d73",
+      "triangles" : 8316
+    },
+    "jp-landmark-nagai-stadium-far" : {
+      "hash" : "b9ca0e1d02ec5e49",
+      "triangles" : 3584
+    }
+  }
+}

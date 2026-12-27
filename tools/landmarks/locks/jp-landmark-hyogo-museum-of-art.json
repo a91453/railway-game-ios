@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-hyogo-museum-of-art: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-hyogo-museum-of-art" : {
+      "hash" : "3786c5059af1f5d7",
+      "triangles" : 5594
+    },
+    "jp-landmark-hyogo-museum-of-art-far" : {
+      "hash" : "92e6603964663e77",
+      "triangles" : 2384
+    }
+  }
+}
