@@ -1,0 +1,33 @@
+
+// Decision 2302: the chunks' vertex stages as they were at 32 bytes, for
+// verify-compact.swift.txt to draw the same meshes with; run-metal.sh
+// compiles them after the app's own shaders. The game does not hold them.
+vertex Map3DVertexOut probePackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    float3 normal = map3dDecodeOctNormal(in.octNormal);
+    Map3DVertexOut out;
+    out.position = map3dClip(uniforms, in.position);
+    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer));
+    out.color = half3(in.color.rgb);
+    out.normal = normal;
+    out.world = in.position;
+    out.wrapped = map3dWrapped(uniforms, in.position);
+    out.surfaceAt = in.uv;
+    out.layer = float(in.layer);
+    out.plane = dot(in.position, normal);
+    out.lit = 0.0;
+    return out;
+}
+
+vertex float4 probePackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
+    if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
+    return sun * float4(in.position, 1.0);
+}
+
+vertex Map3DShadowOut probePackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    Map3DShadowOut out;
+    out.position = map3dClip(uniforms, in.position);
+    out.darkness = half(in.color.a);
+    out.light = half3(in.color.rgb);
+    out.world = in.position;
+    return out;
+}

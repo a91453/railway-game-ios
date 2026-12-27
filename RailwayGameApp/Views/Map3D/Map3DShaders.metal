@@ -40,7 +40,8 @@ struct Map3DVertexIn {
     float3 texture [[attribute(3)]];
 };
 
-// Track 4a packed scene chunk vertex (32 bytes, down from 40 bytes, -20%):
+// Track 4a packed vertex of the models drawn as instances (32 bytes, down
+// from 40 bytes, -20%):
 // position float3 (0), 16-bit octahedral normal short2Normalized (12),
 // RGBA8 color uchar4Normalized (16), Float32 UV float2 (20), short layer (28).
 struct Map3DPackedVertexIn {
@@ -49,6 +50,15 @@ struct Map3DPackedVertexIn {
     float4 color [[attribute(2)]];
     float2 uv [[attribute(3)]];
     short layer [[attribute(4)]];
+};
+
+// Decision 2302: a scene chunk's vertex (Map3DCompactVertex, 24 bytes):
+// the same less its place on a texture, with 1 in layer.y when it has one.
+struct Map3DCompactVertexIn {
+    float3 position [[attribute(0)]];
+    float2 octNormal [[attribute(1)]];
+    float4 color [[attribute(2)]];
+    short2 layer [[attribute(3)]];
 };
 
 static inline float3 map3dDecodeOctNormal(float2 e) {
@@ -225,17 +235,21 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
     return out;
 }
 
-vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+// Decision 2302: a chunk's meshes. The places on a texture are a table of
+// the first so many vertices' (Map3DCompactMesh.places), read by the
+// vertex's own number; a vertex without one is at (0, 0) and reads nothing.
+vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                         const device float2 *places [[buffer(4)]], uint number [[vertex_id]]) {
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     Map3DVertexOut out;
     out.position = map3dClip(uniforms, in.position);
-    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer));
+    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer.x));
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
     out.wrapped = map3dWrapped(uniforms, in.position);
-    out.surfaceAt = in.uv;
-    out.layer = float(in.layer);
+    out.surfaceAt = in.layer.y != 0 ? places[number] : float2(0.0);
+    out.layer = float(in.layer.x);
     out.plane = dot(in.position, normal);
     out.lit = 0.0;
     return out;
@@ -1733,8 +1747,8 @@ vertex float4 map3dSunDepthVertex(Map3DVertexIn in [[stage_in]], constant float4
     return sun * float4(in.position, 1.0);
 }
 
-vertex float4 map3dPackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
-    if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
+vertex float4 map3dCompactSunDepthVertex(Map3DCompactVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
+    if (map3dIsTransparentGlass(float(in.layer.x)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 
@@ -1899,7 +1913,7 @@ vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant 
     return out;
 }
 
-vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+vertex Map3DShadowOut map3dCompactShadowVertex(Map3DCompactVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = map3dClip(uniforms, in.position);
     out.darkness = half(in.color.a);

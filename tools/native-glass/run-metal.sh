@@ -17,6 +17,10 @@ trap 'rm -rf "$work"' EXIT
 # Compile the real shader even on a runner whose VM exposes no Metal device.
 xcrun --sdk macosx metal -c RailwayGameApp/Views/Map3D/Map3DShaders.metal -o "$work/map.air"
 xcrun --sdk macosx metallib "$work/map.air" -o "$work/map.metallib"
+# Decision 2302: and with the 32-byte vertex stages the chunks had, to compare.
+cat RailwayGameApp/Views/Map3D/Map3DShaders.metal tools/native-glass/packed-reference.metal.txt > "$work/reference.metal"
+xcrun --sdk macosx metal -c "$work/reference.metal" -o "$work/reference.air"
+xcrun --sdk macosx metallib "$work/reference.air" -o "$work/reference.metallib"
 swift build --target GamePresentation -Xswiftc -warnings-as-errors
 bin="$(swift build --show-bin-path)"
 shopt -s nullglob
@@ -25,7 +29,7 @@ python3 - "$root" "$work/main.swift" <<'PY'
 from pathlib import Path
 import sys
 root=Path(sys.argv[1]);text=(root/'RailwayGameApp/Views/Map3D/Map3DMetalView.swift').read_text();block=text.split('// BEGIN NATIVE GLASS PIPELINE')[1].split('// END NATIVE GLASS PIPELINE')[0];block=block[block.index('\n'):]
-Path(sys.argv[2]).write_text('import Foundation\nimport Metal\nimport ImageIO\nimport CoreGraphics\nimport UniformTypeIdentifiers\n@testable import GamePresentation\n'+block+'\n'+(root/'tools/native-glass/verify-metal.swift.txt').read_text())
+Path(sys.argv[2]).write_text('import Foundation\nimport Metal\nimport ImageIO\nimport CoreGraphics\nimport UniformTypeIdentifiers\n@testable import GamePresentation\n'+block+'\n'+(root/'tools/native-glass/verify-metal.swift.txt').read_text()+'\n'+(root/'tools/native-glass/verify-compact.swift.txt').read_text())
 PY
 swiftc -swift-version 6 -warnings-as-errors "${sdk_flags[@]}" "${includes[@]}" "$work/main.swift" "${objects[@]}" -o "$work/verify"
-"$work/verify" "$work/map.metallib" "$output"
+"$work/verify" "$work/map.metallib" "$output" "$work/reference.metallib"
