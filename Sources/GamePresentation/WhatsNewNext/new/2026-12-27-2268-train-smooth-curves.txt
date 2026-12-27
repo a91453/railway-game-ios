@@ -1,2 +1,0 @@
-en: Trains on the 3D map look rounder: noses and roof edges are smooth curves instead of small flat panels.
-zh: 3D 地圖的列車看起來更圓潤：車鼻與車頂邊緣是平順的曲面，不再是一片片小折面。

@@ -1,26 +1,20 @@
-0.8.0 (181) 聖誕跨年五區地標大滿貫測試重點
+0.8.0 (184) 測試重點
 
 這版新增：
-- 跨年夜景煙火秀（12/26–1/6）：3D 夜景的台北 101、維多利亞港、神戶港等各大指標地標上空綻放煙火，跨年夜最盛大；聖誕雪橇手感大幅升級（按下即轉、放開即停、跟隨遊戲暫停與倍速）。
-- 3D 體驗與路網圖升級：3D 地圖常駐指北針一鍵回正北；真實地圖「路網全覽」離線顯示淡淡海岸、水域、主幹道與地名；「做明信片」新增「路網之最」統計頁；台灣街景換上彩色遮雨棚、鐵捲門、淺色磁磚牆與多齡行道樹；3D 長時間跟車於舊機更順暢且陰影不跳變（設定中的畫質永遠優先）。
-- 台灣車站與全島新地標（15+ 座）：高雄車站換上雲朵天棚與樹狀鋼柱、哈瑪星新增舊打狗驛、美麗島四座玻璃出入口未買線即常駐；臺北府城北／東／南／小南門全套換新、國立臺灣博物館、桃園市立總圖、淡水紅毛城（含露台與院落）、新竹都城隍廟、臺中州廳、大甲鎮瀾宮、北港朝天宮、鹿港民俗文物館、臺南大南門、高雄世運主場館與高雄大港橋。
-- 京阪神 6 府縣 3D 大補水（35+ 座）：京都（清水寺、伏見稻荷、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫、京都競馬場）、大阪・奈良（東大寺大佛殿、平城宮朱雀門與第一次大極殿、四天王寺、住吉大社、大阪市中央公會堂、京瓷巨蛋、花園橄欖球場、岸和田城、臨空門塔、大阪島本紅磚蒸餾廠、梅田／枚方摩天輪）、兵庫・滋賀・和歌山（神戶／米原／和歌山市站、彥根／和歌山／尼崎城、神戶海洋博物館、神戶港摩天輪、湊川／生田／西宮神社）；京瓷巨蛋與甲子園亦可觸發球賽與演唱會活動。
-- 九州・山口、香港與羅瓦涅米新地標：熊本城三件組與水前寺成趣園全套翻新、長崎崇福寺與諏訪神社、山口德山站與站前圖書館；香港白石角科學園「金蛋」會議廳與香港鐵路博物館（舊大埔墟站園區）；羅瓦涅米凱米耶爾維教堂與 1774 年木造古鐘樓。
+- 全五區車內廣播全面換上全新自然語音，並補齊關西私鐵 138 座車站日英雙語播報。
+- 台灣車站與地標大升級：高鐵桃園與機捷 A18、苗栗、臺南與沙崙、臺鐵臺中、烏日雙站換上專屬 3D 模型；高架高鐵站改真實高度；新增與重塑文武廟、彰化扇形車庫、華山 1914、國美館、臺中洲際棒球場、野柳、美麗華、慈恩塔與拉魯島。
+- 新列車與平滑車鼻：台鐵 EMU3000、高鐵 700T、九州新幹線 800 與 N700 系、港鐵機場快綫與東涌綫換新模型；流線車鼻不再出現深色波浪斑。
+- 香港與日本：天壇大佛與寶蓮禪寺、車公廟、中環摩天輪與中環三高樓重塑；新增延岡站、豪斯登堡與鼓山／旗津輪渡站。
+- 體驗升級：高鐵與新幹線只在密集住宅／學校／醫院旁設高隔音牆、地標夜間亮燈、岸邊浪沫、3D 車窗選座、收支規則與政府合約、護照街區美食頁。
 
 修好了：
-- 3D 照片、路網明信片與地圖角落的資料來源標示，修正為準確對應目前遊玩的地圖。
-- 京阪神地圖買下南海空港線後，於臨空城站與 JR 關西機場線緊鄰並共用同一座月台。
+- 跨河大橋水面與高架橋下空地不再冒出紅綠燈和行人號誌。
+- 開存檔進 3D 地圖不再閃退並減少記憶體用量；近看馬路更平順；沒買高鐵也看得到列車；海外地圖一天內可更新完。
 
-請幫忙看：
-- 請於 12/26 起體驗 3D 夜景跨年煙火與更跟手的聖誕雪橇、3D 地圖指北針、離線路網全覽底圖、明信片「路網之最」、高雄車站雲朵天棚與台／關西／九州／香港／羅瓦涅米新上線的 50+ 座 1:1 地標。若遇任何問題歡迎用 TestFlight 截圖回饋！
-
-What's new in 0.8.0 (181) — New Year & 5-Region Landmark Grand Slam
-- New Year 3D Fireworks (Dec 26–Jan 6): Night-time fireworks light up Taipei 101, Victoria Harbour, Kobe Harbour and other landmarks (biggest on New Year's Eve); Santa's sleigh responds immediately and respects pause and game speed.
-- 3D Map & Overview Upgrades: On-map 3D compass snaps back north in one tap; Network Overview now shows faint coasts, water, main roads and town names offline; Postcards gain Network Records; Taiwan streetscape gets coloured awnings, shutters, pale tiled facades and varied trees; long 3D train-follow stays smoother on older devices without shadow jumps.
-- New Taiwan Stations & 15+ Landmarks: Kaohsiung Main Station's planted cloud canopy, Old Takao Station in Hamasen, Formosa Boulevard's four glass entrances always visible; rebuilt Taipei North/East/South/Small South Gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo, Hsinchu City God Temple, Taichung Prefectural Hall, Dajia & Beigang temples, Lugang Folk Arts Museum, Tainan Great South Gate, National Stadium and rebuilt Great Harbor Bridge.
-- Massive Kansai 3D Wave (35+ Landmarks & Stations): Kyoto (full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu, Umekoji Roundhouse, Kyoto Racecourse), Osaka & Nara (Todaiji, Heijo Suzakumon & Audience Hall, Shitennoji, Sumiyoshi Taisha, Osaka Central Public Hall, Kyocera Dome, Hanazono Rugby Stadium, Kishiwada Castle, Rinku Gate Tower, Shimamoto Distillery, Umeda & Hirakata wheels), Hyogo/Shiga/Wakayama (Kobe, Maibara & Wakayamashi Stations, Hikone/Wakayama/Amagasaki Castles, Kobe Maritime Museum, Kobe Harbour wheel, Minatogawa/Ikuta/Nishinomiya Shrines), plus stadium events at Kyocera Dome and Koshien.
-- Kyushu/Yamaguchi, Hong Kong & Rovaniemi: Rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji & Suwa Shrine, Tokuyama Station; Hong Kong Science Park Golden Egg and Hong Kong Railway Museum; Kemijärvi's white church and 1774 wooden bell tower.
-Fixed:
-- 3D photos, network postcards and map-corner attributions now accurately credit the active map's data sources.
-- On the Kansai map, buying the Nankai Airport Line now aligns beside the JR Airport Line across one shared platform at Rinku Town.
-Please test the New Year fireworks (from Dec 26), sleigh controls, 3D compass, offline Network Overview geography, Network Records postcards, Kaohsiung Station cloud canopy, and the 50+ new 1:1 landmarks across all five regions!
+What's new in 0.8.0 (184)
+- Natural cab announcements across all five regions, plus 138 newly voiced Kansai private-rail stations.
+- Taiwan 3D upgrades: new models for HSR Taoyuan/A18, Miaoli, Tainan/Shalun, Taichung Station & Wuri pair, real elevated HSR heights, plus Wenwu Temple, Changhua Roundhouse, Huashan 1914, NTMOFA, Taichung Intercontinental Baseball Stadium, Yehliu, Miramar, Ci'en Pagoda and Lalu Island.
+- Trains: new 3D models for TRA EMU3000, THSR 700T, Kyushu 800 & N700 series, MTR Airport Express & Tung Chung lines, and smooth curved noses without dark ripples.
+- Hong Kong & Japan: rebuilt Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, Central Wheel & three Central towers; new Nobeoka Station, Huis Ten Bosch, and Gushan/Cijin ferry piers.
+- Gameplay & visuals: tall HSR noise barriers only beside dense housing/schools/hospitals, night landmark lighting, shore foam, 3D window seat picker, money rules & contracts, and passport Districts food page.
+Fixed: no more traffic lights under bridges/in rivers, 3D save-open crash & lower memory, smoother roads, high-speed train visibility before purchase, and overseas map daily updates.
