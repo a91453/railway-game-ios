@@ -99,8 +99,7 @@ final class Map3DTEMU2000Tests: XCTestCase {
     /// turned round as in the static formation: both point outwards.
     func testThePantographsAreOnTheTwoTEPCarsPointingOutwards() throws {
         let cars = try models("puyuma")
-        // Decision 905: the studio's lowered pantograph stands 0.16 m
-        // over the roof covers.
+        // Decision 2301: the raised pantographs reach 4.83 m, the covers 4.05 m.
         let roof = Map3DTEMU2000.model(.tema).maximum.z + 0.1
         for (index, car) in cars.enumerated() {
             let high = car.vertices.filter { $0.z > roof }
@@ -180,12 +179,13 @@ final class Map3DTEMU2000Tests: XCTestCase {
     /// Decision 484: revision-2's cab noses cost more than the Taroko's
     /// (about 1.8 times the eight cars), still far under the budget.
     /// Decision 905: the studio's cars, about 1.8 times revision-2's;
-    /// its later note: revision-5, 37 % fewer near.
+    /// its later note: 37 % fewer near. Decision 2301: the
+    /// new cars, 30 % more near and 19 % more far.
     func testTheEightCarSetIsWithinTheBudget() throws {
         let near = try models("puyuma"), far = try models("puyumaFar")
         let nearTriangles = near.reduce(0) { $0 + $1.triangleCount }, farTriangles = far.reduce(0) { $0 + $1.triangleCount }
-        XCTAssertEqual(nearTriangles, 28_640)
-        XCTAssertEqual(farTriangles, 13_132)
+        XCTAssertEqual(nearTriangles, 37_364)
+        XCTAssertEqual(farTriangles, 15_640)
         XCTAssertLessThan(farTriangles * 2, nearTriangles)
         for (n, f) in zip(near, far) {
             XCTAssertLessThanOrEqual(n.triangleCount, 20_000, n.name)
@@ -194,9 +194,57 @@ final class Map3DTEMU2000Tests: XCTestCase {
         XCTAssertLessThanOrEqual(farTriangles, 120_000)
     }
 
-    /// The near units are the studio's revision-5 (decision 905; revision-4 re-laid the roof units, revision-5 the same with fewer triangles).
+    /// Decision 2301: the cab's glass is a paint of its own, on the cab cars
+    /// alone, near and far: the cab's windows from ``Map3DTEMU2000/cabGlassFrom``
+    /// on, the saloon's before it. At night none of the cab's is lit and every
+    /// other car's windows, the doors' too, are.
+    func testTheCabGlassIsItsOwnAndDarkAtNight() throws {
+        XCTAssertEqual(Map3DTEMU2000.meshPalette.count, 12)
+        XCTAssertEqual(Map3DTEMU2000.meshPalette[Map3DTEMU2000.cabGlassIndex], Map3DTEMU2000.glass)
+        XCTAssertEqual(Map3DTEMU2000.meshPalette[Map3DTEMU2000.glassIndex], Map3DTEMU2000.glass)
+        for name in ["set-puyuma-head", "set-puyuma-tail", "set-puyumaFar-head", "set-puyumaFar-tail"] {
+            XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DTEMU2000.cabReach, name)
+            let nose: Float = name.hasSuffix("head") ? 1 : -1
+            let pack = Map3DModelPack.standard, index = try XCTUnwrap(pack.index(of: name), name), car = pack.models[index]
+            var cab = 0, saloon = 0
+            for first in stride(from: 0, to: car.vertices.count, by: 3) where car.vertices[first].layer == Map3DVertex.trainGlass {
+                let xs = car.vertices[first ..< first + 3].map { $0.x * nose }
+                XCTAssertTrue(xs.allSatisfy { $0 > Map3DTEMU2000.cabGlassFrom } || xs.allSatisfy { $0 < Map3DTEMU2000.cabGlassFrom }, name)
+                if xs[0] > Map3DTEMU2000.cabGlassFrom { cab += 1 } else { saloon += 1 }
+            }
+            XCTAssertGreaterThan(cab, 0, name)
+            XCTAssertGreaterThan(saloon, 0, name)
+            let panes = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)]
+            XCTAssertEqual(panes.triangleCount, saloon, name)
+            XCTAssertTrue(panes.vertices.allSatisfy { $0.x * nose < Map3DTEMU2000.cabGlassFrom }, name)
+        }
+    }
+
+    /// Decision 2301: two single-leaf doors a side on each of the eight cars,
+    /// each drawn back into the wall before it slides.
+    func testEveryCarOpensTwoSingleDoorsASide() throws {
+        for role in ["head", "car", "panto", "centre", "pantoBack", "tail"] {
+            let name = "set-puyuma-\(role)"
+            let doors = try XCTUnwrap(Map3DTrainDoors.definitions[name], name)
+            XCTAssertEqual(doors.filter { $0.side > 0 }.count, 2, name)
+            XCTAssertEqual(doors.filter { $0.side < 0 }.count, 2, name)
+            let pack = Map3DModelPack.standard, rig = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name)
+            XCTAssertEqual(rig.leaves.count, 4, name)
+            XCTAssertTrue(rig.slidesInside, name)
+            // The way the pockets in the mesh are cut for.
+            XCTAssertTrue(rig.leaves.allSatisfy { abs($0.travel) == 0.72 }, name)
+            // Drawn back 4 cm, no leaf reaches the dark plate behind its opening.
+            for leaf in rig.leaves {
+                let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min(), name) - 0.04
+                let plate = try XCTUnwrap(rig.backings[leaf.side].flatMap { rig.mesh.vertices[$0].map { abs($0.y) }.max() }, name)
+                XCTAssertGreaterThan(inner, plate + 0.01, name)
+            }
+        }
+    }
+
+    /// The near units are the studio's second Puyuma (decision 2301; decision 905's were its first).
     func testTheNearUnitsAreUnchanged() {
-        XCTAssertEqual(Map3DTEMU2000.Unit.allCases.map { Map3DTEMU2000.model($0).triangleCount }, [5064, 3020, 3216, 3020, 5064])
+        XCTAssertEqual(Map3DTEMU2000.Unit.allCases.map { Map3DTEMU2000.model($0).triangleCount }, [6690, 3956, 4080, 3956, 6690])
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         func mix(_ word: UInt32) {
             for shift in stride(from: 0, to: 32, by: 8) { hash = (hash ^ UInt64((word >> UInt32(shift)) & 0xFF)) &* 0x100_0000_01b3 }
@@ -207,8 +255,8 @@ final class Map3DTEMU2000Tests: XCTestCase {
                 mix(v.color)
             }
         }
-        // Measured on the studio's revision-5 with the white roof, its curves
+        // Measured on decision 2301's cars with the white roof, their curves
         // smoothed (decisions 2268, 2281) (FNV-1a over every vertex's bits).
-        XCTAssertEqual(hash, 3914792847284398497)
+        XCTAssertEqual(hash, 17828920287647902770)
     }
 }

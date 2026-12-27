@@ -108,10 +108,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
                     // 3,036 the others near, 1,384 to 1,952 far.
                     : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
-                    // Decision 905: the studio's Puyuma (its revision-5, fewer
-                    // triangles), 5,064 a cab and 3,020 to 3,216 the others
-                    // near, 1,312 to 2,498 far.
-                    : ["puyuma", "puyumaFar"].contains(set.key) ? 1_300...5_100
+                    // Decision 2301: the studio's second Puyuma, 6,690 a cab and
+                    // 3,956 to 4,080 the others near, 1,624 to 2,848 far.
+                    : ["puyuma", "puyumaFar"].contains(set.key) ? 1_600...6_700
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
@@ -306,6 +305,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
                     // Decision 2240: the 281 series' cars 2 and 5, their WPS27D pantographs raised to 4.95 m.
                     : [Map3DJRWest281.key, Map3DJRWest281.key + "Far"].contains(set.key) ? 3.5...5.0
+                    // Decision 2301: the Puyuma's cars 3 and 6, their single-arm pantographs raised to 4.83 m.
+                    : [Map3DTEMU2000.key, Map3DTEMU2000.key + "Far"].contains(set.key) ? 4.0...4.85
                     // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.87 m (decision 2228).
                     : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.95
                     // Decision 1554: both middle cars carry a PT48 raised to 4.70 m.

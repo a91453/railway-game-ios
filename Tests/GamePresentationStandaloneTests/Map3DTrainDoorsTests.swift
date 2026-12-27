@@ -403,7 +403,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "n700a", "kyushuN700", "series700", "n700sKamome", "shinkansen500"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "n700a", "kyushuN700", "series700", "n700sKamome", "shinkansen500",
+                        Map3DTEMU2000.key]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name
@@ -517,6 +518,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey]
         // Decision 2276: the Kyushu Shinkansen's N700.
         + [Map3DKyushuN700.key]
+        // Decision 2301: the Puyuma.
+        + [Map3DTEMU2000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -644,8 +647,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2276: the Kyushu N700 adds 3 meshes, 6 doors on each cab car (2 of them crew doors) and 4 on each of four roles.
         // decision 2292: Hong Kong's airport railway adds 6 meshes, 4 doors on each of the Airport Express's three roles
         // and 10 on each of the Tung Chung line's four.
-        XCTAssertEqual(used.count, 275)
-        XCTAssertEqual(doors, 2372)
+        // decision 2301: the TEMU2000 adds 3 meshes and 4 doors on each of six roles.
+        XCTAssertEqual(used.count, 278)
+        XCTAssertEqual(doors, 2396)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
