@@ -48,7 +48,6 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-kit/zuoying-v1", "station-kit/zuoying-v4",
         "station-study/b2-tainan", "station-study/hsr-hsinchu",
         "station-study/tra-banqiao", "station-study/tra-hualien",
-        "station-study/tra-taichung",
         "landmark/chiangKaiShekMemorialHall",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
         // Decision 1899: the studio's Taipei 101 passes; taken off.

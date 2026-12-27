@@ -933,8 +933,8 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
 
     /// Where the tool's data has no outline of the real building: which
     /// of the study's own outlines is it (old Taichung's: way 223056023,
-    /// the second of the study's).
-    static let studyOutline: [Map3DStudioStation: Int] = [.taichungOld: 1]
+    /// the study's only one).
+    static let studyOutline: [Map3DStudioStation: Int] = [.taichungOld: 0]
 
     func testReport() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_REPORT"] != nil, "STUDIO_STATION_PLACEMENT_REPORT=1 prints the table")
