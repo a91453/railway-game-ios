@@ -43,6 +43,9 @@ on:
       - 'tools/train-models/hashes.lock.json'
       - 'tools/android-probe/**'
       - 'RailwayGameApp/Resources/BaseMap/**'
+      # Decision 2291: AndroidRealLineSourceTest buys real lines from these; the APK holds Taiwan's.
+      - 'RailwayGameApp/Resources/RealRailways/**'
+      - 'RailwayGameApp/Resources/MapPacks/**/*json'
       - 'tools/basemap/sea_box.py'
       - 'tools/basemap/slim_tiles.py'
       - '.github/workflows/android-probe.yml'
@@ -85,7 +88,7 @@ jobs:
           # Anything else that starts this workflow runs the JVM tests alone.
           core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
           tests='^Tests/(GameCoreTests/|GamePresentation(Standalone)?Tests/(Map3DPortableMath|Map3DEMU3000|Map3DModelPackLock)Tests\.swift$)'
-          app='^(Android/|RailwayGameApp/Resources/BaseMap/|tools/basemap/(sea_box|slim_tiles)\.py$)'
+          app='^(Android/|RailwayGameApp/Resources/(BaseMap|RealRailways)/|tools/basemap/(sea_box|slim_tiles)\.py$)'
           swift_probe=true
           app_build=true
           if [[ "$EVENT" == pull_request ]]; then

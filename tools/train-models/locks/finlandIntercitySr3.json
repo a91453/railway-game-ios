@@ -1,47 +1,47 @@
 {
   "comment" : "Decision 782: the models of the registered train finlandIntercitySr3 (Map3DFinlandSr3): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 6,
-  "lamps" : "baec08e7caf9156",
+  "lamps" : "17090246425a0005",
   "models" : {
     "light-set-finlandIntercitySr3-car" : {
-      "hash" : "7bb4f35a17bba399",
-      "triangles" : 416
+      "hash" : "f14b26b14c5c9d29",
+      "triangles" : 420
     },
     "light-set-finlandIntercitySr3-tail" : {
-      "hash" : "231207c08b1d4f72",
-      "triangles" : 334
+      "hash" : "3f0a8fd781dd5863",
+      "triangles" : 390
     },
     "light-set-finlandIntercitySr3Far-car" : {
-      "hash" : "27a3e65649f87965",
-      "triangles" : 52
+      "hash" : "fcb295b483214ac5",
+      "triangles" : 84
     },
     "light-set-finlandIntercitySr3Far-tail" : {
-      "hash" : "651497c152d41a41",
-      "triangles" : 42
+      "hash" : "65cdbc780940bd10",
+      "triangles" : 78
     },
     "set-finlandIntercitySr3-car" : {
-      "hash" : "abdd189c9c04d6d2",
-      "triangles" : 6736
+      "hash" : "208c87f5f54b045a",
+      "triangles" : 5234
     },
     "set-finlandIntercitySr3-head" : {
-      "hash" : "499becb16e901189",
-      "triangles" : 4828
+      "hash" : "a481c4898364c41f",
+      "triangles" : 7272
     },
     "set-finlandIntercitySr3-tail" : {
-      "hash" : "6a89872ac1d1f5e7",
-      "triangles" : 7104
+      "hash" : "47679adfb1a75b75",
+      "triangles" : 6900
     },
     "set-finlandIntercitySr3Far-car" : {
-      "hash" : "dae5058f2f529dc",
-      "triangles" : 3076
+      "hash" : "399ec9ec91c6bbb2",
+      "triangles" : 2180
     },
     "set-finlandIntercitySr3Far-head" : {
-      "hash" : "64b371e6eef0d38",
-      "triangles" : 2140
+      "hash" : "6413aa9e02c2d333",
+      "triangles" : 2916
     },
     "set-finlandIntercitySr3Far-tail" : {
-      "hash" : "bde1591cbf284c45",
-      "triangles" : 3362
+      "hash" : "564e93e5a2d20009",
+      "triangles" : 2840
     }
   }
 }

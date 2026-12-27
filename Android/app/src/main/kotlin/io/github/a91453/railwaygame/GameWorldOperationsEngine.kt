@@ -137,6 +137,7 @@ internal object GameWorldOperationsEngine {
         system: TrackSystem? = null,
         gauge: TrackGauge? = null,
         ops: GameWorldEngine.ExternalOps = GameWorldEngine.DefaultOps.INSTANCE,
+        shapes: GameWorldEngine.TrackShapes? = null,
     ): GameErrorOutcome<TrackEdgeID> {
         val id = when (
             val built = buildTrackEdgeInternal(
@@ -151,6 +152,7 @@ internal object GameWorldOperationsEngine {
                 wantedGauge = gauge,
                 checksSpacing = true,
                 ops = ops,
+                shapes = shapes,
             )
         ) {
             is GameErrorOutcome.Done -> built.value
@@ -165,6 +167,7 @@ internal object GameWorldOperationsEngine {
         world: GameWorldEngine.GameWorld,
         plans: List<RailwayNetworkEngine.TrackEdgePlan>,
         ops: GameWorldEngine.ExternalOps = GameWorldEngine.DefaultOps.INSTANCE,
+        shapes: GameWorldEngine.TrackShapes = GameWorldEngine.TrackShapes(),
     ): GameErrorOutcome<List<TrackEdgeID>> {
         val after = world.deepCopy()
         val built = ArrayList<TrackEdgeID>(plans.size)
@@ -188,6 +191,7 @@ internal object GameWorldOperationsEngine {
                     wantedGauge = plan.gauge ?: if (plan.mountain) null else joined,
                     checksSpacing = false,
                     ops = ops,
+                    shapes = shapes,
                 )
             ) {
                 is GameErrorOutcome.Done -> res.value
@@ -237,6 +241,7 @@ internal object GameWorldOperationsEngine {
         wantedGauge: TrackGauge?,
         checksSpacing: Boolean,
         ops: GameWorldEngine.ExternalOps,
+        shapes: GameWorldEngine.TrackShapes? = null,
     ): GameErrorOutcome<TrackEdgeID> {
         val start = world.network.node(from) ?: return GameErrorOutcome.Refused(GameError.UnknownTrackNode(from.number))
         val end = world.network.node(to) ?: return GameErrorOutcome.Refused(GameError.UnknownTrackNode(to.number))
@@ -251,7 +256,7 @@ internal object GameWorldOperationsEngine {
         if (!geometry.steepestGrade.isNoSteeper(TrackProfile.maximumGrade(mountain))) {
             return GameErrorOutcome.Refused(GameError.TrackTooSteep)
         }
-        val sectionsWorld = GameWorldEngine.toTrackSectionsWorld(world)
+        val sectionsWorld = GameWorldEngine.toTrackSectionsWorld(world, shapes)
         val sections = when (val res = TrackSectionsEngine.sections(sectionsWorld, geometry, structure)) {
             is GameErrorOutcome.Done -> res.value
             is GameErrorOutcome.Refused -> return res
@@ -270,7 +275,7 @@ internal object GameWorldOperationsEngine {
             ?: return GameErrorOutcome.Refused(GameError.InvalidTrackGeometry)
         val clearanceStructure = GameWorldEngine.toClearanceStructure(structure)
         val clearanceSections = sections.map { TrackClearanceSection(it.kind.toClearanceSectionKind(), it.lengths.toLong()) }
-        val clearanceNet = GameWorldEngine.toClearanceNetwork(world.network)
+        val clearanceNet = GameWorldEngine.toClearanceNetwork(world.network, shapes)
         TrackClearanceEngine.firstConflict(
             network = clearanceNet,
             from = from.number,

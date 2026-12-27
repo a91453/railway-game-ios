@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-heping-power-plant: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-heping-power-plant" : {
+      "hash" : "c40b7c31f8f05419",
+      "triangles" : 5516
+    },
+    "tw-landmark-heping-power-plant-far" : {
+      "hash" : "a99ba3ac4b86cdc2",
+      "triangles" : 2394
+    }
+  }
+}

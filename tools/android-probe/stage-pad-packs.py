@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Stage the regional 3D (.m3da + _anchors.json) and 2D (.pmtiles) assets into
-the Google Play Asset Delivery modules (decisions 2232 and 2287).
+"""Stage the regional 3D (.m3da + _anchors.json) and 2D (.pmtiles) assets and
+the overseas maps' real railways (.json, .geojson) into the Google Play Asset
+Delivery modules (decisions 2232, 2287 and 2291).
 
     python3 -I tools/android-probe/stage-pad-packs.py \
         --scene3d-dir regional-scene3d-packs \
@@ -20,10 +21,12 @@ Before building a Play release `.aab`, this script stages:
 - `mappacks/<folder>/basemap.pmtiles` (processed by `tools/basemap/sea_box.py`
   by default so MapLibre Android fills ocean polygons correctly) and
   `mappacks/<mainFolder>/terrain.pmtiles` when present
+- `mappacks/<mainFolder>/` the five files of REAL_RAILWAY_FILES, the real lines
+  the map sells (Taiwan's are in the APK)
 
 Every staged file is verified before exit (M3DA header, JSON array start,
-PMTiles v3 header >= 127 bytes, and the landmarks of REQUIRED_LANDMARKS both
-anchored and in their pack). A generated `*_pack.m3da` that no module takes
+PMTiles v3 header >= 127 bytes, the landmarks of REQUIRED_LANDMARKS both
+anchored and in their pack, and real railways that parse and hold something). A generated `*_pack.m3da` that no module takes
 fails the run, so no region is dropped from a release unseen. Uses only the Python standard library.
 """
 
@@ -81,6 +84,16 @@ REQUIRED_LANDMARKS = {
     "taiwanSouth": ("tw-station-hsr-taichung", "tw-station-hsr-zuoying", "tw-landmark-kaohsiung-new-station", "tw-landmark-changhua-roundhouse"),
 }
 
+# Decision 2291: what the app reads of an overseas map's real railways
+# (RealRailwayData.MAP_FILES), and the member of each that must not be empty.
+REAL_RAILWAY_FILES = {
+    "track_lines.geojson": "features",
+    "track_stations.geojson": "features",
+    "station_names.json": "systems",
+    "metro_runs.json": "lines",
+    "rail_structures.json": "structures",
+}
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -122,6 +135,17 @@ def verify_pmtiles(path: Path) -> None:
     with path.open("rb") as f:
         if f.read(len(PMTILES_MAGIC_V3)) != PMTILES_MAGIC_V3:
             raise ValueError(f"Not a PMTiles v3 archive: {path}")
+
+
+def verify_real_railways(path: Path, member: str) -> None:
+    if not path.is_file():
+        raise ValueError(f"Missing real railway file: {path}")
+    try:
+        content = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise ValueError(f"Not a JSON file: {path}: {exc}") from exc
+    if not isinstance(content, dict) or not content.get(member):
+        raise ValueError(f"No {member} in {path}")
 
 
 def clean_packs(android_dir: Path) -> None:
@@ -171,8 +195,8 @@ def stage_packs(
     lines = [
         "## Android Play Asset Delivery Regional Packs",
         "",
-        "| PAD Module | Region Keys | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Total |",
-        "| --- | --- | ---: | ---: | ---: |",
+        "| PAD Module | Region Keys | 3D (`.m3da` + anchors) | 2D Basemaps (`.pmtiles`) | Real Railways | Total |",
+        "| --- | --- | ---: | ---: | ---: | ---: |",
     ]
 
     for pack_name, region_keys, basemap_folders in PAD_PACKS:
@@ -224,20 +248,29 @@ def stage_packs(
                     verify_pmtiles(dst_terrain)
                     basemap_bytes += dst_terrain.stat().st_size
 
-        total = scene_bytes + basemap_bytes
+        railway_bytes = 0
+        for folder in basemap_folders[:1]:
+            for name, member in REAL_RAILWAY_FILES.items():
+                src_file = mappacks_dir / folder / name
+                verify_real_railways(src_file, member)
+                dst_file = assets_dir / "mappacks" / folder / name
+                shutil.copy2(src_file, dst_file)
+                railway_bytes += dst_file.stat().st_size
+
+        total = scene_bytes + basemap_bytes + railway_bytes
         totals[pack_name] = total
         mb = 1024 * 1024
         keys = ", ".join(region_keys)
         lines.append(
-            f"| `:{pack_name}` | `{keys}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
+            f"| `:{pack_name}` | `{keys}` | {scene_bytes / mb:.2f} MB | {basemap_bytes / mb:.2f} MB | {railway_bytes / mb:.2f} MB | {total / mb:.2f} MB |"
         )
         print(
-            f"staged :{pack_name} ({keys}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB = {total / mb:.2f} MB",
+            f"staged :{pack_name} ({keys}): 3D {scene_bytes / mb:.2f} MB + 2D {basemap_bytes / mb:.2f} MB + railways {railway_bytes / mb:.2f} MB = {total / mb:.2f} MB",
             flush=True,
         )
 
     grand_total = sum(totals.values())
-    lines.append(f"| **Total ({len(PAD_PACKS)}/{PLAY_ASSET_PACK_QUOTA} packs)** | | | | **{grand_total / (1024 * 1024):.2f} MB** |")
+    lines.append(f"| **Total ({len(PAD_PACKS)}/{PLAY_ASSET_PACK_QUOTA} packs)** | | | | | **{grand_total / (1024 * 1024):.2f} MB** |")
     if summary_file is not None:
         with summary_file.open("a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")
@@ -289,6 +322,8 @@ def selftest() -> bool:
                 (fdir / "basemap.pmtiles").write_bytes(make_pmtiles(256 + idx))
                 if idx == 0:
                     (fdir / "terrain.pmtiles").write_bytes(make_pmtiles(160))
+                    for name, member in REAL_RAILWAY_FILES.items():
+                        (fdir / name).write_text(json.dumps({member: [folder]}), encoding="utf-8")
 
         totals = stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False, summary_file=summary)
         assert sorted(totals.keys()) == sorted(p[0] for p in PAD_PACKS)
@@ -298,6 +333,12 @@ def selftest() -> bool:
         assert (android_dir / "pack_hongkong/src/main/assets/mappacks/hongkong/terrain.pmtiles").is_file()
         assert (android_dir / "pack_kyushu/src/main/assets/mappacks/fukuoka-yamaguchi/basemap.pmtiles").is_file()
         assert (android_dir / "pack_kansai/src/main/assets/mappacks/kansai-kyoto/basemap.pmtiles").is_file()
+        # Decision 2291: each overseas map's real railways lie beside its base map, and in no part's folder.
+        for pack_name, _, folders in PAD_PACKS:
+            for idx, folder in enumerate(folders):
+                staged = android_dir / pack_name / "src/main/assets/mappacks" / folder
+                found = {f.name for f in staged.iterdir()} - {"basemap.pmtiles", "terrain.pmtiles"}
+                assert found == (set(REAL_RAILWAY_FILES) if idx == 0 else set()), f"{folder}: {found}"
         # Decision 2287: both halves of Taiwan, 3D alone, in the one install-time module.
         assert dict((p[0], p[1]) for p in PAD_PACKS)["pack_taiwan_3d"] == ("taipeiNorth", "taiwanSouth")
         taiwan = android_dir / "pack_taiwan_3d/src/main/assets"
@@ -334,6 +375,17 @@ def selftest() -> bool:
         (scene_dir / "tokyo_pack.m3da").write_bytes(make_m3da())
         expect_refused("a pack no module takes")
         (scene_dir / "tokyo_pack.m3da").unlink()
+        stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
+
+        # Decision 2291: so is a map whose real railways are missing, cut short or empty.
+        runs = mappacks_dir / "fukuoka/metro_runs.json"
+        whole = runs.read_bytes()
+        runs.unlink()
+        expect_refused("no metro_runs.json")
+        for wrong in (whole[:-3], b'{"lines": []}', b"[]", b""):
+            runs.write_bytes(wrong)
+            expect_refused(f"metro_runs.json holding {wrong!r}")
+        runs.write_bytes(whole)
         stage_packs(scene_dir, mappacks_dir, android_dir, grow_sea=False)
 
         # Corrupt M3DA is rejected.

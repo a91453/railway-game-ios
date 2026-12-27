@@ -957,6 +957,9 @@ private fun LineDetailContent(
                 onDismissFeedback = onDismissFeedback,
             )
 
+            // Decision 2314: how many cars its trains have, once the game provides LocalTrainCarsEditing.
+            TrainCarsLeaf(line = line)
+
             // Decision 1862: what those controls give now, before anything else on the page.
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
             val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }

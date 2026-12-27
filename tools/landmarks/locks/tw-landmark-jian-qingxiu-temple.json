@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-jian-qingxiu-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-jian-qingxiu-temple" : {
+      "hash" : "463b0e66669018af",
+      "triangles" : 4192
+    },
+    "tw-landmark-jian-qingxiu-temple-far" : {
+      "hash" : "766a8511905a8014",
+      "triangles" : 1780
+    }
+  }
+}

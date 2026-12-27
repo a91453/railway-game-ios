@@ -65,6 +65,10 @@
 /// left, the crew doors shut. The Airport Express's baggage car is left out
 /// as the Airport MRT's is.
 ///
+/// Decision 2310: the Finnish intercity's double-deck coach and control
+/// car too, two 0.94 m single doors a side, left side first then right, no
+/// crew door node.
+///
 /// Decision 2301: the TEMU2000's three near cars too, two single doors a
 /// side, left side first then right, each side from the back to the front;
 /// the crew doors are painted on and have no node.
@@ -1412,6 +1416,19 @@ enum Map3DTrainDoorTable {
             Door(x: -2.9 ... -1.6, z: 1.15...3.0, side: 1, wall: 1.35, left: 1032..<1112),
             Door(x: 1.6...2.9, z: 1.15...3.0, side: 1, wall: 1.35, left: 1112..<1192),
             Door(x: 6.1...7.4, z: 1.15...3.0, side: 1, wall: 1.35, left: 1192..<1272),
+        ],
+        // Decision 2310: the Finnish double-deck coach and control car.
+        "finland-ic-double-deck-coach": [
+            Door(x: -6.29 ... -5.35, z: 0.49...2.63, side: 1, wall: 1.574, left: 2626..<2718),
+            Door(x: 5.43...6.37, z: 0.49...2.63, side: 1, wall: 1.574, left: 2718..<2810),
+            Door(x: -6.29 ... -5.35, z: 0.49...2.63, side: -1, wall: 1.574, right: 2810..<2902),
+            Door(x: 5.43...6.37, z: 0.49...2.63, side: -1, wall: 1.574, right: 2902..<2994),
+        ],
+        "finland-ic-control-car-cab": [
+            Door(x: 4.92...5.86, z: 0.49...2.63, side: 1, wall: 1.574, left: 4318..<4410),
+            Door(x: -6.8 ... -5.86, z: 0.49...2.63, side: 1, wall: 1.574, left: 4410..<4502),
+            Door(x: 4.92...5.86, z: 0.49...2.63, side: -1, wall: 1.574, right: 4502..<4594),
+            Door(x: -6.8 ... -5.86, z: 0.49...2.63, side: -1, wall: 1.574, right: 4594..<4686),
         ],
         "hankyu-8000-cab": [
             Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),

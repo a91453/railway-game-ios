@@ -395,10 +395,89 @@ public struct Map3DStationLandmark: Sendable {
     /// its platforms' middles past it, where only the open sky is.
     public let platformReach: Float
 
+    /// Decision 2308: a way across to another station landmark, each on
+    /// its own line's rails: Daqing's metro station and Taiwan Railway's,
+    /// whose platform its bridge comes out on. The metro's rails go up
+    /// 2.2 m once the Green Line is bought and Taiwan Railway's 0.1 m, so
+    /// the bridge cannot go with its own station's floors alone: this part
+    /// of the model stands at the other station's floor instead, and what
+    /// joins it to the rest runs up or down between the two.
+    public struct Connection: Sendable {
+        /// The other landmark's ``Map3DLandmarkRegistration/id``; one with
+        /// no connection of its own.
+        public let landmark: String
+        /// The middle of the seam between the two floors on this model and
+        /// on the other, each in its own model's metres: east and north of
+        /// its origin and up from its foot.
+        public let seam: (x: Float, y: Float, z: Float)
+        public let otherSeam: (x: Float, y: Float, z: Float)
+        /// The part that goes with the other: the corners round it on the
+        /// ground, in turn, metres east and north. All of it moves across
+        /// with the other station; what is higher than ``above`` over the
+        /// model's foot stands at the other's floor too, and what is lower
+        /// (the feet of its columns and lift) on this station's ground.
+        public let outline: [(x: Float, y: Float)]
+        public let above: Float
+        /// Decision 2312: the most over the model's foot the part reaches:
+        /// what is higher within ``outline`` is the station's own and stays
+        /// with it (Songzhu's station house, which its bridge runs in under).
+        public let top: Float
+        /// Decision 2312: how high over each model's foot the roof over the
+        /// way across is, for the two to meet at the seam as the floors do:
+        /// between floor and roof the part is stretched or squeezed as the
+        /// other station is; `nil` for a part that keeps its own height.
+        public let roof: (seam: Float, other: Float)?
+        /// Decision 2312: where, along the way across, it begins to move
+        /// across with the other station and where it is all the way there,
+        /// for a part whose near end stays in its own station; `nil` for one
+        /// that moves as a whole.
+        public let easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))?
+
+        public init(landmark: String, seam: (x: Float, y: Float, z: Float), otherSeam: (x: Float, y: Float, z: Float),
+                    outline: [(x: Float, y: Float)], above: Float, top: Float = .infinity,
+                    roof: (seam: Float, other: Float)? = nil,
+                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil) {
+            self.landmark = landmark
+            self.seam = seam
+            self.otherSeam = otherSeam
+            self.outline = outline
+            self.above = above
+            self.top = top
+            self.roof = roof
+            self.easing = easing
+        }
+
+        /// Whether `(x, y)`, metres east and north of the model's origin,
+        /// is within ``outline`` (no bend in it).
+        func holds(x: Float, y: Float) -> Bool {
+            var left = false, right = false
+            for (a, b) in zip(outline, outline.dropFirst() + outline.prefix(1)) {
+                let side = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
+                if side > 0 { left = true } else if side < 0 { right = true }
+            }
+            return left != right
+        }
+
+        /// Decision 2312: how much of the way to the other station what is
+        /// at `(x, y)` moves (``easing``): 0 at its own station's end, 1 at
+        /// the other's.
+        func eased(x: Float, y: Float) -> Float {
+            guard let (from, to) = easing else { return 1 }
+            let way = (x: to.x - from.x, y: to.y - from.y)
+            return max(0, min(1, ((x - from.x) * way.x + (y - from.y) * way.y) / (way.x * way.x + way.y * way.y)))
+        }
+    }
+
+    /// Decision 2308: the way across to another station landmark, `nil`
+    /// for none. Where the other does not stand, the model is as it is
+    /// without one.
+    public let connection: Connection?
+
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
                 ownsPlatforms: Bool = false,
-                middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0) {
+                middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0,
+                connection: Connection? = nil) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
@@ -410,6 +489,7 @@ public struct Map3DStationLandmark: Sendable {
         self.middle = middle
         self.clearsBetweenTracks = clearsBetweenTracks
         self.platformReach = platformReach
+        self.connection = connection
     }
 }
 

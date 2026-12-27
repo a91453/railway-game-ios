@@ -303,7 +303,11 @@ fun BuildPanelLeaf(
     specialAdvisorStandCounts: Map<String, Int> = emptyMap(),
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
-    val catalog by buyableLinesFlow.collectAsStateWithLifecycle()
+    val everyLine by buyableLinesFlow.collectAsStateWithLifecycle()
+    // Decision 2291: a real line for sale stands here instead of the plainer one of the same name.
+    val realLines = LocalRealLineSales.current?.state?.collectAsStateWithLifecycle()?.value
+    val catalog = remember(everyLine, realLines) { realLines?.listed(everyLine) ?: everyLine }
+    val realLinesOnSale = realLines != null && (realLines.preparing || realLines.forSale(everyLine).isNotEmpty())
     val activeLines by linesFlow.collectAsStateWithLifecycle()
     val feedback by feedbackFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
@@ -392,9 +396,11 @@ fun BuildPanelLeaf(
             )
         }
 
-        RealLineSalesSection()
+        RealLineSalesSection(everyLine)
 
-        if (filtered.isEmpty()) {
+        if (filtered.isEmpty() && realLinesOnSale && filter != BuildCatalogFilter.OWNED) {
+            // The real lines above are all there is to buy: nothing is missing.
+        } else if (filtered.isEmpty()) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
@@ -2163,7 +2169,7 @@ private fun AdaptiveChoiceTiles(
 }
 
 @Composable
-private fun InteractiveFilterChip(
+internal fun InteractiveFilterChip(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -2216,7 +2222,7 @@ private fun CompactTagPill(text: String, color: Color) {
 }
 
 @Composable
-private fun StepperButton(
+internal fun StepperButton(
     label: String,
     description: String,
     enabled: Boolean,

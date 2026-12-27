@@ -5,6 +5,7 @@ import io.github.a91453.railwaygame.ui.panels.LineHeadwayDesk
 import io.github.a91453.railwaygame.ui.panels.LineHeadwaySnapshot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -276,6 +277,8 @@ class GameSession internal constructor(
     private val saveBridge: SaveBridge = NativeSaveBridge,
     /** Decision 2214: the map's real railways; `null` while no map brings any, and none is for sale. */
     realLineSource: RealLineSource? = null,
+    /** Decision 2314: the local-food passport's file; `null` collects nothing. */
+    passportFile: File? = null,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -437,6 +440,13 @@ class GameSession internal constructor(
     /** Decision 2289: the station landmarks GameCoreC holds, in its order. The GameCore thread's own; before [loop], which reads it. */
     private var stationLandmarks: List<RegionalLandmarkAnchor> = emptyList()
 
+    /** Decision 2314: the sights reached and the local-food passport. Before [loop], which shows it the followed train. */
+    private val passportDesk = PassportDesk(passportFile?.takeIf { continueSavedGame }?.let(::StationPassportJournalStore))
+    internal val passport: StateFlow<PassportDesk.State> = passportDesk.state
+
+    /** Decision 2314: the player looks from the followed train, not at it. */
+    @Volatile var isRidingAtRailLevel: Boolean = false
+
     @Volatile private var loop = thread(name = "GameCore") { run() }
 
     private fun wakeLoop() {
@@ -547,15 +557,7 @@ class GameSession internal constructor(
     /** Buys the lines on the card, first borrowing what is short when [borrowing]. */
     internal fun acquireRealLines(borrowing: Boolean) = enqueueCommand { ctx ->
         val bought = realLineDesk.acquire(ctx.world, borrowing) ?: return@enqueueCommand
-        // The same game with the line in it, not another save: what the player follows and has open stays.
-        GameCoreNative.free(ctx.world)
-        ctx.world = bought.world
-        // Decision 2289: nor have the landmarks standing on it gone.
-        GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))
-        ctx.appliedSpeed = null
-        unsaved.markPlayerChange()
-        ctx.analysis.clear()
-        trainLinesDue = true
+        goOnIn(ctx, bought.world)
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
         readScreenDoors(ctx.world)
@@ -564,6 +566,62 @@ class GameSession internal constructor(
             subject = (listOf(bought.acquired) + bought.acquired.with).joinToString("・") { it.name }, amountCents = bought.price.amount,
         )
         realLineDesk.look(ctx.world)
+    }
+
+    /** The same game with a change of the player's in it, not another save: what they follow and have open stays. */
+    private fun goOnIn(ctx: LoopContext, world: Long) {
+        GameCoreNative.free(ctx.world)
+        ctx.world = world
+        // Decision 2289: nor have the landmarks standing on it gone.
+        GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))
+        ctx.appliedSpeed = null
+        unsaved.markPlayerChange()
+        ctx.analysis.clear()
+        trainLinesDue = true
+    }
+
+    /** Decision 2314: how many cars a line's trains have; its plans are worked out on a thread of their own. */
+    private val trainCarsDesk = TrainCarsDesk(
+        saveBridge,
+        background = { work -> thread(name = "TrainCars", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val trainCars: StateFlow<TrainCarsDesk.State> = trainCarsDesk.state
+
+    internal fun openTrainCars(lineId: Long) = enqueueCommand { ctx -> trainCarsDesk.open(ctx.world, lineId) }
+
+    internal fun lookAgainAtTrainCars() = enqueueCommand { ctx -> trainCarsDesk.lookAgain(ctx.world) }
+
+    internal fun closeTrainCars() = enqueueCommand { trainCarsDesk.close() }
+
+    internal fun pressTrainCars(scope: TrainCarsPlan.Scope, cars: Int) = enqueueCommand { ctx ->
+        goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueCommand)
+        // The build panel is shut while a line's page is open; it asks what is for sale when it opens.
+        realLineDesk.worldChanged()
+        refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
+    }
+
+    internal fun openPassport() = enqueueCommand(::readPassport)
+
+    /** Decision 2314: every station as the passport asks of it; as it is opened, and once a game day. */
+    private fun readPassport(ctx: LoopContext) {
+        val carries = _lines.value.filter { !it.isFreight && it.assignedTrains > 0 }.mapTo(HashSet()) { it.index }
+        val metrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
+        val region = _region.value
+        passportDesk.look(
+            region?.regionId, (region?.anchorLatitudeE7 ?: 0L) / 1e7,
+            ctx.stations.mapNotNull { place ->
+                if (!GameCoreNative.stationDetail(ctx.world, place.index, metrics, null)) return@mapNotNull null
+                // Neither a depot nor a signal (bits 1 and 2), and not closed.
+                val isOpen = (metrics[1] and 3L) == 0L && StationOperationKind.fromCode(metrics[2].toInt()) != StationOperationKind.CLOSED
+                PassportStation(
+                    place.name, place.latitude, place.longitude,
+                    takesVisitors = isOpen && GameCoreNative.stationLines(ctx.world, place.index)?.any { it in carries } == true,
+                    servedYesterday = isOpen && metrics[12] + metrics[13] > 0L,
+                )
+            },
+        )
     }
 
     /** Selects a line index to stream detailed stop, dispatch & train status for (~1 Hz + immediate). */
@@ -1035,6 +1093,7 @@ class GameSession internal constructor(
         stationLandmarks = emptyList()
         ctx.appliedSpeed = null
         realLineDesk.worldChanged()
+        trainCarsDesk.close()
         selectedLineIndex = null
         selectedStationIndex = null
         followTracker.followTrain(null)
@@ -1122,6 +1181,7 @@ class GameSession internal constructor(
             readScreenDoors(ctx.world)
             operationalDirty = false
 
+            var passportDay = -1L
             var capacity = 64
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
@@ -1221,11 +1281,25 @@ class GameSession internal constructor(
                     GameCoreNative.trainFollow(ctx.world, GameCoreNative.NO_TRAIN, followBuf)
                     countsTurnouts = false
                 }
+                var ridden: TrainFollowState? = null
                 followedId?.let { id ->
                     countsTurnouts = true
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
                     val snapshot = TrainFollowState.fromFields(followBuf, written)
                     followTracker.publishIfMatching(id, snapshot)
+                    ridden = snapshot
+                }
+                // Decision 2314.
+                passportDesk.observe(_region.value?.regionId, ridden?.trainId, isRidingAtRailLevel) {
+                    ridden?.takeIf { it.isWaitingAtStation }?.currentStationIndex?.let { at ->
+                        ctx.stations.getOrNull(at)?.let { place -> at to PassportStation(place.name, place.latitude, place.longitude) }
+                    }
+                }
+                val day = GameCoreNative.seconds(ctx.world) / SECONDS_PER_DAY
+                if (day != passportDay) {
+                    // What yesterday brought is known now.
+                    passportDay = day
+                    readPassport(ctx)
                 }
 
                 telemetryTicks += 1
@@ -1601,6 +1675,7 @@ class GameSession internal constructor(
         const val TICK_NANOS = 100_000_000L
         const val TELEMETRY_DIVISOR = 10
         const val MAX_STATION_ARRIVALS = 8
+        const val SECONDS_PER_DAY = 86_400L
         /** Where [GameCoreNative.trainFollow] writes the train's line index. */
         const val TRAIN_FOLLOW_LINE_FIELD = 8
         /** Where [GameCoreNative.trainFollow] writes how late the train runs, in seconds. */

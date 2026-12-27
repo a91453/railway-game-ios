@@ -570,6 +570,163 @@ internal object RealLineDepotEngine {
         }
     }
 
+    /** `RealLineDepotLayout.Strip` (decision 621): a yard along the line, its sidings in banks one after another, open at both ends. */
+    object StripLayout {
+        const val foot = 40*metre
+        const val turn = 25*metre
+        const val running = foot+turn
+        const val radius = 25*metre
+        const val angle = 35*PI/180
+        const val bankGap = 30*metre
+        const val firstAfter = FanLayout.firstAfter
+        const val firstReach = FanLayout.firstReach
+        val arcAlong = radius*sin(angle)
+        val arcAcross = radius*(1-cos(angle))
+        val handle = 4.0/3*tan(angle/4)*radius
+        fun counts(site: Site): List<Int> {
+            val banks = max(site.strip?.banks ?: 1, 1)
+            return (0 until banks).map { site.sidings/banks+(if (it < site.sidings%banks) 1 else 0) }
+        }
+        fun ladderTurnout(k: Int) = arcAlong+(spacing*k-2*arcAcross)/tan(angle)
+        fun throat(count: Int) = when (count) {
+            0 -> 0.0
+            1 -> firstAfter+firstReach
+            else -> max(ladderTurnout(count)+arcAlong, firstAfter+firstReach)
+        }
+        fun platformStart(count: Int) = throat(count)+margin
+        fun bankLength(count: Int, length: Long) = 2*platformStart(count)+length
+    }
+
+    private class Bank(val count: Int, val length: Double, val origin: V, val way: V, val across: V) {
+        /** Where along it, from its end on the running track, its nodes there are; the running track's own numbers. */
+        val nodes = mutableMapOf<Double, Int>()
+        fun at(along: Double, off: Double) = origin+way*along+across*off
+    }
+
+    /**
+     * `RealLineDepotLayout.strip` (decision 621): [site]'s yard beside the second track, [second] its nodes
+     * and [secondPiece] its piece, its wye off [marks]' third and fourth. `null` where it cannot stand level.
+     */
+    fun strip(site: Site, path: Path, j: Double, second: List<LineNode>, marks: List<Int>, first: Int, length: Long, survey: Survey,
+              secondPiece: Int = 1): Layout? = with(StripLayout) {
+        if (marks.size != 6 || site.sidings <= 0) return null
+        val up = second[marks[2]]
+        val down = second[marks[3]]
+        val side = if ((up.point-path.point(j)).dot(path.tangent(j).normal) >= 0) 1.0 else -1.0
+        val counts = counts(site)
+        val middle = j+armReach
+        val away = path.tangent(middle).normal*side
+        val foot = path.point(middle)+away*(spacing+StripLayout.foot)
+
+        // Each bank straight along the line's chord over it, its running track clear of the second track all along.
+        val banks = mutableListOf<Bank>()
+        var from = armReach+turn
+        for (count in counts) {
+            val long = bankLength(count, length)
+            val a = path.point(j+from)
+            val way = (path.point(j+from+long)-a).unit
+            val outward = way.normal*(if (way.normal.dot(path.tangent(j+from).normal*side) >= 0) 1.0 else -1.0)
+            val nearest = (0..(long/riseStep).toInt()).maxOf { (path.point(j+from+it*riseStep)-a).dot(outward) }
+            banks += Bank(count, long, a+outward*(nearest+spacing+running), way, -outward)
+            from += long+bankGap
+        }
+
+        val rises = listOf(up, down).map { it.height to grade*(foot-it.point).length }
+        val low = rises.maxOf { it.first-it.second }
+        val high = rises.minOf { it.first+it.second }
+        if (low > high) return null
+        val centre = banks[banks.size/2].let { it.at(it.length/2, spacing*(counts.max()+1)/2) }
+        val height = rounded(survey.ground(centre).coerceIn(low, high))
+        fun level(points: List<V>) = points.map { coordinate(it, height) }
+
+        val track = mutableListOf(foot)
+        val bends = mutableListOf<Curve?>()
+        for ((i, bank) in banks.withIndex()) {
+            val start = bank.at(0.0, 0.0)
+            bends += if (i == 0) cubic(foot, away, start, bank.way, 0.55*turn)
+                else banks[i-1].let { cubic(it.at(it.length, 0.0), it.way, start, bank.way, bankGap/3) }
+            val alongs = sortedSetOf(0.0, bank.length)
+            if (bank.count >= 1) alongs += listOf(firstAfter, bank.length-firstAfter)
+            for ((number, along) in alongs.withIndex()) {
+                if (number > 0) bends += null
+                bank.nodes[along] = track.size
+                track += bank.at(along, 0.0)
+            }
+        }
+        val footNode = NodeAt(first, 0)
+        fun arm(from: LineNode, way: V, mark: Int) = survey.piece(
+            listOf(coordinate(from.point, from.height), coordinate(foot, height)),
+            listOf(Curve((from.point+way*(0.55*armReach)).plan, (foot-away*(0.55*StripLayout.foot)).plan)), NodeAt(secondPiece, mark), footNode,
+        )
+        val pieces = mutableListOf(survey.piece(level(track), bends, null), arm(up, up.way.unit, marks[2]), arm(down, -down.way.unit, marks[3]))
+
+        val platforms = mutableListOf<PieceAt>()
+        val middles = mutableListOf<V>()
+        for (bank in banks) {
+            val n = bank.count
+            if (n <= 0) continue
+            val l = bank.length
+            val w = bank.way
+            val laid = mutableListOf<Triple<Piece, Int, Double>>()
+            fun add(points: List<V>, curves: List<Curve?>, straight: Int, off: Double, start: NodeAt, end: NodeAt) {
+                laid += Triple(survey.piece(level(points), curves, start, end), straight, off)
+            }
+            fun onRunning(along: Double) = NodeAt(first, bank.nodes.getValue(along))
+            val out = (w*cos(angle)+bank.across*sin(angle)).unit
+            val back = (w*cos(angle)-bank.across*sin(angle)).unit
+            val b = firstAfter+firstReach
+            val s = listOf(bank.at(firstAfter, 0.0), bank.at(b, spacing), bank.at(l-b, spacing), bank.at(l-firstAfter, 0.0))
+            add(s, listOf(cubic(s[0], w, s[1], w, firstReach/2), null, cubic(s[2], w, s[3], w, firstReach/2)), 1, spacing,
+                onRunning(firstAfter), onRunning(l-firstAfter))
+            if (n >= 2) {
+                val ladder = first+pieces.size+laid.size
+                val points = mutableListOf(bank.at(0.0, 0.0), bank.at(arcAlong, arcAcross))
+                val curves = mutableListOf<Curve?>(cubic(points[0], w, points[1], out, handle))
+                for (k in 2..n) {
+                    points += bank.at(ladderTurnout(k), spacing*k-arcAcross)
+                    curves += null
+                }
+                val bend = ladderTurnout(n)+arcAlong
+                val outer = spacing*n
+                points += bank.at(bend, outer)
+                curves += cubic(points[points.size-2], out, points.last(), w, handle)
+                val straight = points.lastIndex
+                points += bank.at(l-bend, outer)
+                curves += null
+                points += bank.at(l-ladderTurnout(n), outer-arcAcross)
+                curves += cubic(points[points.size-2], w, points.last(), back, handle)
+                for (k in n-1 downTo 2) {
+                    points += bank.at(l-ladderTurnout(k), spacing*k-arcAcross)
+                    curves += null
+                }
+                points += bank.at(l-arcAlong, arcAcross)
+                curves += null
+                points += bank.at(l, 0.0)
+                curves += cubic(points[points.size-2], back, points.last(), w, handle)
+                add(points, curves, straight, outer, onRunning(0.0), onRunning(l))
+                for (k in n-1 downTo 2) {
+                    val along = ladderTurnout(k)+arcAlong
+                    val off = spacing*k
+                    val p = listOf(points[k], bank.at(along, off), bank.at(l-along, off), points[2*n+3-k])
+                    add(p, listOf(cubic(p[0], out, p[1], w, handle), null, cubic(p[2], w, p[3], back, handle)), 1, off,
+                        NodeAt(ladder, k), NodeAt(ladder, 2*n+3-k))
+                }
+            }
+            val start = platformStart(n)
+            val along = mutableListOf<Pair<Double, PieceAt>>()
+            for ((piece, straight, off) in laid) {
+                val a = piece.nodes[straight].plan
+                val way = (piece.nodes[straight+1].plan-a).unit
+                along += off to PieceAt(first+pieces.size, piece.distances[straight]+(bank.at(start, off)-a).dot(way))
+                middles += bank.at(start+length/2.0, off)
+                pieces += piece
+            }
+            platforms += along.sortedBy { it.first }.map { it.second }
+        }
+        val station = middles.fold(V(0.0, 0.0)) { sum, v -> sum+v }*(1.0/max(middles.size, 1))
+        Layout(pieces, Depot(site.name(survey.text), station.plan, platforms, length))
+    }
+
     fun groundSamples(points: List<V>, site: Site, length: Long, back: Double, step: Double,
                       beyond: Boolean = false, throat: V? = null): List<V> {
         if (points.size != 3 || beyond && site.beyond == null) return emptyList()

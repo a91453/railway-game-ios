@@ -299,6 +299,37 @@ final class Map3DRealBuildingsTests: XCTestCase {
         }
     }
 
+    /// Decision 2316: from afar a building's ground floor, some 4 m high
+    /// whatever stands on it, goes by its own size: before the walls over
+    /// it and the roof, which stay as long as they did; nearer, all of it
+    /// is drawn.
+    func testFromAfarTheGroundFloorGoesBeforeTheWallsOverIt() throws {
+        let height: Float = 24, floor: Float = 4.6
+        for (name, ring, band, rest) in [("a box", Self.block, 8, 10), ("an outline", Self.ell, 12, 16)] {
+            var builder = try level(as: slope())
+            (builder.target, builder.sizesFar) = (.far, true)
+            builder.addRealBuilding([[ring]], ground: 0, height: height, storeys: 7, kind: .office)
+            let chunks = builder.chunks()
+            func drawn(at level: Int) -> [Map3DVertex] {
+                chunks.flatMap { chunk in chunk.far.indices.prefix(chunk.farIndexCount(at: level)).map { chunk.far.vertices[Int($0)] } }
+            }
+            let own = Map3DFarDetail.rank(size: floor * Map3DFarDetail.heightSeen)
+            let whole = Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)
+            XCTAssertLessThan(own, Map3DFarDetail.level(distance: 3_000), name)
+            XCTAssertGreaterThan(whole, Map3DFarDetail.level(distance: 5_500), name)
+            for level in 0...own {
+                XCTAssertEqual(drawn(at: level).count / 3, band + rest, "\(name), level \(level)")
+                XCTAssertEqual(drawn(at: level).map(\.y).min() ?? .nan, 0, accuracy: 0.001, "\(name), level \(level)")
+            }
+            for level in (own + 1)...whole {
+                XCTAssertEqual(drawn(at: level).count / 3, rest, "\(name), level \(level)")
+                XCTAssertEqual(drawn(at: level).map(\.y).min() ?? .nan, floor, accuracy: 0.001, "\(name), level \(level)")
+                XCTAssertEqual(drawn(at: level).map(\.y).max() ?? .nan, height, accuracy: 0.001, "\(name), level \(level)")
+            }
+            XCTAssertTrue(drawn(at: whole + 1).isEmpty, name)
+        }
+    }
+
     func testAStationsCanopyStandsItsPillarsOnTheSlope() throws {
         var sloped = try slope()
         let floor = sloped.ground(x: sloped.originX, y: sloped.originY)

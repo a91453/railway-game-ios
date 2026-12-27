@@ -157,6 +157,7 @@ final class Map3DPhotoModeState {
         }
         let light = look.frame(on: sun)
         preview?.lighting = light.lighting(at: world.clock.now, place: Map3DSunPlace(world: world), on: sun)
+        preview?.exposure = light.exposure
         preview?.lens = light.lens
         preview?.renderStyle = light.style
         preview?.inkConfig = light.inkConfig
@@ -218,6 +219,11 @@ final class Map3DPhotoModeState {
     func choose(_ light: PhotoModeLook.Light, at live: GameTime) {
         guard let sun, look?.light != light else { return }
         look?.choose(light, at: live, on: sun)
+    }
+
+    /// Decision 2315: draws the frames at `exposure`, whichever light is chosen.
+    func choose(_ exposure: PhotoExposureBias) {
+        look?.exposure = exposure
     }
 
     /// Decision 1310's minute of the player's own.
@@ -424,6 +430,7 @@ final class Map3DPhotoModeState {
 private final class Map3DPhotoPreview {
     private weak var view: Map3DMetalView?
     var lighting: Map3DLighting?
+    var exposure: PhotoExposureBias = .zero
     var lens: PhotoModeLight.Lens?
     var renderStyle: Map3DPhotoRenderStyle = .standard
     var inkConfig: Map3DIsometricInkConfig = .standard
@@ -438,7 +445,9 @@ private final class Map3DPhotoPreview {
         link.addAction(to: .beforeCADisplayLinkDispatch) { [weak self] _, _ in
             guard let self, let view = self.view else { return }
             frame = PhotoModeLight.Frame()
-            if let lighting { frame?.apply(lighting, to: &view.lighting) }
+            if lighting != nil || exposure != .zero {
+                frame?.apply(lighting, exposure: exposure, to: &view.lighting)
+            }
             if renderStyle != .standard {
                 frame?.apply(renderStyle, inkConfig: inkConfig, to: &view.photoRenderStyle, inkConfig: &view.isometricInkConfig)
             }
@@ -854,8 +863,9 @@ private struct Map3DPhotoSettings: View {
     let reduceMotion: Bool
 
     /// How wide the row of menus is at most: all of it in one line on a
-    /// phone held sideways, leaving the map beside it to the fingers.
-    private static let rowWidth: CGFloat = 600
+    /// phone held sideways, leaving the map beside it to the fingers
+    /// (decision 2315: 80 points more, for the exposure).
+    private static let rowWidth: CGFloat = 680
 
     private struct Key: Equatable, Sendable {
         let look: PhotoModeLook
@@ -903,7 +913,7 @@ private struct Map3DPhotoSettings: View {
         }
     }
 
-    /// The time-of-day and lens menus, and Reset while either is set.
+    /// The time-of-day and lens menus, the exposure, and Reset while any is set.
     @ViewBuilder
     private func controls(_ light: PhotoModeLook) -> some View {
         let timeOfDay = language.text("Time of Day", "時段")
@@ -961,6 +971,8 @@ private struct Map3DPhotoSettings: View {
         .accessibilityLabel(Text(verbatim: focalLength))
         .accessibilityValue(Text(verbatim: light.lens?.title(in: language) ?? language.text("Default", "預設")))
         .accessibilityIdentifier("map3D.photoMode.lens")
+
+        exposureDial(light.exposure)
 
         let renderStyleTitle = language.text("Render Style", "畫面風格")
         Menu {
@@ -1055,6 +1067,50 @@ private struct Map3DPhotoSettings: View {
             }
             .accessibilityIdentifier("map3D.photoMode.cancel")
         }
+    }
+
+    /// Decision 2315: a third of a stop darker or brighter at a tap, and
+    /// the figure between them, which goes back to 0 EV.
+    private func exposureDial(_ exposure: PhotoExposureBias) -> some View {
+        let darker = exposure.adjusted(by: -1), brighter = exposure.adjusted(by: 1)
+        return HStack(spacing: 0) {
+            Button { state.choose(darker) } label: {
+                Image(systemName: "minus")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(darker == exposure)
+            .accessibilityLabel(Text(verbatim: language.text("Decrease Exposure", "降低曝光")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityIdentifier("map3D.photoMode.exposureDown")
+            Button { state.choose(.zero) } label: {
+                // As wide as the widest figure, so the buttons beside it
+                // stay under the finger.
+                Text(verbatim: "+0.0 EV")
+                    .hidden()
+                    .overlay { Text(verbatim: exposure.text) }
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(exposure == .zero ? Theme.textPrimary : Theme.primary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Exposure Compensation", "曝光補償")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityHint(Text(verbatim: language.text("Sets the exposure back to 0 EV.", "把曝光調回 0 EV。")))
+            .accessibilityIdentifier("map3D.photoMode.exposure")
+            Button { state.choose(brighter) } label: {
+                Image(systemName: "plus")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(brighter == exposure)
+            .accessibilityLabel(Text(verbatim: language.text("Increase Exposure", "提高曝光")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityIdentifier("map3D.photoMode.exposureUp")
+        }
+        .glassBackground(in: Capsule(), interactive: true)
     }
 
     /// What a light does, or why the day does not have it.

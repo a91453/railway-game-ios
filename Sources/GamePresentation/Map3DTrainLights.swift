@@ -481,13 +481,14 @@ public enum Map3DTrainLights {
 
         // An end with lamps, lit or not, is a cab's.
         let ownLamps = marksOwnLamps(model.name)
+        let gangway = redLampsOnly(model.name)
         let lamps = model.vertices.filter { isLamp($0, ownLamps: ownLamps) }
-        let frontCab = lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
-        let backCab = !tailMarkersOnly && lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
+        let frontCab = !gangway.front && lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
+        let backCab = !tailMarkersOnly && !gangway.back && lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
         let middle = (model.minimum.x + model.maximum.x) / 2
         let reach = cabReach(for: model.name)
         var saloon = false
-        let bottom = model.maximum.z * 0.3, top = model.maximum.z * 0.92
+        let bottom = model.maximum.z * windowFloor(model.name), top = model.maximum.z * 0.92
         // A model that marks its glass face by face: those faces only.
         let ownGlass = Map3DTrainMaterial.marksOwnGlass(model)
         var vertices: [Map3DVertex] = []
@@ -516,6 +517,23 @@ public enum Map3DTrainLights {
         }
         guard saloon else { return nil }
         return Map3DModelPack.Model(name: prefix + model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+    }
+
+    /// The least height of a lit window's middle, as a share of the car's.
+    /// Decision 2310: lower for the Finnish intercity's double-deck cars,
+    /// whose lower deck's windows begin 1.15 m up a 5.2 m car: the corners
+    /// of their panes stayed dark under 30 %.
+    static func windowFloor(_ name: String) -> Float {
+        name.hasPrefix("set-" + Map3DFinlandSr2.key) ? 0.2 : 0.3
+    }
+
+    /// Decision 2310: the ends of the Finnish intercity's double-deck cars
+    /// whose only lamps are the red ones beside a gangway: both of a coach's
+    /// and the front of the control car, turned round at the tail. No cab is
+    /// there, so the saloon's end windows, 2 m from it, light as the others.
+    static func redLampsOnly(_ name: String) -> (front: Bool, back: Bool) {
+        guard name.hasPrefix("set-" + Map3DFinlandSr2.key) else { return (false, false) }
+        return (name.hasSuffix("-car") || name.hasSuffix("-tail"), name.hasSuffix("-car"))
     }
 
     /// How far a lit window stands outside its glass, metres: under the

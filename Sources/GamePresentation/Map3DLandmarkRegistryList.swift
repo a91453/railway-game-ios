@@ -372,6 +372,10 @@ extension Map3DLandmarkRegistry {
         Map3DWuriTRAStation.registration,
         Map3DWuriMRTStation.registration,
         Map3DBeitunMainStation.registration,
+        Map3DDaqingTRAStation.registration,
+        Map3DDaqingMRTStation.registration,
+        Map3DSongzhuTRAStation.registration,
+        Map3DSongzhuMRTStation.registration,
         Map3DTaichungTRAStation.registration,
         Map3DZuoyingStation.registration,
         Map3DGushanFerry.registration,
@@ -388,5 +392,9 @@ extension Map3DLandmarkRegistry {
         Map3DHKTsangTaiUk.registration,
         Map3DHKKwaiTsingTerminals.registration,
         Map3DHKKatHingWai.registration,
+        Map3DJianQingxiuTemple.registration,
+        Map3DHepingPowerPlant.registration,
+        Map3DSojijiIbaraki.registration,
+        Map3DNMNSRainforestConservatory.registration,
     ]
 }

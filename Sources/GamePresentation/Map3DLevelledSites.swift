@@ -53,6 +53,7 @@ enum Map3DLevelledSites {
         Map3DSuizenjiShrine.site,
         Map3DDragonTigerPagodas.site,
         Map3DLaluIsland.site,
+        Map3DNMNSRainforestConservatory.site,
     ]
 }
 

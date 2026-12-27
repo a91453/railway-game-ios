@@ -846,4 +846,30 @@
     <string name="opening_fireworks_need_colour">關閉「白模俯瞰」就能看煙火。</string>
     <string name="opening_badge_earned_fmt">獲得徽章：%1$s</string>
     <string name="opening_announcement">全線開業了！1 月 31 日前，「目標」裡有三項開業任務，完成就能拿到徽章。</string>
+
+    <!-- Decision 2314: the cars of a line's trains, the sights and the local food. -->
+    <string name="train_cars_heading">編組車廂數</string>
+    <string name="train_cars_hint">把這條路線的列車加長或縮短，先看費用與運能再決定。</string>
+    <string name="train_cars_open">調整車廂節數</string>
+    <string name="train_cars_done">完成</string>
+    <string name="train_cars_label">每列節數</string>
+    <string name="train_cars_whole_line">整條路線</string>
+    <string name="train_cars_reading">正在看列車的編組…</string>
+    <string name="a11y_train_cars_fewer">少一節</string>
+    <string name="a11y_train_cars_more">多一節</string>
+    <string name="tool_sights">觀光景點</string>
+    <string name="passport_title">車站護照與街區美食</string>
+    <string name="passport_subtitle">沿線的景點與在地美食</string>
+    <string name="passport_food_count_fmt">街區美食 %1$d/%2$d</string>
+    <string name="passport_open_food">查看沿線美食</string>
+    <string name="passport_sights_count_fmt">到得了的景點 %1$d/%2$d</string>
+    <string name="passport_open_sights">查看觀光景點</string>
+    <string name="passport_tab_sights">觀光景點</string>
+    <string name="passport_tab_food">街區美食</string>
+    <string name="passport_sights_hint">★ 越多，景點越有名。800 公尺內的車站有載客列車停靠，就到得了。</string>
+    <string name="passport_filter_all">全部</string>
+    <string name="passport_filter_reached">到得了</string>
+    <string name="passport_filter_not_reached">還到不了</string>
+    <string name="passport_sights_none">這裡沒有符合的景點。</string>
+    <string name="passport_footer">列車開通的頁面記錄在這台裝置上，開新遊戲也還在。</string>
 </resources>

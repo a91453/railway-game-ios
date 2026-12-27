@@ -5,10 +5,11 @@ import Map3DMeshData
 /// 2010 green and white livery), as the local studio modelled it in
 /// Blender from photographs and the published dimensions (26.40 m between
 /// couplers, 3.20 m wide, 5.20 m tall, on the 1,524 mm gauge), one palette
-/// colour a triangle, the window bays one by one, the doors white with a
-/// narrow window, the green band and the green blocks round the doors
-/// faces of their own (the private assets repository,
-/// `game-art-previews/docs/art/finland-ic-double-deck-2026-11/revision-6`),
+/// colour a triangle. Decision 2310: its second model, every window
+/// set into the wall, the two low doors a side nodes of their own that
+/// open at a platform (``Map3DTrainDoorTable``), the green band and the
+/// green blocks round the doors faces of their own, a gangway all round
+/// at both ends (kept in the private assets repository),
 /// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// The coaches the Sr2 hauls (``Map3DFinlandSr2``). No company mark,
 /// lettering or the doors' pictures is drawn.
