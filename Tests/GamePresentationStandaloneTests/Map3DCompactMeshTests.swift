@@ -200,7 +200,8 @@ final class Map3DCompactMeshTests: XCTestCase {
         for mesh in ["chunk", "far", "standIn", "close", "facade", "boxes.mesh"] {
             XCTAssertFalse(view[main...].contains("setVertexBuffer(\(mesh).vertices"), mesh)
         }
-        XCTAssertEqual(view.components(separatedBy: "Self.bindVertices(").count - 1, 5, "the ranges', the stand-ins', the closest, the fronts, the boxes")
+        XCTAssertEqual(view.components(separatedBy: "Self.bindVertices(").count - 1, 6,
+                       "the ranges', the stand-ins', the closest, the fronts, the boxes, and the warm-up's (decision 2311)")
     }
 
     private func source(_ name: String) throws -> String {

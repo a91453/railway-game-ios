@@ -246,6 +246,10 @@ final class Map3DMetalView: MTKView {
     private var ride = Map3DRideAdaptiveQuality(base: .standard)
     /// The pixels' cap ``ride``'s tier had when the view was last laid out.
     private var rideScale: Double?
+    /// Decision 2311: holds the pixels a point to what the GPU keeps up
+    /// with, under what the rules above allow.
+    private var adaptiveScale = Map3DAdaptiveScaleGovernor()
+    private var warmUp = Map3DWarmUp()
     /// Decision 610: whether the real buildings' street fronts are drawn
     /// (``Map3DRealFacade/draws(quality:lowPower:heat:tier:)``).
     private var drawsFacades = false
@@ -265,6 +269,7 @@ final class Map3DMetalView: MTKView {
         didSet {
             guard quality != oldValue else { return }
             startClimbing()
+            adaptiveScale.restart()
             ride.choose(quality)
             rememberRide()
             applyQuality()
@@ -347,6 +352,9 @@ final class Map3DMetalView: MTKView {
                 return
             }
             xrayBuffers = (vertices, indices, mesh.indices.count)
+            // Decision 2311: only that it is on is asked from here on; the
+            // mesh lives in the buffers.
+            xray = Map3DXRay()
         }
     }
     private var xrayBuffers: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
@@ -713,6 +721,9 @@ final class Map3DMetalView: MTKView {
               let skyVertex = library.makeFunction(name: "map3dSkyVertex"),
               let skyFragment = library.makeFunction(name: "map3dSkyFragment")
         else { return nil }
+        // Decision 2311: beside the pipelines made here, on another thread,
+        // so the first frame does not make them on this one.
+        Task.detached(priority: .userInitiated) { Map3DWarmUp.readyTables() }
         let samples = Map3DQuality.supportedSamples(asked) { device.supportsTextureSampleCount($0) }
         // 40-byte vertex descriptor for pre-baked Map3DModelPack models, glass & xray.
         let vertexDescriptor = MTLVertexDescriptor()
@@ -1754,6 +1765,13 @@ final class Map3DMetalView: MTKView {
         updatePace()
         load.deepest = Map3DLoadGovernor.deepest(lowersWhenOver: plan.lowersWhenOver)
         load.stepsDownForLoad = plan.lowersWhenOver
+        // Decision 2311: High Quality keeps its pixels, as decision 417
+        // has it. The Simulator's times say nothing of a phone's GPU.
+        #if targetEnvironment(simulator)
+        adaptiveScale.isOn = false
+        #else
+        adaptiveScale.isOn = plan.lowersWhenOver
+        #endif
         load.highest = Map3DLoadGovernor.highest(heat: heat)
         let fewer = plan.fewerPixels || load.level.drawing.fewerPixels
         let facades = Map3DRealFacade.draws(quality: quality, lowPower: process.isLowPowerModeEnabled, heat: heat, tier: level?.tier)
@@ -1957,8 +1975,11 @@ final class Map3DMetalView: MTKView {
             let own = Map3DDrawScale.scale(display: displayScale, lowered: drawsFewerPixels, points: Double(bounds.width * bounds.height))
             // Decision 1893: at most two by two, fewer on a hot phone; a
             // picture asked for keeps the pixels it had.
-            let most = Map3DThermalPacer.effectiveContentScale(nativeScale: displayScale, thermalState: pacing.heat, powerSaver: pacing.powerSaver,
-                                                               sharpest: quality == .high, ride: ride.tier)
+            let paced = Map3DThermalPacer.effectiveContentScale(nativeScale: displayScale, thermalState: pacing.heat, powerSaver: pacing.powerSaver,
+                                                                sharpest: quality == .high, ride: ride.tier)
+            // Decision 2311: and no more than the GPU keeps up with.
+            adaptiveScale.bound(ceiling: displayScale, cap: min(own, paced), heat: pacing.heat)
+            let most = adaptiveScale.scale
             let scale = CGFloat(captures.isEmpty ? min(own, most) : own)
             if scale > 0, contentScaleFactor != scale { contentScaleFactor = scale }
         }
@@ -3767,6 +3788,7 @@ final class Map3DMetalView: MTKView {
         encoder.endEncoding()
         // Decision 1432: stage 4 ends with the frame's pass.
         let framePassEnded = CACurrentMediaTime()
+        let isCapturing = !captures.isEmpty
         if !captures.isEmpty, !drawable.texture.isFramebufferOnly {
             copyForCapture(drawable.texture, commands: commands)
         }
@@ -3813,6 +3835,11 @@ final class Map3DMetalView: MTKView {
         if let began = lastFrameBegan, !chunks.isEmpty {
             lastGPUTime = gpuTimes.withLock { $0.last } ?? lastGPUTime
             pacer.noteFrame(work: max(cpu, lastGPUTime) * 1_000, interval: (start - began) * 1_000, pacing, at: start)
+            // Decision 2311: a frame drawn for a picture has other pixels.
+            if adaptiveScale.note(frameMilliseconds: (start - began) * 1_000, gpuMilliseconds: lastGPUTime * 1_000,
+                                  aim: isCapturing ? nil : governorAim.map(Double.init), at: start) {
+                setNeedsLayout()
+            }
         }
         lastFrameBegan = start
         record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,
@@ -3975,6 +4002,7 @@ final class Map3DMetalView: MTKView {
         mainAwake = nil
         updatePace()
         guard window != nil else { return }
+        warmUpPipelines()
         let woke = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, CFIndex.min) { [weak self] _, _ in
             MainActor.assumeIsolated { self?.mainAwake = CACurrentMediaTime() }
         }
@@ -3988,6 +4016,70 @@ final class Map3DMetalView: MTKView {
         }
         mainObservers = [woke, waits].compactMap { $0 }
         for observer in mainObservers { CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes) }
+    }
+
+    /// Decision 2311: draws one small square with each of the pipelines a
+    /// first scene takes, into a picture of its own nobody sees, while the
+    /// scene is still being built; the main thread does not wait for it.
+    /// At a set moment (``Map3DWarmUp/step``), and nothing the view draws
+    /// later is changed by it. Without a device or any of what it needs,
+    /// nothing is drawn, and the map is drawn as before.
+    private func warmUpPipelines() {
+        guard warmUp.begins(onScreen: window != nil, hasScene: !chunks.isEmpty, isCapturing: !captures.isEmpty),
+              let device, let noSunMap else { return }
+        func target(_ format: MTLPixelFormat) -> MTLTexture? {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: format, width: Map3DWarmUp.side, height: Map3DWarmUp.side,
+                                                                      mipmapped: false)
+            if sampleCount > 1 {
+                descriptor.textureType = .type2DMultisample
+                descriptor.sampleCount = sampleCount
+            }
+            descriptor.usage = .renderTarget
+            descriptor.storageMode = .private
+            return device.makeTexture(descriptor: descriptor)
+        }
+        let square = Map3DWarmUp.mesh(before: camera)
+        guard let colour = target(colorPixelFormat), let depth = target(depthStencilPixelFormat),
+              let compact = Self.makeIndexedMesh(square, device: device), let packed = Self.makeInstancedMesh(square, device: device),
+              let instance = Self.makeBuffer([Map3DWarmUp.instance.packed], device: device),
+              let commands = queue.makeCommandBuffer() else { return }
+        let uniforms = uniformValues(camera.relative(), seconds: Map3DWarmUp.step, sun: nil)
+        let offscreen = MTLRenderPassDescriptor()
+        offscreen.colorAttachments[0].texture = colour
+        offscreen.colorAttachments[0].loadAction = .clear
+        offscreen.colorAttachments[0].storeAction = .dontCare
+        offscreen.depthAttachment.texture = depth
+        offscreen.depthAttachment.loadAction = .clear
+        offscreen.depthAttachment.storeAction = .dontCare
+        offscreen.depthAttachment.clearDepth = 0
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: offscreen) else { return }
+        encoder.setDepthStencilState(shadowDepthState)
+        encoder.setFrontFacing(.counterClockwise)
+        encoder.setCullMode(.none)
+        encoder.setFragmentTexture(surfaces, index: 0)
+        encoder.setFragmentTexture(noSunMap, index: 1)
+        uniforms.withUnsafeBytes { bytes in
+            guard let base = bytes.baseAddress else { return }
+            encoder.setVertexBytes(base, length: bytes.count, index: 1)
+            encoder.setFragmentBytes(base, length: bytes.count, index: 1)
+        }
+        func draw(_ mesh: IndexedMesh, with pipelines: [MTLRenderPipelineState]) {
+            for pipeline in pipelines {
+                encoder.setRenderPipelineState(pipeline)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: mesh.indexType, indexBuffer: mesh.indices,
+                                              indexBufferOffset: 0)
+            }
+        }
+        // The chunks and their shadows, then what is drawn as instances.
+        Self.bindVertices(compact.vertices, placesOffset: compact.placesOffset, to: encoder)
+        draw(compact, with: [specialized.chunkFull, specialized.chunkFull1Tap, specialized.chunkNoShadow, specialized.chunkNoShadowLite,
+                             chunkShadowPipeline])
+        encoder.setVertexBuffer(packed.vertices, offset: 0, index: 0)
+        encoder.setVertexBuffer(instance, offset: 0, index: 2)
+        encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
+        draw(packed, with: [specialized.trainHero, specialized.trainHeroNoShadow, specialized.propOpaque, specialized.streetLifeLite])
+        encoder.endEncoding()
+        commands.commit()
     }
 
     private func record(cpu: Double, wait: Double, drawCalls: Int, triangles: Int, scene: Int, rest: Int) {
@@ -4201,7 +4293,8 @@ private final class Map3DCabDrawing {
 
     private func meshBuffer(for variant: Map3DCabVariant) -> (buffer: MTLBuffer, vertexCount: Int)? {
         if let cached = buffers[variant] { return cached }
-        guard let model = Map3DCabModels.model(for: variant), !model.vertices.isEmpty else { return nil }
+        // Decision 2311: its vertices go once they are in the buffer.
+        guard let model = Map3DCabModels.modelToUpload(for: variant), !model.vertices.isEmpty else { return nil }
         let byteCount = model.vertices.count * MemoryLayout<Map3DVertex>.stride
         guard let buffer = model.vertices.withUnsafeBytes({ bytes -> MTLBuffer? in
             guard let base = bytes.baseAddress else { return nil }
