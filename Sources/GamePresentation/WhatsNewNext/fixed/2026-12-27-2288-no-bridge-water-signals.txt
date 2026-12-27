@@ -1,0 +1,2 @@
+en: Traffic lights and pedestrian signals on the 3D map no longer stand in the river or on empty ground under bridges and elevated roads.
+zh: 3D 地圖上，跨河大橋下的水面與高架道路下的空地不再冒出紅綠燈和行人號誌。

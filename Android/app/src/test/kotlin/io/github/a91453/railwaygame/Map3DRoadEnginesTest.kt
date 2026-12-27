@@ -167,8 +167,8 @@ class Map3DRoadEnginesTest {
                     "79bbe3179f263ca314a6d550d9aa049acc656c884eb159e91ff6bcfb854d69ab"
                 ),
             "Map3DRoadMarkings.swift" to (
-                "2c839c19585a91f658c89563e93ccec8f7a19c4ca4822349c18b772d13155edb" to
-                    "58a71a0dc119119a9cc07b77b53a467cbbc24184d2d16b0f80b687a711f34746"
+                "7d76932b924a24827eb376e09dfa0d020b64d45604162d5eb2c3c19a459e2871" to
+                    "25f08905a216f9839954fa5cc535ce8a380b1af8ace7ef4d73f06f425cec2713"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
                 "2448414b62692d56b5dc007c0b7e00bb6ee877363ccd4d513547eb80d253d7de" to
@@ -1023,6 +1023,34 @@ class Map3DRoadEnginesTest {
         val joined = Markings.build(blvd, region = Bed.StreetRegion.TAIWAN, joining = true)
         val split = Markings.build(blvd, region = Bed.StreetRegion.TAIWAN, joining = false)
         assertTrue("Joining a divided boulevard suppresses inner crosswalks/signals", joined.signals.size < split.signals.size)
+    }
+
+    /** Decision 2288: a viaduct's fork, or a bridge over a street, is no junction and has no bus stop along it. */
+    @Test
+    fun roadMarkingsMakeNoJunctionOfRoadsOnBridges() {
+        val bounds = Bed.Bounds(-10_000.0, -10_000.0, 10_000.0, 10_000.0)
+        fun road(kind: Bed.RoadKind, vararg pts: Pair<Double, Double>, level: Int = 0): Bed.Road =
+            Bed.Road(kind = kind, isRamp = false, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+        fun signalsAndWalks(roads: List<Bed.Road>): Pair<Int, Int> = Markings.build(roads).let { it.signals.size to it.walks.size }
+
+        val street = road(Bed.RoadKind.PRIMARY, -200.0 to 0.0, 0.0 to 0.0, 200.0 to 0.0)
+        val cross = road(Bed.RoadKind.SECONDARY, 0.0 to -200.0, 0.0 to 0.0, 0.0 to 200.0)
+        val deck = road(Bed.RoadKind.TRUNK, -150.0 to -150.0, 0.0 to 0.0, 150.0 to 150.0, level = 1)
+        val branch = road(Bed.RoadKind.PRIMARY, 0.0 to 0.0, 0.0 to 200.0, level = 1)
+        assertEquals("a viaduct's fork", 0 to 0, signalsAndWalks(listOf(deck, branch)))
+        assertEquals("a viaduct over one street", 0 to 0, signalsAndWalks(listOf(street, deck)))
+        assertEquals("the streets' crossroads under it", 4 to 8, signalsAndWalks(listOf(deck, street, cross)))
+
+        // A bridge ending at a junction: its centre line stops at the primary road's half + the gap + the crossing.
+        val tee = listOf(street, road(Bed.RoadKind.SECONDARY, 0.0 to 0.0, 0.0 to 200.0))
+        val landing = road(Bed.RoadKind.SECONDARY, 0.0 to -200.0, 0.0 to 0.0, level = 1)
+        val line = Markings.build(tee + landing).centreLines(landing, 2).single()
+        assertEquals(-(4.5 + Markings.KERB_GAP + Markings.CROSSWALK_DEPTH), line.last().z, 1e-9)
+
+        val long = road(Bed.RoadKind.PRIMARY, -3_000.0 to 0.0, 3_000.0 to 0.0, level = 1)
+        val builder = Markings.SceneBuilder(drawnGround = { _, _ -> 10f }, models = Markings.StreetModelCatalog(busStopShelter = 20, vending = 26))
+        builder.addStreetStops(listOf(long), Markings.build(listOf(long)))
+        assertTrue(builder.props.values.flatten().isEmpty())
     }
 
     @Test

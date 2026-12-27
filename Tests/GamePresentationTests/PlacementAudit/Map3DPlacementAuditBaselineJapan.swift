@@ -78,6 +78,9 @@
 /// onto Line A past Karashimacho, with no end of its own there: the
 /// sample's D5 3 → 1 and D6 13 → 12 (CI, `Swift 6.4 (Linux) / selected-3`);
 /// whole Japan not measured again.
+///
+/// Decision 2288 (2026-12-27), no signals under a viaduct's fork and no bus
+/// stops along a bridge: D7 2 → 0 in the sample and 9 → 3 in the whole audit.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -91,7 +94,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 2,
         d5: 1,
         d6: 12,
-        d7: 2,
+        d7: 0,
         d8: 0,
         d9: 7,
         d10: 35,
@@ -158,7 +161,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 12,
         d5: 10,
         d6: 19,
-        d7: 9,
+        d7: 3,
         d8: 0,
         d9: 23,
         d10: 68,
