@@ -40,10 +40,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         "fi-landmark-ounaskosken-silta",
         // Set into their hillside (`sink`), the floor on the ground at the middle.
         "hk-ocean-park-theatre", "nagasaki-oura-church", "nagasaki-inasa-observatory", "yamaguchi-akama-shrine", "hk-peak-tower",
-        "nagasaki-glover-house", "tw-wenwu-main-hall", "tw-wenwu-rear-hall", "tw-wenwu-front-hall", "oita-usa-jingu",
+        "nagasaki-glover-house", "oita-usa-jingu",
         "nagasaki-peace-fountain", "yamaguchi-rurikoji-pagoda", "nagasaki-peace-statue", "miyazaki-aoshima-shrine",
         "hk-ocean-park-arctic-blast", "hk-park-paths-trees-west", "hk-park-paths-trees-east", "hk-park-castle-grounds",
         "tw-dragon-tiger-pagodas",
+        // Decision 2282, Sun Moon Lake's Wenwu Temple, up 24 m of its
+        // hillside: its foot is held at 796.45 m, 25.55 m under where this
+        // measure takes its floor to be, and the ground over its courts is
+        // cut away by its `terraces`, which this measure does not read. As
+        // the map draws it the ground is over none of its paving
+        // (`Map3DWenwuTempleTests`).
+        "tw-wenwu-temple",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over
@@ -365,6 +372,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // it (`terraces`) the ground is over none of its paving, before and
         // after the Tuen Ma Line is bought (`Map3DCheKungTempleTests`).
         "hk-che-kung-temple",
+        // Decision 2280, Huis Ten Bosch's tower and houses (`sink` 3 m) on
+        // the raised terrace of the resort: this measure takes the ground at
+        // their middle for their floor, which is the terrace's top, 2.15 m
+        // over that. The ground is nowhere over it
+        // (`Map3DFerryTerminalsAndHuisTenBoschTests`).
+        "jp-landmark-huis-ten-bosch",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
@@ -443,13 +456,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(measured.first { $0.id == Map3DHongKongLandmark.conventionCentre.rawValue }).over, Self.between)
     }
 
-    /// Decision 1162's later note (LANDMARK-GROUND): Taipei's seven the
+    /// Decision 1162's later note (LANDMARK-GROUND): the six left of Taipei's
+    /// seven (Cijin's ferry terminal is registered since decision 2280) the
     /// ground was drawn over by 0.65 m to 2 m stand on the highest ground
     /// under their foot, each on a base that reaches under the lowest and
     /// is capped under its foot.
     func testTaipeiLandmarksStandOnTheirYards() throws {
         let fixed: [Map3DTaipeiLandmark] = [.kaohsiungMainStation, .kaohsiungMusicCenter, .taipei101, .chiangKaiShekMemorialHall,
-                                            .taipeiMainStation, .ximenRedHouse, .cijinFerryTerminal]
+                                            .taipeiMainStation, .ximenRedHouse]
         let over = try Self.taipeiOver()
         for landmark in fixed {
             XCTAssertLessThan(try XCTUnwrap(over.first { $0.id == "\(landmark)" }).over, Self.between, "\(landmark): the ground over its foot")

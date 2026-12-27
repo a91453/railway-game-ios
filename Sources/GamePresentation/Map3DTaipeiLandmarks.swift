@@ -18,9 +18,10 @@ import GameCore
 /// y back, z up, its middle at the origin), then stood where it is.
 enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     case taipei101, taipeiMainStation, kaohsiungMainStation, kaohsiung85SkyTower, shinKongLifeTower
-    // Decision 592: Kaohsiung Harbor's music center and ferry terminals (its
-    // swing bridge is ``Map3DGreatHarborBridge`` since decision 2002).
-    case kaohsiungMusicCenter, gushanFerryTerminal, cijinFerryTerminal
+    // Decision 592: Kaohsiung Harbor's music center (its swing bridge is
+    // ``Map3DGreatHarborBridge`` since decision 2002, its two ferry terminals
+    // ``Map3DGushanFerry`` and ``Map3DCijinFerry`` since decision 2280).
+    case kaohsiungMusicCenter
     // Decision 457: central Taipei's palace-style landmarks and old gates.
     case chiangKaiShekMemorialHall, libertySquareGate, nationalTheater, nationalConcertHall, presidentialOffice, ximenRedHouse
     case sunYatSenMemorialHall, grandHotel
@@ -36,8 +37,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 22.611616109117193
         case .shinKongLifeTower: 25.04598631427511
         case .kaohsiungMusicCenter: 22.6180431
-        case .gushanFerryTerminal: 22.6198008
-        case .cijinFerryTerminal: 22.6139938
         case .chiangKaiShekMemorialHall: 25.0346856
         case .libertySquareGate: 25.0366529
         case .nationalTheater: 25.0353161
@@ -56,8 +55,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 120.3001601108381
         case .shinKongLifeTower: 121.51531117744537
         case .kaohsiungMusicCenter: 120.2888741
-        case .gushanFerryTerminal: 120.2700518
-        case .cijinFerryTerminal: 120.2697235
         case .chiangKaiShekMemorialHall: 121.5217163
         case .libertySquareGate: 121.5177174
         case .nationalTheater: 121.5182223
@@ -76,8 +73,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: 108.5
         case .shinKongLifeTower: 90.5
         case .kaohsiungMusicCenter: 51.1
-        case .gushanFerryTerminal: 2.5
-        case .cijinFerryTerminal: 303.7
         case .chiangKaiShekMemorialHall: 242
         case .libertySquareGate: 242
         case .nationalTheater: 152
@@ -92,7 +87,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// on the highest drawn ground under it, or `nil` to stand on the
     /// lowest ground at its body's corners (the Changhua Roundhouse's gravel
     /// was the first; decision 2252's model stands in the registry). Its
-    /// later note (LANDMARK-GROUND): the seven whose uphill side the
+    /// later note (LANDMARK-GROUND): the six whose uphill side the
     /// ground was drawn over by 0.65 m to 2 m, each on a base the colour
     /// of the lowest band of its own walls or terrace, so the base reads
     /// as that band carried down to the ground; and the Grand Hotel's
@@ -104,7 +99,7 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         // Decision 1900: the studio's plinth stone and terrace stone.
         case .taipeiMainStation, .grandHotel: Map3DPalette.limestoneWarm
         case .chiangKaiShekMemorialHall: Map3DPalette.tankWhite
-        case .kaohsiungMusicCenter, .cijinFerryTerminal: Self.palette["gateStone"]
+        case .kaohsiungMusicCenter: Self.palette["gateStone"]
         default: nil
         }
     }
@@ -145,8 +140,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: (78, 40)
         case .shinKongLifeTower: (48, 25)
         case .kaohsiungMusicCenter: (98, 55)
-        case .gushanFerryTerminal: (22, 33)
-        case .cijinFerryTerminal: (42, 22)
         case .chiangKaiShekMemorialHall: (66, 76)
         case .libertySquareGate: (39.5, 10.5)
         case .nationalTheater: (55, 52.5)
@@ -191,8 +184,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: (71.7, 33.9)
         case .shinKongLifeTower: (42.5, 20.2)
         case .kaohsiungMusicCenter: (93.5, 51.0)
-        case .gushanFerryTerminal: (19.0, 29.8)
-        case .cijinFerryTerminal: (38.0, 18.5)
         case .chiangKaiShekMemorialHall: (62.2, 73.8)
         case .libertySquareGate: (37.4, 8.5)
         case .nationalTheater: (53.6, 51.8)
@@ -207,19 +198,16 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
     /// The README's colours (`PALETTES[1.0]`), and Decision 431's Imperial
     /// Crown slate roof in the same look.
     static let palette: [String: UInt32] = [
-        "podiumRoof": 0xEDEEF0, "glass": 0xC0DDEE, "frame": 0xF9F9F7,
-        "spire": 0xDDE0E5, "ornament": 0xE9D6A6, "wall": 0xF5F1E9, "trim": 0xFBF9F4,
-        "plinth": 0xE4E2DE, "groundGlass": 0xC9D8E2,
+        "glass": 0xC0DDEE, "frame": 0xF9F9F7,
+        "wall": 0xF5F1E9, "trim": 0xFBF9F4, "plinth": 0xE4E2DE,
         "soffit": 0xE9E4DB, "flatRoof": 0xE6E4E0,
-        // Decision 457: marble and blue tile, gold tile, brick and slate,
-        // gate stone, in the same pale look.
-        "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6, "blueRidge": 0x86A0C6,
+        // Decision 457: marble and blue tile, gold tile, gate stone, in
+        // the same pale look.
+        "stone": 0xF1EFEA, "hallWhite": 0xF8F7F3, "blueTile": 0x9DB4D6,
         "vermilion": 0xDC968A, "goldTile": 0xEACB80, "hallWall": 0xF0E8DD,
-        "brick": 0xDDA996, "brickTrim": 0xF6F3EC, "slate": 0xAEB5BD,
         "column": 0xB5B6B2, "gateStone": 0xD9D2C6, "greenRidge": 0x98C4AE, "bracket": 0x70A09A, "doorway": 0x5E676D,
         // Each hall's parts keep their order of light to dark: roof, wall,
         // columns, brackets (the memorial hall: wall, roof, doorway).
-        "podium": 0xE0D8CA,
         // Decision 457 (later): Taipei Main Station's tiles a deeper
         // orange-brown, between the reference models' and the pale look.
         "stationRoof": 0xDDB19C,
@@ -235,8 +223,6 @@ enum Map3DTaipeiLandmark: CaseIterable, Sendable {
         case .kaohsiung85SkyTower: mesh = studioModel(full: full)
         case .shinKongLifeTower: mesh = studioModel(full: full)
         case .kaohsiungMusicCenter: mesh = Map3DKaohsiungMusicCenter.model(full: full)
-        case .gushanFerryTerminal: mesh.gushanFerryTerminal()
-        case .cijinFerryTerminal: mesh.cijinFerryTerminal()
         case .chiangKaiShekMemorialHall: mesh = studioModel(full: full)
         case .libertySquareGate: mesh = studioModel(full: full)
         case .nationalTheater: mesh = studioModel(full: full)
@@ -407,324 +393,6 @@ struct LandmarkMesh {
         }
         wallBand(ring, h - 1.2, ring, h, colour("frame"), Self.plain)
         cap(ring, h, colour("flatRoof"), Self.plain)
-    }
-
-    // MARK: - Decision 592: Kaohsiung Great Harbor Bridge & Gushan / Cijin Ferry Terminals
-
-    private func polyRing(_ cx: Float, _ cy: Float, _ r: Float, sides: Int = 8, rotDeg: Float = 0) -> [P2] {
-        let base = rotDeg * .pi / 180
-        return (0..<sides).map { k in
-            let a = base + Float(k) * 2 * .pi / Float(sides)
-            return (cx + r * cos(a), cy + r * sin(a))
-        }
-    }
-
-    private mutating func polyCap(_ ring: [P2], _ z: Float, _ color: UInt32, _ layer: Float = Self.plain, up: Bool = true) {
-        func cross2(_ o: P2, _ a: P2, _ b: P2) -> Float { (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x) }
-        func inTri(_ p: P2, _ a: P2, _ b: P2, _ c: P2) -> Bool {
-            cross2(a, b, p) >= -1e-5 && cross2(b, c, p) >= -1e-5 && cross2(c, a, p) >= -1e-5
-        }
-        var pts = ring
-        var guardSteps = pts.count * 3
-        while pts.count >= 3 && guardSteps > 0 {
-            guardSteps -= 1
-            let n = pts.count
-            var clipped = false
-            for i in 0..<n {
-                let prev = (i + n - 1) % n, next = (i + 1) % n
-                let a = pts[prev], b = pts[i], c = pts[next]
-                if cross2(a, b, c) > 1e-4 {
-                    let clear = (0..<n).allSatisfy { j in j == prev || j == i || j == next || !inTri(pts[j], a, b, c) }
-                    if clear {
-                        if up {
-                            tri((a.x, a.y, z), (b.x, b.y, z), (c.x, c.y, z), color, layer, [a, b, c])
-                        } else {
-                            tri((a.x, a.y, z), (c.x, c.y, z), (b.x, b.y, z), color, layer, [a, c, b])
-                        }
-                        pts.remove(at: i)
-                        clipped = true
-                        break
-                    }
-                }
-            }
-            if !clipped { break }
-        }
-    }
-
-    /// Decision 592: Gushan Ferry Terminal (鼓山輪渡站, OSM node 3921289758,
-    /// waterfront waiting gallery way 205060865, floating boarding pier way
-    /// 388956314, and main entrance building way 588103933 on Binhai 1st Rd:
-    /// combined 35.02 m × 56.60 m; wave-arched waiting gallery roof at
-    /// 6.20 m, 2-storey silver-louvered main facade parapet at 10.50 m, and
-    /// rooftop navigation mast at 12.00 m).
-    mutating func gushanFerryTerminal() {
-        let hallWhite = colour("hallWhite")
-        let trim = colour("trim")
-        let podium = colour("podium")
-        let podiumRoof = colour("podiumRoof")
-        let flatRoof = colour("flatRoof")
-        let gateStone = colour("gateStone")
-        let brick = colour("brick")
-        let brickTrim = colour("brickTrim")
-        let slate = colour("slate")
-        let column = colour("column")
-        let glass = colour("glass")
-        let groundGlass = colour("groundGlass")
-        let spire = colour("spire")
-        let ornament = colour("ornament")
-        let vermilion = colour("vermilion")
-        let greenRidge = colour("greenRidge")
-        let blueTile = colour("blueTile")
-        let blueRidge = colour("blueRidge")
-        let doorway = colour("doorway")
-        let floodlit = Map3DVertex.floodlit
-        let glowing = Map3DVertex.glowing
-
-        // 1. Exact OSM Way 588103933: South 2-Storey Main Terminal Entrance Building (x = -2.59..17.51, y = -28.30..-19.10)
-        let mainRing: [P2] = [(-2.58, -28.30), (17.51, -28.28), (17.50, -19.10), (-2.59, -19.12)]
-        wallBand(mainRing, 0.00, mainRing, 0.45, gateStone, Self.plain)
-        let glassHallRing: [P2] = [(-0.65, -28.22), (14.80, -28.22), (14.80, -19.18), (-0.65, -19.18)]
-        wallBand(glassHallRing, 0.45, glassHallRing, 4.20, groundGlass, Self.curtain)
-
-        let canopyRing: [P2] = [(-2.95, -28.30), (17.51, -28.28), (17.50, -18.75), (-2.95, -18.75)]
-        wallBand(canopyRing, 4.20, canopyRing, 4.75, podium, floodlit)
-        wallBand(canopyRing, 4.75, canopyRing, 5.10, greenRidge, floodlit)
-        cap(canopyRing, 5.10, flatRoof, Self.plain)
-
-        let upperRing: [P2] = [(-0.65, -28.18), (14.80, -28.18), (14.80, -19.22), (-0.65, -19.22)]
-        wallBand(upperRing, 5.10, upperRing, 9.60, slate, Self.floors)
-        wallBand(mainRing, 9.60, mainRing, 10.50, hallWhite, floodlit)
-        cap(mainRing, 10.50, flatRoof, Self.plain)
-
-        if full {
-            let louverRing: [P2] = [(-0.60, -28.28), (14.75, -28.28), (14.75, -19.12), (-0.60, -19.12)]
-            for lz: Float in [5.55, 6.25, 6.95, 7.65, 8.35, 9.05] {
-                wallBand(louverRing, lz, louverRing, lz + 0.22, spire, floodlit)
-                cap(louverRing, lz + 0.22, trim, floodlit)
-            }
-            for px: Float in [0.4, 4.0, 7.5, 11.0, 14.0] {
-                for py: Float in [-27.9, -19.4] {
-                    let cRing = polyRing(px, py, 0.38, sides: 6)
-                    wallBand(cRing, 0.00, cRing, 4.20, column, floodlit)
-                }
-            }
-        }
-
-        for (fx0, fx1): (Float, Float) in [(-2.58, -0.65), (14.80, 17.50)] {
-            let finRing: [P2] = [(fx0, -28.29), (fx1, -28.29), (fx1, -19.11), (fx0, -19.11)]
-            wallBand(finRing, 0.45, finRing, 10.85, brick, Self.floors)
-            cap(finRing, 10.85, brickTrim, floodlit)
-        }
-        box(15.60, -28.25, 4.80, 17.40, -26.80, 11.20, ornament, floodlit, top: vermilion)
-        let mastRing = polyRing(16.50, -27.50, 0.18, sides: full ? 6 : 4)
-        wallBand(mastRing, 10.85, mastRing, 12.00, spire, floodlit)
-        cap(mastRing, 12.00, vermilion, glowing)
-
-        // Concourse link between main entrance building and north waiting gallery (y = -19.12..-11.55)
-        let linkRing: [P2] = [(-6.41, -19.12), (4.50, -19.12), (4.50, -11.55), (-6.41, -11.55)]
-        wallBand(linkRing, 0.00, linkRing, 0.40, gateStone, Self.plain)
-        wallBand(linkRing, 0.40, linkRing, 4.50, glass, Self.curtain)
-        wallBand(linkRing, 4.50, linkRing, 5.10, hallWhite, floodlit)
-        cap(linkRing, 5.10, podiumRoof, Self.plain)
-
-        // 2. Exact OSM Way 205060865: North 40 m Waterfront Passenger Waiting Gallery (x = -6.41..-0.79, y = -11.55..28.30)
-        let galRing: [P2] = [
-            (-0.87, -11.55), (-0.95, -7.15), (-0.79, 28.29),
-            (-3.63,  28.29), (-6.34, 28.30), (-6.41, -11.54),
-        ]
-        wallBand(galRing, 0.00, galRing, 0.45, gateStone, Self.plain)
-        wallBand(galRing, 0.45, galRing, 4.40, glass, Self.curtain)
-        wallBand(galRing, 4.40, galRing, 5.10, hallWhite, floodlit)
-        cap(galRing, 5.10, podiumRoof, Self.plain)
-
-        // Wave-arched white roof canopy over the 40 m waiting gallery (peaking at z = 6.20 m)
-        let waveBays = full ? 8 : 4
-        let yMinG: Float = -11.55, yMaxG: Float = 28.30
-        for b in 0..<waveBays {
-            let ya = yMinG + (yMaxG - yMinG) * (Float(b) / Float(waveBays))
-            let yb = yMinG + (yMaxG - yMinG) * (Float(b + 1) / Float(waveBays))
-            let ym = 0.5 * (ya + yb)
-            let xL: Float = -6.55, xR: Float = -0.65, xM: Float = -3.60
-            let zEave: Float = 5.10, zPeak: Float = 6.20
-            quad((xL, ya, zEave), (xM, ya, zEave), (xM, ym, zPeak), (xL, ym, zPeak), hallWhite, Self.tiles)
-            quad((xM, ya, zEave), (xR, ya, zEave), (xR, ym, zPeak), (xM, ym, zPeak), trim, Self.tiles)
-            quad((xL, ym, zPeak), (xM, ym, zPeak), (xM, yb, zEave), (xL, yb, zEave), trim, Self.tiles)
-            quad((xM, ym, zPeak), (xR, ym, zPeak), (xR, yb, zEave), (xM, yb, zEave), hallWhite, Self.tiles)
-            tri((xL, ya, zEave), (xL, ym, zPeak), (xL, yb, zEave), hallWhite, floodlit)
-            tri((xR, ya, zEave), (xR, yb, zEave), (xR, ym, zPeak), hallWhite, floodlit)
-            if full {
-                let pRing: [P2] = [(xL + 0.15, ya - 0.22), (xL + 0.55, ya - 0.22), (xL + 0.55, ya + 0.22), (xL + 0.15, ya + 0.22)]
-                wallBand(pRing, 0.45, pRing, 5.10, column, floodlit)
-            }
-        }
-
-        // 3. Exact OSM Way 388956314: Floating West Boarding Pontoon Pier (x = -17.51..-10.42, y = -17.74..5.26)
-        let pierRing: [P2] = [
-            (-10.42,   4.98), (-17.26,   5.26), (-17.30, -5.70),
-            (-17.51, -17.61), (-10.52, -17.74), (-10.46, -5.87),
-        ]
-        wallBand(pierRing, 0.00, pierRing, 0.85, gateStone, Self.plain)
-        cap(pierRing, 0.85, podium, Self.plain)
-
-        let shelterRing: [P2] = [(-16.20, -14.50), (-11.40, -14.50), (-11.40, 2.20), (-16.20, 2.20)]
-        wallBand(shelterRing, 3.20, shelterRing, 3.60, blueTile, Self.tiles)
-        cap(shelterRing, 3.60, blueRidge, Self.tiles)
-        if full {
-            for py: Float in [-13.5, -8.0, -2.5, 1.5] {
-                for px: Float in [-15.8, -11.8] {
-                    box(px - 0.15, py - 0.15, 0.85, px + 0.15, py + 0.15, 3.20, column, Self.plain)
-                }
-            }
-            for by: Float in [-16.0, -10.5, -5.0, 0.5, 4.2] {
-                box(-17.35, by - 0.20, 0.85, -16.95, by + 0.20, 1.35, doorway, Self.plain)
-            }
-        }
-
-        for gy: Float in [-14.2, -3.5] {
-            box(-10.48, gy - 1.40, 0.45, -6.40, gy + 1.40, 0.90, podium, Self.plain)
-            if full {
-                box(-10.48, gy - 1.40, 0.90, -6.40, gy - 1.22, 1.95, ornament, floodlit)
-                box(-10.48, gy + 1.22, 0.90, -6.40, gy + 1.40, 1.95, ornament, floodlit)
-            }
-        }
-    }
-
-    /// Decision 592: Cijin Ferry Terminal (旗津輪渡站, OSM node 3921289548,
-    /// historic-style red-brick terminal building way 255744758 & harbor
-    /// piers ways 388956315, 388956316: combined 72.83 m × 34.26 m; main
-    /// Dutch-tile roof ridge at 10.20 m, flanking 3-storey red-brick
-    /// pavilion turrets at 14.80 m, central octagonal clock/observation
-    /// tower roof peak at 21.50 m and lightning finial at 23.00 m).
-    mutating func cijinFerryTerminal() {
-        let trim = colour("trim")
-        let stone = colour("stone")
-        let podium = colour("podium")
-        let gateStone = colour("gateStone")
-        let brick = colour("brick")
-        let brickTrim = colour("brickTrim")
-        let column = colour("column")
-        let glass = colour("glass")
-        let spire = colour("spire")
-        let ornament = colour("ornament")
-        let vermilion = colour("vermilion")
-        let stationRoof = colour("stationRoof")
-        let blueTile = colour("blueTile")
-        let blueRidge = colour("blueRidge")
-        let floodlit = Map3DVertex.floodlit
-        let glowing = Map3DVertex.glowing
-
-        // 1. Exact OSM Way 255744758: Historic-Style Red-Brick Main Terminal Building (72.83 m × 19.52 m)
-        let bldgCW: [P2] = [
-            (-36.41,  -7.87), (-22.48,   2.38), ( -8.67,   2.39),
-            ( 35.96,   2.39), ( 36.41,  -6.29), ( 21.91,  -6.58),
-            ( -8.85,  -7.20), (-19.46,  -7.41), (-32.21, -17.13),
-        ]
-        let bldgRing: [P2] = Array(bldgCW.reversed())
-
-        wallBand(bldgRing, 0.00, bldgRing, 0.60, gateStone, Self.plain)
-        wallBand(bldgRing, 0.60, bldgRing, 4.20, brick, Self.floors)
-        wallBand(bldgRing, 4.20, bldgRing, 4.65, brickTrim, floodlit)
-        wallBand(bldgRing, 4.65, bldgRing, 5.20, brick, Self.floors)
-        wallBand(bldgRing, 5.20, bldgRing, 7.35, glass, Self.curtain)
-        wallBand(bldgRing, 7.35, bldgRing, 8.00, brick, Self.floors)
-        wallBand(bldgRing, 8.00, bldgRing, 8.50, stone, floodlit)
-
-        let roofRidgeRing: [P2] = bldgRing.map { ($0.x * 0.92, $0.y * 0.60 - 1.2) }
-        wallBand(bldgRing, 8.50, roofRidgeRing, 10.20, stationRoof, Self.tiles)
-        polyCap(roofRidgeRing, 10.20, vermilion, Self.tiles)
-
-        if full {
-            box(-14.0, -8.80, 3.20, 14.0, -6.90, 3.70, blueTile, Self.tiles, top: blueRidge)
-            box(-20.0,  2.35, 4.20, 28.0,  3.55, 4.60, podium, floodlit)
-            box(-20.0,  3.35, 4.60, 28.0,  3.55, 5.50, brickTrim, floodlit)
-            for wx in stride(from: Float(-21.0), through: 33.0, by: 6.0) {
-                box(wx - 0.85, 2.15, 5.15, wx + 0.85, 2.58, 7.45, brick, Self.floors, top: brickTrim)
-                let sy: Float = -6.85 + (wx / 36.0) * 0.45
-                box(wx - 0.85, sy - 0.25, 5.15, wx + 0.85, sy + 0.15, 7.45, brick, Self.floors, top: brickTrim)
-            }
-        }
-
-        // 2. Flanking NW and SE 3-Storey Red-Brick Pavilion Turrets (peaking at z = 14.80 m)
-        for tx: Float in [-17.5, 19.5] {
-            let tRing: [P2] = [(tx - 4.5, -6.8), (tx + 4.5, -6.8), (tx + 4.5, 2.35), (tx - 4.5, 2.35)]
-            let tCap: [P2]  = [(tx - 1.2, -3.2), (tx + 1.2, -3.2), (tx + 1.2, -1.2), (tx - 1.2, -1.2)]
-            wallBand(tRing, 8.50, tRing, 12.20, brick, Self.floors)
-            wallBand(tRing, 12.20, tRing, 12.65, brickTrim, floodlit)
-            wallBand(tRing, 12.65, tCap, 14.80, vermilion, Self.tiles)
-            cap(tCap, 14.80, vermilion, Self.tiles)
-            if full {
-                let wRing: [P2] = [(tx - 2.2, -6.95), (tx + 2.2, -6.95), (tx + 2.2, 2.50), (tx - 2.2, 2.50)]
-                wallBand(wRing, 9.10, wRing, 11.60, glass, Self.curtain)
-            }
-        }
-
-        // 3. Signature Central Octagonal Red-Brick Clock / Observation Tower (peaking at z = 23.00 m)
-        let tcx: Float = 0.0, tcy: Float = -2.20
-        let octBase = polyRing(tcx, tcy, 4.80, sides: 8, rotDeg: 22.5)
-        let octMid  = polyRing(tcx, tcy, 4.20, sides: 8, rotDeg: 22.5)
-        let octEave = polyRing(tcx, tcy, 4.75, sides: 8, rotDeg: 22.5)
-        let octTip  = polyRing(tcx, tcy, 0.35, sides: 8, rotDeg: 22.5)
-
-        wallBand(octBase, 8.50, octBase, 13.00, brick, Self.floors)
-        wallBand(octBase, 13.00, octBase, 13.45, brickTrim, floodlit)
-        wallBand(octMid,  13.45, octMid,  17.80, glass, Self.curtain)
-        wallBand(octMid,  17.80, octEave, 18.35, stone, floodlit)
-        wallBand(octEave, 18.35, octTip,  21.50, vermilion, Self.tiles)
-        cap(octTip, 21.50, vermilion, Self.tiles)
-
-        if full {
-            // Outer 4 square red-brick framing columns & open horizontal white tie-beams
-            for sx: Float in [-4.6, 4.6] {
-                for sy: Float in [tcy - 4.6, tcy + 4.6] {
-                    box(sx - 0.65, sy - 0.65, 8.50, sx + 0.65, sy + 0.65, 17.80, brick, Self.floors, top: stone)
-                }
-            }
-            for bz: Float in [12.80, 16.80] {
-                box(-5.25, tcy - 5.25, bz,  5.25, tcy - 3.95, bz + 0.55, stone, floodlit)
-                box(-5.25, tcy + 3.95, bz,  5.25, tcy + 5.25, bz + 0.55, stone, floodlit)
-                box(-5.25, tcy - 3.95, bz, -3.95, tcy + 3.95, bz + 0.55, stone, floodlit)
-                box( 3.95, tcy - 3.95, bz,  5.25, tcy + 3.95, bz + 0.55, stone, floodlit)
-            }
-        }
-
-        let finialRing = polyRing(tcx, tcy, 0.16, sides: full ? 6 : 4)
-        wallBand(finialRing, 21.50, finialRing, 23.00, spire, floodlit)
-        cap(finialRing, 23.00, ornament, glowing)
-
-        // 4. Exact OSM Ways 388956315 & 388956316: Two Harbor Ferry Boarding Piers (+y side)
-        let pier1CW: [P2] = [
-            (-12.71,  3.29), (-12.82,  9.15), (-21.87,  8.92), (-22.00, 16.03),
-            ( -8.84, 16.36), (  2.43, 16.63), (  2.68,  3.66), ( -8.73,  3.30),
-        ]
-        let pier1Ring: [P2] = Array(pier1CW.reversed())
-        wallBand(pier1Ring, 0.00, pier1Ring, 0.85, gateStone, Self.plain)
-        polyCap(pier1Ring, 0.85, podium, Self.plain)
-
-        let pier2CW: [P2] = [
-            (14.89,  3.32), (14.86,  8.44), (10.87,  8.40), (10.81, 16.86),
-            (20.48, 16.99), (33.71, 17.13), (33.80,  3.55), (21.30,  3.37),
-        ]
-        let pier2Ring: [P2] = Array(pier2CW.reversed())
-        wallBand(pier2Ring, 0.00, pier2Ring, 0.85, gateStone, Self.plain)
-        polyCap(pier2Ring, 0.85, podium, Self.plain)
-
-        for (px0, px1, pyMax): (Float, Float, Float) in [(-12.2, 2.0, 15.8), (14.5, 33.0, 16.2)] {
-            box(px0, 2.35, 0.35, px1, 3.40, 0.85, podium, Self.plain)
-            let canEave: [P2] = [(px0, 3.60), (px1, 3.60), (px1, pyMax), (px0, pyMax)]
-            let canRidge: [P2] = [(px0 + 1.5, 7.50), (px1 - 1.5, 7.50), (px1 - 1.5, pyMax - 2.5), (px0 + 1.5, pyMax - 2.5)]
-            wallBand(canEave, 3.80, canEave, 4.25, trim, floodlit)
-            wallBand(canEave, 4.25, canRidge, 5.40, stationRoof, Self.tiles)
-            cap(canRidge, 5.40, vermilion, Self.tiles)
-            if full {
-                for cx: Float in [px0 + 0.6, 0.5 * (px0 + px1), px1 - 0.6] {
-                    for cy: Float in [4.2, 9.5, pyMax - 0.8] {
-                        box(cx - 0.22, cy - 0.22, 0.85, cx + 0.22, cy + 0.22, 3.80, column, Self.plain)
-                    }
-                }
-                box(px0, 3.50, 0.85, px0 + 0.20, pyMax, 1.80, ornament, floodlit)
-                box(px1 - 0.20, 3.50, 0.85, px1, pyMax, 1.80, ornament, floodlit)
-            }
-        }
     }
 
     /// The model stood in the scene (x east, y up, z south) with its

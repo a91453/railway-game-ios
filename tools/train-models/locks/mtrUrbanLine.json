@@ -1,7 +1,7 @@
 {
   "comment" : "Decision 782: the models of the registered train mtrUrbanLine (Map3DMTRUrbanLine): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 8,
-  "lamps" : "7647f71fdb8a0aa4",
+  "lamps" : "6dcd043a7760dbc6",
   "models" : {
     "light-set-mtrUrbanLine-car" : {
       "hash" : "724abfc3c4ad4e81",
@@ -40,32 +40,32 @@
       "triangles" : 3364
     },
     "set-mtrUrbanLine-head" : {
-      "hash" : "c536f26f59f8c421",
-      "triangles" : 4736
+      "hash" : "f2f5f1d313a61bd8",
+      "triangles" : 6418
     },
     "set-mtrUrbanLine-panto" : {
       "hash" : "a12372f0b7fa5638",
       "triangles" : 3580
     },
     "set-mtrUrbanLine-tail" : {
-      "hash" : "aacf5dcac9636d0",
-      "triangles" : 4736
+      "hash" : "141c486bbcf2e30a",
+      "triangles" : 6418
     },
     "set-mtrUrbanLineFar-car" : {
       "hash" : "79555214692da4e2",
       "triangles" : 1296
     },
     "set-mtrUrbanLineFar-head" : {
-      "hash" : "a2612727ba01d720",
-      "triangles" : 1816
+      "hash" : "68c21996903aaa64",
+      "triangles" : 2488
     },
     "set-mtrUrbanLineFar-panto" : {
       "hash" : "509ae14cdbd8470f",
       "triangles" : 1368
     },
     "set-mtrUrbanLineFar-tail" : {
-      "hash" : "a831f9c1e1caea31",
-      "triangles" : 1816
+      "hash" : "190b04a5b4b90d6f",
+      "triangles" : 2488
     }
   }
 }

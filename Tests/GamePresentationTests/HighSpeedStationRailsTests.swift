@@ -53,6 +53,46 @@ final class HighSpeedStationRailsTests: XCTestCase {
         }
     }
 
+    /// Decision 2275: nobody has bought the line, and its trains run through
+    /// each station at its height, though its shape may have no point for
+    /// kilometres either side; the station's building stands over them.
+    func testTheUnboughtTrainsRunThroughTheStations() throws {
+        let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
+        let studies: [String: Map3DExteriorStudy] = [
+            "新竹": .batch1(.hsinchuHSR), "苗栗": .studio(.miaoli), "彰化": .studio(.changhua),
+            "雲林": .studio(.yunlin), "嘉義": .studio(.chiayi),
+        ]
+        // Decision 2273: Tainan's is a landmark, set on the rails under it.
+        let landmarks = ["台南": Map3DTainanHSRStation.registration]
+        for station in Heights.stations {
+            let study = studies[station.name], landmark = landmarks[station.name]
+            guard study != nil || landmark != nil else { continue }
+            var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: station.latitude, longitudeDegrees: station.longitude)), land: [])
+            try world.mapGround()
+            let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
+            let place = frame.worldPosition(latitude: station.latitude, longitude: station.longitude), reach = 700 * Self.metre
+            let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+            var builder = Map3DScene.Builder(originX: place.x.rounded(), originY: place.y.rounded(), region: region, world: world, heights: heights)
+            builder.addGround(water: true)
+            let trains = Map3DScene.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
+            builder.state.realTrains.realTrackLines = trains?.shownLanes ?? []
+            // Its rails over the ground along the platforms.
+            let index = try XCTUnwrap(trains?.traffic.lines.firstIndex { $0.system == "thsr" }, station.name)
+            let over = (trains?.tracks[index] ?? []).flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }
+                .filter { $1 && hypot($0.x, $0.z) < 200 }.map { Double($0.0.y - builder.drawnGround(x: $0.0.x, z: $0.0.z)) }
+            if let landmark {
+                let rails = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
+                XCTAssertEqual(try XCTUnwrap(rails, station.name).drawn, 13.7, accuracy: 0.02, "\(station.name): its landmark on the high-speed rails")
+            }
+            let exterior = study.flatMap { builder.addStationExterior($0, snapshot: snapshot, frame: frame) }
+            print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground,",
+                  "building kept near \(exterior?.kept.near ?? 0) far \(exterior?.kept.far ?? 0)")
+            if study != nil { XCTAssertNotNil(exterior, "\(station.name): its building") }
+            XCTAssertFalse(over.isEmpty, "\(station.name): no high-speed track")
+            for height in over { XCTAssertEqual(height, station.track + Double(Map3DScene.railLift), accuracy: 0.05, station.name) }
+        }
+    }
+
     /// The whole line bought: Taichung's and Tainan's platforms at the real
     /// ones' heights, the others' at them or on a viaduct higher already;
     /// each station's at one level, Zuoying's on the ground as it was.

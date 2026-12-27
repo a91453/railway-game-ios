@@ -68,7 +68,8 @@ internal data class BundledLandmarkShare(val triangles: Int, val names: Set<Stri
  * (`Map3DLandmarkRegistration.drapes`); an anchor stands all its trees at one
  * height, so on a slope some are in the air and others in the hill. Decision
  * 1988 left out Zhinan Temple's, decision 1992 the other seven. The landmark
- * each stands round is another mesh, its name without `-grove`, and is drawn.
+ * each stands round is another mesh, its name without `-grove` (Wenwu Temple's
+ * is `tw-wenwu-temple`, decision 2282), and is drawn.
  */
 internal val LANDMARKS_NOT_DRAWN: Set<String> = setOf(
     // taipeiNorth: Zhinan Temple.

@@ -1,0 +1,2 @@
+en: High-speed trains now show on the 3D map around more stations and along long straight stretches of line, before you buy the line.
+zh: 修正還沒買高鐵時，3D 地圖上部分高鐵車站與長直線路段看不到列車的問題。

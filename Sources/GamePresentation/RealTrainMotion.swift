@@ -544,14 +544,22 @@ public struct RealTrainTraffic: Sendable {
     /// Decision 876: the same lines, found faster by a caller that keeps
     /// what does not hang on `isNear`: `mayBeNear` is false only of a line
     /// (and its system) `isNear` holds for no point of, and `made` is the
-    /// line with its trains (``line(_:of:in:)``).
+    /// line with its trains (``line(_:of:in:)``). Decision 2275: and those
+    /// with a straight stretch between two points of their shape for which
+    /// `crossesNear` holds, though neither point is near.
     init(operations: RealRailwayOperations, bought: Set<String>, mayBeNear: (RealOperationLine, String) -> Bool,
-         made: (RealOperationLine, String) -> Line?, isNear: (RealRailways.Coordinate) -> Bool) {
+         made: (RealOperationLine, String) -> Line?, isNear: (RealRailways.Coordinate) -> Bool,
+         crossesNear: ((RealRailways.Coordinate, RealRailways.Coordinate) -> Bool)? = nil) {
         var lines: [Line] = []
         for system in operations.orderedSystems {
             for line in system.lines where !bought.contains("\(system.id):\(line.id)") && mayBeNear(line, system.id) {
                 let stationPoints = line.stations.map { RealRailways.Coordinate(latitude: $0.latitude, longitude: $0.longitude) }
-                guard line.shape.contains(where: isNear) || stationPoints.contains(where: isNear) else { continue }
+                func crosses() -> Bool {
+                    guard let crossesNear else { return false }
+                    let shape = line.shape.count >= 2 ? line.shape : stationPoints
+                    return zip(shape, shape.dropFirst()).contains { crossesNear($0, $1) }
+                }
+                guard line.shape.contains(where: isNear) || stationPoints.contains(where: isNear) || crosses() else { continue }
                 if let made = made(line, system.id) { lines.append(made) }
             }
         }

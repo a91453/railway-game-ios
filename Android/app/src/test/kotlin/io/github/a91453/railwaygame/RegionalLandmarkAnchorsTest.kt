@@ -422,21 +422,25 @@ class RegionalLandmarkAnchorsTest {
 
     // MARK: The woods that are not drawn (decisions 1988 and 1992)
 
-    /** The landmarks with woods of their own, by the pack they are in; the woods are the same name with `-grove`. */
+    /** The landmarks with woods of their own, by the pack they are in; the woods' names are [woodsOf]. */
     private val wooded = mapOf(
         RegionalM3daPack.TAIPEI_NORTH to listOf("tpe-temple-zhinan"),
-        RegionalM3daPack.TAIWAN_SOUTH to listOf("tw-cien-pagoda", "tw-wenwu-main-hall"),
+        RegionalM3daPack.TAIWAN_SOUTH to listOf("tw-cien-pagoda", "tw-wenwu-temple"),
         RegionalM3daPack.KYUSHU to listOf(
             "jp-shrines-yutoku-inari", "oita-usa-jingu", "yamaguchi-rurikoji-pagoda", "jp-castles-karatsu", "jp-shrines-munakata",
         ),
     )
+
+    /** The same name with `-grove`; Wenwu Temple's keep the name of the hall they were first made round (decision 2282). */
+    private fun woodsOf(landmark: String): String =
+        if (landmark == "tw-wenwu-temple") "tw-wenwu-main-hall-grove" else "$landmark-grove"
 
     /** On iOS they are laid on the hillside tree by tree; at one height some of their trees are in the air. What they stand round is drawn. */
     @Test
     fun theWoodsLaidTreeByTree_areNotDrawn_andWhatTheyStandRoundIs() {
         val root = packRoot()
         for ((region, landmarks) in wooded) {
-            val names = landmarks + landmarks.map { "$it-grove" }
+            val names = landmarks + landmarks.map { woodsOf(it) }
             File(root, region.fileName).writeBytes(M3daTestPacks.encode(names.map { M3daTestPacks.Mesh(it, 4, 6) }))
             File(root, anchorsFileName(region.regionKey)).writeText(
                 // The woods nearest, so that nothing but their names keeps them out.
@@ -454,7 +458,7 @@ class RegionalLandmarkAnchorsTest {
                 assertEquals(region.name, landmarks.size, chosen.size)
             }
         }
-        assertEquals(wooded.values.flatten().map { "$it-grove" }.toSet(), LANDMARKS_NOT_DRAWN)
+        assertEquals(wooded.values.flatten().map { woodsOf(it) }.toSet(), LANDMARKS_NOT_DRAWN)
     }
 
     /** iOS's own list, so one added there and not here is found; and each in the pack its place puts it in. */
@@ -473,7 +477,7 @@ class RegionalLandmarkAnchorsTest {
             }
         }
         assertEquals(LANDMARKS_NOT_DRAWN, found.keys)
-        assertEquals(wooded.flatMap { (region, names) -> names.map { "$it-grove" to region } }.toMap(), found)
+        assertEquals(wooded.flatMap { (region, names) -> names.map { woodsOf(it) to region } }.toMap(), found)
         // What they stand round is registered by the name the test above draws it by.
         for (name in wooded.values.flatten()) assertEquals(name, 1, texts.count { "id: \"$name\"" in it })
     }

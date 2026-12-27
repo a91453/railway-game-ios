@@ -35,8 +35,6 @@ final class Map3DRoundhouseStockTests: XCTestCase {
         .kaohsiung85SkyTower: ((5964, "d8223e56820ce9bd"), (2500, "22702e4bfac67d78")),
         .shinKongLifeTower: ((3426, "a1d85dcdd0e8bfbe"), (1594, "3ea42e56510faf20")),
         .kaohsiungMusicCenter: ((5484, "bffaefb3da22ae73"), (2498, "1b34bd3b9404db57")),
-        .gushanFerryTerminal: ((774, "b5cc6f28be300997"), (268, "a81434fe3c8223b5")),
-        .cijinFerryTerminal: ((1121, "2afe5b61589b3071"), (415, "f040db6e78aee5e6")),
         .chiangKaiShekMemorialHall: ((2976, "308a8cf1fdc0def3"), (1380, "d1f4fcf869fcf23e")),
         .libertySquareGate: ((2994, "7dfb19f7d28ecec4"), (1396, "c0b858de749226c9")),
         .nationalTheater: ((3484, "49d2cbcd80992073"), (1596, "b1e3c58b11947887")),

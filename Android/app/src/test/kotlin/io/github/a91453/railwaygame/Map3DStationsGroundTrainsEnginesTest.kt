@@ -187,8 +187,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
-                raw = "8bb20f7e29f4ff5d6dc157473be7cf0469b53252bbc7f52c89e6d1a27146b03c",
-                bare = "248198301b0a2eaeae59de06d515b14db9105fa0e1dcb84e6ea2fe9a2a5b4cf8",
+                raw = "a61e494e5d0d5a14d26a1ffb91c27039f3d48d8d2279566abc2da0fb577fcdc9",
+                bare = "db53485e184e7edd7da52aaedf96af77678a91809d24c38240b3de2147f3c400",
             ),
         )
         for (lock in locks) {
@@ -1317,6 +1317,76 @@ class Map3DStationsGroundTrainsEnginesTest {
         val stretches = Map3DRealTrainsEngine.stretches(line, frame, region)
         assertTrue("Expected crossed windows for long straight segment", stretches.isNotEmpty())
         assertTrue(stretches.any { it.core.start >= 8.0 && it.core.endInclusive <= 24.0 })
+    }
+
+    /** Decision 2275: a line due north through points at these kilometres, on a map there. */
+    private class Northward(vararg km: Double) {
+        val frame: WorldFrame = WorldFrame.of(
+            requireNotNull(GeoAnchor.create(latitude = 240_000_000L, longitude = 1_206_500_000L)),
+            CatalogWorldBounds(262_144L, 262_144L),
+        )
+        val points = km.map { Coordinate(latitude(it), 120.65) }
+        val opLine = OperationLine(id = "T", name = "T", shape = points)
+        val line = RealTrainTraffic.Line(
+            system = "thsr",
+            line = opLine,
+            color = RGB(0, 0, 0),
+            shape = requireNotNull(RealLineShape.of(points)),
+            stationKm = emptyList(),
+            ringKm = null,
+            schedule = RealTrainTraffic.Schedule.Daily(RealTrainTraffic.Runs.numbered(emptyList(), emptyList())),
+        )
+
+        fun latitude(km: Double): Double = 24.0 + km / (6_371.0 * Math.PI / 180.0)
+
+        /** The windows laid in the scene 700 m round the place this far along, or beside it. */
+        fun windows(km: Double, longitude: Double = 120.65): List<Int> {
+            val at = frame.worldPosition(latitude(km), longitude)
+            val half = 700.0 * Map3DRealTrainsEngine.METRE
+            return Map3DRealTrainsEngine.stretches(line, frame, WorldRegion(at.x - half, at.y - half, at.x + half, at.y + half))
+                .map { Math.round(it.core.start / Map3DRealTrainsEngine.WINDOW).toInt() }
+        }
+    }
+
+    @Test
+    fun aStraightStretchBetweenFarPointsIsLaid() {
+        val next = Northward(0.0, 1.0, 6.5)
+        assertEquals("windows 0 and 1", listOf(0, 1), next.windows(3.5))
+        assertEquals("only the window it crosses in", listOf(0), next.windows(2.5))
+        assertEquals("one window", listOf(0), Northward(0.0, 0.2, 3.8).windows(2.0))
+        assertEquals("three windows apart or more", listOf(3), Northward(0.0, 1.0, 21.0).windows(14.0))
+        assertEquals("3 km to the side", emptyList<Int>(), next.windows(3.5, longitude = 120.68))
+    }
+
+    @Test
+    fun aPointTwiceInOnePlaceIsNoStretch() {
+        val line = Northward(0.0, 2.0, 2.0, 6.5)
+        assertEquals(listOf(0, 1), line.windows(2.0))
+        assertEquals(listOf(0, 1), line.windows(4.0))
+    }
+
+    @Test
+    fun aLineCrossingWithNoPointNearIsKeptWhenAskedTo() {
+        val far = Northward(0.0, 1.0, 6.5)
+        val operations = RailwayOperations(
+            systems = mapOf("thsr" to RealTrainMotionEngine.OperationSystem("thsr", "THSR", listOf(far.opLine))),
+        )
+        val low = far.latitude(2.4)
+        val high = far.latitude(4.6)
+        fun kept(crosses: ((Coordinate, Coordinate) -> Boolean)?): Int = RealTrainTraffic.create(
+            operations = operations,
+            bought = emptySet(),
+            mayBeNear = { _, _ -> true },
+            made = { _, _ -> far.line },
+            isNear = { it.latitude in low..high },
+            crossesNear = crosses,
+        ).lines.size
+        assertEquals(0, kept(null))
+        assertEquals(0, kept { _, _ -> false })
+        val box = Bounds(minX = 120.6, minZ = low, maxX = 120.7, maxZ = high)
+        assertEquals(1, kept { a, b ->
+            Map3DRealGroundEngine.clipSegment(Point2D(a.longitude, a.latitude), Point2D(b.longitude, b.latitude), box) != null
+        })
     }
 
     // endregion

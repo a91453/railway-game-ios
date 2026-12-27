@@ -1196,13 +1196,20 @@ internal object RealTrainMotionEngine {
                 mayBeNear: (OperationLine, String) -> Boolean,
                 made: (OperationLine, String) -> Line?,
                 isNear: (Coordinate) -> Boolean,
+                crossesNear: ((Coordinate, Coordinate) -> Boolean)? = null,
             ): RealTrainTraffic {
                 val built = mutableListOf<Line>()
                 for (system in operations.orderedSystems) {
                     for (line in system.lines) {
                         if ("${system.id}:${line.id}" in bought || !mayBeNear(line, system.id)) continue
                         val stationPoints = line.stations.map { Coordinate(it.latitude, it.longitude) }
-                        if (!line.shape.any(isNear) && !stationPoints.any(isNear)) continue
+                        // Decision 2275: or a straight stretch between two of its points crosses near.
+                        fun crosses(): Boolean {
+                            if (crossesNear == null) return false
+                            val shape = if (line.shape.size >= 2) line.shape else stationPoints
+                            return (0 until shape.size - 1).any { crossesNear(shape[it], shape[it + 1]) }
+                        }
+                        if (!line.shape.any(isNear) && !stationPoints.any(isNear) && !crosses()) continue
                         made(line, system.id)?.let { built += it }
                     }
                 }
