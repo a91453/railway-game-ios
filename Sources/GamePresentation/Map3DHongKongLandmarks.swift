@@ -139,7 +139,7 @@ extension Map3DScene.Builder {
         /// along the roads.
         var cover = LandmarkCover()
         /// Decision 879: the squares a model stands on in the place of one
-        /// real building (the Wenwu temple's middle hall): the footprint
+        /// real building (Sun Moon Lake's pavilion): the footprint
         /// whose middle is within one is not drawn again, but counts as
         /// built, so the houses along the roads round it stay
         /// (``landmarkPlots`` keeps them off its cells).

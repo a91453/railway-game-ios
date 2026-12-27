@@ -166,8 +166,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Taiwan's to 19.6 MB and 碧潭吊橋 to 20.2 MB.
     /// Decision 1018 (continued 8): 28 MB, still under a seventh of the
     /// 206 MB Taipei scene mesh baseline (13.6%), once Batch 8 C's Wenwu
-    /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
-    /// triangles) took Taiwan's whole-map landmark mesh total to
+    /// Temple middle hall (3,024 near / 716 far triangles; in one precinct
+    /// with the others since decision 2282) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
     /// Decision 1133: 32 MB, under a sixth of the 206 MB baseline (15.5%),
     /// once the Yamaguchi landmarks (Kintai Bridge, Rurikoji's pagoda,

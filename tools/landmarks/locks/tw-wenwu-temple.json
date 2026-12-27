@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-wenwu-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-wenwu-temple" : {
+      "hash" : "99dd6af53227b621",
+      "triangles" : 9848
+    },
+    "tw-wenwu-temple-far" : {
+      "hash" : "27c870812d144c38",
+      "triangles" : 4196
+    }
+  }
+}
