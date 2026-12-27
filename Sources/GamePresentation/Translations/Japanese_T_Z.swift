@@ -1466,6 +1466,7 @@ Wulai Cable Car	烏来ロープウェイ
 Wulai Hot Springs	烏来温泉
 Wuling Farm	武陵農場
 Wuqi Fishing Port	梧棲漁港
+Wuri's two stations in Taichung have their own 3D models: the Taiwan Railway station's ten waves of white eaves and red-brick platform columns, and the metro station's curved twin roof, chequered windows and covered bridge.	台中・烏日の2つの駅に専用の3Dモデルが登場。台鉄の駅は10連の白い波形の庇と赤れんが色のホーム柱、台中MRTの駅は2枚の曲面屋根、市松模様の窓、線路をまたぐ連絡橋を再現しています。
 Wushantou Reservoir	烏山頭ダム
 Xiangshan Wetland	香山湿地
 Xiaobitan Branch Line	小碧潭支線
