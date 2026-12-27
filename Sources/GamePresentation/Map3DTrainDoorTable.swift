@@ -68,6 +68,9 @@
 /// Decision 2301: the TEMU2000's three near cars too, two single doors a
 /// side, left side first then right, each side from the back to the front;
 /// the crew doors are painted on and have no node.
+///
+/// Decision 2306: the TEMU1000's three near cars too, two single plug doors
+/// a side, in the same order.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -78,6 +81,24 @@ enum Map3DTrainDoorTable {
     }
 
     private static let part1: [String: [Door]] = [
+        "temu1000-leading": [
+            Door(x: -10.406 ... -9.334, z: 1.046...3.162, side: 1, wall: 1.311, left: 3934..<4070),
+            Door(x: 3.444...4.516, z: 1.046...3.162, side: 1, wall: 1.311, left: 4070..<4206),
+            Door(x: -10.406 ... -9.334, z: 1.046...3.162, side: -1, wall: 1.311, right: 4206..<4342),
+            Door(x: 3.444...4.516, z: 1.046...3.162, side: -1, wall: 1.311, right: 4342..<4478),
+        ],
+        "temu1000-middle": [
+            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: 1, wall: 1.311, left: 1816..<1952),
+            Door(x: 8.584...9.656, z: 1.046...3.162, side: 1, wall: 1.311, left: 1952..<2088),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: -1, wall: 1.311, right: 2088..<2224),
+            Door(x: 8.584...9.656, z: 1.046...3.162, side: -1, wall: 1.311, right: 2224..<2360),
+        ],
+        "temu1000-pantograph": [
+            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: 1, wall: 1.311, left: 1816..<1952),
+            Door(x: 8.584...9.656, z: 1.046...3.162, side: 1, wall: 1.311, left: 1952..<2088),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: -1, wall: 1.311, right: 2088..<2224),
+            Door(x: 8.584...9.656, z: 1.046...3.162, side: -1, wall: 1.311, right: 2224..<2360),
+        ],
         "kyushu-n700-cab": [
             Door(x: -13.1 ... -12.1, z: 1.16...3.04, side: -1, wall: 1.14, right: 952..<1060),
             Door(x: 3.55...4.55, z: 1.16...3.04, side: -1, wall: 1.14, right: 1060..<1136),

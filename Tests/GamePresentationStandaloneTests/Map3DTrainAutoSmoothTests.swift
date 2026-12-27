@@ -191,6 +191,9 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
             + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, Map3DEMU3000.cabGlassIndex,
                    ["tra-emu3000-ed": 0.5, "tra-emu3000-ed-far": 0.4, "tra-emu3000-em": 0.3])
             + cars(Map3DN700S.encoded, Map3DN700S.meshPalette, Map3DN700S.glassIndex, nil, ["n700s-cab": 0.15])
+            // Decision 2306: the Taroko's second models.
+            + cars(Map3DTEMU1000.encoded, Map3DTEMU1000.meshPalette, Map3DTEMU1000.glassIndex, Map3DTEMU1000.cabGlassIndex,
+                   ["temu1000-leading": 0.15, "temu1000-leading-far": 0.15, "temu1000-middle": 0.02])
     }()
 
     /// Only the normals of the painted faces change: the triangles, their
