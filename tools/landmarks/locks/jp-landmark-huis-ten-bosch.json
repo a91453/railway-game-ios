@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-huis-ten-bosch: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-huis-ten-bosch" : {
+      "hash" : "4fbc9b390ef8c9e8",
+      "triangles" : 7998
+    },
+    "jp-landmark-huis-ten-bosch-far" : {
+      "hash" : "7facee65b3262734",
+      "triangles" : 3568
+    }
+  }
+}

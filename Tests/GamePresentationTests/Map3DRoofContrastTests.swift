@@ -46,20 +46,22 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-kit/halt-v6", "station-kit/regional-v0-t3", "station-kit/regional-v1-t3", "station-kit/regional-v2-t3",
         "station-kit/regional-v4-t3", "station-kit/regional-v5-t3", "station-kit/regional-v6-t3",
         "station-kit/zuoying-v1", "station-kit/zuoying-v4",
-        "station-study/b2-tainan", "station-study/hsr-hsinchu", "station-study/hsr-tainan",
+        "station-study/b2-tainan", "station-study/hsr-hsinchu",
         "station-study/tra-banqiao", "station-study/tra-hualien",
         "station-study/tra-taichung",
         // Decision 929: the studio's high-speed Miaoli, its wide pale roof
         // (`tankSteel`) on the forecourt; a follow-up for the studio, not
         // recoloured here.
         "station-study/studio-miaoli",
-        "landmark/chiangKaiShekMemorialHall", "landmark/gushanFerryTerminal",
+        "landmark/chiangKaiShekMemorialHall",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
         // Decision 1899: the studio's Taipei 101 passes; taken off.
         // Decision 1902: so do its Kaohsiung 85 Sky Tower, National Theater
         // and National Concert Hall; taken off.
         // Decision 1910: and its Shin Kong Life Tower and Sun Yat-sen
         // Memorial Hall; taken off.
+        // Decision 2280: the old Gushan ferry terminal is gone, its new
+        // model a registered landmark.
         // Decision 1393: the studio's metro entrance (its slate and glass
         // canopy) passes; taken off.
         // Decision 1669: Wave B3-A's gas station (inset `cityRoof` canopy deck)

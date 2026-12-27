@@ -564,6 +564,7 @@ Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
 Neutral	ニュートラル
 New	追加
+New 3D models: Kaohsiung's Gushan and Cijin ferry terminals, and Huis Ten Bosch in Sasebo with its tall Dutch tower and gabled canal houses.	3D地図に新しいモデルが登場。高雄の鼓山・旗津フェリーターミナルと、佐世保のハウステンボスの高いオランダ風タワーや切妻屋根の運河沿いの街並みを収録しました。
 New Bus Route from Here	この駅から新しいバス路線
 New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
@@ -927,6 +928,7 @@ On Kansai’s map, the sea, lakes and rivers, roads, parks, the airports and pla
 On Rovaniemi’s 3D map, how the roads rise and fall along Lapland’s slopes and river valleys.	ロヴァニエミの3Dマップで、ラップランドの斜面や川谷に沿った道路の起伏を表すデータです。
 On Rovaniemi’s map, the outlines, uses and heights of the buildings on the 3D map, and the uses and newer buildings the survey does not have.	ロヴァニエミの3D地図の建物の形、用途、高さと、測量データにない用途や新しい建物。
 On Rovaniemi’s map, the rivers and lakes, roads, woods, the airport and place names, on the flat map and the 3D map.	ロヴァニエミの地図の川と湖、道路、森林、空港、地名。平面地図と3D地図の両方で使います。
+On Taiwan's 3D map: all of Wenwu Temple at Sun Moon Lake, climbing the hill from the archway and red stone lions through its three halls to the stone gate at the top.	台湾の3D地図で日月潭の文武廟を境内まるごと刷新しました。山門と赤い石獅子、大石段、鐘鼓楼、三つの本殿、九龍壁、裏山の石門まで山の斜面に沿って立ち並びます。
 On Taiwan's North-Link, South-Link, Yilan and Taitung lines, fewer trains wait for a free platform far ahead, and fewer runs are cancelled or late.	台鉄の北廻線・南廻線・宜蘭線・台東線で、遠方のホーム空き待ちによる停車や運休・遅延を減らしました。
 On Taiwan’s 3D map, how roads across the main island and Kinmen track surveyed 20 m terrain and fall back on outlying islets.	台湾の3Dマップで、台湾本島と金門の道路を実測20m地形に合わせ、離島では既存地形で補完するデータです。
 On Time	定刻

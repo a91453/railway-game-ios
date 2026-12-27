@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-shalun: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-shalun" : {
+      "hash" : "41c5d3886950b1ac",
+      "triangles" : 1592
+    },
+    "tw-station-shalun-far" : {
+      "hash" : "814225b5de2625f2",
+      "triangles" : 664
+    }
+  }
+}

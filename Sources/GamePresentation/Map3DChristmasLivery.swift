@@ -74,8 +74,9 @@ public enum Map3DChristmasLivery {
     /// Decision 1305: the EMU3000's second round brought its crown and
     /// windscreen forward, the real train's, its lower edge 0.89 m (far
     /// 0.91 m) behind the tip, yet a wreath on its front would lie on the
-    /// glass: its long nose from 0.85 m (no other cab's threshold moves:
-    /// the Nankai 50000's, at 0.93 m, keeps decision 806's wreath).
+    /// glass: its long nose from 0.85 m (0.97 m since decision 2286; no
+    /// other cab's threshold moves: the Nankai 50000's, at 0.93 m, keeps
+    /// decision 806's wreath).
     static let emu3000Nose: Float = 0.85
 
     /// The least distance behind the front of model `name`'s cab its
@@ -477,12 +478,16 @@ struct Dresser {
     /// The windscreen's lower edge (``windscreen(nose:span:)``) of the cab
     /// at `nose` if it has a long nose: that edge at least
     /// ``Map3DChristmasLivery/longNose`` behind its front, where a wreath on
-    /// its front would lie on the glass; otherwise `nil`.
+    /// its front would lie on the glass; otherwise `nil`. Decision 2286:
+    /// glass that near the front only at the sides (the EMU3000's lamp
+    /// recesses, 0.56 m from its axis) leaves the smaller wreath its own
+    /// width: looked for again over that alone.
     func longNose(_ nose: Float) -> (x: Float, z: Float)? {
-        let front = nose > 0 ? high.x : -low.x
-        guard let edge = windscreen(nose: nose, span: half * Map3DChristmasLivery.wreath),
-              front - edge.x * nose >= self.nose else { return nil }
-        return edge
+        let front = nose > 0 ? high.x : -low.x, span = half * Map3DChristmasLivery.wreath
+        for span in [span, span * Map3DChristmasLivery.noseWreath] {
+            if let edge = windscreen(nose: nose, span: span), front - edge.x * nose >= self.nose { return edge }
+        }
+        return nil
     }
 
     /// A wreath on the cab's front: on a long nose (``longNose(_:)``) a

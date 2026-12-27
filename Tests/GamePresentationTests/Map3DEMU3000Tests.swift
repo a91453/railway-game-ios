@@ -68,10 +68,10 @@ final class Map3DEMU3000Tests: XCTestCase {
         for code in ["HSR","n700s","E200CK","puyuma","taroko","emu800"] {XCTAssertNotNil(pack.models(forType:code),code)}
     }
     /// Decision 1140: the studio's ED, EM and EP, near and far, at the
-    /// real train's width; the EP's pantograph raised. Decision 1305: the
-    /// studio's second round.
+    /// real train's width; the EP's pantograph raised. Decision 2286: all
+    /// three made again (decision 1305's: 5,368, 3,578 and 3,720 near).
     func testTheStudiosCarsNearAndFar() {
-        let triangles: [String: (Int, Int)] = ["ed": (5_368, 2_592), "em": (3_578, 1_356), "ep": (3_720, 1_564)]
+        let triangles: [String: (Int, Int)] = ["ed": (7_378, 3_214), "em": (3_656, 1_396), "ep": (3_664, 1_440)]
         for far in [false, true] { for unit in Map3DEMU3000.Unit.allCases {
             let m = Map3DEMU3000.model(unit, far: far), counts = triangles[unit.studioCar.file]!
             XCTAssertEqual(m.triangleCount, far ? counts.1 : counts.0, "\(unit) far=\(far)")
@@ -120,6 +120,48 @@ final class Map3DEMU3000Tests: XCTestCase {
         }
     }
 
+    /// Decision 2286: the black crown over the windscreen is a round dome
+    /// as high as the roof (decision 1305's stood 0.28 m lower), and the
+    /// roof is the steel grey of the real train's, its coolers white; near
+    /// and far, the tail as the head.
+    func testTheRoundCrownAndTheGreyRoof() throws {
+        for far in [false, true] { for unit in [Map3DEMU3000.Unit.ed, .tail] {
+            let m = Map3DEMU3000.model(unit, far: far), x: Float = unit == .ed ? 7.3 : -7.3
+            // The car cut across at `x`: each triangle's segment.
+            var cut: [[Map3DPoint]] = []
+            for first in stride(from: 0, to: m.vertices.count, by: 3) {
+                let corners = (0..<3).map { m.vertices[first + $0].position }
+                let points = (0..<3).compactMap { i -> Map3DPoint? in
+                    let a = corners[i], b = corners[(i + 1) % 3]
+                    guard (a.x < x) != (b.x < x) else { return nil }
+                    let share = (x - a.x) / (b.x - a.x)
+                    return Map3DPoint(x, a.y + (b.y - a.y) * share, a.z + (b.z - a.z) * share)
+                }
+                if points.count == 2 { cut.append(points) }
+            }
+            let top = try XCTUnwrap(cut.joined().map(\.z).max())
+            XCTAssertEqual(top, 3.768, accuracy: 0.01, "\(unit) far=\(far): the crown's height")
+            func halfWidth(_ below: Float) -> Float {
+                let z = top - below
+                return cut.filter { ($0[0].z < z) != ($0[1].z < z) }.map {
+                    abs($0[0].y + ($0[1].y - $0[0].y) * (z - $0[0].z) / ($0[1].z - $0[0].z))
+                }.max() ?? 0
+            }
+            XCTAssertLessThan(halfWidth(0.02), 0.48, "\(unit) far=\(far): a round crown, no flat top")
+            XCTAssertLessThan(halfWidth(0.1), 0.89, "\(unit) far=\(far): a round crown, no flat top")
+        }
+        for unit in [Map3DEMU3000.Unit.ed, .em, .ep3] {
+            var area: [UInt32: Float] = [:]
+            let m = Map3DEMU3000.model(unit, far: far)
+            for first in stride(from: 0, to: m.vertices.count, by: 3) {
+                let a = m.vertices[first], b = m.vertices[first + 1], c = m.vertices[first + 2]
+                let up = ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / 2
+                if min(a.z, b.z, c.z) > 3.5, up > 0 { area[a.color, default: 0] += up }
+            }
+            XCTAssertGreaterThan(area[Map3DEMU3000.steelColor] ?? 0, 2 * (area[Map3DEMU3000.bodyColor] ?? 0), "\(unit) far=\(far): the roof's grey")
+        }}
+    }
+
     /// Decision 1305: the second round's palette slot 2 is the red band
     /// at the roof's shoulder, on every car near and far, the Puyuma's
     /// band red; the game's paint turns it teal (and not the Christmas
@@ -138,18 +180,19 @@ final class Map3DEMU3000Tests: XCTestCase {
         }}
     }
 
-    /// Decision 1305: the night of the studio's night view (its
-    /// `night-lights.json`), face for face. The head's white lamps (52
-    /// near, 28 far) at its front, the tail's red ones (32, 24) at its
-    /// back; every saloon and door window lit (its saloon's and doors'
-    /// faces: ED 160 + 32 near, 80 + 16 far; EM 208 + 32, 104 + 16; EP
-    /// 192 + 32, 96 + 16); the cab cars' windscreen, teardrop side windows and cab
-    /// doors' glass (188 near, 116 far, all beyond 6.2 m of the middle)
-    /// and the gangways dark.
+    /// Decisions 1305 and 2286: the night of the studio's night view (its
+    /// `night-lights.json`), face for face. The head's white lamps (64
+    /// near, 40 far) at its front, the tail's red ones (32, 20) at its
+    /// back; every saloon and door window lit; the cab cars' own glass
+    /// (its windscreen, teardrop side windows, cab doors' glass and the
+    /// lamp recesses' floors: 552 near, 286 far, all beyond 6.2 m of the
+    /// middle) and the gangways dark.
     func testTheNightLightsAsTheStudioDrewThem() throws {
-        let lamps: [Bool: (head: Int, tail: Int)] = [false: (52, 32), true: (28, 24)]
-        let windows: [String: (Int, Int)] = ["ed": (192, 96), "em": (240, 120), "ep": (224, 112)]
-        let cabGlass: [Bool: Int] = [false: 188, true: 116]
+        let lamps: [Bool: (head: Int, tail: Int)] = [false: (64, 32), true: (40, 20)]
+        let windows: [String: (Int, Int)] = ["ed": (320, 48), "em": (404, 60), "ep": (376, 56)]
+        let cabGlass: [Bool: Int] = [false: 552, true: 286]
+        XCTAssertEqual(Map3DEMU3000.cabGlassIndex, 8)
+        XCTAssertEqual(Map3DEMU3000.meshPalette[8], Map3DTrainStyle.glass)
         // The cab's glass reaches back past the usual reach (2.8 m from the end).
         XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu3000Far-tail"), 4.475, accuracy: 0.0001)
         XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu800-head"), Map3DTrainLights.cabReach)

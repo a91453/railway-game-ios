@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the exterior studies of #1904 (eight since decision 2248) stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (seven since decision 2273) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -20,7 +20,6 @@ final class Map3DStationExteriorsTests: XCTestCase {
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
         .taitungTRA: ("tra_sched", "臺東"), .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
         .hsinchuHSR: ("thsr_sched", "新竹"),
-        .tainanHSR: ("thsr_sched", "台南"),
     ]
 
     /// Building gauge the tests hold the studies to, smaller than the room
@@ -108,7 +107,6 @@ final class Map3DStationExteriorsTests: XCTestCase {
         let expected: [Map3DStationKit.Profile: Study] = [
             .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA, .taitung: .taitungTRA,
             .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrHsinchu: .hsinchuHSR,
-            .hsrTainan: .tainanHSR,
         ]
         for profile in Map3DStationKit.Profile.allCases {
             XCTAssertEqual(Map3DStationExteriorBatch1.study(for: profile), expected[profile], "\(profile)")
@@ -472,9 +470,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// their size; before, any level past 0 (from some 2.3 km out) drew
     /// none of it.
     func testDrawnFromTheFarthestAmongThinnedBuildings() async throws {
-        let (_, built) = try await Self.built(round: .tainanHSR)
+        let (_, built) = try await Self.built(round: .hsinchuHSR)
         var builder = built.builder
-        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.tainanHSR) })
+        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.hsinchuHSR) })
         let key = builder.key(of: exterior.origin)
         // A small building beside it, as the base map's footprints are
         // kept: a part of the far mesh, of a class the far view leaves out.

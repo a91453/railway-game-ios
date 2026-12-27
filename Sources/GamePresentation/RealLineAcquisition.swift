@@ -1073,7 +1073,8 @@ public struct RealBranchLine: Hashable, Sendable {
         // depth, and its Nakanoshima Line's Temmabashi, where a run-on
         // ran into the main line's curve toward Kyobashi.
         if system == "keihan" && ((network == "KH" && name == "淀屋橋") || (network == "KHN" && name == "天滿橋")) { return true }
-        // Decision 1385: the Haruka's bay at Kyoto (``bufferStop``).
+        // Decision 1385: the Haruka's bay at Kyoto; decision 2273: the
+        // Shalun Line's terminal (``bufferStop``).
         return Self.bufferStop(system: system, network: network, name: name) != nil
     }
 
@@ -1094,8 +1095,19 @@ public struct RealBranchLine: Hashable, Sendable {
     /// west tower's south wall 28.9 m north of it: the buffer 138 m west
     /// and 25 m north of the middle, 2.3 m short of platform 0 and the
     /// track 3.9 m clear of the tower.
+    ///
+    /// Decision 2273: the Shalun Line's at Shalun, whose building stands
+    /// across the end of its two tracks (OpenStreetMap's end 4 m short of
+    /// it). Run on 260 m, they went through the building and past the
+    /// high-speed station's hall behind it (``Map3DTainanHSRStation``), on
+    /// a bank of earth. The drawing already stops there, so the buffer is
+    /// 1.6 m on from its end.
     static func bufferStop(system: String, network: String, name: String) -> (latitude: Double, longitude: Double)? {
-        system == "jrwest" && network == "HRK" && name == "京都" ? (34.9856160, 135.7571083) : nil
+        switch (system, network, name) {
+        case ("jrwest", "HRK", "京都"): (34.9856160, 135.7571083)
+        case (tra, "SHALUN", "沙崙"): (22.9238623, 120.2864204)
+        default: nil
+        }
     }
 
     /// Decision 1415: the real line of a line's first track through its

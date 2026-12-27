@@ -8,7 +8,7 @@ import GameCore
 // stood where OpenStreetMap has the real buildings, turned as they are,
 // instead of the kit's building beside its platforms; so does any other
 // station of the game whose platforms lie within it (Liujia beside HSR
-// Hsinchu, Shalun beside HSR Tainan). The real buildings stand round
+// Hsinchu). The real buildings stand round
 // real track, and the game's track and platforms need not lie where the
 // real ones do or as high: every part of the study that comes within a
 // train's room of the track or a platform's of a platform is left out,
@@ -20,9 +20,10 @@ import GameCore
 extension Map3DStationExteriorBatch1 {
     /// The study for a station of the kit's `profile`: the kit gives each of
     /// the stations (and those built with them) a profile of its own.
-    /// Decisions 2235, 2244 and 2248: the high-speed Zuoying, Taichung and
-    /// Taoyuan have none; they are landmarks (``Map3DZuoyingStation``,
-    /// ``Map3DTaichungHSRStation``, ``Map3DTaoyuanHSRStation``).
+    /// Decisions 2235, 2244, 2248 and 2273: the high-speed Zuoying, Taichung,
+    /// Taoyuan and Tainan have none; they are landmarks (``Map3DZuoyingStation``,
+    /// ``Map3DTaichungHSRStation``, ``Map3DTaoyuanHSRStation``,
+    /// ``Map3DTainanHSRStation``).
     static func study(for profile: Map3DStationKit.Profile) -> Station? {
         switch profile {
         case .taichung: .taichungTRA
@@ -32,7 +33,6 @@ extension Map3DStationExteriorBatch1 {
         case .banqiao: .banqiaoTRA
         case .nangang: .nangangTRA
         case .hsrHsinchu: .hsinchuHSR
-        case .hsrTainan: .tainanHSR
         default: nil
         }
     }
@@ -48,7 +48,6 @@ extension Map3DStationExteriorBatch1 {
         case .banqiaoTRA: (25.0144511, 121.4640451)
         case .nangangTRA: (25.0528905, 121.60664345)
         case .hsinchuHSR: (24.8083231, 121.04001555)
-        case .tainanHSR: (22.92464555, 120.28626105)
         }
     }
 
@@ -65,7 +64,6 @@ extension Map3DStationExteriorBatch1 {
         case .banqiaoTRA: [banqiaoMainFootprint, banqiaoCircularLineFootprint, banqiaoTowerSouthFootprint, banqiaoTowerNorthFootprint]
         case .nangangTRA: [nangangMainFootprint, nangangBlockCFootprint, nangangBlockBFootprint, nangangEastFootprint, nangangBlockAFootprint]
         case .hsinchuHSR: [hsinchuHSRFootprint, liujiaFootprint]
-        case .tainanHSR: [tainanHSRFootprint, tainanPlatformWestFootprint, tainanPlatformEastFootprint, shalunFootprint]
         }
     }
 
@@ -121,7 +119,7 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     }
 
     /// The study for a station of the kit's `profile`: the first batch's
-    /// eight, and the second batch's Keelung, Chiayi and Tainan (the kit
+    /// seven, and the second batch's Keelung, Chiayi and Tainan (the kit
     /// gives them a profile of their own). The forest and sugar railways'
     /// stations share the kit's timber and halt profiles with many
     /// others, so they stand for a station only whose platforms lie

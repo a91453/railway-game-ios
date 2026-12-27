@@ -597,7 +597,8 @@ final class RealLineAcquisitionTests: XCTestCase {
         var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
         let snapshot = world.railwaySnapshot()
         _ = builder.addTrack(snapshot)
-        builder.addPlatforms(snapshot)
+        // Decision 2273: without its landmark, which has platforms of its own.
+        builder.addPlatforms(snapshot, suppressed: [:])
         let laid = builder.state.platforms.laidPlatforms.filter { $0.station == shalun.id }
         XCTAssertEqual(laid.filter(\.island).count, 2, "the island between the first two tracks")
         XCTAssertEqual(laid.filter { !$0.island }.count, 1, "a side platform at the third")
@@ -612,8 +613,32 @@ final class RealLineAcquisitionTests: XCTestCase {
         let zhongzhouLaid = nearBuilder.state.platforms.laidPlatforms.filter { $0.station == zhongzhou.id }
         XCTAssertEqual(zhongzhouLaid.filter(\.island).count, 2, "Zhongzhou's island between the first two tracks")
         XCTAssertEqual(zhongzhouLaid.filter { !$0.island }.count, 1, "a side platform at Zhongzhou's third")
+        // Decision 2273: its tracks end at the station's buffer stop, 4 m
+        // short of the building across them, and run on no further north.
+        let geography = try XCTUnwrap(RealWorldFrame(world: world))
+        let buffer = try XCTUnwrap(RealBranchLine.bufferStop(system: RealBranchLine.tra, network: "SHALUN", name: "沙崙"))
+        let end = geography.worldPosition(latitude: buffer.latitude, longitude: buffer.longitude)
+        let north = geography.worldPosition(latitude: buffer.latitude + 0.001, longitude: buffer.longitude)
+        let up = SIMD2(north.x - end.x, north.y - end.y), length = (up.x * up.x + up.y * up.y).squareRoot()
+        let past = world.network.nodes.map { node in
+            ((Double(node.position.x) - end.x) * up.x + (Double(node.position.y) - end.y) * up.y) / length / Double(WorldCoordinate.unitsPerMetre)
+        }
+        XCTAssertEqual(try XCTUnwrap(past.max()), 0, accuracy: 5, "metres north of the buffer stop")
         var running = world
         try running.advance(ticks: 2 * 24 * 60)
+    }
+
+    /// Decision 2273: of Taiwan Railway's branch lines only the Shalun
+    /// Line ends at its platforms, at Shalun. Android's
+    /// `RealLineAcquisitionRealDataTest` holds the same answer.
+    func testOfTheBranchLinesOnlyShalunEndsAtItsPlatforms() throws {
+        let runs = try BundledRealData.railways().branchRuns
+        let ends = try ["PINGXI", "SHENAO", "JIJI", "NEIWAN", "LIUJIA", "SHALUN"].flatMap { network in
+            let stops = try XCTUnwrap(runs[network], network).stops
+            let line = RealBranchLine(network: network, english: network, chinese: network, stops: stops)
+            return stops.filter { line.endsAtItsPlatforms($0) }.map { "\(line.id) \($0)" }
+        }
+        XCTAssertEqual(ends, ["tra:SHALUN 沙崙"])
     }
 
     /// Past the junction, the station card calls Taiwan Railway's riders

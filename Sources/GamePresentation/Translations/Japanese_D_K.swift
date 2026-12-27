@@ -808,6 +808,7 @@ Hides the list.	一覧を隠します。
 High Frequency	高頻度接続
 High Quality	高画質
 High Speed Rail	高鉄
+High Speed Rail Tainan Station and Shalun Station next door look new on the 3D map: a curved hall roof with two long skylights and an oval light well, platforms high on the viaduct, and a covered walkway between the two.	3D地図で高鉄台南駅と隣の台鉄沙崙駅が新しいモデルになりました。2本の天窓と楕円形の吹き抜けを備えた弧状の屋根、高架ホーム、両駅を結ぶ屋根付き連絡通路を再現しています。
 High Speed Rail Taoyuan Station and the Airport MRT's A18 station look new on the 3D map: white columns, solar panels and skylights on the hall, the curled steel sculpture on the plaza, and A18's slanted roof over its viaduct.	3D地図の高鉄桃園駅と桃園空港MRTのA18駅を一新しました。白い柱、駅舎のソーラーパネルと天窓、広場にある渦巻く鋼の彫刻、高架上のA18駅の斜めの屋根が見どころです。
 High Speed Rail operating statistics	高鉄の営業統計
 High Speed Railway (data.gov.tw)	高速鉄路（data.gov.tw）
