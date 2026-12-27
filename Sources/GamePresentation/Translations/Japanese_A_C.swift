@@ -609,6 +609,7 @@ Bridges and tunnels	橋とトンネル
 Bright C major broken-chord climb	明るいCメジャーの分散和音の上昇
 Bring {0} t more by train and the town round this station grows {1}% faster.	列車であと{0} t運ぶと、この駅周辺の町の成長が{1}%速くなります。
 Brings a far train close and stacks the scenery behind it.	遠くの列車を引き寄せ、背景を重ねるように写します。
+Brings the far distance close, with the scenery pressed together.	はるか遠くを引き寄せ、前後の景色を密に重ねて写します。
 Brings {0}.	{0}を受け取ります。
 Bronze	銅
 Brown	茶

@@ -12,9 +12,9 @@ final class PhotoCameraPresetsTests: XCTestCase {
     // MARK: - Lenses
 
     func testFocalLengthsAreDecision1310LensesAndTheirAnglesNarrow() {
-        XCTAssertEqual(PhotoLensPreset.allCases.map(\.focalLength), [24, 35, 50, 85])
-        XCTAssertEqual(PhotoLensPreset.allCases.map(\.lens), [.mm24, .mm35, .mm50, .mm85])
-        let degrees: [Float] = [53.13010, 37.84929, 26.99147, 16.07142]
+        XCTAssertEqual(PhotoLensPreset.allCases.map(\.focalLength), [14, 24, 35, 50, 85, 135, 200])
+        XCTAssertEqual(PhotoLensPreset.allCases.map(\.lens), [.mm14, .mm24, .mm35, .mm50, .mm85, .mm135, .mm200])
+        let degrees: [Float] = [81.20259, 53.13010, 37.84929, 26.99147, 16.07142, 10.15922, 6.86726]
         for (preset, expected) in zip(PhotoLensPreset.allCases, degrees) {
             XCTAssertEqual(preset.verticalFieldOfView, Map3DCamera.fieldOfView(for: preset.lens))
             XCTAssertEqual(preset.verticalFieldOfView * 180 / .pi, expected, accuracy: 0.0001)
@@ -77,7 +77,9 @@ final class PhotoCameraPresetsTests: XCTestCase {
             XCTAssertEqual(flat.metresPerPoint, spot.metresPerPoint, accuracy: 0.001)
 
             // Ground 400 m up beyond 60 m of the target: the eye tilts over it.
-            let hill: (Float, Float) -> Float = { x, z in (Map3DPoint(x, 0, z) - Map3DPoint(spot.target.x, 0, spot.target.z)).length > 60 ? 400 : 0 }
+            // Decision 2315: the 135 and 200 mm lenses stand over 400 m, so theirs is as high as the eye.
+            let top = max(400, flat.eye.y)
+            let hill: (Float, Float) -> Float = { x, z in (Map3DPoint(x, 0, z) - Map3DPoint(spot.target.x, 0, spot.target.z)).length > 60 ? top : 0 }
             let lifted = preset.camera(framing: spot, ground: hill)
             XCTAssertLessThan(try XCTUnwrap(lifted.pitch), try XCTUnwrap(spot.pitch))
             XCTAssertGreaterThanOrEqual(lifted.eye.y, hill(lifted.eye.x, lifted.eye.z) + preset.eyeClearance)
@@ -259,7 +261,7 @@ final class PhotoCameraPresetsTests: XCTestCase {
                 lines.append((english, lighting.unavailable(in: .traditionalChinese) ?? "", lighting.unavailable(in: .japanese) ?? ""))
             }
         }
-        XCTAssertEqual(lines.count, 4 * 2 + 5 * 2 + 2)
+        XCTAssertEqual(lines.count, 7 * 2 + 5 * 2 + 2)
         for line in lines {
             XCTAssertFalse(line.chinese.isEmpty)
             XCTAssertNotEqual(line.chinese, line.english)

@@ -15,7 +15,7 @@ public struct PhotoModeLight: Equatable, Sendable {
     }
 
     public enum Lens: Int, CaseIterable, Sendable {
-        case native = 0, mm24 = 24, mm35 = 35, mm50 = 50, mm85 = 85
+        case native = 0, mm14 = 14, mm24 = 24, mm35 = 35, mm50 = 50, mm85 = 85, mm135 = 135, mm200 = 200
     }
 
     public var preset: Preset
@@ -26,19 +26,23 @@ public struct PhotoModeLight: Equatable, Sendable {
     public var style: Map3DPhotoRenderStyle
     /// Decision 1605: isometric ink parameters when `style == .isometricInk`.
     public var inkConfig: Map3DIsometricInkConfig
+    /// Decision 2315: how much brighter or darker the frame is drawn.
+    public var exposure: PhotoExposureBias
 
     public init(
         preset: Preset = .live,
         lens: Lens? = nil,
         customMinute: Int = 0,
         style: Map3DPhotoRenderStyle = .standard,
-        inkConfig: Map3DIsometricInkConfig = .standard
+        inkConfig: Map3DIsometricInkConfig = .standard,
+        exposure: PhotoExposureBias = .zero
     ) {
         self.preset = preset
         self.lens = lens
         self.customMinute = customMinute
         self.style = style
         self.inkConfig = inkConfig
+        self.exposure = exposure
     }
 
     /// Both Live and a sunset that disappeared as the day changed keep
@@ -61,6 +65,8 @@ public struct PhotoModeLight: Equatable, Sendable {
 
     /// Only the renderer gets this light. Live passes its own lighting
     /// through unchanged, even if the game advances between two frames.
+    /// The light before ``exposure``, which ``Frame`` adds as it lends it,
+    /// so that it brightens the live light too and is never added twice.
     public func lighting(at live: GameTime, place: Map3DSunPlace, on day: Map3DSunPath.Day) -> Map3DLighting? {
         guard preset != .live, preset.isAvailable(on: day) else { return nil }
         return Map3DLighting(at: time(at: live, on: day), place: place)
@@ -79,9 +85,17 @@ public struct PhotoModeLight: Equatable, Sendable {
         public init() {}
 
         public mutating func apply(_ preview: Map3DLighting, to lighting: inout Map3DLighting) {
-            var photo = preview
+            apply(preview, exposure: .zero, to: &lighting)
+        }
+
+        /// Decision 2315: `preview`, or for `nil` the live light, as
+        /// `exposure` draws it, in the live light's own weather.
+        public mutating func apply(_ preview: Map3DLighting?, exposure: PhotoExposureBias, to lighting: inout Map3DLighting) {
+            let live = light?.live ?? lighting
+            var photo = preview ?? live
             photo.weather = lighting.weather
-            light = (light?.live ?? lighting, photo)
+            photo = exposure.exposed(photo)
+            light = (live, photo)
             lighting = photo
         }
 

@@ -1,7 +1,7 @@
 import GameCore
 
 /// Decision 1598: what the photo mode's two menus have chosen, the
-/// app's side of decision 1414. The lens menu offers decision 1414's four
+/// app's side of decision 1414. The lens menu offers the
 /// ``PhotoLensPreset``s; the time-of-day menu its five
 /// ``PhotoLightingOverride``s, with decision 1310's blue hour and a time
 /// of the player's own kept between them. The camera the mode was
@@ -64,6 +64,8 @@ public struct PhotoModeLook: Hashable, Sendable {
     public private(set) var isometricStep = 0
     /// Decision 1605: isometric ink parameters borrowed when ``style`` is ``.isometricInk``.
     public private(set) var inkConfig: Map3DIsometricInkConfig = .standard
+    /// Decision 2315: the exposure compensation, over whichever light is chosen.
+    public var exposure: PhotoExposureBias = .zero
     /// The minute of the day ``Light/custom`` lights, 0 to a day's last.
     public var customMinute = 0 {
         didSet { customMinute = min(max(customMinute, 0), Int(GameTime.minutesPerDay) - 1) }
@@ -79,7 +81,7 @@ public struct PhotoModeLook: Hashable, Sendable {
 
     /// Whether anything differs from how the mode opened: what Cancel
     /// undoes.
-    public var isChanged: Bool { lens != nil || light != .live || style != .standard }
+    public var isChanged: Bool { lens != nil || light != .live || style != .standard || exposure != .zero }
 
     /// `camera` with `lens` (``PhotoComposition/choose(_:for:ground:)``):
     /// framed the same size, or for `nil` with the entry's lens, distance
@@ -143,7 +145,7 @@ public struct PhotoModeLook: Hashable, Sendable {
     /// Decision 1310's choice that draws the next frame on `day`: the
     /// light chosen, the lens chosen as an angle the frame borrows, and
     /// decision 1605's render style (a followed train's camera sets its own
-    /// lens every frame).
+    /// lens every frame), and decision 2315's exposure.
     public func frame(on day: Map3DSunPath.Day) -> PhotoModeLight {
         var config: PhotoModeLight
         switch light {
@@ -154,10 +156,11 @@ public struct PhotoModeLook: Hashable, Sendable {
         config.lens = lens?.lens
         config.style = style
         config.inkConfig = inkConfig
+        config.exposure = exposure
         return config
     }
 
-    /// Cancel: the game's light and standard render style again, and the
+    /// Cancel: the game's light, 0 EV and standard render style again, and the
     /// camera's own lens back with the entry's distance and tilt where it
     /// looks now; `nil` (the camera stays) when neither lens nor isometric
     /// style changed the camera, so a spot flown to keeps its view.
@@ -165,6 +168,7 @@ public struct PhotoModeLook: Hashable, Sendable {
         let hadCameraChange = lens != nil || style == .isometricInk
         light = .live
         style = .standard
+        exposure = .zero
         isometricStep = 0
         composition.choose(.followWorld)
         guard hadCameraChange else { return nil }
@@ -172,11 +176,12 @@ public struct PhotoModeLook: Hashable, Sendable {
     }
 
     /// The camera as the mode ends: the entry's whole, on the screen as
-    /// it is now (``PhotoComposition/leaving(_:)``); the lens, light and
-    /// render style go back to none, standard and the game's.
+    /// it is now (``PhotoComposition/leaving(_:)``); the lens, light,
+    /// exposure and render style go back to none, the game's, 0 EV and standard.
     public mutating func leaving(_ camera: Map3DCamera) -> Map3DCamera {
         light = .live
         style = .standard
+        exposure = .zero
         isometricStep = 0
         return composition.leaving(camera)
     }
