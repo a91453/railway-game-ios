@@ -49,6 +49,44 @@ public enum AndroidScene3DRegionalPacks {
         /// How high its floor stands over the map's datum (metres); 0 to
         /// stand on the drawn ground.
         public let baseHeight: Float
+        /// Decision 2289: for a station's landmark (``Map3DStationLandmark``),
+        /// what it leaves of the generic stations under it; `nil` for any other.
+        public var stationSuppression: StationSuppression?
+    }
+
+    /// Decision 2289: a station landmark as `_anchors.json` tells Android of
+    /// it (`stationSuppression`): what of ``Map3DStationLandmark`` its drawing
+    /// goes by. An anchors file from before it has none, and an app from
+    /// before it passes it over.
+    public struct StationSuppression: Codable, Equatable, Sendable {
+        /// ``Map3DStationLandmark/suppressesPlatforms``: `none`, `elevated` or `all`.
+        public let suppressesPlatforms: String
+        /// ``Map3DStationLandmark/railHeight``: over its foot, which is ``sink`` under its floor.
+        public let railHeight: Float?
+        public let keepsBelow: Float
+        public let maxRailAboveGround: Float?
+        public let platformReach: Float
+        public let sink: Float
+        /// The convex outline of its far model, the one iOS tells its stations
+        /// by (``Map3DScene/Builder/StationLandmarkPlace/plan``): metres east
+        /// and south of its place, to 10 cm.
+        public let footprint: [[Float]]
+
+        init?(_ registration: Map3DLandmarkRegistration) {
+            guard let station = registration.station else { return nil }
+            suppressesPlatforms = switch station.suppressesPlatforms {
+            case .none: "none"
+            case .elevated: "elevated"
+            case .all: "all"
+            }
+            railHeight = station.railHeight
+            keepsBelow = station.keepsBelow
+            maxRailAboveGround = station.maxRailAboveGround
+            platformReach = station.platformReach
+            sink = registration.sink
+            func tenths(_ metres: Float) -> Float { (metres * 10).rounded() / 10 }
+            footprint = LandmarkMesh.convexHull(registration.model(full: false).vertices.map { (tenths($0.x), tenths(-$0.y)) }).map { [$0.x, $0.y] }
+        }
     }
 
     public struct PackManifest: Equatable, Sendable {
@@ -296,7 +334,7 @@ public enum AndroidScene3DRegionalPacks {
                 // Its foot `sink` below its floor, so its floor is at 0.
                 Landmark(
                     anchor: Anchor(name: registration.id, latitude: registration.latitude, longitude: registration.longitude,
-                                   baseHeight: registration.baseHeight),
+                                   baseHeight: registration.baseHeight, stationSuppression: StationSuppression(registration)),
                     mesh: registration.model(full: true).placed(origin: origin, ground: -registration.sink, rotation: 0))
             }
         switch region {

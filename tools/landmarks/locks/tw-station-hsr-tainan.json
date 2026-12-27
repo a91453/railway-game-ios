@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-tainan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-tainan" : {
+      "hash" : "17d21bda7ff5312c",
+      "triangles" : 7836
+    },
+    "tw-station-hsr-tainan-far" : {
+      "hash" : "9cf244a454f523dd",
+      "triangles" : 3304
+    }
+  }
+}

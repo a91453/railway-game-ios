@@ -35,3 +35,5 @@ include(":pack_hongkong")
 include(":pack_kyushu")
 include(":pack_kansai")
 include(":pack_rovaniemi")
+// Decision 2287: Taiwan's 3D landmarks, an install-time pack that comes with the game (5 / 100 quota).
+include(":pack_taiwan_3d")

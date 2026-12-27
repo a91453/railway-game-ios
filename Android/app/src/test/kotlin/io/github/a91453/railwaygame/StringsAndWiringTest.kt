@@ -467,7 +467,7 @@ class StringsAndWiringTest {
         val effects = filament.split(reload).drop(1)
         assertEquals(2, effects.size)
         assertTrue(effects[0].contains("RegionalM3daRuntimeResolver.loadTrainMeshes("))
-        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)"))
+        assertTrue(effects[1].take(2_000).contains("loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, installedScenes, latestRegionalExternalRootFor)"))
     }
 
     @Test
@@ -1319,7 +1319,7 @@ class StringsAndWiringTest {
             }
         }
         val expected = mapOf(
-            "settings_livery_heading" to Triple("Train look on the 3D map", "3D 地圖的列車外觀", "3Dマップの車両の見た目"),
+            "settings_livery_heading" to Triple("Train look on the 3D map", "3D 地圖的列車外觀", "3D地図の車両の見た目"),
             "livery_reset_action" to Triple("Restore defaults", "恢復預設", "初期設定に戻す"),
             "capacity_heading" to Triple("Line capacity", "路線容量", "路線の輸送力"),
             "dwell_heading" to Triple("Platform dwell time", "月台停站時間", "ホームの停車時間"),
@@ -1820,5 +1820,41 @@ class StringsAndWiringTest {
         assertTrue(credits.contains("R.string.a11y_open_in_browser"))
         assertTrue(credits.contains("onClickLabel = openInBrowserLabel"))
         assertTrue(credits.contains("AlongTheme.typography.bodyCompact.copy(textDecoration = TextDecoration.Underline)"))
+    }
+
+    @Test
+    fun decision2284_theThreeLanguages_nameThingsAsIosDoes() {
+        fun said(name: String) = languages.map { strings(it).getValue(name) }
+        // Saving: the button and the slot it writes have one name.
+        assertEquals(listOf("Autosave", "自動存檔", "自動保存"), said("saves_autosave_action"))
+        assertEquals(said("saves_autosave_action"), said("saves_autosave_label"))
+        assertEquals("ゲームを保存", said("saves_save_current_action")[2])
+
+        // A map has one name in the picker and in the storage list: iOS's.
+        val ios = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/AirRoutes.swift").readText()
+        val iosJa = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Translations/Japanese_D_K.swift").readText().lines()
+        for ((pick, storage) in listOf("region_pick_name_kansai" to "storage_region_kansai", "region_pick_name_fukuoka" to "storage_region_kyushu")) {
+            val (en, zh, ja) = said(pick)
+            assertEquals(pick, said(pick), said(storage))
+            assertTrue("iOS has other names for $en", ios.contains("language.text(\"$en\", \"$zh\")"))
+            assertTrue("iOS has another Japanese for $en", "$en\t$ja" in iosJa)
+        }
+
+        for (folder in languages) {
+            val texts = strings(folder) + plurals(folder).flatMap { (name, items) -> items.map { "$name/${it.key}" to it.value } }
+            for ((name, text) in texts) {
+                if (folder == "values-zh-rTW") {
+                    for (word in listOf("行動數據", "跟拍", "台北101")) assertFalse("$name: $text", text.contains(word))
+                }
+                if (folder == "values-ja") {
+                    // 地図 is the map; マップ stays in the overview's name, as on iOS, and in "base map".
+                    assertFalse("$name: $text", text.replace("路線網マップ", "").replace("ベースマップ", "").contains("マップ"))
+                    // Counters follow their number without a space.
+                    assertFalse("$name: $text", Regex("""[$]d (?:日目|本|両|路線|駅|車庫|編成|分|個|件|回)""").containsMatchIn(text))
+                    // Kanji Japanese writes in a newer form.
+                    assertFalse("$name: $text", text.any { it in "權區國學會經圖變轉實廣驛鐵臺灣" })
+                }
+            }
+        }
     }
 }

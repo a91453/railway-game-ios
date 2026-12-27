@@ -47,9 +47,7 @@ extension Map3DLandmarkRegistry {
         Map3DLuceChapel.registration,
         Map3DWeiwuying.registration,
         Map3DChihkanTower.registration,
-        Map3DWenwuFrontHall.registration,
-        Map3DWenwuMainHall.registration,
-        Map3DWenwuRearHall.registration,
+        Map3DWenwuTemple.registration,
         Map3DHKMPlus.registration,
         Map3DHKPalaceMuseum.registration,
         Map3DTianTanBuddha.registration,
@@ -360,6 +358,8 @@ extension Map3DLandmarkRegistry {
         Map3DSendaiKyushuStation.registration,
         Map3DSendaiKyushuStation.grounds,
         Map3DYilanStation.registration,
+        Map3DTainanHSRStation.registration,
+        Map3DTainanHSRStation.shalun,
         Map3DYufuinStation.registration,
         Map3DTaoyuanHSRStation.registration,
         Map3DTaoyuanHSRStation.airportMRT,
@@ -369,5 +369,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaichungHSRStation.registration,
         Map3DTaichungHSRStation.grounds,
         Map3DZuoyingStation.registration,
+        Map3DGushanFerry.registration,
+        Map3DCijinFerry.registration,
+        Map3DHuisTenBosch.registration,
     ]
 }

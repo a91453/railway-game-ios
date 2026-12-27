@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "packName": "pack_taiwan_3d",
+  "regionId": "taiwan",
+  "deliveryType": "install-time",
+  "m3daRegionKeys": ["taipeiNorth", "taiwanSouth"],
+  "basemapFolders": []
+}

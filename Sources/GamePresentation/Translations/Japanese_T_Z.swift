@@ -81,7 +81,10 @@ Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Tra
 Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.	台湾に彰化・員林・斗六・新営の専用3D駅舎を追加。安坑・淡海・文湖・北屯・大寮・博多は実在配線の車両基地となり複数編成を縦列留置できます。
 Taiwan railway history	台湾の鉄道史
 Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.	台湾の新駅モデル：高鉄台中3路線連絡駅、高鉄左営・新左営駅、宜蘭駅と向かいの丟丟噹森林。
+Taiwan's 3D map has the whole Changhua Roundhouse yard: twelve open stalls with their smokejacks, the turntable in its brick pit, the viewing deck and two oil tanks.	台湾の3D地図で、彰化扇形車庫の構内全体を再現しました。煙出しの付いた12線の車庫、れんが造りのピットにある転車台、展望デッキ、2基の油タンクがあります。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
+Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
+Taiwan's high-speed stations on viaducts now stand at their real height, Taichung's highest of all: trains climb gently into the station and glide back down after it.	高架にある台湾高鉄の駅が実際の高さになりました。いちばん高いのは台中駅です。列車は駅の手前でゆるやかに上り、発車後はなだらかに下ります。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
 Taiwan's real-world map adds the Taitung Line from Taitung to Hualien with real passing loops, timetable, and 3D Guanshan Old, Fuli, and Yuli stations.	台湾の実在の地図に台東線（台東〜花蓮）を追加。単線・複線と実ダイヤに加え、旧関山・富里・玉里の3D駅舎が登場します。
@@ -395,6 +398,7 @@ The 3D city loads from the game's website: connect to the internet and try again
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.	3D地図を開くときや作り直すときのメモリ使用量を減らし、ゲームが予期せず終了しにくくなりました。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
@@ -437,6 +441,8 @@ The Kita-Osaka Kyuko 8000 series POLESTAR joins the train showcase, and runs alo
 The Kitakyushu Monorail from Kokura to Kikugaoka, with its stations’ names in Chinese, English and Japanese, at estimated times.	小倉〜企救丘間の北九州モノレールで、駅名は中国語・英語・日本語です。列車は推定の時刻で走ります。
 The Kumamoto City Tram's Lines A and B are on sale together on the Japan map: white and wine-red low-floor trams run to their real timetable from their own depots.	日本地図で熊本市電のA系統・B系統をまとめて買えます。白とワインレッドの超低床電車が、実際の時刻表どおりに自前の車庫から出庫します。
 The Kumamoto City Tram’s Lines A and B, with their stops’ names in Chinese, English and Japanese and their trams’ real timetable.	熊本市電のA系統とB系統。電停名は中国語・英語・日本語で、電車は実際の時刻表どおりに走ります。
+The Kyushu Shinkansen 800 series has a new 3D model, with a round nose, recessed windows and pantographs on its second and fifth cars.	九州新幹線800系の3Dモデルを一新しました。丸みのある先頭部、奥行きのある窓、2号車と5号車のパンタグラフを再現しています。
+The Kyushu Shinkansen N700 series (Mizuho and Sakura) has a new 3D model, with a sculpted nose, recessed windows and pantographs on cars 2 and 7.	九州新幹線N700系（「みずほ」「さくら」）の3Dモデルを一新しました。曲面を作り込んだ先頭部、奥行きのある窓、2号車と7号車のパンタグラフを再現しています。
 The Kyushu Shinkansen from Hakata to Kagoshima-Chuo, with its twelve stations’ names in Chinese, English and Japanese, running Mizuho, Sakura and Tsubame patterns at estimated times.	博多〜鹿児島中央間の九州新幹線全線で、12駅の駅名は中国語・英語・日本語です。みずほ・さくら・つばめの停車パターンを含み、推定の時刻で走ります。
 The Kyushu Shinkansen from Hakata to Kumamoto, with its seven stations’ names in Chinese, English and Japanese. Its trains call at every station, at estimated times.	博多〜熊本間の九州新幹線で、7駅の駅名は中国語・英語・日本語です。列車は各駅に停車し、推定の時刻で走ります。
 The Kyushu Shinkansen goes on south from Kumamoto to Shin-Yatsushiro and Shin-Minamata on the Japan map; a game that already has Hakata to Kumamoto can buy the rest.	日本地図の九州新幹線が熊本から新八代・新水俣まで南へ延びました。博多〜熊本を買ってあるゲームでは残りを買い足せます。
@@ -465,10 +471,12 @@ The Pingxi Line is ours now, built for coal and losing money. Reach {0} riders a
 The Puyuma's roof now carries two air-conditioning covers per car, as the real train does.	普悠瑪号の屋根を実車どおり、1両につき大きな冷房カバー2つにしました。
 The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.	紅線、橘線、環状ライトレール。各路線の色で描きます。
 The Relay Kamome from Hakata to Takeo-Onsen is on sale on the Japan map, run by 885 and 787 series trains, and at Takeo-Onsen it meets the N700S Kamome across the platform.	日本地図でリレーかもめ（博多〜武雄温泉、885系・787系）を買えます。武雄温泉では同じホームの向かいでN700S かもめに乗り換えます。
+The Sanyo Shinkansen 500 series now wears the real train's grey blue, from its long nose along the roofs of all eight cars.	山陽新幹線500系が、実車と同じ灰色がかった青になりました。長い先頭部から8両すべての屋根まで続きます。
 The Sky Lantern Festival is next week, and Shifen and Pingxi will be packed. The railway always added trains for it and turned some back at Shifen, so let's get extra trains ready while there's still time.	来週は天灯祭りで、十分と平渓は人でいっぱいになります。鉄道は毎年このとき列車を増やし、一部を十分で折り返させていました。間に合ううちに、臨時列車の準備をしましょう。
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
 The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.	台鉄のEMU700・EMU800区間車とEMU900の中間車が、3Dマップでより精細な新モデルになりました。
 The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾の実在の地図で台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
+The Taiwan High Speed Rail 700T has a new 3D model, with a rounded nose, a black front mask and wind shields beside the pantographs.	台湾高鉄700Tの3Dモデルを一新しました。丸みのある先頭部、黒い前面、パンタグラフ両脇の防風カバーを再現しています。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。
 The Taiwan High Speed Rail you buy runs 700T trains, and on high-speed lines you build yourself every other train is an N700ST in Taiwan High Speed Rail colours.	買収した台湾高速鉄道はすべて700Tで走ります。自分で建設した高速線では、1本おきに台湾高速鉄道塗装のN700STが走ります。
 The Taiwan High Speed Rail's Taichung station has its two island platforms and six tracks, and station buildings cut open over the track no longer flicker in the 3D view.	台湾高鉄の台中駅が実際の2面6線（島式ホーム2面）になり、3D表示で線路が貫通する駅舎がちらつかなくなりました。
@@ -671,6 +679,7 @@ The station is already at its largest.	この駅はすでに最大規模です�
 The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
+The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.	駅スタンプ帳に「沿線グルメ」ページを追加しました。路線ごとに沿線の駅とご当地グルメを見られ、列車の運行で進む路線バッジの達成度もわかります。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
 The street is packed and I've run out of noodles by two o'clock! My mother used to say the railway reached Neiwan in 1951 and the town came alive. I think she'd say it has come alive again.	老街は人でいっぱいで、2時にはもう米粉が売り切れ！母がよく言ってたわ。1951年に鉄道が内湾まで来て、町が生き返ったって。今また生き返ったって言うと思う。
 The sun at its highest, with short shadows.	太陽が最も高く、影が短くなります。
@@ -1047,6 +1056,7 @@ Trains leave in pairs: the second {0} min after the first.	列車は2本1組で�
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on lines	運用中の列車
+Trains on the 3D map look rounder: noses and roof edges are smooth curves instead of small flat panels.	3D地図の列車がより丸みのある姿になりました。先頭部や屋根の縁が、小さな平面の集まりではなく、なめらかな曲面になっています。
 Trains on time	定刻率
 Trains only stop at a signal station to turn back or wait: it takes no passengers, shops or expansion.	信号場では列車は折り返しか待ち合わせのためだけに停まります。旅客の乗降も、店や拡張もできません。
 Trains run all night. Turn it off to set the first and last train.	夜通し列車が走ります。オフにすると始発と終電を設定できます。
@@ -1212,6 +1222,7 @@ Updated the tracks the line takes between these stops.	この停車駅間で路�
 Updated. Reopen the game if the map does not refresh.	更新しました。地図が反映されない場合はゲームを再起動してください。
 Updated: {0} runs the latest timetable from now on.	更新しました：{0}はこれから最新のダイヤで運行します。
 Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
+Updating every overseas map in one day now goes through, and a map waiting for tomorrow's copy limit no longer says its download can't be used.	海外の地図を1日ですべて更新できるようになりました。コピー上限のため翌日を待っている地図に「ダウンロードしたデータを使えません」と表示されることもなくなりました。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。

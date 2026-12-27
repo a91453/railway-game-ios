@@ -636,7 +636,7 @@ Build track joining the line's stations, with a platform at each, and its trains
 Build where I tap	タップで即建設
 Building	建設
 Building and buying	建設と購入
-Building data	Building data
+Building data	建物データ（Building data）
 Building demolished	建物を解体
 Building materials	建材
 Building materials for {0}	{0}へ建設資材
@@ -870,6 +870,7 @@ Choose a station	駅を選択
 Choose a type	車種を選ぶ
 Choose a type on a line's page no longer gets stuck, and the N700 is back in the Japan catalogue.	路線ページの「車種を選ぶ」で止まらなくなり、日本の車種カタログにN700が表示されるようになりました。
 Choose it as a line's depot on the line panel.	路線パネルで路線の車両基地に選んでください。
+Choose money rules when you start a game or in the settings, take government contracts for subsidies, and send express cargo from freight yards.	収支ルールをゲームの開始時や設定で選べるようになりました。政府との契約で補助金を受け取ったり、貨物ヤードから宅配貨物を送ったりできます。
 Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
 Choose this	これにする

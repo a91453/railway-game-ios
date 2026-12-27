@@ -210,6 +210,8 @@ fun FilamentMap3D(
     onRequestCorridor: (Float, Float) -> Unit,
     onStats: (Stats3D) -> Unit,
     modifier: Modifier = Modifier,
+    /** Decision 2289: the regional landmarks now standing on [sceneMesh] ([GameSession.setDrawnLandmarks]). Runs on the main thread. */
+    onLandmarksDrawn: (List<RegionalLandmarkAnchor>) -> Unit = {},
     lowPowerMode: Boolean = false,
     renderTier: RenderTier3D = if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     /** Decision 1419: the train to follow by its own number; `null` lets the map pick one. */
@@ -320,7 +322,10 @@ fun FilamentMap3D(
     takeOpeningShow: (() -> Boolean)? = null,
 ) {
     val context = LocalContext.current
+    // Decision 2287: Taiwan's landmarks and trains, installed with the game.
+    val installedScenes = remember(context) { AndroidInstalledSceneAssets(context.applicationContext.assets) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestOnLandmarksDrawn by rememberUpdatedState(onLandmarksDrawn)
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
@@ -402,7 +407,7 @@ fun FilamentMap3D(
                 }
                 val trains = withContext(Dispatchers.IO) {
                     RegionalM3daRuntimeResolver.loadTrainMeshes(
-                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot, latestRegionalExternalRootFor),
+                        RegionalM3daRuntimeResolver.sourceFor(pack, regionalPackRoot, installedScenes, latestRegionalExternalRootFor),
                     )
                 }
                 if (runtimeGuard?.state?.value?.memoryDegraded == true ||
@@ -429,7 +434,7 @@ fun FilamentMap3D(
                     controller.markRegionalLandmarksNeeded()
                 }
                 regionalLandmarks = withContext(Dispatchers.IO) {
-                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, latestRegionalExternalRootFor)
+                    loadRegionalLandmarks(region, regionalPackRoot, memoryDegraded, installedScenes, latestRegionalExternalRootFor)
                 }
             }
     }
@@ -580,10 +585,19 @@ fun FilamentMap3D(
                 landmarks.anchors, landmarks.meshTriangles, landmarkFrame,
                 sceneMesh.centerX.toDouble(), sceneMesh.centerZ.toDouble(), runtimeGuard?.state?.value,
                 bundled = landmarks.besideBundled(controller.bundledLandmarkTriangles),
-            )
-            spots to landmarks.loadMeshes(spots.mapTo(HashSet()) { it.anchor.name } - standing)
+            ).map { it.copy(rails = sceneMesh.stationRails[it.anchor.name]) }
+            // Decision 2289: a station's is made anew where its rails or its floor have moved, so its mesh is read again.
+            val fitted = spots.filter { it.anchor.station?.railHeight != null }.mapTo(HashSet()) { it.anchor.name }
+            spots to landmarks.loadMeshes(spots.mapTo(HashSet()) { it.anchor.name } - (standing - fitted))
         }
-        if (mayLoad()) controller.applyRegionalLandmarks(spots, meshes) else controller.markRegionalLandmarksNeeded()
+        if (mayLoad()) {
+            controller.applyRegionalLandmarks(spots, meshes)
+            // Decision 2289: the generic stations under those standing go, and only under those.
+            val drawn = controller.regionalLandmarkNames()
+            latestOnLandmarksDrawn(spots.map { it.anchor }.filter { it.name in drawn })
+        } else {
+            controller.markRegionalLandmarksNeeded()
+        }
     }
     // Decision 2027: the New Year fireworks' places on that land. After the upload too, for its ground.
     LaunchedEffect(controller, sceneMesh, presetRegion, landmarkFrame?.originKey) {
@@ -928,6 +942,9 @@ private class FilamentTaipeiController(
 
     /** Decision 1979: a downloaded region's landmark on the land; [box] is its mesh's own, about its middle. */
     private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox) {
+        /** Decision 2289: how [mesh] was changed to put its rails on the drawn ones; `null` for not at all. */
+        var fit: StationRailFit? = null
+
         /** Decision 2018: how far across it is the longest way, metres. */
         val metres: Float = 2f * max(mesh.bounds.halfExtentX, max(mesh.bounds.halfExtentY, mesh.bounds.halfExtentZ))
         var x = 0.0
@@ -1410,7 +1427,10 @@ private class FilamentTaipeiController(
                     0f, 0f, 1f, 0f,
                     spot.sceneX.toFloat(), floor, spot.sceneZ.toFloat(), 1f,
                 )
-                val landmark = regionalLandmarks[name] ?: makeRegionalLandmark(meshes.getValue(name))
+                val fit = StationRailFit.of(spot.anchor.station, floor, spot.rails)
+                if (regionalLandmarks[name]?.let { it.fit != fit } == true && name in meshes) dropRegionalLandmark(name)
+                val landmark = regionalLandmarks[name] ?: meshes.getValue(name)
+                    .let { makeRegionalLandmark(fit?.fitted(it) ?: it).apply { this.fit = fit } }
                 val tm = engine.transformManager
                 tm.setTransform(tm.getInstance(landmark.entity), matrix)
                 landmark.x = spot.sceneX

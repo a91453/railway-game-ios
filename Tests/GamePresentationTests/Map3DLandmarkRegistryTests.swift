@@ -166,8 +166,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Taiwan's to 19.6 MB and 碧潭吊橋 to 20.2 MB.
     /// Decision 1018 (continued 8): 28 MB, still under a seventh of the
     /// 206 MB Taipei scene mesh baseline (13.6%), once Batch 8 C's Wenwu
-    /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
-    /// triangles) took Taiwan's whole-map landmark mesh total to
+    /// Temple middle hall (3,024 near / 716 far triangles; in one precinct
+    /// with the others since decision 2282) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
     /// Decision 1133: 32 MB, under a sixth of the 206 MB baseline (15.5%),
     /// once the Yamaguchi landmarks (Kintai Bridge, Rurikoji's pagoda,
@@ -294,7 +294,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         let most: [String: Int] = [
             "taipei101": 710_712, "taipeiMainStation": 805_120, "kaohsiungMainStation": 63_872, "kaohsiung85SkyTower": 615_616,
             "shinKongLifeTower": 384_784, "kaohsiungMusicCenter": 835_240,
-            "gushanFerryTerminal": 74_488, "cijinFerryTerminal": 109_344, "chiangKaiShekMemorialHall": 403_248,
+            "chiangKaiShekMemorialHall": 403_248,
             "libertySquareGate": 415_624, "nationalTheater": 448_192, "nationalConcertHall": 444_544, "presidentialOffice": 575_912,
             "ximenRedHouse": 359_224, "sunYatSenMemorialHall": 386_352, "grandHotel": 623_168,
             "formosaEntrances": 452_000,

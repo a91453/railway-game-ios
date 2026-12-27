@@ -52,51 +52,51 @@
       "triangles" : 8
     },
     "set-kagoshimaTram1000-head" : {
-      "hash" : "8ebec99da2ae3dfa",
+      "hash" : "6de4548582de42c5",
       "triangles" : 3440
     },
     "set-kagoshimaTram1000-single" : {
-      "hash" : "8ebec99da2ae3dfa",
+      "hash" : "6de4548582de42c5",
       "triangles" : 3440
     },
     "set-kagoshimaTram1000Far-head" : {
-      "hash" : "101f643097768906",
+      "hash" : "109afdf4dd71a981",
       "triangles" : 1688
     },
     "set-kagoshimaTram1000Far-single" : {
-      "hash" : "101f643097768906",
+      "hash" : "109afdf4dd71a981",
       "triangles" : 1688
     },
     "set-kagoshimaTram7000-head" : {
-      "hash" : "918d7b74c0e377a",
+      "hash" : "8de38d79db876669",
       "triangles" : 4686
     },
     "set-kagoshimaTram7000-single" : {
-      "hash" : "e1aaaa3831fad71b",
+      "hash" : "8de38d79db876669",
       "triangles" : 4686
     },
     "set-kagoshimaTram7000Far-head" : {
-      "hash" : "928b68ef79d044b2",
+      "hash" : "a7a770f16e5972a3",
       "triangles" : 2238
     },
     "set-kagoshimaTram7000Far-single" : {
-      "hash" : "746d7a90d580888e",
+      "hash" : "a7a770f16e5972a3",
       "triangles" : 2238
     },
     "set-kagoshimaTram7500-head" : {
-      "hash" : "962e4ab9ffa61c95",
+      "hash" : "3ea665001c19d772",
       "triangles" : 4162
     },
     "set-kagoshimaTram7500-single" : {
-      "hash" : "962e4ab9ffa61c95",
+      "hash" : "3ea665001c19d772",
       "triangles" : 4162
     },
     "set-kagoshimaTram7500Far-head" : {
-      "hash" : "c1881d9beadde5f5",
+      "hash" : "efd1253d04ce95ec",
       "triangles" : 1720
     },
     "set-kagoshimaTram7500Far-single" : {
-      "hash" : "be333a63ad9ef5d5",
+      "hash" : "7420af61b1110aaf",
       "triangles" : 1720
     }
   }

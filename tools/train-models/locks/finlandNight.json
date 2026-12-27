@@ -84,99 +84,99 @@
       "triangles" : 36
     },
     "set-finlandNight-car" : {
-      "hash" : "931fc14df1671207",
+      "hash" : "4e55543915effc7e",
       "triangles" : 6790
     },
     "set-finlandNight-centre" : {
-      "hash" : "83fad73281e32947",
+      "hash" : "399a0df443941ab2",
       "triangles" : 5336
     },
     "set-finlandNight-fourth" : {
-      "hash" : "16a87631af978227",
+      "hash" : "324e25d6b62b16cf",
       "triangles" : 6846
     },
     "set-finlandNight-head" : {
-      "hash" : "8f3ab50f01a1206b",
+      "hash" : "a5a2e2a2f2da8ebb",
       "triangles" : 11704
     },
     "set-finlandNight-panto" : {
-      "hash" : "bde3200c3b1344ec",
+      "hash" : "5b05f2b7e9722fe9",
       "triangles" : 5568
     },
     "set-finlandNight-tail" : {
-      "hash" : "1a331319afd780e0",
+      "hash" : "fb317296b8e95b7e",
       "triangles" : 4560
     },
     "set-finlandNightFar-car" : {
-      "hash" : "27fc6877ed5f929c",
+      "hash" : "899cc9d30d17c10a",
       "triangles" : 2904
     },
     "set-finlandNightFar-centre" : {
-      "hash" : "e261027dfba73dba",
+      "hash" : "38efb5bfaed403e2",
       "triangles" : 2448
     },
     "set-finlandNightFar-fourth" : {
-      "hash" : "542716a43c86d681",
+      "hash" : "fe3265c56c8cce68",
       "triangles" : 3162
     },
     "set-finlandNightFar-head" : {
-      "hash" : "6609f512a7e93405",
+      "hash" : "87f1956da73943c1",
       "triangles" : 4080
     },
     "set-finlandNightFar-panto" : {
-      "hash" : "7da47ccaf49fef5f",
+      "hash" : "efe431881654e87d",
       "triangles" : 2700
     },
     "set-finlandNightFar-tail" : {
-      "hash" : "b4af4c32f76f0c98",
+      "hash" : "8ccc2aa2e56e7f10",
       "triangles" : 2190
     },
     "set-finlandNightSr3-car" : {
-      "hash" : "931fc14df1671207",
+      "hash" : "4e55543915effc7e",
       "triangles" : 6790
     },
     "set-finlandNightSr3-centre" : {
-      "hash" : "83fad73281e32947",
+      "hash" : "399a0df443941ab2",
       "triangles" : 5336
     },
     "set-finlandNightSr3-fourth" : {
-      "hash" : "16a87631af978227",
+      "hash" : "324e25d6b62b16cf",
       "triangles" : 6846
     },
     "set-finlandNightSr3-head" : {
-      "hash" : "989f7913e88847f8",
+      "hash" : "499becb16e901189",
       "triangles" : 4828
     },
     "set-finlandNightSr3-panto" : {
-      "hash" : "bde3200c3b1344ec",
+      "hash" : "5b05f2b7e9722fe9",
       "triangles" : 5568
     },
     "set-finlandNightSr3-tail" : {
-      "hash" : "1a331319afd780e0",
+      "hash" : "fb317296b8e95b7e",
       "triangles" : 4560
     },
     "set-finlandNightSr3Far-car" : {
-      "hash" : "27fc6877ed5f929c",
+      "hash" : "899cc9d30d17c10a",
       "triangles" : 2904
     },
     "set-finlandNightSr3Far-centre" : {
-      "hash" : "e261027dfba73dba",
+      "hash" : "38efb5bfaed403e2",
       "triangles" : 2448
     },
     "set-finlandNightSr3Far-fourth" : {
-      "hash" : "542716a43c86d681",
+      "hash" : "fe3265c56c8cce68",
       "triangles" : 3162
     },
     "set-finlandNightSr3Far-head" : {
-      "hash" : "64f3468b885283b6",
+      "hash" : "64b371e6eef0d38",
       "triangles" : 2140
     },
     "set-finlandNightSr3Far-panto" : {
-      "hash" : "7da47ccaf49fef5f",
+      "hash" : "efe431881654e87d",
       "triangles" : 2700
     },
     "set-finlandNightSr3Far-tail" : {
-      "hash" : "b4af4c32f76f0c98",
+      "hash" : "8ccc2aa2e56e7f10",
       "triangles" : 2190
     }
   }

@@ -94,7 +94,7 @@ object MapPackStorageAdvisor {
         bundledEstimateBytes: Long,
         probe: StorageSpaceProbe,
         externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
-        bundledAssetSize: (assetPath: String) -> Long? = { bundledEstimateBytes },
+        bundledAssetSize: (assetPath: String) -> Long? = { path -> bundledEstimateBytes.takeIf { path == Scene3DAsset.TAIPEI_PACK_PATH } },
     ): MapPackStorageSnapshot {
         val inspections = RegionalM3daPackLocator.inspect(packRoot, externalRoots, bundledAssetSize)
         val entries = inspections.map { RegionalPackEntry(it.pack, it.status, it.bytes, it.remnantBytes) }
@@ -176,7 +176,8 @@ object MapPackStorageAdvisor {
 /**
  * Decision 1745: a launch map as the storage tab lists it, with its 2D base
  * map ([RegionalBasemapMap], decision 1744) and its 3D packs
- * ([RegionalM3daPack], decision 1717; Taiwan has three, only Taipei's bundled).
+ * ([RegionalM3daPack], decision 1717; Taiwan has three, all with the game: Taipei's
+ * in the APK, the others in an install-time pack, decision 2287).
  */
 enum class LaunchStorageRegion(
     val regionId: String,
@@ -299,7 +300,8 @@ fun MapPackStorageAdvisor.inspectCombined(
  * packs whose 2D files are not whole. For each map of [removeRegions] too:
  * its own installed files (deleted directly) and its Play packs (removed by
  * Play), one with nothing usable in it too; Taiwan's bundled maps are never
- * listed. Nothing is removed here.
+ * listed, nor is a pack installed with the game ([PlayInstallTimeAssetPack],
+ * decision 2287). Nothing is removed here.
  */
 fun MapPackStorageAdvisor.planCombinedCleanup(
     sceneRoot: File,
@@ -334,7 +336,7 @@ fun MapPackStorageAdvisor.planCombinedCleanup(
     return CombinedCleanupPlan(
         localFilesToDelete = files,
         localBytes = files.sumOf { runCatching { it.length() }.getOrDefault(0L) },
-        padPacksToRemove = pad.map(::playPackName).distinct(),
+        padPacksToRemove = pad.filterNot(PlayInstallTimeAssetPack::holds).map(::playPackName).distinct(),
     )
 }
 

@@ -105,15 +105,17 @@ class PlayComplianceGuardTest {
     }
 
     @Test
-    fun playAssetDeliveryModules_registerFourOnDemandRegionalPacksWithinQuota() {
+    fun playAssetDeliveryModules_registerFourOnDemandRegionalPacks_andTaiwansInstallTimeOne_withinQuota() {
         val androidDir = appDir.parentFile!!.canonicalFile
         val settings = File(androidDir, "settings.gradle.kts").readText()
         val appGradle = File(appDir, "build.gradle.kts").readText()
         val expectedModules = listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")
         assertEquals(expectedModules, PlayRegionalAssetPack.GRADLE_MODULE_PATHS)
+        val installTimeModules = listOf(":pack_taiwan_3d")
+        assertEquals(installTimeModules, PlayInstallTimeAssetPack.GRADLE_MODULE_PATHS)
         assertTrue("PAD module count must not exceed Play quota", expectedModules.size <= PlayRegionalAssetPack.PLAY_ASSET_PACK_QUOTA)
 
-        for (module in expectedModules) {
+        for (module in expectedModules + installTimeModules) {
             assertTrue("settings.gradle.kts missing $module", settings.contains("""include("$module")"""))
             assertTrue("app/build.gradle.kts missing $module in assetPacks", appGradle.contains("\"$module\""))
         }
@@ -121,27 +123,31 @@ class PlayComplianceGuardTest {
             "app/build.gradle.kts must register all 4 assetPacks",
             appGradle.contains("""assetPacks += listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")"""),
         )
+        assertTrue("app/build.gradle.kts must register Taiwan's pack", appGradle.contains("""assetPacks += listOf(":pack_taiwan_3d")"""))
 
         val declaredPacks = Regex("""include\("(:pack_[^"]+)"\)""").findAll(settings).map { it.groupValues[1] }.toList()
-        assertEquals(expectedModules, declaredPacks)
+        assertEquals(expectedModules + installTimeModules, declaredPacks)
         assertTrue(declaredPacks.size <= PlayRegionalAssetPack.PLAY_ASSET_PACK_QUOTA)
 
         val seenAssetPaths = HashMap<String, String>()
-        for (pack in PlayRegionalAssetPack.entries) {
-            val moduleDir = File(androidDir, pack.packName)
+        // Decision 2287: Taiwan's comes with the game, the others when the player asks.
+        val deliveries = PlayRegionalAssetPack.entries.map { it.packName to "on-demand" } +
+            PlayInstallTimeAssetPack.entries.map { it.packName to "install-time" }
+        for ((packName, delivery) in deliveries) {
+            val moduleDir = File(androidDir, packName)
             val buildFile = File(moduleDir, "build.gradle.kts")
             assertTrue("${buildFile.path} missing", buildFile.isFile)
             val text = buildFile.readText()
-            assertTrue("${pack.packName} must apply com.android.asset-pack", text.contains("""id("com.android.asset-pack")"""))
-            assertTrue("${pack.packName} packName mismatch", text.contains("""packName.set("${pack.packName}")"""))
-            assertTrue("${pack.packName} must use on-demand delivery", text.contains("""deliveryType.set("on-demand")"""))
+            assertTrue("$packName must apply com.android.asset-pack", text.contains("""id("com.android.asset-pack")"""))
+            assertTrue("$packName packName mismatch", text.contains("""packName.set("$packName")"""))
+            assertTrue("$packName must use $delivery delivery", text.contains("""deliveryType.set("$delivery")"""))
             val assetsDir = File(moduleDir, "src/main/assets")
-            assertTrue("${pack.packName} metadata file missing", File(assetsDir, "${pack.packName}_meta.json").isFile)
+            assertTrue("$packName metadata file missing", File(assetsDir, "${packName}_meta.json").isFile)
             // bundletool forbids different content at the same relative asset path across modules.
             for (file in assetsDir.walkTopDown().filter { it.isFile }) {
                 val rel = file.relativeTo(assetsDir).invariantSeparatorsPath
-                val previous = seenAssetPaths.put(rel, pack.packName)
-                assertTrue("Duplicate asset path $rel in ${pack.packName} and $previous", previous == null)
+                val previous = seenAssetPaths.put(rel, packName)
+                assertTrue("Duplicate asset path $rel in $packName and $previous", previous == null)
             }
         }
 

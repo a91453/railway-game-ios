@@ -10,6 +10,8 @@ import Map3DMeshData
 /// lines faces of their own, and written here by
 /// `tools/train-models/glb_to_swift.py` (``encoded``). Decision 2239: the
 /// three cars made again, near and far, with about half the triangles.
+/// Decision 2279: the cab car's brow, silver cheeks and coupler covers
+/// rounder.
 ///
 /// A black front of three panes edged by a red U that runs on along the
 /// eaves of every car, a stainless silver body with the doors and window
@@ -92,8 +94,8 @@ extension Map3DPalette {
 
 extension Map3DMTRUrbanLine {
     /// Decision 782: its set, near and far, its showcase row (eight cars)
-    /// and its cars' triangles (3,364 to 4,736 near and 1,296 to 1,816 far,
-    /// decision 2239) and lengths (the cab car 24.6 m).
+    /// and its cars' triangles (3,364 to 6,418 near and 1,296 to 2,488 far,
+    /// decision 2279) and lengths (the cab car 24.6 m).
     static let registration = Map3DTrainRegistration(
         id: "mtrUrbanLine",
         sets: [Map3DTrainSet.mtrUrbanLine(), .mtrUrbanLine(far: true)],
@@ -101,7 +103,7 @@ extension Map3DMTRUrbanLine {
             // Decision 1783: Hong Kong MTR's urban lines (Tsuen Wan, Kwun Tong, Island & Tseung Kwan O) run on 1,432 mm gauge.
             Map3DShowcase.Entry(key, "Hong Kong urban line train", "香港市區綫列車", .hongKong, cars: 8, fixed: true, gauge: 1.432),
         ],
-        triangles: 1_200...4_800, length: 22.5...24.7)
+        triangles: 1_200...6_500, length: 22.5...24.7)
 }
 
 extension Map3DTrainSet {

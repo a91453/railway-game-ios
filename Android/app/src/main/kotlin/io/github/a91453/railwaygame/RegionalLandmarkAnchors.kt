@@ -17,6 +17,8 @@ data class RegionalLandmarkAnchor(
     val latitude: Double,
     val longitude: Double,
     val baseHeight: Float,
+    /** Decision 2289: what it is to the station it stands over; `null` for no station's building, or a pack from before that. */
+    val station: StationLandmark? = null,
 )
 
 /** A landmark chosen to be drawn, its middle at scene ([sceneX], [sceneZ]). */
@@ -25,6 +27,8 @@ internal data class RegionalLandmarkSpot(
     val sceneX: Double,
     val sceneZ: Double,
     val triangles: Int,
+    /** Decision 2289: the scene height of the drawn rails its own go on ([Scene3DMeshData.stationRails]); `null` for none. */
+    val rails: Float? = null,
 )
 
 /**
@@ -68,7 +72,8 @@ internal data class BundledLandmarkShare(val triangles: Int, val names: Set<Stri
  * (`Map3DLandmarkRegistration.drapes`); an anchor stands all its trees at one
  * height, so on a slope some are in the air and others in the hill. Decision
  * 1988 left out Zhinan Temple's, decision 1992 the other seven. The landmark
- * each stands round is another mesh, its name without `-grove`, and is drawn.
+ * each stands round is another mesh, its name without `-grove` (Wenwu Temple's
+ * is `tw-wenwu-temple`, decision 2282), and is drawn.
  */
 internal val LANDMARKS_NOT_DRAWN: Set<String> = setOf(
     // taipeiNorth: Zhinan Temple.
@@ -120,7 +125,7 @@ private fun anchorOf(item: Any?): RegionalLandmarkAnchor? {
     val latitude = number("latitude")?.takeIf { it in -90.0..90.0 } ?: return null
     val longitude = number("longitude")?.takeIf { it in -180.0..180.0 } ?: return null
     val baseHeight = number("baseHeight")?.toFloat()?.takeIf { it.isFinite() } ?: return null
-    return RegionalLandmarkAnchor(name, latitude, longitude, baseHeight)
+    return RegionalLandmarkAnchor(name, latitude, longitude, baseHeight, StationLandmark.from(fields["stationSuppression"]))
 }
 
 /**
@@ -231,7 +236,7 @@ private const val SUNK_FOOT_METRES = 0.05f
 /** A region's landmarks as its two files list them, no mesh read yet. */
 internal class RegionalLandmarkPack(
     val pack: RegionalM3daPack,
-    private val file: File,
+    private val source: RegionalPackSource.Whole,
     val anchors: List<RegionalLandmarkAnchor>,
     val meshTriangles: Map<String, Int>,
 ) {
@@ -247,10 +252,10 @@ internal class RegionalLandmarkPack(
             BundledLandmarkShare.NONE
         }
 
-    /** The meshes of [names], read from the disk; none when it cannot be read any more. Runs off the main thread. */
+    /** The meshes of [names], read where the pack lies; none when it cannot be read any more. Runs off the main thread. */
     fun loadMeshes(names: Set<String>): Map<String, PackedMesh3D> {
         if (names.isEmpty()) return emptyMap()
-        return runCatching { Scene3DAsset.loadPack(file) { it in names } }.getOrDefault(emptyMap())
+        return runCatching { source.loadMeshes { it in names } }.getOrDefault(emptyMap())
     }
 }
 
@@ -260,30 +265,30 @@ internal class RegionalLandmarkPack(
  * thread; never throws.
  */
 internal fun loadRegionalLandmarkPack(source: RegionalPackSource?): RegionalLandmarkPack? {
-    val onDisk = source as? RegionalPackSource.OnDisk ?: return null
+    val whole = source as? RegionalPackSource.Whole ?: return null
     return runCatching {
-        val anchorsFile = anchorsFileBeside(onDisk.file)?.takeIf { it.isFile && it.length() <= MAX_ANCHORS_FILE_BYTES }
-            ?: return null
-        val anchors = parseRegionalLandmarkAnchors(anchorsFile.readText())
+        val anchors = parseRegionalLandmarkAnchors(whole.anchorsText() ?: return null)
         if (anchors.isEmpty()) null
-        else RegionalLandmarkPack(onDisk.pack, onDisk.file, anchors, Scene3DAsset.meshTriangles(onDisk.file))
+        else RegionalLandmarkPack(whole.pack, whole, anchors, whole.meshTriangles())
     }.getOrNull()
 }
 
 /**
- * Decision 1988: the downloaded landmarks of [region]'s world: its own pack's,
+ * Decision 1988: the landmarks of [region]'s world beside the bundled ones: its own pack's,
  * or, where that one is bundled (northern Taiwan), the pack that adds to it
  * ([RegionalM3daRuntimeResolver.supplementarySourceFor]). `null` when neither is
- * on the disk: the bundled ones are drawn alone. The added pack is not opened
+ * on the device: the bundled ones are drawn alone. Taiwan's come with the game,
+ * among [installed]'s assets (decision 2287). The added pack is not opened
  * while [memoryDegraded]. Runs off the main thread; never throws.
  */
 internal fun loadRegionalLandmarks(
     region: WorldRegionInfo?,
     packRoot: File?,
     memoryDegraded: Boolean,
+    installed: InstalledSceneAssets? = null,
     externalRootFor: (RegionalM3daPack) -> File? = { null },
 ): RegionalLandmarkPack? {
-    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, packRoot, externalRootFor))?.let { return it }
+    loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.sourceFor(region, packRoot, installed, externalRootFor))?.let { return it }
     if (memoryDegraded) return null
-    return loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.supplementarySourceFor(region, packRoot, externalRootFor))
+    return loadRegionalLandmarkPack(RegionalM3daRuntimeResolver.supplementarySourceFor(region, packRoot, installed, externalRootFor))
 }

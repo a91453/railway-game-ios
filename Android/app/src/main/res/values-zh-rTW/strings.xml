@@ -26,9 +26,9 @@
     <string name="unsaved_switch_discard_action">不儲存直接切換</string>
     <string name="mode_2d">2D</string>
     <string name="mode_3d">3D</string>
-    <string name="preset_overview">俯瞰戰略</string>
+    <string name="preset_overview">全景俯瞰</string>
     <string name="preset_taipei">台北車站</string>
-    <string name="preset_101">台北101</string>
+    <string name="preset_101">台北 101</string>
     <string name="preset_hong_kong_station">香港站</string>
     <string name="preset_tsim_sha_tsui">尖沙咀</string>
     <string name="preset_osaka_station">大阪站</string>
@@ -58,7 +58,7 @@
     <string name="camera_desc_overview">從高空俯瞰主要路網</string>
     <string name="camera_desc_overview_region">從高空俯瞰這張地圖的主要區域</string>
     <string name="camera_desc_taipei">台北車站與高架鐵道群</string>
-    <string name="camera_desc_101">信義區天際線與台北101</string>
+    <string name="camera_desc_101">信義區天際線與台北 101</string>
     <string name="camera_desc_hong_kong_station">香港站與中環海濱</string>
     <string name="camera_desc_tsim_sha_tsui">尖沙咀鐘樓與海濱</string>
     <string name="camera_desc_osaka_station">大阪站與梅田一帶</string>
@@ -69,7 +69,7 @@
     <string name="camera_desc_candle_bridge">凱米河上的伐木工蠟燭橋</string>
     <string name="camera_desc_first_station">這張地圖的第一座車站</string>
     <string name="camera_desc_map_centre">這張地圖的正中央</string>
-    <string name="camera_desc_train">鎖定線上行駛列車即時跟拍</string>
+    <string name="camera_desc_train">鎖定線上行駛列車即時跟車</string>
     <string name="camera_gesture_hint">單指／觸控筆旋轉視角 · 雙指或滾輪縮放 · 雙指拖曳平移 · 兩指並排往上推，平視天際線</string>
     <string name="input_shortcuts_hint">快捷鍵：Space 暫停 · 1–4 倍速 · E 建設 · L/P/T/B/G/C/F/M/H 面板（Shift+S 設定）· WASD／方向鍵平移 · +/- 縮放 · Esc 關閉</string>
 
@@ -410,8 +410,8 @@
     <string name="storage_region_taipei">台灣北部</string>
     <string name="storage_region_taipei_north">台灣北部更多地標</string>
     <string name="storage_region_taiwan_south">台灣南部</string>
-    <string name="storage_region_kansai">日本京阪神</string>
-    <string name="storage_region_kyushu">日本九州</string>
+    <string name="storage_region_kansai">京阪神</string>
+    <string name="storage_region_kyushu">九州・山口</string>
     <string name="storage_region_hong_kong">香港</string>
     <string name="storage_region_rovaniemi">芬蘭羅瓦涅米</string>
     <string name="storage_status_bundled">內建</string>
@@ -458,9 +458,9 @@
         <item quantity="other">可以玩了，但還缺 %1$d 個部分。</item>
     </plurals>
     <!-- Decision 2250: a download that waits for the player, and removing a downloaded map. -->
-    <string name="storage_download_wait_wifi">正在等 Wi-Fi。連上後會自動開始下載，也可以現在就用行動數據下載。</string>
+    <string name="storage_download_wait_wifi">正在等 Wi-Fi。連上後會自動開始下載，也可以現在就用行動網路下載。</string>
     <string name="storage_download_wait_permission">Google Play 需要你同意才能下載這張地圖。遊戲可能會先更新並重新啟動；如果重新啟動了，請再下載一次。</string>
-    <string name="storage_download_use_mobile_action">使用行動數據</string>
+    <string name="storage_download_use_mobile_action">使用行動網路</string>
     <string name="storage_download_allow_action">前往 Google Play 確認</string>
     <string name="storage_download_error_confirm">Google Play 目前無法請你確認。請連上 Wi-Fi 後再試一次。</string>
     <string name="storage_remove_action_fmt">移除已下載的地圖（%1$s）</string>
@@ -636,8 +636,8 @@
     <string name="region_pick_heading">選擇地圖</string>
     <string name="region_pick_name_taiwan">台灣</string>
     <string name="region_pick_name_hongkong">香港</string>
-    <string name="region_pick_name_fukuoka">九州與山口</string>
-    <string name="region_pick_name_kansai">關西</string>
+    <string name="region_pick_name_fukuoka">九州・山口</string>
+    <string name="region_pick_name_kansai">京阪神</string>
     <string name="region_pick_name_rovaniemi">羅瓦涅米</string>
     <string name="region_pick_always_free">永久免費</string>
     <string name="region_pick_owned">可以遊玩</string>

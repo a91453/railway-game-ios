@@ -71,7 +71,7 @@ class CameraPresets3DTest {
         val titles = CameraPresets3D.labels("taiwan").map { stringNames[it.title] }
         assertEquals(listOf("preset_overview", "preset_taipei", "preset_101", "preset_train"), titles)
         val zh = shownTexts("taiwan", "values-zh-rTW")
-        assertTrue("台北車站" in zh && "台北101" in zh)
+        assertTrue("台北車站" in zh && "台北 101" in zh)
         val en = shownTexts("taiwan", "values")
         assertTrue("Taipei Stn" in en && "Taipei 101" in en)
     }

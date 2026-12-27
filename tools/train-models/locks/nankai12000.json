@@ -36,35 +36,35 @@
       "triangles" : 64
     },
     "set-nankai12000-car" : {
-      "hash" : "d0f827df7552118",
+      "hash" : "1d0964ca9e3bf5ad",
       "triangles" : 3120
     },
     "set-nankai12000-carBack" : {
-      "hash" : "5bdc1993416bf669",
+      "hash" : "bbd2a8b06f47fdc3",
       "triangles" : 3120
     },
     "set-nankai12000-head" : {
-      "hash" : "eecc85034b7a8255",
+      "hash" : "38fdac57f101a008",
       "triangles" : 4126
     },
     "set-nankai12000-tail" : {
-      "hash" : "5514aab7c80726cb",
+      "hash" : "9cec06fef301d048",
       "triangles" : 4206
     },
     "set-nankai12000Far-car" : {
-      "hash" : "8d20e9db3949ad4d",
+      "hash" : "d4bcc98d7abb7a52",
       "triangles" : 1292
     },
     "set-nankai12000Far-carBack" : {
-      "hash" : "dca1eb20f04166a0",
+      "hash" : "3f414ef219d2bb24",
       "triangles" : 1292
     },
     "set-nankai12000Far-head" : {
-      "hash" : "4fe8646b420a50a2",
+      "hash" : "c24ad0a9793f6add",
       "triangles" : 2014
     },
     "set-nankai12000Far-tail" : {
-      "hash" : "26cfa384f330f919",
+      "hash" : "7eed7638a763b4a7",
       "triangles" : 2062
     }
   }

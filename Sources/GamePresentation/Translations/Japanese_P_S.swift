@@ -297,7 +297,7 @@ Range	範囲
 Rank {0}	{0}位
 Raohe Night Market	饒河街夜市
 Rapid	快速
-Raster Grids on Land Utilization	Raster Grids on Land Utilization
+Raster Grids on Land Utilization	土地利用ラスターデータ（Raster Grids on Land Utilization）
 Rate a year	年利
 Rate {0} / min	レート {0}／分
 Re-form the line's trains	路線の列車を組み替える
@@ -481,6 +481,7 @@ Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
+Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
@@ -1164,6 +1165,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。

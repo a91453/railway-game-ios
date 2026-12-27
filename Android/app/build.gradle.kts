@@ -241,6 +241,9 @@ android {
     androidResources {
         // MapLibre reads tiles at offsets inside the file: stored, not deflated.
         noCompress += "pmtiles"
+        // Decision 2287: so are the 3D packs, mapped where they lie (InstalledSceneAssets.kt);
+        // the bundle's settings carry this to the asset packs' APKs.
+        noCompress += "m3da"
     }
     // Decision 1986: an error stops the build, here and in a release's lintVital.
     // AGP always writes the text, XML and HTML reports that list every warning
@@ -257,6 +260,8 @@ android {
     }
     // Decision 2232: on-demand Play Asset Delivery regional asset packs (4 / 100 quota).
     assetPacks += listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")
+    // Decision 2287: Taiwan's 3D landmarks, installed with the game (5 / 100 quota).
+    assetPacks += listOf(":pack_taiwan_3d")
 }
 
 // Decision 1737 & 1799: strict allowlist for merged manifest permissions
@@ -551,6 +556,7 @@ tasks.withType<Test>().configureEach {
         rootDir.resolve("pack_kyushu/build.gradle.kts"),
         rootDir.resolve("pack_kansai/build.gradle.kts"),
         rootDir.resolve("pack_rovaniemi/build.gradle.kts"),
+        rootDir.resolve("pack_taiwan_3d/build.gradle.kts"),
         repository.resolve("tools/android-probe/build-jnilibs.sh"),
         repository.resolve("tools/android-probe/stage-pad-packs.py"),
         repository.resolve(".github/workflows/android-release-aab.yml"),

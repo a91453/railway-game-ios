@@ -54,14 +54,18 @@ final class KansaiStationTrackAlignmentTests: XCTestCase {
 
     // MARK: - The rule
 
-    /// Only Shin-Osaka has a ceiling over its rails: every other station
-    /// landmark reads the rails under it as it did.
-    func testOnlyShinOsakaHasACeiling() {
+    /// Only Shin-Osaka and, since decision 2273, Shalun beside high-speed
+    /// Tainan have a ceiling over their rails: every other station landmark
+    /// reads the rails under it as it did.
+    func testOnlyShinOsakaAndShalunHaveACeiling() throws {
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.maxRailAboveGround, 15)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.railHeight, 5.9)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.keepsBelow, 1.2)
         XCTAssertNil(Map3DStationLandmark(railHeight: 7).maxRailAboveGround)
-        for landmark in Map3DLandmarkRegistry.landmarks where landmark.id != Map3DShinOsakaStation.registration.id {
+        let shalun = try XCTUnwrap(Map3DTainanHSRStation.shalun.station?.maxRailAboveGround)
+        XCTAssertLessThan(shalun, try XCTUnwrap(Map3DTainanHSRStation.registration.station?.railHeight), "under the high-speed line's rails")
+        let ceilings = [Map3DShinOsakaStation.registration.id, Map3DTainanHSRStation.shalun.id]
+        for landmark in Map3DLandmarkRegistry.landmarks where !ceilings.contains(landmark.id) {
             XCTAssertNil(landmark.station?.maxRailAboveGround, landmark.id)
         }
     }

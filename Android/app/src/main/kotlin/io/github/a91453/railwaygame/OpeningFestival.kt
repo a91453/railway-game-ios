@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -75,13 +76,17 @@ internal class OpeningFestival(
     }
 }
 
-/** The landmarks the map of [region] draws, its downloaded packs' too. Reads the disk: off the main thread. */
-internal fun openingLandmarksOf(region: WorldRegionInfo?, regionalPackRoot: File?): List<OpeningLandmark> {
+/** The landmarks the map of [region] draws, those installed with the game (decision 2287) and its downloaded packs' too. Reads the disk: off the main thread. */
+internal fun openingLandmarksOf(
+    region: WorldRegionInfo?,
+    regionalPackRoot: File?,
+    installed: InstalledSceneAssets? = null,
+): List<OpeningLandmark> {
     val resolver = RegionalM3daRuntimeResolver
-    val downloaded = listOf(resolver.sourceFor(region, regionalPackRoot), resolver.supplementarySourceFor(region, regionalPackRoot))
+    val packed = listOf(resolver.sourceFor(region, regionalPackRoot, installed), resolver.supplementarySourceFor(region, regionalPackRoot, installed))
         .flatMap { loadRegionalLandmarkPack(it)?.anchors.orEmpty() }
     return (if (resolver.showsTaipeiLandmarks(region)) OpeningLandmarkPhoto.BUNDLED else emptyList()) +
-        OpeningLandmarkPhoto.ofAnchors(downloaded)
+        OpeningLandmarkPhoto.ofAnchors(packed)
 }
 
 /**
@@ -103,6 +108,7 @@ internal fun OpeningFestivalEffects(
     orbitFlow: StateFlow<CameraOrbitalState?>,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val assets = LocalContext.current.applicationContext.assets
     LaunchedEffect(festival, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -129,7 +135,7 @@ internal fun OpeningFestivalEffects(
     LaunchedEffect(festival, session, isTakingPhoto, region, stations, regionalPackRoot) {
         if (!isTakingPhoto || festival.records.hasEarned(OpeningMission.STAMPS)) return@LaunchedEffect
         val frame = SceneGeoFrame.of(region, stations) ?: return@LaunchedEffect
-        val places = withContext(Dispatchers.IO) { openingLandmarksOf(region, regionalPackRoot) }
+        val places = withContext(Dispatchers.IO) { openingLandmarksOf(region, regionalPackRoot, AndroidInstalledSceneAssets(assets)) }
         orbitFlow.filterNotNull().first { OpeningLandmarkPhoto.showsLandmark(places, frame, it) }
         festival.look(OpeningFacts(hasLineOnTime = session.lineOnTime.value, deed = OpeningDeed.PHOTOGRAPHED_LANDMARK))
     }

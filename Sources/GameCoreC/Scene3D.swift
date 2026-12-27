@@ -643,8 +643,10 @@ public enum Scene3DBuilder {
     }
 
     /// Builds the 3D scene mesh centred near `(centerX, centerZ)` with detail
-    /// within `radiusMetres` (clamped to `[500, 12000]`).
-    public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float) -> Scene3DMesh {
+    /// within `radiusMetres` (clamped to `[500, 12000]`). Decision 2289: the
+    /// stations under `stationLandmarks` keep what those leave them.
+    public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float,
+                             stationLandmarks: [StationLandmarkSite] = []) -> Scene3DMesh {
         let origin = sceneOrigin(of: world)
         let radius = max(500.0, min(12_000.0, radiusMetres))
         var mesh = Scene3DMesh()
@@ -677,7 +679,7 @@ public enum Scene3DBuilder {
         //    otherwise standard platforms, yellow safety edge, Taiwanese blue canopies).
         addStations(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            quadSpecs: quadSpecs, mesh: &mesh
+            quadSpecs: quadSpecs, underLandmarks: stationsUnderLandmarks(stationLandmarks, in: world), mesh: &mesh
         )
 
         // 5. Taipei urban fabric & GameCore city buildings (strictly cleared of landmarks, river, parks & tracks).
@@ -1377,7 +1379,8 @@ public enum Scene3DBuilder {
     private static func addStations(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
-        quadSpecs: [QuadSceneLayoutSpec], mesh: inout Scene3DMesh
+        quadSpecs: [QuadSceneLayoutSpec], underLandmarks: [StationID: StationLandmarkSite.Platforms],
+        mesh: inout Scene3DMesh
     ) {
         let coveredStations = Set(quadSpecs.flatMap(\.coveredStations))
         for station in world.stations where !station.isDepot {
@@ -1386,30 +1389,30 @@ public enum Scene3DBuilder {
             let sz = Float((Double(station.point.y) - origin.y) / unitsPerMetre)
             if abs(sx - centerX) > radius + 300 || abs(sz - centerZ) > radius + 300 { continue }
 
-            // Find nearest track elevation & orientation near the station.
             let groundY = groundHeightMetres(world: world, worldX: Double(station.point.x), worldY: Double(station.point.y))
             var bestElev = groundY
             var bestYaw: Float = 0
-            var bestDistSq: Float = 160.0 * 160.0
-            for edge in world.network.edges {
-                guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
-                for i in 0..<(geom.points.count - 1) {
-                    let p = geom.points[i]
-                    let px = Float((Double(p.x) - origin.x) / unitsPerMetre)
-                    let pz = Float((Double(p.y) - origin.y) / unitsPerMetre)
-                    let dSq = (px - sx) * (px - sx) + (pz - sz) * (pz - sz)
-                    if dSq < bestDistSq {
-                        bestDistSq = dSq
-                        bestElev = Float(Double(p.z) / unitsPerMetre) + railLift
-                        let q = geom.points[i + 1]
-                        let qx = Float((Double(q.x) - origin.x) / unitsPerMetre)
-                        let qz = Float((Double(q.y) - origin.y) / unitsPerMetre)
-                        bestYaw = atan2(qz - pz, qx - px)
-                    }
+            let platforms = platformPlaces(of: station.id, in: world)
+            if platforms.isEmpty {
+                // Find nearest track elevation & orientation near the station.
+                (bestElev, bestYaw) = nearestTrack(to: (sx, sz), world: world, origin: origin) ?? (groundY, 0)
+                if bestElev < groundY - 2.0 { continue }
+            } else {
+                // Decision 2289: its own platforms, not another line's track passing nearer. One
+                // whose platforms are all in tunnels has nothing on the ground, as no tunnel is
+                // drawn; nor has one all of whose others a station landmark takes the place of.
+                func away(_ platform: StationPlatformPlace) -> Double {
+                    let dx = Double(platform.middle.x - station.point.x), dy = Double(platform.middle.y - station.point.y)
+                    return dx * dx + dy * dy
                 }
+                let landmark = underLandmarks[station.id] ?? .none
+                guard let platform = platforms.filter({ $0.structure != .tunnel && !landmark.suppresses($0.structure) })
+                    .min(by: { away($0) < away($1) }) else { continue }
+                bestElev = Float(Double(platform.middle.z) / unitsPerMetre) + railLift
+                bestYaw = Float(atan2(Double(platform.direction.dy), Double(platform.direction.dx)))
             }
 
-            // Underground station (like A1 Taipei Main Station): draw sleek ground-level entry hall.
+            // In a cutting, on the ground's top like its track (the land is not cut).
             let platY = bestElev < groundY - 2.0 ? groundY : bestElev
             // Platform slab
             mesh.addBox(
@@ -1428,6 +1431,8 @@ public enum Scene3DBuilder {
                     wallSurface: .nightLit, roofSurface: .nightLit
                 )
             }
+            // Decision 2289: under a station landmark's own roof, no canopy.
+            if underLandmarks[station.id] != nil { continue }
             // Taiwanese blue station canopy roof
             mesh.addBox(
                 cx: sx, cz: sz, halfW: 42.0, halfD: 7.0,
@@ -1449,9 +1454,33 @@ public enum Scene3DBuilder {
         if !quadSpecs.isEmpty {
             addQuadPlatforms(
                 specs: quadSpecs, world: world, origin: origin,
-                centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh
+                centerX: centerX, centerZ: centerZ, radius: radius, underLandmarks: underLandmarks, mesh: &mesh
             )
         }
+    }
+
+    /// The height of the rails and the way of the track nearest `place`
+    /// (scene metres), within 160 m.
+    private static func nearestTrack(to place: (x: Float, z: Float), world: GameWorld, origin: (x: Double, y: Double)) -> (height: Float, yaw: Float)? {
+        var best: (height: Float, yaw: Float)?
+        var bestDistSq: Float = 160.0 * 160.0
+        for edge in world.network.edges {
+            guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
+            for i in 0..<(geom.points.count - 1) {
+                let p = geom.points[i]
+                let px = Float((Double(p.x) - origin.x) / unitsPerMetre)
+                let pz = Float((Double(p.y) - origin.y) / unitsPerMetre)
+                let dSq = (px - place.x) * (px - place.x) + (pz - place.z) * (pz - place.z)
+                if dSq < bestDistSq {
+                    bestDistSq = dSq
+                    let q = geom.points[i + 1]
+                    let qx = Float((Double(q.x) - origin.x) / unitsPerMetre)
+                    let qz = Float((Double(q.y) - origin.y) / unitsPerMetre)
+                    best = (Float(Double(p.z) / unitsPerMetre) + railLift, atan2(qz - pz, qx - px))
+                }
+            }
+        }
+        return best
     }
 
     private static func addQuadPlatforms(
@@ -1461,6 +1490,7 @@ public enum Scene3DBuilder {
         centerX: Float,
         centerZ: Float,
         radius: Float,
+        underLandmarks: [StationID: StationLandmarkSite.Platforms],
         mesh: inout Scene3DMesh
     ) {
         let segments = QuadScenePlatformSolver.solvePlatforms(
@@ -1474,6 +1504,8 @@ public enum Scene3DBuilder {
         for seg in segments where seg.spine.count >= 2 {
             let mid = seg.spine[seg.spine.count / 2]
             if abs(mid.x - centerX) > rLimit || abs(mid.z - centerZ) > rLimit { continue }
+            // Decision 2289.
+            if underLandmarks[seg.station]?.suppresses(seg.structure) == true { continue }
 
             // 1. Single explicit platform slab with closed ends.
             mesh.addPolylineRibbon(
@@ -1808,7 +1840,8 @@ public func worldSceneMesh(
     if let cached = box.cachedScene3D, box.cachedScene3DKey == key {
         mesh = cached
     } else {
-        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres)
+        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres,
+                                    stationLandmarks: box.stationLandmarks)
         box.cachedScene3D = mesh
         box.cachedScene3DKey = key
     }

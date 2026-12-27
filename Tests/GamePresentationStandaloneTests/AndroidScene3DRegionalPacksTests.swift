@@ -288,12 +288,15 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         let latitude: Double
         let longitude: Double
         let baseHeight: Float
+        /// Decision 2289: only a station's landmark has it.
+        let stationSuppression: AndroidScene3DRegionalPacks.StationSuppression?
     }
 
     /// The region's anchors as its file holds them, by name.
     private static func anchorRecords(of region: AndroidScene3DRegionPack) throws -> [AnchorRecord] {
         try XCTUnwrap(manifests[region]).anchors
-            .map { AnchorRecord(name: $0.name, latitude: $0.latitude, longitude: $0.longitude, baseHeight: $0.baseHeight) }
+            .map { AnchorRecord(name: $0.name, latitude: $0.latitude, longitude: $0.longitude, baseHeight: $0.baseHeight,
+                                stationSuppression: $0.stationSuppression) }
             .sorted { $0.name < $1.name }
     }
 
@@ -339,6 +342,44 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             XCTAssertEqual(anchors.map(\.name), landmarks.sorted(), "\(region)")
             XCTAssertEqual(Set(landmarks).count, landmarks.count, "\(region) repeats a landmark")
         }
+    }
+
+    /// Decision 2289: every station's landmark of the live maps, and no other,
+    /// tells Android what its registration says of the generic stations under it.
+    func testStationLandmarksTellWhatTheyTakeThePlaceOf() throws {
+        var told: [String: AndroidScene3DRegionalPacks.StationSuppression] = [:]
+        for region in Self.downloads {
+            for anchor in try XCTUnwrap(Self.manifests[region]).anchors { told[anchor.name] = anchor.stationSuppression }
+        }
+        let maps = Set(["taiwan"] + [OverseasMap.kansai, .fukuoka, .hongKong, .rovaniemi].map(\.packFolder))
+        let stations = Map3DLandmarkRegistry.landmarks.filter { $0.station != nil && maps.contains($0.map) }
+        XCTAssertEqual(Set(told.keys), Set(stations.map(\.id)))
+        print("ANDROID-STATION-LANDMARKS \(told.count): \(Dictionary(grouping: told.values, by: \.suppressesPlatforms).mapValues(\.count))")
+        for registration in stations {
+            let station = try XCTUnwrap(registration.station), own = try XCTUnwrap(told[registration.id])
+            XCTAssertEqual(own.suppressesPlatforms, "\(station.suppressesPlatforms)", registration.id)
+            XCTAssertEqual(own.railHeight, station.railHeight, registration.id)
+            XCTAssertEqual(own.keepsBelow, station.keepsBelow, registration.id)
+            XCTAssertEqual(own.maxRailAboveGround, station.maxRailAboveGround, registration.id)
+            XCTAssertEqual(own.platformReach, station.platformReach, registration.id)
+            XCTAssertEqual(own.sink, registration.sink, registration.id)
+            // An outline GameCoreC takes, all of the far model in it.
+            XCTAssertTrue((3...256).contains(own.footprint.count), "\(registration.id): \(own.footprint.count) corners")
+            let ring = own.footprint.map { (x: $0[0], y: $0[1]) }
+            let box = Map3DHongKongLandmark.body(of: registration.model(full: false))
+            XCTAssertEqual((ring.map(\.x).max()! - ring.map(\.x).min()!) / 2, box.x, accuracy: 0.11, registration.id)
+            XCTAssertEqual((ring.map(\.y).max()! - ring.map(\.y).min()!) / 2, box.y, accuracy: 0.11, registration.id)
+        }
+        // The ones a player told of, by what they are.
+        XCTAssertEqual(told["hakata-station"]?.railHeight, 11.1)
+        XCTAssertEqual(told["hakata-station"]?.suppressesPlatforms, "none")
+        // An entry without it reads as it did, and is written as it was.
+        let before = #"{"baseHeight":0,"latitude":25,"longitude":121.5,"name":"a"}"#
+        let read = try JSONDecoder().decode(AnchorRecord.self, from: Data(before.utf8))
+        XCTAssertNil(read.stationSuppression)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        XCTAssertEqual(String(decoding: try encoder.encode(read), as: UTF8.self), before)
     }
 
     /// Writes nothing unless `ANDROID_SCENE3D_REGIONAL_WRITE` names a folder.

@@ -36,35 +36,35 @@
       "triangles" : 92
     },
     "set-kintetsu5820-car" : {
-      "hash" : "e4a646accd9f04f2",
+      "hash" : "3d859bd383cda769",
       "triangles" : 3248
     },
     "set-kintetsu5820-head" : {
-      "hash" : "19f165b2968e1230",
+      "hash" : "ea47afeb6159135b",
       "triangles" : 4090
     },
     "set-kintetsu5820-panto" : {
-      "hash" : "396f5f26da427f89",
+      "hash" : "8298e66bbdeef1dc",
       "triangles" : 3860
     },
     "set-kintetsu5820-tail" : {
-      "hash" : "6ddea0cbf8b97f04",
+      "hash" : "ed53e0a8eaa3c7d5",
       "triangles" : 4090
     },
     "set-kintetsu5820Far-car" : {
-      "hash" : "5cb872561be3f07e",
+      "hash" : "94267e1c12198e4",
       "triangles" : 1432
     },
     "set-kintetsu5820Far-head" : {
-      "hash" : "6f16804a101f4b78",
+      "hash" : "d405dccbfa06b970",
       "triangles" : 1968
     },
     "set-kintetsu5820Far-panto" : {
-      "hash" : "8f1caa5364cf69be",
+      "hash" : "de37fee8c35da7b6",
       "triangles" : 1660
     },
     "set-kintetsu5820Far-tail" : {
-      "hash" : "dee95a4602a3a0e",
+      "hash" : "4a8e89787bda2554",
       "triangles" : 1968
     }
   }

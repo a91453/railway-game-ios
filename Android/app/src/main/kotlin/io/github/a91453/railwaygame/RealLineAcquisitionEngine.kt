@@ -148,6 +148,8 @@ internal object RealLineAcquisitionEngine {
             "keihan:KH" -> name == "淀屋橋"
             "keihan:KHN" -> name == "天滿橋"
             "jrwest:HRK" -> name == "京都"
+            // Decision 2273: the building across the end of its tracks.
+            "tra:SHALUN" -> name == "沙崙"
             else -> false
         }
 

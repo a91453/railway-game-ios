@@ -204,6 +204,8 @@ class Scene3DMeshData internal constructor(
     val buildNanos: Long,
     /** Decision 2035: the platforms with screen doors in the world it was built of, as they are now. */
     internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
+    /** Decision 2289: by a station landmark's name, the scene height of the drawn rails its own go on; none for one on the ground. */
+    internal val stationRails: Map<String, Float> = emptyMap(),
 )
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
@@ -432,6 +434,8 @@ class GameSession internal constructor(
     /** Decision 1712: the trains whose per-car poses each tick reads (the 3D map's drawn trains). */
     @Volatile private var carPoseTrainIds: IntArray = IntArray(0)
     private val carPoseSource = CarPoseSource()
+    /** Decision 2289: the station landmarks GameCoreC holds, in its order. The GameCore thread's own; before [loop], which reads it. */
+    private var stationLandmarks: List<RegionalLandmarkAnchor> = emptyList()
 
     @Volatile private var loop = thread(name = "GameCore") { run() }
 
@@ -546,6 +550,8 @@ class GameSession internal constructor(
         // The same game with the line in it, not another save: what the player follows and has open stays.
         GameCoreNative.free(ctx.world)
         ctx.world = bought.world
+        // Decision 2289: nor have the landmarks standing on it gone.
+        GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))
         ctx.appliedSpeed = null
         unsaved.markPlayerChange()
         ctx.analysis.clear()
@@ -617,6 +623,19 @@ class GameSession internal constructor(
     fun requestScene3D(centerX: Float, centerZ: Float, radius: Float = 6500f) {
         pendingScene3D = Scene3DRequest(centerX, centerZ, radius)
         wakeLoop()
+    }
+
+    /**
+     * Decision 2289: the landmarks the 3D map has stood on its land. Where the stations' own among
+     * them are others than before, the land is built anew without the generic stations they take the
+     * place of; told the same again, nothing is done.
+     */
+    fun setDrawnLandmarks(landmarks: List<RegionalLandmarkAnchor>) = enqueueCommand { ctx ->
+        val stations = landmarks.filter { it.station != null }.sortedBy { it.name }
+        if (GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stations)) == 1) {
+            stationLandmarks = stations
+            buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
+        }
     }
 
     /** Purchases & constructs a real Taiwan catalog corridor atomically on the GameCore thread. */
@@ -1013,6 +1032,7 @@ class GameSession internal constructor(
     private fun swapActiveWorld(ctx: LoopContext, newWorld: Long, fresh: Boolean) {
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
+        stationLandmarks = emptyList()
         ctx.appliedSpeed = null
         realLineDesk.worldChanged()
         selectedLineIndex = null
@@ -1285,7 +1305,14 @@ class GameSession internal constructor(
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors)
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world))
+    }
+
+    /** Decision 2289: [Scene3DMeshData.stationRails] of the land just built. */
+    private fun stationRails(world: Long): Map<String, Float> {
+        if (stationLandmarks.isEmpty()) return emptyMap()
+        val heights = GameCoreNative.suppressedStationRails(world) ?: return emptyMap()
+        return stationLandmarks.map { it.name }.zip(heights.asIterable()).filter { it.second.isFinite() }.toMap()
     }
 
     /** Decision 2035: after [refreshCatalogLines], whose names tell the lines built from the catalog. */

@@ -119,24 +119,25 @@ enum Map3DZhinanTempleGrove {
         drapes: true)
 }
 
-/// Sun Moon Lake's Wenwu Temple's grove, round its three halls from its
-/// middle hall: on the west, the hill behind to the north and the east;
-/// none on the south, toward the lake, the archway and the forecourt.
+/// Sun Moon Lake's Wenwu Temple's grove, round its precinct
+/// (``Map3DWenwuTemple``): on the west, the hill behind to the north and the
+/// east; none on the south, toward the lake, the archway and the forecourt.
+/// Decision 2282: without the trees and banks that stood where the whole
+/// precinct now does (five near, four far); the rest where they were.
 enum Map3DWenwuMainHallGrove {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-wenwu-main-hall-grove", map: "taiwan",
-        // The middle hall's middle (``Map3DWenwuMainHall``), moved 0.72 m
-        // west and 22.81 m north: `--centre`'s shift of the grove, which
-        // has none on the lake's side.
-        latitude: 23.8701449, longitude: 120.9276739,
+        // The middle hall's middle, moved 2.53 m east and 22.81 m north:
+        // `--centre`'s shift of the grove, which has none on the lake's side.
+        latitude: 23.8701449, longitude: 120.9277058,
         // Its banks down to 1 m under the lowest ground under it, 15.88 m
         // below the ground at the middle hall.
         sink: 15.88,
         palette: Map3DLandmarkGroves.palette,
         encoded: encoded,
-        // 143.0 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
+        // 136.5 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
         // below.
-        size: (143.04, 92.48, 46.85),
+        size: (136.54, 92.48, 46.85),
         drapes: true)
 }
 
