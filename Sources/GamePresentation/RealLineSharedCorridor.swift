@@ -202,10 +202,14 @@ struct SharedCorridorSpec: Hashable, Sendable {
     /// lines whose real track is one, laid on one drawing, have no other
     /// ground to lie on.
     let sharesUnderSimpleRules: Bool
+    /// Decision 2305: the lane the line is laid in where it cannot be laid on
+    /// the other's track, which stands on its own real way (bought first).
+    /// `nil` for a line whose way is clear of the other's.
+    let besideHost: RealLineLane?
 
     init(
         line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = [],
-        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false
+        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, besideHost: RealLineLane? = nil
     ) {
         self.line = line
         self.host = host
@@ -216,6 +220,7 @@ struct SharedCorridorSpec: Hashable, Sendable {
         self.overtaking = overtaking
         self.joinsByTurnouts = joinsByTurnouts
         self.sharesUnderSimpleRules = sharesUnderSimpleRules
+        self.besideHost = besideHost
     }
 }
 
@@ -271,7 +276,7 @@ extension SharedCorridorSpec {
     )
     static let kankuOnNankai = SharedCorridorSpec(
         line: "jrwest:S", host: "nankai:NKA", merge: .past("臨空城"), diverge: .before("關西機場"),
-        joinsByTurnouts: true, sharesUnderSimpleRules: true
+        joinsByTurnouts: true, sharesUnderSimpleRules: true, besideHost: RealLineLane(beside: "nankai:NKA", offset: -25, turnCosine: 0.5)
     )
 
     /// Decision 1823: the Zhonghe–Xinlu Line's Xinzhuang branch on the

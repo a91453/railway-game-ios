@@ -2610,7 +2610,7 @@ extension RealLineLaying {
         if Self.corridorSpec(of: line.id)?.joinsByTurnouts == true, !landCheckOnly, RealLineClearing.left(in: world, for: line) != nil {
             first.onlyOnSharedTrack = true
         }
-        let laid = first.laidOffer(for: line)
+        let laid = first.laidOfferOnceClear(for: line)
         if landCheckOnly { return laid.offer }
         // Decision 528: refused where the same line, bought and removed
         // before, left its track, laid again on the world without that
@@ -2645,7 +2645,7 @@ extension RealLineLaying {
             laying.trackProfiles = trackProfiles
             laying.lanes = lanes
             laying.trackLevels = trackLevels
-            let again = laying.laidOffer(for: line)
+            let again = laying.laidOfferOnceClear(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
             // beside the company's track (SHARED-STATION-LEVEL): not
@@ -2656,7 +2656,7 @@ extension RealLineLaying {
             // at every height). Only then: a line laid beside another's
             // (the Neiwan Line) would be laid under it on its real way.
             if again.offer.acquisition == nil {
-                let stood = laying.laidOffer(for: line, whereItStood: true)
+                let stood = laying.laidOfferOnceClear(for: line, whereItStood: true)
                 if stood.offer.acquisition != nil { return (stood.offer, cleared) }
             }
             return (again.offer, cleared)
@@ -2715,6 +2715,39 @@ extension RealLineLaying {
         }
     }
 
+    /// Decision 2305: `line` as ``laidOffer(for:whereItStood:)`` lays it, but
+    /// for one that shares another company's track over turnouts
+    /// (``SharedCorridorSpec/joinsByTurnouts``) while a train runs over where
+    /// they would go: refused until it has passed, as a loop built in its way
+    /// is, rather than laid for good on a second viaduct over the sea. Laid
+    /// off that track only where it could not be on it without the trains
+    /// either.
+    private func laidOfferOnceClear(for line: RealBranchLine, whereItStood: Bool = false) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
+        guard sharesCorridors, !onlyOnSharedTrack, !landCheckOnly, let spec = Self.corridorSpec(of: line.id), spec.joinsByTurnouts,
+              world.acquisition(of: spec.host) != nil else { return laidOffer(for: line, whereItStood: whereItStood) }
+        func sharing(in world: GameWorld) -> (offer: RealLineOffer, laid: RealLineAcquisition?) {
+            var sharing = on(world)
+            sharing.onlyOnSharedTrack = true
+            return sharing.laidOffer(for: line, whereItStood: whereItStood)
+        }
+        func isShared(_ laid: (offer: RealLineOffer, laid: RealLineAcquisition?)) -> Bool {
+            laid.offer.acquisition?.pieces.contains { $0.gaps != nil } == true
+        }
+        let laid = sharing(in: world)
+        if isShared(laid) { return laid }
+        var clear = world.pricingCopy()
+        var held: TrainID?
+        for train in world.trains where train.position != nil {
+            if world.assignedLine(of: train.id) != nil { try? clear.unassignTrain(train.id) }
+            if clear.train(id: train.id)?.execution != nil { try? clear.stopTrainService(train.id) }
+            if (try? clear.unplaceTrain(train.id)) != nil, held == nil { held = train.id }
+        }
+        if let held, isShared(sharing(in: clear)) {
+            return (RealLineOffer(line: line, acquisition: nil, price: nil, problem: GameError.trackReserved(held).playerMessage(in: language)), nil)
+        }
+        return laid.offer.acquisition == nil ? laidOffer(for: line, whereItStood: whereItStood) : laid
+    }
+
     /// ``offer(for:)`` without taking up what the line left before, and
     /// the line as laid where GameCore refused it.
     /// With `whereItStood`, on its real way, no station moved beside the
@@ -2767,6 +2800,13 @@ extension RealLineLaying {
         var plain = self
         plain.sharesCorridors = false
         let again = plain.laidOfferOnItsWay(for: line, whereItStood: whereItStood)
+        // Decision 2305: the other line's track stands on this one's real way
+        // where it was bought first: then beside it.
+        if again.offer.acquisition == nil, let beside = Self.corridorSpec(of: line.id)?.besideHost, lanes[line.id] == nil {
+            plain.lanes[line.id] = [beside]
+            let moved = plain.laidOfferOnItsWay(for: line, whereItStood: whereItStood)
+            if moved.offer.acquisition != nil { return moved }
+        }
         return again.offer.acquisition == nil ? laid : again
     }
 
@@ -7088,12 +7128,23 @@ extension RealLineLaying {
                     "\(RealBranchLine.dataSystem(of: $0.system)):\($0.network)" == spec.host
                 }?.shares
             }.compactMap { world.acquisition(of: $0)?.line }
+            // Decision 2305: two companies' lines side by side at the end
+            // they share have no leg to the other platform of their own
+            // there, so it is told them (``SharedCorridorSpec/joinsByTurnouts``).
+            var ownTrack: [LineID: Set<TrackEdgeID>] = [:]
+            for spec in SharedCorridorSpec.declared(of: acquisition.realLine) where spec.joinsByTurnouts {
+                ownTrack[line.id] = Set(edges.joined())
+                if let host = world.acquisition(of: spec.host), let id = host.line { ownTrack[id] = Set(host.track ?? []) }
+            }
             for id in Array(Set([line.id] + hosts + hostParents)).sorted(by: { $0.rawValue < $1.rawValue }) {
                 guard let joined = world.line(id: id) else { continue }
-                try world.setLineRoutePreferences(id, to: RealLineLaying.keptToOwnPlatforms(joined.routePreferences, stops: joined.stops, in: world.network))
+                let own = ownTrack[id] ?? []
+                try world.setLineRoutePreferences(
+                    id, to: RealLineLaying.keptToOwnPlatforms(joined.routePreferences, stops: joined.stops, on: own, in: world.network)
+                )
                 for (index, pattern) in joined.patterns.enumerated() {
                     try world.setLineRoutePreferences(
-                        id, to: RealLineLaying.keptToOwnPlatforms(pattern.routePreferences, stops: joined.stops, in: world.network), pattern: index
+                        id, to: RealLineLaying.keptToOwnPlatforms(pattern.routePreferences, stops: joined.stops, on: own, in: world.network), pattern: index
                     )
                 }
             }
