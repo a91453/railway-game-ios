@@ -1,2 +1,0 @@
-en: Wuri's two stations in Taichung have their own 3D models: the Taiwan Railway station's ten waves of white eaves and red-brick platform columns, and the metro station's curved twin roof, chequered windows and covered bridge.
-zh: 臺中烏日的兩座車站有了專屬 3D 模型：臺鐵站的十道白色波浪簷與紅磚月台柱，捷運站的雙翼弧形屋頂、棋盤窗與跨線天橋。

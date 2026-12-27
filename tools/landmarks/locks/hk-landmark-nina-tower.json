@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-nina-tower: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-nina-tower" : {
+      "hash" : "572bd05844664603",
+      "triangles" : 5574
+    },
+    "hk-landmark-nina-tower-far" : {
+      "hash" : "8bbae5418580a7f1",
+      "triangles" : 2398
+    }
+  }
+}

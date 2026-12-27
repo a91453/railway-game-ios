@@ -482,6 +482,7 @@ Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します�
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
 Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
+Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.	3D車窓ビューで号車と窓側席を選べるようになり、海側と夕日側も表示されます。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
@@ -1165,6 +1166,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.	3D列車の先頭部と屋根が滑らかな曲面になり、流線形ノーズの暗い波模様が消え、帯の境目も自然になりました。
 Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
 Street bus stop	路上バス停

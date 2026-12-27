@@ -392,6 +392,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // over that. The ground is nowhere over it
         // (`Map3DFerryTerminalsAndHuisTenBoschTests`).
         "jp-landmark-huis-ten-bosch",
+        // Decision 2299, Nina Tower (`sink` 2 m) and Tsang Tai Uk (`sink`
+        // 16.35 m): this measure takes the ground at their middle for their
+        // floor, when the tower's lies 1.18 m over it, and reads the hill
+        // behind the village before it is cut away. As the map draws them
+        // (`terraces`) the ground is over none of their paving, before and
+        // after the lines beside them are bought
+        // (`Map3DHongKongTowerVillagesPortTests`).
+        "hk-landmark-nina-tower", "hk-landmark-tsang-tai-uk",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

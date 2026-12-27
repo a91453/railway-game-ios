@@ -303,6 +303,7 @@ Electric train recordings	電車の録音
 Elephant Mountain	象山
 Elevated	高架
 Elevated +{0} m	高架 +{0} m
+Elevated high-speed stations stand at their real height, and elevated roads now cross cleanly over low railway viaducts.	台湾の高架高速鉄道駅を実寸の高さに改め、高架道路が低い鉄道高架の上を自然に渡るようになりました。
 Elevated roads now cross over low railway viaducts instead of ducking under them, slip roads come down only after leaving the main road, and Taiwan's elevated roads no longer drop to the ground midway.	高架道路が低い鉄道高架の下にもぐらず、上を越えるようになりました。ランプは本線から分かれてから下り、台湾の高架道路が途中で地面まで下がることもなくなりました。
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
@@ -551,6 +552,7 @@ Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
+Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
@@ -825,12 +827,14 @@ High-speed crossovers and station tracks are drawn whole again.	高速線の渡�
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed line: riders pay {0} a kilometre, never less than the network's fare. Its stations draw travellers from within {1} km to the other high-speed stations: none for trips under {2} km, the most from {3} km. Run high-speed trains on it.	高速鉄道路線：運賃は1 kmあたり{0}で、路線網の通常運賃を下回りません。駅の半径{1} km以内から、ほかの高速鉄道駅へ向かう旅客を集めます。{2} km未満の利用はなく、{3} km以上で最も多くなります。高速列車を走らせてください。
+High-speed lines now place tall noise barriers only beside dense housing, schools and hospitals, keeping countryside views open.	高速線の高い防音壁は住宅密集地や学校・病院のそばだけになり、郊外の車窓が開けました。
 High-speed rail	高速鉄道
 High-speed rail departures	高速鉄道の発車案内
 High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+High-speed trains now appear on the 3D map around more stations and long straight stretches even before you buy the line.	路線購入前でも、より多くの高速鉄道駅や長い直線区間で高速列車が表示されるようになりました。
 High-speed trains now look out over open country: tall noise barriers stand only beside dense housing, schools and hospitals.	高速鉄道の高い防音壁は住宅密集地と学校・病院のそばだけになり、開けた平野では低い壁越しに車窓の景色を楽しめます。
 High-speed trains now show on the 3D map around more stations and along long straight stretches of line, before you buy the line.	路線を買収する前でも、3D地図のより多くの駅の周辺や長い直線区間で、高速列車が見えるようになりました。
 Hinoki Village	桧意森活村
@@ -883,6 +887,7 @@ Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Rail
 Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
+Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.	香港3D地図で天壇大仏と宝蓮禅寺、車公廟、香港観覧車、中環の高層ビル3棟を刷新しました。
 Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
 Hong Kong's Airport Express and Tung Chung line trains have new 3D models, with rounder noses, recessed windows and doors that open at stations.	香港のエアポート・エクスプレスと東涌線の列車の3Dモデルを一新しました。前面が丸みを帯び、窓に奥行きが付き、駅ではドアが開きます。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
@@ -1171,6 +1176,7 @@ Japan on the 3D map: Hanshin Koshien Stadium in Kansai with its brick walls, sil
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
 Japan · Tokyo	日本・東京圏
+Japan's 3D map adds Nobeoka Station in Miyazaki and Huis Ten Bosch in Sasebo, plus Gushan & Cijin ferry piers in Kaohsiung.	日本地図に宮崎の延岡駅と佐世保のハウステンボスを追加し、高雄の鼓山・旗津フェリー乗り場も3D化しました。
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the Kitakyushu Monorail, the trams of Kumamoto, Nagasaki and Kagoshima, the high-speed lines from Hakata to Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, the limited express from Hakata to Takeo-Onsen, the Hohi Line from Kumamoto to Oita and the Nippo Line from Kokura to Miyazaki Airport; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、北九州モノレール、熊本・長崎・鹿児島の路面電車、博多〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急、熊本〜大分の豊肥本線、小倉〜宮崎空港の日豊本線を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。

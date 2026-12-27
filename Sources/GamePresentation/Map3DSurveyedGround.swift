@@ -66,6 +66,8 @@ enum Map3DSurveyedGrounds {
         Map3DUsukiCastle.ground,
         Map3DShinAsoOhashi.ground,
         Map3DHyogoMuseumOfArt.ground,
+        Map3DHKTsangTaiUk.ground,
+        Map3DHKKwaiTsingTerminals.ground,
     ]
 }
 

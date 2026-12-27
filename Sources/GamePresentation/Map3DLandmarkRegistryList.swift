@@ -383,5 +383,9 @@ extension Map3DLandmarkRegistry {
         Map3DHyogoMuseumOfArt.registration,
         Map3DUsukiCastle.registration,
         Map3DShinAsoOhashi.registration,
+        Map3DHKNinaTower.registration,
+        Map3DHKTsangTaiUk.registration,
+        Map3DHKKwaiTsingTerminals.registration,
+        Map3DHKKatHingWai.registration,
     ]
 }
