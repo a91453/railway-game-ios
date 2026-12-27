@@ -27,6 +27,7 @@ Danhai Light Rail and Taoyuan Airport MRT trains keep better time: trains going 
 Danhai light rail train	淡海ライトレール車両
 Danjiang Bridge	淡江大橋
 Dapeng Bay	大鵬湾
+Daqing's two stations in Taichung have their own 3D models: the Taiwan Railway station's curved silver sides and oval skylights, the metro station's two bands of wavy roof, and the covered bridge that joins them.	台中・大慶の2つの駅に専用の3Dモデルが登場。台鉄の駅は銀色の曲面の外壁と楕円形の天窓の列、台中MRTの駅は波打つ2枚の屋根を再現し、2つの駅は屋根付きの空中通路でつながっています。
 Dark	ダーク
 Dark, easy on the eyes at night.	暗い配色。夜でも目にやさしい。
 Darker means a bigger change	濃いほど変化が大きい
