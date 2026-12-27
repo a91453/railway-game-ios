@@ -53,6 +53,10 @@ struct TracePlan {
 }
 
 extension GameSession {
+    /// Decision 2298: how far off the ground a platform laid on it may put
+    /// the end of its line, 1 m, about a platform's own height.
+    static let groundEndStep = WorldCoordinate.unitsPerMetre
+
     /// Decision 400 A.8: `onGround`, all of it on the ground, as the game's
     /// stations are (decision 132), whatever the tool's height and
     /// structure and the real line's tunnels and viaducts. Decision 856:
@@ -255,10 +259,16 @@ extension GameSession {
         // begins or ends (a terminal's, whose real line stops with its
         // platform: Beitun Main Station) stands at the platform's height,
         // not at the ground's right under the end: held to that, the last
-        // piece of track sloped and the platform on it was refused.
+        // piece of track sloped and the platform on it was refused. Only
+        // where the two are close (``groundEndStep``): farther, the end
+        // would stand in the air or in a pit.
         if onGround {
-            if case .point = start, levelSpans.contains(where: { $0.lowerBound <= 0 }) { looseEnds.start = true }
-            if case .point = end, levelSpans.contains(where: { $0.upperBound >= path.length }) { looseEnds.end = true }
+            if case .point = start, levelSpans.contains(where: { $0.lowerBound <= 0 }) {
+                looseEnds.start = abs(rise.node(at: 0) - from.z) <= Self.groundEndStep
+            }
+            if case .point = end, levelSpans.contains(where: { $0.upperBound >= path.length }) {
+                looseEnds.end = abs(rise.node(at: path.length) - to.z) <= Self.groundEndStep
+            }
         }
         if carriedEnds.start || looseEnds.start { from = WorldCoordinate(x: from.x, y: from.y, z: rise.node(at: 0)) }
         if carriedEnds.end || looseEnds.end { to = WorldCoordinate(x: to.x, y: to.y, z: rise.node(at: path.length)) }

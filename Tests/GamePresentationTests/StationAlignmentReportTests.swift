@@ -538,6 +538,41 @@ final class StationAlignmentReportTests: XCTestCase {
         XCTAssertLessThan(abs(tainan.across), 5)
     }
 
+    /// Decision 2298: a terminal on the ground, whose real line stops with
+    /// its platform, is sold by itself, on its real platforms; one whose
+    /// line's end would stand over 1 m off the ground, or whose platforms
+    /// would lie beside the real ones, is not.
+    func testTerminalsOnTheGroundAreSoldByThemselves() throws {
+        let osm = try Self.osm("taiwan")
+        let railways = try BundledRealData.railways()
+        let heights = try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
+        let sold = [
+            ("mrt", ["新店", "頂埔", "蘆洲", "松山", "廣慈/奉天宮", "南港展覽館"]), ("krtc", ["哈瑪星", "大寮"]), ("tymc", ["台北車站", "老街溪站"]),
+            ("tmrt", ["北屯總站", "高鐵臺中站"]), ("ntdlrt", ["淡水漁人碼頭", "崁頂"]), (GameSession.traSystem, ["蘇澳", "內灣"]),
+        ]
+        let refused = [(GameSession.traSystem, ["基隆", "八斗子", "車埕", "菁桐"]), ("mrt", ["迴龍"]), ("afr_sched", ["阿里山"])]
+        for (isSold, list) in [(true, sold), (false, refused)] {
+            for (system, names) in list {
+                for name in names {
+                    let place = try BundledRealData.station(name, in: system).coordinate
+                    let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: place.latitude, longitudeDegrees: place.longitude))
+                    var world = GameWorld.newGame(anchor: anchor, bounds: try WorldBounds(width: 1 << 18, height: 1 << 18), balance: Money(100_000_000_000), rules: .simple)
+                    try world.mapGround()
+                    let session = GameSession(world: world, language: .traditionalChinese)
+                    session.railways = railways
+                    session.heights = heights
+                    var done: Set<String> = [], rows: [Row] = []
+                    Self.stationsBought(on: session, map: "台灣", osm: osm, done: &done, rows: &rows) { $0.system.id == system && $0.chinese == name }
+                    let row = try XCTUnwrap(rows.first, "\(name)/\(system)")
+                    XCTAssertEqual(row.problem.isEmpty, isSold, "\(name)/\(system): \(row.problem)")
+                    guard isSold else { continue }
+                    XCTAssertLessThanOrEqual(abs(row.across), 20, "\(name)/\(system)")
+                    XCTAssertLessThanOrEqual(abs(row.overGround), 1, "\(name)/\(system)")
+                }
+            }
+        }
+    }
+
     // MARK: - The report
 
     func testReport() throws {
