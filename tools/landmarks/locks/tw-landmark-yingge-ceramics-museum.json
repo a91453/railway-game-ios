@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-yingge-ceramics-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-yingge-ceramics-museum" : {
+      "hash" : "46b2c718bb19651c",
+      "triangles" : 4422
+    },
+    "tw-landmark-yingge-ceramics-museum-far" : {
+      "hash" : "367b8e1f5392e4aa",
+      "triangles" : 1598
+    }
+  }
+}
