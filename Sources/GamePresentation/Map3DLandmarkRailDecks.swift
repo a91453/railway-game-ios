@@ -39,9 +39,12 @@ struct Map3DLandmarkRailDeck: Sendable {
 
     /// The height `system`'s track on OpenStreetMap's way `way` is laid at,
     /// metres, where a landmark carries it. Decision 2236: Sky Gate Bridge R
-    /// only JR's, not Nankai's, which has a viaduct of its own beside it.
+    /// only JR's, not Nankai's, which had a viaduct of its own beside it;
+    /// decision 2305: both, on its one pair of tracks (a line laid beside the
+    /// bridge all the same takes no height of its,
+    /// ``RealLineLaying/laysSharedTrack(of:)``).
     static func trackLevel(ofWay way: Int, system: String) -> Double? {
-        if way == Map3DSkyGateBridge.way { return system == Map3DSkyGateBridge.system ? Map3DSkyGateBridge.trackLevel : nil }
+        if way == Map3DSkyGateBridge.way { return Map3DSkyGateBridge.systems.contains(system) ? Map3DSkyGateBridge.trackLevel : nil }
         return all.first { $0.way == way }?.trackLevel
     }
 }

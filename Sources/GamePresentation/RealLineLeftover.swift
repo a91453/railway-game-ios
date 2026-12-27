@@ -59,6 +59,12 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
             if one == line.id, shared != line.id, !names.contains(shared) { names.append(shared) }
             if shared == line.id, one != line.id, !names.contains(one) { names.append(one) }
         }
+        // Decision 2305: two lines each laid onto the other's track,
+        // whichever is bought second: the first, removed, left its own where
+        // the second is laid.
+        for spec in SharedCorridorSpec.declared(of: line.id) where SharedCorridorSpec.declared(of: spec.host).contains(where: { $0.host == line.id }) {
+            if !names.contains(spec.host) { names.append(spec.host) }
+        }
         return names
     }
 

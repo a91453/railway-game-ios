@@ -628,12 +628,18 @@ internal object HighSpeedDemoEngine {
              * the handles grow and shrink with the chord where two nodes in a
              * row stand off by the same (decisions 535, 726).
              */
-            fun beside(plan: TrackPlan, at: List<Int>, offsets: List<Double>, following: Boolean = false): TrackPlan {
+            fun beside(
+                plan: TrackPlan, at: List<Int>, offsets: List<Double>, following: Boolean = false, slopes: List<Double> = emptyList(),
+            ): TrackPlan {
                 val distances = at.map { plan.distances[it] }
-                val nodes = at.zip(offsets).map { (index, offset) ->
-                    val node = plan.nodes[index]
+                val nodes = at.indices.map { place ->
+                    val node = plan.nodes[at[place]]
                     val direction = node.direction.unit
-                    PlanNode((WorldVector(node.point) + direction.normal * offset).plan, direction)
+                    val slope = if (slopes.isEmpty()) 0.0 else slopes[place]
+                    PlanNode(
+                        (WorldVector(node.point) + direction.normal * offsets[place]).plan,
+                        if (slope == 0.0) direction else (direction + direction.normal * slope).unit,
+                    )
                 }
                 val curves = (0 until distances.size - 1).map { index ->
                     var handle = (distances[index + 1] - distances[index]) / 3

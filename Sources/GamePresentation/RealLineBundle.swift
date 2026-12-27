@@ -439,6 +439,8 @@ extension RealLineLaying {
         laying.gradesClearance = gradesClearance
         laying.terminalThroats = terminalThroats
         laying.trackProfiles = trackProfiles
+        laying.lanes = lanes
+        laying.trackLevels = trackLevels
         return laying
     }
 
