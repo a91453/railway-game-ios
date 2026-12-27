@@ -60,10 +60,13 @@ final class HighSpeedStationRailsTests: XCTestCase {
         let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
         let studies: [String: Map3DExteriorStudy] = [
             "新竹": .batch1(.hsinchuHSR), "苗栗": .studio(.miaoli), "彰化": .studio(.changhua),
-            "雲林": .studio(.yunlin), "嘉義": .studio(.chiayi), "台南": .batch1(.tainanHSR),
+            "雲林": .studio(.yunlin), "嘉義": .studio(.chiayi),
         ]
+        // Decision 2273: Tainan's is a landmark, set on the rails under it.
+        let landmarks = ["台南": Map3DTainanHSRStation.registration]
         for station in Heights.stations {
-            guard let study = studies[station.name] else { continue }
+            let study = studies[station.name], landmark = landmarks[station.name]
+            guard study != nil || landmark != nil else { continue }
             var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: station.latitude, longitudeDegrees: station.longitude)), land: [])
             try world.mapGround()
             let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
@@ -77,10 +80,14 @@ final class HighSpeedStationRailsTests: XCTestCase {
             let index = try XCTUnwrap(trains?.traffic.lines.firstIndex { $0.system == "thsr" }, station.name)
             let over = (trains?.tracks[index] ?? []).flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }
                 .filter { $1 && hypot($0.x, $0.z) < 200 }.map { Double($0.0.y - builder.drawnGround(x: $0.0.x, z: $0.0.z)) }
-            let exterior = builder.addStationExterior(study, snapshot: snapshot, frame: frame)
+            if let landmark {
+                let rails = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
+                XCTAssertEqual(try XCTUnwrap(rails, station.name).drawn, 13.7, accuracy: 0.02, "\(station.name): its landmark on the high-speed rails")
+            }
+            let exterior = study.flatMap { builder.addStationExterior($0, snapshot: snapshot, frame: frame) }
             print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground,",
                   "building kept near \(exterior?.kept.near ?? 0) far \(exterior?.kept.far ?? 0)")
-            XCTAssertNotNil(exterior, "\(station.name): its building")
+            if study != nil { XCTAssertNotNil(exterior, "\(station.name): its building") }
             XCTAssertFalse(over.isEmpty, "\(station.name): no high-speed track")
             for height in over { XCTAssertEqual(height, station.track + Double(Map3DScene.railLift), accuracy: 0.05, station.name) }
         }
