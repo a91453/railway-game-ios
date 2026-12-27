@@ -327,6 +327,7 @@ Airports now host a 100-seat regional jet and a long-haul wide-body jet, and all
 Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
 Akama Shrine	赤間神宮
+Akashi Kaikyo Bridge	明石海峡大橋
 Akiyoshidai Plateau	秋吉台
 Akiyoshido Cave	秋芳洞
 Akizuki Castle Town	秋月城下町
@@ -376,6 +377,7 @@ Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
+Amanohashidate	天橋立
 Amanoiwato Shrine	天岩戸神社
 Americas	南北アメリカ
 Amount	金額
@@ -415,6 +417,7 @@ Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しまし
 Approach	進入中
 Approaching chime	到着予告チャイム
 Area	周辺
+Arima Onsen	有馬温泉
 Arktikum	アルクティクム
 Arrange	配置
 Arrival	到着進入
@@ -482,6 +485,7 @@ Autosave · {0}	自動保存 · {0}
 Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
+Awashima Shrine	淡嶋神社
 Axle load {0} / {1} kg	軸重 {0} / {1} kg
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
@@ -730,6 +734,7 @@ By the clock it takes {0} less.	実時間では{0}少なく済みます。
 By the clock it takes {0} more.	実時間では{0}多くかかります。
 By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
+Byodoin Temple	平等院
 CONCOURSE DEPARTURES	コンコース発車案内
 CPU encode by stage ({0} frames), median / p95: 	段階別CPUエンコード（{0}フレーム）、中央値 / p95：
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約

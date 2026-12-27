@@ -178,6 +178,7 @@ Doors a car	1両のドア数
 Doors closing	閉扉中
 Doors open	停車中（ドア開）
 Doors opening	開扉中
+Dotonbori	道頓堀
 Dotted half	付点2分音符
 Dotted quarter	付点4分音符
 Double	複線
@@ -329,6 +330,7 @@ Ending here	当駅止まり
 Energy	エネルギー
 Energy (daily)	エネルギー（日次）
 Energy {0}{1}%	エネルギー{0}{1}%
+Enryakuji Temple	比叡山延暦寺
 Enter a name.	名前を入力してください。
 Entering depot	入庫中
 Entries	入場
@@ -392,6 +394,7 @@ Expanding needs {0} people a day through the station.	拡張には1日{0}人の�
 Expanding the map	地図を拡張中
 Expected if late	遅れ時の予測
 Expert	エキスパート
+Expo'70 Commemorative Park	万博記念公園・太陽の塔
 Export	書き出し
 Express	優等列車
 Express 	急行 
@@ -641,6 +644,7 @@ Fulong Beach	福隆海水浴場
 Funds	資金
 Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
+Fushimi Inari Taisha	伏見稲荷大社
 Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
 Futsukaichi Onsen	二日市温泉
 GSI terms of use	国土地理院の利用規約
@@ -668,6 +672,7 @@ Getting off	降車
 Getting on	乗車
 Getting ready…	準備中…
 Getting the price…	価格を取得しています…
+Ginkaku-ji	銀閣寺
 Give It This Line	この路線に割り当て
 Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
@@ -737,6 +742,7 @@ Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+Hachimanbori Moat	近江八幡・八幡堀
 Hagi Castle Ruins	萩城跡
 Hagi Castle Town	萩城下町
 Hai-Feng sightseeing train	海風号
@@ -749,6 +755,7 @@ Half-height	可動式ホーム柵
 Halls	ホール
 Halt	招呼駅
 Hamlet	集落
+Hanamikoji Street	祇園・花見小路
 Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 1000 series	阪急 1000系
@@ -837,6 +844,7 @@ High-speed set	高速鉄道車両
 High-speed trains now appear on the 3D map around more stations and long straight stretches even before you buy the line.	路線購入前でも、より多くの高速鉄道駅や長い直線区間で高速列車が表示されるようになりました。
 High-speed trains now look out over open country: tall noise barriers stand only beside dense housing, schools and hospitals.	高速鉄道の高い防音壁は住宅密集地と学校・病院のそばだけになり、開けた平野では低い壁越しに車窓の景色を楽しめます。
 High-speed trains now show on the 3D map around more stations and along long straight stretches of line, before you buy the line.	路線を買収する前でも、3D地図のより多くの駅の周辺や長い直線区間で、高速列車が見えるようになりました。
+Hikone Castle	彦根城
 Hinoki Village	桧意森活村
 Hirado Castle	平戸城
 Hirado Xavier Memorial Church	平戸ザビエル記念教会
@@ -920,6 +928,7 @@ Hong Kong’s weather	香港の天気
 Hongmaogang Cultural Park	紅毛港文化園区
 Honmyo-ji	本妙寺
 Horn	警笛
+Horyu-ji	法隆寺
 Hospital	病院
 Hospital · about {0} {1} here today and home again	病院 · 今日は通院・見舞いの約{0}人が往復
 Hot spring	温泉旅館
@@ -991,6 +1000,7 @@ Huis Ten Bosch	ハウステンボス
 Hukou Old Street	湖口老街
 Hutoupi	虎頭埤
 Huwei Sugar Factory	虎尾製糖工場
+Hyogo Prefectural Museum of Art	兵庫県立美術館
 Hyogo Prefecture: elevation data	兵庫県：標高データ
 Hyogo, Shiga and Wakayama landmarks: Kobe, Maibara and Wakayamashi Stations, Hikone, Wakayama and Amagasaki Castles, Kobe Maritime Museum and three shrines.	兵庫・滋賀・和歌山：神戸駅・米原駅・和歌山市駅、彦根城・和歌山城・尼崎城、神戸海洋博物館、湊川神社・生田神社・西宮神社。
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
@@ -1010,6 +1020,7 @@ If you hear nothing, turn off silent mode and turn the volume up.	聞こえな�
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
 Iki Airport	壱岐空港
 Ikoma · Keihanna and Nara lines	生駒・けいはんな線と奈良線
+Ikuta Shrine	生田神社
 Import	読み込み
 Import Code	コードを読み込む
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
@@ -1083,7 +1094,9 @@ Interest paid	利息の支払
 Interlocking Relays	連動装置リレー
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動
+Ishibutai Kofun	石舞台古墳
 Ishiyagawa Depot	石屋川車庫
+Ishiyamadera Temple	石山寺
 Island	島式
 Island Airport	離島空港
 Island airport	離島の空港
@@ -1244,6 +1257,7 @@ Kansai International, Osaka International (Itami) and Kobe Airports	関西国際
 Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
 Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.	関西に追加：奈良・法隆寺西院伽藍、西大寺境内全域、そして道路上層・鉄道下層の関西国際空港連絡橋。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
+Kansai has 75 sights to serve, from Osaka Castle to Kiyomizu-dera and Nara. The station passport and its local food are easier to find in Achievements and Goals.	京阪神に大阪城・清水寺・東大寺など75か所の観光名所が加わりました。「駅スタンプ帳と沿線グルメ」も実績と目標からすぐ見つかります。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
@@ -1282,6 +1296,8 @@ Kaohsiung's old 1941 station, in front of the new one on the 3D map, is remade f
 Karato Market	唐戸市場
 Karatsu Castle	唐津城
 Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
+Kasugataisha Shrine	春日大社
+Katsuoji Temple	勝尾寺
 Kawachi Wisteria Garden	河内藤園
 Kawasemi Yamasemi	かわせみ やませみ
 Keelung Miaokou Night Market	基隆廟口夜市
@@ -1316,8 +1332,11 @@ Keziliao Fishing Port	蚵仔寮漁港
 KiHa 185 series	キハ185系
 KiHa 200 series	キハ200系
 KiHa 220	キハ220
+Kifune Shrine	貴船神社
+Kimiidera Temple	紀三井寺
 Kind	種類
 Kindergarten	幼稚園
+Kinkaku-ji	金閣寺
 Kinosaki Onsen · end of electrification	城崎温泉・電化区間終端
 Kintai Bridge	錦帯橋
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
@@ -1331,6 +1350,7 @@ Kintetsu Series 8A	近鉄8A系
 Kintetsu Series 9020	近鉄9020系
 Kirishima Onsen	霧島温泉
 Kirishima Shrine	霧島神宮
+Kishiwada Castle	岸和田城
 Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / 8000, Osaka Metro 30000	北大阪急行9000形・8000形、Osaka Metro 30000系
 Kita-Osaka 9000 series	北大阪急行9000形
@@ -1339,13 +1359,18 @@ Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Airport	北九州空港
 Kitakyushu Monorail	北九州モノレール
 Kitakyushu Monorail 1000 series	北九州モノレール 1000形
+Kitano-cho Historic District	北野異人館街
+Kiyomizu-dera Temple	清水寺
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
 Kobe Maritime Museum and Kyocera Dome Osaka	神戸海洋博物館と京セラドーム大阪
+Kobe Port Tower	神戸ポートタワー
+Kohfukuji	興福寺
 Kokonoe Yume Suspension Bridge	九重「夢」大吊橋
 Kokura Castle	小倉城
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
+Kongobuji Temple	高野山 金剛峯寺
 Korundi House of Culture	コルンディ文化館
 Kujukushima Islands	九十九島
 Kumamon Square	くまモンスクエア
@@ -1362,14 +1387,19 @@ Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto's trams can be bought after the Kyushu Shinkansen, and the Alishan Forest Railway on flat ground.	九州新幹線の後でも熊本市電を買収でき、平坦な地形でも阿里山林業鉄道を買収できるようになりました。
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
+Kurokabe Square	長浜・黒壁スクエア
 Kurokawa Onsen	黒川温泉
+Kuromon Market	黒門市場
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kusasenri	草千里ヶ浜
 Kushida Shrine	櫛田神社
 Kyocera Dome Osaka	京セラドーム大阪
+Kyoto Imperial Palace	京都御所
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
+Kyoto Railway Museum	京都鉄道博物館
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyoto Tower	京都タワー
 Kyoto's Togetsukyo Bridge stands above the river again, and roads meet the decks of 3D landmark bridges cleanly.	京都・渡月橋が川面上に正しく表示され、3Dランドマーク橋の両端道路も橋面と滑らかに接続されます。
 Kyushu National Museum	九州国立博物館
 Kyushu Railway History Museum	九州鉄道記念館

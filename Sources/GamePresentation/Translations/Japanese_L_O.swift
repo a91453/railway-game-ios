@@ -204,6 +204,7 @@ Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow 
 Local	各駅停車
 Local Feeder	地域接続
 Local convention	各地域の方式
+Local food is here: see what the stations along the lines are known for	沿線グルメはこちら：沿線の駅のご当地グルメを見てみましょう
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -266,6 +267,7 @@ Madou Daitian Temple	麻豆代天府
 Maglev	リニア
 Maglev guideway	リニア用ガイドウェイ
 Maglev train	リニアモーターカー
+Maiko Marine Promenade	舞子海上プロムナード
 Main Line	本線
 Maintenance	保守費
 Major 3D Metal rendering upgrade with specialized shaders, pipeline cache, GPU batching and FP16 lighting for smoother, cooler play.	3DマップのMetal描画を刷新し、特化シェーダーやキャッシュ・GPUバッチ・FP16処理でより滑らかかつ省電力になりました。
@@ -338,6 +340,7 @@ Melody Timbre	メロディ音色
 Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Memory that day: {0}.	その日のメモリ：{0}。
+Meriken Park	メリケンパーク
 Met on day {0}	{0}日目に達成
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
@@ -368,6 +371,7 @@ Ministry of Transportation and Communications, Transport Data eXchange (TDX), 20
 Ministry of the Interior and Bureau of Cultural Heritage data under the Open Government Data License, version 1.0. OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	内政部と文化部文化資産局のデータは Open Government Data License, version 1.0 に基づき利用。OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
+Minoh Falls	箕面大滝
 Minutes between trains	運転間隔（分）
 Missed	停車できず
 Misumi West Port	三角西港
@@ -434,6 +438,9 @@ Moves alongside the train, showing all of it.	列車と並んで動き、全体�
 Moves only while it waits at {0}	{0}で発車待ちのときのみ移動可
 Mr Chou	周社長
 Mr Walsh	ウォルシュさん
+Mt. Maya Kikuseidai	摩耶山 掬星台
+Mt. Rokko	六甲山
+Mt. Yoshino	吉野山
 Multi-door metro	多扉地下鉄
 Multi-line blueprint planner	複数路線の建設計画シミュレーター
 Munakata Taisha	宗像大社
@@ -490,6 +497,7 @@ Nagato-Yumoto Onsen	長門湯本温泉
 Nagoya Municipal 2000	名古屋市営 2000形
 Nagoya Municipal 5050	名古屋市営 5050形
 Nagoya Municipal N1000	名古屋市営 N1000形
+Nakanoshima Park	中之島公園
 Nakasu Yatai	中洲屋台
 Name	名前
 Name This Save	セーブデータに名前を付ける
@@ -507,10 +515,14 @@ Nankai Series 12000	南海12000系
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nankai Series 8300	南海8300系
 Nankai's four-car 12000 series express train joins the garage and Nankai Main Line runs, with opening doors.	列車展示と南海本線に南海12000系4両特急編成が加わり、ドアが開閉します。
+Nankinmachi	南京町
 Nankunshen Daitian Temple	南鯤鯓代天府
 Nanliao Fishing Port	南寮漁港
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
+Nanzen-ji	南禅寺
 Nanzhuang Old Street	南庄老街
+Nara Palace Site Historical Park	平城宮跡
+Nara Park	奈良公園
 Narrow-body jet	ナローボディ機
 National Center for Traditional Arts	国立伝統芸術センター
 National Cultural Heritage Database	国家文化資産網
@@ -636,12 +648,15 @@ Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
 Night Lights	夜景
 Night market	夜市
+Nijo-jo Castle	二条城
+Nintoku-tenno-ryo Kofun	大仙陵古墳
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 Nishi-Kyushu Shinkansen	西九州新幹線
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
 Nishi-Oyama Station	西大山駅
+Nishiki Market	錦市場
 Nita Pass	仁田峠
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
@@ -735,6 +750,7 @@ No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No siding at this station.	この駅に待避線はありません。
+No stamps yet · See the food along the lines	スタンプはまだありません · 沿線グルメを見る
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
 No station adds to it	地価に影響する駅はありません
 No station could be rebuilt as an island: {0}.	島式に改築できる駅がありませんでした：{0}。
@@ -895,11 +911,13 @@ Offices	オフィス
 Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
 Ogawa Falls	雄川の滝
+Ogoto Onsen	おごと温泉
 Ohana Villa	御花
 Ohori Park	大濠公園
 Oita Airport	大分空港
 Oka Castle Ruins	岡城跡
 Okawachiyama	大川内山
+Okunoin	高野山 奥之院
 Old Iron Bridge of Dashu	大樹旧鉄橋
 Old town	古い町並み
 Oldest first	古い順
@@ -1137,6 +1155,9 @@ Orange	オレンジ
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
+Osaka Aquarium Kaiyukan	海遊館
+Osaka Castle	大阪城
+Osaka City Museum of Fine Arts	大阪市立美術館
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 20 series	Osaka Metro 20系
 Osaka Metro 22 series	Osaka Metro 22系
@@ -1148,6 +1169,8 @@ Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines, Kintetsu’s Namba and Nara Lines, Keihan’s Main, Oto and Nakanoshima Lines and Nankai’s Main and Airport Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線、京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）の各路線と、中国語・英語・日本語の駅名。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka Museum of History	大阪歴史博物館
+Osaka Temmangu Shrine	大阪天満宮
 Osaka and Nara landmarks: Todaiji, Heijo Suzakumon and Audience Hall, Shitennoji, Sumiyoshi Taisha, Central Public Hall and Kishiwada Castle.	大阪・奈良の史跡：東大寺大仏殿、平城宮跡朱雀門・第一次大極殿、四天王寺、住吉大社、大阪市中央公会堂、岸和田城。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
