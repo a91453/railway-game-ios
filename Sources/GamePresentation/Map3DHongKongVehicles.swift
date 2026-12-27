@@ -126,11 +126,14 @@ public enum Map3DHongKongVehicles {
     static let roofSign = Map3DColor.rgb(0xF4F1E6)
 
     /// Hong Kong's vehicle `kind` (a draw from 0 to 1) on a lane where
-    /// motorcycles may ride: few motorcycles; taxis a quarter of the
-    /// traffic, minibuses one in twenty.
+    /// motorcycles may ride: few motorcycles. Decision 2313: taxis 17% of
+    /// the traffic (a quarter before) and minibuses 2% (5% before), the
+    /// rest private cars (34% saloons, 20% SUVs) and vans (24%, the light
+    /// goods vehicles; ``Map3DStreetVehiclesWaveB1``'s lorries take the
+    /// place of some).
     static func streetModel(_ kind: Float, scooters: Bool) -> Map3DStreetModel {
         if scooters, kind < 0.03 { return .scooter }
-        return kind < 0.55 ? .car : kind < 0.8 ? .taxi : kind < 0.85 ? .minibus : .van
+        return kind < 0.37 ? .car : kind < 0.57 ? .suv : kind < 0.57 + Map3DTaxis.drawnShare(.hongKong) ? .taxi : kind < 0.76 ? .minibus : .van
     }
 
     /// The paint of a Hong Kong `model` by a draw `pick` from 0 to 1, or

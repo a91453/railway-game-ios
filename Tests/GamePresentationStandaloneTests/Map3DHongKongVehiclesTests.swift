@@ -29,8 +29,9 @@ final class Map3DHongKongVehiclesTests: XCTestCase {
     func testHongKongsTrafficIsTaxisMinibusesAndDoubleDeckers() throws {
         let hongKong = try vehicles(.hongKong)
         let share = { (model: Map3DStreetModel) in Float(hongKong.filter { $0.model == model }.count) / Float(hongKong.count) }
-        XCTAssertEqual(share(.taxi), 0.25, accuracy: 0.04)
-        XCTAssertEqual(share(.minibus), 0.05, accuracy: 0.02)
+        // Decision 2313: 17% and 2%, where they were 25% and 5%.
+        XCTAssertEqual(share(.taxi), 0.17, accuracy: 0.03)
+        XCTAssertEqual(share(.minibus), 0.02, accuracy: 0.01)
         XCTAssertGreaterThan(share(.doubleDecker), 0)
         // Few motorcycles, none two up or beside another.
         XCTAssertLessThan(hongKong.filter(\.model.isScooter).count, hongKong.count / 20)
