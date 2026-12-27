@@ -221,7 +221,7 @@ internal object Map3DViaductBarrierCatenaryRegistry {
         VBCBarrierMatrixRow(VBCLineClass.ELEVATED_TRUNK, VBCSensitivity.INDUSTRIAL_OPEN, VBCBarrierType.LOW_PARAPET110CM, GAME_DEFAULT),
         VBCBarrierMatrixRow(VBCLineClass.ELEVATED_TRUNK, VBCSensitivity.GENERAL_RESIDENTIAL, VBCBarrierType.ABSORPTIVE_WALL240CM, GAME_DEFAULT),
         VBCBarrierMatrixRow(VBCLineClass.ELEVATED_TRUNK, VBCSensitivity.HOSPITAL_SCHOOL_DENSE, VBCBarrierType.SEMI_ENCLOSED_HOOD360CM, GAME_DEFAULT),
-        VBCBarrierMatrixRow(VBCLineClass.HIGH_SPEED, VBCSensitivity.INDUSTRIAL_OPEN, VBCBarrierType.ABSORPTIVE_WALL240CM, GAME_DEFAULT),
+        VBCBarrierMatrixRow(VBCLineClass.HIGH_SPEED, VBCSensitivity.INDUSTRIAL_OPEN, VBCBarrierType.LOW_PARAPET110CM, GAME_DEFAULT),
         VBCBarrierMatrixRow(VBCLineClass.HIGH_SPEED, VBCSensitivity.GENERAL_RESIDENTIAL, VBCBarrierType.ABSORPTIVE_WALL240CM, GAME_DEFAULT),
         VBCBarrierMatrixRow(VBCLineClass.HIGH_SPEED, VBCSensitivity.HOSPITAL_SCHOOL_DENSE, VBCBarrierType.SEMI_ENCLOSED_HOOD360CM, GAME_DEFAULT),
     )
@@ -344,7 +344,7 @@ internal object Map3DViaductBarrierCatenaryRegistry {
         ),
         VBCStandardCase(
             id = "C02", scenario = "S02",
-            expected = "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
+            expected = "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
         ),
         VBCStandardCase(
             id = "C03", scenario = "S03",
@@ -396,7 +396,7 @@ internal object Map3DViaductBarrierCatenaryRegistry {
         ),
         VBCStandardCase(
             id = "C15", scenario = "S02", speedOverrideKmh = 250,
-            expected = "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
+            expected = "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
         ),
         VBCStandardCase(
             id = "C16", scenario = "S12",

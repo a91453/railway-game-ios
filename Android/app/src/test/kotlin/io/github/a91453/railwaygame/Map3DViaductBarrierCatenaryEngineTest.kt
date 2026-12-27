@@ -441,7 +441,7 @@ class Map3DViaductBarrierCatenaryEngineTest {
     @Test
     fun iosFilesAreTheOnesPorted() {
         fun code(swift: String) = swift.lines().joinToString("") { it.substringBefore("//").filterNot(Char::isWhitespace) }
-        assertEquals("the spec", "1a857009b387a9d7", fnv(code(specSwift)))
+        assertEquals("the spec", "e5bbd682ca7d04d3", fnv(code(specSwift)))
         assertEquals("the engine", "6b26bbfebcaed14a", fnv(code(engineSwift)))
     }
 
@@ -467,11 +467,11 @@ class Map3DViaductBarrierCatenaryEngineTest {
      * code. The questions below are that program's, draw for draw.
      */
     private val swiftAnswers = listOf(
-        Triple("barrier", 20_000, "84b2e2f0421e1468"),
+        Triple("barrier", 20_000, "f848953ce85ecac2"),
         Triple("hood", 25_000, "baccd3a8527af32e"),
         Triple("catenary", 25_000, "addf557b0401d561"),
-        Triple("steps", 20_000, "c281096eeae62342"),
-        Triple("standard", 10_000, "26dccbeaad33f691"),
+        Triple("steps", 20_000, "287848824817f4f2"),
+        Triple("standard", 10_000, "e124a38f2b097680"),
     )
 
     @Test
