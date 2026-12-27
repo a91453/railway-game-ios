@@ -808,6 +808,12 @@ struct RailwayGameApp: App {
                         DistrictStationPassportJournalEngine.recordRide($0, entryID: $1, leg: ride, atEpochSec: Int64(earned.timeIntervalSince1970))
                     }
                     guard store.save(journal).status == .written else { fatalError("Could not write the sample passport") }
+                    // Decision 2322: and two postcards; with the stations
+                    // above, the first city's stamp.
+                    let postcards = RailPassportProgress(postcards: ["taipei-101", "tw-guandu-bridge"])
+                    guard RailPassportStore(beside: stamps).save(postcards).status == .written else {
+                        fatalError("Could not write the sample railway passport")
+                    }
                 }
                 // Decision 497 (P2-6): a folder no save can be written
                 // to, as on a full phone, for the screenshot of Back to

@@ -10,7 +10,8 @@ import SwiftUI
 /// scenic rail Exploration Missions section (``ExplorationBounty``);
 /// since decision 2261 also the districts along the lines with their
 /// local food (``StationDistrictJournalPresenter``), which the page points
-/// at until the player has opened it (decision 2304).
+/// at until the player has opened it (decision 2304); since decision 2322
+/// also the railway passport (``RailPassportPage``).
 struct StationStampPassportView: View {
     let language: DisplayLanguage
     let records: StationStampRecords
@@ -43,17 +44,14 @@ struct StationStampPassportView: View {
         let missions = ExplorationBounty.evaluate(world: world, records: records)
         let opened = journal.map { StationDistrictJournalPresenter.opened(in: $0.payload) }
         VStack(spacing: 12) {
-            Picker(selection: $arrangement) {
-                ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { choice in
-                    Text(verbatim: choice.title(opened: opened, in: language)).tag(choice)
-                }
-            } label: {
-                Text(verbatim: language.text("Show", "顯示"))
+            // Decision 2322: four titles are too many for a narrow phone with
+            // the districts' count: it is left out there.
+            ViewThatFits(in: .horizontal) {
+                pagePicker(opened: opened)
+                pagePicker(opened: nil)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.top, 8)
-            .accessibilityIdentifier("stamps.arrangement")
             if StationStampPassport.pointsAtDistricts(seen: districtsSeen, stamps: records.count, showing: arrangement) {
                 StationDistrictsPointer(language: language) { arrangement = .districts }
                     .padding(.horizontal, 20)
@@ -92,6 +90,8 @@ struct StationStampPassportView: View {
                     .padding(.horizontal, 16)
             case .districts:
                 districtList(missions: missions)
+            case .passport:
+                RailPassportPage(records: records, railways: railways, world: world, language: language)
             }
             Text(verbatim: StationStampPassport.footer(in: language))
                 .font(.footnote)
@@ -127,6 +127,21 @@ struct StationStampPassportView: View {
                 StationStampCounties.counties(of: railways, in: placeNames)
             }.value
         }
+    }
+
+    /// The switch between the pages. Its row closure is sendable: it stands
+    /// in a ViewThatFits, measured off the main thread (CRASH101).
+    private func pagePicker(opened: StationDistrictJournalPresenter.Opened?) -> some View {
+        let language = language
+        return Picker(selection: $arrangement) {
+            ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { @Sendable choice in
+                Text(verbatim: choice.title(opened: opened, in: language)).tag(choice)
+            }
+        } label: {
+            Text(verbatim: language.text("Show", "顯示"))
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("stamps.arrangement")
     }
 
     /// Decision 1098: collapsible scenic rail Exploration Missions card woven

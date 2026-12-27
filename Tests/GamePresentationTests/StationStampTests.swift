@@ -307,10 +307,11 @@ final class StationStampTests: XCTestCase {
     }
 
     func testThePassportSortsByDateOrCountyOrDistrict() {
-        XCTAssertEqual(StationStampPassport.Arrangement.allCases, [.date, .county, .districts])
+        XCTAssertEqual(StationStampPassport.Arrangement.allCases, [.date, .county, .districts, .passport])
         XCTAssertEqual(StationStampPassport.Arrangement.date.title(in: .traditionalChinese), "依時間")
         XCTAssertEqual(StationStampPassport.Arrangement.county.title(in: .english), "By county")
         XCTAssertEqual(DisplayLanguage.allCases.map { StationStampPassport.Arrangement.districts.title(in: $0) }, ["Local food", "街區美食", "沿線グルメ"])
+        XCTAssertEqual(DisplayLanguage.allCases.map { StationStampPassport.Arrangement.passport.title(in: $0) }, ["Passport", "鐵道護照", "パスポート"])
         // Decision 2261: with no stamp it opens at what there is to collect.
         XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 0), .districts)
         XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 1), .date)
