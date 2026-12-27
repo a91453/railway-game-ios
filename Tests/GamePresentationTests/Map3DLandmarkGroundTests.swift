@@ -51,6 +51,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map draws it the ground is over none of its paving
         // (`Map3DWenwuTempleTests`).
         "tw-wenwu-temple",
+        // Decision 2296: this measure takes the ground at the middle for
+        // their floor. The National Taiwan Museum of Fine Arts (`sink`
+        // 2.5 m) stands on ground up to 2.03 m over that, cut away along its
+        // paving by its `terraces`, which this measure does not read; the
+        // Intercontinental Baseball Stadium (`sink` 3.5 m) on ground up to
+        // 1.49 m over it, under a plaza and a field 2.45 m up. As the map
+        // draws them the ground is over none of their paving
+        // (`Map3DTaichungMuseumStadiumHuashanTests`).
+        "tw-landmark-ntmofa", "tw-landmark-taichung-intercontinental-baseball",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over

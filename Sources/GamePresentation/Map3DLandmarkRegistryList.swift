@@ -374,5 +374,8 @@ extension Map3DLandmarkRegistry {
         Map3DGushanFerry.registration,
         Map3DCijinFerry.registration,
         Map3DHuisTenBosch.registration,
+        Map3DNTMoFA.registration,
+        Map3DIntercontinentalBaseball.registration,
+        Map3DHuashan1914.registration,
     ]
 }
