@@ -92,18 +92,24 @@ extension Map3DScene.Builder {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             guard reaches(landmark, at: place) else { continue }
             let model = landmark.model(full: true), centre = point(x: place.x, y: place.y, height: 0)
-            guard let ends = Self.deckEnds(of: model, deck: deck), ends.count == 2 else { continue }
+            guard let ends = landmark.levelDeckEnds ?? Self.deckEnds(of: model, deck: deck), ends.count == 2 else { continue }
+            // Decision 2300: its height at each end, where it climbs.
+            let heights = landmark.deckEnds.isEmpty ? [deck, deck] : landmark.deckEnds.map(\.height)
             let body = LandmarkMesh.corners(Map3DHongKongLandmark.body(of: model), origin: centre, rotation: 0)
             let ground = landmarkFooting(of: model, body: body, centre: centre, baseHeight: landmark.baseHeight, sink: landmark.sink,
                                          deck: deck, registration: landmark).ground
-            let top = model.vertices.filter { abs($0.z - deck) <= 0.5 }
-            for (end, other) in [(ends[0], ends[1]), (ends[1], ends[0])] {
+            let run = (x: ends[1].x - ends[0].x, y: ends[1].y - ends[0].y), climb = heights[1] - heights[0]
+            let top = model.vertices.filter { vertex in
+                let along = ((vertex.x - ends[0].x) * run.x + (vertex.y - ends[0].y) * run.y) / max(run.x * run.x + run.y * run.y, 1)
+                return abs(vertex.z - heights[0] - climb * along) <= 0.5
+            }
+            for (end, other, height) in [(ends[0], ends[1], heights[0]), (ends[1], ends[0], heights[1])] {
                 let dx = Double(end.x - other.x), dz = -Double(end.y - other.y), length = (dx * dx + dz * dz).squareRoot()
                 guard length > 1 else { continue }
                 let out = (x: dx / length, z: dz / length)
                 let sides = top.map { -Double($0.y - end.y) * out.x - Double($0.x - end.x) * out.z }
                 guard let left = sides.min(), let right = sides.max() else { continue }
-                result.append(BridgeDeckEnd(point: .init(x: Double(centre.x + end.x), z: Double(centre.z - end.y)), level: ground + deck, out: out,
+                result.append(BridgeDeckEnd(point: .init(x: Double(centre.x + end.x), z: Double(centre.z - end.y)), level: ground + height, out: out,
                                             across: (left - 1)...(right + 1)))
             }
         }
@@ -115,6 +121,14 @@ extension Map3DScene.Builder {
     func reaches(_ landmark: Map3DLandmarkRegistration, at place: (x: Double, y: Double)) -> Bool {
         let x = (Double(landmark.size.x) / 2 + Map3DRoadBed.reach) * Self.metre, y = (Double(landmark.size.y) / 2 + Map3DRoadBed.reach) * Self.metre
         return place.x + x >= region.minX && place.x - x <= region.maxX && place.y + y >= region.minY && place.y - y <= region.maxY
+    }
+}
+
+extension Map3DLandmarkRegistration {
+    /// Decision 2300: where the ends of its climbing deck (``deckEnds``) are,
+    /// metres east and north of its middle; `nil` for a level one.
+    var levelDeckEnds: [(x: Float, y: Float)]? {
+        deckEnds.isEmpty ? nil : deckEnds.map { ($0.east, $0.north) }
     }
 }
 

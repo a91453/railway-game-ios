@@ -48,6 +48,13 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// come up or down to it, and the real map's own bridge under it is
     /// left out (``Map3DBaseMap/leavingOut(_:)``).
     public let deck: Float?
+    /// Decision 2300: the middles of the two ends of a road bridge's
+    /// roadway whose deck climbs from one bank to the other (Shin-Aso's,
+    /// 20 m over its 510 m), metres east and north of its own middle and
+    /// over its foot; `deck` is then its height halfway. Empty for a level
+    /// deck, whose ends are read from its model
+    /// (``Map3DScene/Builder/deckEnds(of:deck:)``).
+    let deckEnds: [(east: Float, north: Float, height: Float)]
     /// The colour of each of its mesh's materials, in the order
     /// `glb_to_swift.py --materials` gave them: ``Map3DPalette``'s.
     let palette: [UInt32]
@@ -172,6 +179,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     let railDeck: Map3DLandmarkRailDeck?
 
     convenience init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+                     deckEnds: [(east: Float, north: Float, height: Float)] = [],
                      palette: [UInt32],
                      glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
                      encoded: [String: String], station: Map3DStationLandmark? = nil,
@@ -179,7 +187,7 @@ public final class Map3DLandmarkRegistration: Sendable {
                      body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
                      turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
                      sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
-        self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
+        self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck, deckEnds: deckEnds,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
                   source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
@@ -188,6 +196,7 @@ public final class Map3DLandmarkRegistration: Sendable {
 
     /// Decision 1785: a landmark whose models come from `source`.
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+         deckEnds: [(east: Float, north: Float, height: Float)] = [],
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
          source: MeshSource, station: Map3DStationLandmark? = nil,
@@ -211,6 +220,7 @@ public final class Map3DLandmarkRegistration: Sendable {
         self.baseHeight = baseHeight
         self.sink = sink
         self.deck = deck
+        self.deckEnds = deckEnds
         self.palette = palette
         self.glass = glass
         self.bandedGlass = bandedGlass

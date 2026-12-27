@@ -84,6 +84,7 @@ final class Map3DLandmarkBridgeDeckTests: XCTestCase {
         builder.state.water.grid = water
         let snapshot = world.railwaySnapshot()
         builder.levelGround(under: snapshot)
+        builder.fixLevelledSites(frame: frame, under: snapshot)
         let tiles = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: cities)
         let map = Map3DBaseMap(tiles: tiles, frame: frame, region: region, originX: at.x, originY: at.y)
         let left = map.leavingOut(builder.landmarkDecks(frame: frame))
@@ -140,7 +141,7 @@ final class Map3DLandmarkBridgeDeckTests: XCTestCase {
             for shift in bridge.map == "taiwan" ? [0.0, 16, 32, 48] : [0] {
                 var laid = try Self.laid(bridge, half: 300, shift: shift)
                 let deck = try XCTUnwrap(bridge.deck), model = bridge.model(full: true), name = "\(bridge.id) \(shift)"
-                let ends = try XCTUnwrap(Map3DScene.Builder.deckEnds(of: model, deck: deck)), ground = Self.foot(bridge, &laid.builder)
+                let ends = try XCTUnwrap(bridge.levelDeckEnds ?? Map3DScene.Builder.deckEnds(of: model, deck: deck)), ground = Self.foot(bridge, &laid.builder)
                 let drawn = ends.map { laid.builder.drawnGround(x: $0.x, z: -$0.y) }
                 XCTAssertGreaterThanOrEqual(ground, max((drawn[0] + drawn[1]) / 2 - deck, bridge.baseHeight) - bridge.sink - 0.01, name)
                 let grid = laid.builder.groundGrid()
@@ -174,10 +175,10 @@ final class Map3DLandmarkBridgeDeckTests: XCTestCase {
     /// road goes over the hill beside it, 45 % without the bridge.
     func testTheRoadsComeOntoTheDecks() throws {
         for (id, roads, steepest) in [("kansai-kyoto-togetsukyo", 2, Float(0.10)), ("rovaniemi-candle-bridge", 4, 0.15),
-                                      ("jp-bridges-tenmon", 2, 0.65), ("tw-bitan-bridge", 1, 0.16)] {
+                                      ("jp-bridges-tenmon", 2, 0.65), ("tw-bitan-bridge", 1, 0.16), ("jp-landmark-shin-aso-ohashi", 2, 0.13)] {
             let bridge = try XCTUnwrap(Map3DLandmarkRegistry.registration(id))
             var laid = try Self.laid(bridge)
-            let bed = laid.builder.state.roadBed, level = Self.foot(bridge, &laid.builder) + (bridge.deck ?? 0)
+            let bed = laid.builder.state.roadBed, foot = Self.foot(bridge, &laid.builder)
             XCTAssertEqual(bed.deckEnds.count, roads, id)
             // Each end of the map's bridge that was left out has its road.
             for gone in laid.map.bridges where !laid.left.bridges.contains(where: { $0.points == gone.points }) {
@@ -187,6 +188,8 @@ final class Map3DLandmarkBridgeDeckTests: XCTestCase {
             }
             var most: Float = 0
             for end in bed.deckEnds {
+                // Decision 2300: of a climbing deck, its nearer end's height.
+                let level = foot + (bridge.deckEnds.min { hypot(Double($0.east) - end.x, Double($0.north) + end.z) < hypot(Double($1.east) - end.x, Double($1.north) + end.z) }?.height ?? bridge.deck ?? 0)
                 let piece = try XCTUnwrap(bed.pieces.first { piece in !piece.onBridge && [piece.points[0], piece.points[piece.points.count - 1]].contains { hypot($0.x - end.x, $0.z - end.z) < 0.01 } })
                 let starts = hypot(piece.points[0].x - end.x, piece.points[0].z - end.z) < 0.01, length = piece.distances[piece.distances.count - 1]
                 func height(_ metres: Double) -> Float {
@@ -195,7 +198,7 @@ final class Map3DLandmarkBridgeDeckTests: XCTestCase {
                 XCTAssertEqual(height(0), level, accuracy: 0.05, "\(id): the road against the deck")
                 for metres in stride(from: 0.0, to: min(length, 120) - 4, by: 4) { most = max(most, abs(height(metres + 4) - height(metres)) / 4) }
             }
-            print("DECISION-2237 \(id): \(bed.deckEnds.count) roads onto its deck at \(level) m, at most \(most * 100) %")
+            print("DECISION-2237 \(id): \(bed.deckEnds.count) roads onto its deck, its foot at \(foot) m, at most \(most * 100) %")
             XCTAssertLessThan(most, steepest, "\(id): too steep")
         }
     }
