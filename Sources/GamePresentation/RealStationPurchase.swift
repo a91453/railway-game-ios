@@ -156,6 +156,17 @@ extension GameSession {
     /// run-on climbed more than 25‰ no platform track could be added.
     static let realStationLevelRunOn = 100 * WorldCoordinate.unitsPerMetre
 
+    /// Decision 2298: terminals not sold by themselves, as before their
+    /// line's end could take its platform's height: laid from the line's
+    /// end, their platforms would lie more than 20 m beside the real ones
+    /// (`StationAlignmentReportTests`). Keelung's second track would go
+    /// down on the line's outer side, 26 m off and through the station's
+    /// building; Hong Kong's Central would lie 68 m from the platforms
+    /// OpenStreetMap has there.
+    static let terminalsNotSoldAlone: Set<String> = [
+        RealPlatformEnds.key(system: traSystem, station: "基隆"), RealPlatformEnds.key(system: "hkmtr", station: "中環"),
+    ]
+
     /// The real line's systems at `suggestion` the track may follow, in
     /// the order the card lists them: the TRA's first, as the default.
     public func realStationSystems(of suggestion: RealStationSuggestion) -> [RealRailways.System] {
@@ -195,6 +206,9 @@ extension GameSession {
         guard let traces = realRailwayTraces, let frame = RealWorldFrame(world: world),
               let real = suggestion.stations.first(where: { $0.system.id == system.id }) else {
             return refused("This map has no real railway here.", "這張地圖這裡沒有真實鐵路。")
+        }
+        guard !Self.terminalsNotSoldAlone.contains(RealPlatformEnds.key(system: system.id, station: real.chinese)) else {
+            return refused("The real line's track could not be followed here.", "這裡沒辦法沿著真實鐵路鋪軌。")
         }
         let station = WorldVector(frame.worldPosition(latitude: real.coordinate.latitude, longitude: real.coordinate.longitude))
         // STATION-ALIGN-APPLY (decision 1022): centred on the real

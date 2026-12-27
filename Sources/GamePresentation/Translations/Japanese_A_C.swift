@@ -523,6 +523,7 @@ Beigang Chaotian Temple	北港朝天宮
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
 Beipu Old Street	北埔老街
 Beitou Hot Springs	北投温泉
+Beitun Main Station at the end of Taichung's Green Line has its own 3D model: a double-curved silver roof with a green skylight down the middle, tall concourse windows and two entrances on the street, standing on the ground as the real one does.	台中MRT緑線の起点・北屯総站に専用の3Dモデルを追加しました。中央に緑の採光帯が通る二つの弧の銀白色の屋根、大きな窓が並ぶコンコース、通りに面した2つの出入口を、実際の駅と同じ地上に再現しています。
 Below ICAO C	ICAOコードC未満
 Best Free Seat	おすすめの空席
 Best day's riders	1日最多利用者
