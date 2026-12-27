@@ -84,7 +84,15 @@ final class Map3DNagasakiTemplesTests: XCTestCase {
                     XCTAssertEqual(terrace.floor(x: corner.x, y: corner.y), corner.z, accuracy: 0.03, name)
                     // Decision 2122: a garden's whole pond, 240 m long,
                     // with the shrine at its north end.
-                    let beyond: Float = switch terrace.surface { case nil: 0.5; case .water, .islet: 240; default: 60 }
+                    // Decision 2317: a river gorge (`.stream`/`.bank`) cut
+                    // ~130 m upstream and down so the bridge's arch clears the
+                    // map's 64 m river.
+                    let beyond: Float = switch terrace.surface {
+                    case nil: 0.5
+                    case .water, .islet: 240
+                    case .stream, .bank: 100
+                    default: 60
+                    }
                     XCTAssertLessThan(abs(corner.x), landmark.size.x / 2 + beyond, name)
                     XCTAssertLessThan(abs(corner.y), landmark.size.y / 2 + beyond, name)
                     XCTAssertTrue((0...landmark.size.z).contains(corner.z), name)
