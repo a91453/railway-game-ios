@@ -20,19 +20,19 @@
       "triangles" : 36
     },
     "set-kyushuKawasemiYamasemi-head" : {
-      "hash" : "bf65a208b1151819",
+      "hash" : "8655b8795a5d0800",
       "triangles" : 3212
     },
     "set-kyushuKawasemiYamasemi-tail" : {
-      "hash" : "a84c2cfb5982dab1",
+      "hash" : "ddd5da2198f782dc",
       "triangles" : 3212
     },
     "set-kyushuKawasemiYamasemiFar-head" : {
-      "hash" : "73f9a30f71fe7883",
+      "hash" : "b371ced649511010",
       "triangles" : 1576
     },
     "set-kyushuKawasemiYamasemiFar-tail" : {
-      "hash" : "d7ac9806dc72b2de",
+      "hash" : "15e2a49e7e8aa53",
       "triangles" : 1576
     }
   }

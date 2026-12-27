@@ -52,51 +52,51 @@
       "triangles" : 108
     },
     "set-nankai50000-car" : {
-      "hash" : "b27b15e0475f4d5b",
+      "hash" : "f7b973cb200a31fc",
       "triangles" : 3536
     },
     "set-nankai50000-centre" : {
-      "hash" : "883974d6d8ee78cf",
+      "hash" : "15af6f5aa3111b8",
       "triangles" : 3536
     },
     "set-nankai50000-fourth" : {
-      "hash" : "d8bde74f57486fb6",
+      "hash" : "ae8e39881566423b",
       "triangles" : 4864
     },
     "set-nankai50000-head" : {
-      "hash" : "3823277e69969454",
+      "hash" : "9f07180671523724",
       "triangles" : 10526
     },
     "set-nankai50000-panto" : {
-      "hash" : "363a100edafe1cc1",
+      "hash" : "eff66474a2724d87",
       "triangles" : 4864
     },
     "set-nankai50000-tail" : {
-      "hash" : "f17373b3aa0dba7f",
+      "hash" : "757906073e85689d",
       "triangles" : 10302
     },
     "set-nankai50000Far-car" : {
-      "hash" : "9f7c8cc48607878e",
+      "hash" : "349e9c742a801a56",
       "triangles" : 1384
     },
     "set-nankai50000Far-centre" : {
-      "hash" : "267340021e82de39",
+      "hash" : "7e46a5671d3e45df",
       "triangles" : 1384
     },
     "set-nankai50000Far-fourth" : {
-      "hash" : "a6ba222dbd65b6a6",
+      "hash" : "6794d77c90bba0fc",
       "triangles" : 1880
     },
     "set-nankai50000Far-head" : {
-      "hash" : "93fbf4dde72418bd",
+      "hash" : "b62d24a8a8ede17b",
       "triangles" : 3020
     },
     "set-nankai50000Far-panto" : {
-      "hash" : "8f0cdf04a5d9fd4d",
+      "hash" : "c64d0d0fa4dc2301",
       "triangles" : 1880
     },
     "set-nankai50000Far-tail" : {
-      "hash" : "720714b961db2436",
+      "hash" : "5d972a92a46bb936",
       "triangles" : 2828
     }
   }

@@ -44,43 +44,43 @@
       "triangles" : 60
     },
     "set-tokyu2020-car" : {
-      "hash" : "9ab9b8ee52200569",
+      "hash" : "a97180d9f68d87e3",
       "triangles" : 2624
     },
     "set-tokyu2020-centre" : {
-      "hash" : "80165c77b238be8e",
+      "hash" : "8ba1da89922d878a",
       "triangles" : 2948
     },
     "set-tokyu2020-head" : {
-      "hash" : "aca1383a0427a35d",
+      "hash" : "35b624be6fd13c39",
       "triangles" : 4694
     },
     "set-tokyu2020-panto" : {
-      "hash" : "eef12a55ca61931e",
+      "hash" : "9028735c9eeaa693",
       "triangles" : 3284
     },
     "set-tokyu2020-tail" : {
-      "hash" : "ee25137667b7de75",
+      "hash" : "f93f10f78554de04",
       "triangles" : 4694
     },
     "set-tokyu2020Far-car" : {
-      "hash" : "ca4915cc38b46c95",
+      "hash" : "d8172a6339e7f34",
       "triangles" : 1016
     },
     "set-tokyu2020Far-centre" : {
-      "hash" : "2388e594e0dc3535",
+      "hash" : "a8c8988b157639d3",
       "triangles" : 1220
     },
     "set-tokyu2020Far-head" : {
-      "hash" : "2175f6c233dd449a",
+      "hash" : "15cd850c579f4430",
       "triangles" : 1924
     },
     "set-tokyu2020Far-panto" : {
-      "hash" : "8e84e8e1371d7c6f",
+      "hash" : "793108ef0552b612",
       "triangles" : 1424
     },
     "set-tokyu2020Far-tail" : {
-      "hash" : "37f27769747289bd",
+      "hash" : "52e9561bb6bcfb2c",
       "triangles" : 1924
     }
   }

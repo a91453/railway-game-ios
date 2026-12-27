@@ -20,35 +20,35 @@
       "triangles" : 4
     },
     "set-STEAM-car" : {
-      "hash" : "eda7051d24f7f138",
+      "hash" : "441c3e3ca050f26a",
       "triangles" : 1944
     },
     "set-STEAM-head" : {
-      "hash" : "6b11a72d6f90f585",
+      "hash" : "5771f4c7f6236911",
       "triangles" : 8092
     },
     "set-STEAM-tail" : {
-      "hash" : "3ac5c068b1b88a9e",
+      "hash" : "686653345470df22",
       "triangles" : 2024
     },
     "set-STEAM-tender" : {
-      "hash" : "6e343ba409e648cb",
+      "hash" : "872255c036daef84",
       "triangles" : 3048
     },
     "set-STEAMFar-car" : {
-      "hash" : "76fbf22f0749afd7",
+      "hash" : "bcd2bba0e4da081a",
       "triangles" : 566
     },
     "set-STEAMFar-head" : {
-      "hash" : "7f77180b3ba124da",
+      "hash" : "3a20b81bff3dc524",
       "triangles" : 2296
     },
     "set-STEAMFar-tail" : {
-      "hash" : "500a12f4038b61d3",
+      "hash" : "b6660e88e16b4eae",
       "triangles" : 614
     },
     "set-STEAMFar-tender" : {
-      "hash" : "e22a81df6af4d634",
+      "hash" : "bb6d8aa45b7e18af",
       "triangles" : 1068
     }
   }

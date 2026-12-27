@@ -20,19 +20,19 @@
       "triangles" : 32
     },
     "set-kumamotoTram-head" : {
-      "hash" : "90325b33e651ffe8",
+      "hash" : "de7abb7e643626dc",
       "triangles" : 7526
     },
     "set-kumamotoTram-single" : {
-      "hash" : "90325b33e651ffe8",
+      "hash" : "de7abb7e643626dc",
       "triangles" : 7526
     },
     "set-kumamotoTramFar-head" : {
-      "hash" : "873add22576cda65",
+      "hash" : "1c66df7b5d62475e",
       "triangles" : 3670
     },
     "set-kumamotoTramFar-single" : {
-      "hash" : "873add22576cda65",
+      "hash" : "1c66df7b5d62475e",
       "triangles" : 3670
     }
   }

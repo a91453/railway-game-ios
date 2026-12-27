@@ -20,19 +20,19 @@
       "triangles" : 112
     },
     "set-kagoshimaTram9500-head" : {
-      "hash" : "ad32c932a0332aa5",
+      "hash" : "d9d518fb6b9aa3e1",
       "triangles" : 3592
     },
     "set-kagoshimaTram9500-single" : {
-      "hash" : "ad32c932a0332aa5",
+      "hash" : "d9d518fb6b9aa3e1",
       "triangles" : 3592
     },
     "set-kagoshimaTram9500Far-head" : {
-      "hash" : "b279d0ebbe48f0f7",
+      "hash" : "1efe5ec7027d058c",
       "triangles" : 1792
     },
     "set-kagoshimaTram9500Far-single" : {
-      "hash" : "b279d0ebbe48f0f7",
+      "hash" : "1efe5ec7027d058c",
       "triangles" : 1792
     }
   }

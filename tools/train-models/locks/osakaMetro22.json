@@ -28,27 +28,27 @@
       "triangles" : 60
     },
     "set-osakaMetro22-car" : {
-      "hash" : "2562ce64b29c76d9",
+      "hash" : "f902851ce75ed123",
       "triangles" : 2988
     },
     "set-osakaMetro22-head" : {
-      "hash" : "50f5e92d9ad45370",
+      "hash" : "183f0b961876822e",
       "triangles" : 4332
     },
     "set-osakaMetro22-tail" : {
-      "hash" : "4ca25aae51b1a4b4",
+      "hash" : "616809c0158940cb",
       "triangles" : 4332
     },
     "set-osakaMetro22Far-car" : {
-      "hash" : "6b26a27118b3c3ca",
+      "hash" : "a7306d09ebcb885",
       "triangles" : 1312
     },
     "set-osakaMetro22Far-head" : {
-      "hash" : "640454abfb26a0ec",
+      "hash" : "f0c94e2eaaa351a8",
       "triangles" : 1860
     },
     "set-osakaMetro22Far-tail" : {
-      "hash" : "2dc8ab0744439717",
+      "hash" : "aadabec4bc18bf5a",
       "triangles" : 1860
     }
   }

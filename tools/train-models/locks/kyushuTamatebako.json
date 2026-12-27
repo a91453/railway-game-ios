@@ -20,19 +20,19 @@
       "triangles" : 56
     },
     "set-kyushuTamatebako-head" : {
-      "hash" : "d2ea144eea233cfc",
+      "hash" : "5bc3581220e2b7e0",
       "triangles" : 3428
     },
     "set-kyushuTamatebako-tail" : {
-      "hash" : "4a4f19c067211144",
+      "hash" : "91a664361fad22",
       "triangles" : 3428
     },
     "set-kyushuTamatebakoFar-head" : {
-      "hash" : "78dffdc06a5a32a5",
+      "hash" : "25e6e911da9f9438",
       "triangles" : 1676
     },
     "set-kyushuTamatebakoFar-tail" : {
-      "hash" : "98d1dfca9bfdc6a9",
+      "hash" : "d6a3817c9a86cbf9",
       "triangles" : 1676
     }
   }
