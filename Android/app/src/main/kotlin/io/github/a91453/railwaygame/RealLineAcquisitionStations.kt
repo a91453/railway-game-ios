@@ -65,6 +65,14 @@ internal object RealLineAcquisitionStations {
         ),
     )
 
+    /** How many tracks an end of an urban line has room for beside its own (`endStationSides(of:name:loops:layout:).count`). */
+    fun mostEndLoops(line: RealBranchLine, name: String): Int {
+        declared[line.id to name]?.let { return it.sides.size }
+        Engine.realLoops(line.system, line.network, name, true)?.let { return it.size }
+        val levels = line.stationLayout.ends(line, name).endLevels
+        return if (name in line.islandStations(emptySet())) levels + 2 else 2 * levels
+    }
+
     fun trackLegs(line: RealBranchLine): List<Int> {
         val cuts = when (line.id) {
             "nagasakitram:5" -> listOf("螢茶屋", "大浦海岸通", "石橋")

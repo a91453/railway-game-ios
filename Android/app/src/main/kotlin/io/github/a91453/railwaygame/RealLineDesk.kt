@@ -20,6 +20,9 @@ internal interface RealLineSource {
     /** Goes up when other railways are loaded: what was worked out from the old ones is worked out again. */
     val railways: Long
     val environment: Build.Environment
+
+    /** Reads the railways of [world]'s map where they are not in yet, off this thread, and says when they are. */
+    fun prepare(world: GameWorld, ready: () -> Unit) = Unit
     fun sale(world: GameWorld): Sale
     fun offer(world: GameWorld, line: RealBranchLine): Offer
 }

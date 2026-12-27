@@ -267,6 +267,10 @@ internal object RealLineAcquisitionPlanning {
         val text: (String, String) -> String = { en, _ -> en },
         val carried: (Geometry.Path) -> List<Engine.Carried> = { emptyList() },
         val seamRise: ((Geometry.Path, Long, Long) -> Geometry.Rise?)? = null,
+        /** The same line laid from another's track, with the whole line's timetable; not read yet (docs/handoff/ANDROID-PR184C.md). */
+        val whenJoining: Geography? = null,
+        /** A station's name as the game shows it, by its Chinese one; not read yet. */
+        val shown: (String) -> String = { it },
     )
 
     private class TerrainRise(private val value: Ground.TrackRise) : Geometry.Rise {
