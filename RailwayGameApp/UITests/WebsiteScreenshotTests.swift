@@ -1419,14 +1419,13 @@ final class WebsiteScreenshotTests: XCTestCase {
             if !english { keep("cableway-map", app) }
             let build = app.buttons["dock.build"]
             if build.appears(within: 10) { build.tap() }
-            let network = app.buttons["tool.network"]
-            XCTAssertTrue(network.appears(within: 10))
-            network.waitUntilSettled()
-            if !network.isSelected { network.tap() }
-            // The row slides sideways when the modes do not fit.
-            let mode = app.networkMode(english ? "Cable car" : "纜車")
-            XCTAssertTrue(mode.exists, "The mode is in the row, not under More")
-            XCTAssertTrue(mode.becomesHittable(within: 10))
+            // Decision 2303: with the buses and the ferries.
+            let transit = app.buttons["tool.bus"]
+            XCTAssertTrue(transit.appears(within: 10))
+            transit.waitUntilSettled()
+            if !transit.isSelected { transit.tap() }
+            let mode = app.feederMode(english ? "Cable car" : "纜車")
+            XCTAssertTrue(mode.becomesHittable(within: 10), "The mode is in the row, not under More")
             mode.tap()
             let card = app.descendants(matching: .any)["network.cablewayCard"].firstMatch
             XCTAssertTrue(card.appears(within: 10), "The gondola's card")
@@ -1449,10 +1448,10 @@ final class WebsiteScreenshotTests: XCTestCase {
             if done.becomesHittable(within: 10) {
                 done.tap()
                 if build.appears(within: 10) { build.tap() }
-                XCTAssertTrue(network.appears(within: 10))
-                network.waitUntilSettled()
-                if !network.isSelected { network.tap() }
-                XCTAssertTrue(app.networkModeElement(english ? "Cable car" : "纜車").appears(within: 10))
+                XCTAssertTrue(transit.appears(within: 10))
+                transit.waitUntilSettled()
+                if !transit.isSelected { transit.tap() }
+                XCTAssertTrue(app.feederMode(english ? "Cable car" : "纜車").appears(within: 10))
                 settle()
                 keep(english ? "cableway-mode-reopened-english" : "cableway-mode-reopened", app)
             }
@@ -2526,6 +2525,12 @@ final class WebsiteScreenshotTests: XCTestCase {
         tap("map3D.manage.build")
         XCTAssertTrue(app.buttons["map3D.manage.track"].appears(within: 5), "Build unfolds its tools")
         keep("map3d-company-build", app)
+        // Decision 2303: buses, cable cars and ferries, two taps in.
+        tap("map3D.manage.transit")
+        keep("map3d-transit-buses", app)
+        tap("map3D.buildBar.transit.ferries")
+        keep("map3d-transit-ferries", app)
+        tap("map3D.buildBar.done")
         tap("map3D.manage.camera")
         XCTAssertTrue(app.buttons["map3D.photoMode.open"].appears(within: 5), "The camera unfolds its controls")
         keep("map3d-company-camera", app)
@@ -4917,6 +4922,14 @@ final class WebsiteScreenshotTests: XCTestCase {
         now.waitUntilSettled()
         settle(seconds: 2)
         keep("dispatch-line-page", app)
+        // Decision 2303: longer trains, seen before they are paid for.
+        let longer = app.buttons["line.cars.more"].firstMatch
+        XCTAssertTrue(longer.becomesHittable(within: 10), "One car more is in reach")
+        longer.tap()
+        longer.tap()
+        XCTAssertTrue(app.staticTexts["line.cars.plan"].firstMatch.appears(within: 5), "What it makes of the trains")
+        settle(seconds: 1)
+        keep("dispatch-line-cars", app)
         let done = app.navigationBars.firstMatch.buttons["完成"]
         if done.exists, done.isHittable {
             done.tap()
@@ -6100,17 +6113,28 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// screenshot review of the pull request that made them.
     func testPassportDistricts() {
         for sample in [false, true] {
-            let app = launch(extra: sample ? ["-sample-passport"] : [])
+            // Decision 2304: the page points at the districts until they
+            // are seen, which the first round has done.
+            let app = launch(extra: sample ? ["-sample-passport", "-stampPassportDistrictsSeen", "NO"] : [])
             defer { app.terminate() }
             let achievements = app.buttons["start.achievements"]
             app.bringStartButtonIntoView(achievements)
             achievements.tap()
+            if sample {
+                XCTAssertTrue(app.buttons["achievements.stamps"].appears(within: 10), "The link to the passport shows")
+                settle()
+                keep("passport-link", app)
+            }
             tapButton("achievements.stamps", in: app)
             let pages = app.segmentedControls["stamps.arrangement"].firstMatch
             XCTAssertTrue(pages.appears(within: 10), "The passport opens")
             pages.waitUntilSettled()
             let districts = pages.buttons.element(boundBy: 2)
-            if sample { districts.tap() }
+            if sample {
+                settle()
+                keep("passport-districts-pointer", app)
+                tapButton("stamps.districts.pointer", in: app)
+            }
             XCTAssertTrue(districts.isSelectedWithin(5), sample ? "The districts are chosen" : "With no stamp the passport opens on the districts")
             let summary = app.staticTexts["stamps.districts.summary"].firstMatch
             XCTAssertTrue(summary.appears(within: 10), "The region's progress shows")

@@ -9,7 +9,8 @@ import SwiftUI
 /// county or city; since decision 1098 also includes a collapsible
 /// scenic rail Exploration Missions section (``ExplorationBounty``);
 /// since decision 2261 also the districts along the lines with their
-/// local food (``StationDistrictJournalPresenter``).
+/// local food (``StationDistrictJournalPresenter``), which the page points
+/// at until the player has opened it (decision 2304).
 struct StationStampPassportView: View {
     let language: DisplayLanguage
     let records: StationStampRecords
@@ -34,14 +35,17 @@ struct StationStampPassportView: View {
     @State private var showsOtherRegions = false
     /// Decision 2261: the districts' pages, `nil` until their file is read.
     @State private var journal: StationPassportJournalStore.Opened?
+    /// Decision 2304: whether the districts have ever been opened.
+    @AppStorage(StationStampPassport.districtsSeenKey) private var districtsSeen = false
 
     var body: some View {
         let pages = StationStampPassport.pages(records.stamps)
         let missions = ExplorationBounty.evaluate(world: world, records: records)
+        let opened = journal.map { StationDistrictJournalPresenter.opened(in: $0.payload) }
         VStack(spacing: 12) {
             Picker(selection: $arrangement) {
                 ForEach(StationStampPassport.Arrangement.allCases, id: \.self) { choice in
-                    Text(verbatim: choice.title(in: language)).tag(choice)
+                    Text(verbatim: choice.title(opened: opened, in: language)).tag(choice)
                 }
             } label: {
                 Text(verbatim: language.text("Show", "顯示"))
@@ -50,6 +54,10 @@ struct StationStampPassportView: View {
             .padding(.horizontal, 20)
             .padding(.top, 8)
             .accessibilityIdentifier("stamps.arrangement")
+            if StationStampPassport.pointsAtDistricts(seen: districtsSeen, stamps: records.count, showing: arrangement) {
+                StationDistrictsPointer(language: language) { arrangement = .districts }
+                    .padding(.horizontal, 20)
+            }
             switch arrangement {
             case .date where pages.isEmpty:
                 ScrollView {
@@ -104,6 +112,7 @@ struct StationStampPassportView: View {
         .onChange(of: arrangement) {
             // The missions, open for a new player, leave the counties no room.
             if arrangement == .county, records.stamps.isEmpty { showsMissions = false }
+            if arrangement == .districts { districtsSeen = true }
         }
         .task(id: records.count) {
             journal = await StationPassportJournalStore.open(beside: records)
@@ -265,6 +274,61 @@ struct StationStampPassportView: View {
             ProgressView()
             Spacer()
         }
+    }
+}
+
+/// The link to the passport (decision 2304), in the achievements and the
+/// goals: what is in it, and how many stamps.
+struct StationPassportLinkLabel: View {
+    let count: Int
+    let language: DisplayLanguage
+
+    var body: some View {
+        Label {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: StationStampPassport.entryTitle(in: language))
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(verbatim: StationStampPassport.entryDetail(count: count, in: language))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        } icon: {
+            Image(systemName: "fork.knife")
+                .foregroundStyle(Theme.primary)
+        }
+        .frame(minHeight: 44)
+    }
+}
+
+/// Decision 2304: the way to the districts and their food, for a player who
+/// has not seen them yet.
+private struct StationDistrictsPointer: View {
+    let language: DisplayLanguage
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: 8) {
+                Image(systemName: "fork.knife")
+                    .foregroundStyle(Theme.primary)
+                Text(verbatim: StationStampPassport.districtsPointer(in: language))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .background(Theme.primary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("stamps.districts.pointer")
     }
 }
 

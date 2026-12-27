@@ -1,2 +1,0 @@
-en: Opening a saved game into the 3D map no longer closes the game on some devices.
-zh: 修正開啟存檔進入 3D 地圖時可能閃退的問題。

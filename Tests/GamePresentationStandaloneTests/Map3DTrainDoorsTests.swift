@@ -403,7 +403,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
 
     func testPocketDoorsRecessBeforeSlidingOnEitherSide() throws {
         let pack = Map3DModelPack.standard.withoutVertices()
-        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "n700a", "kyushuN700", "series700", "n700sKamome", "shinkansen500"]
+        let families = ["kyushu800", "highSpeed", "n700st", "n700s", "n700a", "kyushuN700", "series700", "n700sKamome", "shinkansen500",
+                        Map3DTEMU2000.key]
         var covered: Set<String> = []
         for (index, rig) in pack.doorRigs {
             let name = pack.models[index].name
@@ -513,8 +514,12 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DMTRUrbanLine.key]
         // Decision 2251: and its East Rail line train.
         + [Map3DMTREastRailLine.key]
+        // Decision 2292: and its airport railway's two.
+        + [Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.tungChungKey]
         // Decision 2276: the Kyushu Shinkansen's N700.
         + [Map3DKyushuN700.key]
+        // Decision 2301: the Puyuma.
+        + [Map3DTEMU2000.key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -537,11 +542,12 @@ final class Map3DTrainDoorsTests: XCTestCase {
     static let hauled = ["E200CK", "E500CK", "R100CK", "R200CK", "STAR", "MINGRI", "SUMMER"]
 
     /// The cars of these sets with no door the passengers use: the Airport
-    /// MRT express's baggage car (decision 1342), the locomotives at the
+    /// MRT express's baggage car (decision 1342) and Hong Kong's Airport
+    /// Express's (decision 2292), the locomotives at the
     /// head of the hauled, push-pull and Blue Train sets and the CT273's
     /// tender (decision 1353).
     static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", "BLUE"]).map { "set-\($0)-head" })
-        .union(["set-taoyuanAirport2000-tail", "set-SUMMER-tender"])
+        .union(["set-taoyuanAirport2000-tail", "set-mtrAirportExpress-tail", "set-SUMMER-tender"])
 
     /// Decision 1342: each door of the table is its run of triangles, all
     /// on its wall and within its outline, the outline their very bounds
@@ -639,8 +645,11 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2245: the Taipei Metro C381 adds 3 meshes and 4 roles of 8 doors.
         // decision 2251: its East Rail line train adds 4 meshes, 10 doors on each of five roles and 4 on the first class car.
         // decision 2276: the Kyushu N700 adds 3 meshes, 6 doors on each cab car (2 of them crew doors) and 4 on each of four roles.
-        XCTAssertEqual(used.count, 269)
-        XCTAssertEqual(doors, 2320)
+        // decision 2292: Hong Kong's airport railway adds 6 meshes, 4 doors on each of the Airport Express's three roles
+        // and 10 on each of the Tung Chung line's four.
+        // decision 2301: the TEMU2000 adds 3 meshes and 4 doors on each of six roles.
+        XCTAssertEqual(used.count, 278)
+        XCTAssertEqual(doors, 2396)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

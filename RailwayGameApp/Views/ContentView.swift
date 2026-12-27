@@ -1597,12 +1597,16 @@ private struct DetailsCard: View {
         dynamicTypeSize.isAccessibilitySize && verticalSizeClass == .compact && TrackUpgradeControls.shows(session)
     }
 
-    /// The network tool's mode row, pinned above everything else in the
-    /// card: under a tall inspector (a large text size on a phone held
+    /// The network tool's mode row, or the transit tool's (decision 2303),
+    /// pinned above everything else in the card: under a tall inspector (a large text size on a phone held
     /// sideways) it scrolled out of the card, and the AI testers' player
     /// could not find Station (round 1, 2026-11-23).
     private var hasTop: Bool {
-        session.tool == .network
+        session.tool == .network || showsFeederModes
+    }
+
+    private var showsFeederModes: Bool {
+        session.feederMode != nil && !session.feederModes.isEmpty
     }
 
     private var shownTop: CGFloat { hasTop ? topHeight : 0 }
@@ -1665,12 +1669,18 @@ private struct DetailsCard: View {
         .accessibilityIdentifier("details.card")
     }
 
-    /// The network tool's mode row, which never scrolls.
+    /// The tool's mode row, which never scrolls.
     private var top: some View {
-        NetworkModeRow(session: session)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding([.top, .horizontal], Self.padding)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
+        Group {
+            if showsFeederModes {
+                FeederModeRow(session: session)
+            } else {
+                NetworkModeRow(session: session)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding([.top, .horizontal], Self.padding)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { topHeight = $0 }
     }
 
     /// The head, middle and foot, in the layout the room allows.

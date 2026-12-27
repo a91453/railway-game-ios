@@ -88,7 +88,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertEqual(source.components(separatedBy: "uniforms.viewProjection").count - 1, 1, "only in the helper")
         let world = functions("vertex", in: source).filter { $0.signature.contains("constant Map3DUniforms &uniforms") }
         XCTAssertEqual(world.map(\.name).sorted(), [
-            "map3dBoxVertex", "map3dFireworkVertex", "map3dFlowPostVertex", "map3dGlowVertex", "map3dInstancedVertex", "map3dPackedShadowVertex", "map3dPackedVertex",
+            "map3dBoxVertex", "map3dCompactShadowVertex", "map3dCompactVertex", "map3dFireworkVertex", "map3dFlowPostVertex", "map3dGlowVertex", "map3dInstancedVertex",
             "map3dRainVertex", "map3dShadowVertex", "map3dSignGlowVertex", "map3dSignVertex", "map3dSteamPuffVertex", "map3dVertex",
             "map3dXRayVertex",
         ])
@@ -103,7 +103,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         XCTAssertTrue(rain.body.contains("float4 clip = map3dClip(uniforms, place);"))
         // The sun's map is drawn and read with the scene's own places, as
         // before, so the two agree: its functions take no eye.
-        for name in ["map3dSunDepthVertex", "map3dPackedSunDepthVertex", "map3dSunDepthInstancedVertex", "map3dSunDepthBoxVertex"] {
+        for name in ["map3dSunDepthVertex", "map3dCompactSunDepthVertex", "map3dSunDepthInstancedVertex", "map3dSunDepthBoxVertex"] {
             let sun = try XCTUnwrap(functions("vertex", in: source).first { $0.name == name }, name)
             XCTAssertFalse(sun.body.contains("cameraOrigin"), name)
             XCTAssertTrue(sun.signature.contains("constant float4x4 &sun"), name)

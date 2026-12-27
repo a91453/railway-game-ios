@@ -36,11 +36,7 @@ struct AchievementsView: View {
                     NavigationLink {
                         StationStampPassportView(language: language, records: stamps, railways: railways, placeNames: placeNames, world: world)
                     } label: {
-                        Label {
-                            Text(verbatim: StationStampPassport.summary(count: stamps.count, total: nil, in: language))
-                        } icon: {
-                            Image(systemName: "seal")
-                        }
+                        StationPassportLinkLabel(count: stamps.count, language: language)
                     }
                     .accessibilityIdentifier("achievements.stamps")
                 }

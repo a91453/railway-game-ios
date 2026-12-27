@@ -16,7 +16,7 @@ class RealDepotAndQuadConnectionsEnginesTest {
     @Test fun swiftSources() {
         for ((name, digest) in mapOf(
             "RealLineDepot" to "eb143a5d451ddc2970f3d2fda88f6d2b1057c736e2a6cb27248610412fde969c",
-            "RealLineDepotTrace" to "29cff9cd634d864522b9fdd305fc00627cb326321201101c13ef05978081ee1a",
+            "RealLineDepotTrace" to "c21dfa5b19a18f1709a800798acec591236895c3ba9817c889d83b07ede65fc9",
             "RealLineQuadConnections" to "89fcace85764fa7d8037d2881d2e188d56dfda4731990072272e2a3a2a4efb81"
         )) assertEquals(name, digest, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
     }
@@ -40,6 +40,20 @@ class RealDepotAndQuadConnectionsEnginesTest {
             }
         }
         assertEquals("135bb206264630fdbdc99553a1285973c472a0a5fe133ed609309e79ea847405", sha(sweep.toByteArray()))
+    }
+
+    /** Decision 2298: the same places and answers as Map3DBeitunMainStationTests' (Swift). */
+    @Test fun runsOnAlongAnApproachBeforeTheRealLead() {
+        fun place(x: Int, y: Int) = D.V(x*64.0, y*64.0)
+        val node = T.Node(24.0, 120.0, T.Level.surface)
+        val real = listOf(place(100, 0), place(150, 5), place(200, 10), place(260, 10), place(300, 20), place(300, 0), place(40, -3), place(90, 4))
+        val trace = T.Trace(1, List(6) { node }, listOf(T.Berth(1, listOf(0, 1, 2, 3, 4)), T.Berth(2, listOf(0, 1, 2, 3, 5)))).withApproach(List(2) { node })
+        val end = place(0, 0)
+        val way = D.V(1.0, 0.0)
+        assertEquals(6 until 8, trace.approachNodes)
+        assertEquals(listOf(6, 7, 1, 2).map { real[it] }, T.runOn(trace, real, end, way, 180*64.0))
+        assertEquals(listOf(6, 7, 1).map { real[it] }, T.runOn(trace, real, end, way, 150*64.0))
+        assertNull("its first switch stands within the loops", T.runOn(trace, real, end, way, 400*64.0))
     }
 
     private val origin = D.V(100000.0, 100000.0)

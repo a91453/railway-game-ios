@@ -39,8 +39,8 @@ public enum Map3DStationExteriorBatch1 {
         let sideShades: [Float] = [1, 0.92, 0.80, 0.70, 0.86]
         switch station {
         case .taichungTRA:
-            // Decision 1174: the new station's panes, and the 1917 station's.
-            return [Map3DPalette.paneSky, Map3DPalette.shadedGlass]
+            // The 1917 station's panes.
+            return [Map3DPalette.shadedGlass]
         case .hsinchuTRA:
             return [Map3DPalette.shadedGlass]
         case .hualienTRA: colours = [0x9BB7B9]
@@ -58,55 +58,8 @@ public enum Map3DStationExteriorBatch1 {
         })
     }
 
-    // OSM ways 442234244 and 223056023, osmtoday Taiwan extract 2026-11-06.
+    // OSM way 223056023, osmtoday Taiwan extract 2026-11-06.
     // Metres east/north from (120.68671829, 24.13732601); © OpenStreetMap contributors, ODbL 1.0.
-    static let mainFootprint: [(Float, Float)] = [
-        (137.202, 13.654),
-        (126.122, 8.250),
-        (110.584, 0.655),
-        (93.289, -7.785),
-        (54.272, -27.411),
-        (55.237, -37.885),
-        (-1.532, -63.716),
-        (-2.639, -61.047),
-        (-3.492, -57.600),
-        (-42.977, -74.357),
-        (-83.640, -91.604),
-        (-128.791, -108.450),
-        (-127.562, -78.527),
-        (-107.647, -69.098),
-        (-26.901, -30.858),
-        (-30.963, -20.806),
-        (-31.379, -19.905),
-        (-33.207, -15.991),
-        (-38.082, -5.505),
-        (-69.219, -6.317),
-        (-68.599, 4.580),
-        (-72.540, 13.665),
-        (-79.181, 28.987),
-        (-57.378, 32.657),
-        (-58.677, 34.080),
-        (-45.018, 39.306),
-        (-44.582, 40.841),
-        (-42.683, 44.521),
-        (-38.123, 46.979),
-        (-32.801, 49.458),
-        (-28.902, 51.282),
-        (-21.346, 54.963),
-        (-20.767, 55.140),
-        (-18.919, 55.685),
-        (-5.483, 56.475),
-        (-1.441, 55.941),
-        (7.404, 54.774),
-        (21.084, 20.603),
-        (25.187, 10.362),
-        (26.720, 6.526),
-        (27.380, 4.880),
-        (147.632, 59.288),
-        (150.963, 42.464),
-        (151.846, 37.850),
-        (149.297, 31.478)
-    ]
     static let oldFootprint: [(Float, Float)] = [
         (-176.959, -50.406),
         (-171.089, -63.938),
@@ -630,18 +583,9 @@ private extension StationKitBuilder {
     }
 
     mutating func taichungExteriorStudy(detail: Map3DStationExteriorBatch1.LevelOfDetail) {
-        footprint(Map3DStationExteriorBatch1.mainFootprint, color: Map3DPalette.concrete)
+        // Decision 2293: the 1917 station alone. The 2016 elevated station
+        // beside it is a station landmark (``Map3DTaichungTRAStation``).
         footprint(Map3DStationExteriorBatch1.oldFootprint, color: Map3DPalette.brick)
-        // Decision 1174 & 1175 (LANDMARK-OSM-ALIGN): the 2016 elevated
-        // station, the studio's model (``Map3DTaichungNewStation``), its
-        // hall's middle where the study's was; the mesh is written turned
-        // 20.9529° from east towards north, and `bearing: 87` turns it a
-        // further 3° counter-clockwise to 23.9529° along the real tracks
-        // (23–25° in station).
-        if let hall = Map3DTaichungNewStation.model(far: detail == .far) {
-            addExteriorModel(hall, at: Map3DPoint(Map3DTaichungNewStation.origin.east, 0, Map3DTaichungNewStation.origin.north), bearing: 87)
-        }
-
         // Decision 945 (continued): Old Taichung 1917 national-monument station
         // (studio model `station-taichung-old`, 58.0 × 14.7 × 19.2 m) aligned to
         // OSM way 223056023 (`oldFootprint`), front (−Y) facing NW 336.57° towards

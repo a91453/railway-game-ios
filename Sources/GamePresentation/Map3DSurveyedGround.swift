@@ -61,6 +61,13 @@ enum Map3DSurveyedGrounds {
         Map3DHKBankOfChinaTower.ground,
         Map3DTianTanBuddha.ground,
         Map3DCheKungTemple.ground,
+        Map3DCienPagoda.ground,
+        Map3DNagaiStadium.ground,
+        Map3DUsukiCastle.ground,
+        Map3DShinAsoOhashi.ground,
+        Map3DHyogoMuseumOfArt.ground,
+        Map3DHKTsangTaiUk.ground,
+        Map3DHKKwaiTsingTerminals.ground,
     ]
 }
 

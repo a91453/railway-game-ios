@@ -80,6 +80,22 @@ struct RealLineDepotTrace: Sendable {
         var out = RealLineDepotTrace(root: root, nodes: nodes + lead.nodes, berths: berths)
         out.secondLead = lead
         out.secondLeadNodes = nodes.count..<(nodes.count + lead.nodes.count)
+        out.approachNodes = approachNodes
+        return out
+    }
+
+    /// Decision 2298: the way the line takes from its end station to the
+    /// real lead, where the station's model has its trackways: where those
+    /// nodes stand in ``nodes``, past every berth's, as the second lead's
+    /// do. Empty where it goes straight to the lead's first node.
+    private(set) var approachNodes: Range<Int> = 0..<0
+
+    /// Decision 2298: this depot with the line's way to its lead.
+    func with(approach way: [Node]) -> RealLineDepotTrace {
+        var out = RealLineDepotTrace(root: root, nodes: nodes + way, berths: berths)
+        out.secondLead = secondLead
+        out.secondLeadNodes = secondLeadNodes
+        out.approachNodes = nodes.count..<(nodes.count + way.count)
         return out
     }
 
@@ -401,11 +417,24 @@ extension RealLineDepotLayout {
         /// take), on along the real lead that far, short of the yard's
         /// first switch. `nil` where the real lead does not start ahead
         /// of the station or its first switch stands within the loops.
+        /// Decision 2298: where the depot has an approach
+        /// (``RealLineDepotTrace/approachNodes``), along that first, and
+        /// onto the real lead at its first node past it.
         static func runOn(of trace: RealLineDepotTrace, real: [WorldVector], from end: WorldVector, leaving way: WorldVector, least: Double) -> [WorldVector]? {
             guard let nodes = trace.berths.first?.nodes, nodes.count > 1 else { return nil }
             let shared = lead(of: trace)
             let root = real[nodes[0]], onward = (real[nodes[1]] - root).unit
             guard (root - end).dot(way) > shortest else { return nil }
+            let approach = trace.approachNodes.map { real[$0] }
+            if let last = approach.last {
+                var points = approach
+                var run = zip([end] + approach, approach).reduce(0) { $0 + ($1.1 - $1.0).length }
+                for node in nodes.prefix(shared) where run < least && (real[node] - last).dot(way) > shortest / 2 {
+                    run += (real[node] - points[points.count - 1]).length
+                    points.append(real[node])
+                }
+                return run >= least ? points : nil
+            }
             let handle = 0.4 * (root - end).length
             var points = (1...16).map { step -> WorldVector in
                 let t = Double(step) / 16, u = 1 - t

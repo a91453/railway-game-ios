@@ -248,6 +248,11 @@ public enum Map3DTrainDoors {
         add("emu3000", meshes: ["head": "tra-emu3000-ed", "car": "tra-emu3000-em", "panto": "tra-emu3000-ep",
                                 "et": "tra-emu3000-em", "em6": "tra-emu3000-em", "ep7": "tra-emu3000-ep",
                                 "ep10": "tra-emu3000-ep", "tail": "tra-emu3000-ed"], turning: ["ep10", "tail"])
+        // Decision 2301: the TEMU2000's two single-leaf doors a side on every
+        // car; the tail and the second pantograph car turned round.
+        add(Map3DTEMU2000.key, meshes: ["head": "temu2000-leading", "car": "temu2000-tem", "panto": "temu2000-tep",
+                                        "centre": "temu2000-tem", "pantoBack": "temu2000-tep",
+                                        "tail": "temu2000-leading"], turning: back)
         // The express's baggage car, its tail, keeps its doors shut.
         add(Map3DTrainSet.taoyuanAirport1000Key, meshes: ["head": "tymetro-1000-cab", "car": "tymetro-1000-mid",
                                                           "centre": "tymetro-1000-mid", "tail": "tymetro-1000-cab"],
@@ -258,6 +263,13 @@ public enum Map3DTrainDoors {
         add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
                                                   "panto": "mtr-south-island-line-pantograph",
                                                   "tail": "mtr-south-island-line-cab"], turning: back)
+        // Decision 2292: Hong Kong's airport railway. The Airport Express's
+        // tail is its baggage car, whose doors stay shut.
+        add(Map3DMTRAirportLine.expressKey, meshes: ["head": "mtr-airport-express-cab", "car": "mtr-airport-express-car",
+                                                     "panto": "mtr-airport-express-pantograph"], turning: back)
+        add(Map3DMTRAirportLine.tungChungKey, meshes: ["head": "mtr-tung-chung-cab", "car": "mtr-tung-chung-car",
+                                                       "panto": "mtr-tung-chung-pantograph", "tail": "mtr-tung-chung-cab"],
+            turning: back)
         // Decision 2239: Hong Kong's urban line train.
         add(Map3DMTRUrbanLine.key, meshes: ["head": "mtr-urban-line-cab", "car": "mtr-urban-line-car",
                                             "panto": "mtr-urban-line-pantograph", "tail": "mtr-urban-line-cab"], turning: back)
@@ -811,9 +823,11 @@ public enum Map3DTrainDoors {
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
-        // Decision 1342: and the N700S Kamome; decision 1353: and the 500.
+        // Decision 1342: and the N700S Kamome; decision 1353: and the 500;
+        // decision 2301: and the TEMU2000, whose leaves sit 76 mm inside the wall.
         let highSpeed = [Map3DN700S.key, Map3DN700A.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
-                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key]
+                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key,
+                         Map3DTEMU2000.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }

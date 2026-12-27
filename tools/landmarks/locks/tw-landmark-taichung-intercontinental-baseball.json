@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-intercontinental-baseball: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-intercontinental-baseball" : {
+      "hash" : "9c94b2c2b2f0736b",
+      "triangles" : 7472
+    },
+    "tw-landmark-taichung-intercontinental-baseball-far" : {
+      "hash" : "944a733217d72f2a",
+      "triangles" : 3272
+    }
+  }
+}

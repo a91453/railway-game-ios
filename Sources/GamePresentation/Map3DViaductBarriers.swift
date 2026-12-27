@@ -5,10 +5,12 @@ import GameCore
 // kind of railway and what stands beside it, from the world's land.
 //
 // The deck keeps the parapet's line and its 0.35 m: beside open country a
-// parapet to 1.1 m over the rails, beside homes and along a high-speed line
-// one with a panel on it to 2.4 m, posts every ten metres. So a barrier
-// takes no more room than the parapet did, and a mast in the parapet's line
-// rises through it.
+// parapet to 1.1 m over the rails, beside homes one with a panel on it to
+// 2.4 m, posts every ten metres. So a barrier takes no more room than the
+// parapet did, and a mast in the parapet's line rises through it.
+//
+// Decision 2283: a high-speed line's stands only beside dense homes, a
+// school or a hospital, so its trains look out over the plains.
 //
 // The parapet is left as it was (0.9 m over the deck) where a taller one
 // would stand in something: round a station's platforms, where another track
@@ -28,11 +30,16 @@ extension Map3DViaduct {
 }
 
 extension VBCSensitivity {
-    /// What a cell of land is to decision 1530's matrix.
-    init(_ use: LandUse?) {
-        switch use {
+    /// What a cell of land beside `viaduct` is to decision 1530's matrix.
+    /// Beside a high-speed line, homes (over shops and offices too) count
+    /// only where ``Map3DViaductBarrier/denseResidents`` live in the cell
+    /// (decision 2283): a real map's cells are homes wherever anyone lives.
+    init(_ cell: LandCell?, beside viaduct: Map3DViaduct) {
+        switch cell?.use {
         case .civic: self = .hospitalSchoolDense
-        case .residential, .commercial, .office, .leisure: self = .generalResidential
+        case .residential, .commercial, .office, .leisure:
+            let isDense = (cell?.residents ?? 0) >= Map3DViaductBarrier.denseResidents
+            self = viaduct != .highSpeed || isDense ? .generalResidential : .industrialOpen
         case .industrial, .agricultural, .park, nil: self = .industrialOpen
         }
     }
@@ -77,9 +84,16 @@ enum Map3DViaductBarrier {
     static let innerReach: Float = 12
     /// Where the land beside a stretch is read: this far along either way
     /// and this far out from the track's middle, metres, so a barrier runs
-    /// on past the last house instead of stopping at each gap.
+    /// on past the last house instead of stopping at each gap. Decision
+    /// 2283: a high-speed line's only by the row of cells along it, so a
+    /// village standing back from the line does not wall it in.
     static let landAlong: [Float] = [-96, -48, 0, 48, 96]
-    static let landOut: [Float] = [24, 72]
+    static func landOut(_ viaduct: Map3DViaduct) -> [Float] { viaduct == .highSpeed ? [24] : [24, 72] }
+    /// Decision 2283: the people in a 64 m cell from which its homes are
+    /// dense, some 7,300 a square kilometre. Along Taiwan's line the
+    /// villages of the southern plains have up to 27 there, half of
+    /// Banqiao's and Shulin's peopled cells 50 or more.
+    static let denseResidents: Int64 = 30
 
     static let panel = Map3DPalette.tymetroRoof
     static let post = Map3DPalette.steel
@@ -171,14 +185,14 @@ extension Map3DScene.Builder {
     }
 
     /// The most sensitive land beside `middle` of a stretch running
-    /// `forward`, `out` the way to that side.
-    func landBeside(_ middle: Map3DPoint, forward: Map3DPoint, out: Map3DPoint) -> VBCSensitivity {
+    /// `forward` on `viaduct`, `out` the way to that side.
+    func landBeside(_ middle: Map3DPoint, forward: Map3DPoint, out: Map3DPoint, of viaduct: Map3DViaduct) -> VBCSensitivity {
         var most = VBCSensitivity.industrialOpen
         for along in Map3DViaductBarrier.landAlong {
-            for away in Map3DViaductBarrier.landOut {
+            for away in Map3DViaductBarrier.landOut(viaduct) {
                 let p = middle + forward * along + out * away
                 let at = PlanPoint(x: Int64((originX + Double(p.x) * Self.metre).rounded()), y: Int64((originY + Double(p.z) * Self.metre).rounded()))
-                let here = VBCSensitivity(world.land.cell(at: at)?.use)
+                let here = VBCSensitivity(world.land.cell(at: at), beside: viaduct)
                 if here.rank > most.rank { most = here }
             }
         }
@@ -199,7 +213,7 @@ extension Map3DScene.Builder {
                   ![a, middle, b].contains(where: surroundings.isByPlatform), !laid.isLaidOver(number, segment: index, cells: cells) else { return nil }
             let out = Map3DPoint(-forward.z, 0, forward.x) * side
             if surroundings.hasTrackBeyond(middle, out: out, offset: abs(offset)) { return nil }
-            let height = Map3DViaductBarrier.height(piece.viaduct, beside: landBeside(middle, forward: forward, out: out))
+            let height = Map3DViaductBarrier.height(piece.viaduct, beside: landBeside(middle, forward: forward, out: out, of: piece.viaduct))
             let steps = max(1, Int(((b - a).length / 4).rounded(.up)))
             for step in 0...steps {
                 let share = Float(step) / Float(steps)

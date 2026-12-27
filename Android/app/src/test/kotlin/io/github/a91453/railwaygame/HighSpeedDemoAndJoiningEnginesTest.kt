@@ -137,7 +137,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     @Test
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
-            "HighSpeedDemo.swift" to ("a7ee420adc796326f6559987479ee5be2521384339eb6198bb6c50fac3adaa3c" to "94cf21a552f6188a21471495bb77c2566acff82cb7b1efc9f7881329a425e296"),
+            "HighSpeedDemo.swift" to ("e7acad0692e3bb4f387308ee2a40a4fc753d24229d104bb62ce7cdd80f6b57ac" to "82146273cbd2a9339db039e84e818c3a2981dfb81098e030b8f9ffb8038b44ac"),
             "RealLineJoining.swift" to ("a67e3ae3deffd3493e0a65172aabdefbca185711cb3382575cf2d071ade4ee9c" to "534db83a7918e0680dc0ba063dc88c7c68a5e03480dad9354095421cf7b14058"),
         )
         for ((file, lock) in locks) {
@@ -146,6 +146,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         }
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "5308a5c820a7d963b3fa96879629baa238ee56efc5a91ef96c27c88449d72342", sha256(bare(swift("HighSpeedTimetable.swift"))))
+        assertEquals("HighSpeedMiaoliTracks.swift", "10389441eeb8fce5fd377c048bd59fb5af5ad1962bd81e0f65c6ba4b74260a21", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
         assertEquals("RealLineSharedCorridor.swift", "fe5f09c5df49855ffe9ce9d6df5735a1586901386a56b7ad16de70062410b537", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
@@ -360,7 +361,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
 
     @Test
     fun `golden sweep of the High Speed Rail's demo as laid and built`() {
-        golden("thsr", demo("thsr", HighSpeedDemoEngine.spec, listOf(AdvisorLanguage.ENGLISH)), 398, "d8f11889152ceeb02978432e85afc9c2d4269d3b52c286528a960552da95fd46")
+        golden("thsr", demo("thsr", HighSpeedDemoEngine.spec, listOf(AdvisorLanguage.ENGLISH)), 398, "f7a7bf13d8684f383d16500d079437db6b00460af9f9cddb2062cdf25e46e71f")
     }
 
     @Test

@@ -48,6 +48,13 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// come up or down to it, and the real map's own bridge under it is
     /// left out (``Map3DBaseMap/leavingOut(_:)``).
     public let deck: Float?
+    /// Decision 2300: the middles of the two ends of a road bridge's
+    /// roadway whose deck climbs from one bank to the other (Shin-Aso's,
+    /// 20 m over its 510 m), metres east and north of its own middle and
+    /// over its foot; `deck` is then its height halfway. Empty for a level
+    /// deck, whose ends are read from its model
+    /// (``Map3DScene/Builder/deckEnds(of:deck:)``).
+    let deckEnds: [(east: Float, north: Float, height: Float)]
     /// The colour of each of its mesh's materials, in the order
     /// `glb_to_swift.py --materials` gave them: ``Map3DPalette``'s.
     let palette: [UInt32]
@@ -172,6 +179,7 @@ public final class Map3DLandmarkRegistration: Sendable {
     let railDeck: Map3DLandmarkRailDeck?
 
     convenience init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+                     deckEnds: [(east: Float, north: Float, height: Float)] = [],
                      palette: [UInt32],
                      glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
                      encoded: [String: String], station: Map3DStationLandmark? = nil,
@@ -179,7 +187,7 @@ public final class Map3DLandmarkRegistration: Sendable {
                      body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
                      turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
                      sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
-        self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck,
+        self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck, deckEnds: deckEnds,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
                   source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
@@ -188,6 +196,7 @@ public final class Map3DLandmarkRegistration: Sendable {
 
     /// Decision 1785: a landmark whose models come from `source`.
     init(id: String, map: String, latitude: Double, longitude: Double, baseHeight: Float = 0, sink: Float = 0, deck: Float? = nil,
+         deckEnds: [(east: Float, north: Float, height: Float)] = [],
          palette: [UInt32],
          glass: Set<Int> = [], bandedGlass: Set<Int> = [], floodlit: Set<Int> = [], glowing: Set<Int> = [],
          source: MeshSource, station: Map3DStationLandmark? = nil,
@@ -211,6 +220,7 @@ public final class Map3DLandmarkRegistration: Sendable {
         self.baseHeight = baseHeight
         self.sink = sink
         self.deck = deck
+        self.deckEnds = deckEnds
         self.palette = palette
         self.glass = glass
         self.bandedGlass = bandedGlass
@@ -337,6 +347,12 @@ public struct Map3DStationLandmark: Sendable {
     /// over it had stretched the whole station 3.75 times.
     public let maxRailAboveGround: Float?
 
+    /// Decision 2290: the lowest over its foot the drawn rails may be for
+    /// it to be put on them, 0 for any height: squeezed down onto lower ones
+    /// it would leave the streets under its deck no room (Miaoli's two, under
+    /// 5 m at 9.9 m), and it is not drawn; the game's own station is.
+    public let minRailHeight: Float
+
     /// Decision 1789: how far across the track under it this station landmark
     /// may shift to reduce clearance intrusion (metres, capped by
     /// ``Map3DScene/Builder/stationShift``). `nil` keeps the default 6 m
@@ -380,13 +396,15 @@ public struct Map3DStationLandmark: Sendable {
     public let platformReach: Float
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
-                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, maxShift: Float? = nil, ownsPlatforms: Bool = false,
+                keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
+                ownsPlatforms: Bool = false,
                 middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0) {
         self.railHeight = railHeight
         self.suppressesPlatforms = suppressesPlatforms
         self.guideway = guideway
         self.keepsBelow = keepsBelow
         self.maxRailAboveGround = maxRailAboveGround
+        self.minRailHeight = minRailHeight
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
         self.middle = middle

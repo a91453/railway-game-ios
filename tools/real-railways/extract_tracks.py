@@ -51,6 +51,8 @@ import math
 import re
 import sys
 
+import osm_corrections
+
 SYSTEMS = ("tra_sched", "thsr_sched", "afr_sched")
 METRO_SYSTEMS = ("mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt")
 KINDS = {"surface": "s", "bridge": "b", "tunnel": "t"}
@@ -289,7 +291,7 @@ def main(network_path, metro_path, profiles_path, out_path, dispatch_path=None, 
             "profilesSha256": hashlib.sha256(profiles_bytes).hexdigest(),
         },
         "systems": list(systems),
-        "ways": ways,
+        "ways": osm_corrections.correct_tracks(ways),
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

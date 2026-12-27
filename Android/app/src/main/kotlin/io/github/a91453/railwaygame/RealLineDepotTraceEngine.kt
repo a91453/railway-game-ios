@@ -14,9 +14,13 @@ internal object RealLineDepotTraceEngine {
     data class Node(val latitude: Double, val longitude: Double, val level: Level)
     data class Berth(val way: Long, val nodes: List<Int>, val turnsBackAt: Int? = null)
     data class SecondaryLead(val root: Long, val nodes: List<Node>, val joinsWay: Long)
-    data class Trace(val root: Long, val nodes: List<Node>, val berths: List<Berth>, val secondLead: SecondaryLead? = null) {
+    data class Trace(val root: Long, val nodes: List<Node>, val berths: List<Berth>, val secondLead: SecondaryLead? = null,
+                     /** Decision 2298: the way the line takes from its end station to the real lead, as indices into [nodes]. */
+                     val approachNodes: IntRange = 0 until 0) {
         val secondLeadNodes get() = if (secondLead == null) 0 until 0 else nodes.size-secondLead.nodes.size until nodes.size
         fun with(lead: SecondaryLead) = copy(nodes = nodes+lead.nodes, secondLead = lead)
+        /** Decision 2298: this depot with the line's way to its lead; a second lead is added after it. */
+        fun withApproach(way: List<Node>) = copy(nodes = nodes+way, approachNodes = nodes.size until nodes.size+way.size)
         val yard: D.Yard get() {
             fun middle(offset: Int): D.Geo {
                 val picked = berths.mapNotNull { b -> b.nodes.getOrNull(b.nodes.lastIndex-offset)?.let { nodes[it] } }
@@ -172,6 +176,17 @@ internal object RealLineDepotTraceEngine {
         val root = real[nodes[0]]
         val onward = (real[nodes[1]]-root).unit
         if ((root-end).dot(way) <= gap) return null
+        val approach = trace.approachNodes.map { real[it] }
+        if (approach.isNotEmpty()) {
+            val points = approach.toMutableList()
+            var run = (listOf(end)+approach).zipWithNext().sumOf { (a, b) -> (b-a).length }
+            for (node in nodes.take(lead(trace))) {
+                if (run >= least || (real[node]-approach.last()).dot(way) <= gap/2) continue
+                run += (real[node]-points.last()).length
+                points.add(real[node])
+            }
+            return points.takeIf { run >= least }
+        }
         var run = (root-end).length
         val h = 0.4*run
         val points = (1..16).map { D.bezier(end, end+way*h, root-onward*h, root, it/16.0) }.toMutableList()

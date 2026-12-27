@@ -43,6 +43,9 @@
 /// Decision 2255 (2026-12-27), roads held to their class's grade: the whole
 /// audit's D7 `30 → 26`, D9 `65 → 63`, D10 `57 → 49` and D11 `377 → 232`; the
 /// sample's D9 `24 → 22`, D10 `31 → 22` and D11 `195 → 107`.
+///
+/// Decision 2288 (2026-12-27), no signals under a viaduct's fork and none in
+/// the water: D7 `13 → 12` in the sample and `26 → 25` in the whole audit.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -58,7 +61,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 1,
         d5: 0,
         d6: 0,
-        d7: 13,
+        d7: 12,
         d8: 0,
         d9: 22,
         d10: 22,
@@ -76,7 +79,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 26,
+        d7: 25,
         d8: 0,
         d9: 63,
         d10: 49,

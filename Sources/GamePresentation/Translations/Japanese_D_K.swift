@@ -178,6 +178,7 @@ Doors a car	1両のドア数
 Doors closing	閉扉中
 Doors open	停車中（ドア開）
 Doors opening	開扉中
+Dotonbori	道頓堀
 Dotted half	付点2分音符
 Dotted quarter	付点4分音符
 Double	複線
@@ -303,6 +304,7 @@ Electric train recordings	電車の録音
 Elephant Mountain	象山
 Elevated	高架
 Elevated +{0} m	高架 +{0} m
+Elevated high-speed stations stand at their real height, and elevated roads now cross cleanly over low railway viaducts.	台湾の高架高速鉄道駅を実寸の高さに改め、高架道路が低い鉄道高架の上を自然に渡るようになりました。
 Elevated roads now cross over low railway viaducts instead of ducking under them, slip roads come down only after leaving the main road, and Taiwan's elevated roads no longer drop to the ground midway.	高架道路が低い鉄道高架の下にもぐらず、上を越えるようになりました。ランプは本線から分かれてから下り、台湾の高架道路が途中で地面まで下がることもなくなりました。
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
 Elevated stations in Japan now have station houses under the viaduct and enclosed halls for Shinkansen and expanded stations.	日本の高架駅に高架下駅舎を追加し、新幹線駅と拡張駅は屋根付き高架駅コンコースになりました。
@@ -328,6 +330,7 @@ Ending here	当駅止まり
 Energy	エネルギー
 Energy (daily)	エネルギー（日次）
 Energy {0}{1}%	エネルギー{0}{1}%
+Enryakuji Temple	比叡山延暦寺
 Enter a name.	名前を入力してください。
 Entering depot	入庫中
 Entries	入場
@@ -391,6 +394,7 @@ Expanding needs {0} people a day through the station.	拡張には1日{0}人の�
 Expanding the map	地図を拡張中
 Expected if late	遅れ時の予測
 Expert	エキスパート
+Expo'70 Commemorative Park	万博記念公園・太陽の塔
 Export	書き出し
 Express	優等列車
 Express 	急行 
@@ -550,6 +554,8 @@ Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
+Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
@@ -638,6 +644,7 @@ Fulong Beach	福隆海水浴場
 Funds	資金
 Funicular	ケーブルカー
 Funicular {0}	ケーブルカー{0}
+Fushimi Inari Taisha	伏見稲荷大社
 Fushimi · Higashiyama and Tsurumai lines	伏見・東山線と鶴舞線
 Futsukaichi Onsen	二日市温泉
 GSI terms of use	国土地理院の利用規約
@@ -665,6 +672,7 @@ Getting off	降車
 Getting on	乗車
 Getting ready…	準備中…
 Getting the price…	価格を取得しています…
+Ginkaku-ji	銀閣寺
 Give It This Line	この路線に割り当て
 Give Up the Challenge	チャレンジをやめる
 Give a line you built another train's look: open the line's page and choose Train Appearance.	自分で建設した路線の車両外観を変更できます。路線画面を開き「車両外観」から選べます。
@@ -734,6 +742,7 @@ Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+Hachimanbori Moat	近江八幡・八幡堀
 Hagi Castle Ruins	萩城跡
 Hagi Castle Town	萩城下町
 Hai-Feng sightseeing train	海風号
@@ -746,6 +755,7 @@ Half-height	可動式ホーム柵
 Halls	ホール
 Halt	招呼駅
 Hamlet	集落
+Hanamikoji Street	祇園・花見小路
 Handed {0} to the city.	{0}を都市に引き渡しました。
 Handle	ハンドル
 Hankyu 1000 series	阪急 1000系
@@ -808,6 +818,7 @@ Hides the list.	一覧を隠します。
 High Frequency	高頻度接続
 High Quality	高画質
 High Speed Rail	高鉄
+High Speed Rail Miaoli Station looks new on the 3D map: white columns under wide sun louvres, two high roofs with open sky over the tracks, and long platform canopies on the viaduct. The tracks now line up with its platforms.	3D地図で高鉄苗栗駅が新しいモデルになりました。白い列柱と三方を囲む日よけルーバー、線路の上が空に開いた二枚の大屋根、高架ホームの長い上屋を再現し、線路の位置もホームに合わせました。
 High Speed Rail Tainan Station and Shalun Station next door look new on the 3D map: a curved hall roof with two long skylights and an oval light well, platforms high on the viaduct, and a covered walkway between the two.	3D地図で高鉄台南駅と隣の台鉄沙崙駅が新しいモデルになりました。2本の天窓と楕円形の吹き抜けを備えた弧状の屋根、高架ホーム、両駅を結ぶ屋根付き連絡通路を再現しています。
 High Speed Rail Taoyuan Station and the Airport MRT's A18 station look new on the 3D map: white columns, solar panels and skylights on the hall, the curled steel sculpture on the plaza, and A18's slanted roof over its viaduct.	3D地図の高鉄桃園駅と桃園空港MRTのA18駅を一新しました。白い柱、駅舎のソーラーパネルと天窓、広場にある渦巻く鋼の彫刻、高架上のA18駅の斜めの屋根が見どころです。
 High Speed Rail operating statistics	高鉄の営業統計
@@ -823,13 +834,17 @@ High-speed crossovers and station tracks are drawn whole again.	高速線の渡�
 High-speed line upkeep	高速鉄道維持費
 High-speed line upkeep (daily)	高速鉄道維持費（日次）
 High-speed line: riders pay {0} a kilometre, never less than the network's fare. Its stations draw travellers from within {1} km to the other high-speed stations: none for trips under {2} km, the most from {3} km. Run high-speed trains on it.	高速鉄道路線：運賃は1 kmあたり{0}で、路線網の通常運賃を下回りません。駅の半径{1} km以内から、ほかの高速鉄道駅へ向かう旅客を集めます。{2} km未満の利用はなく、{3} km以上で最も多くなります。高速列車を走らせてください。
+High-speed lines now place tall noise barriers only beside dense housing, schools and hospitals, keeping countryside views open.	高速線の高い防音壁は住宅密集地や学校・病院のそばだけになり、郊外の車窓が開けました。
 High-speed rail	高速鉄道
 High-speed rail departures	高速鉄道の発車案内
 High-speed rail sample	高速鉄道の試算例
 High-speed riders pay the fare between their two stations, not the fares above: {0} to {1} ({2}–{3}).	高速鉄道の乗客は上の運賃ではなく、2駅間の運賃を払います：{0}〜{1}（{2}–{3}）。
 High-speed riders pay {0} a kilometre, or the fare above when it is more.	高速鉄道の乗客は1 kmあたり{0}を払います。上の運賃の方が高ければそちらを払います。
 High-speed set	高速鉄道車両
+High-speed trains now appear on the 3D map around more stations and long straight stretches even before you buy the line.	路線購入前でも、より多くの高速鉄道駅や長い直線区間で高速列車が表示されるようになりました。
+High-speed trains now look out over open country: tall noise barriers stand only beside dense housing, schools and hospitals.	高速鉄道の高い防音壁は住宅密集地と学校・病院のそばだけになり、開けた平野では低い壁越しに車窓の景色を楽しめます。
 High-speed trains now show on the 3D map around more stations and along long straight stretches of line, before you buy the line.	路線を買収する前でも、3D地図のより多くの駅の周辺や長い直線区間で、高速列車が見えるようになりました。
+Hikone Castle	彦根城
 Hinoki Village	桧意森活村
 Hirado Castle	平戸城
 Hirado Xavier Memorial Church	平戸ザビエル記念教会
@@ -880,7 +895,9 @@ Hong Kong and Rovaniemi on the 3D map: Science Park's Golden Egg, Hong Kong Rail
 Hong Kong bay resort shuttle train	香港ベイリゾート連絡電車
 Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
+Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.	香港3D地図で天壇大仏と宝蓮禅寺、車公廟、香港観覧車、中環の高層ビル3棟を刷新しました。
 Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
+Hong Kong's Airport Express and Tung Chung line trains have new 3D models, with rounder noses, recessed windows and doors that open at stations.	香港のエアポート・エクスプレスと東涌線の列車の3Dモデルを一新しました。前面が丸みを帯び、窓に奥行きが付き、駅ではドアが開きます。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's East Rail line train has a rounder front, with curved silver cheeks and a curved coupler cover.	香港の東鉄線の列車が、より丸みのある前面になりました。両脇の銀色の部分と連結器カバーがなめらかな曲面です。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
@@ -911,6 +928,7 @@ Hong Kong’s weather	香港の天気
 Hongmaogang Cultural Park	紅毛港文化園区
 Honmyo-ji	本妙寺
 Horn	警笛
+Horyu-ji	法隆寺
 Hospital	病院
 Hospital · about {0} {1} here today and home again	病院 · 今日は通院・見舞いの約{0}人が往復
 Hot spring	温泉旅館
@@ -982,6 +1000,7 @@ Huis Ten Bosch	ハウステンボス
 Hukou Old Street	湖口老街
 Hutoupi	虎頭埤
 Huwei Sugar Factory	虎尾製糖工場
+Hyogo Prefectural Museum of Art	兵庫県立美術館
 Hyogo Prefecture: elevation data	兵庫県：標高データ
 Hyogo, Shiga and Wakayama landmarks: Kobe, Maibara and Wakayamashi Stations, Hikone, Wakayama and Amagasaki Castles, Kobe Maritime Museum and three shrines.	兵庫・滋賀・和歌山：神戸駅・米原駅・和歌山市駅、彦根城・和歌山城・尼崎城、神戸海洋博物館、湊川神社・生田神社・西宮神社。
 I lived to see it, and not just one tower either. This city came here by train.	生きているうちに見られた。しかも1棟だけじゃない。この都市は鉄道に乗ってやって来たんだ。
@@ -1001,6 +1020,7 @@ If you hear nothing, turn off silent mode and turn the volume up.	聞こえな�
 If you want towers around a station, you have to carry everyone off its platform. Wherever people are left waiting, add trains there first.	駅の周りにビルを建てたいなら、ホームの人を全員運ばなければなりません。待たされる人がいる所から、まず列車を増やしましょう。
 Iki Airport	壱岐空港
 Ikoma · Keihanna and Nara lines	生駒・けいはんな線と奈良線
+Ikuta Shrine	生田神社
 Import	読み込み
 Import Code	コードを読み込む
 Import a save from Files or another device	「ファイル」や他の端末からセーブデータを読み込む
@@ -1074,7 +1094,9 @@ Interest paid	利息の支払
 Interlocking Relays	連動装置リレー
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動
+Ishibutai Kofun	石舞台古墳
 Ishiyagawa Depot	石屋川車庫
+Ishiyamadera Temple	石山寺
 Island	島式
 Island Airport	離島空港
 Island airport	離島の空港
@@ -1090,6 +1112,7 @@ It doesn't reach the town yet. Tap the end among its houses.	まだ町に届い�
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
 It has no platform on a track.	線路に面したホームがありません。
 It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
+It is on a trip. Its cars can change while it waits at a station for its next one.	運行中です。駅で次の便を待っている間に変更できます。
 It leaves once it stops at {0}	{0}に停車してから発車します
 It shows the service day and the tracks each leg takes.	運行時間帯と、各区間で使う線路が表示されます。
 It took a while, but we got there. Next, I want to watch these little towns grow into a real city!	時間はかかったが、やり遂げた。次はこの小さな町々が本物の都市に育つのを見たいな！
@@ -1167,6 +1190,7 @@ Japan on the 3D map: Hanshin Koshien Stadium in Kansai with its brick walls, sil
 Japan · Kansai	日本・京阪神
 Japan · Kyushu	日本・九州
 Japan · Tokyo	日本・東京圏
+Japan's 3D map adds Nobeoka Station in Miyazaki and Huis Ten Bosch in Sasebo, plus Gushan & Cijin ferry piers in Kaohsiung.	日本地図に宮崎の延岡駅と佐世保のハウステンボスを追加し、高雄の鼓山・旗津フェリー乗り場も3D化しました。
 Japan's 3D streets now feature newly modelled horizontal traffic signals and five concrete utility pole types with transformers and street lights.	日本の3D街並みに横型信号機と、変圧器・がいし・街灯付きなど5種のコンクリート電柱を新設しました。
 Japan's Fukuoka, Saga, Nagasaki and Kumamoto prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the high-speed lines from Hakata to Kumamoto and Shin-Minamata and from Takeo-Onsen to Nagasaki, and the limited express from Hakata to Takeo-Onsen; with realistic rules, the high-speed line from Hakata to Kokura too.	日本の福岡・佐賀・長崎・熊本の4県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、博多〜熊本〜新水俣と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急を買収できます。リアルルールでは博多〜小倉の高速鉄道も加わります。
 Japan's Fukuoka, Saga, Nagasaki, Kumamoto, Kagoshima, Oita, Miyazaki and Yamaguchi prefectures: you start with about 33 by 33 km round Fukuoka and buy the rest as your railway grows. You can buy Fukuoka's three subway lines, the Kitakyushu Monorail, the trams of Kumamoto, Nagasaki and Kagoshima, the high-speed lines from Hakata to Kagoshima-Chuo and from Takeo-Onsen to Nagasaki, the limited express from Hakata to Takeo-Onsen, the Hohi Line from Kumamoto to Oita and the Nippo Line from Kokura to Miyazaki Airport; with realistic rules, the high-speed line from Hakata to Shin-Iwakuni too.	日本の福岡・佐賀・長崎・熊本・鹿児島・大分・宮崎・山口の8県：最初は福岡周辺の約33×33 kmで始まり、鉄道の成長に合わせて残りを購入します。福岡の地下鉄3路線、北九州モノレール、熊本・長崎・鹿児島の路面電車、博多〜鹿児島中央と武雄温泉〜長崎の高速鉄道、博多〜武雄温泉の特急、熊本〜大分の豊肥本線、小倉〜宮崎空港の日豊本線を買収できます。リアルルールでは博多〜新岩国の高速鉄道も加わります。
@@ -1233,6 +1257,7 @@ Kansai International, Osaka International (Itami) and Kobe Airports	関西国際
 Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
 Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.	関西に追加：奈良・法隆寺西院伽藍、西大寺境内全域、そして道路上層・鉄道下層の関西国際空港連絡橋。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
+Kansai has 75 sights to serve, from Osaka Castle to Kiyomizu-dera and Nara. The station passport and its local food are easier to find in Achievements and Goals.	京阪神に大阪城・清水寺・東大寺など75か所の観光名所が加わりました。「駅スタンプ帳と沿線グルメ」も実績と目標からすぐ見つかります。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
 Kansai has its own trains, six landmarks such as Osaka Castle and Kiyomizu-dera, and cab announcements for all 99 stations in Japanese and English.	京阪神には専用の車両と、大阪城や清水寺など6つのランドマークがあり、全99駅で日英の車内放送が流れます。
 Kansai place names	京阪神の地名
@@ -1271,6 +1296,8 @@ Kaohsiung's old 1941 station, in front of the new one on the 3D map, is remade f
 Karato Market	唐戸市場
 Karatsu Castle	唐津城
 Karuizawa → Sakudaira frequency change	軽井沢 → 佐久平 異周波切替
+Kasugataisha Shrine	春日大社
+Katsuoji Temple	勝尾寺
 Kawachi Wisteria Garden	河内藤園
 Kawasemi Yamasemi	かわせみ やませみ
 Keelung Miaokou Night Market	基隆廟口夜市
@@ -1305,8 +1332,11 @@ Keziliao Fishing Port	蚵仔寮漁港
 KiHa 185 series	キハ185系
 KiHa 200 series	キハ200系
 KiHa 220	キハ220
+Kifune Shrine	貴船神社
+Kimiidera Temple	紀三井寺
 Kind	種類
 Kindergarten	幼稚園
+Kinkaku-ji	金閣寺
 Kinosaki Onsen · end of electrification	城崎温泉・電化区間終端
 Kintai Bridge	錦帯橋
 Kintetsu 80000 series Hinotori	近鉄 80000系「ひのとり」
@@ -1320,6 +1350,7 @@ Kintetsu Series 8A	近鉄8A系
 Kintetsu Series 9020	近鉄9020系
 Kirishima Onsen	霧島温泉
 Kirishima Shrine	霧島神宮
+Kishiwada Castle	岸和田城
 Kita-Osaka 8000 series	北大阪急行8000形
 Kita-Osaka 9000 / 8000, Osaka Metro 30000	北大阪急行9000形・8000形、Osaka Metro 30000系
 Kita-Osaka 9000 series	北大阪急行9000形
@@ -1328,13 +1359,18 @@ Kita-Osaka Kyuko 9000 series	北大阪急行 9000形
 Kitakyushu Airport	北九州空港
 Kitakyushu Monorail	北九州モノレール
 Kitakyushu Monorail 1000 series	北九州モノレール 1000形
+Kitano-cho Historic District	北野異人館街
+Kiyomizu-dera Temple	清水寺
 Kobe Airport	神戸空港
 Kobe Airport is on the Kansai map, and Japan's airports count their domestic and international passengers apart.	京阪神マップに神戸空港を追加し、日本の各空港で国内線と国際線の旅客数を分けて集計するようになりました。
 Kobe Maritime Museum and Kyocera Dome Osaka	神戸海洋博物館と京セラドーム大阪
+Kobe Port Tower	神戸ポートタワー
+Kohfukuji	興福寺
 Kokonoe Yume Suspension Bridge	九重「夢」大吊橋
 Kokura Castle	小倉城
 Kokura Station in Kyushu now has its Shinkansen and monorail concourse, with surface local platforms below.	九州の小倉駅は新幹線とモノレールが通る高架駅舎になり、地上の在来線ホームもそのまま使えます。
 Kokura Station on Kyushu's map now has its elevated Shinkansen hall, monorail portal and south towers.	九州マップの小倉駅に、山陽新幹線高架駅舎・モノレール貫通ゲート・南口ツインタワーが加わりました。
+Kongobuji Temple	高野山 金剛峯寺
 Korundi House of Culture	コルンディ文化館
 Kujukushima Islands	九十九島
 Kumamon Square	くまモンスクエア
@@ -1351,14 +1387,19 @@ Kumamoto low-floor tram	熊本市電 超低床電車
 Kumamoto's trams can be bought after the Kyushu Shinkansen, and the Alishan Forest Railway on flat ground.	九州新幹線の後でも熊本市電を買収でき、平坦な地形でも阿里山林業鉄道を買収できるようになりました。
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki and Iki Airports	熊本・佐賀・北九州・天草・長崎・壱岐空港
 Kumamoto, Saga, Kitakyushu, Amakusa, Nagasaki, Iki, Kagoshima, Yamaguchi Ube, Iwakuni Kintaikyo, Oita and Miyazaki Airports	熊本・佐賀・北九州・天草・長崎・壱岐・鹿児島・山口宇部・岩国錦帯橋・大分・宮崎空港
+Kurokabe Square	長浜・黒壁スクエア
 Kurokawa Onsen	黒川温泉
+Kuromon Market	黒門市場
 Kurume Station on Kyushu's map now has its elevated Shinkansen vault and twin red-brick arched entrances.	九州マップの久留米駅に、九州新幹線の曲面ガラス高架駅舎と東西の赤レンガ大アーチ駅門が加わりました。
 Kurume Station on the Japan map now has its curved-glass Shinkansen viaduct hall and twin red-brick arched entrances.	九州の久留米駅が、九州新幹線の曲面ガラス高架駅舎と東西の赤れんがアーチ駅口になりました。
 Kusasenri	草千里ヶ浜
 Kushida Shrine	櫛田神社
 Kyocera Dome Osaka	京セラドーム大阪
+Kyoto Imperial Palace	京都御所
 Kyoto Municipal Subway 20 series	京都市営地下鉄 20系
+Kyoto Railway Museum	京都鉄道博物館
 Kyoto Subway Series 20	京都市営地下鉄20系
+Kyoto Tower	京都タワー
 Kyoto's Togetsukyo Bridge stands above the river again, and roads meet the decks of 3D landmark bridges cleanly.	京都・渡月橋が川面上に正しく表示され、3Dランドマーク橋の両端道路も橋面と滑らかに接続されます。
 Kyushu National Museum	九州国立博物館
 Kyushu Railway History Museum	九州鉄道記念館

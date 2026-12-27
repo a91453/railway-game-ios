@@ -39,6 +39,10 @@ import GameCore
 // broken lane lines ending clean before the stop line. After the junction
 // boxes and bed-end chords of hebe13579/slop-taipei's `js/taipei-junctions.js`
 // (MIT, Copyright (c) 2026 Mr.doob).
+//
+// Decision 2288: only roads on the ground make a junction. A viaduct's
+// fork, or a bridge over a street, is none (its signals stood under it, on
+// the grass and in the river).
 
 /// What the paint and the signals of a set of roads are: worked out from
 /// the roads alone, the same every time.
@@ -350,7 +354,9 @@ struct Map3DRoadMarkings {
         self.region = region
         // Every point of a marked road, by its half metre (as
         // Builder.junctions(of:) keys them).
-        let at = Self.points(of: roads) { Map3DScene.Builder.hasCentreLine($0) }
+        // Decision 2288: on the ground; a road on a bridge neither makes a
+        // junction nor is an arm of one under it.
+        let at = Self.points(of: roads) { Map3DScene.Builder.hasCentreLine($0) && $0.bridgeLevel == 0 }
         // The roads' lengths up to each point.
         var along: [Int: [Double]] = [:]
         func lengths(_ road: Int) -> [Double] {
@@ -400,11 +406,18 @@ struct Map3DRoadMarkings {
         // where the carriageways cross; they are one junction, marked
         // once round its outer edge and clear inside.
         let layouts = found.map { Self.layout(at: $0.point, arms: $0.arms, rings: roundabouts) }
+        // Decision 2288: the bridge that ends at each junction (one that
+        // runs on over it goes out two ways).
+        let decks = Self.points(of: roads) { Map3DScene.Builder.hasCentreLine($0) && $0.bridgeLevel > 0 }
+        let landings = found.map { junction -> [Arm] in
+            let over = arms(decks[Self.key(junction.point)]?.entries ?? [])
+            return over.count == 1 ? over : []
+        }
         for cluster in joining ? Self.clusters(found, layouts: layouts) : found.indices.map({ [$0] }) {
             guard cluster.count > 1 else {
                 let (point, arms) = found[cluster[0]]
                 let group = Map3DSignalTiming.group(at: Map3DBaseMap.Point(x: point.x + origin.x, z: point.z + origin.z))
-                add(arms, group: group, layout: layouts[cluster[0]])
+                add(arms, group: group, layout: layouts[cluster[0]], landings: landings[cluster[0]])
                 continue
             }
             let members = cluster.map { found[$0].point }
@@ -423,7 +436,7 @@ struct Map3DRoadMarkings {
             let centre = Map3DBaseMap.Point(x: members.map(\.x).reduce(0, +) / Double(members.count),
                                             z: members.map(\.z).reduce(0, +) / Double(members.count))
             let group = Map3DSignalTiming.group(at: Map3DBaseMap.Point(x: centre.x + origin.x, z: centre.z + origin.z))
-            add(outer, group: group, layout: .signals, merged: true)
+            add(outer, group: group, layout: .signals, merged: true, landings: cluster.flatMap { landings[$0] })
         }
         // Decision 447: where any road on the ground (a lane too) meets a
         // kerbed one, its kerb lines stop across the mouth.
@@ -899,12 +912,23 @@ struct Map3DRoadMarkings {
     }
 
     /// The marks, signals and crossings of a junction of `arms`, as its
-    /// `layout` has them (decision 846).
-    private mutating func add(_ arms: [Arm], group: Int, layout: Layout = .signals, merged: Bool = false) {
+    /// `layout` has them (decision 846). Decision 2288: the bridges ending
+    /// there, `landings`, get none, but their centre lines stop short of
+    /// the crossing roads as the arms' do.
+    private mutating func add(_ arms: [Arm], group: Int, layout: Layout = .signals, merged: Bool = false, landings: [Arm] = []) {
         // Decision 1392: each arm's way on a chord of at most 12 m (355
         // took the segment 6 m out).
         let outs = arms.map { $0.heading(at: 0) ?? $0.place(min(6, $0.length))?.out ?? Map3DBaseMap.Point(x: 1, z: 0) }
         if region.hasStreetNameSigns, layout != .bare { addStreetNames(arms, outs: outs) }
+        for landing in landings {
+            guard let out = landing.heading(at: 0) else { continue }
+            var clear = 0.0
+            for (other, crossing) in arms.enumerated() where Self.dot(out, outs[other]) >= -0.9 {
+                clear = max(clear, crossing.half / max(0.5, abs(out.x * outs[other].z - out.z * outs[other].x)))
+            }
+            let cut = min(landing.length, clear + Self.kerbGap + Self.crosswalkDepth)
+            cuts[landing.road, default: []].append(landing.forward ? landing.at...(landing.at + cut) : (landing.at - cut)...landing.at)
+        }
         // Decision 1392: the overlap cap over where the carriageways cross
         // (none on a ring, whose own road is the junction, on a deck, or
         // round a divided road's crossroads drawn as several points).
@@ -1613,7 +1637,8 @@ extension Map3DScene.Builder {
         func nearJunction(_ p: Map3DBaseMap.Point) -> Bool {
             markings.junctions.contains { Map3DRoadMarkings.distance($0, p) < Self.stopClearOfJunctions }
         }
-        for road in roads where !road.isRamp && road.points.count >= 2 && Self.stopSpacing(road.kind) != nil {
+        // Decision 2288: none along a bridge.
+        for road in roads where !road.isRamp && road.bridgeLevel == 0 && road.points.count >= 2 && Self.stopSpacing(road.kind) != nil {
             let spacing = Self.stopSpacing(road.kind)!, width = Double(road.kind.width(ramp: false)), pavement = Double(Self.sidewalk(of: road.kind))
             let start = road.points[0]
             let phase = Double(map3DRandom(Int32(truncatingIfNeeded: Int((start.x + east).rounded())),
@@ -1646,24 +1671,21 @@ extension Map3DScene.Builder {
                         : markings.region.hasJapaneseFurniture ? Self.japanModels[.busStop] : nil
                     let sheltered = pavement >= 2.5 && ownSign == nil
                     if let ownSign {
-                        place(ownSign, at: out(width / 2 + 0.45, ahead: -1.5), forward: forward, clearing: 1, tint: Map3DColor.rgb(0xFFFFFF),
-                              onDeck: road.bridgeLevel > 0)
+                        place(ownSign, at: out(width / 2 + 0.45, ahead: -1.5), forward: forward, clearing: 1, tint: Map3DColor.rgb(0xFFFFFF))
                         // Decision 846's fourth later note: and its glass
                         // shelter beside the sign where the pavement is
                         // wide enough, open toward the road, its back at
                         // the pavement's back.
                         if markings.region.hasFinnishFurniture, pavement >= Self.finnishShelterPavement, let shelter = Self.finlandModels[.shelter] {
                             place(shelter, at: out(width / 2 + pavement - Self.finnishShelterBack, ahead: Self.finnishShelterAhead), forward: forward,
-                                  clearing: 2.6, tint: Map3DColor.rgb(0xFFFFFF), onDeck: road.bridgeLevel > 0)
+                                  clearing: 2.6, tint: Map3DColor.rgb(0xFFFFFF))
                         }
                     } else if sheltered, let model = Self.propModels[.busStop] {
                         // The shelter stands back from the kerb.
-                        place(model, at: out(width / 2 + pavement - 1.05), forward: forward, clearing: 3, tint: Map3DColor.rgb(0xFFFFFF),
-                              onDeck: road.bridgeLevel > 0)
+                        place(model, at: out(width / 2 + pavement - 1.05), forward: forward, clearing: 3, tint: Map3DColor.rgb(0xFFFFFF))
                     } else if !sheltered, let model = Self.sceneryModels[.busStopPole] {
                         // Decision 467: the sign alone, by the kerb.
-                        place(model, at: out(width / 2 + 0.45, ahead: -1.5), forward: forward, clearing: 1, tint: Map3DColor.rgb(0xFFFFFF),
-                              onDeck: road.bridgeLevel > 0)
+                        place(model, at: out(width / 2 + 0.45, ahead: -1.5), forward: forward, clearing: 1, tint: Map3DColor.rgb(0xFFFFFF))
                     }
                     // Decision 467: post boxes by some of the stops, at the
                     // back of the pavement, clear of the shelter's sign
@@ -1673,7 +1695,7 @@ extension Map3DScene.Builder {
                     if streetLife.region.hasTaiwanPostBoxes, map3DRandom(seed.0, seed.1, salt: 358) < Self.postBoxShare,
                        let model = Self.sceneryModels[.postBoxes] {
                         place(model, at: out(width / 2 + pavement - 0.4, ahead: sheltered ? -3.6 : -3), forward: forward, clearing: 1.2,
-                              tint: Map3DColor.rgb(0xFFFFFF), onDeck: road.bridgeLevel > 0)
+                              tint: Map3DColor.rgb(0xFFFFFF))
                     }
                     // Decision 918: bicycles parked by some of the stops,
                     // further along the pavement than the shelter and
@@ -1686,11 +1708,11 @@ extension Map3DScene.Builder {
                                                                 map3DRandom(seed.0, seed.1, salt: 361)))
                     if !bicycles.isEmpty, let rack = Self.bikeParkingModels[.rack] {
                         place(rack, at: out(width / 2 + pavement - Map3DBicycle.rackFromBack, ahead: Map3DBicycle.rackAhead), forward: outward,
-                              clearing: 1.5, tint: Map3DColor.rgb(0xFFFFFF), onDeck: road.bridgeLevel > 0)
+                              clearing: 1.5, tint: Map3DColor.rgb(0xFFFFFF))
                         for bicycle in bicycles {
                             guard let model = Self.bicycleModels[bicycle.unit] else { continue }
                             place(model, at: out(width / 2 + pavement - bicycle.fromBack, ahead: bicycle.ahead), forward: outward,
-                                  clearing: 0.5, tint: Map3DColor.rgb(0xFFFFFF), onDeck: road.bridgeLevel > 0)
+                                  clearing: 0.5, tint: Map3DColor.rgb(0xFFFFFF))
                         }
                     }
                     if sheltered {
@@ -1699,8 +1721,7 @@ extension Map3DScene.Builder {
                     // Decision 846: none in Finland.
                     if markings.region.hasVendingMachines, let model = Self.propModels[.vending] {
                         let tint = Self.pick(Self.vendingColours, map3DRandom(seed.0, seed.1, salt: 357))
-                        place(model, at: out(width / 2 + pavement - 0.6, ahead: pavement >= 2.5 ? 3.4 : 0), forward: forward, clearing: 1.2, tint: tint,
-                              onDeck: road.bridgeLevel > 0)
+                        place(model, at: out(width / 2 + pavement - 0.6, ahead: pavement >= 2.5 ? 3.4 : 0), forward: forward, clearing: 1.2, tint: tint)
                     }
                 }
             }
@@ -1862,13 +1883,13 @@ extension Map3DScene.Builder {
     }
 
     private mutating func place(_ model: Int, at: Map3DBaseMap.Point, forward: Map3DBaseMap.Point, clearing: Float, tint: UInt32,
-                                onDeck: Bool = false, group: Int = 0) {
+                                group: Int = 0) {
         // Decision 391: none on a bridge or its ramp.
-        guard roadRise(at: at, along: nil, onDeck: onDeck).rise < Self.propRise else { return }
+        guard roadRise(at: at, along: nil, onDeck: false).rise < Self.propRise else { return }
         // Decision 865: on the road's bed; its later note
         // (STREET-FURNITURE-FOOT): on what is drawn there, out of every
-        // road's lanes.
-        guard let foot = furnitureFoot(at: at, onDeck: onDeck) else { return }
+        // road's lanes. Decision 2288: nor in the water.
+        guard let foot = furnitureFoot(at: at, onDeck: false) else { return }
         let key = key(of: foot)
         clearStreetFurniture(at: foot, within: clearing)
         var instance = Map3DInstance.prop(model, at: foot, forward: Map3DPoint(Float(forward.x), 0, Float(forward.z)), scale: 1, tint: tint)

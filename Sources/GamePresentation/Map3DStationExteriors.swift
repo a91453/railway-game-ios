@@ -55,7 +55,7 @@ extension Map3DStationExteriorBatch1 {
     /// ``origin(of:)``.
     static func outlines(of station: Station) -> [[(Float, Float)]] {
         switch station {
-        case .taichungTRA: [mainFootprint, oldFootprint]
+        case .taichungTRA: [oldFootprint]
         case .hsinchuTRA: [hsinchuFootprint]
         case .hualienTRA: [frontHallFootprint, rearHallFootprint, ticketHallFootprint, crossHallFootprint, welcomeUmbrellaFootprint,
                            platformNorthFootprint, platformMiddleFootprint, platformSouthFootprint]

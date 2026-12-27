@@ -469,6 +469,122 @@ final class Map3DRoadMarkingTests: XCTestCase {
         }
     }
 
+    // MARK: Decision 2288
+
+    private func deck(_ kind: Map3DBaseMap.RoadKind, _ points: [(Double, Double)], level: Int = 1, name: String? = nil) -> Map3DBaseMap.Road {
+        Map3DBaseMap.Road(kind: kind, isRamp: false, points: points.map { Point(x: $0.0, z: $0.1) }, bounds: everywhere, bridgeLevel: level, name: name)
+    }
+
+    /// What a junction gets: nothing of it is left in `markings`.
+    private func assertNoJunction(_ markings: Map3DRoadMarkings, _ message: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(markings.junctions, [], message, file: file, line: line)
+        XCTAssertEqual(markings.signals.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.walks.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.crossings.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.stops.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.crossingSigns.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.giveWaySigns.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.streetNames.count, 0, message, file: file, line: line)
+        XCTAssertEqual(markings.caps, [], message, file: file, line: line)
+        XCTAssertTrue(markings.marks.allSatisfy { if case .kerb = $0.kind { return true } else { return false } }, message, file: file, line: line)
+    }
+
+    /// Decision 2288: a viaduct parting in three (忠孝橋 over the river)
+    /// is no crossroads: no signal, crossing or sign
+    /// in any region, and its middle lines run on through.
+    func testAViaductsForkIsNoJunction() {
+        let fork = [deck(.trunk, [(-200, 0), (0, 0), (200, 0)], level: 2, name: "A"), deck(.primary, [(0, 0), (0, 200)], name: "B")]
+        for region in [Map3DStreetRegion.taiwan, .hongKong, .japan, .finland] {
+            let markings = Map3DRoadMarkings(fork, region: region)
+            assertNoJunction(markings, "\(region)")
+            for (number, road) in fork.enumerated() {
+                XCTAssertEqual(markings.centreLines(of: road, number: number).map(\.count), [road.points.count], "the deck's line unbroken")
+            }
+        }
+    }
+
+    /// Decision 2288: a viaduct over one street, the two sharing a point of
+    /// the map, makes no crossroads of them; nor does it add an arm to a
+    /// crossroads on the ground under it, which keeps all it has.
+    func testAViaductAddsNoArmToTheStreetsUnderIt() {
+        let street = road(.primary, [(-200, 0), (0, 0), (200, 0)])
+        assertNoJunction(Map3DRoadMarkings([street, deck(.trunk, [(0, -200), (0, 0), (0, 200)])]), "over one street")
+        assertNoJunction(Map3DRoadMarkings([street, deck(.trunk, [(0, 0), (0, 200)])]), "ending over one street")
+        for over in [deck(.trunk, [(-150, -150), (0, 0), (150, 150)]), deck(.trunk, [(-200, 0), (0, 0), (200, 0)])] {
+            let alone = Map3DRoadMarkings(crossroads), under = Map3DRoadMarkings([over] + crossroads)
+            XCTAssertEqual(under.junctions, alone.junctions)
+            XCTAssertEqual(under.signals.count, 4)
+            XCTAssertEqual(under.signals.map(\.foot), alone.signals.map(\.foot))
+            XCTAssertEqual(under.walks.count, 8)
+            XCTAssertEqual(under.walks.map(\.foot), alone.walks.map(\.foot))
+            XCTAssertEqual(under.marks.map(\.centre), alone.marks.map(\.centre))
+            XCTAssertEqual(under.centreLines(of: over, number: 0).map(\.count), [3], "the deck's line runs on over it")
+        }
+    }
+
+    /// Decision 2288: a bridge coming down at a crossroads is no arm of it,
+    /// but its middle line still stops short of the crossing roads, as the
+    /// others' do.
+    func testABridgeComingDownAtAJunctionStopsItsLineThere() throws {
+        let tee = [road(.primary, [(-200, 0), (0, 0), (200, 0)]), road(.secondary, [(0, 0), (0, 200)])]
+        let bridge = deck(.secondary, [(0, -200), (0, 0)])
+        let markings = Map3DRoadMarkings(tee + [bridge])
+        XCTAssertEqual(markings.signals.map(\.foot), Map3DRoadMarkings(tee).signals.map(\.foot))
+        let line = markings.centreLines(of: bridge, number: 2)
+        XCTAssertEqual(line.count, 1)
+        // The primary road's half, the gap and the crossing's depth.
+        let clear = 4.5 + Map3DRoadMarkings.kerbGap + Map3DRoadMarkings.crosswalkDepth
+        XCTAssertEqual(try XCTUnwrap(line.first?.last).z, -clear, accuracy: 1e-9)
+    }
+
+    /// Decision 2288: nothing of the street stands in the water: not a
+    /// signal, a stop, a light or a sign planned over it; what is planned
+    /// on the bank stands.
+    func testNoStreetFurnitureStandsInTheWater() {
+        let roads = [road(.primary, [(-2_000, 0), (0, 0), (2_000, 0)]), road(.secondary, [(0, -400), (0, 0), (0, 400)])]
+        // Water west of `shore`, in every 64 m square of it.
+        func placed(waterWestOf shore: Double?) -> [Map3DInstance] {
+            var builder = builder(), taken = Set<Map3DScene.ChunkKey>()
+            if let shore {
+                for column in -40...40 {
+                    for row in -10...10 {
+                        let west = Double(column) * 64, east = min(west + 64, shore), north = Double(row) * 64
+                        guard west < east else { continue }
+                        builder.state.baseMap.waterCells[Map3DScene.ChunkKey(column: column, row: row)] =
+                            [[[Point(x: west, z: north), Point(x: east, z: north), Point(x: east, z: north + 64), Point(x: west, z: north + 64)]]]
+                    }
+                }
+            }
+            builder.addRoads(roads, taking: &taken)
+            return builder.props.values.flatMap { $0 }
+        }
+        let dry = placed(waterWestOf: nil), flooded = placed(waterWestOf: 2_500), bank = placed(waterWestOf: 0)
+        XCTAssertGreaterThan(dry.count, 100)
+        XCTAssertEqual(flooded.count, 0)
+        XCTAssertGreaterThan(bank.count, 50)
+        XCTAssertTrue(bank.allSatisfy { $0.transform[12] >= 0 })
+        let signals = Set([Map3DProp.signalGo, .signalStop].compactMap { Builder.propModels[$0] })
+        XCTAssertEqual(dry.filter { signals.contains($0.model) }.count, 4)
+        XCTAssertEqual(bank.filter { signals.contains($0.model) }.count, 2)
+    }
+
+    /// Decision 2288: a road on a bridge has no bus stop, vending machine,
+    /// post box or parked bicycle, nor has the ground under it one of its.
+    func testNoBusStopStandsAlongAViaduct() {
+        func models(_ road: Map3DBaseMap.Road) -> Set<Int> {
+            var builder = builder(), taken = Set<Map3DScene.ChunkKey>()
+            builder.addRoads([road], taking: &taken)
+            return Set(builder.props.values.flatMap { $0 }.map(\.model))
+        }
+        let line = [(-3_000.0, 0.0), (0, 0), (3_000, 0)]
+        let stops = Set([Builder.propModels[.busStop], Builder.propModels[.vending], Builder.sceneryModels[.busStopPole], Builder.sceneryModels[.postBoxes],
+                         Builder.bikeParkingModels[.rack]].compactMap { $0 } + Builder.bicycleModels.values)
+        for kind in [Map3DBaseMap.RoadKind.trunk, .primary, .tertiary] {
+            XCTAssertFalse(models(road(kind, line)).isDisjoint(with: stops), "\(kind) on the ground")
+            XCTAssertTrue(models(deck(kind, line)).isDisjoint(with: stops), "\(kind) on a bridge")
+        }
+    }
+
     func testTheNewModelsAreSmall() throws {
         let pack = Map3DModelPack.standard
         var sizes: [String: Int] = [:]

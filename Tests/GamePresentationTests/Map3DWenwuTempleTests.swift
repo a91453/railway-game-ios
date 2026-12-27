@@ -333,7 +333,7 @@ final class Map3DWenwuTempleTests: XCTestCase {
     }
 
     /// Triangles seen from above, by the 8 m squares they reach.
-    private struct Tops {
+    struct Tops {
         private var cells: [SIMD2<Int32>: [[Map3DPoint]]] = [:]
 
         init(_ triangles: [[Map3DPoint]]) {

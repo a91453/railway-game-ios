@@ -134,9 +134,13 @@ public enum Map3DTrainLights {
     /// 7.9 m nose (``Map3DKyushu800/cabReach``).
     /// Decision 2276: and the Kyushu N700's, between its crew door and its
     /// front passenger door (``Map3DKyushuN700/cabReach``).
+    /// Decision 2292: and Hong Kong's airport railway trains', between the first
+    /// saloon window and the cab's side windows (``Map3DMTRAirportLine/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
+        // Decision 2301: past the Puyuma's crew doors, behind its long nose, near and far.
+        ("set-" + Map3DTEMU2000.key, Map3DTEMU2000.cabReach),
         ("set-" + Map3DTHSR700T.key, Map3DTHSR700T.cabReach),
         ("set-" + Map3DKyushu787.key, Map3DKyushu787.cabReach),
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
@@ -201,6 +205,8 @@ public enum Map3DTrainLights {
         ("set-" + Map3DJRWest281.key, Map3DJRWest281.cabReach),
         ("set-metroC381", Map3DC381.cabReach),
         ("set-" + Map3DMTREastRailLine.key, Map3DMTREastRailLine.cabReach),
+        ("set-" + Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.cabReach),
+        ("set-" + Map3DMTRAirportLine.tungChungKey, Map3DMTRAirportLine.cabReach),
         ("set-" + Map3DKyushu800.key, Map3DKyushu800.cabReach),
         ("set-" + Map3DKyushuN700.key, Map3DKyushuN700.cabReach),
     ]

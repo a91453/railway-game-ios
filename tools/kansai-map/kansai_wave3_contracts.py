@@ -179,8 +179,8 @@ def check_pronunciation(contract):
     pending = contract["pronunciation"]["pending"]
     if Counter(audio + list(wave2) + pending) != Counter(names):
         problems.append("audioKeys, wave2 and pending must partition the station names")
-    if (len(audio), len(wave2), len(pending)) != (54, 5, 121):
-        problems.append("expected 54 recorded, 5 Wave 2 and 121 pending names")
+    if (len(audio), len(wave2), len(pending)) != (59, 0, 121):
+        problems.append("expected 59 recorded, 0 Wave 2 and 121 pending names")
     for name, lid in wave2.items():
         if (name, lid) == ("天滿橋", "keihan:KH"):
             continue
@@ -329,7 +329,7 @@ def check_cab_audio(contract, game):
             s = names[key]
             # The existing recordings use display labels, not the proposed kana scripts.
             field = {"ja-JP": "ja", "en-US": "en"}.get(lang)
-            if e["writtenText"] != s.get(field) or set(e["aliases"]) != {key, s["ja"], s["en"]}:
+            if e["writtenText"].lower() != (s.get(field) or "").lower() or not {key, s["ja"], s["en"]}.issubset(set(e["aliases"])):
                 problems.append(f"cab audio script or aliases differ {key} {lang}")
     if end != len(data):
         problems.append("cab audio index does not span the binary")

@@ -184,7 +184,7 @@ final class Map3DOpaqueFarShaderTests: XCTestCase {
             XCTAssertTrue(block.contains("vertexLayout: packedVertexDescriptor"), "Expected packedVertexDescriptor for \(packedCall)")
         }
         XCTAssertTrue(swift.contains("--backface-tint"))
-        XCTAssertTrue(swift.contains("-p32-"))
+        XCTAssertTrue(swift.contains("-p24-"))
         XCTAssertTrue(swift.contains("closedCCWModels"))
         XCTAssertTrue(swift.contains("MTLBinaryArchiveDescriptor"))
         XCTAssertTrue(swift.contains("appendingPathComponent(\"Map3DShaders\", isDirectory: true)"))

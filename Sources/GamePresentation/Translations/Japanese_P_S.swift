@@ -78,6 +78,7 @@ Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就�
 Phase 1	第1期
 Phase 2	第2期
 Phase 2 excludes stations and track already built in Phase 1.	第1期で建設済みの駅と線路は第2期の費用に含みません。
+Philosopher's Path	哲学の道
 Photo Mode	撮影モード
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
@@ -169,6 +170,8 @@ Power {0}	力行{0}
 Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
+Press again to pay {0}	もう一度押すと {0} を支払います
+Press again: no refund	もう一度押して確定（返金なし）
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview undo	取り消しをプレビュー
 Preview {0}	{0}を試聴
@@ -482,6 +485,7 @@ Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します�
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
 Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
+Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.	3D車窓ビューで号車と窓側席を選べるようになり、海側と夕日側も表示されます。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
@@ -574,6 +578,7 @@ Runs today, {0}	本日運行 {0}
 Rural branch subsidy	地方支線の運行補助
 Rurikoji Five-storied Pagoda	瑠璃光寺五重塔
 Rush {0}	ラッシュ {0}
+Ryoan-ji Temple	龍安寺
 S	南
 SE	南東
 SW	南西
@@ -592,6 +597,7 @@ Sample cash	シナリオの現金
 Sandbox, no costs	サンドボックス（費用なし）
 Sandiao Cape Lighthouse	三貂角灯台
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
+Sanjusangen-do	三十三間堂
 Santa Claus Village	サンタクロース村
 Santa's sleigh	サンタのそり
 Sanxia Old Street	三峡老街
@@ -778,14 +784,17 @@ Shikaumi Shrine	志賀海神社
 Shilin Night Market	士林夜市
 Shimabara Castle	島原城
 Shimen Reservoir	石門ダム
+Shimogamo Shrine	下鴨神社
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
 Shinchi Chinatown	新地中華街
 Shinkansen	新幹線
 Shinkansen departures	新幹線の発車案内
 Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.	新幹線列車が遠方の先行列車を待って博多駅で足止めされなくなり、九州新幹線の遅延や運休が減りました。
+Shinsaibashi-suji Shopping Street	心斎橋筋商店街
 Shirakawa Spring	白川水源
 Shiroyama Observatory	城山展望台
 Shisizhang Depot	十四張車両基地
+Shitennoji Temple	四天王寺
 Shitiping	石梯坪
 Shoka Sonjuku	松下村塾
 Shop	商店
@@ -1057,6 +1066,7 @@ Station order, names and times: MOTC TDX. Colour: MOTC TDX.	駅順、駅名、�
 Station order, names, timetable and fares: MOTC TDX. Colour: the orange of the High Speed Rail’s logo.	駅順、駅名、時刻表、運賃：交通部 TDX。路線色：高鉄ロゴのオレンジ。
 Station pages now include an expandable Off-Station Bus Feeders card listing nearby company, coach and city bus stops; tap any stop to jump to it on the map.	駅ページに周辺の自社バス・高速バス・路線バス停を一覧する「駅外バス連絡」カードを追加し、タップで地図へ移動できます。
 Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.	駅パネルに24時間利用者バーを追加し、混雑帯と閑散帯をひと目で把握できるアドバイスを表示します。
+Station passport and local food	駅スタンプ帳と沿線グルメ
 Station shop takings	駅の店舗売上
 Station shop upkeep	駅の店舗維持費
 Station shops	駅ナカ店舗
@@ -1165,6 +1175,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.	3D列車の先頭部と屋根が滑らかな曲面になり、流線形ノーズの暗い波模様が消え、帯の境目も自然になりました。
 Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
 Street bus stop	路上バス停
@@ -1184,6 +1195,8 @@ Subsidiary sales	子会社売上
 Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
 Suizenji Jojuen	水前寺成趣園
+Suma Seaside Park	須磨海浜公園
+Sumiyoshi Taisha	住吉大社
 Sun Messe Nichinan	サンメッセ日南
 Sun Moon Lake	日月潭
 Sun Moon Lake Ropeway	日月潭ロープウェイ

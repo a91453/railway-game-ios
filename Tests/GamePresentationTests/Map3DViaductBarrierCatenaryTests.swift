@@ -12,7 +12,7 @@ final class Map3DViaductBarrierCatenaryTests: XCTestCase {
     /// tool (tools/map3d-preview/viaduct_barrier_catenary_audit.py) hold them.
     private static let pythonOutputs: [String: String] = [
         "C01": "barrier(L=semiEnclosedHood360cm@360cm/clr450/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(n/a) ; catenary(portalGantry,span=55m,sag=0cm,masts=21,posts=42,anchors=none)",
-        "C02": "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
+        "C02": "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
         "C03": "barrier(n/a) ; hood(len=0m,table=0m,want=0m,why=notRequired) ; catenary(thirdRail,masts=0,posts=0,anchors=none)",
         "C04": "barrier(n/a) ; hood(len=0m,table=0m,want=0m,why=notRequired) ; catenary(cantileverSingle,span=25m,sag=27cm,masts=13,posts=13,anchors=none)",
         "C05": "barrier(L=lowParapet110cm@110cm/clr280/matrix+steelTruss,R=lowParapet110cm@110cm/clr280/matrix+steelTruss) ; hood(n/a) ; catenary(portalGantry,span=50m,sag=0cm,masts=9,posts=18,anchors=none)",
@@ -25,7 +25,7 @@ final class Map3DViaductBarrierCatenaryTests: XCTestCase {
         "C12": "barrier(L=absorptiveWall240cm@240cm/clr250/matrix,R=absorptiveWall240cm@240cm/clr250/matrix) ; hood(n/a) ; catenary(portalGantry,span=35m,sag=26cm,masts=21,posts=42,anchors=none)",
         "C13": "barrier(n/a) ; hood(n/a) ; catenary(radiusTooTight,R=250m,sag25=32cm,masts=0)",
         "C14": "barrier(n/a) ; hood(n/a) ; catenary(cantileverSingle,span=25m,sag=30cm,masts=9,posts=9,anchors=none)",
-        "C15": "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
+        "C15": "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)",
         "C16": "barrier(n/a) ; hood(len=12m,table=34m,want=22m,why=platformEnd) ; catenary(portalGantry,span=55m,sag=0cm,masts=5,posts=10,anchors=none)",
     ]
 

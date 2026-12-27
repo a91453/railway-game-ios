@@ -57,6 +57,8 @@ extension GameSession {
 
     /// Whether `button` is the one chosen.
     public func isChosen(_ button: BuildToolbarButton) -> Bool {
+        // Decision 2303: a cable car is the Transit tool's.
+        if feederMode == .cableways { return button == .bus }
         guard tool == button.tool else { return false }
         switch button {
         case .building: return buildingMode != .zone
@@ -66,8 +68,13 @@ extension GameSession {
     }
 
     /// Chooses `button`: its tool, and for the building tool the mode it
-    /// stands for. A button chosen again stays chosen.
+    /// stands for. A button chosen again stays chosen. The Transit tool opens
+    /// on what it put down last, a cable car too (decision 2303).
     public func choose(_ button: BuildToolbarButton) {
+        guard !isChosen(button) else { return }
+        if button == .bus, networkMode == .cableway { return setFeederMode(.cableways) }
+        // From the cable car back to laying track, the same tool.
+        if button == .network, networkMode == .cableway { setNetworkMode(.build) }
         selectTool(button.tool)
         switch button {
         case .zoning where buildingMode != .zone: buildingMode = .zone

@@ -1,2 +1,0 @@
-en: On the 3D map, roads up close no longer dip and jump over uneven ground, and roads in the hills climb more evenly.
-zh: 3D 地圖近看時，馬路不再忽高忽低，山坡上的路也比較平順，不會突然隆起或陷下去。

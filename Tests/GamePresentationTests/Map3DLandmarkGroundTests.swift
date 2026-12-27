@@ -51,6 +51,20 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map draws it the ground is over none of its paving
         // (`Map3DWenwuTempleTests`).
         "tw-wenwu-temple",
+        // Decision 2296: this measure takes the ground at the middle for
+        // their floor. The National Taiwan Museum of Fine Arts (`sink`
+        // 2.5 m) stands on ground up to 2.03 m over that, cut away along its
+        // paving by its `terraces`, which this measure does not read; the
+        // Intercontinental Baseball Stadium (`sink` 3.5 m) on ground up to
+        // 1.49 m over it, under a plaza and a field 2.45 m up. As the map
+        // draws them the ground is over none of their paving
+        // (`Map3DTaichungMuseumStadiumHuashanTests`).
+        "tw-landmark-ntmofa", "tw-landmark-taichung-intercontinental-baseball",
+        // Decision 2300: measured here before its ground is laid: the map
+        // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
+        // and none of it is over its floors
+        // (`Map3DDecision2300LandmarksTests`).
+        "jp-landmark-nagai-stadium",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over
@@ -378,6 +392,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // over that. The ground is nowhere over it
         // (`Map3DFerryTerminalsAndHuisTenBoschTests`).
         "jp-landmark-huis-ten-bosch",
+        // Decision 2299, Nina Tower (`sink` 2 m) and Tsang Tai Uk (`sink`
+        // 16.35 m): this measure takes the ground at their middle for their
+        // floor, when the tower's lies 1.18 m over it, and reads the hill
+        // behind the village before it is cut away. As the map draws them
+        // (`terraces`) the ground is over none of their paving, before and
+        // after the lines beside them are bought
+        // (`Map3DHongKongTowerVillagesPortTests`).
+        "hk-landmark-nina-tower", "hk-landmark-tsang-tai-uk",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

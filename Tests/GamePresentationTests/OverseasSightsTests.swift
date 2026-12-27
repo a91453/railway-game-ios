@@ -13,13 +13,17 @@ final class OverseasSightsTests: XCTestCase {
     private let tables: [(OverseasMap, [AttractionCatalog.Spot], String)] = [
         (.hongKong, AttractionCatalog.hongKongSpots, "hk"),
         (.rovaniemi, AttractionCatalog.finlandSpots, "fi"),
-        (.fukuoka, AttractionCatalog.japanSpots, "jp"),
+        (.fukuoka, AttractionCatalog.kyushuSpots, "jp"),
+        (.kansai, AttractionCatalog.kansaiSpots, "ks"),
     ]
 
     /// Each country's table: Taiwan's first, then Hong Kong's, Finland's
     /// and Japan's; every id and name once across them all.
     func testEachCountryHasATableOfItsOwn() {
-        XCTAssertEqual(AttractionCatalog.byCountry.map(\.count), [217, 21, 10, 148])
+        XCTAssertEqual(AttractionCatalog.byCountry.map(\.count), [217, 21, 10, 223])
+        // Decision 2304: Kansai's after Kyushu's, whose numbers stay.
+        XCTAssertEqual(AttractionCatalog.japanSpots.map(\.id), (1...148).map { $0 < 10 ? "jp0\($0)" : "jp\($0)" } + (1...75).map { $0 < 10 ? "ks0\($0)" : "ks\($0)" })
+        XCTAssertLessThanOrEqual(AttractionCatalog.japanSpots.count, Tourism.maximumAttractions)
         XCTAssertEqual(AttractionCatalog.allSpots.map(\.id), AttractionCatalog.byCountry.flatMap { $0 }.map(\.id))
         XCTAssertEqual(Set(AttractionCatalog.allSpots.map(\.id)).count, AttractionCatalog.allSpots.count)
         XCTAssertEqual(Set(AttractionCatalog.allSpots.map(\.name)).count, AttractionCatalog.allSpots.count)
@@ -57,6 +61,9 @@ final class OverseasSightsTests: XCTestCase {
             } else {
                 XCTAssertEqual(names, spots.map(\.englishName), "\(city)")
             }
+            // Kansai's map is far wider: its starts are counted one by one
+            // (``testEachKansaiStartHasAtMostThreeAlertedSights``).
+            guard city != .kansai else { continue }
             let alerted = spots.filter { $0.stars >= GameWorld.alertedSightStars }.count
             XCTAssertTrue((2...3).contains(alerted), "\(city): \(alerted)")
         }
@@ -122,19 +129,80 @@ final class OverseasSightsTests: XCTestCase {
     /// Fukuoka game saved before them gets those inside its map after its
     /// own, keeping its own numbers.
     func testJapansSightsCoverTheThreePrefecturesAndReachOlderSaves() throws {
-        for spot in AttractionCatalog.japanSpots {
+        for spot in AttractionCatalog.kyushuSpots {
             XCTAssertTrue((30.9...34.7).contains(spot.latitude) && (129.3...132.25).contains(spot.longitude), spot.name)
         }
         var world = AttractionCatalog.withSights(GameWorld.newOverseasGame(try ground(.fukuoka)))
         let all = try XCTUnwrap(world.tourism?.attractions)
         XCTAssertGreaterThan(all.count, 13)
-        let older = Set(AttractionCatalog.japanSpots.prefix(13).map(\.englishName))
+        let older = Set(AttractionCatalog.kyushuSpots.prefix(13).map(\.englishName))
         world.setTourism(all.filter { older.contains($0.englishName) })
         let opened = AttractionCatalog.withSights(world)
         let sights = try XCTUnwrap(opened.tourism?.attractions)
         XCTAssertEqual(Set(sights.map(\.englishName)), Set(all.map(\.englishName)))
         XCTAssertEqual(Array(sights.prefix(13)), Array(world.tourism?.attractions ?? []))
         XCTAssertEqual(sights.map(\.id.rawValue), Array(1...sights.count))
+    }
+
+    /// Decision 2304: every Kansai sight lies on the pack's extent, and a
+    /// new game's start, the 16 km round it or all the land it owns, holds
+    /// at most three that ask for a line.
+    func testEachKansaiStartHasAtMostThreeAlertedSights() throws {
+        let ground = try ground(.kansai)
+        for spot in AttractionCatalog.kansaiSpots {
+            XCTAssertTrue((ground.extent.south...ground.extent.north).contains(spot.latitude)
+                && (ground.extent.west...ground.extent.east).contains(spot.longitude), spot.name)
+        }
+        let world = GameWorld.newOverseasGame(ground)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let stars = AttractionCatalog.kansaiSpots.filter { $0.stars >= GameWorld.alertedSightStars }
+        XCTAssertTrue(AttractionCatalog.kansaiSpots.allSatisfy { $0.stars <= 400 })
+        var near: [Int] = [], owned: [Int] = []
+        for (index, start) in ground.layout.starts.enumerated() {
+            let half = 64.0 * 8_000
+            let middle = frame.worldPosition(latitude: start.coordinate.latitude, longitude: start.coordinate.longitude)
+            near.append(stars.count { spot in
+                let point = frame.worldPosition(latitude: spot.latitude, longitude: spot.longitude)
+                return abs(point.x - middle.x) <= half && abs(point.y - middle.y) <= half
+            })
+            let tiles = Set(ground.layout.startTiles(at: index))
+            owned.append(stars.count { spot in
+                let point = frame.worldPosition(latitude: spot.latitude, longitude: spot.longitude)
+                return tiles.contains(MapTile(row: Int(point.y) / Int(MapExpansion.tileLength), column: Int(point.x) / Int(MapExpansion.tileLength)))
+            })
+        }
+        XCTAssertEqual(near, [2, 3, 1, 2, 2, 0], "Osaka, Kyoto, Kobe, Nara, Otsu, Wakayama")
+        XCTAssertEqual(owned, [2, 3, 1, 2, 3, 0], "on the land a new game owns there")
+    }
+
+    /// Decision 2304: a Kansai game saved before its sights has none; loaded
+    /// and opened now it has all 75, numbered from 1, and opened again it
+    /// changes nothing. One that holds some keeps them first.
+    @MainActor
+    func testAnOlderKansaiSaveGetsItsSights() throws {
+        var old = GameWorld.newOverseasGame(try ground(.kansai), balance: Money(100_000_000), start: 1)
+        old.setEconomyMode(.management)
+        XCTAssertTrue(old.hasTourism, "a new game has them from the start")
+        old.setTourism(nil)
+        XCTAssertFalse(old.hasTourism, "as a save made before this decision")
+        let save = try JSONEncoder().encode(SavedGame(world: old))
+        let loaded = try JSONDecoder().decode(SavedGame.self, from: save).world
+
+        let opened = AttractionCatalog.withSights(loaded)
+        XCTAssertTrue(opened.hasTourism)
+        let sights = try XCTUnwrap(opened.tourism?.attractions)
+        XCTAssertEqual(sights.map(\.englishName), AttractionCatalog.kansaiSpots.map(\.englishName))
+        XCTAssertEqual(sights.map(\.id.rawValue), Array(1...75))
+        XCTAssertEqual(AttractionCatalog.withSights(opened), opened, "opened again it changes nothing")
+        XCTAssertEqual(try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: opened))).world, opened)
+        XCTAssertTrue(GameSession(world: loaded).world.hasTourism, "as the app opens it")
+
+        var some = loaded
+        some.setTourism(Array(sights.suffix(2)))
+        let filled = try XCTUnwrap(AttractionCatalog.withSights(some).tourism?.attractions)
+        XCTAssertEqual(Array(filled.prefix(2)), some.tourism?.attractions, "the ones it had keep their numbers")
+        XCTAssertEqual(Set(filled.map(\.englishName)), Set(sights.map(\.englishName)))
+        XCTAssertEqual(filled.count, 75)
     }
 
     /// Taiwan's maps are left as they are: none of the overseas sights lie

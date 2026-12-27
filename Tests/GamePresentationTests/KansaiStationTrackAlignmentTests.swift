@@ -55,16 +55,19 @@ final class KansaiStationTrackAlignmentTests: XCTestCase {
     // MARK: - The rule
 
     /// Only Shin-Osaka and, since decision 2273, Shalun beside high-speed
-    /// Tainan have a ceiling over their rails: every other station landmark
-    /// reads the rails under it as it did.
-    func testOnlyShinOsakaAndShalunHaveACeiling() throws {
+    /// Tainan, and since decision 2295 TRA's Wuri beside the MRT's viaduct,
+    /// have a ceiling over their rails: every other station landmark reads
+    /// the rails under it as it did.
+    func testOnlyShinOsakaShalunAndWuriHaveACeiling() throws {
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.maxRailAboveGround, 15)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.railHeight, 5.9)
         XCTAssertEqual(Map3DShinOsakaStation.registration.station?.keepsBelow, 1.2)
         XCTAssertNil(Map3DStationLandmark(railHeight: 7).maxRailAboveGround)
         let shalun = try XCTUnwrap(Map3DTainanHSRStation.shalun.station?.maxRailAboveGround)
         XCTAssertLessThan(shalun, try XCTUnwrap(Map3DTainanHSRStation.registration.station?.railHeight), "under the high-speed line's rails")
-        let ceilings = [Map3DShinOsakaStation.registration.id, Map3DTainanHSRStation.shalun.id]
+        let wuri = try XCTUnwrap(Map3DWuriTRAStation.registration.station?.maxRailAboveGround)
+        XCTAssertLessThan(wuri, try XCTUnwrap(Map3DWuriMRTStation.registration.station?.railHeight), "under the MRT's rails")
+        let ceilings = [Map3DShinOsakaStation.registration.id, Map3DTainanHSRStation.shalun.id, Map3DWuriTRAStation.registration.id]
         for landmark in Map3DLandmarkRegistry.landmarks where !ceilings.contains(landmark.id) {
             XCTAssertNil(landmark.station?.maxRailAboveGround, landmark.id)
         }

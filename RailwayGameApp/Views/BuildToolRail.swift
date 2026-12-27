@@ -178,7 +178,7 @@ struct BuildEntry: View {
         let isActive = session.tool != .select
         Button {
             if !isActive {
-                session.selectTool(.network)
+                session.choose(.network)
             } else if session.tutorial.map({ $0.step.goal == .chooseTool(.select) }) ?? true {
                 session.selectTool(.select)
             }

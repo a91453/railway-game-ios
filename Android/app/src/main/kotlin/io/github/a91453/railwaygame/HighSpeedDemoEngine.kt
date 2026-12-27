@@ -1106,7 +1106,15 @@ internal object HighSpeedDemoEngine {
             val depotLines = spec.depots.map { it.lineIndices(spec.kinds) }
             // Decision 661: every line a depot keeps is one of the kinds.
             if (spec.depots.indices.any { spec.depots[it].lines != null && depotLines[it] == null }) throw FailureException(Failure.DEPOTS_DO_NOT_FIT)
-            val path = WorldPath(points)
+            // Decision 2290: Miaoli's tracks where the real ones are.
+            val miaoli = if (spec.schedule == "thsr") spec.stationNames.indexOf("苗栗") else -1
+            val drawn = WorldPath(points)
+            val path = if (miaoli < 0) drawn else {
+                HighSpeedMiaoliTracks.aligned(
+                    drawn.distances, frame, HighSpeedMiaoliTracks.DEMO_TRACK,
+                    { at -> drawn.nearest(WorldVector(at)).let { it.along to it.away } }, { at -> drawn.point(at).let { CatalogWorldVector(it.x, it.y) } },
+                )?.let { aligned -> WorldPath(aligned.map(::WorldVector)) } ?: drawn
+            }
             val platforms = stops.map { platformZone(path, it.point, spec.platformLength) }
             this.platforms = platforms
             val middles = platforms.map { (it.lower + it.upper) / 2 }
@@ -1191,10 +1199,15 @@ internal object HighSpeedDemoEngine {
             this.junctions = junctions
             val upNorth = junctions.north + ramp
             val upSouth = junctions.south - ramp
+            // Decision 2290: Miaoli's straight on past its platforms, whose middle is not the real platforms'.
+            val straights = platforms.mapIndexed { station, zone ->
+                val more = if (station == miaoli) HighSpeedMiaoliTracks.DEMO_RUN_ON else 0.0
+                Span(zone.lower - more, zone.upper + more)
+            }
             fun loopNodes(zone: Span): List<Double> =
                 listOf(zone.lower - margin - ramp, zone.lower - margin, zone.upper + margin, zone.upper + margin + ramp)
             fun outerEnds(station: Int): Pair<Double, Double> {
-                val nodes = loopNodes(platforms[station])
+                val nodes = loopNodes(straights[station])
                 return if (station in outer) nodes[0] - ramp to nodes[3] + ramp else nodes[0] to nodes[3]
             }
             fun crossoverNodes(station: Int): List<List<Double>> {
@@ -1236,7 +1249,7 @@ internal object HighSpeedDemoEngine {
                 spec.depotLeads && ladder.serving == listOf(last) && ladder.deadEnd < ladder.entry && ladder.west == 0 && ladder.entry < throat - ramp
 
             val forced = arrayListOf(0.0, path.length, junctions.north, upNorth, upSouth, junctions.south)
-            for (station in between) forced += loopNodes(platforms[station])
+            for (station in between) forced += loopNodes(straights[station])
             for (station in outer) forced += outerEnds(station).toList()
             for (station in turnbacks) forced += crossoverNodes(station).flatten()
             // Decision 228: the ends' tracks' nodes, `k` ramps out for the `k`th on a side.
@@ -1252,7 +1265,7 @@ internal object HighSpeedDemoEngine {
 
             // Decision 279: over the ground, the stations' platforms and the depots' sidings level.
             val risen = if (spec.followsRealStructures && surroundings != null) {
-                val levels = platforms.map { Span(it.lower - margin, it.upper + margin) } + ladders.map { ladder ->
+                val levels = straights.map { Span(it.lower - margin, it.upper + margin) } + ladders.map { ladder ->
                     val nodes = depotNodes(ladder)
                     val far = nodes[nodes.size - 2]
                     Span(min(far, ladder.deadEnd), max(far, ladder.deadEnd))
@@ -1263,7 +1276,7 @@ internal object HighSpeedDemoEngine {
             }
             ground = risen?.ground ?: emptyList()
             val plan = TrackPlan.along(
-                path, forced, platforms, risen?.rise,
+                path, forced, straights, risen?.rise,
                 if (risen?.rise == null) TrackProfileStructure.SURFACE else TrackProfileStructure.AUTOMATIC,
                 spec.tolerance, spec.longestEdge, spec.heightFit,
             )
@@ -1286,9 +1299,12 @@ internal object HighSpeedDemoEngine {
                 down = TrackPlan.beside(plan, at, listOf(0.0, -out, -out, 0.0)),
                 up = TrackPlan.beside(plan, at, listOf(offset, offset + out, offset + out, offset)),
             )
-            loops = between.associateWith { station -> pair(loopNodes(platforms[station]).map(::index), offset + island(station)) }
+            loops = between.associateWith { station ->
+                val out = if (station == miaoli) HighSpeedMiaoliTracks.LOOP_OFFSET else offset + island(station)
+                pair(loopNodes(straights[station]).map(::index), out)
+            }
             outerLoops = outer.associateWith { station ->
-                val nodes = loopNodes(platforms[station])
+                val nodes = loopNodes(straights[station])
                 val (north, south) = outerEnds(station)
                 pair(listOf(north, nodes[1], nodes[2], south).map(::index), 2 * offset + island(station) + outerIsland(station))
             }

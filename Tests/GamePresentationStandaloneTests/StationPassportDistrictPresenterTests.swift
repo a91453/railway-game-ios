@@ -38,6 +38,15 @@ final class StationPassportDistrictPresenterTests: XCTestCase {
         StationStamp(key: key, chinese: key, english: nil, system: system, earned: day)
     }
 
+    /// Decision 2304: the switch counts the stations open in every region.
+    func testTheStationsOpenInEveryRegion() {
+        let total = Presenter.regions.reduce(0) { $0 + shown([], $1).lines.reduce(0) { $0 + $1.cards.count } }
+        XCTAssertEqual(Presenter.opened(in: PassportJournalSavePayload(records: [])), Presenter.Opened(served: 0, total: total))
+        let ids = Presenter.regions.compactMap { shown([], $0).lines.first?.cards.first?.id }
+        let payload = PassportJournalSavePayload(records: ids.map { record($0, opened: 1) })
+        XCTAssertEqual(Presenter.opened(in: payload), Presenter.Opened(served: ids.count, total: total))
+    }
+
     // MARK: A new player
 
     func testANewPlayerSeesEveryStationAndHowToOpenIt() {

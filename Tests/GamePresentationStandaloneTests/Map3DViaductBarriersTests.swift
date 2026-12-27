@@ -13,13 +13,15 @@ final class Map3DViaductBarriersTests: XCTestCase {
     private static let middle = Int64(65_536)
 
     /// A builder in the middle of a small world with `land` of one use on
-    /// the +z side of x-axis (`south`) and the -z side (`north`).
-    private func builder(south: LandUse? = nil, north: LandUse? = nil) throws -> Builder {
-        let row = Int(Self.middle / Land.cellLength)
+    /// the +z side of x-axis (`south`) and the -z side (`north`), as many
+    /// `residents` in each cell; with `back`, only from the second row out.
+    private func builder(south: LandUse? = nil, north: LandUse? = nil, residents: Int64 = Barrier.denseResidents, back: Bool = false) throws -> Builder {
+        let row = Int(Self.middle / Land.cellLength), near = back ? 1 : 0
         var land: [LandCell] = []
-        for (use, rows) in [(north, row - 3...row - 1), (south, row...row + 2)] {
+        for (use, rows) in [(north, row - 3...row - 1 - near), (south, row + near...row + 2)] {
             guard let use else { continue }
-            for r in rows { for column in 0..<Int(2 * Self.middle / Land.cellLength) { land.append(LandCell(row: r, column: column, use: use, residents: 10, jobs: 10)) } }
+            let (people, jobs): (Int64, Int64) = use == .park ? (0, 0) : (residents, 10)
+            for r in rows { for column in 0..<Int(2 * Self.middle / Land.cellLength) { land.append(LandCell(row: r, column: column, use: use, residents: people, jobs: jobs)) } }
         }
         let bounds = try WorldBounds(width: 2 * Self.middle, height: 2 * Self.middle)
         let world = GameWorld.newGame(bounds: bounds, land: land)
@@ -47,16 +49,93 @@ final class Map3DViaductBarriersTests: XCTestCase {
             var works = try builder(south: .industrial, north: .agricultural)
             XCTAssertEqual(barriers(&works, viaduct), [1: [1.1], -1: [1.1]], "\(viaduct)")
         }
-        // A high-speed line has the wall everywhere, the hood's height too.
-        var open = try builder(), town = try builder(south: .civic, north: .residential)
-        XCTAssertEqual(barriers(&open, .highSpeed), [1: [2.4], -1: [2.4]])
-        XCTAssertEqual(barriers(&town, .highSpeed), [1: [2.4], -1: [2.4]])
         // As decision 1530's tables have them, up to the wall's height.
         for rule in Map3DViaductBarrierCatenaryRegistry.barrierMatrix {
             guard let viaduct = [Map3DViaduct.railway, .highSpeed, .metro].first(where: { $0.lineClass == rule.lineClass }) else { continue }
             let cm = Map3DViaductBarrierCatenaryRegistry.barrierRule(rule.barrier)?.heightCm ?? 0
             XCTAssertEqual(Barrier.height(viaduct, beside: rule.sensitivity), Float(min(cm, Barrier.highestDrawnCm)) / 100, accuracy: 0.001, "\(rule)")
         }
+    }
+
+    /// Decision 2283: a high-speed line's wall stands beside dense homes, a
+    /// school or a hospital only; its trains look out over everything else.
+    func testAHighSpeedLinesWallIsBesideDenseHomesOnly() throws {
+        let dense = Barrier.denseResidents
+        for use in [nil, LandUse.agricultural, .industrial, .park] {
+            var open = try builder(south: use, north: use, residents: 2 * dense)
+            XCTAssertEqual(barriers(&open, .highSpeed), [1: [1.1], -1: [1.1]], "\(String(describing: use))")
+        }
+        for use in [LandUse.residential, .commercial, .office, .leisure] {
+            var village = try builder(south: use, north: use, residents: dense - 1)
+            XCTAssertEqual(barriers(&village, .highSpeed), [1: [1.1], -1: [1.1]], "\(use): thinly peopled")
+            var town = try builder(south: use, residents: dense)
+            XCTAssertEqual(barriers(&town, .highSpeed), [1: [2.4], -1: [1.1]], "\(use): dense, on its own side")
+        }
+        var school = try builder(south: .civic, north: .civic, residents: 0)
+        XCTAssertEqual(barriers(&school, .highSpeed), [1: [2.4], -1: [2.4]], "a school's day pupils live elsewhere")
+        // A village a row of cells back does not wall the line in; the
+        // other lines' walls are as they were (decision 1937).
+        var back = try builder(south: .residential, north: .civic, residents: 2 * dense, back: true)
+        XCTAssertEqual(barriers(&back, .highSpeed), [1: [1.1], -1: [1.1]])
+        for viaduct in [Map3DViaduct.railway, .metro] {
+            var few = try builder(south: .residential, residents: 1), away = try builder(south: .residential, back: true)
+            XCTAssertEqual(barriers(&few, viaduct), [1: [2.4], -1: [1.1]], "\(viaduct)")
+            XCTAssertEqual(barriers(&away, viaduct), [1: [2.4], -1: [1.1]], "\(viaduct)")
+        }
+    }
+
+    /// Decision 2283, on the real map: the High Speed Rail's viaducts as an
+    /// unbought line's are laid, with the land the game reads beside them.
+    /// The plain of Shanhua, Xinshi and Xinhua is open on both sides, the
+    /// blocks of Banqiao and Zuoying have the wall, and the whole line has
+    /// it on a small share of its length.
+    func testTheRealHighSpeedLineLooksOutOverThePlains() throws {
+        let resources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Resources")
+        let data = RealWorldData.load(pack: { _ in nil }) { name, ext in
+            let file = "\(name).\(ext)", railways = resources.appendingPathComponent("RealRailways/\(file)")
+            return try Data(contentsOf: FileManager.default.fileExists(atPath: railways.path) ? railways : resources.appendingPathComponent("RealWorld/\(file)"))
+        }
+        let tracks = try XCTUnwrap(data.railways?.tracks), system = "thsr_sched"
+        var world = GameWorld.newWholeTaiwanGame()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world)), metre = Double(WorldCoordinate.unitsPerMetre)
+        let beside = tracks.tracks.filter { $0.system == system && $0.kind == .bridge }.flatMap { track in
+            zip(track.points, track.points.dropFirst()).flatMap { a, b -> [PlanPoint] in
+                let from = frame.worldPosition(latitude: a.latitude, longitude: a.longitude), to = frame.worldPosition(latitude: b.latitude, longitude: b.longitude)
+                let steps = max(1, Int((hypot(to.x - from.x, to.y - from.y) / (200 * metre)).rounded(.up)))
+                return (0...steps).map { step in
+                    let share = Double(step) / Double(steps)
+                    return PlanPoint(x: Int64(from.x + (to.x - from.x) * share), y: Int64(from.y + (to.y - from.y) * share))
+                }
+            }
+        }
+        GameSession.readLand(within: 300 * WorldCoordinate.unitsPerMetre, of: beside, in: &world, population: data.population, places: data.places, water: data.water)
+
+        /// The metres of barrier of each height within `reach` metres.
+        func metres(_ latitude: Double, _ longitude: Double, reach: Double) -> [Float: Float] {
+            let place = frame.worldPosition(latitude: latitude, longitude: longitude), far = reach * metre
+            let region = WorldRegion(minX: place.x - far, minY: place.y - far, maxX: place.x + far, maxY: place.y + far)
+            var b = Builder(originX: place.x.rounded(), originY: place.y.rounded(), region: region, world: world)
+            let laid = b.realTracks(tracks, systems: [system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]))
+            // As the scene does: none between two tracks far apart.
+            b.state.realTrains.realTrackLines = laid.segments[system]?.values.joined().map { [$0.a, $0.b] } ?? []
+            b.addViaducts()
+            return b.state.elevated.barriers.reduce(into: [:]) { sums, run in
+                XCTAssertEqual(run.viaduct, .highSpeed)
+                sums[run.height, default: 0] += zip(run.line, run.line.dropFirst()).reduce(0) { $0 + ($1.1 - $1.0).length }
+            }
+        }
+        for (name, latitude, longitude) in [("Shanhua", 23.130, 120.277), ("Xinshi", 23.077, 120.287), ("Xinhua", 23.030, 120.289)] {
+            let plain = metres(latitude, longitude, reach: 2_500)
+            XCTAssertEqual(Set(plain.keys), [1.1], "\(name): \(plain)")
+            XCTAssertGreaterThan(plain[1.1] ?? 0, 8_000, name)
+        }
+        for (name, latitude, longitude) in [("Banqiao and Shulin", 25.000, 121.445), ("Zuoying", 22.7075, 120.333)] {
+            XCTAssertGreaterThan(metres(latitude, longitude, reach: 700)[2.4] ?? 0, 500, name)
+        }
+        let whole = metres(23.85, 120.9, reach: 200_000), walls = (whole[2.4] ?? 0) / whole.values.reduce(0, +)
+        print("HSR_BARRIERS \(whole) metres by height, \(walls) of them walls")
+        XCTAssertTrue((0.01...0.05).contains(walls), "\(whole)")
     }
 
     /// In the drawn mesh: a panel to 2.4 m over the rails in the parapet's

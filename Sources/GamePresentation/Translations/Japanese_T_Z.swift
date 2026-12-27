@@ -25,6 +25,7 @@ Taichung Metro Green Line	台中MRTグリーンライン
 Taichung Metro Green Line train	台中MRTグリーンライン車両
 Taichung Metro Green line	台中MRTグリーンライン
 Taichung Metro riders by station	台中MRTの駅別利用者
+Taichung Station looks new on the 3D map: its sweeping white roof with slanting skylights, branching white columns, the great steps in front and the platforms on the viaduct. The 1917 red-brick station still stands beside it.	3D地図で台中駅が新しいモデルになりました。斜めの天窓が並ぶ弧状の大屋根、枝分かれする白い柱、駅前の大階段、高架ホームを再現しています。1917年の赤れんがの旧駅舎も隣に残っています。
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
 Taichung building map (2022)	台中市建物図（2022年）
@@ -81,9 +82,11 @@ Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Tra
 Taiwan adds custom 3D stations at Changhua, Yuanlin, Douliu, and Xinying, plus real-track depots with multi-train stabling.	台湾に彰化・員林・斗六・新営の専用3D駅舎を追加。安坑・淡海・文湖・北屯・大寮・博多は実在配線の車両基地となり複数編成を縦列留置できます。
 Taiwan railway history	台湾の鉄道史
 Taiwan stations in 3D: Taichung HSR–TRA–MRT complex, Zuoying HSR–TRA complex, and Yilan Station with Diudiudang Forest.	台湾の新駅モデル：高鉄台中3路線連絡駅、高鉄左営・新左営駅、宜蘭駅と向かいの丟丟噹森林。
+Taiwan's 3D map has new models for HSR Taoyuan & A18, Miaoli, Tainan & Shalun, Taichung Station, and both Wuri stations.	台湾の高鉄桃園・空港MRT A18、苗栗、台南・沙崙、台中駅と烏日両駅に専用3Dモデルを導入しました。
 Taiwan's 3D map has the whole Changhua Roundhouse yard: twelve open stalls with their smokejacks, the turntable in its brick pit, the viewing deck and two oil tanks.	台湾の3D地図で、彰化扇形車庫の構内全体を再現しました。煙出しの付いた12線の車庫、れんが造りのピットにある転車台、展望デッキ、2基の油タンクがあります。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
+Taiwan's Puyuma tilting train has a new 3D model, with a smooth rounded nose, recessed windows and doors that slide open at stations.	台鉄の普悠瑪号が新しい3Dモデルになりました。先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅でドアが開きます。
 Taiwan's high-speed stations on viaducts now stand at their real height, Taichung's highest of all: trains climb gently into the station and glide back down after it.	高架にある台湾高鉄の駅が実際の高さになりました。いちばん高いのは台中駅です。列車は駅の手前でゆるやかに上り、発車後はなだらかに下ります。
 Taiwan's real-world map adds the TRA Pingtung Line from Xinzuoying to Fangliao with Chaozhou Depot, plus the Kaohsiung Metro Red Line and Circular Line with their depots.	台湾の実在の地図に台鉄屏東線（新左営〜枋寮、潮州基地付き）、高雄MRTレッドラインと環状線を車両基地付きで追加しました。
 Taiwan's real-world map adds the Taichung Metro Green Line and Kaohsiung Metro Orange Line, complete with Beitun and Daliao Depots.	台湾の実在の地図に台中MRTグリーンラインと高雄MRTオレンジラインが加わり、北屯・大寮車両基地も収録しました。
@@ -322,10 +325,12 @@ Temple square	寺院前広場
 Temples	寺廟
 Temples and landmarks on a slope now stand on a stone base, their uphill side no longer in the ground.	斜面の寺社やランドマークが石の基壇の上に建ち、上り側が地面に埋まらなくなりました。
 Temples have dragons on their roofs and dragon columns at their gates, shrines a Tudigong figure, and some squares a dog and pigeons. Elevated stations with shops have a row of shops under the viaduct.	廟の屋根には剪黏の双龍、門には龍柱が立ち、土地公廟には土地公が祀られ、廟の広場には犬や鳩がいることもあります。店舗のある高架駅は高架下に店が並びます。
+Tempozan	天保山
 Ten Drum Culture Village	十鼓文創園区
 Ten Tokyo commuter and express trains with animated doors join the 3D showcase, from JR East E235/E233 to Tokyu 2020.	3Dショーケースに開閉ドア付きの東京圏車両10形式を追加しました（JR東日本E235・E233系から東急2020系まで）。
 Tenmon Bridge	天門橋
 Tenmonkan	天文館
+Tenryu-ji	天龍寺
 Term Loans	定期借入
 Term loans	定期借入
 Term {0}	期間 {0}
@@ -456,6 +461,7 @@ The Nagasaki Electric Tramway’s Routes 1, 3 and 5, with their stops’ names i
 The Nagasaki tram's Routes 1 and 3 are on sale together on the Japan map, running from their own depots.	日本マップで長崎路面電車の1・3系統をまとめて買収できるようになり、専用車庫から出庫します。
 The Nanakuma Line in Fukuoka and the Disneyland Resort Line in Hong Kong are now sold by themselves.	福岡の七隈線と香港のディズニーリゾートラインが、他の路線とセットでなく単独で購入できるようになりました。
 The Nankai 8300 series joins the train showcase, and runs the Nankai Main Line's trains as four cars.	南海8300系が車両展示に加わり、南海本線を4両編成で走るようになりました。
+The National Museum of Art, Osaka	国立国際美術館
 The New Pingxi Coal Mine near Shifen stopped digging in 1997 and became a museum, but the line kept running. See where this year made and lost money, and start next year from there.	十分の近くの新平渓炭鉱は1997年に採掘をやめて博物館になったが、線路は走り続けた。今年どこで稼いでどこで損したかを見て、来年はそこから始めよう。
 The Nippo Line from Kokura to Oita and on to Miyazaki Airport is on sale on the Japan map, run by the Sonic, the Nichirin and the Hyuga.	日本地図で日豊本線（小倉〜大分〜宮崎空港）を買収できます。「ソニック」「にちりん」「ひゅうが」が走ります。
 The Nishi-Kyushu Shinkansen from Takeo-Onsen to Nagasaki, with its five stations’ names in Chinese, English and Japanese. Its Kamome trains meet the Relay Kamome across the platform at Takeo-Onsen, at estimated times.	武雄温泉〜長崎間の西九州新幹線で、5駅の駅名は中国語・英語・日本語です。かもめは武雄温泉でリレーかもめと対面乗り換えで接続し、推定の時刻で走ります。
@@ -623,6 +629,8 @@ The outside has bought its {0} t for today; more earns only its fare until midni
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platform needs level track that no other platform uses.	ホームは、ほかのホームがない平らな線路に置いてください。
 The platforms are filling up. Rather than laying more lines, make every train longer so each run carries more people.	ホームが混んできました。路線を増やすより、どの列車も長くして、1回でもっと多くの人を運びましょう。
+The platforms at {0} take {1}: longer trains cannot stop there. Lengthen them first.	{0}のホームに停まれるのは{1}まで。これより長い列車は停まれません。先にホームを延ばしてください。
+The platforms at {0} take {1}: the last car would stop past the end.	{0}のホームに停まれるのは{1}まで。最後の1両がホームからはみ出します。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
 The platforms overflowed today, and the trains were as full as the old coal wagons. We've got the crowds; now the books need to catch up.	今日はホームがあふれて、列車は昔の石炭車みたいに満杯でした。お客は集まりました。あとは帳簿が追いつく番です。
@@ -679,6 +687,7 @@ The station is already at its largest.	この駅はすでに最大規模です�
 The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
+The station stamp passport adds a Districts page showing local food along each line and your badge progress.	駅スタンプパスポートに「街とグルメ」ページを追加し、沿線の名物と路線のバッジ進捗が見られます。
 The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.	駅スタンプ帳に「沿線グルメ」ページを追加しました。路線ごとに沿線の駅とご当地グルメを見られ、列車の運行で進む路線バッジの達成度もわかります。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。
 The street is packed and I've run out of noodles by two o'clock! My mother used to say the railway reached Neiwan in 1951 and the town came alive. I think she'd say it has come alive again.	老街は人でいっぱいで、2時にはもう米粉が売り切れ！母がよく言ってたわ。1951年に鉄道が内湾まで来て、町が生き返ったって。今また生き返ったって言うと思う。
@@ -864,6 +873,7 @@ This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
+Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three towns grow apart, a few kilometres from each other, with only buses between them. Link all three by rail, and carry their people.	数キロずつ離れた3つの町が、バスだけでつながってばらばらに育っています。3つの町を鉄道で結び、人々を運びましょう。
 Three-car urban EMU	3両編成の通勤形電車
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
@@ -896,7 +906,9 @@ To	到着
 To make a line carry freight, build a freight yard at one of its stations first.	路線を貨物用にするには、先に停車駅に貨物ヤードを建設してください。
 To the switches	両端の分岐器まで
 To {0}	{0}行き
+To-ji Temple	東寺
 Tocho-ji	東長寺
+Todai-ji Temple	東大寺
 Today	今日
 Today about {0} sold: {1} against what their trips would have paid, and {2} extra rides.	今日の販売は約{0}枚：通常の運賃との差 {1}、乗車 {2} 回増。
 Today so far (through last hour): {0} riders	今日（直近の正時まで）：利用者{0}人
@@ -908,6 +920,7 @@ Today's front page: 'From Rice Paddies to Skyline — All Thanks to a Railway.'	
 Today's map copy limit is reached, so the map of {0} can't be used yet. Try again tomorrow. Your saves on it are kept.	本日の地図データのコピー上限に達したため、{0}の地図はまだ使えません。明日もう一度お試しください。この地図のセーブはそのまま残ります。
 Today's trips	今日の運行
 Today, to {0}:00	今日（{0}:00まで）
+Togetsu-kyo Bridge	嵐山・渡月橋
 Tohoku	東北
 Tokyo	東京
 Tokyo Metro 1000 series	東京メトロ 1000系
@@ -1019,6 +1032,8 @@ Traffic control is off. Trains no longer wait for each other.	運行管理がオ
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
 Traffic control on	運行管理オン
+Traffic lights and pedestrian signals on the 3D map no longer stand in rivers or on empty ground under bridges and viaducts.	3D地図で橋の下の川面や高架下の空き地に信号機や歩行者信号が立つ不具合を修正しました。
+Traffic lights and pedestrian signals on the 3D map no longer stand in the river or on empty ground under bridges and elevated roads.	3D地図で、川に架かる橋の下の水面や高架道路の下の空き地に、信号機や歩行者用信号が立たなくなりました。
 Train	列車
 Train 1	列車1
 Train Garage	車庫
@@ -1109,6 +1124,7 @@ Tsuetate Onsen	杖立温泉
 Tsujun Bridge	通潤橋
 Tsunoshima Bridge	角島大橋
 Tsuruga → Minami-Imajo AC/DC dead section	敦賀 → 南今庄 交直デッドセクション
+Tsutenkaku Tower	通天閣
 Tunnel	トンネル
 Tunnel {0} m	トンネル {0} m
 Tunnels	トンネル
@@ -1163,6 +1179,7 @@ Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：こ
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Udo Jingu	鵜戸神宮
+Umeda Sky Building	梅田スカイビル
 Unacquired	未買収
 Unavailable here	この区間は不可
 Unclassified stock	電源方式不明
@@ -1223,6 +1240,7 @@ Updated. Reopen the game if the map does not refresh.	更新しました。地�
 Updated: {0} runs the latest timetable from now on.	更新しました：{0}はこれから最新のダイヤで運行します。
 Updating an installed map pack no longer stalls on a duplicate download error, so new city scenery installs cleanly.	インストール済みマップパックの更新時に重複ダウンロードエラーで止まらなくなり、新しい街並みがそのまま入ります。
 Updating every overseas map in one day now goes through, and a map waiting for tomorrow's copy limit no longer says its download can't be used.	海外の地図を1日ですべて更新できるようになりました。コピー上限のため翌日を待っている地図に「ダウンロードしたデータを使えません」と表示されることもなくなりました。
+Updating every overseas map in one day now succeeds without false copy-limit errors.	海外地図を1日でまとめて更新できるようになり、待機時の誤ったエラー表示を修正しました。
 Upgrade to a {0}	{0}にアップグレード
 Upgraded 3D landmarks across Taiwan, Hong Kong, Kyushu and Rovaniemi with sky-reflective glass, heritage brick, weathered patina bronze, warm limestone, terracotta and slate tile tones.	台湾・香港・九州・ロヴァニエミの3Dランドマーク配色を刷新し、青空ガラス・赤レンガ・緑青・石材・瓦の質感を向上しました。
 Upgraded bogies on 11 THSR, Shinkansen, JR Kyushu, and Keikyu trains with sculpted wheels, axles, fishbelly frames, and axleboxes.	台湾高鉄・新幹線・JR九州・京急の11車種に車輪・魚腹台車枠・軸箱を作り込んだ新型立体台車を採用しました。
@@ -1292,6 +1310,8 @@ Waiting to take off	離陸待ち
 Waiting {0} · Arriving per hour {1}	待機中 {0}人・毎時さらに {1}人が到着する見込み
 Waiting: {0} opens at {1}	待機中：{0}は{1}に運行開始
 Waits in the air while you take pictures.	写真を撮る間、そりは空中で待っています。
+Wakanoura	和歌浦
+Wakayama Castle	和歌山城
 Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Walking at the airport	空港での乗り換え徒歩
@@ -1464,6 +1484,7 @@ Wulai Cable Car	烏来ロープウェイ
 Wulai Hot Springs	烏来温泉
 Wuling Farm	武陵農場
 Wuqi Fishing Port	梧棲漁港
+Wuri's two stations in Taichung have their own 3D models: the Taiwan Railway station's ten waves of white eaves and red-brick platform columns, and the metro station's curved twin roof, chequered windows and covered bridge.	台中・烏日の2つの駅に専用の3Dモデルが登場。台鉄の駅は10連の白い波形の庇と赤れんが色のホーム柱、台中MRTの駅は2枚の曲面屋根、市松模様の窓、線路をまたぐ連絡橋を再現しています。
 Wushantou Reservoir	烏山頭ダム
 Xiangshan Wetland	香山湿地
 Xiaobitan Branch Line	小碧潭支線
@@ -1485,12 +1506,14 @@ Xitou	渓頭
 Xiulan	秀蘭
 Xpark	Xpark
 Yabakei and Ao-no-Domon	耶馬渓・青の洞門
+Yakushiji Temple	薬師寺
 Yamaga Onsen	山鹿温泉
 Yamaguchi Ube Airport	山口宇部空港
 Yanagawa River Cruise	柳川川下り
 Yard entry speed too high	構内進入時の制限速度を超過
 Yard full (0 t free); assign a scheduled freight train to clear it.	貨物ヤードが満杯です（空き0 t）。定期の貨物列車を割り当ててください。
 Yard full (0 t free); next delivery in about {0}.	貨物ヤードが満杯です（空き0 t）。次便の配達まで約{0}です。
+Yasaka Shrine	八坂神社
 Year	年
 Year {0}	{0}年目
 Year {0} appraisal	{0}年目の評価

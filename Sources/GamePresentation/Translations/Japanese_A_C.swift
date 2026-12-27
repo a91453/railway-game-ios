@@ -327,6 +327,7 @@ Airports now host a 100-seat regional jet and a long-haul wide-body jet, and all
 Airports on the 3D map have flat ground: each runway lies on one level.	3D地図の空港の地面が平らになり、滑走路ごとに同じ高さになりました。
 Airports on this map	この地図の空港
 Akama Shrine	赤間神宮
+Akashi Kaikyo Bridge	明石海峡大橋
 Akiyoshidai Plateau	秋吉台
 Akiyoshido Cave	秋芳洞
 Akizuki Castle Town	秋月城下町
@@ -361,6 +362,7 @@ All selected lines approved	選択した全路線が着工可能
 All selected lines must qualify together. No lines are built or money spent.	全路線が条件を満たせば一括で着工できます。試算では建設も支払いも行いません。
 All sidings are occupied.	待避線がすべて埋まっています。
 All stops 	各駅停車 
+All that would change are on a trip ({0}). Try again while one waits at a station.	変更できる列車はすべて運行中です（{0}編成）。駅で次の便を待つ列車があるときにもう一度押してください。
 All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
 All {0} steps done	{0}ステップすべて完了
@@ -375,6 +377,7 @@ Always push up for power	常に上げて力行
 Always {0}	常に{0}
 Amagasaki Depot	尼崎車庫
 Amakusa Airport	天草空港
+Amanohashidate	天橋立
 Amanoiwato Shrine	天岩戸神社
 Americas	南北アメリカ
 Amount	金額
@@ -414,6 +417,7 @@ Applied {0} to {1} {2}, {3} stations.	{0}を{1}路線の{3}駅に適用しまし
 Approach	進入中
 Approaching chime	到着予告チャイム
 Area	周辺
+Arima Onsen	有馬温泉
 Arktikum	アルクティクム
 Arrange	配置
 Arrival	到着進入
@@ -481,6 +485,7 @@ Autosave · {0}	自動保存 · {0}
 Average delay {0} min feels like {1} min to riders, about three times as long.	平均遅延 {0} 分は、乗客には {1} 分、約3倍に感じられます。
 Average land value within 800 m: {0} a m²	800m圏の平均地価：1 m²あたり{0}
 Avg Load	平均乗車率
+Awashima Shrine	淡嶋神社
 Axle load {0} / {1} kg	軸重 {0} / {1} kg
 Back	戻る
 Back in the black: a profit this month	黒字転換：今月は利益
@@ -523,6 +528,7 @@ Beigang Chaotian Temple	北港朝天宮
 Beimen station of the Alishan Forest Railway has its own historic timber building, and Fenqihu has its old wooden engine shed.	阿里山森林鉄道の北門駅が歴史ある木造駅舎になり、奮起湖には古い木造の車庫が加わりました。
 Beipu Old Street	北埔老街
 Beitou Hot Springs	北投温泉
+Beitun Main Station at the end of Taichung's Green Line has its own 3D model: a double-curved silver roof with a green skylight down the middle, tall concourse windows and two entrances on the street, standing on the ground as the real one does.	台中MRT緑線の起点・北屯総站に専用の3Dモデルを追加しました。中央に緑の採光帯が通る二つの弧の銀白色の屋根、大きな窓が並ぶコンコース、通りに面した2つの出入口を、実際の駅と同じ地上に再現しています。
 Below ICAO C	ICAOコードC未満
 Best Free Seat	おすすめの空席
 Best day's riders	1日最多利用者
@@ -728,6 +734,7 @@ By the clock it takes {0} less.	実時間では{0}少なく済みます。
 By the clock it takes {0} more.	実時間では{0}多くかかります。
 By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
+Byodoin Temple	平等院
 CONCOURSE DEPARTURES	コンコース発車案内
 CPU encode by stage ({0} frames), median / p95: 	段階別CPUエンコード（{0}フレーム）、中央値 / p95：
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
@@ -741,6 +748,8 @@ Cab announcements now play pre-synthesized local and English station names acros
 Cab chime (1 bar)	車内チャイム（1小節）
 Cab chime: {0}	車内チャイム: {0}
 Cabin	ゴンドラ
+Cabin announcements across all five maps have new natural voices, plus 138 newly voiced Kansai private-rail stations.	5地域すべての車内放送を自然な新音声に一新し、関西私鉄138駅の日英アナウンスを追加しました。
+Cabin announcements across all five maps have new studio-mastered voices, plus 138 newly voiced Kansai private-rail stations.	全5地域の車内アナウンスを自然な新音声へ刷新し、関西私鉄138駅の日英駅名放送を追加しました。
 Cabin announcements now speak common phrases in natural recorded voices in each region's language and English, with station names read by your device's best voice.	車内放送の定型フレーズが各地域の言語と英語の自然な収録音声（天井スピーカーの音色と間合い付き）になり、駅名は端末の最適な音声で読み上げます。
 Cabins come with the line: no trains to buy and no timetable. It stands still on Mondays and in thunderstorms.	ゴンドラは索道と一体で、列車の購入も時刻表も不要です。月曜日と雷雨のときは運休します。
 Cable Cars	ロープウェイ
@@ -791,7 +800,9 @@ Cargo that trains bring here is sold outside: {0} a ton on top of its fare. Carg
 Carry freight between two freight yards.	2つの貨物ヤードの間で貨物を運びます。
 Carry {0} riders in a day to buy one more tile.	もう1区画買うには、1日に{0}人を運んでください。
 Carrying {0} t of {1} t on {2} train{3}.	列車{2}本で{0} t／{1} tを輸送中。
+Cars a train	1編成の両数
 Cars a train: {0}	編成両数：{0}
+Cars: {0} (change)	編成：{0}両（両数を変更）
 Cars: {0} a car · {1} doors	車両：1両 {0} 人 · ドア {1} か所
 Cash	現金
 Cash after construction	着工後の現金
@@ -824,15 +835,18 @@ Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
 Change between {0} lines	{0}路線を乗り換え可能
+Change how many cars a line's trains have right on its page, with the cost and capacity shown first. Buses, cable cars and ferries are together under Transit, on the 3D map too, which now has the ★ for sights.	路線のページで1編成の両数を増減でき、費用と輸送力を先に確かめられます。バス・ロープウェイ・フェリーは「交通」にまとまり、3Dマップからもすぐ開けます。3Dマップの上部には観光スポットの★も加わりました。
 Change the aircraft?	機材を変更しますか？
 Change the crossing or elevation on {0}, section {1}.	{0}の第{1}区間の横断方法か高さを変更してください。
 Change the line's trains to {0}	路線の列車を{0}に変更
+Change to {0}	{0}に変更
 Change train type	車種を変更
 Change when your line runs	路線の運行時間を変える
 Changed: {0}.	変更：{0}。
 Changes how this line's trains look in 3D. Their speed and capacity stay the same.	この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
+Changes {0} {1} now.	今すぐ{0}編成を変更します。
 Changhua Roundhouse	彰化扇形車庫
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
 Changing feels {0} shorter than the direct train.	乗り換えは直通より体感で{0}短く感じます。
@@ -870,6 +884,7 @@ Choose a station	駅を選択
 Choose a type	車種を選ぶ
 Choose a type on a line's page no longer gets stuck, and the N700 is back in the Japan catalogue.	路線ページの「車種を選ぶ」で止まらなくなり、日本の車種カタログにN700が表示されるようになりました。
 Choose it as a line's depot on the line panel.	路線パネルで路線の車両基地に選んでください。
+Choose money rules in new games or settings, take government contracts for subsidies, and send express cargo from freight yards.	新規ゲームや設定で収支ルールを選べ、政府契約の補助金や貨物ヤードの急行貨物に対応しました。
 Choose money rules when you start a game or in the settings, take government contracts for subsidies, and send express cargo from freight yards.	収支ルールをゲームの開始時や設定で選べるようになりました。政府との契約で補助金を受け取ったり、貨物ヤードから宅配貨物を送ったりできます。
 Choose stops	停車駅を選ぶ
 Choose the instrument voice used for your custom melodies and 1-bar cab chimes on this device.	自作の発車メロディと1小節の車内チャイムに使う音色をこの端末で選びます。
@@ -1141,6 +1156,7 @@ buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
 buying lines and maps	路線購入と地図導入
 c	c
+capacity a train {0}	1編成の輸送力 {0}
 career goal: {0}	経営目標：{0}
 centre	中央
 change bus model	バス車種を変更

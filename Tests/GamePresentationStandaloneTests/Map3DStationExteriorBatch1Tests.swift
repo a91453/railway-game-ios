@@ -310,124 +310,41 @@ final class Map3DStationExteriorBatch1Tests: XCTestCase {
         }
     }
 
-    /// Decision 1174: the studio's 2016 station beside the 1917 one,
-    /// where the first batch's hall stood, clear of the old station.
-    func testTaichungStudyUsesSurveyedFootprintsAndStaysOutsideOperationalCatalog() throws {
+    /// Decision 2293: the study is the 1917 station alone, on its own
+    /// outline; the 2016 station beside it is a station landmark
+    /// (`Map3DTaichungTRAStationTests`).
+    func testTaichungStudyIsTheOldStationAlone() throws {
         let near = Map3DStationExteriorBatch1.model(for: .taichungTRA, detail: .near)
         let far = Map3DStationExteriorBatch1.model(for: .taichungTRA, detail: .far)
         XCTAssertNil(Map3DStationKit.model(id: near.name))
         XCTAssertNil(Map3DStationKit.model(id: far.name))
-        // The two studio models whole (the new station within the
-        // studio's 6,000 and 2,400, the old one decision 945's) and the
-        // two outlines' edges.
-        let hall = try XCTUnwrap(Map3DTaichungNewStation.model()), hallFar = try XCTUnwrap(Map3DTaichungNewStation.model(far: true))
         let old = try XCTUnwrap(Map3DTaichungOldStation.model()), oldFar = try XCTUnwrap(Map3DTaichungOldStation.model(far: true))
-        XCTAssertEqual(hall.triangleCount, 4_268)
-        XCTAssertEqual(hallFar.triangleCount, 1_552)
-        let edges = (Map3DStationExteriorBatch1.mainFootprint.count + Map3DStationExteriorBatch1.oldFootprint.count) * 2
-        XCTAssertEqual(near.triangleCount, hall.triangleCount + old.triangleCount + edges)
-        XCTAssertEqual(far.triangleCount, hallFar.triangleCount + oldFar.triangleCount + edges)
-        XCTAssertEqual(hall.minimum.z, 0, accuracy: 0.001)
-        XCTAssertEqual(hall.maximum.z, 37, accuracy: 0.01)
-
-        // Every OSM way vertex appears on the exported plinth boundary.
-        for (x, north) in Map3DStationExteriorBatch1.mainFootprint + Map3DStationExteriorBatch1.oldFootprint {
+        let outline = Map3DStationExteriorBatch1.oldFootprint
+        XCTAssertEqual(near.triangleCount, old.triangleCount + outline.count * 2)
+        XCTAssertEqual(far.triangleCount, oldFar.triangleCount + outline.count * 2)
+        // Every OSM way vertex appears on the exported plinth boundary, and
+        // nothing of it is further than its eaves from that outline.
+        for (x, north) in outline {
             XCTAssertTrue(near.vertices.contains { abs($0.x - x) < 0.002 && abs($0.y + north) < 0.002 && abs($0.z - 0.32) < 0.002 })
         }
-        // The roof's four corners about the hall's middle, turned 23.9529°
-        // (mesh's 20.9529° plus `bearing: 87`'s +3° CCW along the tracks,
-        // decision 1175).
-        let turn = Float(23.9529) * .pi / 180, origin = Map3DTaichungNewStation.origin
-        for (along, across) in [(Float(125), Float(37.5)), (-125, 37.5), (-125, -37.5), (125, -37.5)] {
-            let east = origin.east + along * cosf(turn) - across * sinf(turn), north = origin.north + along * sinf(turn) + across * cosf(turn)
-            for model in [near, far] {
-                let nearest = model.vertices.filter { $0.z > 25 }.map { hypotf($0.x - east, $0.y + north) }.min() ?? .infinity
-                XCTAssertLessThan(nearest, 0.05, "roof corner \(along), \(across)")
-            }
+        let ring = outline.map { Map3DPoint($0.0, 0, -$0.1) }
+        for model in [near, far] {
+            let away = model.vertices.map { Map3DStationExterior.distance(from: Map3DPoint($0.x, 0, $0.y), to: ring) }.max()
+            XCTAssertLessThan(try XCTUnwrap(away), 4)
         }
-        // The new station keeps clear of the 1917 station after the +3°
-        // track alignment (`bearing: 87`): across the ground, its steps,
-        // deck and walls (all under 20 m) stay at least 8.19 m from the old
-        // station's outline (9.64 m as measured), its roof's corner 28 m up
-        // stays at least 6.4 m clear (6.50 m as measured), and it clears
-        // the placed old station model by at least 6 m (6.70 m as measured).
-        // Each of the new station's edges, a point every metre.
-        let delta = Float(3) * .pi / 180, cosDelta = cosf(delta), sinDelta = sinf(delta)
-        func placedPoint(_ v: Map3DVertex) -> (x: Float, y: Float) {
-            (origin.east + v.x * cosDelta - v.y * sinDelta, origin.north + v.x * sinDelta + v.y * cosDelta)
-        }
-        func clearance(of model: Map3DModelPack.Model, from others: [(x: Float, y: Float)], closed: Bool) -> Float {
-            var least = Float.infinity
-            let count = closed ? others.count : 0
-            for start in stride(from: 0, to: model.vertices.count, by: 3) {
-                for corner in 0..<3 {
-                    let pa = placedPoint(model.vertices[start + corner]), pb = placedPoint(model.vertices[start + (corner + 1) % 3])
-                    let steps = max(1, Int(hypotf(pb.x - pa.x, pb.y - pa.y).rounded(.up)))
-                    for step in 0...steps {
-                        let t = Float(step) / Float(steps)
-                        let px = pa.x + (pb.x - pa.x) * t, py = pa.y + (pb.y - pa.y) * t
-                        if closed {
-                            for index in 0..<count {
-                                let p = others[index], q = others[(index + 1) % count]
-                                let (ex, ey) = (q.x - p.x, q.y - p.y)
-                                let share = min(max(((px - p.x) * ex + (py - p.y) * ey) / max(ex * ex + ey * ey, 1e-6), 0), 1)
-                                least = min(least, hypotf(px - p.x - ex * share, py - p.y - ey * share))
-                            }
-                        } else {
-                            for p in others { least = min(least, hypotf(px - p.x, py - p.y)) }
-                        }
-                    }
-                }
-            }
-            return least
-        }
-        let outline = Map3DStationExteriorBatch1.oldFootprint.map { (x: $0.0, y: $0.1) }
-        // Only the end near the old station can come close: the parts
-        // within 60 m of its outline's middle.
-        let middle = (x: outline.map(\.x).reduce(0, +) / Float(outline.count), y: outline.map(\.y).reduce(0, +) / Float(outline.count))
-        for (model, name) in [(hall, "near"), (hallFar, "far")] {
-            var close: [Map3DVertex] = []
-            for start in stride(from: 0, to: model.vertices.count, by: 3) {
-                let triangle = model.vertices[start..<(start + 3)]
-                if triangle.contains(where: { let p = placedPoint($0); return hypotf(p.x - middle.x, p.y - middle.y) < 90 }) { close += triangle }
-            }
-            let part = Map3DModelPack.Model(name: name, vertices: close, minimum: model.minimum, maximum: model.maximum)
-            XCTAssertGreaterThanOrEqual(clearance(of: part, from: outline, closed: true), 6.4, name)
-            var low: [Map3DVertex] = []
-            for start in stride(from: 0, to: close.count, by: 3) where close[start..<(start + 3)].allSatisfy({ $0.z <= 20 }) {
-                low += close[start..<(start + 3)]
-            }
-            XCTAssertFalse(low.isEmpty)
-            let lowPart = Map3DModelPack.Model(name: name, vertices: low, minimum: model.minimum, maximum: model.maximum)
-            XCTAssertGreaterThanOrEqual(clearance(of: lowPart, from: outline, closed: true), 8.19, name)
-        }
-        // The old station as the study places it (east, north of the
-        // study's origin): the study's vertices in its palette's brick.
-        let brick = Map3DTaichungOldStation.meshPalette[0]
-        let placedOld = near.vertices.filter { $0.color == brick }.map { (x: $0.x, y: -$0.y) }
-        XCTAssertFalse(placedOld.isEmpty)
-        var closeHall: [Map3DVertex] = []
-        for start in stride(from: 0, to: hall.vertices.count, by: 3) {
-            let triangle = hall.vertices[start..<(start + 3)]
-            if triangle.contains(where: { let p = placedPoint($0); return hypotf(p.x - middle.x, p.y - middle.y) < 90 }) { closeHall += triangle }
-        }
-        let closePart = Map3DModelPack.Model(name: "close", vertices: closeHall, minimum: hall.minimum, maximum: hall.maximum)
-        XCTAssertGreaterThanOrEqual(clearance(of: closePart, from: placedOld, closed: false), 6)
 
         let colours = Set(near.vertices.map(\.color))
-        // The first batch's two loose colours are gone; the new station is
-        // in the palette's.
+        // The first batch's two loose colours are gone.
         XCTAssertFalse(colours.contains(Map3DColor.rgb(0xE5E7E2)))
         XCTAssertFalse(colours.contains(Map3DColor.rgb(0xEEE7DA)))
-        for expected in Map3DTaichungNewStation.meshPalette { XCTAssertTrue(colours.contains(expected)) }
         // Old Taichung 1917 station uses the studio Tatsuno red-brick palette.
         for expected in Map3DTaichungOldStation.meshPalette {
             XCTAssertTrue(colours.contains(expected), "missing studio Old Taichung palette colour")
         }
-        // The panes of both are curtain glass in the scene.
+        // Its panes are curtain glass in the scene.
         for detail in [Map3DStationExteriorBatch1.LevelOfDetail.near, .far] {
             let glass = Map3DStationExteriorBatch1.sceneMesh(for: .taichungTRA, detail: detail).vertices.filter { $0.layer == Map3DVertex.curtainGlass }
-            XCTAssertTrue(glass.contains { $0.color == Map3DPalette.paneSky }, "\(detail)")
+            XCTAssertTrue(glass.contains { $0.color == Map3DPalette.shadedGlass }, "\(detail)")
         }
     }
 }

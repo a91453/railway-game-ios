@@ -95,8 +95,9 @@ final class Map3DStationExteriorBatch2MapTests: XCTestCase {
         XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTaoyuan))
         // Decision 2273: without HSR Tainan's, a station landmark now.
         XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTainan))
-        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 20)
-        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 20)
+        // Decision 2290: nor HSR Miaoli's.
+        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 19)
+        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 19)
     }
 
     /// Each study's outlines, on the ground round its origin, and the

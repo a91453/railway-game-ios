@@ -36,6 +36,8 @@ import hashlib
 import json
 import sys
 
+import osm_corrections
+
 # The systems the game builds on real alignments, as the site and the game
 # both name them: the TRA, the High Speed Rail and the Alishan Forest Railway
 # (`network.json`), then Taipei's metro (with the Circular Line), Taoyuan's
@@ -96,7 +98,7 @@ def main(network_path, metro_path, profiles_path, out_path):
             "metroNetworkSha256": metro_sha,
             "profilesSha256": hashlib.sha256(open(profiles_path, "rb").read()).hexdigest(),
         },
-        "structures": structures,
+        "structures": osm_corrections.correct_structures(structures),
     }
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))

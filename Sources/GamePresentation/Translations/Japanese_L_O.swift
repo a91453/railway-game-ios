@@ -34,6 +34,7 @@ Landing fees	着陸料
 Landing in a minute	まもなく着陸
 Landmark	ランドマーク
 Landmarks at night show tidy rows of lit windows instead of a patchwork of lit blocks.	夜のランドマークの窓明かりが、まだらなブロックではなく整った窓の列になりました。
+Landmarks light up at night on 3D maps, with shallow shore water, wave foam and warm dawn-and-dusk horizon glow.	3D地図で夜景のランドマーク照明、岸辺の浅瀬と波しぶき、朝夕の暖かい地平線光を追加しました。
 Landmarks light up at night on the 3D maps: temple eaves, castle walls, bridges, towers and lighthouses stand out against the dark.	3D地図のランドマークが夜にライトアップされるようになりました。寺院の軒、城壁、橋、塔、灯台が暗闇に浮かび上がります。
 Landmarks on sloping ground no longer sink into it: the Bungo-Mori and Changhua roundhouses, Taipei 101, Taipei and Kaohsiung stations, Hong Kong's convention centre and more, and civic buildings on slopes too.	斜面のランドマークが地面に埋もれなくなりました。豊後森・彰化の扇形車庫、台北101、台北駅と高雄駅、香港のコンベンションセンターなど。斜面の公共建物も同様です。
 Lands at {0}	{0}着予定
@@ -203,6 +204,7 @@ Loans are on hold while funds are unlimited. Turn unlimited funds off to borrow 
 Local	各駅停車
 Local Feeder	地域接続
 Local convention	各地域の方式
+Local food is here: see what the stations along the lines are known for	沿線グルメはこちら：沿線の駅のご当地グルメを見てみましょう
 Locating…	測位中…
 Location is off for this app. Search for a place or move the map instead, or turn location on in Settings.	このアプリの位置情報はオフです。場所を検索するか地図を動かすか、「設定」で位置情報をオンにしてください。
 Location not allowed	位置情報が未許可
@@ -265,6 +267,7 @@ Madou Daitian Temple	麻豆代天府
 Maglev	リニア
 Maglev guideway	リニア用ガイドウェイ
 Maglev train	リニアモーターカー
+Maiko Marine Promenade	舞子海上プロムナード
 Main Line	本線
 Maintenance	保守費
 Major 3D Metal rendering upgrade with specialized shaders, pipeline cache, GPU batching and FP16 lighting for smoother, cooler play.	3DマップのMetal描画を刷新し、特化シェーダーやキャッシュ・GPUバッチ・FP16処理でより滑らかかつ省電力になりました。
@@ -337,6 +340,7 @@ Melody Timbre	メロディ音色
 Melody timbre: {0}	メロディ音色：{0}
 Melody workshop	メロディ工房
 Memory that day: {0}.	その日のメモリ：{0}。
+Meriken Park	メリケンパーク
 Met on day {0}	{0}日目に達成
 Met on day {0}: {1}	{0}日目に達成：{1}
 Met: the badge comes at midnight.	達成：深夜0時にバッジを獲得します。
@@ -367,6 +371,7 @@ Ministry of Transportation and Communications, Transport Data eXchange (TDX), 20
 Ministry of the Interior and Bureau of Cultural Heritage data under the Open Government Data License, version 1.0. OpenStreetMap data © OpenStreetMap contributors, under the Open Database License.	内政部と文化部文化資産局のデータは Open Government Data License, version 1.0 に基づき利用。OpenStreetMap データは © OpenStreetMap contributors、Open Database License に基づき利用。
 Ministry of the Interior, Department of Land Administration: real-price registry of real estate transactions, sales of 2021 to 2026; Ministry of the Interior: township boundaries; and the door-number points of Taiwan’s cities and counties by their governments, through OpenAddresses and Overture Maps. Used under the Open Government Data License, version 1.0. The game takes each sale’s land price over the country’s median of the same zone, on cells of about 230 m.	内政部地政司：不動産取引の実価登録（2021〜2026年の売買）。内政部：郷鎮市区の境界。各県市政府の門牌座標（OpenAddresses、Overture Maps 経由）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各売買の土地単価を全国の同じ用途地域の中央値と比べ、約230mのメッシュで集計しています。
 Ministry of the Interior, Department of Statistics: population of the basic statistical areas (December 2024) and the basic statistical areas’ boundaries; Ministry of the Interior, Department of Household Registration: households and population by village (December 2020); Directorate-General of Budget, Accounting and Statistics: the 2020 Population and Housing Census (residents by township) and the 2021 Industry, Commerce and Service Census (persons engaged by township). Used under the Open Government Data License, version 1.0. The game spreads each area’s people over its buildings, and each township’s jobs over OpenStreetMap’s shops, offices, schools, sights and industrial land (© OpenStreetMap contributors, ODbL 1.0), on cells of about 230 m.	内政部統計処：基本統計区の人口（2024年12月）と基本統計区の境界。内政部戸政司：村里別の世帯数と人口（2020年12月）。行政院主計総処：2020年人口及住宅普査（郷鎮市区別の常住人口）と2021年工業及服務業普査（郷鎮市区別の従業員数）。Open Government Data License, version 1.0 に基づき利用。ゲームでは各区の人口を区内の建物に、各郷鎮市区の就業者を OpenStreetMap の店舗、オフィス、学校、観光地、工業地（© OpenStreetMap contributors, ODbL 1.0）に、約230mのメッシュで配分しています。
+Minoh Falls	箕面大滝
 Minutes between trains	運転間隔（分）
 Missed	停車できず
 Misumi West Port	三角西港
@@ -433,6 +438,9 @@ Moves alongside the train, showing all of it.	列車と並んで動き、全体�
 Moves only while it waits at {0}	{0}で発車待ちのときのみ移動可
 Mr Chou	周社長
 Mr Walsh	ウォルシュさん
+Mt. Maya Kikuseidai	摩耶山 掬星台
+Mt. Rokko	六甲山
+Mt. Yoshino	吉野山
 Multi-door metro	多扉地下鉄
 Multi-line blueprint planner	複数路線の建設計画シミュレーター
 Munakata Taisha	宗像大社
@@ -489,6 +497,7 @@ Nagato-Yumoto Onsen	長門湯本温泉
 Nagoya Municipal 2000	名古屋市営 2000形
 Nagoya Municipal 5050	名古屋市営 5050形
 Nagoya Municipal N1000	名古屋市営 N1000形
+Nakanoshima Park	中之島公園
 Nakasu Yatai	中洲屋台
 Name	名前
 Name This Save	セーブデータに名前を付ける
@@ -506,10 +515,14 @@ Nankai Series 12000	南海12000系
 Nankai Series 50000 Rapi:t	南海50000系ラピート
 Nankai Series 8300	南海8300系
 Nankai's four-car 12000 series express train joins the garage and Nankai Main Line runs, with opening doors.	列車展示と南海本線に南海12000系4両特急編成が加わり、ドアが開閉します。
+Nankinmachi	南京町
 Nankunshen Daitian Temple	南鯤鯓代天府
 Nanliao Fishing Port	南寮漁港
 Nantou · opened 28 December 2009	南投 · 2009年12月28日開業
+Nanzen-ji	南禅寺
 Nanzhuang Old Street	南庄老街
+Nara Palace Site Historical Park	平城宮跡
+Nara Park	奈良公園
 Narrow-body jet	ナローボディ機
 National Center for Traditional Arts	国立伝統芸術センター
 National Cultural Heritage Database	国家文化資産網
@@ -564,7 +577,9 @@ Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
 Neutral	ニュートラル
 New	追加
+New 3D models on Taiwan's map: the Queen's Head at Yehliu, the Miramar Ferris wheel in Taipei, and Ci'en Pagoda and Lalu Island at Sun Moon Lake.	台湾の3D地図に新しいモデルが登場。野柳の女王頭、台北の美麗華観覧車、日月潭の慈恩塔と拉魯島です。
 New 3D models: Kaohsiung's Gushan and Cijin ferry terminals, and Huis Ten Bosch in Sasebo with its tall Dutch tower and gabled canal houses.	3D地図に新しいモデルが登場。高雄の鼓山・旗津フェリーターミナルと、佐世保のハウステンボスの高いオランダ風タワーや切妻屋根の運河沿いの街並みを収録しました。
+New 3D train models: Taiwan EMU3000 & 700T, Kyushu 800 & N700 series, and Hong Kong Airport Express & Tung Chung trains.	台鉄EMU3000、高鉄700T、九州新幹線800系・N700系、香港エアポートエクスプレス・東涌線が新3Dモデルになりました。
 New Bus Route from Here	この駅から新しいバス路線
 New Game Options	ニューゲームの設定
 New Game Options · {0} · {1} · {2}	ニューゲームの設定 · {0} · {1} · {2}
@@ -582,6 +597,7 @@ New Tze-Chiang	新自強号
 New Year	元日
 New Year's Eve countdown	年越しカウントダウン
 New and rebuilt Northern Taiwan landmarks: Taipei's four city gates, National Taiwan Museum, Taoyuan Main Library, Fort San Domingo and Hsinchu City God Temple.	北台湾の新ランドマーク：台北府城の4つの古城門、国立台湾博物館、桃園市立図書館新総館、淡水紅毛城、新竹都城隍廟。
+New and rebuilt Taiwan 3D landmarks: Wenwu Temple, Changhua Roundhouse, Huashan 1914, NTMOFA, Taichung Baseball Stadium and more.	台湾3D地図に文武廟、彰化扇形車庫、華山1914、国立台湾美術館、台中インターコンチネンタル球場、野柳、美麗華などを追加・刷新。
 New best! {0}	新記録！{0}
 New borrowing	新規借入額
 New in Kaohsiung and Kenting: Weiwuying, 85 Sky Tower, Cruise Terminal, Exhibition Center, Dream Mall, Arena, Main Library, Takow Consulate, Eluanbi Lighthouse and Aquarium.	高雄・墾丁に新名所：衛武営、高雄85ビル、旅運中心、展覧館、夢時代、高雄アリーナ、市立図書館、打狗英国領事館、鵝鑾鼻灯台、海生館。
@@ -632,12 +648,15 @@ Night Control Room	ナイト指令室
 Night High-Contrast	夜間ハイコントラスト
 Night Lights	夜景
 Night market	夜市
+Nijo-jo Castle	二条城
+Nintoku-tenno-ryo Kofun	大仙陵古墳
 Nippo Line	日豊本線
 Nippo Line (Kokura–Oita)	日豊本線（小倉〜大分）
 Nippo Line (Oita–Miyazaki Airport)	日豊本線（大分〜宮崎空港）
 Nishi-Kyushu Shinkansen	西九州新幹線
 Nishi-Kyushu Shinkansen N700S Kamome	西九州新幹線 N700S かもめ
 Nishi-Oyama Station	西大山駅
+Nishiki Market	錦市場
 Nita Pass	仁田峠
 No AC transformer	交流用変圧器なし
 No Operating Lines	運行中の路線はありません
@@ -731,6 +750,7 @@ No section carries riders yet.	乗客を運ぶ区間はまだありません。
 No section is available for a return trip.	折り返し運転ができる区間はありません。
 No shore near here: a pier stands on the land beside the water, marked pale blue.	近くに岸がありません：桟橋は水際の陸地（水色のマス）に置きます。
 No siding at this station.	この駅に待避線はありません。
+No stamps yet · See the food along the lines	スタンプはまだありません · 沿線グルメを見る
 No stamps yet: on a real-world map, run trains that carry passengers to real stations.	スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。
 No station adds to it	地価に影響する駅はありません
 No station could be rebuilt as an island: {0}.	島式に改築できる駅がありませんでした：{0}。
@@ -891,11 +911,13 @@ Offices	オフィス
 Official Melodies	公式発車メロディ
 Offline plain-text ATL1: codes share any custom melody without an internet connection.	ATL1:のテキスト共有コードで、ネット接続なしに自作メロディをやり取りできます。
 Ogawa Falls	雄川の滝
+Ogoto Onsen	おごと温泉
 Ohana Villa	御花
 Ohori Park	大濠公園
 Oita Airport	大分空港
 Oka Castle Ruins	岡城跡
 Okawachiyama	大川内山
+Okunoin	高野山 奥之院
 Old Iron Bridge of Dashu	大樹旧鉄橋
 Old town	古い町並み
 Oldest first	古い順
@@ -951,6 +973,7 @@ On the 3D map you can now open bus and ferry routes, build roads, cable cars, pa
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
+On the 3D map, roads up close no longer dip and jump over uneven ground, and hillside roads climb more smoothly.	3D地図で近くの道路が上下に跳ねる現象を抑え、坂道も滑らかになりました。
 On the 3D map, roads up close no longer dip and jump over uneven ground, and roads in the hills climb more evenly.	3D地図を近くで見たとき、起伏のある場所で道路が急に沈んだり跳ね上がったりしなくなり、山あいの道路の坂もなめらかになりました。
 On the 3D map, the sea and rivers now turn pale green near the shore with foam along the water's edge, and the horizon glows toward the sun at dawn and dusk.	3D地図の海と川が岸の近くで淡い緑色になり、水際に白い泡が立つようになりました。朝夕は、太陽のある側の地平線が明るく染まります。
 On the Alishan Forest Railway, the locomotive now stays at the same end of the train through each zigzag, pushing uphill and pulling downhill as the real one does, instead of the whole train flipping round.	阿里山森林鉄道のスイッチバックで、機関車は列車の同じ端に付いたまま、実物どおり上りは押し、下りは引きます。列車全体が向きを変えなくなりました。
@@ -1017,6 +1040,8 @@ On track {0}, before the hall	館前の{0}番展示線
 On track {0}, under the car shed	車庫の{0}番展示線
 Once bought, it pays {0} a month for its upkeep.	購入後は維持費として毎月{0}かかります。
 Once on, roads can't be turned off. They grow a little each month. It's free.	一度オンにするとオフにできません。道路は毎月少しずつ伸びます。無料です。
+One car fewer	1両減らす
+One car more	1両増やす
 One end is too deep	片端が深すぎる
 One end is too high	片端が高すぎる
 One end would be {0} underground; track goes at most {1} deep.	片端が地下{0}になります。線路は地下{1}までです。
@@ -1055,6 +1080,7 @@ Open Collection in Settings and pick a train. One finger turns the camera round 
 Open Ferry Route	フェリー航路を開設
 Open Ferry Route · {0}	フェリー航路を開設 · {0}
 Open Finance	財務を開く
+Open Finances	財務を開く
 Open Government Data License	Open Government Data License
 Open Line	路線を開業
 Open Lines and pick the line. Under Headway and trains, choose how often a train should come, then tap the button once. The trains the line lacks are bought and set off evenly apart; if it has more than it needs, the extra ones go to no line: those waiting back to the depot, the others after their trip. If a time of day is set to more trains than the line has, a warning says so, with a button that buys the rest. On single track trains can only pass at stations, so a line holds just a few trains: to run more, build double track or passing loops (see "Why does my line run only one train at a time?").	「路線」を開いて路線を選びます。「運転間隔と列車数」で列車が来る間隔を選び、ボタンを1回タップします。足りない列車が購入され、等間隔で出発します。多すぎる列車は路線から外れ、待機中の列車は車両基地へ、走行中の列車はその運行を終えてから戻ります。ある時間帯に路線の列車より多い本数が設定されていると警告が出て、残りを購入するボタンが表示されます。単線では列車は駅でしか行き違えないので、走れる本数はわずかです。もっと走らせるには、複線か待避線を建設しましょう（「なぜ路線に列車が1本しか走らないの？」を参照）。
@@ -1092,6 +1118,7 @@ Opening Festival {0}	開業記念祭 {0}
 Opening Festival: {0} done. Badge earned: {1}.	開業記念祭：「{0}」達成。バッジ獲得：{1}。
 Opening Festival: {0} done. The opening livery is yours to keep.	開業記念祭：「{0}」達成。「祝・開業」記念塗装をずっと使えます。
 Opening Stamp Collector	開業スタンプコレクター
+Opening a saved game directly into the 3D map no longer crashes, and 3D map rebuilds use less working memory.	セーブデータから3D地図を開く際のクラッシュを修正し、3D地図のメモリ使用量を削減しました。
 Opening a saved game into the 3D map no longer closes the game on some devices.	一部の端末で、セーブデータを3D地図で開くとゲームが終了してしまう問題を修正しました。
 Opening financing of {0} ({1}-year term) has been approved to help acquire your first real line. Repay when due or early in Finance.	最初の実在路線の買収に向けて、開業建設融資 {0}（期間{1}年の定期借入）が承認されました。満期時に返済するか、「財務」から繰上返済できます。
 Opening livery	開業記念塗装
@@ -1128,6 +1155,9 @@ Orange	オレンジ
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット
+Osaka Aquarium Kaiyukan	海遊館
+Osaka Castle	大阪城
+Osaka City Museum of Fine Arts	大阪市立美術館
 Osaka International Airport (Itami)	大阪国際空港（伊丹）
 Osaka Metro 20 series	Osaka Metro 20系
 Osaka Metro 22 series	Osaka Metro 22系
@@ -1139,6 +1169,8 @@ Osaka Metro 400 series	Osaka Metro 400系
 Osaka Metro 66 series	Osaka Metro 66系
 Osaka Metro's 22 and 23 series join the train showcase, and the Tanimachi and Yotsubashi Lines run their own six-car trains.	Osaka Metro 22系・23系が車両展示に加わり、谷町線・四つ橋線がそれぞれの6両編成で走るようになりました。
 Osaka Metro’s Midosuji Line, the Sanyo Shinkansen from Shin-Kobe to Shin-Osaka, the Tokaido Shinkansen from Shin-Osaka to Maibara, JR West’s Kyoto, Kobe, Osaka Loop, Hanwa and Kansai Airport Lines (with the Haruka limited express), Hankyu’s Kyoto Main Line, Hanshin’s Main and Namba Lines, Kintetsu’s Namba and Nara Lines, Keihan’s Main, Oto and Nakanoshima Lines and Nankai’s Main and Airport Lines, with their stations’ names in Chinese, English and Japanese. Some lines run at estimated intervals, while through-running, rapid and limited-express services follow scheduled calling patterns.	Osaka Metro御堂筋線、山陽新幹線の新神戸〜新大阪、東海道新幹線の新大阪〜米原、JR西日本のJR京都線・JR神戸線・大阪環状線・阪和線・関西空港線（特急「はるか」を含む）、阪急京都本線、阪神本線・阪神なんば線、近鉄難波線・奈良線、京阪電鉄（京阪本線・鴨東線・中之島線）、南海電鉄（南海本線・空港線）の各路線と、中国語・英語・日本語の駅名。一部の路線は推定の運転間隔で走り、直通列車や快速急行・特急は時刻表の停車パターンに従って運行します。
+Osaka Museum of History	大阪歴史博物館
+Osaka Temmangu Shrine	大阪天満宮
 Osaka and Nara landmarks: Todaiji, Heijo Suzakumon and Audience Hall, Shitennoji, Sumiyoshi Taisha, Central Public Hall and Kishiwada Castle.	大阪・奈良の史跡：東大寺大仏殿、平城宮跡朱雀門・第一次大極殿、四天王寺、住吉大社、大阪市中央公会堂、岸和田城。
 Osaka's skyline on the Kansai 3D map gains the Umeda Sky Building, with its floating garden between the twin towers, and the 300 m Abeno Harukas by Tennoji.	京阪神の3D地図の大阪の街並みに、2棟の間に空中庭園が浮かぶ梅田スカイビルと、天王寺の高さ300 mのあべのハルカスが加わりました。
 Osaka, Shin-Osaka, Kyoto and Hankyu Osaka-Umeda stations join in 3D, with surveyed elevated roads and bridges across Kansai's six prefectures.	大阪駅・新大阪駅・京都駅・阪急大阪梅田駅の3D実景駅舎を追加し、関西6府県の高架道路や橋も高さ別に立体表示されます。
@@ -1158,7 +1190,7 @@ Outbound	往路
 Outbound (To {0})	往路（{0}方面）
 Outer ring (reverse)	外回り（逆順）
 Outline and storeys: © OpenStreetMap contributors, ODbL 1.0.	外形と階数：© OpenStreetMap contributors、ODbL 1.0。
-Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Hong Kong International Airport’s terminals and control tower: the game’s own models, checked against the Lands Department’s outlines. Two International Finance Centre, The Center and the Bank of China Tower: the game’s own models, their outlines from OpenStreetMap, the ground round them from the Lands Department’s Digital Terrain Model and the Civil Engineering and Development Department’s 2020 LiDAR survey, via the CSDI Portal. The Tian Tan Buddha, Po Lin Monastery and its stone arch, Che Kung Temple, and the Hong Kong Observation Wheel: the game’s own models, their outlines from OpenStreetMap, their heights and proportions checked against the Lands Department’s 3D Visualisation Map.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。香港国際空港のターミナルビルと管制塔：ゲーム独自のモデルで、地政総署の建物の外形と照合しています。国際金融中心第2期、中環中心、中国銀行タワー：ゲーム独自のモデルで、外形は OpenStreetMap、周囲の地面は地政総署の Digital Terrain Model と土木工程拓展署の2020年 LiDAR 測量（CSDI Portal 経由）によります。天壇大仏、宝蓮寺と石の牌坊、沙田の車公廟、および香港観覧車：ゲーム独自のモデルで、外形は OpenStreetMap によるもので、高さと比率は地政総署の 3D Visualisation Map と照合しています。
+Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers and Penny’s Bay waterfront resort hotels, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk and the CSDI Portal, used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Hong Kong International Airport’s terminals and control tower: the game’s own models, checked against the Lands Department’s outlines. Two International Finance Centre, The Center and the Bank of China Tower: the game’s own models, their outlines from OpenStreetMap, the ground round them from the Lands Department’s Digital Terrain Model and the Civil Engineering and Development Department’s 2020 LiDAR survey, via the CSDI Portal. The Tian Tan Buddha, Po Lin Monastery and its stone arch, Che Kung Temple, the Hong Kong Observation Wheel, Nina Tower, Tsang Tai Uk, the Kwai Tsing Container Terminals, and Kat Hing Wai: the game’s own models, their outlines from OpenStreetMap, their heights and proportions checked against the Lands Department’s 3D Visualisation Map.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーと竹篙湾海浜の3棟のリゾートホテルの形、および青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk および CSDI Portal 経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。香港国際空港のターミナルビルと管制塔：ゲーム独自のモデルで、地政総署の建物の外形と照合しています。国際金融中心第2期、中環中心、中国銀行タワー：ゲーム独自のモデルで、外形は OpenStreetMap、周囲の地面は地政総署の Digital Terrain Model と土木工程拓展署の2020年 LiDAR 測量（CSDI Portal 経由）によります。天壇大仏、宝蓮寺と石の牌坊、沙田の車公廟、香港観覧車、如心広場（ニーナタワー）、曾大屋、葵青コンテナターミナル、および吉慶囲：ゲーム独自のモデルで、外形は OpenStreetMap によるもので、高さと比率は地政総署の 3D Visualisation Map と照合しています。
 Outlines and heights: Building data, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. What each building is used for: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026; the file made from them and the tool that makes it come with the app. Where a building’s height is not recorded, the game estimates it from the recorded buildings like it and from WorldPop’s population (CC BY 4.0). The shapes of the landmark towers, and where the Tsing Ma Bridge’s towers stand and how tall they are: 3D Visualisation Map (non-textured individualised models), Lands Department, Government of the Hong Kong SAR, via Open3Dhk; the Government and the Lands Department keep their intellectual property rights in the data.	形と高さ：Building data、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。建物の用途：© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。これから作ったファイルと、それを作るツールはアプリに同梱しています。高さの記録がない建物は、記録のある同種の建物と WorldPop の人口（CC BY 4.0）からゲームが推定します。ランドマークタワーの形と、青馬大橋の主塔の位置と高さ：3D Visualisation Map（non-textured individualised models）、香港特別行政区政府地政総署、Open3Dhk 経由。データの知的財産権は香港特別行政区政府および地政総署に帰属します。
 Outlines: © OpenStreetMap contributors, ODbL 1.0.	外形：© OpenStreetMap contributors、ODbL 1.0。
 Outside Map Bounds	マップ範囲外
@@ -1229,6 +1261,7 @@ never over the seats	座席超過なし
 news	ニュース
 night skip	夜間スキップ
 no intervals	間隔なし
+no refund	返金なし
 no riders changing from real railways	実在の鉄道からの乗り換え客なし
 no riders from beyond the map's edge	地図の外からの旅客なし
 no track	線路なし

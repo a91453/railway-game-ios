@@ -19,7 +19,7 @@ class AutoThroughCommandEnginesTest {
             assertEquals(name, hash, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
         check("AutoService", "555784ae1a99aa137a4c0ecfd35d36d00ba9c72dc4f10403dd3172b2fcba1876")
         check("ShinkansenThroughRuns", "2ed3b497e0c21e87c387a17cbb5d77efbcf971485968d2681884ff892ca50ccd")
-        check("PlayerCommand", "b70eb0cdb5b2668a74b52f80db12b8cc0d4efb89ddf102352c8ccf81f77ae321")
+        check("PlayerCommand", "633e90840af7daa0e959f1e89c08e473235a2812e03efc345eed06610b6bb164")
     }
 
     private fun track(i: Int) = """{"kind":"buildTrack","start":{"kind":"node","node":$i},"end":{"kind":"point","point":[1,2]},"from":[1,2,3],"to":[4,5,6],"transitions":[0,0],"structure":"surface","ground":[],"mountain":${i%2 == 0}}"""
@@ -106,6 +106,11 @@ class AutoThroughCommandEnginesTest {
         val edit = C.decode("""{"kind":"edit","edit":{"purchaseTrain":{"name":"A"}}}""")
         assertEquals("purchaseTrain", edit.name)
         assertEquals("買列車", C.actionText(edit, S.Language.traditionalChinese))
+        // Decision 2303: a train on the track given other cars.
+        val refit = C.decode("""{"kind":"edit","edit":{"refitTrainCars":{"_0":3,"cars":6}}}""")
+        assertEquals("refitTrainCars", refit.name)
+        assertEquals("加掛車廂", C.actionText(refit, S.Language.traditionalChinese))
+        assertEquals("車両を増結", C.actionText(refit, S.Language.japanese))
         val plan = A.AutoService(A.NewLine("A", listOf(1, 3), A.Levels(4, null, null)), null, emptyList(), 2, 3,
             S.Language.japanese, A.Levels(2, 1, 0))
         val auto = C.autoService(plan)

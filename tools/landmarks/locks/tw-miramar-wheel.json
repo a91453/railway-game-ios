@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-miramar-wheel: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-miramar-wheel" : {
-      "hash" : "126a2e755cd43dea",
-      "triangles" : 5844
+      "hash" : "a0f3e058722c3c5d",
+      "triangles" : 6852
     },
     "tw-miramar-wheel-far" : {
-      "hash" : "9967fd83801c9a9a",
-      "triangles" : 968
+      "hash" : "5f50ea0ca36db391",
+      "triangles" : 2992
     }
   }
 }

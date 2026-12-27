@@ -23,7 +23,7 @@ class DepotTracesGroundAndTokyoEnginesTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }
             .first { it.resolve("Sources/GamePresentation").isDirectory }.resolve("Sources/GamePresentation")
         for ((name, hash) in mapOf(
-            "RealLineDepotTraces" to "4514bcc1ed5c2877e61905e73a4e8148d36e6edb2b13807d436b1f0613b88913",
+            "RealLineDepotTraces" to "dd0e508e28dca6890173af30aae5d5dc66f55dfdbdd565cf09113b0919d4b768",
             "RealWorldDemoGround" to "63f12bd12cfe4acaa10a78d5ea70d2b9a1f8d54720213c8906b1d1cb68b9eaeb",
             "TokyoWave12WiringSpec" to "e709fffd15a81818635813e40d75c1bababd128046053677ff1d9a545be49fa1",
         )) assertEquals(name, hash, sha(root.resolve("$name.swift").readBytes()))

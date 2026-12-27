@@ -15,7 +15,8 @@ import XCTest
 final class Map3DDecision2247LandmarksTests: XCTestCase {
     private static let metre = Double(WorldCoordinate.unitsPerMetre)
 
-    private struct Site {
+    /// (Decision 2300's are checked as these are.)
+    struct Site {
         let landmark: Map3DLandmarkRegistration
         /// The studio's origin, and from there to where it is registered.
         let origin: (latitude: Double, longitude: Double)
@@ -52,8 +53,10 @@ final class Map3DDecision2247LandmarksTests: XCTestCase {
 
     /// Every triangle kept, near and far in one box, and where the studio's
     /// origin puts it, to two centimetres; only its upright panes are glass.
-    func testTheyAreTheStudiosWhereItSurveyedThem() throws {
-        for site in Self.sites {
+    func testTheyAreTheStudiosWhereItSurveyedThem() throws { try Self.checkModels(Self.sites) }
+
+    static func checkModels(_ sites: [Site]) throws {
+        for site in sites {
             let landmark = site.landmark, id = landmark.id
             XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.id == id }.count, 1, id)
             let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[landmark.map]).get()
@@ -78,29 +81,33 @@ final class Map3DDecision2247LandmarksTests: XCTestCase {
         }
     }
 
-    func testChiLinNunnerysGround() throws { try checkGround(Self.chiLin, of: Map3DChiLinNunnery.ground) }
-    func testTheCoastalDefenceMuseumsGround() throws { try checkGround(Self.museum, of: Map3DHKCoastalDefence.ground) }
-    func testOkaCastlesGround() throws { try checkGround(Self.oka, of: Map3DOkaCastle.ground) }
-    func testFukuokaDomesGround() throws { try checkGround(Self.dome, of: nil) }
-    func testKemijarviStationsGround() throws { try checkGround(Self.kemijarvi, of: nil) }
+    func testChiLinNunnerysGround() throws { try Self.checkGround(Self.chiLin, of: Map3DChiLinNunnery.ground) }
+    func testTheCoastalDefenceMuseumsGround() throws { try Self.checkGround(Self.museum, of: Map3DHKCoastalDefence.ground) }
+    func testOkaCastlesGround() throws { try Self.checkGround(Self.oka, of: Map3DOkaCastle.ground) }
+    func testFukuokaDomesGround() throws { try Self.checkGround(Self.dome, of: nil) }
+    func testKemijarviStationsGround() throws { try Self.checkGround(Self.kemijarvi, of: nil) }
 
     /// From each of the map's beginnings the same ground: the surveyed one,
     /// its foot where the survey has it, over none of its floors, and
     /// over the foot of every wall that goes down into it.
-    private func checkGround(_ site: Site, of surveyed: Map3DSurveyedGround?) throws {
+    static func checkGround(_ site: Site, of surveyed: Map3DSurveyedGround?) throws {
         let landmark = site.landmark, id = landmark.id
         let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[landmark.map]).get()
         let models = [true, false].map { full in Columns(landmark.model(full: full), box: site.box) }
         var seen = Set<[Float]>()
         for start in ground.layout.starts.isEmpty ? [0] : Array(ground.layout.starts.indices) {
-            var builder = try Self.scene(site, ground, start: start, half: 350)
+            var builder = try scene(site, ground, start: start, half: 350)
             if let surveyed {
                 let frame = try XCTUnwrap(RealWorldFrame(world: builder.world))
                 let corners = builder.surveyedCorners(of: surveyed, frame: frame)
-                XCTAssertEqual(corners.count, surveyed.corners.count, "\(id): every corner listed is one of the grid's")
+                if surveyed.level == nil {
+                    XCTAssertEqual(corners.count, surveyed.corners.count, "\(id): every corner listed is one of the grid's")
+                } else {
+                    XCTAssertGreaterThan(corners.count, 3, id)
+                }
                 for corner in corners { XCTAssertEqual(builder.groundCorner(row: corner.row, column: corner.column), corner.height, accuracy: 0.001, id) }
             }
-            let foot = builder.steadyGround(x: 0, z: 0) - landmark.sink
+            let foot = max(builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink
             XCTAssertEqual(foot, site.foot, accuracy: 0.05, id)
             for (model, name) in zip(models, ["near", "far"]) {
                 var covered: [SIMD4<Float>] = [], bare: [SIMD4<Float>] = [], heights: [Float] = []
@@ -125,20 +132,20 @@ final class Map3DDecision2247LandmarksTests: XCTestCase {
         XCTAssertEqual(seen.count, 1, "\(id): one ground whichever the beginning")
     }
 
-    func testChiLinNunneryOnTheMap() throws { try checkMap(Self.chiLin) }
-    func testTheCoastalDefenceMuseumOnTheMap() throws { try checkMap(Self.museum) }
-    func testOkaCastleOnTheMap() throws { try checkMap(Self.oka) }
-    func testFukuokaDomeOnTheMap() throws { try checkMap(Self.dome) }
-    func testKemijarviStationOnTheMap() throws { try checkMap(Self.kemijarvi) }
+    func testChiLinNunneryOnTheMap() throws { try Self.checkMap(Self.chiLin) }
+    func testTheCoastalDefenceMuseumOnTheMap() throws { try Self.checkMap(Self.museum) }
+    func testOkaCastleOnTheMap() throws { try Self.checkMap(Self.oka) }
+    func testFukuokaDomeOnTheMap() throws { try Self.checkMap(Self.dome) }
+    func testKemijarviStationOnTheMap() throws { try Self.checkMap(Self.kemijarvi) }
 
     /// Of the real buildings round it only its own are not drawn again.
-    private func checkMap(_ site: Site) throws {
+    static func checkMap(_ site: Site) throws {
         let landmark = site.landmark, id = landmark.id
         let ground = try XCTUnwrap(Map3DPlacementAuditLandmarksTests.overseas[landmark.map]).get()
         let pack = try XCTUnwrap(HongKongRailwaysTests.pack(try XCTUnwrap(OverseasMap.allCases.first { $0.packFolder == landmark.map })))
         let files = try pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) }
         let footprints = try FootprintTiles(data: try XCTUnwrap(files.first), cities: Array(files.dropFirst()))
-        var builder = try Self.scene(site, ground, start: 0, half: 350)
+        var builder = try scene(site, ground, start: 0, half: 350)
         let frame = try XCTUnwrap(RealWorldFrame(world: builder.world))
         XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(id))
         builder.target = .near
