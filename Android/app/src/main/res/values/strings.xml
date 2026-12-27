@@ -875,4 +875,30 @@
     <string name="opening_fireworks_need_colour">Turn off Clay Overview to see the fireworks.</string>
     <string name="opening_badge_earned_fmt">Badge earned: %1$s</string>
     <string name="opening_announcement">We are open for service! Until 31 January, three opening missions wait for you in Goals, each with a badge.</string>
+
+    <!-- Decision 2314: the cars of a line's trains, the sights and the local food. -->
+    <string name="train_cars_heading">Cars a train</string>
+    <string name="train_cars_hint">Make this line\'s trains longer or shorter. You see the cost and the capacity first.</string>
+    <string name="train_cars_open">Change the cars</string>
+    <string name="train_cars_done">Done</string>
+    <string name="train_cars_label">Cars</string>
+    <string name="train_cars_whole_line">Whole line</string>
+    <string name="train_cars_reading">Looking at the trains…</string>
+    <string name="a11y_train_cars_fewer">One car fewer</string>
+    <string name="a11y_train_cars_more">One car more</string>
+    <string name="tool_sights">Sights</string>
+    <string name="passport_title">Station passport and local food</string>
+    <string name="passport_subtitle">Sights and food along your lines</string>
+    <string name="passport_food_count_fmt">Local food %1$d/%2$d</string>
+    <string name="passport_open_food">See the food along the lines</string>
+    <string name="passport_sights_count_fmt">Sights reached %1$d/%2$d</string>
+    <string name="passport_open_sights">See the sights</string>
+    <string name="passport_tab_sights">Sights</string>
+    <string name="passport_tab_food">Local food</string>
+    <string name="passport_sights_hint">★ shows how well known a sight is. A sight is reached when a passenger train calls at a station within 800 m.</string>
+    <string name="passport_filter_all">All</string>
+    <string name="passport_filter_reached">Reached</string>
+    <string name="passport_filter_not_reached">Not reached</string>
+    <string name="passport_sights_none">No sight here matches.</string>
+    <string name="passport_footer">The pages your trains open are kept on this device, in every new game too.</string>
 </resources>

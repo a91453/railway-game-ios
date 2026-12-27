@@ -1,0 +1,78 @@
+package io.github.a91453.railwaygame
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** A station of the running game as the passport asks of it. */
+internal data class PassportStation(
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    /** [SightStation.takesVisitors]. */
+    val takesVisitors: Boolean = false,
+    /** Passengers boarded or alighted here yesterday, and it takes them still (iOS's station stamps). */
+    val servedYesterday: Boolean = false,
+)
+
+/**
+ * Decision 2314: the passport of the game in play: the sights its trains reach, and the districts'
+ * pages and food in [store]. Called on the GameCore thread; the screen reads [state]. Without a
+ * [store] (a look at the bundled game) nothing is collected, as in iOS's demo. The game itself is
+ * never changed by it.
+ */
+internal class PassportDesk(
+    private val store: StationPassportJournalStore?,
+    private val now: () -> Long = { System.currentTimeMillis() / 1_000L },
+) {
+    data class State(
+        /** The sights reached, by id; empty where the map has none. */
+        val reached: Set<String> = emptySet(),
+        val payload: PassportJournalSavePayload = PassportJournalSavePayload(),
+        val notice: StationPassportJournalStore.Notice? = null,
+    )
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state
+    private val rides = PassportRideLegTracker()
+
+    /** Takes in the stations of a map GameCore calls [regionId], as the passport is opened and once a game day. */
+    fun look(regionId: String?, anchorLatitude: Double, stations: List<PassportStation>) {
+        val reached = if (!SightsPassportEngine.hasSights(regionId)) emptySet() else {
+            SightsPassportEngine.reached(stations.map { SightStation(it.latitude, it.longitude, it.takesVisitors) }, anchorLatitude)
+        }
+        _state.value = _state.value.copy(reached = reached)
+        val region = DistrictJournalPresenter.homeRegion(regionId)
+        val served = if (region == null) emptyList() else stations.filter { it.servedYesterday }.map {
+            PassportServiceStamp(region, SeasonalTourismStationKey.stationKey(it.name), now())
+        }
+        record { DistrictStationPassportJournalEngine.recordService(it, served) }
+    }
+
+    /**
+     * The followed train this moment, `null` when none is: [isInside] while the player rides at rail
+     * level, [stop] the station it stands at. A whole ride there unlocks the station's food.
+     */
+    fun observe(regionId: String?, train: Long?, isInside: Boolean, stop: () -> Pair<Int, PassportStation>?) {
+        if (store == null) return
+        var stands: PassportStation? = null
+        val sighting = train?.let {
+            val at = stop()
+            stands = at?.second
+            PassportRideLegTracker.Sighting(
+                it, isInside, at?.let { (index, place) -> PassportRideLegTracker.Stop(index, place.latitude, place.longitude) }, now(),
+            )
+        }
+        val ride = rides.observe(sighting)?.takeIf { it.leg.isQualified } ?: return
+        val region = DistrictJournalPresenter.homeRegion(regionId) ?: return
+        val key = SeasonalTourismStationKey.stationKey(stands?.name ?: return)
+        val entry = DistrictStationPassportJournalSpec.stations.firstOrNull { it.region == region && it.stationKey == key } ?: return
+        record { DistrictStationPassportJournalEngine.recordRide(it, entry.id, ride.leg, ride.atEpochSec) }
+    }
+
+    private fun record(adding: (PassportJournalSavePayload) -> PassportJournalSavePayload) {
+        val opened = store?.open(adding) ?: return
+        // That it began again is told until the app is opened anew; the next reading finds nothing wrong.
+        val notice = opened.notice ?: _state.value.notice?.takeIf { it == StationPassportJournalStore.Notice.STARTED_AGAIN }
+        _state.value = _state.value.copy(payload = opened.payload, notice = notice)
+    }
+}

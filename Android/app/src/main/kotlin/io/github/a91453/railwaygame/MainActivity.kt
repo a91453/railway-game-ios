@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import java.io.File
 import kotlin.concurrent.thread
 
 /**
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
             "records" -> HudPanel.RECORDS
             "postcard" -> HudPanel.POSTCARD
             "goals" -> HudPanel.GOALS
+            "passport" -> HudPanel.PASSPORT
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
@@ -179,6 +181,7 @@ class MainActivity : ComponentActivity() {
             initialAdvanceTicks = initialAdvanceTicks,
             saveRepository = saveRepository,
             continueSavedGame = continueSavedGame,
+            passportFile = File(applicationContext.filesDir, StationPassportJournalStore.FILE_NAME),
             // Read when an autosave is written: the language may change while the game runs.
             autosaveName = { getString(R.string.saves_autosave_label) },
             realLineSource = AndroidRealLineSource(
