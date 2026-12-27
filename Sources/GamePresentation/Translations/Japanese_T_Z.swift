@@ -1180,6 +1180,7 @@ Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：こ
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Udo Jingu	鵜戸神宮
+Ultra-Wide	超広角
 Umeda Sky Building	梅田スカイビル
 Unacquired	未買収
 Unavailable here	この区間は不可
