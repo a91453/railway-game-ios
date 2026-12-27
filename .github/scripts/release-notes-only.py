@@ -26,6 +26,16 @@ cannot be read, is notes=false and the usual checks run:
     `Line(` with its `english:` and `chinese:` string, the closers, a
     `//` comment or a blank line. A string with an interpolation (`\\(`)
     or a multi-line string is not a literal form.
+  - `Sources/GamePresentation/Translations/Japanese_*.swift`, changed (not
+    added or deleted), when only the Japanese of release-notes lines did
+    (decision 2307; since decision 2284 every such line has one): the
+    code around the table is the same before and after, every row is
+    `English<TAB>Japanese` with nothing that ends the raw string or is an
+    interpolation in it, no row is gone, and the English of every row
+    added or changed is a line of `WhatsNew.entries` or `WhatsNewNext/`
+    after the change, without a `{n}`. A row is then looked up by exactly
+    that line, so no other screen's text can change. Any other sentence's
+    row is notes=false: tests all over the package read those.
   - a `.txt` file in `Sources/GamePresentation/WhatsNewNext/new/` or
     `.../fixed/` (excluded from the package's target in Package.swift, so
     no build reads them; WhatsNewTests does),
@@ -49,6 +59,8 @@ import tempfile
 WHATS_NEW = "Sources/GamePresentation/WhatsNew.swift"
 NEXT_LINE = re.compile(r"Sources/GamePresentation/WhatsNewNext/(new|fixed)/[^/]+\.txt")
 CURATED = ".github/testflight-whats-new.md"
+JAPANESE = re.compile(r"Sources/GamePresentation/Translations/Japanese_(Other|A_C|D_K|L_O|P_S|T_Z)\.swift")
+NEXT_FOLDER = "Sources/GamePresentation/WhatsNewNext"
 ARRAY_START = "    public static let entries: [Entry] = ["
 ARRAY_END = "    ]"
 
@@ -68,6 +80,14 @@ BODY_LINES = [re.compile(pattern) for pattern in (
     r"english: " + STRING + ",",
     r"chinese: " + STRING + ",?",
 )]
+ENGLISH = re.compile(r"english: (" + STRING + r"),")
+
+# A translation table's rows stand between these two lines, in a raw string
+# (tools/translations/table.py): `\\`, `\t` and `\n` are the table's own
+# escapes, `\#` is Swift's.
+TABLE_START = re.compile(r'    static let japaneseSource_\w+ = #"""')
+TABLE_END = '"""#'
+ROW = re.compile(r"([^\x00-\x1f\x7f\\]|\\[\\tn])+\t([^\x00-\x1f\x7f\\]|\\[\\tn])+")
 
 
 QUIET = False
@@ -80,7 +100,7 @@ def say(text):
 
 def allowed_path(path):
     """Whether `path` is one of the files a release-notes change may touch."""
-    if path == WHATS_NEW or path == CURATED or NEXT_LINE.fullmatch(path):
+    if path == WHATS_NEW or path == CURATED or NEXT_LINE.fullmatch(path) or JAPANESE.fullmatch(path):
         return True
     if path.startswith("docs/"):
         return True
@@ -118,8 +138,83 @@ def entries_only(old, new):
     return True
 
 
+def split_table(text):
+    """(the lines before the rows, the rows, the lines after them) of a
+    translation table, or None when the file has not exactly one."""
+    lines = text.split("\n")
+    starts = [k for k, line in enumerate(lines) if TABLE_START.fullmatch(line)]
+    if len(starts) != 1 or TABLE_END not in lines[starts[0]:]:
+        return None
+    start, end = starts[0] + 1, lines.index(TABLE_END, starts[0])
+    return lines[:start], lines[start:end], lines[end:]
+
+
+def unescape(text, escapes):
+    """`text` with each backslash pair replaced as `escapes` says."""
+    return re.sub(r"\\(.)", lambda pair: escapes.get(pair.group(1), pair.group(0)), text)
+
+
+def table_rows(path, lines, first):
+    """{English: Japanese} of a table's rows, or None (saying why) when a
+    line is not one row of plain text or an English stands twice."""
+    rows = {}
+    for number, line in enumerate(lines, start=first):
+        # `\\#(` passes ROW as an escaped backslash, but Swift reads the
+        # second backslash with the `#(` as an interpolation.
+        if not ROW.fullmatch(line) or '"""' in line or "\\#" in line:
+            say(f"  {path}:{number}: not a plain row: {line}")
+            return None
+        english, japanese = (unescape(part, {"\\": "\\", "t": "\t", "n": "\n"}) for part in line.split("\t"))
+        if english in rows:
+            say(f"  {path}:{number}: a second row for: {english}")
+            return None
+        rows[english] = japanese
+    return rows
+
+
+def japanese_only(path, old, new, news):
+    """Whether `new` differs from `old` only in the Japanese of `news`, the
+    release notes' English lines. Says why not on stderr."""
+    old_parts, new_parts = split_table(old), split_table(new)
+    if old_parts is None or new_parts is None:
+        say(f"  {path}: the table cannot be found.")
+        return False
+    if old_parts[0] != new_parts[0] or old_parts[2] != new_parts[2]:
+        say(f"  {path}: code around the table changed.")
+        return False
+    old_rows = table_rows(path, old_parts[1], len(old_parts[0]) + 1)
+    new_rows = table_rows(path, new_parts[1], len(new_parts[0]) + 1)
+    if old_rows is None or new_rows is None:
+        return False
+    for english in old_rows:
+        if english not in new_rows:
+            say(f"  {path}: a row is gone: {english}")
+            return False
+    for english, japanese in new_rows.items():
+        if old_rows.get(english) != japanese and ("{" in english or english not in news):
+            say(f"  {path}: not a release-notes line: {english}")
+            return False
+    return True
+
+
+def news_lines(revision, cwd=None):
+    """The English of every line of WhatsNew.entries and WhatsNewNext/."""
+    news = set()
+    parts = split_entries(git("show", f"{revision}:{WHATS_NEW}", cwd=cwd))
+    for line in parts[1] if parts else []:
+        if found := ENGLISH.fullmatch(line.strip()):
+            news.add(unescape(found.group(1)[1:-1], {'"': '"', "\\": "\\"}))
+    for path in git("ls-tree", "-r", "--name-only", revision, NEXT_FOLDER, cwd=cwd).splitlines():
+        if NEXT_LINE.fullmatch(path):
+            for line in git("show", f"{revision}:{path}", cwd=cwd).split("\n"):
+                if line.startswith("en: "):
+                    news.add(line[len("en: "):])
+    return news
+
+
 def git(*args, cwd=None):
-    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout
+    # Not text=True, which would turn a carriage return into a line break.
+    return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True).stdout.decode("utf-8")
 
 
 def notes_only(base, head, cwd=None):
@@ -144,6 +239,14 @@ def notes_only(base, head, cwd=None):
             old = git("show", f"{base}:{path}", cwd=cwd)
             new = git("show", f"{head}:{path}", cwd=cwd)
             if not entries_only(old, new):
+                return False
+        if JAPANESE.fullmatch(path):
+            if status != "M":
+                say(f"  {path}: added or deleted ({status}).")
+                return False
+            old = git("show", f"{base}:{path}", cwd=cwd)
+            new = git("show", f"{head}:{path}", cwd=cwd)
+            if not japanese_only(path, old, new, news_lines(head, cwd=cwd)):
                 return False
         say(f"  {path}: release notes.")
     if not any(path.startswith("Sources/GamePresentation/") for _, path in changed):
@@ -190,6 +293,18 @@ NEW_ENTRY = """        // 2.
             ]
         ),
 """
+TABLE = """// The game's Japanese.
+
+extension TranslationTable {{
+    static let japaneseSource_{shard} = #\"\"\"
+{rows}
+\"\"\"#
+}}
+"""
+A_C = "Sources/GamePresentation/Translations/Japanese_A_C.swift"
+T_Z = "Sources/GamePresentation/Translations/Japanese_T_Z.swift"
+A_C_ROWS = "A line.\t一行。\nBuild\t建設"
+T_Z_ROWS = "Trains\t列車\n{0} trains at {1}\t{1}の列車{0}本\nTwo\\nlines\t二\\n行"
 
 
 def selftest():
@@ -218,6 +333,8 @@ def selftest():
                 CURATED: "old\n",
                 "Sources/GamePresentation/GameSession.swift": "let a = 1\n",
                 "README.md": "readme\n",
+                A_C: TABLE.format(shard="A_C", rows=A_C_ROWS),
+                T_Z: TABLE.format(shard="T_Z", rows=T_Z_ROWS),
             })
             commit(files)
             try:
@@ -259,6 +376,46 @@ def selftest():
     check("a Swift file in WhatsNewNext", False,
           {"Sources/GamePresentation/WhatsNewNext/new/x.swift": "let a = 1\n"})
     check("no change", False, {})
+
+    # Decision 2307: the Japanese of the lines, in the translation tables.
+    def table(rows, path=T_Z):
+        return {path: TABLE.format(shard=JAPANESE.fullmatch(path).group(1), rows=rows)}
+    trains = 'Trains "run" faster.\t列車が速くなりました。'
+    added = table(trains + "\n" + T_Z_ROWS)
+    check("the release pull request with its Japanese", True, {**release, **added})
+    check("a next line with its Japanese", True, {
+        "Sources/GamePresentation/WhatsNewNext/fixed/2026-11-27-b.txt": "en: Trams: 100% on time.\nzh: 乙。\n",
+        **table(T_Z_ROWS + "\nTrams: 100% on time.\t路面電車は定刻です。")})
+    check("the Japanese of a line already there reworded", True, table(A_C_ROWS.replace("一行。", "1行です。"), A_C))
+    check("the rows in another order", True, {**release, **table("\n".join(reversed(T_Z_ROWS.split("\n"))))})
+    check("the Japanese of a sentence that is no release-notes line", False, {**release, **table(T_Z_ROWS + "\nTurn\t曲がる")})
+    check("another sentence's Japanese changed", False, {**release, **table(trains + "\n" + T_Z_ROWS.replace("列車\n", "電車\n"))})
+    check("a row taken out", False, {**release, **table(trains + "\n" + T_Z_ROWS.replace("Trains\t列車\n", ""))})
+    check("the Japanese alone, its line in no list", False, table(T_Z_ROWS + "\nTrams\t路面電車"))
+    check("a line with an interpolation of its own", False, {
+        "Sources/GamePresentation/WhatsNewNext/new/2026-11-27-b.txt": "en: {0} more.\nzh: 乙。\n",
+        **table(T_Z_ROWS + "\n{0} more.\t{0}以外も。")})
+    for what, row in (
+        ("a Swift interpolation in a row", 'Trains "run" faster.\t\\#(makeText())'),
+        ("a Swift interpolation behind a backslash", 'Trains "run" faster.\t速く\\\\#(makeText())'),
+        ("a row that ends the string", trains + '\n"""# + makeText() + #"""'),
+        ("a row that ends the string and declares more", trains + '\n"""#\n    static let x = #"""\nA\tB'),
+        ("a string end inside a row", trains + '"""# + makeText() + #"""'),
+        ("a line of code among the rows", trains + "\nstatic let x = 1"),
+        ("a row with two tabs", trains + "\t二つ"),
+        ("a row without its Japanese", 'Trains "run" faster.\t'),
+        ("a carriage return in a row", trains + "\r"),
+        ("a row twice", trains + "\n" + trains),
+    ):
+        check(what, False, {**release, **table(T_Z_ROWS + "\n" + row)})
+    check("code before the table", False,
+          {**release, T_Z: added[T_Z].replace("extension", "let x = 1\nextension")})
+    check("code after the table", False, {**release, T_Z: added[T_Z] + "let x = 1\n"})
+    check("the raw string made a plain one", False, {**release, T_Z: added[T_Z].replace("#", "")})
+    check("a table deleted", False, {**release, T_Z: None})
+    check("a new table", False, {**release, "Sources/GamePresentation/Translations/Japanese_X.swift": added[T_Z]})
+    check("the tables' reader changed beside the Japanese", False,
+          {**release, **added, "Sources/GamePresentation/Translations/TranslationTable.swift": "let a = 1\n"})
     return failures
 
 
