@@ -5,6 +5,7 @@ extension Map3DPlacementAuditBaseline {
     /// streets (`taiwan_road_levels.dat`) and the water (`taiwan_water.json`), so
     /// these numbers do not compare with the ones before (D1 0, D10 0, D11 43): the
     /// roads lie on the surveyed levels over the 64 m ground, which D10 counts.
+    /// Decision 2288 (2026-12-27): D7 3 → 2, no signals under a viaduct's fork.
     static let sampleTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
@@ -16,7 +17,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 0,
         d5: 0,
         d6: 0,
-        d7: 3,
+        d7: 2,
         d8: 0,
         d9: 4,
         d10: 42,
@@ -41,6 +42,8 @@ extension Map3DPlacementAuditBaseline {
     /// the plain scene before, D1 1, D4 5, D7 9, D10 3, D11 190. By region D11 is
     /// 17 + 4 + 1 + 11 + 12 + 11 + 4 + 3 + 3; D9 (56) is underpasses in level
     /// streets, which decision 611 gives no portal.
+    ///
+    /// Decision 2288 (2026-12-27), no signals under a viaduct's fork: D7 12 → 8.
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
@@ -52,7 +55,7 @@ extension Map3DPlacementAuditBaseline {
         d4: 6,
         d5: 1,
         d6: 0,
-        d7: 12,
+        d7: 8,
         d8: 0,
         d9: 56,
         d10: 110,

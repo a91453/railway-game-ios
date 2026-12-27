@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 
 /**
  * Decision 2219 (Android 1:1 port of `Sources/GamePresentation/Map3DRoadMarkings.swift`,
- * Decisions 355 / 429 / 445 / 447 / 596 / 732 / 802 / 846 / 918 / 920 / 921 / 923 / 949 / 1392):
+ * Decisions 355 / 429 / 445 / 447 / 596 / 732 / 802 / 846 / 918 / 920 / 921 / 923 / 949 / 1392 / 2288):
  * junction discovery, roundabout detection, divided-road cluster consolidation, crosswalks,
  * stop lines, lane arrows, scooter/turn boxes, kerbs, painted walkways, give-way triangles,
  * overlap caps, one-way broken lane dashes, street stops, and street-name signs.
@@ -790,7 +790,8 @@ internal object Map3DRoadMarkingsEngine {
         joining: Boolean = true,
     ): RoadMarkings {
         val result = RoadMarkings(region = region)
-        val at = pointsOf(roads, ::hasCentreLine)
+        // Decision 2288: only roads on the ground make a junction or are an arm of one.
+        val at = pointsOf(roads) { hasCentreLine(it) && it.bridgeLevel == 0 }
         val alongMap = LinkedHashMap<Int, List<Double>>()
         fun lengths(roadIndex: Int): List<Double> {
             alongMap[roadIndex]?.let { return it }
@@ -851,12 +852,18 @@ internal object Map3DRoadMarkingsEngine {
         }
 
         val layouts = found.map { layout(it.point, it.arms, result.roundabouts) }
+        // Decision 2288: the bridge that ends at each junction (one that runs on over it goes out two ways).
+        val decks = pointsOf(roads) { hasCentreLine(it) && it.bridgeLevel > 0 }
+        val landings = found.map { junction ->
+            val over = buildArms(decks[key(junction.point)]?.entries.orEmpty())
+            if (over.size == 1) over else emptyList()
+        }
         val clusterList = if (joining) clusters(found, layouts) else found.indices.map { listOf(it) }
         for (cluster in clusterList) {
             if (cluster.size == 1) {
                 val f = found[cluster[0]]
                 val group = signalGroup(Point(f.point.x + origin.x, f.point.z + origin.z))
-                addJunction(result, f.arms, group = group, layout = layouts[cluster[0]], merged = false)
+                addJunction(result, f.arms, group = group, layout = layouts[cluster[0]], merged = false, landings = landings[cluster[0]])
                 continue
             }
             val members = cluster.map { found[it].point }
@@ -880,7 +887,7 @@ internal object Map3DRoadMarkingsEngine {
             }
             val centre = Point(sumX / members.size.toDouble(), sumZ / members.size.toDouble())
             val group = signalGroup(Point(centre.x + origin.x, centre.z + origin.z))
-            addJunction(result, outer, group = group, layout = Layout.Signals, merged = true)
+            addJunction(result, outer, group = group, layout = Layout.Signals, merged = true, landings = cluster.flatMap { landings[it] })
         }
 
         // Kerb cuts where any ground road meets a kerbed / painted-walkway road.
@@ -1016,10 +1023,24 @@ internal object Map3DRoadMarkingsEngine {
         group: Int,
         layout: Layout = Layout.Signals,
         merged: Boolean = false,
+        landings: List<Arm> = emptyList(),
     ) {
         val region = target.region
         val outs = arms.map { it.heading(0.0) ?: it.place(SwiftMath.min(6.0, it.length))?.out ?: Point(1.0, 0.0) }
         if (region.hasStreetNameSigns && layout != Layout.Bare) addStreetNames(target, arms, outs)
+        // Decision 2288: a bridge ending here gets nothing, but its centre line stops short of the crossing roads.
+        for (landing in landings) {
+            val out = landing.heading(0.0) ?: continue
+            var clear = 0.0
+            for ((other, crossing) in arms.withIndex()) {
+                if (!(dot(out, outs[other]) >= -0.9)) continue
+                clear = SwiftMath.max(clear, crossing.half / SwiftMath.max(0.5, abs(out.x * outs[other].z - out.z * outs[other].x)))
+            }
+            val cut = SwiftMath.min(landing.length, clear + KERB_GAP + CROSSWALK_DEPTH)
+            target.cuts.getOrPut(landing.road) { mutableListOf() }.add(
+                if (landing.forward) ClosedRangeDouble(landing.at, landing.at + cut) else ClosedRangeDouble(landing.at - cut, landing.at),
+            )
+        }
         val onRing = layout is Layout.RingLayout
         if (!merged && !onRing && arms.none { it.onDeck }) {
             val start = arms.firstOrNull()?.points?.firstOrNull()
@@ -1680,11 +1701,10 @@ internal object Map3DRoadMarkingsEngine {
             forward: Point,
             clearing: Float,
             tint: UInt,
-            onDeck: Boolean = false,
             group: Int = 0,
         ) {
-            if (!(roadRise(at, null, onDeck).rise < PROP_RISE)) return
-            val foot = furnitureFoot(at, onDeck) ?: return
+            if (!(roadRise(at, null, false).rise < PROP_RISE)) return
+            val foot = furnitureFoot(at, false) ?: return
             val k = chunkKey(foot)
             clearStreetFurniture(foot, clearing)
             val instance = PropInstance.prop(model, foot, Vec3(forward.x.toFloat(), 0f, forward.z.toFloat()), 1f, tint, group)
@@ -1734,7 +1754,8 @@ internal object Map3DRoadMarkingsEngine {
             fun nearJunction(p: Point): Boolean = markings.junctions.any { distance(it, p) < STOP_CLEAR_OF_JUNCTIONS }
             for (road in roads) {
                 val spacing = stopSpacing(road.kind)
-                if (road.isRamp || road.points.size < 2 || spacing == null) continue
+                // Decision 2288: none along a bridge.
+                if (road.isRamp || road.bridgeLevel != 0 || road.points.size < 2 || spacing == null) continue
                 val width = road.kind.width(ramp = false).toDouble()
                 val pavement = road.kind.sidewalk().toDouble()
                 val start = road.points[0]
@@ -1764,7 +1785,6 @@ internal object Map3DRoadMarkingsEngine {
                                 Point(centre.x + left.x * by * side + along.x * ahead, centre.z + left.z * by * side + along.z * ahead)
                             val seedX = SwiftMath.roundHalfAwayLong((centre.x + east) * 2.0).toInt()
                             val seedZ = SwiftMath.roundHalfAwayLong((centre.z + south) * 2.0).toInt()
-                            val onDeck = road.bridgeLevel > 0
                             val ownSign = when {
                                 markings.region.hasFinnishFurniture -> models.finlandBusStop
                                 markings.region.hasJapaneseFurniture -> models.japanBusStop
@@ -1772,7 +1792,7 @@ internal object Map3DRoadMarkingsEngine {
                             }
                             val sheltered = pavement >= 2.5 && ownSign == null
                             if (ownSign != null) {
-                                place(ownSign, out(width / 2.0 + 0.45, ahead = -1.5), forward, clearing = 1f, tint = white, onDeck = onDeck)
+                                place(ownSign, out(width / 2.0 + 0.45, ahead = -1.5), forward, clearing = 1f, tint = white)
                                 if (markings.region.hasFinnishFurniture && pavement >= FINNISH_SHELTER_PAVEMENT) {
                                     models.finlandShelter?.let { shelter ->
                                         place(
@@ -1781,17 +1801,16 @@ internal object Map3DRoadMarkingsEngine {
                                             forward,
                                             clearing = 2.6f,
                                             tint = white,
-                                            onDeck = onDeck,
                                         )
                                     }
                                 }
                             } else if (sheltered) {
                                 models.busStopShelter?.let { model ->
-                                    place(model, out(width / 2.0 + pavement - 1.05), forward, clearing = 3f, tint = white, onDeck = onDeck)
+                                    place(model, out(width / 2.0 + pavement - 1.05), forward, clearing = 3f, tint = white)
                                 }
                             } else {
                                 models.busStopPole?.let { model ->
-                                    place(model, out(width / 2.0 + 0.45, ahead = -1.5), forward, clearing = 1f, tint = white, onDeck = onDeck)
+                                    place(model, out(width / 2.0 + 0.45, ahead = -1.5), forward, clearing = 1f, tint = white)
                                 }
                             }
                             if (streetLifeRegion.hasTaiwanPostBoxes && SwiftMath.map3DRandom(seedX, seedZ, salt = 358) < POST_BOX_SHARE) {
@@ -1802,7 +1821,6 @@ internal object Map3DRoadMarkingsEngine {
                                         forward,
                                         clearing = 1.2f,
                                         tint = white,
-                                        onDeck = onDeck,
                                     )
                                 }
                             }
@@ -1822,7 +1840,6 @@ internal object Map3DRoadMarkingsEngine {
                                         outward,
                                         clearing = 1.5f,
                                         tint = white,
-                                        onDeck = onDeck,
                                     )
                                     for (bike in bicycles) {
                                         val bikeModel = models.bicycleModels[bike.unit] ?: continue
@@ -1832,7 +1849,6 @@ internal object Map3DRoadMarkingsEngine {
                                             outward,
                                             clearing = 0.5f,
                                             tint = white,
-                                            onDeck = onDeck,
                                         )
                                     }
                                 }
@@ -1847,7 +1863,6 @@ internal object Map3DRoadMarkingsEngine {
                                         forward,
                                         clearing = 1.2f,
                                         tint = tint,
-                                        onDeck = onDeck,
                                     )
                                 }
                             }

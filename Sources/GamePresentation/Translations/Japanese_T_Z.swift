@@ -1019,6 +1019,7 @@ Traffic control is off. Trains no longer wait for each other.	運行管理がオ
 Traffic control is on. Trains take their whole route before they leave.	運行管理がオンです。列車は発車前に進路全体を確保します。
 Traffic control off	運行管理オフ
 Traffic control on	運行管理オン
+Traffic lights and pedestrian signals on the 3D map no longer stand in the river or on empty ground under bridges and elevated roads.	3D地図で、川に架かる橋の下の水面や高架道路の下の空き地に、信号機や歩行者用信号が立たなくなりました。
 Train	列車
 Train 1	列車1
 Train Garage	車庫
