@@ -942,6 +942,25 @@ extension RealLineLaying {
         let to: Double
         let merge: CorridorJunction
         let diverge: CorridorJunction?
+        /// Decision 2305: past `to`, where the other's track passes over the
+        /// line's (``RealLineLane/Shared``), the heights the line is held
+        /// under it at.
+        var under: [TrackRise.Level] = []
+    }
+
+    /// Decision 2305: the levels under each of `tracks` over `path` past
+    /// `start`, ``crossingLevels(of:along:rise:ground:work:)``'s clearance
+    /// below it.
+    static func corridorUnder(_ tracks: TrackSamples, along path: WorldPath, past start: Double) -> [TrackRise.Level] {
+        let near = WorldPath.Near(path, reach: crossingReach), keep = keptClearance(between: .surface, and: .surface)
+        var found: [Double: Double] = [:]
+        for edge in tracks.edges {
+            for sample in edge.coarse {
+                guard let on = near.nearest(sample.point), on.away <= crossingReach, on.along > start, on.along < path.length else { continue }
+                found[on.along] = min(found[on.along] ?? .infinity, Double(edge.geometry.location(at: sample.chainage).position.z) - keep)
+            }
+        }
+        return found.sorted { $0.key < $1.key }.map { TrackRise.Level($0.key...$0.key, from: $0.value - TrackRise.highest, to: $0.value) }
     }
 
     /// Decision 1281: how near each other two lines' drawn ways count as
@@ -1068,7 +1087,11 @@ extension RealLineLaying {
         let stretch = merge.along...(diverge?.along ?? merge.along)
         guard let diverge, merge.junction.nearIsFirst == diverge.junction.nearIsFirst,
               !spans.contains(where: { $0.overlaps(stretch) }), !busy.contains(where: { $0.overlaps(stretch) }) else { return nil }
-        return CorridorPlan(spec: spec, tracks: samples, from: merge.along, to: diverge.along, merge: merge.junction, diverge: diverge.junction)
+        let isUnder = spec.joinsByTurnouts && lanes[spec.host]?.contains { $0.shared != nil } == true
+        return CorridorPlan(
+            spec: spec, tracks: samples, from: merge.along, to: diverge.along, merge: merge.junction, diverge: diverge.junction,
+            under: isUnder ? Self.corridorUnder(samples, along: path, past: diverge.along + Self.corridorTurnoutBeside) : []
+        )
     }
 
     /// Decision 2305: whether `spec`'s line leaves the other's track again

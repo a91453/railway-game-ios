@@ -5011,6 +5011,7 @@ extension RealLineLaying {
             levels.append(TrackRise.Level(corridor.from...corridor.from, at: Double(corridor.merge.height)))
             if let diverge = corridor.diverge {
                 levels.append(TrackRise.Level(corridor.to...corridor.to, at: Double(diverge.height)))
+                levels += corridor.under
             } else {
                 loopSpans.removeAll { $0.stop == runs.stops.count - 1 }
             }
@@ -5110,12 +5111,7 @@ extension RealLineLaying {
             let margin = RealLineLaying.crossingMargin
             crossings.removeAll { crossing in
                 (joined != nil && crossing.range.lowerBound <= max(diamondReach, RealLineAcquisition.joinLead))
-                    // Decision 2305: nor beside the junction, where the two
-                    // lines' tracks lie abreast at one height.
-                    || (corridor.map { corridor in
-                        let beside = corridor.spec.joinsByTurnouts ? Self.corridorTurnoutBeside : 0
-                        return ((corridor.from - beside)...(corridor.to + beside)).contains(crossing.range.lowerBound)
-                    } ?? false)
+                    || (corridor.map { ($0.from...$0.to).contains(crossing.range.lowerBound) } ?? false)
                     || storeyLevels.contains { $0.range.contains(crossing.range.lowerBound) && $0.height >= crossing.low - margin && $0.height <= crossing.high + margin }
             }
             guard !crossings.isEmpty,
