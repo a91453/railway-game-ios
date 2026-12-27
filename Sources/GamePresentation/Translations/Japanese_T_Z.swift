@@ -865,6 +865,7 @@ This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
+Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three towns grow apart, a few kilometres from each other, with only buses between them. Link all three by rail, and carry their people.	数キロずつ離れた3つの町が、バスだけでつながってばらばらに育っています。3つの町を鉄道で結び、人々を運びましょう。
 Three-car urban EMU	3両編成の通勤形電車
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。
