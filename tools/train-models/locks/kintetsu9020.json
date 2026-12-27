@@ -20,19 +20,19 @@
       "triangles" : 80
     },
     "set-kintetsu9020-head" : {
-      "hash" : "af646de267420d95",
+      "hash" : "87e2dfd75e2fc723",
       "triangles" : 4754
     },
     "set-kintetsu9020-tail" : {
-      "hash" : "f460c37d99e7da14",
+      "hash" : "cfad7da96e241e36",
       "triangles" : 4002
     },
     "set-kintetsu9020Far-head" : {
-      "hash" : "4f9f7ab6bf60fa73",
+      "hash" : "3557959efe6d3801",
       "triangles" : 1996
     },
     "set-kintetsu9020Far-tail" : {
-      "hash" : "71d4cdfb341bd35e",
+      "hash" : "13380240a0d0fa6",
       "triangles" : 1728
     }
   }

@@ -1164,6 +1164,7 @@ Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。

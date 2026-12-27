@@ -44,43 +44,43 @@
       "triangles" : 88
     },
     "set-jrWest225-car" : {
-      "hash" : "9f312dd1c5e05e9",
+      "hash" : "304830c8338d86a4",
       "triangles" : 3096
     },
     "set-jrWest225-centre" : {
-      "hash" : "dffbdb551227b466",
+      "hash" : "919be6f0d4b35278",
       "triangles" : 3400
     },
     "set-jrWest225-head" : {
-      "hash" : "fbbc662b66da6ab7",
+      "hash" : "78029d9cb4126207",
       "triangles" : 4720
     },
     "set-jrWest225-panto" : {
-      "hash" : "2cc9e4ded56d58db",
+      "hash" : "80503c323b34f9bf",
       "triangles" : 3692
     },
     "set-jrWest225-tail" : {
-      "hash" : "7158f451f4213cfc",
+      "hash" : "a48463e2aee76d90",
       "triangles" : 5012
     },
     "set-jrWest225Far-car" : {
-      "hash" : "7864696b68a5bd3e",
+      "hash" : "f54e3331a1f80964",
       "triangles" : 1176
     },
     "set-jrWest225Far-centre" : {
-      "hash" : "bb3aa08b3aa3bbb3",
+      "hash" : "60aac11ea64823b2",
       "triangles" : 1272
     },
     "set-jrWest225Far-head" : {
-      "hash" : "71540d3f188e3fcb",
+      "hash" : "8fa8f53c02a4c4e",
       "triangles" : 1762
     },
     "set-jrWest225Far-panto" : {
-      "hash" : "2000d2bdd0c4ae19",
+      "hash" : "7cc5e332976c00a0",
       "triangles" : 1356
     },
     "set-jrWest225Far-tail" : {
-      "hash" : "fffc7b3203debefd",
+      "hash" : "223c560278324ae3",
       "triangles" : 1846
     }
   }

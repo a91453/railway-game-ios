@@ -36,35 +36,35 @@
       "triangles" : 64
     },
     "set-kyushuYufuinNoMori-car" : {
-      "hash" : "a75dcdfab0925883",
+      "hash" : "e80992d401805376",
       "triangles" : 2896
     },
     "set-kyushuYufuinNoMori-centre" : {
-      "hash" : "e385e2fd1036ba85",
+      "hash" : "e6fa5c3595560f03",
       "triangles" : 2984
     },
     "set-kyushuYufuinNoMori-head" : {
-      "hash" : "ca89520153d31ea1",
+      "hash" : "96e83448fdbb49ff",
       "triangles" : 4746
     },
     "set-kyushuYufuinNoMori-tail" : {
-      "hash" : "a138b7b4429ac3a",
+      "hash" : "1d5770dd8e79c77b",
       "triangles" : 4746
     },
     "set-kyushuYufuinNoMoriFar-car" : {
-      "hash" : "d2d6141a0b8e784a",
+      "hash" : "118386f8c95b5042",
       "triangles" : 1224
     },
     "set-kyushuYufuinNoMoriFar-centre" : {
-      "hash" : "a0972da4c9d48da8",
+      "hash" : "9e8e3cdea8070053",
       "triangles" : 1344
     },
     "set-kyushuYufuinNoMoriFar-head" : {
-      "hash" : "931019328695bdd1",
+      "hash" : "2d154891900ea164",
       "triangles" : 2158
     },
     "set-kyushuYufuinNoMoriFar-tail" : {
-      "hash" : "22a7bb7ddc10348f",
+      "hash" : "167861b8731feb0f",
       "triangles" : 2158
     }
   }

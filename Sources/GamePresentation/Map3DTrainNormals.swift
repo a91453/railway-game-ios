@@ -6,16 +6,21 @@ import Foundation
 /// (``Map3DRedCommuter/decodedMesh(_:named:palette:glass:cabGlass:lamps:perMetre:smooth:)``)
 /// works the normals out. Two painted faces of one colour that meet at less
 /// than 35° are one curved surface (a nose, a roof's shoulder): at the
-/// corners they share the light runs on from one to the other. A sharper
-/// edge (a door's or a window's frame, a skirt's hem, a box on the roof),
-/// a change of colour, glass and lamps stay as hard as they were.
+/// corners they share the light runs on from one to the other. Decision
+/// 2281: so are two of different colours that meet at less than 25°, a
+/// livery's band on one shell. A sharper edge (a door's or a window's frame,
+/// a skirt's hem, a box on the roof), glass and lamps stay as hard as they
+/// were.
 ///
 /// Only the normals change: the triangles, their order and their corners
 /// are what they were, so the door table, the liveries and the lamps still
 /// find theirs.
 enum Map3DTrainNormals {
-    /// cos 35°: faces whose normals' dot product is over this are smoothed.
+    /// cos 35°: faces of one colour whose normals' dot product is over this
+    /// are smoothed.
     static let autoSmoothCosThreshold: Float = 0.819152
+    /// cos 25°: the same for two painted faces of different colours.
+    static let crossColorSmoothCosThreshold: Float = 0.906308
 
     /// One triangle of a mesh: its corners' indices among the mesh's points.
     struct Face {
@@ -30,10 +35,10 @@ enum Map3DTrainNormals {
     }
 
     /// The normals of `faces`' corners, three to a face in their order. A
-    /// corner's is the sum of the weights of the faces that share its point,
-    /// its face's colour and are within the threshold of its face, one long;
-    /// a corner with no such neighbour facing another way keeps its face's
-    /// own to the bit.
+    /// corner's is the sum of the weights of the painted faces that share its
+    /// point and are within the threshold (their colours the same or not) of
+    /// its face, one long; a corner with no such neighbour facing another way
+    /// keeps its face's own to the bit.
     static func smoothed(_ faces: [Face], pointCount: Int) -> [Map3DPoint] {
         // The smoothed faces round each point: `round[start[p]..<start[p + 1]]`.
         var start = [Int](repeating: 0, count: pointCount + 1)
@@ -62,7 +67,8 @@ enum Map3DTrainNormals {
                 var sum = Map3DPoint(0, 0, 0), turns = false
                 for index in round[start[point]..<start[point + 1]] {
                     let other = faces[index]
-                    guard other.color == face.color, other.normal.dot(face.normal) > autoSmoothCosThreshold else { continue }
+                    let threshold = other.color == face.color ? autoSmoothCosThreshold : crossColorSmoothCosThreshold
+                    guard other.normal.dot(face.normal) > threshold else { continue }
                     sum = sum + other.weight
                     if other.normal != face.normal { turns = true }
                 }
