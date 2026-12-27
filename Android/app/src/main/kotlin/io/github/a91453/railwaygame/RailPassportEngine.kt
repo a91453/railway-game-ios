@@ -1,0 +1,295 @@
+package io.github.a91453.railwaygame
+
+import io.github.a91453.railwaygame.Map3DFollowEngine.PI_FLOAT
+import io.github.a91453.railwaygame.Map3DFollowEngine.most
+import io.github.a91453.railwaygame.PhotoPostcardSightlineEngine as Sight
+import kotlin.math.abs
+
+/*
+ * Decision 2320: the rules of the passport's city stamps and postcards, rule by rule the same as
+ * iOS's decision 2318 (`Sources/GamePresentation/RailPassportEngine.swift`). The tables are in
+ * RailPassportCatalogue.kt. Plain values: no Android, no file, no world. No screen reads it yet.
+ * Change iOS first: the tests hold this file to its source.
+ */
+
+/**
+ * What the player has done for the passport's city stamps. It is no part of a save: whoever keeps
+ * it writes it where it likes. It only ever grows. [of] makes one.
+ */
+@ConsistentCopyVisibility
+internal data class RailPassportProgress private constructor(
+    /**
+     * The stations passenger trains have called at, by the stamp of the city they are in. A station
+     * goes by the name it keeps in every game, not by its number, which another game gives to
+     * another station.
+     */
+    val stations: Map<String, Set<String>>,
+    /** The landmarks whose postcards are taken ([PostcardSpot.id]). */
+    val postcards: Set<String>,
+) {
+    /** As iOS's `JSONEncoder` with sorted keys writes it: the same progress, the same text. */
+    fun encoded(): String = MultiRegionJson.encode(
+        MultiRegionJson.obj(
+            "stations" to JsonValue.Object(stations.mapValues { (_, names) -> MultiRegionJson.texts(names.sortedWith(Sight.nameOrder)) }),
+            "postcards" to MultiRegionJson.texts(postcards.sortedWith(Sight.nameOrder)),
+        ),
+    )
+
+    companion object {
+        val EMPTY = RailPassportProgress(emptyMap(), emptySet())
+
+        /**
+         * Names of nothing but spaces are left out. One the catalogues do not have (a later
+         * version's) is kept, and counts for nothing.
+         */
+        fun of(stations: Map<String, Set<String>> = emptyMap(), postcards: Set<String> = emptySet()): RailPassportProgress {
+            fun named(names: Set<String>): Set<String> = names.filterNot(RailPassportEngine::isUnnamed).map(Sight::composed).toSet()
+            return RailPassportProgress(
+                stations.mapValues { named(it.value) }.filter { (stamp, names) -> !RailPassportEngine.isUnnamed(stamp) && names.isNotEmpty() },
+                named(postcards),
+            )
+        }
+
+        /** Reads what [encoded] or iOS wrote. Throws [MultiRegionDecodingException] for a text that is no progress. */
+        fun decoded(text: String): RailPassportProgress {
+            val members = (MultiRegionJson.parse(text) as? JsonValue.Object
+                ?: throw MultiRegionDecodingException("A passport was expected.")).members
+            fun names(value: JsonValue): Set<String> = MultiRegionJson.list(value, MultiRegionJson::asText).toSet()
+            val stations = members["stations"]?.takeIf { it != JsonValue.Null }?.let {
+                val byStamp = it as? JsonValue.Object ?: throw MultiRegionDecodingException("Stations by stamp were expected.")
+                byStamp.members.mapValues { (_, value) -> names(value) }
+            }
+            val postcards = members["postcards"]?.takeIf { it != JsonValue.Null }?.let(::names)
+            return of(stations.orEmpty(), postcards.orEmpty())
+        }
+    }
+}
+
+/** How far one city stamp is. */
+internal data class RailPassportStampStatus(
+    /** The stamp's ([RailPassportStamp.id]). */
+    val id: String,
+    /** Different stations called at, and postcards taken; they go on counting past what the stamp asks for. */
+    val stationStops: Int,
+    val requiredStationStops: Int,
+    val postcards: Int,
+    val requiredPostcards: Int,
+) {
+    /** Whether the stamp is in colour. */
+    val isUnlocked: Boolean get() = stationStops >= requiredStationStops && postcards >= requiredPostcards
+}
+
+/** How much of a region, or of the whole passport, is done. */
+internal data class RailPassportCompletion(
+    val unlockedStamps: Int,
+    val totalStamps: Int,
+    val postcards: Int,
+    val totalPostcards: Int,
+) {
+    val isComplete: Boolean get() = unlockedStamps == totalStamps && postcards == totalPostcards
+
+    /** Stamps and postcards alike, rounded down: 100 only when all are done. */
+    val percent: Int
+        get() {
+            val total = totalStamps + totalPostcards
+            return if (total > 0) (unlockedStamps + postcards) * 100 / total else 100
+        }
+}
+
+/** Something new in the passport, for the screen to celebrate. */
+internal sealed interface RailPassportEvent {
+    data class StationVisited(val stampID: String, val station: String) : RailPassportEvent
+    data class PostcardTaken(val landmarkID: String) : RailPassportEvent
+    data class StampUnlocked(val stampID: String) : RailPassportEvent
+
+    /** Every stamp and every postcard of the region. */
+    data class RegionCompleted(val region: StationPassportRegion) : RailPassportEvent
+    data object PassportCompleted : RailPassportEvent
+}
+
+/** A picture as it was taken. */
+internal data class PostcardShot(
+    /** What it is of; its `id` is the postcard's landmark. */
+    val landmark: Sight.Landmark,
+    val viewpoint: Sight.Viewpoint,
+    /** Which way the camera faces, degrees from north through east. */
+    val heading: Float,
+    val lens: PhotoLensPreset,
+    /** How wide the picture is for 1 tall. */
+    val aspect: Float = Sight.DEFAULT_ASPECT,
+    /** What stands about. */
+    val occluders: List<Sight.Occluder> = emptyList(),
+)
+
+/** Whether a picture is a postcard, and if not, why. */
+internal sealed interface PostcardVerdict {
+    data object Accepted : PostcardVerdict
+
+    /** The landmark has no postcard. */
+    data object NoPostcard : PostcardVerdict
+
+    /** Taken in a tunnel. */
+    data object Underground : PostcardVerdict
+
+    /** Farther than [RailPassportEngine.FARTHEST]. */
+    data object TooFar : PostcardVerdict
+
+    /** The camera faces another way. */
+    data object NotInPicture : PostcardVerdict
+
+    /** Too small in the picture: nearer, or a longer lens. */
+    data object TooSmall : PostcardVerdict
+
+    /** Cut off by the picture's edge: farther, or a wider lens. */
+    data object CutOff : PostcardVerdict
+
+    /** Something hides it, with the way round where there is one. */
+    data class Hidden(val obstruction: Sight.Obstruction) : PostcardVerdict
+}
+
+/** Every function is pure and gives the same answer in whatever order things were done. */
+internal object RailPassportEngine {
+    /** The farthest a postcard is taken from, metres: beyond it the 3D map draws no shadows (decision 2315). */
+    const val FARTHEST: Float = 4_000f
+
+    /** The least of the picture the landmark fills, a third of what is comfortable. */
+    const val LEAST_SHARE: Float = 0.2f
+
+    // region Doing something
+
+    /** The passport after something was done, and what is new in it. */
+    data class Update(
+        val progress: RailPassportProgress,
+        /**
+         * In the order to show them: the station or the postcard, the stamp, the region, the
+         * passport. Empty when nothing is new.
+         */
+        val events: List<RailPassportEvent>,
+    )
+
+    data class PhotoResult(val verdict: PostcardVerdict, val update: Update)
+
+    /**
+     * A train called at [station] ([RailPassportProgress.stations]) in the city of [stampID]. One
+     * that carries no passengers, a station already counted and a city with no stamp change nothing.
+     */
+    fun recordStop(station: String, stampID: String, carriesPassengers: Boolean, progress: RailPassportProgress): Update {
+        if (!carriesPassengers || RailPassportStampCatalogue.stamp(stampID) == null || isUnnamed(station)) {
+            return Update(progress, emptyList())
+        }
+        val visited = progress.stations[stampID].orEmpty() + station
+        val after = RailPassportProgress.of(progress.stations + (stampID to visited), progress.postcards)
+        return Update(after, events(progress, after))
+    }
+
+    /** [shot] was taken: its postcard is kept when the [verdict] accepts it. */
+    fun recordPhoto(shot: PostcardShot, progress: RailPassportProgress): PhotoResult {
+        val verdict = verdict(shot)
+        if (verdict != PostcardVerdict.Accepted) return PhotoResult(verdict, Update(progress, emptyList()))
+        val after = RailPassportProgress.of(progress.stations, progress.postcards + shot.landmark.id)
+        return PhotoResult(verdict, Update(after, events(progress, after)))
+    }
+
+    // endregion
+
+    // region The picture
+
+    /**
+     * Whether [shot] is its landmark's postcard. The lens, the hour and the exposure the postcard
+     * recommends are advice: any that show the landmark well will do.
+     */
+    fun verdict(shot: PostcardShot): PostcardVerdict {
+        val spot = PostcardCatalogue.spot(shot.landmark.id) ?: return PostcardVerdict.NoPostcard
+        if (shot.viewpoint.place == Sight.Place.UNDERGROUND_TRACK) return PostcardVerdict.Underground
+        val plan = Sight.plan(shot.landmark, shot.viewpoint, shot.aspect, shot.occluders)
+        if (!(plan.distance <= FARTHEST)) return PostcardVerdict.TooFar
+        if (!isInPicture(shot, plan)) return PostcardVerdict.NotInPicture
+        // The plan's share is with its own lens; a picture's grows with the focal length.
+        val share = plan.share * shot.lens.focalLength.toFloat() / plan.lens.focalLength.toFloat()
+        if (!(share >= LEAST_SHARE)) return PostcardVerdict.TooSmall
+        // A train's window cannot step back: from beside the line, the recommended lens is as much
+        // of the landmark as there is to have.
+        val isAsWideAsAdvised = spot.vantage == Sight.Mode.TRAIN_WINDOW && shot.lens.focalLength <= spot.recommendedLens.focalLength
+        if (!(share <= 1f || isAsWideAsAdvised)) return PostcardVerdict.CutOff
+        return plan.obstruction?.let(PostcardVerdict::Hidden) ?: PostcardVerdict.Accepted
+    }
+
+    /**
+     * Whether the landmark's middle is between the picture's sides, or, from right beside it, the
+     * camera faces some part of it. How far up or down the camera looks is not asked.
+     */
+    private fun isInPicture(shot: PostcardShot, plan: Sight.Plan): Boolean {
+        if (!shot.heading.isFinite()) return false
+        val turn = StrictMath.IEEEremainder((plan.bearing - shot.heading).toDouble(), 360.0).toFloat()
+        val off = abs(turn) * PI_FLOAT / 180f
+        val halfPicture = shot.lens.horizontalFieldOfView(shot.aspect) / 2f
+        val halfWidth = shot.landmark.width / 2f
+        val halfLandmark = if (plan.distance > halfWidth) StrictMath.asin((halfWidth / plan.distance).toDouble()).toFloat() else PI_FLOAT
+        return off <= most(halfPicture, halfLandmark)
+    }
+
+    // endregion
+
+    // region How far it is
+
+    fun status(stamp: RailPassportStamp, progress: RailPassportProgress): RailPassportStampStatus = RailPassportStampStatus(
+        id = stamp.id,
+        stationStops = progress.stations[stamp.id]?.size ?: 0,
+        requiredStationStops = stamp.requiredStationStops,
+        postcards = PostcardCatalogue.spots(stamp.id).count { it.id in progress.postcards },
+        requiredPostcards = stamp.requiredPostcards,
+    )
+
+    /** Every stamp's, in the catalogue's order. */
+    fun statuses(progress: RailPassportProgress): List<RailPassportStampStatus> =
+        RailPassportStampCatalogue.stamps.map { status(it, progress) }
+
+    /** How much of [region] is done; of the whole passport for `null`. */
+    fun completion(progress: RailPassportProgress, region: StationPassportRegion? = null): RailPassportCompletion {
+        val stamps = region?.let(RailPassportStampCatalogue::stamps) ?: RailPassportStampCatalogue.stamps
+        val spots = if (region == null) PostcardCatalogue.spots else PostcardCatalogue.spots(region)
+        return RailPassportCompletion(
+            unlockedStamps = stamps.count { status(it, progress).isUnlocked },
+            totalStamps = stamps.size,
+            postcards = spots.count { it.id in progress.postcards },
+            totalPostcards = spots.size,
+        )
+    }
+
+    // endregion
+
+    // region What is new
+
+    /**
+     * What [after] has that [before] had not, in the order to show it ([Update.events]), the stamps
+     * and postcards in the catalogues'.
+     */
+    fun events(before: RailPassportProgress, after: RailPassportProgress): List<RailPassportEvent> {
+        if (before == after) return emptyList()
+        val stamps = RailPassportStampCatalogue.stamps
+        return buildList {
+            for (stamp in stamps) {
+                val new = after.stations[stamp.id].orEmpty() - before.stations[stamp.id].orEmpty()
+                new.sortedWith(Sight.nameOrder).mapTo(this) { RailPassportEvent.StationVisited(stamp.id, it) }
+            }
+            for (spot in PostcardCatalogue.spots) {
+                if (spot.id in after.postcards && spot.id !in before.postcards) add(RailPassportEvent.PostcardTaken(spot.id))
+            }
+            for (stamp in stamps) {
+                if (status(stamp, after).isUnlocked && !status(stamp, before).isUnlocked) add(RailPassportEvent.StampUnlocked(stamp.id))
+            }
+            for (region in StationPassportRegion.entries) {
+                if (completion(after, region).isComplete && !completion(before, region).isComplete) add(RailPassportEvent.RegionCompleted(region))
+            }
+            if (completion(after).isComplete && !completion(before).isComplete) add(RailPassportEvent.PassportCompleted)
+        }
+    }
+
+    // endregion
+
+    /** Whether [name] is nothing but white space, as Unicode counts it, or empty. */
+    fun isUnnamed(name: String): Boolean = name.all {
+        it in '\u0009'..'\u000D' || it == '\u0020' || it == '\u0085' || it == '\u00A0' || it == '\u1680' ||
+            it in '\u2000'..'\u200A' || it == '\u2028' || it == '\u2029' || it == '\u202F' || it == '\u205F' || it == '\u3000'
+    }
+}
