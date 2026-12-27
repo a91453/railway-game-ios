@@ -6100,17 +6100,28 @@ final class WebsiteScreenshotTests: XCTestCase {
     /// screenshot review of the pull request that made them.
     func testPassportDistricts() {
         for sample in [false, true] {
-            let app = launch(extra: sample ? ["-sample-passport"] : [])
+            // Decision 2304: the page points at the districts until they
+            // are seen, which the first round has done.
+            let app = launch(extra: sample ? ["-sample-passport", "-stampPassportDistrictsSeen", "NO"] : [])
             defer { app.terminate() }
             let achievements = app.buttons["start.achievements"]
             app.bringStartButtonIntoView(achievements)
             achievements.tap()
+            if sample {
+                XCTAssertTrue(app.buttons["achievements.stamps"].appears(within: 10), "The link to the passport shows")
+                settle()
+                keep("passport-link", app)
+            }
             tapButton("achievements.stamps", in: app)
             let pages = app.segmentedControls["stamps.arrangement"].firstMatch
             XCTAssertTrue(pages.appears(within: 10), "The passport opens")
             pages.waitUntilSettled()
             let districts = pages.buttons.element(boundBy: 2)
-            if sample { districts.tap() }
+            if sample {
+                settle()
+                keep("passport-districts-pointer", app)
+                tapButton("stamps.districts.pointer", in: app)
+            }
             XCTAssertTrue(districts.isSelectedWithin(5), sample ? "The districts are chosen" : "With no stamp the passport opens on the districts")
             let summary = app.staticTexts["stamps.districts.summary"].firstMatch
             XCTAssertTrue(summary.appears(within: 10), "The region's progress shows")

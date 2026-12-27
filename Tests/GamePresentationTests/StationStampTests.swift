@@ -310,10 +310,33 @@ final class StationStampTests: XCTestCase {
         XCTAssertEqual(StationStampPassport.Arrangement.allCases, [.date, .county, .districts])
         XCTAssertEqual(StationStampPassport.Arrangement.date.title(in: .traditionalChinese), "依時間")
         XCTAssertEqual(StationStampPassport.Arrangement.county.title(in: .english), "By county")
-        XCTAssertEqual(DisplayLanguage.allCases.map { StationStampPassport.Arrangement.districts.title(in: $0) }, ["Districts", "街區美食", "沿線グルメ"])
+        XCTAssertEqual(DisplayLanguage.allCases.map { StationStampPassport.Arrangement.districts.title(in: $0) }, ["Local food", "街區美食", "沿線グルメ"])
         // Decision 2261: with no stamp it opens at what there is to collect.
         XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 0), .districts)
         XCTAssertEqual(StationStampPassport.Arrangement.first(stamps: 1), .date)
+    }
+
+    /// Decision 2304: the links say the food is there, the switch how many
+    /// districts are open, and the page points at them until they are seen.
+    func testThePassportSaysWhereTheLocalFoodIs() {
+        typealias Passport = StationStampPassport
+        XCTAssertEqual(DisplayLanguage.allCases.map { Passport.entryTitle(in: $0) },
+                       ["Station passport and local food", "車站護照與街區美食", "駅スタンプ帳と沿線グルメ"])
+        XCTAssertEqual(Passport.entryDetail(count: 0, in: .traditionalChinese), "還沒有紀念章 · 查看沿線美食")
+        XCTAssertEqual(Passport.entryDetail(count: 12, in: .traditionalChinese), "已收集 12 枚紀念章 · 查看沿線美食")
+        XCTAssertEqual(Passport.entryDetail(count: 1, in: .english), "1 stamp · See the food along the lines")
+        XCTAssertEqual(Passport.entryDetail(count: 12, in: .japanese), "スタンプ12個 · 沿線グルメを見る")
+
+        let opened = StationDistrictJournalPresenter.Opened(served: 3, total: 29)
+        XCTAssertEqual(Passport.Arrangement.districts.title(opened: opened, in: .traditionalChinese), "街區美食 3/29")
+        XCTAssertEqual(Passport.Arrangement.districts.title(opened: nil, in: .traditionalChinese), "街區美食")
+        XCTAssertEqual(Passport.Arrangement.date.title(opened: opened, in: .traditionalChinese), "依時間")
+
+        XCTAssertTrue(Passport.pointsAtDistricts(seen: false, stamps: 1, showing: .date))
+        XCTAssertTrue(Passport.pointsAtDistricts(seen: false, stamps: 1, showing: .county))
+        XCTAssertFalse(Passport.pointsAtDistricts(seen: false, stamps: 1, showing: .districts))
+        XCTAssertFalse(Passport.pointsAtDistricts(seen: true, stamps: 1, showing: .date), "gone once they are seen")
+        XCTAssertFalse(Passport.pointsAtDistricts(seen: false, stamps: 0, showing: .date), "a new player's passport opens there")
     }
 
     // MARK: - Decision 2261: a ride to a real station

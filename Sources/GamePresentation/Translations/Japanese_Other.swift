@@ -660,6 +660,7 @@ extension TranslationTable {
 {0} {1} reach an end of the line	{0}本が路線の端に到達できません
 {0} {1} trains here: untick it on the line panel first.	{0}の列車がここに留置されています：先に路線パネルでチェックを外してください。
 {0} {1} underground	{0}は地下{1}
+{0} {1} · See the food along the lines	スタンプ{0}個 · 沿線グルメを見る
 {0} {1}, most from {2} ({3})	{0} {1}、最多は{2}（{3}）
 {0} {1}, {2} along	{0} {1}、起点から{2}
 {0} {1}: a problem	{0} {1}：問題の報告

@@ -157,6 +157,18 @@ public struct StationDistrictJournalPresenter: Hashable, Sendable {
         }
     }
 
+    /// How many of the stations with a page are open, of how many, in every
+    /// region the passport lists (decision 2304).
+    public struct Opened: Hashable, Sendable {
+        public let served: Int
+        public let total: Int
+    }
+
+    public static func opened(in payload: PassportJournalSavePayload) -> Opened {
+        let journal = DistrictStationPassportJournalEngine.journal(payload, activeRegions: Set(regions))
+        return Opened(served: journal.stations.count { $0.entry.lifecycle == .active && $0.stage > .locked }, total: journal.totalStations)
+    }
+
     /// Where the player is: the region of the game's map, or, with no game
     /// or on a made-up map, the one with the most stamps; `nil` for neither.
     public static func homeRegion(world: GameWorld?, stamps: [StationStamp]) -> PassportRegionCode? {
