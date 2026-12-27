@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-miaoli: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-miaoli" : {
+      "hash" : "afbc1b7989373172",
+      "triangles" : 9688
+    },
+    "tw-station-hsr-miaoli-far" : {
+      "hash" : "07419f3a80b3ac7e",
+      "triangles" : 4100
+    }
+  }
+}

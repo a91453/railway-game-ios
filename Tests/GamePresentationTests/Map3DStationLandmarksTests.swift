@@ -72,6 +72,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-taoyuan", "tw-station-a18-taoyuan-hsr",
             // Decision 2273: high-speed Tainan and TRA's Shalun (Map3DTainanHSRStationTests).
             "tw-station-hsr-tainan", "tw-station-shalun",
+            // Decision 2290: high-speed Miaoli (Map3DMiaoliHSRStationTests).
+            "tw-station-hsr-miaoli",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -107,6 +109,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-hsr-tainan", "tw-station-shalun",
                         "jp-station-yufuin", "tw-station-hsr-taoyuan",
                         "tw-station-a18-taoyuan-hsr", "fi-station-kemijarvi",
+                        "tw-station-hsr-miaoli",
                         "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
@@ -143,6 +146,11 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.maxRailAboveGround, 12.5, "not the high-speed line's")
         XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.maxShift, 0)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.railHeight, 16.5)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.keepsBelow, 4.5)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.minRailHeight, 9.9)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.maxShift, 0.5)
         XCTAssertNil(Map3DWakayamashiStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DWakayamashiStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
         XCTAssertEqual(Map3DWakayamashiStation.registration.station?.maxShift, 0)
@@ -218,6 +226,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",
+            "tw-station-hsr-miaoli",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)

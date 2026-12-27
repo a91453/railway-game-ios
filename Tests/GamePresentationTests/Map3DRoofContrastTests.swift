@@ -49,10 +49,6 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-study/b2-tainan", "station-study/hsr-hsinchu",
         "station-study/tra-banqiao", "station-study/tra-hualien",
         "station-study/tra-taichung",
-        // Decision 929: the studio's high-speed Miaoli, its wide pale roof
-        // (`tankSteel`) on the forecourt; a follow-up for the studio, not
-        // recoloured here.
-        "station-study/studio-miaoli",
         "landmark/chiangKaiShekMemorialHall",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
         // Decision 1899: the studio's Taipei 101 passes; taken off.
