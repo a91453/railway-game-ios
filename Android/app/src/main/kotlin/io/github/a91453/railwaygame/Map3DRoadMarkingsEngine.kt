@@ -21,7 +21,7 @@ import kotlin.math.sqrt
 
 /**
  * Decision 2219 (Android 1:1 port of `Sources/GamePresentation/Map3DRoadMarkings.swift`,
- * Decisions 355 / 429 / 445 / 447 / 596 / 732 / 802 / 846 / 918 / 920 / 921 / 923 / 949 / 1392 / 2288):
+ * Decisions 355 / 429 / 445 / 447 / 596 / 732 / 802 / 846 / 918 / 920 / 921 / 923 / 949 / 1392 / 2288 / 2313):
  * junction discovery, roundabout detection, divided-road cluster consolidation, crosswalks,
  * stop lines, lane arrows, scooter/turn boxes, kerbs, painted walkways, give-way triangles,
  * overlap caps, one-way broken lane dashes, street stops, and street-name signs.
@@ -73,6 +73,9 @@ internal object Map3DRoadMarkingsEngine {
 
     const val SEGMENTS_SIDE: Double = 32.0
     const val LANE_LINE_WIDTH: Double = 0.1
+
+    /** Decision 2313: how much of a lane a road may be short of its last one and still have it. */
+    const val LANE_SHORTFALL: Double = 0.15
     const val LINK_REACH: Double = 35.0
     const val CAP_RADIUS: Double = 40.0
 
@@ -480,10 +483,31 @@ internal object Map3DRoadMarkingsEngine {
 
     fun lanes(oneWayWidth: Double): Int = maxOf(1, minOf(3, (oneWayWidth / 3.2).toInt()))
 
-    fun laneLines(along: List<Point>, width: Double, region: StreetRegion = StreetRegion.TAIWAN): List<List<Point>> {
+    /** The lanes of a one-way road: how many, and how wide each is, metres. */
+    data class Lanes(val count: Int, val width: Double)
+
+    /** Exact port of `lanes(oneWayWidth:region:kind:)` (decision 2313): the region's lane width, or the road's share where that is less. */
+    fun lanes(oneWayWidth: Double, region: StreetRegion, kind: RoadKind): Lanes {
+        val lane = region.laneWidth(kind).toDouble()
+        val count = maxOf(1, minOf(3, (oneWayWidth / lane + LANE_SHORTFALL).toInt()))
+        return Lanes(count, SwiftMath.min(lane, oneWayWidth / count.toDouble()))
+    }
+
+    /** Decision 2313: with its [kind], lanes as wide as the region's; without, one each 3.2 m, sharing the whole width. */
+    fun laneLines(
+        along: List<Point>,
+        width: Double,
+        region: StreetRegion = StreetRegion.TAIWAN,
+        kind: RoadKind? = null,
+    ): List<List<Point>> {
         val (laneDash, laneGap) = laneDashAndGap(region)
+        val (laneCount, laneWidth) = if (kind != null) {
+            lanes(width, region, kind)
+        } else {
+            val plain = lanes(width)
+            Lanes(plain, width / plain.toDouble())
+        }
         val period = laneDash + laneGap
-        val laneCount = lanes(width)
         if (laneCount <= 1 || along.size < 2) return emptyList()
         val dashes = mutableListOf<List<Point>>()
         for (i in 0 until along.size - 1) {
@@ -498,7 +522,7 @@ internal object Map3DRoadMarkingsEngine {
             val start = a.x * alongX + a.z * alongZ
             val end = start + length
             for (line in 1 until laneCount) {
-                val offset = -width / 2.0 + line.toDouble() * width / laneCount.toDouble()
+                val offset = (line.toDouble() - laneCount.toDouble() / 2.0) * laneWidth
                 val across = a.x * leftX + a.z * leftZ + offset
                 fun pt(s: Double): Point = Point(leftX * across + alongX * s, leftZ * across + alongZ * s)
                 var on = StrictMath.floor(start / period) * period
@@ -1218,13 +1242,16 @@ internal object Map3DRoadMarkingsEngine {
                 val place = arm.place(arrow)
                 if (place != null) {
                     val arrowWay = inward(arrow, place.out)
-                    val laneCount = if (arm.oneway) lanes(incomingWidth) else if (half >= 5.0) 2 else 1
-                    val laneWidth = incomingWidth / laneCount.toDouble()
+                    // Decision 2313: a one-way road's lanes as wide as the region's, in the middle of the road.
+                    val oneWay = lanes(incomingWidth, region, arm.kind)
+                    val laneCount = if (arm.oneway) oneWay.count else if (half >= 5.0) 2 else 1
+                    val laneWidth = if (arm.oneway) oneWay.width else incomingWidth / laneCount.toDouble()
+                    val first = incomingStart + (incomingWidth - laneWidth * laneCount.toDouble()) / 2.0
                     for (idx in 0 until laneCount) {
                         target.marks.add(
                             Mark(
                                 kind = Kind.Arrow(left = laneCount > 1 && idx == 0, mirrored = region.keepsLeft),
-                                centre = moved(place.point, right(arrowWay), incomingStart + (idx.toDouble() + 0.5) * laneWidth),
+                                centre = moved(place.point, right(arrowWay), first + (idx.toDouble() + 0.5) * laneWidth),
                                 along = arrowWay,
                                 length = ARROW_LENGTH,
                                 width = ARROW_WIDTH,

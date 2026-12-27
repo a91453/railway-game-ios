@@ -31,8 +31,8 @@ public enum Map3DLampLight: CaseIterable, Sendable {
     public var colour: UInt32 {
         switch self {
         case .warmLED: Map3DProp.lampLight
-        case .coolLED: Map3DColor.rgb(0xD9EDFF)
-        case .sodium: Map3DColor.rgb(0xFFB62B)
+        case .coolLED: Map3DPalette.lampCoolWhite
+        case .sodium: Map3DPalette.lampSodiumPool
         }
     }
 
@@ -43,7 +43,7 @@ public enum Map3DLampLight: CaseIterable, Sendable {
         switch self {
         case .warmLED: Map3DLook.colour(Map3DProp.lampLight)
         case .coolLED: colour
-        case .sodium: Map3DColor.rgb(0xFFA01A)
+        case .sodium: Map3DPalette.lampSodiumHead
         }
     }
 
