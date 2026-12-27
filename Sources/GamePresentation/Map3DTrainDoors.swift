@@ -248,6 +248,11 @@ public enum Map3DTrainDoors {
         add("emu3000", meshes: ["head": "tra-emu3000-ed", "car": "tra-emu3000-em", "panto": "tra-emu3000-ep",
                                 "et": "tra-emu3000-em", "em6": "tra-emu3000-em", "ep7": "tra-emu3000-ep",
                                 "ep10": "tra-emu3000-ep", "tail": "tra-emu3000-ed"], turning: ["ep10", "tail"])
+        // Decision 2301: the TEMU2000's two single-leaf doors a side on every
+        // car; the tail and the second pantograph car turned round.
+        add(Map3DTEMU2000.key, meshes: ["head": "temu2000-leading", "car": "temu2000-tem", "panto": "temu2000-tep",
+                                        "centre": "temu2000-tem", "pantoBack": "temu2000-tep",
+                                        "tail": "temu2000-leading"], turning: back)
         // The express's baggage car, its tail, keeps its doors shut.
         add(Map3DTrainSet.taoyuanAirport1000Key, meshes: ["head": "tymetro-1000-cab", "car": "tymetro-1000-mid",
                                                           "centre": "tymetro-1000-mid", "tail": "tymetro-1000-cab"],
@@ -818,9 +823,11 @@ public enum Map3DTrainDoors {
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
-        // Decision 1342: and the N700S Kamome; decision 1353: and the 500.
+        // Decision 1342: and the N700S Kamome; decision 1353: and the 500;
+        // decision 2301: and the TEMU2000, whose leaves sit 76 mm inside the wall.
         let highSpeed = [Map3DN700S.key, Map3DN700A.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
-                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key]
+                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key,
+                         Map3DTEMU2000.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }

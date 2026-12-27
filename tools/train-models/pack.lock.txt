@@ -946,18 +946,18 @@ set-pushPullE1000Far-car lamps light-set-pushPullE1000Far-car 6ab440fe37740e75
 set-pushPullE1000Far-head lamps - fdfbb4f37954b07d
 set-pushPullFar-car lamps light-set-pushPullFar-car 6ab440fe37740e75
 set-pushPullFar-head lamps - 59479daef5176ac5
-set-puyuma-car lamps light-set-puyuma-car cbf29ce484222325
-set-puyuma-centre lamps light-set-puyuma-centre cbf29ce484222325
-set-puyuma-head lamps light-set-puyuma-head 422947fe0075e247 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.887, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-car lamps light-set-puyuma-car dd5b099b886b9e1d
+set-puyuma-centre lamps light-set-puyuma-centre dd5b099b886b9e1d
+set-puyuma-head lamps light-set-puyuma-head 5ce59cb014f69594 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.998, y: 0.0, z: 3.3000002), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-puyuma-panto lamps light-set-puyuma-panto cbf29ce484222325
 set-puyuma-pantoBack lamps light-set-puyuma-pantoBack cbf29ce484222325
-set-puyuma-tail lamps light-set-puyuma-tail d43a18d2ddd87057 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.887, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-puyumaFar-car lamps light-set-puyumaFar-car cbf29ce484222325
-set-puyumaFar-centre lamps light-set-puyumaFar-centre cbf29ce484222325
-set-puyumaFar-head lamps light-set-puyumaFar-head b5eb6f9cd473d35a sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.639, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-tail lamps light-set-puyuma-tail fcdd8ec47c9e596c sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.998, y: 0.0, z: 3.3000002), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyumaFar-car lamps light-set-puyumaFar-car dd5b099b886b9e1d
+set-puyumaFar-centre lamps light-set-puyumaFar-centre dd5b099b886b9e1d
+set-puyumaFar-head lamps light-set-puyumaFar-head 8446a0a68ce1158 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.999, y: 0.0, z: 3.3000002), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-puyumaFar-panto lamps light-set-puyumaFar-panto cbf29ce484222325
 set-puyumaFar-pantoBack lamps light-set-puyumaFar-pantoBack cbf29ce484222325
-set-puyumaFar-tail lamps light-set-puyumaFar-tail 9742dc8d3f86e52 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.639, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyumaFar-tail lamps light-set-puyumaFar-tail 44914c6a61b97a70 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.999, y: 0.0, z: 3.3000002), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
 set-redCommuter-car lamps light-set-redCommuter-car cbf29ce484222325
 set-redCommuter-head lamps light-set-redCommuter-head 89e3336873f37595
 set-redCommuter-tail lamps light-set-redCommuter-tail fe37b116c2bfa1d5

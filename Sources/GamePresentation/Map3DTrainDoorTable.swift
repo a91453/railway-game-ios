@@ -64,6 +64,10 @@
 /// doors a side, and the Tung Chung line's, five; right side first then
 /// left, the crew doors shut. The Airport Express's baggage car is left out
 /// as the Airport MRT's is.
+///
+/// Decision 2301: the TEMU2000's three near cars too, two single doors a
+/// side, left side first then right, each side from the back to the front;
+/// the crew doors are painted on and have no node.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -2284,6 +2288,24 @@ enum Map3DTrainDoorTable {
             Door(x: -3.06 ... -1.76, z: 1.12...2.99, side: -1, wall: 1.305, right: 3536..<3702),
             Door(x: 1.76...3.06, z: 1.12...2.99, side: -1, wall: 1.305, right: 3702..<3868),
             Door(x: 6.58...7.88, z: 1.12...2.99, side: -1, wall: 1.305, right: 3868..<4034),
+        ],
+        "temu2000-leading": [
+            Door(x: -10.453 ... -9.592, z: 1.15...3.0, side: 1, wall: 1.17, left: 4396..<4500),
+            Door(x: 2.777...3.656, z: 1.15...3.0, side: 1, wall: 1.17, left: 4500..<4604),
+            Door(x: -10.453 ... -9.592, z: 1.15...3.0, side: -1, wall: 1.17, right: 4604..<4708),
+            Door(x: 2.777...3.656, z: 1.15...3.0, side: -1, wall: 1.17, right: 4708..<4812),
+        ],
+        "temu2000-tem": [
+            Door(x: -9.835 ... -8.943, z: 1.15...3.0, side: 1, wall: 1.17, left: 1832..<1936),
+            Door(x: 7.104...8.007, z: 1.15...3.0, side: 1, wall: 1.17, left: 1936..<2040),
+            Door(x: -9.835 ... -8.943, z: 1.15...3.0, side: -1, wall: 1.17, right: 2040..<2144),
+            Door(x: 7.104...8.007, z: 1.15...3.0, side: -1, wall: 1.17, right: 2144..<2248),
+        ],
+        "temu2000-tep": [
+            Door(x: -9.804 ... -8.929, z: 1.15...3.0, side: 1, wall: 1.17, left: 1728..<1832),
+            Door(x: 5.999...6.89, z: 1.15...3.0, side: 1, wall: 1.17, left: 1832..<1936),
+            Door(x: -9.804 ... -8.929, z: 1.15...3.0, side: -1, wall: 1.17, right: 1936..<2040),
+            Door(x: 5.999...6.89, z: 1.15...3.0, side: -1, wall: 1.17, right: 2040..<2144),
         ],
     ]
 }
