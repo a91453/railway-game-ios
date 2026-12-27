@@ -118,7 +118,7 @@ internal data class ScreenDoorSite(
                 val floor = paving.firstOrNull { hypot(it.x - platform.stationX, it.z - platform.stationZ) < SAME_STATION }
                     ?: return@mapNotNull null
                 val middle = platform.line[platform.line.size / 2]
-                // A station under the ground is drawn as its entrance hall on top of it.
+                // In a cutting the paving is on the ground, over its track (decision 2289: a station in a tunnel has none).
                 if (abs(floor.top - middle.y - PAVING_OVER_RAILS) > SAME_HEIGHT) return@mapNotNull null
                 val side = sideOf(platform, stations.getValue(platform.station), rails) ?: return@mapNotNull null
                 val paved = pavedPart(platform.line, side * (PLATFORM_EDGE + PlatformScreenDoors3D.SET_BACK), floor) ?: return@mapNotNull null

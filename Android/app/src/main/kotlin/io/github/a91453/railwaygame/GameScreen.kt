@@ -1017,6 +1017,7 @@ fun GameScreen(
                         focusTarget = focusTarget,
                         onStationTap = openStationFromMapOrLine,
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
+                        onLandmarksDrawn = { landmarks -> session.setDrawnLandmarks(landmarks) },
                         onStats = { stats3dFlow.value = it },
                         onResolvedTrackedTrain = { trainId -> setFollowedTrain(trainId) },
                         onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },

@@ -78,6 +78,26 @@ int32_t rg_world_scene_mesh(
     int32_t *out_index_count
 );
 
+// Decision 2289: the station landmarks standing on the drawn land (Hakata's,
+// Kyoto's: the 3D packs' own buildings), whose stations rg_world_scene_mesh then
+// draws without the generic canopy, and without the generic platforms they
+// have of their own. `values` holds them one after another, each
+// RG_SUPPRESSED_STATION_HEAD doubles (latitude, longitude, base height, sink,
+// platforms RG_SUPPRESS_PLATFORMS_*, rail height or NaN, highest rail over the
+// foot or NaN, platform reach, corner count) and then each corner of its convex
+// outline, metres east and south of its place. In place of those told before;
+// count 0 for none. 1 when they are others than before, 0 when the same, -1 for
+// no world or numbers that are not that (nothing changes). Never saved.
+#define RG_SUPPRESSED_STATION_HEAD 9
+#define RG_SUPPRESS_PLATFORMS_NONE 0
+#define RG_SUPPRESS_PLATFORMS_ELEVATED 1
+#define RG_SUPPRESS_PLATFORMS_ALL 2
+int32_t rg_world_set_suppressed_stations(void *world, const double *values, int32_t count);
+// For each of them, in their order, the scene height of the drawn rails its own
+// go on, NaN where it stands on the ground. Writes at most `capacity`; gives how
+// many there are.
+int32_t rg_world_suppressed_station_rails(void *world, float *out, int32_t capacity);
+
 #define RG_ECONOMY_SUMMARY_STRIDE 16
 #define RG_LINE_INFO_STRIDE 20
 #define RG_LINE_STOP_STRIDE 6

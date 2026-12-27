@@ -336,7 +336,7 @@ private func isCatalogLineOwned(_ spec: CatalogLineSpec, in world: GameWorld) ->
     }
 }
 
-private func ensureGroundBlocks(for points: [PlanPoint], in world: inout GameWorld) throws(GameError) {
+func ensureGroundBlocks(for points: [PlanPoint], in world: inout GameWorld) throws(GameError) {
     guard world.ground.isMapped else { return }
     // Sample intermediate points along each segment so every 1024 m block crossed by
     // track edges is mapped before calling buildTrackNode / buildTrackEdges.
