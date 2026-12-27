@@ -169,6 +169,8 @@ Power {0}	力行{0}
 Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
+Press again to pay {0}	もう一度押すと {0} を支払います
+Press again: no refund	もう一度押して確定（返金なし）
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview undo	取り消しをプレビュー
 Preview {0}	{0}を試聴

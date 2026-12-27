@@ -361,6 +361,7 @@ All selected lines approved	選択した全路線が着工可能
 All selected lines must qualify together. No lines are built or money spent.	全路線が条件を満たせば一括で着工できます。試算では建設も支払いも行いません。
 All sidings are occupied.	待避線がすべて埋まっています。
 All stops 	各駅停車 
+All that would change are on a trip ({0}). Try again while one waits at a station.	変更できる列車はすべて運行中です（{0}編成）。駅で次の便を待つ列車があるときにもう一度押してください。
 All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
 All {0} steps done	{0}ステップすべて完了
@@ -793,7 +794,9 @@ Cargo that trains bring here is sold outside: {0} a ton on top of its fare. Carg
 Carry freight between two freight yards.	2つの貨物ヤードの間で貨物を運びます。
 Carry {0} riders in a day to buy one more tile.	もう1区画買うには、1日に{0}人を運んでください。
 Carrying {0} t of {1} t on {2} train{3}.	列車{2}本で{0} t／{1} tを輸送中。
+Cars a train	1編成の両数
 Cars a train: {0}	編成両数：{0}
+Cars: {0} (change)	編成：{0}両（両数を変更）
 Cars: {0} a car · {1} doors	車両：1両 {0} 人 · ドア {1} か所
 Cash	現金
 Cash after construction	着工後の現金
@@ -826,15 +829,18 @@ Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
 Change between {0} lines	{0}路線を乗り換え可能
+Change how many cars a line's trains have right on its page, with the cost and capacity shown first. Buses, cable cars and ferries are together under Transit, on the 3D map too, which now has the ★ for sights.	路線のページで1編成の両数を増減でき、費用と輸送力を先に確かめられます。バス・ロープウェイ・フェリーは「交通」にまとまり、3Dマップからもすぐ開けます。3Dマップの上部には観光スポットの★も加わりました。
 Change the aircraft?	機材を変更しますか？
 Change the crossing or elevation on {0}, section {1}.	{0}の第{1}区間の横断方法か高さを変更してください。
 Change the line's trains to {0}	路線の列車を{0}に変更
+Change to {0}	{0}に変更
 Change train type	車種を変更
 Change when your line runs	路線の運行時間を変える
 Changed: {0}.	変更：{0}。
 Changes how this line's trains look in 3D. Their speed and capacity stay the same.	この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
+Changes {0} {1} now.	今すぐ{0}編成を変更します。
 Changhua Roundhouse	彰化扇形車庫
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
 Changing feels {0} shorter than the direct train.	乗り換えは直通より体感で{0}短く感じます。
@@ -1144,6 +1150,7 @@ buy {0}	{0}を買収
 buy {0} station	{0}駅を買収
 buying lines and maps	路線購入と地図導入
 c	c
+capacity a train {0}	1編成の輸送力 {0}
 career goal: {0}	経営目標：{0}
 centre	中央
 change bus model	バス車種を変更

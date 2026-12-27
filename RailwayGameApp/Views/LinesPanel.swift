@@ -3408,6 +3408,10 @@ struct LinesPanel: View {
             Text(verbatim: language.text("Now: ", "目前：") + memo.trainsRowText(line.id, of: session))
                 .font(.subheadline.monospacedDigit())
                 .accessibilityIdentifier("line.headway.now")
+            // Decision 2303: longer or shorter trains of the same type,
+            // where the line's trains are counted.
+            TrainCarsEditor(session: session, scope: .line(line.id), identifier: "line.cars")
+                .id(line.id)
             // Decision 1344: what one more train would buy, before buying it.
             Button {
                 showsCapacity = true

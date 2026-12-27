@@ -1098,6 +1098,7 @@ It doesn't reach the town yet. Tap the end among its houses.	まだ町に届い�
 It goes with its earlier versions. A deleted save cannot be brought back.	以前のバージョンも一緒に削除されます。削除したセーブデータは元に戻せません。
 It has no platform on a track.	線路に面したホームがありません。
 It is now {0}'s depot: after the last train the line's trains run into it.	{0}の車両基地になりました：最終列車のあと、路線の列車はここに入ります。
+It is on a trip. Its cars can change while it waits at a station for its next one.	運行中です。駅で次の便を待っている間に変更できます。
 It leaves once it stops at {0}	{0}に停車してから発車します
 It shows the service day and the tracks each leg takes.	運行時間帯と、各区間で使う線路が表示されます。
 It took a while, but we got there. Next, I want to watch these little towns grow into a real city!	時間はかかったが、やり遂げた。次はこの小さな町々が本物の都市に育つのを見たいな！

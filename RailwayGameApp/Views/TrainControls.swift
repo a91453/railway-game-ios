@@ -98,6 +98,12 @@ struct TrainControls: View {
                     // 960: on the track too, changed when it waits for its
                     // next trip.
                     TrainTypeButton(session: session, train: train.id, type: train.type)
+                    // Decision 2303: and how many it has, on the track too.
+                    // Off it, its cars stand over the Place button.
+                    if train.position != nil {
+                        TrainCarsButton(session: session, train: train)
+                            .id(train.id)
+                    }
                 }
                 if train.position == nil {
                     // Decision 588: the cars and the platform stand over
@@ -691,6 +697,170 @@ private struct TrainTypeButton: View {
             RollingStockCatalogView(session: session, train: train)
                 .coversTheMap(session)
         }
+    }
+}
+
+/// Decision 2303: how many cars a train on the track has, and, unfolded,
+/// changing it where the train stands.
+private struct TrainCarsButton: View {
+    let session: GameSession
+    let train: Train
+    @State private var isOpen = false
+
+    var body: some View {
+        let language = session.language
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                isOpen.toggle()
+            } label: {
+                Label {
+                    Text(verbatim: language.text("Cars: \(train.cars) (change)", "編組：\(train.cars) 節（調整車廂數）"))
+                } icon: {
+                    Image(systemName: isOpen ? "chevron.down" : "plusminus")
+                }
+                .font(.footnote)
+                .monospacedDigit()
+                .touchSized()
+            }
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
+            .accessibilityIdentifier("train.consist")
+            if isOpen {
+                TrainCarsEditor(session: session, scope: .train(train.id), identifier: "train.consist")
+            }
+        }
+    }
+}
+
+/// Decision 2303: how many cars a line's trains, or one train, have, with −
+/// and + beside it; once another number is chosen, what it makes of them,
+/// what it costs and the button that does it, which asks again in its place
+/// for a costly one (``TrainCarsConfirmation``).
+struct TrainCarsEditor: View {
+    let session: GameSession
+    let scope: TrainCarsPlan.Scope
+    /// The start of its controls' identifiers.
+    let identifier: String
+    /// The cars asked for; `nil` while the player has asked for none.
+    @State private var target: Int?
+    @State private var confirmation = TrainCarsConfirmation()
+
+    var body: some View {
+        let language = session.language
+        if let plan = session.world.trainCarsPlan(for: scope, to: target) {
+            VStack(alignment: .leading, spacing: 4) {
+                TrainCarsStepper(plan: plan, language: language, isChosen: target != nil, identifier: identifier) { target = $0 }
+                if target == nil {
+                    if let note = plan.onTripText(in: language) { TrainCarsNote(text: note) }
+                } else if plan.asksForChange {
+                    TrainCarsPreview(
+                        plan: plan, language: language, isWaiting: confirmation.isWaiting(for: plan), identifier: identifier
+                    ) {
+                        if confirmation.press(plan) { session.changeCars(plan) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The number of cars between its − and +, each touched over 44 points.
+private struct TrainCarsStepper: View {
+    let plan: TrainCarsPlan
+    let language: DisplayLanguage
+    let isChosen: Bool
+    let identifier: String
+    let choose: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // At the accessibility sizes the words take the row above.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Text(verbatim: language.text("Cars a train", "編組車廂數"))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 4) {
+                step(to: plan.target - 1, symbol: "minus", label: language.text("One car fewer", "少一節"), id: "less")
+                Text(verbatim: plan.countText(chosen: isChosen, in: language))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(minWidth: 56)
+                    .accessibilityIdentifier("\(identifier).count")
+                step(to: plan.target + 1, symbol: "plus", label: language.text("One car more", "多一節"), id: "more")
+            }
+        }
+    }
+
+    private func step(to cars: Int, symbol: String, label: String, id: String) -> some View {
+        Button {
+            choose(cars)
+        } label: {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.bold))
+                .frame(width: 34, height: 34)
+                .background(Theme.chip, in: Circle())
+                .touchSized()
+        }
+        // Not the row's own button: a form's row would take both.
+        .buttonStyle(.borderless)
+        .disabled(!(Train.minimumCars...Train.maximumCars).contains(cars))
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: plan.countText(chosen: isChosen, in: language)))
+        .accessibilityIdentifier("\(identifier).\(id)")
+    }
+}
+
+/// What the cars asked for do, cost and cannot do, and the button for it.
+private struct TrainCarsPreview: View {
+    let plan: TrainCarsPlan
+    let language: DisplayLanguage
+    let isWaiting: Bool
+    let identifier: String
+    let apply: () -> Void
+
+    var body: some View {
+        Text(verbatim: plan.changeText(in: language))
+            .font(.footnote.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(plan.isAffordable ? Theme.textPrimary : Theme.error)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("\(identifier).plan")
+        if let scope = plan.scopeText(in: language) { TrainCarsNote(text: scope) }
+        if let platform = plan.platformText(in: language) {
+            Label {
+                Text(verbatim: platform)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.warning)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("\(identifier).platform")
+        }
+        Button(action: apply) {
+            Text(verbatim: plan.actionTitle(confirming: isWaiting, in: language))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(ThemeProminentButtonStyle(isPurchase: isWaiting))
+        .disabled(plan.changing == 0)
+        .accessibilityIdentifier("\(identifier).apply")
+    }
+}
+
+/// A line of small words under the cars.
+private struct TrainCarsNote: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

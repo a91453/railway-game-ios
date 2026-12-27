@@ -335,9 +335,10 @@ extension Map3DTapTests {
         XCTAssertNil(session.map3DQuickBuildTool)
         XCTAssertEqual(session.map3DQuickBuildTools, Map3DQuickBuildTool.main)
         XCTAssertEqual(session.map3DMoreTools, Map3DQuickBuildTool.more.filter { $0 != .expandMap }, "this game owns its whole map")
-        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more), Set(Map3DQuickBuildTool.allCases))
-        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["bus", "zoning", "passingLoop", "depot", "cableway", "sell", "expandMap"])
-        for tool in session.map3DQuickBuildTools + session.map3DMoreTools {
+        // Decision 2303: the bar's Transit stands for the cable car.
+        XCTAssertEqual(Set(Map3DQuickBuildTool.main + Map3DQuickBuildTool.more + [.cableway]), Set(Map3DQuickBuildTool.allCases))
+        XCTAssertEqual(Map3DQuickBuildTool.more.map(\.identifier), ["zoning", "passingLoop", "depot", "sell", "expandMap"])
+        for tool in session.map3DQuickBuildTools + [.cableway] + session.map3DMoreTools {
             session.chooseMap3DTool(tool)
             XCTAssertEqual(session.map3DQuickBuildTool, tool)
             for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {

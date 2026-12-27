@@ -107,7 +107,7 @@ final class CommandEditTests: XCTestCase {
             .setDisruptions(nil), .setPassengerRoutingMode(.network), .setEconomyMode(.free), .setFareRules(.flat(Money(300))),
             .setDayPass(Money(1_500)), .setDayPass(nil), .borrow(Money(1_000)), .repayLoan(Money(1_000)),
             .takeTermLoan(Money(30_000_000), years: 2), .repayTermLoanEarly(1), .setServiceDay(try makeWorld().serviceDay),
-            .purchaseTrain(name: "列車 1"), .sellTrain(train), .setTrainCars(train, cars: 3), .setTrainType(train, .highSpeed),
+            .purchaseTrain(name: "列車 1"), .sellTrain(train), .setTrainCars(train, cars: 3), .refitTrainCars(train, cars: 4), .setTrainType(train, .highSpeed),
             .setTrainType(train, nil), .setTrainRate(train, rate: 40), .resumeTrain(train),
             .sendTrain(train, along: [PlayerCommand.Edit.Step(TrackTraversal(edge: .edge(2), direction: .backward))], stoppingAt: 512),
             .reverseTrain(train), .unplaceTrain(train), .setTrainPerformance(train, .standard),

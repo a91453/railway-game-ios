@@ -157,6 +157,12 @@ extension GameWorld {
     /// platform's end (``ShortPlatformCall/overhangs``); `nil` when it
     /// stands inside a platform at every call, or runs for no line.
     public func shortPlatformCall(ofTrain id: TrainID) -> ShortPlatformCall? {
+        train(id: id).flatMap { shortPlatformCall(ofTrain: id, cars: $0.cars) }
+    }
+
+    /// The same for the train with `cars` cars instead of its own (decision
+    /// 2303).
+    func shortPlatformCall(ofTrain id: TrainID, cars: Int) -> ShortPlatformCall? {
         guard let train = train(id: id), let lineID = assignedLine(of: id), let line = line(id: lineID) else { return nil }
         let stops = assignedPattern(of: id).map { line.patterns[$0].calls.map { line.stops[$0] } } ?? line.stops
         // A station with no platform at all is another problem: no train
@@ -165,11 +171,13 @@ extension GameWorld {
         guard let shortest = longest.compactMap(\.self).min(), train.carPitch > 0 else { return nil }
         // Decision 565: the whole train, half its first car before its head
         // and half its last behind its tail.
-        let whole = Int64(train.cars) * train.carPitch
+        let whole = Int64(cars) * train.carPitch
+        // From its first car's centre to its last's (``Train/length``).
+        let length = whole - train.carPitch
         // L10-3: as many cars as stand there untold, within the slack below.
         let slack = train.carPitch / Self.overhangSlackDivisor
         let fit = max(Int((shortest + slack) / train.carPitch), Train.minimumCars)
-        if let index = longest.firstIndex(where: { $0.map { $0 < train.length } ?? false }) {
+        if let index = longest.firstIndex(where: { $0.map { $0 < length } ?? false }) {
             return ShortPlatformCall(station: stops[index], needed: whole, cars: fit)
         }
         // A single car has nothing to shorten: not told.
@@ -177,7 +185,7 @@ extension GameWorld {
         // 20 m, so a 20.3 m car (EMU3000) on four of them stands about a
         // metre past the end: told only when it is more than a sixteenth of
         // a car.
-        guard train.cars > 1, let index = longest.firstIndex(where: { $0.map { $0 + slack < whole } ?? false }) else { return nil }
+        guard cars > 1, let index = longest.firstIndex(where: { $0.map { $0 + slack < whole } ?? false }) else { return nil }
         return ShortPlatformCall(station: stops[index], needed: whole, cars: fit, overhangs: true)
     }
 

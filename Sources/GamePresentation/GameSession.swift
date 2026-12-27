@@ -1869,9 +1869,13 @@ public struct StatusMessage: Hashable, Sendable {
     /// banner offers to go to it.
     public let goToTrain: TrainID?
 
+    /// Decision 2303: a refusal for want of cash whose banner leads to the
+    /// finances.
+    public let opensFinances: Bool
+
     public init(
         kind: Kind, text: String, fundsNeeded: Money? = nil, sellableTrain: TrainID? = nil, depotOffer: DepotLinkOffer? = nil,
-        goToTrain: TrainID? = nil
+        goToTrain: TrainID? = nil, opensFinances: Bool = false
     ) {
         self.kind = kind
         self.text = text
@@ -1879,6 +1883,7 @@ public struct StatusMessage: Hashable, Sendable {
         self.sellableTrain = sellableTrain
         self.depotOffer = depotOffer
         self.goToTrain = goToTrain
+        self.opensFinances = opensFinances
     }
 
     /// How long the banner shows the message before clearing it: a success

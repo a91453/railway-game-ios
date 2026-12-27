@@ -216,9 +216,13 @@ final class MapStageHUDTests: XCTestCase {
         for read in ["session.world", "session.map3DWorld", "session.shownClock"] {
             XCTAssertFalse(bar.contains(read), "Map3DCompanyBar reads \(read): read it in a view of its own (decision 377)")
         }
-        for part in ["HUDCash(", "HUDRequestsButton(", "HUDNewsBell(", "GameMenu("] {
+        for part in ["HUDCash(", "HUDRequestsButton(", "HUDSightsButton(", "HUDNewsBell(", "GameMenu("] {
             XCTAssertTrue(bar.contains(part), part)
         }
+        // Decision 2303: the star, in the same games as on the 2D map.
+        let star = try block("private struct HUDSightsButton: View {", to: "\n}\n", in: hud)
+        XCTAssertTrue(star.contains("if session.showsSightsButton {"))
+        XCTAssertTrue(star.contains("screen.panel = .tourism"))
     }
 
     func testTheThreeDMapKeepsItsIdentifiersAndTakesTheCameraOver() throws {
@@ -227,7 +231,7 @@ final class MapStageHUDTests: XCTestCase {
             XCTAssertTrue(map3D.contains("\"\(id)\""), id)
         }
         let overlays = try source("Map3D/Map3DOverlayViews.swift")
-        for id in ["map3D.manage.track", "map3D.manage.station", "map3D.manage.city"] {
+        for id in ["map3D.manage.track", "map3D.manage.station", "map3D.manage.city", "map3D.manage.transit"] {
             XCTAssertEqual(overlays.components(separatedBy: "\"\(id)\"").count, 2, id)
         }
         XCTAssertTrue(map3D.contains(".onChange(of: session.cameraRequest)"), "a \"show me\" flies the 3D camera")

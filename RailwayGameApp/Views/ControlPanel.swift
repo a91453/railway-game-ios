@@ -375,8 +375,6 @@ private struct RedoButton: View {
 /// and, since decision 1859, over the 3D map's building bar.
 struct ToolOptions: View {
     @Bindable var session: GameSession
-    /// Decision 1859: the 3D map's bar chooses what the transit tool draws.
-    @Environment(\.onMap3D) private var onMap3D
 
     var body: some View {
         switch session.tool {
@@ -393,18 +391,9 @@ struct ToolOptions: View {
         case .bus:
             VStack(alignment: .leading, spacing: 8) {
                 // Decision 438: routes, or the player's own roads;
-                // decision 585: or ferries, which need no roads.
-                if session.allowsFerryMode, !onMap3D {
-                    Picker(selection: Binding(get: { session.busMode }, set: { session.setBusMode($0) })) {
-                        ForEach([BusToolMode.routes, .roads, .ferries], id: \.self) { mode in
-                            Text(verbatim: mode.title(in: session.language)).tag(mode)
-                        }
-                    } label: {
-                        Text(verbatim: session.language.text("Draw", "畫"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("bus.mode")
-                }
+                // decision 585: or ferries, which need no roads. Decision
+                // 2303: chosen in the row over the card (``FeederModeRow``)
+                // or on the 3D map's bar.
                 if session.busMode == .ferries, session.allowsFerryMode {
                     FerryControls(session: session)
                 } else if let offer = session.roadsOffer {
@@ -1474,6 +1463,7 @@ struct StatusBanner: View {
     /// banner does; a panel's beside it shows the same message and stays
     /// quiet, so VoiceOver reads it once (decision 184, later).
     var announces = true
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1618,6 +1608,21 @@ struct StatusBanner: View {
                 .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size))
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityIdentifier("banner.goToTrain")
+            }
+            // Decision 2303: too little cash for the cars asked for.
+            if message.opensFinances, let screen, screen.panel != .economy {
+                Button {
+                    screen.panel = .economy
+                } label: {
+                    Text(verbatim: session.language.text("Open Finances", "前往財務"))
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.chip, in: Capsule())
+                }
+                .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size))
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityIdentifier("banner.finances")
             }
             if let offer = message.depotOffer {
                 HStack(spacing: 8) { depotChips(offer) }

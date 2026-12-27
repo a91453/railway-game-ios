@@ -586,6 +586,8 @@ struct Map3DPreviewScreen: View {
             takePhoto: takePhoto,
             onClockDepth: { clockDepth = $0 }
         )
+        // Decision 2303: the finances its message leads to open here.
+        .environment(map3DScreen)
         .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
     }
 
@@ -1917,7 +1919,7 @@ struct Map3DPreviewScreen: View {
         // Decision 1859: what the More menu's tools would build, and what
         // the remove tool would take down.
         let toolPreview = quickBuildTool == nil ? nil : session.map3DToolPreview
-        let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.isInMoreMenu == true, let square = miniMapCamera.square {
+        let toolBackdrop: Map3DToolBackdrop? = if quickBuildTool?.showsBackdrop == true, let square = miniMapCamera.square {
             session.map3DToolBackdropKey(round: square)
         } else { nil }
 
@@ -2685,9 +2687,9 @@ struct Map3DPreviewScreen: View {
         return unfoldedTool == nil ? 74 : 126
     }
 
-    /// Decision 1848: the building bar's five tools and their controls do
-    /// not fit one row on a phone.
-    private var buildsInTwoRows: Bool { screenWidth < 700 }
+    /// Decision 1848: the building bar's tools and their controls do not fit
+    /// one row on a phone.
+    private var buildsInTwoRows: Bool { screenWidth < CGFloat(Map3DBuildBarFit.oneRowWidth) }
 
     @ViewBuilder private var companyBar: some View {
         if let launcher, canManage, !Self.screenshotClean, session.tutorial == nil {
@@ -3424,6 +3426,7 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
                         language: language,
                         activeTool: quickBuildTool,
                         isNarrow: buildsInTwoRows,
+                        width: screenWidth,
                         switchTool: startQuickBuild,
                         openOverview: openLandMap,
                         makeBuiltLine: makeBuiltLine,

@@ -626,6 +626,8 @@ The outside has bought its {0} t for today; more earns only its fare until midni
 The passengers each stretch of track carries each way in the chosen hour, against what its trains can carry: wider for more riders, darker blue for fuller trains, red when over capacity.	選んだ時間帯に各区間が各方向に運ぶ乗客数と、列車の輸送力の比較です。線が太いほど乗客が多く、青が濃いほど列車が混雑、赤は輸送力超過です。
 The platform needs level track that no other platform uses.	ホームは、ほかのホームがない平らな線路に置いてください。
 The platforms are filling up. Rather than laying more lines, make every train longer so each run carries more people.	ホームが混んできました。路線を増やすより、どの列車も長くして、1回でもっと多くの人を運びましょう。
+The platforms at {0} take {1}: longer trains cannot stop there. Lengthen them first.	{0}のホームに停まれるのは{1}まで。これより長い列車は停まれません。先にホームを延ばしてください。
+The platforms at {0} take {1}: the last car would stop past the end.	{0}のホームに停まれるのは{1}まで。最後の1両がホームからはみ出します。
 The platforms of {0} and {1} are not on joined track	{0}と{1}のホームはつながった線路上にありません
 The platforms of {0} and {1} are on tracks that do not meet, such as the two tracks of a double line with no crossover. Give both a platform on the same track, or select the track and tap Add X crossover.	{0}と{1}のホームは、渡り線のない複線の2本の線路のように、つながっていない線路上にあります。同じ線路に両方のホームを設けるか、線路を選んで「X形渡り線を追加」をタップしてください。
 The platforms overflowed today, and the trains were as full as the old coal wagons. We've got the crowds; now the books need to catch up.	今日はホームがあふれて、列車は昔の石炭車みたいに満杯でした。お客は集まりました。あとは帳簿が追いつく番です。

@@ -529,6 +529,13 @@ extension XCUIApplication {
         return chip.exists ? chip : segmentedControls.buttons[name].firstMatch
     }
 
+    /// The transit tool's mode `name` (decision 2303): a segment where the
+    /// four fit, else a chip.
+    func feederMode(_ name: String) -> XCUIElement {
+        let chip = scrollViews["bus.modeRow"].firstMatch.buttons[name].firstMatch
+        return chip.exists ? chip : segmentedControls.buttons[name].firstMatch
+    }
+
     /// The network tool's mode `name`, slid into view to be touched. Where
     /// the modes do not fit, the row scrolls sideways and the modes past
     /// its edge cannot be touched (the 112.1 full lane, run 41817301541:
