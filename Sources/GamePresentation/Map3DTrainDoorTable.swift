@@ -58,6 +58,12 @@
 /// Decision 2276: the Kyushu N700's three near cars too, single doors, right
 /// side first then left, each side from the back to the front; the cab
 /// car's crew doors stay shut (`crew`).
+///
+/// Decision 2292: Hong Kong's airport railway trains, their doors a run
+/// each: the Airport Express's three near cars, two 1.65 m double
+/// doors a side, and the Tung Chung line's, five; right side first then
+/// left, the crew doors shut. The Airport Express's baggage car is left out
+/// as the Airport MRT's is.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -834,6 +840,60 @@ enum Map3DTrainDoorTable {
         "kyushu-yufuin-kiha72-mid": [
             Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: -1, wall: 1.35, right: 1196..<1232),
             Door(x: -10.01 ... -9.17, z: 1.36...3.39, side: 1, wall: 1.35, left: 1232..<1268),
+        ],
+        "mtr-airport-express-cab": [
+            Door(x: 2.665...4.315, z: 1.06...3.18, side: -1, wall: 1.227, right: 800..<1040),
+            Door(x: -6.395 ... -4.745, z: 1.06...3.18, side: -1, wall: 1.227, right: 1040..<1280),
+            Door(x: 2.665...4.315, z: 1.06...3.18, side: 1, wall: 1.227, left: 1904..<2144),
+            Door(x: -6.395 ... -4.745, z: 1.06...3.18, side: 1, wall: 1.227, left: 2144..<2384),
+        ],
+        "mtr-airport-express-car": [
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: -1, wall: 1.227, right: 672..<912),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: -1, wall: 1.227, right: 912..<1152),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: 1, wall: 1.227, left: 1728..<1968),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: 1, wall: 1.227, left: 1968..<2208),
+        ],
+        "mtr-airport-express-pantograph": [
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: -1, wall: 1.227, right: 672..<912),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: -1, wall: 1.227, right: 912..<1152),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: 1, wall: 1.227, left: 1728..<1968),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: 1, wall: 1.227, left: 1968..<2208),
+        ],
+        "mtr-tung-chung-cab": [
+            Door(x: 7.195...8.845, z: 1.06...3.18, side: -1, wall: 1.227, right: 536..<728),
+            Door(x: 2.665...4.315, z: 1.06...3.18, side: -1, wall: 1.227, right: 728..<932),
+            Door(x: -1.865 ... -0.215, z: 1.06...3.18, side: -1, wall: 1.227, right: 932..<1136),
+            Door(x: -6.395 ... -4.745, z: 1.06...3.18, side: -1, wall: 1.227, right: 1136..<1340),
+            Door(x: -10.925 ... -9.275, z: 1.06...3.18, side: -1, wall: 1.227, right: 1340..<1544),
+            Door(x: 7.195...8.845, z: 1.06...3.18, side: 1, wall: 1.227, left: 1932..<2124),
+            Door(x: 2.665...4.315, z: 1.06...3.18, side: 1, wall: 1.227, left: 2124..<2328),
+            Door(x: -1.865 ... -0.215, z: 1.06...3.18, side: 1, wall: 1.227, left: 2328..<2532),
+            Door(x: -6.395 ... -4.745, z: 1.06...3.18, side: 1, wall: 1.227, left: 2532..<2736),
+            Door(x: -10.925 ... -9.275, z: 1.06...3.18, side: 1, wall: 1.227, left: 2736..<2940),
+        ],
+        "mtr-tung-chung-car": [
+            Door(x: 8.235...9.885, z: 1.06...3.18, side: -1, wall: 1.227, right: 472..<676),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: -1, wall: 1.227, right: 676..<880),
+            Door(x: -0.825 ... 0.825, z: 1.06...3.18, side: -1, wall: 1.227, right: 880..<1084),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: -1, wall: 1.227, right: 1084..<1288),
+            Door(x: -9.885 ... -8.235, z: 1.06...3.18, side: -1, wall: 1.227, right: 1288..<1492),
+            Door(x: 8.235...9.885, z: 1.06...3.18, side: 1, wall: 1.227, left: 1868..<2072),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: 1, wall: 1.227, left: 2072..<2276),
+            Door(x: -0.825 ... 0.825, z: 1.06...3.18, side: 1, wall: 1.227, left: 2276..<2480),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: 1, wall: 1.227, left: 2480..<2684),
+            Door(x: -9.885 ... -8.235, z: 1.06...3.18, side: 1, wall: 1.227, left: 2684..<2888),
+        ],
+        "mtr-tung-chung-pantograph": [
+            Door(x: 8.235...9.885, z: 1.06...3.18, side: -1, wall: 1.227, right: 472..<676),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: -1, wall: 1.227, right: 676..<880),
+            Door(x: -0.825 ... 0.825, z: 1.06...3.18, side: -1, wall: 1.227, right: 880..<1084),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: -1, wall: 1.227, right: 1084..<1288),
+            Door(x: -9.885 ... -8.235, z: 1.06...3.18, side: -1, wall: 1.227, right: 1288..<1492),
+            Door(x: 8.235...9.885, z: 1.06...3.18, side: 1, wall: 1.227, left: 1868..<2072),
+            Door(x: 3.705...5.355, z: 1.06...3.18, side: 1, wall: 1.227, left: 2072..<2276),
+            Door(x: -0.825 ... 0.825, z: 1.06...3.18, side: 1, wall: 1.227, left: 2276..<2480),
+            Door(x: -5.355 ... -3.705, z: 1.06...3.18, side: 1, wall: 1.227, left: 2480..<2684),
+            Door(x: -9.885 ... -8.235, z: 1.06...3.18, side: 1, wall: 1.227, left: 2684..<2888),
         ],
         "mtr-east-rail-line-cab": [
             Door(x: -10.76 ... -8.84, z: 1.2...3.27, side: -1, wall: 1.06, right: 12..<168),
