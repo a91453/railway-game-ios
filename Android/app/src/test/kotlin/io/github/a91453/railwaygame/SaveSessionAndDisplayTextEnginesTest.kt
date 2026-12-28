@@ -88,8 +88,8 @@ class SaveSessionAndDisplayTextEnginesTest {
             ),
             Triple(
                 "GamePresentation/NetworkSession.swift",
-                "a29497638a2009c4ecab470e2ed125887e61df5745b2f662e5ab2012c0b23d08",
-                "8fc362d53ee4514304fe28da84e05ab12f60c404a2a20e759900cb824d62dc74",
+                "f03ef8647f58f09c1ab5733acf22067c147c7dd8b792952ea5d34a59eb9b2b6d",
+                "515902a329435e970c63ba78b55fe36d6dc33c93ffa7be287c53bb72411f3000",
             ),
             Triple(
                 "GamePresentation/DisplayText.swift",
