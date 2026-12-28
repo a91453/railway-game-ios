@@ -202,6 +202,9 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
             // Decision 2319: the EMU900's second cab.
             + cars(Map3DEMU900.encoded, Map3DEMU900.meshPalette, Map3DEMU900.glassIndex, Map3DEMU900.cabGlassIndex,
                    ["emu900-ed": 0.15, "emu900-ed-far": 0.15])
+            // Decision 2347: the Finnish sleeping car, its walls flat, its wheels and hoses round.
+            + cars(Map3DFinlandSleeper.encoded, Map3DFinlandSleeper.meshPalette, Map3DFinlandSleeper.glassIndex, nil,
+                   ["finland-sleeper-double-deck-coach": 0.02, "finland-sleeper-double-deck-coach-far": 0.02])
             // Decision 2306: the Taroko's second models.
             + cars(Map3DTEMU1000.encoded, Map3DTEMU1000.meshPalette, Map3DTEMU1000.glassIndex, Map3DTEMU1000.cabGlassIndex,
                    ["temu1000-leading": 0.15, "temu1000-leading-far": 0.15, "temu1000-middle": 0.02])

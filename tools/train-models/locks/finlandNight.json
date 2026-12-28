@@ -1,11 +1,11 @@
 {
   "comment" : "Decision 782: the models of the registered train finlandNight (Map3DFinlandSleeper): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 24,
-  "lamps" : "8330a3dd3621e301",
+  "lamps" : "df14d68b1da5d231",
   "models" : {
     "light-set-finlandNight-car" : {
-      "hash" : "b8eff880127a33e9",
-      "triangles" : 396
+      "hash" : "9cdf21dce554b903",
+      "triangles" : 370
     },
     "light-set-finlandNight-centre" : {
       "hash" : "289accb5a11719fd",
@@ -24,8 +24,8 @@
       "triangles" : 96
     },
     "light-set-finlandNightFar-car" : {
-      "hash" : "f5dbfe9aa9cd4cd0",
-      "triangles" : 84
+      "hash" : "7407368c1aea8185",
+      "triangles" : 74
     },
     "light-set-finlandNightFar-centre" : {
       "hash" : "1b43904be5c796a5",
@@ -44,8 +44,8 @@
       "triangles" : 36
     },
     "light-set-finlandNightSr3-car" : {
-      "hash" : "b8eff880127a33e9",
-      "triangles" : 396
+      "hash" : "9cdf21dce554b903",
+      "triangles" : 370
     },
     "light-set-finlandNightSr3-centre" : {
       "hash" : "289accb5a11719fd",
@@ -64,8 +64,8 @@
       "triangles" : 96
     },
     "light-set-finlandNightSr3Far-car" : {
-      "hash" : "f5dbfe9aa9cd4cd0",
-      "triangles" : 84
+      "hash" : "7407368c1aea8185",
+      "triangles" : 74
     },
     "light-set-finlandNightSr3Far-centre" : {
       "hash" : "1b43904be5c796a5",
@@ -84,8 +84,8 @@
       "triangles" : 36
     },
     "set-finlandNight-car" : {
-      "hash" : "4e55543915effc7e",
-      "triangles" : 6790
+      "hash" : "52a0a8a4228a8126",
+      "triangles" : 5872
     },
     "set-finlandNight-centre" : {
       "hash" : "399a0df443941ab2",
@@ -108,8 +108,8 @@
       "triangles" : 4560
     },
     "set-finlandNightFar-car" : {
-      "hash" : "899cc9d30d17c10a",
-      "triangles" : 2904
+      "hash" : "c1f002f1b23afa09",
+      "triangles" : 2184
     },
     "set-finlandNightFar-centre" : {
       "hash" : "38efb5bfaed403e2",
@@ -132,8 +132,8 @@
       "triangles" : 2190
     },
     "set-finlandNightSr3-car" : {
-      "hash" : "4e55543915effc7e",
-      "triangles" : 6790
+      "hash" : "52a0a8a4228a8126",
+      "triangles" : 5872
     },
     "set-finlandNightSr3-centre" : {
       "hash" : "399a0df443941ab2",
@@ -156,8 +156,8 @@
       "triangles" : 4560
     },
     "set-finlandNightSr3Far-car" : {
-      "hash" : "899cc9d30d17c10a",
-      "triangles" : 2904
+      "hash" : "c1f002f1b23afa09",
+      "triangles" : 2184
     },
     "set-finlandNightSr3Far-centre" : {
       "hash" : "38efb5bfaed403e2",

@@ -524,6 +524,11 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DKyushuN700.key]
         // Decision 2301: the Puyuma.
         + [Map3DTEMU2000.key]
+        // Decision 2347: the Finnish night train behind either locomotive.
+        + finlandNight
+
+    /// Decision 2347: the Finnish night train's two sets.
+    static let finlandNight = [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key]
 
     /// Decision 1458: the eight Kansai cars of wave 3.
     static let kansaiWave3 = ["osakaMetro400", "osakaMetro66", "jrWest321", "jrWest207", "kintetsu5820", "kintetsu8A",
@@ -552,6 +557,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
     /// tender (decision 1353), and the Finnish intercity's (decision 2310).
     static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", Map3DFinlandSr2.key, Map3DFinlandSr3.key, "BLUE"]).map { "set-\($0)-head" })
         .union(["set-taoyuanAirport2000-tail", "set-mtrAirportExpress-tail", "set-SUMMER-tender"])
+        // Decision 2347: of the night train only the sleeping cars' doors open.
+        .union(finlandNight.flatMap { key in ["head", "panto", "fourth", "centre", "tail"].map { "set-\(key)-\($0)" } })
 
     /// Decision 1342: each door of the table is its run of triangles, all
     /// on its wall and within its outline, the outline their very bounds
@@ -654,8 +661,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2301: the TEMU2000 adds 3 meshes and 4 doors on each of six roles.
         // decision 2306: the TEMU1000 adds 3 meshes and 4 doors on each of four roles.
         // decision 2310: the Finnish intercity adds 2 meshes and 4 doors on the coach and the control car of each of its two sets.
-        XCTAssertEqual(used.count, 283)
-        XCTAssertEqual(doors, 2428)
+        // decision 2347: the Finnish sleeping car adds 1 mesh and 2 doors on each of the night train's two sets.
+        XCTAssertEqual(used.count, 284)
+        XCTAssertEqual(doors, 2432)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right
