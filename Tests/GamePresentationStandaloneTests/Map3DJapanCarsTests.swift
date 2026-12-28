@@ -81,9 +81,10 @@ final class Map3DJapanCarsTests: XCTestCase {
         return all
     }
 
-    /// On Japanese streets, ~22% of non-scooter cars are kei wagons and ~8%
-    /// (decision 2313; 28% and 12% before) are kei trucks (white/silver), with no Taiwan yellow taxis; other
-    /// regions never spawn Japanese kei cars.
+    /// On the Kansai map's streets, 15 of the 94 vehicles that are neither
+    /// scooters nor buses are kei wagons and 10 kei trucks (decision 2336;
+    /// white/silver), with no Taiwan yellow taxis; other regions never
+    /// spawn Japanese kei cars.
     func testJapaneseRoadMixAndRegionIsolation() throws {
         let white = Map3DStreetLife.carPaints[0]
         let silver = Map3DStreetLife.carPaints[2]
@@ -94,8 +95,8 @@ final class Map3DJapanCarsTests: XCTestCase {
             let cars = sample.filter { !$0.model.isScooter && !$0.model.isBus }
             let wagons = cars.filter { $0.model == .keiWagon }
             let trucks = cars.filter { $0.model == .keiTruck }
-            XCTAssertEqual(Float(wagons.count) / Float(cars.count), 0.22, accuracy: 0.03, "keiWagon share (scooters \(scooters))")
-            XCTAssertEqual(Float(trucks.count) / Float(cars.count), 0.08, accuracy: 0.02, "keiTruck share (scooters \(scooters))")
+            XCTAssertEqual(Float(wagons.count) / Float(cars.count), 0.15 / 0.94, accuracy: 0.02, "keiWagon share (scooters \(scooters))")
+            XCTAssertEqual(Float(trucks.count) / Float(cars.count), 0.10 / 0.94, accuracy: 0.02, "keiTruck share (scooters \(scooters))")
             XCTAssertFalse(cars.contains { $0.tint == yellow }, "no Taiwan yellow taxis in Japan")
             XCTAssertTrue(trucks.allSatisfy { $0.tint == white || $0.tint == silver }, "kei trucks in white or silver only")
             let whiteShare = Float(trucks.filter { $0.tint == white }.count) / Float(trucks.count)

@@ -4,6 +4,7 @@ import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Lane
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Path
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.SignalRoad
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -80,8 +81,8 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
 
     val isEmpty: Boolean get() = roads.isEmpty()
 
-    /** The lanes to drive, none under [boxes]: a town's main roads, as busy as a town centre's. */
-    fun lanes(boxes: List<Box>, taipei: Boolean): List<Lane> {
+    /** The lanes to drive, none under [boxes]: a town's main roads, as busy as a town centre's, with [area]'s vehicles. */
+    fun lanes(boxes: List<Box>, area: TrafficArea): List<Lane> {
         val open = roads.map { road -> road.open(boxes.mapNotNull { under(road, it) }) }
         return roads.indices.flatMap { index ->
             val road = roads[index]
@@ -97,7 +98,7 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
                     seedX = road.x(from).roundToInt(),
                     seedZ = road.z(from).roundToInt(),
                     buses = true,
-                    taipei = taipei,
+                    area = area,
                     stops = stops.filter { it.at > from + LEAST_BEFORE_STOP && it.at < to - LEAST_BEFORE_STOP }.map { it.copy(at = it.at - from) },
                 )
             }

@@ -86,6 +86,7 @@ Taiwan's 3D map has new models for HSR Taoyuan & A18, Miaoli, Tainan & Shalun, T
 Taiwan's 3D map has the whole Changhua Roundhouse yard: twelve open stalls with their smokejacks, the turntable in its brick pit, the viewing deck and two oil tanks.	台湾の3D地図で、彰化扇形車庫の構内全体を再現しました。煙出しの付いた12線の車庫、れんが造りのピットにある転車台、展望デッキ、2基の油タンクがあります。
 Taiwan's 3D maps show the latest buildings: ones put up or mapped since September appear, and ones pulled down are gone.	台湾の3D地図の建物を最新にしました。9月以降に建った・描かれた建物が現れ、取り壊された建物は消えました。
 Taiwan's EMU3000 Tze-Chiang has a new 3D model, with a rounder black front, recessed windows, a grey roof and a wider red band.	台鉄のEMU3000形新自強号が新しい3Dモデルになりました。黒い前面が丸みを帯び、窓に奥行きが付き、屋根は灰色に、肩の赤帯も太くなりました。
+Taiwan's EMU800 commuter train has a new 3D model, with a smooth silver nose, a rounder yellow smile, blue and yellow bands across the doors and detailed roof and underfloor equipment.	台鉄のEMU800形通勤電車が新しい3Dモデルになりました。銀色の先頭部がより丸くなめらかに、黄色いスマイルがはっきりし、青と黄の帯がドアまでつながり、屋根上と床下の機器も細かくなりました。
 Taiwan's EMU900 commuter train has a new 3D model, with a curved black face, a smile-shaped white light strip, recessed windows and detailed roof and underfloor equipment.	台鉄のEMU900形通勤電車が新しい3Dモデルになりました。黒い前面が曲面になり、白い光のラインがほほえむような形に、窓には奥行きがつき、屋根上と床下の機器も細かくなりました。
 Taiwan's Puyuma tilting train has a new 3D model, with a smooth rounded nose, recessed windows and doors that slide open at stations.	台鉄の普悠瑪号が新しい3Dモデルになりました。先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅でドアが開きます。
 Taiwan's Taroko tilting train has a new 3D model, with a smooth egg-shaped nose, recessed windows and plug doors that move out and slide open at stations.	台鉄の太魯閣号が新しい3Dモデルになりました。先頭部がなめらかな卵形になり、窓に奥行きがつき、駅ではドアが外へせり出してから横に開きます。
@@ -195,6 +196,7 @@ Tap Station… first.	先に「駅…」をタップしてください。
 Tap Station… to see who rides	「駅…」をタップして利用者を見る
 Tap a Station on the Map First	先に地図で駅をタップ
 Tap a cell to zone it, or choose Draw to zone many at once.	タップで1マスを指定。「描く」に切り替えると、広い範囲をまとめて指定できます。
+Tap a city stamp or a landmark postcard in the railway passport to see what is still to do and how to frame the picture. You can share the postcards too.	鉄道パスポートの都市スタンプと絵はがきをタップして開けるようになりました。残りの条件や撮り方を確かめたり、絵はがきを共有したりできます。
 Tap a single track: a loop {0} long goes beside it, with a signal station.	単線をタップしてください：横に長さ{0}の待避線と信号場を設けます。
 Tap a station first.	先に駅をタップしてください。
 Tap a station for a bus that brings riders to your trains, or a road to start a city bus route between stops.	駅をタップすると列車へ客を運ぶバス、道路をタップすると停留所間を走る市内バスの路線を始めます。

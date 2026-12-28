@@ -370,6 +370,11 @@ public struct Map3DStreetLife: Sendable {
         /// Decision 1037: whether its middle is in Taipei City, where
         /// fewer of its vehicles are scooters (``Map3DStreetScooters``).
         public var taipei = false
+        /// Decision 2336: whether it is in Kyushu, and whether it is one of
+        /// Finland's summer months, when a few motorcycles are out
+        /// (``Map3DTrafficArea``).
+        public var kyushu = false
+        public var summer = false
         /// Decision 596: where its traffic stops for the signals.
         public var stops: [Stop] = []
         /// Decision 596: its vehicles' trips each way it has stops,
@@ -575,10 +580,12 @@ public struct Map3DStreetLife: Sendable {
     /// The buses' paint: the reference's street scene's (HANDOFF §4.3:
     /// teal, blue, white, green), the colours of Taiwan's city buses.
     public static let busPaints: [UInt32] = [0x3E8C8C, 0x4E78A8, 0xF2F2F0, 0x5E9A78].map(Map3DColor.rgb)
-    /// One vehicle in this many on a road buses run on is a bus; at most
-    /// ``mostBuses`` are drawn (the model's budget,
+    /// No place's buses are drawn for more of its roads' places than this
+    /// (decision 2336: ``Map3DTrafficMix/busDraw(scooters:beside:)``, one
+    /// vehicle in twenty everywhere before); at most ``mostBuses`` are drawn
+    /// (the model's budget,
     /// `docs/research/MESHY_TRIAL_MODEL_SPEC_2026-10-17.md`).
-    public static let busShare: Float = 0.05
+    public static let busShare: Float = 0.07
     public static let mostBuses = 30
     /// A bus takes a place only where the vehicles are this far apart, so
     /// that, with each one's start drawn up to 0.4 of it early, the car
@@ -777,12 +784,12 @@ public struct Map3DStreetLife: Sendable {
         let besideSide = scooterSide - Self.beside.across
         /// The vehicle `along` the lane's path going `direction`, and the
         /// one beside it.
-        func draw(_ vehicle: Vehicle, special: (kind: Map3DStreetVehiclesWaveB1.Kind, tint: UInt32)?, along: Float, direction: Float) {
+        func draw(_ vehicle: Vehicle, along: Float, direction: Float) {
             let place = lane.path.at(along)
-            if let special {
+            if let prototype = vehicle.prototype {
                 let foot = place.point + place.right * (carSide * direction * keep)
-                let ends = min(max(min(along, length - along) / max(special.kind.size(far: false).length, 4), 0), 1)
-                addWaveB1(special.kind, at: foot, forward: place.along * direction, tint: special.tint, ends: ends, to: &frame,
+                let ends = min(max(min(along, length - along) / max(prototype.size(far: false).length, 4), 0), 1)
+                addWaveB1(prototype, at: foot, forward: place.along * direction, tint: vehicle.tint, ends: ends, to: &frame,
                           target: target, reach: reach, eye: eye, clearOf: buses)
                 return
             }
@@ -812,25 +819,19 @@ public struct Map3DStreetLife: Sendable {
                                                  region: region)
                     if vehicle.model.isBus {
                         // Past the budget's buses, a car in its place.
-                        if shownBuses >= mostBuses { vehicle = Vehicle(model: .car, tint: vehicle.tint, beside: nil, jitter: vehicle.jitter) }
+                        if shownBuses >= mostBuses { vehicle = Vehicle(kind: .saloon, model: .car, tint: vehicle.tint, jitter: vehicle.jitter) }
                         shownBuses += 1
                     }
-                    let special = Map3DStreetVehiclesWaveB1.streetSelection(
-                        index: slot, count: schedule.count, lane: lane, direction: direction, spacing: spacing, baseModel: vehicle.model
-                    )
-                    draw(vehicle, special: special, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
+                    draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
                 }
                 continue
             }
             for index in 0..<count where frame.totalVehicles < budget {
                 let vehicle = Self.vehicle(index, of: count, lane: lane, direction: direction, spacing: spacing, buses: frame.buses < mostBuses,
                                            besides: besides, region: region)
-                let special = Map3DStreetVehiclesWaveB1.streetSelection(
-                    index: index, count: count, lane: lane, direction: direction, spacing: spacing, baseModel: vehicle.model
-                )
                 let start = (Float(index) + 0.4 * vehicle.jitter) * spacing
                 let travelled = (Double(start) + Double(lane.speed) * (signals ?? time)).truncatingRemainder(dividingBy: Double(length))
-                draw(vehicle, special: special, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
+                draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
             }
         }
     }
@@ -898,7 +899,7 @@ public struct Map3DStreetLife: Sendable {
                 vehicle($0, of: slots, lane: lane, direction: direction, spacing: spacing, buses: true, besides: besides, region: region)
             }
             let entries = vehicles.indices.map { -(Double($0) + 0.4 * Double(vehicles[$0].jitter)) * way.lap / Double(slots) }
-            let halves = vehicles.map { ($0.model.half, $0.model.half + ($0.beside == nil ? 0 : Self.beside.behind)) }
+            let halves = vehicles.map { ($0.half, $0.half + ($0.beside == nil ? 0 : Self.beside.behind)) }
             schedules.append(Map3DStreetStops.Schedule(direction: direction, way: way, entries: entries, halves: halves))
         }
         return schedules
@@ -906,92 +907,103 @@ public struct Map3DStreetLife: Sendable {
 
     /// A lane's vehicle: what it is, its paint and the scooter beside it.
     struct Vehicle {
+        /// Decision 2336: what the place's table counts it as.
+        let kind: Map3DTrafficKind
+        /// Its model in the pack: with a `prototype`, what it would be
+        /// without.
         let model: Map3DStreetModel
+        /// Decision 2336: the prototype it is drawn as instead, if any (a
+        /// lorry, Japan's or Finland's taxi, one of decision 1666's).
+        var prototype: Map3DStreetVehiclesWaveB1.Kind?
         let tint: UInt32
-        let beside: (model: Map3DStreetModel, tint: UInt32)?
+        var beside: (model: Map3DStreetModel, tint: UInt32)?
         /// How far after its place it starts, as a share of the spacing.
         let jitter: Float
+
+        /// Half its length as drawn, metres.
+        var half: Float { prototype?.halfLength ?? model.half }
     }
 
     /// Place `index` of `count` on `lane` going `direction`, its places
     /// `spacing` apart: a bus where `buses` allow one, a scooter beside a
     /// lone one where `besides` allow it.
-    /// Decision 743: in Hong Kong (`region`), its double-deckers (one bus
-    /// in seven single-deck), taxis, minibuses and few motorcycles, none
-    /// riding beside another.
+    /// Decision 2336: what each is, by ``Map3DTrafficMix``'s table of the
+    /// place `region` and `lane` are in.
     static func vehicle(_ index: Int, of count: Int, lane: Lane, direction: Float, spacing: Float, buses: Bool, besides: Bool,
                         region: Map3DStreetRegion = .taiwan) -> Vehicle {
         let draw = { (index: Int, salt: Int32) in map3DRandom(lane.seed.0 &+ Int32(index), lane.seed.1 &+ Int32(direction), salt: salt) }
         let r = { (salt: Int32) in draw(index, salt) }
-        let kind = r(2)
-        var model: Map3DStreetModel
-        let bus = lane.buses && spacing >= Self.busSpacing && buses && r(5) < Self.busShare
-            && (count == 1 || draw((index + count - 1) % count, 5) >= Self.busShare)
-        if region == .hongKong {
-            model = bus ? (r(6) < 0.86 ? .doubleDecker : .midiBus) : Map3DHongKongVehicles.streetModel(kind, scooters: lane.scooters)
-            if let paint = Map3DHongKongVehicles.paint(model, pick: r(3)) {
-                return Vehicle(model: model, tint: paint, beside: nil, jitter: r(1))
-            }
-            // Private cars without Taiwan's taxi yellow (the last).
-            let paints = model.isBus ? Self.busPaints : model.isScooter ? Self.scooterPaints : Array(Self.carPaints.dropLast())
-            if model.isScooter { model = .stepScooter }
-            return Vehicle(model: model, tint: paints[min(Int(r(3) * Float(paints.count)), paints.count - 1)], beside: nil, jitter: r(1))
+        func paint(of paints: some RandomAccessCollection<UInt32>, _ salt: Int32 = 3) -> UInt32 {
+            paints[paints.index(paints.startIndex, offsetBy: min(Int(r(salt) * Float(paints.count)), paints.count - 1))]
         }
-        if bus {
+        let area = Map3DTrafficArea(region, lane: lane), mix = area.mix
+        let extra = besides && area.ridesBeside ? Map3DStreetScooters.beside : 0
+        let busDraw = mix.busDraw(scooters: lane.scooters, beside: extra)
+        let previous = (index + count - 1) % count
+        if lane.buses, spacing >= Self.busSpacing, buses, r(5) < busDraw, count == 1 || draw(previous, 5) >= busDraw {
             let variant = r(6)
-            model = variant < 0.40 ? .lowFloorBus : variant < 0.60 ? .coachBus : variant < 0.90 ? .midiBus : .bus
-        } else if region == .japan {
-            let scooterShare: Float = lane.scooters ? Map3DStreetScooters.drawnShare(.japan, taipei: false) : 0
-            if kind < scooterShare {
-                // Decision 1037: Japan's few, the 125 cc step-through alone,
-                // none riding beside another or two up.
-                model = .stepScooter
-            } else {
-                // Decision 1203: Japan's kei wagon and kei truck alongside
-                // regular cars on Japanese streets and motorways.
-                let carShare = scooterShare < 1 ? (kind - scooterShare) / (1 - scooterShare) : 0
-                model = Map3DJapanCars.streetModel(carShare)
+            // Hong Kong's: seventeen in twenty double-deckers.
+            let model: Map3DStreetModel = region == .hongKong ? (variant < 0.85 ? .doubleDecker : .midiBus)
+                : variant < 0.40 ? .lowFloorBus : variant < 0.60 ? .coachBus : variant < 0.90 ? .midiBus : .bus
+            return Vehicle(kind: .bus, model: model, tint: Map3DHongKongVehicles.paint(model, pick: r(3)) ?? paint(of: Self.busPaints), jitter: r(1))
+        }
+        // Private cars without Taiwan's taxi yellow (the last).
+        let privatePaint = paint(of: Self.carPaints.dropLast())
+        func car(_ kind: Map3DTrafficKind, _ model: Map3DStreetModel, _ prototype: Map3DStreetVehiclesWaveB1.Kind? = nil, tint: UInt32? = nil) -> Vehicle {
+            Vehicle(kind: kind, model: model, prototype: prototype, tint: tint ?? privatePaint, jitter: r(1))
+        }
+        func van() -> Vehicle {
+            let special = Map3DStreetVehiclesWaveB1.streetSelection(index: index, count: count, lane: lane, direction: direction, spacing: spacing, baseModel: .van)
+            return car(.van, .van, special?.kind, tint: special?.tint)
+        }
+        let (kind, within) = mix.vehicle(r(2), scooters: lane.scooters, beside: extra)
+        switch kind {
+        case .saloon, .bus: return car(.saloon, .car)
+        case .suv: return car(.suv, .suv)
+        case .keiWagon: return car(.keiWagon, .keiWagon)
+        case .keiTruck: return car(.keiTruck, .keiTruck, tint: Map3DJapanCars.paint(.keiTruck, pick: r(3)))
+        case .minibus: return car(.minibus, .minibus, tint: Map3DHongKongVehicles.paint(.minibus, pick: r(3)))
+        case .van: return van()
+        case .taxi:
+            switch region {
+            // Decision 838: Taiwan's in its yellow, with its sign.
+            case .taiwan: return car(.taxi, .yellowTaxi, tint: Self.carPaints[Self.carPaints.count - 1])
+            case .hongKong: return car(.taxi, .taxi, tint: Map3DHongKongVehicles.paint(.taxi, pick: r(3)))
+            case .japan: return car(.taxi, .yellowTaxi, .japanTaxi, tint: Map3DTaxis.paint(region, pick: r(3)))
+            case .finland: return car(.taxi, .yellowTaxi, .finlandTaxi, tint: Map3DTaxis.paint(region, pick: r(3)))
             }
-        } else if lane.scooters, region.hasScooters {
-            // Decision 1037: Taipei City's share of scooters, or the rest
-            // of Taiwan's, two up in decision 446's share of them.
-            let scooters = Map3DStreetScooters.slotShare(drawn: Map3DStreetScooters.drawnShare(region, taipei: lane.taipei))
-            let lone = scooters * (1 - Map3DStreetScooters.pairShare)
-            model = kind < lone ? .scooter : kind < scooters ? .scooterPair : Map3DTaiwanCars.streetModel((kind - scooters) / (1 - scooters))
-        } else if region == .finland {
-            model = Map3DFinlandCars.streetModel(kind)
-        } else {
-            model = Map3DTaiwanCars.streetModel(kind)
+        case .heavyTruck:
+            // Not down a side street 5 m wide, nor where the places are too
+            // close for it: a van there. Beside a place that may be a bus's,
+            // or behind another lorry, only where both have room.
+            let longNext = [previous, (index + 1) % count].contains { draw($0, 5) < Self.busShare }
+                || mix.vehicle(draw(previous, 2), scooters: lane.scooters, beside: extra).kind == .heavyTruck
+            func fits(_ lorry: Map3DStreetVehiclesWaveB1.Kind) -> Bool {
+                spacing >= lorry.minimumSpacing && (!longNext || 0.6 * spacing > lorry.halfLength + Self.longestHalf)
+            }
+            guard lane.half >= 3.5, fits(area.heavyTruck) else { return van() }
+            if let special = Map3DStreetVehiclesWaveB1.streetSelection(index: index, count: count, lane: lane, direction: direction, spacing: spacing, baseModel: .van, heavyTruck: true),
+               fits(special.kind) {
+                return car(.heavyTruck, .van, special.kind, tint: special.tint)
+            }
+            return car(.heavyTruck, .van, area.heavyTruck, tint: Map3DStreetVehiclesWaveB1.fleetTint(for: area.heavyTruck, pick: r(3)))
+        case .scooter:
+            let paint = paint(of: Self.scooterPaints)
+            // Decision 1037: elsewhere than in Taiwan the 125 cc step-through
+            // alone, none riding beside another or two up.
+            guard area.ridesBeside else { return car(.scooter, .stepScooter, tint: paint) }
+            let lone = within < 1 - Map3DStreetScooters.pairShare
+            var scooter = car(.scooter, Self.scooter(lone ? .scooter : .scooterPair, pick: r(7)), tint: paint)
+            if lone, besides, r(8) < Self.beside.share {
+                scooter.beside = (Self.scooter(.scooter, pick: r(10)), Self.scooterPaints[min(Int(r(9) * Float(Self.scooterPaints.count)), Self.scooterPaints.count - 1)])
+            }
+            return scooter
         }
-        // Decision 802: private cars without Taiwan's taxi yellow (the
-        // last) where the taxis are not yellow. Decision 1203: Japanese kei
-        // trucks keep to white and silver.
-        let tint: UInt32
-        if let japanPaint = Map3DJapanCars.paint(model, pick: r(3)) {
-            tint = japanPaint
-        } else if model == .yellowTaxi, let taxiPaint = Map3DTaxis.paint(region, pick: r(3)) {
-            tint = taxiPaint
-        } else if !model.isBus, !model.isScooter, region.hasYellowTaxis {
-            // Decision 2313: as many of the cars in the taxis' yellow as the
-            // place has taxis, the rest in the private cars' paints.
-            let own = 1 - Map3DTaxis.carShare(region, taipei: lane.taipei), pick = r(3)
-            let paints = Self.carPaints.dropLast()
-            tint = pick >= own ? Self.carPaints[paints.count] : paints[min(Int(pick / own * Float(paints.count)), paints.count - 1)]
-        } else {
-            let paints = model.isBus ? Self.busPaints : model.isScooter ? Self.scooterPaints : Array(Self.carPaints.dropLast())
-            tint = paints[min(Int(r(3) * Float(paints.count)), paints.count - 1)]
-        }
-        // Decision 838: a car in the taxis' yellow is a taxi, with its sign.
-        if !model.isBus, !model.isScooter, region.hasYellowTaxis, tint == Self.carPaints.last { model = .yellowTaxi }
-        let lone = model == .scooter
-        if model.isScooter { model = Self.scooter(model, pick: r(7)) }
-        var beside: (model: Map3DStreetModel, tint: UInt32)?
-        if lone, besides, r(8) < Self.beside.share {
-            let paint = Self.scooterPaints[min(Int(r(9) * Float(Self.scooterPaints.count)), Self.scooterPaints.count - 1)]
-            beside = (Self.scooter(.scooter, pick: r(10)), paint)
-        }
-        return Vehicle(model: model, tint: tint, beside: beside, jitter: r(1))
     }
+
+    /// Decision 2336: half the longest vehicle of the streets and a gap,
+    /// metres (decision 1666's flatbed, 13.2 m).
+    static let longestHalf: Float = 6.8
 
     /// One vehicle of `model` at `foot`: shrinking away at the edge of
     /// `reach` and the road's `ends`, and beside the player's buses;
@@ -1024,7 +1036,7 @@ public struct Map3DStreetLife: Sendable {
                            to frame: inout Frame, target: Map3DPoint, reach: Float, eye: Float,
                            clearOf buses: [(point: Map3DPoint, along: Map3DPoint)]) {
         let away = Map3DPoint(foot.x - target.x, 0, foot.z - target.z).length
-        let size = Self.fade(away, reach: reach) * ends * Self.giveWay(at: foot, to: buses)
+        let size = Self.fade(away, reach: reach) * ends * Self.giveWay(at: foot, half: kind.halfLength, to: buses)
         guard size > 0 else { return }
         let far = kind.isFarPassengerLOD || (eye * eye + away * away).squareRoot() >= Map3DStreetVehiclesWaveB1.specialFarReach
         let prototype = Map3DStreetVehiclesWaveB1.prototypeIndex(for: kind, far: far)
@@ -1055,15 +1067,17 @@ extension Map3DStreetLife {
     static let busClearance: (along: Float, across: Float, fade: Float) = (8.5, 2.2, 5)
 
     /// How much of a road's vehicle at `foot` is drawn beside the player's
-    /// `buses`: none over one, shrinking as one comes near along its way.
-    static func giveWay(at foot: Map3DPoint, to buses: [(point: Map3DPoint, along: Map3DPoint)]) -> Float {
+    /// `buses`: none over one, shrinking as one comes near along its way;
+    /// decision 2336: from farther off the longer than a car it is (`half`
+    /// its length, metres).
+    static func giveWay(at foot: Map3DPoint, half: Float = 2.3, to buses: [(point: Map3DPoint, along: Map3DPoint)]) -> Float {
         var size: Float = 1
         for bus in buses {
             let offset = Map3DPoint(foot.x - bus.point.x, 0, foot.z - bus.point.z)
             let across = abs(offset.x * -bus.along.z + offset.z * bus.along.x)
             guard across < busClearance.across else { continue }
             let along = abs(offset.x * bus.along.x + offset.z * bus.along.z)
-            size = min(size, min(max((along - busClearance.along) / busClearance.fade, 0), 1))
+            size = min(size, min(max((along - busClearance.along - max(half - 2.3, 0)) / busClearance.fade, 0), 1))
         }
         return size
     }
@@ -1230,6 +1244,8 @@ extension Map3DScene.Builder {
                     let metre = Double(WorldCoordinate.unitsPerMetre)
                     lane.taipei = Map3DStreetScooters.contains(outline, x: Double(middle.x) * metre + originX, y: Double(middle.z) * metre + originY)
                 }
+                lane.kyushu = state.streets.kyushu
+                lane.summer = state.streets.summer
                 if let markings {
                     lane.stops = Self.laneStops(path, stops: markings.stops)
                     lane.schedules = Map3DStreetLife.schedules(of: lane, region: streetLife.region)

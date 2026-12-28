@@ -71,27 +71,36 @@ public struct RailPassportPresenter: Hashable, Sendable {
             return Region(
                 id: region, title: Self.title(of: region, in: language),
                 figure: "\(done.unlockedStamps + done.postcards)/\(done.totalStamps + done.totalPostcards)",
-                stamps: RailPassportStampCatalogue.stamps(in: region).map { stamp in
-                    let status = RailPassportEngine.status(of: stamp, in: progress)
-                    let stations = min(status.stationStops, status.requiredStationStops), photos = min(status.postcards, status.requiredPostcards)
-                    var counts = [say("Stations", "車站", "駅") + " \(stations)/\(status.requiredStationStops)"]
-                    if status.requiredPostcards > 0 { counts.append(say("Postcards", "明信片", "絵はがき") + " \(photos)/\(status.requiredPostcards)") }
-                    let emblem = RailPassportStampEmblems.emblem(stampID: stamp.id)
-                    return Stamp(id: stamp.id, name: stamp.name.text(in: language), frame: stamp.frameShape,
-                                 emblem: emblem, emblemLabel: emblem?.label.text(in: language), isUnlocked: status.isUnlocked, counts: counts,
-                                 share: Double(stations + photos) / Double(max(status.requiredStationStops + status.requiredPostcards, 1)),
-                                 detail: (status.isUnlocked ? stamp.rewardText : stamp.unlockHint).text(in: language),
-                                 state: status.isUnlocked ? say("Unlocked", "已解鎖", "解放済み") : say("Locked", "未解鎖", "未解放"))
-                },
-                postcards: PostcardCatalogue.spots(in: region).map { spot in
-                    let isCollected = progress.postcards.contains(spot.id), isFromTheTrain = spot.vantage == .trainWindow
-                    return Postcard(id: spot.id, title: spot.title.text(in: language), isCollected: isCollected,
-                                    state: Self.collected(isCollected, in: language), isFromTheTrain: isFromTheTrain,
-                                    vantage: isFromTheTrain ? say("From a train window", "車窗可拍", "車窓から") : say("Free camera", "自由鏡頭", "自由カメラ"),
-                                    settings: Self.settings(of: spot, in: language), tip: spot.tip.text(in: language))
-                }
+                stamps: RailPassportStampCatalogue.stamps(in: region).map { Self.stamp($0, in: progress, language) },
+                postcards: PostcardCatalogue.spots(in: region).map { Self.postcard($0, in: progress, language) }
             )
         }
+    }
+
+    private static func stamp(_ stamp: RailPassportStamp, in progress: RailPassportProgress, _ language: DisplayLanguage) -> Stamp {
+        func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
+        let status = RailPassportEngine.status(of: stamp, in: progress)
+        let done = done(status)
+        var counts = [say("Stations", "車站", "駅") + " \(done.stations)/\(status.requiredStationStops)"]
+        if status.requiredPostcards > 0 { counts.append(say("Postcards", "明信片", "絵はがき") + " \(done.postcards)/\(status.requiredPostcards)") }
+        let emblem = RailPassportStampEmblems.emblem(stampID: stamp.id)
+        return Stamp(id: stamp.id, name: stamp.name.text(in: language), frame: stamp.frameShape,
+                     emblem: emblem, emblemLabel: emblem?.label.text(in: language), isUnlocked: status.isUnlocked, counts: counts,
+                     share: Double(done.stations + done.postcards) / Double(max(status.requiredStationStops + status.requiredPostcards, 1)),
+                     detail: (status.isUnlocked ? stamp.rewardText : stamp.unlockHint).text(in: language),
+                     state: status.isUnlocked ? say("Unlocked", "已解鎖", "解放済み") : say("Locked", "未解鎖", "未解放"))
+    }
+
+    /// What counts towards the stamp: no more than it asks for.
+    private static func done(_ status: RailPassportStampStatus) -> (stations: Int, postcards: Int) {
+        (min(status.stationStops, status.requiredStationStops), min(status.postcards, status.requiredPostcards))
+    }
+
+    private static func postcard(_ spot: PostcardSpot, in progress: RailPassportProgress, _ language: DisplayLanguage) -> Postcard {
+        let isCollected = progress.postcards.contains(spot.id)
+        return Postcard(id: spot.id, title: spot.title.text(in: language), isCollected: isCollected, state: collected(isCollected, in: language),
+                        isFromTheTrain: spot.vantage == .trainWindow, vantage: vantage(of: spot, in: language),
+                        settings: settings(of: spot, in: language), tip: spot.tip.text(in: language))
     }
 
     public static func title(of region: StationPassportRegion, in language: DisplayLanguage) -> String {
@@ -122,6 +131,12 @@ public struct RailPassportPresenter: Hashable, Sendable {
         (isCollected ? RailPassportText("Collected", "已收集", "獲得済み") : RailPassportText("Not collected", "未收集", "未獲得")).text(in: language)
     }
 
+    /// Where a postcard is best taken from.
+    public static func vantage(of spot: PostcardSpot, in language: DisplayLanguage) -> String {
+        (spot.vantage == .trainWindow ? RailPassportText("From a train window", "車窗可拍", "車窓から")
+            : RailPassportText("Free camera", "自由鏡頭", "自由カメラ")).text(in: language)
+    }
+
     /// The lens, the hour and the exposure that suit a postcard.
     public static func settings(of spot: PostcardSpot, in language: DisplayLanguage) -> String {
         [lens(of: spot), hour(spot.recommendedTimeOfDay, in: language), spot.recommendedEV.text].joined(separator: " · ")
@@ -144,6 +159,166 @@ public struct RailPassportPresenter: Hashable, Sendable {
     public static func apply(_ spot: PostcardSpot, in language: DisplayLanguage) -> String {
         let lens = lens(of: spot), exposure = spot.recommendedEV.text
         return RailPassportText("Use \(lens), \(exposure)", "套用 \(lens)、\(exposure)", "\(lens)・\(exposure) にする").text(in: language)
+    }
+
+    // MARK: - One stamp
+
+    /// Decision 2339: a city's stamp, opened from its row.
+    public struct StampDetail: Hashable, Sendable, Identifiable {
+        /// As its row has it: the name, the frame, the emblem and how far it is.
+        public let stamp: Stamp
+        public let region: String
+        /// `75%`, rounded down: 100% only when it is unlocked.
+        public let percent: String
+        /// What it asks for, each with how much of that is done.
+        public let goals: [Goal]
+        public let hintTitle: String
+        public let hint: String
+        public let rewardTitle: String
+        public let reward: String
+        public let stationsTitle: String
+        /// How many stations of the city have been called at, and how many more it takes.
+        public let stationsLine: String
+        /// Their names, the first ``mostStations`` of them; `nil` for none yet.
+        public let stations: String?
+        /// All of the city's postcards, not only as many as the stamp asks for.
+        public let postcards: Count
+        public let spots: [Postcard]
+
+        public var id: String { stamp.id }
+
+        public struct Goal: Hashable, Sendable, Identifiable {
+            public enum Kind: String, Hashable, Sendable { case stations, postcards }
+            public let id: Kind
+            public let title: String
+            public let done: Int
+            public let total: Int
+            public var isDone: Bool { done >= total }
+            public var figure: String { "\(done) / \(total)" }
+        }
+    }
+
+    /// How many stations a stamp's page names before it only counts them.
+    public static let mostStations = 12
+
+    /// The page of `stampID`; `nil` for no such stamp. `name` gives a
+    /// station's name in `language` from the one the passport keeps
+    /// (``RailPassportProgress/stations``), which is said as it is without it.
+    public static func stampDetail(_ stampID: String, in progress: RailPassportProgress, language: DisplayLanguage,
+                                   name: (String) -> String? = { _ in nil }) -> StampDetail? {
+        guard let entry = RailPassportStampCatalogue.stamp(id: stampID) else { return nil }
+        func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
+        let status = RailPassportEngine.status(of: entry, in: progress), done = done(status)
+        var goals = [StampDetail.Goal(id: .stations, title: say("Stations called at", "停靠車站", "停車した駅"),
+                                      done: done.stations, total: status.requiredStationStops)]
+        if status.requiredPostcards > 0 {
+            goals.append(.init(id: .postcards, title: say("Postcards taken", "拍下明信片", "撮影した絵はがき"), done: done.postcards, total: status.requiredPostcards))
+        }
+        let visited = status.stationStops, missing = status.requiredStationStops - done.stations
+        let line = switch (visited, missing) {
+        case (0, _): say("None yet: \(missing) to go. Any real station in this area counts.",
+                         "還沒有，需要停靠 \(missing) 座。這一帶的實際車站都算。", "まだありません。あと\(missing)駅。この一帯の実在の駅ならどれでも数えます。")
+        case (_, 0): say("\(visited) called at: enough for this stamp.", "已停靠 \(visited) 座，車站達標了。", "\(visited)駅に停車済み。駅の条件は達成です。")
+        default: say("\(visited) called at, \(missing) to go. Any real station in this area counts.",
+                     "已停靠 \(visited) 座，還差 \(missing) 座。這一帶的實際車站都算。", "\(visited)駅に停車済み、あと\(missing)駅。この一帯の実在の駅ならどれでも数えます。")
+        }
+        let names = (progress.stations[stampID] ?? []).sorted().prefix(mostStations).map { name($0) ?? $0 }.joined(separator: say(", ", "、", "、"))
+        let rest = visited - mostStations
+        let spots = PostcardCatalogue.spots(stampID: stampID).map { postcard($0, in: progress, language) }
+        return StampDetail(
+            stamp: stamp(entry, in: progress, language), region: title(of: entry.region, in: language),
+            percent: "\((done.stations + done.postcards) * 100 / max(status.requiredStationStops + status.requiredPostcards, 1))%",
+            goals: goals, hintTitle: say("How to unlock it", "解鎖條件", "解放の条件"), hint: entry.unlockHint.text(in: language),
+            rewardTitle: say("When unlocked", "解鎖後", "解放すると"), reward: entry.rewardText.text(in: language),
+            stationsTitle: say("Stations", "車站", "駅"), stationsLine: line,
+            stations: visited == 0 ? nil : rest > 0 ? say("\(names) and \(rest) more", "\(names)，還有 \(rest) 座", "\(names)、ほか\(rest)駅") : names,
+            postcards: Count(title: say("Postcards here", "這一帶的明信片", "この一帯の絵はがき"), done: spots.count(where: \.isCollected), total: spots.count),
+            spots: spots
+        )
+    }
+
+    /// The names of the stations called at in the city of `stampID`, by the
+    /// name the passport keeps, for ``stampDetail(_:in:language:name:)``.
+    public static func stationNames(stampID: String, in progress: RailPassportProgress, railways: RealRailways?, language: DisplayLanguage) -> [String: String] {
+        guard let railways else { return [:] }
+        var names: [String: String] = [:]
+        for key in progress.stations[stampID] ?? [] {
+            // Of the stations of that name, the one in this city.
+            names[key] = railways.stations(named: key, near: nil).first { RailPassportStationMapper.stampID(of: $0) == stampID }?.name(in: language)
+        }
+        return names
+    }
+
+    // MARK: - One postcard
+
+    /// Decision 2339: a landmark's postcard, opened from its row.
+    public struct PostcardDetail: Hashable, Sendable, Identifiable {
+        /// As its row has it: the landmark, where from, the settings and the tip.
+        public let postcard: Postcard
+        public let region: String
+        /// The city stamp it counts for, for the postmark.
+        public let stamp: Stamp
+        /// `已收集` or `待拍攝`.
+        public let badge: String
+        public let guideTitle: String
+        /// The lens, where from, the hour and the exposure.
+        public let guide: [Advice]
+        public let tipTitle: String
+        public let shareLabel: String
+        /// The card in a few lines of text, to send.
+        public let shareText: String
+
+        public var id: String { postcard.id }
+
+        public struct Advice: Hashable, Sendable, Identifiable {
+            public enum Kind: String, Hashable, Sendable, CaseIterable { case lens, vantage, hour, exposure }
+            public let id: Kind
+            public let title: String
+            public let value: String
+        }
+    }
+
+    /// The card of `landmarkID`'s postcard; `nil` for a landmark with none.
+    public static func postcardDetail(_ landmarkID: String, in progress: RailPassportProgress, language: DisplayLanguage) -> PostcardDetail? {
+        guard let spot = PostcardCatalogue.spot(landmarkID: landmarkID), let entry = RailPassportStampCatalogue.stamp(id: spot.stampID) else { return nil }
+        func say(_ english: String, _ chinese: String, _ japanese: String) -> String { RailPassportText(english, chinese, japanese).text(in: language) }
+        let card = postcard(spot, in: progress, language), stamp = stamp(entry, in: progress, language), region = title(of: spot.region, in: language)
+        return PostcardDetail(
+            postcard: card, region: region, stamp: stamp,
+            badge: card.isCollected ? card.state : say("To take", "待拍攝", "未撮影"),
+            guideTitle: say("How to frame it", "取景建議", "撮り方のおすすめ"),
+            guide: [
+                .init(id: .lens, title: say("Lens", "建議焦段", "おすすめレンズ"), value: lens(of: spot)),
+                .init(id: .vantage, title: say("Where from", "取景位置", "撮る場所"), value: card.vantage),
+                .init(id: .hour, title: say("Time of day", "時段", "時間帯"), value: hour(spot.recommendedTimeOfDay, in: language)),
+                .init(id: .exposure, title: say("Exposure", "曝光", "露出"), value: spot.recommendedEV.text),
+            ],
+            tipTitle: say("Tip", "拍攝要點", "撮影のポイント"),
+            shareLabel: say("Share Postcard", "分享明信片", "絵はがきを共有"),
+            shareText: [
+                card.isCollected ? say("Postcard collected: \(card.title)", "收集到明信片：\(card.title)", "絵はがきを獲得：\(card.title)")
+                    : say("Next postcard to take: \(card.title)", "下一張想拍的明信片：\(card.title)", "次に撮りたい絵はがき：\(card.title)"),
+                "\(region) · \(stamp.name)", card.settings, card.tip,
+            ].joined(separator: "\n")
+        )
+    }
+
+    /// The pages' own titles.
+    public static func stampPageTitle(in language: DisplayLanguage) -> String {
+        RailPassportText("City stamp", "城市印章", "都市スタンプ").text(in: language)
+    }
+
+    public static func postcardPageTitle(in language: DisplayLanguage) -> String {
+        RailPassportText("Landmark postcard", "地標明信片", "名所の絵はがき").text(in: language)
+    }
+
+    /// For VoiceOver, what a tap on a stamp's or a postcard's row does.
+    public static func stampHint(in language: DisplayLanguage) -> String {
+        RailPassportText("Opens the stamp's page.", "打開印章詳情。", "スタンプの詳細を開きます。").text(in: language)
+    }
+
+    public static func postcardHint(in language: DisplayLanguage) -> String {
+        RailPassportText("Opens the postcard.", "打開明信片。", "絵はがきを開きます。").text(in: language)
     }
 
     // MARK: - While framing

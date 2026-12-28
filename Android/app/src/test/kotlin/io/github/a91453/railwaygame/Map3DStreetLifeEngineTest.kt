@@ -9,6 +9,8 @@ import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Streets
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.SignalRoad
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Window
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,9 +20,11 @@ import kotlin.math.roundToInt
 
 /**
  * Decision 2335: the street traffic's rules beside iOS's. `street_life_ios.txt`
- * is what `Map3DStreetLife` itself gave (on 2026-12-28): `V` which vehicle has
- * each place in each region, `S` how far along it is at a time as it waits at
- * the signals, `F` whole frames.
+ * is what `Map3DStreetLife` itself gave (on 2026-12-28, as decision 2336 has it):
+ * `V` which vehicle has each place in each area, on a main road, down a lane 5 m
+ * wide and where they are close; `S` how far along it is at a time as it waits
+ * at the signals, `F` whole frames; `M` and `P` the regions' own vehicles
+ * ([StreetRegionalVehiclesTest]).
  */
 class Map3DStreetLifeEngineTest {
     private val ios = checkNotNull(javaClass.classLoader?.getResource("street_life_ios.txt")).readText().trim().lines().map { it.split(" ") }
@@ -30,9 +34,9 @@ class Map3DStreetLifeEngineTest {
     private val bent = Path(floatArrayOf(0f, 0f, 0f, 1_200f, 3f, 160f, 2_000f, 0f, 0f))
 
     private fun lane(
-        taipei: Boolean = false, stops: List<Stop> = emptyList(), path: Path = bent, perHundred: Float = 4f, half: Float = 9f,
-        seedX: Int = -341, buses: Boolean = true,
-    ) = Lane(path, half, twoWay = true, speed = 11f, perHundred, scooters = true, seedX, seedZ = 7, buses, taipei, stops)
+        area: TrafficArea = TrafficArea.TAIWAN, stops: List<Stop> = emptyList(), path: Path = bent, perHundred: Float = 4f, half: Float = 9f,
+        seedX: Int = -341, buses: Boolean = true, scooters: Boolean = true,
+    ) = Lane(path, half, twoWay = true, speed = 11f, perHundred, scooters, seedX, seedZ = 7, buses, area, stops)
 
     private val stops = listOf(
         Stop(700f, 1f, SignalRoad.MAIN, 1), Stop(760f, -1f, SignalRoad.MAIN, 1), Stop(1_500f, 1f, SignalRoad.CROSS, 3), Stop(1_560f, -1f, SignalRoad.CROSS, 3),
@@ -41,63 +45,68 @@ class Map3DStreetLifeEngineTest {
     private fun hex(colour: Int) = Integer.toHexString(colour)
 
     @Test
-    fun theVehicleOfEveryPlaceIsIOSs_inEveryRegion() {
+    fun theVehicleOfEveryPlaceIsIOSs_inEveryArea() {
         val rows = ios.filter { it[0] == "V" }
-        assertEquals(400, rows.size)
-        assertEquals(StreetRegion.entries.toSet(), rows.map { StreetRegion.valueOf(it[1]) }.toSet())
+        assertEquals(7 * 2 * (40 + 16 + 16), rows.size)
+        assertEquals(TrafficArea.entries.toSet(), rows.map { TrafficArea.valueOf(it[1]) }.toSet())
         for (row in rows) {
-            val lane = lane(taipei = row[2] == "true")
-            val made = Map3DStreetLifeEngine.vehicle(row[4].toInt(), 70, lane, row[3].toFloat(), 25f, StreetRegion.valueOf(row[1]))
+            val lane = lane(TrafficArea.valueOf(row[1]), half = row[2].toFloat(), perHundred = row[3].toFloat(), scooters = row[4] == "true", buses = row[5] == "true")
+            val (count, spacing) = checkNotNull(Map3DStreetLifeEngine.places(lane, Map3DTrafficDensity.NORMAL))
+            val made = Map3DStreetLifeEngine.vehicle(row[7].toInt(), count, lane, row[6].toFloat(), spacing)
             val told = listOf(
-                made.model.swiftName, hex(made.tint), made.beside?.swiftName ?: "-", if (made.beside == null) "-" else hex(made.besideTint),
-                "%.5f".format(made.jitter), made.special?.meshKey ?: "-", if (made.special == null) "-" else hex(made.specialTint),
+                made.kind.swiftName, made.model.swiftName, hex(made.tint), made.beside?.swiftName ?: "-", if (made.beside == null) "-" else hex(made.besideTint),
+                "%.5f".format(made.jitter), made.special?.meshKey ?: "-",
             )
-            assertEquals(row.take(5).joinToString(" "), row.drop(5), told)
+            assertEquals(row.take(8).joinToString(" "), row.drop(8), told)
         }
-        // Among them all kinds there are, but for a few rare ones.
-        assertTrue(rows.map { it[5] }.toSet().size >= 15)
-        assertTrue(rows.count { it[10] != "-" } >= 5)
+        // Among them every kind the table has but Hong Kong's few minibuses, and every area's own lorry.
+        assertEquals((TrafficKind.entries - TrafficKind.MINIBUS).map { it.swiftName }.toSet(), rows.map { it[8] }.toSet())
+        assertTrue(rows.map { it[14] }.toSet().containsAll(Map3DStreetLifeEngine.REGIONAL_KINDS.map { it.meshKey }))
     }
 
     @Test
     fun theWaitsAtTheSignalsAreIOSs() {
         val rows = ios.filter { it[0] == "S" }
-        assertTrue(rows.size > 300)
-        val streets = Map3DTrafficDensity.entries.associateWith { Streets(listOf(lane(taipei = true, stops = stops)), StreetRegion.TAIWAN, it) }
+        assertEquals(400, rows.size)
+        val streets = HashMap<Pair<String, String>, Streets>()
         for (row in rows) {
-            val density = parseTrafficDensity(row[1])
-            val schedule = checkNotNull(streets.getValue(density).schedule(0, row[2].toFloat()))
-            assertEquals(row[3].toInt(), schedule.count)
-            assertEquals(row[4].toDouble(), schedule.way.lap, 0.0)
-            val at = schedule.position(row[5].toInt(), row[6].toDouble())
-            if (row[7] == "-") assertTrue(row.joinToString(" "), at.isNaN()) else assertEquals(row.joinToString(" "), row[7].toDouble(), at, 0.01)
+            val schedule = checkNotNull(
+                streets.getOrPut(row[1] to row[2]) { Streets(listOf(lane(TrafficArea.valueOf(row[1]), stops)), parseTrafficDensity(row[2])) }
+                    .schedule(0, row[3].toFloat()),
+            )
+            assertEquals(row[4].toInt(), schedule.count)
+            assertEquals(row[5].toDouble(), schedule.way.lap, 0.0)
+            val at = schedule.position(row[6].toInt(), row[7].toDouble())
+            if (row[8] == "-") assertTrue(row.joinToString(" "), at.isNaN()) else assertEquals(row.joinToString(" "), row[8].toDouble(), at, 0.01)
         }
     }
 
     @Test
     fun aWholeFrameIsIOSs_byTheClockAndByTheSignals() {
-        for (signals in listOf(null, 5_000.5)) {
-            for (density in Map3DTrafficDensity.entries) {
-                val rows = ios.filter { it[0] == "F" && it[1] == "${signals != null}" && it[2] == trafficDensityToStorageKey(density) }
+        val frames = ios.filter { it[0] == "F" }.groupBy { it.subList(1, 4) }
+        val asked = Map3DTrafficDensity.entries.map { TrafficArea.TAIPEI to it } +
+            listOf(TrafficArea.KANSAI, TrafficArea.KYUSHU, TrafficArea.HONG_KONG, TrafficArea.FINLAND_SUMMER).map { it to Map3DTrafficDensity.NORMAL }
+        for ((area, density) in asked) {
+            for (signals in listOf(null, 5_000.5)) {
+                val rows = frames[listOf(area.name, "${signals != null}", trafficDensityToStorageKey(density))].orEmpty()
                 val frame = Map3DStreetLifeEngine.Frame()
-                Streets(listOf(lane(taipei = true, stops = stops)), StreetRegion.TAIWAN, density)
-                    .frame(900f, 100f, 300f, 77.25, Map3DStreetLimits(0, 100_000, 30), signals, frame)
-                assertEquals("$signals $density", rows.size, frame.count)
+                Streets(listOf(lane(area, stops)), density).frame(900f, 100f, 300f, 77.25, Map3DStreetLimits(0, 100_000, 30), signals, frame)
+                assertEquals("$area $signals $density", rows.size, frame.count)
                 assertEquals(density == Map3DTrafficDensity.NONE, rows.isEmpty())
                 for (row in rows) {
-                    val (x, y, z) = row.subList(4, 7).map { it.toFloat() }
+                    val (x, y, z) = row.subList(5, 8).map { it.toFloat() }
                     val at = (0 until frame.count).minBy { hypot(frame.places[it * 5] - x, frame.places[it * 5 + 2] - z) }
                     val told = row.joinToString(" ")
                     assertEquals(told, x, frame.places[at * 5], 0.05f)
                     assertEquals(told, y, frame.places[at * 5 + 1], 0.01f)
                     assertEquals(told, z, frame.places[at * 5 + 2], 0.05f)
                     // iOS's matrix holds the way it faces times its size.
-                    assertEquals(told, row[7].toFloat(), frame.places[at * 5 + 3] * frame.size[at], 0.01f)
-                    assertEquals(told, row[8].toFloat(), frame.places[at * 5 + 4] * frame.size[at], 0.01f)
+                    assertEquals(told, row[8].toFloat(), frame.places[at * 5 + 3] * frame.size[at], 0.01f)
+                    assertEquals(told, row[9].toFloat(), frame.places[at * 5 + 4] * frame.size[at], 0.01f)
                     val mesh = StreetVehicleMeshes.NAMES[frame.mesh[at]]
-                    assertEquals(told, row[3], mesh)
+                    assertEquals(told, row[4], mesh)
                     val red = Integer.reverseBytes(frame.tint[at]) ushr 8
-                    if (mesh !in listOf("lowFloorBus", "coachBus", "midiBus")) assertEquals(told, row[9], "%06x".format(red))
+                    if (mesh !in listOf("lowFloorBus", "coachBus", "midiBus")) assertEquals(told, row[10], "%06x".format(red))
                 }
             }
         }
@@ -107,7 +116,7 @@ class Map3DStreetLifeEngineTest {
     fun theFourDensities() {
         val straight = Path(floatArrayOf(0f, 0f, 0f, 2_000f, 0f, 0f))
         fun count(density: Map3DTrafficDensity) =
-            Streets(listOf(lane(path = straight, perHundred = 2f)), StreetRegion.JAPAN, density).vehicleCount
+            Streets(listOf(lane(TrafficArea.KANSAI, path = straight, perHundred = 2f)), density).vehicleCount
         // 40 each way, two ways.
         assertEquals(listOf(0, 32, 80, 120), Map3DTrafficDensity.entries.map(::count))
         assertEquals(listOf(0f, 0.4f, 1f, 1.5f), Map3DTrafficDensity.entries.map { count(it) / 80f })
@@ -116,7 +125,7 @@ class Map3DStreetLifeEngineTest {
     @Test
     fun aFrameKeepsWithinTheBudget_theNearestFirst() {
         val roads = (0 until 6).map { lane(path = Path(floatArrayOf(-3_000f, 0f, it * 60f, 3_000f, 0f, it * 60f)), seedX = it * 977) }
-        val streets = Streets(roads, StreetRegion.TAIWAN, Map3DTrafficDensity.BUSY)
+        val streets = Streets(roads, Map3DTrafficDensity.BUSY)
         val all = Map3DStreetLifeEngine.Frame()
         streets.frame(0f, 0f, 500f, 12.0, Map3DStreetLimits(0, 10_000, 10_000), null, all)
         for (tier in Map3DDeviceTier.entries) {
@@ -142,52 +151,12 @@ class Map3DStreetLifeEngineTest {
         assertEquals("too high to see any", 0, high.count)
     }
 
-    /** What share of 24,000 places each region gives: as `docs/decisions/2313.md` has them for iOS. */
-    @Test
-    fun theVehiclesOfEachRegion() {
-        fun shares(region: StreetRegion, taipei: Boolean = false): Map<StreetModel, Float> {
-            val count = HashMap<StreetModel, Int>()
-            var all = 0
-            for (road in 0 until 60) {
-                val lane = lane(taipei = taipei, seedX = road * 1_009, buses = false)
-                for (index in 0 until 400) {
-                    val made = Map3DStreetLifeEngine.vehicle(index, 400, lane, 1f, 25f, region)
-                    for (model in listOfNotNull(made.model, made.beside)) {
-                        count.merge(model, 1, Int::plus)
-                        all += 1
-                    }
-                }
-            }
-            return count.mapValues { it.value / all.toFloat() }
-        }
-        fun Map<StreetModel, Float>.of(vararg models: StreetModel) = models.sumOf { (this[it] ?: 0f).toDouble() }.toFloat()
-        val scooters = StreetModel.entries.filter { it.isScooter }.toTypedArray()
-
-        val taipei = shares(StreetRegion.TAIWAN, taipei = true)
-        assertEquals(0.46f, taipei.of(*scooters), 0.015f)
-        assertEquals(0.54f / 8, taipei.of(StreetModel.YELLOW_TAXI), 0.01f)
-        val taiwan = shares(StreetRegion.TAIWAN)
-        assertEquals(0.57f, taiwan.of(*scooters), 0.015f)
-        assertEquals(0.02f, taiwan.of(StreetModel.YELLOW_TAXI), 0.006f)
-        val hongKong = shares(StreetRegion.HONG_KONG)
-        assertEquals(0.17f, hongKong.of(StreetModel.TAXI), 0.01f)
-        assertEquals(0.02f, hongKong.of(StreetModel.MINIBUS), 0.006f)
-        assertEquals(0.03f, hongKong.of(*scooters), 0.006f)
-        val japan = shares(StreetRegion.JAPAN)
-        assertEquals(0.97f * 0.30f, japan.of(StreetModel.KEI_WAGON, StreetModel.KEI_TRUCK), 0.015f)
-        assertEquals(0.04f, japan.of(StreetModel.YELLOW_TAXI), 0.008f)
-        val finland = shares(StreetRegion.FINLAND)
-        assertEquals("no one rides in the cold", 0f, finland.of(*scooters), 0f)
-        assertEquals(0.50f, finland.of(StreetModel.SUV), 0.015f)
-        assertEquals("only Hong Kong's", 0f, listOf(taipei, taiwan, japan, finland).maxOf { it.of(StreetModel.TAXI, StreetModel.MINIBUS) }, 0f)
-        assertEquals("only Japan's", 0f, listOf(taipei, taiwan, hongKong, finland).maxOf { it.of(StreetModel.KEI_WAGON, StreetModel.KEI_TRUCK) }, 0f)
-    }
-
     @Test
     fun trafficKeepsToItsRegionsSide_andNeverGoesBack() {
         val straight = Path(floatArrayOf(0f, 0f, 0f, 2_000f, 0f, 0f))
-        for (region in StreetRegion.entries) {
-            val streets = Streets(listOf(lane(path = straight)), region, Map3DTrafficDensity.NORMAL)
+        for (area in TrafficArea.entries) {
+            val region = area.region
+            val streets = Streets(listOf(lane(area, path = straight)), Map3DTrafficDensity.NORMAL)
             val frame = Map3DStreetLifeEngine.Frame()
             streets.frame(1_000f, 0f, 300f, 3.0, Map3DStreetLimits(0, 1_000, 30), null, frame)
             assertTrue(frame.count > 20)
@@ -197,7 +166,7 @@ class Map3DStreetLifeEngineTest {
                 assertEquals("$region", region != StreetRegion.HONG_KONG && region != StreetRegion.JAPAN, right)
             }
         }
-        val schedule = checkNotNull(Streets(listOf(lane(stops = stops)), StreetRegion.TAIWAN, Map3DTrafficDensity.NORMAL).schedule(0, 1f))
+        val schedule = checkNotNull(Streets(listOf(lane(stops = stops)), Map3DTrafficDensity.NORMAL).schedule(0, 1f))
         var stood = 0
         for (slot in 0 until schedule.count) {
             var last = Double.NaN
@@ -238,7 +207,7 @@ class Map3DStreetLifeEngineTest {
         assertEquals(cars, Map3DStreetLifeEngine.CAR_PAINTS.map { "%06X".format(Integer.reverseBytes(it) ushr 8) })
         assertEquals(Map3DStreetLifeEngine.MESHES, StreetVehicleMeshes.NAMES.toSet().size)
         val lorries = swift("Map3DStreetVehiclesWaveB1.swift")
-        for (kind in SpecialKind.entries) assertTrue(kind.meshKey, "\"${kind.meshKey}" in lorries || kind.meshKey.removeSuffix("-far") in lorries)
+        for (kind in SpecialKind.entries - Map3DStreetLifeEngine.REGIONAL_KINDS.toSet()) assertTrue(kind.meshKey, "\"${kind.meshKey}" in lorries || kind.meshKey.removeSuffix("-far") in lorries)
         assertTrue(abs(Map3DStreetLifeEngine.mainRoadSpeed(50f) - 11.11f) < 0.01f)
     }
 

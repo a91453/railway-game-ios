@@ -461,7 +461,7 @@ class NewYearFireworkScene3DBatchTest {
 
     @Test fun moreThanAFrameHolds_comeInTheNext_andNoneTwice() {
         // Twelve shows at one place, at a salvo when the most of them open within the same second.
-        val many = FireworkShow.entries.filter { it.tower == null }.map { FireworkStage(it, listOf(dadaocheng.points[0]), null) }
+        val many = FireworkShow.entries.filter { it.tower == null }.take(12).map { FireworkStage(it, listOf(dadaocheng.points[0]), null) }
         val first = midnight / engine.GALA_EVERY
         val shells = (first until first + 1_000 step 4).map { salvo -> many.flatMap { engine.salvo(FireworkMode.GALA, it, salvo) } }
             .maxBy { all -> all.maxOf { last -> all.count { last.bloomMillis - it.bloomMillis in 0..990 } } }

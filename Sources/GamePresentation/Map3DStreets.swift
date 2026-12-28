@@ -239,6 +239,10 @@ extension Map3DScene.Builder {
         /// Decision 1037: Taipei City's outline in world units on a map of
         /// Taiwan, for its lanes' share of scooters.
         var taipeiOutline: [(x: Double, y: Double)]?
+        /// Decision 2336: whether the map is Kyushu's, and whether it is a
+        /// summer month of Finland's (``Map3DStreetLife/Lane/kyushu``).
+        var kyushu = false
+        var summer = false
         /// Decision 1176: the streets' surveyed levels, on a map with them.
         var levels: Map3DStreetLevels?
     }

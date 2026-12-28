@@ -140,7 +140,7 @@ class NewYearFireworkWiringTest {
         assertTrue("the land was only built again", map.told.none { it == null })
         map.show.place(hongKong)
         assertNull(map.told.last())
-        map.camera = south(hongKong.single())
+        map.camera = south(hongKong.first { it.show == FireworkShow.VICTORIA_HARBOUR })
         assertTrue(map.play(midnight + 20_000, 20) > 0)
         map.show.place(emptyList())
         assertNull("nor on a map with none", map.told.last())
@@ -167,7 +167,7 @@ class NewYearFireworkWiringTest {
 
     @Test
     fun theBuffersAreTheSameThroughTheNight_andNoFrameIsMoreThanTheyHold() {
-        val map = MapModel(hongKong).apply { camera = south(hongKong.single()) }
+        val map = MapModel(hongKong).apply { camera = south(hongKong.first { it.show == FireworkShow.VICTORIA_HARBOUR }) }
         val batches = HashSet<Int>()
         val vertices = HashSet<Int>()
         for (frame in 0 until 1_800) {

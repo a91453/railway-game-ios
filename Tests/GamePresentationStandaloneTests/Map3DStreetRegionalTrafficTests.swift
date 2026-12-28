@@ -180,28 +180,30 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
     }
 
     /// The share of each model among the drawn vehicles, those riding
-    /// beside another counted, over 20,000 places.
+    /// beside another counted, over 20,000 places; decision 2336: a lorry
+    /// is drawn from the prototypes, no model of the pack's.
     private func mix(_ region: Map3DStreetRegion, taipei: Bool = false) throws -> (share: (Map3DStreetModel) -> Float, scooters: Float, taxis: Set<UInt32>) {
-        var counts: [Map3DStreetModel: Int] = [:], taxis = Set<UInt32>()
+        var counts: [Map3DStreetModel: Int] = [:], taxis = Set<UInt32>(), lorries = 0
         for seed in Int32(0)..<100 {
             let lane = try lane(seed: seed &* 997, taipei: taipei)
             for index in 0..<200 {
                 let vehicle = Map3DStreetLife.vehicle(index, of: 200, lane: lane, direction: 1, spacing: 20, buses: false, besides: true, region: region)
-                counts[vehicle.model, default: 0] += 1
+                if vehicle.kind == .heavyTruck { lorries += 1 } else { counts[vehicle.model, default: 0] += 1 }
                 if let beside = vehicle.beside { counts[beside.model, default: 0] += 1 }
                 if vehicle.model == .yellowTaxi { taxis.insert(vehicle.tint) }
             }
         }
-        let all = Float(counts.values.reduce(0, +)), made = counts
+        let all = Float(counts.values.reduce(lorries, +)), made = counts
         return ({ Float(made[$0] ?? 0) / all }, Float(counts.filter(\.key.isScooter).values.reduce(0, +)) / all, taxis)
     }
 
+    /// Decision 2336's table (``Map3DTrafficMix``) on roads without buses.
     func testEachRegionsTraffic() throws {
         let hongKong = try mix(.hongKong)
-        for (model, share) in [(Map3DStreetModel.car, Float(0.34)), (.suv, 0.20), (.taxi, 0.17), (.minibus, 0.02), (.van, 0.24)] {
+        for (model, share) in [(Map3DStreetModel.car, Float(0.38 / 0.94)), (.suv, 0.15 / 0.94), (.taxi, 0.17 / 0.94), (.minibus, 0.015 / 0.94), (.van, 0.155 / 0.94)] {
             XCTAssertEqual(hongKong.share(model), share, accuracy: 0.015, "Hong Kong \(model)")
         }
-        XCTAssertEqual(hongKong.scooters, 0.03, accuracy: 0.01)
+        XCTAssertEqual(hongKong.scooters, 0.04 / 0.94, accuracy: 0.01)
 
         let taipei = try mix(.taiwan, taipei: true), taiwan = try mix(.taiwan)
         XCTAssertEqual(taipei.scooters, 0.46, accuracy: 0.02)
@@ -211,15 +213,14 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
         XCTAssertEqual(taiwan.taxis, [Map3DStreetLife.carPaints[7]])
 
         let japan = try mix(.japan)
-        let kei = (japan.share(.keiWagon) + japan.share(.keiTruck)) / (1 - japan.scooters)
-        XCTAssertEqual(kei, 0.30, accuracy: 0.02)
-        XCTAssertEqual(japan.share(.yellowTaxi), 0.04, accuracy: 0.01)
+        XCTAssertEqual(japan.share(.keiWagon) + japan.share(.keiTruck), 0.25 / 0.97, accuracy: 0.02)
+        XCTAssertEqual(japan.share(.yellowTaxi), 0.06 / 0.97, accuracy: 0.01)
         XCTAssertEqual(japan.scooters, 0.03, accuracy: 0.01)
         XCTAssertEqual(japan.taxis, Set(Map3DTaxis.japanPaints))
 
         let finland = try mix(.finland)
         XCTAssertEqual(finland.scooters, 0)
-        for (model, share) in [(Map3DStreetModel.suv, Float(0.50)), (.car, 0.32), (.van, 0.15), (.yellowTaxi, 0.03)] {
+        for (model, share) in [(Map3DStreetModel.suv, Float(0.30 / 0.98)), (.car, 0.48 / 0.98), (.van, 0.11 / 0.98), (.yellowTaxi, 0.03 / 0.98)] {
             XCTAssertEqual(finland.share(model), share, accuracy: 0.015, "Finland \(model)")
         }
         XCTAssertEqual(finland.taxis, Set(Map3DTaxis.finlandPaints))

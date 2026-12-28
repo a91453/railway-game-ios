@@ -12,10 +12,11 @@ import kotlin.math.sqrt
  * `Android/street/pack_street_vehicles.py` packs at build time out of the iOS
  * app's own ones. [mesh] makes the vertices the 3D map draws: x ahead, y up, z
  * to the right, metres, the vehicle's own paint already in them (iOS mixes it
- * in its shader). Lamps glow at night by themselves.
+ * in its shader). Lamps glow at night by themselves. The regions' own lorries
+ * and taxis are made here ([StreetRegionalVehicles], decision 2343).
  */
 internal class StreetVehicleMeshes private constructor(private val shapes: Array<Shape>) {
-    private class Shape(
+    class Shape(
         val name: String,
         val paints: IntArray,
         val lamps: BooleanArray,
@@ -80,7 +81,7 @@ internal class StreetVehicleMeshes private constructor(private val shapes: Array
         private const val VERTEX_BYTES = 36
         private const val OPAQUE = 0xFF shl 24
 
-        /** What the packed file calls each mesh, in [Map3DStreetLifeEngine.mesh]'s order. */
+        /** What the packed file, or [StreetRegionalVehicles], calls each mesh, in [Map3DStreetLifeEngine.mesh]'s order. */
         val NAMES: List<String> = arrayOfNulls<String>(Map3DStreetLifeEngine.MESHES).also { names ->
             for (model in StreetModel.entries) names[Map3DStreetLifeEngine.mesh(model)] = model.swiftName
             for (kind in SpecialKind.entries) {
@@ -113,6 +114,10 @@ internal class StreetVehicleMeshes private constructor(private val shapes: Array
                 }
             } catch (e: BufferUnderflowException) {
                 return null
+            }
+            for (isFar in listOf(false, true)) {
+                val saloon = found[if (isFar) SpecialKind.SEDAN_FAR.meshKey else StreetModel.CAR.swiftName] ?: return null
+                for (kind in Map3DStreetLifeEngine.REGIONAL_KINDS) StreetRegionalVehicles.shape(kind, isFar, saloon).let { found[it.name] = it }
             }
             return StreetVehicleMeshes(Array(NAMES.size) { found[NAMES[it]] ?: return null })
         }

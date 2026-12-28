@@ -116,6 +116,11 @@ extension Map3DScene {
         // Decision 732: Hong Kong's streets on its map.
         builder.streetLife.region = builder.look.streets
         builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
+        // Decision 2336: Japan's two maps told apart as the credits do
+        // (decision 2065), and Finland's summer by the game's date.
+        builder.state.streets.kyushu = world.geoAnchor.map { Map3DTrafficArea.isKyushu($0, region: builder.look.streets) } ?? false
+        let day = GameDate.floorDivide(world.clock.now.seconds, GameTime.secondsPerDay)
+        builder.state.streets.summer = builder.look.streets == .finland && Map3DTrafficArea.isFinnishSummer(month: GameDate(day: day).month)
         // Decision 1176: the surveyed levels the roads' beds aim at.
         if let grid = heights?.streetLevels, let worldFrame {
             builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: worldFrame, originX: originX, originY: originY)

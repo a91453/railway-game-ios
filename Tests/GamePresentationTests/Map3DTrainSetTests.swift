@@ -83,9 +83,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     // ceiling); decision 2286: made again, 7,378 a cab
                     // and 3,656 to 3,664 the others near.
                     : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 7_378...7_378:3_656...3_664)
-                    // Decision 1106: the studio's EMU800 near units, 3,584 a cab and 2,720 to 3,436 the others;
+                    // Decision 2337: the studio's second EMU800, 6,998 a cab, 4,712 the EM and 5,912 the EP;
                     // #1312's EMU500, 4,500 a cab (and the EM) and 2,800 to 2,950 the others.
-                    : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 3_584...3_584 : 2_720...3_436)
+                    : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 6_998...6_998 : 4_712...5_912)
                     // Decision 2319: the studio's second EMU900, 6,758 a cab, 4,184 the EM and 4,692 the EP.
                     : set.key == "emu900" ? ([set.headName, set.tailName].contains(name) ? 6_758...6_758 : 4_184...4_692)
                     // Decision 1106: the studio's EMU700, 4,506 a cab and 3,652 to 4,192 the others near, its far cab 1,996.

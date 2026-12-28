@@ -62,18 +62,6 @@ public enum Map3DJapanCars {
         return decoded
     }
 
-    /// Vehicle mix on Japanese roads (non-bus, non-scooter slots):
-    /// decision 2313: 22% tall-box kei wagon, 8% kei truck (30% kei
-    /// vehicles, 40% before), some 4% taxis (``Map3DTaxis``), the rest
-    /// regular sedans, SUVs and vans at ``Map3DTaiwanCars`` ratios.
-    static func streetModel(_ share: Float) -> Map3DStreetModel {
-        if share < 0.22 { return .keiWagon }
-        if share < 0.30 { return .keiTruck }
-        let taxis = 0.30 + Map3DTaxis.carShare(.japan)
-        if share < taxis { return .yellowTaxi }
-        return Map3DTaiwanCars.streetModel((share - taxis) / (1 - taxis))
-    }
-
     /// Paint override for Japanese kei vehicles: kei trucks run almost
     /// exclusively in white (80%) or silver (20%) from ``Map3DStreetLife/carPaints``;
     /// kei wagons and other private cars return `nil` to take the regular

@@ -131,7 +131,7 @@ class Map3DTrafficDensityTest {
         assertTrue("trafficDensity = trafficDensity," in call)
 
         val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
-        val effect = map.substringAfter("LaunchedEffect(controller, streetRoads, landmarkBoxes, streetRegion, trafficDensity) {").substringBefore("\n    }\n")
+        val effect = map.substringAfter("LaunchedEffect(controller, streetRoads, landmarkBoxes, streetArea, trafficDensity) {").substringBefore("\n    }\n")
         assertTrue("told before anything is worked out", effect.trimStart().startsWith("controller.setTrafficDensity(trafficDensity)"))
         val roads = effect.substringAfter("withContext(Dispatchers.Default) {").substringBefore("\n        }")
         assertTrue("who drives where is worked out off the main thread", "Map3DStreetLifeEngine.Streets(" in roads && "trafficDensity" in roads)

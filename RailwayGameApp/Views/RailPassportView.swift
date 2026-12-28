@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Decision 2322: the railway passport's page of ``StationStampPassportView``:
 /// how much of it is done, then each region's city stamps and postcards. The
-/// player's own region is open, the others a tap away.
+/// player's own region is open, the others a tap away. Decision 2339: a stamp
+/// and a postcard each open a page of their own.
 struct RailPassportPage: View {
     let records: StationStampRecords
     let railways: RealRailways?
@@ -13,6 +14,7 @@ struct RailPassportPage: View {
     @State private var opened: RailPassportStore.Opened?
     /// The regions unfolded; `nil` for the player's own.
     @State private var unfolded: Set<StationPassportRegion>?
+    @State private var detail: RailPassportDetail?
 
     private struct Key: Equatable {
         let stamps: Int
@@ -26,6 +28,7 @@ struct RailPassportPage: View {
                 let language = language
                 let open = unfolded ?? [RailPassportPresenter.homeRegion(world: world, stamps: records.stamps)]
                 let shown = Binding { open } set: { unfolded = $0 }
+                let detail = $detail
                 ScrollView {
                     // The rows' closures are sendable, not main-actor code: a
                     // lazy stack builds its cells as it lays them out
@@ -34,13 +37,14 @@ struct RailPassportPage: View {
                         if let notice = opened.notice { RailPassportNotice(notice: notice, language: language) }
                         RailPassportHeader(page: page)
                         ForEach(page.regions) { @Sendable region in
-                            RailPassportRegionSection(region: region, unfolded: shown, language: language)
+                            RailPassportRegionSection(region: region, unfolded: shown, detail: detail, language: language)
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 4)
                 }
                 .accessibilityIdentifier("stamps.passport")
+                .sheet(item: $detail) { RailPassportDetailSheet(detail: $0, progress: opened.progress, railways: railways, language: language) }
             } else {
                 VStack {
                     Spacer()
@@ -53,6 +57,14 @@ struct RailPassportPage: View {
             opened = await RailPassportStore.open(beside: records, railways: railways)
         }
     }
+}
+
+/// Decision 2339: what a tap on a row opens.
+private enum RailPassportDetail: Hashable, Identifiable, Sendable {
+    case stamp(String)
+    case postcard(String)
+
+    var id: Self { self }
 }
 
 private struct RailPassportNotice: View {
@@ -132,6 +144,7 @@ private struct RailPassportCard: ViewModifier {
 private struct RailPassportRegionSection: View {
     let region: RailPassportPresenter.Region
     @Binding var unfolded: Set<StationPassportRegion>
+    @Binding var detail: RailPassportDetail?
     let language: DisplayLanguage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -165,11 +178,13 @@ private struct RailPassportRegionSection: View {
             .accessibilityValue(Text(verbatim: isOpen ? language.text("Expanded", "已展開") : language.text("Collapsed", "已收合")))
             .accessibilityIdentifier("stamps.passport.region.\(id.rawValue)")
             if isOpen {
+                let detail = $detail
+                let language = language
                 ForEach(region.stamps) { @Sendable stamp in
-                    RailPassportStampRow(stamp: stamp)
+                    RailPassportStampRow(stamp: stamp, detail: detail, language: language)
                 }
                 ForEach(region.postcards) { @Sendable postcard in
-                    RailPassportPostcardRow(postcard: postcard)
+                    RailPassportPostcardRow(postcard: postcard, detail: detail, language: language)
                 }
             }
         }
@@ -180,11 +195,20 @@ private struct RailPassportRegionSection: View {
 /// with what it gave.
 private struct RailPassportStampRow: View {
     let stamp: RailPassportPresenter.Stamp
+    @Binding var detail: RailPassportDetail?
+    let language: DisplayLanguage
 
     var body: some View {
+        Button { detail = .stamp(stamp.id) } label: { row }
+            .buttonStyle(RailPassportRowTap())
+            .accessibilityLabel(Text(verbatim: ([stamp.name, stamp.emblemLabel, stamp.state].compactMap(\.self) + (stamp.isUnlocked ? [] : stamp.counts) + [stamp.detail]).joined(separator: "\n")))
+            .accessibilityHint(Text(verbatim: RailPassportPresenter.stampHint(in: language)))
+            .accessibilityIdentifier("stamps.passport.stamp.\(stamp.id)")
+    }
+
+    private var row: some View {
         HStack(alignment: .top, spacing: 14) {
             RailPassportStampMark(frame: stamp.frame, emblem: stamp.emblem, isUnlocked: stamp.isUnlocked)
-                .frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: stamp.name)
                     .font(.subheadline.weight(.semibold))
@@ -215,19 +239,48 @@ private struct RailPassportStampRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .modifier(RailPassportOpens())
         .padding(12)
         .modifier(RailPassportCard())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: ([stamp.name, stamp.emblemLabel, stamp.state].compactMap(\.self) + (stamp.isUnlocked ? [] : stamp.counts) + [stamp.detail]).joined(separator: "\n")))
-        .accessibilityIdentifier("stamps.passport.stamp.\(stamp.id)")
+        .contentShape(Rectangle())
+    }
+}
+
+/// A row opens by a tap alone. With the plain style a finger that rested on
+/// a row before it scrolled the list opened the row as it lifted.
+private struct RailPassportRowTap: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.onTapGesture { configuration.trigger() }
+    }
+}
+
+/// That a row opens something.
+private struct RailPassportOpens: ViewModifier {
+    func body(content: Content) -> some View {
+        HStack(spacing: 10) {
+            content
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+        }
     }
 }
 
 /// A postcard: its landmark, from where, with what settings, and its tip.
 private struct RailPassportPostcardRow: View {
     let postcard: RailPassportPresenter.Postcard
+    @Binding var detail: RailPassportDetail?
+    let language: DisplayLanguage
 
     var body: some View {
+        Button { detail = .postcard(postcard.id) } label: { row }
+            .buttonStyle(RailPassportRowTap())
+            .accessibilityLabel(Text(verbatim: [postcard.title, postcard.state, postcard.vantage, postcard.settings, postcard.tip].joined(separator: "\n")))
+            .accessibilityHint(Text(verbatim: RailPassportPresenter.postcardHint(in: language)))
+            .accessibilityIdentifier("stamps.passport.postcard.\(postcard.id)")
+    }
+
+    private var row: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: postcard.isCollected ? "photo.fill.on.rectangle.fill" : "photo.on.rectangle.angled")
                 .font(.title3)
@@ -261,11 +314,337 @@ private struct RailPassportPostcardRow: View {
             .font(.title3)
             .foregroundStyle(postcard.isCollected ? Theme.success : Theme.textSecondary)
         }
+        .modifier(RailPassportOpens())
         .padding(12)
         .modifier(RailPassportCard())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [postcard.title, postcard.state, postcard.vantage, postcard.settings, postcard.tip].joined(separator: "\n")))
-        .accessibilityIdentifier("stamps.passport.postcard.\(postcard.id)")
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - The pages
+
+/// Decision 2339: a stamp's page or a postcard's.
+private struct RailPassportDetailSheet: View {
+    let detail: RailPassportDetail
+    let progress: RailPassportProgress
+    let railways: RealRailways?
+    let language: DisplayLanguage
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    switch detail {
+                    case .stamp(let id):
+                        let names = RailPassportPresenter.stationNames(stampID: id, in: progress, railways: railways, language: language)
+                        if let stamp = RailPassportPresenter.stampDetail(id, in: progress, language: language, name: { names[$0] }) {
+                            RailPassportStampPage(detail: stamp)
+                        }
+                    case .postcard(let id):
+                        if let postcard = RailPassportPresenter.postcardDetail(id, in: progress, language: language) {
+                            RailPassportPostcardPage(detail: postcard)
+                        }
+                    }
+                }
+                .frame(maxWidth: 520)
+                .padding(16)
+                .frame(maxWidth: .infinity)
+            }
+            .background(Theme.background)
+            .accessibilityIdentifier("stamps.passport.detail")
+            .navigationTitle(Text(verbatim: title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button { dismiss() } label: { Text(verbatim: language.text("Done", "完成")) }
+                        .accessibilityIdentifier("stamps.passport.detail.done")
+                }
+            }
+        }
+    }
+
+    private var title: String {
+        switch detail {
+        case .stamp: RailPassportPresenter.stampPageTitle(in: language)
+        case .postcard: RailPassportPresenter.postcardPageTitle(in: language)
+        }
+    }
+}
+
+/// A city's stamp, large, how far it is, and the stations and postcards that count for it.
+private struct RailPassportStampPage: View {
+    let detail: RailPassportPresenter.StampDetail
+
+    var body: some View {
+        let stamp = detail.stamp
+        VStack(spacing: 8) {
+            RailPassportStampMark(frame: stamp.frame, emblem: stamp.emblem, isUnlocked: stamp.isUnlocked, side: 132)
+                .padding(.vertical, 6)
+            Text(verbatim: stamp.name)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Text(verbatim: [stamp.emblemLabel, detail.region].compactMap(\.self).joined(separator: " · "))
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+            RailPassportBadge(text: stamp.state, isDone: stamp.isUnlocked)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                RailPassportHeading(text: detail.hintTitle)
+                Spacer(minLength: 8)
+                Text(verbatim: detail.percent)
+                    .font(.headline.monospacedDigit())
+                    .foregroundStyle(Theme.textPrimary)
+            }
+            ProgressView(value: stamp.share)
+                .tint(stamp.isUnlocked ? Theme.success : Theme.primary)
+                .accessibilityHidden(true)
+            ForEach(detail.goals) { @Sendable goal in
+                RailPassportCheckRow(title: goal.title, figure: goal.figure, isDone: goal.isDone)
+            }
+            RailPassportBody(text: detail.hint)
+        }
+        .modifier(RailPassportSection())
+
+        VStack(alignment: .leading, spacing: 6) {
+            RailPassportHeading(text: detail.rewardTitle)
+            RailPassportBody(text: detail.reward)
+        }
+        .modifier(RailPassportSection())
+
+        VStack(alignment: .leading, spacing: 6) {
+            RailPassportHeading(text: detail.stationsTitle)
+            RailPassportBody(text: detail.stationsLine)
+            if let stations = detail.stations {
+                Text(verbatim: stations)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+            }
+        }
+        .modifier(RailPassportSection())
+
+        // East Taiwan has none.
+        if !detail.spots.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline) {
+                    RailPassportHeading(text: detail.postcards.title)
+                    Spacer(minLength: 8)
+                    Text(verbatim: detail.postcards.figure)
+                        .font(.subheadline.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                ForEach(detail.spots) { @Sendable spot in
+                    RailPassportCheckRow(title: spot.title, figure: spot.state, isDone: spot.isCollected)
+                }
+            }
+            .modifier(RailPassportSection())
+        }
+    }
+}
+
+/// A landmark's postcard as a card with its postmark, how to frame it, and the way to send it.
+private struct RailPassportPostcardPage: View {
+    let detail: RailPassportPresenter.PostcardDetail
+
+    @Environment(\.verticalSizeClass) private var height
+
+    var body: some View {
+        // A phone on its side is short: a smaller card shows whole.
+        RailPassportPostcardCard(detail: detail)
+            .frame(maxWidth: height == .compact ? 400 : .infinity)
+            .frame(maxWidth: .infinity)
+
+        VStack(alignment: .leading, spacing: 10) {
+            RailPassportHeading(text: detail.guideTitle)
+            ForEach(detail.guide) { @Sendable advice in
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Image(systemName: advice.id.symbol)
+                        .foregroundStyle(Theme.primary)
+                        .frame(width: 26)
+                        .accessibilityHidden(true)
+                    Text(verbatim: advice.title)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 8)
+                    Text(verbatim: advice.value)
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .modifier(RailPassportSection())
+
+        VStack(alignment: .leading, spacing: 6) {
+            RailPassportHeading(text: detail.tipTitle)
+            RailPassportBody(text: detail.postcard.tip)
+        }
+        .modifier(RailPassportSection())
+
+        ShareLink(item: detail.shareText) {
+            Label {
+                Text(verbatim: detail.shareLabel)
+            } icon: {
+                Image(systemName: "square.and.arrow.up")
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(ThemeProminentButtonStyle())
+        .accessibilityIdentifier("stamps.passport.detail.share")
+    }
+}
+
+/// The card itself, wide as a postcard is: the landmark on the left, the
+/// city's postmark on the right.
+private struct RailPassportPostcardCard: View {
+    let detail: RailPassportPresenter.PostcardDetail
+
+    var body: some View {
+        let postcard = detail.postcard, stamp = detail.stamp
+        RailPassportPostcardShape {
+            HStack(alignment: .top, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    RailPassportBadge(text: detail.badge, isDone: postcard.isCollected)
+                    Spacer(minLength: 4)
+                    Text(verbatim: postcard.title)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(verbatim: detail.region)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(verbatim: postcard.settings)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(Theme.textPrimary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                Rectangle()
+                    .fill(Theme.panelBorder)
+                    .frame(width: 1)
+                VStack(spacing: 8) {
+                    RailPassportStampMark(frame: stamp.frame, emblem: stamp.emblem, isUnlocked: stamp.isUnlocked, side: 76)
+                    Text(verbatim: stamp.name)
+                        .font(.caption)
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer(minLength: 0)
+                }
+                .frame(width: 104)
+            }
+            .padding(20)
+        }
+        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            // The printed edge inside the paper's.
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(postcard.isCollected ? stamp.frame.ink : Theme.textSecondary,
+                              style: StrokeStyle(lineWidth: 1.5, dash: postcard.isCollected ? [] : [5, 4]))
+                .padding(8)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.panelBorder, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stamps.passport.detail.card")
+    }
+}
+
+/// Three wide for two tall, or as tall as what is written on it.
+private struct RailPassportPostcardShape: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 360, height: 240)).width
+        let written = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }.max() ?? 0
+        return CGSize(width: width, height: max(width / 1.5, written))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
+    }
+}
+
+private struct RailPassportSection: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .modifier(RailPassportCard())
+    }
+}
+
+private struct RailPassportHeading: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.headline)
+            .foregroundStyle(Theme.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct RailPassportBody: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.subheadline)
+            .foregroundStyle(Theme.textSecondary)
+    }
+}
+
+/// Done or still to do, in a word.
+private struct RailPassportBadge: View {
+    let text: String
+    let isDone: Bool
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+        } icon: {
+            Image(systemName: isDone ? "checkmark.seal.fill" : "circle.dashed")
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(isDone ? Theme.success : Theme.textSecondary)
+    }
+}
+
+/// One thing that counts for a stamp, and whether it is done.
+private struct RailPassportCheckRow: View {
+    let title: String
+    let figure: String
+    let isDone: Bool
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(isDone ? Theme.success : Theme.textSecondary)
+                .accessibilityHidden(true)
+            Text(verbatim: title)
+                .foregroundStyle(Theme.textPrimary)
+            Spacer(minLength: 8)
+            Text(verbatim: figure)
+                .monospacedDigit()
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private extension RailPassportPresenter.PostcardDetail.Advice.Kind {
+    var symbol: String {
+        switch self {
+        case .lens: "camera.aperture"
+        case .vantage: "mappin.and.ellipse"
+        case .hour: "clock"
+        case .exposure: "plusminus.circle"
+        }
     }
 }
 
@@ -277,22 +656,26 @@ private struct RailPassportStampMark: View {
     let frame: StationPassportFrame
     let emblem: RailPassportStampEmblem?
     let isUnlocked: Bool
+    var side: CGFloat = 72
 
     var body: some View {
         let ink = isUnlocked ? frame.ink : Theme.textSecondary
+        // Its lines are as heavy at any size.
+        let scale = side / 72
         ZStack {
             RailPassportFrameShape(frame: frame)
                 .fill(ink.opacity(isUnlocked ? 0.14 : 0.06))
             RailPassportFrameShape(frame: frame)
-                .stroke(ink, style: StrokeStyle(lineWidth: 3.5, lineJoin: .round))
+                .stroke(ink, style: StrokeStyle(lineWidth: 3.5 * scale, lineJoin: .round))
             RailPassportFrameShape(frame: frame)
-                .stroke(ink, style: StrokeStyle(lineWidth: 1, lineJoin: .round, dash: isUnlocked ? [] : [3, 3]))
+                .stroke(ink, style: StrokeStyle(lineWidth: scale, lineJoin: .round, dash: isUnlocked ? [] : [3 * scale, 3 * scale]))
                 .scaleEffect(0.8)
         }
-        .padding(3)
+        .padding(3 * scale)
         .overlay {
             if let emblem { RailPassportEmblemMark(emblem: emblem, frame: frame, ink: ink, isUnlocked: isUnlocked) }
         }
+        .frame(width: side, height: side)
         .rotationEffect(.degrees(isUnlocked ? -6 : 0))
         .accessibilityHidden(true)
     }
