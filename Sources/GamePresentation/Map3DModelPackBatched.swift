@@ -111,7 +111,6 @@ extension Map3DModelPack {
         var doorRigs: [Int: Map3DTrainDoors.Rig] = [:]
         var doorSlots: [Int: Int] = [:]
         var christmas: [Int: Map3DChristmasLivery.Wear] = [:]
-        var headSigns: [Int: Map3DHeadSign] = [:]
         var glass: [Int: [Map3DVertex]] = [:]
         /// The windows' models' glass, by their place among ``windows``.
         var windowGlass: [Int: [Map3DVertex]] = [:]
@@ -167,7 +166,6 @@ extension Map3DModelPack {
                 if let at = car.windows { windowPlace[base + local] = windowBase + at - count }
             }
             for (local, wear) in part.christmas { christmas[base + local] = wear }
-            for (local, sign) in part.headSigns { headSigns[base + local] = sign }
             // The doors' meshes in the models' order, as
             // ``mapDoorVertices(in:)`` writes them.
             for local in part.doorRigs.keys.sorted() {
@@ -204,16 +202,10 @@ extension Map3DModelPack {
             for (car, place) in windowPlace { lights[car]?.windows = recipes + place }
             for (place, triangles) in windowGlass { glass[recipes + place] = triangles }
             closed.formUnion(closedWindows.map { recipes + $0 })
-            // A sign is the last model of its name's, as the whole
-            // pack's (``Map3DHeadSign/anchors(in:)``): a batch saw only
-            // its own models' names.
-            var last: [String: Int] = [:]
-            for index in 0 ..< recipes where models[index].name.hasPrefix("set-") { last[models[index].name] = index }
-            headSigns = headSigns.filter { last[models[$0.key].name] == $0.key }
             let spots = glows.floats.count / Map3DGlow.floatsASpot
             let table = Map3DGlow.Table(first: glows.first + windowGlows.first.map { $0 + spots },
                                         count: glows.count + windowGlows.count, floats: glows.floats + windowGlows.floats)
-            let slim = Slim(models: models, locked: [], headSigns: headSigns, lights: lights, doorRigs: doorRigs, christmas: christmas,
+            let slim = Slim(models: models, locked: [], lights: lights, doorRigs: doorRigs, christmas: christmas,
                             paintFamilies: TrainPaintFamily.families(of: models),
                             pedestrianModels: models.indices.filter { Map3DPaintLUT.pedestrianModelNames.contains(models[$0].name) })
             return Batched(pack: Map3DModelPack(slim: slim), file: file, doors: doors, glass: Map3DTransparentGlass.Cache(triangles: glass),

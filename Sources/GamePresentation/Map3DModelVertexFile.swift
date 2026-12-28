@@ -335,7 +335,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
 ///
 /// It holds what the app keeps once the vertices are in the files: the
 /// pack without them (``Map3DModelPack/Slim``: names, vertex counts,
-/// bounds, lamps, signs, door rigs), where each model's vertices are in
+/// bounds, lamps, door rigs), where each model's vertices are in
 /// the models' file and each door mesh's in the doors' file, the glass
 /// the transparent pass sorts, the glow spots and the closed models.
 ///
@@ -349,8 +349,9 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
 /// - each file is there and exactly as long as its layout says, and each
 ///   model's bytes are its vertex count's.
 public struct Map3DModelManifest: Codable, Sendable {
-    /// What this build writes and reads.
-    public static let currentVersion = 1
+    /// What this build writes and reads. 2: the pack is kept without the
+    /// cab cars' signs (decision 2352).
+    public static let currentVersion = 2
     /// The manifest's name in the models' directory. Not one
     /// ``Map3DModelVertexFile`` removes as another pack's file.
     public static let fileName = "map3d-manifest.plist"
