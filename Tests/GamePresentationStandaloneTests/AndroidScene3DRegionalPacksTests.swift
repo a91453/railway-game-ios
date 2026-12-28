@@ -84,7 +84,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             XCTAssertEqual(manifest.fileName, "\(region.rawValue)_pack.m3da")
             XCTAssertFalse(manifest.landmarkMeshNames.isEmpty, "\(region) has no landmarks")
             XCTAssertFalse(manifest.trainMeshNames.isEmpty, "\(region) has no trains")
-            XCTAssertEqual(manifest.landmarkMeshNames + manifest.trainMeshNames, summaries.map(\.name), "\(region)")
+            XCTAssertEqual(manifest.landmarkMeshNames + manifest.skylineMeshNames + manifest.trainMeshNames, summaries.map(\.name), "\(region)")
             XCTAssertEqual(manifest.totalVertices, summaries.reduce(0) { $0 + $1.vertexCount }, "\(region)")
             XCTAssertEqual(manifest.totalTriangles * 3, summaries.reduce(0) { $0 + $1.indexCount }, "\(region)")
             XCTAssertEqual(manifest.byteCount, data.count, "\(region)")
@@ -336,12 +336,40 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             }
 
             // Every mesh of the pack that is no train's car has one anchor, and every anchor its mesh.
-            let trains = Set(try XCTUnwrap(Self.manifests[region]).trainMeshNames)
-            let landmarks = try XCTUnwrap(AndroidScene3DPack.inspect(pack), "\(region)").map(\.name).filter { !trains.contains($0) }
+            // The skyline's far models (decision 2357) go by their landmark's.
+            let manifest = try XCTUnwrap(Self.manifests[region]), others = Set(manifest.trainMeshNames + manifest.skylineMeshNames)
+            let landmarks = try XCTUnwrap(AndroidScene3DPack.inspect(pack), "\(region)").map(\.name).filter { !others.contains($0) }
             XCTAssertFalse(landmarks.isEmpty, "\(region)")
             XCTAssertEqual(anchors.map(\.name), landmarks.sorted(), "\(region)")
             XCTAssertEqual(Set(landmarks).count, landmarks.count, "\(region) repeats a landmark")
         }
+    }
+
+    /// Decision 2357: each pack has the far model of every tall landmark it
+    /// holds, as high as its near one and lighter, all of a pack's within
+    /// what one frame may draw of them.
+    func testEveryTallLandmarkHasItsFarModel() throws {
+        var all: [String] = []
+        for region in Self.downloads {
+            let manifest = try XCTUnwrap(Self.manifests[region])
+            let meshes = Dictionary(uniqueKeysWithValues: try XCTUnwrap(AndroidScene3DPack.inspect(XCTUnwrap(Self.packs[region]))).map { ($0.name, $0) })
+            var triangles = 0
+            for name in manifest.skylineMeshNames {
+                let id = String(name.dropFirst(AndroidScene3DRegionalPacks.skylinePrefix.count))
+                let far = try XCTUnwrap(meshes[name]), near = try XCTUnwrap(meshes[id], id)
+                let beacon = try XCTUnwrap(Map3DSkylineBeacons.catalog.first { $0.id == id })
+                XCTAssertEqual(far.maxY, beacon.height, accuracy: 1, id)
+                XCTAssertEqual(far.maxY, near.maxY, accuracy: 6, id)
+                XCTAssertEqual(far.minY, near.minY, accuracy: 1, id)
+                XCTAssertLessThan(far.indexCount, near.indexCount, id)
+                triangles += far.indexCount / 3
+                all.append(id)
+            }
+            XCTAssertLessThan(triangles, Map3DSkylineBeacons.mostTriangles, "\(region)")
+        }
+        // Taipei's two are in the bundled pack, and Tokyo has no pack yet.
+        let elsewhere: Set = ["taipei101", "shinKongLifeTower"]
+        XCTAssertEqual(all.sorted(), Map3DSkylineBeacons.catalog.filter { $0.map != "tokyo" && !elsewhere.contains($0.id) }.map(\.id).sorted())
     }
 
     /// Decision 2289: every station's landmark of the live maps, and no other,

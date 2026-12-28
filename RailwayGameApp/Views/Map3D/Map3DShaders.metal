@@ -171,8 +171,12 @@ struct Map3DVertexOut {
     float plane [[flat]];
     // Decision 721: 1 for a train (Map3DInstance.lit), which the night
     // does not dim; 0 for anything else.
+    // Decision 2357: skylineLit for a landmark of the skyline.
     float lit [[flat]];
 };
+
+constant float skylineLit = -1.0;
+static inline bool map3dIsSkyline(float lit) { return lit < -0.5; }
 
 // Decision 1233: where `world` of the scene falls in the view, counted
 // from the eye: less the eye's place first (a float takes one near it from
@@ -256,6 +260,9 @@ vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], c
     out.layer = float(in.layer.x);
     out.plane = dot(in.position, normal);
     out.lit = 0.0;
+    // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
+    // alpha of 254 of 255; every other vertex of a chunk is opaque).
+    if (in.color.a > 0.9941 && in.color.a < 0.9980) { out.lit = skylineLit; }
     return out;
 }
 
@@ -491,6 +498,23 @@ static inline float map3dHorizonFade(float far, float fogNear, float fogFar, flo
     float farShare = smoothstep(start, end, far);
     float grazing = 1.0 - smoothstep(horizonFadeParams.y, horizonFadeParams.z, abs(rayY));
     return farShare * grazing;
+}
+
+// Decision 2357: the fog on a landmark of the skyline, seen past the built
+// ground: `land`, what anything else there has, or where that is less the
+// air's alone. Matches Map3DSkylineBeacons.fog (clearTo, airScale,
+// fadesFrom, farthest; mistSlope, ownAir) and Android's
+// Map3DSkylineBeaconsEngine; change the three together. `visibility` is
+// the day's (shade.w), 0 where the layer is off.
+constant float4 skylineAir = {1500.0, 7250.0, 11000.0, 12000.0};
+constant float3 skylineFoot = {0.03, 1000.0, 2500.0};
+
+static inline float map3dSkylineFog(float land, float far, float rayY, float visibility) {
+    if (visibility <= 0.0) { return land; }
+    float seen = far / visibility;
+    float clear = exp(-max(seen - skylineAir.x, 0.0) / skylineAir.y) * (1.0 - smoothstep(skylineAir.z, skylineAir.w, seen));
+    clear *= 1.0 - smoothstep(0.0, skylineFoot.x, -rayY);
+    return land - max(land - (1.0 - clear), 0.0) * smoothstep(skylineFoot.y, skylineFoot.z, far);
 }
 
 // Decision 2259: the air toward a low sun, as Map3DWaterAtmosphereOptical
@@ -736,7 +760,7 @@ static inline half3 map3dApplyIsometricInk(half3 finalColour, float3 world, floa
 }
 
 half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
-               bool soft = false, float kept = 1.0) {
+               bool soft = false, float kept = 1.0, bool skyline = false) {
     half3 light;
     if (soft) {
         half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * (1.0 - (1.0 - sunSeen) * 0.55));
@@ -765,6 +789,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, way.y));
     // Decision 1909 (YEO-1): and at the edge of the ground that is built.
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(world, far, way.y, uniforms));
+    // Decision 2357: but a landmark of the skyline shows past both.
+    if (skyline) { fog = map3dSkylineFog(fog, far, way.y, uniforms.shade.w); }
     float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
     float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
     // Decision 2259: and toward a low sun the fog glows as the sky there.
@@ -1308,6 +1334,9 @@ static inline float2 map3dTrackBeat(float layer, float2 at, float2 foot, float n
 static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces,
                                    depth2d<float> sunShadow, bool enableSunShadow, bool shadowSingleTap,
                                    bool enableReflections, bool enableDetailTex, bool enableSurfaceArray) {
+    // Decision 2357: lit as any building is, but for the fog.
+    bool skyline = map3dIsSkyline(in.lit);
+    in.lit = max(in.lit, 0.0);
     constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     half3 base = in.color;
     // Decision 229 續: light of its own at night, added after the fog.
@@ -1573,7 +1602,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept, skyline);
 }
 
 // Decision 1678: whether a fragment that is not drawn may be discarded
@@ -1635,7 +1664,8 @@ fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3
                                    constant float &reveal [[buffer(3)]],
                                    texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                    bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }
@@ -1691,7 +1721,7 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0, map3dIsSkyline(in.lit));
 }
 
 fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
@@ -1704,7 +1734,8 @@ fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant M
                                       constant float &reveal [[buffer(3)]],
                                       texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                       bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }
