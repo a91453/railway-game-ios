@@ -137,6 +137,11 @@ enum Palette {
     /// the player picks, so these marks tell themselves apart by shape and
     /// by navy and white, never by a hue a line could have.
     static let markerFill = hex(light: 0xFFFFFF, dark: 0x30376A)
+    /// Decision 2353: the ground of the postcard's route map, warm paper on
+    /// a light card and the map's own dark ground on a dark one.
+    static let postcardPaper = hex(
+        light: UInt32(PostcardSchematicPoster.lightPaperRGB), dark: UInt32(PostcardSchematicPoster.darkPaperRGB)
+    )
     /// Decision 205: a selected train's edge, the stations' warm yellow
     /// inside an ``ink`` line, where it was the accent's teal, the track's
     /// colour.

@@ -1,49 +1,69 @@
 package io.github.a91453.railwaygame.ui.panels
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.AdvisorText
 import io.github.a91453.railwaygame.NetworkExtremes
 import io.github.a91453.railwaygame.NetworkExtremesEngine
+import io.github.a91453.railwaygame.PostcardPosterLayout
+import io.github.a91453.railwaygame.PostcardSchematicEngine
+import io.github.a91453.railwaygame.PostcardSchematicPoster
+import io.github.a91453.railwaygame.PostcardSchematicResult
+import io.github.a91453.railwaygame.PostcardStrokeOutline
+import io.github.a91453.railwaygame.ScreenFrame
+import io.github.a91453.railwaygame.ScreenPoint
+import io.github.a91453.railwaygame.clockwiseDegrees
+import io.github.a91453.railwaygame.outline
 import io.github.a91453.railwaygame.ui.components.AlongActionButton
-import io.github.a91453.railwaygame.ui.components.AlongAdaptiveRow
-import io.github.a91453.railwaygame.ui.components.AlongLineBadge
 import io.github.a91453.railwaygame.ui.components.CtaStyle
-import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.contrastRatio
 import java.text.BreakIterator
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.roundToInt
 
 // Decision 2030: the network postcard, after iOS decision 215
 // (`NetworkPostcard`, `PostcardView`): what it says is pure Kotlin,
-// JVM-testable; the card only lays it out. It draws no map.
+// JVM-testable; the card only lays it out.
 // `NetworkRecordsPanels.kt` shows it and shares its picture (decision 2034).
+// Decision 2353: the card is iOS's 4:5 poster, with the network's route map
+// (`PostcardSchematicPoster`) on it. Android has no drawing of the lines where
+// they really run, so there is no choice of map as on iOS.
 
 /** What a postcard is written from. A figure that is none, or cannot be one, is left off the card. */
 data class NetworkPostcardInput(
@@ -87,6 +107,12 @@ data class NetworkPostcardModel(
     /** What to do first, on a network with nothing to show. */
     val emptyNote: String?,
     val badges: List<Badge>,
+    /** How many lines there are, those with no badge too. */
+    val lineTotal: Long,
+    /** "Diagram", the map on the card, for who cannot see it; `null` with no line to draw. */
+    val mapLabel: String?,
+    /** What the map says where there is no station to draw. */
+    val emptyMapNote: String,
     /** "+4" for the lines without a badge; `null` when all have one. */
     val moreLines: String?,
     val highlightsTitle: String,
@@ -107,10 +133,27 @@ data class NetworkPostcardModel(
 
     data class Highlight(val title: String, val holder: String, val detail: String)
 
+    /** One place in the poster's key: a line, or "+4" for those with none. */
+    sealed interface LegendEntry {
+        data class Line(val badge: Badge) : LegendEntry
+        data class More(val text: String) : LegendEntry
+    }
+
+    /** How many places the key would take with room for all of it. */
+    val legendCount: Int get() = badges.size + if (moreLines == null) 0 else 1
+
+    /** The key in [slots] places: every line where they fit, else the first ones and how many more. */
+    fun legendEntries(slots: Int): List<LegendEntry> {
+        if (slots <= 0) return emptyList()
+        if (lineTotal <= slots && badges.size.toLong() == lineTotal) return badges.map(LegendEntry::Line)
+        val shown = badges.take(slots - 1)
+        return shown.map(LegendEntry::Line) + LegendEntry.More("+${countText(lineTotal - shown.size)}")
+    }
+
     /** The card in words for a screen reader. */
     val spokenText: String
         get() = (
-            listOfNotNull(title, subtitle, postmark?.place, postmark?.day) + figures.map { it.sentence } +
+            listOfNotNull(title, subtitle, postmark?.place, postmark?.day, mapLabel) + figures.map { it.sentence } +
                 listOfNotNull(emptyNote) + badges.map { "${it.code} ${it.name}".trim() } + listOfNotNull(moreLines) +
                 highlights.map(::sentence) + listOf(credit, signature).filter { it.isNotEmpty() }
             ).joinToString(language.pick(", ", "，", "、"))
@@ -177,6 +220,9 @@ fun buildNetworkPostcardModel(input: NetworkPostcardInput, language: AdvisorLang
             )
         },
         badges = shown,
+        lineTotal = lineCount,
+        mapLabel = if (badges.isEmpty()) null else language.pick("Diagram", "路線圖", "路線図"),
+        emptyMapNote = language.pick("Build a station and it appears here.", "蓋好車站，就會畫在這裡。", "駅を建てると、ここに描かれます。"),
         moreLines = (lineCount - shown.size).takeIf { it > 0 && shown.isNotEmpty() }?.let { "+${countText(it)}" },
         highlightsTitle = language.pick("Network Records", "路網之最", "路線網の記録"),
         highlights = input.extremes?.let { highlights(it, language) }.orEmpty(),
@@ -230,12 +276,15 @@ private fun figures(input: NetworkPostcardInput, lineCount: Long, language: Advi
 
 /** A line's code (its number where it has none, as on the app's other badges) and name; `null` where neither can be read. */
 private fun badge(line: NetworkPostcardInput.Line): NetworkPostcardModel.Badge? {
-    val code = cleanName(line.code, NetworkPostcardModel.CODE_LIMIT, cutMark = "")
-        .ifEmpty { "L${line.id}".takeIf { line.id > 0 && it.length <= NetworkPostcardModel.CODE_LIMIT }.orEmpty() }
+    val code = postcardLineCode(line.id, line.code)
     val name = cleanName(line.name)
     if (code.isEmpty() && name.isEmpty()) return null
     return NetworkPostcardModel.Badge(code, name, line.colorRgb.takeIf { it in 0..0xFFFFFF })
 }
+
+/** The code on a line's badge, in the key and on the map alike; blank for a line that can have none. */
+internal fun postcardLineCode(id: Long, code: String): String = cleanName(code, NetworkPostcardModel.CODE_LIMIT, cutMark = "")
+    .ifEmpty { "L$id".takeIf { id > 0 && it.length <= NetworkPostcardModel.CODE_LIMIT }.orEmpty() }
 
 /** The records that make one line each, the first [NetworkPostcardModel.HIGHLIGHT_LIMIT] there are, in iOS decision 2011's words. */
 private fun highlights(extremes: NetworkExtremes, language: AdvisorLanguage): List<NetworkPostcardModel.Highlight> {
@@ -306,6 +355,8 @@ internal data class PostcardPaper(
     val ink: Color,
     val inkSoft: Color,
     val stamp: Color,
+    /** Inside a station's mark on the map, edged in [ink]. */
+    val marker: Color,
 ) {
     companion object {
         val Light = PostcardPaper(
@@ -315,6 +366,7 @@ internal data class PostcardPaper(
             ink = Color(0xFF262C57),
             inkSoft = Color(0xFF5B4B3A),
             stamp = Color(0xFF9E2F24),
+            marker = Color.White,
         )
         val Dark = PostcardPaper(
             paper = Color(0xFF2C261E),
@@ -323,6 +375,7 @@ internal data class PostcardPaper(
             ink = Color(0xFFF7EBD3),
             inkSoft = Color(0xFFD6C4A4),
             stamp = Color(0xFFFFA08B),
+            marker = Color(0xFF3A3227),
         )
     }
 }
@@ -334,6 +387,9 @@ internal data class PostcardPaper(
  * Decision 2034: the card is light or [dark] whatever the panel round it is;
  * [face] is the card's alone, for its picture, and [controls] stand between it
  * and the buttons, as on iOS.
+ *
+ * Decision 2353: [poster] is the network's route map, `null` while it is
+ * worked out. What the 4:5 card has no room for stands under it.
  */
 @Composable
 fun NetworkPostcardCard(
@@ -344,10 +400,16 @@ fun NetworkPostcardCard(
     canShare: Boolean = true,
     dark: Boolean = AlongTheme.colors.isDark,
     face: Modifier = Modifier,
+    poster: PostcardSchematicPoster? = null,
     controls: @Composable () -> Unit = {},
 ) {
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        AlongTheme(darkTheme = dark) { PostcardFace(model, face) }
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        PostcardFace(model, poster, if (dark) PostcardPaper.Dark else PostcardPaper.Light, face)
+        PostcardDetails(model, isMapEmpty = poster?.isEmpty == true)
         controls()
         if (onShare != null) {
             AlongActionButton(text = model.shareLabel, modifier = Modifier.fillMaxWidth(), enabled = canShare, onClick = onShare)
@@ -363,135 +425,243 @@ fun NetworkPostcardCard(
     }
 }
 
+/** The 4:5 card, one drawing in points of [PostcardPosterLayout]: the same picture on every device and at every text size. */
 @Composable
-private fun PostcardFace(model: NetworkPostcardModel, modifier: Modifier) {
-    val paper = if (AlongTheme.colors.isDark) PostcardPaper.Dark else PostcardPaper.Light
-    val type = AlongTheme.typography
-    val policy = rememberPanelLayoutPolicy()
-    Surface(
+private fun PostcardFace(model: NetworkPostcardModel, poster: PostcardSchematicPoster?, paper: PostcardPaper, modifier: Modifier) {
+    val measurer = rememberTextMeasurer(cacheSize = TEXTS_MEASURED)
+    Canvas(
         // Read out as one, as on iOS: it is a picture of the network.
-        modifier = modifier.fillMaxWidth().clearAndSetSemantics {
-            contentDescription = model.spokenText
-            heading()
-        },
-        shape = RoundedCornerShape(AlongTheme.dimens.cornerCard),
-        color = paper.paper,
-        border = BorderStroke(2.dp, paper.edge),
+        modifier = modifier
+            .widthIn(max = 480.dp)
+            .fillMaxWidth()
+            .aspectRatio((PostcardPosterLayout.WIDTH / PostcardPosterLayout.HEIGHT).toFloat())
+            .clearAndSetSemantics {
+                contentDescription = model.spokenText
+                heading()
+            },
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AlongAdaptiveRow(
-                stacked = policy.stackTrailingContent,
-                leading = { sized ->
-                    Column(modifier = sized, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(text = model.title, color = paper.ink, style = type.metricValueLarge)
-                        Text(text = model.subtitle, color = paper.inkSoft, style = type.bodyCompact)
+        PosterPen(this, measurer, paper).card(model, poster)
+    }
+}
+
+/** The names of a large network, and the card's own words. */
+private const val TEXTS_MEASURED = 160
+
+/** The navy a code is written in on a pale line, as iOS. */
+private val BadgeNavy = Color(0xFF262C57)
+
+private fun rgbColor(rgb: Int) = Color(0xFF000000.toInt() or rgb)
+
+/** Draws the poster: every measure is in its points, [unit] pixels each. */
+private class PosterPen(private val scope: DrawScope, private val measurer: TextMeasurer, private val paper: PostcardPaper) {
+    private val unit = scope.size.width / PostcardPosterLayout.WIDTH.toFloat()
+
+    fun card(model: NetworkPostcardModel, poster: PostcardSchematicPoster?) {
+        val layout = PostcardPosterLayout
+        val parts = layout.parts(poster?.shape ?: PostcardSchematicResult.Shape.WIDE, model.legendCount, model.figures.size)
+        val whole = ScreenFrame(0.0, 0.0, layout.WIDTH, layout.HEIGHT)
+        box(whole, layout.CORNER_RADIUS, paper.paper)
+        box(whole, layout.CORNER_RADIUS, paper.edge, edge = 2.0)
+        text(model.title, layout.title, 30.0, paper.ink, FontWeight.ExtraBold, least = 0.4f)
+        text(model.subtitle, layout.subtitle, 10.0, paper.inkSoft, FontWeight.Medium)
+        model.postmark?.let(::postmark)
+
+        box(parts.map, layout.MAP_CORNER_RADIUS, paper.paper)
+        if (poster != null) {
+            if (poster.isEmpty) note(model.emptyNote ?: model.emptyMapNote, parts.map) else map(poster.drawing, parts.map)
+        }
+        box(parts.map, layout.MAP_CORNER_RADIUS, paper.edge, edge = 1.7)
+
+        for ((frame, entry) in parts.legend.zip(model.legendEntries(parts.legend.size))) legend(entry, frame)
+        for ((frame, figure) in parts.figures.zip(model.figures)) {
+            box(frame, 8.0, paper.inset)
+            val middle = frame.y + frame.height / 2
+            // A figure is made smaller to fit, never cut short: with its end missing it is another figure.
+            text(figure.value, ScreenFrame(frame.x + 10, middle - 18, frame.width - 20, 23.0), 19.0, paper.ink, FontWeight.ExtraBold, least = 0f)
+            text(figure.label, ScreenFrame(frame.x + 10, middle + 6, frame.width - 20, 11.0), 8.0, paper.inkSoft, FontWeight.Medium)
+        }
+        // A credit is owed whole.
+        text(model.credit, layout.credit, 6.5, paper.inkSoft, least = 0f)
+        text(model.signature, layout.signature, 10.0, paper.stamp, FontWeight.ExtraBold, side = 1f)
+    }
+
+    /** Two rings round the map's name and the day. */
+    private fun postmark(postmark: NetworkPostcardModel.Postmark) {
+        val frame = PostcardPosterLayout.postmark
+        box(frame, frame.height / 2, paper.stamp, edge = 2.0)
+        val inner = ScreenFrame(frame.x + 4, frame.y + 4, frame.width - 8, frame.height - 8)
+        box(inner, inner.height / 2, paper.stamp, edge = 1.0)
+        val rows = listOfNotNull(postmark.place?.let { it to 13.0 }, postmark.day?.let { it to 9.0 })
+        val height = rows.sumOf { it.second + 4 }
+        var y = frame.y + (frame.height - height) / 2
+        for ((words, size) in rows) {
+            text(words, ScreenFrame(frame.x + 14, y, frame.width - 28, size + 4), size, paper.stamp, FontWeight.Bold, side = 0.5f)
+            y += size + 4
+        }
+    }
+
+    private fun legend(entry: NetworkPostcardModel.LegendEntry, frame: ScreenFrame) {
+        val left = frame.x + 4
+        val right = frame.x + frame.width - 4
+        when (entry) {
+            is NetworkPostcardModel.LegendEntry.More ->
+                text(entry.text, ScreenFrame(left, frame.y, right - left, frame.height), 9.5, paper.ink, FontWeight.SemiBold)
+            is NetworkPostcardModel.LegendEntry.Line -> {
+                var start = left
+                if (entry.badge.code.isNotEmpty()) {
+                    val fill = entry.badge.colorRgb
+                    val width = max(14.0, PostcardSchematicEngine.plateSize(entry.badge.code, 9.0).first + 2)
+                    lineBadge(entry.badge.code, ScreenFrame(left, frame.y + (frame.height - 14) / 2, width, 14.0), 9.0, fill)
+                    start += width + 5
+                }
+                if (right > start) text(entry.badge.name, ScreenFrame(start, frame.y, right - start, frame.height), 9.5, paper.ink, FontWeight.SemiBold)
+            }
+        }
+    }
+
+    private fun lineBadge(code: String, frame: ScreenFrame, size: Double, rgb: Int?) {
+        val fill = rgb?.let(::rgbColor) ?: paper.inkSoft
+        box(frame, 2.5, fill)
+        if (isFaint(fill)) box(frame, 2.5, paper.ink, edge = 2 * PostcardSchematicPoster.FAINT_EDGE)
+        val ink = if (rgb == null) paper.paper else if (PostcardSchematicEngine.wantsDarkMark(rgb)) BadgeNavy else Color.White
+        text(code, ScreenFrame(frame.x + 1, frame.y, frame.width - 2, frame.height), size, ink, FontWeight.ExtraBold, side = 0.5f, least = 0f)
+    }
+
+    /** Under 3:1 on the paper (WCAG 1.4.11): it is given an edge in ink. */
+    private fun isFaint(line: Color) = contrastRatio(line, paper.paper) < 3
+
+    /** What a map with nothing on it says, over as many rows as it takes. */
+    private fun note(words: String, frame: ScreenFrame) = with(scope) {
+        val room = ((frame.width - 40) * unit).roundToInt().coerceAtLeast(1)
+        val measured = measurer.measure(
+            words,
+            TextStyle(color = paper.inkSoft, fontSize = (12f * unit).toSp(), fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+            constraints = Constraints(maxWidth = room),
+        )
+        val middle = Offset(((frame.x + frame.width / 2) * unit).toFloat(), ((frame.y + frame.height / 2) * unit).toFloat())
+        drawText(measured, topLeft = middle - Offset(measured.size.width / 2f, measured.size.height / 2f))
+    }
+
+    /** The network as an official route map, its place's corner at [frame]'s. */
+    private fun map(drawing: PostcardSchematicResult, frame: ScreenFrame) {
+        with(scope) {
+            withTransform({
+                scale(unit, unit, pivot = Offset.Zero)
+                translate(frame.x.toFloat(), frame.y.toFloat())
+            }) {
+                val strokes = drawing.strokes.map { Triple(it.outline().toPath(it.isClosed), it.width.toFloat(), rgbColor(it.rgb)) }
+                // Every edge under every line, so no edge crosses a line beside it.
+                for ((path, width, color) in strokes) {
+                    if (isFaint(color)) drawPath(path, paper.ink, style = round(width + 2 * PostcardSchematicPoster.FAINT_EDGE.toFloat()))
+                }
+                for ((path, width, color) in strokes) drawPath(path, color, style = round(width))
+                for (label in drawing.labels) {
+                    val leader = label.leader ?: continue
+                    drawLine(paper.ink, leader.first().offset(), leader.last().offset(), strokeWidth = 0.8f)
+                }
+                for (dot in drawing.dots) {
+                    val radius = if (dot.isInterchange) PostcardSchematicEngine.DOT_RADIUS else PostcardSchematicPoster.PLAIN_DOT_RADIUS
+                    val edge = if (dot.isInterchange) PostcardSchematicEngine.DOT_EDGE else PostcardSchematicPoster.PLAIN_DOT_EDGE
+                    // The edge half inside and half outside the radius: the room the names were kept out of.
+                    for ((color, width) in listOf(paper.ink to 2 * radius + edge, paper.marker to 2 * radius - edge)) {
+                        if (dot.from == dot.to) {
+                            drawCircle(color, (width / 2).toFloat(), dot.center.offset())
+                        } else {
+                            drawLine(color, dot.from.offset(), dot.to.offset(), strokeWidth = width.toFloat(), cap = StrokeCap.Round)
+                        }
                     }
-                },
-                trailing = { model.postmark?.let { PostcardPostmark(it, paper) } },
-            )
-            HorizontalDivider(color = paper.edge)
-            model.emptyNote?.let { Text(text = it, color = paper.inkSoft, style = type.bodyCompact) }
-            if (model.figures.isNotEmpty()) PostcardFigures(model.figures, policy.metricColumns, paper)
-            if (model.badges.isNotEmpty()) PostcardBadges(model.badges, model.moreLines, paper)
-            if (model.highlights.isNotEmpty()) PostcardHighlights(model.highlightsTitle, model.highlights, paper)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(text = model.credit, color = paper.inkSoft, style = type.microLabel, modifier = Modifier.weight(1f))
-                Text(
-                    text = model.signature,
-                    color = paper.stamp,
-                    style = type.chipLabel.copy(fontWeight = FontWeight.ExtraBold),
-                    textAlign = TextAlign.End,
+                }
+            }
+        }
+        for (badge in drawing.badges) lineBadge(badge.code, badge.frame.within(frame), PostcardSchematicEngine.BADGE_SIZE, badge.rgb)
+        for (label in drawing.labels) {
+            text(label.name, label.frame.within(frame), drawing.labelSize, paper.ink, FontWeight.SemiBold, side = 0.5f, least = 0f, clockwise = label.clockwiseDegrees)
+        }
+    }
+
+    private fun round(width: Float) = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+    private fun ScreenPoint.offset() = Offset(x.toFloat(), y.toFloat())
+
+    private fun ScreenFrame.within(place: ScreenFrame) = copy(x = place.x + x, y = place.y + y)
+
+    private fun PostcardStrokeOutline.toPath(isClosed: Boolean) = Path().also { path ->
+        path.moveTo(start.x.toFloat(), start.y.toFloat())
+        for (step in steps) {
+            when (step) {
+                is PostcardStrokeOutline.Step.Line -> path.lineTo(step.end.x.toFloat(), step.end.y.toFloat())
+                is PostcardStrokeOutline.Step.Curve -> path.cubicTo(
+                    step.control.x.toFloat(), step.control.y.toFloat(), step.otherControl.x.toFloat(), step.otherControl.y.toFloat(),
+                    step.end.x.toFloat(), step.end.y.toFloat(),
                 )
             }
         }
+        if (isClosed) path.close()
     }
-}
 
-/** Two rings round the map's name and the day, growing with the text. */
-@Composable
-private fun PostcardPostmark(postmark: NetworkPostcardModel.Postmark, paper: PostcardPaper) {
-    val ring = RoundedCornerShape(percent = 50)
-    Column(
-        modifier = Modifier
-            .widthIn(min = 84.dp, max = 160.dp)
-            .border(2.dp, paper.stamp, ring)
-            .padding(4.dp)
-            .border(1.dp, paper.stamp, ring)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    /** A box filled with [color], or with [edge] points of it just inside. */
+    private fun box(frame: ScreenFrame, corner: Double, color: Color, edge: Double? = null) = with(scope) {
+        val inset = (edge ?: 0.0) / 2
+        val radius = ((corner - inset) * unit).toFloat()
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(((frame.x + inset) * unit).toFloat(), ((frame.y + inset) * unit).toFloat()),
+            size = Size(((frame.width - 2 * inset) * unit).toFloat(), ((frame.height - 2 * inset) * unit).toFloat()),
+            cornerRadius = CornerRadius(radius, radius),
+            style = if (edge == null) Fill else Stroke((edge * unit).toFloat()),
+        )
+    }
+
+    /**
+     * One row of [words] in [frame], [side] of the way across it (0 at its
+     * start, 1 at its end), turned [clockwise] about that place. Too wide, it is
+     * made smaller, down to [least] of its size, and only then cut.
+     */
+    private fun text(
+        words: String, frame: ScreenFrame, size: Double, color: Color, weight: FontWeight = FontWeight.Normal,
+        side: Float = 0f, least: Float = 0.6f, clockwise: Float = 0f,
     ) {
-        postmark.place?.let {
-            Text(text = it, color = paper.stamp, style = AlongTheme.typography.cardTitle, textAlign = TextAlign.Center)
-        }
-        postmark.day?.let {
-            Text(text = it, color = paper.stamp, style = AlongTheme.typography.chipLabel, textAlign = TextAlign.Center)
-        }
-    }
-}
-
-@Composable
-private fun PostcardFigures(figures: List<NetworkPostcardModel.Figure>, columns: Int, paper: PostcardPaper) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in figures.chunked(columns)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (figure in row) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(paper.inset, RoundedCornerShape(AlongTheme.dimens.cornerChip))
-                            .padding(horizontal = 10.dp, vertical = 7.dp),
-                    ) {
-                        // Never cut short: a figure with its end missing is another figure.
-                        Text(text = figure.value, color = paper.ink, style = AlongTheme.typography.metricValueLarge)
-                        Text(text = figure.label, color = paper.inkSoft, style = AlongTheme.typography.chipLabel)
-                    }
-                }
-                // The last row's tiles stay as wide as the others.
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        if (words.isBlank() || frame.width <= 0) return
+        with(scope) {
+            val style = TextStyle(color = color, fontSize = (size.toFloat() * unit).toSp(), fontWeight = weight)
+            val room = (frame.width * unit).toFloat()
+            var measured = measurer.measure(words, style, softWrap = false, maxLines = 1)
+            if (measured.size.width * least > room) {
+                measured = measurer.measure(
+                    words, style, overflow = TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
+                    constraints = Constraints(maxWidth = (room / least).toInt().coerceAtLeast(1)),
+                )
+            }
+            val smaller = if (measured.size.width > room) room / measured.size.width else 1f
+            withTransform({
+                translate(((frame.x + frame.width * side) * unit).toFloat(), ((frame.y + frame.height / 2) * unit).toFloat())
+                rotate(clockwise, pivot = Offset.Zero)
+                scale(smaller, smaller, pivot = Offset.Zero)
+            }) {
+                drawText(measured, topLeft = Offset(-measured.size.width * side, -measured.size.height / 2f))
             }
         }
     }
 }
 
+/** What the card has no room for, in the panel's own look; the card's words read it out already. */
 @Composable
-private fun PostcardBadges(badges: List<NetworkPostcardModel.Badge>, more: String?, paper: PostcardPaper) {
+private fun PostcardDetails(model: NetworkPostcardModel, isMapEmpty: Boolean) {
+    val c = AlongTheme.colors
     val type = AlongTheme.typography
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        for (badge in badges) {
-            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (badge.code.isNotEmpty()) {
-                    val fill = badge.colorRgb?.let { Color(0xFF000000.toInt() or it) } ?: paper.inkSoft
-                    AlongLineBadge(code = badge.code, color = fill, compact = true)
-                }
-                if (badge.name.isNotEmpty()) {
-                    Text(text = badge.name, color = paper.ink, style = type.bodyCompact, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-        more?.let { Text(text = it, color = paper.inkSoft, style = type.chipLabel) }
-    }
-}
-
-@Composable
-private fun PostcardHighlights(title: String, highlights: List<NetworkPostcardModel.Highlight>, paper: PostcardPaper) {
-    val type = AlongTheme.typography
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        HorizontalDivider(color = paper.edge)
-        Text(text = title, color = paper.stamp, style = type.cardTitle)
-        for (highlight in highlights) {
+    val figures = model.figures.drop(PostcardPosterLayout.FIGURE_LIMIT)
+    val note = model.emptyNote.takeUnless { isMapEmpty }
+    if (note == null && figures.isEmpty() && model.highlights.isEmpty()) return
+    Column(modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        note?.let { Text(text = it, color = c.textSecondary, style = type.bodyCompact) }
+        if (figures.isNotEmpty()) Text(text = figures.joinToString(" · ") { it.sentence }, color = c.textSecondary, style = type.bodyCompact)
+        if (model.highlights.isNotEmpty()) Text(text = model.highlightsTitle, color = c.textPrimary, style = type.cardTitle)
+        for (highlight in model.highlights) {
             Column {
-                Text(text = highlight.title, color = paper.inkSoft, style = type.chipLabel)
+                Text(text = highlight.title, color = c.textSecondary, style = type.chipLabel)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(text = highlight.holder, color = paper.ink, style = type.metricValue)
-                    Text(text = highlight.detail, color = paper.inkSoft, style = type.bodyCompact)
+                    Text(text = highlight.holder, color = c.textPrimary, style = type.metricValue)
+                    Text(text = highlight.detail, color = c.textSecondary, style = type.bodyCompact)
                 }
             }
         }

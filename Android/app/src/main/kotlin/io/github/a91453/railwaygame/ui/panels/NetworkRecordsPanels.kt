@@ -26,6 +26,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -126,6 +127,11 @@ internal fun NetworkPostcardPanelLeaf(props: NetworkRecordsProps) {
         val credit = if (region == null) "" else DataSourceCreditsCatalog.map3DCorner(region.regionId, creditLanguage)
         buildNetworkPostcardModel(records.postcardInput(props.companyName, mapName, gameName, credit), language)
     }
+    // Decision 2353: kept by the records, so coming back from them does not work it out again.
+    val poster by produceState(initialValue = records.posterOrNull, records) {
+        value = records.posterOrNull
+        if (value == null) value = withContext(Dispatchers.Default) { records.workOutPoster() }
+    }
     val dark = props.cardDark ?: AlongTheme.colors.isDark
     val context = LocalContext.current
     val picture = rememberGraphicsLayer()
@@ -152,9 +158,11 @@ internal fun NetworkPostcardPanelLeaf(props: NetworkRecordsProps) {
                     }
                 }
             },
-            canShare = !isSharing,
+            // Not before the map is on it.
+            canShare = !isSharing && poster != null,
             dark = dark,
             face = Modifier.recordedInto(picture),
+            poster = poster,
         ) {
             CompanyNameField(props.companyName, props.onCompanyNameChange, props.onWritingChange)
             PostcardLook(dark, props.onCardDarkChange)

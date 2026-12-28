@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardInput
+import io.github.a91453.railwaygame.ui.panels.postcardLineCode
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -92,6 +93,35 @@ class NetworkRecords private constructor(
     /** A line's own colour by its ID; a line with none is left out. */
     val lineColors: Map<Long, Int> = snapshot.lines.map { it.summary }.filter { it.colorRgb in 0..0xFFFFFF }.associate { it.id to it.colorRgb }
 
+    private val poster = lazy { PostcardSchematicPoster.of(schematicInput(), hasLegend = snapshot.lines.isNotEmpty()) }
+
+    /** Decision 2353: the postcard's route map, once [workOutPoster] has; `null` until then. */
+    val posterOrNull: PostcardSchematicPoster? get() = if (poster.isInitialized()) poster.value else null
+
+    /** Works the route map out the first time, a while on a large network: off the main thread. */
+    fun workOutPoster(): PostcardSchematicPoster = poster.value
+
+    /**
+     * The stations and lines the route map is drawn from. A station's place in
+     * GameCore's list stands in for its ID, which it is in the order of; the
+     * scene's x runs east and its z south, in metres, as the drawing's do.
+     */
+    internal fun schematicInput() = PostcardSchematicInput(
+        stations = snapshot.map.stations.map {
+            PostcardSchematicInput.Station(it.index.toLong(), it.name, it.sceneX.toDouble(), it.sceneZ.toDouble(), it.isDepot)
+        },
+        lines = snapshot.lines.map { line ->
+            val summary = line.summary
+            PostcardSchematicInput.Line(
+                id = summary.id,
+                code = postcardLineCode(summary.id, summary.code.ifBlank { summary.automaticCode.orEmpty() }),
+                rgb = LineBadge.colorOf(summary.id, summary.colorRgb),
+                isRing = summary.isRing,
+                stops = line.stationIndices.map { it.toLong() },
+            )
+        },
+    )
+
     /** What the postcard is written from. */
     fun postcardInput(companyName: String, mapName: String, gameName: String, credit: String): NetworkPostcardInput = NetworkPostcardInput(
         companyName = companyName,
@@ -104,7 +134,7 @@ class NetworkRecords private constructor(
         stations = snapshot.economy?.passengerStationCount?.toLong() ?: 0,
         trains = snapshot.economy?.trainCount?.toLong() ?: 0,
         lines = snapshot.lines.map { line ->
-            NetworkPostcardInput.Line(line.summary.id, line.summary.name, line.summary.code.ifBlank { line.summary.automaticCode.orEmpty() }, line.summary.colorRgb)
+            NetworkPostcardInput.Line(line.summary.id, line.summary.name, line.summary.code.ifBlank { line.summary.automaticCode.orEmpty() }, LineBadge.colorOf(line.summary.id, line.summary.colorRgb))
         },
         extremes = extremes,
         gameName = gameName,
