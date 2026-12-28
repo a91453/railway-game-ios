@@ -114,8 +114,9 @@ final class Map3DPlacementAuditLandmarksTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(reached.count, 60)
         let before = reached.filter { $0.sunkBefore >= Self.sunk }, after = reached.filter { $0.sunk >= Self.sunk }
         // 40 until decision 2294, whose pagoda on its hilltop has a height of
-        // its own and is no longer among them.
-        XCTAssertGreaterThanOrEqual(before.count, 39, "the measure: \(before.count) were sunk before")
+        // its own and is no longer among them; 39 until decision 2317, whose
+        // Rovaniemi Church has a `sink` of its own.
+        XCTAssertGreaterThanOrEqual(before.count, 38, "the measure: \(before.count) were sunk before")
         XCTAssertEqual(Set(after.map(\.landmark.id)), Self.stillSunk)
         XCTAssertLessThanOrEqual(after.count, 8)
         for standing in reached {
