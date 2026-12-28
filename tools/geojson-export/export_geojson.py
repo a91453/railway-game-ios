@@ -77,9 +77,11 @@ def lines(box):
 # --- depots ----------------------------------------------------------------
 
 # Hand-copied from Sources/GamePresentation (RealLineDepot.swift,
-# HighSpeedDemo.realDepots, TRADemo.depots): the code is the source.
+# TRADemo.depots): the code is the source. The High Speed Rail's are the
+# middles of the yards of RealLineDepotSite.thsrNangang, thsrWuri and
+# thsrZuoying (decision 2354: the demo has the bought line's).
 SANXIA = {'junction': (24.937315, 121.388084), 'yard': ((24.936919, 121.385823), (24.934964, 121.383852)), 'sidings': 4}
-HSR_GAME_DEPOTS = [('南港機廠', 25.054203, 121.615057), ('烏日機廠', 24.093566, 120.624164), ('左營機廠', 22.696992, 120.318536)]
+HSR_GAME_DEPOTS = [('南港留置線', 25.054325, 121.61725), ('烏日基地', 24.09165, 120.62715), ('左營機廠', 22.694496, 120.317722)]
 TRA_GAME_DEPOTS = [
     ('北端留置線', 24.867724, 121.829668, 0),
     ('宜蘭側線', 24.754210, 121.758450, 2500),
@@ -126,7 +128,7 @@ def depots(box):
                            name='三峽機廠 停車線（近端到遠端）', kind='sanxia_yard', sidings=SANXIA['sidings'], source='RealLineDepotSite.sanxia'))
     for name, lat, lon in HSR_GAME_DEPOTS:
         if in_box(lon, lat, box):
-            out.append(feature(pt(lat, lon), name=name, kind='hsr_demo_depot', source='HighSpeedDemo.realDepots'))
+            out.append(feature(pt(lat, lon), name=name, kind='hsr_demo_depot', source='RealLineDepotSite.thsr*'))
     for name, lat, lon, shift in TRA_GAME_DEPOTS:
         if in_box(lon, lat, box):
             out.append(feature(pt(lat, lon), name=name, kind='tra_demo_depot', shift_south_metres=shift, source='TRADemo.depots'))

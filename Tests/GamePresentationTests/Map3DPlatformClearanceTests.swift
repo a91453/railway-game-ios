@@ -31,13 +31,21 @@ final class Map3DPlatformClearanceTests: XCTestCase {
         let frame = Map3DScene.frame(world: world, focus: focus)
         var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
         let snapshot = world.railwaySnapshot()
+        // As ``Map3DScene`` sets them, before the platforms in them.
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        builder.state.underground.undergroundStations = Map3DUndergroundStations(
+            snapshot, point: builder.point, cover: builder.trackCover, stopping: Map3DStoppingTracks(world: world)
+        )
         _ = builder.addTrack(snapshot)
         // Decision 2244: the map draws the studio's platforms at Taichung;
         // these are the game's own, as without its model.
         builder.addPlatforms(snapshot, suppressed: [:])
         var deepest: [StationID: Float] = [:]
-        let laid = Dictionary(grouping: builder.state.platforms.laidPlatforms, by: \.station).mapValues(\.count)
-        for platform in builder.state.platforms.laidPlatforms {
+        // Decision 2354: those in tunnels too (decision 860), in their
+        // stations' boxes: the bought line's Nangang and Taipei.
+        let platforms = builder.state.platforms.laidPlatforms + builder.state.underground.laidUnderground
+        let laid = Dictionary(grouping: platforms, by: \.station).mapValues(\.count)
+        for platform in platforms {
             let edge = world.isHighSpeedStation(platform.station) ? Map3DScene.Builder.highSpeedPlatformEdge : Map3DScene.Builder.platformEdge
             let line = platform.line, across = Map3DMesh.acrossDirections(line)
             let inner = platform.offset - platform.width / 2, outer = platform.offset + platform.width / 2

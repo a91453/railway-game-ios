@@ -1,60 +1,72 @@
-# HSR-DEMO-BUYS-THE-LINE 交接（2026-12-28，雲端 session）
+# HSR-DEMO-BUYS-THE-LINE 交接（2026-12-29 台灣時間，雲端 session，第二手）
 
 ## 進度
 
-- 做到哪：高鐵示範改成「全台灣新遊戲裡免費收購高鐵」，Swift 與 Kotlin 主程式都改完、編譯通過；測試只改了一部分，**還有紅的**。這個 session 壓縮滿 2 次，照規定停手，換人接。
-- 已驗證：`swift build --build-tests -Xswiftc -warnings-as-errors` 0 警告；`:app:compileDebugKotlin` 通過；宜蘭線示範（中、英兩份世界）與改前逐位元相同；相關 Swift 測試跑過一輪，紅綠見下表。
-- 下一步第一個指令：`swift build --build-tests -Xswiftc -warnings-as-errors`，再從 `HighSpeedDemoTests.Tracks.init`（第 74 行）修起，一處修好四支測試。
+- 做到哪：高鐵示範就是收購的高鐵（決策 2354），Swift、Kotlin 主程式、兩平台測試、更新小卡與三語文字都改了，晚上南港塞車修好了。**還有 2 支 Swift 測試紅**（`HighSpeedDemoDayTests`），其中一支的修法會動到別的地圖，等總控裁決。兩手各壓縮滿 2 次（累計 4 次），照規定停手。
+- 已驗證：見「跑過的檢查」。
+- 下一步第一個指令：`swift build --build-tests -Xswiftc -warnings-as-errors -j 3`，接著照「還紅的測試」往下。
 
-派工簡報 #353，決策 2354（#3733 已認領），分支 `claude/project-thread-yikaja`。存檔版本、golden schema 與三個 fixture 目錄都沒動。
+派工簡報 #353／#354，決策 2354（#3733 已認領），分支 `claude/project-thread-i7wzji`，取代 #4440。存檔版本 131、golden schema 79 與三個 fixture 目錄都沒動。
 
 ## 已經定案（總控 2026-12-28）
 
-1. 行車控制：示範維持關（第一天約 9 秒對 390 秒，沒發車都是 0，誤點 8 對 25）。
-2. 票價：示範維持官方票價表（決策 325）；一般遊戲收購仍是里程票價。
-3. 靠左行駛、彎道限速、真實車長、寫實營運、車門擁擠、車輛經濟、彈性派車、潮汐需求、閉塞區間：跟收購一致，全開。
-4. 三條路線併成一條「台灣高鐵」、三座真實機廠、股道數、40 組、城市請願關、免月費：核准。
+1. 示範的行車控制關、票價照官方票價表（決策 325）、沒有城市請願、免月費；其他規則跟收購一致，全開。
+2. 三條路線併成一條「台灣高鐵」、三座真實機廠、40 組：核准。
+3. 傍晚六班南港往左營的回送提前：核准；條件是一般遊戲收購的高鐵（行車控制開）健檢要綠，**不可放寬預算**。
 
-一般遊戲收購高鐵開行車控制變慢，由總控另外追蹤，不在這張單修。
+板橋 2 股改 4 股、一般遊戲收購的票價、收購線開行車控制變慢，都不在這張單。
 
-## 做法
+## 找到的原因與修法（寫決策 2354 用）
 
-- `HighSpeedDemo.bought(in:railways:…)` 蓋午夜的世界：新遊戲（寫實規則）加上收購價，`RealLineAcquisition` 收購高鐵，付完剛好剩新遊戲的起始資金；`make` 再跑到 05:30 讀入地面人口、07:00 開場。
-- `RealLineLaying.waivesMonthlyFee`（預設關）只給示範用。`gameSharesCorridors`、`gameDepotsOnRealTracks` 是一般遊戲與示範共用的預設值，兩邊不會走散。
-- Kotlin 同一套：`HighSpeedDemoEngine.bought`／`make(host, source, eventSeed)`，`source` 的環境要包一層 `FreeOfMonthlyFee`。
-- 刪掉的是只有舊高鐵示範用的常數、`spec`、`realDepots` 與苗栗的分支。通用引擎選項（`fares`、`depotLeads`、`outerIslandPlatforms`、`heightFit`、`RealDepot` 的 `sidings`／`lines`／`trackLength`）現在沒有示範在用，先留著，沒有刪共用原語。
+1. **晚上南港塞車。** 南港只有 7 股月台加 10 股留置線，共 17 個位置；時刻資料的回送 22:53 以後才開始往南走，晚上最多有 22 組要停在南港，19:50 起車在站外排隊。`tools/real-timetables/extract_thsr_runs.py` 加了 `EVENING_RETURNS`（16:53、18:53、19:53、20:31、20:53、22:40）與上限 `MOST_AT_NANGANG = 16`，重產 `metro_runs.json`（只有這 6 班的時刻不同，載客車次不動）。Android 由 gradle 讀同一個檔。已經買下高鐵的存檔要按「更新至最新時刻表」才會換，小卡有寫。
+2. **停站車停在中間的通過線**（決策 518 的規則失效）：**只找到原因，修法沒有提交。** `GameCore/Railway/RunSpacing.swift` 的 `freePlatformPath` 用「靠左行駛」的最短路去認通過線；高鐵的側線在正線左邊，認出來的反而是側線，車就從側線改去通過線。把那一行的 `keepingLeft: true` 改成 `false`（Kotlin `RunSpacingEngine.kt` 同一行）試過：
+   - 示範停在通過線的停站從 230 次（約 547 次中）降到 32 次（541 次中），載客車最晚從 16 分變 14 分。
+   - `GoldenScenarioTests` 24 支、`ReplayFixtureTests` 3 支（1 支跳過）、靠左、靠右、待避線與列車間隔的 GameCore 測試 72 支都通過。
+   - 但**宜蘭線示範的世界變了**（一列車改走另一股），這張單要求它逐位元不變；Android `CurvesAndDepotsEnginesTest` 也有 2 支錄好的結果不同。所以退回，等總控決定：全面改、只在側線在正線左邊的車站改，或接受現況。
+3. 測試原本以為示範是舊的三條路線：找月台的輔助、曲線測試（回送不載客，不和真實一天比）、結構比例、明信片、文湖線共站、台中截圖位置，都改成照收購的線，理由寫在各測試的註解。
 
-## 還紅的測試（跑過一輪，都還沒修）
+示範的一天（seed 7，跑到隔天）：
+
+| | 接手時 | 現在（改了回送） | 若再改認通過線（沒提交） |
+| --- | ---: | ---: | ---: |
+| 載客車最晚 | 116 分 | 16 分 | 14 分 |
+| 晚 5 分以上 | 29 | 7 | 4 |
+| 晚 30 分以上 | 15 | 0 | 0 |
+| 列車重疊 | 3 對、共 56 分 | 0 | 0 |
+| 停在通過線的停站 | 未量 | 230／約 547 | 32／541 |
+
+開場的示範：202 班、40 組 12 節、1,794 條邊、15 站（含三座機廠：南港留置線 10 股、烏日 10 股、左營 30 股）、66 筆票價。
+
+## 還紅的測試
 
 | 測試 | 現象 | 線索 |
 | --- | --- | --- |
-| `HighSpeedDemoTests.testEveryLegKeepsToItsWaysTrack`、`HighSpeedDemoDayTests.testCallingSetsStandOnTheLoops`、`ThsrExpressThroughAndSpeedTests.testHighSpeedDemoExpressPassesOnThroughTracks`、`DemoSightsAndTransfersTests.testTheHighSpeedDemoHasItsSightsAndTransfers` | 同一處：`HighSpeedDemoTests.swift:74` 找不到月台 | 測試輔助 `Tracks` 以為每段路的第一條邊就是起站月台，收購的線不是這樣 |
-| `HighSpeedDemoIsTheBoughtLineTests.testItsStationsAndTracksAreTheBoughtLines` | 車站的 `transferPoints` 不同（南港 0 對 53），第一個差異就在這裡，後面還沒比 | 轉乘點可能是讀地面時才填，`bought` 是讀之前的世界；先確認開場後的示範有沒有值，沒有就是真的缺，不可以只把比對拿掉 |
-| `HighSpeedDemoTests.testWithCurveLimitsTheSetsKeepToTheRealDayAsWell` | 27 號車 699 對上限 654 | 還沒查原因；不可放寬上限來過 |
-| `NetworkPostcardTests`（三條路線並排、圖例） | 示範現在只有一條路線，之後索引超界讓整支測試中止 | 斷言假設舊的三條路線；路網明信片另有 PR #4435 在改，先對過再動 |
+| `HighSpeedDemoDayTests.testCallingSetsStandOnTheLoops` | 停站車停在通過線，旁邊的側線空著 | 就是上面第 2 點。改了認通過線之後還剩 16 個（多數是新竹北上每小時 23 分那班），原因還沒查 |
+| `HighSpeedDemoDayTests.testItsSetsKeepToTheRealDay` | 約 20 次「逆著該走的軌道」（例如 482 分的 31 號車） | 已排除在中間站 1.5 km 內折返的車，剩下的還沒逐次查：可能是南北兩端折返或進出機廠，也可能真的逆行。沒查清楚前不可以放寬。同一天的重疊、過夜與誤點檢查都過 |
 
-綠的：`HighSpeedDemoBatchTests`、`HighSpeedDemoDepotFitTests`、`TRADemoTests`（18）、`RealLineAcquisitionTests`（21）、`GameLauncher*Tests`（26）、`ThsrDemoPlatformsAndViaductDeckTests`、`Map3DHSRStudioStationTests`、`Map3DMiaoliHSRStationTests`、`SingleTrackLengthTests`、`RealWorldLoadingTests`、`RealLineRunningSideTests`。
+## 跑過的檢查
 
-`HighSpeedDemoLiujiaRiverTests` 刪了：示範不再有六家基地。
+**VERIFIED**（雲端 Linux，Swift 6.4.4，最後的程式）：
 
-## 還留下什麼
+- `swift build --build-tests -Xswiftc -warnings-as-errors`：0 警告。
+- 通過的類：`HighSpeedDemoTests`（25）、`HighSpeedDemoIsTheBoughtLineTests`（6）、`Map3DPlatformClearanceTests`（3）、`Map3DStationExteriorsTests`（18）、`WenhuLineTests`（10）、`NetworkPostcardTests`（17）、`TRADemoTests`（18）、`RealLineAcquisitionTests`（21）、`WhatsNewTests`（9）。
+- 稍早的編譯上，另外 24 個用到示範的類（3D 車站、壕溝、機廠、共用軌道等）也通過。
+- 宜蘭線示範中、英兩份世界與改前逐位元相同。
+- Android 完整 JVM 測試 5,530 支，1 支失敗：`RealLineDepot.swift` 的雜湊（只有註解變了）；更新雜湊後單獨重跑那一類通過。
+- `check_terms.py --check`、`doc_numbers.py --check` 通過。
 
-1. 上表的紅測試；其他用到示範的 3D 與報告測試還沒跑（`Map3DStationExteriorsTests`、`Map3DInterchange*`、`Map3DTrench*`、`Map3DRoadBridge*`、`Map3DOpenEveryStartTests`、`RunTimeRealismReportTests`、`TrafficControlTimingReportTests` 等）。
-2. Android 測試還沒改，現在**編不過**：`HighSpeedDemoAndJoiningEnginesTest`（原始碼雜湊、常數、`thsr` golden、缺資料）、`CatalogsAndRealLineDemoSpecTest`（`RealLineDemos.highSpeed`）、`RealLineAcquisitionEngineTest`（`RealLineAcquisition.swift` 雜湊）。要新增「示範＝收購」的 JVM 測試，寫法可沿用 `AndroidRealLineSourceTest.theHighSpeedRailIsBoughtOnTheWholeOfTaiwan`。之後跑完整 JVM 測試。
-3. `HighSpeedDemoEngine.make` 目前沒有 App 畫面在呼叫（只有 `GameLauncherEngine.openHighSpeedDemo` 收一個 `make`），接手時確認 Android 入口要不要在這張單接上。
-4. `StartView.swift` 的示範說明（約 245、560 行，不再提三種停站路線）三語與 Android、更新小卡、`tools/geojson-export`（`HighSpeedDemo.realDepots`）、`docs/OVERVIEW.md` §4、`docs/decisions/2354.md`（每項規則列兩邊的值）。
-5. 苗栗、左營、臺中車站看圖；改後開局時間與記憶體單獨重量；雙平台抓蟲稽核。
+## 還沒做（全部 UNVERIFIED）
 
-## 量到的數字（雲端 Linux debug，seed 7）
+1. 上面兩支紅測試；總控對「認通過線」的裁決。
+2. 一般遊戲收購高鐵的健檢（行車控制開，`ThsrSaleTests` 裡跳過的報告、預算在 `CheckupBudgets/Taiwan.swift`），約 40 分鐘。回送六班的核准以它要綠為條件。
+3. `docs/decisions/2354.md`（五個角度、每項規則兩邊的值、雙平台稽核、開局時間與記憶體）、`docs/OVERVIEW.md` §4 高鐵示範欄（車門擁擠、車輛經濟、彈性派車、觀光改開）與出處（`HighSpeedDemo.newBuyersWorld`）。
+4. 開局時間與記憶體單獨量一次。改前 19.9 秒、394 MB；改後只在機器忙的時候量過（26.1 秒、459 MB；另一次 35 秒、433 MB），不能當結論。
+5. 雙平台五項抓蟲稽核（Y 軸正負、跨區夾限、空集合與單一元素、常數與尺寸、固定種子一致）還沒寫成表。
+6. 苗栗、左營、台中看圖；Xcode 編譯與 iOS 畫面。
+7. 都做完、CI 全綠後刪掉這個檔，回報總控。
 
-| | 改前 | 改後 |
-| --- | --- | --- |
-| 開局 `make` | 19.9 s | 26.1 s（與別的工作同時跑，要重量） |
-| 記憶體峰值 | 394 MB | 459 MB（同上） |
-| 路線／編組／機廠／車站 | 3／35／4／16 | 1／40／3／15 |
-| 軌道邊數 | 1,219 | 1,794 |
-| 板橋／南港／左營月台 | 4／6／8 | 2／7／7 |
+雙平台稽核已知一處差異：沒有時刻資料時 Swift 的 `bought` 丟 `noTimetable`，Kotlin 回 `NO_HIGH_SPEED_RAIL`（它的銷售清單先濾掉了）；Android 目前沒有畫面呼叫 `HighSpeedDemoEngine.make`。
 
-收購的高鐵板橋只有 2 股，實際是 4 股；一般遊戲本來就這樣，已請總控知悉，不在這張單修。
+## 另外發現、不在這張單修
 
-UNVERIFIED：全部 iOS 畫面、Xcode 編譯、Android 測試與畫面、完整測試套件。
+收購的高鐵，真實高架路段有 88%（3,806／4,316 個取樣點）在高架上。其餘約 23 km 變成隧道、7.5 km 變成路塹，多半是隧道之間的短橋，集中在里程 79–133 km（新竹到台中的丘陵）、24–34 km 與 176–188 km。一般遊戲收購也一樣。

@@ -1,0 +1,2 @@
+en: The Taiwan High Speed Rail demo is now the same line as the one you can buy, with the same stations, real depots and real day of trains.
+zh: 台灣高鐵示範改成和收購的高鐵同一條：車站、真實機廠和一天的班次都一樣。

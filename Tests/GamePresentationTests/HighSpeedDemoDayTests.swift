@@ -48,6 +48,21 @@ final class HighSpeedDemoDayTests: XCTestCase {
         for platform in world.network.platforms { stationOf[platform.edge] = platform.station }
         let stations = tracks.stations
         let loopEdges = tracks.loops.south.union(tracks.loops.north)
+        // Decision 2354: whether a train is where it turns back between the
+        // ends, within 1.5 km (its loops and crossovers) of the station its
+        // run begins or ends at: Taichung and Taipei. On its way in or out
+        // it runs along the platform's track the other way than those that
+        // go on. The demo's own line of runs turning there, which had these
+        // edges planned both ways, is now part of the one line.
+        func turnsBack(_ train: Train) -> Bool {
+            guard case .onEdge(let traversal, let offset)? = train.position, let geometry = world.trackGeometry(of: traversal.edge) else { return false }
+            let at = geometry.location(at: traversal.direction == .forward ? offset : geometry.length - offset).position
+            return [train.timetable.first, train.timetable.last].compactMap(\.self).contains { call in
+                guard let index = stations.firstIndex(of: call.station), index > 0, index < stations.count - 1,
+                      let point = world.station(id: call.station)?.point else { return false }
+                return WorldVector(x: Double(at.x - point.x), y: Double(at.y - point.y)).length < 1_500 * HighSpeedDemoTests.metre
+            }
+        }
         for _ in 0..<(24 * 60 + 30) {
             try world.advance(ticks: 1)
             let minute = world.clock.now.minute
@@ -91,7 +106,7 @@ final class HighSpeedDemoDayTests: XCTestCase {
             for train in world.trains where train.execution != nil {
                 day.late[train.name] = max(day.late[train.name] ?? 0, world.lateness(of: train.id) ?? 0)
                 guard case .onEdge(let traversal, _)? = train.position else { continue }
-                if tracks.isAgainst(traversal) { day.against.append("\(train.name) at minute \(minute)") }
+                if tracks.isAgainst(traversal), !turnsBack(train) { day.against.append("\(train.name) at minute \(minute)") }
                 if tracks.southbound.contains(traversal.edge) { day.seen.down += 1 }
                 if tracks.northbound.contains(traversal.edge) { day.seen.up += 1 }
             }

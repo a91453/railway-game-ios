@@ -397,9 +397,11 @@ final class Map3DStationExteriorsTests: XCTestCase {
 
     /// Decision 625 續: the HSR Taichung screenshot
     /// (`WebsiteScreenshotTests.shootStationExterior`, its
-    /// `exteriorTaichungHSR` place, 24.11248, 120.61598) looks at the
+    /// `exteriorTaichungHSR` place, 24.11162, 120.61592) looks at the
     /// middle of the station's platforms, not at the origin of its model
     /// (a station landmark since decision 2244) by the high-rises.
+    /// Decision 2354: the demo's platforms are the bought line's, 96 m
+    /// south of the ones it laid itself.
     func testTheHSRTaichungScreenshotLooksAtItsPlatforms() throws {
         let world = try HighSpeedDemoTests.opened.get()
         let taichung = try XCTUnwrap(world.stations.first { $0.name == "Taichung" || $0.name == "台中" })
@@ -407,7 +409,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
         XCTAssertFalse(points.isEmpty)
         let x = points.reduce(0.0) { $0 + Double($1.x) } / Double(points.count)
         let y = points.reduce(0.0) { $0 + Double($1.y) } / Double(points.count)
-        let shot = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: 24.11248, longitude: 120.61598)
+        let shot = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: 24.11162, longitude: 120.61592)
         let apart = Double(hypot(shot.x - x, shot.y - y)) / Double(WorldCoordinate.unitsPerMetre)
         XCTAssertLessThan(apart, 20, "the screenshot's place is the platforms' middle")
     }

@@ -2466,18 +2466,18 @@
         }
       }
     },
-    "The Taiwan High Speed Rail from Nangang to Zuoying, built on its real alignment with its three stopping patterns running" : {
+    "The Taiwan High Speed Rail from Nangang to Zuoying, running its real day of trains, the same as the line you can buy" : {
       "localizations" : {
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台灣高鐵南港到左營，照真實路線蓋好，三種停站的列車已經在跑"
+            "value" : "台灣高鐵南港到左營，照真實的一天發車，和能收購的高鐵同一條"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "台湾高速鉄道の南港〜左営を実際の線形どおりに建設し、3種類の停車パターンの列車が運行中"
+            "value" : "台湾高速鉄道の南港〜左営。実際の1日のダイヤで運行し、買収できる路線と同じ内容"
           }
         }
       }

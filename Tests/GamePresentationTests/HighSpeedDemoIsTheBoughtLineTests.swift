@@ -9,18 +9,23 @@ import XCTest
 /// are the demo's to the last node; whatever changes one changes both.
 @MainActor
 final class HighSpeedDemoIsTheBoughtLineTests: XCTestCase {
-    /// The demo at midnight, and the same line bought in a game, both with
-    /// Chinese names.
+    /// The demo at midnight, opened as the launcher opens it, and the same
+    /// line bought in a game, both with Chinese names. Opened in a session
+    /// with the railways, as every game is: that is when each station gets
+    /// the riders changing there from the real trains (decision 298).
     private static let worlds: Result<(demo: GameWorld, bought: GameWorld), Error> = Result {
         let demo = try HighSpeedDemo.bought(in: .traditionalChinese, railways: BundledRealData.railways(), heights: XCTUnwrap(HighSpeedDemoTests.heights))
         let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
         _ = try SharedStationLayoutTests.buy([RealBranchLine.taiwanHighSpeedRail], on: session)
-        return (demo, session.world)
+        let opened = GameSession(world: demo, language: .traditionalChinese)
+        opened.railways = session.railways
+        return (opened.world, session.world)
     }
 
     func testItsStationsAndTracksAreTheBoughtLines() throws {
         let (demo, bought) = try Self.worlds.get()
         XCTAssertEqual(demo.stations, bought.stations)
+        XCTAssertEqual(demo.stations.count { !$0.isDepot && $0.transferPoints > 0 }, 12, "riders change from the real trains at every station")
         XCTAssertEqual(demo.stations.filter(\.isDepot).map(\.name).sorted(), ["南港留置線", "左營機廠", "烏日基地"].sorted())
         XCTAssertEqual(demo.network.nodes, bought.network.nodes)
         XCTAssertEqual(demo.network.edges, bought.network.edges)
