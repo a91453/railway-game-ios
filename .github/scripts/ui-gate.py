@@ -43,7 +43,9 @@ read, is ui=gate and the four run as before:
   map seeds with `Map3DScene`, a landmark the 2D map draws) takes the
   four. GamePresentation's other files are not read: they reach the
   gate's screens through those views, and the toolbar test opens the same
-  blank map and the same views as the other three.
+  blank map and the same views as the other three;
+- a mesh pack, `Sources/Map3DMeshData/Packs/<Enum>.m3mp` (decision 2367),
+  the same way, as a file that declares `<Enum>`.
 
 The iPad job's rule (the tutorial's own files) is the changes job's own;
 a tutorial file is never one of these, so it always takes the four.
@@ -68,6 +70,7 @@ DATA = re.compile(r"RailwayGameApp/Resources/(MapPacks|RealWorld|RealRailways|Re
 WHATS_NEW = "Sources/GamePresentation/WhatsNew.swift"
 NEXT_LINE = re.compile(r"Sources/GamePresentation/WhatsNewNext/(new|fixed)/[^/]+\.txt")
 MAP3D = re.compile(r"Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
+MESH_PACK = re.compile(r"Sources/Map3DMeshData/Packs/([A-Za-z_]\w*)\.m3mp")
 TWO_D = re.compile(r"RailwayGameApp/(App|Views)/.*\.swift")
 THREE_D = re.compile(r"RailwayGameApp/Views/(Map3D/.*|CityView3D\.swift)|Sources/(GamePresentation|Map3DMeshData)/Map3D[^/]*\.swift")
 # A top-level declaration (no indentation): its name, or the first part of
@@ -127,6 +130,7 @@ def toolbar_only(base, head, cwd=None):
         say("No changed files.")
         return False
     three_d = []
+    names = set()
     for status, path in changed:
         if IGNORED.fullmatch(path) or DATA.fullmatch(path) or NEXT_LINE.fullmatch(path):
             continue
@@ -141,15 +145,18 @@ def toolbar_only(base, head, cwd=None):
         if MAP3D.fullmatch(path):
             three_d.append((status, path))
             continue
+        pack = MESH_PACK.fullmatch(path)
+        if pack:
+            names.add(pack.group(1))
+            continue
         say(f"  {path}: a screen the gate's UI tests show may use it.")
         return False
-    if three_d:
-        names = set()
-        for status, path in three_d:
-            if status != "A":
-                names |= declared_names(git("show", f"{base}:{path}", cwd=cwd))
-            if status != "D":
-                names |= declared_names(git("show", f"{head}:{path}", cwd=cwd))
+    for status, path in three_d:
+        if status != "A":
+            names |= declared_names(git("show", f"{base}:{path}", cwd=cwd))
+        if status != "D":
+            names |= declared_names(git("show", f"{head}:{path}", cwd=cwd))
+    if names:
         text = two_d_text(head, cwd=cwd)
         for name in sorted(names):
             if re.search(r"\b" + re.escape(name) + r"\b", text):
@@ -230,6 +237,14 @@ def selftest():
     check("a 3D model's mesh", True, castle)
     check("a 3D model's mesh in Map3DMeshData", True,
           {"Sources/Map3DMeshData/Map3DFortMesh.swift": "public enum Map3DFortMesh {\n    public static let encoded = \"AA==\"\n}\n"})
+    check("a 3D model's mesh moved to a pack (decision 2367)", True, {
+        "Sources/Map3DMeshData/Map3DFortMesh.swift": None,
+        "Sources/Map3DMeshData/Packs/Map3DFortMesh.m3mp": "M3MP\n",
+    })
+    check("a pack whose enum the 2D side names", False, {
+        "Sources/Map3DMeshData/Packs/Map3DQuality.m3mp": "M3MP\n",
+    })
+    check("another file beside the packs", False, {"Sources/Map3DMeshData/Packs/notes.json": "{}\n"})
     check("a new 3D model and the registry's list", True, {
         "Sources/GamePresentation/Map3DTower.swift": "public enum Map3DTower {}\n",
         "Sources/GamePresentation/Map3DLandmarkRegistryList.swift":

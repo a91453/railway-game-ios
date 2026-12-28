@@ -41,7 +41,9 @@ let package = Package(
         // Decision 1220: generated Base64 3D mesh data separated from
         // GamePresentation so editing presentation code does not recompile
         // ~239k lines of static mesh strings.
-        .target(name: "Map3DMeshData"),
+        // Decision 2367: `Packs` holds meshes as binary `M3MP` packs, read in
+        // place through `Bundle.module` (Map3DMeshPack).
+        .target(name: "Map3DMeshData", resources: [.copy("Packs")]),
         // Decision 415's amendment: the next build's news, a text file each,
         // read by WhatsNewTests and moved into the code at a release.
         // Decision 1228: five-language common cab announcer audio phrases (87 `.m4a`
