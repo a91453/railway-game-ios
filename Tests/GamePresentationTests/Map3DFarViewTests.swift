@@ -138,7 +138,7 @@ final class Map3DFarViewTests: XCTestCase {
             frame.chunks += 1
             frame.triangles += drawn.triangles
             frame.drawCalls += drawn.drawCalls
-            frame.parts[0] += chunk.baseIndexCount(at: level) / 3
+            frame.parts[0] += chunk.farLevels[level].baseTriangles
             frame.parts[1] += chunk.farIndexCount(at: level) / 3
             frame.parts[2] += chunk.farBoxes.prefix(chunk.farBoxCount(at: level)).reduce(0) { $0 + $1.triangleCount }
             frame.parts[3] += chunk.shadowIndexCount(at: level) / 3

@@ -165,6 +165,20 @@ final class Map3DPreviewDump: XCTestCase {
             cityHeights = ground.heights
             cityLandCover = ground.landCover
             if fullRailways { railways = try FukuokaRailwaysTests.railways() }
+        // Decision 2348: a new game on Kansai's map, looking at MAP3D_AT
+        // (Osaka station without it); MAP3D_BASEMAP, MAP3D_FOOTPRINTS and
+        // MAP3D_REAL as Hong Kong's.
+        case "kansai":
+            let pack = MapPack(root: root.appendingPathComponent("MapPacks/kansai"))
+            let ground = try OverseasGround(city: .kansai, pack: pack)
+            world = GameWorld.newOverseasGame(ground)
+            cityFootprints = try pack.buildingsFiles.map { try Data(contentsOf: $0, options: .alwaysMapped) }
+            let at = (ProcessInfo.processInfo.environment["MAP3D_AT"] ?? "34.7025:135.4959").split(separator: ":").map { Double(String($0))! }
+            focus = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: at[0], longitude: at[1])
+            cities = ground.baseMaps
+            cityHeights = ground.heights
+            cityLandCover = ground.landCover
+            if fullRailways { railways = try KansaiRailwaysTests.railways() }
         case "realdemo":
             let heights = try HeightGrid(data: resource("RealWorld/taiwan_heights.dat"))
             let water = try WaterGrid(data: resource("RealWorld/taiwan_water.json"))
@@ -257,7 +271,19 @@ final class Map3DPreviewDump: XCTestCase {
         var boxes: [Map3DBoxInstance] = []
         // MAP3D_DETAIL=far: each chunk as the app draws it from afar
         // (decision 238): its ground and track, then its city simplified.
+        // MAP3D_LEVEL=<n>: as at that level of decision 709's, without what
+        // is too small to see there, its ground simple where the app's is
+        // (decision 2348); MAP3D_GROUND=cut: as it was before that decision.
         let detailFar = ProcessInfo.processInfo.environment["MAP3D_DETAIL"] == "far"
+        let farLevel = ProcessInfo.processInfo.environment["MAP3D_LEVEL"].flatMap(Int.init)
+        let cutGround = ProcessInfo.processInfo.environment["MAP3D_GROUND"] == "cut"
+        func farCounts(_ chunk: Map3DScene.Chunk) -> Map3DFarDetail.Counts {
+            guard let farLevel else {
+                return Map3DFarDetail.Counts(base: chunk.baseIndexCount, far: chunk.far.indices.count, boxes: chunk.farBoxes.count,
+                                             boxTriangles: 0, shadows: chunk.shadows.indices.count)
+            }
+            return Map3DFarDetail.drawn(chunk.farLevels[farLevel], distance: cutGround ? 0 : .infinity)
+        }
         // An instance's model moved into place (the app draws them as
         // instances), from the pack the app builds in code (decision
         // 1084: no `.m3dmodel` files are read).
@@ -283,12 +309,14 @@ final class Map3DPreviewDump: XCTestCase {
             // Decision 455: the simplified city's boxes go out as they are
             // (`.boxes`), for the page to make into vertices as the shader
             // does.
-            let far = detailFar ? chunk.far : Map3DMesh()
-            if detailFar { boxes += chunk.farBoxes }
-            let vertices = detailFar ? chunk.mesh.vertices + far.vertices : chunk.mesh.vertices
+            let far = detailFar ? chunk.far : Map3DMesh(), afar = farCounts(chunk)
+            if detailFar { boxes += chunk.farBoxes.prefix(afar.boxes) }
+            let ground = detailFar ? chunk.meshWithFarGround : chunk.mesh
+            let vertices = detailFar ? ground.vertices + far.vertices : ground.vertices
             let chunkIndices = detailFar
-                ? Array(chunk.mesh.indices.prefix(chunk.baseIndexCount)) + far.indices.map { $0 + UInt32(chunk.mesh.vertices.count) }
-                : chunk.mesh.indices
+                ? Array(ground.indices[afar.baseRange]) + ground.indices[chunk.mesh.indices.count...].prefix(afar.farGround)
+                    + far.indices.prefix(afar.far).map { $0 + UInt32(ground.vertices.count) }
+                : ground.indices
             let base = UInt32(floats.count / 12)
             for v in vertices {
                 let c = v.color
@@ -431,7 +459,7 @@ final class Map3DPreviewDump: XCTestCase {
                 shadowFloats += [v.x, v.y, v.z, Float(v.color & 0xFF) / 255, Float((v.color >> 8) & 0xFF) / 255,
                                  Float((v.color >> 16) & 0xFF) / 255, Float(v.color >> 24) / 255]
             }
-            shadowIndices += chunk.shadows.indices.map { $0 + UInt32(base) }
+            shadowIndices += chunk.shadows.indices.prefix(detailFar ? farCounts(chunk).shadows : .max).map { $0 + UInt32(base) }
         }
         try shadowFloats.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: out + ".svertices")) }
         try shadowIndices.withUnsafeBytes { try Data($0).write(to: URL(fileURLWithPath: out + ".sindices")) }

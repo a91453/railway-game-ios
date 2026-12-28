@@ -551,6 +551,9 @@ extension Map3DScene {
                 let baseIndexCount = mesh.indices.count
                 // Decision 709: the ground's lesser roads last.
                 let baseSteps = Map3DFarDetail.order(&mesh, parts: baseParts.removeValue(forKey: key) ?? []).indices
+                // Decision 2348: its ground, still first, drawn simple from afar.
+                var farGround = farGround(of: key)
+                let groundIndexCount = farGround.isEmpty ? 0 : state.farGround.indexCounts[key] ?? 0
                 // Decision 1408: put together once, with exactly the room
                 // for both.
                 if let near = nearMeshes.removeValue(forKey: key) { mesh.appendOnce(near) }
@@ -573,6 +576,7 @@ extension Map3DScene {
                 // its closest detail nearer its own colours.
                 Map3DLook.restyle(&mesh, keeping: kept)
                 Map3DLook.restyle(&far, keeping: kept)
+                Map3DLook.restyle(&farGround, keeping: kept)
                 Map3DLook.restyle(&farBoxes, keeping: kept)
                 Map3DLook.restyle(&close, keeping: kept, strength: Map3DLook.close)
                 var facade = facadeMeshes.removeValue(forKey: key) ?? Map3DMesh()
@@ -582,6 +586,7 @@ extension Map3DScene {
                 if snowy {
                     Map3DSnowGround.cover(&mesh)
                     Map3DSnowGround.cover(&far)
+                    Map3DSnowGround.cover(&farGround)
                 }
                 let stationNearStart = mesh.indices.count
                 if let own = ownColourNear.removeValue(forKey: key) { mesh.appendOnce(own) }
@@ -619,6 +624,8 @@ extension Map3DScene {
                 let landmarks = state.sharedLandmarks.instances.removeValue(forKey: key) ?? []
                 let landmarkNear = isCoarse(key) ? Map3DMesh() : Map3DLandmarkPrototypes.copies(of: landmarks, full: true)
                 let landmarkFar = Map3DLandmarkPrototypes.copies(of: landmarks, full: false)
+                // Not the simple ground's: a chunk's box, and so what is
+                // drawn near, stays as it was (decision 2348).
                 let boxes = [mesh.bounds, far.bounds, chunkShadows.bounds, close.bounds, facade.bounds, standIn.bounds,
                              landmarkNear.bounds, landmarkFar.bounds].compactMap { $0 } + farBoxes.map(\.bounds)
                     + propBoxes + signBoxes + canopy.boxes.map(\.bounds) + kitBoxes
@@ -644,6 +651,8 @@ extension Map3DScene {
                 chunk.cityKits = cityKits
                 chunk.landmarks = landmarks
                 chunk.baseSteps = baseSteps
+                chunk.farGround = farGround
+                chunk.groundIndexCount = groundIndexCount
                 chunk.farSteps = farSteps.indices
                 chunk.farBoxSteps = farSteps.boxes
                 chunk.shadowSteps = shadowSteps
