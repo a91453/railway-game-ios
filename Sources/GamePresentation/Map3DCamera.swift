@@ -55,6 +55,12 @@ public struct Map3DCamera: Hashable, Sendable {
     /// (``Map3DFollow/Pose/skyReach``), whose ground is farther off than a
     /// near camera's ``depthRange`` reaches. 0 (the default) everywhere else.
     public var skyReach: Float = 0
+    /// Decision 2357: how far the view draws at the least, in metres: as far
+    /// as the tallest landmarks past the built ground
+    /// (``Map3DSkylineBeacons/drawsTo``) while any of them is drawn. 0 (the
+    /// default) everywhere else. Only the frame's picture is drawn by it:
+    /// the fog and what is in view stay ``depthRange``'s without it.
+    public var skylineReach: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -97,6 +103,7 @@ public struct Map3DCamera: Hashable, Sendable {
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
             && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift && a.skyReach == b.skyReach
+            && a.skylineReach == b.skylineReach
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -111,6 +118,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(roll)
         hasher.combine(framingShift)
         hasher.combine(skyReach)
+        hasher.combine(skylineReach)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -303,7 +311,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     /// The nearest and farthest the view draws, in metres from the eye.
     public var depthRange: (near: Float, far: Float) {
-        (max(1, distance * 0.02), distance * 6 + 4_000 + skyReach)
+        (max(1, distance * 0.02), max(distance * 6 + 4_000 + skyReach, skylineReach))
     }
 
     /// Decision 342: the depth runs the other way, 1 at the near plane

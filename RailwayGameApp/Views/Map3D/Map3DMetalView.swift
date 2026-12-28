@@ -139,6 +139,13 @@ final class Map3DMetalView: MTKView {
     /// where the scene's tunnels open (``Map3DTrackCover/openings``).
     private var underground = Map3DUnderground()
     private var openings: [Map3DPoint] = []
+    /// Decision 2357: the skyline's landmarks (``showSkyline(of:scene:)``)
+    /// in the scene of ``skylineOrigin``, and the chunks whose own the
+    /// scene leaves out (track runs through it), as last built.
+    private var skylineBeacons: [SkylineBeacon] = []
+    private var skylineOrigin: SIMD2<Double>?
+    private var skylineLeftOut = Set<Map3DStreaming.Key>()
+    private var skylineTask: Task<Void, Never>?
     /// Decision 334: called as a flight to a still view lands, for the
     /// compass.
     var landed: (@MainActor () -> Void)?
@@ -548,6 +555,8 @@ final class Map3DMetalView: MTKView {
         let coarse: Bool
         /// Decision 1400: a raised deck crosses it (``Map3DScene/Chunk/raisedDeck``).
         var raisedDeck = false
+        /// Decision 2357: a landmark of the skyline stands in it.
+        var holdsSkyline = false
         /// Decision 1651 (`YEO-4`): station building index ranges in `indices`
         /// and `far.indices`, kept vivid when Architectural Clay mode is active.
         var stationNearRange: Range<Int> = 0..<0
@@ -2440,6 +2449,76 @@ final class Map3DMetalView: MTKView {
         sunSceneChanged = true
     }
 
+    /// Decision 2357: a landmark of the skyline on the GPU, as its chunk
+    /// draws it from afar. Made off the main thread and handed over whole,
+    /// as ``Map3DReadyChunks``: nothing writes its buffers after that.
+    struct SkylineBeacon: @unchecked Sendable {
+        let placed: Map3DSkylineBeacons.Placed
+        let mesh: IndexedMesh
+    }
+
+    /// The skyline of `scene`'s map (``Map3DSkylineBeacons/placed(in:scene:)``),
+    /// made off the main thread; the one drawn until then goes when the
+    /// scene is another's.
+    func showSkyline(of world: GameWorld, scene: Map3DScene) {
+        skylineTask?.cancel()
+        let origin = SIMD2(scene.originX, scene.originY)
+        if skylineOrigin != origin {
+            letGoOfSkyline()
+            skylineLeftOut = []
+            skylineOrigin = origin
+        }
+        guard let device else { return }
+        skylineTask = Task { [weak self] in
+            let making = Task.detached(priority: .utility) { () -> [SkylineBeacon] in
+                Map3DSkylineBeacons.placed(in: world, scene: scene).compactMap { placed in
+                    guard !Task.isCancelled else { return nil }
+                    return Map3DMetalView.makeIndexedMesh(placed.mesh, device: device).map { SkylineBeacon(placed: placed.withoutMesh, mesh: $0) }
+                }
+            }
+            let made = await withTaskCancellationHandler { await making.value } onCancel: { making.cancel() }
+            guard !Task.isCancelled, let self else { return }
+            self.letGoOfSkyline()
+            self.skylineBeacons = made
+        }
+    }
+
+    private func letGoOfSkyline() {
+        retiredBuffers.append(contentsOf: skylineBeacons.flatMap { [$0.mesh.vertices, $0.mesh.indices] })
+        skylineBeacons = []
+    }
+
+    private var skylineVisibility: Float { Map3DSkylineBeacons.visibility(fogFar: shown.fogScale.far) }
+
+    /// `camera` reaching out to the skyline when any of it may show, else `nil`.
+    private func skylineCamera(_ camera: Map3DCamera) -> Map3DCamera? {
+        guard !skylineBeacons.isEmpty else { return nil }
+        var reaching = camera
+        reaching.skylineReach = Map3DSkylineBeacons.drawsTo
+        let any = Map3DSkylineBeacons.drawn(of: skylineBeacons.map(\.placed), eye: camera.eye, visibility: skylineVisibility,
+                                            through: reaching.viewProjection) { _ in false }
+        return any.isEmpty ? nil : reaching
+    }
+
+    /// Which of ``skylineBeacons`` no chunk of `drawn` (those this frame
+    /// draws) has: one is drawn by its chunk or here, never by both, and by
+    /// neither only where the scene leaves it out (track runs through it).
+    private func skylineDrawn(by camera: Map3DCamera, beside drawn: [Chunk]) -> [Int] {
+        var held = Set<Map3DStreaming.Key>()
+        let keys = Set(skylineBeacons.map(\.placed.key))
+        for chunk in drawn where chunk.holdsSkyline && (chunk.detailed || chunk.share < .ground) {
+            held.insert(Map3DStreaming.Key(column: chunk.column, row: chunk.row))
+        }
+        for chunk in chunks {
+            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+            guard keys.contains(key) else { continue }
+            if chunk.holdsSkyline { skylineLeftOut.remove(key) } else { skylineLeftOut.insert(key) }
+        }
+        let leftOut = skylineLeftOut
+        return Map3DSkylineBeacons.drawn(of: skylineBeacons.map(\.placed), eye: camera.eye, visibility: skylineVisibility,
+                                         through: camera.viewProjection) { held.contains($0.key) || leftOut.contains($0.key) }
+    }
+
     private func makeChunk(_ chunk: Map3DScene.Chunk) -> Chunk? {
         device.flatMap { Self.makeChunk(chunk, device: $0) }
     }
@@ -2526,6 +2605,7 @@ final class Map3DMetalView: MTKView {
         made.bytes = buffers.reduce(0) { $0 + ($1?.length ?? 0) }
         made.landmarks = landmarks
         made.raisedDeck = chunk.raisedDeck
+        made.holdsSkyline = Map3DSkylineBeacons.isMarked(chunk.far)
         made.stationNearRange = chunk.stationNearRange
         made.stationFarRange = chunk.stationFarRange
         return made
@@ -2652,8 +2732,11 @@ final class Map3DMetalView: MTKView {
         // Decision 1233: drawn counted from the eye; `matrix` above stays
         // the scene's own, for what this frame works out here (what is in
         // view, what is seen through).
-        let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
-        let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)
+        // Decision 2357: the far plane out to the skyline's landmarks while
+        // one may be in view; `camera`'s own stays for all else.
+        let skylineCamera = below ? nil : skylineCamera(camera)
+        let relative = (skylineCamera ?? camera).relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
+        let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)
         var visible: [Chunk] = []
         var visibleAt: [Int] = []
         var visibleWas: [Map3DSceneBudget.Share?] = []
@@ -2749,6 +2832,8 @@ final class Map3DMetalView: MTKView {
             return chunk.share == .nothing ? nil : chunk
         }
         if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
+        // Decision 2357: the skyline's landmarks no chunk of this frame draws.
+        let skyline = skylineCamera.map { skylineDrawn(by: $0, beside: visibleNearest) } ?? []
         trainHeads?(frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
         // Supplement: and the cabin followed, as one point. 續 2: following,
@@ -3300,6 +3385,16 @@ final class Map3DMetalView: MTKView {
                 drawLandmarks(of: chunk, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
             }
             encoder.setRenderPipelineState(activeChunkPipeline)
+        }
+        // Decision 2357: the skyline past the built ground, as its chunks
+        // draw it.
+        for index in skyline {
+            let mesh = skylineBeacons[index].mesh
+            Self.bindVertices(mesh.vertices, placesOffset: mesh.placesOffset, to: encoder)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: mesh.indexType,
+                                          indexBuffer: mesh.indices, indexBufferOffset: 0)
+            drawCalls += 1
+            triangles += mesh.indexCount / 3
         }
         // Decision 455 + Phase 2b + Decision 1212: merge distant city boxes
         // across chunks into `.farBoxSolid` (1 DC) and `.farBoxSeeThrough` (1 DC)
@@ -3953,7 +4048,9 @@ final class Map3DMetalView: MTKView {
     /// two a draw of trees fills (``Map3DSurfaceWeather/rows(mapDrawn:)``).
     /// Decision 2326: before the near trees', the region's street lights on
     /// its roads (``Map3DStreetLight/row(_:surface:warmGlow:)``).
-    private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?) -> [Float] {
+    /// Decision 2357: `skyline`, how far the skyline's landmarks show
+    /// (``Map3DSkylineBeacons/visibility(fogFar:)``), 0 for not at all.
+    private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?, skyline: Float = 0) -> [Float] {
         func padded(_ light: SIMD3<Float>) -> [Float] { [light.x, light.y, light.z, 0] }
         let eye = camera.eye
         let far = camera.depthRange.far
@@ -3975,7 +4072,7 @@ final class Map3DMetalView: MTKView {
             + [camera.distance * 1.6 * fog.near, far * 0.9 * fog.far, Map3DGrade.hazeDensity, Map3DGrade.hazeHeight]
             + [surfaceWeather.shelter.blobStrength(alone: Map3DSunShadow.blobStrength(shown, drawn: false),
                                                    withSun: Map3DSunShadow.blobStrength(shown, drawn: sun != nil)),
-               shown.lights, glowsNow ? Map3DGlow.windowGlow : 0, 0]
+               shown.lights, glowsNow ? Map3DGlow.windowGlow : 0, skyline]
             + nightWindows
             + Map3DReflection.rows(sky: Map3DSky(shown), sunLight: shown.sunLight, quality: quality, seconds: seconds, reduceMotion: reduceMotion,
                                      trains: trainMaterials)

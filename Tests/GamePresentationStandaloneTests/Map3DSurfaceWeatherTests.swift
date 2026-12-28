@@ -470,7 +470,7 @@ final class Map3DSurfaceWeatherTests: XCTestCase {
             Map3DWeathered weathered = map3dWeathered(base, mirrored, in.layer, in.lit, kept, normal, in.world, toEye, uniforms, sunShadow,
                                                       enableSunShadow, enableReflections);
         """))
-        let lit = try XCTUnwrap(near.range(of: "return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);"))
+        let lit = try XCTUnwrap(near.range(of: "return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept, skyline);"))
         XCTAssertLessThan(lights.lowerBound, call.lowerBound, "the lamps' pools and the track's light from the dry colour")
         XCTAssertLessThan(call.lowerBound, lit.lowerBound)
         XCTAssertEqual(near.components(separatedBy: "return map3dLit(").count - 1, 1)
