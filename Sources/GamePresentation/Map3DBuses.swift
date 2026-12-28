@@ -493,6 +493,9 @@ public struct Map3DBuses: Sendable {
                         links[from].append((to, metres))
                         links[to].append((from, metres))
                     }
+                    // Decision 2358: where a lane leaps, its two heights are
+                    // joined; there is no road from one to the other to be on.
+                    guard a.x != b.x || a.z != b.z else { continue }
                     pieces.append(Piece(a: a, b: b, half: lane.half, from: from, to: to))
                     for key in Self.keys(low: (min(a.x, b.x), min(a.z, b.z)), high: (max(a.x, b.x), max(a.z, b.z))) {
                         squares[key, default: []].append(pieces.count - 1)
@@ -563,6 +566,15 @@ public struct Map3DBuses: Sendable {
         /// another level.
         static let steepest: Float = 0.3
         static let stepAllowed: Float = 0.4
+        /// The least change of height between two points of a way that is
+        /// such a leap, however near they lie, metres (decision 1764's).
+        static let leastLeap: Float = 1
+        /// Decision 2358: what a lane costs whose road does not reach the
+        /// point (off its side or past its end), as metres off it: more than
+        /// any whose road does, so a way across a wide road is on that road
+        /// to its kerb, not already at the height of the lane it goes on in
+        /// on the far side.
+        static let besideCost: Float = 20
         /// What each metre of such a leap costs, as metres off a lane.
         static let leapCost: Float = 8
 
@@ -583,7 +595,7 @@ public struct Map3DBuses: Sendable {
                     let on = piece.a + (piece.b - piece.a) * t
                     let away = Map3DPoint(on.x - point.x, 0, on.z - point.z).length
                     guard away <= reach else { continue }
-                    var cost = away
+                    var cost = away <= piece.half ? away : away + Self.besideCost
                     if let along, span > 0 { cost += Self.acrossCost * (1 - abs(along.x * dx + along.z * dz) / span.squareRoot()) }
                     if let same = found.firstIndex(where: { abs($0.height - on.y) < 0.5 }) {
                         if cost < found[same].cost { found[same] = Level(height: on.y, cost: cost) }
@@ -611,8 +623,11 @@ public struct Map3DBuses: Sendable {
         /// flyover, the way stays on the one it came along. A point by no
         /// lane lies between its neighbours' heights. Between two of
         /// `points` the points where the road's height turns are kept, so
-        /// the way follows a ramp or a crossing's deck. `nil` when no lane
-        /// is near any of it.
+        /// the way follows a ramp or a crossing's deck; and where it does
+        /// leap to another level (decision 2358), a point at each height, one
+        /// over the other, as the road drawn steps there: it is on one road
+        /// or the other, never in the air between them. `nil` when no lane is
+        /// near any of it.
         func laid(_ points: [Map3DPoint]) -> Laid? {
             guard !points.isEmpty else { return nil }
             // The way, every step.
@@ -685,7 +700,7 @@ public struct Map3DBuses: Sendable {
             // Between two points, those the height turns at.
             var laid = Laid(heights: ends.map { filled[$0] }, between: [[]])
             for index in 1..<points.count {
-                var kept: [Int] = []
+                var kept: [Map3DPoint] = []
                 func keep(_ low: Int, _ high: Int) {
                     guard high - low > 1 else { return }
                     var worst = Float(0), at = low
@@ -696,11 +711,22 @@ public struct Map3DBuses: Sendable {
                     }
                     guard worst > Map3DBuses.heightKept else { return }
                     keep(low, at)
-                    kept.append(at)
+                    kept.append(Map3DPoint(fine[at].x, filled[at], fine[at].z))
                     keep(at, high)
                 }
-                keep(ends[index - 1], ends[index])
-                laid.between.append(kept.map { Map3DPoint(fine[$0].x, filled[$0], fine[$0].z) })
+                var from = ends[index - 1]
+                for to in (from + 1)...ends[index]
+                where abs(filled[to] - filled[to - 1]) > max(Self.steepest * (metres[to] - metres[to - 1]) + Self.stepAllowed, Self.leastLeap) {
+                    keep(from, to - 1)
+                    if to - 1 > from { kept.append(Map3DPoint(fine[to - 1].x, filled[to - 1], fine[to - 1].z)) }
+                    let middle = (fine[to - 1] + fine[to]) * 0.5
+                    kept.append(Map3DPoint(middle.x, filled[to - 1], middle.z))
+                    kept.append(Map3DPoint(middle.x, filled[to], middle.z))
+                    if to < ends[index] { kept.append(Map3DPoint(fine[to].x, filled[to], fine[to].z)) }
+                    from = to
+                }
+                keep(from, ends[index])
+                laid.between.append(kept)
             }
             return laid
         }
@@ -720,7 +746,9 @@ public struct Map3DBuses: Sendable {
                     heap.push((metres, node))
                 }
             }
-            let ends = [last.from: level(nodes[last.from], end.point), last.to: level(nodes[last.to], end.point)]
+            // Decision 2358: the ends of a piece under half a metre long may
+            // be one node.
+            let ends = Dictionary([last.from, last.to].map { ($0, level(nodes[$0], end.point)) }, uniquingKeysWith: min)
             var found: (metres: Float, node: Int)?
             while let (metres, node) = heap.pop() {
                 guard metres == best[node] else { continue }

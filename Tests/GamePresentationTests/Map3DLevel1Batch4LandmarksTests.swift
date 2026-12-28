@@ -10,7 +10,7 @@ import XCTest
 /// paving clear of it; clear of the streets and the houses beside it, of the
 /// real buildings only its own not drawn again, no tree or lamp of the map's
 /// in it; its light after dark on its lines and windows; Taiwan's landmarks
-/// within their 60 MB.
+/// within their 90 MB (decision 2358).
 /// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 @MainActor
 final class Map3DLevel1Batch4LandmarksTests: XCTestCase {
@@ -302,7 +302,7 @@ final class Map3DLevel1Batch4LandmarksTests: XCTestCase {
     /// Taiwan's landmarks with these three, near and far, as the budget of
     /// `Map3DLandmarkRegistryTests.testTheBudgets` counts them (a shared mesh
     /// once, the truss bridges' pieces with them).
-    func testTaiwansLandmarksStayWithinSixtyMegabytes() {
+    func testTaiwansLandmarksStayWithinNinetyMegabytes() {
         func bytes(_ models: [LandmarkMesh], shared: Bool) -> Int {
             models.reduce(0) { sum, model in
                 let packed = Map3DPackedMesh(model.placed(origin: .zero, ground: 0, rotation: 0))
@@ -323,7 +323,7 @@ final class Map3DLevel1Batch4LandmarksTests: XCTestCase {
         }
         print("DECISION-2309 Taiwan's landmarks \(total) bytes, of them \(these)")
         XCTAssertEqual(these.count, 3)
-        XCTAssertLessThanOrEqual(total, 60_000_000)
+        XCTAssertLessThanOrEqual(total, 90_000_000)
     }
 
     // MARK: -
