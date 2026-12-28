@@ -877,6 +877,7 @@ This wooden bridge over the Tamsui was finished in 1889, two years before the Ke
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
+Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.	3D地図に3つのランドマークが加わりました。関西では梅小路の扇形車庫に隣接する京都鉄道博物館の本館、九州ではJR鹿児島本線が貫く水城跡と、宮崎の都農神社です。
 Three towns grow apart, a few kilometres from each other, with only buses between them. Link all three by rail, and carry their people.	数キロずつ離れた3つの町が、バスだけでつながってばらばらに育っています。3つの町を鉄道で結び、人々を運びましょう。
 Three-car urban EMU	3両編成の通勤形電車
 Through Shiqiuling! Trains from Keelung reach Badu.	獅球嶺を突破！基隆からの列車が八堵まで届きます。

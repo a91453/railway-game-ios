@@ -149,6 +149,8 @@ extension Map3DScene {
             if let deck = builder.skyGateDeck { real = real?.carried(on: deck) }
             // Decision 1110 (continued): a park's back lanes are its models' paths.
             real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
+            // Decision 2328: and a shrine's approach its model's, up its steps.
+            real = real?.cuttingServiceRoads(at: builder.surveyedPaths(frame: frame))
             // Decision 2022: a pond on under the island a landmark brings.
             real = real?.runningLakes(under: builder.levelledSiteIslands(frame: frame))
             // Decision 834: the motorways held to their grade, their
