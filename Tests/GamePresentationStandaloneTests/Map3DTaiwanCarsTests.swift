@@ -100,22 +100,23 @@ final class Map3DTaiwanCarsTests: XCTestCase {
         return all
     }
 
-    /// Saloons, SUVs and vans about 45, 40 and 15 in a hundred; every car
+    /// Saloons, SUVs and vans 17, 13 and 7 of the traffic outside Taipei
+    /// (decision 2336; 45, 40 and 15 in a hundred cars before); every car
     /// in the taxis' yellow a taxi with its sign, in Taiwan only.
     func testTaiwansCarsAreSaloonsSUVsVansAndYellowTaxis() throws {
         let yellow = try XCTUnwrap(Map3DStreetLife.carPaints.last)
         for scooters in [false, true] {
-            let cars = try vehicles(.taiwan, scooters: scooters).filter { !$0.model.isScooter && !$0.model.isBus }
+            let cars = try vehicles(.taiwan, scooters: scooters).filter { !$0.model.isScooter && !$0.model.isBus && $0.kind != .heavyTruck }
             let taxis = cars.filter { $0.model == .yellowTaxi }
             XCTAssertTrue(taxis.allSatisfy { $0.tint == yellow })
             XCTAssertFalse(cars.contains { $0.model != .yellowTaxi && $0.tint == yellow }, "a yellow car is a taxi")
             // Decision 2313: outside Taipei City, 2% of the traffic.
-            XCTAssertEqual(Float(taxis.count) / Float(cars.count), Map3DTaxis.carShare(.taiwan), accuracy: 0.015)
+            XCTAssertEqual(Float(taxis.count) / Float(cars.count), 2.0 / 39, accuracy: 0.015)
             let private_ = cars.filter { $0.model != .yellowTaxi }
             let share = { (model: Map3DStreetModel) in Float(private_.filter { $0.model == model }.count) / Float(private_.count) }
-            XCTAssertEqual(share(.car), 0.45, accuracy: 0.05, "scooters \(scooters)")
-            XCTAssertEqual(share(.suv), 0.40, accuracy: 0.05, "scooters \(scooters)")
-            XCTAssertEqual(share(.van), 0.15, accuracy: 0.04, "scooters \(scooters)")
+            XCTAssertEqual(share(.car), 17.0 / 37, accuracy: 0.05, "scooters \(scooters)")
+            XCTAssertEqual(share(.suv), 13.0 / 37, accuracy: 0.05, "scooters \(scooters)")
+            XCTAssertEqual(share(.van), 7.0 / 37, accuracy: 0.04, "scooters \(scooters)")
         }
         // Decision 2313: Finland's taxis are the same saloon, never yellow.
         XCTAssertFalse(try vehicles(.hongKong, scooters: true).contains { $0.model == .yellowTaxi })

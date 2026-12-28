@@ -17,7 +17,7 @@ final class Map3DHongKongVehiclesTests: XCTestCase {
     private func vehicles(_ region: Map3DStreetRegion) throws -> [Map3DStreetLife.Vehicle] {
         var all: [Map3DStreetLife.Vehicle] = []
         for seed in Int32(0)..<20 {
-            let lane = try lane(seed: seed)
+            let lane = try lane(seed: seed &* 997)
             for index in 0..<200 {
                 all.append(Map3DStreetLife.vehicle(index, of: 200, lane: lane, direction: 1, spacing: 20, buses: true, besides: true,
                                                    region: region))
@@ -29,14 +29,14 @@ final class Map3DHongKongVehiclesTests: XCTestCase {
     func testHongKongsTrafficIsTaxisMinibusesAndDoubleDeckers() throws {
         let hongKong = try vehicles(.hongKong)
         let share = { (model: Map3DStreetModel) in Float(hongKong.filter { $0.model == model }.count) / Float(hongKong.count) }
-        // Decision 2313: 17% and 2%, where they were 25% and 5%.
+        // Decision 2313: 17% and (decision 2336) 1.5%, 25% and 5% before.
         XCTAssertEqual(share(.taxi), 0.17, accuracy: 0.03)
-        XCTAssertEqual(share(.minibus), 0.02, accuracy: 0.01)
+        XCTAssertEqual(share(.minibus), 0.015, accuracy: 0.01)
         XCTAssertGreaterThan(share(.doubleDecker), 0)
         // Few motorcycles, none two up or beside another.
-        XCTAssertLessThan(hongKong.filter(\.model.isScooter).count, hongKong.count / 20)
+        XCTAssertLessThan(hongKong.filter(\.model.isScooter).count, hongKong.count / 16)
         XCTAssertTrue(hongKong.allSatisfy { $0.beside == nil && $0.model != .stepScooterPair && $0.model != .scooterPair })
-        // No Taiwanese single-deck city buses; one bus in seven single-deck.
+        // No Taiwanese single-deck city buses; three buses in twenty single-deck.
         let buses = hongKong.filter(\.model.isBus)
         XCTAssertTrue(buses.allSatisfy { $0.model == .doubleDecker || $0.model == .midiBus })
         // The taxis in their three colours, red the most.

@@ -36,15 +36,17 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
     /// faces, finite coordinates, closed outward CCW winding, grounded `Z = 0`,
     /// horizontal centring, and exact bounding dimensions.
     func testAllSixteenMeshesDecodeWithExactCountsBoundsAndWinding() throws {
-        XCTAssertEqual(Map3DStreetVehiclesWaveB1.prototypes.count, 16)
+        // Decision 2336: the regions' own come after them.
+        XCTAssertEqual(Map3DStreetVehiclesWaveB1.encodedPrototypes.count, 16)
+        XCTAssertEqual(Array(Map3DStreetVehiclesWaveB1.prototypes.prefix(16)), Map3DStreetVehiclesWaveB1.encodedPrototypes)
         XCTAssertEqual(Map3DStreetVehiclesWaveB1Mesh.encoded.count, 16)
         XCTAssertEqual(
-            Set(Map3DStreetVehiclesWaveB1.prototypes.map(\.meshKey)),
+            Set(Map3DStreetVehiclesWaveB1.encodedPrototypes.map(\.meshKey)),
             Set(Self.expectedTriangles.keys)
         )
 
         var totalTriangles = 0
-        for (index, entry) in Map3DStreetVehiclesWaveB1.prototypes.enumerated() {
+        for (index, entry) in Map3DStreetVehiclesWaveB1.encodedPrototypes.enumerated() {
             XCTAssertEqual(
                 Map3DStreetVehiclesWaveB1.prototypeIndex(for: entry.kind, far: entry.far),
                 index,
@@ -87,7 +89,7 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
         }
         XCTAssertEqual(totalTriangles, 8_236, "total Wave B1 triangles across all 16 GLBs")
         XCTAssertNil(Map3DStreetVehiclesWaveB1.prototypeModel(at: -1))
-        XCTAssertNil(Map3DStreetVehiclesWaveB1.prototypeModel(at: 16))
+        XCTAssertNil(Map3DStreetVehiclesWaveB1.prototypeModel(at: Map3DStreetVehiclesWaveB1.prototypes.count))
     }
 
     /// Every dual-LOD vehicle's far mesh stays strictly under 50% of its near
@@ -174,7 +176,7 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
             Map3DPalette.taipeiTempleRidgeGold,
         ]
 
-        for entry in Map3DStreetVehiclesWaveB1.prototypes {
+        for entry in Map3DStreetVehiclesWaveB1.encodedPrototypes {
             let mesh = Map3DStreetVehiclesWaveB1.model(entry.kind, far: entry.far)
             XCTAssertTrue(mesh.vertices.allSatisfy { allowedColours.contains($0.color) }, "\(entry.meshKey) palette-only vertices")
 
@@ -206,7 +208,7 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
     /// Locks model-space `+X` forward / `Z = 0` ground AND world-space
     /// `Map3DInstance.prop` transform (`forward` heading, `Y = 0` ground).
     func testForwardOrientationAndWorldGroundTransformForAllSixteenMeshes() {
-        for (slot, entry) in Map3DStreetVehiclesWaveB1.prototypes.enumerated() {
+        for (slot, entry) in Map3DStreetVehiclesWaveB1.encodedPrototypes.enumerated() {
             let mesh = Map3DStreetVehiclesWaveB1.model(entry.kind, far: entry.far)
             let halfLength = entry.kind.size(far: entry.far).length / 2
 
@@ -259,7 +261,9 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
         var nearSlotsSeen = 0
         var farSlotsSeen = 0
 
-        for seed: Int32 in 0..<24 {
+        // Decision 2336: a fire truck is one of Taiwan's few lorries, so
+        // more roads are looked at than the 24 before.
+        for seed: Int32 in 0..<160 {
             var life = Map3DStreetLife()
             life.region = .taiwan
             // Motorway-class wide lane (`half: 6.5`, `scooters: false`, unsignalled): all 7 kinds eligible.
@@ -321,7 +325,7 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
 
         XCTAssertEqual(
             seenKinds,
-            Set(Map3DStreetVehiclesWaveB1.Kind.specialKinds),
+            Set(Map3DStreetVehiclesWaveB1.Kind.specialKinds + [.heavyTruckTaiwan]),
             "all 7 special/logistics/heavy Wave B1 vehicles must be reachable on wide lanes"
         )
         XCTAssertGreaterThan(nearSlotsSeen, 0, "close camera must draw near Wave B1 LODs")
@@ -347,12 +351,13 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
             lane.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
             for index in 0..<80 {
                 if let pick = Map3DStreetVehiclesWaveB1.streetSelection(
-                    index: index, count: 80, lane: lane, direction: 1, spacing: 25, baseModel: .car
+                    index: index, count: 80, lane: lane, direction: 1, spacing: 25, baseModel: .van, heavyTruck: true
                 ) {
                     signalledKinds.insert(pick.kind)
                 }
             }
         }
+        XCTAssertEqual(signalledKinds, [.boxTruck, .dumpTruck, .towTruck, .fireTruck])
         XCTAssertFalse(signalledKinds.contains(.semiFlatbed), "signalled lanes must not spawn semi-flatbed")
 
         // `detail == .off` and out-of-range camera emit zero Wave B1 vehicles.

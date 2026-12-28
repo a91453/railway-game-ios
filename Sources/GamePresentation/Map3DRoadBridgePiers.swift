@@ -712,6 +712,20 @@ extension Map3DScene.Builder {
                         ))
                     }
                     mesh(at: Map3DPoint(Float(middle.x), 0, Float(middle.z))) { $0.append(built) }
+                    // Decision 2336: the deck's expansion joints in this run.
+                    if road.bridgeLevel > 0 {
+                        let joints = Map3DRoadExpansionJoints.stations(
+                            from: samples[clearStart].travelled, to: samples[clearEnd].travelled, spacing: spacing,
+                            spans: Map3DRoadExpansionJoints.spans(of: road.kind, isRamp: road.isRamp))
+                        for (c, d) in zip(run, run.dropFirst()) {
+                            for joint in joints where joint >= c.travelled && joint < d.travelled {
+                                let length = d.travelled - c.travelled, share = (joint - c.travelled) / length
+                                let along = (x: (d.at.x - c.at.x) / length, z: (d.at.z - c.at.z) / length)
+                                addExpansionJoint(at: Point(x: c.at.x + (d.at.x - c.at.x) * share, z: c.at.z + (d.at.z - c.at.z) * share),
+                                                  along: along, rise: c.rise + (d.rise - c.rise) * Float(share), road: road)
+                            }
+                        }
+                    }
                     // Decision 1400: a clear night lends the overhead map only near one.
                     markRaisedDeck(along: line)
                 } else {

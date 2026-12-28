@@ -593,6 +593,9 @@ extension Map3DScene.Builder {
         /// Decision 1439: road supports recorded for D13 only. Streets
         /// and D3 use the railway piers above.
         var roadBridgePiers: [Map3DPoint] = []
+        /// Decision 2336: the four corners of each expansion joint laid on
+        /// a raised road, recorded for the tests.
+        var roadJoints: [[Map3DPoint]] = []
         var rampWallFeet: [Map3DPoint] = []
         /// Decision 407: the viaducts laid and their piers, drawn together
         /// (``addViaducts()``) so the tracks of a pair share a pier and a
