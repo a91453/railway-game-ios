@@ -1260,6 +1260,27 @@ extension Map3DScene.Builder {
                 }
             }
             func add(_ x: Double, _ z: Double, along: (x: Double, z: Double)) { put(x, z, surface(x, z, along: along)) }
+            // Decision 2358: where the road's height leaps between two
+            // points (a side street at the mouth of a ramp it is not lifted
+            // to), the lane leaps where the road drawn does, cut on both
+            // sides of it (decision 1764, ``raisedCuts(from:to:anchor:along:onDeck:deckLevel:)``):
+            // the leap found, and there a point at each height, one over the
+            // other. Laid straight from one to the next, the lane and the
+            // buses on it climbed 9 m of air in 2 m.
+            func leap(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double)) {
+                guard var before = low, var after = high, abs(after - before) > Self.leapRise else { return }
+                func at(_ t: Double) -> Map3DBaseMap.Point { Map3DBaseMap.Point(x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t) }
+                var near = 0.0, far = 1.0
+                while (far - near) * span > Self.leapFound {
+                    let middle = (near + far) / 2, p = at(middle)
+                    guard let found = surface(p.x, p.z, along: along) else { return }
+                    if abs(found - before) <= abs(found - after) { (near, before) = (middle, found) } else { (far, after) = (middle, found) }
+                }
+                guard abs(after - before) > Self.leapRise else { return }
+                let p = at((near + far) / 2)
+                put(p.x, p.z, before)
+                put(p.x, p.z, after)
+            }
             // BUS-ON-ROAD-HEIGHT: the points between two (`from` and `to`,
             // `span` metres apart, at `low` and `high`) where the road's
             // bed bends between them: a lane laid straight over 16 m of a
@@ -1294,7 +1315,11 @@ extension Map3DScene.Builder {
                     let t = Double(step) / Double(steps)
                     let to = Map3DBaseMap.Point(x: previous.x + (point.x - previous.x) * t, z: previous.z + (point.z - previous.z) * t)
                     let high = surface(to.x, to.z, along: along)
-                    if !near { bends(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along) }
+                    if near {
+                        leap(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along)
+                    } else {
+                        bends(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along)
+                    }
                     put(to.x, to.z, high)
                     (from, low) = (to, high)
                 }
