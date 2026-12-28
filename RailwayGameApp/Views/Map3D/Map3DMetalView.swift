@@ -146,6 +146,15 @@ final class Map3DMetalView: MTKView {
     private var skylineOrigin: SIMD2<Double>?
     private var skylineLeftOut = Set<Map3DStreaming.Key>()
     private var skylineTask: Task<Void, Never>?
+    /// Decision 2365: the mountains round the map (``showMountains(of:)``):
+    /// what is held of them, and them on the GPU: their triangles, the same
+    /// for every map and made once; two buffers of vertices, filled by
+    /// turns; the one drawn; and vertices waiting for the other.
+    private var mountains = Map3DHorizonKeeper()
+    private var mountainIndices: MTLBuffer?
+    private var mountainBuffers: [MountainBuffer] = []
+    private var mountainsShown: MountainBuffer?
+    private var mountainsWaiting: [Map3DCompactVertex]?
     /// Decision 334: called as a flight to a still view lands, for the
     /// compass.
     var landed: (@MainActor () -> Void)?
@@ -1819,6 +1828,9 @@ final class Map3DMetalView: MTKView {
         waveB1VehiclePrototypes = [:]
         cabDrawing?.release(keeping: following?.view == .cab ? followedCabVariant : nil)
         scratch = FrameScratch()
+        // Decision 2365: and the mountains, with the heights read for them.
+        mountains.letGo()
+        letGoOfMountains()
         // Decision 711: and the chunks out of the camera's reach.
         Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
@@ -2665,6 +2677,72 @@ final class Map3DMetalView: MTKView {
                                          through: camera.viewProjection) { held.contains($0.key) || leftOut.contains($0.key) }
     }
 
+    /// Decision 2365: one of the two buffers of the mountains' vertices, and
+    /// how many frames the GPU has still to draw with it: filled again only
+    /// once that is none.
+    private final class MountainBuffer: @unchecked Sendable {
+        let vertices: MTLBuffer
+        let frames = OSAllocatedUnfairLock(initialState: 0)
+
+        init(_ vertices: MTLBuffer) { self.vertices = vertices }
+    }
+
+    /// The mountains of `land` round the map from now on, `nil` for none (a
+    /// made-up map, one without its heights file); another map's go at once.
+    func showMountains(of land: Map3DHorizonLand?) {
+        if mountains.show(land) { letGoOfMountains() }
+    }
+
+    private func letGoOfMountains() {
+        retiredBuffers.append(contentsOf: mountainBuffers.map(\.vertices))
+        mountainBuffers = []
+        mountainsShown = nil
+        mountainsWaiting = nil
+    }
+
+    /// The mountains as this frame draws them, `nil` for none: `camera`
+    /// looks down, or they are not made yet. What the keeper finds out of
+    /// date is made off the main thread, the last ones drawn until then.
+    private func mountainsDrawn(by camera: Map3DCamera, at seconds: CFTimeInterval) -> MountainBuffer? {
+        let view = Map3DHorizonView(camera: camera, forward: followedForward)
+        guard let land = mountains.land, view.showsMountains else { return nil }
+        let job = mountains.job(for: view, at: seconds) {
+            Map3DHorizonLook(lighting: shown, region: land.region, landmarks: skylineBeacons.map(\.placed), camera: camera)
+        }
+        if let job {
+            Task { [weak self] in
+                let made = await Task.detached(priority: .utility) { job.run() }.value
+                guard let self, let vertices = self.mountains.finished(made) else { return }
+                self.mountainsWaiting = vertices
+            }
+        }
+        fillMountains()
+        return mountainsShown
+    }
+
+    /// Copies the vertices waiting, if any, into the buffer no frame reads;
+    /// they wait for the next frame while the GPU still has it.
+    private func fillMountains() {
+        guard let vertices = mountainsWaiting, let device else { return }
+        guard !vertices.isEmpty else {
+            mountainsShown = nil
+            mountainsWaiting = nil
+            return
+        }
+        let bytes = Map3DHorizonRings.vertexCount * MemoryLayout<Map3DCompactVertex>.stride
+        if mountainBuffers.isEmpty {
+            mountainBuffers = (0..<2).compactMap { _ in device.makeBuffer(length: bytes, options: .storageModeShared).map(MountainBuffer.init) }
+        }
+        if mountainIndices == nil { mountainIndices = Self.makeBuffer(Map3DHorizonRings.indices, device: device) }
+        guard let free = mountainBuffers.first(where: { $0 !== mountainsShown && $0.frames.withLock { $0 } == 0 }) else { return }
+        vertices.withUnsafeBytes { source in
+            guard let base = source.baseAddress else { return }
+            free.vertices.contents().copyMemory(from: base, byteCount: min(source.count, bytes))
+        }
+        mountainsShown = free
+        mountainsWaiting = nil
+    }
+
     private func makeChunk(_ chunk: Map3DScene.Chunk) -> Chunk? {
         device.flatMap { Self.makeChunk(chunk, device: $0) }
     }
@@ -2884,7 +2962,11 @@ final class Map3DMetalView: MTKView {
         // Decision 2357: the far plane out to the skyline's landmarks while
         // one may be in view; `camera`'s own stays for all else.
         let skylineCamera = below ? nil : skylineCamera(camera)
-        let relative = (skylineCamera ?? camera).relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
+        // Decision 2365: and to the mountains, in a frame that draws them.
+        let mountainsDrawn = below ? nil : mountainsDrawn(by: camera, at: start)
+        var reaching = skylineCamera ?? camera
+        if mountainsDrawn != nil { reaching.ringReach = Float(Map3DHorizonRings.farPlane) }
+        let relative = reaching.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
         let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)
         var facadeUploads = 0
         for index in chunks.indices {
@@ -3789,6 +3871,22 @@ final class Map3DMetalView: MTKView {
         // pass, from the sky to the cab.
         let movingItemsDrawCalls = drawCalls - sunShadowDrawCalls - opaqueSceneDrawCalls
         let translucentAndLateBegan = CACurrentMediaTime()
+        // Decision 2365: the mountains round the map, after all that may
+        // stand before them, so what is hidden of them is never shaded, and
+        // before the sky, which then only fills what they leave.
+        if let mountainsDrawn, let mountainIndices {
+            encoder.setRenderPipelineState(activeChunkPipeline)
+            encoder.setDepthStencilState(depthState)
+            encoder.setCullMode(.none)
+            encoder.setFragmentTexture(surfaces, index: 0)
+            Self.bindVertices(mountainsDrawn.vertices, placesOffset: 0, to: encoder)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DHorizonRings.triangleCount * 3, indexType: .uint16,
+                                          indexBuffer: mountainIndices, indexBufferOffset: 0)
+            drawCalls += 1
+            triangles += Map3DHorizonRings.triangleCount
+            mountainsDrawn.frames.withLock { $0 += 1 }
+            commands.addCompletedHandler { @Sendable _ in mountainsDrawn.frames.withLock { $0 -= 1 } }
+        }
         // Decision 347: the sky where nothing was drawn.
         if !below {
             encoder.setRenderPipelineState(skyPipeline)
