@@ -39,6 +39,82 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 185 (0.8.0 Railway Passport, Photo Grid, EMU800/EMU900/Edm 2.0, Kansai Airport Bridge, Regional Streets & 28 Landmarks): railway passport & stamps (2318/2322/2329/2339); photo guide, lenses & grid (2315/2322/2333); trains EMU800 (2337), EMU900 (2319), Puyuma (2301), Taroko (2306), Finland intercity (2310) & Edm sleeper (2347); Kansai Airport bridge (2305); Daqing/Songzhu/Beitun (2308/2312/2298); landmarks (2299/2300/2309/2317/2321/2324/2328/2332/2340); regional streets, lights & traffic (2313/2326/2330/2336); cars & Transit (2303); Kansai sights (2304); fixes (2303 sideways overlap, 2302/2311 memory & smoother frames, 2316/2327 Taichung far view).
+        Entry(
+            id: "2026-12-28-185",
+            items: [
+                Line(
+                    english: "The station passport has a railway passport page: 15 city stamps, each with its own emblem, and 49 landmark postcards. Tap one to see what is left to do.",
+                    chinese: "車站護照新增「鐵道護照」：15 枚各有圖騰的城市印章與 49 張地標明信片，點開就看得到還差什麼。"
+                ),
+                Line(
+                    english: "Photo Mode shows how to frame each postcard, sets the lens and exposure in one tap, and adds 14, 135 and 200 mm lenses, ±2 EV and a thirds grid.",
+                    chinese: "拍照模式會提示取景、一鍵套用焦距與曝光，新增 14、135、200 mm、正負 2 級曝光與九宮格構圖線。"
+                ),
+                Line(
+                    english: "New 3D models for Taiwan's EMU800 and EMU900 commuter trains, the Puyuma and Taroko, and Finland's double-deck intercity, with doors that open at stations.",
+                    chinese: "台鐵 EMU800、EMU900 區間車、普悠瑪號、太魯閣號與芬蘭雙層城際列車換上新 3D 模型，到站會開門。"
+                ),
+                Line(
+                    english: "Finland's night trains have a new 3D model of the double-deck sleeping car, with recessed windows lit on both decks at night and doors that open at stations.",
+                    chinese: "芬蘭夜車的雙層臥鋪車換上新的 3D 模型：車窗有深度，夜裡上下兩層的窗都亮，到站時車門會往外推再滑開。"
+                ),
+                Line(
+                    english: "JR and Nankai trains to Kansai Airport now share one pair of tracks over the sea bridge, whichever line you buy first.",
+                    chinese: "往關西機場的 JR 與南海列車，在海上的聯絡橋共用同一對軌道，先買哪一家都可以。"
+                ),
+                Line(
+                    english: "Taichung's Daqing and Songzhu stations have their own 3D models, joined by covered bridges, and so does Beitun Main Station.",
+                    chinese: "臺中大慶、松竹的臺鐵站與捷運站有專屬 3D 模型並以空橋相連，北屯總站也有專屬模型。"
+                ),
+                Line(
+                    english: "Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.",
+                    chinese: "台灣 3D 地圖新增三座地標：台中的國立自然科學博物館與霧峰的九二一地震教育園區，以及花蓮瑞穗的北回歸線標誌。"
+                ),
+                Line(
+                    english: "New Taiwan landmarks: Yingge Ceramics Museum, Tamsui's Lover's Bridge, Gongtian Temple, the Nanke archaeology museum, Houtong's coal plant, Qingxiu Temple, Heping Power Plant and Taichung's conservatory.",
+                    chinese: "台灣新增鶯歌陶瓷博物館、淡水情人橋、白沙屯拱天宮、南科考古館、猴硐整煤廠、吉安慶修院、和平電廠與臺中植物園溫室。"
+                ),
+                Line(
+                    english: "Kansai adds Nijo Castle, Otori Taisha, the Kyoto Railway Museum, the Torikai Shinkansen depot, Sojiji, Nagai stadium, the Hyogo art museum and a brewery in Suita.",
+                    chinese: "關西新增二條城、大鳥大社、京都鐵道博物館、鳥飼新幹線基地、總持寺、長居競技場、兵庫縣立美術館與吹田啤酒廠。"
+                ),
+                Line(
+                    english: "Kyushu adds Usuki Castle, the Shin-Aso Bridge, the Mizuki earthwork and Tsuno Shrine; Hong Kong adds Fung Ying Seen Koon, Nina Tower, Tsang Tai Uk, the Kwai Tsing terminals and Kat Hing Wai.",
+                    chinese: "九州新增臼杵城跡、新阿蘇大橋、水城跡、都農神社；香港新增蓬瀛仙館、如心廣場、曾大屋、葵青貨櫃碼頭與吉慶圍。"
+                ),
+                Line(
+                    english: "Rovaniemi's church and the Lumberjack's Candle Bridge have new 3D models.",
+                    chinese: "羅瓦涅米教堂與伐木工燭火橋換上新的 3D 模型。"
+                ),
+                Line(
+                    english: "Streets follow each region's lanes, vehicles and street-light colour, with trucks and Japanese and Finnish taxis; rainy roads reflect the lights.",
+                    chinese: "街道照各地區的車道、車種與路燈顏色，多了大貨車與日本、芬蘭計程車，雨夜路面映出路燈。"
+                ),
+                Line(
+                    english: "Settings add four Street Traffic levels for the 3D map, and elevated roads have expansion joints every three or four spans.",
+                    chinese: "設定新增 3D 地圖的「道路車流」四檔，高架道路每 3 到 4 跨有一道伸縮縫。"
+                ),
+                Line(
+                    english: "Change how many cars a line's trains have right on its page, with the cost and capacity shown first. Buses, cable cars and ferries are together under Transit, on the 3D map too, which now has the ★ for sights.",
+                    chinese: "路線頁可直接加減車廂，先看費用與運能；公車、纜車、渡輪都在「接駁」，3D 地圖也一點就到，上方還多了觀光景點的 ★。"
+                ),
+                Line(
+                    english: "Kansai has 75 sights to serve, from Osaka Castle to Kiyomizu-dera and Nara. The station passport and its local food are easier to find in Achievements and Goals.",
+                    chinese: "京阪神新增 75 個觀光景點，大阪城、清水寺、東大寺都在。「車站護照與街區美食」也能從成就與目標直接看到。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "On a sideways 3D map, the buttons, the photo row and building hints no longer cover each other.",
+                    chinese: "3D 地圖橫放時，按鈕、拍照列與建造提示不再互相蓋住。"
+                ),
+                Line(
+                    english: "The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.",
+                    chinese: "3D 地圖更省記憶體，吃緊時先稍降解析度不先掉格，臺中遠景也畫得更輕。"
+                ),
+            ]
+        ),
         // 184 (0.8.0 Five-Region Natural Cab Voices, Dense HSR Noise Barriers, Smooth 2.0 Fleet & Landmarks): five-region cab voices & 138 Kansai private-rail stations (2297); HSR Taoyuan/A18 (2248), Miaoli (2290), Tainan/Shalun (2273), Taichung (2293), Wuri pair (2295), real HSR heights (2254), dense-area noise barriers (2283); landmarks Wenwu Temple (2282), Changhua Roundhouse (2252), Huashan/NTMOFA/Intercontinental (2296), Yehliu/Miramar/Ci'en/Lalu (2294), Gushan/Cijin & Huis Ten Bosch (2280), Nobeoka (2224), Tian Tan Buddha (2262), Che Kung Temple (2270), Central Wheel (2274), Central towers (2253); trains EMU3000 (2286), 700T (2260), Kyushu 800 (2269) & N700 (2276), MTR Airport/Tung Chung (2292), East Rail/Urban fronts (2277/2279), 500 roof (2272), smooth curves & nose AO (2268/2281/2285); night lighting (2242), shore foam & horizon (2259), elevated roads (2256), window seat (2258), world rules & contracts (2257), passport districts (2261); fixes (2255, crash-stack, 2266, 2271, 2275, 2288).
         Entry(
             id: "2026-12-27-184",

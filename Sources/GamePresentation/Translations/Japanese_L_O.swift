@@ -578,6 +578,7 @@ Network overview	路線網マップ
 Network overview opens on all of Kansai or Kyushu with richer offline coasts and roads, and uses Japanese place names in Japanese.	大阪・福岡開始時の路線網一覧で全域とオフライン地図を拡充し、日本語表示時は日本の地名を日本語表記にしました。
 Neutral	ニュートラル
 New	追加
+New 3D models for Taiwan's EMU800 and EMU900 commuter trains, the Puyuma and Taroko, and Finland's double-deck intercity, with doors that open at stations.	台鉄のEMU800・EMU900形通勤電車、普悠瑪号、太魯閣号、フィンランドの2階建てインターシティが新しい3Dモデルになり、駅でドアが開きます。
 New 3D models on Taiwan's map: the Queen's Head at Yehliu, the Miramar Ferris wheel in Taipei, and Ci'en Pagoda and Lalu Island at Sun Moon Lake.	台湾の3D地図に新しいモデルが登場。野柳の女王頭、台北の美麗華観覧車、日月潭の慈恩塔と拉魯島です。
 New 3D models: Kaohsiung's Gushan and Cijin ferry terminals, and Huis Ten Bosch in Sasebo with its tall Dutch tower and gabled canal houses.	3D地図に新しいモデルが登場。高雄の鼓山・旗津フェリーターミナルと、佐世保のハウステンボスの高いオランダ風タワーや切妻屋根の運河沿いの街並みを収録しました。
 New 3D train models: Taiwan EMU3000 & 700T, Kyushu 800 & N700 series, and Hong Kong Airport Express & Tung Chung trains.	台鉄EMU3000、高鉄700T、九州新幹線800系・N700系、香港エアポートエクスプレス・東涌線が新3Dモデルになりました。
@@ -593,6 +594,7 @@ New Taipei Metro operating statistics	新北MRTの営業統計
 New Taipei building permits	新北市建築執照
 New Taipei · opened August 1967, Taiwan's first passenger cable car	新北 · 1967年8月開業、台湾初の旅客用ロープウェイ
 New Taiwan dollars	台湾ドル
+New Taiwan landmarks: Yingge Ceramics Museum, Tamsui's Lover's Bridge, Gongtian Temple, the Nanke archaeology museum, Houtong's coal plant, Qingxiu Temple, Heping Power Plant and Taichung's conservatory.	台湾に鶯歌陶磁博物館、淡水の情人橋、白沙屯の拱天宮、南科考古館、猴硐の選炭場、吉安慶修院、和平発電所、台中植物園の温室が加わりました。
 New Town	ニュータウン
 New Tze-Chiang	新自強号
 New Year	元日
@@ -961,6 +963,7 @@ On a map that is bought tile by tile, tap Expand Map at the bottom left of the m
 On a real-world map, acquire every real railway line available for sale.	実在の地図で、買収可能な実在鉄道路線をすべて買収します。
 On a real-world map, open Lines: Real lines for sale lists the TRA branch lines whose stations are all on the map, such as the Pingxi or Jiji Line. Tap one to see its price; it comes with its track, stations, trains and real timetable. A station on such a line has the same button at the top of its panel. When none is listed, the line under the heading says why.	実在の地図で「路線」を開くと、「買収できる実在路線」に、駅がすべて地図上にある台鉄の支線（平渓線や集集線など）が並びます。タップすると価格が表示され、線路・駅・列車・実際の時刻表が一緒に付いてきます。そうした路線の駅でも、駅パネルの上部に同じボタンがあります。1つも並んでいないときは、見出しの下にその理由が表示されます。
 On a real-world map, tap a search result and Build Here is there at once; places whose names match come first.	実在の地図の場所選びでは、検索結果をタップするとすぐ「ここに建設」を押せます。名前が一致する場所が先頭に並びます。
+On a sideways 3D map, the buttons, the photo row and building hints no longer cover each other.	横向きの3Dマップで、ボタン、写真の列、建設中の案内が重ならなくなりました。
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
 On double-track lines with block sections, following trains now advance to the last clear block outside a station instead of waiting at the previous stop.	複線閉塞区間では、先行列車が駅に停車中でも後続列車が手前の安全閉塞境界まで前進して待機できるようになりました。
