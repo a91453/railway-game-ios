@@ -13,35 +13,19 @@ import GameCore
 // and Finland's none (decision 802). A lane's county is its middle's;
 // only Taipei City's outline is needed, anywhere else being the rest of
 // Taiwan. Only what is drawn changes, from the map's place: no
-// rule, save or golden reads it.
+// rule, save or golden reads it. Decision 2336: the shares are in
+// ``Map3DTrafficMix``, Hong Kong's 4% and Finland's 2% in its summer.
 
 enum Map3DStreetScooters {
-    /// The share of a street's drawn vehicles that are scooters, those
-    /// riding beside another counted too: Taipei City's (`taipei`) 46%,
-    /// the rest of Taiwan's 57%, Japan's 3% and Hong Kong's 3% (decision
-    /// 743's, unchanged); Finland none.
-    static func drawnShare(_ region: Map3DStreetRegion, taipei: Bool) -> Float {
-        switch region {
-        case .taiwan: taipei ? 0.46 : 0.57
-        case .hongKong: 0.03
-        case .japan: 0.03
-        case .finland: 0
-        }
-    }
-
     /// Of Taiwan's scooter slots, the share with two riding (decision 446's
     /// one in eight of the slots to the lone ones' one in two), kept.
     static let pairShare: Float = 0.12 / 0.62
 
-    /// The share of Taiwan's vehicle slots to give scooters so that, with
-    /// a lone one's ``Map3DStreetLife/beside`` scooter (where a street
-    /// allows one beside, as most do), `drawn` of the drawn vehicles are
-    /// scooters: a slot draws 1 + `beside` (1 − pair share) vehicles if a
-    /// scooter, 1 if not.
-    static func slotShare(drawn: Float) -> Float {
-        let extra = Map3DStreetLife.beside.share * (1 - pairShare)
-        return drawn / (1 + extra * (1 - drawn))
-    }
+    /// How many more vehicles than one a Taiwanese scooter's slot draws on
+    /// average where one may ride beside a lone one
+    /// (``Map3DStreetLife/beside``). The scooters' share of the drawn
+    /// vehicles is ``Map3DTrafficMix``'s (decision 2336).
+    static let beside = Map3DStreetLife.beside.share * (1 - pairShare)
 
     /// Taipei City's (臺北市) outline, latitude and longitude: its twelve
     /// districts of the app's township outlines (OpenStreetMap, ODbL 1.0,

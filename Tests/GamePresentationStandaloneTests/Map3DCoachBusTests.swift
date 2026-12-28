@@ -82,7 +82,7 @@ final class Map3DCoachBusTests: XCTestCase {
             life.lanes=[.init(path:path,half:6,twoWay:true,speed:11,perHundred:5,scooters:true,seed:roadSeed,buses:true)]
             let a=life.frame(target:Map3DPoint(1000,0,0),distance:1200,time:60,detail:.full,activity:.init())
             for id in ids { counts[id,default:0]+=a.instances.filter { $0.model==id }.count }
-            total+=a.vehicles
+            total+=a.totalVehicles
             XCTAssertEqual(a.buses,a.instances.filter { ids.contains($0.model) }.count)
             for direction: Float in [-1,1] {
                 let cars=a.instances.filter { $0.transform[0]*direction>0.5 }.sorted { $0.transform[12]<$1.transform[12] }
@@ -95,10 +95,10 @@ final class Map3DCoachBusTests: XCTestCase {
             let b=life.frame(target:Map3DPoint(1000,0,0),distance:1200,time:60,detail:.full,activity:.init())
             // A bus takes a vehicle's place, never adds one; decision 446:
             // the scooter that would have ridden beside it goes too.
-            XCTAssertTrue((0...a.buses).contains(b.vehicles-a.vehicles),"\(a.vehicles) \(b.vehicles)");XCTAssertEqual(b.buses,0)
+            XCTAssertTrue((0...a.buses).contains(b.totalVehicles-a.totalVehicles),"\(a.vehicles) \(b.vehicles)");XCTAssertEqual(b.buses,0)
         }
         XCTAssertTrue(counts.values.allSatisfy { $0>0 },"All five types remain reachable: \(counts)")
-        XCTAssertEqual(Double(counts.values.reduce(0,+))/Double(total),Double(Map3DStreetLife.busShare),accuracy:0.02)
+        XCTAssertEqual(Double(counts.values.reduce(0,+))/Double(total),Double(Map3DTrafficMix.taiwan.percent(.bus))/100,accuracy:0.01)
         XCTAssertGreaterThan(Map3DStreetLife.busSpacing,Map3DCoachBus.length+3)
     }
     private func ray(from origin: Map3DPoint,direction: Map3DPoint,vertices: [Map3DVertex],skipGlass: Bool = false) -> Float {

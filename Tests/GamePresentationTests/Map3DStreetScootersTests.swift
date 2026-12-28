@@ -36,8 +36,8 @@ final class Map3DStreetScootersTests: XCTestCase {
 
     /// The share of the drawn vehicles that are scooters, on a long road
     /// both ways (the ones riding beside another counted): within 3 points
-    /// of Taipei's 46%, the rest of Taiwan's 57%, Japan's and Hong Kong's
-    /// 3%, and none in Finland; Japan's and Hong Kong's the step-through
+    /// of Taipei's 46%, the rest of Taiwan's 57%, Japan's 3% and Hong Kong's
+    /// 4%, and none in Finland's winter (decision 2336); Japan's and Hong Kong's the step-through
     /// alone, none two up or beside another.
     func testTheShareOfScooters() throws {
         let path = try XCTUnwrap(Map3DStreetLife.Path([Map3DPoint(0, 0, 0), Map3DPoint(4_000, 0, 0)]))
@@ -45,7 +45,7 @@ final class Map3DStreetScootersTests: XCTestCase {
         let twoUp = Set([Map3DStreetModel.stepScooterPair, .scooterPair].compactMap { pack.index(of: $0.modelName) })
         let stepThrough = Set([Map3DStreetModel.stepScooter, .scooter].compactMap { pack.index(of: $0.modelName) })
         for (region, taipei, share) in [(Map3DStreetRegion.taiwan, true, 0.46), (.taiwan, false, 0.57), (.japan, false, 0.03),
-                                        (.hongKong, false, 0.03), (.finland, false, 0)] {
+                                        (.hongKong, false, 0.04), (.finland, false, 0)] {
             var life = Map3DStreetLife()
             life.region = region
             var lane = Map3DStreetLife.Lane(path: path, half: 4, twoWay: true, speed: 11, perHundred: 6, scooters: true, seed: (1, 2))
@@ -55,6 +55,7 @@ final class Map3DStreetScootersTests: XCTestCase {
             for x in stride(from: Float(200), to: 3_800, by: 300) {
                 let frame = life.frame(target: Map3DPoint(x, 0, 0), distance: 150, time: 77, detail: .full, activity: .init(),
                                        limits: Map3DStreetLimits(people: 0, vehicles: 100_000, buses: 30))
+                drawn += frame.waveB1Vehicles.count
                 for instance in frame.instances {
                     drawn += 1
                     guard scooters.contains(instance.model) else { continue }
@@ -73,8 +74,6 @@ final class Map3DStreetScootersTests: XCTestCase {
                 XCTAssertEqual(others, 0, "\(region): the 125 cc step-through alone")
             }
         }
-        XCTAssertEqual(Map3DStreetScooters.slotShare(drawn: 0.46), 0.3846, accuracy: 0.001)
-        XCTAssertEqual(Map3DStreetScooters.slotShare(drawn: 0.57), 0.4931, accuracy: 0.001)
     }
 
     /// Taipei City's outline holds its districts and not New Taipei's.

@@ -60,7 +60,7 @@ final class Map3DCityBusTests: XCTestCase {
             XCTAssertEqual(frame.buses, frame.instances.filter { busIndices.contains($0.model) }.count)
             XCTAssertLessThanOrEqual(frame.buses, Map3DStreetLife.mostBuses)
             buses += frame.buses
-            vehicles += frame.vehicles
+            vehicles += frame.totalVehicles
             for direction: Float in [1, -1] {
                 let ahead = frame.instances.filter { $0.transform[0] * direction > 0.5 }.map { ($0.transform[12], busIndices.contains($0.model)) }
                     .sorted { $0.0 < $1.0 }
@@ -74,7 +74,7 @@ final class Map3DCityBusTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(buses, 0)
-        XCTAssertEqual(Double(buses) / Double(vehicles), Double(Map3DStreetLife.busShare), accuracy: 0.03)
+        XCTAssertEqual(Double(buses) / Double(vehicles), Double(Map3DTrafficMix.taiwan.percent(.bus)) / 100, accuracy: 0.015)
 
         life.lanes = [Map3DStreetLife.Lane(path: path, half: 6, twoWay: true, speed: 11, perHundred: 5, scooters: true, seed: (3, 4))]
         let none = life.frame(target: Map3DPoint(1_000, 0, 0), distance: 1_200, time: 0, detail: .full, activity: .init())

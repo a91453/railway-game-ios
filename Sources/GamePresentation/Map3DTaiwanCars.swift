@@ -47,13 +47,6 @@ public enum Map3DTaiwanCars {
         }
     }
 
-    /// Which car a draw `share` from 0 to 1 is, among the cars of a
-    /// Taiwanese street: saloons 45 %, SUVs 40 % (most new cars sold in
-    /// Taiwan this decade are crossovers), vans 15 %.
-    static func streetModel(_ share: Float) -> Map3DStreetModel {
-        share < 0.45 ? .car : share < 0.85 ? .suv : .van
-    }
-
     /// The models of ``added``, for the pack.
     static var drawn: [Map3DModelPack.Model] { added.map { model($0) } }
 
