@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-ruisui-tropic-of-cancer-marker: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-ruisui-tropic-of-cancer-marker" : {
+      "hash" : "94c67aa09ae62fd3",
+      "triangles" : 2588
+    },
+    "tw-landmark-ruisui-tropic-of-cancer-marker-far" : {
+      "hash" : "5ee7173be1b17dc8",
+      "triangles" : 1064
+    }
+  }
+}

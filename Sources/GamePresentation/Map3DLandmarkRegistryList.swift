@@ -410,5 +410,8 @@ extension Map3DLandmarkRegistry {
         Map3DTsunoShrine.registration,
         Map3DTorikaiDepot.registration,
         Map3DFungYingSeenKoon.registration,
+        Map3DNMNSMainHall.registration,
+        Map3DEarthquakeMuseum921.registration,
+        Map3DRuisuiTropicMarker.registration,
     ]
 }
