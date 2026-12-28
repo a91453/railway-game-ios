@@ -15,13 +15,14 @@ internal data class PassportStation(
 )
 
 /**
- * Decision 2314: the passport of the game in play: the sights its trains reach, and the districts'
- * pages and food in [store]. Called on the GameCore thread; the screen reads [state]. Without a
- * [store] (a look at the bundled game) nothing is collected, as in iOS's demo. The game itself is
- * never changed by it.
+ * Decision 2314: the passport of the game in play: the sights its trains reach, the districts'
+ * pages and food in [store], and (decision 2323) the city stamps and postcards in [railStore].
+ * Called on the GameCore thread; the screen reads [state]. Without a store (a look at the bundled
+ * game) nothing is collected, as in iOS's demo. The game itself is never changed by it.
  */
 internal class PassportDesk(
     private val store: StationPassportJournalStore?,
+    private val railStore: RailPassportStore? = null,
     private val now: () -> Long = { System.currentTimeMillis() / 1_000L },
 ) {
     data class State(
@@ -29,14 +30,19 @@ internal class PassportDesk(
         val reached: Set<String> = emptySet(),
         val payload: PassportJournalSavePayload = PassportJournalSavePayload(),
         val notice: StationPassportJournalStore.Notice? = null,
+        /** The railway passport; `null` until it is first read. */
+        val rail: RailPassportStore.Opened? = null,
     )
 
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state
     private val rides = PassportRideLegTracker()
 
-    /** Takes in the stations of a map GameCore calls [regionId], as the passport is opened and once a game day. */
-    fun look(regionId: String?, anchorLatitude: Double, stations: List<PassportStation>) {
+    /**
+     * Takes in the stations of a map GameCore calls [regionId], as the passport is opened and once a
+     * game day. [real] are that map's real stations, `null` while they are not read yet.
+     */
+    fun look(regionId: String?, anchorLatitude: Double, stations: List<PassportStation>, real: RealStationIndex? = null) {
         val reached = if (!SightsPassportEngine.hasSights(regionId)) emptySet() else {
             SightsPassportEngine.reached(stations.map { SightStation(it.latitude, it.longitude, it.takesVisitors) }, anchorLatitude)
         }
@@ -46,6 +52,26 @@ internal class PassportDesk(
             PassportServiceStamp(region, SeasonalTourismStationKey.stationKey(it.name), now())
         }
         record { DistrictStationPassportJournalEngine.recordService(it, served) }
+        // Decision 2323: at the same moment, the city each of them stands in.
+        val calls = stations.filter { it.servedYesterday }
+        keep(if (real == null) RailPassportProgress.EMPTY else RailPassportStationMapper.progress(calls, real))
+    }
+
+    /**
+     * Adds [calls] to the railway passport and its file. Most days bring nothing new, and the file is
+     * then left alone; what could not be kept before is tried again. A city's stamp, a region or the
+     * whole passport completed stays in [RailPassportStore.Opened.events] for the page to say until
+     * the next one is.
+     */
+    private fun keep(calls: RailPassportProgress) {
+        val held = _state.value.rail
+        val isKept = held != null && (held.notice == null || held.notice == RailPassportStore.Notice.STARTED_AGAIN)
+        if (held != null && isKept && held.progress.holds(calls)) return
+        val opened = railStore?.open(held?.progress?.merging(calls) ?: calls) ?: RailPassportStore.Opened(RailPassportProgress.EMPTY)
+        // That it began again is told until the app is opened anew, as the food's is.
+        val notice = opened.notice ?: held?.notice?.takeIf { it == RailPassportStore.Notice.STARTED_AGAIN }
+        val news = opened.events.filter { it.isMilestone }.ifEmpty { held?.events.orEmpty() }
+        _state.value = _state.value.copy(rail = opened.copy(notice = notice, events = news))
     }
 
     /**

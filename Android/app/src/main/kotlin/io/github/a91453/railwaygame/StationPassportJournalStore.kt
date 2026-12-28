@@ -61,25 +61,10 @@ internal class StationPassportJournalStore(val file: File) {
         }
         if (payload == held) return Opened(payload, notice)
         return try {
-            write(encode(payload))
+            file.writeWhole(encode(payload))
             Opened(payload, notice)
         } catch (_: IOException) {
             Opened(payload, Notice.NOT_SAVED)
-        }
-    }
-
-    /** Whole or not at all. */
-    private fun write(text: String) {
-        file.absoluteFile.parentFile?.mkdirs()
-        val fresh = File(file.path + ".tmp")
-        FileOutputStream(fresh).use { out ->
-            out.write(text.encodeToByteArray())
-            out.fd.sync()
-        }
-        try {
-            Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: AtomicMoveNotSupportedException) {
-            Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 
@@ -117,5 +102,21 @@ internal class StationPassportJournalStore(val file: File) {
         } catch (_: MultiRegionDecodingException) {
             null
         }
+    }
+}
+
+/** Writes [text] whole or not at all: beside the file first, then in its place. */
+@Throws(IOException::class)
+internal fun File.writeWhole(text: String) {
+    absoluteFile.parentFile?.mkdirs()
+    val fresh = File("$path.tmp")
+    FileOutputStream(fresh).use { out ->
+        out.write(text.encodeToByteArray())
+        out.fd.sync()
+    }
+    try {
+        Files.move(fresh.toPath(), toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+    } catch (_: AtomicMoveNotSupportedException) {
+        Files.move(fresh.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 }

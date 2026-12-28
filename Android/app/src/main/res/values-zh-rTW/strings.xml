@@ -872,4 +872,8 @@
     <string name="passport_filter_not_reached">還到不了</string>
     <string name="passport_sights_none">這裡沒有符合的景點。</string>
     <string name="passport_footer">列車開通的頁面記錄在這台裝置上，開新遊戲也還在。</string>
+    <string name="passport_open_rail">查看鐵道護照</string>
+    <string name="passport_tab_rail">鐵道護照</string>
+    <string name="passport_rail_subtitle">城市印章與地標明信片</string>
+    <string name="passport_rail_hint">載客列車停靠真實車站的隔天，就會算進那座城市的印章。這個版本還不能拍明信片。</string>
 </resources>

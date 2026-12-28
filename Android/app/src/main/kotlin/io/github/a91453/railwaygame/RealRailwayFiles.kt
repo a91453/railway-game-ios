@@ -399,26 +399,7 @@ internal class RealRailwayData(
             json(LINES, own) {
                 features { sys, name, key, points -> lines += Line(sys, key, name, points) }
             }
-            val names = json(NAMES, own) {
-                var systems = emptyMap<String, Map<String, Pair<String?, String?>>>()
-                members { member ->
-                    if (member != "systems") skip() else systems = map {
-                        map {
-                            var en: String? = null
-                            var ja: String? = null
-                            members {
-                                when (it) {
-                                    "en" -> en = textOrNull()
-                                    "ja" -> ja = textOrNull()
-                                    else -> skip()
-                                }
-                            }
-                            en to ja
-                        }
-                    }
-                }
-                systems
-            }
+            val names = names(file(NAMES, own))
             val stations = LinkedHashMap<String, Station>()
             val stops = HashMap<String, MutableMap<String, Geo>>()
             json(STATIONS, own) {
@@ -504,6 +485,49 @@ internal class RealRailwayData(
                 lines, stations, stops, runs(BRANCH_RUNS, own, RealLineRuns::branchLines), metro, structures, ends,
                 TraStations(tiers, codes, lengths, byTier), riders,
             )
+        }
+
+        /** Every station's English and Japanese names, by system and Chinese name. */
+        private fun names(file: ByteArray): Map<String, Map<String, Pair<String?, String?>>> = try {
+            RealRailwayJson.read(file) {
+                var systems = emptyMap<String, Map<String, Pair<String?, String?>>>()
+                members { member ->
+                    if (member != "systems") skip() else systems = map {
+                        map {
+                            var en: String? = null
+                            var ja: String? = null
+                            members {
+                                when (it) {
+                                    "en" -> en = textOrNull()
+                                    "ja" -> ja = textOrNull()
+                                    else -> skip()
+                                }
+                            }
+                            en to ja
+                        }
+                    }
+                }
+                systems
+            }
+        } catch (wrong: RealRailwayFileException) {
+            throw RealRailwayFileException("$NAMES: ${wrong.message}")
+        }
+
+        /**
+         * One map's real stations alone, in the files' order, without the lines and timetables a
+         * purchase reads (decision 2323). Throws where a file is missing or wrong.
+         */
+        fun stations(own: (String) -> ByteArray?): List<Station> {
+            fun file(name: String) = own(name) ?: throw RealRailwayFileException("$name is missing")
+            val names = names(file(NAMES))
+            val stations = LinkedHashMap<String, Station>()
+            RealRailwayJson.read(file(STATIONS)) {
+                features { sys, name, _, points ->
+                    val (english, japanese) = names[sys]?.get(name) ?: (null to null)
+                    stations.getOrPut("$sys|$name") { Station(sys, name, english, japanese, points.first()) }
+                }
+            }
+            return stations.values.toList()
         }
 
         private val TIERS = mapOf("特等" to 0, "一等" to 1, "二等" to 2, "三等" to 3, "簡易" to 4, "甲簡" to 4, "乙簡" to 4, "招呼" to 4)

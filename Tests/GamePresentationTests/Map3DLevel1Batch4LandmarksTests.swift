@@ -330,7 +330,8 @@ final class Map3DLevel1Batch4LandmarksTests: XCTestCase {
 
     /// A model's closed shells by the lines up through them: every face over
     /// or under a point, metres over the foot, and whether it looks up.
-    private struct Solid {
+    /// (Decision 2321's are read with it too.)
+    struct Solid {
         private var cells: [SIMD2<Int32>: [(a: SIMD3<Float>, b: SIMD3<Float>, c: SIMD3<Float>)]] = [:]
 
         init(_ model: LandmarkMesh) {

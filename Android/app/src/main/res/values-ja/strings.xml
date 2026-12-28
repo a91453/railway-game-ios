@@ -872,4 +872,8 @@
     <string name="passport_filter_not_reached">まだ行けない</string>
     <string name="passport_sights_none">該当する観光地はありません。</string>
     <string name="passport_footer">列車で開通したページはこの端末に記録され、新しいゲームでも残ります。</string>
+    <string name="passport_open_rail">鉄道パスポートを見る</string>
+    <string name="passport_tab_rail">パスポート</string>
+    <string name="passport_rail_subtitle">都市スタンプと名所の絵はがき</string>
+    <string name="passport_rail_hint">旅客列車が実在の駅に停車すると、翌日その都市のスタンプに加わります。このバージョンではまだ絵はがきを撮影できません。</string>
 </resources>
