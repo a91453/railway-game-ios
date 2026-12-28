@@ -196,6 +196,9 @@ final class Map3DTrainAutoSmoothTests: XCTestCase {
             + cars(Map3DEMU3000.encoded, Map3DEMU3000.meshPalette, Map3DEMU3000.glassIndex, Map3DEMU3000.cabGlassIndex,
                    ["tra-emu3000-ed": 0.5, "tra-emu3000-ed-far": 0.4, "tra-emu3000-em": 0.3])
             + cars(Map3DN700S.encoded, Map3DN700S.meshPalette, Map3DN700S.glassIndex, nil, ["n700s-cab": 0.15])
+            // Decision 2337: the EMU800's second cab.
+            + cars(Map3DEMU800.encoded, Map3DEMU800.meshPalette, Map3DEMU800.glassIndex, Map3DEMU800.cabGlassIndex,
+                   ["tra-emu800-ed": 0.15, "tra-emu800-ed-far": 0.15])
             // Decision 2319: the EMU900's second cab.
             + cars(Map3DEMU900.encoded, Map3DEMU900.meshPalette, Map3DEMU900.glassIndex, Map3DEMU900.cabGlassIndex,
                    ["emu900-ed": 0.15, "emu900-ed-far": 0.15])

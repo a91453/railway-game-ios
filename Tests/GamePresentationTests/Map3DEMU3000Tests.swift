@@ -195,7 +195,8 @@ final class Map3DEMU3000Tests: XCTestCase {
         XCTAssertEqual(Map3DEMU3000.meshPalette[8], Map3DTrainStyle.glass)
         // The cab's glass reaches back past the usual reach (2.8 m from the end).
         XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu3000Far-tail"), 4.475, accuracy: 0.0001)
-        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu800-head"), Map3DTrainLights.cabReach)
+        // A train without a reach of its own keeps the usual one (the EMU800 has its own since decision 2337).
+        XCTAssertEqual(Map3DTrainLights.cabReach(for: "set-emu500-head"), Map3DTrainLights.cabReach)
         for far in [false, true] {
             let models = Dictionary(uniqueKeysWithValues: Map3DEMU3000.gameModels(far: far).map { ($0.name, $0) })
             func model(_ unit: Map3DEMU3000.Unit) throws -> Map3DModelPack.Model {
