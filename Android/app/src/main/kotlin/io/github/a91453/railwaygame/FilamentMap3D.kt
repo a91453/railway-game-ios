@@ -75,6 +75,7 @@ import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
 import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import java.io.File
 import java.nio.ByteBuffer
@@ -642,7 +643,14 @@ fun FilamentMap3D(
     val streetRegion = remember(presetRegion) {
         Map3DStreetLightEngine.region(presetRegion?.anchorLatitudeE7 ?: 0L, presetRegion?.anchorLongitudeE7 ?: 0L)
     }
-    LaunchedEffect(controller, streetRoads, landmarkBoxes, streetRegion, trafficDensity) {
+    // Decision 2343: whose vehicles they are. In Finland they change with the game's months too.
+    fun isStreetSummer(frame: WorldFrame?) = frame != null && streetRegion == StreetRegion.FINLAND &&
+        TrafficArea.isFinnishSummer(DisplayTextEngine.gameTimeDate(GameTime(frame.seconds)).month)
+    val streetSummer by remember(frameFlow, streetRegion) { frameFlow.map(::isStreetSummer).distinctUntilChanged() }
+        .collectAsStateWithLifecycle(isStreetSummer(frameFlow.value))
+    // Taiwan's drawn roads are all in Taipei.
+    val streetArea = TrafficArea.of(streetRegion, isTaipei = true, presetRegion?.anchorLongitudeE7 ?: 0L, streetSummer)
+    LaunchedEffect(controller, streetRoads, landmarkBoxes, streetArea, trafficDensity) {
         controller.setTrafficDensity(trafficDensity)
         val roads = streetRoads?.takeUnless { it.isEmpty }
         if (roads == null || trafficDensity == Map3DTrafficDensity.NONE) {
@@ -650,7 +658,7 @@ fun FilamentMap3D(
             return@LaunchedEffect
         }
         val streets = withContext(Dispatchers.Default) {
-            Map3DStreetLifeEngine.Streets(roads.lanes(landmarkBoxes, taipei = streetRegion == StreetRegion.TAIWAN), streetRegion, trafficDensity)
+            Map3DStreetLifeEngine.Streets(roads.lanes(landmarkBoxes, streetArea), trafficDensity)
         }
         if (!controller.hasStreetVehicles) {
             controller.loadStreetVehicles(
