@@ -214,6 +214,9 @@ extension Map3DScene {
         try checkCancelled()
         // Decision 438: the player's own roads, which the base map has not.
         if real != nil { builder.addOwnRoads(baseMap: baseMap, frame: worldFrame) }
+        // Decision 2360: what the roads' cuttings leave open beside buildings
+        // and at their ends.
+        if real != nil { builder.addRoadCutFaces() }
         builder.mark("own roads")
         // Decision 699: the airports' runways, taxiways and aprons, over
         // the base map's ground and roads.

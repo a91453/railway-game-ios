@@ -117,6 +117,30 @@ final class FarDemandTests: XCTestCase {
         }
     }
 
+    /// Decision 2360: a trip beyond the map is one by both rules of
+    /// distance, however near the two stations stand: 1 km from West, inside
+    /// the map, it keeps all its trips where any other pair that near keeps
+    /// some, and draws by the whole attraction, which demand by distance
+    /// leaves as it is.
+    func testATripBeyondTheMapIsOneByBothRulesOfDistance() throws {
+        var world = try edges()
+        let inside = try world.buildStation(named: "Inside", at: PlanPoint(x: 94_000, y: 524_288)).id
+        let beside = try world.buildStation(named: "Beside", at: PlanPoint(x: 158_000, y: 524_288)).id
+        XCTAssertFalse(world.isOutsideConnection(inside))
+        for distance in [false, true] {
+            world.setDistanceDemand(distance)
+            for (a, b) in [(west, inside), (inside, west), (inside, beside), (beside, inside)] {
+                XCTAssertEqual(world.farWeight(300, from: a, to: b), 300_000, "from \(a) to \(b)")
+            }
+            XCTAssertEqual([world.distancedTrips(900, from: west, to: inside), world.distancedTrips(900, from: inside, to: west)], [900, 900])
+            if distance {
+                XCTAssertLessThan(world.distancedTrips(900, from: inside, to: beside), 900, "1 km apart, some walk")
+            } else {
+                XCTAssertEqual(world.distancedTrips(900, from: inside, to: beside), 900)
+            }
+        }
+    }
+
     /// GAMECORE-DISTANCE-DEMAND-FARWEIGHT-1000X: West drew Town's trips a
     /// thousandth as strongly as Near, whose attraction is the same: 1 of
     /// the 900 against Near's 719.
