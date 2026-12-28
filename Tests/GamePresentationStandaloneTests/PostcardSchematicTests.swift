@@ -248,8 +248,18 @@ final class PostcardSchematicTests: XCTestCase {
             var stations = [station(1, 0, 0)]
             // Round a square, so that no trigonometry is needed here either.
             for index in 0..<count {
-                let side = Double(index) * 8 / Double(count)
-                let (x, y) = side < 2 ? (side - 1, -1) : side < 4 ? (1, side - 3) : side < 6 ? (5 - side, 1) : (-1, 7 - side)
+                let side = Double(index) * 8.0 / Double(count)
+                let x: Double
+                let y: Double
+                if side < 2 {
+                    x = side - 1; y = -1
+                } else if side < 4 {
+                    x = 1; y = side - 3
+                } else if side < 6 {
+                    x = 5 - side; y = 1
+                } else {
+                    x = -1; y = 7 - side
+                }
                 stations.append(station(10 + index, x * 1_000, y * 1_000))
                 stations.append(station(50 + index, x * 2_000, y * 2_000))
             }
@@ -271,8 +281,15 @@ final class PostcardSchematicTests: XCTestCase {
     }
 
     func testIslandsApart() {
-        let stations = (0..<12).map { station($0 + 1, Double($0 % 3) * 900 + Double($0 / 3 % 2) * 40_000, Double($0 / 6) * 30_000 + Double($0 % 3) * 200) }
-        let islands = draw(stations, (0..<4).map { line($0 + 1, [$0 * 3 + 1, $0 * 3 + 2, $0 * 3 + 3]) })
+        let stations: [PostcardSchematicInput.Station] = (0..<12).map { i in
+            let x = Double(i % 3) * 900.0 + Double((i / 3) % 2) * 40_000.0
+            let y = Double(i / 6) * 30_000.0 + Double(i % 3) * 200.0
+            return station(i + 1, x, y)
+        }
+        let lines: [PostcardSchematicInput.Line] = (0..<4).map { i in
+            line(i + 1, [i * 3 + 1, i * 3 + 2, i * 3 + 3])
+        }
+        let islands = draw(stations, lines)
         XCTAssertEqual(islands.violations, 0)
         XCTAssertEqual(islands.strokes.count, 4)
         XCTAssertEqual(islands.badges.count, 8)
