@@ -105,6 +105,28 @@ final class Map3DRoadBedTests: XCTestCase {
         }
     }
 
+    /// Decision 2327: from afar a road's wall counts as how far its height
+    /// leans, though laid among what carries the bridges (12 m); and the
+    /// size it was laid at is as it was after.
+    func testFromAfarAWallCountsAsItsOwnHeight() throws {
+        let flat = try world(hillside: false)
+        let line = road([(500, 256), (500, 280)], kind: .secondary)
+        for (drop, rail) in [(Float(1), Float(0)), (6, Map3DRoadBed.railHeight)] {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: flat.bounds), world: flat)
+            var bed = builder.roadBed(of: Map3DBaseMap(roads: [line]))
+            bed.pieces[0].levels = bed.pieces[0].along.map { _ in 20 + drop - (Map3DScene.Builder.sidewalkLift - 0.02) }
+            builder.state.roadBed = bed
+            builder.sizing = Map3DFarDetail.bridgeStructure
+            builder.addRoadBedWalls([line])
+            XCTAssertEqual(builder.sizing, Map3DFarDetail.bridgeStructure)
+            let parts = builder.baseParts.values.flatMap { $0 }
+            XCTAssertEqual(parts.count, 2)
+            let height = drop + Map3DScene.Builder.wallFoot + Map3DRoadBed.coping + rail
+            XCTAssertEqual(Set(parts.map(\.rank)), [Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)], "\(drop) m")
+            XCTAssertLessThan(parts[0].rank, Map3DFarDetail.level(distance: 5_500))
+        }
+    }
+
     func testRailStartsAtTwoMetresOfExposedFillOnly() throws {
         for drop: Float in [-4, 1.99, 2, 3] {
             let vertices = try walls(drop: drop)
