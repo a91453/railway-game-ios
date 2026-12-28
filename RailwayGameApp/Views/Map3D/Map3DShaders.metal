@@ -139,6 +139,10 @@ struct Map3DUniforms {
     // (y), how strong the track's rhythm is (z; 0: none, the track as it
     // was) and how much stronger with the eye low over the rails (w).
     float4 trackSpeed;
+    // Decision 2326 (Map3DStreetLight.row): the light the region's street
+    // lights give its roads this night, dry, wet or under snow (rgb), and
+    // how much of a lamp a wet road mirrors (w; 0 dry and under snow).
+    float4 streetLamp;
     // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
     // eye a tree is gone (x) and from how far it stands whole (y), in metres
     // from its trunk, and the model's height (z); all 0 for any other draw.
@@ -683,7 +687,9 @@ constant float fogGradeMix = 0.50;
 constant float3 amberPoolTint = {1.0, 0.72, 0.34};
 constant float poolAmberMix = 0.55;
 constant float poolAlphaBoost = 0.18;
-constant float streetAmberMix = 0.65;
+// Decision 2326 (Map3DStreetLight.amberShare): only a warm light turns amber
+// late at night; one with more blue than red (Japan's 4500 K) stays white.
+static inline half map3dAmberShare(half3 light) { return light.b > light.r ? 0.0h : 1.0h; }
 
 // Decision 357: `sunSeen` the share of the sun that reaches it.
 // Decision 370: `soft`, the model look's light (the city, its trains and
@@ -1189,6 +1195,63 @@ static inline float map3dShutter(float cycles) {
     return sinc * (1.0 - smoothstep(trackShutterHolds.x, trackShutterHolds.y, u));
 }
 
+// Decision 2326 (Map3DStreetLight): a wet road by night. How high over the
+// road a mirrored lamp hangs, how far from its foot its picture may lie, and
+// the square of the picture's length across the line of sight beside along
+// it; the picture's spread, its strength and the share of it seen from
+// straight above; how much a wet lamp pool's own middle brightens. Under
+// snow: how much of the pools' light lies evenly between them, and that
+// light; how much of a pool's light the snow scatters in its own white.
+constant float3 glintLamp = {8.0, 20.0, 0.15};
+constant float3 lampGlint = {7.0, 2.4, 0.3};
+constant float poolGlint = 0.9;
+constant float2 snowPool = {0.6, 0.33};
+constant float snowLampScatter = 0.8;
+
+// How much of a lamp's picture a wet road shows, seen at `cosine` of the
+// angle from straight on.
+static inline float map3dLampGlint(float mirror, float cosine) {
+    float away = 1.0 - saturate(cosine);
+    return mirror * (lampGlint.z + (1.0 - lampGlint.z) * away * away);
+}
+
+// map3dRoadPool (x) and the same lamps' pictures in the wet road (y), long
+// toward the eye: the pictures lie where the line of sight, mirrored in the
+// road, comes to a lamp's height. The nine squares, round half way there, are
+// hashed once for both.
+static float2 map3dWetRoadPool(float2 at, float3 toEye) {
+    float level = max(length(toEye.xz), 1e-4);
+    float2 way = -toEye.xz / level;
+    float reach = min(glintLamp.x * level / max(toEye.y, 0.05), glintLamp.y) / roadPoolCell;
+    float2 g = at / roadPoolCell, cell = floor(g + way * (reach * 0.5));
+    float nearest = 1.0e30, seen = 1.0e30;
+    for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+            float2 c = cell + float2(float(i), float(j));
+            float2 own = map3dWrappedCell(c, patternWrap / roadPoolCell);
+            float2 off = g - (c + float2(hash12(own + 3.1), hash12(own + 7.7)));
+            nearest = min(nearest, dot(off, off));
+            float along = dot(off, way) + reach, across = off.x * way.y - off.y * way.x;
+            seen = min(seen, along * along * glintLamp.z + across * across);
+        }
+    }
+    float2 metres = float2(nearest, seen) * (roadPoolCell * roadPoolCell);
+    return float2(roadPool.x + roadPool.y * exp(-metres.x / roadPool.z), lampGlint.y * exp(-metres.y / lampGlint.x));
+}
+
+// The street lights' light on a road's face of colour `base`: in pools; on
+// a wet road (`mirrors`: reflections are drawn) the lamps' pictures in it
+// too, in the lamps' colour and not the road's; under snow spread evenly.
+static inline half3 map3dRoadLight(half3 base, half3 streetLight, float2 at, float3 toEye, float overhead, bool mirrors,
+                                   constant Map3DUniforms &uniforms) {
+    if (mirrors && uniforms.streetLamp.w > 0.0 && uniforms.shade.y > 0.0) {
+        float2 pool = map3dWetRoadPool(at, toEye);
+        return streetLight * (base * half(pool.x * overhead) + half(pool.y * map3dLampGlint(uniforms.streetLamp.w, toEye.y) * overhead));
+    }
+    float pool = mix(map3dRoadPool(at), snowPool.y, uniforms.surface.y * snowPool.x);
+    return base * streetLight * half(pool * overhead);
+}
+
 // Decision 1966: how bright the track is here for its rhythm (x), and how
 // much of the ballast texture's own detail the shutter leaves (y): 1 and 1
 // on anything else. `at` where it falls in its texture and `foot` how far a
@@ -1259,10 +1322,11 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     float roadPixelMetres = max(length(dfdx(in.wrapped)), length(dfdy(in.wrapped)));
     float roadMarkFade = smoothstep(roadMarkFadeRange.x, roadMarkFadeRange.y, roadPixelMetres);
     half3 streetLight = half3(0.0h);
+    bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
+    float3 toEye = normalize(uniforms.eye.xyz - in.world);
     if (enableSurfaceArray) {
         float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
-        float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
-        streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
+        streetLight = half3(uniforms.streetLamp.rgb * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
         bool isPlainRoad = in.layer < -10.5 && in.layer > -11.5;
         bool isRoadMarking = in.layer < -20.5 && in.layer > -21.5;
         if (isPlainRoad || isRoadMarking) {
@@ -1270,7 +1334,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
             }
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-            glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
+            glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors, uniforms);
         }
     }
     // Decision 1966: the track's rhythm, before the night's light is laid on
@@ -1291,8 +1355,6 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     // Decision 356: what the glass or water mirrors, and its share.
     half4 mirrored = half4(0.0h);
     float3 normal = normalize(in.normal);
-    bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
-    float3 toEye = normalize(uniforms.eye.xyz - in.world);
     // Decision 2259: the shallows along a shore, and the foam on them.
     float shallow = 0.0, foam = 0.0;
     if (enableSurfaceArray && in.layer < -2.5 && in.layer > -3.5 && in.surfaceAt.x > waterUnmarked) {
@@ -1453,7 +1515,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 half3 painted = mix(texel.rgb, in.color, texel.a);
                 base = mix(painted, in.color, half(roadMarkFade));
                 float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-                glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
+                glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors, uniforms);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
             // whole front) where the hash of its bay, floor and face says so.
@@ -1952,8 +2014,13 @@ fragment half4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(in.world, far, rayY, uniforms));
     if (any(in.light > 0.0h)) {
         half warm = half(uniforms.colourGrade.w);
-        half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix));
-        half alpha = min(in.darkness * (1.0h + warm * half(poolAlphaBoost)), 0.92h) * half(uniforms.shade.y * (1.0 - fog));
+        // Decision 2326 (Map3DStreetLight.pool): a cool lamp's pool stays
+        // cool; under snow it is the snow's white with a trace of the
+        // lamp's; on a wet road its middle shines in the lamp's own colour.
+        half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix) * map3dAmberShare(in.light));
+        poolColour = mix(poolColour, half3(snowColour), half(uniforms.surface.y * snowLampScatter));
+        half shine = in.darkness * in.darkness * half(poolGlint * map3dLampGlint(uniforms.streetLamp.w, -rayY));
+        half alpha = min(in.darkness * (1.0h + warm * half(poolAlphaBoost)) + shine, 0.92h) * half(uniforms.shade.y * (1.0 - fog));
         return half4(poolColour, alpha);
     }
     float heightGuard = (kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0)

@@ -660,14 +660,14 @@ final class Map3DSpeedSenseTests: XCTestCase {
             if field == "float4 trackSpeed;" { at = floats }
             floats += field.hasPrefix("float4x4") ? 16 : field.contains("[16]") ? 64 : 4
         }
-        XCTAssertEqual(floats, 188)
+        XCTAssertEqual(floats, 192)
         XCTAssertEqual(at, Sense.uniformOffset)
         // Neither row written over a draw's own touches it.
-        let base = (0..<188).map { Float($0) }
+        let base = (0..<192).map { Float($0) }
         var drawn: [Float] = []
         Map3DFoliage.writeUniforms(into: &drawn, base: base, nearTree: [1, 2, 3, 4], foliage: [Float](repeating: 9, count: 8))
-        XCTAssertEqual(Array(drawn[180..<184]), Array(base[180..<184]))
-        XCTAssertEqual(Array(drawn[184...]), [1, 2, 3, 4])
+        XCTAssertEqual(Array(drawn[180..<188]), Array(base[180..<188]))
+        XCTAssertEqual(Array(drawn[188...]), [1, 2, 3, 4])
         Map3DClayOverviewConfig.writeUniforms(into: &drawn, base: base, clayOverview: .zero)
         XCTAssertEqual(Array(drawn[180...]), Array(base[180...]))
 
@@ -692,7 +692,7 @@ final class Map3DSpeedSenseTests: XCTestCase {
         XCTAssertTrue(screen.contains("follow.lowCab = lowCab && ambient == nil && session.manualDrivePhase == nil"))
         let view = try source("Map3DMetalView.swift")
         XCTAssertTrue(view.contains("following?.view == .cab && following?.standsLow != true"), "no desk round an eye under it")
-        XCTAssertTrue(view.contains("+ trackUniformValues()\n            + Map3DCamera.nearTreeRow(height: nil)"))
+        XCTAssertTrue(view.contains("+ trackUniformValues()\n            + Map3DStreetLight.row("))
         XCTAssertTrue(view.contains("current.lowCab == follow.lowCab {"))
         XCTAssertTrue(view.contains("speedSense.advance(pose, follow: following, elapsed: elapsed, reduceMotion: stillCamera)"))
         // Decision 1976: the lens by the eased speed, on a flight and after

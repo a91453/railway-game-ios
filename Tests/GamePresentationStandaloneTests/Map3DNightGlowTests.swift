@@ -152,12 +152,17 @@ final class Map3DNightGlowTests: XCTestCase {
             ("constant float3 amberPoolTint =", "const vec3 AMBER_POOL_TINT = vec", [amber.x, amber.y, amber.z]),
             ("constant float poolAmberMix =", "const float POOL_AMBER_MIX =", [Map3DNightGlow.poolAmberMix]),
             ("constant float poolAlphaBoost =", "const float POOL_ALPHA_BOOST =", [Map3DNightGlow.poolAlphaBoost]),
-            ("constant float streetAmberMix =", "const float STREET_AMBER_MIX =", [Map3DNightGlow.streetAmberMix]),
         ]
         for (inMetal, inPage, values) in held {
             XCTAssertEqual(numbers(after: inMetal, in: metal), values, "Map3DShaders.metal: \(inMetal)")
             XCTAssertEqual(numbers(after: inPage, in: page).suffix(values.count), values[...], "index.html: \(inPage)")
         }
+        // Decision 2326: the App works its roads' light out in
+        // Map3DStreetLight; the page draws the warm LED's.
+        XCTAssertFalse(metal.contains("streetAmberMix"))
+        XCTAssertEqual(numbers(after: "const float STREET_AMBER_MIX =", in: page), [Map3DNightGlow.streetAmberMix])
+        XCTAssertTrue(page.contains("vec3 lampColour = mix(vec3(255.0, 227.0, 176.0) / 255.0, AMBER_POOL_TINT, colourGrade.w * STREET_AMBER_MIX);"))
+        XCTAssertEqual(Map3DStreetRegion.taiwan.mainLampLight.colour, Map3DColor.rgb(0xFFE3B0))
         XCTAssertTrue(metal.contains("float4 colourGrade;"))
         XCTAssertTrue(page.contains("uniform vec4 colourGrade;"))
     }

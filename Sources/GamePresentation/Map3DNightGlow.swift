@@ -54,11 +54,14 @@ public enum Map3DNightGlow {
     public static let keptGradeMix: Float = 0.45
     /// How much of the global colour grade tints the horizon fog colour.
     public static let fogGradeMix: Float = 0.50
-    /// How strongly ground lamp pools shift toward ``amberPoolTint`` at deep night.
+    /// How strongly warm ground lamp pools shift toward ``amberPoolTint`` at
+    /// deep night (decision 2326: a cool lamp's keep their colour).
     public static let poolAmberMix: Float = 0.55
     /// Gentle alpha lift for ground lamp pools at deep night (clamped in shader).
     public static let poolAlphaBoost: Float = 0.18
-    /// How strongly procedural road streetlight glow shifts toward ``amberPoolTint``.
+    /// How strongly procedural road streetlight glow shifts toward
+    /// ``amberPoolTint``, where the region's lamps are warm (decision 2326,
+    /// ``Map3DStreetLight``: worked out there, not in the shader).
     public static let streetAmberMix: Float = 0.65
 
     // MARK: - Sun elevation grading

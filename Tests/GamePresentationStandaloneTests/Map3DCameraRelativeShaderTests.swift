@@ -120,17 +120,17 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let end = try XCTUnwrap(source.range(of: "};", range: start.upperBound..<source.endIndex))
         let fields = source[start.upperBound..<end.lowerBound].split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { $0.hasPrefix("float4") }
-        XCTAssertEqual(Array(fields.suffix(8)), [
+        XCTAssertEqual(Array(fields.suffix(9)), [
             "float4 colourGrade;", "float4 cameraOrigin;", "float4 patternOrigin;",
-            "float4 inkOutline;", "float4 inkColour;", "float4 clayOverview;", "float4 trackSpeed;", "float4 nearTree;",
+            "float4 inkOutline;", "float4 inkColour;", "float4 clayOverview;", "float4 trackSpeed;", "float4 streetLamp;", "float4 nearTree;",
         ])
         XCTAssertEqual(fields.first, "float4x4 viewProjection;")
-        // 2 matrices, the night windows' 16 rows and 22 rows more (decision
+        // 2 matrices, the night windows' 16 rows and 23 rows more (decision
         // 1285 added the surfaces' and the trees' two; decision 1605 added the
-        // isometric ink filter's two; decision 1651 added clayOverview; decision 1966 trackSpeed): 188
+        // isometric ink filter's two; decision 1651 added clayOverview; decision 1966 trackSpeed; decision 2326 streetLamp): 192
         // floats.
         let floats = fields.reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
-        XCTAssertEqual(floats, 188)
+        XCTAssertEqual(floats, 192)
         let view = try metalView()
         XCTAssertTrue(view.contains("let relative = camera.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
         XCTAssertTrue(view.contains("let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn)"))
@@ -142,6 +142,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
                     + inkUniformValues()
                     + clayUniformValues()
                     + trackUniformValues()
+                    + Map3DStreetLight.row(signalClock?.region ?? .taiwan, surface: surfaceWeather.surface.shown, warmGlow: Map3DNightGlow.grade(for: shown).warmGlow)
                     + Map3DCamera.nearTreeRow(height: nil)
         """))
         XCTAssertEqual(Map3DCamera.nearTreeRow(height: nil), [0, 0, 0, 0], "no draw clears trees unless it says so")
@@ -177,7 +178,7 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
             XCTAssertTrue(vertex.body.contains("out.wrapped = map3dWrapped(uniforms, "), vertex.name)
         }
         XCTAssertFalse(source.contains("in.world.xz"), "no pattern from where a float holds it to 3 cm")
-        XCTAssertEqual(source.components(separatedBy: "map3dRoadPool(in.wrapped)").count - 1, 2)
+        XCTAssertEqual(source.components(separatedBy: "map3dRoadLight(base, streetLight, in.wrapped, toEye, ").count - 1, 2)
         XCTAssertTrue(source.contains("map3dRipple(in.wrapped, uniforms.mirror.y, length(fwidth(in.wrapped)))"))
         XCTAssertTrue(source.contains("float2 at = abs(facing.y) > 0.7 ? in.wrapped"))
         XCTAssertTrue(source.contains("map3dWrappedCell(c, patternWrap / roadPoolCell)"), "a pool's square keeps its number in every repeat")
