@@ -408,5 +408,7 @@ extension Map3DLandmarkRegistry {
         Map3DKyotoRailwayMuseum.registration,
         Map3DMizukiRuins.registration,
         Map3DTsunoShrine.registration,
+        Map3DTorikaiDepot.registration,
+        Map3DFungYingSeenKoon.registration,
     ]
 }
