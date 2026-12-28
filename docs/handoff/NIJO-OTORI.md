@@ -11,6 +11,5 @@
 - 總控審查與合併。私有素材庫有一張配對的 Draft PR（模型清單狀態與兩份經驗），要一起合。
 - iPhone 與 Android 實機的畫面與幀數沒有看過（UNVERIFIED）。
 - 要重新產生網格或登記檔：網格用 `tools/landmarks/glb_to_swift.py`，二條城的參數是 `--turn -2.862405226111748 --raise 4 --centre`，大鳥大社是 `--turn 0 --raise 2`；格角高度與 `terraces` 直接寫在兩支登記檔裡。
-- 如果另一張地標 PR 先合，`Map3DLandmarkRegistryList.swift` 的結尾會衝突，兩邊的行都留下就好。
 
 存檔版本、golden schema、`GameCore` 與 `Android/` 都沒有動。上下文壓縮次數：2，所以這個 session 不再接新工作。
