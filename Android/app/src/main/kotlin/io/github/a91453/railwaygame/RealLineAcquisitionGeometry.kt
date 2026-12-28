@@ -4,6 +4,8 @@ import io.github.a91453.railwaygame.CatalogWorldVector as Vector
 import io.github.a91453.railwaygame.RealLineAcquisitionEngine.METRE
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -147,7 +149,10 @@ internal object RealLineAcquisitionGeometry {
         operator fun get(p: Vector) = cells[cell(p.x) to cell(p.y)]
     }
 
-    data class Lane(val beside: String, val offset: Double, val turnCosine: Double = 0.8, val sharesIslands: Boolean = false)
+    data class Lane(
+        val beside: String, val offset: Double, val turnCosine: Double = 0.8, val sharesIslands: Boolean = false,
+        val shared: OverseasMapsEngine.RealLineLane.Shared? = null,
+    )
     data class Island(val along: Double, val offset: Double)
 
     fun laneIsland(theirs: ClosedRange<Double>, own: ClosedRange<Double>, side: Double): Double {
@@ -156,7 +161,11 @@ internal object RealLineAcquisitionGeometry {
         return side * (past + 11 * METRE + toward)
     }
 
-    fun keptInLane(way: Path, other: Path, lane: Lane, offset: Double, islands: List<Island>, platform: Double): Path {
+    /** [shared] is where along [other] the stations of the lane's shared stretch are (decision 2305). */
+    fun keptInLane(
+        way: Path, other: Path, lane: Lane, offset: Double, islands: List<Island>, platform: Double,
+        shared: ClosedRange<Double>? = null,
+    ): Path {
         val reach = 40 * METRE
         val grid = Grid(other, 2 * reach)
         val count = maxOf(2, (way.length / (5 * METRE)).roundToInt())
@@ -174,6 +183,23 @@ internal object RealLineAcquisitionGeometry {
             val on = other.point(near.along)
             val normal = Vector(-tangent.y, tangent.x)
             val side = (point - on).dot(normal)
+            val stretch = lane.shared
+            val from = shared?.let { ends -> islands.firstOrNull { abs(it.along - ends.start) < 1 } }
+            val to = shared?.let { ends -> islands.firstOrNull { abs(it.along - ends.endInclusive) < 1 } }
+            if (shared != null && stretch != null && from != null && to != null) {
+                fun eased(place: Double, low: Double, high: Double): Double {
+                    val t = min(max((place - low) / (high - low), 0.0), 1.0)
+                    return t * t * (3 - 2 * t)
+                }
+                fun passed(part: OverseasMapsEngine.RealLineLane.Stretch) =
+                    eased(near.along, shared.endInclusive - part.begins * METRE, shared.endInclusive - part.ends * METRE)
+                val closes = shared.start + platform
+                val held = from.offset * (1 - eased(near.along, closes, closes + stretch.closes * METRE) + passed(stretch.opens)) +
+                    (to.offset - from.offset) * passed(stretch.returns)
+                val isShort = near.along < shared.start - platform
+                val off = if (!isShort) held - side else if (offset > 0) max(0.0, held - side) else min(0.0, held - side)
+                return@map point + normal * (off * (1 - eased(near.away, reach, 2 * reach)))
+            }
             val north = lane.beside == "jrwest:A" && offset < 0 &&
                 (near.along < 5200 * METRE || near.along > 30210 * METRE)
             val target = if (north) -offset else offset
@@ -398,12 +424,14 @@ internal object RealLineAcquisitionGeometry {
     data class TrackPlan(val nodes: List<Node>, val distances: List<Double>, val curves: List<TrackClearanceCurve.Cubic>) {
         fun index(at: Double) = distances.indexOfFirst { abs(it - at) < 1 }.takeIf { it >= 0 }
 
-        fun beside(indices: List<Int>, offsets: List<Double>, following: Boolean): TrackPlan {
+        /** [slopes], how fast the offset grows at each node where a ramp has nodes along it (decision 2305); none, along this track's way. */
+        fun beside(indices: List<Int>, offsets: List<Double>, following: Boolean, slopes: List<Double> = emptyList()): TrackPlan {
             val ds = indices.map { distances[it] }
             val shifted = indices.mapIndexed { i, index ->
                 val n = nodes[index]
                 val dir = n.direction.unit
-                Node((n.point.vector + dir.normal * offsets[i]).plan, dir, n.height)
+                val slope = if (slopes.isEmpty()) 0.0 else slopes[i]
+                Node((n.point.vector + dir.normal * offsets[i]).plan, if (slope == 0.0) dir else (dir + dir.normal * slope).unit, n.height)
             }
             val edges = (0 until indices.lastIndex).map { i ->
                 val a = shifted[i]

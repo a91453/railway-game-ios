@@ -162,6 +162,26 @@ internal object Map3DRoadBedEngine {
                 FINLAND -> 0.2f
                 HONG_KONG -> 0.1f
             }
+
+        /** Exact port of `Map3DStreetRegion.laneWidth(_:)` (decision 2313): how wide a lane of a road of [kind] is, metres. */
+        fun laneWidth(kind: RoadKind): Float = when (kind) {
+            RoadKind.MOTORWAY, RoadKind.TRUNK -> when (this) {
+                TAIWAN, JAPAN -> 3.50f
+                HONG_KONG -> 3.65f
+                FINLAND -> 3.75f
+            }
+            RoadKind.PRIMARY, RoadKind.SECONDARY -> when (this) {
+                TAIWAN, JAPAN -> 3.25f
+                HONG_KONG -> 3.40f
+                FINLAND -> 3.50f
+            }
+            RoadKind.TERTIARY, RoadKind.MINOR -> when (this) {
+                TAIWAN, JAPAN -> 3.00f
+                HONG_KONG -> 3.40f
+                FINLAND -> 3.25f
+            }
+            RoadKind.SERVICE -> if (this == TAIWAN) 2.80f else 2.75f
+        }
     }
 
     data class Road(

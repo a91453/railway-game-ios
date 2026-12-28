@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("b778e0aa47c1064bf7297e20f6187bc2a35d74a8e73326f7fc2a460f1c9376ed", sha(source.readBytes()))
+        assertEquals("35626e0ac4fc65b0ab422c912e5ba0109f28399fef1162266bf963ce6d60c45e", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -403,6 +403,31 @@ class RealLineAcquisitionEngineTest {
         assertEquals(19, attempts.size)
         assertTrue(attempts.first().joining)
         assertTrue(attempts[4].besideThrough)
+    }
+
+    /** Decision 2305: refused on its host's track, it is laid beside it at the islands they share before those are given up. */
+    @Test fun aLineOnItsHostsTrackKeepsTheirIslandsBesideIt() {
+        val line = Engine.RealBranchLine("NKA", "", "", emptyList(), "nankai")
+        for (shared in listOf(true, false)) {
+            val found = Offers.laidOffer(line, Offers.Inputs(hasHost = true, sharesIslands = true, laysSharedTrack = shared), Offers.Options(corridors = true)) { o, _ ->
+                Offers.Attempt(o, !o.corridors || !o.islands)
+            }
+            assertTrue(found.acquired)
+            assertEquals(shared, found.value.islands)
+            assertEquals(!shared, found.value.corridors)
+        }
+    }
+
+    /** Decision 2305: a spread's slope is how fast it goes out, and an island's of before has none. */
+    @Test fun aSpreadGoesOutAtItsSlope() {
+        val spread = Laying.Island(1_000.0, 17_640.0, 60_000.0, 88_800.0, out = 1_408.0, isSpread = true)
+        for (place in listOf(1_500.0, 9_320.0, 17_000.0, 30_000.0, 61_000.0, 80_000.0)) {
+            val rise = (Laying.islandOut(listOf(spread), place + 1) - Laying.islandOut(listOf(spread), place - 1)) / 2
+            assertEquals(rise, Laying.spreadSlope(listOf(spread), place), 1e-6)
+        }
+        assertEquals(1_408.0, Laying.islandOut(listOf(spread), 30_000.0), 0.0)
+        assertEquals(0.0, Laying.islandOut(listOf(spread), 88_800.0), 0.0)
+        assertEquals(0.0, Laying.spreadSlope(listOf(spread.copy(isSpread = false)), 9_320.0), 0.0)
     }
 
     @Test fun bundlesCanBeConnectedByAFormerPurchase() {

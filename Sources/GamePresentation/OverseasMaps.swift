@@ -1312,8 +1312,17 @@ extension RealBranchLine {
         // Decision 2049: across an island from JR's track at Rinku Town and
         // the airport, where the real two stand side by side; the whole
         // lane there ran it through Rinku Gate Tower.
+        // Decision 2305: on JR's own drawing over the bridge, whichever is
+        // bought first, its two tracks either side of JR's at Rinku Town as
+        // the real station's are; the lane is for the airport island, and
+        // for a game whose JR track it cannot be joined to.
         "nankai:NKA": [
-            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5, sharesIslands: true),
+            RealLineLane(
+                beside: "jrwest:S", offset: 25, turnCosine: 0.5, sharesIslands: true,
+                shared: RealLineLane.Shared(
+                    from: "臨空城", to: "關西機場", spreads: .init(900, 640), under: 10.2, closes: 450, opens: .init(2_350, 1_950), returns: .init(1_640, 1_340), over: 7.4
+                )
+            ),
         ],
     ]
 

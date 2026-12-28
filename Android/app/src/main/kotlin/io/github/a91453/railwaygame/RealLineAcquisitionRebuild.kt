@@ -24,7 +24,10 @@ internal object RealLineAcquisitionRebuild {
         val shared = rail.shares ?: return@flatMap emptyList()
         val one = "${Engine.dataSystem(rail.system)}:${rail.network}"
         listOfNotNull(shared.takeIf { one == line.id && it != line.id }, one.takeIf { shared == line.id && it != line.id })
-    }.distinct()
+    }.plus(
+        // Decision 2305: two lines each laid onto the other's track, whichever is bought second.
+        SharedCorridorSpec.declaredOf(line.id).map { it.host }.filter { host -> SharedCorridorSpec.declaredOf(host).any { it.host == line.id } },
+    ).distinct()
 
     /** Decision 1289: the track removed lines left that had been laid onto another line's between its stations. */
     private fun corridorTrackLeft(world: GameWorld): Set<TrackEdgeID> = SharedCorridorSpec.DECLARED

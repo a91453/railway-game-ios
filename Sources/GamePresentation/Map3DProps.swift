@@ -302,6 +302,8 @@ extension Map3DProp {
     }
 
     /// A street light's light: its head, and its pool on the ground.
+    /// Decision 2313: the 3000 K warm white, and the light of a street
+    /// light with no region; each region's own is ``Map3DLampLight``.
     public static let lampLight = Map3DColor.rgb(0xFFE3B0)
     /// How far a street light's head is from its foot, along its left
     /// (the way its arm reaches).

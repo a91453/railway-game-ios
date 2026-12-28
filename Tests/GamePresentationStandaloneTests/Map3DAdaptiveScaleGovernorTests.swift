@@ -448,7 +448,7 @@ final class Map3DAdaptiveScaleGovernorTests: XCTestCase {
             "aim: isCapturing ? nil : governorAim.map(Double.init)",
             "adaptiveScale.isOn = plan.lowersWhenOver",
             "warmUp.begins(onScreen: window != nil, hasScene: !chunks.isEmpty, isCapturing: !captures.isEmpty)",
-            "Task.detached(priority: .userInitiated) { Map3DWarmUp.readyTables() }",
+            "Task.detached(priority: .userInitiated) { guard !Task.isCancelled else { return }; Map3DWarmUp.readyTables() }",
             // Let go once uploaded.
             "xray = Map3DXRay()",
             "Map3DCabModels.modelToUpload(for: variant)",

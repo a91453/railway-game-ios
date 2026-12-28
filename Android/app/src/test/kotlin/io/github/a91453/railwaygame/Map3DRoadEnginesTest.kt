@@ -167,8 +167,8 @@ class Map3DRoadEnginesTest {
                     "79bbe3179f263ca314a6d550d9aa049acc656c884eb159e91ff6bcfb854d69ab"
                 ),
             "Map3DRoadMarkings.swift" to (
-                "7d76932b924a24827eb376e09dfa0d020b64d45604162d5eb2c3c19a459e2871" to
-                    "25f08905a216f9839954fa5cc535ce8a380b1af8ace7ef4d73f06f425cec2713"
+                "eafa6ed835d36cd32bba5b5bfce929bc26a9acc47265de44b214c9ba9eb5c0b7" to
+                    "a403b85391cbb575177ab201e3cc73bcb249bae30096de3e4f5eb319a687c33b"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
                 "2448414b62692d56b5dc007c0b7e00bb6ee877363ccd4d513547eb80d253d7de" to
@@ -270,6 +270,7 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(markSwift, "ringSamples").toInt(), Markings.RING_SAMPLES)
         assertEquals(swiftDouble(markSwift, "ringFound").toInt(), Markings.RING_FOUND)
         assertEquals(swiftDouble(markSwift, "laneLineWidth"), Markings.LANE_LINE_WIDTH, 0.0)
+        assertEquals(swiftDouble(markSwift, "laneShortfall"), Markings.LANE_SHORTFALL, 0.0)
         assertEquals(swiftDouble(markSwift, "linkReach"), Markings.LINK_REACH, 0.0)
         assertEquals(swiftDouble(markSwift, "capRadius"), Markings.CAP_RADIUS, 0.0)
         assertEquals(swiftDouble(markSwift, "streetNameBack"), Markings.STREET_NAME_BACK, 0.0)
@@ -580,7 +581,8 @@ class Map3DRoadEnginesTest {
     /**
      * Swift 6.4.4, unmodified `GamePresentation.Map3DRoadMarkings` & `Map3DScene.Builder`
      * (`addRoadMarkings`, `addStreetNameSign`, `vendingColours`, `laneLines`), 2,704 lines,
-     * IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256.
+     * IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256. Decision 2313 moved its 40 one-way
+     * lane arrows (Swift 6.4.3); every other line is as it was.
      */
     @Test
     fun swiftGoldenSweepRoadMarkings() {
@@ -706,7 +708,68 @@ class Map3DRoadEnginesTest {
 
         assertEquals("RoadMarkings sweep lines", 2_704, lines.size)
         val payload = lines.joinToString("\n") + "\n"
-        assertEquals("9c5fd6b81c0ac7c6f0ef7f8b0beb893c3e311f8a2335c4dc5f8bc34f46ffcbc9", sha256(payload))
+        assertEquals("6dbe49a6da3dd68e4c491271a244a716154e46309b3e4fb2b71f98486f6d3bf9", sha256(payload))
+    }
+
+    /**
+     * Decision 2313: Swift 6.4.3, unmodified `Map3DStreetRegion.laneWidth(_:)` and `Map3DRoadMarkings`
+     * (`lanes(oneWayWidth:region:kind:)`, `laneLines(along:width:region:kind:)`), every region and
+     * road kind, IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRegionalLanes() {
+        val lines = mutableListOf<String>()
+        val along = listOf(Bed.Point(10.0, 20.0), Bed.Point(95.0, 20.0), Bed.Point(140.0, 55.0))
+        val regions = listOf(
+            "tw" to Bed.StreetRegion.TAIWAN,
+            "hk" to Bed.StreetRegion.HONG_KONG,
+            "fi" to Bed.StreetRegion.FINLAND,
+            "jp" to Bed.StreetRegion.JAPAN,
+        )
+        for ((tag, region) in regions) {
+            for (kind in Bed.RoadKind.entries) {
+                lines.add("LW $tag ${kind.rawValue} ${fBits(region.laneWidth(kind))}")
+                for (width in listOf(kind.width(false).toDouble(), 2.0, 5.3, 6.4, 7.0, 9.7, 10.0, 20.0)) {
+                    val lanes = Markings.lanes(width, region, kind)
+                    val dashes = Markings.laneLines(along, width, region, kind)
+                    lines.add(
+                        "LN $tag ${kind.rawValue} ${dBits(width)} ${lanes.count} ${dBits(lanes.width)} ${dashes.size} " +
+                            dashes.joinToString(";") { "${dBits(it[0].x)}:${dBits(it[0].z)}>${dBits(it[1].x)}:${dBits(it[1].z)}" },
+                    )
+                }
+            }
+        }
+        assertEquals("Regional lanes sweep lines", 252, lines.size)
+        assertEquals("0607f8cce4ba9bbdff6cf1cd187d70b5a9b4f183b8f5a0c4da0aaf65a967dbba", sha256(lines.joinToString("\n") + "\n"))
+    }
+
+    /** Decision 2313: a one-way road's lanes stand in its middle, the rest its shoulders; two-way arrows stay where they were. */
+    @Test
+    fun oneWayLanesTakeTheRegionsWidth() {
+        val motorway = Markings.lanes(13.0, Bed.StreetRegion.TAIWAN, Bed.RoadKind.MOTORWAY)
+        assertEquals(Markings.Lanes(3, 3.5), motorway)
+        // Finland's 11 m carriageway: three lanes a little narrower than 3.75 m, not two of 5.5 m.
+        assertEquals(Markings.Lanes(3, 11.0 / 3.0), Markings.lanes(11.0, Bed.StreetRegion.FINLAND, Bed.RoadKind.TRUNK))
+        assertEquals(1, Markings.lanes(3.5, Bed.StreetRegion.JAPAN, Bed.RoadKind.SERVICE).count)
+
+        val straight = listOf(Bed.Point(0.0, 0.0), Bed.Point(100.0, 0.0))
+        fun offsets(kind: Bed.RoadKind?): List<Double> =
+            Markings.laneLines(straight, 13.0, Bed.StreetRegion.TAIWAN, kind).map { abs(it[0].z) }.distinct()
+        assertEquals(1.75, offsets(Bed.RoadKind.MOTORWAY).single(), 1e-9)
+        assertEquals("with no kind, the whole width shared", 13.0 / 6.0, offsets(null).first(), 1e-9)
+
+        val bounds = Bed.Bounds(-1_000.0, -1_000.0, 1_000.0, 1_000.0)
+        fun arrows(oneway: Boolean): List<Double> {
+            val main = Bed.Road(Bed.RoadKind.TRUNK, false, listOf(Bed.Point(-200.0, 0.0), Bed.Point(0.0, 0.0), Bed.Point(200.0, 0.0)), bounds, oneway = oneway)
+            val cross = Bed.Road(Bed.RoadKind.SECONDARY, false, listOf(Bed.Point(0.0, -200.0), Bed.Point(0.0, 0.0), Bed.Point(0.0, 200.0)), bounds)
+            return Markings.build(listOf(main, cross)).marks
+                .filter { it.kind is Markings.Kind.Arrow && abs(it.along.x) > 0.9 && it.along.x > 0 }.map { it.centre.z }.sorted()
+        }
+        val oneWay = arrows(oneway = true)
+        assertEquals(3, oneWay.size)
+        assertEquals("in the middle of the road", 0.0, oneWay.sum(), 1e-9)
+        assertEquals(3.5, oneWay[1] - oneWay[0], 1e-9)
+        assertEquals(listOf(2.75 / 2.0, 2.75 * 1.5), arrows(oneway = false).map { abs(it) }.sorted())
     }
 
     /**
