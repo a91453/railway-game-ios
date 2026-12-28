@@ -689,6 +689,7 @@ The station is already at its largest.	この駅はすでに最大規模です�
 The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
+The station passport has a new railway passport page: 15 city stamps to unlock and 49 landmark postcards to take in Photo Mode, which now shows you how to frame them.	駅スタンプ帳に「鉄道パスポート」のページができました。都市スタンプ15個と、名所の絵はがき49枚を集められます。撮影モードでは構図のとり方も案内します。
 The station stamp passport adds a Districts page showing local food along each line and your badge progress.	駅スタンプパスポートに「街とグルメ」ページを追加し、沿線の名物と路線のバッジ進捗が見られます。
 The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.	駅スタンプ帳に「沿線グルメ」ページを追加しました。路線ごとに沿線の駅とご当地グルメを見られ、列車の運行で進む路線バッジの達成度もわかります。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。

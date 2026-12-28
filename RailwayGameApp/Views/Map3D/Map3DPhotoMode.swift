@@ -86,6 +86,13 @@ final class Map3DPhotoModeState {
 
     private var notices = 0
 
+    /// Decision 2322: the postcard the camera is nearest to taking and the
+    /// next step to it, `nil` with none about; whether its tip is open; and
+    /// how many times one was kept, which changes what comes next.
+    private(set) var postcard: RailPassportPhotoEvaluator.Guidance?
+    private(set) var showsPostcardTip = false
+    private(set) var postcardsTaken = 0
+
     func open(language: DisplayLanguage, mapView: Map3DMetalView? = nil) {
         cancelPreview()
         stopTrackside()
@@ -96,6 +103,7 @@ final class Map3DPhotoModeState {
         isOpen = true
         showsControls = true
         closeCutaway()
+        guide(to: nil)
         tour = PhotoTour()
         followView = nil
         say(language.text("Tap the map to hide these buttons, and again to bring them back.", "點一下地圖可以收起這些按鈕，再點一下叫回來。"), symbol: "hand.tap.fill")
@@ -132,6 +140,7 @@ final class Map3DPhotoModeState {
         mapView = nil
         // Decision 1615: the buildings closed again and their card gone.
         closeCutaway()
+        guide(to: nil)
         defer {
             isOpen = false
             followView = nil
@@ -421,6 +430,31 @@ final class Map3DPhotoModeState {
         saved += 1
         say(language.text("Saved to Photos", "已存到照片"), symbol: "checkmark.circle.fill")
     }
+
+    /// Decision 2322: `camera` as its picture is drawn: the lens chosen is
+    /// lent to each frame, and a followed train's camera has its own between.
+    func drawn(_ camera: Map3DCamera) -> Map3DCamera {
+        var camera = camera
+        if let lens = look?.lens { camera.lens = Map3DCamera.fieldOfView(for: lens.lens) }
+        return camera
+    }
+
+    /// Decision 2322: a tip stays open while its postcard is the one near.
+    func guide(to next: RailPassportPhotoEvaluator.Guidance?) {
+        if next?.spot != postcard?.spot { showsPostcardTip = false }
+        if next != postcard { postcard = next }
+    }
+
+    func togglePostcardTip() {
+        showsPostcardTip.toggle()
+    }
+
+    /// Decision 2322: a picture just taken filled the passport (or could
+    /// not be kept in it), and `text` says how.
+    func keptPostcard(_ text: String, isKept: Bool) {
+        postcardsTaken += 1
+        say(text, symbol: isKept ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+    }
 }
 
 /// Decision 1310. Map3DView refreshes the live lighting on every tick.
@@ -596,7 +630,11 @@ struct Map3DPhotoBar: View {
     /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview toggle.
     let showsClayOverview: Bool
     let toggleClayOverview: () -> Void
+    /// Decision 2322: the postcard near a camera and the next step to it;
+    /// `nil` in a game that fills no railway passport.
+    let findPostcard: Map3DPostcardGuide.Finder?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// Decision 1340: what the trackside buttons ask of the screen.
     enum Trackside {
@@ -609,7 +647,11 @@ struct Map3DPhotoBar: View {
     }
 
     /// How wide the spots and the shutter's row are at most.
-    fileprivate static let controlsWidth: CGFloat = 420
+    static let controlsWidth: CGFloat = 420
+
+    /// Decision 2322: on a phone held sideways an open tip takes the place
+    /// of the rows under it: there is no room for both over the shutter.
+    private var tipTakesTheRows: Bool { verticalSizeClass == .compact && state.showsPostcardTip && state.postcard != nil }
 
     var body: some View {
         let language = session.language
@@ -625,7 +667,13 @@ struct Map3DPhotoBar: View {
                         }
                 }
                 VStack(spacing: 10) {
-                    if let sun = state.sun, let look = state.look {
+                    if let findPostcard, isReady {
+                        Map3DPostcardGuide(state: state, language: language, find: findPostcard) { spot in
+                            chooseLens(spot.recommendedLens)
+                            state.choose(spot.recommendedEV)
+                        }
+                    }
+                    if let sun = state.sun, let look = state.look, !tipTakesTheRows {
                         Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
                                            chooseLens: chooseLens, chooseStyle: chooseStyle,
                                            rotateIsometric: rotateIsometric, toggleCutaway: toggleCutaway,
@@ -633,16 +681,18 @@ struct Map3DPhotoBar: View {
                                            toggleClayOverview: toggleClayOverview, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
-                    ViewThatFits(in: .horizontal) {
-                        spots(language: language, named: true)
-                        spots(language: language, named: false)
-                        // Decision 1340: with the trackside buttons, the
-                        // narrowest phones scroll the symbols.
-                        ScrollView(.horizontal, showsIndicators: false) {
+                    if !tipTakesTheRows {
+                        ViewThatFits(in: .horizontal) {
+                            spots(language: language, named: true)
                             spots(language: language, named: false)
+                            // Decision 1340: with the trackside buttons, the
+                            // narrowest phones scroll the symbols.
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                spots(language: language, named: false)
+                            }
                         }
+                        .frame(maxWidth: Self.controlsWidth)
                     }
-                    .frame(maxWidth: Self.controlsWidth)
                     HStack(spacing: 0) {
                         Button(action: leave) {
                             Image(systemName: "xmark")
@@ -1182,7 +1232,9 @@ private struct Map3DPhotoNotice: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassBackground(in: Capsule())
+        // Decision 2322: a postcard's news takes two lines or more; one
+        // line is as round as a capsule.
+        .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityIdentifier("map3D.photoMode.notice")
     }
 }

@@ -6165,6 +6165,38 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 2322: the railway passport's page of the station passport, as
+    /// a new player finds it and with a city stamp unlocked
+    /// (`-sample-passport`), and its first postcards. For the screenshot
+    /// review.
+    func testRailPassport() {
+        for sample in [false, true] {
+            let app = launch(extra: sample ? ["-sample-passport"] : [])
+            defer { app.terminate() }
+            let achievements = app.buttons["start.achievements"]
+            app.bringStartButtonIntoView(achievements)
+            achievements.tap()
+            tapButton("achievements.stamps", in: app)
+            let pages = app.segmentedControls["stamps.arrangement"].firstMatch
+            XCTAssertTrue(pages.appears(within: 10), "The passport opens")
+            pages.waitUntilSettled()
+            pages.buttons.element(boundBy: 3).tap()
+            let list = app.scrollViews["stamps.passport"].firstMatch
+            XCTAssertTrue(list.appears(within: 10), "The railway passport's page shows")
+            let name = sample ? "rail-passport-unlocked" : "rail-passport-new"
+            settle()
+            keep(name, app)
+            list.swipeUp()
+            settle(seconds: 1)
+            keep("\(name)-stamps", app)
+            guard sample else { continue }
+            let postcard = app.descendants(matching: .any)["stamps.passport.postcard.taipei-101"].firstMatch
+            XCTAssertTrue(app.dragUntilWhollyOnScreen(postcard, in: list, clearOf: .segmentedControl), "A postcard's whole row shows")
+            settle(seconds: 1)
+            keep("\(name)-postcards", app)
+        }
+    }
+
     private func launch(extra: [String] = [], english: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .landscapeLeft

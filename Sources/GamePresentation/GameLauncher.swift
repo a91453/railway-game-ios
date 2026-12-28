@@ -445,6 +445,10 @@ public final class GameLauncher {
     /// The station stamps collected (decision 348), kept beside the
     /// achievements in a file that is not a save.
     public private(set) var stationStamps: StationStampRecords
+    /// Decision 2322: the railway passport as last read or written
+    /// (``RailPassportStore``), empty until ``openRailPassport(for:)``.
+    public internal(set) var railPassport = RailPassportProgress()
+    @ObservationIgnored var isRailPassportOpen = false
     /// The winter event's badges (decision 788), kept beside the
     /// achievements in a file that is not a save.
     public private(set) var winterEvent: WinterEventRecords
@@ -1476,10 +1480,13 @@ public final class GameLauncher {
         guard session.collectsStationStamps, let railways = session.railways else { return }
         let served = StationStamps.served(in: session.world)
         guard !served.isEmpty else { return }
+        // Decision 2322: before today's are added, so that they are news.
+        openRailPassport(for: session)
         let found = StationStamps.realStations(of: served, in: session.world, railways: railways)
         let new = stationStamps.collect(found, at: date)
         session.collectedStamps = stationStamps.dates
         session.noteStationStamps(new, at: found)
+        noteRailPassportCalls(at: served, of: session, railways: railways)
     }
 
     /// Remembers on the device that the flights to `cities` are open

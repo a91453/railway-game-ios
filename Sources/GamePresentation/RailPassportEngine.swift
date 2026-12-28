@@ -19,6 +19,13 @@ public struct RailPassportProgress: Hashable, Sendable {
         self.stations = stations.mapValues { $0.filter(isNamed) }.filter { isNamed($0.key) && !$0.value.isEmpty }
         self.postcards = postcards.filter(isNamed)
     }
+
+    /// Decision 2322: keeps the postcard of `landmarkID`; whether it is a
+    /// new one. A landmark with no postcard changes nothing.
+    @discardableResult
+    public mutating func record(postcard landmarkID: String) -> Bool {
+        PostcardCatalogue.spot(landmarkID: landmarkID) != nil && postcards.insert(landmarkID).inserted
+    }
 }
 
 extension RailPassportProgress: Codable {
@@ -77,10 +84,32 @@ public enum RailPassportEvent: Hashable, Sendable, Codable {
     /// Every stamp and every postcard of the region.
     case regionCompleted(StationPassportRegion)
     case passportCompleted
+
+    /// Decision 2322: whether it is more than one more of something.
+    public var isMilestone: Bool {
+        switch self {
+        case .stationVisited, .postcardTaken: false
+        case .stampUnlocked, .regionCompleted, .passportCompleted: true
+        }
+    }
 }
 
 /// Decision 2318: a picture as it was taken.
 public struct PostcardShot: Hashable, Sendable {
+    /// Decision 2322: what a camera shows of the landmark, measured in its
+    /// own picture, up and down as well as to the sides.
+    public struct Framing: Hashable, Sendable {
+        public let isInPicture: Bool
+        /// How much of the picture the landmark fills, the fuller of its
+        /// height and width; over 1 it is cut off.
+        public let share: Float
+
+        public init(isInPicture: Bool, share: Float) {
+            self.isInPicture = isInPicture
+            self.share = share
+        }
+    }
+
     /// What it is of; its `id` is the postcard's landmark.
     public let landmark: PhotoPostcardSightline.Landmark
     public let viewpoint: PhotoPostcardSightline.Viewpoint
@@ -91,15 +120,19 @@ public struct PostcardShot: Hashable, Sendable {
     public let aspect: Float
     /// What stands about.
     public let occluders: [PhotoPostcardSightline.Occluder]
+    /// As a camera measured it; `nil` to reckon it from `heading`, `lens`
+    /// and `aspect`, whichever way up or down the camera looks.
+    public let framing: Framing?
 
     public init(of landmark: PhotoPostcardSightline.Landmark, from viewpoint: PhotoPostcardSightline.Viewpoint, heading: Float,
-                lens: PhotoLensPreset, aspect: Float = 1.5, occluders: [PhotoPostcardSightline.Occluder] = []) {
+                lens: PhotoLensPreset, aspect: Float = 1.5, occluders: [PhotoPostcardSightline.Occluder] = [], framing: Framing? = nil) {
         self.landmark = landmark
         self.viewpoint = viewpoint
         self.heading = heading
         self.lens = lens
         self.aspect = aspect
         self.occluders = occluders
+        self.framing = framing
     }
 }
 
@@ -161,7 +194,7 @@ public enum RailPassportEngine {
         let verdict = verdict(on: shot)
         guard verdict == .accepted else { return (verdict, Update(progress: progress, events: [])) }
         var after = progress
-        after.postcards.insert(shot.landmark.id)
+        after.record(postcard: shot.landmark.id)
         return (verdict, Update(progress: after, events: events(from: progress, to: after)))
     }
 
@@ -175,9 +208,9 @@ public enum RailPassportEngine {
         guard shot.viewpoint.place != .undergroundTrack else { return .underground }
         let plan = PhotoPostcardSightline.plan(of: shot.landmark, from: shot.viewpoint, aspect: shot.aspect, occluders: shot.occluders)
         guard plan.distance <= farthest else { return .tooFar }
-        guard isInPicture(shot, plan: plan) else { return .notInPicture }
+        guard shot.framing?.isInPicture ?? isInPicture(shot, plan: plan) else { return .notInPicture }
         // The plan's share is with its own lens; a picture's grows with the focal length.
-        let share = plan.share * Float(shot.lens.focalLength) / Float(plan.lens.focalLength)
+        let share = shot.framing?.share ?? plan.share * Float(shot.lens.focalLength) / Float(plan.lens.focalLength)
         guard share >= leastShare else { return .tooSmall }
         // A train's window cannot step back: from beside the line, the
         // recommended lens is as much of the landmark as there is to have.
@@ -189,7 +222,7 @@ public enum RailPassportEngine {
 
     /// Whether the landmark's middle is between the picture's sides, or,
     /// from right beside it, the camera faces some part of it. How far up
-    /// or down the camera looks is not asked.
+    /// or down the camera looks is not asked: ``PostcardShot/framing`` does.
     private static func isInPicture(_ shot: PostcardShot, plan: PhotoPostcardSightline.Plan) -> Bool {
         guard shot.heading.isFinite else { return false }
         let off = abs((plan.bearing - shot.heading).remainder(dividingBy: 360)) * .pi / 180

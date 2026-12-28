@@ -320,9 +320,10 @@ public enum StationStampPassport {
     /// How the passport lists its stamps (decision 353, the reference's
     /// two tabs, `时间` and `城市`, in `voyager-collection.js`): pages in
     /// the order collected, or a list by county or city; and (decision 2261)
-    /// the districts along the lines with their local food.
+    /// the districts along the lines with their local food; and (decision
+    /// 2322) the railway passport, its city stamps and postcards.
     public enum Arrangement: String, CaseIterable, Hashable, Sendable {
-        case date, county, districts
+        case date, county, districts, passport
 
         /// The one a passport opens at: the districts while it has no stamp,
         /// which show a new player what there is to collect.
@@ -339,6 +340,12 @@ public enum StationStampPassport {
                 case .english: "Local food"
                 case .traditionalChinese: "街區美食"
                 case .japanese: "沿線グルメ"
+                }
+            case .passport:
+                switch language {
+                case .english: "Passport"
+                case .traditionalChinese: "鐵道護照"
+                case .japanese: "パスポート"
                 }
             }
         }

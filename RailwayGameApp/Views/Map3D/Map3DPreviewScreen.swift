@@ -699,7 +699,8 @@ struct Map3DPreviewScreen: View {
                           chooseStyle: choosePhotoStyle, rotateIsometric: rotatePhotoIsometric,
                           toggleCutaway: togglePhotoCutaway,
                           showsClayOverview: showsClayOverview,
-                          toggleClayOverview: { showsClayOverview.toggle() })
+                          toggleClayOverview: { showsClayOverview.toggle() },
+                          findPostcard: postcardFinder)
         }
         // Decision 1615: the card of a spot tapped inside an open
         // cutaway building, over the photo mode's buttons or alone.
@@ -1647,6 +1648,7 @@ struct Map3DPreviewScreen: View {
         let credit = DataSourceCredits.map3DPhoto(at: session.map3DWorld.geoAnchor, in: language)
         let photo = photo, photoMode = photoMode
         let camera = cameraLink.camera
+        let postcards = postcards(in: camera.map(photoMode.drawn))
         view.capture { image in
             guard let image else { return }
             noteOpeningPhoto(from: camera)
@@ -1657,7 +1659,43 @@ struct Map3DPreviewScreen: View {
                 } else {
                     photo.snapshot = Map3DSnapshot(image: picture, title: title)
                 }
+                keepPostcards(postcards, language: language)
             }
+        }
+    }
+
+    /// Decision 2322: what tells the photo mode of a postcard near the
+    /// camera; `nil` in a game that fills no railway passport.
+    private var postcardFinder: Map3DPostcardGuide.Finder? {
+        guard let launcher, launcher.fillsRailPassport(session) else { return nil }
+        return { camera in await findPostcard(near: camera, launcher: launcher) }
+    }
+
+    private func findPostcard(near camera: Map3DCamera, launcher: GameLauncher) async -> RailPassportPhotoEvaluator.Guidance? {
+        guard let scene else { return nil }
+        launcher.openRailPassport(for: session)
+        return await RailPassportPhotoEvaluator.guidance(camera: camera, following: session.followedTrain?.id, in: session.map3DWorld, scene: scene,
+                                                         progress: launcher.railPassport)
+    }
+
+    /// Decision 2322: which postcards the picture being taken from `camera`
+    /// is, worked out while it is drawn and saved.
+    private func postcards(in camera: Map3DCamera?) -> Task<RailPassportPhotoEvaluator.Capture, Never>? {
+        guard let launcher, launcher.fillsRailPassport(session), let camera, let scene else { return nil }
+        launcher.openRailPassport(for: session)
+        let world = session.map3DWorld, train = session.followedTrain?.id, progress = launcher.railPassport
+        return Task { await RailPassportPhotoEvaluator.capture(camera: camera, following: train, in: world, scene: scene, progress: progress) }
+    }
+
+    /// Decision 2322: keeps them once there is a picture, and says what is
+    /// new in place of the line that it was saved.
+    private func keepPostcards(_ postcards: Task<RailPassportPhotoEvaluator.Capture, Never>?, language: DisplayLanguage) {
+        guard let launcher, let postcards else { return }
+        let session = session, photoMode = photoMode
+        Task {
+            guard let saved = launcher.keepPostcards(await postcards.value, of: session),
+                  let text = RailPassportPresenter.text(of: saved, in: language) else { return }
+            photoMode.keptPostcard(text, isKept: saved.status == .written)
         }
     }
 
