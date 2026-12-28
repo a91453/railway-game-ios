@@ -25,7 +25,8 @@ name: iOS Full Lane (nightly)
 # reached its time limit as cancelled, and nothing else cancels a full run
 # (each has its own concurrency group), so not counting it would start the
 # same commit's full lane again and again. One cancelled by hand is run
-# again by hand.
+# again by hand. When that run is red (cancelled included), this one ends red
+# too and starts nothing (decision 2358).
 
 on:
   schedule:
@@ -79,7 +80,14 @@ jobs:
           if [[ -n "$runs" ]]; then
             echo "Already has a full run, so none is started:"
             echo "$runs"
-            echo "main's newest commit ($sha) already has a full run: $(head -n 1 <<<"$runs")" >>"$GITHUB_STEP_SUMMARY"
+            newest="$(head -n 1 <<<"$runs")"
+            echo "main's newest commit ($sha) already has a full run: $newest" >>"$GITHUB_STEP_SUMMARY"
+            # Decision 2358: this job is as red as the run it leaves standing
+            # (a timed-out one reads cancelled); it still starts no other.
+            if [[ "$newest" =~ \((schedule|workflow_dispatch|push),\ (failure|cancelled|timed_out)\)$ ]]; then
+              echo "::error::main's newest full run is red: $newest"
+              exit 1
+            fi
             exit 0
           fi
           # The nightly run does not start a second full lane while one is
