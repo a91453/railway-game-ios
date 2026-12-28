@@ -41,6 +41,7 @@ import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.PassportDesk
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.RailPassportPresenter
 import io.github.a91453.railwaygame.SightFilter
 import io.github.a91453.railwaygame.SightsPassportEngine
 import io.github.a91453.railwaygame.SightsPassportText
@@ -56,9 +57,10 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.flow.StateFlow
 
 // Decision 2314: the passport: the sights the company's trains reach (Kansai's 75, decision 2304)
-// and the local food of the districts along the lines (decision 2261).
+// and the local food of the districts along the lines (decision 2261). Decision 2323: and the
+// railway passport's city stamps and postcards (RailPassportPage.kt).
 
-enum class PassportTab { SIGHTS, FOOD }
+enum class PassportTab { SIGHTS, FOOD, RAIL }
 
 /** What the passport panel and its ways in read and do. */
 class PassportPanelProps internal constructor(
@@ -73,6 +75,8 @@ class PassportPanelProps internal constructor(
 ) {
     /** Only a map with sights lists them. */
     internal val hasSights: Boolean get() = SightsPassportEngine.hasSights(regionId)
+
+    internal val tabs: List<PassportTab> get() = PassportTab.entries.filter { it != PassportTab.SIGHTS || hasSights }
 }
 
 @Composable
@@ -122,6 +126,17 @@ internal fun PassportEntry(props: PassportPanelProps) {
                 onClick = { props.onOpen(PassportTab.SIGHTS) },
             )
         }
+        val language = rememberPassportLanguage()
+        state.rail?.let { opened ->
+            val rail = remember(opened.progress, language) { RailPassportPresenter(opened.progress, language) }
+            PassportNote(listOf(rail.stamps, rail.postcards).joinToString(" · ") { "${it.title} ${it.figure}" })
+        }
+        AlongActionButton(
+            text = stringResource(R.string.passport_open_rail),
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { props.onOpen(PassportTab.RAIL) },
+        )
     }
 }
 
@@ -131,25 +146,37 @@ internal fun PassportPanelLeaf(props: PassportPanelProps, onClose: () -> Unit) {
     val latestOnLook by rememberUpdatedState(props.onLook)
     LaunchedEffect(Unit) { latestOnLook() }
     val language = rememberPassportLanguage()
-    // A map without sights has the food alone.
-    val tab = if (props.hasSights) props.tab else PassportTab.FOOD
+    // A map without sights begins at the food.
+    val tabs = props.tabs
+    val tab = props.tab.takeIf { it in tabs } ?: tabs.first()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
-            glyph = if (tab == PassportTab.SIGHTS) AlongGlyph.Star else AlongGlyph.MapPin,
+            glyph = when (tab) {
+                PassportTab.SIGHTS -> AlongGlyph.Star
+                PassportTab.FOOD -> AlongGlyph.MapPin
+                PassportTab.RAIL -> AlongGlyph.Train
+            },
             title = stringResource(R.string.passport_title),
-            subtitle = stringResource(R.string.passport_subtitle),
+            subtitle = stringResource(if (tab == PassportTab.RAIL) R.string.passport_rail_subtitle else R.string.passport_subtitle),
             onClose = onClose,
         )
-        if (props.hasSights) {
-            AlongUnderlineTabs(
-                tabs = listOf(stringResource(R.string.passport_tab_sights), stringResource(R.string.passport_tab_food)),
-                selectedIndex = tab.ordinal,
-                onSelect = { props.onTab(PassportTab.entries[it]) },
-            )
-        }
+        AlongUnderlineTabs(
+            tabs = tabs.map {
+                stringResource(
+                    when (it) {
+                        PassportTab.SIGHTS -> R.string.passport_tab_sights
+                        PassportTab.FOOD -> R.string.passport_tab_food
+                        PassportTab.RAIL -> R.string.passport_tab_rail
+                    },
+                )
+            },
+            selectedIndex = tabs.indexOf(tab),
+            onSelect = { props.onTab(tabs[it]) },
+        )
         when (tab) {
             PassportTab.SIGHTS -> SightsPage(state.reached, language)
             PassportTab.FOOD -> FoodPage(state, props.regionId, language)
+            PassportTab.RAIL -> state.rail?.let { RailPassportPage(it, props.regionId, language) } ?: Unit
         }
     }
 }
@@ -293,7 +320,7 @@ private fun FoodRow(card: DistrictJournalPresenter.Card) {
 }
 
 @Composable
-private fun PassportCard(content: @Composable ColumnScope.() -> Unit) {
+internal fun PassportCard(content: @Composable ColumnScope.() -> Unit) {
     val c = AlongTheme.colors
     Column(
         modifier = Modifier
@@ -315,5 +342,5 @@ private fun PassportTitle(text: String) = Text(
 )
 
 @Composable
-private fun PassportNote(text: String, color: Color = AlongTheme.colors.textSecondary) =
+internal fun PassportNote(text: String, color: Color = AlongTheme.colors.textSecondary) =
     Text(text = text, color = color, style = AlongTheme.typography.microLabel)

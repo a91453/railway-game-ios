@@ -8,8 +8,9 @@ import kotlin.math.abs
 /*
  * Decision 2320: the rules of the passport's city stamps and postcards, rule by rule the same as
  * iOS's decision 2318 (`Sources/GamePresentation/RailPassportEngine.swift`). The tables are in
- * RailPassportCatalogue.kt. Plain values: no Android, no file, no world. No screen reads it yet.
- * Change iOS first: the tests hold this file to its source.
+ * RailPassportCatalogue.kt. Plain values: no Android, no file, no world. Decision 2323 added what
+ * iOS's decision 2322 did: a picture as its camera measured it ([PostcardShot.Framing]), and which
+ * events are more than one more of something. Change iOS first: the tests hold this file to its source.
  */
 
 /**
@@ -28,12 +29,26 @@ internal data class RailPassportProgress private constructor(
     val postcards: Set<String>,
 ) {
     /** As iOS's `JSONEncoder` with sorted keys writes it: the same progress, the same text. */
-    fun encoded(): String = MultiRegionJson.encode(
-        MultiRegionJson.obj(
-            "stations" to JsonValue.Object(stations.mapValues { (_, names) -> MultiRegionJson.texts(names.sortedWith(Sight.nameOrder)) }),
-            "postcards" to MultiRegionJson.texts(postcards.sortedWith(Sight.nameOrder)),
-        ),
+    fun encoded(): String = MultiRegionJson.encode(json())
+
+    /** What [encoded] writes, to be part of a file. */
+    fun json(): JsonValue.Object = MultiRegionJson.obj(
+        "stations" to JsonValue.Object(stations.mapValues { (_, names) -> MultiRegionJson.texts(names.sortedWith(Sight.nameOrder)) }),
+        "postcards" to MultiRegionJson.texts(postcards.sortedWith(Sight.nameOrder)),
     )
+
+    /** With the postcard of [landmarkID]; the same progress for a landmark with none (decision 2322). */
+    fun recording(landmarkID: String): RailPassportProgress =
+        if (PostcardCatalogue.spot(landmarkID) == null) this else of(stations, postcards + landmarkID)
+
+    /** What either holds. The order does not matter, nor does doing it again (decision 2322). */
+    fun merging(other: RailPassportProgress): RailPassportProgress = of(
+        (stations.keys + other.stations.keys).associateWith { stations[it].orEmpty() + other.stations[it].orEmpty() },
+        postcards + other.postcards,
+    )
+
+    /** Whether it holds all that [other] does. */
+    fun holds(other: RailPassportProgress): Boolean = merging(other) == this
 
     companion object {
         val EMPTY = RailPassportProgress(emptyMap(), emptySet())
@@ -51,9 +66,11 @@ internal data class RailPassportProgress private constructor(
         }
 
         /** Reads what [encoded] or iOS wrote. Throws [MultiRegionDecodingException] for a text that is no progress. */
-        fun decoded(text: String): RailPassportProgress {
-            val members = (MultiRegionJson.parse(text) as? JsonValue.Object
-                ?: throw MultiRegionDecodingException("A passport was expected.")).members
+        fun decoded(text: String): RailPassportProgress = decoded(MultiRegionJson.parse(text))
+
+        /** Reads what [json] makes. */
+        fun decoded(value: JsonValue): RailPassportProgress {
+            val members = (value as? JsonValue.Object ?: throw MultiRegionDecodingException("A passport was expected.")).members
             fun names(value: JsonValue): Set<String> = MultiRegionJson.list(value, MultiRegionJson::asText).toSet()
             val stations = members["stations"]?.takeIf { it != JsonValue.Null }?.let {
                 val byStamp = it as? JsonValue.Object ?: throw MultiRegionDecodingException("Stations by stamp were expected.")
@@ -105,6 +122,13 @@ internal sealed interface RailPassportEvent {
     /** Every stamp and every postcard of the region. */
     data class RegionCompleted(val region: StationPassportRegion) : RailPassportEvent
     data object PassportCompleted : RailPassportEvent
+
+    /** Whether it is more than one more of something (decision 2322). */
+    val isMilestone: Boolean
+        get() = when (this) {
+            is StationVisited, is PostcardTaken -> false
+            is StampUnlocked, is RegionCompleted, PassportCompleted -> true
+        }
 }
 
 /** A picture as it was taken. */
@@ -119,7 +143,19 @@ internal data class PostcardShot(
     val aspect: Float = Sight.DEFAULT_ASPECT,
     /** What stands about. */
     val occluders: List<Sight.Occluder> = emptyList(),
-)
+    /**
+     * As a camera measured it; `null` to reckon it from [heading], [lens] and [aspect], whichever
+     * way up or down the camera looks.
+     */
+    val framing: Framing? = null,
+) {
+    /** What a camera shows of the landmark, measured in its own picture, up and down as well as to the sides (decision 2322). */
+    data class Framing(
+        val isInPicture: Boolean,
+        /** How much of the picture the landmark fills, the fuller of its height and width; over 1 it is cut off. */
+        val share: Float,
+    )
+}
 
 /** Whether a picture is a postcard, and if not, why. */
 internal sealed interface PostcardVerdict {
@@ -186,7 +222,7 @@ internal object RailPassportEngine {
     fun recordPhoto(shot: PostcardShot, progress: RailPassportProgress): PhotoResult {
         val verdict = verdict(shot)
         if (verdict != PostcardVerdict.Accepted) return PhotoResult(verdict, Update(progress, emptyList()))
-        val after = RailPassportProgress.of(progress.stations, progress.postcards + shot.landmark.id)
+        val after = progress.recording(shot.landmark.id)
         return PhotoResult(verdict, Update(after, events(progress, after)))
     }
 
@@ -203,9 +239,9 @@ internal object RailPassportEngine {
         if (shot.viewpoint.place == Sight.Place.UNDERGROUND_TRACK) return PostcardVerdict.Underground
         val plan = Sight.plan(shot.landmark, shot.viewpoint, shot.aspect, shot.occluders)
         if (!(plan.distance <= FARTHEST)) return PostcardVerdict.TooFar
-        if (!isInPicture(shot, plan)) return PostcardVerdict.NotInPicture
+        if (!(shot.framing?.isInPicture ?: isInPicture(shot, plan))) return PostcardVerdict.NotInPicture
         // The plan's share is with its own lens; a picture's grows with the focal length.
-        val share = plan.share * shot.lens.focalLength.toFloat() / plan.lens.focalLength.toFloat()
+        val share = shot.framing?.share ?: (plan.share * shot.lens.focalLength.toFloat() / plan.lens.focalLength.toFloat())
         if (!(share >= LEAST_SHARE)) return PostcardVerdict.TooSmall
         // A train's window cannot step back: from beside the line, the recommended lens is as much
         // of the landmark as there is to have.
@@ -216,7 +252,8 @@ internal object RailPassportEngine {
 
     /**
      * Whether the landmark's middle is between the picture's sides, or, from right beside it, the
-     * camera faces some part of it. How far up or down the camera looks is not asked.
+     * camera faces some part of it. How far up or down the camera looks is not asked:
+     * [PostcardShot.framing] does.
      */
     private fun isInPicture(shot: PostcardShot, plan: Sight.Plan): Boolean {
         if (!shot.heading.isFinite()) return false
