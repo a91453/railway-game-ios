@@ -245,11 +245,12 @@ class StringsAndWiringTest {
         // decision 2034 the network's records and its postcard (10);
         // decision 2223 the goals and the opening festival (41);
         // decision 2250 a download that waits for the player, and removing a downloaded map (12);
-        // decision 2314 the cars of a line's trains (9), and the sights and the local food (15).
-        assertEquals(759, english.size)
+        // decision 2314 the cars of a line's trains (9), and the sights and the local food (15);
+        // decision 2323 the railway passport's page (4).
+        assertEquals(763, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 759, table.size)
+            assertEquals("$folder: how many strings", 763, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)

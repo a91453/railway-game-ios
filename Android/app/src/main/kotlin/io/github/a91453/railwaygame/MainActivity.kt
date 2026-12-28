@@ -175,6 +175,11 @@ class MainActivity : ComponentActivity() {
             PlayStoreConfiguration.current
         }
 
+        val realRailwayFiles = RealRailwayFiles.onDevice(
+            asset = { name -> assets.open(name).use { it.readBytes() } },
+            managed = RegionalBasemapPackLocator.packRoot(applicationContext.filesDir),
+            packs = { mapPacks.value.externalBasemapRoots() },
+        )
         session = GameSession(
             save = { assets.open(SAVE).use { it.readBytes() } },
             initialSpeed = initialSpeed,
@@ -182,14 +187,16 @@ class MainActivity : ComponentActivity() {
             saveRepository = saveRepository,
             continueSavedGame = continueSavedGame,
             passportFile = File(applicationContext.filesDir, StationPassportJournalStore.FILE_NAME),
+            railPassportFile = File(applicationContext.filesDir, RailPassportStore.FILE_NAME),
+            realStations = RealStationReader(
+                files = realRailwayFiles,
+                background = { work -> thread(name = "RealStations", isDaemon = true) { work() } },
+                problem = { Log.w(TAG, "No real stations for the passport: $it") },
+            ),
             // Read when an autosave is written: the language may change while the game runs.
             autosaveName = { getString(R.string.saves_autosave_label) },
             realLineSource = AndroidRealLineSource(
-                files = RealRailwayFiles.onDevice(
-                    asset = { name -> assets.open(name).use { it.readBytes() } },
-                    managed = RegionalBasemapPackLocator.packRoot(applicationContext.filesDir),
-                    packs = { mapPacks.value.externalBasemapRoots() },
-                ),
+                files = realRailwayFiles,
                 // Read at each purchase, as the autosave's name is.
                 language = { OperationalAdvisorLanguage.of(resources.configuration.locales[0]?.language) },
                 background = { work -> thread(name = "RealRailways", isDaemon = true) { work() } },

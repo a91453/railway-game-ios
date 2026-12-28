@@ -279,6 +279,9 @@ class GameSession internal constructor(
     realLineSource: RealLineSource? = null,
     /** Decision 2314: the local-food passport's file; `null` collects nothing. */
     passportFile: File? = null,
+    /** Decision 2323: the railway passport's file, and the real stations it counts; `null` collects nothing. */
+    railPassportFile: File? = null,
+    private val realStations: RealStationReader? = null,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -440,8 +443,11 @@ class GameSession internal constructor(
     /** Decision 2289: the station landmarks GameCoreC holds, in its order. The GameCore thread's own; before [loop], which reads it. */
     private var stationLandmarks: List<RegionalLandmarkAnchor> = emptyList()
 
-    /** Decision 2314: the sights reached and the local-food passport. Before [loop], which shows it the followed train. */
-    private val passportDesk = PassportDesk(passportFile?.takeIf { continueSavedGame }?.let(::StationPassportJournalStore))
+    /** Decision 2314: the sights reached and the passport's files. Before [loop], which shows it the followed train. */
+    private val passportDesk = PassportDesk(
+        passportFile?.takeIf { continueSavedGame }?.let(::StationPassportJournalStore),
+        railPassportFile?.takeIf { continueSavedGame }?.let(::RailPassportStore),
+    )
     internal val passport: StateFlow<PassportDesk.State> = passportDesk.state
 
     /** Decision 2314: the player looks from the followed train, not at it. */
@@ -621,6 +627,8 @@ class GameSession internal constructor(
                     servedYesterday = isOpen && metrics[12] + metrics[13] > 0L,
                 )
             },
+            // Decision 2323: looked at again once they are in.
+            realStations?.stations(region?.regionId) { enqueueCommand(::readPassport) },
         )
     }
 

@@ -901,4 +901,8 @@
     <string name="passport_filter_not_reached">Not reached</string>
     <string name="passport_sights_none">No sight here matches.</string>
     <string name="passport_footer">The pages your trains open are kept on this device, in every new game too.</string>
+    <string name="passport_open_rail">See the railway passport</string>
+    <string name="passport_tab_rail">Passport</string>
+    <string name="passport_rail_subtitle">City stamps and landmark postcards</string>
+    <string name="passport_rail_hint">The day after your passenger trains call at a real station, it counts for that city\'s stamp. Postcards cannot be taken in this version yet.</string>
 </resources>
