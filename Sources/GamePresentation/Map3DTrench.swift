@@ -60,6 +60,19 @@ struct Map3DTrenches: Sendable {
         func edge(_ side: Float, _ reach: Float) -> Map3DPoint { rail + across * (side * reach) }
     }
 
+    /// Decision 2348: a piece's floor, from the height at one end of it to
+    /// that at the other; level where the two are the same place.
+    struct Floor: Sendable {
+        var from: Map3DPoint
+        var to: Map3DPoint
+
+        func height(x: Float, z: Float) -> Float {
+            let way = to - from, length = way.x * way.x + way.z * way.z
+            guard length > 0 else { return from.y }
+            return from.y + way.y * min(max(((x - from.x) * way.x + (z - from.z) * way.z) / length, 0), 1)
+        }
+    }
+
     /// The runs of sections, each along one stretch of track.
     let runs: [[Section]]
     /// Where each run opens into a tunnel: at its first section, at its
@@ -71,6 +84,11 @@ struct Map3DTrenches: Sendable {
     /// two sections of a run, level, in scene metres, with the floor's
     /// height along it.
     let pieces: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)]
+    /// Decision 2348: each piece's floor along it (``pieces``' is the middle
+    /// of its two ends).
+    let floors: [Floor]
+    /// Decision 2348: which of the ``pieces`` are the ``bores``'.
+    let borePieces: Range<Int>
     /// The pieces by the ``Map3DTrackCover/cell`` squares their boxes touch.
     let cells: [Map3DScene.ChunkKey: [Int]]
 
@@ -80,6 +98,8 @@ struct Map3DTrenches: Sendable {
         portalEnds = []
         bores = []
         pieces = []
+        floors = []
+        borePieces = 0..<0
         cells = [:]
     }
 
@@ -134,14 +154,18 @@ struct Map3DTrenches: Sendable {
         self.portalEnds = portalEnds
         self.bores = bores
         var pieces: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
-        for run in runs + bores {
+        var floors: [Floor] = [], firstBore: Int?
+        for (index, run) in (runs + bores).enumerated() {
+            if index == runs.count { firstBore = pieces.count }
             for (a, b) in zip(run, run.dropFirst()) {
                 let corners = [a.edge(-1, a.rim.minus), b.edge(-1, b.rim.minus), b.edge(1, b.rim.plus), a.edge(1, a.rim.plus)]
                 let ring = Self.hull(corners.map { Map3DBaseMap.Point(x: Double($0.x), z: Double($0.z)) })
                 guard ring.count >= 3, let along = Map3DPoint(b.rail.x - a.rail.x, 0, b.rail.z - a.rail.z).normalized else { continue }
                 pieces.append((ring, (a.floorHeight + b.floorHeight) / 2, along))
+                floors.append(Floor(from: Map3DPoint(a.rail.x, a.floorHeight, a.rail.z), to: Map3DPoint(b.rail.x, b.floorHeight, b.rail.z)))
             }
         }
+        borePieces = (firstBore ?? pieces.count)..<pieces.count
         // Where one run ends at another's end (spans meet at a node), their
         // end lines cross at the rails and leave a wedge open between them
         // on a bend: a piece of both lines closes it.
@@ -156,6 +180,8 @@ struct Map3DTrenches: Sendable {
                     let ring = Self.hull(corners.map { Map3DBaseMap.Point(x: Double($0.x), z: Double($0.z)) })
                     guard ring.count >= 3 else { continue }
                     pieces.append((ring, (end.floorHeight + other.section.floorHeight) / 2, along))
+                    let low = Map3DPoint(end.rail.x, min(end.floorHeight, other.section.floorHeight), end.rail.z)
+                    floors.append(Floor(from: low, to: low))
                 }
                 ends[key, default: []].append((end, along))
             }
@@ -169,23 +195,29 @@ struct Map3DTrenches: Sendable {
             }
         }
         self.pieces = pieces
+        self.floors = floors
         self.cells = cells
     }
 
     /// Decision 1241: ground cutout openings (for example, open-stair
     /// underground station exits) punched out of terrain and base-map streets.
-    init(cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)]) {
+    /// Decision 2348: `lowFloors`, the lowest thing drawn in each, where that
+    /// is not its floor.
+    init(cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)], lowFloors lowest: [Float]? = nil) {
         runs = []
         portalEnds = []
         bores = []
         var pieces: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
         var cells: [Map3DScene.ChunkKey: [Int]] = [:]
-        for cutout in cutouts {
+        var floors: [Floor] = []
+        for (at, cutout) in cutouts.enumerated() {
             let ring = Self.hull(cutout.ring)
             guard ring.count >= 3 else { continue }
             let xs = ring.map(\.x), zs = ring.map(\.z)
             let index = pieces.count
             pieces.append((ring, cutout.floor, cutout.along))
+            let level = Map3DPoint(0, lowest?[at] ?? cutout.floor, 0)
+            floors.append(Floor(from: level, to: level))
             let low = Map3DTrackCover.key(x: Float(xs.min()!), z: Float(zs.min()!))
             let high = Map3DTrackCover.key(x: Float(xs.max()!), z: Float(zs.max()!))
             for row in low.row...high.row {
@@ -195,6 +227,8 @@ struct Map3DTrenches: Sendable {
             }
         }
         self.pieces = pieces
+        self.floors = floors
+        borePieces = 0..<0
         self.cells = cells
     }
 

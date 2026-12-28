@@ -67,6 +67,10 @@ final class Map3DStreamingTests: XCTestCase {
             XCTAssertEqual(chunk.mesh.vertices, same.mesh.vertices, "\(key)")
             XCTAssertEqual(chunk.mesh.indices, same.mesh.indices, "\(key)")
             XCTAssertEqual(chunk.baseIndexCount, same.baseIndexCount, "\(key)")
+            // Decision 2348: and its simple ground.
+            XCTAssertEqual(chunk.farGround.vertices, same.farGround.vertices, "\(key)")
+            XCTAssertEqual(chunk.farGround.indices, same.farGround.indices, "\(key)")
+            XCTAssertEqual(chunk.farLevels, same.farLevels, "\(key)")
             XCTAssertEqual(chunk.far.vertices, same.far.vertices, "\(key)")
             // Decision 455: and the simplified city's boxes.
             XCTAssertEqual(chunk.farBoxes, same.farBoxes, "\(key)")
