@@ -1,0 +1,318 @@
+package io.github.a91453.railwaygame
+
+import io.github.a91453.railwaygame.Map3DRoadBedEngine as Bed
+import io.github.a91453.railwaygame.Map3DRoadBridgeBuilderEngine as Bridge
+import io.github.a91453.railwaygame.Map3DRoadOverpassControlPoints as Controls
+import io.github.a91453.railwaygame.RealTrainMotionEngine.WorldFrame
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.security.MessageDigest
+import java.util.Base64
+import kotlin.math.abs
+
+/**
+ * Decision 2338: the reference deck points of elevated roads against `Map3DRoadOverpassControlPoints.swift`
+ * (its text, and what the unmodified file answered when compiled with Swift 6.4.4), and the bridges
+ * [Map3DRoadBridgeBuilderEngine] holds up by them, as `Map3DRoadOverpassControlTests.swift` has them.
+ */
+class Map3DRoadOverpassControlPointsTest {
+    private val swift: String by lazy {
+        StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DRoadOverpassControlPoints.swift").readText()
+    }
+
+    private fun sha256(text: String): String = MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray())
+        .joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+    /** Every point's IEEE-754 bit patterns, a line each. */
+    private fun bits(points: List<Controls.Point>): String = sha256(
+        points.joinToString("\n") { "${it.latitude.toRawBits()} ${it.longitude.toRawBits()} ${it.rise.toRawBits()}" } + "\n",
+    )
+
+    private fun all(): List<Controls.Point> = Controls.points(21.8..25.4, 119.9..122.1)
+
+    // region The table
+
+    @Test
+    fun theTableIsTheSameTextAsSwifts() {
+        fun table(source: String, opening: String): List<String> {
+            assertEquals("one table in $opening", 2, source.split(opening).size)
+            return source.substringAfter(opening).substringBefore("\"\"\"").trim().lines().map { it.trim() }
+        }
+        val kotlin = StringsAndWiringTestSources.source("Map3DRoadOverpassControlPoints.kt")
+        val theirs = table(swift, "private static let taiwan = \"\"\"")
+        val ours = table(kotlin, "private const val TAIWAN = \"\"\"")
+        assertEquals(54_444, theirs.sumOf { it.length })
+        assertEquals(theirs, ours)
+        assertEquals(40_833, Base64.getDecoder().decode(theirs.joinToString("")).size)
+    }
+
+    /** A second region or another way to read the bytes on iOS has to come here too. */
+    @Test
+    fun theRegionsAndTheirBytesAreSwifts() {
+        val rules = swift.replace(Regex("//.*"), "").replace(Regex("\\s+"), " ")
+        for (rule in listOf(
+            "static let regions = [Region(latitude: 2_180, longitude: 11_990, encoded: taiwan)]",
+            "squares[(Int(bytes[at]) | Int(bytes[at + 1]) << 8) << 8 | Int(bytes[at + 2])] = (at + 4, count)",
+            "Double((corner.latitude + row) * 1_000 + (packed >> 14) * 2) / 100_000",
+            "Double((corner.longitude + column) * 1_000 + (packed >> 5 & 511) * 2) / 100_000",
+            "rise: Float(packed & 31)",
+            "region.corner.latitude...region.corner.latitude + 400",
+            "region.corner.longitude...region.corner.longitude + 255",
+        )) {
+            assertTrue("Swift no longer has: $rule", rules.contains(rule))
+        }
+        assertEquals(listOf(2_180 to 11_990), Controls.regions.map { it.cornerLatitude to it.cornerLongitude })
+    }
+
+    @Test
+    fun theTableIsWholeAndInTaiwan() {
+        val region = Controls.regions.single()
+        assertEquals(12_391, region.count)
+        assertEquals(915, region.squareCount)
+        val all = all()
+        assertEquals(12_391, all.size)
+        assertTrue(all.all { it.rise in 5f..27f && it.latitude in 21.8..25.4 && it.longitude in 119.9..122.1 })
+        assertEquals("no point twice", all.size, all.map { it.latitude to it.longitude }.toSet().size)
+    }
+
+    @Test
+    fun everyPointAndSquareIsSwiftsToTheBit() {
+        assertEquals("d0dc19889b0ea43535fea947397c37046f0709345c544a79e0877472c90ca45d", bits(all()))
+        val region = Controls.regions.single()
+        val squares = (0..400).flatMap { row ->
+            (0..255).mapNotNull { column -> region.points(row, column).size.takeIf { it > 0 }?.let { "$row $column $it" } }
+        }
+        assertEquals(915, squares.size)
+        assertEquals("43 90 3", squares.first())
+        assertEquals("338 151 3", squares.last())
+        assertEquals("17ebe237f4deee42b291b093906dd6aff00d137be5def83c77fb1abaf17cae51", sha256(squares.joinToString("\n") + "\n"))
+    }
+
+    // endregion
+
+    // region Looking up
+
+    private class Area(
+        val name: String,
+        val latitudes: ClosedRange<Double>,
+        val longitudes: ClosedRange<Double>,
+        /** What Swift gives: the points, those strictly in the range, and [bits]. */
+        val count: Int,
+        val inside: Int,
+        val bits: String,
+        /** Where Swift lays the first point, world units, in a new game's world with its middle in the area's. */
+        val x: Double,
+        val y: Double,
+    )
+
+    private val areas = listOf(
+        Area(
+            "圓山", 25.065..25.085, 121.515..121.535, 137, 83,
+            "86ce2009f3c7dc6e03274cd5145751651d09fbfe632b26258b7d0926e9c52a38", 437430.6826049222, 610347.0805421551,
+        ),
+        Area(
+            "建國／市民", 25.04..25.05, 121.53..121.54, 41, 28,
+            "499f15c3a5ec5a689441f9cb806b7e8527f7332e1d217bd898e81d79aab13053", 536551.6932664068, 540104.1300826562,
+        ),
+        Area(
+            "板橋台 64", 25.005..25.035, 121.445..121.475, 102, 54,
+            "e7a7a4b78ee2fa05cfa5b8793a2257167862d95224e2a94305ac772f263c6ae5", 473415.580784015, 658217.358666715,
+        ),
+        Area(
+            "高雄中正", 22.62..22.64, 120.30..120.34, 40, 38,
+            "d6165b2cff2ec7a0879875c5c3410b73d0d89a88978334bc84087d9b4fc3664c", 634895.1120306763, 590258.1609931769,
+        ),
+        Area(
+            "新竹", 24.78..24.82, 120.96..121.03, 247, 174,
+            "e7cdeba828a903086853260605913ae122620aed3119237794fb761e1e88296c", 585081.6813211332, 658502.3958840094,
+        ),
+    )
+
+    private fun degrees(value: Double): Long = Bed.SwiftMath.roundHalfAwayDouble(value * 1e7).toLong()
+
+    /** A frame with its middle at [latitude] and [longitude], in a world of [side] units. */
+    private fun frame(latitude: Double, longitude: Double, side: Double): WorldFrame =
+        WorldFrame(requireNotNull(GeoAnchor.create(degrees(latitude), degrees(longitude))), middleX = side / 2, middleY = side / 2)
+
+    @Test
+    fun theAreasGiveSwiftsPoints() {
+        for (area in areas) {
+            val points = Controls.points(area.latitudes, area.longitudes)
+            assertEquals(area.name, area.count, points.size)
+            assertEquals(area.name, area.inside, points.count { it.latitude in area.latitudes && it.longitude in area.longitudes })
+            assertEquals(area.name, area.bits, bits(points))
+            // None missed: whatever of the whole table lies in the range is there.
+            val inside = all().filter { it.latitude in area.latitudes && it.longitude in area.longitudes }
+            assertTrue(area.name, points.containsAll(inside))
+        }
+    }
+
+    @Test
+    fun theAreasLieWhereSwiftLaysThem() {
+        for (area in areas) {
+            val middle = frame(
+                (area.latitudes.start + area.latitudes.endInclusive) / 2, (area.longitudes.start + area.longitudes.endInclusive) / 2, 1_048_576.0,
+            )
+            val first = Controls.points(area.latitudes, area.longitudes).first()
+            val at = middle.worldPosition(latitude = first.latitude, longitude = first.longitude)
+            assertEquals(area.name, area.x, at.x, 1e-6)
+            assertEquals(area.name, area.y, at.y, 1e-6)
+        }
+    }
+
+    @Test
+    fun aRangeTakesWholeSquaresAndNothingBeyondThem() {
+        val region = Controls.regions.single()
+        // One place takes its whole square, wherever in it.
+        val square = region.points(row = 324, column = 163)
+        assertTrue(square.isNotEmpty())
+        assertEquals(square, Controls.points(25.045..25.045, 121.535..121.535))
+        assertEquals(square, Controls.points(25.0401..25.0499, 121.5301..121.5399))
+        assertEquals(square + region.points(324, 164), Controls.points(25.045..25.045, 121.535..121.545))
+        assertEquals(square + region.points(325, 163), Controls.points(25.045..25.055, 121.535..121.535))
+        // The sea, Hong Kong, Tokyo, and the wrong way round.
+        assertTrue(Controls.points(23.0..23.01, 119.95..119.96).isEmpty())
+        assertTrue(Controls.points(22.2..22.5, 113.9..114.3).isEmpty())
+        assertTrue(Controls.points(35.6..35.7, 139.7..139.8).isEmpty())
+        assertTrue(Controls.points(25.05..25.04, 121.54..121.53).isEmpty())
+        assertTrue(region.points(row = -1, column = 163).isEmpty())
+        assertTrue(region.points(row = 324, column = -1).isEmpty())
+        assertTrue(region.points(row = 324, column = 256).isEmpty())
+    }
+
+    /** A table for another country is one more region: each keeps to its own corner. */
+    @Test
+    fun moreRegionsAreLookedUpSideBySide() {
+        fun encoded(row: Int, column: Int, rise: Int, east: Int, north: Int): String {
+            val packed = rise or (east shl 5) or (north shl 14)
+            val bytes = listOf(row, row shr 8, column, 1, packed, packed shr 8, packed shr 16)
+            return Base64.getEncoder().encodeToString(ByteArray(bytes.size) { bytes[it].toByte() })
+        }
+        val tokyo = Controls.Region(3_500, 13_900, encoded(row = 65, column = 75, rise = 12, east = 499, north = 250))
+        // In its very corner, where a range beside the region must not find it.
+        val helsinki = Controls.Region(6_000, 2_400, encoded(row = 0, column = 0, rise = 31, east = 0, north = 0))
+        val regions = Controls.regions + tokyo + helsinki
+
+        assertEquals(listOf(Controls.Point(35.655, 139.75998, 12f)), Controls.points(35.6..35.7, 139.7..139.8, regions))
+        assertEquals(listOf(Controls.Point(60.0, 24.0, 31f)), Controls.points(60.0..60.1, 24.0..24.1, regions))
+        assertEquals(all(), Controls.points(21.8..25.4, 119.9..122.1, regions))
+        assertEquals("every region, in order", 12_393, Controls.points(20.0..61.0, 23.0..141.0, regions).size)
+        assertTrue(Controls.points(59.0..59.5, 23.0..23.5, regions).isEmpty())
+    }
+
+    /** A table cut short keeps its whole squares; one that is no table has none. */
+    @Test
+    fun aBrokenTableIsNotReadPastItsEnd() {
+        val whole = byteArrayOf(1, 0, 2, 1, 9, 0, 0)
+        val cut = whole + byteArrayOf(2, 0, 2, 3, 9, 0, 0)
+        val region = Controls.Region(0, 0, Base64.getEncoder().encodeToString(cut))
+        assertEquals(1, region.count)
+        assertEquals(listOf(Controls.Point(0.01, 0.02, 9f)), region.points(1, 2))
+        assertEquals(0, Controls.Region(0, 0, "").count)
+        assertEquals(0, Controls.Region(0, 0, "A").count)
+    }
+
+    // endregion
+
+    // region On the bridges: a world 1,024 m square on ground 20 m high
+
+    private val side = 65_536.0
+    private val bed = 32f + 0.85f - Bed.BED_DROP - 20f
+
+    /** The highest point by 建國／市民, and a frame that lays it in the middle of the world. */
+    private val control = Controls.points(25.04..25.05, 121.53..121.54).maxBy { it.rise }
+    private val here = frame(control.latitude, control.longitude, side)
+
+    private fun bridge(vararg points: Pair<Double, Double>, level: Int, link: Boolean = false): Bed.BridgeInput =
+        Bed.BridgeInput(Bed.RoadKind.MOTORWAY, level, points.map { Bed.Point(it.first, it.second) }, isRamp = link)
+
+    /** A builder, with a viaduct 12 m over the ground from west to east at z = 512 when [track]. */
+    private fun builder(track: Boolean = false, originX: Double = 0.0, originY: Double = 0.0): Bridge.Builder {
+        val pieces = if (!track) {
+            emptyList()
+        } else {
+            (0 until 56).map { index ->
+                Bed.TrackPiece(
+                    a = Bed.Vec3(64f + index * 16f, 32.85f, 512f), b = Bed.Vec3(80f + index * 16f, 32.85f, 512f),
+                    groundA = 20f, groundB = 20f, opensBefore = index == 0, opensAfter = index == 55,
+                    isTunnel = false, isViaduct = true, girderDepth = 1.8f, isEmbedded = false,
+                )
+            }
+        }
+        return Bridge.Builder(originX, originY, drawnGround = { _, _ -> 20f }, trackCover = Bed.TrackCover.fromPieces(pieces))
+    }
+
+    private fun map(vararg bridges: Bed.BridgeInput) = Bed.BaseMapInput(bridges = bridges.toList())
+
+    @Test
+    fun theReferencesAreThePointsInTheScenesMetres() {
+        val map = map(bridge(112.0 to 512.0, 912.0 to 512.0, level = 1))
+        val references = Controls.references(map, here, originX = 0.0, originY = 0.0)
+        val at = references.single { abs(it.point.x - 512) < 1e-6 && abs(it.point.z - 512) < 1e-6 }
+        assertEquals(control.rise, at.rise, 0f)
+        // The squares the bridge runs through, and in the table's order.
+        val reach = requireNotNull(Controls.reach(map.bridges.map { it.points }, here, 0.0, 0.0))
+        assertTrue(control.latitude in reach.latitudes.start - 1e-9..reach.latitudes.endInclusive + 1e-9)
+        assertTrue(control.longitude in reach.longitudes)
+        assertEquals(Controls.points(reach.latitudes, reach.longitudes).map { it.rise }, references.map { it.rise })
+        // The same place in a scene that starts elsewhere in the world.
+        val moved = Controls.references(map(bridge(12.0 to 412.0, 812.0 to 412.0, level = 1)), here, originX = 6_400.0, originY = 6_400.0)
+        assertTrue(moved.any { abs(it.point.x - 412) < 1e-6 && abs(it.point.z - 412) < 1e-6 && it.rise == control.rise })
+        // Nothing with no bridge, or only a point of one.
+        assertNull(Controls.reach(emptyList(), here, 0.0, 0.0))
+        assertTrue(Controls.references(map(), here, 0.0, 0.0).isEmpty())
+        assertTrue(Controls.references(map(bridge(512.0 to 512.0, level = 1)), here, 0.0, 0.0).isEmpty())
+    }
+
+    /** A viaduct crossing nothing lay on the ground; the reference holds it up, smoothly, at most at its own level. */
+    @Test
+    fun theReferenceHoldsUpAViaductThatCrossesNothing() {
+        assertTrue(control.rise > 9f)
+        val middle = Bed.Point(512.0, 512.0)
+        for (level in 1..2) {
+            val map = map(bridge(112.0 to 512.0, 912.0 to 512.0, level = level))
+            val builder = builder()
+            assertEquals("on the ground without a place", 0f, builder.pieceRise(Controls.bridgeDecks(builder, map, null), 0, middle), 0f)
+            val held = Controls.bridgeDecks(builder, map, here)
+            val expected = minOf(Bridge.rise(level), control.rise)
+            assertEquals("level $level", expected, builder.pieceRise(held, 0, middle), 0.01f)
+            var before: Float? = null
+            for (x in 112..912 step 4) {
+                val rise = builder.pieceRise(held, 0, Bed.Point(x.toDouble(), 512.0))
+                assertTrue("level $level over its own height at $x", rise <= Bridge.rise(level) + 0.01f)
+                before?.let { assertTrue("level $level a step at $x", abs(rise - it) <= 4 * 0.05f + 0.01f) }
+                before = rise
+            }
+        }
+    }
+
+    /** A link road is left alone, and so is a viaduct where the table has nothing. */
+    @Test
+    fun theReferenceLeavesLinksAndOtherPlacesAlone() {
+        val line = arrayOf(112.0 to 512.0, 912.0 to 512.0)
+        val link = Controls.bridgeDecks(builder(), map(bridge(*line, level = 1, link = true)), here)
+        assertTrue(link.decks.all { it.controls.isEmpty() })
+        val main = map(bridge(*line, level = 1))
+        assertFalse(Controls.bridgeDecks(builder(), main, here).decks.all { it.controls.isEmpty() })
+        val hongKong = Controls.bridgeDecks(builder(), main, frame(22.3, 114.17, side))
+        assertTrue(hongKong.decks.all { it.controls.isEmpty() })
+    }
+
+    /** The reference never outweighs the track: under a viaduct the road keeps under its girder, over it, over its trains. */
+    @Test
+    fun theReferenceGivesWayToTheTrack() {
+        val middle = Bed.Point(512.0, 512.0)
+        val builder = builder(track = true)
+        val under = Controls.bridgeDecks(builder, map(bridge(512.0 to 112.0, 512.0 to 912.0, level = 1)), here)
+        assertFalse(under.decks[0].controls.isEmpty())
+        assertTrue(builder.pieceRise(under, 0, middle) <= bed - Bridge.UNDER_VIADUCT + 0.05f)
+        val over = Controls.bridgeDecks(builder, map(bridge(512.0 to 112.0, 512.0 to 912.0, level = 3)), here)
+        assertFalse(over.decks[0].controls.isEmpty())
+        assertTrue(builder.pieceRise(over, 0, middle) >= bed + Bridge.OVER_TRACK - 0.05f)
+    }
+
+    // endregion
+}
