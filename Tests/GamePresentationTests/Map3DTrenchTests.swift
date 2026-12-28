@@ -285,7 +285,8 @@ final class Map3DTrenchTests: XCTestCase {
 /// same demo (a minute or two of a CI job), so it is opened once.
 extension Map3DSceneMemoryTests {
     /// The owner's view: the high-speed demo with the app's base map and
-    /// heights, round its deepest cutting (some 20 m, south of Miaoli):
+    /// heights, round its deepest cutting with the most track in it (some
+    /// 17 m, south of Changhua; before decision 2354 one south of Miaoli):
     /// along every trench there, nothing of the ground, the land or the
     /// roads over the bed but a road bridging it, clear of a train. Before
     /// decision 375 the ground lay over nearly all of it.
@@ -294,7 +295,7 @@ extension Map3DSceneMemoryTests {
         let tiles = try BaseMapTiles(data: Data(contentsOf: Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"),
                                                 options: .alwaysMapped))
         let snapshot = world.railwaySnapshot()
-        let origin = (x: 179_006 * Map3DScene.Builder.metre, y: 68_767 * Map3DScene.Builder.metre)
+        let origin = (x: 139_131 * Map3DScene.Builder.metre, y: 156_686 * Map3DScene.Builder.metre)
         let grid = Map3DStreaming(originX: origin.x, originY: origin.y, map: WorldRegion(bounds: world.bounds))
         var builder = Map3DScene.Builder(originX: origin.x, originY: origin.y, region: WorldRegion(minX: origin.x, minY: origin.y,
                                          maxX: origin.x + 1, maxY: origin.y + 1), world: world, heights: HighSpeedDemoTests.heights)
@@ -346,8 +347,9 @@ extension Map3DSceneMemoryTests {
         // no trees on the hills, the cutting is shallower and shorter in
         // these four chunks: 53 sections before, 46 now. Decision 1045's
         // taut profile (planned above the sea) keeps the line nearer level
-        // and cuts less deep into the hill: 30.
-        XCTAssertGreaterThan(sections, 25, "the cutting is round here")
+        // and cuts less deep into the hill: 30. Decision 2354: the line as
+        // bought has none there, and 79 at the place south of Changhua.
+        XCTAssertGreaterThan(sections, 70, "the cutting is round here")
         XCTAssertTrue(covered.isEmpty, "\(covered.count) points over the bed of \(sections * 3), first \(covered.prefix(3))")
         print("Map3DSceneMemoryTests: \(sections) sections, \(bridged) points under a road's bridge, \(chunks.count) chunks")
     }
