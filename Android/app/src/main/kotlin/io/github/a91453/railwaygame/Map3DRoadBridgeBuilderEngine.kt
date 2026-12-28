@@ -6,6 +6,7 @@ import io.github.a91453.railwaygame.Map3DRoadBedEngine.Dir
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.ElevatedLook
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.GroundRoad
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.Point
+import io.github.a91453.railwaygame.Map3DRoadBedEngine.Road
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadBed
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadGradeProfile
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadKind
@@ -26,7 +27,10 @@ import kotlin.math.sqrt
  * ramp distance Dijkstra, end dips, multi-level deck heights, track-crossing joins, spread ramps,
  * side-street joins, deck/piece/road rise queries, multi-level hand-over, and adjacent-road checks.
  * Swift's `bridgeDecks(of:frame:)` also lays the parapets' street lights when it is done
- * (`Map3DRoadParapetLamps.swift`, decision 2342): drawing, not a deck's height, so not here.
+ * (`Map3DRoadParapetLamps.swift`, decision 2342): [Map3DRoadParapetLampsEngine], asked for once the decks are laid.
+ *
+ * Decision 2362: the decks' expansion joints too (`Map3DRoadExpansionJoints.swift`, decision 2336, and
+ * where `addRoadBridges(_:look:)` in `Map3DRoadBridgePiers.swift` asks for them).
  *
  * Pure deterministic JVM 17 rules only — no `HashMap`/`HashSet`, no wall-clock or UUID APIs.
  */
@@ -80,6 +84,18 @@ internal object Map3DRoadBridgeBuilderEngine {
     const val SIDE_STREET_RISE_MIN: Float = 0.5f
     const val SIDE_STREET_RISE_MAX: Float = 4.5f
     const val SIDE_STREET_STEP: Float = 2f
+
+    // Expansion joints (`Map3DRoadExpansionJoints`, decision 2336)
+    /** How far a joint keeps from the deck's ends, in spans: the abutment there has its own. */
+    const val JOINT_END_SPANS: Double = 1.5
+    /** A joint's strip along the road, metres. */
+    const val JOINT_WIDTH: Float = 0.4f
+    /** How high it lies over the bed and the deck's rise: 6 mm over the lane lines. */
+    const val JOINT_LIFT: Float = Map3DRealGroundEngine.CENTRE_LINE_LIFT + 0.006f
+    /** Steel, darkened by the road's dirt. */
+    val JOINT_COLOUR: UInt = Map3DRoadBedEngine.Color.shaded(Map3DRoadBedEngine.Color.STEEL, 0.8f)
+    /** Two triangles over [ExpansionJoint.corners], seen from above. */
+    val JOINT_TRIANGLES: List<Int> = listOf(0, 1, 2, 0, 2, 3)
 
     data class TallestBridge(val name: String, val latitude: Double, val longitude: Double, val deck: Float)
 
@@ -545,6 +561,12 @@ internal object Map3DRoadBridgeBuilderEngine {
 
     data class DeckCandidate(val deck: Int, val distance: Double, val piece: Int)
 
+    /**
+     * Decision 2336: one expansion joint, [station] metres along road number [road]: its strip's four corners on
+     * the deck. Drawn close up only, with the road markings (`Map3DFarDetail.roadMarkings`), in [JOINT_COLOUR].
+     */
+    data class ExpansionJoint(val road: Int, val station: Double, val at: Point, val corners: List<Vec3>)
+
     // endregion
 
     // region Static rules (Map3DRoadBridges & Map3DCrossings)
@@ -573,6 +595,28 @@ internal object Map3DRoadBridgeBuilderEngine {
     fun half(kind: RoadKind): Float = kind.width(ramp = false) / 2f + kind.sidewalk()
 
     fun half(kind: RoadKind, ramp: Boolean): Float = if (ramp) kind.width(ramp = true) / 2f else half(kind)
+
+    /** Exact port of `Map3DRoadExpansionJoints.spans(of:isRamp:)`: how many spans go between two joints. */
+    fun jointSpans(kind: RoadKind, isRamp: Boolean): Int =
+        if (!isRamp && (kind == RoadKind.MOTORWAY || kind == RoadKind.TRUNK)) 4 else 3
+
+    /**
+     * Exact port of `Map3DRoadExpansionJoints.stations(from:to:spacing:spans:)`: the joints of a deck clear of
+     * the ground from [start] to [end], metres along its road, with a pier in the middle of each [spacing].
+     */
+    fun jointStations(start: Double, end: Double, spacing: Double, spans: Int): List<Double> {
+        if (!(spacing > 0.0 && spans > 0 && end - start >= spans.toDouble() * spacing)) return emptyList()
+        val margin = JOINT_END_SPANS * spacing
+        val from = (StrictMath.ceil((start + margin) / spacing - 0.5) + 0.5) * spacing
+        val step = spans.toDouble() * spacing
+        val found = mutableListOf<Double>()
+        var number = 0
+        while (from + number.toDouble() * step <= end - margin) {
+            found.add(from + number.toDouble() * step)
+            number += 1
+        }
+        return found
+    }
 
     fun merged(grade: Float, rise: Float, plateau: Float, merge: Double?): Float {
         if (merge == null || !(grade > 0f)) return grade
@@ -2665,6 +2709,111 @@ internal object Map3DRoadBridgeBuilderEngine {
                 if (abs(top - at) < within) return true
             }
             return false
+        }
+
+        /** Exact port of `Map3DScene.Builder.standsOnArchBridge(x:z:)` (decision 944). */
+        fun standsOnArchBridge(x: Float, z: Float): Boolean = archBridges().any { it.covers(x, z) }
+
+        /**
+         * Exact port of `Map3DScene.Builder.uncovered(_:rise:along:half:)`: how far left and right of [along] a
+         * deck [half] metres wide each side is drawn, less what lies under another deck's edge.
+         */
+        fun uncovered(p: Point, rise: Float, along: Dir, half: Double): Pair<Double, Double> {
+            fun covered(offset: Double): Boolean =
+                underHigherDeck(Point(p.x + along.z * offset, p.z - along.x * offset), along, rise)
+            val left = covered(half)
+            val right = covered(-half)
+            if (!left && !right) return half to half
+            if (left && right) return if (covered(0.0)) 0.0 to 0.0 else half to half
+            val sign = if (left) 1.0 else -1.0
+            var inside = -half
+            var outside = half
+            if (covered(-sign * half * 0.999)) return 0.0 to 0.0
+            repeat(7) {
+                val middle = (inside + outside) / 2.0
+                if (covered(sign * middle)) outside = middle else inside = middle
+            }
+            return if (left) inside to half else half to inside
+        }
+
+        /**
+         * Decision 2336: the expansion joints of [roads]' decks, as `Map3DScene.Builder.addRoadBridges(_:look:)`
+         * asks for them: every [Map3DRealGroundEngine.RAISED_STEP] metres of the road is looked at, and each
+         * stretch of deck clear of the ground has its joints counted from the road's first point.
+         */
+        fun expansionJoints(roads: List<Road>, look: ElevatedLook = ElevatedLook.ROAD_BRIDGE): List<ExpansionJoint> {
+            class Sample(val at: Point, val rise: Float, val clear: Boolean, val travelled: Double)
+            val found = mutableListOf<ExpansionJoint>()
+            for ((number, road) in roads.withIndex()) {
+                val line = road.points
+                if (line.size < 2 || road.bridgeLevel <= 0) continue
+                val low = Point(line.minOf { it.x }, line.minOf { it.z })
+                val high = Point(line.maxOf { it.x }, line.maxOf { it.z })
+                if (!nearRaisedRoad(low, high)) continue
+                val samples = mutableListOf<Sample>()
+                var travelled = 0.0
+                for (index in 1 until line.size) {
+                    val a = line[index - 1]
+                    val b = line[index]
+                    val dx = b.x - a.x
+                    val dz = b.z - a.z
+                    val length = sqrt(dx * dx + dz * dz)
+                    if (length > 0.01) {
+                        val along = Dir(dx / length, dz / length)
+                        val steps = maxOf(1, SwiftMath.ceilInt(length / Map3DRealGroundEngine.RAISED_STEP))
+                        for (step in (if (samples.isEmpty()) 0 else 1)..steps) {
+                            val t = step.toDouble() / steps.toDouble()
+                            val p = Point(a.x + dx * t, a.z + dz * t)
+                            val raised = roadRise(p, along, onDeck = true, requestedLevel = road.bridgeLevel)
+                            samples.add(Sample(p, raised.rise, raised.onBridge && raised.rise >= look.girderDepth + 0.5f, travelled + length * t))
+                        }
+                    }
+                    travelled += length
+                }
+                val spacing = look.pierSpacing.toDouble()
+                var first = 0
+                while (first < samples.size) {
+                    if (!samples[first].clear) {
+                        first += 1
+                        continue
+                    }
+                    var last = first
+                    while (last + 1 < samples.size && samples[last + 1].clear) last += 1
+                    val stations = jointStations(samples[first].travelled, samples[last].travelled, spacing, jointSpans(road.kind, road.isRamp))
+                    for (index in first until last) {
+                        val c = samples[index]
+                        val d = samples[index + 1]
+                        // Each step is laid by the tile its middle is in.
+                        if (!SwiftMath.inside(Point((c.at.x + d.at.x) / 2.0, (c.at.z + d.at.z) / 2.0), road.bounds)) continue
+                        for (station in stations) {
+                            if (!(station >= c.travelled && station < d.travelled)) continue
+                            val length = d.travelled - c.travelled
+                            val share = (station - c.travelled) / length
+                            val at = Point(c.at.x + (d.at.x - c.at.x) * share, c.at.z + (d.at.z - c.at.z) * share)
+                            val along = Dir((d.at.x - c.at.x) / length, (d.at.z - c.at.z) / length)
+                            val corners = jointCorners(at, along, c.rise + (d.rise - c.rise) * share.toFloat(), road) ?: continue
+                            found.add(ExpansionJoint(number, station, at, corners))
+                        }
+                    }
+                    first = last + 1
+                }
+            }
+            return found
+        }
+
+        /** Exact port of `Map3DScene.Builder.addExpansionJoint(at:along:rise:road:)`'s corners; none under another deck's edge, nor on a cable-borne or landmark deck. */
+        private fun jointCorners(p: Point, along: Dir, rise: Float, road: Road): List<Vec3>? {
+            val half = road.kind.width(ramp = road.isRamp).toDouble() / 2.0
+            if (hangsFromCables(p.x.toFloat(), p.z.toFloat()) || standsOnArchBridge(p.x.toFloat(), p.z.toFloat())) return null
+            val (left, right) = uncovered(p, rise, along, half)
+            if (!(left >= half && right >= half)) return null
+            val bed = roadBed.level(p, along, onDeck = true)
+            val reach = JOINT_WIDTH.toDouble() / 2.0
+            return listOf(-reach to half, -reach to -half, reach to -half, reach to half).map { (forward, side) ->
+                val x = (p.x + along.x * forward + along.z * side).toFloat()
+                val z = (p.z + along.z * forward - along.x * side).toFloat()
+                Vec3(x, (bed ?: drawnGround(x, z)) + JOINT_LIFT + rise, z)
+            }
         }
 
         fun nearRaisedRoad(from: Point, to: Point): Boolean {

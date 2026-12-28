@@ -94,6 +94,9 @@ public enum AndroidScene3DRegionalPacks {
         public let fileName: String
         public let landmarkMeshNames: [String]
         public let trainMeshNames: [String]
+        /// Decision 2357: the far models the skyline draws past the built
+        /// land (``skylinePrefix``), each of a landmark of this pack.
+        public let skylineMeshNames: [String]
         /// Where each landmark mesh stands; empty for Taipei's, whose
         /// landmarks are laid out in its world's scene.
         public let anchors: [Anchor]
@@ -110,6 +113,11 @@ public enum AndroidScene3DRegionalPacks {
     /// The `defaultSurface` of a train car's mesh (`SURF_TRAIN_BODY`),
     /// which tells a pack's train meshes from its landmarks'.
     static let trainSurface: UInt8 = 13
+
+    /// Decision 2357: before a landmark's name, its far model's: only those
+    /// of ``Map3DSkylineBeacons/catalog`` have one in a pack, and it has no
+    /// anchor of its own, so an app from before it passes it over.
+    static let skylinePrefix = "skyline-"
 
     /// Decision 2227: automatically derives each region's train set keys
     /// (``Map3DTrainSet/byKey``) from its live real lines
@@ -365,7 +373,7 @@ public enum AndroidScene3DRegionalPacks {
     }
 
     /// The pack's meshes, in the order they are encoded: landmarks first,
-    /// then the trains' cars, each set's in its pack order. Taipei's are
+    /// the skyline's far models, then the trains' cars, each set's in its pack order. Taipei's are
     /// ``AndroidScene3DPack``'s own, laid out in `world`'s scene, and none
     /// without a world.
     public static func entries(for region: AndroidScene3DRegionPack, world: GameWorld? = nil) -> [AndroidScene3DPack.Entry] {
@@ -381,6 +389,10 @@ public enum AndroidScene3DRegionalPacks {
         let landmarks = landmarks(of: region)
         var entries = landmarks.map { landmark in
             AndroidScene3DPack.Entry(name: landmark.anchor.name, vertices: landmark.mesh.vertices, indices: landmark.mesh.indices)
+        }
+        entries += Map3DSkylineBeacons.catalog.compactMap { beacon in
+            guard landmarks.contains(where: { $0.anchor.name == beacon.id }), let mesh = Map3DSkylineBeacons.farMesh(beacon.id) else { return nil }
+            return AndroidScene3DPack.Entry(name: skylinePrefix + beacon.id, vertices: mesh.vertices, indices: mesh.indices)
         }
         for key in trainKeys(of: region) {
             guard let set = trainSet(key) else { continue }
@@ -407,8 +419,9 @@ public enum AndroidScene3DRegionalPacks {
         return PackManifest(
             region: region,
             fileName: region.fileName,
-            landmarkMeshNames: entries.filter { $0.defaultSurface != trainSurface }.map(\.name),
+            landmarkMeshNames: entries.filter { $0.defaultSurface != trainSurface && !$0.name.hasPrefix(skylinePrefix) }.map(\.name),
             trainMeshNames: entries.filter { $0.defaultSurface == trainSurface }.map(\.name),
+            skylineMeshNames: entries.map(\.name).filter { $0.hasPrefix(skylinePrefix) },
             anchors: anchors,
             totalVertices: entries.reduce(0) { $0 + $1.vertices.count },
             totalTriangles: entries.reduce(0) { $0 + $1.indices.count / 3 },
