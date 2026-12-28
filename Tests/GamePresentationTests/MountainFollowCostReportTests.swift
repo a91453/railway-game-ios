@@ -261,8 +261,8 @@ extension MountainFollowCostReportTests {
                 var seen: [Seen] = []
                 for chunk in scene.chunks where Map3DCamera.sees(minimum: chunk.minimum, maximum: chunk.maximum, through: matrix) {
                     let detailed = !chunk.coarse && camera.wantsDetail(minimum: chunk.minimum, maximum: chunk.maximum)
-                    let afar = chunk.farLevels[level]
-                    let groundTriangles = afar.base / 3
+                    let afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
+                    let groundTriangles = afar.baseTriangles
                     let simplified = groundTriangles + afar.far / 3 + afar.boxTriangles + afar.shadows / 3
                     var props = 0
                     for prop in chunk.props where Int(prop.model) < pack.models.count { props += pack.models[Int(prop.model)].triangleCount }
@@ -278,11 +278,11 @@ extension MountainFollowCostReportTests {
                 var parts: [String: Int] = [:], counts: [Map3DSceneBudget.Share: Int] = [:], draws = 0
                 for (entry, share) in zip(seen, shares) {
                     counts[share, default: 0] += 1
-                    let chunk = entry.chunk, afar = chunk.farLevels[level]
+                    let chunk = entry.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
                     switch share {
                     case .nothing: continue
                     case .ground:
-                        parts["ground afar", default: 0] += afar.base / 3; draws += 1
+                        parts["ground afar", default: 0] += afar.baseTriangles; draws += 1
                     case .whole where entry.detailed:
                         parts["in full: ground, track, roads", default: 0] += chunk.baseIndexCount / 3
                         parts["in full: city", default: 0] += (chunk.mesh.indices.count - chunk.baseIndexCount) / 3
@@ -295,7 +295,7 @@ extension MountainFollowCostReportTests {
                         }
                         draws += 4
                     default:
-                        parts["afar: ground, track, main roads", default: 0] += afar.base / 3
+                        parts["afar: ground, track, main roads", default: 0] += afar.baseTriangles
                         parts["afar: simplified city", default: 0] += afar.far / 3 + afar.boxTriangles
                         parts["afar: ground shadows", default: 0] += afar.shadows / 3
                         draws += 3

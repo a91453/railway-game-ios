@@ -306,8 +306,8 @@ enum Map3DMapLoad {
             seen.append(Seen(chunk: chunk, detailed: detailed, closeUp: close, fronts: fronts, runs: Map3DPropRuns(chunk.props).runs))
         }
         func cost(_ entry: Seen) -> Map3DSceneBudget.Cost {
-            let chunk = entry.chunk, afar = chunk.farLevels[level]
-            let ground = afar.base / 3
+            let chunk = entry.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
+            let ground = afar.baseTriangles
             let simplified = ground + (chunk.far.isEmpty ? 0 : afar.far / 3) + (chunk.farBoxes.isEmpty ? 0 : afar.boxTriangles)
                 + (chunk.shadows.isEmpty ? 0 : afar.shadows / 3)
             guard entry.detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
@@ -331,11 +331,11 @@ enum Map3DMapLoad {
             if entry.share == .nothing { frame.notDrawn += 1; continue }
             if entry.share == .simplified { frame.simplified += 1 }
             if entry.share == .ground { frame.groundOnly += 1 }
-            let chunk = entry.chunk, afar = chunk.farLevels[level]
+            let chunk = entry.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
             frame.chunks += 1
-            let count = entry.detailed ? chunk.mesh.indices.count : afar.base
+            let count = entry.detailed ? chunk.mesh.indices.count : 3 * afar.baseTriangles
             if count > 0 {
-                frame.draws.base += 1
+                frame.draws.base += !entry.detailed && afar.farGround > 0 ? 2 : 1
                 frame.triangles.base += min(count, chunk.baseIndexCount) / 3
                 frame.triangles.city += max(0, count - chunk.baseIndexCount) / 3
             }

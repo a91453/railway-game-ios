@@ -27,6 +27,8 @@ make_list() {
     printf 'GamePresentationTests.TrainSessionPropertyTests/testD\n'
     printf 'GamePresentationTests.LayoutTests/testE\n'
     printf 'GamePresentationStandaloneTests.PostcardTests/testF\n'
+    # A class for every rest part, so that none of them is empty (decision 2355).
+    "$script" shards | sed -n 's/^rest-\([0-9]*\)$/GameCoreTests.RestPart\1Tests\/testG/p'
   } >"$1"
 }
 make_list "$work/list.txt"
@@ -1056,15 +1058,15 @@ else
   echo "FAIL selected parts with GameCore classes: $parts"
   failures=$((failures + 1))
 fi
-# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41) / 2165 (CIOPT-46): rest's
-# six parts split rest exactly, each class in one part, a weighted class in a
+# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41) / 2165 (CIOPT-46) / 2355
+# (CIOPT-50): rest's twelve parts split rest exactly, each class in one part, a weighted class in a
 # part of its own.
-printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.F/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.F/t\nM.G/t\nM.H/t\nM.I/t\nM.J/t\nM.K/t\nM.L/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
 rest_part_count="$("$script" shards | grep -c '^rest-')"
 rest_all="$(SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select rest | sort | tr '\n' ' ')"
 rest_parts="$(for k in $(seq 1 "$rest_part_count"); do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
 rest_union="$(tr ' ' '\n' <<<"$rest_parts" | sed '/^$/d' | sort | tr '\n' ' ')"
-if [[ "$rest_part_count" -eq 6 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.F/t \nM.B/t \nM.C/t \nM.D/t \nM.E/t ' && "$rest_union" == "$rest_all" ]]; then
+if [[ "$rest_part_count" -eq 12 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.L/t \nM.B/t \nM.C/t \nM.D/t \nM.E/t \nM.F/t \nM.G/t \nM.H/t \nM.I/t \nM.J/t \nM.K/t ' && "$rest_union" == "$rest_all" ]]; then
   echo "ok   pass  rest's parts split rest by the classes' weights"
 else
   echo "FAIL rest parts (count=$rest_part_count): $rest_parts (rest: $rest_all)"
@@ -1080,6 +1082,16 @@ if [[ "$prefix_parts" == $'M.RealDepotFooAlignmentTests/t \nM.HighSpeedDemoTests
   echo "ok   pass  prefix default weight separates unweighted RealDepot classes without overriding explicit weights"
 else
   echo "FAIL prefix default weight parts: $prefix_parts"
+  failures=$((failures + 1))
+fi
+# Decision 2355 (CIOPT-50): so does a Map3DDecision* landmark class (60), under
+# an explicit weight (Map3DDecision2324LandmarksTests) and over the default.
+printf 'M.Map3DDecision2324LandmarksTests/t\nM.Map3DDecisionFooTests/t\nM.AirportLineWholeIslandTests/t\nM.Z/t\n' >"$work/landmark-weights.txt"
+landmark_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/landmark-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
+if [[ "$landmark_parts" == $'M.Map3DDecision2324LandmarksTests/t \nM.Map3DDecisionFooTests/t \nM.AirportLineWholeIslandTests/t M.Z/t ' ]]; then
+  echo "ok   pass  prefix default weight covers a landmark class no weight names yet"
+else
+  echo "FAIL landmark prefix weight parts: $landmark_parts"
   failures=$((failures + 1))
 fi
 # Decision 1832 (CIOPT-40): the classes added since decision 1686 are
@@ -1193,8 +1205,8 @@ expect_decision() {
 }
 expect_decision true full full "a push to main of GameCore" EVENT=push LISTED=true -- Sources/GameCore/World/GameWorld.swift
 # A push to main runs the tier of its files, as a pull request does (decision 413).
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"20/20"}' \
-  "a push to main of GamePresentation runs it in 20 parts" EVENT=push LISTED=true -- "${pr414[@]}"
+expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+  "a push to main of GamePresentation runs it in 24 parts" EVENT=push LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a push to main of one test file runs its classes" EVENT=push LISTED=true -- "${pr401[@]}"
 expect_decision true presentation 'GamePresentationTests' "a push to main does not read labels" EVENT=push LISTED=true \
@@ -1204,8 +1216,8 @@ expect_decision true full full "a push to main whose files could not be listed" 
 expect_decision true full full "a manual run" EVENT=workflow_dispatch LISTED=false --
 expect_decision true full full "the nightly run" EVENT=schedule LISTED=false --
 expect_decision true full full "the nightly run, even with files listed" EVENT=schedule LISTED=true -- "${pr414[@]}"
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"20/20"}' \
-  "a pull request of GamePresentation runs it in 20 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
+expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+  "a pull request of GamePresentation runs it in 24 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a pull request of one campaign file" EVENT=pull_request LISTED=true -- "${pr401[@]}"
 expect_decision true full full "a pull request labelled full-ci" EVENT=pull_request LISTED=true LABELS="full-ci" -- "${pr414[@]}"

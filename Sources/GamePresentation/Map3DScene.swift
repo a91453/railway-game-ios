@@ -89,6 +89,13 @@ public struct Map3DScene: Sendable {
         public var farSteps = Map3DFarDetail.Steps()
         public var farBoxSteps = Map3DFarDetail.Steps()
         public var shadowSteps = Map3DFarDetail.Steps()
+        /// Decision 2348: its ground from afar, the 64 m squares whole,
+        /// drawn from ``Map3DFarDetail/groundSwapLevel`` out instead of the
+        /// ground cut round the roads: the first ``groundIndexCount`` of
+        /// ``mesh``'s indices. Empty, and that 0, where its ground is drawn
+        /// as it is from everywhere.
+        @Map3DHeldMesh public internal(set) var farGround = Map3DMesh()
+        public internal(set) var groundIndexCount = 0
         /// Decision 1400: whether a raised deck crosses it (a viaduct, a
         /// track's bridge, a quad-track deck or a road bridge clear of the
         /// ground), so the clear night's street-light pools have something
@@ -147,6 +154,7 @@ public struct Map3DScene: Sendable {
             letGo = LetGo(faces: faces, triangles: mesh.triangleCount)
             _mesh.letGo()
             _far.letGo()
+            _farGround.letGo()
             _close.letGo()
             _standIn.letGo()
             _shadows.letGo()
