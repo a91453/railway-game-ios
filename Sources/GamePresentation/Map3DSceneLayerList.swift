@@ -49,5 +49,7 @@ extension Map3DScene.Builder {
         var hongKongWalkways = HongKongWalkwayState()
         /// Decision 1989: the repeated landmarks laid as instances (``SharedLandmarkState``).
         var sharedLandmarks = SharedLandmarkState()
+        /// Decision 2348: the simple ground drawn from afar (``FarGroundState``).
+        var farGround = FarGroundState()
     }
 }

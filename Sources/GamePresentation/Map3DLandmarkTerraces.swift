@@ -165,7 +165,7 @@ extension Map3DScene.Builder {
     mutating func planLandmarkTerraces(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
                                        of landmarks: [Map3DLandmarkRegistration] = Map3DLandmarkRegistry.landmarks) {
         guard let frame else { return }
-        var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = []
+        var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = [], lowFloors: [Float] = []
         for landmark in landmarks where !landmark.terraces.isEmpty {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             // Decisions 2041 and 2061: a pond or a natural cut may reach
@@ -184,11 +184,15 @@ extension Map3DScene.Builder {
             for (index, terrace) in landmark.terraces.enumerated() where terrace.isArea {
                 if let surface = terrace.surface, surface.isNatural {
                     for cut in terraceCuts(terrace, centre: centre, foot: foot, clearance: Self.bedClearance) {
-                        if surface != .stream { cutouts.append((cut, foot, Map3DPoint(1, 0, 0))) }
-                        state.terraces.beds.append((cut.map { p in
+                        let bed = cut.map { p in
                             let x = Float(p.x), z = Float(p.z)
                             return Map3DPoint(x, foot + terrace.floor(x: x - centre.x, y: centre.z - z), z)
-                        }, surface))
+                        }
+                        if surface != .stream {
+                            cutouts.append((cut, foot, Map3DPoint(1, 0, 0)))
+                            lowFloors.append(bed.map(\.y).min() ?? foot)
+                        }
+                        state.terraces.beds.append((bed, surface))
                     }
                     continue
                 }
@@ -202,6 +206,7 @@ extension Map3DScene.Builder {
                         let x = Float(p.x), z = Float(p.z)
                         return Map3DPoint(x, foot + terrace.floor(x: x - centre.x, y: centre.z - z) - under, z)
                     }
+                    lowFloors.append(bed.map(\.y).min() ?? foot)
                     let start = walls.vertices.count
                     walls.addFlat(bed, triangles: Self.fan(bed.count), color: terrace.surface.map(Self.colour) ?? LandmarkMesh.plinthStone)
                     if terrace.surface == .water { walls.makeWater(from: start) }
@@ -211,7 +216,7 @@ extension Map3DScene.Builder {
             }
             state.terraces.walls[landmark.id] = walls
         }
-        state.terraces.cuts = Map3DTrenches(cutouts: cutouts)
+        state.terraces.cuts = Map3DTrenches(cutouts: cutouts, lowFloors: lowFloors)
     }
 
     /// Decision 2041: the colour of a terrace's own surface.
