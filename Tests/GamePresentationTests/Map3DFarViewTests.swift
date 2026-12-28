@@ -20,11 +20,16 @@ final class Map3DFarViewTests: XCTestCase {
         let bands: Map3DLineBands
         let temples: RealTemples
         let noBuild: RealNoBuildLand?
+        let landCover: LandCoverGrid
+        let water: WaterGrid
         let frame: RealWorldFrame
 
         init() throws {
             var world = GameWorld.newWholeTaiwanGame()
             frame = try XCTUnwrap(RealWorldFrame(world: world))
+            // Decision 2327: on its real ground, as the app begins it: on
+            // flat ground no road is cut in or filled, nor walled.
+            try world.mapGround()
             world.setAirports(AirportCatalog.airports(in: frame, bounds: world.bounds))
             self.world = world
             snapshot = world.railwaySnapshot()
@@ -39,19 +44,22 @@ final class Map3DFarViewTests: XCTestCase {
             var land = try? RealNoBuildLand(data: RealWorldDataLoadTests.file("taiwan_no_build", "json"))
             land?.airfields = try RealAirfields(data: Data(contentsOf: base.appendingPathComponent("taiwan_airfields.json")))
             noBuild = land
+            landCover = try LandCoverGrid(data: RealWorldDataLoadTests.file("taiwan_landcover", "dat"))
+            water = try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
         }
 
         func scene(latitude: Double, longitude: Double) -> Map3DScene {
             let at = frame.worldPosition(latitude: latitude, longitude: longitude)
             return Map3DScene(world: world, snapshot: snapshot, skyline: skyline, focus: (at.x, at.y), baseMap: tiles, cityTiles: city,
-                              footprints: footprints, heights: heights, lineBands: bands, railways: Map3DRealTrainsTests.railways,
-                              temples: temples, noBuild: noBuild)
+                              footprints: footprints, heights: heights, landCover: landCover, lineBands: bands,
+                              railways: Map3DRealTrainsTests.railways, temples: temples, noBuild: noBuild, water: water)
         }
 
         func chunks(_ keys: [Map3DStreaming.Key], of grid: Map3DStreaming, scene: Map3DScene, detail: Map3DPoint) -> [Map3DScene.Chunk] {
             Map3DScene.chunks(keys, of: grid, world: world, snapshot: snapshot, skyline: skyline, baseMap: tiles, cityTiles: city,
-                              footprints: footprints, heights: heights, lineBands: bands, railways: Map3DRealTrainsTests.railways,
-                              temples: temples, noBuild: noBuild, trackCover: scene.trackCover, detail: detail)
+                              footprints: footprints, heights: heights, landCover: landCover, lineBands: bands,
+                              railways: Map3DRealTrainsTests.railways, temples: temples, noBuild: noBuild, water: water,
+                              trackCover: scene.trackCover, detail: detail)
         }
     }
 
@@ -110,16 +118,18 @@ final class Map3DFarViewTests: XCTestCase {
         let region = WorldRegion(minX: origin.x - wide * metre, minY: origin.y - tall * metre, maxX: origin.x + wide * metre, maxY: origin.y + tall * metre)
         let scene = Map3DScene(world: source.world, snapshot: source.snapshot, skyline: source.skyline, frame: (region, origin.x, origin.y),
                                baseMap: source.tiles, cityTiles: source.city, footprints: source.footprints, heights: source.heights,
-                               lineBands: source.bands, railways: Map3DRealTrainsTests.railways, temples: source.temples,
-                               noBuild: source.noBuild, detail: Map3DPoint(1e7, 0, 1e7))
+                               landCover: source.landCover, lineBands: source.bands, railways: Map3DRealTrainsTests.railways,
+                               temples: source.temples, noBuild: source.noBuild, water: source.water, detail: Map3DPoint(1e7, 0, 1e7))
         return (scene, camera)
     }
 
     /// What the Metal view draws of `scene`'s chunks, all simplified, from
     /// `distance` straight over its middle: everything (`level` 0, as
-    /// before decision 709) or what the distance leaves.
-    static func frame(_ scene: Map3DScene, distance: Float, level: Int? = nil) -> (chunks: Int, triangles: Int, drawCalls: Int, parts: [Int]) {
-        let camera = Map3DCamera(target: .zero, distance: distance, viewport: (874, 402))
+    /// before decision 709) or what the distance leaves; over `target`
+    /// where it is given.
+    static func frame(_ scene: Map3DScene, distance: Float, level: Int? = nil, over target: Map3DPoint = .zero)
+        -> (chunks: Int, triangles: Int, drawCalls: Int, parts: [Int]) {
+        let camera = Map3DCamera(target: target, distance: distance, viewport: (874, 402))
         let matrix = camera.viewProjection
         let level = level ?? Map3DFarDetail.level(distance: distance)
         var frame = (chunks: 0, triangles: 0, drawCalls: 0, parts: [0, 0, 0, 0])
@@ -140,6 +150,25 @@ final class Map3DFarViewTests: XCTestCase {
     /// leave things out, to the farthest.
     static let distances: [Float] = [2_000, 3_000, 4_000, 5_000, 6_000, 8_000, 10_000, Map3DCamera.farthest]
 
+    /// Decision 2327: each level with the farthest it is drawn from: where
+    /// a camera pulling out leaves it for the next, a little past the step
+    /// (``Map3DFarDetail/margin``). The same things as nearer in, with the
+    /// most of the city in view: each level at its heaviest.
+    static let levelEnds: [(level: Int, distance: Float)] = (0...Map3DFarDetail.level(distance: Map3DCamera.farthest)).map { level in
+        let step = Map3DFarDetail.sizes[level] / Map3DFarDetail.slope + Map3DFarDetail.from
+        return (level, min(step * Map3DFarDetail.margin * 0.999_9, Map3DCamera.farthest))
+    }
+
+    /// Decision 2327: `scene` within the far view's budget at every level
+    /// where it is heaviest, not only from ``distances``: over its middle
+    /// or `target`, up to level `last`.
+    static func assertEveryLevelIsWithinBudget(_ scene: Map3DScene, over target: Map3DPoint = .zero, upTo last: Int = .max, line: UInt = #line) {
+        for (level, distance) in levelEnds where level <= last {
+            let frame = frame(scene, distance: distance, level: level, over: target)
+            XCTAssertLessThanOrEqual(frame.triangles, Map3DFarDetail.budget, "level \(level)'s end, \(Int(distance)) m: \(frame.chunks) chunks", line: line)
+        }
+    }
+
     /// Decision 709: the densest city on the map, with everything the
     /// farthest view can hold built, stays within the far view's budget
     /// from every distance. Before, the same scene drew 4.16 million
@@ -152,6 +181,7 @@ final class Map3DFarViewTests: XCTestCase {
             let frame = Self.frame(scene, distance: distance)
             XCTAssertLessThanOrEqual(frame.triangles, Map3DFarDetail.budget, "from \(Int(distance)) m: \(frame.chunks) chunks")
         }
+        Self.assertEveryLevelIsWithinBudget(scene)
         // Nothing is left out where chunks are drawn in full.
         XCTAssertEqual(Map3DFarDetail.level(distance: Map3DCamera.detailDistance * 1.14), 0)
         // The ground, the main roads and the track are drawn from everywhere.
@@ -171,6 +201,18 @@ final class Map3DFarViewTests: XCTestCase {
             let frame = Self.frame(scene, distance: distance)
             XCTAssertLessThanOrEqual(frame.triangles, Map3DFarDetail.budget, "from \(Int(distance)) m: \(frame.chunks) chunks")
         }
+        Self.assertEveryLevelIsWithinBudget(scene)
+        // Decision 2327: and over its North District, the heaviest of the
+        // ten places in the city measured, as far out as this scene holds
+        // all a camera there sees (level 7, to 5.7 km).
+        let station = source.frame.worldPosition(latitude: 24.1372, longitude: 120.6869)
+        let north = source.frame.worldPosition(latitude: 24.1550, longitude: 120.6750)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let target = Map3DPoint(Float((north.x - station.x) / metre), 0, Float((north.y - station.y) / metre))
+        let seen = Map3DCamera(target: target, distance: Self.levelEnds[7].distance, viewport: (874, 402)).metresPerPoint
+        XCTAssertLessThan(Double(abs(target.x) + seen * 874 / 2), (scene.region.maxX - scene.originX) / metre, "all in view is built")
+        XCTAssertLessThan(Double(abs(target.z) + seen * 402 / 2), (scene.region.maxY - scene.originY) / metre, "all in view is built")
+        Self.assertEveryLevelIsWithinBudget(scene, over: target, upTo: 7)
     }
 
     /// The classes and levels: 1.41 times the size a class, nothing left
@@ -214,6 +256,12 @@ final class Map3DFarViewTests: XCTestCase {
         XCTAssertEqual(Map3DFarDetail.level(distance: Map3DCamera.detailDistance * 1.14, was: 6), 0, "nothing left out where chunks are drawn in full")
         XCTAssertEqual(Map3DFarDetail.level(distance: Map3DCamera.farthest, was: 0), last)
         XCTAssertEqual(last, 10, "from the farthest, things from 32 m")
+        // Decision 2327: each level's end is the last place it is drawn from.
+        XCTAssertEqual(Self.levelEnds.count, last + 1)
+        for (level, distance) in Self.levelEnds {
+            XCTAssertEqual(Map3DFarDetail.level(distance: distance, was: level), level)
+            if level < last { XCTAssertGreaterThan(Map3DFarDetail.level(distance: distance * 1.001, was: level), level) }
+        }
         XCTAssertGreaterThanOrEqual(Map3DFarDetail.rank(size: Map3DFarDetail.size(of: .tertiary)), last, "a town's streets are drawn from the farthest")
         XCTAssertLessThan(last, Map3DFarDetail.always)
         // The main roads are always drawn; the lesser ones go in their order.

@@ -330,6 +330,41 @@ final class Map3DRealBuildingsTests: XCTestCase {
         }
     }
 
+    /// Decision 2327: from afar a jog's narrow walls go before the wide
+    /// ones beside them, by their width; the roof and the wide walls stay
+    /// as long as before; a curve's pieces stay with it.
+    func testFromAfarANarrowWallGoesBeforeTheWideOnesBesideIt() throws {
+        // 30 m by 20 m, with a corner 2 m by 2 m cut out.
+        let jogged = [Map3DPoint(-15, 0, -10), Map3DPoint(15, 0, -10), Map3DPoint(15, 0, 8), Map3DPoint(13, 0, 8), Map3DPoint(13, 0, 10),
+                      Map3DPoint(-15, 0, 10)]
+        let height: Float = 24
+        var builder = try level(as: slope())
+        (builder.target, builder.sizesFar) = (.far, true)
+        builder.addRealBuilding([[jogged]], ground: 0, height: height, storeys: 7, kind: .flats)
+        let chunks = builder.chunks()
+        func walls(at level: Int) -> [Map3DVertex] {
+            chunks.flatMap { chunk in chunk.far.indices.prefix(chunk.farIndexCount(at: level)).map { chunk.far.vertices[Int($0)] } }
+                .filter { abs($0.ny) < 0.1 && $0.y > height - 0.01 }
+        }
+        let narrow = Map3DFarDetail.rank(size: 2 * Map3DScene.Builder.narrowWall)
+        let whole = Map3DFarDetail.rank(size: height * Map3DFarDetail.heightSeen)
+        XCTAssertLessThan(narrow, whole)
+        func jog(_ vertex: Map3DVertex) -> Bool { (abs(vertex.nx) > 0.9 && abs(vertex.x - 13) < 0.01) || (abs(vertex.nz) > 0.9 && abs(vertex.z - 8) < 0.01) }
+        for level in 0...narrow { XCTAssertEqual(walls(at: level).filter(jog).count, 6, "level \(level)") }
+        for level in (narrow + 1)...whole {
+            XCTAssertTrue(walls(at: level).filter(jog).isEmpty, "level \(level)")
+            XCTAssertEqual(walls(at: level).count, 4 * 3, "level \(level)")
+        }
+        // A drum 20 m across, of pieces under 2 m.
+        let drum = (0..<36).map { piece in
+            let angle = Float(piece) * .pi / 18
+            return Map3DPoint(10 * cosf(angle), 0, 10 * sinf(angle))
+        }
+        for at in drum.indices {
+            XCTAssertEqual(Map3DScene.Builder.farWallRank(drum, at, lean: height * Map3DFarDetail.heightSeen), whole)
+        }
+    }
+
     func testAStationsCanopyStandsItsPillarsOnTheSlope() throws {
         var sloped = try slope()
         let floor = sloped.ground(x: sloped.originX, y: sloped.originY)
