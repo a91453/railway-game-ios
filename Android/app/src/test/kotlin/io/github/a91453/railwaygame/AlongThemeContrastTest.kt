@@ -145,6 +145,8 @@ class AlongThemeContrastTest {
             "LeaderPins3DOverlay.kt: val hubRing = c.accentGoldCta",
             "TaiwanMapBackdrop.kt: drawCircle(c.accentGoldCta, radius = 10f, center = pStart)",
             "TaiwanMapBackdrop.kt: drawLine(c.accentAmber, Offset(tx, h * 0.25f), Offset(tx, h * 0.19f), 3f)",
+            // Decision 2329: a stamp's emblem, edged in the frame's ink, or a line on a fill of that ink.
+            "RailPassportPage.kt: RailPassportStampEmblem.Tone.GOLD_FILL -> c.accentAmber",
         )
         assertEquals("use accentAmberText or accentGoldText", fills.sorted(), offenders.sorted())
     }

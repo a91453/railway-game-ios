@@ -36,6 +36,9 @@ internal class RailPassportPresenter(progress: RailPassportProgress, private val
         val id: String,
         val name: String,
         val frame: StationPassportFrame,
+        /** What is drawn in the frame, and what that is in a few words. */
+        val emblem: RailPassportStampEmblem?,
+        val emblemLabel: String?,
         val isUnlocked: Boolean,
         /** `車站 2/3`, and `明信片 0/1` where it asks for any. */
         val counts: List<String>,
@@ -78,10 +81,13 @@ internal class RailPassportPresenter(progress: RailPassportProgress, private val
         val status = RailPassportEngine.status(stamp, progress)
         val stations = minOf(status.stationStops, status.requiredStationStops)
         val photos = minOf(status.postcards, status.requiredPostcards)
+        val emblem = RailPassportStampEmblems.emblem(stamp.id)
         return Stamp(
             id = stamp.id,
             name = stamp.name.text(language),
             frame = stamp.frameShape,
+            emblem = emblem,
+            emblemLabel = emblem?.label?.text(language),
             isUnlocked = status.isUnlocked,
             counts = listOfNotNull(
                 language.pick("Stations", "車站", "駅") + " $stations/${status.requiredStationStops}",

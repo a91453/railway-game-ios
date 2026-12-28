@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -30,9 +31,12 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
@@ -51,6 +55,8 @@ import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.RailPassportPresenter
+import io.github.a91453.railwaygame.RailPassportStampEmblem
+import io.github.a91453.railwaygame.RailPassportStampEmblem.Command
 import io.github.a91453.railwaygame.RailPassportStore
 import io.github.a91453.railwaygame.StationPassportFrame
 import io.github.a91453.railwaygame.StationPassportRegion
@@ -106,7 +112,7 @@ internal fun RailPassportPage(opened: RailPassportStore.Opened, regionId: String
         val isOpen = region.id in unfolded
         RegionHeader(region, isOpen) { unfolded = if (isOpen) unfolded - region.id else unfolded + region.id }
         if (isOpen) {
-            for (stamp in region.stamps) key(stamp.id) { StampRow(stamp, glyph(region.id)) }
+            for (stamp in region.stamps) key(stamp.id) { StampRow(stamp) }
             for (postcard in region.postcards) key(postcard.id) { PostcardRow(postcard) }
         }
     }
@@ -142,17 +148,18 @@ private fun RegionHeader(region: RailPassportPresenter.Region, isOpen: Boolean, 
 
 /** A city's stamp: grey with how far it is and what to do, then in its ink with what it gave. Read out as one. */
 @Composable
-private fun StampRow(stamp: RailPassportPresenter.Stamp, glyph: AlongGlyph) {
+private fun StampRow(stamp: RailPassportPresenter.Stamp) {
     val c = AlongTheme.colors
-    val read = (listOf(stamp.name, stamp.state) + (if (stamp.isUnlocked) emptyList() else stamp.counts) + stamp.detail).joinToString("\n")
+    val read = (listOfNotNull(stamp.name, stamp.emblemLabel, stamp.state) + (if (stamp.isUnlocked) emptyList() else stamp.counts) + stamp.detail).joinToString("\n")
     PassportCard {
         Row(
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = read },
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            StampMark(stamp.frame, glyph, stamp.isUnlocked)
+            StampMark(stamp.frame, stamp.emblem, stamp.isUnlocked)
             Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
                 Text(text = stamp.name, color = c.textPrimary, style = AlongTheme.typography.cardTitle)
+                stamp.emblemLabel?.let { PassportNote(it) }
                 Text(
                     text = stamp.state,
                     color = if (stamp.isUnlocked) c.statusGreen else c.textSecondary,
@@ -199,12 +206,12 @@ private fun PostcardRow(postcard: RailPassportPresenter.Postcard) {
 
 // The stamp
 
-/** A stamp in one of the passport's five frames, a heavy line and a thin one inside it, round its region's glyph. */
+/** A stamp in one of the passport's five frames, a heavy line and a thin one inside it, round its emblem. The row says what it is. */
 @Composable
-private fun StampMark(frame: StationPassportFrame, glyph: AlongGlyph, isUnlocked: Boolean) {
+private fun StampMark(frame: StationPassportFrame, emblem: RailPassportStampEmblem?, isUnlocked: Boolean) {
     val c = AlongTheme.colors
     val ink = if (isUnlocked) stampInk(frame, c) else c.textTertiary
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(68.dp).rotate(if (isUnlocked) -6f else 0f)) {
+    Box(modifier = Modifier.size(68.dp).rotate(if (isUnlocked) -6f else 0f).clearAndSetSemantics {}) {
         Canvas(Modifier.fillMaxSize().padding(3.dp)) {
             val outline = outline(frame, size)
             drawPath(outline, ink.copy(alpha = if (isUnlocked) 0.14f else 0.06f))
@@ -212,14 +219,77 @@ private fun StampMark(frame: StationPassportFrame, glyph: AlongGlyph, isUnlocked
             val dashes = if (isUnlocked) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
             scale(0.8f) { drawPath(outline, ink, style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round, pathEffect = dashes)) }
         }
-        AlongGlyphIcon(
-            glyph = glyph, tint = ink, size = 22.dp,
-            modifier = if (frame == StationPassportFrame.VERMILION_TORII) Modifier.padding(top = 16.dp) else Modifier,
-        )
+        emblem?.let { EmblemMark(it, frame, ink, isUnlocked) }
     }
 }
 
-/** The stamp in a region's stamps (iOS's `RailPassportPresenter.symbol(of:)`), out of the glyphs there are. */
+/** Decision 2329: a stamp's emblem, in the whole stamp's square: in the frame's ink and one accent, or grey dashes until it is unlocked. */
+@Composable
+private fun EmblemMark(emblem: RailPassportStampEmblem, frame: StationPassportFrame, ink: Color, isUnlocked: Boolean) {
+    val c = AlongTheme.colors
+    val marks = remember(emblem, isUnlocked) { emblem.marks(isUnlocked) }
+    // The whole of it at once: no darker where two lines cross.
+    Canvas(Modifier.fillMaxSize().alpha(if (isUnlocked) 1f else RailPassportStampEmblem.LOCKED_OPACITY)) {
+        val square = emblemSquare(size.minDimension, frame)
+        val dash = RailPassportStampEmblem.LOCKED_DASH * square.width
+        val dashes = PathEffect.dashPathEffect(floatArrayOf(dash, dash))
+        for (mark in marks) {
+            val style = mark.width?.let {
+                Stroke(it * square.width, cap = StrokeCap.Round, join = StrokeJoin.Round, pathEffect = if (mark.isDashed) dashes else null)
+            } ?: Fill
+            drawPath(emblemPath(mark.commands, square), emblemColor(mark.tone, ink, c), style = style)
+        }
+    }
+}
+
+/** An emblem's square in a stamp [side] wide: in the middle, or lower in the gate, under the lintel. */
+internal fun emblemSquare(side: Float, frame: StationPassportFrame): Rect {
+    val corner = side * (1 - RailPassportStampEmblem.SIDE) / 2f
+    val drop = if (frame == StationPassportFrame.VERMILION_TORII) side * RailPassportStampEmblem.GATE_DROP else 0f
+    return Rect(Offset(corner, corner + drop), Size(side * RailPassportStampEmblem.SIDE, side * RailPassportStampEmblem.SIDE))
+}
+
+/** An emblem's colour: the frame's [ink] or one of the theme's own. */
+internal fun emblemColor(tone: RailPassportStampEmblem.Tone, ink: Color, c: AlongColors): Color = when (tone) {
+    RailPassportStampEmblem.Tone.PRIMARY -> ink
+    RailPassportStampEmblem.Tone.GOLD_FILL -> c.accentAmber
+    RailPassportStampEmblem.Tone.GOLD_LINE -> c.accentAmberText
+    RailPassportStampEmblem.Tone.RED -> c.statusRed
+    RailPassportStampEmblem.Tone.GREEN -> c.statusGreen
+    RailPassportStampEmblem.Tone.TEAL -> c.accentTeal
+    RailPassportStampEmblem.Tone.ORANGE -> c.statusOrange
+}
+
+/** An emblem's path, its unit square drawn in [square]. */
+private fun emblemPath(commands: List<Command>, square: Rect): Path {
+    val side = square.width
+    fun x(point: RailPassportStampEmblem.Point) = square.left + point.x * side
+    fun y(point: RailPassportStampEmblem.Point) = square.top + point.y * side
+    val path = Path()
+    for (command in commands) {
+        when (command) {
+            is Command.Move -> path.moveTo(x(command.to), y(command.to))
+            is Command.Line -> path.lineTo(x(command.to), y(command.to))
+            is Command.Quad -> path.quadraticTo(x(command.control), y(command.control), x(command.to), y(command.to))
+            is Command.Cubic ->
+                path.cubicTo(x(command.first), y(command.first), x(command.second), y(command.second), x(command.to), y(command.to))
+            Command.Close -> path.close()
+            is Command.Arc -> path.arcTo(
+                Rect(Offset(x(command.center), y(command.center)), command.radius * side),
+                startAngleDegrees = command.start, sweepAngleDegrees = command.end - command.start, forceMoveTo = true,
+            )
+            is Command.Oval -> {
+                val oval = Path()
+                oval.addOval(Rect(-command.radiusX * side, -command.radiusY * side, command.radiusX * side, command.radiusY * side))
+                oval.transform(Matrix().apply { rotateZ(command.degrees) })
+                path.addPath(oval, Offset(x(command.center), y(command.center)))
+            }
+        }
+    }
+    return path
+}
+
+/** A region's glyph (iOS's `RailPassportPresenter.symbol(of:)`), out of the glyphs there are. */
 private fun glyph(region: StationPassportRegion): AlongGlyph = when (region) {
     StationPassportRegion.TAIWAN -> AlongGlyph.Train
     StationPassportRegion.HONG_KONG -> AlongGlyph.MapPin

@@ -34,6 +34,9 @@ public struct RailPassportPresenter: Hashable, Sendable {
         public let id: String
         public let name: String
         public let frame: StationPassportFrame
+        /// What is drawn in the frame, and what that is in a few words.
+        public let emblem: RailPassportStampEmblem?
+        public let emblemLabel: String?
         public let isUnlocked: Bool
         /// `車站 2/3`, and `明信片 0/1` where it asks for any.
         public let counts: [String]
@@ -73,7 +76,9 @@ public struct RailPassportPresenter: Hashable, Sendable {
                     let stations = min(status.stationStops, status.requiredStationStops), photos = min(status.postcards, status.requiredPostcards)
                     var counts = [say("Stations", "車站", "駅") + " \(stations)/\(status.requiredStationStops)"]
                     if status.requiredPostcards > 0 { counts.append(say("Postcards", "明信片", "絵はがき") + " \(photos)/\(status.requiredPostcards)") }
-                    return Stamp(id: stamp.id, name: stamp.name.text(in: language), frame: stamp.frameShape, isUnlocked: status.isUnlocked, counts: counts,
+                    let emblem = RailPassportStampEmblems.emblem(stampID: stamp.id)
+                    return Stamp(id: stamp.id, name: stamp.name.text(in: language), frame: stamp.frameShape,
+                                 emblem: emblem, emblemLabel: emblem?.label.text(in: language), isUnlocked: status.isUnlocked, counts: counts,
                                  share: Double(stations + photos) / Double(max(status.requiredStationStops + status.requiredPostcards, 1)),
                                  detail: (status.isUnlocked ? stamp.rewardText : stamp.unlockHint).text(in: language),
                                  state: status.isUnlocked ? say("Unlocked", "已解鎖", "解放済み") : say("Locked", "未解鎖", "未解放"))
@@ -93,7 +98,7 @@ public struct RailPassportPresenter: Hashable, Sendable {
         explorationRegion(region).title(in: language)
     }
 
-    /// The symbol in a region's stamps (SF Symbols).
+    /// A region's symbol (SF Symbols).
     public static func symbol(of region: StationPassportRegion) -> String { explorationRegion(region).symbolName }
 
     /// The region shown open: the one of the game being played, or of the
