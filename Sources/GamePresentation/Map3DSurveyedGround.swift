@@ -32,6 +32,11 @@ struct Map3DSurveyedGround: Sendable {
     /// grid can; the cells round them are land, as ``land``'s are. `nil` for
     /// a place whose ``corners`` are listed.
     var level: (height: Float, outline: [(east: Float, north: Float)])?
+    /// Decision 2328: rectangles of the place, metres west, east, south and
+    /// north of it, where its model draws the paths: the real map's service
+    /// roads are cut off at their sides (a shrine's approach, up steps no
+    /// road climbs), and run on outside.
+    var paths: [(west: Float, east: Float, south: Float, north: Float)] = []
     /// How far a corner of the grid may lie from where it is listed, metres
     /// either way: on a map laid out otherwise none is moved.
     static let near = 2.0
@@ -72,6 +77,7 @@ enum Map3DSurveyedGrounds {
         Map3DTamsuiLoversBridge.ground,
         Map3DNijoCastle.ground,
         Map3DOtoriTaisha.ground,
+        Map3DTsunoShrine.ground,
     ]
 }
 
@@ -169,5 +175,84 @@ extension Map3DScene.Builder {
         guard found else { return }
         levelling?.fixed = state.levels
         corners = CornerHeights(region: region)
+    }
+}
+
+extension Map3DScene.Builder {
+    /// Decision 2328: the surveyed places' ``Map3DSurveyedGround/paths`` in
+    /// the scene (minimum and maximum x and z, metres).
+    func surveyedPaths(frame: RealWorldFrame) -> [Map3DBaseMap.Bounds] {
+        let bounds = world.bounds
+        return Map3DSurveyedGrounds.grounds.flatMap { ground -> [Map3DBaseMap.Bounds] in
+            guard !ground.paths.isEmpty else { return [] }
+            let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude)
+            guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
+            let middle = point(x: place.x, y: place.y, height: 0)
+            // The scene's z runs south.
+            return ground.paths.map {
+                Map3DBaseMap.Bounds(minX: Double(middle.x + $0.west), minZ: Double(middle.z - $0.north),
+                                    maxX: Double(middle.x + $0.east), maxZ: Double(middle.z - $0.south))
+            }
+        }
+    }
+}
+
+extension Map3DBaseMap {
+    /// Decision 2328: the map with its service roads, on a bridge or off
+    /// one, cut off at the sides of `boxes`, nothing of them inside.
+    func cuttingServiceRoads(at boxes: [Bounds]) -> Map3DBaseMap {
+        guard !boxes.isEmpty else { return self }
+        var map = self
+        map.roads = roads.flatMap { road -> [Road] in
+            guard road.kind == .service, let parts = Self.parts(of: road.points, outside: boxes) else { return [road] }
+            return parts.map {
+                Road(kind: road.kind, isRamp: road.isRamp, points: $0, bounds: road.bounds, bridgeLevel: road.bridgeLevel, oneway: road.oneway, name: road.name)
+            }
+        }
+        map.bridges = bridges.flatMap { bridge -> [Bridge] in
+            guard bridge.kind == .service, let parts = Self.parts(of: bridge.points, outside: boxes) else { return [bridge] }
+            return parts.map { Bridge(kind: bridge.kind, level: bridge.level, points: $0, isRamp: bridge.isRamp, wet: bridge.wet) }
+        }
+        map.groundRoads = groundRoads.flatMap { road -> [(kind: RoadKind, points: [Point], isRamp: Bool)] in
+            guard road.kind == .service, let parts = Self.parts(of: road.points, outside: boxes) else { return [road] }
+            return parts.map { (road.kind, $0, road.isRamp) }
+        }
+        return map
+    }
+
+    /// The stretches of a line outside every one of `boxes`; `nil` when it
+    /// reaches into none.
+    private static func parts(of points: [Point], outside boxes: [Bounds]) -> [[Point]]? {
+        var parts: [[Point]] = [], last: Point?, isCut = false
+        for (a, b) in zip(points, points.dropFirst()) {
+            func at(_ share: Double) -> Point {
+                share == 0 ? a : share == 1 ? b : Point(x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share)
+            }
+            // The shares of this leg inside each box, from the least.
+            let inside = boxes.compactMap { box -> (from: Double, to: Double)? in
+                var from = 0.0, to = 1.0
+                for (start, step, low, high) in [(a.x, b.x - a.x, box.minX, box.maxX), (a.z, b.z - a.z, box.minZ, box.maxZ)] {
+                    if step == 0 {
+                        if start <= low || start >= high { return nil }
+                    } else {
+                        let ends = ((low - start) / step, (high - start) / step)
+                        from = max(from, min(ends.0, ends.1))
+                        to = min(to, max(ends.0, ends.1))
+                    }
+                }
+                return from < to ? (from, to) : nil
+            }.sorted { $0.from < $1.from }
+            isCut = isCut || !inside.isEmpty
+            var done = 0.0
+            for (from, to) in inside.map({ ($0.from, $0.to) }) + [(1.0, 1.0)] {
+                if from > done {
+                    let start = at(done), end = at(from)
+                    if let last, last == start { parts[parts.count - 1].append(end) } else { parts.append([start, end]) }
+                    last = end
+                }
+                done = max(done, to)
+            }
+        }
+        return isCut ? parts : nil
     }
 }

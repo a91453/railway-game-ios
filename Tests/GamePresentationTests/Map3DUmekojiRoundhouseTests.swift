@@ -149,8 +149,11 @@ final class Map3DUmekojiRoundhouseTests: XCTestCase {
         XCTAssertGreaterThan(stays, 60)
         XCTAssertGreaterThan(neighbour, 1, "a building in it")
         // The shed's own outline (way 45408134) goes, those it bends round
-        // do not.
-        XCTAssertEqual(gone.count, 1)
+        // do not. Decision 2328: the museum's own hall and entrance
+        // (relation 15752395) go too, for the landmark that stands there now.
+        let museums = [SIMD2<Float>(-99.2, -91.3), SIMD2(-3.5, 67.8)]
+        XCTAssertEqual(gone.filter { at in !museums.contains { hypot(at.x - $0.x, at.y - $0.y) < 1 } }.count, 1)
+        XCTAssertEqual(gone.count, 3)
         XCTAssertEqual(kept, 2)
     }
 

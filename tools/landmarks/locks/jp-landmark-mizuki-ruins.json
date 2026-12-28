@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-mizuki-ruins: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-mizuki-ruins" : {
+      "hash" : "49ed48e5bacec0d5",
+      "triangles" : 5116
+    },
+    "jp-landmark-mizuki-ruins-far" : {
+      "hash" : "9d3b7f31b042b3e7",
+      "triangles" : 2208
+    }
+  }
+}

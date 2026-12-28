@@ -405,5 +405,8 @@ extension Map3DLandmarkRegistry {
         Map3DSuitaBrewery.registration,
         Map3DNijoCastle.registration,
         Map3DOtoriTaisha.registration,
+        Map3DKyotoRailwayMuseum.registration,
+        Map3DMizukiRuins.registration,
+        Map3DTsunoShrine.registration,
     ]
 }

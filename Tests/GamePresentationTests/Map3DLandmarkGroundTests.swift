@@ -414,6 +414,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and stairs, and 2.6 m or more under every pane of the brewery, which
         // has no yard of its own (`Map3DDecision2321LandmarksTests`).
         "tw-landmark-tamsui-lovers-bridge", "jp-landmark-suita-brewery",
+        // Decision 2328, the Kyoto Railway Museum's hall (`sink` 3.6 m) and
+        // Tsuno Shrine (`baseHeight`): the street at the hall's edge is 0.6 m
+        // over the floor at its middle, inside its walls and under every
+        // pane; the shrine's middle is taken for the floor of courts metres
+        // apart in height, before the hill is cut away. As the map draws
+        // them the ground is over none of the shrine's paving, before and
+        // after the lines beside them are bought
+        // (`Map3DDecision2328LandmarksTests`).
+        "jp-landmark-kyoto-railway-museum-main-hall", "jp-landmark-tsuno-shrine",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
