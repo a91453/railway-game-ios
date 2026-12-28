@@ -401,5 +401,7 @@ extension Map3DLandmarkRegistry {
         Map3DBaishatunGongtianTemple.registration,
         Map3DBaishatunGongtianGate.registration,
         Map3DSuitaBrewery.registration,
+        Map3DNijoCastle.registration,
+        Map3DOtoriTaisha.registration,
     ]
 }

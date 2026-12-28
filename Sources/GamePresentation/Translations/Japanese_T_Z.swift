@@ -1161,6 +1161,7 @@ Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2
 Two Lines	2つの路線
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります
 Two narrow-body jets at the bridges, a 70-seat twin turboprop on a remote stand	搭乗橋にナローボディ機2機、沖止めに70席の双発ターボプロップ機1機
+Two new landmarks on the Kansai 3D map, each with its whole grounds: Nijo Castle in Kyoto, with its palaces, moat and garden, and Otori Taisha shrine in its wood beside the JR Hanwa Line in Sakai.	関西の3D地図に、敷地全体を再現した2つのランドマークが加わりました。御殿、内堀、庭園のある京都の二条城と、堺のJR阪和線沿いで森に囲まれた大鳥大社です。
 Two stations. Tap ✕ to stop building.	駅が2つできました。✕をタップして建設を終了してください。
 Two stations: enough for a line.	駅が2つあれば、路線を開業できます。
 Two towns, no railway yet. Lay track between them, build a station in each, open a line and watch its first fares come in.	2つの町に、まだ鉄道はありません。町の間に線路を敷き、それぞれに駅を建てて路線を開設し、最初の運賃が入ってくるのを見届けましょう。
