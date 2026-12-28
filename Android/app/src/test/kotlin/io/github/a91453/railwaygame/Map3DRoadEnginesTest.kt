@@ -159,8 +159,8 @@ class Map3DRoadEnginesTest {
     fun swiftSourcesMatchRawAndBareSha256Locks() {
         val locks = mapOf(
             "Map3DRoadBed.swift" to (
-                "89997f22e8cc0bf2812f839b9355272cce4348a96bf37ceb3ec82964277eae81" to
-                    "2ecd93c09eb5cc34860a7d87d71294ccfbf90cac37c6886a81946f09a55e65db"
+                "ff92be3006305774c9a1f67e07ede902e911260c8468e810763cc07a34848f77" to
+                    "425aa514d74f7125be377d78971fefde61830b219e9e7b3b9cb7615e6d0ac7e8"
                 ),
             "Map3DRoadSlope.swift" to (
                 "4906098f3012da5e98b059f40baaefb1945ce61b9c7e8f915e733d7cc4ac8c09" to
