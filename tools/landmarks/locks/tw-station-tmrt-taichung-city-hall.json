@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-taichung-city-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-taichung-city-hall" : {
+      "hash" : "6bfeca7db8e08feb",
+      "triangles" : 8960
+    },
+    "tw-station-tmrt-taichung-city-hall-far" : {
+      "hash" : "08f5d7788fd11ebd",
+      "triangles" : 3996
+    }
+  }
+}
