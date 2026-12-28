@@ -611,6 +611,10 @@ internal object Map3DRoadBedEngine {
         val bores: List<List<Section>>,
         val pieces: List<TrenchPiece>,
         val cells: Map<ChunkKey, List<Int>>,
+        /** Decision 2348: each piece's floor along it ([pieces]' is the middle of its two ends). */
+        val floors: List<Floor>,
+        /** Decision 2348: which of the [pieces] are the [bores]'. */
+        val borePieces: IntRange,
     ) {
         data class Section(
             val rail: Vec3,
@@ -625,6 +629,16 @@ internal object Map3DRoadBedEngine {
         }
 
         data class TrenchPiece(val ring: List<Point>, val floor: Float, val along: Vec3)
+
+        /** Decision 2348: a piece's floor, from the height at one end of it to that at the other; level where the two are the same place. */
+        data class Floor(val from: Vec3, val to: Vec3) {
+            fun height(x: Float, z: Float): Float {
+                val way = to - from
+                val length = way.x * way.x + way.z * way.z
+                if (!(length > 0f)) return from.y
+                return from.y + way.y * SwiftMath.min(SwiftMath.max(((x - from.x) * way.x + (z - from.z) * way.z) / length, 0f), 1f)
+            }
+        }
 
         val isEmpty: Boolean get() = pieces.isEmpty()
 
@@ -657,7 +671,7 @@ internal object Map3DRoadBedEngine {
             const val CLEARANCE: Float = 0.45f
             const val TRACK_COVER_CELL: Float = 32f
 
-            val EMPTY = Trenches(emptyList(), emptyList(), emptyList(), emptyList(), emptyMap())
+            val EMPTY = Trenches(emptyList(), emptyList(), emptyList(), emptyList(), emptyMap(), emptyList(), IntRange.EMPTY)
 
             fun trackCoverKey(x: Float, z: Float): ChunkKey =
                 ChunkKey(
@@ -671,7 +685,10 @@ internal object Map3DRoadBedEngine {
                 bores: List<List<Section>> = emptyList(),
             ): Trenches {
                 val builtPieces = mutableListOf<TrenchPiece>()
-                for (run in runs + bores) {
+                val builtFloors = mutableListOf<Floor>()
+                var firstBore: Int? = null
+                for ((number, run) in (runs + bores).withIndex()) {
+                    if (number == runs.size) firstBore = builtPieces.size
                     for (i in 0 until run.size - 1) {
                         val a = run[i]
                         val b = run[i + 1]
@@ -685,9 +702,11 @@ internal object Map3DRoadBedEngine {
                         val along = Vec3(b.rail.x - a.rail.x, 0f, b.rail.z - a.rail.z).normalized
                         if (ring.size >= 3 && along != null) {
                             builtPieces.add(TrenchPiece(ring, (a.floorHeight + b.floorHeight) / 2f, along))
+                            builtFloors.add(Floor(Vec3(a.rail.x, a.floorHeight, a.rail.z), Vec3(b.rail.x, b.floorHeight, b.rail.z)))
                         }
                     }
                 }
+                val borePieces = (firstBore ?: builtPieces.size) until builtPieces.size
                 val ends = LinkedHashMap<ChunkKey, MutableList<Pair<Section, Vec3>>>()
                 for (run in runs) {
                     if (run.size < 2) continue
@@ -707,13 +726,37 @@ internal object Map3DRoadBedEngine {
                             val ring = hull(corners.map { Point(it.x.toDouble(), it.z.toDouble()) })
                             if (ring.size >= 3) {
                                 builtPieces.add(TrenchPiece(ring, (end.floorHeight + otherSection.floorHeight) / 2f, along))
+                                val low = Vec3(end.rail.x, SwiftMath.min(end.floorHeight, otherSection.floorHeight), end.rail.z)
+                                builtFloors.add(Floor(low, low))
                             }
                         }
                         ends.getOrPut(key) { mutableListOf() }.add(end to along)
                     }
                 }
+                return Trenches(runs, portalEnds, bores, builtPieces, cellsOf(builtPieces), builtFloors, borePieces)
+            }
+
+            /**
+             * Exact port of `Map3DTrenches.init(cutouts:lowFloors:)` (decisions 1241 and 2348): openings
+             * punched out of the ground; [lowFloors], the lowest thing drawn in each, where that is not its floor.
+             */
+            fun fromCutouts(cutouts: List<TrenchPiece>, lowFloors: List<Float>? = null): Trenches {
+                val builtPieces = mutableListOf<TrenchPiece>()
+                val builtFloors = mutableListOf<Floor>()
+                for ((at, cutout) in cutouts.withIndex()) {
+                    val ring = hull(cutout.ring)
+                    if (ring.size < 3) continue
+                    builtPieces.add(TrenchPiece(ring, cutout.floor, cutout.along))
+                    val level = Vec3(0f, lowFloors?.get(at) ?: cutout.floor, 0f)
+                    builtFloors.add(Floor(level, level))
+                }
+                return Trenches(emptyList(), emptyList(), emptyList(), builtPieces, cellsOf(builtPieces), builtFloors, IntRange.EMPTY)
+            }
+
+            /** The pieces by the [TRACK_COVER_CELL] squares their boxes touch. */
+            private fun cellsOf(pieces: List<TrenchPiece>): Map<ChunkKey, List<Int>> {
                 val builtCells = LinkedHashMap<ChunkKey, MutableList<Int>>()
-                for ((index, piece) in builtPieces.withIndex()) {
+                for ((index, piece) in pieces.withIndex()) {
                     var minX = Double.POSITIVE_INFINITY
                     var maxX = Double.NEGATIVE_INFINITY
                     var minZ = Double.POSITIVE_INFINITY
@@ -732,7 +775,7 @@ internal object Map3DRoadBedEngine {
                         }
                     }
                 }
-                return Trenches(runs, portalEnds, bores, builtPieces, builtCells)
+                return builtCells
             }
 
             fun holds(ring: List<Point>, p: Point): Boolean {
