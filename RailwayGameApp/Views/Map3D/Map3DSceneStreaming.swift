@@ -136,7 +136,7 @@ final class Map3DTrainModels {
 /// Decision 608: the 3D map's train and street models on the GPU, one
 /// buffer each, made once off the main thread and never changed, so any
 /// thread may read them; the CPU keeps the pack without its vertices
-/// (names, vertex counts, bounds, lamps, destination signs) and the glass
+/// (names, vertex counts, bounds, lamps) and the glass
 /// the transparent-glass pass sorts each frame, taken before the
 /// vertices are let go of.
 /// Decision 750: each model's buffer made the first time it is drawn

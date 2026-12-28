@@ -104,7 +104,6 @@ final class Map3DModelPackBatchedTests: XCTestCase {
 
         // What the pack keeps without its vertices.
         XCTAssertEqual(batched.pack.locked, whole.pack.locked, label, file: file, line: line)
-        XCTAssertEqual(batched.pack.headSigns, whole.pack.headSigns, label, file: file, line: line)
         XCTAssertEqual(batched.pack.christmas, whole.pack.christmas, label, file: file, line: line)
         XCTAssertEqual(batched.pack.paintFamilies, whole.pack.paintFamilies, label, file: file, line: line)
         XCTAssertEqual(batched.pack.pedestrianModels, whole.pack.pedestrianModels, label, file: file, line: line)
@@ -163,7 +162,6 @@ final class Map3DModelPackBatchedTests: XCTestCase {
         XCTAssertEqual(mine.closedCCW, other.closedCCW, label, file: file, line: line)
         XCTAssertEqual(mine.pack.models.map(\.name), other.pack.models.map(\.name), label, file: file, line: line)
         XCTAssertEqual(mine.pack.models.map(\.vertexCount), other.pack.models.map(\.vertexCount), label, file: file, line: line)
-        XCTAssertEqual(mine.pack.headSigns, other.pack.headSigns, label, file: file, line: line)
         XCTAssertEqual(mine.pack.christmas, other.pack.christmas, label, file: file, line: line)
         XCTAssertEqual(mine.pack.paintFamilies, other.pack.paintFamilies, label, file: file, line: line)
         XCTAssertEqual(mine.pack.pedestrianModels, other.pack.pedestrianModels, label, file: file, line: line)
@@ -186,7 +184,6 @@ final class Map3DModelPackBatchedTests: XCTestCase {
         let whole = try whole(Map3DModelPack.standard, in: wholeCaches)
         XCTAssertGreaterThan(whole.pack.models.count, 1_000)
         XCTAssertFalse(whole.pack.doorRigs.isEmpty)
-        XCTAssertFalse(whole.pack.headSigns.isEmpty)
         XCTAssertFalse(whole.glass.isEmpty)
         try assertSame(batched, in: batchedCaches, as: whole, in: wholeCaches, "standard")
 
@@ -212,7 +209,7 @@ final class Map3DModelPackBatchedTests: XCTestCase {
     // MARK: - Any size of batch
 
     /// Groups from all through the pack: the styles' cars, the street's
-    /// furniture, running sets with doors and signs, whole formations and
+    /// furniture, running sets with doors, whole formations and
     /// the kits after them.
     private func someGroups() -> [@Sendable () -> [Map3DModelPack.Model]] {
         let groups = Map3DModelPack.recipeGroups(styles: Map3DTrainStyle.all)
@@ -232,7 +229,6 @@ final class Map3DModelPackBatchedTests: XCTestCase {
         let whole = try whole(Map3DModelPack(recipes: recipes, baked: true), in: wholeCaches)
         XCTAssertFalse(whole.pack.lights.isEmpty)
         XCTAssertFalse(whole.pack.doorRigs.isEmpty)
-        XCTAssertFalse(whole.pack.headSigns.isEmpty)
         XCTAssertNotNil(whole.doors)
         var largest: [Int] = []
         for size in [1, 3, 7, groups.count, groups.count + 5, 0] {
@@ -247,28 +243,6 @@ final class Map3DModelPackBatchedTests: XCTestCase {
         XCTAssertLessThan(largest[1], largest[3])
         XCTAssertEqual(largest[3], whole.pack.models.reduce(0) { $0 + $1.vertexCount })
         XCTAssertEqual(largest[5], largest[0])
-    }
-
-    /// A model's sign is the last model of its name's
-    /// (``Map3DHeadSign/anchors(in:)``): the same set made in two batches
-    /// keeps its signs on the second's cars alone, as the whole pack does.
-    func testASetMadeTwiceKeepsItsSignsOnTheLastAsTheWholePackDoes() throws {
-        let all = Map3DModelPack.recipeGroups(styles: Map3DTrainStyle.all)
-        let signed = try XCTUnwrap(all.first { group in
-            !Map3DHeadSign.anchors(in: group()).isEmpty
-        })
-        let groups = [signed, all[0], signed]
-        let recipes = groups.flatMap { $0() }
-        let wholeCaches = try makeCaches()
-        let whole = try whole(Map3DModelPack(recipes: recipes, baked: true), in: wholeCaches)
-        let first = signed().count
-        XCTAssertFalse(whole.pack.headSigns.isEmpty)
-        XCTAssertTrue(whole.pack.headSigns.keys.allSatisfy { $0 >= first })
-        for size in [1, 2, 3] {
-            let caches = try makeCaches()
-            let batched = try XCTUnwrap(Map3DModelPack.batched(groups: groups, in: caches, groupsABatch: size))
-            try assertSame(batched, in: caches, as: whole, in: wholeCaches, "\(size) a batch")
-        }
     }
 
     /// A pack with no doors and no windows writes no doors' file and
