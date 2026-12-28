@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -30,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.DisplayTextEngine.DisplayLanguage
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
+import io.github.a91453.railwaygame.PhotoCompositionGrid
 import io.github.a91453.railwaygame.PhotoExposureBias
 import io.github.a91453.railwaygame.PhotoLensPreset
 import io.github.a91453.railwaygame.PhotoLightingOverride
@@ -87,12 +92,14 @@ internal fun photoTipTakesTheRows(height: Dp, isTipOpen: Boolean): Boolean = isT
 
 /**
  * Decision 2325: the photo mode's buttons over the 3D map, as iOS's `Map3DPhotoBar` and
- * `Map3DPostcardGuide`. A tap on the map puts all of them away and brings them back; none is ever in a
- * picture, which is the map's own drawing. Nothing here moves by itself, so there is no motion to reduce.
+ * `Map3DPostcardGuide`. A tap on the map puts all of them away and brings them back, and leaves the
+ * composition lines (decision 2333); none is ever in a picture, which is the map's own drawing. Nothing here moves by itself, so there is no motion to reduce.
  */
 @Composable
 internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: () -> Unit, onShutter: () -> Unit) {
     val look = mode.look ?: return
+    // Decision 2333: under the buttons and there without them.
+    if (mode.grid != PhotoCompositionGrid.OFF) CompositionGrid(mode.grid)
     if (!mode.showsControls) {
         // The buttons are away; a finger goes through to the map, and TalkBack finds the way back.
         val show = stringResource(R.string.photo_controls_show)
@@ -113,8 +120,22 @@ internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: (
             val height = maxHeight
             Row(
                 Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
+                val words = DisplayLanguage.fromAdvisorLanguage(language)
+                AlongHudIconTile(
+                    glyph = AlongGlyph.PhotoGrid,
+                    contentDescription = PhotoCompositionGrid.name(words),
+                    isActive = mode.grid != PhotoCompositionGrid.OFF,
+                    saysSelection = false,
+                    circular = true,
+                    onClick = mode::changeGrid,
+                    modifier = Modifier.testTag("photoModeGrid").semantics {
+                        stateDescription = mode.grid.title(words)
+                        // The tile's own tap, with these words for it.
+                        onClick(label = PhotoCompositionGrid.hint(words), action = null)
+                    },
+                )
                 AlongHudIconTile(
                     glyph = AlongGlyph.Close,
                     contentDescription = stringResource(R.string.photo_mode_close),
@@ -161,6 +182,24 @@ internal fun PhotoModeBar(mode: PhotoMode, language: AdvisorLanguage, onClose: (
                     Reset(isOn = look.isChanged, mode::reset)
                 }
             }
+        }
+    }
+}
+
+/**
+ * Decision 2333: the composition lines, over the whole map as the picture is. For the eye alone: no
+ * finger and no TalkBack finds them, and the shutter reads the map's own texture, which they are not in.
+ */
+@Composable
+private fun CompositionGrid(grid: PhotoCompositionGrid) {
+    Canvas(Modifier.fillMaxSize()) {
+        val path = Path()
+        for (line in grid.lines(size.width.toDouble(), size.height.toDouble())) {
+            path.moveTo((line.x1 * size.width).toFloat(), (line.y1 * size.height).toFloat())
+            path.lineTo((line.x2 * size.width).toFloat(), (line.y2 * size.height).toFloat())
+        }
+        for (stroke in PhotoCompositionGrid.STROKES) {
+            drawPath(path, Color(stroke.rgb).copy(alpha = stroke.opacity.toFloat()), style = Stroke(stroke.width.dp.toPx()))
         }
     }
 }

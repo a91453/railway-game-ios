@@ -786,6 +786,8 @@ These stations have an island platform between their two tracks in real life, bu
 These two points are too far apart in height for one stretch. Pick points at more similar heights.	2地点の高低差が大きすぎて1区間ではつなげません。高さの近い地点を選んでください。
 Third Class	三等駅
 Third rail and overhead lines have no through track here.	ここでは第三軌条と架空線の路線は直通できません。
+Thirds	三分割
+Thirds and Center Cross	三分割と中央の十字
 This	今期
 This building does not come in that look.	この建物にその外観はありません。
 This challenge cannot be started here.	このチャレンジはここでは始められません。

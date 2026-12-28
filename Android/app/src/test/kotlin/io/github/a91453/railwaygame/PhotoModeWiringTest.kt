@@ -169,7 +169,7 @@ class PhotoModeWiringTest {
 
     @Test
     fun whatDecidesHasNoAndroidInIt() {
-        for (file in listOf("PhotoMode.kt", "PhotoLighting3D.kt", "PhotoPostcards.kt")) {
+        for (file in listOf("PhotoMode.kt", "PhotoLighting3D.kt", "PhotoPostcards.kt", "PhotoCompositionGrid.kt")) {
             assertFalse(file, Regex("import android[.]|import androidx[.]compose[.](ui|foundation)").containsMatchIn(source(file)))
         }
     }
@@ -184,7 +184,7 @@ class PhotoModeWiringTest {
         assertTrue(screen.contains("if (!photoMode.isOpen) CompositionLocalProvider("))
         assertTrue(screen.contains("if (!photoMode.isOpen) SpeedLinesOverlay("))
         val bar = source("ui/components/PhotoModeBar.kt")
-        assertTrue("away, nothing is drawn", bar.indexOf("if (!mode.showsControls) {") in 1 until bar.indexOf("AlongSafeHudBox {"))
+        assertTrue("away, no button is drawn", bar.indexOf("if (!mode.showsControls) {") in 1 until bar.indexOf("AlongSafeHudBox {"))
         // Saved whatever is pressed next.
         assertTrue(source("PhotoModeHost.kt").contains("withContext(NonCancellable) { shutter.press() }"))
         assertTrue(source("PhotoPictures.kt").contains("MediaStore.Images.Media.IS_PENDING"))
