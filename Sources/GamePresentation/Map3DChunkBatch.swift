@@ -208,6 +208,76 @@ public enum Map3DSignBatch {
     }
 }
 
+/// Decision 2364: the landmarks made of a shared mesh (decision 1989) of
+/// every chunk drawn, a draw a mesh and not one a mesh and chunk.
+///
+/// A landmark follows its chunk: near or far with it, seen through where a
+/// cone crosses it, dissolving in with it. So a draw holds only instances
+/// whose chunks agree on the first two, the solid ones before the ones seen
+/// through (one change of pipeline), and a chunk still dissolving in, whose
+/// strength is its own, keeps its own draws for those 0.28 seconds.
+public struct Map3DLandmarkBatch: Equatable, Sendable {
+    /// One chunk's instances of one prototype.
+    public struct Entry: Equatable, Sendable {
+        /// The chunk's instance buffer, by its place in the frame's list.
+        public let source: Int
+        public let prototype: Int
+        /// Whether the chunk is drawn in full, else from afar.
+        public let near: Bool
+        public let first: Int
+        public let count: Int
+        public let seen: Bool
+        public let reveal: Float
+
+        public init(source: Int, prototype: Int, near: Bool, first: Int, count: Int, seen: Bool = false, reveal: Float = 1) {
+            self.source = source
+            self.prototype = prototype
+            self.near = near
+            self.first = first
+            self.count = count
+            self.seen = seen
+            self.reveal = reveal
+        }
+    }
+
+    /// One draw: the mesh, how it shows, and its instances in the merged
+    /// buffer.
+    public struct Draw: Equatable, Sendable {
+        public let prototype: Int
+        public let near: Bool
+        public let seen: Bool
+        public let first: Int
+        public let count: Int
+    }
+
+    /// What to copy into the merged buffer.
+    public let batch: Map3DPropBatch
+    /// The solid draws, then those seen through.
+    public let draws: [Draw]
+    /// The instances of chunks still dissolving in, from their own buffers.
+    public let revealing: [Entry]
+
+    /// `seesThrough` and `reveals`: whether there is a pipeline for each;
+    /// without it, its instances are drawn solid.
+    public init(_ entries: [Entry], seesThrough: Bool = true, reveals: Bool = true) {
+        var solid: [Map3DPropBatch.Run] = [], through: [Map3DPropBatch.Run] = [], revealing: [Entry] = []
+        for entry in entries where entry.count > 0 {
+            if !entry.seen, reveals, entry.reveal < 0.999 {
+                revealing.append(entry)
+                continue
+            }
+            let seen = entry.seen && seesThrough
+            // One number a mesh and look, read back from the draws below.
+            let run = Map3DPropBatch.Run(source: entry.source, model: entry.prototype * 4 + (entry.near ? 2 : 0) + (seen ? 1 : 0),
+                                         first: entry.first, count: entry.count)
+            if seen { through.append(run) } else { solid.append(run) }
+        }
+        batch = Map3DPropBatch(solid + through)
+        draws = batch.draws.map { Draw(prototype: $0.model / 4, near: $0.model & 2 != 0, seen: $0.model & 1 != 0, first: $0.first, count: $0.count) }
+        self.revealing = revealing
+    }
+}
+
 /// Decision 1212: static chunk metadata classifying whether a `shadows` mesh
 /// contains dark ground/AO shadows (`rgb == 0 && alpha > 0`) and/or glowing
 /// street light pools (`any(rgb > 0)`), computed once during `makeChunk` so the

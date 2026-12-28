@@ -928,6 +928,9 @@ constant float roadLamp = 0.5;
 // as exp(-d² / roadPool.z) of the metres from it.
 constant float3 roadPool = {0.08, 1.6, 28.0};
 constant float roadPoolCell = 24.0;
+// Decision 2364: less exp(-12² / roadPool.z), so a pool ends 12 m (half a
+// square) from its lamp, and a lamp no nearer than that adds nothing.
+constant float roadPoolCut = 0.005842;
 // Decision 1299: blend narrow road markings back into road asphalt between
 // 0.15 and 0.45 m/px so distant crosswalks and centre lines do not shimmer.
 constant float2 roadMarkFadeRange = {0.15, 0.45};
@@ -953,15 +956,16 @@ constant float3 windowWarm = {1.0, 0.784, 0.420};
 constant float3 nightWindowsFar = {0.25, 0.7, 1.4};
 
 // Decision 721: how much of the street lights' light reaches `at` on a
-// road: the nearest pools of the nine squares round it. Map3D phone
-// performance, step 5 (2026-12-03): exp falls as the distance grows, so the
-// brightest pool is the nearest lamp's: the nine squared distances, their
-// least, and one exp, not nine (the same light).
+// road. Map3D phone performance, step 5 (2026-12-03): exp falls as the
+// distance grows, so the brightest pool is the nearest lamp's: the squared
+// distances, their least, and one exp. Decision 2364: of the four squares
+// nearest `at`, not the nine round it: a lamp in any other is half a square
+// or more away, where its pool has ended (roadPoolCut).
 float map3dRoadPool(float2 at) {
-    float2 g = at / roadPoolCell, cell = floor(g);
+    float2 g = at / roadPoolCell, cell = floor(g - 0.5);
     float nearest = 1.0e30;
-    for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
+    for (int i = 0; i <= 1; i++) {
+        for (int j = 0; j <= 1; j++) {
             float2 c = cell + float2(float(i), float(j));
             // Decision 1233: `at` is the wrapped place; the square's own
             // number within a repeat (312 of 24 m) says where its pool is.
@@ -970,7 +974,7 @@ float map3dRoadPool(float2 at) {
             nearest = min(nearest, dot(off, off));
         }
     }
-    return roadPool.x + roadPool.y * exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z);
+    return roadPool.x + roadPool.y * max(exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z) - roadPoolCut, 0.0);
 }
 
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
@@ -1262,7 +1266,7 @@ static float2 map3dWetRoadPool(float2 at, float3 toEye) {
         }
     }
     float2 metres = float2(nearest, seen) * (roadPoolCell * roadPoolCell);
-    return float2(roadPool.x + roadPool.y * exp(-metres.x / roadPool.z), lampGlint.y * exp(-metres.y / lampGlint.x));
+    return float2(roadPool.x + roadPool.y * max(exp(-metres.x / roadPool.z) - roadPoolCut, 0.0), lampGlint.y * exp(-metres.y / lampGlint.x));
 }
 
 // The street lights' light on a road's face of colour `base`: in pools; on

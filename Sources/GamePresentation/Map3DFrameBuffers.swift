@@ -38,6 +38,9 @@ public struct Map3DFrameBuffers<Buffer> {
         /// Decision 1437: the city's kit layouts' instances close up, merged
         /// a prototype at a time (main and sun shadow).
         case cityKitBatch, cityKitShadowBatch
+        /// Decision 2364: the repeated landmarks' instances, merged the same
+        /// way (``Map3DLandmarkBatch``; main and sun shadow).
+        case landmarkBatch, landmarkShadowBatch
         /// Decision 1666: Wave B1 special, logistics, heavy and far-LOD
         /// passenger street vehicles drawn via lazy prototype buffers.
         case waveB1Vehicles
