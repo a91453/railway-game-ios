@@ -376,6 +376,7 @@ extension Map3DLandmarkRegistry {
         Map3DDaqingMRTStation.registration,
         Map3DSongzhuTRAStation.registration,
         Map3DSongzhuMRTStation.registration,
+        Map3DTaichungCityHallMRTStation.registration,
         Map3DTaichungTRAStation.registration,
         Map3DZuoyingStation.registration,
         Map3DGushanFerry.registration,
@@ -413,5 +414,7 @@ extension Map3DLandmarkRegistry {
         Map3DNMNSMainHall.registration,
         Map3DEarthquakeMuseum921.registration,
         Map3DRuisuiTropicMarker.registration,
+        Map3DTaichungCityHall.registration,
+        Map3DTaichungCityCouncil.registration,
     ]
 }

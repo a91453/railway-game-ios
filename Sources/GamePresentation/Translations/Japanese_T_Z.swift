@@ -488,6 +488,7 @@ The Sky Lantern Festival is next week, and Shifen and Pingxi will be packed. The
 The Sky Lantern Festival starts in {0} day{1}: {2}% more passengers at {3}. Add trains before it.	天燈祭りまであと{0}日：{3}で乗客が{2}%増えます。前もって増発しましょう。
 The TRA EMU700 and EMU800 commuter trains and the EMU900's middle cars have new, more detailed models on the 3D map.	台鉄のEMU700・EMU800区間車とEMU900の中間車が、3Dマップでより精細な新モデルになりました。
 The TRA Yilan Line (Badu–Su'ao, 27 stations) is now on sale on the Taiwan real-world map, with its real timetable, 8-car EMU sets, three yards, and the dedicated Ruifang station building.	台湾の実在の地図で台鉄宜蘭線（八堵〜蘇澳・27駅）が買収可能になり、実ダイヤ・8両区間車・3箇所の車両基地と瑞芳専用駅舎を収録しました。
+The Taichung Metro's Taichung City Hall station has its own 3D model, wave-shaped shells and all, and the City Hall and City Council stand beside it.	台中MRTの市政府駅に、波形の外壁まで再現した専用の3Dモデルが登場しました。隣には台中市政府庁舎と台中市議会の2つのランドマークも加わりました。
 The Taiwan High Speed Rail 700T has a new 3D model, with a rounded nose, a black front mask and wind shields beside the pantographs.	台湾高鉄700Tの3Dモデルを一新しました。丸みのある先頭部、黒い前面、パンタグラフ両脇の防風カバーを再現しています。
 The Taiwan High Speed Rail demo is now the same line as the one you can buy, with the same stations, real depots and real day of trains.	台湾高速鉄道のデモが、買収できる路線と同じ路線になりました。駅も、実在の車両基地も、1日のダイヤも同じです。
 The Taiwan High Speed Rail is for sale in a Taiwan game with realistic rules: buy it from Nangang to Zuoying with its viaducts, depots, land along the way and the real day of trains; it pays a monthly upkeep once bought.	リアルルールの台湾のゲームで台湾高速鉄道を買収できます。南港〜左営の高架橋、車両基地、沿線の土地、実際の1日分のダイヤをまとめて買い、以後は毎月維持費がかかります。

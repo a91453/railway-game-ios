@@ -436,6 +436,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the map lays it the ground is over none of their floors
         // (`Map3DDecision2340LandmarksTests`).
         "tw-landmark-921-earthquake-museum", "tw-landmark-ruisui-tropic-of-cancer-marker",
+        // Decision 2366: Taichung's City Hall, 256 m long, and City Council
+        // (`sink` 1.6 m each) on a gentle slope, which this measure reads in
+        // whole metres. As the map draws it, levelled, the ground is under
+        // every floor of theirs wherever the game begins
+        // (`Map3DDecision2366LandmarksTests`).
+        "tw-landmark-taichung-city-hall", "tw-landmark-taichung-city-council",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
