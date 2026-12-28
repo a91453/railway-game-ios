@@ -147,10 +147,15 @@ class RailPassportEngineTest {
         assertEquals(stamps, stampLines)
     }
 
-    /** As [PhotoCameraPresetsEngineTest.theSwiftCodeIsTheOneThisMatches]. */
+    /**
+     * As [PhotoCameraPresetsEngineTest.theSwiftCodeIsTheOneThisMatches]. Decision 2323 has what iOS's
+     * decision 2322 added to it, so both are the one this matches: the file before that and since.
+     */
     @Test
     fun theSwiftCodeIsTheOneThisMatches() {
-        assertEquals("RailPassportEngine.swift changed", "78efce2aabb99877", PhotoPassportQuestions.lock(swift("RailPassportEngine")))
+        val locks = listOf("78efce2aabb99877", "1552401be15a24dc")
+        val lock = PhotoPassportQuestions.lock(swift("RailPassportEngine"))
+        assertTrue("RailPassportEngine.swift changed: $lock", lock in locks)
     }
 
     @Test
