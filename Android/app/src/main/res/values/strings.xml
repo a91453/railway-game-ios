@@ -904,5 +904,25 @@
     <string name="passport_open_rail">See the railway passport</string>
     <string name="passport_tab_rail">Passport</string>
     <string name="passport_rail_subtitle">City stamps and landmark postcards</string>
-    <string name="passport_rail_hint">The day after your passenger trains call at a real station, it counts for that city\'s stamp. Postcards cannot be taken in this version yet.</string>
+    <string name="passport_rail_hint">The day after your passenger trains call at a real station, it counts for that city\'s stamp. For postcards, open photo mode on the 3D map and take pictures of the landmarks.</string>
+    <!-- Decision 2325: the 3D map's photo mode. -->
+    <string name="photo_mode_title">Photo mode</string>
+    <string name="photo_mode_open">Open photo mode</string>
+    <string name="photo_mode_close">Leave photo mode</string>
+    <string name="photo_controls_show">Show the photo buttons</string>
+    <string name="photo_hint">Tap the map to hide these buttons, and again to bring them back.</string>
+    <string name="photo_shutter">Take a photo</string>
+    <string name="photo_reset">Reset lens, exposure and light</string>
+    <string name="photo_light_fmt">Light: %1$s</string>
+    <string name="photo_light_live">Live</string>
+    <string name="photo_light_dawn">Dawn</string>
+    <string name="photo_light_noon">Noon</string>
+    <string name="photo_light_dusk">Dusk</string>
+    <string name="photo_light_night">Night</string>
+    <string name="photo_exposure_fmt">Exposure %1$s</string>
+    <string name="photo_exposure_darker">Decrease exposure</string>
+    <string name="photo_exposure_brighter">Increase exposure</string>
+    <string name="photo_exposure_zero">Set the exposure back to 0 EV</string>
+    <string name="photo_saved">Saved to your photos</string>
+    <string name="photo_not_saved">The photo could not be saved. Check that the device has free space.</string>
 </resources>

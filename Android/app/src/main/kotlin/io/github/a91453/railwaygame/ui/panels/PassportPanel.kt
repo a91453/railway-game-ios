@@ -80,7 +80,7 @@ class PassportPanelProps internal constructor(
 }
 
 @Composable
-private fun rememberPassportLanguage(): AdvisorLanguage {
+internal fun rememberPassportLanguage(): AdvisorLanguage {
     val locales = LocalConfiguration.current.locales
     return OperationalAdvisorLanguage.of(if (locales.isEmpty) null else locales[0].language)
 }

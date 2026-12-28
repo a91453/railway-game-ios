@@ -6,8 +6,8 @@ import io.github.a91453.railwaygame.PhotoPostcardSightlineEngine as Sight
 
 /**
  * Decision 2323: what the railway passport's page says, in the three languages, word for word as iOS's
- * decision 2322 (`Sources/GamePresentation/RailPassportPresenter.swift`). Its lines for the photo mode
- * ([text] of a [RailPassportPhotoEvaluator.Guidance], [apply]) wait for Android to have one.
+ * decision 2322 (`Sources/GamePresentation/RailPassportPresenter.swift`), and what the 3D map's photo
+ * mode says of the postcard near the camera (decision 2325).
  */
 internal class RailPassportPresenter(progress: RailPassportProgress, private val language: AdvisorLanguage) {
     /** The whole passport, from 0 to 1, and the big figure at the top. */
@@ -99,10 +99,10 @@ internal class RailPassportPresenter(progress: RailPassportProgress, private val
             id = spot.id,
             title = spot.title.text(language),
             isCollected = isCollected,
-            state = if (isCollected) language.pick("Collected", "已收集", "獲得済み") else language.pick("Not collected", "未收集", "未獲得"),
+            state = collected(isCollected, language),
             isFromTheTrain = isFromTheTrain,
             vantage = if (isFromTheTrain) language.pick("From a train window", "車窗可拍", "車窓から") else language.pick("Free camera", "自由鏡頭", "自由カメラ"),
-            settings = listOf(lens(spot), hour(spot.recommendedTimeOfDay, language), spot.recommendedEV.text).joinToString(" · "),
+            settings = settings(spot, language),
             tip = spot.tip.text(language),
         )
     }
@@ -126,6 +126,18 @@ internal class RailPassportPresenter(progress: RailPassportProgress, private val
             StationPassportRegion.KANSAI -> ExplorationBountyRegion.KANSAI
             StationPassportRegion.ROVANIEMI -> ExplorationBountyRegion.ROVANIEMI
         }.title(language)
+
+        fun collected(isCollected: Boolean, language: AdvisorLanguage): String =
+            if (isCollected) language.pick("Collected", "已收集", "獲得済み") else language.pick("Not collected", "未收集", "未獲得")
+
+        /** The lens, the hour and the exposure that suit a postcard. */
+        fun settings(spot: PostcardSpot, language: AdvisorLanguage): String =
+            listOf(lens(spot), hour(spot.recommendedTimeOfDay, language), spot.recommendedEV.text).joinToString(" · ")
+
+        /** For TalkBack, what a tap on the postcard does. */
+        fun tipHint(isOpen: Boolean, language: AdvisorLanguage): String =
+            if (isOpen) language.pick("Closes the tip.", "收起貼士。", "ヒントを閉じます。")
+            else language.pick("Shows how to take it.", "看怎麼拍。", "撮り方を表示します。")
 
         private fun lens(spot: PostcardSpot) = "${spot.recommendedLens.focalLength} mm"
 

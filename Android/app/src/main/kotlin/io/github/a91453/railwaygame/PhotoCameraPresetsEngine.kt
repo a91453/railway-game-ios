@@ -16,9 +16,8 @@ import io.github.a91453.railwaygame.Map3DFollowEngine.tanf
  * rule the same as iOS's decision 2315 (`Sources/GamePresentation/PhotoCameraPresets.swift`
  * and `PhotoExposureBias.swift`). Plain values: no Android, no renderer, no world.
  *
- * Left out, because Android has nothing yet that would read it: what each light draws at a
- * place's own sunrise and sunset, and the photo mode's memory of the camera it was opened with
- * (`PhotoComposition`). No screen reads this file yet. Change iOS first: the tests lock its source.
+ * The 3D map's photo mode chooses among them (decision 2325, [PhotoMode]); [PhotoLighting3D] is what
+ * each light draws. Change iOS first: the tests lock its source.
  */
 
 /** A lens by its 35 mm equivalent focal length, the widest first. */

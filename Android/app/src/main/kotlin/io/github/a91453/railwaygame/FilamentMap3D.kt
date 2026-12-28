@@ -8,6 +8,7 @@ package io.github.a91453.railwaygame
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -142,6 +143,9 @@ class Camera3DControlBridge {
     private var northHandler: (() -> Unit)? = null
     private var viewHandler: ((Float, Float, Float, Float) -> Unit)? = null
 
+    /** Decision 2325: the map as the photo mode uses it; `null` while there is none. */
+    internal var photo: PhotoMapView? = null
+
     internal fun bind(
         onPan: (Float, Float) -> Unit,
         onZoom: (Double) -> Unit,
@@ -162,6 +166,7 @@ class Camera3DControlBridge {
         focusHandler = null
         northHandler = null
         viewHandler = null
+        photo = null
     }
 
     fun panScreenDp(dxDp: Float, dyDp: Float) {
@@ -194,6 +199,14 @@ class Camera3DControlBridge {
     fun resetNorth() {
         northHandler?.invoke()
     }
+}
+
+/** Decision 2325: [PhotoMapPort] and what of the map is Android's own: its picture and the landmarks standing on it. */
+internal interface PhotoMapView : PhotoMapPort {
+    /** The picture last drawn, with nothing of the screen in it; `null` when there is none, or no memory for it. */
+    fun photograph(): PhotoPicture<Bitmap>?
+
+    fun landmarks(): PhotoLandmarks
 }
 
 /**
@@ -320,6 +333,11 @@ fun FilamentMap3D(
      * since last asked. Asked on the frames drawn, on the main thread.
      */
     takeOpeningShow: (() -> Boolean)? = null,
+    /**
+     * Decision 2325: a tap on the map while the photo mode is open, wherever it falls; no
+     * station is picked then. `null` picks stations.
+     */
+    onPhotoTap: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     // Decision 2287: Taiwan's landmarks and trains, installed with the game.
@@ -327,6 +345,7 @@ fun FilamentMap3D(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnLandmarksDrawn by rememberUpdatedState(onLandmarksDrawn)
     val latestOnStationTap by rememberUpdatedState(onStationTap)
+    val latestOnPhotoTap by rememberUpdatedState(onPhotoTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
     val latestOnCarPoseTrains by rememberUpdatedState(onCarPoseTrainsChange)
     val latestOnRideSound by rememberUpdatedState(onRideSound)
@@ -351,6 +370,7 @@ fun FilamentMap3D(
                     onStats = onStats,
                     onResolvedTrackedTrain = onResolvedTrackedTrain,
                     onStationTap = { stationIdx -> latestOnStationTap?.invoke(stationIdx) },
+                    onPhotoTap = { latestOnPhotoTap?.invoke() != null },
                     onCameraOrbit = { orbit -> latestOnCameraOrbit?.invoke(orbit) },
                     onCarPoseTrains = { ids -> latestOnCarPoseTrains?.invoke(ids) },
                     speedLines = speedLines,
@@ -550,6 +570,9 @@ fun FilamentMap3D(
     LaunchedEffect(controller, framingShiftX, framingShiftY) {
         controller.setFramingShift(framingShiftX, framingShiftY)
     }
+    LaunchedEffect(controller, regionalLandmarks) {
+        controller.listLandmarks(regionalLandmarks?.anchors.orEmpty().map { it.name })
+    }
     val appliedInitialFocus = remember(controller) { booleanArrayOf(false) }
     // Decision 1838: the preset's place on the live world's own map (Taipei's without a
     // session), looked at again when another map or another scene origin takes the screen.
@@ -622,6 +645,7 @@ fun FilamentMap3D(
         cameraBridge?.bind(controller::panByDp, controller::zoomByFactor, controller::focusKeepingOrbit, controller::turnNorth) { x, y, z, distance ->
             controller.focusAt(x, z, distance, y, exitFollow = true)
         }
+        cameraBridge?.photo = controller
         onDispose {
             cameraBridge?.unbind()
         }
@@ -871,6 +895,8 @@ private class FilamentTaipeiController(
     private val onStats: (Stats3D) -> Unit,
     private val onResolvedTrackedTrain: (Long) -> Unit,
     private val onStationTap: (Int) -> Unit,
+    /** Decision 2325: takes a tap for the photo mode; `false` when it is closed. */
+    private val onPhotoTap: () -> Boolean = { false },
     private val onCameraOrbit: (CameraOrbitalState) -> Unit = {},
     private val onCarPoseTrains: (IntArray) -> Unit = {},
     private val speedLines: SpeedLinesState? = null,
@@ -879,7 +905,7 @@ private class FilamentTaipeiController(
     private val takeOpeningShow: () -> Boolean = { false },
     private val runtimeGuard: RuntimeMemoryThermalController? = null,
     private val onGraphicsProbeChange: (GraphicsBackend3D?) -> Unit = {},
-) {
+) : PhotoMapView {
     private val appContext: Context = context.applicationContext
     private class GpuMesh(
         val vertexBuffer: VertexBuffer,
@@ -1011,6 +1037,109 @@ private class FilamentTaipeiController(
     private var ground: TerrainHeights3D? = null
     private var distance = 580.0
     private var currentPreset = CameraPreset3D.TAIPEI
+
+    // Decision 2325: what the photo mode lends the frames while it is open: an angle held at every
+    // distance, a lens, and a light. [tilt] and GameCore's own light are never written by it.
+    private var photoOn = false
+    private var photoPitchDeg = 27.0
+    private var photoLens: PhotoLensPreset? = null
+    private var photoLight = PhotoLightingOverride.FOLLOW_WORLD
+    private var photoExposure = PhotoExposureBias.ZERO
+    private var listedLandmarks: Set<String> = emptySet()
+    private var drawnLens = 0f
+
+    /** How near and far the camera goes. */
+    private val distances get() = if (photoOn) PhotoCamera3D.PHOTO_DISTANCES else PhotoCamera3D.MAP_DISTANCES
+
+    /** How much less a finger moves a longer lens than the map's own. */
+    private fun lensReach(): Double =
+        photoLens?.let { PhotoCamera3D.reach(PhotoMode.lensDegrees(it), stillLens().toDouble()) } ?: 1.0
+
+    private fun isFollowingTrain(): Boolean = currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId != null
+
+    override fun stand(): PhotoStand? {
+        if (destroyed || !surfaceView.isAvailable || viewportWidth <= 1 || viewportHeight <= 1) return null
+        val heights = PhotoPostcards.ground(ground)
+        return PhotoStand(
+            camera = PhotoCamera3D(targetX, targetY, targetZ, yawDeg, distance, if (photoOn) photoPitchDeg else null, photoLens),
+            seenPitchDeg = pitchDeg,
+            // Not the last frame's while one is chosen: a second choice may come before it is drawn.
+            lensDegrees = photoLens?.let(PhotoMode::lensDegrees) ?: stillLens().toDouble(),
+            viewport = Map3DFollowEngine.Viewport(viewportWidth.toFloat(), viewportHeight.toFloat()),
+            isFollowing = isFollowingTrain(),
+            ground = heights::height,
+        )
+    }
+
+    override fun show(camera: PhotoCamera3D) {
+        if (destroyed) return
+        stopNorthTurn()
+        photoOn = true
+        targetX = camera.targetX
+        targetY = camera.targetY
+        targetZ = camera.targetZ
+        yawDeg = camera.yawDeg
+        distance = camera.distance.coerceIn(distances)
+        photoPitchDeg = PhotoCamera3D.heldPitch(camera.pitchDeg ?: pitchDeg)
+        photoLens = camera.lens
+        refreshPitch()
+        framePacer.noteMotion(System.nanoTime())
+        maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
+    }
+
+    override fun light(light: PhotoLightingOverride, exposure: PhotoExposureBias) {
+        photoLight = light
+        photoExposure = exposure
+        // The hemisphere's colours are made anew for it, and a paused game draws it at once.
+        lastIblHour = Float.NaN
+        framePacer.noteMotion(System.nanoTime())
+    }
+
+    override fun end() {
+        photoOn = false
+        photoLens = null
+        distance = distance.coerceIn(distances)
+        light(PhotoLightingOverride.FOLLOW_WORLD, PhotoExposureBias.ZERO)
+        if (!destroyed) refreshPitch()
+    }
+
+    override fun sight(): PhotoSight? {
+        if (destroyed) return null
+        val eye = eyeSeen ?: return null
+        val seen = PhotoPostcards.camera(eye, drawnLens.toDouble(), viewportWidth, viewportHeight) ?: return null
+        val id = trackedTrainId.takeIf { isFollowingTrain() }
+        val isUnderground = id != null && rideSound.isNoseInTunnel(latestFrame?.carPoses?.posesFor(id)?.firstOrNull()?.visibility)
+        return PhotoSight(
+            seen,
+            when {
+                id == null -> PhotoPostcardSightlineEngine.Place.FREE
+                isUnderground -> PhotoPostcardSightlineEngine.Place.UNDERGROUND_TRACK
+                else -> PhotoPostcardSightlineEngine.Place.TRACK
+            },
+        )
+    }
+
+    override fun photograph(): PhotoPicture<Bitmap>? {
+        if (destroyed || !surfaceView.isAvailable) return null
+        val seen = sight()
+        return try {
+            // The map draws into a texture of its own, so none of the screen's buttons are in it.
+            surfaceView.bitmap?.let { PhotoPicture(it, seen) }
+        } catch (e: OutOfMemoryError) {
+            Log.w(TAG, "No memory for a picture of the map", e)
+            null
+        }
+    }
+
+    override fun landmarks(): PhotoLandmarks {
+        val bundled = if (taipeiDecorVisible && landmarkEntity != 0) BUNDLED_TAIPEI_LANDMARKS else emptySet()
+        return PhotoLandmarks.of(drawn = regionalLandmarkNames() + bundled, listed = listedLandmarks)
+    }
+
+    /** What landmarks the region's installed scenes have. */
+    fun listLandmarks(names: List<String>) {
+        listedLandmarks = names.toHashSet()
+    }
     // Decision 1419: the followed train's own number (`null`: none chosen yet),
     // looked up in each frame; its row moves when trains are added or removed.
     private var trackedTrainId: Long? = null
@@ -1856,7 +1985,7 @@ private class FilamentTaipeiController(
         targetX = x.toDouble()
         targetY = y.toDouble()
         targetZ = z.toDouble()
-        if (dist != null) distance = dist.toDouble().coerceIn(110.0, 5200.0)
+        if (dist != null) distance = dist.toDouble().coerceIn(distances)
         maybeRequestCorridor(x, z)
     }
 
@@ -2157,11 +2286,17 @@ private class FilamentTaipeiController(
         if (!factor.isFinite() || factor <= 0.0) return
         framePacer.noteTouch(System.nanoTime())
         if (railLevelEye != null) return
-        distance = (distance * factor).coerceIn(110.0, 5200.0)
+        distance = (distance * factor).coerceIn(distances)
     }
 
     /** Decision 1918: the angle the camera is drawn at, from its orbit, its lean, its distance and the ground under it. */
     private fun refreshPitch() {
+        if (photoOn) {
+            pitchDeg = PhotoCamera3D.clearPitch(photoPitchDeg, targetX, targetY, targetZ, yawDeg, distance) { x, z ->
+                ground?.heightAt(x, z) ?: Double.NaN
+            }
+            return
+        }
         pitchDeg = tilt.clearPitchDeg(targetX, targetY, targetZ, yawDeg, distance, ground)
     }
 
@@ -2170,7 +2305,7 @@ private class FilamentTaipeiController(
         tiltDragStartZ = targetZ
         tiltDragStartDistance = distance
         // From so far out that no lean shows, two fingers only move and zoom.
-        val leans = ev.pointerCount == 2 && Map3DTilt.leanShare(distance) > 0.0
+        val leans = ev.pointerCount == 2 && (photoOn || Map3DTilt.leanShare(distance) > 0.0)
         tiltDrag = if (!leans) null else TwoFingerTilt(
             ev.getX(0) / density, ev.getY(0) / density, ev.getX(1) / density, ev.getY(1) / density,
         )
@@ -2195,7 +2330,11 @@ private class FilamentTaipeiController(
         // Decision 1938: each move from the angle seen, which the ground may hold up.
         val drop = drag.drop(y0, y1)
         refreshPitch()
-        tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)
+        if (photoOn) {
+            photoPitchDeg = PhotoCamera3D.heldPitch(pitchDeg + (drop - tiltDragLastDp) * Map3DTilt.LEAN_DEGREES_PER_DP * lensReach())
+        } else {
+            tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)
+        }
         tiltDragLastDp = drop
         refreshPitch()
         return true
@@ -2203,7 +2342,7 @@ private class FilamentTaipeiController(
 
     private fun panByPixels(panX: Float, panY: Float) {
         if (railLevelEye != null) return
-        val scale = distance * 0.0014
+        val scale = distance * 0.0014 * lensReach()
         val rad = Math.toRadians(yawDeg)
         val rightX = cos(rad)
         val rightZ = sin(rad)
@@ -2229,7 +2368,7 @@ private class FilamentTaipeiController(
         viewportHeight = max(1, height)
         view.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
         appliedLens = Float.NaN
-        if (lensDegrees <= 0f || railLevelEye == null) lensDegrees = stillLens()
+        if (lensDegrees <= 0f || railLevelEye == null) lensDegrees = photoLens?.let { PhotoMode.lensDegrees(it).toFloat() } ?: stillLens()
         applyLens()
         Log.i(TAG, "onResized: ${viewportWidth}x${viewportHeight} vFov=$lensDegrees")
     }
@@ -2670,9 +2809,14 @@ private class FilamentTaipeiController(
                         if (isPanDrag) {
                             panByPixels(dx, dy)
                         } else if (railLevelEye == null) {
-                            yawDeg = (yawDeg + dx * 0.28) % 360.0
+                            val reach = lensReach().coerceAtMost(1.0)
+                            yawDeg = (yawDeg + dx * 0.28 * reach) % 360.0
                             refreshPitch()
-                            tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)
+                            if (photoOn) {
+                                photoPitchDeg = PhotoCamera3D.heldPitch(pitchDeg + dy * 0.24 * reach)
+                            } else {
+                                tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)
+                            }
                             refreshPitch()
                         }
                     } else if (ev.pointerCount >= 2) {
@@ -2700,7 +2844,7 @@ private class FilamentTaipeiController(
                         Log.d(TAG, "Palm-rejected / canceled touch stroke")
                     } else if (!tapDragExceeded && elapsed <= 320L) {
                         surfaceView.performClick()
-                        if (stationsSnapshot.isNotEmpty()) {
+                        if (!onPhotoTap() && stationsSnapshot.isNotEmpty()) {
                             val shiftX = if (appliedShiftX.isFinite()) appliedShiftX else 0f
                             val shiftY = if (appliedShiftY.isFinite()) appliedShiftY else 0f
                             val cameraState = seenOrbit().copy(shiftX = shiftX, shiftY = shiftY)
@@ -3019,6 +3163,9 @@ private class FilamentTaipeiController(
         val camDt = sinceLast.coerceIn(0.001f, 0.1f)
         lastCameraFrameNanos = frameTimeNanos
         followSpeed(frame, followedId, followedRow, sinceLast)
+        // Decision 2325: the photo mode's lens over whichever the camera has.
+        photoLens?.let { lensDegrees = PhotoMode.lensDegrees(it).toFloat() }
+        drawnLens = lensDegrees
         // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
         val seen = SpeedSense3D.sensed(
             railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
@@ -3055,7 +3202,8 @@ private class FilamentTaipeiController(
         }
         shaderTimeSec = (shaderTimeSec + dt * timeScale) % 3600f
 
-        val l = frame?.lighting3d
+        // Decision 2325: the game's own numbers, or those the photo mode lends for this frame alone.
+        val l = frame?.lighting3d?.let { PhotoLighting3D.lent(it, photoLight, photoExposure) }
         if (l == null || l.size < GameCoreNative.LIGHTING_3D_FLOATS) {
             matCity.setParameter("time", shaderTimeSec)
             matTrain.setParameter("time", shaderTimeSec)

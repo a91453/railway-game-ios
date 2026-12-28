@@ -50,6 +50,9 @@ enum class AlongGlyph {
     Plus,
     Minus,
     People,
+
+    /** Decision 2325: the photo mode, iOS's `camera.fill`. */
+    PhotoCamera,
 }
 
 @Composable
@@ -169,6 +172,21 @@ fun AlongGlyphIcon(
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.50f, h * 0.86f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.82f, h * 0.32f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.18f, h * 0.32f), strokeWidth * 0.85f)
+            }
+            AlongGlyph.PhotoCamera -> {
+                val body = Path().apply {
+                    moveTo(w * 0.14f, h * 0.32f)
+                    lineTo(w * 0.32f, h * 0.32f)
+                    lineTo(w * 0.40f, h * 0.20f)
+                    lineTo(w * 0.60f, h * 0.20f)
+                    lineTo(w * 0.68f, h * 0.32f)
+                    lineTo(w * 0.86f, h * 0.32f)
+                    lineTo(w * 0.86f, h * 0.80f)
+                    lineTo(w * 0.14f, h * 0.80f)
+                    close()
+                }
+                drawPath(body, tint, style = stroke)
+                drawCircle(tint, radius = w * 0.14f, center = Offset(w * 0.50f, h * 0.55f), style = stroke)
             }
             AlongGlyph.Star -> {
                 val path = Path().apply {
