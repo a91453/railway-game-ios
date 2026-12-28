@@ -22,9 +22,11 @@ import kotlin.math.sqrt
 /**
  * Decision 2219 (Android 1:1 port of `Sources/GamePresentation/Map3DRoadBridgeBuilder.swift`,
  * Decisions 375 / 391 / 607 / 822 / 834 / 865 / 869 / 873 / 876 / 944 / 1033 / 1051 / 1059 /
- * 1065 / 1196 / 1764 / 1790 / 1846): bridge deck union-find, track/road/water/landmark clearances,
+ * 1065 / 1196 / 1764 / 1790 / 1846 / 2342): bridge deck union-find, track/road/water/landmark clearances,
  * ramp distance Dijkstra, end dips, multi-level deck heights, track-crossing joins, spread ramps,
  * side-street joins, deck/piece/road rise queries, multi-level hand-over, and adjacent-road checks.
+ * Swift's `bridgeDecks(of:frame:)` also lays the parapets' street lights when it is done
+ * (`Map3DRoadParapetLamps.swift`, decision 2342): drawing, not a deck's height, so not here.
  *
  * Pure deterministic JVM 17 rules only — no `HashMap`/`HashSet`, no wall-clock or UUID APIs.
  */
@@ -53,6 +55,7 @@ internal object Map3DRoadBridgeBuilderEngine {
     const val DIP_CLEAR: Double = 10.0
     const val LINK_STEP: Float = 0.1f
     const val LINK_LANDS: Double = 20.0
+    const val LINK_STOREY: Float = 4.8f
     const val CONTROL_REACH: Double = 8.0
     const val CONTROL_FLAT: Float = 35f
     const val OVER_TRACK: Float = Trenches.BRIDGE_DEPTH + 1.6f + 0.04f
@@ -135,7 +138,23 @@ internal object Map3DRoadBridgeBuilderEngine {
         var ceiling: Float? = null,
         var lifted: List<LiftedSample> = emptyList(),
         val dips: MutableList<Dip> = mutableListOf(),
+        /** Decision 2342 (LINK-ON-LINK): how high it stands to stay on the road it lies on. */
+        var held: List<LiftedSample> = emptyList(),
     ) {
+        fun hold(at: Double): Float {
+            if (held.size < 2) return 0f
+            var index = 1
+            while (index < held.size - 1 && held[index].along < at) index += 1
+            val before = held[index - 1]
+            val after = held[index]
+            val t = if (after.along > before.along) {
+                SwiftMath.min(SwiftMath.max((at - before.along) / (after.along - before.along), 0.0), 1.0).toFloat()
+            } else {
+                0f
+            }
+            return before.rise + (after.rise - before.rise) * t
+        }
+
         fun levelCap(at: Double): Float {
             val ceilVal = ceiling ?: Float.POSITIVE_INFINITY
             val first = lifted.firstOrNull() ?: return ceilVal
@@ -1300,6 +1319,7 @@ internal object Map3DRoadBridgeBuilderEngine {
             endDips(result, openEnds.filter { result.pieces[it.first].level == highest[result.pieces[it.first].deck] }, ::others)
             levelHeights(result, ::others)
             endDips(result, openEnds.filter { result.pieces[it.first].level != highest[result.pieces[it.first].deck] }, ::others)
+            levelLinks(result, ::others)
 
             for ((number, last) in openEnds) {
                 val points = bridges[number].points
@@ -1595,6 +1615,20 @@ internal object Map3DRoadBridgeBuilderEngine {
             pieceRise(bridges, piece, at, deckRise(bridges.decks[bridges.pieces[piece].deck], at, bridges.pieces[piece].level, ground), null, ground)
 
         fun pieceRise(
+            bridges: RoadBridges,
+            piece: Int,
+            at: Point,
+            deckRise: Float,
+            along: Double?,
+            ground: Float? = null,
+        ): Float {
+            val p = bridges.pieces[piece]
+            if (p.held.isEmpty()) return dippedRise(bridges, piece, at, deckRise, along, ground)
+            val s = along ?: p.travelled(at)
+            return SwiftMath.max(dippedRise(bridges, piece, at, deckRise, s, ground), SwiftMath.min(deckRise, p.hold(s)))
+        }
+
+        private fun dippedRise(
             bridges: RoadBridges,
             piece: Int,
             at: Point,
@@ -2044,6 +2078,170 @@ internal object Map3DRoadBridgeBuilderEngine {
                     }
                 }
                 if (!changed) break
+            }
+        }
+
+        /** Decision 2342 (LINK-ON-LINK): exact port of `Map3DScene.Builder.levelLinks(into:others:)`. */
+        fun levelLinks(result: RoadBridges, others: (Point, Int) -> List<Int>) {
+            val links = result.pieces.indices.filter {
+                result.pieces[it].isRamp && result.pieces[it].points.size >= 2 && result.decks[result.pieces[it].deck].lifts.isNotEmpty()
+            }
+            if (links.isEmpty()) return
+            fun dist(a: Point, b: Point): Double = sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z))
+
+            data class Sample(val along: Double, val point: Point, val direction: Point)
+            val samples = LinkedHashMap<Int, List<Sample>>()
+            val rises = LinkedHashMap<Int, FloatArray>()
+            for (number in links) {
+                val piece = result.pieces[number]
+                val found = mutableListOf<Sample>()
+                var travelled = 0.0
+                for (i in 0 until piece.points.size - 1) {
+                    val a = piece.points[i]
+                    val b = piece.points[i + 1]
+                    val length = dist(a, b)
+                    if (length > 1e-6) {
+                        val direction = Point((b.x - a.x) / length, (b.z - a.z) / length)
+                        var along = if (found.isEmpty()) 0.0 else RAMP_SAMPLE - (travelled % RAMP_SAMPLE)
+                        while (along < length) {
+                            found.add(Sample(travelled + along, Point(a.x + direction.x * along, a.z + direction.z * along), direction))
+                            along += RAMP_SAMPLE
+                        }
+                    }
+                    travelled += length
+                }
+                val last = found.lastOrNull() ?: continue
+                if (travelled > last.along + 1e-9) found.add(Sample(travelled, piece.points[piece.points.size - 1], last.direction))
+                if (found.size < 2) continue
+                samples[number] = found
+                val deck = result.decks[piece.deck]
+                rises[number] = FloatArray(found.size) {
+                    pieceRise(result, number, found[it].point, deckRise(deck, found[it].point, piece.level), found[it].along)
+                }
+            }
+            fun rise(number: Int, along: Double): Float? {
+                val found = samples[number] ?: return null
+                val heights = rises[number] ?: return null
+                var index = 1
+                while (index < found.size - 1 && found[index].along < along) index += 1
+                val before = found[index - 1].along
+                val after = found[index].along
+                val t = if (after > before) SwiftMath.min(SwiftMath.max((along - before) / (after - before), 0.0), 1.0).toFloat() else 0f
+                return heights[index - 1] + (heights[index] - heights[index - 1]) * t
+            }
+
+            data class Hold(val sample: Int, val other: Int, val along: Double, val main: Float?)
+            data class Lying(val sample: Int, val along: Double, val main: Float?, val gap: Float)
+            data class Near(val distance: Double, val index: Int)
+            val holds = LinkedHashMap<Int, MutableList<Hold>>()
+            val reach = RoadKind.MOTORWAY.width(ramp = false).toDouble() / 2.0
+            for (number in links) {
+                val found = samples[number] ?: continue
+                val own = rises[number] ?: continue
+                val piece = result.pieces[number]
+                val whole = found[found.size - 1].along
+                val on = LinkedHashMap<Int, MutableList<Lying>>()
+                for ((index, sample) in found.withIndex()) {
+                    val q = sample.point
+                    val low = key(q.x - reach, q.z - reach)
+                    val high = key(q.x + reach, q.z + reach)
+                    val best = LinkedHashMap<Int, Near>()
+                    for (row in low.row..high.row) {
+                        for (column in low.column..high.column) {
+                            for ((other, at) in result.segments[ChunkKey(column, row)].orEmpty()) {
+                                if (other == number) continue
+                                val them = result.pieces[other]
+                                if (them.deck != piece.deck) continue
+                                val off = SwiftMath.nearest(q, them.points[at - 1], them.points[at]).distance
+                                if (!(off < them.kind.width(ramp = them.isRamp).toDouble() / 2.0)) continue
+                                val kept = best[other]
+                                if (kept != null && (kept.distance < off || kept.distance == off && kept.index <= at)) continue
+                                best[other] = Near(off, at)
+                            }
+                        }
+                    }
+                    for (other in best.keys.sorted()) {
+                        val near = best.getValue(other)
+                        val them = result.pieces[other]
+                        val a = them.points[near.index - 1]
+                        val b = them.points[near.index]
+                        val span = dist(a, b)
+                        if (!(span > 1e-6) ||
+                            !(abs(sample.direction.x * (b.z - a.z) - sample.direction.z * (b.x - a.x)) / span < CROSSING_SINE)
+                        ) {
+                            continue
+                        }
+                        val along = them.travelled(q)
+                        val main = if (samples[other] == null) {
+                            pieceRise(result, other, q, deckRise(result.decks[them.deck], q, them.level), along)
+                        } else {
+                            null
+                        }
+                        val theirs = main ?: rise(other, along) ?: continue
+                        on.getOrPut(other) { mutableListOf() }.add(Lying(index, along, main, theirs - own[index]))
+                    }
+                }
+                for (other in on.keys.sorted()) {
+                    val lying = on.getValue(other)
+                    if (piece.opensFirst && lying.minOf { found[it.sample].along } <= LINK_LANDS) continue
+                    if (piece.opensLast && lying.maxOf { found[it.sample].along } >= whole - LINK_LANDS) continue
+                    for (item in lying) {
+                        if (item.gap > LINK_STEP && item.gap < LINK_STOREY) {
+                            holds.getOrPut(number) { mutableListOf() }.add(Hold(item.sample, other, item.along, item.main))
+                        }
+                    }
+                }
+                for ((index, end) in listOf(0 to piece.points[0], found.size - 1 to piece.points[piece.points.size - 1])) {
+                    for (other in others(end, number)) {
+                        if (samples[other] == null || result.pieces[other].deck != piece.deck) continue
+                        holds.getOrPut(number) { mutableListOf() }.add(Hold(index, other, result.pieces[other].travelled(end), null))
+                    }
+                }
+            }
+            for (number in links) {
+                val found = samples[number] ?: continue
+                val piece = result.pieces[number]
+                for ((index, end) in listOf(0 to piece.points[0], found.size - 1 to piece.points[piece.points.size - 1])) {
+                    for (other in others(end, number)) {
+                        if (result.pieces[other].deck != piece.deck) continue
+                        val theirs = samples[other] ?: continue
+                        val along = result.pieces[other].travelled(end)
+                        val nearest = theirs.indices.minByOrNull { abs(theirs[it].along - along) } ?: continue
+                        holds.getOrPut(other) { mutableListOf() }.add(Hold(nearest, number, found[index].along, null))
+                    }
+                }
+            }
+            val moved = LinkedHashSet<Int>()
+            for (pass in 0 until 12) {
+                var changed = false
+                for (number in links) {
+                    val found = samples[number] ?: continue
+                    val list = holds[number] ?: continue
+                    val before = rises[number] ?: continue
+                    val need = before.copyOf()
+                    for (hold in list) {
+                        val theirs = hold.main ?: rise(hold.other, hold.along) ?: continue
+                        if (!(theirs - need[hold.sample] < LINK_STOREY)) continue
+                        need[hold.sample] = SwiftMath.max(need[hold.sample], theirs)
+                    }
+                    if (need.indices.none { need[it] > before[it] + 0.05f }) continue
+                    val slope = rampGrade(result.pieces[number].kind)
+                    for (index in 1 until found.size) {
+                        need[index] = SwiftMath.max(need[index], need[index - 1] - slope * (found[index].along - found[index - 1].along).toFloat())
+                    }
+                    for (index in found.size - 2 downTo 0) {
+                        need[index] = SwiftMath.max(need[index], need[index + 1] - slope * (found[index + 1].along - found[index].along).toFloat())
+                    }
+                    rises[number] = need
+                    moved.add(number)
+                    changed = true
+                }
+                if (!changed) break
+            }
+            for (number in moved) {
+                val found = samples.getValue(number)
+                val heights = rises.getValue(number)
+                result.pieces[number].held = found.indices.map { LiftedSample(found[it].along, heights[it]) }
             }
         }
 

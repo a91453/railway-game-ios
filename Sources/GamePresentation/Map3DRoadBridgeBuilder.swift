@@ -531,6 +531,7 @@ extension Map3DScene.Builder {
         endDips(into: &result, ends: openEnds.filter { result.pieces[$0.piece].level == highest[result.pieces[$0.piece].deck] }, others: others)
         levelHeights(into: &result, others: others)
         endDips(into: &result, ends: openEnds.filter { result.pieces[$0.piece].level != highest[result.pieces[$0.piece].deck] }, others: others)
+        levelLinks(into: &result, others: others)
         for (number, last) in openEnds {
             let points = bridges[number].points
             let end = last ? points[points.count - 1] : points[0], inner = last ? points[points.count - 2] : points[1]
@@ -564,6 +565,10 @@ extension Map3DScene.Builder {
         }
         spreadRamps(into: &result)
         joinSideStreets(into: &result)
+        // Decision 2342 (ELEVATED-ROAD-PARAPET-LAMPS): the lights on the
+        // decks' parapets, each deck now at its height.
+        state.roadBridges = result
+        addRoadParapetLamps(map.roads)
         return result
     }
 
@@ -834,6 +839,18 @@ extension Map3DScene.Builder {
     /// clear of the track.
     mutating func pieceRise(_ bridges: Map3DRoadBridges, piece number: Int, at p: Map3DBaseMap.Point, deckRise full: Float, along known: Double?,
                             ground: Float? = nil) -> Float {
+        // Decision 2342: never under the road it lies on.
+        if !bridges.pieces[number].held.isEmpty {
+            let piece = bridges.pieces[number], along = known ?? piece.travelled(to: p)
+            return max(dippedRise(bridges, piece: number, at: p, deckRise: full, along: along, ground: ground), min(full, piece.hold(at: along)))
+        }
+        return dippedRise(bridges, piece: number, at: p, deckRise: full, along: known, ground: ground)
+    }
+
+    /// ``pieceRise(_:piece:at:deckRise:along:ground:)`` before what holds it
+    /// up on another road (``Map3DRoadBridges/Piece/held``).
+    mutating func dippedRise(_ bridges: Map3DRoadBridges, piece number: Int, at p: Map3DBaseMap.Point, deckRise full: Float, along known: Double?,
+                             ground: Float? = nil) -> Float {
         let rise = levelRise(bridges, piece: number, at: p, deckRise: full, along: known, ground: ground)
         guard rise > 0, !bridges.pieces[number].dips.isEmpty else { return rise }
         let piece = bridges.pieces[number], deck = bridges.decks[piece.deck]
@@ -1265,6 +1282,147 @@ extension Map3DScene.Builder {
             }
             if !changed { break }
         }
+    }
+
+    /// Decision 2342 (LINK-ON-LINK): a link road's bridge whose middle lies
+    /// on the lanes of another road of its deck running the same way, a
+    /// little under them, is held at that road's height while it lies there
+    /// (``Map3DRoadBridges/Piece/held``) and comes down from it past them at
+    /// a ramp's grade: two links leaving one junction side by side, one
+    /// coming down before the other, were a step in one surface. The lower
+    /// is lifted to the higher, never the other way; one whose own end meets
+    /// it is lifted with it. Not one that goes on so to its open end: it
+    /// comes down there beside the other (a diamond interchange's, decision
+    /// 2256), and lifted it would never reach the ground. `others` gives
+    /// the pieces within ``Map3DRoadBridges/join`` of a point.
+    mutating func levelLinks(into result: inout Map3DRoadBridges, others: (Map3DBaseMap.Point, Int) -> [Int]) {
+        typealias Point = Map3DBaseMap.Point
+        let links = result.pieces.indices.filter { result.pieces[$0].isRamp && result.pieces[$0].points.count >= 2 && !result.decks[result.pieces[$0].deck].lifts.isEmpty }
+        guard !links.isEmpty else { return }
+        func distance(_ a: Point, _ b: Point) -> Double { ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)).squareRoot() }
+        // Each link road's samples every ``rampSample`` metres along it, and
+        // how high it stands there before any of them is held.
+        var samples: [Int: [(along: Double, point: Point, direction: Point)]] = [:]
+        var rises: [Int: [Float]] = [:]
+        for number in links {
+            let piece = result.pieces[number]
+            var found: [(along: Double, point: Point, direction: Point)] = [], travelled = 0.0
+            for (a, b) in zip(piece.points, piece.points.dropFirst()) {
+                let length = distance(a, b)
+                defer { travelled += length }
+                guard length > 1e-6 else { continue }
+                let direction = Point(x: (b.x - a.x) / length, z: (b.z - a.z) / length)
+                var along = found.isEmpty ? 0 : Map3DRoadBridges.rampSample - travelled.truncatingRemainder(dividingBy: Map3DRoadBridges.rampSample)
+                while along < length {
+                    found.append((travelled + along, Point(x: a.x + direction.x * along, z: a.z + direction.z * along), direction))
+                    along += Map3DRoadBridges.rampSample
+                }
+            }
+            guard let last = found.last else { continue }
+            if travelled > last.along + 1e-9 { found.append((travelled, piece.points[piece.points.count - 1], last.direction)) }
+            guard found.count >= 2 else { continue }
+            samples[number] = found
+            let deck = result.decks[piece.deck]
+            rises[number] = found.map { pieceRise(result, piece: number, at: $0.point, deckRise: deckRise(deck, at: $0.point, level: piece.level), along: $0.along) }
+        }
+        // How high piece `number` stands `along` metres from its first point.
+        func rise(_ number: Int, along: Double) -> Float? {
+            guard let found = samples[number], let rises = rises[number] else { return nil }
+            var index = 1
+            while index < found.count - 1, found[index].along < along { index += 1 }
+            let before = found[index - 1].along, after = found[index].along
+            let t = after > before ? Float(min(max((along - before) / (after - before), 0), 1)) : 0
+            return rises[index - 1] + (rises[index] - rises[index - 1]) * t
+        }
+        // What may hold each: (its sample, the other, how far along that,
+        // its height where it is a main road's), where it lies on the other
+        // and where their ends meet.
+        var holds: [Int: [(sample: Int, other: Int, along: Double, main: Float?)]] = [:]
+        for number in links {
+            guard let found = samples[number], let own = rises[number] else { continue }
+            let piece = result.pieces[number], whole = found[found.count - 1].along
+            var on: [Int: [(sample: Int, along: Double, main: Float?, gap: Float)]] = [:]
+            let reach = Double(Map3DBaseMap.RoadKind.motorway.width(ramp: false)) / 2
+            for (index, sample) in found.enumerated() {
+                let q = sample.point
+                let low = Map3DRoadBridges.key(q.x - reach, q.z - reach), high = Map3DRoadBridges.key(q.x + reach, q.z + reach)
+                var best: [Int: (distance: Double, index: Int)] = [:]
+                for row in low.row...high.row {
+                    for column in low.column...high.column {
+                        for (other, at) in result.segments[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where other != number {
+                            let them = result.pieces[other]
+                            guard them.deck == piece.deck else { continue }
+                            let off = Map3DRoadBridges.nearest(q, them.points[at - 1], them.points[at]).distance
+                            guard off < Double(them.kind.width(ramp: them.isRamp)) / 2 else { continue }
+                            if let kept = best[other], (kept.distance, kept.index) <= (off, at) { continue }
+                            best[other] = (off, at)
+                        }
+                    }
+                }
+                for (other, near) in best.sorted(by: { $0.key < $1.key }) {
+                    let them = result.pieces[other], a = them.points[near.index - 1], b = them.points[near.index], span = distance(a, b)
+                    guard span > 1e-6, abs(sample.direction.x * (b.z - a.z) - sample.direction.z * (b.x - a.x)) / span < Map3DRoadBridges.crossingSine else { continue }
+                    let along = them.travelled(to: q)
+                    let main = samples[other] == nil
+                        ? pieceRise(result, piece: other, at: q, deckRise: deckRise(result.decks[them.deck], at: q, level: them.level), along: along) : nil
+                    guard let theirs = main ?? rise(other, along: along) else { continue }
+                    on[other, default: []].append((index, along, main, theirs - own[index]))
+                }
+            }
+            for (other, lying) in on.sorted(by: { $0.key < $1.key }) {
+                // Not one it lies on to its own open end.
+                let ways = lying.map { found[$0.sample].along }
+                if piece.opens.first, ways.min()! <= Map3DRoadBridges.linkLands { continue }
+                if piece.opens.last, ways.max()! >= whole - Map3DRoadBridges.linkLands { continue }
+                for item in lying where item.gap > Map3DRoadBridges.linkStep && item.gap < Map3DRoadBridges.linkStorey {
+                    holds[number, default: []].append((item.sample, other, item.along, item.main))
+                }
+            }
+            for (index, end) in [(0, piece.points[0]), (found.count - 1, piece.points[piece.points.count - 1])] {
+                for other in others(end, number) where samples[other] != nil && result.pieces[other].deck == piece.deck {
+                    holds[number, default: []].append((index, other, result.pieces[other].travelled(to: end), nil))
+                }
+            }
+        }
+        // And a link another's end meets on its side.
+        for number in links {
+            guard let found = samples[number] else { continue }
+            let piece = result.pieces[number]
+            for (index, end) in [(0, piece.points[0]), (found.count - 1, piece.points[piece.points.count - 1])] {
+                for other in others(end, number) where result.pieces[other].deck == piece.deck {
+                    guard let theirs = samples[other] else { continue }
+                    let along = result.pieces[other].travelled(to: end)
+                    guard let nearest = theirs.indices.min(by: { abs(theirs[$0].along - along) < abs(theirs[$1].along - along) }) else { continue }
+                    holds[other, default: []].append((nearest, number, found[index].along, nil))
+                }
+            }
+        }
+        // Lifted until nothing moves (each pass can only raise).
+        var moved = Set<Int>()
+        for _ in 0..<12 {
+            var changed = false
+            for number in links {
+                guard let found = samples[number], let list = holds[number], var need = rises[number] else { continue }
+                let before = need
+                for hold in list {
+                    guard let theirs = hold.main ?? rise(hold.other, along: hold.along), theirs - need[hold.sample] < Map3DRoadBridges.linkStorey else { continue }
+                    need[hold.sample] = max(need[hold.sample], theirs)
+                }
+                guard zip(need, before).contains(where: { $0 > $1 + 0.05 }) else { continue }
+                let slope = Map3DRoadBridges.rampGrade(result.pieces[number].kind)
+                for index in found.indices.dropFirst() {
+                    need[index] = max(need[index], need[index - 1] - slope * Float(found[index].along - found[index - 1].along))
+                }
+                for index in found.indices.dropLast().reversed() {
+                    need[index] = max(need[index], need[index + 1] - slope * Float(found[index + 1].along - found[index].along))
+                }
+                rises[number] = need
+                moved.insert(number)
+                changed = true
+            }
+            if !changed { break }
+        }
+        for number in moved.sorted() { result.pieces[number].held = zip(samples[number]!, rises[number]!).map { ($0.along, $1) } }
     }
 
     /// ROAD-RAMP-HEIGHT: each link road's bridge joined end to end to a
