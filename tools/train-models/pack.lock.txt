@@ -994,13 +994,13 @@ set-taoyuanAirport2000Far-fourth lamps light-set-taoyuanAirport2000Far-fourth d1
 set-taoyuanAirport2000Far-head lamps light-set-taoyuanAirport2000Far-head a7f153142b74ed29
 set-taoyuanAirport2000Far-tail lamps - 73f4328abef73269
 set-taroko-car lamps light-set-taroko-car 3f5c40cfe6655375
-set-taroko-head lamps light-set-taroko-head 9312ec118bf1f91d
+set-taroko-head lamps light-set-taroko-head 4334ba7c2048d27a
 set-taroko-panto lamps light-set-taroko-panto cbf29ce484222325
-set-taroko-tail lamps light-set-taroko-tail cf42b7a0c778dd3d
+set-taroko-tail lamps light-set-taroko-tail 2637ea46335b6692
 set-tarokoFar-car lamps light-set-tarokoFar-car cbf29ce484222325
-set-tarokoFar-head lamps light-set-tarokoFar-head d3c814a3b1d95298
+set-tarokoFar-head lamps light-set-tarokoFar-head 176f0639d88bad62
 set-tarokoFar-panto lamps light-set-tarokoFar-panto cbf29ce484222325
-set-tarokoFar-tail lamps light-set-tarokoFar-tail 8eb03c1b95682540
+set-tarokoFar-tail lamps light-set-tarokoFar-tail 997eb4d572587c8a
 set-threeCarUrban-car lamps light-set-threeCarUrban-car cbf29ce484222325
 set-threeCarUrban-head lamps light-set-threeCarUrban-head 90b3b7a183c1956d
 set-threeCarUrban-tail lamps light-set-threeCarUrban-tail e6d4a2bada855351

@@ -1,7 +1,7 @@
 import XCTest
 @testable import GamePresentation
 
-/// Decisions 906 and 2306: the local studio's TEMU1000 (the Taroko).
+/// Decisions 906, 2306 and 2370: the local studio's TEMU1000 (the Taroko).
 final class Map3DTEMU1000Tests: XCTestCase {
     func testIndependentUnitsAndAssembly() {
         let parts = Map3DTEMU1000.Unit.allCases.map(Map3DTEMU1000.model)
@@ -104,6 +104,39 @@ final class Map3DTEMU1000Tests: XCTestCase {
                 let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min(), name)
                 let plate = try XCTUnwrap(rig.backings[leaf.side].flatMap { rig.mesh.vertices[$0].map { abs($0.y) }.max() }, name)
                 XCTAssertGreaterThan(inner, plate + 0.01, name)
+            }
+        }
+    }
+
+    /// Decision 2370: as on the real train, every car's shoulders stay full
+    /// beside its roof units, and the upper head lamps sit at the real
+    /// train's height, not on a raised forehead.
+    func testTheShouldersAreFullAndTheUpperLampsLow() throws {
+        /// Half the car's width where the plane `z` cuts its paint, within `reach` of mid-car.
+        func half(_ model: Map3DModelPack.Model, at z: Float, reach: Float) -> Float {
+            var widest: Float = 0
+            for first in stride(from: 0, to: model.vertices.count, by: 3) {
+                let corners = model.vertices[first ..< first + 3].map { $0 }
+                for (a, b) in [(corners[0], corners[1]), (corners[1], corners[2]), (corners[2], corners[0])]
+                where abs(a.x) < reach && abs(b.x) < reach && (a.z - z) * (b.z - z) < 0 {
+                    widest = max(widest, abs(a.y + (b.y - a.y) * (z - a.z) / (b.z - a.z)))
+                }
+            }
+            return widest
+        }
+        for unit in Map3DTEMU1000.Unit.allCases {
+            for far in [false, true] {
+                let car = Map3DTEMU1000.model(unit, far: far)
+                XCTAssertGreaterThan(half(car, at: 3.45, reach: 12), 1.24, "\(unit) far \(far)")
+                XCTAssertGreaterThan(half(car, at: 3.2, reach: 12), 1.36, "\(unit) far \(far)")
+                XCTAssertLessThan(half(car, at: 3.8, reach: 12), 0.86, "\(unit) far \(far): the roof units' width")
+            }
+        }
+        for unit in [Map3DTEMU1000.Unit.leading, .trailing] {
+            for far in [false, true] {
+                let upper = Map3DTEMU1000.model(unit, far: far, lamps: true).vertices.filter { $0.glows && $0.z > 3 }
+                XCTAssertFalse(upper.isEmpty, "\(unit) far \(far)")
+                XCTAssertTrue(upper.allSatisfy { $0.z > 3.3 && $0.z < 3.47 && abs($0.y) < 0.2 }, "\(unit) far \(far)")
             }
         }
     }
