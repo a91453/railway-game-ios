@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-921-earthquake-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-921-earthquake-museum" : {
+      "hash" : "05471a041db30a5a",
+      "triangles" : 8948
+    },
+    "tw-landmark-921-earthquake-museum-far" : {
+      "hash" : "49b805ff285d23d4",
+      "triangles" : 3638
+    }
+  }
+}
