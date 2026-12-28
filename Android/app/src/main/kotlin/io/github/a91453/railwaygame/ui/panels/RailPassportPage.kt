@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
@@ -74,7 +78,8 @@ import kotlin.math.sin
 /**
  * Decision 2323: the railway passport's page (iOS's `RailPassportPage`, decision 2322): how much of it
  * is done, then each region's city stamps and postcards. The player's own region is open, the others a
- * tap away. The panel that holds it keeps clear of the screen's safe area and scrolls it.
+ * tap away. The panel that holds it keeps clear of the screen's safe area and scrolls it. Decision
+ * 2339: a stamp and a postcard each open a page of their own (RailPassportDetailDialog.kt).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,6 +87,8 @@ internal fun RailPassportPage(opened: RailPassportStore.Opened, regionId: String
     val c = AlongTheme.colors
     val page = remember(opened.progress, language) { RailPassportPresenter(opened.progress, language) }
     var unfolded by rememberSaveable(regionId) { mutableStateOf(listOf(RailPassportPresenter.homeRegion(regionId))) }
+    var stampShown by rememberSaveable { mutableStateOf<String?>(null) }
+    var postcardShown by rememberSaveable { mutableStateOf<String?>(null) }
     opened.notice?.let { PassportNote(RailPassportPresenter.text(it, language), c.statusOrange) }
     // The rarest of what was completed last.
     opened.events.lastOrNull()?.let {
@@ -112,8 +119,38 @@ internal fun RailPassportPage(opened: RailPassportStore.Opened, regionId: String
         val isOpen = region.id in unfolded
         RegionHeader(region, isOpen) { unfolded = if (isOpen) unfolded - region.id else unfolded + region.id }
         if (isOpen) {
-            for (stamp in region.stamps) key(stamp.id) { StampRow(stamp) }
-            for (postcard in region.postcards) key(postcard.id) { PostcardRow(postcard) }
+            for (stamp in region.stamps) key(stamp.id) { StampRow(stamp, language) { stampShown = stamp.id } }
+            for (postcard in region.postcards) key(postcard.id) { PostcardRow(postcard, language) { postcardShown = postcard.id } }
+        }
+    }
+    stampShown?.let { id ->
+        remember(id, opened.progress, language) { RailPassportPresenter.stampDetail(id, opened.progress, language) }
+            ?.let { RailPassportStampDialog(it, language) { stampShown = null } }
+    }
+    postcardShown?.let { id ->
+        remember(id, opened.progress, language) { RailPassportPresenter.postcardDetail(id, opened.progress, language) }
+            ?.let { RailPassportPostcardDialog(it, language) { postcardShown = null } }
+    }
+}
+
+/** A row's card: read out as one, [read], and opening what [hint] says. */
+@Composable
+private fun OpeningCard(read: String, hint: String, onOpen: () -> Unit, content: @Composable RowScope.() -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClickLabel = hint, onClick = onOpen)
+            .clearAndSetSemantics { contentDescription = read },
+    ) {
+        PassportCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp), content = content)
+                AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = AlongTheme.colors.textSecondary, size = 14.dp)
+            }
         }
     }
 }
@@ -148,58 +185,48 @@ private fun RegionHeader(region: RailPassportPresenter.Region, isOpen: Boolean, 
 
 /** A city's stamp: grey with how far it is and what to do, then in its ink with what it gave. Read out as one. */
 @Composable
-private fun StampRow(stamp: RailPassportPresenter.Stamp) {
+private fun StampRow(stamp: RailPassportPresenter.Stamp, language: AdvisorLanguage, onOpen: () -> Unit) {
     val c = AlongTheme.colors
     val read = (listOfNotNull(stamp.name, stamp.emblemLabel, stamp.state) + (if (stamp.isUnlocked) emptyList() else stamp.counts) + stamp.detail).joinToString("\n")
-    PassportCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = read },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            StampMark(stamp.frame, stamp.emblem, stamp.isUnlocked)
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
-                Text(text = stamp.name, color = c.textPrimary, style = AlongTheme.typography.cardTitle)
-                stamp.emblemLabel?.let { PassportNote(it) }
-                Text(
-                    text = stamp.state,
-                    color = if (stamp.isUnlocked) c.statusGreen else c.textSecondary,
-                    style = AlongTheme.typography.chipLabel,
-                )
-                if (!stamp.isUnlocked) {
-                    AlongMeterBar(fraction = stamp.share.toFloat(), fillColor = c.accentTeal, trackColor = c.surfaceChip)
-                    Text(text = stamp.counts.joinToString(" · "), color = c.textPrimary, style = AlongTheme.typography.chipLabel)
-                }
-                Text(text = stamp.detail, color = c.textSecondary, style = AlongTheme.typography.bodyCompact)
+    OpeningCard(read, RailPassportPresenter.stampHint(language), onOpen) {
+        StampMark(stamp.frame, stamp.emblem, stamp.isUnlocked)
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.weight(1f)) {
+            Text(text = stamp.name, color = c.textPrimary, style = AlongTheme.typography.cardTitle)
+            stamp.emblemLabel?.let { PassportNote(it) }
+            Text(
+                text = stamp.state,
+                color = if (stamp.isUnlocked) c.statusGreen else c.textSecondary,
+                style = AlongTheme.typography.chipLabel,
+            )
+            if (!stamp.isUnlocked) {
+                AlongMeterBar(fraction = stamp.share.toFloat(), fillColor = c.accentTeal, trackColor = c.surfaceChip)
+                Text(text = stamp.counts.joinToString(" · "), color = c.textPrimary, style = AlongTheme.typography.chipLabel)
             }
+            Text(text = stamp.detail, color = c.textSecondary, style = AlongTheme.typography.bodyCompact)
         }
     }
 }
 
 /** A postcard: its landmark, from where, with what settings, and its tip. Read out as one. */
 @Composable
-private fun PostcardRow(postcard: RailPassportPresenter.Postcard) {
+private fun PostcardRow(postcard: RailPassportPresenter.Postcard, language: AdvisorLanguage, onOpen: () -> Unit) {
     val c = AlongTheme.colors
     val read = listOf(postcard.title, postcard.state, postcard.vantage, postcard.settings, postcard.tip).joinToString("\n")
-    PassportCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = read },
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            AlongGlyphIcon(
-                glyph = if (postcard.isCollected) AlongGlyph.Check else if (postcard.isFromTheTrain) AlongGlyph.Train else AlongGlyph.Camera3D,
-                tint = if (postcard.isCollected) c.statusGreen else c.textSecondary,
-                size = 22.dp,
+    OpeningCard(read, RailPassportPresenter.postcardHint(language), onOpen) {
+        AlongGlyphIcon(
+            glyph = if (postcard.isCollected) AlongGlyph.Check else if (postcard.isFromTheTrain) AlongGlyph.Train else AlongGlyph.Camera3D,
+            tint = if (postcard.isCollected) c.statusGreen else c.textSecondary,
+            size = 22.dp,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
+            Text(text = postcard.title, color = c.textPrimary, style = AlongTheme.typography.cardTitle)
+            Text(
+                text = "${postcard.state} · ${postcard.vantage}",
+                color = if (postcard.isCollected) c.statusGreen else c.textSecondary,
+                style = AlongTheme.typography.chipLabel,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp), modifier = Modifier.weight(1f)) {
-                Text(text = postcard.title, color = c.textPrimary, style = AlongTheme.typography.cardTitle)
-                Text(
-                    text = "${postcard.state} · ${postcard.vantage}",
-                    color = if (postcard.isCollected) c.statusGreen else c.textSecondary,
-                    style = AlongTheme.typography.chipLabel,
-                )
-                Text(text = postcard.settings, color = c.textPrimary, style = AlongTheme.typography.bodyCompact, fontWeight = FontWeight.SemiBold)
-                Text(text = postcard.tip, color = c.textSecondary, style = AlongTheme.typography.bodyCompact)
-            }
+            Text(text = postcard.settings, color = c.textPrimary, style = AlongTheme.typography.bodyCompact, fontWeight = FontWeight.SemiBold)
+            Text(text = postcard.tip, color = c.textSecondary, style = AlongTheme.typography.bodyCompact)
         }
     }
 }
@@ -208,16 +235,18 @@ private fun PostcardRow(postcard: RailPassportPresenter.Postcard) {
 
 /** A stamp in one of the passport's five frames, a heavy line and a thin one inside it, round its emblem. The row says what it is. */
 @Composable
-private fun StampMark(frame: StationPassportFrame, emblem: RailPassportStampEmblem?, isUnlocked: Boolean) {
+internal fun StampMark(frame: StationPassportFrame, emblem: RailPassportStampEmblem?, isUnlocked: Boolean, side: Dp = 68.dp) {
     val c = AlongTheme.colors
     val ink = if (isUnlocked) stampInk(frame, c) else c.textTertiary
-    Box(modifier = Modifier.size(68.dp).rotate(if (isUnlocked) -6f else 0f).clearAndSetSemantics {}) {
-        Canvas(Modifier.fillMaxSize().padding(3.dp)) {
+    // Its lines are as heavy at any size.
+    val unit = side / 68f
+    Box(modifier = Modifier.size(side).rotate(if (isUnlocked) -6f else 0f).clearAndSetSemantics {}) {
+        Canvas(Modifier.fillMaxSize().padding(unit * 3)) {
             val outline = outline(frame, size)
             drawPath(outline, ink.copy(alpha = if (isUnlocked) 0.14f else 0.06f))
-            drawPath(outline, ink, style = Stroke(width = 3.dp.toPx(), join = StrokeJoin.Round))
-            val dashes = if (isUnlocked) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))
-            scale(0.8f) { drawPath(outline, ink, style = Stroke(width = 1.dp.toPx(), join = StrokeJoin.Round, pathEffect = dashes)) }
+            drawPath(outline, ink, style = Stroke(width = (unit * 3).toPx(), join = StrokeJoin.Round))
+            val dashes = if (isUnlocked) null else PathEffect.dashPathEffect(floatArrayOf((unit * 3).toPx(), (unit * 3).toPx()))
+            scale(0.8f) { drawPath(outline, ink, style = Stroke(width = unit.toPx(), join = StrokeJoin.Round, pathEffect = dashes)) }
         }
         emblem?.let { EmblemMark(it, frame, ink, isUnlocked) }
     }
