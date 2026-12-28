@@ -29,15 +29,104 @@ final class TRADemoTests: XCTestCase {
 
     static let metre = Double(WorldCoordinate.unitsPerMetre)
 
+    /// The tracks' edges, as built (the demo's game builds the same).
+    struct Tracks {
+        let down: [TrackEdgeID]
+        let upInOrder: [TrackEdgeID]
+        let up: Set<TrackEdgeID>
+        /// The down track's edges between the two turnouts, where only
+        /// southbound sets run: beyond them are the ends' platforms, where
+        /// the sets turn back.
+        let between: Set<TrackEdgeID>
+        /// Every loop beside the down track and the up track, the second
+        /// loops too.
+        let downLoops: Set<TrackEdgeID>
+        let upLoops: Set<TrackEdgeID>
+        let crossovers: Set<TrackEdgeID>
+        /// The depots' sidings (decision 221).
+        let sidings: Set<TrackEdgeID>
+        /// The ends' tracks beside the down track (decision 228).
+        let ends: Set<TrackEdgeID>
+        /// Each station's loops, both ways', by its index.
+        let loopsOf: [Int: Set<TrackEdgeID>]
+        /// The track run both ways: at the stations where sets turn back,
+        /// everything from one crossover to the other (decision 197); the
+        /// depots' sidings, and the track between each depot and the
+        /// stations it serves, which the sets run into and out of it either
+        /// way (decision 221).
+        let bothWays: Set<TrackEdgeID>
+
+        init(layout: HighSpeedDemo.Layout, built: HighSpeedDemo.Built) {
+            down = built.down.edges
+            upInOrder = built.up.edges
+            up = Set(built.up.edges)
+            let distances = layout.plan.distances
+            between = Set(down.indices.filter {
+                distances[$0] >= layout.junctions.north - 1 && distances[$0 + 1] <= layout.junctions.south + 1
+            }.map { built.down.edges[$0] })
+            downLoops = Set((built.loops + built.outerLoops).flatMap(\.down.edges))
+            upLoops = Set((built.loops + built.outerLoops).flatMap(\.up.edges))
+            crossovers = Set(built.crossovers)
+            sidings = Set(built.sidings.flatMap(\.edges))
+            ends = Set(built.ends.flatMap(\.edges))
+            var loopsOf: [Int: Set<TrackEdgeID>] = [:]
+            for (station, loop) in zip(layout.loops.keys.sorted(), built.loops) { loopsOf[station, default: []].formUnion(loop.down.edges + loop.up.edges) }
+            for (station, loop) in zip(layout.outerLoops.keys.sorted(), built.outerLoops) { loopsOf[station, default: []].formUnion(loop.down.edges + loop.up.edges) }
+            self.loopsOf = loopsOf
+            var bothWays = crossovers.union(sidings)
+            var reaches = Array(layout.turnbackReach.values)
+            // Not along the down track to a depot with its own lead
+            // (decision 281): the sets reach it from the end's throat,
+            // beyond the turnout.
+            for depot in layout.depots where depot.lead == nil {
+                for station in depot.serving {
+                    let zone = layout.platforms[station]
+                    let near = depot.entry < zone.lowerBound ? zone.lowerBound : zone.upperBound
+                    let reach = min(near, depot.entry)...max(near, depot.entry)
+                    // Decision 618: nor past stations it does not serve: its
+                    // sets go in on the down track and out over its
+                    // crossover on the up track, each the way of its track.
+                    if layout.platforms.indices.contains(where: { !depot.serving.contains($0) && reach.contains(layout.platforms[$0].lowerBound) }) { continue }
+                    reaches.append(reach)
+                }
+            }
+            for reach in reaches {
+                func within(_ track: RealWorldDemo.Track) -> [TrackEdgeID] {
+                    let d = track.plan.distances
+                    return track.edges.indices.filter { reach.contains(d[$0]) && reach.contains(d[$0 + 1]) }.map { track.edges[$0] }
+                }
+                bothWays.formUnion(within(built.down))
+                bothWays.formUnion(within(built.up))
+                for loop in built.loops + built.outerLoops {
+                    bothWays.formUnion(within(loop.down))
+                    bothWays.formUnion(within(loop.up))
+                }
+            }
+            self.bothWays = bothWays
+        }
+
+        /// The edges only southbound sets run on, and only northbound.
+        var southbound: Set<TrackEdgeID> { between.union(downLoops).subtracting(bothWays) }
+        var northbound: Set<TrackEdgeID> { up.union(upLoops).subtracting(bothWays) }
+
+        /// Whether a set travelling `traversal` runs against its track: on
+        /// a southbound edge northbound or the other way round (every edge
+        /// runs north to south).
+        func isAgainst(_ traversal: TrackTraversal) -> Bool {
+            (southbound.contains(traversal.edge) && traversal.direction == .backward)
+                || (northbound.contains(traversal.edge) && traversal.direction == .forward)
+        }
+    }
+
     /// The layout as the game builds it, over the app's heights, built on
     /// a world with what it costs on top of a new game's money, and not
     /// run.
-    static let built: Result<(layout: HighSpeedDemo.Layout, world: GameWorld, tracks: HighSpeedDemoTests.Tracks), Error> = Result {
+    static let built: Result<(layout: HighSpeedDemo.Layout, world: GameWorld, tracks: Tracks), Error> = Result {
         let layout = try HighSpeedDemo.Layout(railways: railways(), spec: TRADemo.spec, heights: XCTUnwrap(heights))
         var world = HighSpeedDemo.newWorld(paying: layout.cost(eventSeed: 1), eventSeed: 1, ground: layout.ground)
         world.setKeepLeft(TRADemo.spec.keepLeft)
         let built = try layout.build(in: &world, language: .english)
-        return (layout, world, HighSpeedDemoTests.Tracks(layout: layout, built: built))
+        return (layout, world, Tracks(layout: layout, built: built))
     }
 
     /// The demo as the game opens it.

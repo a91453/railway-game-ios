@@ -211,9 +211,9 @@ final class WebsiteScreenshotTests: XCTestCase {
         // Debug app (the workflow allows up to 30 minutes a test).
         executionTimeAllowance = 1_500
         // Each study's OSM origin, but the HSR Taichung one: its platforms'
-        // middle, 180 m north-east (the origin is by the high-rises).
+        // middle (the origin is by the high-rises).
         let places = ["exteriorTaichung": "24.13732601,120.68671829", "exteriorHsinchu": "24.80160443,120.97165154", "exteriorBanqiao": "25.0144511,121.4640451",
-                      "exteriorTaoyuanHSR": "25.01347985,121.214539", "exteriorTaichungHSR": "24.11248,120.61598", "exteriorZuoying": "22.68726485,120.3074864",
+                      "exteriorTaoyuanHSR": "25.01347985,121.214539", "exteriorTaichungHSR": "24.11162,120.61592", "exteriorZuoying": "22.68726485,120.3074864",
                       "exteriorKeelung": "25.131799,121.738397", "exteriorChiayi": "23.479163,120.441188", "exteriorTainan": "22.997320,120.211290",
                       "exteriorBeimen": "23.487621,120.454664", "exteriorFenqihu": "23.505259,120.695189", "exteriorAlishan": "23.510045,120.804389",
                       "exteriorWushulin": "23.328660,120.373780", "exteriorXihu": "23.952050,120.481765", "exteriorQiaotou": "22.753344,120.314875"]

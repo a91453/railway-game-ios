@@ -12,10 +12,8 @@ import XCTest
 ///     swift build -c release -Xswiftc -enable-testing --build-tests
 ///     TRAFFIC_TIMING_REPORT=1 swift test -c release --skip-build --filter TrafficControlTimingReportTests
 ///
-/// `TRAFFIC_TIMING_FLAT=1` builds it flat, as before decision 281
-/// (`HighSpeedDemo.spec.followsRealStructures`).
-/// `TRAFFIC_TIMING_ON=1` turns traffic control on (`TRAFFIC_TIMING_BLOCKS=1`
-/// with block sections, decision 212), `TRAFFIC_TIMING_HOURS`
+/// `TRAFFIC_TIMING_FLAT=1` builds it flat, as before decision 281.
+/// `TRAFFIC_TIMING_ON=1` turns traffic control on, `TRAFFIC_TIMING_HOURS`
 /// (default 20) is how many game hours from 05:00 to run, and
 /// `TRAFFIC_TIMING_CAP` (default 1200) the seconds after which an hour
 /// stops the report. `TRAFFIC_TIMING_DUMP=07:30,09:00` prints every set's
@@ -50,17 +48,20 @@ final class TrafficControlTimingReportTests: XCTestCase {
     }
 
     /// Where each set is and what it waits for.
-    private func dump(_ world: GameWorld, layout: HighSpeedDemo.Layout, built: HighSpeedDemo.Built, tracks: HighSpeedDemoTests.Tracks) {
+    private func dump(_ world: GameWorld, tracks: HighSpeedDemoTests.Tracks) {
         let m = Double(WorldCoordinate.unitsPerMetre)
         var kinds: [TrackEdgeID: String] = [:]
-        for (i, e) in built.down.edges.enumerated() { kinds[e] = "down@\(Int(layout.plan.distances[i] / m / 100) )hm" }
-        for (i, e) in built.up.edges.enumerated() { kinds[e] = "up@\(Int(built.up.plan.distances[i] / m / 100))hm" }
-        for (n, loop) in (built.loops + built.outerLoops).enumerated() {
-            for e in loop.down.edges { kinds[e] = "downloop\(n)" }
-            for e in loop.up.edges { kinds[e] = "uploop\(n)" }
+        for (name, way) in [("down", tracks.through.south), ("up", tracks.through.north)] {
+            var along: Int64 = 0
+            for traversal in way {
+                kinds[traversal.edge] = "\(name)@\(Int(Double(along) / m / 100))hm"
+                along += world.network.edge(traversal.edge)?.length ?? 0
+            }
         }
-        for e in built.crossovers { kinds[e] = "crossover" }
-        for (n, yard) in built.sidings.enumerated() { for e in yard.edges { kinds[e] = "depot\(n)" } }
+        for platform in world.network.platforms where kinds[platform.edge] == nil {
+            guard let station = world.station(id: platform.station) else { continue }
+            kinds[platform.edge] = station.isDepot ? "depot \(station.name)" : "loop \(station.name)"
+        }
         let deadlocked = Set(world.deadlockedTrains())
         let names = world.stations.map(\.name)
         say("-- \(world.clock.now.minute / 60 % 24):\(String(format: "%02d", world.clock.now.minute % 60)) --")
@@ -103,15 +104,12 @@ final class TrafficControlTimingReportTests: XCTestCase {
     func testTheDemoOnTheRealDay() throws {
         guard ProcessInfo.processInfo.environment["TRAFFIC_TIMING_REPORT"] != nil else { throw XCTSkip("Set TRAFFIC_TIMING_REPORT=1.") }
         let flat = ProcessInfo.processInfo.environment["TRAFFIC_TIMING_FLAT"] != nil
-        let layout = try HighSpeedDemo.Layout(railways: HighSpeedDemoTests.railways(), heights: flat ? nil : XCTUnwrap(HighSpeedDemoTests.heights))
-        var world = HighSpeedDemo.newWorld(paying: layout.cost(eventSeed: 1), eventSeed: 1, ground: layout.ground)
-        let built = try layout.build(in: &world, language: .english)
-        let tracks = HighSpeedDemoTests.Tracks(layout: layout, built: built)
+        var world = try HighSpeedDemo.bought(in: .english, railways: HighSpeedDemoTests.railways(), heights: flat ? nil : XCTUnwrap(HighSpeedDemoTests.heights))
+        let tracks = try HighSpeedDemoTests.Tracks(world: world)
         world.setSpeed(.normal)
         // `TRAFFIC_TIMING_ON=1`: the same day with traffic control on (the
         // demo has it off, decision 197).
         if ProcessInfo.processInfo.environment["TRAFFIC_TIMING_ON"] != nil { try world.setTrafficControl(true) }
-        if ProcessInfo.processInfo.environment["TRAFFIC_TIMING_BLOCKS"] != nil { world.setBlockSections(true) }
         try world.advance(ticks: 5 * 60)
         say("== the demo on the real day: \(world.trains.count) sets, \(world.lines.map { $0.runs.count }) runs, traffic control \(world.isTrafficControlEnabled), block sections \(world.blockSections) ==")
         say("hour | seconds | running (most) | waiting for a route | deadlocked | against its track | digest")
@@ -190,7 +188,7 @@ final class TrafficControlTimingReportTests: XCTestCase {
                         lastIn[train.id] = last.arrival.seconds
                     }
                 }
-                if dumps.contains(world.clock.now.minute % 1_440) { dump(world, layout: layout, built: built, tracks: tracks) }
+                if dumps.contains(world.clock.now.minute % 1_440) { dump(world, tracks: tracks) }
                 let running = world.trains.filter { $0.execution != nil }
                 most = max(most, running.count)
                 for train in running {
@@ -213,7 +211,6 @@ final class TrafficControlTimingReportTests: XCTestCase {
         // The runs: sent out, dropped, and how late they ended.
         let now = world.clock.now.seconds
         for (index, line) in world.lines.enumerated() {
-            let planned = layout.timetable.lines[index]
             let due = line.runs.indices.filter { line.runs[$0].start(onDay: 0) + LineRun.latestDispatch < now }
             let dropped = due.filter { (line.runDays[$0] ?? -1) < 0 }
             let ended = done.filter { $0.line == index }
@@ -227,7 +224,7 @@ final class TrafficControlTimingReportTests: XCTestCase {
                 let start = line.runs[run].start(onDay: 0)
                 return world.stations.first { $0.id == line.stops[line.runs[run].from] }.map { "\($0.name) " + String(format: "%02d:%02d", start / 3_600 % 24, start / 60 % 60) } ?? "?"
             }
-            say("\(planned.english): \(due.count) due, \(dropped.count) dropped, \(ended.count) ended; late at the end: median \(late.isEmpty ? "–" : minutes(late[late.count / 2])) min, worst \(late.last.map(minutes) ?? "–") min, under 1 min \(onTime), under 5 min \(within5)")
+            say("\(line.name): \(due.count) due, \(dropped.count) dropped, \(ended.count) ended; late at the end: median \(late.isEmpty ? "–" : minutes(late[late.count / 2])) min, worst \(late.last.map(minutes) ?? "–") min, under 1 min \(onTime), under 5 min \(within5)")
             if !names.isEmpty { say("  dropped: " + names.joined(separator: ", ")) }
             // The real trains that call at all the line's stops, end to end.
             let whole = ended.filter { entry in

@@ -219,6 +219,81 @@ class AndroidRealLineSourceTest {
         assertTrue(bought.trains.all { bought.lines.single().assignedTrains.contains(it.id) })
     }
 
+    // The high-speed demo (decision 2354)
+
+    /** A new whole-Taiwan game for the demo, and what was asked of it. */
+    private inner class DemoHost : HighSpeedDemoEngine.DemoHost {
+        val calls = ArrayList<String>()
+
+        override fun newGame(cost: Money, eventSeed: UInt) = world(236_116_811, 1_206_500_000, 18_278_391, 24_938_704).apply {
+            economy = economy.copy(balance = Money(900_000_000) + cost)
+            cityRequests = CityRequests(eventSeed)
+        }
+
+        override fun advance(world: GameWorld, ticks: Int): GameErrorOutcome<Unit> {
+            calls += "advance $ticks ${world.clock.speed.rawValue}"
+            return GameErrorOutcome.Done(Unit)
+        }
+
+        override fun readLand(world: GameWorld) {
+            calls += "land"
+        }
+    }
+
+    private fun demoSource(files: RealRailwayFiles = AndroidRealLineSourceTest.files) =
+        AndroidRealLineSource(files, chinese, { it() }, {}, HighSpeedDemoEngine.FreeOfMonthlyFee(AndroidRealLineEnvironment))
+
+    /** iOS's `HighSpeedDemoIsTheBoughtLineTests`: the demo is the line as the player buys it, to the last node. */
+    @Test fun theHighSpeedDemoIsTheLineAsBought() {
+        val host = DemoHost()
+        val source = demoSource().also { assertTrue(it.prepare(host.newGame(Money(0), 7u)) {}) }
+        val demo = (HighSpeedDemoEngine.make(host, source, 7u) as HighSpeedDemoEngine.Outcome.Done).value
+        val game = host.newGame(Money(900_000_000_000_000), 7u)
+        val bought = buy(game, "thsr_sched:THSR")
+
+        assertEquals(bought.stations, demo.stations)
+        assertEquals(listOf("南港留置線", "烏日基地", "左營機廠").sorted(), demo.stations.filter { it.isDepot }.map { it.name }.sorted())
+        assertEquals(bought.network.nodes, demo.network.nodes)
+        assertEquals(bought.network.edges, demo.network.edges)
+        assertEquals(bought.network.platforms, demo.network.platforms)
+        assertTrue("${demo.network.edges.size}", demo.network.edges.size > 1_000)
+        assertEquals("stops, runs, depots and sets", bought.lines, demo.lines)
+        assertEquals(202, demo.lines.single().runs.size)
+        assertEquals(bought.trains, demo.trains)
+        assertEquals(40, demo.trains.size)
+
+        // The same rules, but for traffic control and the city's requests.
+        fun rules(world: GameWorld) = listOf(
+            world.blockSections, world.realisticOperation, world.curveSpeedLimits, world.keepLeft, world.realCarLengths, world.rollingStockEconomics, world.flexDispatch,
+        )
+        assertEquals(rules(bought), rules(demo))
+        assertTrue(rules(demo).all { it })
+        assertTrue(bought.isTrafficControlEnabled)
+        assertFalse(demo.isTrafficControlEnabled)
+        assertNotNull(bought.cityRequests)
+        assertNull(demo.cityRequests)
+
+        // For nothing: a new game's money, no monthly fee, and the real fares.
+        assertEquals(Money(900_000_000), demo.economy.balance)
+        assertEquals(Money(0), demo.acquisitions.single().monthlyFee)
+        assertEquals(Money(RealLineAcquisitionEngine.monthlyFee("thsr_sched:THSR")), bought.acquisitions.single().monthlyFee)
+        assertTrue(bought.acquisitions.single().monthlyFee > Money(0))
+        assertEquals("each two of the twelve", 66, demo.accounts.highSpeedFares.size)
+
+        // Opened at 07:00, its land read in before the first set leaves.
+        assertEquals(listOf("advance 33 fast", "land", "advance 9 fast"), host.calls)
+        assertEquals(GameSpeed.NORMAL, demo.clock.speed)
+        assertNull(GameWorldCodableEngine.invariantViolation(demo))
+    }
+
+    @Test fun thereIsNoHighSpeedDemoWithoutItsData() {
+        val host = DemoHost()
+        val source = demoSource { _, _ -> null }
+        source.prepare(host.newGame(Money(0), 1u)) {}
+        assertEquals(HighSpeedDemoEngine.Failure.NO_HIGH_SPEED_RAIL, (HighSpeedDemoEngine.make(host, source) as HighSpeedDemoEngine.Outcome.Failed).failure)
+        assertTrue(host.calls.isEmpty())
+    }
+
     @Test fun hongKongSellsFiveAndKeepsTheAirportExpressPlain() {
         val world = hongKong()
         val source = opened(world)

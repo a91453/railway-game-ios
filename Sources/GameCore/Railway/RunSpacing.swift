@@ -106,14 +106,37 @@ extension GameWorld {
     /// to its scheduled arrival), and a minute. Within ``overtakeReach``
     /// only.
     func catches(_ train: Train, at near: Int64, by other: Train, from far: Int64) -> Bool {
-        guard far <= Self.overtakeReach, case .travellingToStop(let stop, let cycle)? = train.execution,
-              let theirs = other.times?.run, theirs.length > 0, theirs.seconds > 0 else { return false }
+        guard far <= Self.overtakeReach, let (myTime, theirTime) = timesToNextCall(of: train, at: near, and: other, from: far) else { return false }
+        return theirTime < myTime + Double(GameTime.secondsPerMinute)
+    }
+
+    /// Decision 2354: whether `train`, of a high-speed line, which `other`
+    /// ``catches(_:at:by:from:)``, goes first all the same and is passed at
+    /// its next call, where it is bound for a loop beside the through
+    /// track: it would lose more here, waiting for `other` to come those
+    /// `far`, than `other` loses behind it until it turns into that loop.
+    /// A timetable that has the two meet at the next station brings `other`
+    /// up a little before it, and the wait a station earlier made `train`
+    /// minutes late.
+    func isPassedAtItsNextCall(_ train: Train, at near: Int64, by other: Train, from far: Int64) -> Bool {
+        guard let target = train.movement.remainingEdges.last, runsOnAHighSpeedLine(train), let theirs = other.times?.run,
+              let (myTime, theirTime) = timesToNextCall(of: train, at: near, and: other, from: far), isPassingLoop(edge: target) else { return false }
+        let wait = Double(far) * Double(theirs.seconds) / Double(theirs.length)
+        return myTime + Double(GameTime.secondsPerMinute) - theirTime < wait
+    }
+
+    /// The seconds to the next call of `train`, which joins its way `near`
+    /// ahead of its head, and those `other`, `far` behind there, takes to
+    /// come as far, as ``catches(_:at:by:from:)`` has them. `nil` when
+    /// `train` is bound for no call, or `other` has no run.
+    private func timesToNextCall(of train: Train, at near: Int64, and other: Train, from far: Int64) -> (mine: Double, theirs: Double)? {
+        guard case .travellingToStop(let stop, let cycle)? = train.execution,
+              let theirs = other.times?.run, theirs.length > 0, theirs.seconds > 0 else { return nil }
         let left = Double(routeLength(of: train))
         // Held at its platform, it has no run: the time left to its call.
         var myTime = Double(secondsToScheduledArrival(of: train, stop: stop, cycle: cycle))
         if let mine = train.times?.run, mine.length > 0 { myTime = Double(mine.seconds) * left / Double(mine.length) }
-        let theirTime = (Double(far) + left - Double(near)) * Double(theirs.seconds) / Double(theirs.length)
-        return theirTime < myTime + Double(GameTime.secondsPerMinute)
+        return (myTime, (Double(far) + left - Double(near)) * Double(theirs.seconds) / Double(theirs.length))
     }
 
     /// Decision 228: how far `train` may go on, up to `distance`, before
@@ -353,7 +376,7 @@ extension GameWorld {
                !mine.body.contains(where: { theirs.starts[$0] != nil }),
                let joins = mine.order.first(where: { !mine.body.contains($0) && (theirs.starts[$0] ?? -1) > 0 }),
                let near = starts[joins], let far = theirs.starts[joins], near < distance,
-               catches(train, at: near, by: other, from: far),
+               catches(train, at: near, by: other, from: far), !isPassedAtItsNextCall(train, at: near, by: other, from: far),
                passesHeldTrains
                 || !(heldUp(other, within: distance, near: index, ways: &ways, yielding: false).map { $0.clear == 0 && $0.by != train.id } ?? false) {
                 if near < clear?.clear ?? .max { clear = (near, other.id, .passing) }
@@ -470,7 +493,7 @@ extension GameWorld {
         // there, unless a line names it for its call there (an island
         // platform's).
         let approach = cut.flatMap { cut in network.edge(cut.traversal.edge).map { (cut.traversal, $0.length) } } ?? (first, offset)
-        let straightPath = self.path(from: .onEdge(approach.0, offset: approach.1), toStation: id, length: train.length, eligible: Set(all), keepingLeft: true, memo: &memo)
+        let straightPath = throughPath(from: .onEdge(approach.0, offset: approach.1), toStation: id, for: train, among: Set(all), memo: &memo)
         let straight = straightPath.map { ($0.traversals.last ?? approach.0).edge }
         guard own > 0 || target == straight else { return nil }
         let beside = all.filter { $0.traversal.edge != straight || calling.contains($0.traversal.edge) }
@@ -489,6 +512,47 @@ extension GameWorld {
         }
         guard own > 1 else { return nil }
         return freePlatformPath(path, from: start, toStation: id, for: train, among: all, waits: waits, below: own, cut: cut, rejoining: rejoining, memo: &memo)
+    }
+
+    /// Decision 518: the way from `start` along the through track of station
+    /// `id`: the shortest to one of `berths`. Decision 2354: for a train of
+    /// a high-speed line, the shortest to one that is not on a passing loop
+    /// (``isPassingLoop(edge:)``), where the station has one. Its loops lie
+    /// left of the through track, so that the shortest way, which keeps left
+    /// (decision 202), ends on the loop, as it does where the loop's
+    /// platform begins a little before the through track's; the train then
+    /// left the loop for the through track, taken for the one beside it.
+    private func throughPath(from start: TrainPosition, toStation id: StationID, for train: Train, among berths: Set<Berth>, memo: inout PathMemo) -> TrainPath? {
+        let shortest = path(from: start, toStation: id, length: train.length, eligible: berths, keepingLeft: true, memo: &memo)
+        guard let last = shortest?.traversals.last, runsOnAHighSpeedLine(train), isPassingLoop(edge: last.edge, memo: &memo) else { return shortest }
+        var through: Set<Berth> = []
+        for berth in berths where !isPassingLoop(edge: berth.traversal.edge, memo: &memo) { through.insert(berth) }
+        guard !through.isEmpty else { return shortest }
+        return path(from: start, toStation: id, length: train.length, eligible: through, keepingLeft: true, memo: &memo) ?? shortest
+    }
+
+    /// Whether `train`, bound for `target` to call at entry `stop` of its
+    /// timetable and go on, is to take the through track there (decision
+    /// 518) at a station of a high-speed line, though it has loops: every
+    /// loop was taken when it was sent there, and one may have come free
+    /// since (decision 2354).
+    private func isKeptOffItsLoop(_ train: Train, boundFor target: TrackEdgeID, stop: Int, cycle: Int64, memo: inout PathMemo) -> Bool {
+        runsOnAHighSpeedLine(train) && train.call(after: stop, cycle: cycle) != nil && !isPassingLoop(edge: target, memo: &memo)
+            && !callingPlatforms(of: train.timetable[stop].station).contains(target)
+    }
+
+    /// Whether `train` serves a high-speed line (decision 168).
+    private func runsOnAHighSpeedLine(_ train: Train) -> Bool {
+        for index in lines.indices where lines[index].isHighSpeed && lines[index].trains.contains(train.id) { return true }
+        return false
+    }
+
+    /// ``isPassingLoop(edge:)``, kept in `memo`.
+    private func isPassingLoop(edge: TrackEdgeID, memo: inout PathMemo) -> Bool {
+        if let known = memo.passingLoops[edge] { return known }
+        let loop = isPassingLoop(edge: edge)
+        memo.passingLoops[edge] = loop
+        return loop
     }
 
     /// ``freePlatformPath(_:from:toStation:for:next:memo:)`` among
@@ -597,7 +661,9 @@ extension GameWorld {
     /// and a better one is free (see ``freePlatformPath(_:from:toStation:for:next:memo:)``):
     /// a train that was due to leave it in time may not have. Decision 283:
     /// or when another train, late out of it, is coming along its track
-    /// towards this one (see ``trainLeavingTowards(_:along:memo:)``). `standing`
+    /// towards this one (see ``trainLeavingTowards(_:along:memo:)``). Decision
+    /// 2354: or when it is bound for the through track of a high-speed line's
+    /// station and one of its loops has come free. `standing`
     /// and `moving` are where trains stand and travel as the services'
     /// phase begins (``standingEdges()``, ``movingEdges()``). `nil` when it
     /// keeps its way.
@@ -612,11 +678,12 @@ extension GameWorld {
             guard bodyMayTouch([target], of: other) else { return false }
             return bodyStretches(of: other).contains { $0.traversal.edge == target }
         })
-        guard standsThere || !moving.isDisjoint(with: platformTrack(of: target, memo: &memo)) else { return nil }
+        let keptOffItsLoop = !standsThere && isKeptOffItsLoop(train, boundFor: target, stop: stop, cycle: cycle, memo: &memo)
+        guard standsThere || keptOffItsLoop || !moving.isDisjoint(with: platformTrack(of: target, memo: &memo)) else { return nil }
         // Its way as it stands.
         let ahead = pathAhead(of: train)
         guard ahead.count == train.movement.remainingEdges.count else { return nil }
-        if !standsThere, trainLeavingTowards(train, along: [traversal] + ahead, memo: &memo) == nil { return nil }
+        if !standsThere, !keptOffItsLoop, trainLeavingTowards(train, along: [traversal] + ahead, memo: &memo) == nil { return nil }
         var distance: Int64
         if let last = ahead.last, let lastLength = network.edge(last.edge)?.length {
             distance = length - offset

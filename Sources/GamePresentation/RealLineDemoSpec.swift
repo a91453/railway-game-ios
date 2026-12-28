@@ -1,12 +1,12 @@
 import GameCore
 
 /// What a demo of a real double-track line running its real day is built
-/// from (decision 240): the high-speed demo's (``HighSpeedDemo``, decisions
-/// 170, 197, 221 and 228) and the TRA demo's (``TRADemo``). Both are laid
-/// out and run by ``HighSpeedDemo``'s builder: a down track on the real
-/// alignment north to south, an up track beside it, loops at the stations
-/// between the ends, the ends' platform tracks, the real depots, and one
-/// line for each kind of train the real day runs.
+/// from (decision 240): the TRA demo's (``TRADemo``). It is laid out and
+/// run by ``HighSpeedDemo/Layout``: a down track on the real alignment
+/// north to south, an up track beside it, loops at the stations between the
+/// ends, the ends' platform tracks, the real depots, and one line for each
+/// kind of train the real day runs. The high-speed demo was laid out so too
+/// until decision 2354, which has it buy the line as the player does.
 struct RealLineDemoSpec: Sendable {
     /// One kind of train: a line of the demo (decision 133: a line with
     /// runs calls at all its stops), and the sets that run it.
@@ -49,8 +49,7 @@ struct RealLineDemoSpec: Sendable {
     let schedule: String
     let kinds: [Kind]
     /// How many platform tracks each end has beside the down track's, on
-    /// each side of it (``HighSpeedDemo/endTrackSides(_:)`` for the high-speed
-    /// demo).
+    /// each side of it (``HighSpeedDemo/endTrackSides(_:)``).
     let endTrackSides: (north: (east: Int, west: Int), south: (east: Int, west: Int))
     /// The stations between the ends where the expresses call on the
     /// through tracks, by index (island platforms serving every track).
@@ -73,22 +72,18 @@ struct RealLineDemoSpec: Sendable {
     /// sets wait there by day than stand there at night.
     var spareSidings = HighSpeedDemo.spareSidings
     /// Whether trains keep left where two ways are nearly as short
-    /// (decision 202; the high-speed demo's is off, its routes as they were
-    /// measured): the TRA demo's empty runs to and from its sidings go
+    /// (decision 202): the TRA demo's empty runs to and from its sidings go
     /// over to their way's own track.
     var keepLeft = false
     /// Whether, with the app's heights, the track is laid over the ground
     /// at the heights the real line's bridges, viaducts and tunnels ask for
-    /// (decision 279; both demos', the high-speed demo's from decision
-    /// 281), its platforms level; otherwise flat at 0 m.
+    /// (decision 279), its platforms level; otherwise flat at 0 m.
     var followsRealStructures = false
     /// How far an edge's straight grade may stray from the heights it is
-    /// laid at (``TrackRise/fit``; the high-speed demo's looser, decision
-    /// 281).
+    /// laid at (``TrackRise/fit``).
     var heightFit = TrackRise.fit
     /// Whether a depot north of the south end that keeps only its sets
-    /// has its own track from the end's throat (decision 281; the
-    /// high-speed demo's Zuoying): otherwise its sidings leave the down
+    /// has its own track from the end's throat (decision 281): otherwise its sidings leave the down
     /// track, and the sets reach them along it.
     var depotLeads = false
     /// What a trip between two of its stations pays (decision 325), by

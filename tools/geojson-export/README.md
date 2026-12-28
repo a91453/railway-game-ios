@@ -32,7 +32,7 @@ python3 -I tools/geojson-export/export_geojson.py cells --anchor 24.075,120.545 
 | --- | --- | --- | --- |
 | `stations` | 車站點 608 個，屬性 `name`、`system`、`line`、`color` | `RailwayGameApp/Resources/RealRailways/track_stations.geojson`（App 打包的，遊戲畫車站用的位置） | © OpenStreetMap 貢獻者（ODbL 1.0）；TDX 資料依政府資料開放授權條款第 1 版 |
 | `lines` | 路線 79 條（台鐵、高鐵、阿里山、捷運、輕軌），屬性 `name`、`system`、`id`、`color` | `.../track_lines.geojson`（同上） | 同上 |
-| `depots` | 機廠：高鐵 OSM 機廠的約略範圍（停車長度 × 股數 × 5 m，沿主軸）、中心、轉轍器；三峽機廠岔出點與停車線；高鐵與台鐵示範用的機廠點 | `tools/hsr-depots/hsr_depots.json`；`RealLineDepotSite.sanxia`、`HighSpeedDemo.realDepots`、`TRADemo.depots`（程式裡的數字，抄在腳本裡，改程式時要同步） | © OpenStreetMap 貢獻者（ODbL 1.0） |
+| `depots` | 機廠：高鐵 OSM 機廠的約略範圍（停車長度 × 股數 × 5 m，沿主軸）、中心、轉轍器；三峽機廠岔出點與停車線；遊戲裡高鐵（收購與示範同一套）與台鐵示範的機廠點 | `tools/hsr-depots/hsr_depots.json`；`RealLineDepotSite.sanxia`、`RealLineDepotSite.thsrNangang`、`thsrWuri`、`thsrZuoying`、`TRADemo.depots`（程式裡的數字，抄在腳本裡，改程式時要同步） | © OpenStreetMap 貢獻者（ODbL 1.0） |
 | `roads` | 底圖 `transportation` 層的線，屬性 `class`、`brunnel`、`name`、`in_game`、`highway`、`game_road_cell` | `BaseMap/taiwan.pmtiles` zoom 14（App 底圖，OpenMapTiles 欄位，內容 OSM） | © OpenStreetMap 貢獻者（ODbL 1.0） |
 | `road_cells` | 遊戲內「有路」的 64 m 格子（多邊形），屬性 `kind`、`row`、`column` | 同上，照 `RealRoadCells.add` 的算法：每 8 m 取一點、隧道不算（國道快速道路例外並另存為 `highway`）、世界 16,384 m 見方，中心在 `--anchor` | 同上 |
 

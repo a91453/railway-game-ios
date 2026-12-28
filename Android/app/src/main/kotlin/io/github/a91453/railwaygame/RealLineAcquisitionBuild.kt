@@ -75,6 +75,8 @@ internal object RealLineAcquisitionBuild {
 
     /** Operations provided by other presentation modules. All mutations target the supplied copy. */
     interface Environment {
+        /** Decision 2354: whether the line bought pays no monthly fee (`RealLineLaying.waivesMonthlyFee`): the high-speed demo's. */
+        val waivesMonthlyFee: Boolean get() = false
         fun buyTile(world: GameWorld, tile: ZoningTile): GameErrorOutcome<Unit>
         fun readLand(world: GameWorld)
         fun readGround(world: GameWorld, points: List<CatalogPlanPoint>): GameErrorOutcome<Unit>
@@ -392,7 +394,7 @@ internal object RealLineAcquisitionBuild {
                 standingEdges = world.network.edges.map { it.id }.toSet(),
                 acquisitions = world.acquisitions, leftTrack = world.leftTrack,
             )
-            when (val result = Ledger.recordLineAcquisition(snapshot, id.rawValue, realLine, riders, tier, laid, state, Money(Engine.monthlyFee(realLine)))) {
+            when (val result = Ledger.recordLineAcquisition(snapshot, id.rawValue, realLine, riders, tier, laid, state, Money(if (env.waivesMonthlyFee) 0L else Engine.monthlyFee(realLine)))) {
                 is Ledger.RecordResult.Failed -> throw Refusal(result.error)
                 is Ledger.RecordResult.Ok -> {
                     val after = result.world

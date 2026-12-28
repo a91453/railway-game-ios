@@ -38,9 +38,10 @@ import kotlin.math.min
  * 1. Source SHA-256 locks (as committed, and with comments and whitespace out);
  * 2. JDK 17, determinism and single-top-level-object checks on both engines;
  * 3. Hand-worked regressions, those of `RealLineJoiningTests.swift` among them;
- * 4. Seven Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
- *    seeded questions, and both demos laid from the app's own railway data and
- *    built edge by edge, their worlds compared by their saves' SHA-256.
+ * 4. Six Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
+ *    seeded questions, and the Yilan Line's demo laid from the app's own railway data and
+ *    built edge by edge, its worlds compared by their saves' SHA-256. The High Speed Rail's demo buys its line
+ *    (decision 2354): [AndroidRealLineSourceTest].
  */
 class HighSpeedDemoAndJoiningEnginesTest {
     private class Rng(private var state: ULong) {
@@ -137,7 +138,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     @Test
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
-            "HighSpeedDemo.swift" to ("4297f02cf356868eb47f7a22b1fbc320c790f2e995aadcabcf3bd73aed07c898" to "6cd9ef7512bea840f41580faeb279fd38ed3c5aca302c9988ed71e23e0cd141a"),
+            "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
             "RealLineJoining.swift" to ("b82d322c050953de7cf919862232821fc3e3359af45c59d9769da2d61e13f184" to "6bb5f796b7bdf75477524550f53d003de48a71bd1e4b44dfd7b148334032f9aa"),
         )
         for ((file, lock) in locks) {
@@ -145,8 +146,8 @@ class HighSpeedDemoAndJoiningEnginesTest {
             assertEquals("$file (code only)", lock.second, sha256(bare(swift(file))))
         }
         // The files both read that are ported beside them, without their comments.
-        assertEquals("HighSpeedTimetable.swift", "5308a5c820a7d963b3fa96879629baa238ee56efc5a91ef96c27c88449d72342", sha256(bare(swift("HighSpeedTimetable.swift"))))
-        assertEquals("HighSpeedMiaoliTracks.swift", "10389441eeb8fce5fd377c048bd59fb5af5ad1962bd81e0f65c6ba4b74260a21", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
+        assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
+        assertEquals("HighSpeedMiaoliTracks.swift", "4419d01d7d53d5bcad353a10c9554b1d7299510afba974c50e87cae28f6d598a", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
         assertEquals("RealLineSharedCorridor.swift", "5f0551e6bedd430f455a32beab8a3912ef819c8e40c005f65da260e8761c3760", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
@@ -168,9 +169,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the constants are Swift's`() {
         val demo = swift("HighSpeedDemo.swift")
         for (line in listOf(
-            "static let cars = ${HighSpeedDemoEngine.CARS}",
             "static let opensAt: Int64 = 7 * 60", "static let landAt: Int64 = 5 * 60 + 30", "static let spareSidings = ${HighSpeedDemoEngine.SPARE_SIDINGS}",
-            "static let endPlatformTracks = (north: ${HighSpeedDemoEngine.END_PLATFORM_TRACKS.north}, south: ${HighSpeedDemoEngine.END_PLATFORM_TRACKS.south})",
             "static let stationNames = [${HighSpeedDemoEngine.STATION_NAMES.joinToString(", ") { "\"$it\"" }}]",
         )) assertTrue(line, demo.contains(line))
         val joining = swift("RealLineJoining.swift")
@@ -241,7 +240,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val made = TrackPlan.along(
                 path, listOf(0.0, zone.lower - 640, zone.upper + 640, path.length), listOf(zone),
                 structure = if (rng.one(2)) TrackProfileStructure.SURFACE else TrackProfileStructure.ELEVATED,
-                tolerance = rng.real(64, 640), longestEdge = rng.real(20_000, 200_000), heightFit = HighSpeedDemoEngine.HEIGHT_FIT,
+                tolerance = rng.real(64, 640), longestEdge = rng.real(20_000, 200_000), heightFit = 128.0,
             )
             out += "plan $index ${plan(made)}"
             var last = 0.0
@@ -357,11 +356,6 @@ class HighSpeedDemoAndJoiningEnginesTest {
             out += "world ${world.network.edges.size} ${world.stations.size} ${world.trains.size} ${world.economy.balance.amount} ${sha256(json(world))}"
         }
         return out
-    }
-
-    @Test
-    fun `golden sweep of the High Speed Rail's demo as laid and built`() {
-        golden("thsr", demo("thsr", HighSpeedDemoEngine.spec, listOf(AdvisorLanguage.ENGLISH)), 398, "f7a7bf13d8684f383d16500d079437db6b00460af9f9cddb2062cdf25e46e71f")
     }
 
     @Test
@@ -994,9 +988,9 @@ class HighSpeedDemoAndJoiningEnginesTest {
         val day = HighSpeedDemoEngine.DailySchedule(emptyList())
         val empty = HighSpeedDemoEngine.DemoRailways(RealLineDemoRailways(emptyList(), emptyList()), day)
         fun failure(of: HighSpeedDemoEngine.Outcome<HighSpeedDemoEngine.Layout>) = (of as HighSpeedDemoEngine.Outcome.Failed).failure
-        assertEquals(HighSpeedDemoEngine.Failure.NO_HIGH_SPEED_RAIL, failure(HighSpeedDemoEngine.layout(empty)))
-        val untimed = HighSpeedDemoEngine.DemoRailways(railways("thsr").railways, null)
-        assertEquals(HighSpeedDemoEngine.Failure.NO_TIMETABLE, failure(HighSpeedDemoEngine.layout(untimed)))
+        assertEquals(HighSpeedDemoEngine.Failure.NO_HIGH_SPEED_RAIL, failure(HighSpeedDemoEngine.layout(empty, RealLineDemos.yilan)))
+        val untimed = HighSpeedDemoEngine.DemoRailways(railways("tra-yilan").railways, null)
+        assertEquals(HighSpeedDemoEngine.Failure.NO_TIMETABLE, failure(HighSpeedDemoEngine.layout(untimed, RealLineDemos.yilan)))
     }
 
     /** A made-up country: ground 5 m up, a bridge and a tunnel, and a rise of its own. */

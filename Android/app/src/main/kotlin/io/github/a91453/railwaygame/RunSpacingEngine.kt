@@ -14,8 +14,9 @@ package io.github.a91453.railwaygame
  * The world is [DepotEngine.World]; the rings of waiting trains are decision
  * 2152's [SpacingRingEngine]. GameCore stays the only authority for a running
  * game, and nothing here changes a world: [assessSpacing] gives the new
- * allowances. Whole numbers only, but for [catches], which compares two times
- * in `Double` as the Swift does, by the same operations in the same order.
+ * allowances. Whole numbers only, but for [catches] and
+ * [isPassedAtItsNextCall], which compare two times in `Double` as the Swift
+ * does, by the same operations in the same order.
  * Where Swift traps on overflow this throws [ArithmeticException]. Change iOS
  * first: the tests lock the Swift source.
  */
@@ -93,21 +94,60 @@ internal object RunSpacingEngine {
      * call (`catches(_:at:by:from:)`).
      */
     fun catches(world: DepotEngine.World, train: DeadlockDetTrain, near: Long, other: DeadlockDetTrain, far: Long): Boolean {
+        if (far > OVERTAKE_REACH) return false
+        val (mine, theirs) = timesToNextCall(world, train, near, other, far) ?: return false
+        return theirs < mine + GameTime.SECONDS_PER_MINUTE.toDouble()
+    }
+
+    /**
+     * Decision 2354: whether [train], of a high-speed line, which [other]
+     * [catches], goes first all the same and is passed at its next call, where
+     * it is bound for a loop beside the through track: it would lose more here,
+     * waiting for [other] to come those [far], than [other] loses behind it
+     * until it turns into that loop (`isPassedAtItsNextCall(_:at:by:from:)`).
+     */
+    fun isPassedAtItsNextCall(
+        world: DepotEngine.World,
+        train: DeadlockDetTrain,
+        near: Long,
+        other: DeadlockDetTrain,
+        far: Long,
+        loops: DepotEngine.PassingLoops,
+    ): Boolean {
+        val target = train.remainingEdges.lastOrNull() ?: return false
+        if (!runsOnAHighSpeedLine(world, train)) return false
+        val run = other.times?.run ?: return false
+        val (mine, theirs) = timesToNextCall(world, train, near, other, far) ?: return false
+        if (!loops.isPassingLoop(world, target)) return false
+        val wait = far.toDouble() * run.seconds.toDouble() / run.length.toDouble()
+        return mine + GameTime.SECONDS_PER_MINUTE.toDouble() - theirs < wait
+    }
+
+    /**
+     * The seconds to the next call of [train], which joins its way [near] ahead
+     * of its head, and those [other], [far] behind there, takes to come as far
+     * (`timesToNextCall(of:at:and:from:)`).
+     */
+    private fun timesToNextCall(world: DepotEngine.World, train: DeadlockDetTrain, near: Long, other: DeadlockDetTrain, far: Long): Pair<Double, Double>? {
         val execution = train.execution as? EmptyRunPlatExecution.TravellingToStop
         val theirs = other.times?.run
-        if (far > OVERTAKE_REACH || execution == null || theirs == null || theirs.length <= 0L || theirs.seconds <= 0L) return false
+        if (execution == null || theirs == null || theirs.length <= 0L || theirs.seconds <= 0L) return null
         val left = routeLength(world, train).toDouble()
         // Held at its platform, it has no run: the time left to its call.
         var myTime = secondsToScheduledArrival(world, train, execution.stop, execution.cycle).toDouble()
         val mine = train.times?.run
         if (mine != null && mine.length > 0L) myTime = mine.seconds.toDouble() * left / mine.length.toDouble()
-        val theirTime = (far.toDouble() + left - near.toDouble()) * theirs.seconds.toDouble() / theirs.length.toDouble()
-        return theirTime < myTime + GameTime.SECONDS_PER_MINUTE.toDouble()
+        return myTime to (far.toDouble() + left - near.toDouble()) * theirs.seconds.toDouble() / theirs.length.toDouble()
     }
 
     /** How far [train] may go on, up to [distance], or `null` when nothing is that near (`clearAhead(of:within:near:)`). */
-    fun clearAhead(world: DepotEngine.World, train: DeadlockDetTrain, distance: Long, index: Map<Long, List<Long>>? = null): Long? =
-        heldUp(world, train, distance, index)?.clear
+    fun clearAhead(
+        world: DepotEngine.World,
+        train: DeadlockDetTrain,
+        distance: Long,
+        loops: DepotEngine.PassingLoops,
+        index: Map<Long, List<Long>>? = null,
+    ): Long? = heldUp(world, train, distance, loops, index)?.clear
 
     /** Whether traffic control is off and a line has real runs (`spacingApplies`). */
     fun spacingApplies(world: DepotEngine.World): Boolean = !world.isTrafficControlEnabled && world.lines.any { it.runs.isNotEmpty() }
@@ -163,7 +203,7 @@ internal object RunSpacingEngine {
      * minute [start] is in ends: the world's allowances as they stand after
      * (`assessSpacing(from:memo:)`, decisions 248, 527 and 805).
      */
-    fun assessSpacing(world: DepotEngine.World, start: GameTime): Map<Long, DepotEngine.SpacingAllowance> {
+    fun assessSpacing(world: DepotEngine.World, start: GameTime, loops: DepotEngine.PassingLoops): Map<Long, DepotEngine.SpacingAllowance> {
         if (!spacingApplies(world)) return emptyMap()
         val minuteEnd = GameTime.SECONDS_PER_MINUTE - start.secondOfMinute
         val (real, others) = world.trains.filter { it.position != null && it.movementRate > 0L }
@@ -202,7 +242,7 @@ internal object RunSpacingEngine {
             val rings = SpacingRingWorld(world.isTrafficControlEnabled, world.lines.any { it.runs.isNotEmpty() }, world.trains.map(::ringTrain))
             val ops = object : SpacingRingOps {
                 override fun heldUp(train: SpacingRingTrain, within: Long, waiving: Long?): SpacingRingHeldUp? =
-                    heldUp(world, requireNotNull(world.train(train.id)), within, index, ways, waiving = waiving)
+                    heldUp(world, requireNotNull(world.train(train.id)), within, loops, index, ways, waiving = waiving)
             }
             waived = SpacingRingEngine.releasesFromRings(rings, SpacingRingEngine.spacingStands(rings, ops), ops) {
                 travelShare(requireNotNull(world.train(it.id)), start, minuteEnd)
@@ -211,7 +251,7 @@ internal object RunSpacingEngine {
         for (train in candidates.sortedBy { it.id }) {
             val execution = train.execution as EmptyRunPlatExecution.TravellingToStop
             val reach = travelShare(train, start, minuteEnd)
-            var left = if (reach > 0L) heldUp(world, train, reach, index, ways, waiving = waived[train.id])?.clear ?: Long.MAX_VALUE else Long.MAX_VALUE
+            var left = if (reach > 0L) heldUp(world, train, reach, loops, index, ways, waiving = waived[train.id])?.clear ?: Long.MAX_VALUE else Long.MAX_VALUE
             val mine = ways.getOrPut(train.id) { way(world, train) }
             ahead@ for (traversal in mine.order) {
                 if (traversal in mine.body) continue
@@ -268,6 +308,7 @@ internal object RunSpacingEngine {
         world: DepotEngine.World,
         train: DeadlockDetTrain,
         distance: Long,
+        loops: DepotEngine.PassingLoops,
         index: Map<Long, List<Long>>? = null,
         ways: MutableMap<Long, Way> = HashMap(),
         yielding: Boolean = true,
@@ -337,7 +378,8 @@ internal object RunSpacingEngine {
                 val at = joins?.let { starts[it] }
                 val far = joins?.let { theirs.starts[it] }
                 if (at != null && far != null && at < distance && catches(world, train, at, other, far) &&
-                    (world.passesHeldTrains || !standsHeld(world, other, distance, index, ways, train.id))
+                    !isPassedAtItsNextCall(world, train, at, other, far, loops) &&
+                    (world.passesHeldTrains || !standsHeld(world, other, distance, loops, index, ways, train.id))
                 ) {
                     hold(at, other.id, SpacingRingHold.PASSING)
                     continue
@@ -369,10 +411,11 @@ internal object RunSpacingEngine {
         world: DepotEngine.World,
         other: DeadlockDetTrain,
         distance: Long,
+        loops: DepotEngine.PassingLoops,
         index: Map<Long, List<Long>>?,
         ways: MutableMap<Long, Way>,
         train: Long,
-    ): Boolean = heldUp(world, other, distance, index, ways, yielding = false)?.let { it.clear == 0L && it.by != train } ?: false
+    ): Boolean = heldUp(world, other, distance, loops, index, ways, yielding = false)?.let { it.clear == 0L && it.by != train } ?: false
 
     /**
      * The traversals of [train]'s way, in order, and where each begins from its
@@ -470,7 +513,7 @@ internal object RunSpacingEngine {
         // Decision 518: the through track is the platform the shortest way from
         // there reaches.
         val turning = cut?.let { place -> network.edge(place.traversal.edge)?.let { EmptyRunPlatPosition(place.traversal, it.length) } } ?: start
-        val straightPath = paths.path(world, turning, id, train.length, all.toSet(), keepingLeft = true, memo = memo)
+        val straightPath = throughPath(world, turning, id, train, all.toSet(), memo, paths)
         val straight = straightPath?.let { (it.traversals.lastOrNull() ?: turning.traversal).edge }
         if (own <= 0L && target != straight) return null
         val beside = all.filter { it.traversal.edge != straight || it.traversal.edge in calling }
@@ -486,6 +529,53 @@ internal object RunSpacingEngine {
         if (own <= 1L) return null
         return freestPath(world, path, start, id, train, all, waits, own, cut, null, rejoining, memo, paths)
     }
+
+    /**
+     * The way from [start] along the through track of station [id]: the
+     * shortest to one of [berths]; for a train of a high-speed line (decision
+     * 2354), the shortest to one that is not on a passing loop, where the
+     * station has one (`throughPath(from:toStation:for:among:memo:)`).
+     */
+    private fun throughPath(
+        world: DepotEngine.World,
+        start: EmptyRunPlatPosition,
+        id: Long,
+        train: DeadlockDetTrain,
+        berths: Set<EmptyRunPlatBerth>,
+        memo: DepotEngine.Memo,
+        paths: DepotEngine.Paths,
+    ): EmptyRunPlatPath? {
+        val shortest = paths.path(world, start, id, train.length, berths, keepingLeft = true, memo = memo)
+        val last = shortest?.traversals?.lastOrNull() ?: return shortest
+        if (!runsOnAHighSpeedLine(world, train) || !isPassingLoop(world, last.edge, memo, paths)) return shortest
+        val through = berths.filterTo(LinkedHashSet()) { !isPassingLoop(world, it.traversal.edge, memo, paths) }
+        if (through.isEmpty()) return shortest
+        return paths.path(world, start, id, train.length, through, keepingLeft = true, memo = memo) ?: shortest
+    }
+
+    /**
+     * Decision 2354: whether [train], bound for [target] to call there and go
+     * on, is to take the through track at a station of a high-speed line,
+     * though it has loops: one may have come free since it was sent there
+     * (`isKeptOffItsLoop(_:boundFor:stop:cycle:memo:)`).
+     */
+    private fun isKeptOffItsLoop(
+        world: DepotEngine.World,
+        train: DeadlockDetTrain,
+        target: Long,
+        execution: EmptyRunPlatExecution.TravellingToStop,
+        memo: DepotEngine.Memo,
+        paths: DepotEngine.Paths,
+    ): Boolean = runsOnAHighSpeedLine(world, train) && train.callAfter(execution.stop, execution.cycle) != null &&
+        !isPassingLoop(world, target, memo, paths) && target !in callingPlatforms(world, train.timetable[execution.stop].station)
+
+    /** Whether [train] serves a high-speed line (decision 168, `runsOnAHighSpeedLine(_:)`). */
+    private fun runsOnAHighSpeedLine(world: DepotEngine.World, train: DeadlockDetTrain): Boolean =
+        world.lines.any { it.isHighSpeed && train.id in it.trains }
+
+    /** `isPassingLoop(edge:)`, kept in [memo]. */
+    private fun isPassingLoop(world: DepotEngine.World, edge: Long, memo: DepotEngine.Memo, paths: DepotEngine.Paths): Boolean =
+        memo.passingLoops.getOrPut(edge) { paths.isPassingLoop(world, edge) }
 
     /** The way to the one of [berths] free soonest, sooner than [own] (the private `freePlatformPath(_:from:toStation:for:among:waits:below:cut:across:rejoining:memo:)`). */
     private fun freestPath(
@@ -591,7 +681,9 @@ internal object RunSpacingEngine {
     /**
      * The way to another of its call's platforms for [train], on its way, when
      * another train stands on the one it is bound for or is coming out of it
-     * towards this one, and a better one is free; `null` when it keeps its way
+     * towards this one, and a better one is free, or (decision 2354) it is bound
+     * for the through track of a high-speed line's station and one of its loops
+     * has come free; `null` when it keeps its way
      * (`freePlatformOnTheWay(of:standing:moving:memo:)`).
      */
     fun freePlatformOnTheWay(
@@ -613,11 +705,12 @@ internal object RunSpacingEngine {
         val standsThere = target in standing && world.trains.any { other ->
             other.id != train.id && other.execution !is EmptyRunPlatExecution.TravellingToStop && target in world.bodyEdges(other)
         }
-        if (!standsThere && platformTrack(world, target, memo).none { it in moving }) return null
+        val keptOffItsLoop = !standsThere && isKeptOffItsLoop(world, train, target, execution, memo, paths)
+        if (!standsThere && !keptOffItsLoop && platformTrack(world, target, memo).none { it in moving }) return null
         // Its way as it stands.
         val ahead = world.pathAhead(train)
         if (ahead.size != remaining.size) return null
-        if (!standsThere && trainLeavingTowards(world, train, listOf(traversal) + ahead, memo) == null) return null
+        if (!standsThere && !keptOffItsLoop && trainLeavingTowards(world, train, listOf(traversal) + ahead, memo) == null) return null
         val lastLength = ahead.lastOrNull()?.let { world.network.edge(it.edge)?.length }
         var distance: Long
         if (lastLength != null) {

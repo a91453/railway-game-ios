@@ -5,16 +5,13 @@ import GameCore
 /// the station and passes it some seven metres east of its tracks, further
 /// than a station landmark may be moved (``Map3DStationLandmark/maxShift``):
 /// the trains would have run through Miaoli's eastern platform
-/// (``Map3DMiaoliHSRStation``). Both builders of the line, the one bought
-/// (``RealLineAcquisition``) and the demo's (``HighSpeedDemo``), lay it over
-/// the real tracks there instead (OpenStreetMap's ways 593886860, 593886863,
+/// (``Map3DMiaoliHSRStation``). The line as bought (``RealLineAcquisition``)
+/// is laid over the real tracks there instead (OpenStreetMap's ways 593886860, 593886863,
 /// 706622453 and 706622454), and back on the shape within 1.2 km.
 ///
 /// The four tracks are 17.1, 10.6 and 5.6 m west and 0.9 m east of the
-/// station's middle, the two in the middle through tracks. Each builder lays
-/// one of those two along the path it is given and the other beside it: the
-/// bought line its first track, the western one; the demo its down track,
-/// the eastern one.
+/// station's middle, the two in the middle through tracks. The line's first
+/// track is the western one, its second beside it.
 enum HighSpeedMiaoliTracks {
     static let metre = Double(WorldCoordinate.unitsPerMetre)
     /// The station's middle, the model's origin.
@@ -22,16 +19,11 @@ enum HighSpeedMiaoliTracks {
     /// The way across the tracks, to the south-east, in the world's axes
     /// (x east, y south); along them, north-east, is square to it.
     static let across = WorldVector(x: 23, y: 48).unit, along = WorldVector(x: 48, y: -23).unit
-    /// The through track each builder lays along its path, how far across.
-    static let boughtTrack = -10.615 * metre, demoTrack = -5.615 * metre
+    /// The through track the line's first track is laid on, how far across.
+    static let boughtTrack = -10.615 * metre
     /// How far outside its through track each loop is: 1.5 m further than
     /// the through tracks are apart, as the real ones.
     static let loopOffset = 6.5 * metre
-    /// How much further than its platforms the demo's loops and level track
-    /// run either way: the timetable's stop, the middle of the game's
-    /// platforms, is 27 m from the middle of the real ones, and those are
-    /// 318 m long.
-    static let demoRunOn = 75 * metre
     /// Along the tracks from the middle: on the real tracks to `straight`,
     /// on the shape from `back`; a point each `step`.
     static let straight = 400 * metre, back = 1_200 * metre, step = 25 * metre

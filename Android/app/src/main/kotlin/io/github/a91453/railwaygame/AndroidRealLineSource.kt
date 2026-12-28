@@ -72,6 +72,7 @@ internal fun interface RealRailwayFiles {
 internal class AndroidRealLineSource(
     private val files: RealRailwayFiles, private val language: () -> AdvisorLanguage,
     private val background: (() -> Unit) -> Unit, private val problem: (String) -> Unit = {},
+    override val environment: Build.Environment = AndroidRealLineEnvironment,
 ) : RealLineSource {
     private class Loaded(val map: RealRailwayMap, val data: RealRailwayData)
     private class Placed(val data: RealRailwayData, val anchor: GeoAnchor, val bounds: CatalogWorldBounds, val frame: CatalogWorldFrame) {
@@ -85,7 +86,6 @@ internal class AndroidRealLineSource(
 
     @Volatile override var railways = 0L
         private set
-    override val environment: Build.Environment = AndroidRealLineEnvironment
 
     override fun prepare(world: GameWorld, done: () -> Unit): Boolean {
         val map = RealRailwayMap.of(world) ?: return false

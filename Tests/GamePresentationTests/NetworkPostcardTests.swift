@@ -17,6 +17,11 @@ final class NetworkPostcardTests: XCTestCase {
         try HighSpeedDemo.make(in: .traditionalChinese, railways: HighSpeedDemoTests.railways())
     }
 
+    /// The Yilan Line's demo: every kind of train a line of its own on the
+    /// same tracks (decision 240), as the high-speed demo had until
+    /// decision 2354.
+    private static let manyLines: Result<GameWorld, Error> = Result { try TRADemoTests.built.get().world }
+
     // MARK: - What it says
 
     func testTheDemoNetworkPostcardSaysWhatTheCompanyHas() {
@@ -68,13 +73,17 @@ final class NetworkPostcardTests: XCTestCase {
     }
 
     func testTheLegendListsTwoOrMoreLinesWithTheirBadges() throws {
-        let world = try Self.highSpeed.get()
+        // The high-speed demo runs one line since decision 2354: no legend.
+        XCTAssertEqual(NetworkPostcard(world: try Self.highSpeed.get(), companyName: "", in: .traditionalChinese).legend.map(\.name), [])
+        let world = try Self.manyLines.get()
+        XCTAssertGreaterThanOrEqual(world.lines.count, 3)
         let postcard = NetworkPostcard(world: world, companyName: "", in: .traditionalChinese)
         let codes = LineBadge.codes(for: world.lines)
         XCTAssertEqual(postcard.legend.map(\.name), world.lines.map(\.name))
         XCTAssertEqual(postcard.legend.map(\.code), world.lines.map { codes[$0.id] ?? "" })
-        XCTAssertEqual(postcard.legendEntries(slots: 3), postcard.legend.map(NetworkPostcard.LegendEntry.line))
-        XCTAssertEqual(postcard.legendEntries(slots: 2), [.line(postcard.legend[0]), .more(2)])
+        let all = postcard.legend.count
+        XCTAssertEqual(postcard.legendEntries(slots: all), postcard.legend.map(NetworkPostcard.LegendEntry.line))
+        XCTAssertEqual(postcard.legendEntries(slots: 2), [.line(postcard.legend[0]), .more(all - 1)])
         XCTAssertEqual(postcard.legendEntries(slots: 0), [])
     }
 
@@ -179,32 +188,42 @@ final class NetworkPostcardTests: XCTestCase {
         try checkNames(of: world)
     }
 
-    func testTheHighSpeedDemoStandsTallWithItsThreeLinesSideBySide() throws {
+    func testTheHighSpeedDemoStandsTallWithItsOneLine() throws {
         let world = try Self.highSpeed.get()
         let postcard = NetworkPostcard(world: world, companyName: "", in: .traditionalChinese)
         XCTAssertEqual(postcard.shape, .tall)
         XCTAssertEqual(postcard.figures.map(\.label), ["路網長度", "座車站", "條路線"])
         let (network, _) = map(of: world, postcard)
+        XCTAssertEqual(network.lineWidth, PostcardNetwork.singleLineWidth, "one line by itself is drawn at its full width")
+        XCTAssertEqual(Set(network.strokes.map(\.line)), Set(world.lines.map(\.id)))
+        try checkNames(of: world)
+    }
+
+    func testLinesOnTheSameTracksRunSideBySide() throws {
+        let world = try Self.manyLines.get()
+        let postcard = NetworkPostcard(world: world, companyName: "", in: .english)
+        let (network, _) = map(of: world, postcard)
         XCTAssertEqual(network.lineWidth, PostcardNetwork.sharedLineWidth)
-        // Halfway between Taichung and Changhua, all three lines pass, a
-        // stroke's width and more apart, never on top of one another.
+        // Halfway between Yilan and Luodong, where every line runs, all of
+        // them pass, a stroke's width and more apart, never on top of one
+        // another.
         let stations = Dictionary(uniqueKeysWithValues: world.stations.map { ($0.name, $0) })
         let projection = self.projection(postcard)
-        let taichung = projection.screenPoint(of: try XCTUnwrap(stations["台中"]).location)
-        let changhua = projection.screenPoint(of: try XCTUnwrap(stations["彰化"]).location)
-        let middle = ScreenPoint(x: (taichung.x + changhua.x) / 2, y: (taichung.y + changhua.y) / 2)
+        let yilan = projection.screenPoint(of: try XCTUnwrap(stations["Yilan"]).location)
+        let luodong = projection.screenPoint(of: try XCTUnwrap(stations["Luodong"]).location)
+        let middle = ScreenPoint(x: (yilan.x + luodong.x) / 2, y: (yilan.y + luodong.y) / 2)
         var nearest: [LineID: ScreenPoint] = [:]
         for line in world.lines {
             nearest[line.id] = PostcardNetwork.nearest(to: middle, on: network.strokes.filter { $0.line == line.id }.map(\.points))?.0
         }
         let points = Array(nearest.values)
-        XCTAssertEqual(points.count, 3)
+        XCTAssertGreaterThanOrEqual(points.count, 3)
+        XCTAssertEqual(points.count, world.lines.count)
         for (index, a) in points.enumerated() {
             for b in points[(index + 1)...] {
                 XCTAssertGreaterThan(hypot(a.x - b.x, a.y - b.y), PostcardNetwork.sharedLineWidth, "\(a) \(b)")
             }
         }
-        try checkNames(of: world)
     }
 
     func testTaipeiStandsLeftOfNangangAndBanqiaoUnderTheLine() throws {

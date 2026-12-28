@@ -4,28 +4,19 @@ import Foundation
 import XCTest
 
 /// The high-speed demo (ARCHITECTURE decision 170, the author's idea of
-/// 2026-10-11): the real Taiwan High Speed Rail built as the game's own
-/// track on its real alignment, with its twelve stations and three stopping
-/// patterns running at once.
+/// 2026-10-11): the real Taiwan High Speed Rail, bought (decision 2354) in a
+/// whole-Taiwan game and running its real day.
 final class HighSpeedDemoTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
         .deletingLastPathComponent()
         .deletingLastPathComponent()
 
-    static func railways() throws -> RealRailways {
-        func file(_ name: String) throws -> Data {
-            try Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/RealRailways/\(name)"))
-        }
-        let schedule = try file("thsr-schedule.json")
-        return try RealRailways(
-            lines: file("track_lines.geojson"), stations: file("track_stations.geojson"), names: file("station_names.json"),
-            operations: RealRailwayOperations(systems: [:], timetables: [:], schedules: ["thsr": schedule]),
-            structures: RealRailStructures(data: file("rail_structures.json"))
-        )
-    }
+    /// The app's railways: the line is laid from the data a bought line is
+    /// (its runs of `metro_runs.json`, decision 993).
+    static func railways() throws -> RealRailways { try BundledRealData.railways() }
 
-    /// The app's heights (decision 281: the demo is laid over them).
+    /// The app's heights (decision 281: the line is laid over them).
     static let heights = try? HeightGrid(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/RealWorld/taiwan_heights.dat")))
 
     static let population = try? PopulationGrid(
@@ -38,106 +29,93 @@ final class HighSpeedDemoTests: XCTestCase {
 
     static let metre = Double(WorldCoordinate.unitsPerMetre)
 
-    /// The layout as the game builds it, with the app's heights (decision
-    /// 281: laid over them when the demo follows the real structures), then
-    /// built on a world with just what it costs on top of a new game's
-    /// money, and not run: the tracks, the stations and the sets as they
-    /// stand at midnight. Built once for every test that needs it: it takes
-    /// a minute in a debug build, flat, and two or three over the ground.
-    static let built: Result<(layout: HighSpeedDemo.Layout, world: GameWorld, tracks: Tracks), Error> = Result {
-        let layout = try HighSpeedDemo.Layout(railways: railways(), heights: XCTUnwrap(heights))
-        var world = HighSpeedDemo.newWorld(paying: layout.cost(eventSeed: 1), eventSeed: 1, ground: layout.ground)
-        let built = try layout.build(in: &world, language: .english)
-        return (layout, world, Tracks(layout: layout, built: built))
+    /// The demo with the line bought, and not run: the tracks, the stations
+    /// and the sets as they stand at midnight. Bought once for every test
+    /// that needs it: it takes some twenty seconds in a debug build.
+    static let built: Result<(world: GameWorld, tracks: Tracks), Error> = Result {
+        let world = try HighSpeedDemo.bought(in: .english, railways: railways(), heights: XCTUnwrap(heights))
+        return (world, try Tracks(world: world))
     }
 
-    /// The tracks' edges, as built (the demo's game builds the same).
+    /// The line's tracks, read off the world: which edges its trains run on
+    /// each way, and each way's through track from Nangang to Zuoying.
     struct Tracks {
-        let down: [TrackEdgeID]
-        let upInOrder: [TrackEdgeID]
-        let up: Set<TrackEdgeID>
-        /// The down track's edges between the two turnouts, where only
-        /// southbound sets run: beyond them are the ends' platforms, where
-        /// the sets turn back.
-        let between: Set<TrackEdgeID>
-        /// Every loop beside the down track and the up track, the second
-        /// loops too.
-        let downLoops: Set<TrackEdgeID>
-        let upLoops: Set<TrackEdgeID>
-        let crossovers: Set<TrackEdgeID>
-        /// The depots' sidings (decision 221).
-        let sidings: Set<TrackEdgeID>
-        /// The ends' tracks beside the down track (decision 228).
-        let ends: Set<TrackEdgeID>
-        /// Each station's loops, both ways', by its index.
-        let loopsOf: [Int: Set<TrackEdgeID>]
-        /// The track run both ways: at the stations where sets turn back,
-        /// everything from one crossover to the other (decision 197); the
-        /// depots' sidings, and the track between each depot and the
-        /// stations it serves, which the sets run into and out of it either
-        /// way (decision 221).
-        let bothWays: Set<TrackEdgeID>
+        /// The twelve stations, north to south.
+        let stations: [StationID]
+        /// The edges of the line's legs and through ways, and the way along
+        /// each its trains run, southbound and northbound.
+        private(set) var south: [TrackEdgeID: TrackEdgeDirection] = [:]
+        private(set) var north: [TrackEdgeID: TrackEdgeDirection] = [:]
+        /// The way from Nangang to Zuoying past every station between, and
+        /// back.
+        let through: (south: [TrackTraversal], north: [TrackTraversal])
+        /// The same as a line, in world units.
+        let path: (south: WorldPath, north: WorldPath)
+        /// The loops beside each way's through track with a platform.
+        private(set) var loops: (south: Set<TrackEdgeID>, north: Set<TrackEdgeID>) = ([], [])
 
-        init(layout: HighSpeedDemo.Layout, built: HighSpeedDemo.Built) {
-            down = built.down.edges
-            upInOrder = built.up.edges
-            up = Set(built.up.edges)
-            let distances = layout.plan.distances
-            between = Set(down.indices.filter {
-                distances[$0] >= layout.junctions.north - 1 && distances[$0 + 1] <= layout.junctions.south + 1
-            }.map { built.down.edges[$0] })
-            downLoops = Set((built.loops + built.outerLoops).flatMap(\.down.edges))
-            upLoops = Set((built.loops + built.outerLoops).flatMap(\.up.edges))
-            crossovers = Set(built.crossovers)
-            sidings = Set(built.sidings.flatMap(\.edges))
-            ends = Set(built.ends.flatMap(\.edges))
-            var loopsOf: [Int: Set<TrackEdgeID>] = [:]
-            for (station, loop) in zip(layout.loops.keys.sorted(), built.loops) { loopsOf[station, default: []].formUnion(loop.down.edges + loop.up.edges) }
-            for (station, loop) in zip(layout.outerLoops.keys.sorted(), built.outerLoops) { loopsOf[station, default: []].formUnion(loop.down.edges + loop.up.edges) }
-            self.loopsOf = loopsOf
-            var bothWays = crossovers.union(sidings)
-            var reaches = Array(layout.turnbackReach.values)
-            // Not along the down track to a depot with its own lead
-            // (Zuoying's, decision 281): the sets reach it from the end's
-            // throat, beyond the turnout.
-            for depot in layout.depots where depot.lead == nil {
-                for station in depot.serving {
-                    let zone = layout.platforms[station]
-                    let near = depot.entry < zone.lowerBound ? zone.lowerBound : zone.upperBound
-                    let reach = min(near, depot.entry)...max(near, depot.entry)
-                    // Decision 618: nor past stations it does not serve
-                    // (Liujia's, for Nangang and Taipei): its sets go in
-                    // on the down track and out over its crossover on the
-                    // up track, each the way of its track.
-                    if layout.platforms.indices.contains(where: { !depot.serving.contains($0) && reach.contains(layout.platforms[$0].lowerBound) }) { continue }
-                    reaches.append(reach)
+        init(world: GameWorld) throws {
+            let line = try XCTUnwrap(world.lines.first)
+            // The line runs from its last station to its first.
+            let stations = Array(line.stops.reversed())
+            self.stations = stations
+            let journey = try XCTUnwrap(world.lineJourney(line.id))
+            func order(_ stop: Int) -> Int { stations.firstIndex(of: line.stops[stop])! }
+            // The edge the train stands on at an end of the line, the way it
+            // leaves: a leg's path holds only the edges entered after it.
+            var ends: [Bool: TrackTraversal] = [:]
+            var here = switch journey.start { case .onEdge(let traversal, _): traversal }
+            var heading: Bool?
+            for leg in journey.legs {
+                let southbound = order(leg.to) > order(leg.from)
+                if let heading, heading != southbound { here = here.reversed }
+                heading = southbound
+                if order(leg.from) == (southbound ? 0 : stations.count - 1) { ends[southbound] = here }
+                for traversal in [here] + leg.path.traversals {
+                    if southbound { south[traversal.edge] = traversal.direction } else { north[traversal.edge] = traversal.direction }
+                }
+                here = leg.path.traversals.last ?? here
+            }
+            func way(from end: TrackTraversal?, to station: StationID?) throws -> [TrackTraversal] {
+                let end = try XCTUnwrap(end), station = try XCTUnwrap(station)
+                let platform = try XCTUnwrap(world.network.platforms.first { $0.edge == end.edge }), length = try XCTUnwrap(world.network.edge(end.edge)).length
+                let start = TrainPosition.onEdge(end, offset: end.direction == .forward ? platform.end : length - platform.start)
+                return try XCTUnwrap(world.path(from: start, toStation: station)).traversals
+            }
+            through = (try way(from: ends[true], to: stations.last), try way(from: ends[false], to: stations.first))
+            func drawn(_ way: [TrackTraversal]) throws -> WorldPath {
+                WorldPath(try way.flatMap { traversal in
+                    let points = try XCTUnwrap(world.trackGeometry(of: traversal.edge)).points.map { WorldVector(x: Double($0.x), y: Double($0.y)) }
+                    return traversal.direction == .forward ? points : points.reversed()
+                })
+            }
+            path = (try drawn(through.south), try drawn(through.north))
+            for traversal in through.south { south[traversal.edge] = traversal.direction }
+            for traversal in through.north { north[traversal.edge] = traversal.direction }
+            for station in stations.dropFirst().dropLast() {
+                for platform in world.network.platforms(of: station) where world.isPassingLoop(edge: platform.edge) {
+                    let geometry = try XCTUnwrap(world.trackGeometry(of: platform.edge))
+                    let at = geometry.location(at: (platform.start + platform.end) / 2).position, point = WorldVector(x: Double(at.x), y: Double(at.y))
+                    if path.south.nearest(point).away < path.north.nearest(point).away {
+                        loops.south.insert(platform.edge)
+                    } else {
+                        loops.north.insert(platform.edge)
+                    }
                 }
             }
-            for reach in reaches {
-                func within(_ track: RealWorldDemo.Track) -> [TrackEdgeID] {
-                    let d = track.plan.distances
-                    return track.edges.indices.filter { reach.contains(d[$0]) && reach.contains(d[$0 + 1]) }.map { track.edges[$0] }
-                }
-                bothWays.formUnion(within(built.down))
-                bothWays.formUnion(within(built.up))
-                for loop in built.loops + built.outerLoops {
-                    bothWays.formUnion(within(loop.down))
-                    bothWays.formUnion(within(loop.up))
-                }
-            }
-            self.bothWays = bothWays
         }
 
-        /// The edges only southbound sets run on, and only northbound.
-        var southbound: Set<TrackEdgeID> { between.union(downLoops).subtracting(bothWays) }
-        var northbound: Set<TrackEdgeID> { up.union(upLoops).subtracting(bothWays) }
+        /// The edges only southbound trains run on, and only northbound.
+        var southbound: Set<TrackEdgeID> { Set(south.keys).subtracting(north.keys) }
+        var northbound: Set<TrackEdgeID> { Set(north.keys).subtracting(south.keys) }
 
-        /// Whether a set travelling `traversal` runs against its track: on
-        /// a southbound edge northbound or the other way round (every edge
-        /// runs north to south).
+        /// Whether a train travelling `traversal` runs against its track: the
+        /// other way than its way's trains along an edge only they run on.
         func isAgainst(_ traversal: TrackTraversal) -> Bool {
-            (southbound.contains(traversal.edge) && traversal.direction == .backward)
-                || (northbound.contains(traversal.edge) && traversal.direction == .forward)
+            switch (south[traversal.edge], north[traversal.edge]) {
+            case (let way?, nil), (nil, let way?): way != traversal.direction
+            default: false
+            }
         }
     }
 
@@ -149,105 +127,47 @@ final class HighSpeedDemoTests: XCTestCase {
     // MARK: - The track and the stations
 
     func testItBuildsTheRealHighSpeedRailsTwelveStations() throws {
-        let world = try Self.built.get().world
+        let (world, tracks) = try Self.built.get()
         XCTAssertEqual(
-            world.stations.filter { !$0.isDepot }.map(\.name),
+            tracks.stations.map { world.station(id: $0)?.name },
             ["Nangang", "Taipei", "Banqiao", "Taoyuan", "Hsinchu", "Miaoli", "Taichung", "Changhua", "Yunlin", "Chiayi", "Tainan", "Zuoying"]
         )
-        XCTAssertEqual(world.stations.filter(\.isDepot).map(\.name), ["Nangang Sidings", "Liujia Depot", "Wuri Depot", "Zuoying Depot"])
+        XCTAssertEqual(world.stations.count, 15)
+        XCTAssertEqual(Set(world.stations.filter(\.isDepot).map(\.name)), ["Nangang Sidings", "Wuri Depot", "Zuoying Depot"])
     }
 
-    /// Decision 221: the depots stand where OpenStreetMap has the real
-    /// ones along the line (`tools/hsr-depots/hsr_depots.json`), on their
-    /// side of it: Nangang's beyond its station, Liujia's south of Hsinchu
-    /// (decision 618), Wuri's south of Taichung, Zuoying's north of its
-    /// station, the sidings within a kilometre either way of the real
-    /// yard's middle along the line; Nangang's and Liujia's the eight the
-    /// real ones stable, the others a siding for each set that stands
-    /// there on the first night and one to spare; the five-stop expresses
-    /// keeping their north end's sets at Liujia, the other lines at
-    /// Nangang, and every line its others at Wuri and Zuoying.
+    /// Decisions 221 and 993: the depots stand where OpenStreetMap has the
+    /// real ones, every siding's platform within a kilometre of the real
+    /// yard, a siding for each set that stands there on the first night or
+    /// more.
     func testItsDepotsStandWhereTheRealOnesDo() throws {
-        let (layout, world, _) = try Self.built.get()
-        XCTAssertEqual(layout.depots.map(\.real.chinese), ["南港留置線", "六家基地", "烏日機廠", "左營機廠"])
-        let names = layout.depots.map { $0.serving.map { HighSpeedDemo.stationNames[$0] } }
-        XCTAssertEqual(names, [["南港", "台北"], ["南港", "台北"], ["台中"], ["左營"]])
-        XCTAssertLessThan(layout.depots[0].entry, layout.platforms[0].lowerBound, "beyond Nangang's platform")
-        XCTAssertGreaterThan(layout.depots[1].entry, layout.platforms[4].upperBound, "south of Hsinchu")
-        XCTAssertLessThan(layout.depots[1].deadEnd, layout.platforms[5].lowerBound, "north of Miaoli")
-        XCTAssertGreaterThan(layout.depots[2].entry, layout.platforms[6].upperBound, "south of Taichung")
-        XCTAssertLessThan(layout.depots[3].entry, layout.platforms[11].lowerBound, "north of Zuoying")
-        for depot in layout.depots {
-            let point = WorldVector(HighSpeedDemo.frame.worldPosition(latitude: depot.real.latitude, longitude: depot.real.longitude))
-            let real = layout.plan.path.project(point)
-            let span = min(depot.entry, depot.deadEnd)...max(depot.entry, depot.deadEnd)
-            XCTAssertLessThan(max(0, span.lowerBound - real, real - span.upperBound) / Self.metre, 1_000, depot.real.english)
-        }
-        XCTAssertEqual(layout.depots.map { $0.east.count + $0.west.count }, [8, 8, 7, 20], "the real eight and eight, then 6 and 19 sets and one to spare")
-        let depots = world.stations.filter(\.isDepot).map(\.id)
-        // Decision 618: the five-stop expresses keep their north end's sets
-        // at Liujia, the other two lines at Nangang.
-        for (line, kept) in zip(world.lines, [[0, 2, 3], [0, 2, 3], [1, 2, 3]]) {
-            XCTAssertEqual(line.depots, kept.map { depots[$0] }, line.name)
-        }
-        for (depot, count) in zip(depots, [8, 8, 7, 20]) {
-            XCTAssertEqual(world.network.platforms(of: depot).count, count, "a platform on each siding")
-        }
-    }
-
-    /// Decision 281: Zuoying's depot has its own track from the south
-    /// end's throat, beside the down track on its east, so its sets never
-    /// run against the trains coming in along the down track: its sidings
-    /// and its lead meet the down track at one node only, the lead's
-    /// turnout beyond the up track's.
-    func testZuoyingsDepotHasItsOwnTrack() throws {
-        let (layout, world, tracks) = try Self.built.get()
-        XCTAssertNil(layout.depots[0].lead, "Nangang's")
-        XCTAssertNil(layout.depots[1].lead, "Liujia's")
-        XCTAssertNil(layout.depots[2].lead, "Wuri's")
-        let lead = try XCTUnwrap(layout.depots[3].lead, "Zuoying's")
-        let turnout = lead.distances[lead.distances.count - 1]
-        XCTAssertGreaterThan(turnout, layout.junctions.south, "beyond the up track's turnout")
-        XCTAssertLessThan(turnout, layout.platforms[11].lowerBound, "in the throat, north of the platforms")
-        XCTAssertEqual(lead.distances[0], layout.depots[3].entry, accuracy: 1, "on to where the sidings begin")
-        // Every node of Zuoying's depot's tracks the down track has.
-        let downNodes = Set(tracks.down.flatMap { id in world.network.edge(id).map { [$0.from, $0.to] } ?? [] })
-        let edges = Self.zuoyingDepotEdges(layout: layout, world: world, tracks: tracks)
-        let shared = Set(edges.flatMap { id in world.network.edge(id).map { [$0.from, $0.to] } ?? [] }).intersection(downNodes)
-        XCTAssertEqual(shared.count, 1, "the lead's turnout only")
-        // The down track from the depot to the end's turnout is run only
-        // southbound: the sets no longer run north along it into the depot.
-        let distances = layout.plan.distances
-        let approach = tracks.down.indices.filter {
-            distances[$0] >= layout.depots[3].entry - 1 && distances[$0 + 1] <= layout.junctions.south + 1
-        }.map { tracks.down[$0] }
-        XCTAssertFalse(approach.isEmpty)
-        XCTAssertTrue(Set(approach).isSubset(of: tracks.southbound), "only southbound from the depot to the turnout")
-    }
-
-    /// The edges of Zuoying's depot's sidings and lead: the depots' track
-    /// joined to its platforms' sidings.
-    private static func zuoyingDepotEdges(layout: HighSpeedDemo.Layout, world: GameWorld, tracks: Tracks) -> Set<TrackEdgeID> {
-        let depot = world.stations.filter(\.isDepot)[3].id
-        var edges: Set<TrackEdgeID> = [], frontier = Set(world.network.platforms(of: depot).map(\.edge))
-        while let id = frontier.popFirst() {
-            guard edges.insert(id).inserted, let edge = world.network.edge(id) else { continue }
-            for other in tracks.sidings where !edges.contains(other) {
-                guard let next = world.network.edge(other), !Set([next.from, next.to]).isDisjoint(with: [edge.from, edge.to]) else { continue }
-                frontier.insert(other)
+        let (world, _) = try Self.built.get()
+        let real: [(name: String, latitude: Double, longitude: Double, sidings: Int)] = [
+            ("Nangang Sidings", 25.054325, 121.617250, 10), ("Wuri Depot", 24.093566, 120.624164, 10), ("Zuoying Depot", 22.696992, 120.318536, 30),
+        ]
+        for yard in real {
+            let depot = try XCTUnwrap(world.stations.first { $0.name == yard.name })
+            let point = WorldVector(HighSpeedDemo.frame.worldPosition(latitude: yard.latitude, longitude: yard.longitude))
+            let platforms = world.network.platforms(of: depot.id)
+            XCTAssertEqual(platforms.count, yard.sidings, yard.name)
+            for platform in platforms {
+                let at = try XCTUnwrap(world.trackGeometry(of: platform.edge)).location(at: (platform.start + platform.end) / 2).position
+                XCTAssertLessThan((WorldVector(x: Double(at.x), y: Double(at.y)) - point).length / Self.metre, 1_000, yard.name)
             }
         }
-        return edges
+        XCTAssertEqual(try XCTUnwrap(world.lines.first).depots.count, 3)
     }
 
     func testItsStationsStandWhereTheRealOnesDo() throws {
-        let (layout, world, _) = try Self.built.get()
-        for (station, stop) in zip(world.stations.filter { !$0.isDepot }, layout.stops) {
-            let east = Double(station.point.x) - stop.point.x
-            let south = Double(station.point.y) - stop.point.y
+        let (world, tracks) = try Self.built.get()
+        let railways = try Self.railways()
+        for (id, name) in zip(tracks.stations, HighSpeedDemo.stationNames) {
+            let station = try XCTUnwrap(world.station(id: id))
+            let real = try XCTUnwrap(railways.stations.first { $0.id == "thsr_sched|\(name)" }).coordinate
+            let point = WorldVector(HighSpeedDemo.frame.worldPosition(latitude: real.latitude, longitude: real.longitude))
             // The platform is on the track, which passes the real station
             // within a few hundred metres.
-            XCTAssertLessThan((east * east + south * south).squareRoot() / Self.metre, 500, station.name)
+            XCTAssertLessThan((WorldVector(x: Double(station.point.x), y: Double(station.point.y)) - point).length / Self.metre, 500, name)
         }
     }
 
@@ -257,17 +177,13 @@ final class HighSpeedDemoTests: XCTestCase {
     /// the ground away from them; Nangang, Taipei, Banqiao and Taoyuan under
     /// the ground, Hsinchu to Tainan up on the viaduct.
     func testItsTrackFollowsTheRealStructures() throws {
-        guard HighSpeedDemo.spec.followsRealStructures else {
-            throw XCTSkip("Decision 281: flat until a set late out of Nangang no longer meets one coming in on the track they share.")
-        }
-        let (layout, world, tracks) = try Self.built.get()
+        let (world, tracks) = try Self.built.get()
         XCTAssertTrue(world.ground.isMapped)
-        XCTAssertTrue(world.network.edges.allSatisfy { $0.structure == .automatic })
-        // The down track's kind every 8 m, by the 256 m square it is in.
+        // The southbound track's kind every 8 m, by the 256 m square it is in.
         let square = 256 * Self.metre
         func key(_ point: WorldVector) -> [Int] { [Int((point.x / square).rounded(.down)), Int((point.y / square).rounded(.down))] }
         var built: [[Int]: [(point: WorldVector, kind: TrackSectionKind)]] = [:]
-        for id in tracks.down {
+        for id in tracks.through.south.map(\.edge) {
             let edge = try XCTUnwrap(world.network.edge(id)), geometry = try XCTUnwrap(world.trackGeometry(of: id))
             for span in edge.sectionSpans where span.end > span.start {
                 for point in geometry.points(from: span.start, to: span.end) {
@@ -281,7 +197,7 @@ final class HighSpeedDemoTests: XCTestCase {
             let near = (x - 1...x + 1).flatMap { i in (y - 1...y + 1).flatMap { j in built[[i, j]] ?? [] } }
             return near.min { ($0.point - point).length < ($1.point - point).length }?.kind
         }
-        let path = layout.plan.path
+        let path = tracks.path.south
         let carried = try XCTUnwrap(Self.railways().structures).stretches(along: path, frame: HighSpeedDemo.frame, system: "thsr_sched")
         var viaduct = (up: 0, all: 0), tunnel = (down: 0, all: 0), ground = (off: 0, all: 0)
         for distance in stride(from: 0, through: path.length, by: 64 * Self.metre) {
@@ -303,20 +219,24 @@ final class HighSpeedDemoTests: XCTestCase {
                 ground.off += [.viaduct, .tunnel].contains(kind) ? 1 : 0
             }
         }
-        // Measured every 256 m (decision 281): 1,059 of 1,081 on the real
-        // viaducts up on one, 209 of 229 in the real tunnels down in one,
-        // none of 22 on the real ground up or down.
+        // Decision 2354: the bought line's, laid by ``RealLineLaying``
+        // within the grade real lines are sold at: every 64 m, 3,806 of
+        // 4,316 on the real viaducts up on one. The rest are short bridges
+        // between the tunnels of Hsinchu, Miaoli and Taichung, which it
+        // runs under; the demo's own track, which had no buyer, climbed to
+        // 98% of them.
         XCTAssertGreaterThan(viaduct.all, 4_000)
-        XCTAssertGreaterThanOrEqual(Double(viaduct.up), 0.95 * Double(viaduct.all), "\(viaduct)")
+        XCTAssertGreaterThanOrEqual(Double(viaduct.up), 0.88 * Double(viaduct.all), "\(viaduct)")
         XCTAssertGreaterThan(tunnel.all, 800)
         XCTAssertGreaterThanOrEqual(Double(tunnel.down), 0.85 * Double(tunnel.all), "\(tunnel)")
-        XCTAssertGreaterThan(ground.all, 50)
-        XCTAssertLessThanOrEqual(Double(ground.off), 0.05 * Double(ground.all), "\(ground)")
+        // The real line is hardly ever on the ground: 43 places, 11 of them
+        // between two such bridges, so under the ground with them.
+        XCTAssertGreaterThan(ground.all, 40)
+        XCTAssertLessThanOrEqual(ground.off, 11, "\(ground)")
         // The stations' platforms: the four in the north under the ground,
         // the next seven up on the viaduct.
         for index in 0...10 {
-            let name = layout.stops[index].station.name(in: .english)
-            let station = try XCTUnwrap(world.stations.first { $0.name == name })
+            let station = try XCTUnwrap(world.station(id: tracks.stations[index])), name = station.name
             for platform in world.trackPlatforms(of: station.id) {
                 let edge = try XCTUnwrap(world.network.edge(platform.edge)), geometry = try XCTUnwrap(world.trackGeometry(of: platform.edge))
                 let middle = (platform.start + platform.end) / 2
@@ -335,60 +255,32 @@ final class HighSpeedDemoTests: XCTestCase {
     }
 
     func testItsTrackIsTheRealAlignmentsLength() throws {
-        let (layout, world, tracks) = try Self.built.get()
-        func length(_ edges: some Sequence<TrackEdgeID>) -> Int64 {
-            edges.reduce(0) { $0 + (world.network.edge($1)?.length ?? 0) }
+        let (world, tracks) = try Self.built.get()
+        func length(_ way: [TrackTraversal]) -> Double {
+            Double(way.reduce(0) { $0 + (world.network.edge($1.edge)?.length ?? 0) }) / Self.metre / 1_000
         }
-        let track = length(tracks.down)
-        let real = layout.plan.path.length
-        // From Nangang's end to Zuoying's: about 352 km; the cubic edges
-        // are a few metres either side of the polyline.
-        XCTAssertEqual(Double(track) / Self.metre / 1_000, 352.2, accuracy: 2)
-        XCTAssertEqual(Double(track), real, accuracy: real * 0.005)
-        // Fitted loosely: every edge is checked against all before it. Over
-        // the ground, at the heights of the real structures, it takes about
-        // three times the edges (934, decision 281).
-        XCTAssertLessThan(tracks.down.count, HighSpeedDemo.spec.followsRealStructures ? 1_000 : 330, "the track is fitted loosely: every edge is checked against all before it")
-        // The up track runs beside it from turnout to turnout: as long
-        // within a few metres (the inside of a curve is shorter), and the
-        // two make up the whole network.
-        XCTAssertEqual(Double(length(tracks.up)), Double(length(tracks.between)), accuracy: 30 * Self.metre)
-        // A loop beside each track at each of the ten stations between the
-        // ends, a second at Taichung, a crossover north of Taichung and one
-        // south of Taipei, where sets turn back, one north of Taipei, whose
-        // sets stand at night in Nangang's depot (decision 228), one south
-        // of Taichung into Wuri's depot, one south of Hsinchu into Liujia's
-        // (decision 618), the four depots' sidings, and the
-        // ends' tracks beside the down track (decision 228): with them, the
-        // whole network.
-        XCTAssertEqual(tracks.downLoops.count, 33)
-        XCTAssertEqual(tracks.upLoops.count, 33)
-        XCTAssertEqual(tracks.crossovers.count, 5)
-        XCTAssertEqual(
-            tracks.down.count + tracks.up.count + tracks.downLoops.count + tracks.upLoops.count + tracks.crossovers.count + tracks.sidings.count
-                + tracks.ends.count,
-            world.network.edges.count
-        )
+        // From Nangang's platform to Zuoying's: 350.7 km along the real
+        // line's shape (`thsr_track.json`, Zuoying's `d`); the two ways as
+        // long within a few metres.
+        XCTAssertEqual(length(tracks.through.south), 350.7, accuracy: 0.5)
+        XCTAssertEqual(length(tracks.through.north), length(tracks.through.south), accuracy: 0.5)
     }
 
-    /// Double track: between its ramps the up track runs 5 m beside the
-    /// down track, the middle of each of its edges about that far from the
-    /// middle of the down track's edge beside it (on a curve the two
-    /// middles are a little apart along the track too, and the inner edge
-    /// bows a little); the game would refuse track closer than 4 m
-    /// (``GameError/trackTooClose(_:)``).
+    /// Double track: between the stations the northbound track runs 5 m
+    /// beside the southbound one; the game would refuse track closer than
+    /// 4 m (``GameError/trackTooClose(_:)``).
     func testItsTwoTracksRunSideBySide() throws {
-        let (layout, world, tracks) = try Self.built.get()
-        func middle(_ id: TrackEdgeID) throws -> WorldCoordinate {
-            let geometry = try XCTUnwrap(world.network.geometry(of: id))
-            return geometry.location(at: geometry.length / 2).position
+        let (world, tracks) = try Self.built.get()
+        let platforms = tracks.stations.flatMap { world.network.platforms(of: $0) }.compactMap { platform -> WorldVector? in
+            world.trackGeometry(of: platform.edge).map { $0.location(at: (platform.start + platform.end) / 2).position }.map { WorldVector(x: Double($0.x), y: Double($0.y)) }
         }
         var apart: [Double] = []
-        for index in 1..<(tracks.upInOrder.count - 1) {
-            let twin = try XCTUnwrap(layout.plan.distances.firstIndex(of: layout.up.distances[index]))
-            let (a, b) = (try middle(tracks.upInOrder[index]), try middle(tracks.down[twin]))
-            let (dx, dy) = (Double(a.x - b.x), Double(a.y - b.y))
-            apart.append((dx * dx + dy * dy).squareRoot() / Self.metre)
+        for traversal in tracks.through.north {
+            let geometry = try XCTUnwrap(world.trackGeometry(of: traversal.edge)), at = geometry.location(at: geometry.length / 2).position
+            let middle = WorldVector(x: Double(at.x), y: Double(at.y))
+            // Not where the tracks part round a station's islands.
+            guard platforms.allSatisfy({ ($0 - middle).length > 2_000 * Self.metre }) else { continue }
+            apart.append(tracks.path.south.nearest(middle).away / Self.metre)
         }
         XCTAssertGreaterThan(apart.count, 200)
         XCTAssertGreaterThan(apart.min() ?? 0, 4.0)
@@ -401,206 +293,199 @@ final class HighSpeedDemoTests: XCTestCase {
     /// railway's ballasted deck level with the high-speed deck beside it
     /// (the two fought on the iPhone).
     func testItsWholeTrackIsLaidOnTheHighSpeedViaduct() throws {
-        let (_, world, tracks) = try Self.built.get()
+        let world = try Self.built.get().world
         let fast = Map3DScene.Builder.highSpeedTrack(in: world)
-        let main = Set(tracks.down).union(tracks.up)
-        for (name, part) in [("main", main), ("loops", tracks.downLoops.union(tracks.upLoops)), ("crossovers", tracks.crossovers),
-                             ("ends", tracks.ends), ("sidings", tracks.sidings)] {
-            XCTAssertFalse(part.isEmpty, name)
-            XCTAssertEqual(part.subtracting(fast).count, 0, name)
-        }
+        XCTAssertGreaterThan(world.network.edges.count, 1_000)
+        XCTAssertEqual(world.network.edges.filter { !fast.contains($0.id) }.map(\.id), [])
     }
 
     // MARK: - The lines and their sets
 
-    /// The real day's three kinds of train (decision 197): a line each,
-    /// calling at its stations, with the day's trains as runs.
-    func testItsLinesAreTheRealDaysThreeKindsOfTrain() throws {
-        let (layout, world, _) = try Self.built.get()
-        let ids = world.stations.map(\.id)
-        XCTAssertEqual(world.lines.map { $0.stops.map { ids.firstIndex(of: $0)! } }, [Array(0..<12), [0, 1, 2, 3, 4, 6, 9, 10, 11], [0, 1, 2, 6, 11]])
-        for (line, planned) in zip(world.lines, layout.timetable.lines) {
-            XCTAssertTrue(line.patterns.isEmpty, "a line with runs has no stopping patterns (decision 133)")
-            XCTAssertTrue(line.isHighSpeed, "planned at PERF_HSR: a high-speed line (decision 168)")
-            XCTAssertEqual(line.runs, planned.runs)
+    /// The real day's trains on one line (decision 993): each run calls at
+    /// its train's stations and passes the others.
+    func testItsLineRunsTheRealDaysTrains() throws {
+        let (world, tracks) = try Self.built.get()
+        XCTAssertEqual(world.lines.count, 1)
+        let line = try XCTUnwrap(world.lines.first)
+        XCTAssertEqual(Set(line.stops), Set(tracks.stations))
+        XCTAssertTrue(line.patterns.isEmpty, "a line with runs has no stopping patterns (decision 133)")
+        XCTAssertTrue(line.isHighSpeed, "planned at PERF_HSR: a high-speed line (decision 168)")
+        let real = try XCTUnwrap(Self.railways().metroRuns[RealBranchLine.taiwanHighSpeedRail])
+        XCTAssertEqual(line.runs.count, real.runs.count)
+        XCTAssertEqual(real.runs.filter { !$0.positioning }.count, 169, "the day's real trains")
+        // The stations the runs call at: all twelve, the nine and the five
+        // of the real day's three kinds of train among them.
+        let calls = Set(line.runs.map { run in Set(run.calls.map { tracks.stations.firstIndex(of: line.stops[$0])! }) })
+        for kind in [Array(0..<12), [0, 1, 2, 3, 4, 6, 9, 10, 11], [0, 1, 2, 6, 11]] {
+            XCTAssertTrue(calls.contains(Set(kind)), "\(kind)")
         }
-        // The 169 real trains and the positioning runs.
-        XCTAssertEqual(layout.timetable.lines.map { $0.runs.count - $0.positioning }, [59, 60, 50])
-        XCTAssertEqual(layout.timetable.lines.map(\.positioning), [7, 4, 11])
-        XCTAssertFalse(world.isTrafficControlEnabled, "decision 197: under traffic control the real day cannot be run")
-        XCTAssertFalse(world.doorCrowding, "dwells do not lengthen in a crowd, as in the other demos (decision 169)")
-        XCTAssertFalse(world.keepLeft, "its routes are as they were measured; its up line is laid west of the down line already (decision 202)")
-        XCTAssertFalse(world.realisticOperation, "it runs the real timetable, whose times its trains keep to (decision 207)")
-        XCTAssertFalse(world.blockSections, "with traffic control off, as measured; turning both on waits for its own measure (decision 212)")
-        XCTAssertFalse(world.curveSpeedLimits, "it runs the real timetable as measured (decision 217)")
     }
 
-    /// Each line runs the same day again and again: the day's runs and
+    /// The rules it runs under: a new game's realistic ones, which the line
+    /// is sold with (decisions 993 and 2354), but for traffic control
+    /// (decision 197) and the city's requests (decision 183).
+    func testItsRulesAreTheBoughtLines() throws {
+        let world = try Self.built.get().world
+        XCTAssertFalse(world.isTrafficControlEnabled, "decision 197: a minute of the line under it takes too long to work out")
+        XCTAssertNil(world.cityRequests)
+        XCTAssertTrue(world.blockSections)
+        XCTAssertTrue(world.realisticOperation)
+        XCTAssertTrue(world.curveSpeedLimits)
+        XCTAssertTrue(world.keepLeft)
+        XCTAssertTrue(world.realCarLengths)
+        XCTAssertTrue(world.doorCrowding)
+    }
+
+    /// The line runs the same day again and again: the day's runs and
     /// positioning runs leave as many sets at each station as it began
-    /// with, and the first run of each set leaves from where it stands.
-    func testEachLinesDayEndsWhereItBegan() throws {
-        let timetable = try Self.built.get().layout.timetable
-        for line in timetable.lines {
-            var change = [Int: Int]()
-            for run in line.runs {
-                change[line.stops[run.from], default: 0] -= 1
-                change[line.stops[run.to], default: 0] += 1
-            }
-            XCTAssertTrue(change.values.allSatisfy { $0 == 0 }, "\(line.english): \(change)")
+    /// with.
+    func testItsDayEndsWhereItBegan() throws {
+        let world = try Self.built.get().world
+        let line = try XCTUnwrap(world.lines.first)
+        var change = [Int: Int]()
+        for run in line.runs {
+            change[run.from, default: 0] -= 1
+            change[run.to, default: 0] += 1
         }
-        XCTAssertEqual(timetable.lines.map(\.sets), [14, 11, 10], "35 sets; the real High Speed Rail has 34")
+        XCTAssertTrue(change.values.allSatisfy { $0 == 0 }, "\(change)")
+        XCTAssertEqual(line.trains.count, 40)
     }
 
     func testItsSetsAreTwelveCarHighSpeedSets() throws {
-        let (layout, world, _) = try Self.built.get()
-        XCTAssertEqual(world.trains.count, layout.sets)
+        let world = try Self.built.get().world
+        XCTAssertEqual(world.trains.count, 40)
         for train in world.trains {
             XCTAssertEqual(train.type, .highSpeed, train.name)
             XCTAssertEqual(train.cars, 12, train.name)
             XCTAssertEqual(train.performance, .highSpeed, train.name)
-            XCTAssertEqual(train.capacity, 960, "12 cars of 80, not overloaded")
         }
     }
 
-    /// At midnight every set stands in the depot of the station its first
-    /// run leaves (decision 221), on a siding of its own, facing the way out.
-    func testEverySetStandsInTheDepotOfWhereItsFirstRunLeaves() throws {
-        let (layout, world, _) = try Self.built.get()
-        let depots = world.stations.filter(\.isDepot).map(\.id)
-        var edges: Set<TrackEdgeID> = []
-        var standing = [Int](repeating: 0, count: depots.count)
-        for (line, planned) in zip(world.lines, layout.timetable.lines) {
-            XCTAssertEqual(line.trains.count, planned.sets, planned.english)
-            var expected = planned.overnight.map { set in layout.depots.firstIndex { $0.serving.contains(set.station) }! }.sorted()
-            var found: [Int] = []
-            // Decision 618: the north end's sets of one line stand at
-            // Liujia, which serves the same stations as Nangang's sidings.
-            let north = Set(layout.depots[0].serving)
-            for id in line.trains {
-                let train = try XCTUnwrap(world.train(id: id))
-                guard case .onEdge(let traversal, _)? = train.position, let station = world.stationsStoppedAt(by: id).first,
-                      let index = depots.firstIndex(of: station)
-                else { XCTFail("\(train.name) stands in no depot"); continue }
-                XCTAssertTrue(edges.insert(traversal.edge).inserted, "\(train.name): a siding of its own")
-                XCTAssertEqual(traversal.direction == .forward, !layout.depots[index].southward, "\(train.name) faces the way out")
-                standing[index] += 1
-                found.append(index == 1 && north == Set(layout.depots[1].serving) ? 0 : index)
+    /// At midnight every set stands in a depot (decision 221), on a siding
+    /// of its own: the real day's ten at the north end and thirty at the
+    /// south (`metro_runs.json`).
+    func testEverySetStandsInADepotOnASidingOfItsOwn() throws {
+        let world = try Self.built.get().world
+        var edges: Set<TrackEdgeID> = [], standing: [String: Int] = [:]
+        for train in world.trains {
+            guard case .onEdge(let traversal, _)? = train.position, let station = world.stationsStoppedAt(by: train.id).first.flatMap({ world.station(id: $0) }) else {
+                XCTFail("\(train.name) stands nowhere"); continue
             }
-            found.sort()
-            expected.sort()
-            XCTAssertEqual(found, expected, planned.english)
+            XCTAssertTrue(station.isDepot, "\(train.name) at \(station.name)")
+            XCTAssertTrue(edges.insert(traversal.edge).inserted, "\(train.name): a siding of its own")
+            standing[station.name, default: 0] += 1
         }
-        XCTAssertEqual(standing, [7, 3, 6, 19], "decision 618: the north end's five-stop sets at Liujia, the others' at Nangang")
+        XCTAssertEqual(standing, ["Nangang Sidings": 10, "Zuoying Depot": 30])
     }
 
     /// Each way keeps to its own track (the author saw the sets of the two
-    /// ways run through each other on what was one track): every leg of
-    /// every line, as the game drives it, runs southbound on the down
-    /// track (and its loops) only and northbound on the up track, but where
-    /// sets turn back. Every set calls on the loops, as at the real side
-    /// platforms, but the expresses at Taipei and Banqiao, whose island
-    /// platforms serve the through tracks too; an express passes a station
-    /// on its through track (decision 228).
+    /// ways run through each other on what was one track): but where the
+    /// sets turn back at the ends no leg southbound runs on an edge a leg
+    /// northbound does. The line's trains call on the loops, as at the real
+    /// side platforms, but at Taipei and Banqiao, whose platforms serve the
+    /// through tracks; a train that passes a station goes by on its through
+    /// track (decision 228).
     func testEveryLegKeepsToItsWaysTrack() throws {
-        let (_, world, tracks) = try Self.built.get()
-        let stations = world.stations.filter { !$0.isDepot }.map(\.id)
-        for (index, line) in world.lines.enumerated() {
-            let journey = try XCTUnwrap(world.lineJourney(line.id, pattern: nil), line.name)
-            XCTAssertEqual(journey.legs.count, 2 * (line.stops.count - 1), line.name)
-            for leg in journey.legs {
-                let southbound = leg.to > leg.from
-                let (from, to) = (stations.firstIndex(of: line.stops[leg.from])!, stations.firstIndex(of: line.stops[leg.to])!)
-                let calling = (tracks.loopsOf[from] ?? []).union(tracks.loopsOf[to] ?? [])
-                for traversal in leg.path.traversals {
-                    let place = "\(line.name), \(leg.from) to \(leg.to)"
-                    XCTAssertFalse(tracks.isAgainst(traversal), place)
-                    XCTAssertFalse((southbound ? tracks.northbound : tracks.southbound).contains(traversal.edge), "\(place): on the other way's track")
-                    if index > 0 {
-                        XCTAssertFalse(tracks.downLoops.union(tracks.upLoops).subtracting(calling).contains(traversal.edge), "\(place): an express on the loop of a station it passes")
-                    }
-                }
-                guard to != 0, to != 11, index == 0 || !HighSpeedDemo.islandStations.contains(to), let last = leg.path.traversals.last else { continue }
-                XCTAssertTrue((southbound ? tracks.downLoops : tracks.upLoops).contains(last.edge), "\(line.name), \(leg.from) to \(leg.to): stops on the loop")
-            }
+        let (world, tracks) = try Self.built.get()
+        let line = try XCTUnwrap(world.lines.first)
+        let journey = try XCTUnwrap(world.lineJourney(line.id))
+        XCTAssertEqual(journey.legs.filter { $0.path.distance > 0 }.count, 2 * (line.stops.count - 1))
+        let ends = [tracks.stations[0], tracks.stations[11]].map { id in world.station(id: id)!.point }
+        for edge in Set(tracks.south.keys).intersection(tracks.north.keys) {
+            let geometry = try XCTUnwrap(world.trackGeometry(of: edge)), at = geometry.location(at: geometry.length / 2).position
+            let away = ends.map { (WorldVector(x: Double(at.x), y: Double(at.y)) - WorldVector(x: Double($0.x), y: Double($0.y))).length / Self.metre }.min()!
+            XCTAssertLessThan(away, 1_500, "\(edge) is run both ways")
+        }
+        // Where trains pass: at every station but Taipei and Banqiao, where
+        // each one stops and Taipei's outer tracks are as good a way through.
+        let passed = Set((3...10).flatMap { world.network.platforms(of: tracks.stations[$0]).map(\.edge) })
+        let loops = tracks.loops.south.union(tracks.loops.north).intersection(passed)
+        XCTAssertEqual(loops.count, 18, "two at each, four at Taichung")
+        XCTAssertEqual(loops.intersection(Set((tracks.through.south + tracks.through.north).map(\.edge))), [], "passing on the loops")
+        for leg in journey.legs where leg.path.distance > 0 {
+            let to = tracks.stations.firstIndex(of: line.stops[leg.to])!, southbound = to > tracks.stations.firstIndex(of: line.stops[leg.from])!
+            guard (3...10).contains(to), let last = leg.path.traversals.last else { continue }
+            XCTAssertTrue((southbound ? tracks.loops.south : tracks.loops.north).contains(last.edge), "\(HighSpeedDemo.stationNames[to]): stops on the loop")
         }
     }
 
-    /// Decision 228: the ends have their real stations' platform tracks
-    /// (`tools/hsr-platforms/hsr_platforms.json`, from OpenStreetMap):
-    /// Nangang six, Zuoying eight; the others four, and Taichung six.
-    func testItsStationsHaveTheRealPlatformTracks() throws {
-        let world = try Self.built.get().world
-        let counts = world.stations.filter { !$0.isDepot }.map { world.network.platforms(of: $0.id).count }
-        XCTAssertEqual(counts, [6, 4, 4, 4, 4, 4, 6, 4, 4, 4, 4, 8])
+    /// The platform tracks of the bought line's stations (decisions 993 and
+    /// 995): the real four, Taichung's six (decision 1060); the ends one
+    /// more or fewer than the real six and eight, as its timetable needs.
+    func testItsStationsHaveTheBoughtLinesPlatformTracks() throws {
+        let (world, tracks) = try Self.built.get()
+        XCTAssertEqual(tracks.stations.map { world.network.platforms(of: $0).count }, [7, 4, 2, 4, 4, 4, 6, 4, 4, 4, 4, 7])
     }
 
-    /// Decision 770: the demo lays its real island stations (Taipei,
-    /// Banqiao, Zuoying) as islands already, so the island list offers
-    /// none of them: Banqiao's staggered platforms (decision 197) stand
-    /// some 15 m apart middle to middle, though 11 m across the track, and
-    /// were offered a rebuild the demo's short loops could not take.
+    /// Decision 770: the demo's real island stations (Nangang, Taipei,
+    /// Taichung, Zuoying) are laid as islands already, so the island list
+    /// offers none of them. Banqiao it offers, as in any game that buys the
+    /// line (decision 2354): the real one has two islands and four tracks,
+    /// the bought line's two side platforms.
     @MainActor
-    func testNoStationIsOfferedAnIslandRebuild() throws {
+    func testOnlyBanqiaoIsOfferedAnIslandRebuild() throws {
         let world = try Self.built.get().world
         let session = GameSession(world: world, language: .traditionalChinese)
-        XCTAssertEqual(session.islandRebuildList(isRealIsland: { _ in true }).map(\.name), [])
+        XCTAssertEqual(session.islandRebuildList(isRealIsland: { _ in true }).map(\.name), ["Banqiao"])
     }
 
     /// Decision 217 (the owner's condition): with the curve limits on, the
-    /// sets keep to the real day as well as they do with them off: no set
-    /// is ever later (but by the seconds a set held up behind another
+    /// sets keep to the real day as well as they do with them off: no real
+    /// train is ever later (but by the seconds a set held up behind another
     /// loses, decision 228), over an hour and a half from 07:00. Where a real leg's time
     /// fits only without the limits (the drawn curves tighter than the real
     /// ones), the run does without them. The legs' margins (the least real
     /// time against the least time with the limits) go to the log.
+    ///
+    /// Decision 2354: measured by run, as a set drives several in the time,
+    /// and of the real trains. The day's positioning runs carry no one and
+    /// have no real times: from Zuoying to Taichung each has an express's
+    /// 42 minutes, spread evenly, 504 s from station to station though 62 km
+    /// lie between Tainan and Chiayi, and it calls at all four between; no
+    /// set can keep to them, limits or not. What they hold up is here: the
+    /// real trains behind them.
     func testWithCurveLimitsTheSetsKeepToTheRealDayAsWell() throws {
-        var latest: [Bool: [TrainID: Int64]] = [:]
+        let line = try XCTUnwrap(Self.built.get().world.lines.first)
+        let day = try XCTUnwrap(Self.railways().metroRuns[RealBranchLine.taiwanHighSpeedRail])
+        XCTAssertEqual(day.runs.count, line.runs.count)
+        // A run by where and when it ends: when a set leaves late out of a
+        // depot, its first departure is moved with it.
+        struct Run: Hashable {
+            let to: StationID, at: Int64
+        }
+        func run(_ index: Int) throws -> Run {
+            Run(to: line.stops[line.runs[index].to], at: try XCTUnwrap(line.runs[index].times.last).arrival)
+        }
+        let real = try Set(day.runs.indices.filter { !day.runs[$0].positioning }.map(run))
+        let empty = try Set(day.runs.indices.filter { day.runs[$0].positioning }.map(run))
+        XCTAssertEqual(real.intersection(empty), [])
+        var latest: [Bool: [Run: Int64]] = [:]
         for limits in [false, true] {
             var world = try Self.opened.get()
             world.setCurveSpeedLimits(limits)
-            var worst: [TrainID: Int64] = [:]
+            var worst: [Run: Int64] = [:]
             for _ in 0..<90 {
                 try world.advance(ticks: 1)
                 // The runs: a set out of a depot runs empty at its own pace.
                 for train in world.trains where train.execution != nil && !train.isDeadheading {
-                    worst[train.id] = max(worst[train.id] ?? 0, world.lateness(of: train.id) ?? 0)
+                    let last = try XCTUnwrap(train.timetable.last), run = Run(to: last.station, at: last.arrival.seconds)
+                    XCTAssertTrue(real.contains(run) || empty.contains(run), "\(train.name): a run of the day")
+                    guard real.contains(run) else { continue }
+                    worst[run] = max(worst[run] ?? 0, world.lateness(of: train.id) ?? 0)
                 }
             }
             latest[limits] = worst
         }
         let off = try XCTUnwrap(latest[false]), on = try XCTUnwrap(latest[true])
-        XCTAssertFalse(on.isEmpty)
+        XCTAssertGreaterThan(on.count, 20)
         // Decision 228: where a set is held up behind another, the two days
         // part by some seconds.
-        // Decision 943: on the Ministry of the Interior's terrain the demo's
-        // curves are gentler, so three legs (All Stops 9→10, Nine Stops 6→7,
-        // Five Stops 4→3) keep their limits where they once did without.
-        // Five Stops set 27 is slower near station 2 for it: set 10 (all
-        // stops) is held up behind it out of station 2 (decision 228) and is
-        // at worst 120 s late (0 with the limits off), set 15 (nine stops)
-        // 180 s (66 off); a late set keeps its limits (decision 306), so
-        // neither makes the time up. Their days with the limits on,
-        // measured, not a wider allowance.
-        // Decision 1045 (later): on the High Speed Rail's taut profile set
-        // 10 is no longer held up (0 s late, within the general rule) and
-        // set 15 is 126 s late, not 180.
-        // Decision 1061 (TRAIN-TOP-SPEED): with open-line runs holding
-        // 300 km/h and spending their margin on the approach, set 15 is no
-        // longer held up (0 s late, within the general rule), while set 6
-        // waits 3 minutes longer entering stop 4 (444 s late leaving it vs
-        // 360 s with the limits off, 24 s over the minute allowance) and
-        // catches back up to the same arrival minute (240 s late) at stop 5.
-        let heldUp: [TrainID: Int64] = [TrainID(rawValue: 6): 444]
-        for (train, late) in on {
-            if let measured = heldUp[train] {
-                XCTAssertEqual(late, measured, "train \(train.rawValue), held up entering stop 4")
-            } else {
-                XCTAssertLessThanOrEqual(late, (off[train] ?? 0) + GameTime.secondsPerMinute, "train \(train.rawValue)")
-            }
+        for (run, late) in on {
+            XCTAssertLessThanOrEqual(late, (off[run] ?? 0) + GameTime.secondsPerMinute, "the run due at \(run.to) at \(run.at / 60) min")
         }
+        XCTAssertLessThanOrEqual(on.values.reduce(0, +), off.values.reduce(0, +) + GameTime.secondsPerMinute, "nor is the day as a whole")
 
-        var (_, world, _) = try Self.built.get()
-        world.setCurveSpeedLimits(true)
+        let world = try Self.built.get().world
         var rows: [(String, Int64, Int64, Int64)] = []
         for line in world.lines {
             let journey = try XCTUnwrap(world.lineJourney(line.id, pattern: nil), line.name)
@@ -625,7 +510,7 @@ final class HighSpeedDemoTests: XCTestCase {
     /// stations and the sets cost was added to it.
     func testItIsPaidForBeforeItStarts() throws {
         let world = try Self.built.get().world
-        XCTAssertEqual(world.economy.balance, GameWorld.startingBalance)
+        XCTAssertEqual(world.economy.balance, NewGameOptions().startingBalance)
     }
 
     /// Decision 325: its trips pay the real fare between each two of its
@@ -633,7 +518,7 @@ final class HighSpeedDemoTests: XCTestCase {
     /// depot has none.
     func testItsTripsPayTheRealFares() throws {
         let world = try Self.built.get().world
-        let stations = world.stations.filter { !$0.isDepot }.map(\.id)
+        let stations = try Self.built.get().tracks.stations
         XCTAssertEqual(world.accounts.highSpeedFares.count, 66, "each two of the twelve")
         func fare(_ from: Int, _ to: Int) -> Int64? { world.tripFare(from: stations[from], to: stations[to], highSpeed: true)?.amount }
         XCTAssertEqual(fare(1, 11), 149_000, "Taipei to Zuoying, NT$1,490")
@@ -675,8 +560,7 @@ final class HighSpeedDemoTests: XCTestCase {
         let tracks = try Self.built.get().tracks
         XCTAssertEqual(world.clock.now.minute, 7 * 60)
         XCTAssertEqual(world.clock.speed, .normal, "it runs at once, like the other demos")
-        XCTAssertFalse(world.doorCrowding)
-        XCTAssertEqual(world.stations.count, 16, "twelve and the four depots (decision 618: Nangang's sidings and Liujia's)")
+        XCTAssertEqual(world.stations.count, 15, "twelve and the three depots")
         for line in world.lines {
             for (index, run) in line.runs.enumerated() where run.times[0].departure <= 7 * 3_600 {
                 XCTAssertEqual(line.runDays[index], 0, "\(line.name): the run leaving at \(run.times[0].departure / 60) min has gone")
@@ -730,7 +614,7 @@ final class HighSpeedDemoTests: XCTestCase {
         XCTAssertNil(launcher.session, "still on the start screen")
         await task?.value
         XCTAssertFalse(launcher.isOpeningHighSpeedDemo)
-        XCTAssertEqual(launcher.session?.world.stations.count, 16, "the game is open")
+        XCTAssertEqual(launcher.session?.world.stations.count, 15, "the game is open")
         XCTAssertEqual(launcher.session?.world.lines.first?.isHighSpeed, true)
         // Decision 313, later: its 3D map opens where the 2D map looks.
         Map3DOpenEveryStartTests.assertOpensWhereThe2DMapLooks(try XCTUnwrap(launcher.session?.world), "openHighSpeedDemo")
@@ -780,8 +664,6 @@ final class HighSpeedDemoTests: XCTestCase {
         }
         let railways = try Self.railways()
         let heights = try XCTUnwrap(Self.heights)
-        let layout = try HighSpeedDemo.Layout(railways: railways, heights: heights)
-        say("\(layout.plan.curves.count) edges, \(Int(layout.plan.path.length / Self.metre / 1_000)) km; costs \(layout.cost(eventSeed: 1).moneyText)")
         clock = Date()
         var world = try HighSpeedDemo.make(in: .english, railways: railways, population: Self.population, places: Self.places, heights: heights)
         lap("make")

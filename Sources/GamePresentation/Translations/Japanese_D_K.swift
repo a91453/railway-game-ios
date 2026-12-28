@@ -354,6 +354,7 @@ Estimates · Train {0} m · Siding {1} m · Free main tracks {2}	推定値・列
 Europe	ヨーロッパ
 Evacuate passengers and offer full refunds.	乗客を避難させ、運賃を全額払い戻します。
 Evening	夕方
+Evening Taiwan High Speed Rail trains no longer queue outside Nangang. If you already own the line, update its timetable from the line's panel.	夜の台湾高速鉄道で、列車が南港駅の外に並ばなくなりました。買収済みの場合は、路線のパネルから「最新のダイヤに更新」してください。
 Evening peak	夕ラッシュ
 Evenly apart	均等に
 Events	イベント

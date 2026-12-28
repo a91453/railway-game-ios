@@ -438,6 +438,9 @@ private object CurvesDepotsStandIns : DepotEngine.Context {
         return way(world.network, from, goals, emptySet())
     }
 
+    // Decision 2354: asked only for a high-speed line's trains, and these lines are none.
+    override fun isPassingLoop(world: World, edge: Long): Boolean = error("no high-speed line here")
+
     override fun plannedSeconds(world: World, from: EmptyRunPlatPlacement, along: EmptyRunPlatPath, line: Line): Long? =
         if (pickHash(20, 2, along.distance, line.id) == 0L) null else 20L + along.distance / 700L + line.id * 3L
 
@@ -810,7 +813,7 @@ private object CurvesDepotsAnswers {
         )
         for (train in world.trains) emit(train(world, net, train, index, rng, memo))
         for (second in longArrayOf(0L, 17L)) {
-            val allowances = RunSpacingEngine.assessSpacing(world, GameTime(now / 60L * 60L + second))
+            val allowances = RunSpacingEngine.assessSpacing(world, GameTime(now / 60L * 60L + second), CurvesDepotsStandIns)
             emit("spacing " + allowances.toSortedMap().entries.joinToString(" ") { (id, it) -> "$id:${it.left},${it.stop},${it.cycle}" })
         }
         val numbers = StringBuilder("numbers")
@@ -888,7 +891,7 @@ private object CurvesDepotsAnswers {
                 ?.let { waits -> out.append(" w" + waits.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }) }
         }
         for (distance in listOf(1L, rng.range(1, 60_000), rng.range(1, 2_000_000))) {
-            for (near in listOf(null, index)) out.append(" h${t(RunSpacingEngine.heldUp(world, train, distance, near))}")
+            for (near in listOf(null, index)) out.append(" h${t(RunSpacingEngine.heldUp(world, train, distance, CurvesDepotsStandIns, near))}")
         }
         val other = rng.pick(world.trains)
         if (other.id != train.id) {
@@ -1093,7 +1096,7 @@ class CurvesAndDepotsEnginesTest {
             "Depot.swift" to "a1a6ff86b20675765ace8730c4c7ec3c28c80316d474e252141607baedc8a53a",
             "TandemDepot.swift" to "eeb8998036688398311d370cfca0ba6303c9b248c0a89aa45f3c234d9d7c776a",
             "RunDepot.swift" to "e0bc9f2b742bde69cb7c6252a4f95a454babf006c58324d62b5dfd3eb99e4568",
-            "RunSpacing.swift" to "0e0304c2df40cfccbf6b68f3110617f49d0443745e40f8c473262d52bc60d8c6",
+            "RunSpacing.swift" to "f93b80ef72a848a1cef16b9401b96d6ce78a118e2635f95bb0a479676addf096",
         )
         for ((file, sha) in locks) {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Railway/$file").readText()
@@ -1140,7 +1143,7 @@ class CurvesAndDepotsEnginesTest {
             var code = StringsAndWiringTestSources.repositoryFile(path).readText()
                 .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("//.*"), "")
             if (name == "RunSpacing") {
-                // GameCore works `catches(_:at:by:from:)` out in `Double`, and it alone.
+                // GameCore works `catches(_:at:by:from:)` and `isPassedAtItsNextCall(_:at:by:from:)` out in `Double`, and them alone.
                 val start = code.indexOf("fun catches(")
                 val end = code.indexOf("fun clearAhead(")
                 assertTrue(start in 0 until end)
@@ -1351,9 +1354,9 @@ class CurvesAndDepotsEnginesTest {
             .copy(lines = listOf(Line(EmptyRunPlatLine(1L, listOf(1L, 3L), trains = listOf(1L, 2L), runs = listOf(run), runDays = listOf(null)))))
         assertTrue(RunSpacingEngine.spacingApplies(world))
         assertFalse(RunSpacingEngine.spacingApplies(world.copy(isTrafficControlEnabled = true)))
-        assertEquals(14_784L, RunSpacingEngine.clearAhead(world, rear, 50_000L))
-        assertNull(RunSpacingEngine.clearAhead(world, rear, 14_784L))
-        assertNull(RunSpacingEngine.clearAhead(world, front, 50_000L))
+        assertEquals(14_784L, RunSpacingEngine.clearAhead(world, rear, 50_000L, CurvesDepotsStandIns))
+        assertNull(RunSpacingEngine.clearAhead(world, rear, 14_784L, CurvesDepotsStandIns))
+        assertNull(RunSpacingEngine.clearAhead(world, front, 50_000L, CurvesDepotsStandIns))
     }
 
     /**

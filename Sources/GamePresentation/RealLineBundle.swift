@@ -441,6 +441,7 @@ extension RealLineLaying {
         laying.trackProfiles = trackProfiles
         laying.lanes = lanes
         laying.trackLevels = trackLevels
+        laying.waivesMonthlyFee = waivesMonthlyFee
         return laying
     }
 

@@ -730,7 +730,7 @@ struct RealLineDepotSite: Sendable {
 
     /// THSR-SALE (decision 993): the High Speed Rail's depot past Nangang,
     /// its north end, on from its track there along the real line's way
-    /// east, where the real Nangang sidings (南港留置線, ``HighSpeedDemo/realDepots``)
+    /// east, where the real Nangang sidings (南港留置線)
     /// lie. Its sidings hold the ten sets that stand at the north end
     /// overnight (`tools/real-timetables/extract_thsr_runs.py`), one each.
     static let thsrNangang = RealLineDepotSite(
@@ -742,7 +742,7 @@ struct RealLineDepotSite: Sendable {
 
     /// THSR-SALE (decision 993): the High Speed Rail's Wuri depot
     /// (高鐵烏日基地, landuse way 88380574), beside the line south-east of
-    /// Taichung, as the high-speed demo has it (``HighSpeedDemo/realDepots``).
+    /// Taichung.
     /// Its leads (高鐵烏日基地側線, ways 102655872, 103309102) leave the line
     /// some 1.4 km south of Taichung station, at (24.0988, 120.6147) on
     /// way 199770401, and run south-east to the yard, whose stabling

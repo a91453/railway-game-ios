@@ -10,23 +10,20 @@ import kotlin.math.sqrt
 /**
  * Decision 2290: where the Taiwan High Speed Rail's tracks lie at Miaoli, a
  * port of `HighSpeedMiaoliTracks.swift`: the line's published shape passes the
- * station some seven metres east of its tracks, so both builders of the line
- * lay it over the real ones there, and back on the shape within 1.2 km.
+ * station some seven metres east of its tracks, so the line as bought
+ * is laid over the real ones there, and back on the shape within 1.2 km.
  */
 internal object HighSpeedMiaoliTracks {
     /** The station's middle, the model's origin (`middle`). */
     private const val LATITUDE = 24.605436
     private const val LONGITUDE = 120.825565
 
-    /** The through track each builder lays along its path, how far across. */
+    /** The through track the line's first track is laid on, how far across (`boughtTrack`). */
     const val BOUGHT_TRACK = -10.615 * METRE
-    const val DEMO_TRACK = -5.615 * METRE
 
     /** How far outside its through track each loop is (`loopOffset`). */
     const val LOOP_OFFSET = 6.5 * METRE
 
-    /** How much further than its platforms the demo's loops and level track run either way (`demoRunOn`). */
-    const val DEMO_RUN_ON = 75 * METRE
     private const val STRAIGHT = 400 * METRE
     private const val BACK = 1_200 * METRE
     private const val STEP = 25 * METRE

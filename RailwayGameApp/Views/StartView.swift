@@ -240,7 +240,7 @@ struct StartView: View {
                         ? String(localized: "Building the High Speed Rail…")
                         : launcher.isLoadingRealWorldData
                         ? Self.loadingDetail(of: launcher)
-                        : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, built on its real alignment with its three stopping patterns running"),
+                        : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, running its real day of trains, the same as the line you can buy"),
                     systemImage: "bolt.fill",
                     tone: .accent
                 ) {
@@ -557,7 +557,7 @@ private struct DemoPicker: View {
                             ? String(localized: "Building the High Speed Rail…")
                             : launcher.isLoadingRealWorldData
                             ? loadingDetail
-                            : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, built on its real alignment with its three stopping patterns running"),
+                            : String(localized: "The Taiwan High Speed Rail from Nangang to Zuoying, running its real day of trains, the same as the line you can buy"),
                         systemImage: "bolt.fill",
                         tone: .accent
                     ) {

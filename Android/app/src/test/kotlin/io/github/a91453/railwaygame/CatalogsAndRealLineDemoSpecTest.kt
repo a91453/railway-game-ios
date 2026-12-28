@@ -432,21 +432,23 @@ class CatalogsAndRealLineDemoSpecTest {
 
     @Test
     fun aDepotsLinesFollowTheKindsNamesNotTheirOrder() {
-        val kinds = RealLineDemos.highSpeed.kinds
-        val (nangang, liujia, wuri) = RealLineDemos.highSpeed.depots
-        assertEquals(listOf(0, 1), nangang.lineIndices(kinds))
-        assertEquals(listOf(2), liujia.lineIndices(kinds))
-        assertEquals(listOf(2, 1), nangang.lineIndices(kinds.reversed()))
-        assertEquals(listOf(0), liujia.lineIndices(kinds.reversed()))
-        assertNull("Wuri keeps every line's sets", wuri.lineIndices(kinds))
+        val kinds = RealLineDemos.yilan.kinds.take(3)
+        val every = RealLineDemos.yilan.depots[0]
+        val two = every.copy(lines = kinds.take(2).map { it.english })
+        val one = every.copy(lines = listOf(kinds[2].english))
+        assertEquals(listOf(0, 1), two.lineIndices(kinds))
+        assertEquals(listOf(2), one.lineIndices(kinds))
+        assertEquals(listOf(2, 1), two.lineIndices(kinds.reversed()))
+        assertEquals(listOf(0), one.lineIndices(kinds.reversed()))
+        assertNull("it keeps every line's sets", every.lineIndices(kinds))
         // `testADepotKeepingAnUnknownLineThrows`: a name no kind has.
-        assertNull(nangang.copy(lines = listOf("THSR Seven Stops")).lineIndices(kinds))
+        assertNull(two.copy(lines = listOf("TRA Seven Stops")).lineIndices(kinds))
     }
 
     @Test
     fun theRealFareTableHoldsTogether() {
         val table = RealLineDemos.highSpeedFaresInDollars
-        assertEquals(RealLineDemos.highSpeed.stationNames.size, table.size)
+        assertEquals(HighSpeedDemoEngine.STATION_NAMES.size, table.size)
         for ((i, row) in table.withIndex()) {
             assertEquals(table.size, row.size)
             assertEquals(0L, row[i])
@@ -456,7 +458,7 @@ class CatalogsAndRealLineDemoSpecTest {
                 if (j < i - 1) assertTrue("$i: $j is farther", row[j] > row[j + 1])
             }
         }
-        assertEquals(153_000L, RealLineDemos.highSpeed.fares!![0][11])
+        assertEquals(1_530L, table[0][11])
     }
 
     @Test
@@ -495,14 +497,10 @@ class CatalogsAndRealLineDemoSpecTest {
             "RealLineDemoSpec" to "80b2a39cc589e5ec",
         )
         assertEquals(files, files.keys.associateWith { fnv64(stripSwift(presentation(it))) })
-        // The parts of iOS's demos the two specs are copied from; the rest of those files builds worlds.
-        val demo = presentation("HighSpeedDemo")
+        // The parts of iOS's demo the spec is copied from; the rest of the file builds worlds.
         val yilan = presentation("TRADemo")
         val spec = "    static let spec = RealLineDemoSpec("
         val parts = listOf(
-            slice(demo, spec, "\n    )\n") to "b6c8fc37f8afa152",
-            slice(demo, "    static let realDepots = [", "\n    ]\n") to "d0ac02e5d74ab2d0",
-            slice(presentation("HighSpeedTimetable"), "    static let kinds: [", "\n    ]\n") to "66ed249ca75aa3b0",
             slice(yilan, "    static let stationNames", "\n    /// What the demo is built from.") to "f87798dfed8e9286",
             slice(yilan, spec, "\n    )\n") to "ddb415e3cde3d3cd",
         )
@@ -699,7 +697,7 @@ class CatalogsAndRealLineDemoSpecTest {
         val depot = slice(presentation("HighSpeedDemo"), "    struct RealDepot", "/// Decision 661: the indices")
         assertEquals(fields(depot, "        "), kotlin(RealLineDemoDepot::class.java))
 
-        // The Yilan Line's spec leaves these out; the high-speed demo's these.
+        // What a spec leaves out.
         val plain = RealLineDemoSpec(
             path = { _, _ -> emptyList() }, stationNames = emptyList(), stationIDPrefix = "none|", schedule = "", kinds = emptyList(),
             endTrackSides = RealLineDemos.yilan.endTrackSides, islandStations = emptySet(), depots = emptyList(),
@@ -735,14 +733,15 @@ class CatalogsAndRealLineDemoSpecTest {
             // iOS finds "TRA {0}" in its table.
             assertEquals(japanese.getValue("TRA {0}").replace("{0}", row[0].removePrefix("TRA ")), kind.title(JAPANESE))
         }
-        for ((source, spec) in listOf(presentation("HighSpeedDemo") to RealLineDemos.highSpeed, yilan to RealLineDemos.yilan)) {
-            val depots = all("""RealDepot\(english: "([^"]+)", chinese: "([^"]+)", latitude: ([\d.]+), longitude: ([\d.]+)""", source)
-            assertEquals(
-                depots,
-                spec.depots.map { listOf(it.english, it.chinese, "%.6f".format(Locale.ROOT, it.latitude), "%.6f".format(Locale.ROOT, it.longitude)) },
-            )
+        val depots = all("""RealDepot\(english: "([^"]+)", chinese: "([^"]+)", latitude: ([\d.]+), longitude: ([\d.]+)""", yilan)
+        assertEquals(3, depots.size)
+        assertEquals(
+            depots,
+            RealLineDemos.yilan.depots.map { listOf(it.english, it.chinese, "%.6f".format(Locale.ROOT, it.latitude), "%.6f".format(Locale.ROOT, it.longitude)) },
+        )
+        for ((source, stations) in listOf(presentation("HighSpeedDemo") to HighSpeedDemoEngine.STATION_NAMES, yilan to RealLineDemos.yilan.stationNames)) {
             val names = Regex("""static let stationNames = \[([^]]+)]""").find(source)!!.groupValues[1]
-            assertEquals(all(""""([^"]+)"""", names).flatten(), spec.stationNames)
+            assertEquals(all(""""([^"]+)"""", names).flatten(), stations)
         }
         val fares = slice(presentation("HighSpeedFares"), "static let newTaiwanDollars", "\n    ]\n")
         assertEquals(
@@ -884,40 +883,29 @@ class CatalogsAndRealLineDemoSpecTest {
     }
 
     @Test
-    fun theDemosAreAsTheSwiftBuildsThem() {
+    fun theYilanDemoIsAsTheSwiftBuildsIt() {
         val railways = railways()
-        val highSpeed = RealLineDemos.highSpeed
         val yilan = RealLineDemos.yilan
-        assertEquals(listOf("thsr_sched", "tra_sched"), listOf(highSpeed.system, yilan.system))
-        assertEquals(listOf("1435s", "1067"), listOf(highSpeed.gauge?.code, yilan.gauge?.code))
-        for (spec in listOf(highSpeed, yilan)) {
-            assertEquals(12, spec.cars)
-            assertEquals(13_312L, spec.platformLength)
-            assertEquals(21_760.0, spec.sidingRun, 0.0)
-            assertTrue(spec.followsRealStructures)
-            assertEquals(420L, spec.opensAt)
-            assertTrue(spec.kinds.all { kind -> kind.stops == kind.stops.sorted() && kind.stops.all { it in spec.stationNames.indices } })
-            // Every station the spec names is in the data.
-            for (name in spec.stationNames) assertTrue(name, railways.stations.any { it.id == spec.stationIDPrefix + name })
-        }
-        fun numbers(spec: RealLineDemoSpec) = listOf(
-            spec.tolerance, spec.longestEdge, spec.landAt, spec.rampsFollowTrack, spec.spareSidings, spec.keepLeft, spec.heightFit,
-            spec.depotLeads, spec.islandStations, spec.islandPlatforms, spec.outerIslandPlatforms,
-            spec.endIslands.north, spec.endIslands.south, spec.endTrackSides.north.east, spec.endTrackSides.north.west,
-            spec.endTrackSides.south.east, spec.endTrackSides.south.west, spec.schedule, spec.fares?.size,
-        )
-        assertEquals(
-            listOf(640.0, 256_000.0, 330L, false, 1, false, 128.0, true, setOf(1, 2), setOf(1, 2), setOf(6), 0, 3, 3, 2, 4, 3, "thsr", 12),
-            numbers(highSpeed),
-        )
+        assertEquals("tra_sched", yilan.system)
+        assertEquals("1067", yilan.gauge?.code)
+        assertEquals(12, yilan.cars)
+        assertEquals(13_312L, yilan.platformLength)
+        assertEquals(21_760.0, yilan.sidingRun, 0.0)
+        assertTrue(yilan.followsRealStructures)
+        assertEquals(420L, yilan.opensAt)
+        assertTrue(yilan.kinds.all { kind -> kind.stops == kind.stops.sorted() && kind.stops.all { it in yilan.stationNames.indices } })
+        // Every station the spec names is in the data.
+        for (name in yilan.stationNames) assertTrue(name, railways.stations.any { it.id == yilan.stationIDPrefix + name })
         assertEquals(
             listOf(320.0, 128_000.0, 270L, true, 4, true, 64.0, false, setOf(2, 4, 7), setOf(2, 4, 5, 6), emptySet<Int>(), 1, 1, 3, 1, 4, 1, "tra-yilan", null),
-            numbers(yilan),
+            listOf(
+                yilan.tolerance, yilan.longestEdge, yilan.landAt, yilan.rampsFollowTrack, yilan.spareSidings, yilan.keepLeft, yilan.heightFit,
+                yilan.depotLeads, yilan.islandStations, yilan.islandPlatforms, yilan.outerIslandPlatforms,
+                yilan.endIslands.north, yilan.endIslands.south, yilan.endTrackSides.north.east, yilan.endTrackSides.north.west,
+                yilan.endTrackSides.south.east, yilan.endTrackSides.south.west, yilan.schedule, yilan.fares?.size,
+            ),
         )
         assertEquals(listOf(0.0, 160_000.0, -217_600.0), yilan.depots.map { it.shift })
-        assertEquals(listOf(8, 8, null, null), highSpeed.depots.map { it.sidings })
-        assertEquals(listOf(null, 26_880.0, null, null), highSpeed.depots.map { it.trackLength })
-        assertEquals(listOf((0..11).toList(), listOf(0, 1, 2, 3, 4, 6, 9, 10, 11), listOf(0, 1, 2, 6, 11)), highSpeed.kinds.map { it.stops })
         val jiaoxi = listOf(0, 2, 4, 7, 9)
         val express = listOf(0, 4, 7, 9)
         assertEquals(
@@ -925,37 +913,29 @@ class CatalogsAndRealLineDemoSpecTest {
         )
         assertEquals(setOf("區間車", "區間快"), yilan.kinds[0].models)
         assertEquals(setOf("自強(PP障)", "自強(PP障12)", "自強(D31)", "自強(商專)", "莒光"), yilan.kinds[7].models)
-        assertTrue(highSpeed.kinds.all { it.models == null && it.type == RollingStockType.HIGH_SPEED })
-        assertEquals("高鐵 7", highSpeed.kinds[0].set.title(7, TRADITIONAL_CHINESE))
-        assertEquals("THSR 7", highSpeed.kinds[0].set.title(7, JAPANESE))
-        assertEquals("Wuri Depot", highSpeed.depots[2].title(JAPANESE))
+        assertEquals("區間車 7", yilan.kinds[0].set.title(7, TRADITIONAL_CHINESE))
+        assertEquals("Local 7", yilan.kinds[0].set.title(7, JAPANESE))
+        assertEquals(yilan.depots[0].english, yilan.depots[0].title(JAPANESE))
     }
 
     @Test
-    fun theDemosRunAlongTheRealAlignment() {
+    fun theYilanDemoRunsAlongTheRealAlignment() {
         val railways = railways()
-        fun check(spec: RealLineDemoSpec, count: Int, length: Double, first: CatalogWorldVector, middle: CatalogWorldVector, last: CatalogWorldVector) {
-            val path = spec.path(railways, RealLineDemos.frame)
-            assertEquals(count, path.size)
-            assertEquals(length, path.zipWithNext { a, b -> kotlin.math.hypot(b.x - a.x, b.y - a.y) }.sum(), 0.01)
-            for ((expected, point) in listOf(first to path.first(), middle to path[path.size / 2], last to path.last())) {
-                assertEquals(expected.x, point.x, 0.01)
-                assertEquals(expected.y, point.y, 0.01)
-            }
+        val spec = RealLineDemos.yilan
+        val path = spec.path(railways, RealLineDemos.frame)
+        assertEquals(203, path.size)
+        assertEquals(2_470_919.649845168, path.zipWithNext { a, b -> kotlin.math.hypot(b.x - a.x, b.y - a.y) }.sum(), 0.01)
+        for ((expected, point) in listOf(
+            CatalogWorldVector(16915435.515228897, 3395397.7401290117) to path.first(),
+            CatalogWorldVector(16481552.966163136, 4654795.488475046) to path[path.size / 2],
+            CatalogWorldVector(16873394.780103996, 5416765.443045593) to path.last(),
+        )) {
+            assertEquals(expected.x, point.x, 0.01)
+            assertEquals(expected.y, point.y, 0.01)
         }
-        check(
-            RealLineDemos.highSpeed, 978, 22_644_896.42251548, CatalogWorldVector(15477227.242102358, 2131528.3530457877),
-            CatalogWorldVector(9101267.840692367, 7933661.289940696), CatalogWorldVector(6835863.764649779, 19100834.043870285),
-        )
-        check(
-            RealLineDemos.yilan, 203, 2_470_919.649845168, CatalogWorldVector(16915435.515228897, 3395397.7401290117),
-            CatalogWorldVector(16481552.966163136, 4654795.488475046), CatalogWorldVector(16873394.780103996, 5416765.443045593),
-        )
         // Without the line or its stations there is no path.
-        for (spec in listOf(RealLineDemos.highSpeed, RealLineDemos.yilan)) {
-            assertTrue(spec.path(RealLineDemoRailways(emptyList(), railways.stations), RealLineDemos.frame).isEmpty())
-        }
-        assertTrue(RealLineDemos.yilan.path(railways.copy(stations = emptyList()), RealLineDemos.frame).isEmpty())
+        assertTrue(spec.path(RealLineDemoRailways(emptyList(), railways.stations), RealLineDemos.frame).isEmpty())
+        assertTrue(spec.path(railways.copy(stations = emptyList()), RealLineDemos.frame).isEmpty())
     }
 
     @Test

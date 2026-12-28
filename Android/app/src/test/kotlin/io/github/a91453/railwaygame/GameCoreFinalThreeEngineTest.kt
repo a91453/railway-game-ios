@@ -157,14 +157,14 @@ class GameCoreFinalThreeEngineTest {
 
     // region Embedded Swift-built network snapshots & shared helpers
 
-    private data class ParsedNet(
+    internal data class ParsedNet(
         val network: EmptyRunPlatNetwork,
         val geometry: KeepLeftNetwork,
         val speeds: CurveSpeedNetwork,
         val stations: List<DeadlockDetStation>,
     )
 
-    private fun parseNetwork(dump: String): ParsedNet {
+    internal fun parseNetwork(dump: String): ParsedNet {
         val map = dump.trim().lines().associate { line ->
             val eq = line.indexOf('=')
             if (eq < 0) line to "" else line.substring(0, eq) to line.substring(eq + 1)
@@ -373,6 +373,9 @@ class GameCoreFinalThreeEngineTest {
                     else -> ServicePathEngine.path(w, from, toStation, length, servicePathMemo)
                 }
             }
+
+            override fun isPassingLoop(world: DepotEngine.World, edge: Long): Boolean =
+                ServicePathEngine.isPassingLoop(spWorld.copy(base = world), edge)
 
             override fun emptyRunLane(
                 world: DepotEngine.World,

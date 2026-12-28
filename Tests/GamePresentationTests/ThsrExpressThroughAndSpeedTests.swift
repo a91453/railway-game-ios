@@ -22,9 +22,21 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
         world.setSpeed(.normal)
         try world.advance(ticks: 6 * 60 + 30)
 
-        let allLoopEdges = tracks.downLoops.union(tracks.upLoops)
+        let allLoopEdges = tracks.loops.south.union(tracks.loops.north)
         var stationOfPlatformEdge: [TrackEdgeID: StationID] = [:]
         for p in world.network.platforms { stationOfPlatformEdge[p.edge] = p.station }
+        // Decision 2354: the day's positioning runs carry no one, so they are
+        // no passenger expresses, and their times cannot be kept to (Zuoying
+        // to Taichung in 39 minutes, calling at all four between). One comes
+        // up behind the real train at Chiayi's only northbound platform and
+        // waits outside for it to leave. Told by where and when a run ends.
+        let line = try XCTUnwrap(world.lines.first)
+        let day = try XCTUnwrap(HighSpeedDemoTests.railways().metroRuns[ThsrSaleTests.id])
+        XCTAssertEqual(day.runs.count, line.runs.count)
+        let positioning = Set(day.runs.indices.filter { day.runs[$0].positioning }.map { run in
+            "\(line.stops[line.runs[run].to]) \(line.runs[run].times.last?.arrival ?? -1)"
+        })
+        XCTAssertFalse(positioning.isEmpty)
 
         var loopViolations: [String] = []
         var zeroSpeedViolations: [String] = []
@@ -48,7 +60,8 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
                 if let hud = world.map3DDriverHUD(of: train.id, in: .traditionalChinese),
                    let left = world.pathDistanceLeft(of: train), left > 200 * WorldCoordinate.unitsPerMetre,
                    let dep = train.times?.departure, now > dep.seconds + 5,
-                   hud.speed == 0 {
+                   hud.speed == 0, let last = train.timetable.last,
+                   !positioning.contains("\(last.station) \(last.arrival.seconds)") {
                     let nextName = world.station(id: train.timetable[stop].station)?.name ?? "?"
                     zeroSpeedViolations.append("\(clockText(now)) \(train.name) next=\(nextName) speed=0")
                 }
