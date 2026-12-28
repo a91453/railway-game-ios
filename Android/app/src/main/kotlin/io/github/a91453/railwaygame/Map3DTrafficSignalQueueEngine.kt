@@ -15,8 +15,8 @@ import kotlin.math.min
  * Change both, and the golden table the two tests share.
  *
  * Distances are metres along the lane the way its traffic goes, times are
- * seconds. Rules alone, in 64 bits as on iOS; nothing of Android or Filament,
- * and nothing draws with it yet.
+ * seconds. Rules alone, in 64 bits as on iOS; nothing of Android or Filament.
+ * Decision 2351: [Map3DStreetStopsEngine] drives the streets by them.
  */
 internal object Map3DTrafficSignalQueueEngine {
     // region The kinds of vehicle
@@ -82,9 +82,8 @@ internal object Map3DTrafficSignalQueueEngine {
     /**
      * The shortest time between vehicles entering a lane with signals at [speed],
      * for traffic mixed as [classes]: few enough that the shorter green clears what
-     * a cycle brings, so the queue does not grow. As [Map3DStreetStopsEngine.headway],
-     * with each class's own length, gap and reaction, and less the time the first
-     * one takes to get going.
+     * a cycle brings, so the queue does not grow: by each class's own length, gap
+     * and reaction, and less the time the first one takes to get going.
      */
     fun effectiveHeadway(speed: Double, classes: List<QueueClass>): Double {
         val going = max(speed, 1.0)
@@ -115,12 +114,26 @@ internal object Map3DTrafficSignalQueueEngine {
     const val CROSSWALK_GAP = Map3DRoadMarkingsEngine.STOP_GAP
 
     /** The scooter box: how deep, how wide a scooter's place in it is, and how many rows. */
-    const val SCOOTER_BOX_DEPTH = 4.0
+    const val SCOOTER_BOX_DEPTH = Map3DRoadMarkingsEngine.SCOOTER_BOX_DEPTH
     const val SCOOTER_COLUMN_WIDTH = 0.9
     const val SCOOTER_ROWS = 2
 
     /** How long after the box's last scooter the first vehicle behind it goes. */
     const val AFTER_SCOOTER_BOX_DELAY = 1.0
+
+    /**
+     * Whether a signal's approach along a road of [kind] has a scooter box: Taiwan's alone, on a street of 60 km/h or
+     * less. Decision 2351: the paint ([Map3DRoadMarkingsEngine]) and the queue both ask here.
+     */
+    fun hasScooterBox(kind: RoadKind, isRamp: Boolean, region: StreetRegion): Boolean =
+        region == StreetRegion.TAIWAN && !isRamp && when (kind) {
+            RoadKind.PRIMARY, RoadKind.SECONDARY, RoadKind.TERTIARY, RoadKind.MINOR -> true
+            RoadKind.SERVICE, RoadKind.TRUNK, RoadKind.MOTORWAY -> false
+        }
+
+    /** The same by the road beds' names for them. */
+    fun hasScooterBox(kind: Map3DRoadBedEngine.RoadKind, isRamp: Boolean, region: Map3DRoadBedEngine.StreetRegion): Boolean =
+        hasScooterBox(RoadKind.valueOf(kind.name), isRamp, StreetRegion.valueOf(region.name))
 
     /** The light a signal shows, in the order of iOS's `Map3DSignalTiming.Light`. */
     enum class Light { RED, AMBER, GREEN, RED_AMBER }
@@ -151,12 +164,7 @@ internal object Map3DTrafficSignalQueueEngine {
     ) {
         val crosswalkEnd: Double get() = crosswalkStart + crosswalkWidth
 
-        /** Taiwan's alone, at a signal, on a street of 60 km/h or less. */
-        val hasScooterBox: Boolean
-            get() = region == StreetRegion.TAIWAN && hasSignal && !isRamp && when (kind) {
-                RoadKind.PRIMARY, RoadKind.SECONDARY, RoadKind.TERTIARY, RoadKind.MINOR -> true
-                RoadKind.SERVICE, RoadKind.TRUNK, RoadKind.MOTORWAY -> false
-            }
+        val hasScooterBox: Boolean get() = hasSignal && hasScooterBox(kind, isRamp, region)
 
         val scooterBoxDepth: Double get() = if (hasScooterBox) SCOOTER_BOX_DEPTH else 0.0
 

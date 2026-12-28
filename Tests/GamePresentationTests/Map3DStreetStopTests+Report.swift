@@ -24,11 +24,11 @@ final class Map3DStreetStopReportTests: XCTestCase {
         // vanish where it stands), and what they hold.
         var slots = 0, overruns = 0, laps: [Double] = [], bytes = 0
         for schedule in life.lanes.flatMap(\.schedules) {
-            slots += schedule.count
+            slots += schedule.riders.count
             laps.append(schedule.way.lap)
-            overruns += zip(schedule.ends, schedule.entries).filter { $0.0 - $0.1 > schedule.way.lap }.count
-            bytes += schedule.count * 16 + schedule.first.count * 4 + schedule.stood.count * MemoryLayout<Map3DStreetStops.Stood>.stride
-                + schedule.way.stops.count * 40
+            overruns += zip(schedule.ends, schedule.riders).filter { $0.0 - $0.1.entry > schedule.way.lap }.count
+            bytes += schedule.riders.count * (8 + MemoryLayout<Map3DStreetStops.Rider>.stride + 8) + schedule.first.count * 4 + schedule.stood.count * MemoryLayout<Map3DStreetStops.Stood>.stride
+                + schedule.way.lines.count * MemoryLayout<Map3DStreetStops.Line>.stride
         }
         let waits = life.spots.compactMap(\.route).reduce(0) { $0 + $1.waits.count }
         bytes += waits * 40

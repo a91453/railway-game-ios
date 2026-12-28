@@ -183,7 +183,7 @@ final class Map3DRoadMarkingTests: XCTestCase {
             let mine = boxes.filter { Map3DRoadMarkings.dot($0.along, way) > 0.99 }
             XCTAssertEqual(mine.count, 3)
             // Between the crossing and the cars' stop line: the front line
-            // 2 m behind the crossing, the box 3 m deep.
+            // 2 m behind the crossing, the box 4 m deep (decision 2351).
             let crossingBack = Map3DRoadMarkings.dot(crosswalk.centre, way) - crosswalk.length / 2
             let front = mine.first { $0.length == Map3DRoadMarkings.scooterBoxFront }!
             XCTAssertEqual(crossingBack - (Map3DRoadMarkings.dot(front.centre, way) + front.length / 2), Map3DRoadMarkings.stopGap, accuracy: 1e-9)
@@ -193,10 +193,13 @@ final class Map3DRoadMarkingTests: XCTestCase {
             let right = Point(x: -way.z, z: way.x)
             for line in mine { XCTAssertGreaterThan(Map3DRoadMarkings.dot(right, line.centre), 0) }
         }
-        // A tertiary road (7 m) has none: its stop line right behind the
-        // crossing as before.
+        // Decision 2351: a tertiary road (7 m) has one too, as decision
+        // 2345's queue does; a trunk road, up to 80 km/h, has none.
         let tee = Map3DRoadMarkings([road(.primary, [(-200, 0), (0, 0), (200, 0)]), road(.tertiary, [(0, 0), (0, 200)])])
-        XCTAssertEqual(boxLines(tee, turn: false).count, 6, "the primary road's two arms only")
+        XCTAssertEqual(boxLines(tee, turn: false).count, 9)
+        let trunk = Map3DRoadMarkings([road(.trunk, [(-200, 0), (0, 0), (200, 0)]), road(.tertiary, [(0, 0), (0, 200)])])
+        XCTAssertEqual(boxLines(trunk, turn: false).count, 3, "the tertiary road's arm only")
+        XCTAssertEqual(Set(trunk.stops.map(\.kind)), [.trunk, .tertiary], "each stop line knows its road")
     }
 
     /// Decision 447: the two-stage turn box (第 191 條), in the corner:

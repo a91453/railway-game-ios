@@ -348,7 +348,7 @@ final class Map3DWaveB1VehiclesTests: XCTestCase {
         var signalledKinds: Set<Map3DStreetVehiclesWaveB1.Kind> = []
         for seed: Int32 in 0..<24 {
             var lane = Map3DStreetLife.Lane(path: path, half: 6.5, twoWay: true, speed: 12, perHundred: 4, scooters: false, seed: (seed &* 1_009, 29))
-            lane.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
+            lane.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0, kind: .primary)]
             for index in 0..<80 {
                 if let pick = Map3DStreetVehiclesWaveB1.streetSelection(
                     index: index, count: 80, lane: lane, direction: 1, spacing: 25, baseModel: .van, heavyTruck: true

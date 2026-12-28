@@ -167,8 +167,8 @@ class Map3DRoadEnginesTest {
                     "79bbe3179f263ca314a6d550d9aa049acc656c884eb159e91ff6bcfb854d69ab"
                 ),
             "Map3DRoadMarkings.swift" to (
-                "eafa6ed835d36cd32bba5b5bfce929bc26a9acc47265de44b214c9ba9eb5c0b7" to
-                    "a403b85391cbb575177ab201e3cc73bcb249bae30096de3e4f5eb319a687c33b"
+                "1ee30aa0257ddb91f5b0d9baf582b63438fac1b17bb716eb6e77a24d6eace97f" to
+                    "85305dfcb967ee80a2fe7a5665e811dab31befe0f72cfbd880f69e220703bf59"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
                 "823a28bf1ad5243da144fe45d0b2ccb62ad2135cca45dc054d8d61e0c656ced0" to
@@ -247,7 +247,7 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(markSwift, "scooterBoxDepth"), Markings.SCOOTER_BOX_DEPTH, 0.0)
         assertEquals(swiftDouble(markSwift, "scooterBoxFront"), Markings.SCOOTER_BOX_FRONT, 0.0)
         assertEquals(swiftDouble(markSwift, "scooterBoxSide"), Markings.SCOOTER_BOX_SIDE, 0.0)
-        assertEquals(swiftDouble(markSwift, "scooterBoxHalf"), Markings.SCOOTER_BOX_HALF, 0.0)
+        assertEquals(swiftDouble(markSwift, "turnBoxHalf"), Markings.TURN_BOX_HALF, 0.0)
         assertEquals(swiftDouble(markSwift, "turnBoxDepth"), Markings.TURN_BOX_DEPTH, 0.0)
         assertEquals(swiftDouble(markSwift, "turnBoxWidth"), Markings.TURN_BOX_WIDTH, 0.0)
         assertEquals(swiftDouble(markSwift, "turnBoxGap"), Markings.TURN_BOX_GAP, 0.0)
@@ -583,7 +583,8 @@ class Map3DRoadEnginesTest {
      * Swift 6.4.4, unmodified `GamePresentation.Map3DRoadMarkings` & `Map3DScene.Builder`
      * (`addRoadMarkings`, `addStreetNameSign`, `vendingColours`, `laneLines`), 2,704 lines,
      * IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256. Decision 2313 moved its 40 one-way
-     * lane arrows (Swift 6.4.3); every other line is as it was.
+     * lane arrows (Swift 6.4.3); every other line is as it was. Decision 2351, all of it anew (Swift 6.4.3): Taiwan's
+     * scooter boxes are 4 m deep, on the tertiary roads and no longer on the trunk ones.
      */
     @Test
     fun swiftGoldenSweepRoadMarkings() {
@@ -707,9 +708,9 @@ class Map3DRoadEnginesTest {
             emit("RM|SV", fBits(v.x), fBits(v.y), fBits(v.z), fBits(v.nx), fBits(v.ny), fBits(v.nz), v.color, fBits(v.u), fBits(v.v), fBits(v.layer))
         }
 
-        assertEquals("RoadMarkings sweep lines", 2_704, lines.size)
+        assertEquals("RoadMarkings sweep lines", 2_662, lines.size)
         val payload = lines.joinToString("\n") + "\n"
-        assertEquals("6dbe49a6da3dd68e4c491271a244a716154e46309b3e4fb2b71f98486f6d3bf9", sha256(payload))
+        assertEquals("6888db9bfdf52d3023ebbf5b9946435aa65e5bced794051426dc6f90e481ba27", sha256(payload))
     }
 
     /**

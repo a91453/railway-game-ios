@@ -159,7 +159,7 @@ final class Map3DTrafficMixTests: XCTestCase {
     /// Queued at a red light, a lorry keeps its own length.
     func testLorriesQueueAtTheirLength() throws {
         var lane = try lane(.finland, seed: 3)
-        lane.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
+        lane.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0, kind: .primary)]
         let schedule = try XCTUnwrap(Map3DStreetLife.schedules(of: lane, region: .finland).first)
         let (_, spacing, besides) = try XCTUnwrap(Map3DStreetLife.places(on: lane))
         let vehicles = (0..<schedule.count).map {
@@ -167,7 +167,7 @@ final class Map3DTrafficMixTests: XCTestCase {
         }
         XCTAssertTrue(vehicles.contains { $0.kind == .heavyTruck })
         for second in stride(from: 0.0, to: 600, by: 7) {
-            let on = vehicles.indices.compactMap { slot in schedule.position(slot, at: second).map { (at: Float($0), half: vehicles[slot].half) } }.sorted { $0.at < $1.at }
+            let on = vehicles.indices.compactMap { slot in schedule.place(slot, at: second).map { (at: Float($0.along), half: vehicles[slot].half) } }.sorted { $0.at < $1.at }
             for (a, b) in zip(on, on.dropFirst()) { XCTAssertGreaterThan(b.at - a.at, a.half + b.half, "at \(second) s") }
         }
     }
