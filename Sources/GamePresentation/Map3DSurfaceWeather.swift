@@ -220,6 +220,8 @@ public enum Map3DWetSurface {
     /// Fresh snow's colour, the palette's pavement white a step bluer
     /// (``Map3DSnowGround/field`` is the ground's).
     public static let snowColour: UInt32 = 0xEDF2F8
+    /// ``snowColour``'s red, green and blue, 0 to 1.
+    static let snowTint = SIMD3<Float>(0xED, 0xF2, 0xF8) / 255
     /// How much of the snow each surface holds: the open ground and the
     /// roofs most, the roads less (traffic), the track's bed least, so the
     /// line still shows on the white; a rail's top none.

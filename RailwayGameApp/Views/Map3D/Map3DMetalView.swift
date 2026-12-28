@@ -3939,6 +3939,8 @@ final class Map3DMetalView: MTKView {
     /// Decision 1285: after the sun's rows (their strength by how much of
     /// the sun's shadows show, ``Map3DShelter``), the surfaces' row and the
     /// two a draw of trees fills (``Map3DSurfaceWeather/rows(mapDrawn:)``).
+    /// Decision 2326: before the near trees', the region's street lights on
+    /// its roads (``Map3DStreetLight/row(_:surface:warmGlow:)``).
     private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?) -> [Float] {
         func padded(_ light: SIMD3<Float>) -> [Float] { [light.x, light.y, light.z, 0] }
         let eye = camera.eye
@@ -3973,6 +3975,7 @@ final class Map3DMetalView: MTKView {
             + inkUniformValues()
             + clayUniformValues()
             + trackUniformValues()
+            + Map3DStreetLight.row(signalClock?.region ?? .taiwan, surface: surfaceWeather.surface.shown, warmGlow: Map3DNightGlow.grade(for: shown).warmGlow)
             + Map3DCamera.nearTreeRow(height: nil)
     }
 

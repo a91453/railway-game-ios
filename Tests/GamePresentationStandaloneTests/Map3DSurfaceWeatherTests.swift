@@ -506,7 +506,9 @@ final class Map3DSurfaceWeatherTests: XCTestCase {
         // The sun's own shadows are read as they were.
         XCTAssertTrue(source.contains("return map3dSunSeenImpl(world, normal, uniforms, sunShadow, kEnableSunShadow, kShadowSingleTap);"))
         // Decision 1299 adds a fifth `uniforms.surface.z` read in `map3dRoadPoolOverhead`.
-        XCTAssertEqual(source.components(separatedBy: "uniforms.surface.").count - 1, 5, "wet, snow, shelter trust on ground/rain, and road-pool bridge occlusion")
+        // Decision 2326 reads the snow twice more: a road's pools of light and a lamp's.
+        XCTAssertEqual(source.components(separatedBy: "uniforms.surface.").count - 1, 7,
+                       "wet, snow, shelter trust on ground/rain, road-pool bridge occlusion, and the lamps' light on snow")
     }
 
     /// The Metal view: the map is asked for from above while the shelter
