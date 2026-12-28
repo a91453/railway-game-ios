@@ -181,26 +181,36 @@ class Map3DNewYearFireworksTest {
         val expected = mapOf(
             FireworkShow.TAIPEI_101 to listOf(25.03396 to 121.56447),
             FireworkShow.DADAOCHENG to listOf(25.0568 to 121.5078),
+            FireworkShow.TAMSUI_RIVER_MOUTH to listOf(25.1825 to 121.4105),
             FireworkShow.KAOHSIUNG_HARBOUR to listOf(22.6175 to 120.2815),
+            FireworkShow.KAOHSIUNG_DREAM_MALL to listOf(22.5951 to 120.3069),
+            FireworkShow.KAOHSIUNG_EDA to listOf(22.7301 to 120.4063),
             FireworkShow.TAICHUNG_THEATRE to listOf(24.1631 to 120.6403),
+            FireworkShow.TAICHUNG_CENTRAL_PARK to listOf(24.1866 to 120.6540),
+            FireworkShow.TAINAN_YONGHUA to listOf(22.9917 to 120.1849),
+            FireworkShow.SUN_MOON_LAKE to listOf(23.8647 to 120.9136, 23.8482 to 120.9317),
             FireworkShow.HUALIEN_COAST to listOf(23.9739 to 121.6175),
             FireworkShow.VICTORIA_HARBOUR to listOf(22.2895 to 114.1685, 22.2885 to 114.1810),
+            FireworkShow.LANTAU_PENNYS_BAY to listOf(22.3130 to 114.0413),
             FireworkShow.KOBE_PORT to listOf(34.6795 to 135.1885),
             FireworkShow.TEMPOZAN to listOf(34.6545 to 135.4280),
+            FireworkShow.OSAKA_SAKURAJIMA to listOf(34.6654 to 135.4323),
             FireworkShow.KYOTO_TOWER_SOUTH to listOf(34.9858 to 135.7590),
             FireworkShow.MOMOCHIHAMA to listOf(33.5960 to 130.3515),
             FireworkShow.KANMON_STRAIT to listOf(33.9540 to 130.9610),
             FireworkShow.NAGASAKI_PORT to listOf(32.7425 to 129.8685),
+            FireworkShow.HUIS_TEN_BOSCH to listOf(33.0863 to 129.7875),
             FireworkShow.KEMIJOKI to listOf(66.5018 to 25.7365),
+            FireworkShow.ARCTIC_CIRCLE to listOf(66.5436 to 25.8472),
         )
         assertEquals(expected, FireworkShow.entries.associateWith { show -> show.places.map { it.latitude to it.longitude } })
     }
 
     @Test fun eachMap_hasItsOwnShows_byTheGamesRegionIds() {
         fun number(id: String) = stages(CameraMapRegion.of(id)).size
-        assertEquals(listOf(5, 1, 3, 3, 1), listOf("taiwan", "hongKong", "kansai", "kyushu", "rovaniemi").map(::number))
-        assertEquals(3, number("jp-kansai"))
-        assertEquals(3, number("fukuoka"))
+        assertEquals(listOf(11, 2, 4, 4, 2), listOf("taiwan", "hongKong", "kansai", "kyushu", "rovaniemi").map(::number))
+        assertEquals(4, number("jp-kansai"))
+        assertEquals(4, number("fukuoka"))
         for (stage in everyStage) {
             val frame = frame(stage.show.map)
             assertEquals(stage.show.places.size, stage.points.size)
@@ -221,7 +231,7 @@ class Map3DNewYearFireworksTest {
             .flatMap { stage -> stage.points.map { it.y } + listOfNotNull(stage.tower?.y) }.toSet()
         assertEquals(setOf(33.0), heights(33.0))
         assertEquals(setOf(9.0), heights(Double.NaN))
-        assertEquals("the middle of the sky", 33.0 + 190.0, stages(CameraMapRegion.HONG_KONG, 33.0).single().centre.y, 1e-9)
+        assertEquals("the middle of the sky", 33.0 + 190.0, stages(CameraMapRegion.HONG_KONG, 33.0).first { it.show == FireworkShow.VICTORIA_HARBOUR }.centre.y, 1e-9)
     }
 
     /** Decision 1899: 25.7 m east and 30.8 m south of (25.0339463, 121.5645551), where the drawn tower's spire is. */

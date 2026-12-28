@@ -102,19 +102,31 @@ public enum Map3DNewYearFireworks {
         // model's origin), not the middle of the block with its mall.
         Site("taipei-101", .taiwan, 25.03367, 121.56481, isTower: true),
         Site("dadaocheng", .taiwan, 25.0568, 121.5078),
+        Site("tamsui-river-mouth", .taiwan, 25.1825, 121.4105),
         Site("kaohsiung-harbour", .taiwan, 22.6175, 120.2815),
+        Site("kaohsiung-dream-mall", .taiwan, 22.5951, 120.3069),
+        Site("kaohsiung-eda", .taiwan, 22.7301, 120.4063),
         Site("taichung-opera", .taiwan, 24.1631, 120.6403),
+        Site("taichung-central-park", .taiwan, 24.1866, 120.6540),
+        Site("tainan-yonghua", .taiwan, 22.9917, 120.1849),
+        // Two piers on Sun Moon Lake, together.
+        Site("sun-moon-lake-shuishe", .taiwan, 23.8647, 120.9136, salvo: "sun-moon-lake"),
+        Site("sun-moon-lake-ita-thao", .taiwan, 23.8482, 120.9317, salvo: "sun-moon-lake"),
         Site("hualien-shore", .taiwan, 23.9739, 121.6175),
         // Two barges on the harbour, together.
         Site("victoria-harbour-west", .hongKong, 22.2895, 114.1685, salvo: "victoria-harbour"),
         Site("victoria-harbour-east", .hongKong, 22.2885, 114.1810, salvo: "victoria-harbour"),
+        Site("lantau-pennys-bay", .hongKong, 22.3130, 114.0413),
         Site("kobe-port", .kansai, 34.6795, 135.1885),
         Site("osaka-tempozan", .kansai, 34.6545, 135.4280),
+        Site("osaka-sakurajima", .kansai, 34.6654, 135.4323),
         Site("kyoto-tower", .kansai, 34.9858, 135.7590),
         Site("fukuoka-momochi", .kyushu, 33.5960, 130.3515),
         Site("kanmon-strait", .kyushu, 33.9540, 130.9610),
         Site("nagasaki-harbour", .kyushu, 32.7425, 129.8685),
+        Site("huis-ten-bosch", .kyushu, 33.0863, 129.7875),
         Site("rovaniemi-candle-bridge", .rovaniemi, 66.5018, 25.7365),
+        Site("rovaniemi-arctic-circle", .rovaniemi, 66.5436, 25.8472),
     ]
 
     /// A site in a scene, metres.

@@ -100,8 +100,13 @@ final class Map3DNewYearFireworksTests: XCTestCase {
                 XCTAssertEqual(counts, Set(flowers), site.name)
             }
         }
-        // The harbour's two barges together, the others each at its own time.
-        XCTAssertEqual(Set(Fireworks.sites.filter { $0.area == .hongKong }.map(\.salvo)).count, 1)
+        // Paired venues share a salvo (Victoria Harbour barges, Sun Moon Lake
+        // piers); every distinct show starts at its own time.
+        let harbourSalvos = Set(Fireworks.sites.filter { $0.name.hasPrefix("victoria-harbour-") }.map(\.salvo))
+        XCTAssertEqual(harbourSalvos, ["victoria-harbour"])
+        let sunMoonSalvos = Set(Fireworks.sites.filter { $0.name.hasPrefix("sun-moon-lake-") }.map(\.salvo))
+        XCTAssertEqual(sunMoonSalvos, ["sun-moon-lake"])
+        XCTAssertEqual(Set(Fireworks.sites.filter { $0.area == .hongKong }.map(\.salvo)), ["victoria-harbour", "lantau-pennys-bay"])
         let first = Set(Fireworks.sites.map(\.salvo)).map { Fireworks.begins(80_000_000, of: $0, .show) }
         XCTAssertEqual(Set(first).count, first.count)
     }
@@ -162,7 +167,9 @@ final class Map3DNewYearFireworksTests: XCTestCase {
         XCTAssertEqual(there.x, 4_785, accuracy: 60)
         XCTAssertEqual(there.z, 1_535, accuracy: 60)
         XCTAssertEqual(Fireworks.places(in: try world(22.2988, 114.1722), origin: (0, 0)).map(\.site.area), [.hongKong, .hongKong])
-        XCTAssertEqual(Fireworks.places(in: try world(66.4985, 25.7124), origin: (0, 0)).map(\.site.area), [.rovaniemi])
+        XCTAssertEqual(Fireworks.places(in: try world(66.4985, 25.7124), origin: (0, 0)).map(\.site.area), [.rovaniemi, .rovaniemi])
+        let kaohsiung = Set(Fireworks.places(in: try world(22.6394, 120.3026), origin: (0, 0)).map(\.site.name))
+        XCTAssertTrue(kaohsiung.isSuperset(of: ["kaohsiung-harbour", "kaohsiung-dream-mall"]))
         XCTAssertEqual(Fireworks.places(in: DemoWorld.make(in: .english), origin: (0, 0)), [])
     }
 
