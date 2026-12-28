@@ -171,8 +171,8 @@ class Map3DRoadEnginesTest {
                     "a403b85391cbb575177ab201e3cc73bcb249bae30096de3e4f5eb319a687c33b"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
-                "2448414b62692d56b5dc007c0b7e00bb6ee877363ccd4d513547eb80d253d7de" to
-                    "97a3f639e9e89657b059f18dfd915840748f66078261925dfb9c55b4339deba5"
+                "823a28bf1ad5243da144fe45d0b2ccb62ad2135cca45dc054d8d61e0c656ced0" to
+                    "504c1feb1b45428e33bbe9689b790e54b7acaf67c5eb0778d9315117802256e1"
                 ),
         )
         for ((file, expected) in locks) {
@@ -318,6 +318,7 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bridgeSwift, "dipClear"), Bridge.DIP_CLEAR, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "linkStep").toFloat(), Bridge.LINK_STEP, 0f)
         assertEquals(swiftDouble(bridgeSwift, "linkLands"), Bridge.LINK_LANDS, 0.0)
+        assertEquals(swiftDouble(bridgeSwift, "linkStorey").toFloat(), Bridge.LINK_STOREY, 0f)
         assertEquals(swiftDouble(bridgeSwift, "controlReach"), Bridge.CONTROL_REACH, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "controlFlat").toFloat(), Bridge.CONTROL_FLAT, 0f)
         assertEquals(swiftDouble(bridgeSwift, "longestRamp").toFloat(), Bridge.LONGEST_RAMP, 0f)
@@ -1227,6 +1228,34 @@ class Map3DRoadEnginesTest {
         }
         assertEquals("elevated road sweep lines", 410, lines.size)
         assertEquals("44106ef1aa0d49f0e32b1cf541dbd97d5bb7f3981cc8948a3e7bf9b2cfa1e50c", sha256(lines.joinToString("\n") + "\n"))
+    }
+
+    /**
+     * Decision 2342 (LINK-ON-LINK): a link road lying on another link stays level with it. Every piece's
+     * height each 20 m, bit for bit as Swift's `testALinkRoadStaysLevelWithTheLinkItLiesOn` lays them.
+     */
+    @Test
+    fun swiftGoldenSweepLinkOnLinkHeights() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, level: Int, kind: Bed.RoadKind = Bed.RoadKind.MOTORWAY, link: Boolean = false): Bed.Road =
+            Bed.Road(kind = kind, isRamp = link, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+        val roads = listOf(
+            road(listOf(60.0 to 500.0, 964.0 to 500.0), 1),
+            road(listOf(300.0 to 500.0, 420.0 to 530.0, 900.0 to 700.0), 1, link = true),
+            road(listOf(420.0 to 530.0, 520.0 to 562.0, 600.0 to 620.0), 1, link = true),
+            road(listOf(350.0 to 200.0, 350.0 to 900.0), 0, Bed.RoadKind.MINOR),
+        )
+        val builder = Bridge.Builder(originX = 0.0, originY = 0.0, drawnGround = { _, _ -> 20f }, trackCover = Bed.TrackCover.fromPieces(emptyList()))
+        val bridges = builder.bridgeDecks(baseMapFrom(roads))
+        val lines = mutableListOf<String>()
+        for ((number, piece) in bridges.pieces.withIndex()) {
+            for (step in 0..40) {
+                lines.add("LL $number $step ${fBits(builder.pieceRise(bridges, number, piece.point(step * 20.0)))}")
+            }
+        }
+        assertTrue("the short link is held up", bridges.pieces.any { it.isRamp && it.held.isNotEmpty() })
+        assertEquals("link on link sweep lines", 123, lines.size)
+        assertEquals("fa3e55554efa22410c798c778be6f824570b3c301a41d11b1d7dd9bbc887d91b", sha256(lines.joinToString("\n") + "\n"))
     }
 
     /** Decision 2256: a reference point holds a viaduct up at its own level at most, and never a link road. */
