@@ -379,9 +379,9 @@ internal data class Map3DMotionBudget(
      * as on iOS, only how many vehicles each road has within it
      * ([Map3DTrafficDensity.places]).
      */
-    fun limits(routeBuses: Int = 0, density: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL): Map3DStreetLimits {
+    fun limits(routeBuses: Int = 0, trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL): Map3DStreetLimits {
         val limits = limitsOfDevice(routeBuses)
-        return if (density == Map3DTrafficDensity.NONE) limits.copy(vehicles = routeBuses, buses = routeBuses) else limits
+        return if (trafficDensity == Map3DTrafficDensity.NONE) limits.copy(vehicles = routeBuses, buses = routeBuses) else limits
     }
 
     private fun limitsOfDevice(routeBuses: Int): Map3DStreetLimits {
