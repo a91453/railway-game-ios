@@ -573,6 +573,15 @@ public struct Map3DMesh: Sendable {
         boxes += other.boxes
     }
 
+    /// Decision 2348: `more` and the triangles of them, three `indices` of
+    /// `more` each.
+    mutating func append(vertices more: [Map3DVertex], indices triangles: [UInt32]) {
+        precondition(triangles.count % 3 == 0 && triangles.allSatisfy { $0 < more.count })
+        let base = UInt32(vertices.count)
+        vertices += more
+        indices += triangles.map { $0 + base }
+    }
+
     /// Decision 1408: `other` added as ``append(_:)`` adds it, for the one
     /// time a chunk's meshes are put together (``Map3DScene/Builder/takeChunks(keeping:)``):
     /// the room for both asked for exactly, where growing as an array

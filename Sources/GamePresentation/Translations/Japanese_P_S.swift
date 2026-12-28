@@ -80,6 +80,7 @@ Phase 2	第2期
 Phase 2 excludes stations and track already built in Phase 1.	第1期で建設済みの駅と線路は第2期の費用に含みません。
 Philosopher's Path	哲学の道
 Photo Mode	撮影モード
+Photo Mode shows how to frame each postcard, sets the lens and exposure in one tap, and adds 14, 135 and 200 mm lenses, ±2 EV and a thirds grid.	撮影モードが絵はがきの構図を案内し、焦点距離と露出をワンタップで設定できます。14・135・200 mmのレンズ、±2 EV、三分割グリッドも加わりました。
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
@@ -526,6 +527,7 @@ Rovaniemi Local Heritage Museum	ロヴァニエミ郷土博物館
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
 Rovaniemi on the 3D map: rebuilt Santa Claus Village with the Arctic Circle line, double-deck Ounaskoski Bridge and Kemijärvi Station.	ロヴァニエミを強化：北極圏ライン付きサンタクロース村を刷新し、オウナスコスキ併用橋とケミヤルヴィ駅を追加。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
+Rovaniemi's church and the Lumberjack's Candle Bridge have new 3D models.	ロヴァニエミの教会とろうそく橋が新しい3Dモデルになりました。
 Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
@@ -756,6 +758,7 @@ Sets the exposure back to 0 EV.	露出を0 EVに戻します。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Sets when its trips start and end over the day.	1日のうち旅客がいつ出発・到着するかを決めます。
 Settings	設定
+Settings add four Street Traffic levels for the 3D map, and elevated roads have expansion joints every three or four spans.	設定に3Dマップの「道路の交通量」4段階が加わり、高架道路には3から4径間ごとに伸縮装置がつきました。
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
 Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.	車両展示に名古屋圏の7形式が登場：JR東海315・313系、名古屋市営N1000・2000形、あおなみ線1000形、近鉄5200系、名鉄2000系。
 Seven-section blue tram	7車体連接の青い路面電車
@@ -1187,6 +1190,7 @@ Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street traffic: how many cars and scooters drive along the city's streets. Your own buses always run.	道路の交通量：街の道路を走る車やバイクの多さです。自分のバスはいつでも走ります。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Streets follow each region's lanes, vehicles and street-light colour, with trucks and Japanese and Finnish taxis; rainy roads reflect the lights.	街並みが地域ごとの車線、車種、街灯の色になり、大型トラックや日本とフィンランドのタクシーも走ります。雨の夜は路面に街灯が映ります。
 Stretch {0} can't be built as drawn: {1}	第{0}区間はこの引き方では建設できません：{1}
 Structure	構造
 Structure comparison	構造の比較

@@ -472,6 +472,11 @@ public enum Map3DTrainDoors {
         for key in [Map3DFinlandSr2.key, Map3DFinlandSr3.key] {
             add(key, meshes: ["car": Map3DFinlandDoubleDeck.name, "tail": Map3DFinlandControlCar.name], turning: back)
         }
+        // Decision 2347: the night train's sleeping cars, one door a
+        // side, behind the Sr2 or the Sr3; its other cars' doors stay shut.
+        for key in [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key] {
+            add(key, meshes: ["car": Map3DFinlandSleeper.name], turning: back)
+        }
         // Decision 1475: the Osaka Metro 20 series (no pantograph car),
         // the tail turned round (``Map3DTrainSet/osakaMetro20(far:)``).
         add(Map3DOsakaMetro20.key, meshes: ["head": "osaka-metro-20-cab", "car": "osaka-metro-20-mid",

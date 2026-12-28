@@ -93,6 +93,27 @@ public enum Map3DFarDetail {
     /// ``level(distance:was:)``'s margin either way.
     public static let margin: Float = 1.03
 
+    /// Decision 2348: the level from which a chunk's ground is drawn simple
+    /// (``Map3DScene/Chunk/farGround``): the first a camera coming nearer
+    /// leaves (``level(distance:was:)``) before ``Map3DCamera/leanGoneFrom``.
+    /// So 2.6 km going out and 2.5 km coming back. The level 2.5 km is in
+    /// would be held to 2,371 m.
+    public static let groundSwapLevel: Int = (1..<ranks).first { level in
+        (from + sizes[level - 1] / slope) / margin >= Map3DCamera.leanGoneFrom
+    } ?? always
+
+    /// Decision 2348: what a chunk whose level draws `counts` draws, by a
+    /// camera `distance` from what it looks at: nearer than
+    /// ``Map3DCamera/leanGoneFrom`` no chunk's ground is simple, however far
+    /// off the chunk is. A camera following a train sees 4 km out and leans.
+    public static func drawn(_ counts: Counts, distance: Float) -> Counts {
+        guard distance < Map3DCamera.leanGoneFrom else { return counts }
+        var counts = counts
+        counts.groundSkip = 0
+        counts.farGround = 0
+        return counts
+    }
+
     /// Decision 1244: the distance the chunk from `minimum` to `maximum`
     /// counts as seen from by `camera`, for ``level(distance:was:)``: how
     /// far out a camera looking straight down through
@@ -180,6 +201,17 @@ public enum Map3DFarDetail {
         public var canopy = 0
         public var canopyFirst = 0
         public var canopyTriangles = 0
+        /// Decision 2348: how many of the base mesh's first indices, its
+        /// ground cut round the roads, are left out of ``base``, and how many
+        /// of the simple ground's (``Map3DScene/Chunk/farGround``) are drawn
+        /// instead. Both 0 where the ground is drawn as it is.
+        public var groundSkip = 0
+        public var farGround = 0
+
+        /// Decision 2348: the base mesh's indices drawn.
+        public var baseRange: Range<Int> { min(groundSkip, base)..<base }
+        /// The triangles of the ground, track and roads.
+        public var baseTriangles: Int { (baseRange.count + farGround) / 3 }
     }
 
     public struct Steps: Equatable, Sendable {
@@ -287,20 +319,33 @@ extension Map3DScene.Chunk {
     /// ``farLevels``' `level`.
     private func farCounts(at level: Int) -> Map3DFarDetail.Counts {
         let boxes = farBoxCount(at: level), canopy = farCanopyCount(at: level)
+        let swaps = level >= Map3DFarDetail.groundSwapLevel && !farGround.isEmpty
         return Map3DFarDetail.Counts(base: baseIndexCount(at: level), far: farIndexCount(at: level), boxes: boxes,
                                      boxTriangles: farBoxes.prefix(boxes).reduce(0) { $0 + $1.triangleCount },
                                      shadows: shadowIndexCount(at: level), canopy: canopy, canopyFirst: farCanopy.isEmpty ? 0 : farBoxes.count,
-                                     canopyTriangles: farCanopy.prefix(canopy).reduce(0) { $0 + $1.triangleCount })
+                                     canopyTriangles: farCanopy.prefix(canopy).reduce(0) { $0 + $1.triangleCount },
+                                     groundSkip: swaps ? groundIndexCount : 0, farGround: swaps ? farGround.indices.count : 0)
+    }
+
+    /// Decision 2348: ``mesh`` with ``farGround`` after it, as they go to the
+    /// GPU in one pair of buffers: the simple ground is the indices from
+    /// ``mesh``'s count on.
+    public var meshWithFarGround: Map3DMesh {
+        guard !farGround.isEmpty else { return mesh }
+        var both = mesh
+        both.appendOnce(farGround)
+        return both
     }
 
     /// Decision 709: the triangles and draw calls of the chunk drawn from
     /// afar at `level`, as the Metal view draws it: its ground, its
     /// simplified city, the city's boxes and its shadows, and (decision
     /// 2327) its landmarks drawn as instances, a draw a prototype, always.
+    /// Decision 2348: its simple ground is a draw of its own.
     public func farFrame(at level: Int) -> (triangles: Int, drawCalls: Int) {
         let drawn = farCounts(at: min(max(level, 0), Map3DFarDetail.always))
         // Decision 1418: the tree clumps in the boxes' draw.
-        let counts = [drawn.base / 3, drawn.far / 3, drawn.boxTriangles + drawn.canopyTriangles, drawn.shadows / 3]
+        let counts = [drawn.baseRange.count / 3, drawn.farGround / 3, drawn.far / 3, drawn.boxTriangles + drawn.canopyTriangles, drawn.shadows / 3]
         let shared = Map3DLandmarkRuns(landmarks)
         return (counts.reduce(0, +) + shared.farTriangles, counts.filter { $0 > 0 }.count + shared.runs.count)
     }

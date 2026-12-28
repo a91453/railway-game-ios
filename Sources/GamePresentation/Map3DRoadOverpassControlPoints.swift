@@ -26,6 +26,10 @@ enum Map3DRoadOverpassControlPoints {
     /// count, then 3 bytes a point: the height (5 bits, metres) and how far
     /// east and north in the square (9 bits each, 1/50,000 of a degree).
     struct Region: Sendable {
+        /// The furthest square from the corner a table is looked up in: a
+        /// column is one byte.
+        static let lastRow = 400, lastColumn = 255
+
         let corner: (latitude: Int, longitude: Int)
         private let bytes: [UInt8]
         /// Where each square's points start, and how many.
@@ -58,23 +62,34 @@ enum Map3DRoadOverpassControlPoints {
                              rise: Float(packed & 31))
             }
         }
+
+        /// The points of every square `latitudes` and `longitudes` touch,
+        /// south to north, west to east: none when they lie wholly beside
+        /// the table, whatever its edge squares hold (decision 2346).
+        func points(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
+            func square(_ degrees: Double) -> Int { Int((degrees * 100).rounded(.down)) }
+            let rawLowRow = square(latitudes.lowerBound) - corner.latitude, rawHighRow = square(latitudes.upperBound) - corner.latitude
+            let rawLowCol = square(longitudes.lowerBound) - corner.longitude, rawHighCol = square(longitudes.upperBound) - corner.longitude
+            if rawHighRow < 0 || rawLowRow > Self.lastRow || rawHighCol < 0 || rawLowCol > Self.lastColumn { return [] }
+            let columns = max(rawLowCol, 0)...min(rawHighCol, Self.lastColumn)
+            return (max(rawLowRow, 0)...min(rawHighRow, Self.lastRow)).flatMap { row in
+                columns.flatMap { points(row: row, column: $0) }
+            }
+        }
     }
 
     static let regions = [Region(latitude: 2_180, longitude: 11_990, encoded: taiwan)]
 
     /// The points between `latitudes` and `longitudes`, and round them to
-    /// the squares' edges, in one order: south to north, west to east.
+    /// the squares' edges, in one order: region by region, south to north,
+    /// west to east.
     static func points(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
-        func square(_ degrees: Double) -> Int { Int((degrees * 100).rounded(.down)) }
-        let rows = square(latitudes.lowerBound)...square(latitudes.upperBound)
-        let columns = square(longitudes.lowerBound)...square(longitudes.upperBound)
-        return regions.flatMap { region in
-            rows.clamped(to: region.corner.latitude...region.corner.latitude + 400).flatMap { row in
-                columns.clamped(to: region.corner.longitude...region.corner.longitude + 255).flatMap { column in
-                    region.points(row: row - region.corner.latitude, column: column - region.corner.longitude)
-                }
-            }
-        }
+        points(in: regions, latitudes: latitudes, longitudes: longitudes)
+    }
+
+    /// The same from `regions`, whichever tables they are.
+    static func points(in regions: [Region], latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
+        regions.flatMap { $0.points(latitudes: latitudes, longitudes: longitudes) }
     }
 
     private static let taiwan = """

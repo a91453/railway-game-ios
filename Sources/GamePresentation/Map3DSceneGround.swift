@@ -170,6 +170,7 @@ extension Map3DScene.Builder {
         let firstColumn = Int((region.minX / cell).rounded(.down)), lastColumn = Int((region.maxX / cell).rounded(.up)) - 1
         let firstRow = Int((region.minY / cell).rounded(.down)), lastRow = Int((region.maxY / cell).rounded(.up)) - 1
         guard firstColumn <= lastColumn, firstRow <= lastRow else { return }
+        let isFirst = meshes.isEmpty
         var kinds: [ChunkKey: Map3DPalette.GroundKind] = [:]
         if let lots {
             let around = WorldRegion(minX: region.minX - cell, minY: region.minY - cell, maxX: region.maxX + cell, maxY: region.maxY + cell)
@@ -190,13 +191,8 @@ extension Map3DScene.Builder {
         for (key, cover) in state.land.landCover where kinds[key] == nil && !track.contains(key) {
             if let kind = Map3DPalette.GroundKind(cover) { kinds[key] = kind }
         }
-        // A corner's colour: its four squares' run together.
-        func tint(_ row: Int, _ column: Int) -> UInt32 {
-            guard !kinds.isEmpty else { return Map3DPalette.ground }
-            return Map3DPalette.ground(mixing: [(row - 1, column - 1), (row - 1, column), (row, column - 1), (row, column)].map {
-                kinds[ChunkKey(column: $0.1, row: $0.0)] ?? .plain
-            })
-        }
+        let mixed = GroundTints(kinds: kinds)
+        func tint(_ row: Int, _ column: Int) -> UInt32 { mixed.corner(row: row, column: column) }
         func corner(_ row: Int, _ column: Int) -> Map3DPoint {
             let x = Double(column) * cell, y = Double(row) * cell
             return Map3DPoint(Float((x - originX) / Self.metre), groundCorner(row: row, column: column), Float((y - originY) / Self.metre))
@@ -273,6 +269,12 @@ extension Map3DScene.Builder {
                     }
                 }
             }
+        }
+        // Decision 2348: what of each chunk is ground, and what its simple
+        // ground from afar is made of.
+        if isFirst, !drawsWater {
+            state.farGround = FarGroundState(rows: firstRow...lastRow, columns: firstColumn...lastColumn, tints: mixed,
+                                             indexCounts: meshes.mapValues(\.indices.count))
         }
     }
 }

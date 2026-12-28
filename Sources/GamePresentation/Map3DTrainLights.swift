@@ -526,16 +526,26 @@ public enum Map3DTrainLights {
     /// The least height of a lit window's middle, as a share of the car's.
     /// Decision 2310: lower for the Finnish intercity's double-deck cars,
     /// whose lower deck's windows begin 1.15 m up a 5.2 m car: the corners
-    /// of their panes stayed dark under 30 %.
+    /// of their panes stayed dark under 30 %. The night train's sleeping
+    /// car has the same two decks.
     static func windowFloor(_ name: String) -> Float {
-        name.hasPrefix("set-" + Map3DFinlandSr2.key) ? 0.2 : 0.3
+        name.hasPrefix("set-" + Map3DFinlandSr2.key) || isFinnishSleeper(name) ? 0.2 : 0.3
+    }
+
+    /// Decision 2347: whether `name` is the night train's sleeping
+    /// car, near or far, behind either locomotive; none of the restaurant
+    /// car, the luggage car, the car carriers or the locomotive.
+    static func isFinnishSleeper(_ name: String) -> Bool {
+        name.hasPrefix("set-" + Map3DFinlandSleeper.key) && name.hasSuffix("-car")
     }
 
     /// Decision 2310: the ends of the Finnish intercity's double-deck cars
     /// whose only lamps are the red ones beside a gangway: both of a coach's
     /// and the front of the control car, turned round at the tail. No cab is
     /// there, so the saloon's end windows, 2 m from it, light as the others.
+    /// The night train's sleeping car has them at both ends too.
     static func redLampsOnly(_ name: String) -> (front: Bool, back: Bool) {
+        if isFinnishSleeper(name) { return (true, true) }
         guard name.hasPrefix("set-" + Map3DFinlandSr2.key) else { return (false, false) }
         return (name.hasSuffix("-car") || name.hasSuffix("-tail"), name.hasSuffix("-car"))
     }

@@ -62,6 +62,23 @@ struct Map3DRoadBridges: Sendable {
         /// RAMP-GRADE: and the grade it comes down at, past `flat`.
         var dips: [(from: Double, drop: Float, flat: Double, grade: Float)] = []
 
+        /// Decision 2342 (LINK-ON-LINK): on a link road's bridge lying on
+        /// another road of its deck, every ``rampSample`` metres along it,
+        /// how high over the ground it stands to stay on that one's surface
+        /// (``Map3DScene/Builder/levelLinks(into:others:)``); empty when
+        /// nothing holds it.
+        var held: [(along: Double, rise: Float)] = []
+
+        /// Decision 2342: ``held`` at `along` metres from its first point.
+        func hold(at along: Double) -> Float {
+            guard held.count >= 2 else { return 0 }
+            var index = 1
+            while index < held.count - 1, held[index].along < along { index += 1 }
+            let before = held[index - 1], after = held[index]
+            let t = after.along > before.along ? Float(min(max((along - before.along) / (after.along - before.along), 0), 1)) : 0
+            return before.rise + (after.rise - before.rise) * t
+        }
+
         /// ROAD-LAYER-HEIGHT: ``lifted`` at `along` metres from its first
         /// point, at least ``ceiling``.
         func levelCap(at along: Double) -> Float {
@@ -384,6 +401,10 @@ struct Map3DRoadBridges: Sendable {
     /// looked at for whether its road goes on beside the main road, and how
     /// near the main road's own end it comes down with it, metres.
     static let linkLands: Double = 20
+    /// Decision 2342 (LINK-ON-LINK): how far under another road a link
+    /// road's bridge lying on its lanes is lifted to it, metres: further is
+    /// a storey under it (its girder and what drives there), its own road.
+    static let linkStorey: Float = 4.8
     /// Decision 2256: how near a bridge's line a reference point of
     /// ``Map3DRoadOverpassControlPoints`` lies to be on it, and how far
     /// round it the deck stays level, metres (they are some 45 m apart).
