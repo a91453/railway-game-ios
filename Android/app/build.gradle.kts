@@ -138,6 +138,27 @@ val populationGrids = tasks.register<Exec>("populationGrids") {
     commandLine(listOf("python3", "-I", tool.path, target.path) + grids.map { (region, file) -> "$region=${file.path}" })
 }
 
+// Decision 2371: how high the ground is round each map, from the iOS app's one copy
+// of its heights, for the mountains on the 3D map's horizon. Needs python3, nothing else.
+val horizonAssets = layout.buildDirectory.dir("generated/horizon").get().asFile
+val horizonHeights = tasks.register<Exec>("horizonHeights") {
+    val tool = rootDir.resolve("horizon/pack_horizon_heights.py")
+    val resources = repository.resolve("RailwayGameApp/Resources")
+    // By the region ids GameCore gives, as populationGrids'.
+    val grids = mapOf(
+        "taiwan" to resources.resolve("RealWorld/taiwan_heights.dat"),
+        "hongKong" to resources.resolve("MapPacks/hongkong/heights.dat"),
+        "fukuoka" to resources.resolve("MapPacks/fukuoka/heights.dat"),
+        "jp-kansai" to resources.resolve("MapPacks/kansai/heights.dat"),
+        "rovaniemi" to resources.resolve("MapPacks/rovaniemi/heights.dat"),
+    )
+    val target = horizonAssets.resolve("horizon")
+    inputs.files(grids.values, tool)
+    outputs.dir(target)
+    doFirst { target.mkdirs() }
+    commandLine(listOf("python3", "-I", tool.path, target.path) + grids.map { (region, file) -> "$region=${file.path}" })
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -263,6 +284,7 @@ android {
             assets.directories.add(musicAssets.path)
             assets.directories.add(placeAssets.path)
             assets.directories.add(populationAssets.path)
+            assets.directories.add(horizonAssets.path)
         }
     }
     androidResources {
@@ -559,7 +581,7 @@ val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, horizonHeights, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -603,6 +625,8 @@ tasks.withType<Test>().configureEach {
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),
         rootDir.resolve("materials"),
+        // Decision 2371: whose numbers the material's are.
+        repository.resolve("RailwayGameApp/Views/Map3D/Map3DShaders.metal"),
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
         // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh.
         sleighAssets.resolve("sleigh/santa_sleigh.bin"),
@@ -616,6 +640,9 @@ tasks.withType<Test>().configureEach {
         placeAssets.resolve("places/taiwan_townships.txt"),
         // Decision 1950: PopulationGridTest reads these.
         fileTree(populationAssets) { include("population/*.bin") },
+        // Decision 2371: Map3DHorizonKeeperTest reads these, and Hong Kong's as it was before it was packed.
+        fileTree(horizonAssets) { include("horizon/*.bin") },
+        repository.resolve("RailwayGameApp/Resources/MapPacks/hongkong/heights.dat"),
         // Decision 2291: AndroidRealLineSourceTest buys real lines from these.
         fileTree(repository.resolve("RailwayGameApp/Resources/RealRailways")) { include("*.json", "*.geojson") },
         fileTree(repository.resolve("RailwayGameApp/Resources/MapPacks")) {

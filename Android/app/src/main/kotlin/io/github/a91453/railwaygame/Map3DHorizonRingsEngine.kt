@@ -15,8 +15,8 @@ import kotlin.math.sqrt
 // against the sky.
 //
 // This file is the numbers alone, line by line iOS's `Map3DHorizonRings.swift`;
-// change both together (`horizon_rings_ios.txt` compares them). Nothing draws
-// them yet.
+// change both together (`horizon_rings_ios.txt` compares them).
+// `Map3DHorizonKeeper.kt` puts them on the map (decision 2371).
 //
 // Everything is in the scene's metres: x east, y up, z south. A way round the
 // horizon is in radians clockwise from north, so it runs along (sin, -cos).
@@ -61,6 +61,10 @@ internal data class Map3DHorizonProjection(
  * A map's heights file (`heights.dat`, `taiwan_heights.dat`), `TWHG` v1, as
  * iOS's `HeightGrid` reads it: each row on its own, as varint differences with
  * runs of zeros. [file] may be a mapped file and is read in place.
+ *
+ * Or what the app carries of one (`TWHM` v1, `Android/horizon/pack_horizon_heights.py`,
+ * decision 2371): the same header and rows, but one height for each square of
+ * [stored] × [stored] cells, its highest. [rows] and [columns] stay the file's own.
  */
 internal class Map3DHeightFile private constructor(
     private val file: ByteBuffer,
@@ -69,8 +73,12 @@ internal class Map3DHeightFile private constructor(
     val cellDegrees: Double,
     val rows: Int,
     val columns: Int,
+    /** The cells a side of what each height kept stands for: 1 in the file itself. */
+    val stored: Int,
 ) {
-    private val body = HEADER + 4 * (rows + 1)
+    private val storedRows = across(rows, stored)
+    private val storedColumns = across(columns, stored)
+    private val body = HEADER + 4 * (storedRows + 1)
 
     private fun offset(row: Int): Int = body + file.getInt(HEADER + 4 * row)
 
@@ -82,15 +90,16 @@ internal class Map3DHeightFile private constructor(
      * goes from the file's bytes straight into its squares and is kept nowhere.
      */
     fun blockMaxima(wantedRows: IntRange, wantedColumns: IntRange, side: Int = 4): ShortArray {
-        require(side > 0) { "A square has at least one cell a side" }
+        require(side > 0 && side % stored == 0) { "A square is made of whole ones of $stored cells a side" }
+        val step = side / stored
         val across = wantedColumns.count()
         val maxima = ShortArray(wantedRows.count() * across) { Short.MIN_VALUE }
         if (maxima.isEmpty()) return maxima
         val line = ShortArray(across)
         for ((down, blockRow) in wantedRows.withIndex()) {
-            for (row in max(blockRow * side, 0) until min((blockRow + 1) * side, rows)) {
+            for (row in max(blockRow * step, 0) until min((blockRow + 1) * step, storedRows)) {
                 line.fill(Short.MIN_VALUE)
-                val isWhole = foldRow(row, side, wantedColumns.first, wantedColumns.last, line)
+                val isWhole = foldRow(row, step, wantedColumns.first, wantedColumns.last, line)
                 for (index in 0 until across) {
                     val height = if (isWhole) line[index] else 0
                     if (maxima[down * across + index] < height) maxima[down * across + index] = height
@@ -101,7 +110,7 @@ internal class Map3DHeightFile private constructor(
         return maxima
     }
 
-    /** [row]'s heights into [line], the highest of each square from [firstBlock] to [lastBlock]; false for a row that does not come to [columns] heights. */
+    /** [row]'s heights into [line], the highest of each square from [firstBlock] to [lastBlock]; false for a row that does not come to [storedColumns] heights. */
     private fun foldRow(row: Int, side: Int, firstBlock: Int, lastBlock: Int, line: ShortArray): Boolean {
         var index = offset(row)
         val end = offset(row + 1)
@@ -131,42 +140,48 @@ internal class Map3DHeightFile private constructor(
             } else {
                 height += (value shr 1) xor -(value and 1)
             }
-            if (column + count > columns || height < Short.MIN_VALUE || height > Short.MAX_VALUE) return false
+            if (column + count > storedColumns || height < Short.MIN_VALUE || height > Short.MAX_VALUE) return false
             val first = max(column / side, firstBlock)
             val last = min((column + count.toInt() - 1) / side, lastBlock)
             for (block in first..last) if (line[block - firstBlock] < height) line[block - firstBlock] = height.toInt().toShort()
             column += count.toInt()
         }
-        return column == columns
+        return column == storedColumns
     }
 
     companion object {
         private const val HEADER = 4 + 2 + 2 + 8 * 3 + 4 * 2
+
+        /** How many squares of [side] cells hold [cells] of them, the last maybe not full. */
+        private fun across(cells: Int, side: Int): Int = (cells + side - 1) / side
 
         /** Reads [bytes] from its position to its limit. Throws for a file out of shape, as iOS's `HeightGrid` does; a row is checked as it is read. */
         fun of(bytes: ByteBuffer): Map3DHeightFile {
             val file = bytes.slice().order(ByteOrder.LITTLE_ENDIAN)
             val size = file.limit()
             require(size >= HEADER) { "The heights file is shorter than its header." }
-            require("TWHG".indices.all { file.get(it).toInt() == "TWHG"[it].code } && file.getShort(4).toInt() == 1) { "The file starts with TWHG v1." }
+            fun starts(magic: String) = magic.indices.all { file.get(it).toInt() == magic[it].code } && file.getShort(4).toInt() == 1
+            val stored = if (starts("TWHG")) 1 else if (starts("TWHM")) file.getShort(6).toInt() else 0
+            require(stored in 1..64) { "The file starts with TWHG v1, or TWHM v1 and the cells a side of a square." }
             val north = file.getDouble(8)
             val west = file.getDouble(16)
             val cell = file.getDouble(24)
             val rows = file.getInt(32)
             val columns = file.getInt(36)
             val most = 1 shl 20
-            require(north.isFinite() && west.isFinite() && cell > 0 && rows in 1..most && columns in 1..most && size >= HEADER + 4 * (rows + 1)) {
+            require(north.isFinite() && west.isFinite() && cell > 0 && rows in 1..most && columns in 1..most && size >= HEADER + 4 * (across(rows, stored) + 1)) {
                 "The heights grid needs a corner, a positive cell size, its rows and columns and their offsets."
             }
-            val length = size - (HEADER + 4 * (rows + 1))
+            val kept = across(rows, stored)
+            val length = size - (HEADER + 4 * (kept + 1))
             var last = 0
-            for (row in 0..rows) {
+            for (row in 0..kept) {
                 val offset = file.getInt(HEADER + 4 * row)
                 require(offset >= last && (row > 0 || offset == 0)) { "The heights file's rows are in order and fill it." }
                 last = offset
             }
             require(last == length) { "The heights file's rows are in order and fill it." }
-            return Map3DHeightFile(file, north, west, cell, rows, columns)
+            return Map3DHeightFile(file, north, west, cell, rows, columns, stored)
         }
     }
 }

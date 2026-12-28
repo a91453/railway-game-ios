@@ -18,10 +18,11 @@ import kotlin.math.sqrt
  * the same choice of what is drawn, held to the same numbers by
  * `Map3DSkylineBeaconsEngineTest`; change both together.
  *
- * What differs is how the haze is drawn. iOS's shader works it out for each
- * pixel; `map3d_vertex.filamat` has no row for it, so each landmark has a
- * material instance of its own and dissolves whole, by [haze], through the
- * numbers made for the edge of the land ([edge]).
+ * The haze is worked out for each pixel, as iOS's shader does, by
+ * `map3d_vertex_air.filamat` (decision 2371), which knows a landmark by its
+ * vertices' alpha ([MARK]). Where that package cannot be read, each landmark
+ * dissolves whole instead, by [haze], through the numbers made for the edge
+ * of the land ([edge]).
  */
 internal object Map3DSkylineBeaconsEngine {
     // region The landmarks
@@ -161,7 +162,11 @@ internal object Map3DSkylineBeaconsEngine {
     // region Which are drawn
 
     /** One standing in the scene, its middle at ([x], [z]). */
-    data class Placed(val id: String, val x: Double, val z: Double, val floor: Float, val height: Float, val triangles: Int)
+    data class Placed(
+        val id: String, val x: Double, val z: Double, val floor: Float, val height: Float, val triangles: Int,
+        /** Decision 2371: its walls' ([wallColour]), from which the mountains behind it stand off. */
+        val colour: Map3DHorizonTriple = GREY,
+    )
 
     /**
      * Which of [placed] are drawn past the built land, as places in it, the nearest first: those the camera may see
@@ -218,12 +223,21 @@ internal object Map3DSkylineBeaconsEngine {
             max(1f - smoothstep(0.06f, 0.30f, abs(slope)), land.pitchBoost.coerceIn(0f, 1f))
         val fromMiddle = max(abs(x - land.middleX), abs(z - land.middleZ)).toFloat()
         val edge = Map3DEdgeFade.amount(fromMiddle, land.reach, distance, slope)
-        // Filament's fog, thinner with height.
+        return 1f - (1f - horizon) * (1f - edge) * (1f - viewFog(eyeY, up, distance, land.fogMaxOpacity))
+    }
+
+    /**
+     * Filament's fog (1.82.0, surface_fog.fs) on a point [up] metres over an eye [eyeY] metres up and
+     * [distance] from it, thinner with height; the most it takes is [most]. `map3d_vertex.mat`'s `viewFog`.
+     */
+    fun viewFog(eyeY: Float, up: Float, distance: Float, most: Float): Float {
         val contract = Map3DShaderContract
-        val fall = max(0.001f, contract.FOG_HEIGHT_FALLOFF * up)
-        val thick = contract.FOG_DENSITY * exp(-contract.FOG_HEIGHT_FALLOFF * (eyeY - contract.FOG_HEIGHT)) * (1f - exp(-fall)) / fall
-        val fog = min(1f - exp(-thick * max(distance - contract.FOG_DISTANCE, 0f)), land.fogMaxOpacity)
-        return 1f - (1f - horizon) * (1f - edge) * (1f - fog)
+        val fall = contract.FOG_HEIGHT_FALLOFF * up
+        val atEye = -contract.FOG_HEIGHT_FALLOFF * (eyeY - contract.FOG_HEIGHT)
+        var thick = contract.FOG_DENSITY * exp(atEye)
+        // Decision 2371: thicker below the eye than at it, as the land's own; it was held level there.
+        if (abs(fall) > 0.00125f) thick = (thick - contract.FOG_DENSITY * exp(atEye - fall)) / fall
+        return min(1f - exp(-thick * max(distance - contract.FOG_DISTANCE, 0f)), most)
     }
 
     /**
@@ -266,6 +280,44 @@ internal object Map3DSkylineBeaconsEngine {
     }
 
     private const val EDGE_AWAY = 32_768.0
+
+    // endregion
+    // region A landmark's mesh
+
+    /** The alpha of a landmark's vertices (254 of 255), as iOS's `Map3DSkylineBeacons.mark`: the shader's own air is for them. */
+    const val MARK = 254
+
+    /** Marks the vertices [run] of [mesh] draws, before it is uploaded. */
+    fun mark(mesh: PackedMesh3D, run: Run = Run(0, mesh.indexCount)) {
+        for (at in run.offset until run.offset + run.count) {
+            val vertex = mesh.indices.getInt(at * Int.SIZE_BYTES)
+            mesh.vertices.put(vertex * Scene3DAsset.VERTEX_STRIDE_BYTES + Scene3DAsset.VERTEX_ALPHA_AT, MARK.toByte())
+        }
+    }
+
+    private val GREY = Map3DHorizonTriple(0.5, 0.5, 0.5)
+
+    /** The colour of the walls [run] of [mesh] draws, 0–1; seen from the side, a face counts as large as it is upright. */
+    fun wallColour(mesh: PackedMesh3D, run: Run = Run(0, mesh.indexCount)): Map3DHorizonTriple {
+        fun base(at: Int) = mesh.indices.getInt(at * Int.SIZE_BYTES) * Scene3DAsset.VERTEX_STRIDE_BYTES
+        fun place(base: Int, axis: Int) = mesh.vertices.getFloat(base + axis * Float.SIZE_BYTES).toDouble()
+        val sum = DoubleArray(3)
+        var whole = 0.0
+        for (first in run.offset until run.offset + run.count - 2 step 3) {
+            val a = base(first)
+            val b = base(first + 1)
+            val c = base(first + 2)
+            fun u(axis: Int) = place(b, axis) - place(a, axis)
+            fun v(axis: Int) = place(c, axis) - place(a, axis)
+            val east = u(1) * v(2) - u(2) * v(1)
+            val south = u(0) * v(1) - u(1) * v(0)
+            val size = sqrt(east * east + south * south)
+            if (!size.isFinite()) continue
+            for (channel in 0..2) sum[channel] += (mesh.vertices.get(a + 20 + channel).toInt() and 0xFF) / 255.0 * size
+            whole += size
+        }
+        return if (whole > 0) Map3DHorizonTriple(sum[0] / whole, sum[1] / whole, sum[2] / whole) else GREY
+    }
 
     // endregion
     // region The bundled Taipei pack

@@ -76,7 +76,7 @@ class Map3DSkylineBeaconsEngineTest {
     }
 
     /** Distance, the ray's slope, the fog's end; then clarity, overMist, and the fog over a land of 0.95. */
-    private val goldenAir = listOf(
+    internal val goldenAir = listOf(
         floatArrayOf(0f, 0.02f, 1f, 1.000000f, 1.000000f, 0.950000f),
         floatArrayOf(0f, -0.012f, 0.84f, 1.000000f, 0.648000f, 0.950000f),
         floatArrayOf(0f, 0f, 0.76f, 1.000000f, 1.000000f, 0.950000f),
