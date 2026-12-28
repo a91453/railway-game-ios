@@ -79,9 +79,10 @@ final class ThemeContrastTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(contrast(text.light, under.light), 4.5, "onPrimary on \(fill), light")
             XCTAssertGreaterThanOrEqual(contrast(text.dark, under.dark), 4.5, "onPrimary on \(fill), dark")
         }
-        // The charts' first three series are marks: 3:1 on a card.
+        // The charts' first three series, and the railway passport's stamps
+        // (decision 2329), are marks: 3:1 on a card.
         let panel = try XCTUnwrap(colours["panel"])
-        for series in ["chartBlue", "chartOrange", "chartAqua"] {
+        for series in ["chartBlue", "chartOrange", "chartAqua", "chartGreen", "chartViolet"] {
             let colour = try XCTUnwrap(colours[series], series)
             XCTAssertGreaterThanOrEqual(contrast(colour.light, panel.light), 3, "\(series), light")
             XCTAssertGreaterThanOrEqual(contrast(colour.dark, panel.dark), 3, "\(series), dark")

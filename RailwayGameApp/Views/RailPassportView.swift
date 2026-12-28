@@ -166,7 +166,7 @@ private struct RailPassportRegionSection: View {
             .accessibilityIdentifier("stamps.passport.region.\(id.rawValue)")
             if isOpen {
                 ForEach(region.stamps) { @Sendable stamp in
-                    RailPassportStampRow(stamp: stamp, symbol: RailPassportPresenter.symbol(of: id))
+                    RailPassportStampRow(stamp: stamp)
                 }
                 ForEach(region.postcards) { @Sendable postcard in
                     RailPassportPostcardRow(postcard: postcard)
@@ -180,16 +180,20 @@ private struct RailPassportRegionSection: View {
 /// with what it gave.
 private struct RailPassportStampRow: View {
     let stamp: RailPassportPresenter.Stamp
-    let symbol: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            RailPassportStampMark(frame: stamp.frame, symbol: symbol, isUnlocked: stamp.isUnlocked)
+            RailPassportStampMark(frame: stamp.frame, emblem: stamp.emblem, isUnlocked: stamp.isUnlocked)
                 .frame(width: 72, height: 72)
             VStack(alignment: .leading, spacing: 5) {
                 Text(verbatim: stamp.name)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
+                if let label = stamp.emblemLabel {
+                    Text(verbatim: label)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 if stamp.isUnlocked {
                     Label {
                         Text(verbatim: stamp.state)
@@ -214,7 +218,7 @@ private struct RailPassportStampRow: View {
         .padding(12)
         .modifier(RailPassportCard())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: ([stamp.name, stamp.state] + (stamp.isUnlocked ? [] : stamp.counts) + [stamp.detail]).joined(separator: "\n")))
+        .accessibilityLabel(Text(verbatim: ([stamp.name, stamp.emblemLabel, stamp.state].compactMap(\.self) + (stamp.isUnlocked ? [] : stamp.counts) + [stamp.detail]).joined(separator: "\n")))
         .accessibilityIdentifier("stamps.passport.stamp.\(stamp.id)")
     }
 }
@@ -268,10 +272,10 @@ private struct RailPassportPostcardRow: View {
 // MARK: - The stamp
 
 /// A stamp in one of the passport's five frames, a heavy line and a thin one
-/// inside it, round its region's symbol.
+/// inside it, round its emblem. The row says what it is.
 private struct RailPassportStampMark: View {
     let frame: StationPassportFrame
-    let symbol: String
+    let emblem: RailPassportStampEmblem?
     let isUnlocked: Bool
 
     var body: some View {
@@ -284,14 +288,85 @@ private struct RailPassportStampMark: View {
             RailPassportFrameShape(frame: frame)
                 .stroke(ink, style: StrokeStyle(lineWidth: 1, lineJoin: .round, dash: isUnlocked ? [] : [3, 3]))
                 .scaleEffect(0.8)
-            Image(systemName: isUnlocked ? symbol : "lock.fill")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundStyle(ink)
-                .offset(y: frame == .vermilionTorii ? 9 : 0)
         }
         .padding(3)
+        .overlay {
+            if let emblem { RailPassportEmblemMark(emblem: emblem, frame: frame, ink: ink, isUnlocked: isUnlocked) }
+        }
         .rotationEffect(.degrees(isUnlocked ? -6 : 0))
         .accessibilityHidden(true)
+    }
+}
+
+/// Decision 2329: a stamp's emblem, in the whole stamp's square: in the
+/// frame's ink and one accent, or grey dashes until it is unlocked.
+private struct RailPassportEmblemMark: View {
+    let emblem: RailPassportStampEmblem
+    let frame: StationPassportFrame
+    let ink: Color
+    let isUnlocked: Bool
+
+    var body: some View {
+        let frame = frame
+        let marks = emblem.marks(isUnlocked: isUnlocked).map { ($0, $0.tone.color(ink: ink)) }
+        Canvas { @Sendable context, size in
+            let square = RailPassportStampEmblem.square(inStamp: min(size.width, size.height), frame: frame)
+            let dash = RailPassportStampEmblem.lockedDash * square.side
+            context.translateBy(x: square.x, y: square.y)
+            for (mark, toneColor) in marks {
+                let path = Path(mark.commands, side: square.side)
+                let color = GraphicsContext.Shading.color(toneColor)
+                if let width = mark.width {
+                    context.stroke(path, with: color, style: StrokeStyle(lineWidth: width * square.side, lineCap: .round, lineJoin: .round,
+                                                                         dash: mark.isDashed ? [dash, dash] : []))
+                } else {
+                    context.fill(path, with: color)
+                }
+            }
+        }
+        // The whole of it at once: no darker where two lines cross.
+        .opacity(isUnlocked ? 1 : RailPassportStampEmblem.lockedOpacity)
+        .accessibilityHidden(true)
+    }
+}
+
+private extension RailPassportStampEmblem.Tone {
+    func color(ink: Color) -> Color {
+        switch self {
+        case .primary: ink
+        case .goldFill: Theme.accent
+        case .goldLine: Theme.warning
+        case .red: Theme.error
+        case .green: Theme.success
+        case .teal: Theme.chartAqua
+        case .orange: Theme.chartOrange
+        }
+    }
+}
+
+private extension Path {
+    /// An emblem's path, its unit square drawn `side` wide.
+    init(_ commands: [RailPassportStampEmblem.Command], side: Double) {
+        func at(_ point: RailPassportStampEmblem.Point) -> CGPoint { CGPoint(x: point.x * side, y: point.y * side) }
+        self.init()
+        for command in commands {
+            switch command {
+            case .move(let to): move(to: at(to))
+            case .line(let to): addLine(to: at(to))
+            case .quad(let control, let to): addQuadCurve(to: at(to), control: at(control))
+            case .cubic(let first, let second, let to): addCurve(to: at(to), control1: at(first), control2: at(second))
+            case .close: closeSubpath()
+            case .arc(let center, let radius, let start, let end):
+                let from = Angle.degrees(start)
+                move(to: CGPoint(x: (center.x + radius * cos(from.radians)) * side, y: (center.y + radius * sin(from.radians)) * side))
+                // Clockwise on the screen, where y goes down.
+                addArc(center: at(center), radius: radius * side, startAngle: from, endAngle: .degrees(end), clockwise: false)
+            case .oval(let center, let radiusX, let radiusY, let degrees):
+                let middle = at(center)
+                addEllipse(in: CGRect(x: -radiusX * side, y: -radiusY * side, width: 2 * radiusX * side, height: 2 * radiusY * side),
+                           transform: CGAffineTransform(translationX: middle.x, y: middle.y).rotated(by: degrees * .pi / 180))
+            }
+        }
     }
 }
 
