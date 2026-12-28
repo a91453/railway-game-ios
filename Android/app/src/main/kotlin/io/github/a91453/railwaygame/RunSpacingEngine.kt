@@ -15,7 +15,8 @@ package io.github.a91453.railwaygame
  * 2152's [SpacingRingEngine]. GameCore stays the only authority for a running
  * game, and nothing here changes a world: [assessSpacing] gives the new
  * allowances. Whole numbers only, but for [catches] and
- * [isPassedAtItsNextCall], which compare two times in `Double` as the Swift does, by the same operations in the same order.
+ * [isPassedAtItsNextCall], which compare two times in `Double` as the Swift
+ * does, by the same operations in the same order.
  * Where Swift traps on overflow this throws [ArithmeticException]. Change iOS
  * first: the tests lock the Swift source.
  */
