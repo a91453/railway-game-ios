@@ -979,6 +979,7 @@ Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
 Souvenir shop upkeep	土産物店維持費
 Souvenir shops (daily)	土産物店（日次）
 Spare {0}	予備{0}
+Sparse	少なめ
 Speaks cabin announcements without a chime	チャイムを鳴らさず音声案内のみ再生します
 Speaks next-stop and arrival announcements while following a train. Tap to mute.	列車に追従している間、次の停車駅と到着の車内放送を再生します。タップしてミュートします。
 Special	特殊
@@ -1181,8 +1182,10 @@ Straight on from the track	線路からまっすぐ延長
 Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.	3D列車の先頭部と屋根が滑らかな曲面になり、流線形ノーズの暗い波模様が消え、帯の境目も自然になりました。
 Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
+Street Traffic	道路の交通量
 Street bus stop	路上バス停
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
+Street traffic: how many cars and scooters drive along the city's streets. Your own buses always run.	道路の交通量：街の道路を走る車やバイクの多さです。自分のバスはいつでも走ります。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
 Stretch {0} can't be built as drawn: {1}	第{0}区間はこの引き方では建設できません：{1}
 Structure	構造

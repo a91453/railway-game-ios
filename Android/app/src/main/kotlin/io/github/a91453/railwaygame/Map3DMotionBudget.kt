@@ -373,8 +373,18 @@ internal data class Map3DMotionBudget(
      * trains and route buses always come first; street vehicles yield before
      * street people; at least [LEAST_SHARE] of each stays unless the tier's
      * [Map3DDeviceTier.streetShare] is lower.
+     *
+     * Decision 2330: with no traffic chosen ([Map3DTrafficDensity.NONE]) the
+     * player's buses alone; the other densities never move the device's limit,
+     * as on iOS, only how many vehicles each road has within it
+     * ([Map3DTrafficDensity.places]).
      */
-    fun limits(routeBuses: Int = 0): Map3DStreetLimits {
+    fun limits(routeBuses: Int = 0, density: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL): Map3DStreetLimits {
+        val limits = limitsOfDevice(routeBuses)
+        return if (density == Map3DTrafficDensity.NONE) limits.copy(vehicles = routeBuses, buses = routeBuses) else limits
+    }
+
+    private fun limitsOfDevice(routeBuses: Int): Map3DStreetLimits {
         val deviceTier = tier ?: return Map3DStreetLimits(people = 0, vehicles = routeBuses, buses = routeBuses)
         val full = deviceTier.streetLimits.scaledForSpeed(simulationSpeed)
         val streetBuses = max(full.buses - routeBuses, 0)

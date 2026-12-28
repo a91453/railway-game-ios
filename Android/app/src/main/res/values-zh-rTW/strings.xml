@@ -107,6 +107,12 @@
     <string name="setting_clay_overview_sub">將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。</string>
     <string name="setting_festive_decorations_title">節慶裝飾</string>
     <string name="setting_festive_decorations_sub">3D 地圖上的聖誕雪橇、冬季彩燈與跨年煙火秀。</string>
+    <string name="settings_traffic_density_heading">道路車流</string>
+    <string name="settings_traffic_density_sub">城市街道上有多少汽車和機車。3D 地圖目前還沒有街道車輛，先記住你的選擇，之後加入時就會套用。</string>
+    <string name="traffic_density_none">關閉</string>
+    <string name="traffic_density_sparse">稀疏</string>
+    <string name="traffic_density_normal">標準</string>
+    <string name="traffic_density_busy">繁忙</string>
     <string name="setting_legacy_2d_title">2D 平面地圖（過渡備援）</string>
     <string name="setting_legacy_2d_sub">過渡期相容檢視，可隨時切回 3D 實景</string>
     <string name="toggle_on">開啟</string>

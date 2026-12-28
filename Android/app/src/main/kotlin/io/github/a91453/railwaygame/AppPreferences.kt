@@ -52,7 +52,7 @@ const val FESTIVE_DECORATIONS_DEFAULT = true
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
- * map's clay overview, the festive decorations, the first five minutes' coach
+ * map's clay overview and street traffic, the festive decorations, the first five minutes' coach
  * steps already done, the music's and the trains' sounds' switches and volumes,
  * the name on the postcard, and the opening festival's badges.
  */
@@ -113,6 +113,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
 
     fun saveFestiveDecorations(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_FESTIVE_DECORATIONS, enabled) }
+    }
+
+    /** Decision 2330: the 3D map's street traffic (standard on first launch); kept on the device and never in a save. */
+    fun loadTrafficDensity(): Map3DTrafficDensity = parseTrafficDensity(prefs.getString(KEY_TRAFFIC_DENSITY, null))
+
+    fun saveTrafficDensity(density: Map3DTrafficDensity) {
+        prefs.edit { putString(KEY_TRAFFIC_DENSITY, trafficDensityToStorageKey(density)) }
     }
 
     /**
@@ -223,6 +230,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
         const val KEY_FESTIVE_DECORATIONS = "festive_decorations"
+        const val KEY_TRAFFIC_DENSITY = "traffic_density_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
