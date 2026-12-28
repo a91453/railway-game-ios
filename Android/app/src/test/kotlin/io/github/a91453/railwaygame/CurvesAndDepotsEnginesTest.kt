@@ -438,6 +438,9 @@ private object CurvesDepotsStandIns : DepotEngine.Context {
         return way(world.network, from, goals, emptySet())
     }
 
+    // Decision 2354: asked only for a high-speed line's trains, and these lines are none.
+    override fun isPassingLoop(world: World, edge: Long): Boolean = error("no high-speed line here")
+
     override fun plannedSeconds(world: World, from: EmptyRunPlatPlacement, along: EmptyRunPlatPath, line: Line): Long? =
         if (pickHash(20, 2, along.distance, line.id) == 0L) null else 20L + along.distance / 700L + line.id * 3L
 
@@ -810,7 +813,7 @@ private object CurvesDepotsAnswers {
         )
         for (train in world.trains) emit(train(world, net, train, index, rng, memo))
         for (second in longArrayOf(0L, 17L)) {
-            val allowances = RunSpacingEngine.assessSpacing(world, GameTime(now / 60L * 60L + second))
+            val allowances = RunSpacingEngine.assessSpacing(world, GameTime(now / 60L * 60L + second), NoLoops)
             emit("spacing " + allowances.toSortedMap().entries.joinToString(" ") { (id, it) -> "$id:${it.left},${it.stop},${it.cycle}" })
         }
         val numbers = StringBuilder("numbers")
@@ -888,7 +891,7 @@ private object CurvesDepotsAnswers {
                 ?.let { waits -> out.append(" w" + waits.toSortedMap().entries.joinToString(",") { "${it.key}=${it.value}" }) }
         }
         for (distance in listOf(1L, rng.range(1, 60_000), rng.range(1, 2_000_000))) {
-            for (near in listOf(null, index)) out.append(" h${t(RunSpacingEngine.heldUp(world, train, distance, near))}")
+            for (near in listOf(null, index)) out.append(" h${t(RunSpacingEngine.heldUp(world, train, distance, NoLoops, near))}")
         }
         val other = rng.pick(world.trains)
         if (other.id != train.id) {
@@ -1351,9 +1354,9 @@ class CurvesAndDepotsEnginesTest {
             .copy(lines = listOf(Line(EmptyRunPlatLine(1L, listOf(1L, 3L), trains = listOf(1L, 2L), runs = listOf(run), runDays = listOf(null)))))
         assertTrue(RunSpacingEngine.spacingApplies(world))
         assertFalse(RunSpacingEngine.spacingApplies(world.copy(isTrafficControlEnabled = true)))
-        assertEquals(14_784L, RunSpacingEngine.clearAhead(world, rear, 50_000L))
-        assertNull(RunSpacingEngine.clearAhead(world, rear, 14_784L))
-        assertNull(RunSpacingEngine.clearAhead(world, front, 50_000L))
+        assertEquals(14_784L, RunSpacingEngine.clearAhead(world, rear, 50_000L, NoLoops))
+        assertNull(RunSpacingEngine.clearAhead(world, rear, 14_784L, NoLoops))
+        assertNull(RunSpacingEngine.clearAhead(world, front, 50_000L, NoLoops))
     }
 
     /**

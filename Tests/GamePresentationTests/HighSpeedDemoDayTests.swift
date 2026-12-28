@@ -63,7 +63,41 @@ final class HighSpeedDemoDayTests: XCTestCase {
                 return WorldVector(x: Double(at.x - point.x), y: Double(at.y - point.y)).length < 1_500 * HighSpeedDemoTests.metre
             }
         }
+        // Decision 2354: whether a train that runs against its way's track
+        // has no other way: within 1.5 km of the end station or the depot
+        // its run begins or ends at, where every way there is from the
+        // platform or siding it set out from to its call runs along that
+        // edge that way. So it is out of a platform's track that ends at
+        // the buffers, as Zuoying's do, over the turnouts before it, and
+        // to the depot beside them. Asked once for each.
+        var onlyWays: [String: Bool] = [:]
+        func hasNoOtherWay(_ train: Train, from start: TrainPosition?) -> Bool {
+            guard case .travellingToStop(let stop, _)? = train.execution, stop > 0, let start,
+                  case .onEdge(let traversal, let offset)? = train.position, let geometry = world.trackGeometry(of: traversal.edge) else { return false }
+            let at = geometry.location(at: traversal.direction == .forward ? offset : geometry.length - offset).position
+            let isNear = [train.timetable[stop - 1], train.timetable[stop]].contains { call in
+                guard let station = world.station(id: call.station), station.isDepot || [stations.first, stations.last].contains(station.id) else { return false }
+                return WorldVector(x: Double(at.x - station.point.x), y: Double(at.y - station.point.y)).length < 1_500 * HighSpeedDemoTests.metre
+            }
+            guard isNear else { return false }
+            let call = train.timetable[stop].station
+            let key = "\(start) \(call) \(traversal)"
+            if let known = onlyWays[key] { return known }
+            guard case .onEdge(let stood, let head) = start, let edge = world.network.edge(stood.edge) else { return false }
+            // It may turn back where it stood.
+            let onlyWay = [start, .onEdge(stood.reversed, offset: min(edge.length, edge.length - head + train.length))].allSatisfy {
+                world.trafficPath(from: $0, toStation: call, length: train.length, berthPenalty: [:], edgePenalty: [:], forbidden: [traversal]) == nil
+            }
+            onlyWays[key] = onlyWay
+            return onlyWay
+        }
+        // Where each train last stood at a call.
+        var stoodAt: [TrainID: TrainPosition] = [:]
         for _ in 0..<(24 * 60 + 30) {
+            for train in world.trains {
+                if case .travellingToStop? = train.execution { continue }
+                stoodAt[train.id] = train.position
+            }
             try world.advance(ticks: 1)
             let minute = world.clock.now.minute
             for train in world.trains {
@@ -106,7 +140,7 @@ final class HighSpeedDemoDayTests: XCTestCase {
             for train in world.trains where train.execution != nil {
                 day.late[train.name] = max(day.late[train.name] ?? 0, world.lateness(of: train.id) ?? 0)
                 guard case .onEdge(let traversal, _)? = train.position else { continue }
-                if tracks.isAgainst(traversal), !turnsBack(train) { day.against.append("\(train.name) at minute \(minute)") }
+                if tracks.isAgainst(traversal), !turnsBack(train), !hasNoOtherWay(train, from: stoodAt[train.id]) { day.against.append("\(train.name) at minute \(minute)") }
                 if tracks.southbound.contains(traversal.edge) { day.seen.down += 1 }
                 if tracks.northbound.contains(traversal.edge) { day.seen.up += 1 }
             }
@@ -117,7 +151,8 @@ final class HighSpeedDemoDayTests: XCTestCase {
 
     /// The game as it runs, from 07:00 to half past seven the next morning:
     /// no set runs against its way's track, so no two sets going opposite
-    /// ways are ever on the same track (but where sets turn back); both
+    /// ways are ever on the same track (but where sets turn back, or there
+    /// is no other way out of a platform at the end); both
     /// tracks are used all day; no set is more than a few minutes late
     /// (decision 228: a set held up by the one ahead goes on at its pace);
     /// no run is dropped; and the next morning's runs leave again (decision

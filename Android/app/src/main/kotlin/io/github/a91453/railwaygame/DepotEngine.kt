@@ -44,7 +44,12 @@ internal object DepotEngine {
     // region What the rules read
 
     /** A line, with its depots (`ServiceLine`): [service] is all of it but them. */
-    data class Line(val service: EmptyRunPlatLine, val depots: List<Long> = emptyList()) {
+    data class Line(
+        val service: EmptyRunPlatLine,
+        val depots: List<Long> = emptyList(),
+        /** Whether it is a high-speed line (`ServiceLine.isHighSpeed`, decision 168). */
+        val isHighSpeed: Boolean = false,
+    ) {
         val id: Long get() = service.id
         val stops: List<Long> get() = service.stops
         val trains: List<Long> get() = service.trains
@@ -283,6 +288,9 @@ internal object DepotEngine {
         val runDepotTrips: MutableMap<RunDepotQuery, Kept<EmptyTurnBackTrip>> = HashMap()
         val ringBerths: MutableMap<RingBerthsQuery, Kept<Set<EmptyRunPlatBerth>>> = HashMap()
         val platformTracks: MutableMap<Long, Set<Long>> = HashMap()
+
+        /** `PathMemo.passingLoops`: by edge, whether it is on a passing loop. */
+        val passingLoops: MutableMap<Long, Boolean> = HashMap()
         var depotSidings: DepotSidings? = null
         var answers: Answers? = null
         private val runIndexes: MutableMap<Long, EmptyRunPlatLineRunIndex> = HashMap()
@@ -303,8 +311,14 @@ internal object DepotEngine {
         fun hold(world: World): Boolean = now == world.now && trains == world.trains && lines == world.lines
     }
 
+    /** Which tracks are passing loops (`KeepLeft.swift`). */
+    fun interface PassingLoops {
+        /** Whether [edge] is on a loop beside a faster or shorter way (`isPassingLoop(edge:)`). */
+        fun isPassingLoop(world: World, edge: Long): Boolean
+    }
+
     /** The shortest paths of `ServicePath.swift`. */
-    interface Paths {
+    interface Paths : PassingLoops {
         /**
          * `path(from:toStation:length:…)`: the shortest way to a berth of
          * [toStation] a train [length] long fits; to one of [eligible] alone

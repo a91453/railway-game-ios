@@ -374,6 +374,9 @@ class GameCoreFinalThreeEngineTest {
                 }
             }
 
+            override fun isPassingLoop(world: DepotEngine.World, edge: Long): Boolean =
+                ServicePathEngine.isPassingLoop(spWorld.copy(base = world), edge)
+
             override fun emptyRunLane(
                 world: DepotEngine.World,
                 train: DeadlockDetTrain,
