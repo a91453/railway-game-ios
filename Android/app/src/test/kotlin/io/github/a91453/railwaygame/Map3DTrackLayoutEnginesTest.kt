@@ -244,6 +244,8 @@ class Map3DTrackLayoutEnginesTest {
             "Map3DTrackLayout.swift" to "9d571145362f37a8f5bcad3f0bcf37f2ae3ace6e5c6ca4b85c1bc5d2e04333cf",
             "QuadVehiclePose.swift" to "320ad9429b24cecc4a069e01f00c135e0e4cef4525641d0e831751d8a8807d65",
             "QuadSceneLayout.swift" to "ebcd41fa009316466579247c5fa1d30897b866bdb3df8088824a7c37ae396287",
+            "Map3DTrackCant.swift" to "5a1d0bc74c64ad95db589e490f3dfd85887a9cce1824cb99a48daac7bcaf43a4",
+            "Map3DTrackCantField.swift" to "42ad7fe55df165a9c5dea528d3876308d09f3c0ed87aeb8cdbac882133237bff",
         )
         val folder = StringsAndWiringTestSources.repositoryFile("Sources/Map3DTrackLayout/QuadSceneLayout.swift").parentFile
         assertEquals("every file of the target is ported", locks.keys, checkNotNull(folder?.list()).toSet())
