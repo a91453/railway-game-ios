@@ -50,25 +50,33 @@ public enum Map3DEMU800 {
     /// Decision 1106: the colours of the studio cars' palette indices, in
     /// the order their material names were given to `glb_to_swift.py`
     /// (the brief's §3): body, navy, yellow, mask, glass, roof, hardware,
-    /// dark, headlamp, taillamp. The stainless body and roof are the Hong
+    /// dark, headlamp, taillamp; decision 2337: and the cab's own glass.
+    /// The stainless body and roof are the Hong
     /// Kong trains' silvers, the navy face and the yellow smile the real
     /// train's (``Map3DPalette/emu800Navy``, ``Map3DPalette/emu800Yellow``).
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrFrontSilver, Map3DPalette.emu800Navy, Map3DPalette.emu800Yellow, Map3DPalette.dark,
         Map3DTrainStyle.glass, Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.mtrCharcoal,
-        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DTrainStyle.glass,
     ]
 
-    /// The palette index of the glass: its faces, and only they, are the
-    /// windows the game lights at night.
+    /// The palette index of the saloon's glass, the doors' too: its faces,
+    /// and only they, are the windows the game lights at night.
     static let glassIndex = 4
+    /// Decision 2337: the palette index of the windscreen, the display over
+    /// it, the driver's side windows and the crew doors' windows, dark at night.
+    static let cabGlassIndex = 10
+    /// The ED's glass ahead of this is all the cab's: the front passenger
+    /// door ends at 5.48 m, the crew door's window begins at 6.81 m.
+    static let cabGlassFrom: Float = 6.2
+    /// How much of the ED's front the light does not reach at night: half
+    /// its length less ``cabGlassFrom``, past the usual cab's 2.8 m.
+    static let cabReach: Float = 21.25 / 2 - cabGlassFrom
 
-    /// Decision 1106: the studio's mesh `role` is drawn with
-    /// (the private assets repository's
-    /// `game-art-previews/docs/art/tra-emu800-2026-12/revision-2`, reviewed
-    /// twice; lessons in `docs/studio/lessons/tra-emu800.md`): the ED800,
-    /// its cab at +x, the EP800, its pantograph at +x, and the EM800 for
-    /// both the EMA and the EMB.
+    /// The studio's mesh `role` is drawn with (``encoded``), decision 2337's
+    /// (decision 1106 brought in the first ones): the ED800, its cab at +x,
+    /// the EP800, its pantograph at +x, and the EM800 for both the EMA and
+    /// the EMB.
     static func studioName(_ role: Role, far: Bool) -> String {
         "tra-emu800-" + (role == .ed ? "ed" : role == .ep ? "ep" : "em") + (far ? "-far" : "")
     }
@@ -79,7 +87,8 @@ public enum Map3DEMU800 {
     static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
         guard let text = encoded[studioName(role, far: far)],
               let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette,
+                                             glass: glassIndex, cabGlass: cabGlassIndex)
     }
 
     public static func formation(far: Bool = false) -> Map3DModelPack.Model {
