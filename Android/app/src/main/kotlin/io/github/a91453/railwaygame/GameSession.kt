@@ -194,6 +194,8 @@ class WorldFrame(
      * gave none, and the map then places every car from the train's head.
      */
     val carPoses: CarPoseFrame? = null,
+    /** Decision 2331: whether today is a day of rain, a thunderstorm or a typhoon on the map (of snow, on a map under snow). */
+    val rains: Boolean = false,
 )
 
 /** Static 3D scene mesh built by GameCoreC around ([centerX], [centerZ]), ready for Filament. */
@@ -209,7 +211,10 @@ class Scene3DMeshData internal constructor(
     internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
     /** Decision 2289: by a station landmark's name, the scene height of the drawn rails its own go on; none for one on the ground. */
     internal val stationRails: Map<String, Float> = emptyMap(),
-)
+) {
+    /** Decision 2331: how many of the [indices], the last ones, are the roads' ([NightStreets3D.moveRoadsLast]). */
+    internal var roadIndexCount: Int = 0
+}
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
 enum class Speed(val tenthsPerTick: Int) {
@@ -298,6 +303,8 @@ class GameSession internal constructor(
 
     /** Decision 2035: told with each [scene3d], a moment after it. Read anew only when a line is built or a world opens. */
     private val screenDoors = MutableStateFlow(ScreenDoorPlan.EMPTY)
+    /** Decision 2331: the world's rainy days, read once a world; `null` until then. The GameCore thread's alone. */
+    private var mapRain: MapRain? = null
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
     val economy: StateFlow<WorldEconomySummary?> = _economy
     private val _lines = MutableStateFlow<List<LineSummary>>(emptyList())
@@ -1139,6 +1146,7 @@ class GameSession internal constructor(
         _selectedStationDetail.value = null
         ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
         screenDoors.value = ScreenDoorPlan.EMPTY
+        mapRain = null
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
         readScreenDoors(ctx.world)
@@ -1285,8 +1293,9 @@ class GameSession internal constructor(
                 val carPoses = carPoseSource.fetch(ctx.world, carPoseTrainIds, scene3DRegionFor(_region.value))
                 val tod = GameCoreNative.timeOfDay(ctx.world)
                 GameCoreNative.lighting3d(ctx.world, lightingBuf)
+                val seconds = GameCoreNative.seconds(ctx.world)
                 _frame.value = WorldFrame(
-                    seconds = GameCoreNative.seconds(ctx.world),
+                    seconds = seconds,
                     timeOfDaySeconds = tod,
                     lighting3d = lightingBuf.copyOf(),
                     tenthsPerTick = speed.tenthsPerTick,
@@ -1297,6 +1306,7 @@ class GameSession internal constructor(
                     advanceNanos = advanced - start,
                     readNanos = read - advanced,
                     carPoses = carPoses,
+                    rains = mapRain?.falls(seconds) == true,
                 )
 
                 val followedId = followTracker.followedTrainId
@@ -1404,6 +1414,7 @@ class GameSession internal constructor(
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
         val elapsed = System.nanoTime() - t0
         return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world))
+            .also { it.roadIndexCount = NightStreets3D.moveRoadsLast(vertices, indices, iCount) }
     }
 
     /** Decision 2289: [Scene3DMeshData.stationRails] of the land just built. */
@@ -1415,8 +1426,12 @@ class GameSession internal constructor(
 
     /** Decision 2035: after [refreshCatalogLines], whose names tell the lines built from the catalog. */
     private fun readScreenDoors(world: Long) {
-        screenDoors.value = if (_lines.value.isEmpty()) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
-            GameCoreNative.saveWorld(world),
+        val hasLines = _lines.value.isNotEmpty()
+        // Decision 2331: the weather's seed is in the same save, and never changes while the world is open.
+        val save = if (hasLines || mapRain == null) GameCoreNative.saveWorld(world) else null
+        if (mapRain == null) mapRain = MapRain.of(save)
+        screenDoors.value = if (!hasLines) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
+            save,
             _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
         )
     }

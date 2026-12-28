@@ -626,6 +626,10 @@ fun FilamentMap3D(
     LaunchedEffect(controller, sceneMesh, presetRegion, landmarkFrame?.originKey) {
         controller.placeFireworks(CameraMapRegion.of(presetRegion?.regionId), landmarkFrame)
     }
+    // Decision 2331: whose street lights the night has, and whether its rain is snow.
+    LaunchedEffect(controller, presetRegion) {
+        controller.lightStreetsOf(presetRegion)
+    }
     LaunchedEffect(controller, railLevelView) {
         controller.setRailLevelView(railLevelView)
     }
@@ -940,6 +944,10 @@ private class FilamentTaipeiController(
 
     private val material: Material
     private val matCity: MaterialInstance
+    // Decision 2331: the roads of the land, lit by the region's street lights and wet in the rain.
+    private val matRoad: MaterialInstance
+    private val nightStreets = NightStreets3D()
+    private var ambientKey: Int = 0
     private val matTrain: MaterialInstance
     private var skybox: Skybox
     // Decision 1719: the sky's cubemap (SkyboxGradientBuilder), uploaded only when
@@ -1345,7 +1353,8 @@ private class FilamentTaipeiController(
             // Procedural surface-detail material (Map3DVertex) matching Map3DShaders.metal
             val matBuf = Scene3DAsset.loadMaterial(context.assets)
             material = Material.Builder().payload(matBuf, matBuf.remaining()).build(engine)
-            matCity = initMaterialInstance(rough = 0.88f, metal = 0.0f, refl = 0.30f)
+            matCity = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
+            matRoad = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
             matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
 
             // Load real GamePresentation Taipei landmarks & studio train car models
@@ -1813,10 +1822,16 @@ private class FilamentTaipeiController(
         lastCorridorCenterZ = data.centerZ
 
         corridorEntity = EntityManager.get().create()
-        RenderableManager.Builder(1)
+        // Decision 2331: the roads, last in the mesh, are drawn with their own light; most maps have none.
+        val roads = data.roadIndexCount
+        val land = data.indexCount - roads
+        RenderableManager.Builder(if (roads > 0) 2 else 1)
             .boundingBox(bounds)
-            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib, 0, land)
             .material(0, matCity)
+            .apply {
+                if (roads > 0) geometry(1, RenderableManager.PrimitiveType.TRIANGLES, vb, ib, land, roads).material(1, matRoad)
+            }
             .castShadows(true)
             .receiveShadows(true)
             .culling(false)
@@ -1828,6 +1843,9 @@ private class FilamentTaipeiController(
             maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
         }
     }
+
+    /** Decision 2331: the map is [world]'s; its night takes the street lights of that place. */
+    fun lightStreetsOf(world: WorldRegionInfo?) = nightStreets.lookAt(world)
 
     fun updateFrame(frame: WorldFrame?) {
         latestFrame = frame
@@ -3203,14 +3221,19 @@ private class FilamentTaipeiController(
         shaderTimeSec = (shaderTimeSec + dt * timeScale) % 3600f
 
         // Decision 2325: the game's own numbers, or those the photo mode lends for this frame alone.
-        val l = frame?.lighting3d?.let { PhotoLighting3D.lent(it, photoLight, photoExposure) }
-        if (l == null || l.size < GameCoreNative.LIGHTING_3D_FLOATS) {
+        val lent = frame?.lighting3d?.let { PhotoLighting3D.lent(it, photoLight, photoExposure) }
+        if (lent == null || lent.size < GameCoreNative.LIGHTING_3D_FLOATS) {
             matCity.setParameter("time", shaderTimeSec)
+            matRoad.setParameter("time", shaderTimeSec)
             matTrain.setParameter("time", shaderTimeSec)
             applyHorizonAndClay(matCity)
+            applyHorizonAndClay(matRoad)
             applyHorizonAndClay(matTrain)
             return
         }
+        // Decision 2331: the night under the day's rain or snow; by day the very same numbers.
+        nightStreets.step(frame.rains, frame.seconds, isPaused = speed <= 0, elapsed = dt)
+        val l = nightStreets.weathered(lent)
 
         // Decision 1883: the light, the sky and the shader share one direction, turned in steps.
         val sunTurned = sunHold.update(l[0], l[1], l[2], targetX, targetZ)
@@ -3269,17 +3292,21 @@ private class FilamentTaipeiController(
             val d = abs(hour - lastIblHour)
             min(d, 24f - d)
         }
-        if (hourDelta >= 0.20f) {
+        // Decision 2331: the ground throws the street lights' colour back up, snow the most of it.
+        val nextAmbientKey = nightStreets.ambientKey(lights)
+        if (hourDelta >= 0.20f || nextAmbientKey != ambientKey) {
             lastIblHour = hour
+            ambientKey = nextAmbientKey
+            val bounce = nightStreets.bounced(Map3DStreetLightEngine.Rgb(groundLightR, groundLightG, groundLightB), lights, warmGlow)
             val upLin = floatArrayOf(
                 srgbToLinear(skyLightR / maxHemi),
                 srgbToLinear(skyLightG / maxHemi),
                 srgbToLinear(skyLightB / maxHemi),
             )
             val downLin = floatArrayOf(
-                srgbToLinear(groundLightR / maxHemi),
-                srgbToLinear(groundLightG / maxHemi),
-                srgbToLinear(groundLightB / maxHemi),
+                srgbToLinear(bounce.red / maxHemi),
+                srgbToLinear(bounce.green / maxHemi),
+                srgbToLinear(bounce.blue / maxHemi),
             )
             val nextIbl = buildHemisphereIbl(upLin, downLin, ambientLux, daylight)
             retiredIndirectLights.addLast((renderedFrames + 6L) to indirectLight)
@@ -3321,6 +3348,7 @@ private class FilamentTaipeiController(
         val tintLinR = srgbToLinear(sunTintR.coerceIn(0f, 1f))
         val tintLinG = srgbToLinear(sunTintG.coerceIn(0f, 1f))
         val tintLinB = srgbToLinear(sunTintB.coerceIn(0f, 1f))
+        val roads = nightStreets.roads(lights, warmGlow, nightFall)
         fun updateParams(inst: MaterialInstance) {
             inst.setParameter("time", shaderTimeSec)
             inst.setParameter("lights", lights)
@@ -3329,10 +3357,16 @@ private class FilamentTaipeiController(
             inst.setParameter("skyZenith", zenLinR, zenLinG, zenLinB)
             inst.setParameter("sunDir", sunDirX, sunDirY, sunDirZ)
             inst.setParameter("sunTint", tintLinR, tintLinG, tintLinB)
-            inst.setParameter("colourGrade", gradeR, gradeG, gradeB, warmGlow)
+            // Decision 2331: of the four, w is the street lights' hue alone, not how deep the night is.
+            inst.setParameter("colourGrade", gradeR, gradeG, gradeB, roads.hue)
             applyHorizonAndClay(inst)
         }
         updateParams(matCity)
+        updateParams(matRoad)
+        matRoad.setParameter("lights", lights * roads.brightness)
+        matRoad.setParameter("colourGrade", gradeR * roads.shade, gradeG * roads.shade, gradeB * roads.shade, roads.hue)
+        matRoad.setParameter("roughness", roads.roughness)
+        matRoad.setParameter("reflectance", roads.reflectance)
         updateParams(matTrain)
     }
 
@@ -3526,6 +3560,7 @@ private class FilamentTaipeiController(
         destroyRegionalLandmarks()
         screenDoors.clear()
         engine.destroyMaterialInstance(matCity)
+        engine.destroyMaterialInstance(matRoad)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
         engine.destroySkybox(skybox)
