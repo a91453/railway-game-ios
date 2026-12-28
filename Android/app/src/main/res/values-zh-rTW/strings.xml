@@ -108,7 +108,7 @@
     <string name="setting_festive_decorations_title">節慶裝飾</string>
     <string name="setting_festive_decorations_sub">3D 地圖上的聖誕雪橇、冬季彩燈與跨年煙火秀。</string>
     <string name="settings_traffic_density_heading">道路車流</string>
-    <string name="settings_traffic_density_sub">城市街道上有多少汽車和機車。3D 地圖目前還沒有街道車輛，先記住你的選擇，之後加入時就會套用。</string>
+    <string name="settings_traffic_density_sub">3D 地圖的道路上有多少汽車和機車。沒有畫出道路的地圖不會有車流。</string>
     <string name="traffic_density_none">關閉</string>
     <string name="traffic_density_sparse">稀疏</string>
     <string name="traffic_density_normal">標準</string>

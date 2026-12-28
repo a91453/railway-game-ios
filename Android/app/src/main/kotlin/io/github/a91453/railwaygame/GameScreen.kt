@@ -1132,6 +1132,8 @@ fun GameScreen(
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
+                        // Decision 2335: the setting of decision 2330, at work on the map.
+                        trafficDensity = trafficDensity,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     // Decision 2325: this map gone, its photo mode is too.

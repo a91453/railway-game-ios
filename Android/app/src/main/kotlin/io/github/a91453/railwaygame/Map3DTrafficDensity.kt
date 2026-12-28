@@ -8,8 +8,8 @@ import kotlin.math.roundToInt
  * iOS `Map3DTrafficDensity` (`Map3DTraffic.swift`, decision 2313). The
  * [level] is the step's beside [NORMAL]'s 40.
  *
- * The Android 3D map draws no street traffic yet: the choice is kept and
- * the rules are here for when it does.
+ * Decision 2335: the 3D map's drawn roads have as many vehicles as it says
+ * ([Map3DStreetLifeEngine], within [Map3DMotionBudget.limits]).
  */
 enum class Map3DTrafficDensity(val level: Int) {
     /** No traffic of the streets' own; the player's buses still run. */

@@ -74,6 +74,7 @@ import com.google.android.filament.View
 import com.google.android.filament.Viewport
 import com.google.android.filament.android.DisplayHelper
 import com.google.android.filament.android.UiHelper
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
 import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import java.io.File
 import java.nio.ByteBuffer
@@ -338,6 +339,8 @@ fun FilamentMap3D(
      * station is picked then. `null` picks stations.
      */
     onPhotoTap: (() -> Unit)? = null,
+    /** Decision 2335: how much traffic the drawn roads have (decision 2330's setting); a change shows at once. */
+    trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
 ) {
     val context = LocalContext.current
     // Decision 2287: Taiwan's landmarks and trains, installed with the game.
@@ -397,6 +400,9 @@ fun FilamentMap3D(
     var regionalReloadEpoch by remember(controller) { mutableIntStateOf(0) }
     // Decision 1979: the live region's landmarks as its downloaded pack lists them.
     var regionalLandmarks by remember(controller) { mutableStateOf<RegionalLandmarkPack?>(null) }
+    // Decision 2335: the roads on the land now drawn, and the landmarks standing about them.
+    var streetRoads by remember(controller) { mutableStateOf<StreetRoads3D?>(null) }
+    var landmarkBoxes by remember(controller) { mutableStateOf<List<StreetRoads3D.Box>>(emptyList()) }
 
     LaunchedEffect(controller, regionFlow) {
         if (regionFlow == null) {
@@ -615,12 +621,45 @@ fun FilamentMap3D(
         }
         if (mayLoad()) {
             controller.applyRegionalLandmarks(spots, meshes)
+            landmarkBoxes = controller.regionalLandmarkBoxes()
             // Decision 2289: the generic stations under those standing go, and only under those.
             val drawn = controller.regionalLandmarkNames()
             latestOnLandmarksDrawn(spots.map { it.anchor }.filter { it.name in drawn })
         } else {
             controller.markRegionalLandmarksNeeded()
         }
+    }
+    // Decision 2335: the streets' traffic. The roads are read back from the land, and who drives where is worked out
+    // anew for another land, landmark, region or density, off the main thread; what there was drives on meanwhile.
+    LaunchedEffect(controller, sceneMesh) {
+        streetRoads = if (sceneMesh == null || sceneMesh.roadIndexCount == 0) null else withContext(Dispatchers.Default) {
+            StreetRoads3D.of(
+                StreetRoads3D.Solid(sceneMesh.vertices, sceneMesh.vertexCount, sceneMesh.indices, sceneMesh.indexCount),
+                TerrainHeights3D.of(sceneMesh.vertices, sceneMesh.vertexCount),
+            ) { Scene3DAsset.bundledLandmarks(context.assets).map { StreetRoads3D.Solid(it) } }
+        }
+    }
+    val streetRegion = remember(presetRegion) {
+        Map3DStreetLightEngine.region(presetRegion?.anchorLatitudeE7 ?: 0L, presetRegion?.anchorLongitudeE7 ?: 0L)
+    }
+    LaunchedEffect(controller, streetRoads, landmarkBoxes, streetRegion, trafficDensity) {
+        controller.setTrafficDensity(trafficDensity)
+        val roads = streetRoads?.takeUnless { it.isEmpty }
+        if (roads == null || trafficDensity == Map3DTrafficDensity.NONE) {
+            controller.driveStreets(null)
+            return@LaunchedEffect
+        }
+        val streets = withContext(Dispatchers.Default) {
+            Map3DStreetLifeEngine.Streets(roads.lanes(landmarkBoxes, taipei = streetRegion == StreetRegion.TAIWAN), streetRegion, trafficDensity)
+        }
+        if (!controller.hasStreetVehicles) {
+            controller.loadStreetVehicles(
+                withContext(Dispatchers.IO) {
+                    runCatching { context.assets.open(StreetVehicleMeshes.ASSET).use { StreetVehicleMeshes.decode(it.readBytes()) } }.getOrNull()
+                },
+            )
+        }
+        controller.driveStreets(streets)
     }
     // Decision 2027: the New Year fireworks' places on that land. After the upload too, for its ground.
     LaunchedEffect(controller, sceneMesh, presetRegion, landmarkFrame?.originKey) {
@@ -1184,6 +1223,27 @@ private class FilamentTaipeiController(
     private val fireworkBox = Box()
     private var fireworkTriangles = 0
     val hasLand: Boolean get() = corridorEntity != 0
+
+    // Decision 2335: the streets' vehicles, their models made as a frame first needs them.
+    private class VehicleModel(val mesh: GpuMesh, val castsShadow: Boolean)
+
+    private val streetTraffic = StreetTraffic3D(object : StreetTraffic3D.Stage<VehicleModel, Int> {
+        override fun upload(mesh: PackedMesh3D, castsShadow: Boolean) = VehicleModel(uploadPackedMesh(mesh), castsShadow)
+        override fun stand(model: VehicleModel): Int = makeStreetVehicle(model)
+        override fun place(entity: Int, matrix: FloatArray) {
+            engine.transformManager.setTransform(engine.transformManager.getInstance(entity), matrix)
+        }
+        override fun hide(entity: Int) = place(entity, HIDDEN_MATRIX)
+        override fun drop(model: VehicleModel, entities: List<Int>) {
+            entities.forEach(::destroyEntityIfAlive)
+            engine.destroyVertexBuffer(model.mesh.vertexBuffer)
+            engine.destroyIndexBuffer(model.mesh.indexBuffer)
+        }
+    })
+    private val streetTier = Map3DDeviceTier.of(
+        runtimeGuard?.state?.value?.deviceMemoryTier ?: DeviceMemoryTier.UNKNOWN,
+        Build.VERSION.MEDIA_PERFORMANCE_CLASS,
+    )
     private val rideSound = RideSoundTracker()
     private var lensDegrees = 0f
     private var appliedLens = Float.NaN
@@ -1509,6 +1569,7 @@ private class FilamentTaipeiController(
         }
         destroyRegionalTrainBuffers()
         releaseRegionalLandmarks()
+        streetTraffic.release()
         for (kind in trainModelAvailable.indices) {
             trainModelAvailable[kind] = trainModelMeshes[kind] != null
         }
@@ -1581,6 +1642,15 @@ private class FilamentTaipeiController(
             clearRegionalLandmarks()
         }
         Log.i(TAG, "Regional landmarks: ${regionalLandmarks.size} standing, $regionalLandmarkTriangles tris")
+    }
+
+    /** Decision 2335: what stands where of them, so that no one drives through one. */
+    fun regionalLandmarkBoxes(): List<StreetRoads3D.Box> = regionalLandmarks.values.map { landmark ->
+        val x = landmark.x.toFloat()
+        val y = landmark.y.toFloat()
+        val z = landmark.z.toFloat()
+        val box = landmark.box
+        StreetRoads3D.Box(x + box.minX, y + box.minY, z + box.minZ, x + box.maxX, y + landmark.mesh.bounds.let { it.center[1] + it.halfExtent[1] }, z + box.maxZ)
     }
 
     private fun makeRegionalLandmark(packed: PackedMesh3D): RegionalLandmark {
@@ -1818,6 +1888,8 @@ private class FilamentTaipeiController(
         val gpu = GpuMesh(vb, ib, bounds, data.indexCount / 3)
         corridorGpuMesh = gpu
         corridorTriangles = gpu.triangles
+        // Decision 2335: land with no roads has no traffic, from its first frame.
+        if (data.roadIndexCount == 0) streetTraffic.drive(null)
         lastCorridorCenterX = data.centerX
         lastCorridorCenterZ = data.centerZ
 
@@ -2553,6 +2625,62 @@ private class FilamentTaipeiController(
         flowPostsShown = shown
     }
 
+    // Decision 2335: the streets' traffic.
+
+    val hasStreetVehicles: Boolean get() = streetTraffic.hasMeshes
+
+    fun loadStreetVehicles(meshes: StreetVehicleMeshes?) {
+        if (meshes == null) Log.w(TAG, "Street vehicles could not be read; the streets stay empty")
+        streetTraffic.load(meshes)
+    }
+
+    fun setTrafficDensity(density: Map3DTrafficDensity) {
+        if (streetTraffic.density == density) return
+        streetTraffic.density = density
+        // A paused game with nothing moving draws it at once too.
+        framePacer.noteMotion(System.nanoTime())
+    }
+
+    fun driveStreets(streets: Map3DStreetLifeEngine.Streets?) {
+        if (destroyed) return
+        streetTraffic.drive(streets)
+        framePacer.noteMotion(System.nanoTime())
+        if (streets != null) {
+            Log.i(TAG, "Street traffic: ${streets.lanes.size} stretches of road, ${streets.vehicleCount} vehicles, ${streets.region} ${streets.density}")
+        }
+    }
+
+    private fun makeStreetVehicle(model: VehicleModel): Int {
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(model.mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, model.mesh.vertexBuffer, model.mesh.indexBuffer)
+            .material(0, matCity)
+            .castShadows(model.castsShadow)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, entity)
+        engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
+        scene.addEntity(entity)
+        return entity
+    }
+
+    /** The vehicles of this frame, [elapsed] seconds after the last, round where the camera looks. */
+    private fun moveStreetTraffic(frame: WorldFrame?, elapsed: Float) {
+        val guard = runtimeGuard?.state?.value
+        val thermal = guard?.thermalLevel ?: ThermalLevel.NONE
+        val quality = if (lowPowerMode) Map3DQuality.SAVING else Map3DQuality.AUTOMATIC
+        streetTraffic.step(
+            frame, elapsed, still = !ValueAnimator.areAnimatorsEnabled(), targetX.toFloat(), targetZ.toFloat(), distance.toFloat(),
+            Map3DMotionBudget(
+                tier = quality.tier(streetTier),
+                step = StreetTraffic3D.loadStep(guard?.memoryDegraded == true, thermal, Map3DFrameRates.isSavingPower(powerSaveMode, thermal)),
+                trainTriangles = trainTriangles,
+                simulationSpeed = Speed.entries.firstOrNull { it.tenthsPerTick == frame?.tenthsPerTick }?.let(GameSpeed::fromSessionSpeed) ?: GameSpeed.X1,
+            ),
+        )
+    }
+
     /** Decision 1973: not while the phone is hot, short of memory or saving power, nor on the low power tier. */
     fun mayFlySleigh(): Boolean {
         val guard = runtimeGuard?.state?.value
@@ -3002,7 +3130,7 @@ private class FilamentTaipeiController(
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
-                regionalLandmarkTriangles + fireworkTriangles +
+                regionalLandmarkTriangles + fireworkTriangles + streetTraffic.triangles +
                 (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0)
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
@@ -3180,6 +3308,7 @@ private class FilamentTaipeiController(
         val sinceLast = if (lastCameraFrameNanos == 0L) 0.016f else (frameTimeNanos - lastCameraFrameNanos) / 1_000_000_000f
         val camDt = sinceLast.coerceIn(0.001f, 0.1f)
         lastCameraFrameNanos = frameTimeNanos
+        moveStreetTraffic(frame, sinceLast)
         followSpeed(frame, followedId, followedRow, sinceLast)
         // Decision 2325: the photo mode's lens over whichever the camera has.
         photoLens?.let { lensDegrees = PhotoMode.lensDegrees(it).toFloat() }
@@ -3547,6 +3676,7 @@ private class FilamentTaipeiController(
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
         destroyEntityIfAlive(fireworkEntity)
+        streetTraffic.release()
         corridorGpuMesh?.let {
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)
