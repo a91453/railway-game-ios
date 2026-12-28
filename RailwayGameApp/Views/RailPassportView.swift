@@ -307,13 +307,15 @@ private struct RailPassportEmblemMark: View {
     let isUnlocked: Bool
 
     var body: some View {
-        Canvas { context, size in
+        let frame = frame
+        let marks = emblem.marks(isUnlocked: isUnlocked).map { ($0, $0.tone.color(ink: ink)) }
+        Canvas { @Sendable context, size in
             let square = RailPassportStampEmblem.square(inStamp: min(size.width, size.height), frame: frame)
             let dash = RailPassportStampEmblem.lockedDash * square.side
             context.translateBy(x: square.x, y: square.y)
-            for mark in emblem.marks(isUnlocked: isUnlocked) {
+            for (mark, toneColor) in marks {
                 let path = Path(mark.commands, side: square.side)
-                let color = GraphicsContext.Shading.color(mark.tone.color(ink: ink))
+                let color = GraphicsContext.Shading.color(toneColor)
                 if let width = mark.width {
                     context.stroke(path, with: color, style: StrokeStyle(lineWidth: width * square.side, lineCap: .round, lineJoin: .round,
                                                                          dash: mark.isDashed ? [dash, dash] : []))
