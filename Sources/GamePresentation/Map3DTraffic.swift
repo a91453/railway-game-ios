@@ -17,6 +17,38 @@ public enum Map3DTrafficDensity: Int, CaseIterable, Sendable {
 
     /// How many times ``normal``'s vehicles a road has.
     public var multiplier: Float { Float(rawValue) / Float(Self.normal.rawValue) }
+
+    // MARK: The setting (decision 2330)
+
+    /// Where the player's choice is kept, on the device and never in a
+    /// save: its raw value.
+    public static let key = "map3D.trafficDensity"
+
+    /// The choice kept in `defaults`: ``normal`` before the player picks
+    /// one, or when what is kept is none of the four.
+    public static func chosen(in defaults: UserDefaults = .standard) -> Map3DTrafficDensity {
+        (defaults.object(forKey: key) as? Int).flatMap { Map3DTrafficDensity(rawValue: $0) } ?? .normal
+    }
+
+    /// The choice's name in Settings.
+    public func name(in language: DisplayLanguage) -> String {
+        switch self {
+        case .none: language.text("Off", "關閉")
+        case .sparse: language.text("Sparse", "稀疏")
+        case .normal: language.text("Standard", "標準")
+        case .busy: language.text("Heavy", "繁忙")
+        }
+    }
+
+    public static func settingTitle(in language: DisplayLanguage) -> String {
+        language.text("Street Traffic", "道路車流")
+    }
+
+    /// Under the setting.
+    public static func settingFooter(in language: DisplayLanguage) -> String {
+        language.text("Street traffic: how many cars and scooters drive along the city's streets. Your own buses always run.",
+                      "道路車流：城市街道上有多少汽車和機車。你自己的公車照常行駛。")
+    }
 }
 
 /// Decision 2313: the regions' taxis. Hong Kong's are a model of their own

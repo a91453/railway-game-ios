@@ -441,7 +441,7 @@ public struct Map3DStreetLife: Sendable {
     public internal(set) var region: Map3DStreetRegion = .taiwan
 
     /// Decision 2313: how dense its traffic is (``at(density:)``).
-    public private(set) var density: Map3DTrafficDensity = .normal
+    public internal(set) var density: Map3DTrafficDensity = .normal
 
     public init() {}
 

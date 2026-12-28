@@ -243,6 +243,26 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(try XCTUnwrap(Map3DStreetLife.places(on: bus, density: .busy)).spacing, Map3DStreetLife.busSpacing)
     }
 
+    /// Decision 2330: the vehicles each way, a row a road and a column a
+    /// density. Android's `Map3DTrafficDensityTest` holds the same table.
+    func testTheVehiclesOfARoadAtEachDensity() throws {
+        var rows: [String] = []
+        for length: Float in [45, 333, 2_000] {
+            for perHundred: Float in [1.2, 4, 11] {
+                for buses in [false, true] {
+                    var lane = try lane(seed: 3, buses: buses, perHundred: perHundred)
+                    lane.path = try XCTUnwrap(Map3DStreetLife.Path([Map3DPoint(0, 0, 0), Map3DPoint(length, 0, 0)]))
+                    rows.append(Map3DTrafficDensity.allCases.map { "\(Map3DStreetLife.places(on: lane, density: $0)?.count ?? 0)" }.joined(separator: " "))
+                }
+            }
+        }
+        XCTAssertEqual(rows, [
+            "0 0 1 1", "0 0 1 1", "0 1 2 3", "0 1 2 2", "0 2 5 5", "0 2 5 5",
+            "0 2 4 6", "0 2 4 6", "0 5 13 20", "0 5 13 19", "0 15 37 37", "0 15 37 37",
+            "0 10 24 36", "0 10 24 36", "0 32 80 120", "0 32 80 117", "0 88 220 222", "0 88 220 222",
+        ])
+    }
+
     func testTheStreetsAtEachDensity() throws {
         var signalled = try lane(seed: 5, perHundred: 3)
         signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
@@ -261,5 +281,94 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
             XCTAssertEqual(Set(counts).count, 4, "\(counts)")
             XCTAssertEqual(drawn(life.at(density: .busy).at(density: .normal), signals: signals), drawn(life, signals: signals), "back as it was")
         }
+    }
+    // MARK: The setting (decision 2330)
+
+    func testTheChoiceKeptOnTheDevice() throws {
+        let suite = "Map3DStreetRegionalTrafficTests.density"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.removePersistentDomain(forName: suite)
+        XCTAssertEqual(Map3DTrafficDensity.key, "map3D.trafficDensity")
+        XCTAssertEqual(Map3DTrafficDensity.chosen(in: defaults), .normal, "before the player picks one")
+        for density in Map3DTrafficDensity.allCases {
+            defaults.set(density.rawValue, forKey: Map3DTrafficDensity.key)
+            XCTAssertEqual(Map3DTrafficDensity.chosen(in: defaults), density)
+        }
+        for other in [41 as Any, "busy"] {
+            defaults.set(other, forKey: Map3DTrafficDensity.key)
+            XCTAssertEqual(Map3DTrafficDensity.chosen(in: defaults), .normal, "\(other)")
+        }
+    }
+
+    func testTheSettingsWords() {
+        XCTAssertEqual(Map3DTrafficDensity.allCases.map { $0.name(in: .traditionalChinese) }, ["關閉", "稀疏", "標準", "繁忙"])
+        XCTAssertEqual(Map3DTrafficDensity.allCases.map { $0.name(in: .english) }, ["Off", "Sparse", "Standard", "Heavy"])
+        XCTAssertEqual(Map3DTrafficDensity.allCases.map { $0.name(in: .japanese) }, ["オフ", "少なめ", "標準", "多め"])
+        for words in [Map3DTrafficDensity.settingTitle(in:), Map3DTrafficDensity.settingFooter(in:)] {
+            XCTAssertEqual(Set([DisplayLanguage.english, .traditionalChinese, .japanese].map(words)).count, 3)
+        }
+    }
+
+    func testTheSettingsAndTheMapAreHookedUp() throws {
+        let views = Self.root.appendingPathComponent("RailwayGameApp/Views")
+        let settings = try String(contentsOf: views.appendingPathComponent("SettingsView.swift"), encoding: .utf8)
+        for part in ["@AppStorage(Map3DTrafficDensity.key) private var trafficDensity: Map3DTrafficDensity = .normal", "Picker(selection: $trafficDensity)",
+                     "\"settings.map3DTrafficDensity\"", "Map3DTrafficDensity.settingFooter(in: language)"] {
+            XCTAssertTrue(settings.contains(part), part)
+        }
+        let feed = try String(contentsOf: views.appendingPathComponent("Map3D/Map3DTrainFeed.swift"), encoding: .utf8)
+        XCTAssertTrue(feed.contains("traffic.streets(scene.streetLife, density: .chosen())"))
+        XCTAssertFalse(feed.contains("scene.streetLife.frame("), "no frame passes the choice by")
+    }
+
+    /// What each frame gets: the scene's own streets at the default, the
+    /// chosen density at once elsewhere, and the signalled roads' trips
+    /// once, off the main actor.
+    @MainActor
+    func testTheStreetsKeptForTheFrames() async throws {
+        var signalled = try lane(seed: 5, perHundred: 3)
+        signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
+        signalled.schedules = Map3DStreetLife.schedules(of: signalled)
+        var life = Map3DStreetLife()
+        life.lanes = [signalled, try lane(seed: 6, perHundred: 3)]
+        func trips(_ life: Map3DStreetLife) -> [Int] { life.lanes[0].schedules.map(\.count) }
+        func drawn(_ life: Map3DStreetLife, signals: Double?) -> [[Float]] {
+            life.frame(target: Map3DPoint(1_000, 0, 0), distance: 1_200, time: 50, detail: .full, activity: .init(),
+                       limits: Map3DStreetLimits(people: 0, vehicles: 10_000, buses: 30), signals: signals).instances.map(\.floats)
+        }
+        let layer = Map3DStreetLife.DensityLayer()
+        for signals in [nil, 50.0] {
+            XCTAssertEqual(drawn(layer.streets(life, density: .normal), signals: signals), drawn(life, signals: signals), "as before the setting")
+        }
+        XCTAssertEqual(drawn(layer.streets(life, density: .none), signals: 50), [])
+        XCTAssertEqual(layer.started, 0, "nothing to work out for either")
+
+        let first = layer.streets(life, density: .busy)
+        XCTAssertEqual(first.density, .busy)
+        XCTAssertEqual(trips(first), trips(life), "the trips it had, until the new ones are in")
+        await layer.working?.value
+        let busy = layer.streets(life, density: .busy)
+        XCTAssertEqual(trips(busy), trips(life.at(density: .busy)))
+        XCTAssertGreaterThan(trips(busy)[0], trips(life)[0])
+        for signals in [nil, 50.0] { XCTAssertEqual(drawn(busy, signals: signals), drawn(life.at(density: .busy), signals: signals)) }
+        for _ in 0..<3 { _ = layer.streets(life, density: .busy) }
+        XCTAssertEqual(layer.started, 1, "once, not every frame")
+
+        // The scene built again after an edit: its traffic does not jump.
+        var edited = life
+        edited.lanes[0].collects = true
+        XCTAssertEqual(trips(layer.streets(edited, density: .busy)), trips(busy))
+        XCTAssertEqual(layer.started, 2)
+
+        // Changed again before the trips are in: the last choice stands.
+        _ = layer.streets(edited, density: .sparse)
+        let late = layer.working
+        _ = layer.streets(edited, density: .busy)
+        await late?.value
+        await layer.working?.value
+        XCTAssertEqual(trips(layer.streets(edited, density: .busy)), trips(edited.at(density: .busy)))
+        XCTAssertEqual(drawn(layer.streets(edited, density: .normal), signals: 50), drawn(edited, signals: 50))
+        XCTAssertNil(layer.working)
     }
 }

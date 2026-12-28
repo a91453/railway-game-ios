@@ -98,6 +98,7 @@ import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.RegionalM3daPack
 import io.github.a91453.railwaygame.RegionalPackStatus
+import io.github.a91453.railwaygame.Map3DTrafficDensity
 import io.github.a91453.railwaygame.RenderTier3D
 import io.github.a91453.railwaygame.SaveHealthGrade
 import io.github.a91453.railwaygame.SaveHealthIssueKind
@@ -847,6 +848,9 @@ fun SettingsSavesPanelContent(
     /** Decision 2017: the festive decorations, under the clay overview. */
     festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
     onFestiveDecorationsChange: (Boolean) -> Unit = {},
+    /** Decision 2330: the 3D map's street traffic, under the rendering tier. */
+    trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
+    onTrafficDensityChange: (Map3DTrafficDensity) -> Unit = {},
     saveHealth: SaveHealthReport? = null,
     storageSnapshot: MapPackStorageSnapshot? = null,
     /** Decision 1745: the five launch maps' 2D and 3D packs; `null` keeps the 3D list alone. */
@@ -965,6 +969,8 @@ fun SettingsSavesPanelContent(
                     modifier = tileModifier,
                 )
             }
+
+            TrafficDensitySettingsSection(density = trafficDensity, onChange = onTrafficDensityChange)
 
             Column(
                 modifier = Modifier

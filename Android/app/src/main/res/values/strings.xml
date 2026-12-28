@@ -109,6 +109,12 @@
     <string name="setting_clay_overview_sub">Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.</string>
     <string name="setting_festive_decorations_title">Festive Decorations</string>
     <string name="setting_festive_decorations_sub">Santa\'s sleigh, winter lights and the New Year fireworks show on the 3D map.</string>
+    <string name="settings_traffic_density_heading">Street Traffic</string>
+    <string name="settings_traffic_density_sub">How many cars and scooters drive along the city\'s streets. The 3D map has no street traffic yet; your choice is kept for when it does.</string>
+    <string name="traffic_density_none">Off</string>
+    <string name="traffic_density_sparse">Sparse</string>
+    <string name="traffic_density_normal">Standard</string>
+    <string name="traffic_density_busy">Heavy</string>
     <string name="setting_legacy_2d_title">2D Map View (Fallback)</string>
     <string name="setting_legacy_2d_sub">Transitional Spike 2 MapLibre fallback view</string>
     <string name="toggle_on">ON</string>

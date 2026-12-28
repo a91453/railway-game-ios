@@ -107,6 +107,12 @@
     <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
     <string name="setting_festive_decorations_title">季節の飾りつけ</string>
     <string name="setting_festive_decorations_sub">3D地図に、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
+    <string name="settings_traffic_density_heading">道路の交通量</string>
+    <string name="settings_traffic_density_sub">街の道路を走る車やバイクの多さです。3D地図にはまだ走っていません。選んだ設定は保存され、登場したときに反映されます。</string>
+    <string name="traffic_density_none">オフ</string>
+    <string name="traffic_density_sparse">少なめ</string>
+    <string name="traffic_density_normal">標準</string>
+    <string name="traffic_density_busy">多め</string>
     <string name="setting_legacy_2d_title">2D地図表示（移行用）</string>
     <string name="setting_legacy_2d_sub">移行期間の互換表示（設定から3Dへ戻せます）</string>
     <string name="toggle_on">オン</string>

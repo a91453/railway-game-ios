@@ -13,6 +13,8 @@ final class Map3DTrainFeed {
     private var palette: LinePalette = .standard
     /// Decision 259: the stations' crowds, as the world's passengers say.
     private var activity = Map3DStreetLife.Activity()
+    /// Decision 2330: the streets with the traffic the player chose.
+    private let traffic = Map3DStreetLife.DensityLayer()
     /// Decision 314: what the trains' labels say.
     private var labels = Map3DTrainLabels(infos: [:])
     /// Playable 3D (Step 1): the latest player train heads drawn by the Metal
@@ -303,10 +305,12 @@ final class Map3DTrainFeed {
         if let world = busWorld, let clock = busClock, Map3DSignalTiming.changes(at: world.clock.runningSpeed) {
             signals = Double(clock.day * GameTime.secondsPerDay) + clock.second(at: now, glides: busGlides)
         }
-        return scene.streetLife.frame(target: camera.target, distance: camera.distance, time: time,
-                                      still: UIAccessibility.isReduceMotionEnabled, lights: lights, detail: detail, activity: activity,
-                                      buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals,
-                                      useFarPassengerLOD: true)
+        // Decision 2330: with the traffic the player chose in Settings.
+        let streets = traffic.streets(scene.streetLife, density: .chosen())
+        return streets.frame(target: camera.target, distance: camera.distance, time: time,
+                             still: UIAccessibility.isReduceMotionEnabled, lights: lights, detail: detail, activity: activity,
+                             buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals,
+                             useFarPassengerLOD: true)
     }
 
     /// The trains seen from `eye`, `ringed` with its ring (decision 334),

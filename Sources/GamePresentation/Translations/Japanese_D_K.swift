@@ -799,6 +799,7 @@ Heading to {0}, {1} to go	{0}へ向かう、あと{1}
 Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。
+Heavy	多め
 Heavy delays	大幅遅延
 Hehuanshan	合歓山
 Height above ground	地上からの高さ

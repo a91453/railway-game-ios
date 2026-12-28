@@ -274,6 +274,9 @@ private class OperationalHudProps(
     /** Decision 2017: the festive decorations' switch (Settings panel). */
     val festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
     val onFestiveDecorationsChange: (Boolean) -> Unit = {},
+    /** Decision 2330: the 3D map's street traffic (Settings panel). */
+    val trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
+    val onTrafficDensityChange: (Map3DTrafficDensity) -> Unit = {},
     /** Decision 1734: the train look picker (decision 1732's choices), on each line's page since decision 1842. */
     val trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     val onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -553,6 +556,12 @@ fun GameScreen(
     val setFestiveDecorations: (Boolean) -> Unit = { enabled ->
         festiveDecorations = enabled
         miniMapPrefs?.saveFestiveDecorations(enabled)
+    }
+    // Decision 2330: kept for when the 3D map draws street traffic; nothing here draws it yet.
+    var trafficDensity by remember { mutableStateOf(miniMapPrefs?.loadTrafficDensity() ?: Map3DTrafficDensity.NORMAL) }
+    val setTrafficDensity: (Map3DTrafficDensity) -> Unit = { density ->
+        trafficDensity = density
+        miniMapPrefs?.saveTrafficDensity(density)
     }
     // Decision 2223: the opening festival, its badges kept on the device and never in a save.
     val openingFestival = remember(context, inspectionMode) {
@@ -1237,6 +1246,8 @@ fun GameScreen(
                         onClayOverviewChange = setClayOverview,
                         festiveDecorations = festiveDecorations,
                         onFestiveDecorationsChange = setFestiveDecorations,
+                        trafficDensity = trafficDensity,
+                        onTrafficDensityChange = setTrafficDensity,
                         trainLiveryChoices = trainLiveryChoices,
                         onChooseTrainLivery = chooseTrainLivery,
                         onResetTrainLiveries = resetTrainLiveries,
@@ -2208,6 +2219,8 @@ fun GameHudOverlay(
     onClayOverviewChange: (Boolean) -> Unit = {},
     festiveDecorations: Boolean = FESTIVE_DECORATIONS_DEFAULT,
     onFestiveDecorationsChange: (Boolean) -> Unit = {},
+    trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
+    onTrafficDensityChange: (Map3DTrafficDensity) -> Unit = {},
     // Decision 1734: the train look picker, on each line's page since decision 1842.
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     onChooseTrainLivery: (String, TrainLiveryChoice) -> Unit = { _, _ -> },
@@ -2324,6 +2337,8 @@ fun GameHudOverlay(
         onClayOverviewChange = onClayOverviewChange,
         festiveDecorations = festiveDecorations,
         onFestiveDecorationsChange = onFestiveDecorationsChange,
+        trafficDensity = trafficDensity,
+        onTrafficDensityChange = onTrafficDensityChange,
         trainLiveryChoices = trainLiveryChoices,
         onChooseTrainLivery = onChooseTrainLivery,
         onResetTrainLiveries = onResetTrainLiveries,
@@ -4215,6 +4230,8 @@ private fun PanelBody(
                 onClayOverviewChange = ops.onClayOverviewChange,
                 festiveDecorations = ops.festiveDecorations,
                 onFestiveDecorationsChange = ops.onFestiveDecorationsChange,
+                trafficDensity = ops.trafficDensity,
+                onTrafficDensityChange = ops.onTrafficDensityChange,
                 legacy2DEnabled = mode == ViewMode.MAP_2D,
                 showKeyboardHints = showKeyboardHints,
                 saveSlotsFlow = ops.saveSlotsFlow,

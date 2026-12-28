@@ -68,6 +68,8 @@ struct SettingsView: View {
     /// 3D, unless turned off.
     @AppStorage(Map3DPlayableSettings.startIn3DKey) private var startIn3D = Map3DPlayableSettings.defaultStartIn3D
     @AppStorage(Map3DQuality.key) private var map3DQuality: Map3DQuality = .forThisDevice
+    /// Decision 2330: how much traffic the 3D map's streets have.
+    @AppStorage(Map3DTrafficDensity.key) private var trafficDensity: Map3DTrafficDensity = .normal
     /// Decision 175: the secretary room's settings, on the device.
     @AppStorage(SecretarySettings.pauseKey) private var pausesForImportantEvents = true
     @AppStorage(SecretarySettings.nightSkipKey) private var skipsQuietNights = false
@@ -1242,11 +1244,25 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.map3DQuality")
+            // Decision 2330: read every frame, so a change shows at once.
+            Picker(selection: $trafficDensity) {
+                ForEach(Map3DTrafficDensity.allCases, id: \.self) { choice in
+                    Text(verbatim: choice.name(in: language)).tag(choice)
+                }
+            } label: {
+                Label {
+                    Text(verbatim: Map3DTrafficDensity.settingTitle(in: language))
+                } icon: {
+                    Image(systemName: "car.2")
+                }
+            }
+            .accessibilityIdentifier("settings.map3DTrafficDensity")
+            .disabled(!map3DQuality.shows3D)
         } footer: {
             Text(verbatim: ([language.text(
                 "See your own railway, trains and town in 3D. Pinch closer and the map tilts. The number in the corner shows how smoothly it runs on this device. Pinch closer for 3D: pinching on past the flat map's closest view and letting go opens the 3D map; off, only the 3D button does. Start games in 3D: your games open on the 3D map; off, they open on the 2D map. Show underground: looking over the map, your tunnels, the trains in them and the underground platforms show through the ground. The flat map is not affected.",
                 "用 3D 看你自己的鐵路、列車與城鎮。兩指拉近，地圖就會傾斜。角落的數字是這台裝置跑起來的流暢度。拉近自動變 3D：平面地圖拉到最近還繼續拉、放手就打開 3D 地圖；關掉時只有 3D 鈕會打開。預設 3D 開局：進入遊戲就是 3D 地圖；關掉則從 2D 地圖開始。顯示地下：俯瞰地圖時，隔著地面看得到你的隧道、隧道裡的列車和地下月台。2D 地圖不受影響。"
-            )] + [Map3DQuality.automatic, .saving, .high, .off].map {
+            ), Map3DTrafficDensity.settingFooter(in: language)] + [Map3DQuality.automatic, .saving, .high, .off].map {
                 language.text("\($0.name(in: language)): ", "\($0.name(in: language))：") + $0.explanation(in: language)
             }).joined(separator: "\n"))
         }
