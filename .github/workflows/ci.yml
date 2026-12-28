@@ -862,12 +862,12 @@ jobs:
         if: steps.tools.outputs.ready == 'true'
         run: |
           .github/scripts/swift-shards.sh stamp
-          if ! swift build -c release --target GamePresentation; then
+          if ! swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation; then
             [ -e .build/ci-built-on-cache ] || exit 1
             echo "::warning::The build on the cache failed; building once more from nothing (decision 1881)."
             rm -rf .build
             .github/scripts/swift-shards.sh stamp
-            swift build -c release --target GamePresentation
+            swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation
           fi
 
       - name: List the frames
