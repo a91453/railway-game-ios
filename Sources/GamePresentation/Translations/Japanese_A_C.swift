@@ -628,6 +628,7 @@ Build a company with net worth of at least {0}.	会社の純資産を {0} 以上
 Build a depot and rest the trains there at night.	車両基地を建設し、夜は列車をそこで休ませます。
 Build a morning market, an office tower, a leisure farm, a theatre or a sports arena: each brings riders at its own hours and earns from them.	朝市、オフィスタワー、観光農園、劇場、アリーナを建てられるようになりました。それぞれの時間帯に乗客を呼び、その乗客で収入を得ます。
 Build a railway museum and exhibit {0} different train types.	鉄道博物館を建て、{0} 種類の車両を展示します。
+Build a station and it appears here.	駅を建てると、ここに描かれます。
 Build a {0}	{0}を建てる
 Build here	ここに建設
 Build on a map of a real place	実在の場所の地図で建設

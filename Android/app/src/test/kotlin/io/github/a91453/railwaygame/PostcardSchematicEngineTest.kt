@@ -86,6 +86,11 @@ class PostcardSchematicEngineTest {
         assertEquals(PostcardSchematicResult.Shape.TALL, shapes["highSpeed"])
         assertEquals(PostcardSchematicResult.Shape.WIDE, shapes["taipei"])
         assertEquals(PostcardSchematicResult.Shape.WIDE, shapes["hongKong"])
+        // Decision 2353: and so does the card, a squarish network on the wide one.
+        for (name in listOf("taipei", "hongKong", "highSpeed")) {
+            val network = networks.first { it.name == name }
+            assertEquals(name, network.schematic, PostcardSchematicPoster.of(network.input, hasLegend = true).drawing)
+        }
     }
 
     // MARK: - Which way is up

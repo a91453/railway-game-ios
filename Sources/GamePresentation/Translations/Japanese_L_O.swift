@@ -305,6 +305,7 @@ Map downloads now go one at a time; one that stops at its start says so and offe
 Map pack updates now refetch cleanly when a newer pack is published and show clear progress when replacing an older version.	マップパックの新版公開時に再取得が正常に行われ、旧版からの更新状況が分かりやすく表示されるようになりました。
 Map packs: {0}	地図パック：{0}
 Map seed	地図シード
+Map style	地図のスタイル
 Map, {0} by {1} kilometres	地図、{0}×{1} km
 Map: {0} of {1} tiles	地図：{0}／{1}マス
 Mapped stands {0} · Home fleet {1}	地図上のスポット数{0} · 配備機材{1}機
