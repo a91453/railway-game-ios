@@ -779,9 +779,27 @@ public struct Map3DStreetLife: Sendable {
         // scooter nearer the kerb where there is room. Decision 732: to
         // the left in Hong Kong.
         let keep = region.trafficSide
-        let carSide: Float = lane.twoWay ? max(lane.half * 0.5, 1.2) : 0
-        let scooterSide = carSide + max(min(1.1, lane.half - carSide - 0.5), 0)
+        let (carSide, scooterSide) = Self.sides(of: lane)
         let besideSide = scooterSide - Self.beside.across
+        /// Decision 2351: a vehicle of a lane with signals where its trip has
+        /// it, turned the way it goes across the lane.
+        func draw(_ vehicle: Vehicle, isBeside: Bool, at spot: Map3DStreetStops.Place, direction: Float) {
+            let along = direction > 0 ? Float(spot.along) : length - Float(spot.along)
+            let place = lane.path.at(along), outward = place.right * (direction * keep)
+            let foot = place.point + outward * (carSide + Float(spot.out))
+            let forward = place.along * direction + outward * Float(spot.turn)
+            func ends(_ size: Float) -> Float { min(max(min(along, length - along) / size, 0), 1) }
+            if isBeside, let beside = vehicle.beside {
+                add(beside.model, at: foot, forward: forward, tint: beside.tint, ends: ends(4), to: &frame, target: target, reach: reach, eye: eye,
+                    clearOf: buses, useFarPassengerLOD: useFarPassengerLOD)
+            } else if let prototype = vehicle.prototype {
+                addWaveB1(prototype, at: foot, forward: forward, tint: vehicle.tint, ends: ends(max(prototype.size(far: false).length, 4)), to: &frame,
+                          target: target, reach: reach, eye: eye, clearOf: buses)
+            } else {
+                add(vehicle.model, at: foot, forward: forward, tint: vehicle.tint, ends: ends(vehicle.model.isBus ? 2 * vehicle.model.half : 4), to: &frame,
+                    target: target, reach: reach, eye: eye, clearOf: buses, useFarPassengerLOD: useFarPassengerLOD)
+            }
+        }
         /// The vehicle `along` the lane's path going `direction`, and the
         /// one beside it.
         func draw(_ vehicle: Vehicle, along: Float, direction: Float) {
@@ -813,16 +831,16 @@ public struct Map3DStreetLife: Sendable {
             // Decision 596: by the game's clock, waiting at the signals.
             if let second = signals, let schedule = lane.schedules.first(where: { $0.direction == direction }) {
                 var shownBuses = frame.buses
-                for slot in 0..<schedule.count where frame.totalVehicles < budget {
-                    guard let travelled = schedule.position(slot, at: second) else { continue }
-                    var vehicle = Self.vehicle(slot, of: schedule.count, lane: lane, direction: direction, spacing: spacing, buses: true, besides: besides,
-                                                 region: region)
+                for (rider, place) in schedule.slots.enumerated() where frame.totalVehicles < budget {
+                    guard let spot = schedule.place(rider, at: second) else { continue }
+                    var vehicle = Self.vehicle(Int(place.slot), of: schedule.count, lane: lane, direction: direction, spacing: spacing, buses: true,
+                                               besides: besides, region: region)
                     if vehicle.model.isBus {
                         // Past the budget's buses, a car in its place.
                         if shownBuses >= mostBuses { vehicle = Vehicle(kind: .saloon, model: .car, tint: vehicle.tint, jitter: vehicle.jitter) }
                         shownBuses += 1
                     }
-                    draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
+                    draw(vehicle, isBeside: place.isBeside, at: spot, direction: direction)
                 }
                 continue
             }
@@ -834,6 +852,13 @@ public struct Map3DStreetLife: Sendable {
                 draw(vehicle, along: direction > 0 ? Float(travelled) : length - Float(travelled), direction: direction)
             }
         }
+    }
+
+    /// How far from the road's middle `lane`'s cars go, in the middle of
+    /// their half, and its scooters, nearer the kerb where there is room.
+    static func sides(of lane: Lane) -> (car: Float, scooter: Float) {
+        let car: Float = lane.twoWay ? max(lane.half * 0.5, 1.2) : 0
+        return (car, car + max(min(1.1, lane.half - car - 0.5), 0))
     }
 
     /// How many vehicles `lane` has each way, how far apart, and whether
@@ -852,16 +877,10 @@ public struct Map3DStreetLife: Sendable {
         }
         guard count > 0 else { return nil }
         let spacing = length / Float(count)
-        let carSide: Float = lane.twoWay ? max(lane.half * 0.5, 1.2) : 0
-        let scooterSide = carSide + max(min(1.1, lane.half - carSide - 0.5), 0)
-        let besideSide = scooterSide - Self.beside.across
+        let besideSide = sides(of: lane).scooter - Self.beside.across
         return (count, spacing, spacing >= Self.beside.spacing && (!lane.twoWay || besideSide >= 0.45))
     }
 
-    /// Decision 596: `lane`'s vehicles' trips each way it has stop lines:
-    /// as many as come by in a trip (no closer than
-    /// ``Map3DStreetStops/headway(speed:)``), each queueing behind the one
-    /// ahead.
     /// Decision 596: the trips of `spot`'s walkers on its route, by their
     /// number: a whole number of the signals' cycles, waiting at the
     /// crossings while the little green man is not lit, each setting out
@@ -883,26 +902,76 @@ public struct Map3DStreetLife: Sendable {
         }
     }
 
+    /// Decision 596: `lane`'s vehicles' trips each way it has stop lines:
+    /// as many as come by in a trip, each queueing behind the one ahead.
+    /// Decision 2351: by decision 2345's queue, no more than a green clears
+    /// of what these are
+    /// (``Map3DTrafficSignalQueue/effectiveHeadway(speed:classes:)``), a
+    /// scooter beside another counted as one of its own.
     static func schedules(of lane: Lane, region: Map3DStreetRegion = .taiwan, density: Map3DTrafficDensity = .normal) -> [Map3DStreetStops.Schedule] {
         guard let (_, spacing, besides) = places(on: lane, density: density) else { return [] }
         let length = lane.path.length
         var schedules: [Map3DStreetStops.Schedule] = []
         for direction: Float in lane.twoWay ? [1, -1] : [1] {
-            let stops = lane.stops.filter { $0.direction == direction }.map { stop in
-                (at: Double(direction > 0 ? stop.at : length - stop.at), window: Map3DStreetStops.Window.driving(stop.road, group: stop.group))
-            }.sorted { $0.at < $1.at }
-            guard !stops.isEmpty else { continue }
-            let way = Map3DStreetStops.Lane(stops: stops, speed: lane.speed, length: length)
-            let headway = max(Double(spacing / lane.speed), Map3DStreetStops.headway(speed: lane.speed))
-            let slots = max(1, Int((way.lap / headway).rounded()))
+            let speed = Double(max(lane.speed, 0.5))
+            let met = lane.stops.map { stop in (at: Double(direction > 0 ? stop.at : length - stop.at), stop: stop) }.sorted { $0.at < $1.at }
+            let lines = met.filter { $0.stop.direction == direction }.map { at, stop in
+                // The junction's other line, of the traffic that comes the other way.
+                let opposite = met.first { $0.at > at && $0.stop.direction != direction && $0.stop.group == stop.group && $0.at - at < Self.widestJunction }
+                return Map3DStreetStops.Line(at: at, opposite: opposite?.at, kind: stop.kind, region: region, window: .driving(stop.road, group: stop.group),
+                                             speed: speed)
+            }
+            guard !lines.isEmpty else { continue }
+            var schedule = schedule(lane, direction: direction, lines: lines, spacing: spacing, besides: besides, region: region, cycles: 0)
+            // A trip that would not be over before its next begins: longer.
+            for cycles in 1...mostCycles where !schedule.fits {
+                schedule = Self.schedule(lane, direction: direction, lines: lines, spacing: spacing, besides: besides, region: region, cycles: cycles)
+            }
+            schedules.append(schedule)
+        }
+        return schedules
+    }
+
+    /// How many cycles longer than it need be a trip may get.
+    private static let mostCycles = 4
+    /// From one of a junction's stop lines to the other, at the most, metres.
+    private static let widestJunction = 100.0
+
+    /// The trips of `lane`'s traffic going `direction` past `lines`, each
+    /// `cycles` of the signals longer than it need be.
+    private static func schedule(_ lane: Lane, direction: Float, lines: [Map3DStreetStops.Line], spacing: Float, besides: Bool,
+                                 region: Map3DStreetRegion, cycles: Int) -> Map3DStreetStops.Schedule {
+        let (carSide, scooterSide) = sides(of: lane)
+        let way = Map3DStreetStops.Lane(lines: lines, speed: lane.speed, length: lane.path.length, room: Double(lane.half - carSide), cycles: cycles)
+        let scooterOut = way.track ?? Double(scooterSide - carSide)
+        var slots = max(1, Int((way.lap / Double(spacing / lane.speed)).rounded()))
+        while true {
             let vehicles = (0..<slots).map {
                 vehicle($0, of: slots, lane: lane, direction: direction, spacing: spacing, buses: true, besides: besides, region: region)
             }
-            let entries = vehicles.indices.map { -(Double($0) + 0.4 * Double(vehicles[$0].jitter)) * way.lap / Double(slots) }
-            let halves = vehicles.map { ($0.half, $0.half + ($0.beside == nil ? 0 : Self.beside.behind)) }
-            schedules.append(Map3DStreetStops.Schedule(direction: direction, way: way, entries: entries, halves: halves))
+            var places: [(slot: Int32, isBeside: Bool)] = [], riders: [Map3DStreetStops.Rider] = []
+            for (slot, vehicle) in vehicles.enumerated() {
+                let entry = -(Double(slot) + 0.4 * Double(vehicle.jitter)) * way.lap / Double(slots)
+                places.append((Int32(slot), false))
+                riders.append(Map3DStreetStops.Rider(kind: vehicle.queueClass, half: Double(vehicle.half), entry: entry,
+                                                     out: vehicle.queueClass == .scooter ? scooterOut : 0))
+                guard let beside = vehicle.beside else { continue }
+                places.append((Int32(slot), true))
+                riders.append(Map3DStreetStops.Rider(kind: .scooter, half: Double(beside.model.half), entry: entry + Double(Self.beside.behind) / way.speed,
+                                                     out: scooterOut - Double(Self.beside.across)))
+            }
+            let headway = Map3DTrafficSignalQueue.effectiveHeadway(speed: way.speed, classes: riders.map(\.kind))
+            let most = max(1, Int((way.lap / headway * Double(slots) / Double(riders.count)).rounded(.down)))
+            guard slots <= most else {
+                slots = most
+                continue
+            }
+            let schedule = Map3DStreetStops.Schedule(direction: direction, way: way, count: slots, slots: places, riders: riders)
+            if slots == 1 || schedule.keepsClear && (cycles < mostCycles || schedule.fits) { return schedule }
+            // Fewer, until each queue has room before the junction behind it
+            // (and every trip is over in time).
+            slots = slots * 7 / 8
         }
-        return schedules
     }
 
     /// A lane's vehicle: what it is, its paint and the scooter beside it.
@@ -922,6 +991,11 @@ public struct Map3DStreetLife: Sendable {
 
         /// Half its length as drawn, metres.
         var half: Float { prototype?.halfLength ?? model.half }
+        /// Decision 2351: how it stands and goes at a signal.
+        var queueClass: Map3DTrafficSignalQueue.QueueClass {
+            prototype.map { Map3DTrafficSignalQueue.queueClass(ofLength: Double($0.size(far: false).length)) }
+                ?? Map3DTrafficSignalQueue.queueClass(of: model) ?? .car
+        }
     }
 
     /// Place `index` of `count` on `lane` going `direction`, its places

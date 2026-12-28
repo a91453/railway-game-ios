@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.SpecialKind
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.StreetModel
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Streets
@@ -13,6 +14,8 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -24,7 +27,7 @@ class StreetTraffic3DTest {
     // region A land to read
 
     /** A mesh of squares as GameCoreC's: 36 bytes a vertex. */
-    private class Land {
+    class Land {
         private val points = ArrayList<FloatArray>()
         private val surfaces = ArrayList<Int>()
 
@@ -54,7 +57,7 @@ class StreetTraffic3DTest {
             square(floatArrayOf(minX, high, minZ), floatArrayOf(minX, high, maxZ), floatArrayOf(maxX, high, maxZ), floatArrayOf(maxX, high, minZ))
         }
 
-        fun solid(): StreetRoads3D.Solid {
+        internal fun solid(): StreetRoads3D.Solid {
             val vertices = ByteBuffer.allocateDirect(points.size * 36).order(ByteOrder.nativeOrder())
             for (at in points.indices) {
                 points[at].forEach(vertices::putFloat)
@@ -145,8 +148,8 @@ class StreetTraffic3DTest {
             road(500f, -400f, 500f, 400f, half = 16f)
         }
         val (wide, narrow) = StreetRoads3D.of(land.solid(), ground = null).lanes(emptyList(), TrafficArea.TAIPEI)
-        assertEquals(listOf(475.4f to 1f, 524.6f to -1f), wide.stops.map { it.at to it.direction })
-        assertEquals(listOf(373.4f to 1f, 426.6f to -1f), narrow.stops.map { it.at to it.direction })
+        assertEquals(listOf(471.2f to 1f, 528.8f to -1f), wide.stops.map { it.at to it.direction })
+        assertEquals(listOf(369.2f to 1f, 430.8f to -1f), narrow.stops.map { it.at to it.direction })
         assertTrue(wide.stops.all { it.road == Map3DStreetStopsEngine.SignalRoad.MAIN } && narrow.stops.all { it.road == Map3DStreetStopsEngine.SignalRoad.CROSS })
         assertEquals("one junction, one clock", 1, (wide.stops + narrow.stops).map { it.group }.toSet().size)
         assertEquals(listOf(18f, 16f), listOf(wide.half, narrow.half))
@@ -157,6 +160,72 @@ class StreetTraffic3DTest {
             road(500f, -400f, 500f, 400f, half = 16f, ay = 8f)
         }
         assertTrue(StreetRoads3D.of(over.solid(), ground = null).lanes(emptyList(), TrafficArea.TAIPEI).all { it.stops.isEmpty() })
+    }
+
+    /** Decision 2351: read back from the mesh at a slant, two roads of one width differ in the last digits. */
+    @Test
+    fun ofTwoRoadsAsWideTheFirstIsTheMainOne_atAnySlant() {
+        for (degrees in 0 until 360 step 7) {
+            fun Land.crossing(turn: Int) {
+                val x = (cos(Math.toRadians((degrees + turn).toDouble())) * 400).toFloat()
+                val z = (sin(Math.toRadians((degrees + turn).toDouble())) * 400).toFloat()
+                road(-x, -z, x, z, half = 16f)
+            }
+            val (first, other) = StreetRoads3D.of(Land().apply { crossing(0); crossing(75) }.solid(), ground = null).lanes(emptyList(), TrafficArea.KANSAI)
+            assertEquals("$degrees", listOf(Map3DStreetStopsEngine.SignalRoad.MAIN), first.stops.map { it.road }.distinct())
+            assertEquals("$degrees", listOf(Map3DStreetStopsEngine.SignalRoad.CROSS), other.stops.map { it.road }.distinct())
+        }
+    }
+
+    /** Decision 2351: where iOS paints the stop line, from the junction's middle, at any slant and with the region's scooter box or none. */
+    @Test
+    fun theStopLineIsAsFarOutAsIOSs_atASlantAndInEveryRegion() {
+        fun before(degrees: Double, area: TrafficArea): List<Float> {
+            val x = (cos(Math.toRadians(degrees)) * 400).toFloat()
+            val z = (sin(Math.toRadians(degrees)) * 400).toFloat()
+            val land = Land().apply {
+                road(0f, 0f, 1_000f, 0f, half = 18f)
+                road(500f - x, -z, 500f + x, z, half = 16f)
+            }
+            return StreetRoads3D.of(land.solid(), ground = null).lanes(emptyList(), area).first().stops.map { (500 - it.at) * it.direction }
+        }
+        for (area in TrafficArea.entries) {
+            // The kerb gap, the crossing, the gap to it, the box and half the line.
+            val paint = 3.0 + 3.6 + 2.0 + (if (area.region == StreetRegion.TAIWAN) 4.0 else 0.0) + 0.2
+            for ((degrees, clear) in listOf(90.0 to 16.0, 120.0 to 16 / sin(Math.toRadians(60.0)), 50.0 to 16 / sin(Math.toRadians(50.0)), 20.0 to 16 / 0.5)) {
+                val told = before(degrees, area)
+                assertEquals("$area $degrees", 2, told.size)
+                for (metres in told) assertEquals("$area $degrees", clear + paint, metres.toDouble(), 1e-3)
+            }
+            assertEquals("all but in line: one road", emptyList<Float>(), before(8.0, area))
+        }
+    }
+
+    /** Decision 2351: one still coming onto the road is behind its start (`along` below 0), and is not drawn, whichever way it goes. */
+    @Test
+    fun whoIsNotYetOnTheRoadIsNotDrawn() {
+        val land = Land().apply {
+            road(0f, 0f, 1_000f, 0f, half = 18f)
+            road(500f, -400f, 500f, 400f, half = 16f)
+        }
+        val streets = Streets(StreetRoads3D.of(land.solid(), ground = null).lanes(emptyList(), TrafficArea.TAIPEI).take(1), Map3DTrafficDensity.NORMAL)
+        val spot = Map3DStreetStopsEngine.Place()
+        val frame = Map3DStreetLifeEngine.Frame()
+        var behind = 0
+        for (second in 0 until 280) {
+            var on = 0
+            for (direction in listOf(1f, -1f)) {
+                val schedule = checkNotNull(streets.schedule(0, direction))
+                for (rider in schedule.riders.indices) {
+                    if (!schedule.place(rider, second.toDouble(), spot)) continue
+                    if (spot.along > 0 && spot.along < 1_000) on += 1 else behind += 1
+                }
+            }
+            streets.frame(500f, 0f, 1_200f, 0.0, Map3DStreetLimits(0, 10_000, 10_000), second.toDouble(), frame)
+            assertEquals("$second", on, frame.count)
+            for (at in 0 until frame.count) assertTrue(frame.places[at * 5] in 0f..1_000f && frame.size[at] > 0)
+        }
+        assertTrue("some were", behind > 0)
     }
 
     // endregion
