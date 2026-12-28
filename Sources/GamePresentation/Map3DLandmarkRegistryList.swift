@@ -396,5 +396,10 @@ extension Map3DLandmarkRegistry {
         Map3DHepingPowerPlant.registration,
         Map3DSojijiIbaraki.registration,
         Map3DNMNSRainforestConservatory.registration,
+        Map3DYinggeCeramicsMuseum.registration,
+        Map3DTamsuiLoversBridge.registration,
+        Map3DBaishatunGongtianTemple.registration,
+        Map3DBaishatunGongtianGate.registration,
+        Map3DSuitaBrewery.registration,
     ]
 }

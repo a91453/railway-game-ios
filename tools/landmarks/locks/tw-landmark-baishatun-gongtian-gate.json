@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-baishatun-gongtian-gate: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-baishatun-gongtian-gate" : {
+      "hash" : "d9e853ac26b94607",
+      "triangles" : 662
+    },
+    "tw-landmark-baishatun-gongtian-gate-far" : {
+      "hash" : "2dddffbcdb1a57c6",
+      "triangles" : 292
+    }
+  }
+}
