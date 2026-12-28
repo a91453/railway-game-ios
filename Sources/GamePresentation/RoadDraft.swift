@@ -289,6 +289,7 @@ extension GameSession {
     /// Whether the bus tool draws routes or roads (decision 438). Lets go
     /// of what was drawn in the other.
     public func setBusMode(_ mode: BusToolMode) {
+        lastFeederMode = FeederMode(mode)
         guard mode != busMode else { return }
         busMode = mode
         map3DDraws = false

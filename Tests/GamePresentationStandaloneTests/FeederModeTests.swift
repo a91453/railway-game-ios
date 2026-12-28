@@ -68,6 +68,27 @@ final class FeederModeTests: XCTestCase {
         XCTAssertEqual(session.feederMode, .cableways, "chosen again, it stays")
     }
 
+    /// Decision 2356: reopening the build bar enters through `.network` first
+    /// (`BuildToolRail`), which resets `networkMode` to `.build` without
+    /// forgetting that the Transit tool last put down cable cars.
+    func testTransitRemembersCableCarAfterReopeningBuildBar() {
+        let session = session()
+        session.setFeederMode(.cableways)
+        session.selectTool(.select)
+        session.choose(.network)
+        XCTAssertTrue(session.isChosen(.network))
+        XCTAssertEqual(session.networkMode, .build)
+        session.choose(.bus)
+        XCTAssertEqual(session.feederMode, .cableways)
+        XCTAssertTrue(session.isChosen(.bus))
+        // Switching to another feeder mode replaces that memory.
+        session.setFeederMode(.ferries)
+        session.selectTool(.select)
+        session.choose(.network)
+        session.choose(.bus)
+        XCTAssertEqual(session.feederMode, .ferries)
+    }
+
     func testTheTutorialAndTheLessonsHaveNoTransit() throws {
         let tutorial = GameSession(world: GameWorld.newGame(balance: Money(1_000_000_000)), language: .english)
         tutorial.startTutorial()
