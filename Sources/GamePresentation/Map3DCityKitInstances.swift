@@ -73,18 +73,14 @@ public enum Map3DCityKitPrototypes {
         /// Its models in the closest detail's look (``Map3DLook/close``),
         /// no colour kept out of it.
         public let mesh: Map3DMesh
+        /// What the builder asks of it, without its mesh.
+        let facts: Facts
+
         /// Whether the instanced vertex stage draws it as the chunk's own
         /// draws its copy: every vertex plain or glowing, opaque, with no
         /// texture place.
-        public let instanceable: Bool
-        /// Its colours before the look, for the colours a scene keeps
-        /// (``Map3DScene/Builder/keptColours``).
-        let colours: Set<UInt32>
-        /// The corners of its outline seen from above (+x, +z; y 0), and
-        /// how low and high it reaches, for an instance's exact box.
-        let outline: [Map3DPoint]
-        let low: Float
-        let high: Float
+        public var instanceable: Bool { facts.instanceable }
+        var colours: Set<UInt32> { facts.colours }
 
         public var triangleCount: Int { mesh.triangleCount }
 
@@ -96,11 +92,14 @@ public enum Map3DCityKitPrototypes {
             var looked = raw
             Map3DLook.restyle(&looked, strength: Map3DLook.close)
             mesh = looked
-            instanceable = !raw.isEmpty && looked.vertices.allSatisfy(Self.drawnByInstance)
-            colours = Set(raw.vertices.map(\.color))
-            outline = Self.outline(of: raw.vertices)
-            low = raw.vertices.map(\.y).min() ?? 0
-            high = raw.vertices.map(\.y).max() ?? 0
+            facts = Facts(
+                instanceable: !raw.isEmpty && looked.vertices.allSatisfy(Self.drawnByInstance),
+                triangleCount: looked.triangleCount,
+                colours: Set(raw.vertices.map(\.color)),
+                outline: Self.outline(of: raw.vertices),
+                low: raw.vertices.map(\.y).min() ?? 0,
+                high: raw.vertices.map(\.y).max() ?? 0
+            )
         }
 
         /// Whether the instanced vertex stage passes `vertex` on as the
@@ -138,12 +137,41 @@ public enum Map3DCityKitPrototypes {
         }
     }
 
-    /// Every prototype, at its layout's place in ``Map3DScene/Builder/cityKitLayouts``.
-    public static let all: [Prototype] = Map3DScene.Builder.cityKitLayouts.map { Prototype($0.mesh) }
+    /// Decision 2361: what the builder asks of a prototype, kept when its
+    /// mesh is let go of, so that laying a lot does not make it again.
+    struct Facts: Sendable {
+        let instanceable: Bool
+        let triangleCount: Int
+        /// Its colours before the look, for the colours a scene keeps
+        /// (``Map3DScene/Builder/keptColours``).
+        let colours: Set<UInt32>
+        /// The corners of its outline seen from above (+x, +z; y 0), and
+        /// how low and high it reaches, for an instance's exact box.
+        let outline: [Map3DPoint]
+        let low: Float
+        let high: Float
+    }
+
+    private static let cache = Map3DEvictableCache<Prototype, Facts>(
+        count: Map3DScene.Builder.cityKitLayouts.count, make: { Prototype(Map3DScene.Builder.cityKitLayouts[$0].mesh) }, facts: \.facts
+    )
+
+    /// Every prototype, at its layout's place in ``Map3DScene/Builder/cityKitLayouts``,
+    /// each made when it is first read here (decision 2361).
+    public static let all = Map3DPrototypeList(cache)
+
+    static func facts(_ prototype: Int) -> Facts { cache.facts(prototype) }
+
+    /// Decision 2361: lets go of the meshes held, when memory runs short:
+    /// those drawn are on the GPU. The next read is made again, the same.
+    public static func evictCachedPrototypes() { cache.evict() }
+
+    /// The prototypes held now (for the tests).
+    static var cachedIndices: [Int] { cache.held }
 
     /// Whether prototype `index` is drawn as instances.
     static func instanceable(_ index: Int) -> Bool {
-        all.indices.contains(index) && all[index].instanceable
+        all.indices.contains(index) && facts(index).instanceable
     }
 
     /// The smallest box round `instance` as it is drawn: the box round its
@@ -151,7 +179,7 @@ public enum Map3DCityKitPrototypes {
     /// a prototype there is none of.
     public static func bounds(of instance: Map3DCityKitInstance) -> (min: Map3DPoint, max: Map3DPoint)? {
         guard all.indices.contains(instance.prototype) else { return nil }
-        let prototype = all[instance.prototype]
+        let prototype = facts(instance.prototype)
         guard let first = prototype.outline.first else { return nil }
         var low = instance.placed(first), high = low
         for corner in prototype.outline.dropFirst() {
@@ -166,7 +194,7 @@ public enum Map3DCityKitPrototypes {
 
     /// The triangles `instances` draw.
     public static func triangles(of instances: [Map3DCityKitInstance]) -> Int {
-        instances.reduce(0) { $0 + (all.indices.contains($1.prototype) ? all[$1.prototype].triangleCount : 0) }
+        instances.reduce(0) { $0 + (all.indices.contains($1.prototype) ? facts($1.prototype).triangleCount : 0) }
     }
 }
 
@@ -228,7 +256,7 @@ extension Map3DScene.Builder {
             var drawn: [Map3DCityKitInstance] = []
             drawn.reserveCapacity(laid.count)
             for instance in laid {
-                if keeping.isEmpty || Map3DCityKitPrototypes.all[instance.prototype].colours.isDisjoint(with: keeping) {
+                if keeping.isEmpty || Map3DCityKitPrototypes.facts(instance.prototype).colours.isDisjoint(with: keeping) {
                     drawn.append(instance)
                 } else {
                     close.append(Map3DScene.Builder.cityKitLayouts[instance.prototype].mesh, at: instance.base, forward: instance.forward)
@@ -249,7 +277,7 @@ extension Map3DScene.Builder {
         // Decision 368: none of the city in full in a coarse chunk.
         guard !isCoarse(key) else { return true }
         state.cityKits.instances[key, default: []].append(Map3DCityKitInstance(prototype: prototype, base: base, forward: forward))
-        state.cityKits.triangles += Map3DCityKitPrototypes.all[prototype].triangleCount
+        state.cityKits.triangles += Map3DCityKitPrototypes.facts(prototype).triangleCount
         return true
     }
 

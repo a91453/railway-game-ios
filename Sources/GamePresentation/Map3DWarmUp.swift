@@ -51,6 +51,6 @@ public struct Map3DWarmUp: Equatable, Sendable {
 
 extension Map3DCabModels {
     /// `variant`'s interior read for the GPU and kept by nobody:
-    /// ``model(for:)`` keeps all six (3.2 MB) for as long as the app runs.
+    /// ``model(for:)`` keeps each it has read until ``evictCachedModels()``.
     public static func modelToUpload(for variant: Map3DCabVariant) -> Map3DModelPack.Model? { decodeModel(variant) }
 }
