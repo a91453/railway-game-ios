@@ -107,29 +107,42 @@ internal enum class FireworkShow(
         tower = FireworkPlace(25.033668, 121.564810),
     ),
     DADAOCHENG(CameraMapRegion.TAIWAN, listOf(FireworkPlace(25.0568, 121.5078)), TAIWAN_COLOURS),
+    TAMSUI_RIVER_MOUTH(CameraMapRegion.TAIWAN, listOf(FireworkPlace(25.1825, 121.4105)), TAIWAN_COLOURS),
     KAOHSIUNG_HARBOUR(CameraMapRegion.TAIWAN, listOf(FireworkPlace(22.6175, 120.2815)), TAIWAN_COLOURS),
+    KAOHSIUNG_DREAM_MALL(CameraMapRegion.TAIWAN, listOf(FireworkPlace(22.5951, 120.3069)), TAIWAN_COLOURS),
+    KAOHSIUNG_EDA(CameraMapRegion.TAIWAN, listOf(FireworkPlace(22.7301, 120.4063)), TAIWAN_COLOURS),
     TAICHUNG_THEATRE(CameraMapRegion.TAIWAN, listOf(FireworkPlace(24.1631, 120.6403)), TAIWAN_COLOURS),
+    TAICHUNG_CENTRAL_PARK(CameraMapRegion.TAIWAN, listOf(FireworkPlace(24.1866, 120.6540)), TAIWAN_COLOURS),
+    TAINAN_YONGHUA(CameraMapRegion.TAIWAN, listOf(FireworkPlace(22.9917, 120.1849)), TAIWAN_COLOURS),
+    /** Two piers on Sun Moon Lake, one show: they answer each other. */
+    SUN_MOON_LAKE(
+        CameraMapRegion.TAIWAN, listOf(FireworkPlace(23.8647, 120.9136), FireworkPlace(23.8482, 120.9317)),
+        TAIWAN_COLOURS,
+    ),
     HUALIEN_COAST(CameraMapRegion.TAIWAN, listOf(FireworkPlace(23.9739, 121.6175)), TAIWAN_COLOURS),
 
     /** Two barges, one show: they answer each other. */
     VICTORIA_HARBOUR(
         CameraMapRegion.HONG_KONG, listOf(FireworkPlace(22.2895, 114.1685), FireworkPlace(22.2885, 114.1810)),
-        listOf(FireworkColour.GOLD, FireworkColour.RED, FireworkColour.VIOLET, FireworkColour.BLUE),
+        HONG_KONG_COLOURS,
     ),
+    LANTAU_PENNYS_BAY(CameraMapRegion.HONG_KONG, listOf(FireworkPlace(22.3130, 114.0413)), HONG_KONG_COLOURS),
     KOBE_PORT(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.6795, 135.1885)), JAPAN_COLOURS),
     TEMPOZAN(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.6545, 135.4280)), JAPAN_COLOURS),
+    OSAKA_SAKURAJIMA(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.6654, 135.4323)), JAPAN_COLOURS),
     KYOTO_TOWER_SOUTH(CameraMapRegion.KANSAI, listOf(FireworkPlace(34.9858, 135.7590)), JAPAN_COLOURS),
     MOMOCHIHAMA(CameraMapRegion.KYUSHU, listOf(FireworkPlace(33.5960, 130.3515)), JAPAN_COLOURS),
     KANMON_STRAIT(CameraMapRegion.KYUSHU, listOf(FireworkPlace(33.9540, 130.9610)), JAPAN_COLOURS),
     NAGASAKI_PORT(CameraMapRegion.KYUSHU, listOf(FireworkPlace(32.7425, 129.8685)), JAPAN_COLOURS),
-    KEMIJOKI(
-        CameraMapRegion.ROVANIEMI, listOf(FireworkPlace(66.5018, 25.7365)),
-        listOf(FireworkColour.ICE, FireworkColour.GREEN, FireworkColour.VIOLET, FireworkColour.GOLD),
-    ),
+    HUIS_TEN_BOSCH(CameraMapRegion.KYUSHU, listOf(FireworkPlace(33.0863, 129.7875)), JAPAN_COLOURS),
+    KEMIJOKI(CameraMapRegion.ROVANIEMI, listOf(FireworkPlace(66.5018, 25.7365)), ROVANIEMI_COLOURS),
+    ARCTIC_CIRCLE(CameraMapRegion.ROVANIEMI, listOf(FireworkPlace(66.5436, 25.8472)), ROVANIEMI_COLOURS),
 }
 
 private val TAIWAN_COLOURS = listOf(FireworkColour.RED, FireworkColour.GOLD, FireworkColour.GREEN, FireworkColour.VIOLET)
+private val HONG_KONG_COLOURS = listOf(FireworkColour.GOLD, FireworkColour.RED, FireworkColour.VIOLET, FireworkColour.BLUE)
 private val JAPAN_COLOURS = listOf(FireworkColour.RED, FireworkColour.BLUE, FireworkColour.GOLD, FireworkColour.PINK)
+private val ROVANIEMI_COLOURS = listOf(FireworkColour.ICE, FireworkColour.GREEN, FireworkColour.VIOLET, FireworkColour.GOLD)
 
 /** A point of the scene, metres: x east, y up, z south. */
 internal data class FireworkPoint(val x: Double, val y: Double, val z: Double) {
