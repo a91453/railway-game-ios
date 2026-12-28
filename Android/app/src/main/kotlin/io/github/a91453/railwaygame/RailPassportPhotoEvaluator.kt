@@ -19,8 +19,8 @@ import io.github.a91453.railwaygame.PhotoPostcardSightlineEngine as Sight
  * the buildings and the ground in the way ([RailPassportOccluders]). The same as iOS's decision 2322
  * (`Sources/GamePresentation/RailPassportPhotoEvaluator.swift`), sum by sum.
  *
- * Pure, on values alone. Android has no photo mode yet, so no screen asks it. Change iOS first: the
- * tests hold it to its answers.
+ * Pure, on values alone; the 3D map's photo mode asks it (decision 2325, [PhotoPostcards]). Change
+ * iOS first: the tests hold it to its answers.
  */
 internal object RailPassportPhotoEvaluator {
     /** The landmarks and what stands between them and the camera. */

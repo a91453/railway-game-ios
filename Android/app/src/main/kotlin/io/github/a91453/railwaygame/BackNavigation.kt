@@ -32,10 +32,15 @@ internal data class BackNavigationState(
     val airRoutesOpen: Boolean = false,
     /** Decision 2034: the records were opened from the postcard. */
     val recordsOverPostcard: Boolean = false,
+    /** Decision 2325: the photo mode is open over the 3D map, and whether its buttons are put away. */
+    val photoModeOpen: Boolean = false,
+    val photoControlsHidden: Boolean = false,
 )
 
 internal enum class BackAction {
     CANCEL_MAP_DRAFT,
+    SHOW_PHOTO_CONTROLS,
+    CLOSE_PHOTO_MODE,
     SHOW_HUD,
     SHRINK_NETWORK_OVERVIEW,
     STOP_FOLLOW,
@@ -51,6 +56,7 @@ internal fun resolveBackAction(state: BackNavigationState): BackAction? = with(s
     when {
         !windowFocused || imeVisible -> null
         hasMapDraft -> BackAction.CANCEL_MAP_DRAFT
+        photoModeOpen -> if (photoControlsHidden) BackAction.SHOW_PHOTO_CONTROLS else BackAction.CLOSE_PHOTO_MODE
         hudHidden -> BackAction.SHOW_HUD
         networkOverviewFull && activePanel == HudPanel.NETWORK -> BackAction.SHRINK_NETWORK_OVERVIEW
         followingTrain -> BackAction.STOP_FOLLOW

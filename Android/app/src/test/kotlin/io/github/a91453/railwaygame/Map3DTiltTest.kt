@@ -378,13 +378,22 @@ class Map3DTiltTest {
     @Test fun theMapIsWiredToIt() {
         val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
         // Every angle comes through the lean and the ground under the eye, in one place beside where it is declared.
-        assertEquals(2, Regex("""\bpitchDeg = (?!pitchDeg,)""").findAll(map).count())
+        // Decision 2325: the photo mode holds an angle of its own there, clear of the same ground.
+        assertEquals(3, Regex("""\bpitchDeg = (?!pitchDeg,)""").findAll(map).count())
+        assertTrue(map.contains("pitchDeg = PhotoCamera3D.clearPitch(photoPitchDeg, targetX, targetY, targetZ, yawDeg, distance)"))
         assertTrue(map.contains("pitchDeg = tilt.clearPitchDeg(targetX, targetY, targetZ, yawDeg, distance, ground)"))
         assertTrue(map.contains("        refreshPitch()\n        framePacer.observeCamera("))
         assertTrue(map.contains("        refreshPitch()\n        val yawRad = Math.toRadians(yawDeg)"))
         // Decision 1938: both gestures go on from the angle seen, asked of the ground as it is now.
-        assertTrue(map.contains("refreshPitch()\n                            tilt = tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)"))
-        assertTrue(map.contains("refreshPitch()\n        tilt = tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)"))
+        // Decision 2325: and the photo mode's own angle from the same, leaving the map's lean as it was.
+        for ((held, leant) in listOf(
+            "PhotoCamera3D.heldPitch(pitchDeg + dy * 0.24 * reach)" to "tilt.orbitedFrom(pitchDeg, dy * 0.24, distance)",
+            "PhotoCamera3D.heldPitch(pitchDeg + (drop - tiltDragLastDp) * Map3DTilt.LEAN_DEGREES_PER_DP * lensReach())" to
+                "tilt.leanedFrom(pitchDeg, (drop - tiltDragLastDp).toDouble(), distance)",
+        )) {
+            val gesture = Regex("""refreshPitch\(\)\s+if \(photoOn\) \{\s+photoPitchDeg = """ + Regex.escape(held) + """\s+\} else \{\s+tilt = """ + Regex.escape(leant))
+            assertTrue(leant, gesture.containsMatchIn(map))
+        }
         assertTrue(map.contains("if (!leansWithTwoFingers(ev, density) && pointerCount >= 2) {"))
         assertTrue(map.contains("shadowFar = Map3DShaderContract.SHADOW_FAR"))
         assertTrue(map.contains("ground = TerrainHeights3D.of(data.vertices, data.vertexCount)"))

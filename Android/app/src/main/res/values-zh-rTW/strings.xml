@@ -875,5 +875,25 @@
     <string name="passport_open_rail">查看鐵道護照</string>
     <string name="passport_tab_rail">鐵道護照</string>
     <string name="passport_rail_subtitle">城市印章與地標明信片</string>
-    <string name="passport_rail_hint">載客列車停靠真實車站的隔天，就會算進那座城市的印章。這個版本還不能拍明信片。</string>
+    <string name="passport_rail_hint">載客列車停靠真實車站的隔天，就會算進那座城市的印章。想收集明信片，就在 3D 地圖開啟拍照模式，拍下各地地標。</string>
+    <!-- Decision 2325: the 3D map's photo mode. -->
+    <string name="photo_mode_title">拍照模式</string>
+    <string name="photo_mode_open">開啟拍照模式</string>
+    <string name="photo_mode_close">離開拍照模式</string>
+    <string name="photo_controls_show">顯示拍照按鈕</string>
+    <string name="photo_hint">點一下地圖可以收起這些按鈕，再點一下叫回來。</string>
+    <string name="photo_shutter">拍照</string>
+    <string name="photo_reset">重設焦段、曝光與光線</string>
+    <string name="photo_light_fmt">光線：%1$s</string>
+    <string name="photo_light_live">即時</string>
+    <string name="photo_light_dawn">晨曦</string>
+    <string name="photo_light_noon">正午</string>
+    <string name="photo_light_dusk">黃昏</string>
+    <string name="photo_light_night">夜晚</string>
+    <string name="photo_exposure_fmt">曝光 %1$s</string>
+    <string name="photo_exposure_darker">降低曝光</string>
+    <string name="photo_exposure_brighter">提高曝光</string>
+    <string name="photo_exposure_zero">把曝光調回 0 EV</string>
+    <string name="photo_saved">已存到相簿</string>
+    <string name="photo_not_saved">照片沒有存起來，請確認裝置還有空間。</string>
 </resources>

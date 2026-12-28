@@ -3,8 +3,10 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayChange
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayDesk
 import io.github.a91453.railwaygame.ui.panels.LineHeadwaySnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -609,6 +611,20 @@ class GameSession internal constructor(
     }
 
     internal fun openPassport() = enqueueCommand(::readPassport)
+
+    /** Decision 2325: whether the pictures taken in this game fill the railway passport. */
+    internal val keepsPostcards: Boolean get() = passportDesk.keepsPostcards
+
+    /**
+     * Decision 2325: keeps the postcards a picture is, on the GameCore thread, where the passport is.
+     * Gives `null` where nothing is collected, or when the game closes first.
+     */
+    internal suspend fun keepPostcards(ids: List<String>): RailPassportStore.SaveResult? {
+        if (closed) return null
+        val answer = CompletableDeferred<RailPassportStore.SaveResult?>()
+        enqueueCommand { answer.complete(passportDesk.keepPostcards(ids)) }
+        return withTimeoutOrNull(KEEP_POSTCARDS_MILLIS) { answer.await() }
+    }
 
     /** Decision 2314: every station as the passport asks of it; as it is opened, and once a game day. */
     private fun readPassport(ctx: LoopContext) {
@@ -1692,5 +1708,7 @@ class GameSession internal constructor(
         const val ANALYSIS_NANOS = 3_000_000L
         /** Decision 1950: how many of a station's trains it reads; the most the C interface gives. */
         const val MOST_ARRIVALS = 64
+        /** Decision 2325: how long the photo mode waits to hear of the postcards it handed over. */
+        const val KEEP_POSTCARDS_MILLIS = 10_000L
     }
 }

@@ -171,6 +171,7 @@ import io.github.a91453.railwaygame.ui.panels.SettingsSavesPanelContent
 import io.github.a91453.railwaygame.ui.panels.StationCutawayDialog
 import io.github.a91453.railwaygame.ui.panels.StationPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.rememberCreditLanguage
+import io.github.a91453.railwaygame.ui.panels.rememberPassportLanguage
 import io.github.a91453.railwaygame.ui.panels.TrainListLineFilter
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import kotlinx.coroutines.Dispatchers
@@ -217,6 +218,9 @@ private sealed interface PendingWorldSwitch {
  * cold start's mark is taken away ([GameSession.markLaunchStable]).
  */
 private const val LAUNCH_STABLE_MILLIS = 5_000L
+
+/** Decision 2325: the shortcuts that would open something over the photo mode, or take its camera away. */
+private val PANEL_KEYS = setOf(Key.C, Key.E, Key.L, Key.P, Key.T, Key.B, Key.G, Key.F, Key.M, Key.Comma)
 
 private object EmptyOperationalFlows {
     val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
@@ -399,6 +403,8 @@ fun GameScreen(
     // Kept in a StateFlow so 2 Hz render telemetry never recomposes GameScreen or FilamentMap3D.
     val stats3dFlow = remember { MutableStateFlow<Stats3D?>(null) }
     val cameraBridge = remember { Camera3DControlBridge() }
+    // Decision 2325: the 3D map's photo mode. The HUD is put away while it is open.
+    val photoMode = remember { PhotoMode() }
     val rootFocusRequester = remember { FocusRequester() }
     val dark = AlongTheme.colors.isDark
 
@@ -460,6 +466,7 @@ fun GameScreen(
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
         }
+        photoMode.worldChanged()
     }
     // Decision 1421: a new game or another save takes the screen at once when
     // nothing of the player's would be lost, and after they answered otherwise.
@@ -735,6 +742,34 @@ fun GameScreen(
             session.requestOperationalRefresh()
         }
     }
+    val openPhotoMode: () -> Unit = {
+        cameraBridge.photo?.let { map ->
+            if (photoMode.open(map)) {
+                activePanel = HudPanel.NONE
+                hudHidden = true
+                cameraFramingShift = CameraFramingShift()
+                networkOverviewStage = NetworkOverviewStage.CORNER
+                // What is collected already, for the postcard near the camera.
+                session.openPassport()
+            }
+        }
+    }
+    val closePhotoMode: () -> Unit = {
+        photoMode.close()
+        hudHidden = false
+    }
+    // It also ends by itself, when the map under it goes: the HUD comes back all the same.
+    var photoModeWasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(photoMode.isOpen) {
+        if (photoModeWasOpen && !photoMode.isOpen) hudHidden = false
+        photoModeWasOpen = photoMode.isOpen
+    }
+    // Decision 2325: another map's camera, light and postcards are not this one's.
+    var photoWorld by remember { mutableStateOf(liveRegion) }
+    LaunchedEffect(liveRegion, state is SessionState.Running) {
+        if (photoMode.isOpen && (photoWorld != liveRegion || state !is SessionState.Running)) photoMode.worldChanged()
+        photoWorld = liveRegion
+    }
     val selectLine: (Int?) -> Unit = { idx ->
         selectedLineIndex = idx
         session.selectLine(idx)
@@ -757,6 +792,7 @@ fun GameScreen(
         activePanel = HudPanel.STATIONS
     }
     val openSourcesAndLicences: () -> Unit = {
+        if (photoMode.isOpen) photoMode.close()
         hudHidden = false
         settingsInitialTab = SETTINGS_TAB_SOURCES
         activePanel = HudPanel.SETTINGS
@@ -894,12 +930,16 @@ fun GameScreen(
                 selectedStationIndex = selectedStationIndex,
                 airRoutesOpen = airRoutesOpen,
                 recordsOverPostcard = recordsOverPostcard,
+                photoModeOpen = photoMode.isOpen,
+                photoControlsHidden = !photoMode.showsControls,
             ),
         )
     } else null
     val performBack: (BackAction) -> Unit = { action ->
         when (action) {
             BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
+            BackAction.SHOW_PHOTO_CONTROLS -> photoMode.showControls()
+            BackAction.CLOSE_PHOTO_MODE -> closePhotoMode()
             BackAction.SHOW_HUD -> hudHidden = false
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
@@ -937,6 +977,15 @@ fun GameScreen(
                 if (writingText && event.key != Key.Escape) return@onPreviewKeyEvent false
                 val repeatCount = event.nativeKeyEvent.repeatCount
                 val isInitialPress = repeatCount == 0
+                // Decision 2325: over the photo mode no key opens a panel; H is its own buttons'.
+                if (photoMode.isOpen) {
+                    if (event.key == Key.H) {
+                        if (isInitialPress) photoMode.toggleControls()
+                        return@onPreviewKeyEvent true
+                    }
+                    val opensSettings = event.key == Key.S && (event.isShiftPressed || event.isCtrlPressed || event.isAltPressed)
+                    if (event.key in PANEL_KEYS || opensSettings) return@onPreviewKeyEvent true
+                }
                 val panStepDp = if (event.isShiftPressed) 64f else 32f
                 when (event.key) {
                     Key.Spacebar -> if (isInitialPress) {
@@ -1073,10 +1122,13 @@ fun GameScreen(
                         takeOpeningShow = openingFestival.show::take,
                         // Decision 1894: nor is there a map to see under the whole-screen network overview.
                         suspended = stationCutawayOpen || networkOverviewFull,
+                        onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         trainLiveryChoices = trainLiveryChoices,
                     )
-                    // Decision 1972: over the map, under everything on it.
-                    SpeedLinesOverlay(speedLines, Modifier.fillMaxSize())
+                    // Decision 2325: this map gone, its photo mode is too.
+                    DisposableEffect(photoMode) { onDispose { photoMode.mapGone() } }
+                    // Decision 1972: over the map, under everything on it; not over a picture, which is the map's alone.
+                    if (!photoMode.isOpen) SpeedLinesOverlay(speedLines, Modifier.fillMaxSize())
                     LeaderPins3DHudSlot(
                         map = current.map,
                         orbitFlow = cameraOrbitFlow,
@@ -1102,6 +1154,13 @@ fun GameScreen(
                         isFollowingTrain = isFollowingTrain,
                         covered = networkOverviewFull || stationCutawayOpen,
                         onResetNorth = { cameraBridge.resetNorth() },
+                    )
+                    PhotoModeEntryHudSlot(
+                        activePanel = activePanel,
+                        hudHidden = hudHidden,
+                        isFollowingTrain = isFollowingTrain,
+                        covered = networkOverviewFull || stationCutawayOpen,
+                        onOpen = openPhotoMode,
                     )
                 }
                 // Decision 1672 / 1708: the corner small map over the 3D and the 2D
@@ -1155,12 +1214,13 @@ fun GameScreen(
                         basemapReloadToken = basemapReloadToken,
                     )
                 }
-                CompositionLocalProvider(
+                if (!photoMode.isOpen) CompositionLocalProvider(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
+                    LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
                 ) {
                     GameHudOverlay(
                         frameFlow = session.frame,
@@ -1291,6 +1351,18 @@ fun GameScreen(
                         passport = passportProps,
                     )
                 }
+
+                if (mode == ViewMode.MAP_3D) PhotoModeHost(
+                    mode = photoMode,
+                    bridge = cameraBridge,
+                    session = session,
+                    region = liveRegion,
+                    stations = current.map.stations,
+                    sceneMesh = scene3d,
+                    language = rememberPassportLanguage(),
+                    creditLanguage = creditLanguage,
+                    onClose = closePhotoMode,
+                )
 
                 // Decision 2223: the opening festival's missions, and its word over the bare map, before the coach's.
                 OpeningFestivalEffects(
@@ -4504,6 +4576,15 @@ private fun CameraPanelContent(
             isOn = clayOverview,
             onToggle = { onClayOverviewChange(!clayOverview) },
         )
+        LocalOpenPhotoMode.current?.let { open ->
+            AlongActionButton(
+                text = stringResource(R.string.photo_mode_title),
+                style = CtaStyle.TEAL,
+                leadingGlyph = AlongGlyph.PhotoCamera,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = open,
+            )
+        }
         // Decision 1853: the demonstration station is one of Taiwan's.
         LocalOpenStationCutaway.current?.takeIf { regionId == "taiwan" }?.let { open ->
             AlongActionButton(

@@ -74,6 +74,33 @@ internal class PassportDesk(
         _state.value = _state.value.copy(rail = opened.copy(notice = notice, events = news))
     }
 
+    /** Decision 2325: whether this game fills the railway passport; a look at the bundled game does not. */
+    val keepsPostcards: Boolean get() = railStore != null
+
+    /**
+     * Decision 2325: keeps the postcards [ids] a picture just taken is, at once. What the file had
+     * already is no news, so a landmark taken again is celebrated once only; `null` where nothing is
+     * collected.
+     */
+    fun keepPostcards(ids: List<String>): RailPassportStore.SaveResult? {
+        val store = railStore ?: return null
+        // The passport first, if it was not read yet: with it, whether its file was damaged.
+        if (_state.value.rail == null) keep(RailPassportProgress.EMPTY)
+        val held = _state.value.rail
+        val saved = store.save(ids.fold(held?.progress ?: RailPassportProgress.EMPTY) { progress, id -> progress.recording(id) })
+        val notice = when (val status = saved.status) {
+            RailPassportStore.SaveStatus.Written, RailPassportStore.SaveStatus.Unchanged ->
+                held?.notice?.takeIf { it == RailPassportStore.Notice.STARTED_AGAIN }
+            is RailPassportStore.SaveStatus.ReadOnly ->
+                if (status.reason is RailPassportStore.LoadStatus.NewerVersion) RailPassportStore.Notice.NEWER_VERSION
+                else RailPassportStore.Notice.UNREADABLE
+            RailPassportStore.SaveStatus.Failed -> RailPassportStore.Notice.NOT_SAVED
+        }
+        val news = saved.events.filter { it.isMilestone }.ifEmpty { held?.events.orEmpty() }
+        _state.value = _state.value.copy(rail = RailPassportStore.Opened(saved.progress, notice, news))
+        return saved
+    }
+
     /**
      * The followed train this moment, `null` when none is: [isInside] while the player rides at rail
      * level, [stop] the station it stands at. A whole ride there unlocks the station's food.
