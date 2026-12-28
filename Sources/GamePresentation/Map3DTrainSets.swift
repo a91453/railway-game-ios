@@ -955,7 +955,7 @@ public struct Map3DTrainSet: Sendable {
                 Map3DEMU900.model(role, reversed: reversed, light: far)
             }
             // Decision 904: the studio's cab with its own lamps, near and
-            // (since its later note, revision-3) the light units' too.
+            // in the light units.
             func cab(front: Bool) -> Map3DModelPack.Model {
                 Map3DEMU900.litCab(part(.ed, reversed: !front), front: front)
             }

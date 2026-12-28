@@ -214,7 +214,6 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
             let far = pack.models[try XCTUnwrap(pack.index(of: "set-emu900Far-\(unit)"), unit)]
             XCTAssertLessThan(far.triangleCount * 2, near.triangleCount, unit)
         }
-        // The cab cars are the studio's revision-3 (decision 904's later note).
         XCTAssertLessThanOrEqual(pack.models[try XCTUnwrap(pack.index(of: "set-emu900Far-head"))].triangleCount, 2_467)
         let ten = try cars("emu900Far", 10).reduce(0) { $0 + $1.triangleCount }
         XCTAssertLessThanOrEqual(ten, 2 * 2_467 + 8 * 1_592)
@@ -224,19 +223,17 @@ final class Map3DEMU900IntegrationTests: XCTestCase {
     /// `Map3DModelPackLockTests.hash`: `export.swift`'s FNV-1a.
     private func hash(_ model: Map3DModelPack.Model) -> String { Map3DModelPackLockTests.hash(model) }
 
-    /// The EMU900's cab is decision 904's studio ED (its later note: the
-    /// reduced revision-3, its far car the light version); decision 1106: the middle cars are the
-    /// studio's, one EM body for the three EMs and one EP body for the two
-    /// EPs, the light version the studio's far car.
+    /// Decision 2319: the whole train is the 2.0 model, one ED, one EM body
+    /// for the three EMs and one EP body for the two EPs, the light version
+    /// of each its far car.
     func testTheNearAndLightUnitsAreAsTheyWere() {
-        // Decision 2268: their curves smoothed, only the normals changed.
-        let em = (3_640, "ab1be2886baf31e7"), ep = (4_208, "be2e5bef7683f11")
-        let emFar = (1_396, "14fc31c85f9a5e81"), epFar = (1_704, "8b61d5ad1e9bae79")
+        let em = (4_184, "96136c71b4fea800"), ep = (4_692, "4665f83ca3d8880a")
+        let emFar = (1_440, "4fd9968c27624a2e"), epFar = (1_556, "b662f51e28a9bec")
         let near: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (4_682, "9cfa1e4d1d1fcfa7"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
+            .ed: (6_758, "fe46cf0d9b8dd02d"), .emToilet: em, .emSIV: em, .emCrew: em, .epCompressor: ep, .epAccessible: ep,
         ]
         let light: [Map3DEMU900.Role: (Int, String)] = [
-            .ed: (2_178, "e4e1cf66c17356c5"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
+            .ed: (2_222, "8123f487f0e985f7"), .emToilet: emFar, .emSIV: emFar, .emCrew: emFar, .epCompressor: epFar, .epAccessible: epFar,
         ]
         for role in Map3DEMU900.Role.allCases {
             XCTAssertEqual(Map3DEMU900.model(role).triangleCount, near[role]?.0, "\(role)")

@@ -139,6 +139,8 @@ public enum Map3DTrainLights {
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
+        // Decision 2319: past the EMU900's crew doors, near and far.
+        ("set-emu900", Map3DEMU900.cabReach),
         // Decision 2301: past the Puyuma's crew doors, behind its long nose, near and far.
         ("set-" + Map3DTEMU2000.key, Map3DTEMU2000.cabReach),
         ("set-" + Map3DTHSR700T.key, Map3DTHSR700T.cabReach),
