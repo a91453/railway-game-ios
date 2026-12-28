@@ -54,7 +54,8 @@ class Map3DRoadOverpassControlPointsTest {
     fun theRegionsAndTheirBytesAreSwifts() {
         val rules = swift.replace(Regex("//.*"), "").replace(Regex("\\s+"), " ")
         for (rule in listOf(
-            "static let regions = [Region(latitude: 2_180, longitude: 11_990, encoded: taiwan)]",
+            "static let regions = [ Region(latitude: 2_180, longitude: 11_990, encoded: taiwan), " +
+                overseas.joinToString(" ") { "Region(latitude: ${grouped(it.latitude)}, longitude: ${grouped(it.longitude)}, encoded: ${it.swift})," } + " ]",
             "squares[(Int(bytes[at]) | Int(bytes[at + 1]) << 8) << 8 | Int(bytes[at + 2])] = (at + 4, count)",
             "Double((corner.latitude + row) * 1_000 + (packed >> 14) * 2) / 100_000",
             "Double((corner.longitude + column) * 1_000 + (packed >> 5 & 511) * 2) / 100_000",
@@ -64,12 +65,79 @@ class Map3DRoadOverpassControlPointsTest {
         )) {
             assertTrue("Swift no longer has: $rule", rules.contains(rule))
         }
-        assertEquals(listOf(2_180 to 11_990), Controls.regions.map { it.cornerLatitude to it.cornerLongitude })
+        assertEquals(
+            listOf(2_180 to 11_990) + overseas.map { it.latitude to it.longitude },
+            Controls.regions.map { it.cornerLatitude to it.cornerLongitude },
+        )
+    }
+
+    private fun grouped(value: Int): String = "${value / 1_000}_${(value % 1_000).toString().padStart(3, '0')}"
+
+    /** Decision 2359's tables: where Swift has them, and the sizes and bits `tools/road-overpass` and iOS have too. */
+    private class Overseas(
+        val file: String, val swift: String, val latitude: Int, val longitude: Int,
+        val latitudes: ClosedRange<Double>, val longitudes: ClosedRange<Double>,
+        val count: Int, val squares: Int, val bits: String,
+    )
+
+    private val overseas = listOf(
+        Overseas("Kansai", "kansai", 3_330, 13_410, 33.3..35.8, 134.1..136.5, 15_795, 816, "c93c9df28f7b9a4092e1076084face71dd6d99662a365fa15bcc1d70a5ca3df8"),
+        Overseas("Kyushu", "kyushuWest", 3_090, 12_940, 30.9..34.5, 129.4..131.09999, 6_847, 581, "21c7dff4a1c7cd7a392ea3f3b81e64b5b039250a1971318a179a3a0c2085b35a"),
+        Overseas("Kyushu", "kyushuEastYamaguchi", 3_090, 13_110, 30.9..34.5, 131.1..132.5, 3_638, 429, "0476cd695fd3a126214efc5606c3b4adfca71f419322bbb5593fa2b1051ae7e6"),
+        Overseas("HongKong", "hongKong", 2_210, 11_380, 22.1..22.7, 113.8..114.5, 5_277, 239, "63264215922ee287b7d1f8ead4517acb62be2977ec703903fa72fc837c8418a3"),
+        Overseas("Rovaniemi", "rovaniemi", 6_630, 2_540, 66.3..66.7, 25.4..26.2, 44, 5, "c6c8a702fe46cb895cc31e5d41986f743cc8e96a57eba792b80ae7b2f691e99c"),
+    )
+
+    private fun every(region: Controls.Region): List<Controls.Point> =
+        (0..400).flatMap { row -> (0..255).flatMap { column -> region.points(row, column) } }
+
+    /** Decision 2359: each overseas table is Swift's text, so every point is Swift's to the bit. */
+    @Test
+    fun theOverseasTablesAreSwiftsToTheBit() {
+        assertEquals(1 + overseas.size, Controls.regions.size)
+        for ((expected, region) in overseas.zip(Controls.regions.drop(1))) {
+            val name = expected.swift
+            val source = StringsAndWiringTestSources
+                .repositoryFile("Sources/GamePresentation/Map3DRoadOverpassControlPoints+${expected.file}.swift").readText()
+            val opening = "static let $name = \"\"\"\n"
+            assertEquals("one table $name", 2, source.split(opening).size)
+            val theirs = Controls.Region(expected.latitude, expected.longitude, source.substringAfter(opening).substringBefore("\"\"\""))
+            val points = every(region)
+            assertEquals(name, expected.count, region.count)
+            assertEquals(name, expected.squares, region.squareCount)
+            assertEquals(name, expected.bits, bits(points))
+            assertEquals(name, bits(every(theirs)), bits(points))
+            // The whole range finds the table and nothing of the others'.
+            assertEquals(name, points, Controls.points(expected.latitudes, expected.longitudes))
+            assertTrue(name, points.all { it.rise in 5f..27f && it.latitude in expected.latitudes && it.longitude in expected.longitudes })
+            assertEquals("$name: no point twice", points.size, points.map { it.latitude to it.longitude }.toSet().size)
+            for (row in 0..400) for (column in listOf(0, 255)) assertTrue("$name $row $column", region.points(row, column).isEmpty())
+            for (column in 0..255) for (row in listOf(0, 400)) assertTrue("$name $row $column", region.points(row, column).isEmpty())
+        }
+    }
+
+    /** Decision 2359: a city finds its own table's points; the border between Kyushu's two gives none twice. */
+    @Test
+    fun aPlaceFindsOnlyItsOwnTable() {
+        fun table(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>): List<Int> =
+            Controls.regions.indices.filter { Controls.points(latitudes, longitudes, listOf(Controls.regions[it])).isNotEmpty() }
+        assertEquals("臺北", listOf(0), table(25.03..25.06, 121.50..121.54))
+        assertEquals("大阪", listOf(1), table(34.66..34.72, 135.47..135.53))
+        assertEquals("博多", listOf(2), table(33.57..33.62, 130.38..130.44))
+        assertEquals("新山口", listOf(3), table(34.05..34.13, 131.35..131.45))
+        assertEquals("香港", listOf(4), table(22.27..22.34, 114.14..114.22))
+        assertEquals("羅瓦涅米", listOf(5), table(66.47..66.53, 25.66..25.80))
+        val border = Controls.points(30.9..34.5, 130.9..131.3)
+        assertEquals("131.10° E", border.size, border.toSet().size)
+        assertEquals(border.size, Controls.points(30.9..34.5, 130.9..131.09999).size + Controls.points(30.9..34.5, 131.1..131.3).size)
+        for ((latitudes, longitudes) in listOf(35.6..35.7 to 139.7..139.8, 22.2..22.5 to 113.0..113.79, 66.71..67.0 to 25.4..26.2, 29.0..30.89 to 129.0..133.0)) {
+            assertTrue("$latitudes $longitudes", Controls.points(latitudes, longitudes).isEmpty())
+        }
     }
 
     @Test
     fun theTableIsWholeAndInTaiwan() {
-        val region = Controls.regions.single()
+        val region = Controls.regions.first()
         assertEquals(12_391, region.count)
         assertEquals(915, region.squareCount)
         val all = all()
@@ -81,7 +149,7 @@ class Map3DRoadOverpassControlPointsTest {
     @Test
     fun everyPointAndSquareIsSwiftsToTheBit() {
         assertEquals("d0dc19889b0ea43535fea947397c37046f0709345c544a79e0877472c90ca45d", bits(all()))
-        val region = Controls.regions.single()
+        val region = Controls.regions.first()
         val squares = (0..400).flatMap { row ->
             (0..255).mapNotNull { column -> region.points(row, column).size.takeIf { it > 0 }?.let { "$row $column $it" } }
         }
@@ -165,7 +233,7 @@ class Map3DRoadOverpassControlPointsTest {
 
     @Test
     fun aRangeTakesWholeSquaresAndNothingBeyondThem() {
-        val region = Controls.regions.single()
+        val region = Controls.regions.first()
         // One place takes its whole square, wherever in it.
         val square = region.points(row = 324, column = 163)
         assertTrue(square.isNotEmpty())
@@ -175,7 +243,7 @@ class Map3DRoadOverpassControlPointsTest {
         assertEquals(square + region.points(325, 163), Controls.points(25.045..25.055, 121.535..121.535))
         // The sea, Hong Kong, Tokyo, and the wrong way round.
         assertTrue(Controls.points(23.0..23.01, 119.95..119.96).isEmpty())
-        assertTrue(Controls.points(22.2..22.5, 113.9..114.3).isEmpty())
+        assertTrue(Controls.points(22.2..22.5, 113.9..114.3, listOf(region)).isEmpty())
         assertTrue(Controls.points(35.6..35.7, 139.7..139.8).isEmpty())
         assertTrue(Controls.points(25.05..25.04, 121.54..121.53).isEmpty())
         assertTrue(region.points(row = -1, column = 163).isEmpty())
@@ -194,7 +262,7 @@ class Map3DRoadOverpassControlPointsTest {
         val tokyo = Controls.Region(3_500, 13_900, encoded(row = 65, column = 75, rise = 12, east = 499, north = 250))
         // In its very corner, where a range beside the region must not find it.
         val helsinki = Controls.Region(6_000, 2_400, encoded(row = 0, column = 0, rise = 31, east = 0, north = 0))
-        val regions = Controls.regions + tokyo + helsinki
+        val regions = listOf(Controls.regions.first(), tokyo, helsinki)
 
         assertEquals(listOf(Controls.Point(35.655, 139.75998, 12f)), Controls.points(35.6..35.7, 139.7..139.8, regions))
         assertEquals(listOf(Controls.Point(60.0, 24.0, 31f)), Controls.points(60.0..60.1, 24.0..24.1, regions))
@@ -256,8 +324,8 @@ class Map3DRoadOverpassControlPointsTest {
         assertEquals(western + eastern, bits(listOf(west, east), 131.0..131.2))
         assertEquals("in the tables' order", eastern + western, bits(listOf(east, west), 131.0..131.2))
         // Taiwan's table beside them neither gives nor takes any.
-        assertEquals(western + eastern, bits(Controls.regions + west + east, 131.0..131.2))
-        assertEquals(all(), Controls.points(21.8..25.4, 119.9..122.1, Controls.regions + west + east))
+        assertEquals(western + eastern, bits(listOf(Controls.regions.first(), west, east), 131.0..131.2))
+        assertEquals(all(), Controls.points(21.8..25.4, 119.9..122.1, listOf(Controls.regions.first(), west, east)))
     }
 
     /** A table cut short keeps its whole squares; one that is no table has none. */
@@ -354,8 +422,8 @@ class Map3DRoadOverpassControlPointsTest {
         assertTrue(link.decks.all { it.controls.isEmpty() })
         val main = map(bridge(*line, level = 1))
         assertFalse(Controls.bridgeDecks(builder(), main, here).decks.all { it.controls.isEmpty() })
-        val hongKong = Controls.bridgeDecks(builder(), main, frame(22.3, 114.17, side))
-        assertTrue(hongKong.decks.all { it.controls.isEmpty() })
+        val tokyo = Controls.bridgeDecks(builder(), main, frame(35.68, 139.76, side))
+        assertTrue(tokyo.decks.all { it.controls.isEmpty() })
     }
 
     /** The reference never outweighs the track: under a viaduct the road keeps under its girder, over it, over its trains. */

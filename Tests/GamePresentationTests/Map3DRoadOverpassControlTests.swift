@@ -162,7 +162,82 @@ final class Map3DRoadOverpassControlTests: XCTestCase {
         // Taipei has them, the sea and Hong Kong do not.
         XCTAssertGreaterThan(Map3DRoadOverpassControlPoints.points(latitudes: 25.04...25.05, longitudes: 121.53...121.54).count, 10)
         XCTAssertTrue(Map3DRoadOverpassControlPoints.points(latitudes: 23.0...23.01, longitudes: 119.95...119.96).isEmpty)
-        XCTAssertTrue(Map3DRoadOverpassControlPoints.points(latitudes: 22.2...22.5, longitudes: 113.9...114.3).isEmpty)
+        XCTAssertTrue(Map3DRoadOverpassControlPoints.points(in: [region], latitudes: 22.2...22.5, longitudes: 113.9...114.3).isEmpty)
+    }
+
+    /// Decision 2359's tables: where each lies, and the sizes and bits
+    /// `tools/road-overpass` and Android have too.
+    private struct Overseas {
+        let name: String
+        let latitudes: ClosedRange<Double>
+        let longitudes: ClosedRange<Double>
+        let count: Int
+        let squares: Int
+        let bits: String
+
+        init(_ name: String, _ latitudes: ClosedRange<Double>, _ longitudes: ClosedRange<Double>, _ count: Int, _ squares: Int, _ bits: String) {
+            (self.name, self.latitudes, self.longitudes, self.count, self.squares, self.bits) = (name, latitudes, longitudes, count, squares, bits)
+        }
+    }
+
+    private static let overseas = [
+        Overseas("kansai", 33.3...35.8, 134.1...136.5, 15_795, 816, "c93c9df28f7b9a4092e1076084face71dd6d99662a365fa15bcc1d70a5ca3df8"),
+        Overseas("kyushuWest", 30.9...34.5, 129.4...131.09999, 6_847, 581, "21c7dff4a1c7cd7a392ea3f3b81e64b5b039250a1971318a179a3a0c2085b35a"),
+        Overseas("kyushuEastYamaguchi", 30.9...34.5, 131.1...132.5, 3_638, 429, "0476cd695fd3a126214efc5606c3b4adfca71f419322bbb5593fa2b1051ae7e6"),
+        Overseas("hongKong", 22.1...22.7, 113.8...114.5, 5_277, 239, "63264215922ee287b7d1f8ead4517acb62be2977ec703903fa72fc837c8418a3"),
+        Overseas("rovaniemi", 66.3...66.7, 25.4...26.2, 44, 5, "c6c8a702fe46cb895cc31e5d41986f743cc8e96a57eba792b80ae7b2f691e99c"),
+    ]
+
+    func testTheOverseasTablesAreWholeAndInTheirOwnRegions() {
+        typealias Controls = Map3DRoadOverpassControlPoints
+        XCTAssertEqual(Controls.regions.count, 1 + Self.overseas.count)
+        for (expected, region) in zip(Self.overseas, Controls.regions.dropFirst()) {
+            let name = expected.name
+            var all: [Controls.Point] = [], squares = 0
+            for row in 0...400 {
+                for column in 0...255 {
+                    let points = region.points(row: row, column: column)
+                    guard !points.isEmpty else { continue }
+                    XCTAssertFalse([0, 400].contains(row) || [0, 255].contains(column), "\(name): edge square \(row), \(column)")
+                    squares += 1
+                    all += points
+                }
+            }
+            XCTAssertEqual(region.count, expected.count, name)
+            XCTAssertEqual(all.count, expected.count, name)
+            XCTAssertEqual(squares, expected.squares, name)
+            let text = all.map { "\($0.latitude.bitPattern) \($0.longitude.bitPattern) \($0.rise.bitPattern)\n" }.joined()
+            let hash = TaiwanOverlayCrypto.sha256([UInt8](text.utf8)).map { ($0 < 16 ? "0" : "") + String($0, radix: 16) }.joined()
+            XCTAssertEqual(hash, expected.bits, name)
+            // The whole range finds the table and nothing of the others'.
+            XCTAssertEqual(Controls.points(latitudes: expected.latitudes, longitudes: expected.longitudes), all, name)
+            XCTAssertTrue(all.allSatisfy { (5...27).contains($0.rise) && expected.latitudes.contains($0.latitude) && expected.longitudes.contains($0.longitude) }, name)
+            XCTAssertEqual(Set(all.map { [$0.latitude, $0.longitude] }).count, all.count, "\(name): no point twice")
+        }
+    }
+
+    /// Decision 2359: a city finds its own table's points; the border
+    /// between Kyushu's two gives none twice, and a place outside every
+    /// table none.
+    func testAPlaceFindsOnlyItsOwnTable() {
+        typealias Controls = Map3DRoadOverpassControlPoints
+        func tables(_ latitudes: ClosedRange<Double>, _ longitudes: ClosedRange<Double>) -> [Int] {
+            Controls.regions.indices.filter { !Controls.points(in: [Controls.regions[$0]], latitudes: latitudes, longitudes: longitudes).isEmpty }
+        }
+        XCTAssertEqual(tables(25.03...25.06, 121.50...121.54), [0], "臺北")
+        XCTAssertEqual(tables(34.66...34.72, 135.47...135.53), [1], "大阪")
+        XCTAssertEqual(tables(33.57...33.62, 130.38...130.44), [2], "博多")
+        XCTAssertEqual(tables(34.05...34.13, 131.35...131.45), [3], "新山口")
+        XCTAssertEqual(tables(22.27...22.34, 114.14...114.22), [4], "香港")
+        XCTAssertEqual(tables(66.47...66.53, 25.66...25.80), [5], "羅瓦涅米")
+        let border = Controls.points(latitudes: 30.9...34.5, longitudes: 130.9...131.3)
+        XCTAssertGreaterThan(border.count, 0)
+        XCTAssertEqual(Set(border.map { [$0.latitude, $0.longitude] }).count, border.count, "131.10° E")
+        XCTAssertEqual(border.count, Controls.points(latitudes: 30.9...34.5, longitudes: 130.9...131.09999).count
+            + Controls.points(latitudes: 30.9...34.5, longitudes: 131.1...131.3).count)
+        for (latitudes, longitudes) in [(35.6...35.7, 139.7...139.8), (22.2...22.5, 113.0...113.79), (66.71...67.0, 25.4...26.2), (29.0...30.89, 129.0...133.0)] {
+            XCTAssertTrue(Controls.points(latitudes: latitudes, longitudes: longitudes).isEmpty, "\(latitudes) \(longitudes)")
+        }
     }
 
     /// Decision 2346: a range wholly beside a table finds nothing in it,
@@ -220,8 +295,9 @@ final class Map3DRoadOverpassControlTests: XCTestCase {
         XCTAssertEqual(bits([west, east], 131.0...131.2), western + eastern)
         XCTAssertEqual(bits([east, west], 131.0...131.2), eastern + western, "in the tables' order")
         // Taiwan's table beside them neither gives nor takes any.
-        XCTAssertEqual(bits(Controls.regions + [west, east], 131.0...131.2), western + eastern)
-        let taiwan = Controls.points(in: Controls.regions + [west, east], latitudes: 21.8...25.4, longitudes: 119.9...122.1)
+        let taiwanAlone = Array(Controls.regions.prefix(1))
+        XCTAssertEqual(bits(taiwanAlone + [west, east], 131.0...131.2), western + eastern)
+        let taiwan = Controls.points(in: taiwanAlone + [west, east], latitudes: 21.8...25.4, longitudes: 119.9...122.1)
         XCTAssertEqual(taiwan.count, 12_391)
         XCTAssertEqual(taiwan, Controls.points(latitudes: 21.8...25.4, longitudes: 119.9...122.1))
     }
@@ -262,5 +338,92 @@ final class Map3DRoadOverpassControlTests: XCTestCase {
         XCTAssertLessThanOrEqual(low.pieceRise(under, piece: 0, at: Point(x: 512, z: 512)), Self.bed - Map3DRoadBridges.underViaduct + 0.05)
         var (high, over) = decks(world, [road([(512, 112), (512, 912)], level: 3)], frame: frame)
         XCTAssertGreaterThanOrEqual(high.pieceRise(over, piece: 0, at: Point(x: 512, z: 512)), Self.bed + Map3DRoadBridges.overTrack - 0.05)
+    }
+
+    // MARK: Overseas (decision 2359)
+
+    /// A stretch of a real viaduct of the maps the game ships.
+    private struct Place {
+        let name: String
+        let pack: String
+        let latitude: Double
+        let longitude: Double
+    }
+
+    private static let places = [
+        Place(name: "香港 東區走廊", pack: "hongkong", latitude: 22.2915, longitude: 114.2080),
+        Place(name: "大阪 灣岸線", pack: "kansai", latitude: 34.6597, longitude: 135.4300),
+        Place(name: "福岡 都市高速", pack: "fukuoka", latitude: 33.6093, longitude: 130.4101),
+    ]
+
+    /// The bridges the game's own base map has round a real place, 1,024 m
+    /// square, on level ground: held up by the table, main roads stand at
+    /// their own level's height or lower, never over it, and higher than
+    /// without; every point used is on a main road, none on a link.
+    func testTheOverseasTablesHoldUpRealViaducts() throws {
+        for place in Self.places {
+            let world = try flatWorld()
+            let frame = RealWorldFrame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: place.latitude, longitudeDegrees: place.longitude)), bounds: world.bounds)
+            let file = Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/\(place.pack)/basemap.pmtiles")
+            let tiles = try BaseMapTiles(data: Data(contentsOf: file, options: .alwaysMapped))
+            let map = Map3DBaseMap(tiles: tiles, frame: frame, region: WorldRegion(bounds: world.bounds), originX: 0, originY: 0)
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+            builder.trackCover = Map3DTrackCover(world.railwaySnapshot(), builder: &builder)
+            builder.addGround()
+            let plain = builder.bridgeDecks(of: map, frame: nil), held = builder.bridgeDecks(of: map, frame: frame)
+            XCTAssertTrue(plain.decks.allSatisfy(\.controls.isEmpty), place.name)
+            let controls = held.decks.flatMap(\.controls)
+            XCTAssertGreaterThan(controls.count, 10, place.name)
+            // By the map's own `ramp`: a low street's bridge ending on a
+            // viaduct is a ramp to the decks too (decision 822).
+            let mainRoads = zip(map.bridges.filter { $0.points.count >= 2 }, held.pieces).filter { !$0.0.isRamp }.map(\.1)
+            for control in controls {
+                XCTAssertTrue(mainRoads.contains { piece in
+                    let on = piece.point(along: piece.travelled(to: control.point))
+                    return abs(on.x - control.point.x) < 0.01 && abs(on.z - control.point.z) < 0.01
+                }, "\(place.name): \(control.point) is on no main road")
+            }
+            var samples = 0, up = 0, upBefore = 0
+            for (number, piece) in held.pieces.enumerated() where !piece.isRamp {
+                let own = Map3DRoadBridges.rise(ofLevel: piece.level), length = piece.travelled(to: piece.points[piece.points.count - 1])
+                for along in stride(from: 5.0, to: length - 5, by: 10) {
+                    let p = piece.point(along: along)
+                    guard (0...1_024).contains(p.x), (0...1_024).contains(p.z) else { continue }
+                    let rise = builder.pieceRise(held, piece: number, at: p), before = builder.pieceRise(plain, piece: number, at: p)
+                    XCTAssertLessThanOrEqual(rise, max(own, before) + 0.05, "\(place.name): over its own level at \(p)")
+                    samples += 1
+                    if rise >= own - 0.5 { up += 1 }
+                    if before >= own - 0.5 { upBefore += 1 }
+                }
+            }
+            print("OVERPASS \(place.name): \(controls.count) points, \(samples) samples, at their own level \(upBefore) -> \(up)")
+            XCTAssertGreaterThan(up, upBefore, place.name)
+        }
+    }
+
+    /// Overseas as in Taiwan: a viaduct crossing nothing is held up to its
+    /// own level and no higher, gives way to the track, and a link road is
+    /// left alone.
+    func testAnOverseasPointHoldsUpAndGivesWay() throws {
+        for (name, latitudes, longitudes) in [("香港", 22.27...22.34, 114.14...114.22), ("大阪", 34.66...34.72, 135.47...135.53),
+                                              ("博多", 33.57...33.62, 130.38...130.44), ("新山口", 34.05...34.13, 131.35...131.45),
+                                              ("羅瓦涅米", 66.47...66.53, 25.66...25.80)] {
+            let control = try XCTUnwrap(Map3DRoadOverpassControlPoints.points(latitudes: latitudes, longitudes: longitudes).max { $0.rise < $1.rise })
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: control.latitude, longitudeDegrees: control.longitude))
+            let world = try flatWorld(), frame = RealWorldFrame(anchor: anchor, bounds: world.bounds)
+            let along: [(Double, Double)] = [(112, 512), (912, 512)], middle = Point(x: 512, z: 512)
+            var (builder, held) = decks(world, [road(along, level: 1)], frame: frame)
+            XCTAssertEqual(builder.pieceRise(held, piece: 0, at: middle), min(9, control.rise), accuracy: 0.01, name)
+            for x in stride(from: 112.0, through: 912, by: 4) {
+                XCTAssertLessThanOrEqual(builder.pieceRise(held, piece: 0, at: Point(x: x, z: 512)), 9.01, "\(name) at \(x)")
+            }
+            XCTAssertTrue(decks(world, [road(along, level: 1, link: true)], frame: frame).bridges.decks.allSatisfy(\.controls.isEmpty), name)
+            let railway = try flatWorld(tracks: [(512, 32)]), across: [(Double, Double)] = [(512, 112), (512, 912)]
+            var (low, under) = decks(railway, [road(across, level: 1)], frame: frame)
+            XCTAssertFalse(under.decks[0].controls.isEmpty, name)
+            XCTAssertLessThanOrEqual(low.pieceRise(under, piece: 0, at: middle), Self.bed - Map3DRoadBridges.underViaduct + 0.05, name)
+            var (high, over) = decks(railway, [road(across, level: 3)], frame: frame)
+            XCTAssertGreaterThanOrEqual(high.pieceRise(over, piece: 0, at: middle), Self.bed + Map3DRoadBridges.overTrack - 0.05, name)
+        }
     }
 }
