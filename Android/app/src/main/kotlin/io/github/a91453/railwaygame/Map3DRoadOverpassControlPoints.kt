@@ -88,8 +88,8 @@ internal object Map3DRoadOverpassControlPoints {
      * The points between [latitudes] and [longitudes], and round them to the squares' edges, in one order:
      * region by region, south to north, west to east.
      *
-     * A region the range does not touch gives none. (Swift's `clamped(to:)` looks in the region's nearest
-     * edge squares then, which Taiwan's table leaves empty, so both give the same points.)
+     * A region the range does not touch gives none, whatever its edge squares hold; Swift too since
+     * decision 2346.
      */
     fun points(
         latitudes: ClosedRange<Double>,

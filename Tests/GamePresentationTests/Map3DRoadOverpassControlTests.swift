@@ -165,6 +165,67 @@ final class Map3DRoadOverpassControlTests: XCTestCase {
         XCTAssertTrue(Map3DRoadOverpassControlPoints.points(latitudes: 22.2...22.5, longitudes: 113.9...114.3).isEmpty)
     }
 
+    /// Decision 2346: a range wholly beside a table finds nothing in it,
+    /// even with points in every edge square and corner. Clamped to the
+    /// table, it found those of the nearest edge.
+    func testARangeBesideATableDoesNotFindItsEdgeSquares() {
+        // A point in the middle of squares 0, 200 and 400 north by 0, 100
+        // and 255 east, but not the middle one (the same table on Android).
+        let region = Map3DRoadOverpassControlPoints.Region(
+            latitude: 3_000, longitude: 13_000,
+            encoded: "AAAAAUmfPgAAZAFJnz4AAP8BSZ8+yAAAAUmfPsgA/wFJnz6QAQABSZ8+kAFkAUmfPpAB/wFJnz4=")
+        func count(_ latitudes: ClosedRange<Double>, _ longitudes: ClosedRange<Double>) -> Int {
+            Map3DRoadOverpassControlPoints.points(in: [region], latitudes: latitudes, longitudes: longitudes).count
+        }
+        XCTAssertEqual(region.count, 8)
+        for (side, latitudes, longitudes) in [
+            ("south", 29.0...29.995, 129.0...134.0), ("north", 34.015...35.0, 129.0...134.0),
+            ("west", 29.0...35.0, 129.0...129.995), ("east", 29.0...35.0, 132.565...134.0),
+            ("south-west", 29.0...29.5, 129.0...129.5), ("north-east", 34.5...35.0, 133.0...134.0),
+            ("far", 66.4...66.6, 25.6...25.8),
+        ] {
+            XCTAssertEqual(count(latitudes, longitudes), 0, side)
+        }
+        // The edges themselves are still looked up, and the whole table is.
+        XCTAssertEqual(count(29.0...30.005, 129.0...134.0), 3, "row 0")
+        XCTAssertEqual(count(34.005...35.0, 129.0...134.0), 3, "row 400")
+        XCTAssertEqual(count(29.0...35.0, 129.0...130.005), 3, "column 0")
+        XCTAssertEqual(count(29.0...35.0, 132.555...134.0), 3, "column 255")
+        XCTAssertEqual(count(29.0...35.0, 129.0...134.0), 8)
+    }
+
+    /// Two tables side by side, Kyushu's west and east of 131.10° E: each
+    /// answers for its own side, and a range over both finds every point
+    /// once. The bits are what `tools/road-overpass` and Android have too.
+    func testTablesSideBySideKeepToTheirOwnSides() {
+        typealias Controls = Map3DRoadOverpassControlPoints
+        let west = Controls.Region(latitude: 3_090, longitude: 12_940, encoded: "DwGoAbVVYRABqQJuPhfpxj4=")
+        let east = Controls.Region(latitude: 3_090, longitude: 13_110, encoded: "EAEAAg8AF2qhaBEBAQH7DSc=")
+        func bits(_ regions: [Controls.Region], _ longitudes: ClosedRange<Double>) -> [[UInt64]] {
+            Controls.points(in: regions, latitudes: 33.6...33.65, longitudes: longitudes)
+                .map { [$0.latitude.bitPattern, $0.longitude.bitPattern, UInt64($0.rise.bitPattern)] }
+        }
+        let western: [[UInt64]] = [
+            [0x4040_cf13_6a40_0fbb, 0x4060_62ab_b44e_50c6, 0x41a8_0000],
+            [0x4040_cf98_73ff_ac1d, 0x4060_6333_0941_c821, 0x4160_0000],
+            [0x4040_d000_a7c5_ac47, 0x4060_62ea_4a8c_154d, 0x4110_0000],
+        ]
+        let eastern: [[UInt64]] = [
+            [0x4040_cf98_73ff_ac1d, 0x4060_6333_3333_3333, 0x4170_0000],
+            [0x4040_d06e_19b9_0eaa, 0x4060_635e_f1fd_debe, 0x4120_0000],
+            [0x4040_d10a_137f_38c5, 0x4060_6397_4e65_bea1, 0x41d8_0000],
+        ]
+        XCTAssertEqual(bits([west, east], 131.0...131.095), western)
+        XCTAssertEqual(bits([west, east], 131.105...131.2), eastern)
+        XCTAssertEqual(bits([west, east], 131.0...131.2), western + eastern)
+        XCTAssertEqual(bits([east, west], 131.0...131.2), eastern + western, "in the tables' order")
+        // Taiwan's table beside them neither gives nor takes any.
+        XCTAssertEqual(bits(Controls.regions + [west, east], 131.0...131.2), western + eastern)
+        let taiwan = Controls.points(in: Controls.regions + [west, east], latitudes: 21.8...25.4, longitudes: 119.9...122.1)
+        XCTAssertEqual(taiwan.count, 12_391)
+        XCTAssertEqual(taiwan, Controls.points(latitudes: 21.8...25.4, longitudes: 119.9...122.1))
+    }
+
     /// A viaduct crossing nothing lay on the ground; where the reference
     /// has it up, it is held up, smoothly, at most at its own level; a
     /// link road and a scene with no place on the Earth are left alone.

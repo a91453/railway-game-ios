@@ -59,8 +59,8 @@ class Map3DRoadOverpassControlPointsTest {
             "Double((corner.latitude + row) * 1_000 + (packed >> 14) * 2) / 100_000",
             "Double((corner.longitude + column) * 1_000 + (packed >> 5 & 511) * 2) / 100_000",
             "rise: Float(packed & 31)",
-            "region.corner.latitude...region.corner.latitude + 400",
-            "region.corner.longitude...region.corner.longitude + 255",
+            "static let lastRow = 400, lastColumn = 255",
+            "if rawHighRow < 0 || rawLowRow > Self.lastRow || rawHighCol < 0 || rawLowCol > Self.lastColumn { return [] }",
         )) {
             assertTrue("Swift no longer has: $rule", rules.contains(rule))
         }
@@ -201,6 +201,63 @@ class Map3DRoadOverpassControlPointsTest {
         assertEquals(all(), Controls.points(21.8..25.4, 119.9..122.1, regions))
         assertEquals("every region, in order", 12_393, Controls.points(20.0..61.0, 23.0..141.0, regions).size)
         assertTrue(Controls.points(59.0..59.5, 23.0..23.5, regions).isEmpty())
+    }
+
+    /** Decision 2346: a range wholly beside a table finds nothing in it, even with points in every edge square and corner. */
+    @Test
+    fun aRangeBesideATableDoesNotFindItsEdgeSquares() {
+        // A point in the middle of squares 0, 200 and 400 north by 0, 100 and 255 east, but not the middle
+        // one (the same table on iOS).
+        val region = Controls.Region(
+            3_000, 13_000, "AAAAAUmfPgAAZAFJnz4AAP8BSZ8+yAAAAUmfPsgA/wFJnz6QAQABSZ8+kAFkAUmfPpAB/wFJnz4=",
+        )
+        fun count(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) =
+            Controls.points(latitudes, longitudes, listOf(region)).size
+        assertEquals(8, region.count)
+        for ((side, latitudes, longitudes) in listOf(
+            Triple("south", 29.0..29.995, 129.0..134.0), Triple("north", 34.015..35.0, 129.0..134.0),
+            Triple("west", 29.0..35.0, 129.0..129.995), Triple("east", 29.0..35.0, 132.565..134.0),
+            Triple("south-west", 29.0..29.5, 129.0..129.5), Triple("north-east", 34.5..35.0, 133.0..134.0),
+            Triple("far", 66.4..66.6, 25.6..25.8),
+        )) {
+            assertEquals(side, 0, count(latitudes, longitudes))
+        }
+        // The edges themselves are still looked up, and the whole table is.
+        assertEquals("row 0", 3, count(29.0..30.005, 129.0..134.0))
+        assertEquals("row 400", 3, count(34.005..35.0, 129.0..134.0))
+        assertEquals("column 0", 3, count(29.0..35.0, 129.0..130.005))
+        assertEquals("column 255", 3, count(29.0..35.0, 132.555..134.0))
+        assertEquals(8, count(29.0..35.0, 129.0..134.0))
+    }
+
+    /**
+     * Two tables side by side, Kyushu's west and east of 131.10° E: each answers for its own side, and a range
+     * over both finds every point once. The bits are what `tools/road-overpass` and iOS have too.
+     */
+    @Test
+    fun tablesSideBySideKeepToTheirOwnSides() {
+        val west = Controls.Region(3_090, 12_940, "DwGoAbVVYRABqQJuPhfpxj4=")
+        val east = Controls.Region(3_090, 13_110, "EAEAAg8AF2qhaBEBAQH7DSc=")
+        fun bits(regions: List<Controls.Region>, longitudes: ClosedRange<Double>): List<List<Long>> =
+            Controls.points(33.6..33.65, longitudes, regions)
+                .map { listOf(it.latitude.toRawBits(), it.longitude.toRawBits(), it.rise.toRawBits().toLong()) }
+        val western = listOf(
+            listOf(0x4040_cf13_6a40_0fbb, 0x4060_62ab_b44e_50c6, 0x41a8_0000L),
+            listOf(0x4040_cf98_73ff_ac1d, 0x4060_6333_0941_c821, 0x4160_0000L),
+            listOf(0x4040_d000_a7c5_ac47, 0x4060_62ea_4a8c_154d, 0x4110_0000L),
+        )
+        val eastern = listOf(
+            listOf(0x4040_cf98_73ff_ac1d, 0x4060_6333_3333_3333, 0x4170_0000L),
+            listOf(0x4040_d06e_19b9_0eaa, 0x4060_635e_f1fd_debe, 0x4120_0000L),
+            listOf(0x4040_d10a_137f_38c5, 0x4060_6397_4e65_bea1, 0x41d8_0000L),
+        )
+        assertEquals(western, bits(listOf(west, east), 131.0..131.095))
+        assertEquals(eastern, bits(listOf(west, east), 131.105..131.2))
+        assertEquals(western + eastern, bits(listOf(west, east), 131.0..131.2))
+        assertEquals("in the tables' order", eastern + western, bits(listOf(east, west), 131.0..131.2))
+        // Taiwan's table beside them neither gives nor takes any.
+        assertEquals(western + eastern, bits(Controls.regions + west + east, 131.0..131.2))
+        assertEquals(all(), Controls.points(21.8..25.4, 119.9..122.1, Controls.regions + west + east))
     }
 
     /** A table cut short keeps its whole squares; one that is no table has none. */
