@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-baishatun-gongtian-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-baishatun-gongtian-temple" : {
+      "hash" : "933e2345f9be0b89",
+      "triangles" : 5334
+    },
+    "tw-landmark-baishatun-gongtian-temple-far" : {
+      "hash" : "b7b84fb6d40d1f18",
+      "triangles" : 2274
+    }
+  }
+}

@@ -849,26 +849,26 @@ set-emu800Far-head lamps light-set-emu800Far-head 8694f8d44aef6131 sign Map3DHea
 set-emu800Far-panto lamps light-set-emu800Far-panto cbf29ce484222325
 set-emu800Far-pantoBack lamps light-set-emu800Far-pantoBack cbf29ce484222325
 set-emu800Far-tail lamps light-set-emu800Far-tail e4f9d7d0c9307241 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.476999, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-car lamps light-set-emu900-car 5be871e181cbafd5
-set-emu900-carBack lamps light-set-emu900-carBack 5be871e181cbafd5
-set-emu900-centre lamps light-set-emu900-centre 5be871e181cbafd5
-set-emu900-centreBack lamps light-set-emu900-centreBack 5be871e181cbafd5
-set-emu900-fourth lamps light-set-emu900-fourth 5be871e181cbafd5
-set-emu900-fourthBack lamps light-set-emu900-fourthBack cea09353f2e521f5
-set-emu900-head lamps light-set-emu900-head f9e667afad4cb3c sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.679999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-panto lamps light-set-emu900-panto cea09353f2e521f5
-set-emu900-pantoBack lamps light-set-emu900-pantoBack cea09353f2e521f5
-set-emu900-tail lamps light-set-emu900-tail c4631f67c7b21314 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.679999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900Far-car lamps light-set-emu900Far-car 5be871e181cbafd5
-set-emu900Far-carBack lamps light-set-emu900Far-carBack 5be871e181cbafd5
-set-emu900Far-centre lamps light-set-emu900Far-centre 5be871e181cbafd5
-set-emu900Far-centreBack lamps light-set-emu900Far-centreBack 5be871e181cbafd5
-set-emu900Far-fourth lamps light-set-emu900Far-fourth 5be871e181cbafd5
+set-emu900-car lamps light-set-emu900-car 2f5174acbb68e1a5
+set-emu900-carBack lamps light-set-emu900-carBack 2f5174acbb68e1a5
+set-emu900-centre lamps light-set-emu900-centre 2f5174acbb68e1a5
+set-emu900-centreBack lamps light-set-emu900-centreBack 2f5174acbb68e1a5
+set-emu900-fourth lamps light-set-emu900-fourth 2f5174acbb68e1a5
+set-emu900-fourthBack lamps light-set-emu900-fourthBack cbf29ce484222325
+set-emu900-head lamps light-set-emu900-head 9cb7e1446350a00 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.592999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900-panto lamps light-set-emu900-panto cbf29ce484222325
+set-emu900-pantoBack lamps light-set-emu900-pantoBack cbf29ce484222325
+set-emu900-tail lamps light-set-emu900-tail c7cdfac7b9890498 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.592999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900Far-car lamps light-set-emu900Far-car ea46f3da06efc035
+set-emu900Far-carBack lamps light-set-emu900Far-carBack ea46f3da06efc035
+set-emu900Far-centre lamps light-set-emu900Far-centre ea46f3da06efc035
+set-emu900Far-centreBack lamps light-set-emu900Far-centreBack ea46f3da06efc035
+set-emu900Far-fourth lamps light-set-emu900Far-fourth ea46f3da06efc035
 set-emu900Far-fourthBack lamps light-set-emu900Far-fourthBack cbf29ce484222325
-set-emu900Far-head lamps light-set-emu900Far-head 649d3f809887a86e sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.679999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900Far-head lamps light-set-emu900Far-head 1dfb85e08f0530c9 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.592999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
 set-emu900Far-panto lamps light-set-emu900Far-panto cbf29ce484222325
 set-emu900Far-pantoBack lamps light-set-emu900Far-pantoBack cbf29ce484222325
-set-emu900Far-tail lamps light-set-emu900Far-tail 68c36e4a227be46 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.679999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900Far-tail lamps light-set-emu900Far-tail 3330a82a3a14f279 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.592999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
 set-fiveSectionLRT-head lamps light-set-fiveSectionLRT-head f25d6fddb911a955
 set-fiveSectionLRT-tail lamps light-set-fiveSectionLRT-tail 7242a422a8842841
 set-fourCarMetro-car lamps light-set-fourCarMetro-car cbf29ce484222325

@@ -27,7 +27,7 @@ final class Map3DEMU900Tests: XCTestCase {
             if light {XCTAssertLessThan(m.triangleCount*2,Map3DEMU900.model(role).triangleCount)}
             if !far && !light {XCTAssertLessThanOrEqual(m.triangleCount,role == .ed ? 11506:5400)}
             XCTAssertEqual(role.hasPantograph,role == .epCompressor || role == .epAccessible)
-            // Decision 904's later note: the reduced cab (revision-3) stands on the rail's top like the other cars.
+            // Every car stands on the rail's top.
             XCTAssertEqual(m.minimum.z,0,accuracy:0.00001)
             XCTAssertEqual(m.vertices.count,r.vertices.count)
             for (a,b) in zip(m.vertices,r.vertices) {
@@ -56,27 +56,75 @@ final class Map3DEMU900Tests: XCTestCase {
         }
     }
 
+    /// Decision 2319: the cab's glass is a paint of its own, on the ED alone,
+    /// near and far, from ``Map3DEMU900/cabGlassFrom`` on; the saloon's is
+    /// behind it. At night the saloon's windows are lit and the cab's are not.
+    func testTheCabGlassIsItsOwnAndDarkAtNight() throws {
+        XCTAssertEqual(Map3DEMU900.meshPalette.count, 11)
+        XCTAssertEqual(Map3DEMU900.meshPalette[Map3DEMU900.glassIndex], Map3DEMU900.glass)
+        XCTAssertEqual(Map3DEMU900.meshPalette[Map3DEMU900.cabGlassIndex], Map3DEMU900.glass)
+        let pack = Map3DModelPack.standard, from = Map3DEMU900.cabGlassFrom
+        for name in ["set-emu900-head", "set-emu900-tail", "set-emu900Far-head", "set-emu900Far-tail"] {
+            XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DEMU900.cabReach, name)
+            let nose: Float = name.hasSuffix("head") ? 1 : -1
+            let index = try XCTUnwrap(pack.index(of: name), name), car = pack.models[index]
+            var cab = 0, saloon = 0
+            for first in stride(from: 0, to: car.vertices.count, by: 3) where car.vertices[first].layer == Map3DVertex.trainGlass {
+                let xs = car.vertices[first ..< first + 3].map { $0.x * nose }
+                XCTAssertTrue(xs.allSatisfy { $0 > from } || xs.allSatisfy { $0 < from }, name)
+                if xs[0] > from { cab += 1 } else { saloon += 1 }
+            }
+            XCTAssertGreaterThan(cab, 0, name)
+            XCTAssertGreaterThan(saloon, 0, name)
+            let panes = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)]
+            XCTAssertEqual(panes.triangleCount, saloon, name)
+            XCTAssertTrue(panes.vertices.allSatisfy { $0.x * nose < from }, name)
+        }
+    }
+
+    /// Decision 2319: three doorways a side on every car, two leaves each,
+    /// which come out and slide apart, and stand clear of the dark plate
+    /// behind them while they are shut.
+    func testEveryCarOpensThreeDoublePlugDoorsASide() throws {
+        let pack = Map3DModelPack.standard
+        for role in ["head", "car", "panto", "centre", "fourth", "fourthBack", "centreBack", "pantoBack", "carBack", "tail"] {
+            let name = "set-emu900-\(role)"
+            let doors = try XCTUnwrap(Map3DTrainDoors.definitions[name], name)
+            XCTAssertEqual(doors.filter { $0.side > 0 }.count, 3, name)
+            XCTAssertEqual(doors.filter { $0.side < 0 }.count, 3, name)
+            let rig = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name)
+            XCTAssertEqual(rig.leaves.count, 12, name)
+            XCTAssertFalse(rig.slidesInside, name)
+            for leaf in rig.leaves {
+                XCTAssertEqual(abs(leaf.travel), 0.42 * 1.36, accuracy: 0.0001, name)
+                let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min(), name)
+                let plate = try XCTUnwrap(rig.backings[leaf.side].flatMap { rig.mesh.vertices[$0].map { abs($0.y) }.max() }, name)
+                XCTAssertGreaterThan(inner, plate + 0.01, name)
+            }
+        }
+    }
+
     /// Full-vertex pins protect the delivered near/far/light payload during later integration.
     func testDeliveredNearFarAndLightPayloadPins() {
         let expected: [String: String] = [
-            "emu900-ed": "9cfa1e4d1d1fcfa7",
-            "emu900-ed-light": "e4e1cf66c17356c5",
-            "emu900-emToilet": "ab1be2886baf31e7",
-            "emu900-emToilet-light": "14fc31c85f9a5e81",
-            "emu900-emSIV": "ab1be2886baf31e7",
-            "emu900-emSIV-light": "14fc31c85f9a5e81",
-            "emu900-emCrew": "ab1be2886baf31e7",
-            "emu900-emCrew-light": "14fc31c85f9a5e81",
-            "emu900-epCompressor": "be2e5bef7683f11",
-            "emu900-epCompressor-light": "8b61d5ad1e9bae79",
-            "emu900-epAccessible": "be2e5bef7683f11",
-            "emu900-epAccessible-light": "8b61d5ad1e9bae79",
-            "emu900-ed-far": "e4e1cf66c17356c5",
-            "emu900-emToilet-far": "14fc31c85f9a5e81",
-            "emu900-emSIV-far": "14fc31c85f9a5e81",
-            "emu900-emCrew-far": "14fc31c85f9a5e81",
-            "emu900-epCompressor-far": "8b61d5ad1e9bae79",
-            "emu900-epAccessible-far": "8b61d5ad1e9bae79",
+            "emu900-ed": "fe46cf0d9b8dd02d",
+            "emu900-ed-light": "8123f487f0e985f7",
+            "emu900-emToilet": "96136c71b4fea800",
+            "emu900-emToilet-light": "4fd9968c27624a2e",
+            "emu900-emSIV": "96136c71b4fea800",
+            "emu900-emSIV-light": "4fd9968c27624a2e",
+            "emu900-emCrew": "96136c71b4fea800",
+            "emu900-emCrew-light": "4fd9968c27624a2e",
+            "emu900-epCompressor": "4665f83ca3d8880a",
+            "emu900-epCompressor-light": "b662f51e28a9bec",
+            "emu900-epAccessible": "4665f83ca3d8880a",
+            "emu900-epAccessible-light": "b662f51e28a9bec",
+            "emu900-ed-far": "8123f487f0e985f7",
+            "emu900-emToilet-far": "4fd9968c27624a2e",
+            "emu900-emSIV-far": "4fd9968c27624a2e",
+            "emu900-emCrew-far": "4fd9968c27624a2e",
+            "emu900-epCompressor-far": "b662f51e28a9bec",
+            "emu900-epAccessible-far": "b662f51e28a9bec",
         ]
         for (far, light) in [(false,false),(true,false),(false,true)] {
             for role in Map3DEMU900.Role.allCases {

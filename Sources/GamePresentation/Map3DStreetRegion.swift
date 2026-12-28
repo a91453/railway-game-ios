@@ -86,7 +86,8 @@ public enum Map3DStreetRegion: Sendable, Equatable {
     var hasScooters: Bool { self == .taiwan || self == .hongKong }
 
     /// Decision 802: whether its taxis are Taiwan's yellow (the last of
-    /// ``Map3DStreetLife/carPaints``).
+    /// ``Map3DStreetLife/carPaints``). Decision 2313: Japan's and
+    /// Finland's are the same saloon in their own paints (``Map3DTaxis``).
     var hasYellowTaxis: Bool { self == .taiwan }
 
     /// Decision 802: the pavement beside its roads. Taiwan's and Hong
@@ -159,6 +160,26 @@ public enum Map3DStreetRegion: Sendable, Equatable {
     /// electrification in 1983, so its roads go over or under. (Light rail
     /// has no barriers anywhere: decision 1901.)
     var hasRailwayCrossings: Bool { self != .hongKong }
+
+    /// Decision 2313: how wide a lane of its roads of `kind` is, metres.
+    /// Japan's are the Road Structure Ordinance's (道路構造令 第5条: 3.5,
+    /// 3.25, 3 and 2.75 m by class), Hong Kong's expressways' the planning
+    /// standards' 7.3 m for two lanes.
+    func laneWidth(_ kind: Map3DBaseMap.RoadKind) -> Float {
+        switch (self, kind) {
+        case (.taiwan, .motorway), (.taiwan, .trunk), (.japan, .motorway), (.japan, .trunk): 3.50
+        case (.hongKong, .motorway), (.hongKong, .trunk): 3.65
+        case (.finland, .motorway), (.finland, .trunk): 3.75
+        case (.taiwan, .primary), (.taiwan, .secondary), (.japan, .primary), (.japan, .secondary): 3.25
+        case (.hongKong, .primary), (.hongKong, .secondary): 3.40
+        case (.finland, .primary), (.finland, .secondary): 3.50
+        case (.taiwan, .tertiary), (.taiwan, .minor), (.japan, .tertiary), (.japan, .minor): 3.00
+        case (.hongKong, .tertiary), (.hongKong, .minor): 3.40
+        case (.finland, .tertiary), (.finland, .minor): 3.25
+        case (.taiwan, .service): 2.80
+        case (.hongKong, .service), (.japan, .service), (.finland, .service): 2.75
+        }
+    }
 
     /// Decision 846's third later note: whether a street name sign stands
     /// at the corner of its junctions (Finland's blue plate with white

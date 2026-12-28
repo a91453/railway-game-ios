@@ -493,7 +493,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
             RealLineDualGroundTests.game(.kansai, flat: false, everything: true),
             [
                 ("jrwest:HRK", "33b301ac1e4390d2"),
-                ("nankai:NKA", "ee733df2dff90b83"),
+                ("nankai:NKA", "183b371f701715ff"),
                 ("osakametro:M", "5b9bbfe04b4b850d"),
                 ("tokaidoshinkansen:TK", "456724fc9bd591f"),
             ],

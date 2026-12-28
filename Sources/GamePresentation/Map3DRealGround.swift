@@ -315,7 +315,7 @@ extension Map3DScene.Builder {
                 // Decision 920's later note: a one-way road has no centre
                 // line, its lanes white broken lines.
                 if road.oneway {
-                    for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets) {
+                    for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets, kind: road.kind) {
                         addStrip(dash, bounds: road.bounds, width: Float(Map3DRoadMarkings.laneLineWidth), lift: Self.centreLineLift, color: Self.paint,
                                  paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
                     }
@@ -1306,8 +1306,10 @@ extension Map3DScene.Builder {
             for instance in props[key] ?? [] {
                 if lamps.contains(instance.model) {
                     addLampPool(instance)
+                    addLampLens(instance, Map3DLampLens.street)
                 } else if instance.model == japanese {
                     addLampPool(instance, reach: Map3DJapanStreet.lampReach)
+                    addLampLens(instance, Map3DLampLens.japanesePole)
                 } else if instance.model == double {
                     addLampPool(instance, reach: Self.doubleLampReach)
                     addLampPool(instance, reach: -Self.doubleLampReach)
@@ -1320,6 +1322,22 @@ extension Map3DScene.Builder {
     /// light's heads are from its pole, metres (each arm 1.5–2.0 m, the
     /// studio's model 2.46 m to each head's end).
     static let doubleLampReach: Float = 2.25
+
+    /// Decision 2313: the lit face under the head of a street light whose
+    /// light is not the warm white its model has.
+    private mutating func addLampLens(_ instance: Map3DInstance, _ lens: Map3DLampLens?) {
+        let light = Map3DLampLight(of: instance)
+        guard light != .warmLED, let lens else { return }
+        let corners = lens.corners(of: instance)
+        let kept = target
+        target = .near
+        defer { target = kept }
+        mesh(at: Map3DPoint(instance.transform[12], instance.transform[13], instance.transform[14])) {
+            let first = $0.vertices.count
+            $0.addFacet(corners.reversed(), color: light.head)
+            $0.makeGlowing(from: first)
+        }
+    }
 
     private mutating func addLampPool(_ instance: Map3DInstance, reach: Float = Map3DProp.lampReach) {
         let t = instance.transform
@@ -1342,7 +1360,7 @@ extension Map3DScene.Builder {
         }
         let centre = poolPoint(under), onGroundRing = ring.map(poolPoint)
         shadow(at: key(of: foot), size: 4 * Self.lampPoolRadius) {
-            $0.addPool(centre: centre, ring: onGroundRing, colour: Map3DProp.lampLight, strength: Self.lampPoolStrength)
+            $0.addPool(centre: centre, ring: onGroundRing, colour: Map3DLampLight(of: instance).colour, strength: Self.lampPoolStrength)
         }
     }
 
@@ -1429,7 +1447,7 @@ extension Map3DScene.Builder {
                                 // STREET-FURNITURE-FOOT: on what is drawn in the middle.
                                 guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                                 props[key(of: foot), default: []].append(.prop(double, at: foot, forward: Map3DPoint(Float(along.x), 0, Float(along.z)),
-                                                                               scale: 1, tint: Map3DColor.rgb(0xFFFFFF)))
+                                                                               scale: 1, tint: look.streets.lampLight(road.kind, at: seed).head))
                                 continue
                             }
                             let out = rule.offset(width) * side
@@ -1458,6 +1476,9 @@ extension Map3DScene.Builder {
                             var drawnModel = model
                             var scale: Float = 1
                             var tint = Map3DColor.rgb(0xFFFFFF)
+                            // Decision 2313: the light it gives, by the region
+                            // and the stretch of road.
+                            if rule.prop == .lamp || japanese != nil { tint = look.streets.lampLight(road.kind, at: seed).head }
                             if rule.prop == .tree {
                                 let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72), sized = Map3DNatureTrees.sizesTrees(look)
                                 if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,

@@ -16,7 +16,7 @@ import kotlin.math.abs
  * - Road & waterway strips (`addStrip`, `uncovered`, `addStripJoin`, `merged`,
  *   `raisedCuts`, `bends`, `splits`, `take`, `clipSegment`)
  * - Street furniture (`PropRule`, `propRules`, `Carriageways`, `carriageways`,
- *   `addLampPools`, `addLampPool`, `addStreetProps`, `junctions`, `junctionKey`,
+ *   `addLampPools`, `addLampLens`, `addLampPool`, `addStreetProps`, `junctions`, `junctionKey`,
  *   `removeProps`, `removePropsOnLandmarks`)
  * - Water & land cover point-in-polygon queries (`isOverWater`, `isInside`).
  *
@@ -110,6 +110,9 @@ internal object Map3DRealGroundEngine {
     const val LAMP_POOL_RADIUS: Float = 9f
     const val LAMP_POOL_STRENGTH: Float = 0.55f
 
+    /** How long a stretch of one light is, as a power of two of half metres: 128 m (`Map3DStreetRegion.lampStretchBits`). */
+    const val LAMP_STRETCH_BITS: Int = 8
+
     /** Far detail sizing constants (`Map3DFarDetail`). */
     const val FAR_DETAIL_SIDEWALKS: Float = 10f
     const val FAR_DETAIL_CENTRE_LINES: Float = 6f
@@ -135,6 +138,12 @@ internal object Map3DRealGroundEngine {
     val COLOR_CENTRE_LINE: UInt = rgb(0xFFC86Bu)
     val COLOR_PAINT: UInt = rgb(0xFFFFFFu)
     val COLOR_LAMP_LIGHT: UInt = rgb(0xFFE3B0u)
+
+    /** `Map3DLook.colour(Map3DProp.lampLight)`: the warm white's lit head. */
+    val COLOR_LAMP_WARM_HEAD: UInt = rgb(0xFFC86Bu)
+    val COLOR_LAMP_COOL_WHITE: UInt = rgb(0xD9EDFFu)
+    val COLOR_LAMP_SODIUM_POOL: UInt = rgb(0xFFB62Bu)
+    val COLOR_LAMP_SODIUM_HEAD: UInt = rgb(0xFFA01Au)
     val COLOR_NATURE_NEUTRAL_TINT: UInt = rgb(0x6F9B6Cu)
 
     /** Street tree greens after `Map3DLook.colour` (`Map3DProp.greens`). */
@@ -321,6 +330,68 @@ internal object Map3DRealGroundEngine {
         val hasFinnishFurniture: Boolean get() = this == FINLAND
         val hasJapaneseFurniture: Boolean get() = this == JAPAN
         val sidewalk: UInt get() = COLOR_SIDEWALK
+
+        /** Exact port of `Map3DStreetRegion.mainLampLight` (decision 2313). */
+        val mainLampLight: LampLight get() = if (this == JAPAN) LampLight.COOL_LED else LampLight.WARM_LED
+
+        /** Exact port of `Map3DStreetRegion.sodiumShare(_:)`: the share of its stretches of road still lit by sodium lamps. */
+        fun sodiumShare(kind: RoadKind): Float = when (this) {
+            TAIWAN, HONG_KONG -> 0.10f
+            JAPAN -> if (kind == RoadKind.MOTORWAY || kind == RoadKind.TRUNK) 0.10f else 0.04f
+            FINLAND -> 0f
+        }
+
+        /** Exact port of `Map3DStreetRegion.lampLight(_:at:)`: [x] and [z] in half metres of the map. */
+        fun lampLight(kind: RoadKind, x: Int, z: Int): LampLight {
+            val draw = map3DRandom(x shr LAMP_STRETCH_BITS, z shr LAMP_STRETCH_BITS, salt = 2_313 + kind.rawValue)
+            return if (draw < sodiumShare(kind)) LampLight.SODIUM else mainLampLight
+        }
+    }
+
+    /** Exact port of `Map3DLampLight` (decision 2313): the light a street light gives. */
+    enum class LampLight(val kelvin: Int, val colour: UInt, val head: UInt) {
+        WARM_LED(3_000, COLOR_LAMP_LIGHT, COLOR_LAMP_WARM_HEAD),
+        COOL_LED(4_500, COLOR_LAMP_COOL_WHITE, COLOR_LAMP_COOL_WHITE),
+        SODIUM(2_100, COLOR_LAMP_SODIUM_POOL, COLOR_LAMP_SODIUM_HEAD);
+
+        companion object {
+            /** The light of a street light placed with a [head] as its tint; any other tint's, the warm white. */
+            fun of(instance: PropInstance): LampLight = entries.firstOrNull { light ->
+                fun channel(shift: Int): Float = ((light.head shr shift) and 0xFFu).toFloat() / 255f
+                instance.stripeR == channel(0) && instance.stripeG == channel(8) && instance.stripeB == channel(16)
+            } ?: WARM_LED
+        }
+    }
+
+    /** Exact port of `Map3DLampLens` (decision 2313): the lit underside of a street light's model, in the model's space. */
+    data class LampLens(val minX: Float, val minY: Float, val maxX: Float, val maxY: Float, val height: Float) {
+        /** The face as [instance] stands, its corners in the scene. */
+        fun corners(instance: PropInstance): List<Point> {
+            val t = instance.transform
+            fun corner(x: Float, y: Float): Point = Point(
+                t[0] * x + t[4] * y + t[8] * height + t[12],
+                t[1] * x + t[5] * y + t[9] * height + t[13],
+                t[2] * x + t[6] * y + t[10] * height + t[14],
+            )
+            return listOf(corner(minX, minY), corner(maxX, minY), corner(maxX, maxY), corner(minX, maxY))
+        }
+
+        companion object {
+            const val BELOW: Float = 0.03f
+            const val WIDER: Float = 0.04f
+
+            /** The lens of a model whose glowing vertices stand at [lit]; none for a model with no light. */
+            fun of(lit: List<Point>): LampLens? {
+                if (lit.isEmpty()) return null
+                return LampLens(
+                    minX = lit.minOf { it.x } - WIDER,
+                    minY = lit.minOf { it.y } - WIDER,
+                    maxX = lit.maxOf { it.x } + WIDER,
+                    maxY = lit.maxOf { it.y } + WIDER,
+                    height = lit.minOf { it.z } - BELOW,
+                )
+            }
+        }
     }
 
     enum class PropKind { TREE, LAMP, POLE }
@@ -1348,6 +1419,9 @@ internal object Map3DRealGroundEngine {
         val strength: Float,
     )
 
+    /** The lit face under a street light's head (`addLampLens`): seen from below, glowing in [colour]. */
+    data class LensEmit(val key: ChunkKey, val corners: List<Point>, val colour: UInt)
+
     data class RoadBedTop(val height: Float, val on: Point2D, val wayX: Double, val wayZ: Double)
 
     data class PropFreePlan(val holds: (Point) -> Boolean)
@@ -1374,6 +1448,10 @@ internal object Map3DRealGroundEngine {
         val finlandDoubleLampModel: Int? get() = null
         val japanPoleModels: Map<JapanPoleKind, Int> get() = emptyMap()
         val natureTreeModels: Map<NatureTreeSpecies, Int> get() = emptyMap()
+
+        /** `Map3DLampLens.street` and `.japanesePole`, from the lamp models' glowing vertices ([LampLens.of]). */
+        val streetLampLens: LampLens? get() = null
+        val japanPoleLampLens: LampLens? get() = null
         val standsByTheTrack: Set<Int> get() = emptySet()
         val propFreePlans: List<PropFreePlan> get() = emptyList()
 
@@ -1399,6 +1477,8 @@ internal object Map3DRealGroundEngine {
             Point(at.x.toFloat(), drawnGround(at.x.toFloat(), at.z.toFloat()), at.z.toFloat())
 
         fun centreLinePieces(roads: List<Road>, number: Int): List<List<Point2D>> = listOf(roads[number].points)
+
+        /** A one-way road's lane lines: `Map3DRoadMarkingsEngine.laneLines` with the road's region and kind (decision 2313). */
         fun laneLineDashes(roads: List<Road>, number: Int): List<List<Point2D>> = emptyList()
         fun prepareRoadBedAndBridges(map: BaseMap) {}
         fun onRoadBridges(roads: List<Road>) {}
@@ -1422,6 +1502,7 @@ internal object Map3DRealGroundEngine {
         val meshes: MutableList<FlatMeshEmit> = ArrayList()
         val props: MutableMap<ChunkKey, MutableList<PropInstance>> = LinkedHashMap()
         val pools: MutableList<PoolEmit> = ArrayList()
+        val lenses: MutableList<LensEmit> = ArrayList()
         var sizing: Float? = null
 
         fun key(of: Point): ChunkKey = ChunkKey(
@@ -2373,14 +2454,24 @@ internal object Map3DRealGroundEngine {
                 for (instance in props[k].orEmpty()) {
                     if (instance.model in lamps) {
                         addLampPool(instance, LAMP_REACH)
+                        addLampLens(instance, hooks.streetLampLens)
                     } else if (instance.model == japanese) {
                         addLampPool(instance, JAPAN_POLE_LAMP_REACH)
+                        addLampLens(instance, hooks.japanPoleLampLens)
                     } else if (instance.model == doubleModel) {
                         addLampPool(instance, DOUBLE_LAMP_REACH)
                         addLampPool(instance, -DOUBLE_LAMP_REACH)
                     }
                 }
             }
+        }
+
+        /** Exact port of `Map3DScene.Builder.addLampLens(_:_:)` (decision 2313): none for the warm white its model has. */
+        private fun addLampLens(instance: PropInstance, lens: LampLens?) {
+            val light = LampLight.of(instance)
+            if (light == LampLight.WARM_LED || lens == null) return
+            val t = instance.transform
+            lenses.add(LensEmit(key(Point(t[12], t[13], t[14])), lens.corners(instance).asReversed(), light.head))
         }
 
         /** Exact port of `Map3DScene.Builder.addLampPool(_:reach:)`. */
@@ -2412,7 +2503,7 @@ internal object Map3DRealGroundEngine {
             }
             val centre = poolPoint(under)
             val onGroundRing = ring.map(::poolPoint)
-            pools.add(PoolEmit(key(foot), 4f * LAMP_POOL_RADIUS, centre, onGroundRing, COLOR_LAMP_LIGHT, LAMP_POOL_STRENGTH))
+            pools.add(PoolEmit(key(foot), 4f * LAMP_POOL_RADIUS, centre, onGroundRing, LampLight.of(instance).colour, LAMP_POOL_STRENGTH))
         }
 
         /** Exact port of `Map3DScene.Builder.addStreetProps(_:)`. */
@@ -2499,7 +2590,13 @@ internal object Map3DRealGroundEngine {
                                         }
                                         val foot = hooks.furnitureFoot(Point2D(x, z), onDeck = road.bridgeLevel > 0) ?: continue
                                         props.getOrPut(key(foot)) { ArrayList() }.add(
-                                            PropInstance.prop(divided.first, foot, Point(alongX.toFloat(), 0f, alongZ.toFloat()), 1f, COLOR_PAINT),
+                                            PropInstance.prop(
+                                                divided.first,
+                                                foot,
+                                                Point(alongX.toFloat(), 0f, alongZ.toFloat()),
+                                                1f,
+                                                streets.lampLight(road.kind, seedX, seedZ).head,
+                                            ),
                                         )
                                         continue
                                     }
@@ -2528,6 +2625,9 @@ internal object Map3DRealGroundEngine {
                                 var drawnModel = model
                                 var scale = 1f
                                 var tint = COLOR_PAINT
+                                if (rule.prop == PropKind.LAMP || japanese != null) {
+                                    tint = streets.lampLight(road.kind, seedX, seedZ).head
+                                }
                                 if (rule.prop == PropKind.TREE) {
                                     val sizeRandom = map3DRandom(seedX, seedZ, salt = 72)
                                     val sized = streets == StreetRegion.TAIWAN && !snow

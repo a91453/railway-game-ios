@@ -5,8 +5,8 @@ import XCTest
 
 /// Decision 2236: Sky Gate Bridge R to Kansai Airport: the studio's four pieces
 /// as they were passed, laid as its table lays them and closed at every joint;
-/// JR's two tracks level on the lower deck whichever line is bought first,
-/// with room for a train and its wires; Nankai's viaduct left beside it; the
+/// the two tracks JR and Nankai share (decision 2305) level on the lower deck
+/// whichever line is bought first, with room for a train and its wires; the
 /// map's road on the upper deck; and a line bought before it left as it was.
 @MainActor
 final class Map3DSkyGateBridgeTests: XCTestCase {
@@ -84,12 +84,13 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         XCTAssertLessThan(worst, 0.01)
     }
 
-    /// JR's Kansai Airport Line, once bought, on the lower deck from end to
-    /// end: level, both its tracks between the barriers, nothing of the
-    /// bridge in the space a train and its wires take; with the Haruka, and
-    /// with Nankai's line before or after it.
-    func testJRsTrainsRunOnItsLowerDeck() throws {
-        for order in Self.orders where order.contains("jrwest:S") {
+    /// JR's Kansai Airport Line or Nankai's Airport Line, once bought, on the
+    /// lower deck from end to end: level, two tracks between the barriers,
+    /// nothing of the bridge in the space a train and its wires take; with the
+    /// Haruka too, and the same two tracks for both companies (decision 2305),
+    /// whichever is bought first.
+    func testTheTrainsRunOnItsLowerDeck() throws {
+        for order in Self.orders where !order.isEmpty {
             let game = try Self.game(order)
             let deck = try XCTUnwrap(game.builder.skyGateDeck, "\(order): the bridge does not stand")
             let solid = Self.Solid(game.builder.skyGateBridge(frame: game.frame))
@@ -129,8 +130,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         }
     }
 
-    /// It stands with nothing bought and with only Nankai's line, whose own
-    /// viaduct runs beside it; in full close by and from afar, its straight
+    /// It stands with nothing bought and with only Nankai's line; in full close by and from afar, its straight
     /// truss spans one shared mesh, its feet and its lamps' tops over the sea
     /// where the studio has them; and the game draws its rails on it, their
     /// beds down to its floor, and none of its own viaduct.
@@ -175,9 +175,10 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
     /// The map's two carriageways run on the upper deck from end to end, a
     /// little over it, within its edges and on their own sides, with no pier of
     /// the road's under them, and go on past its ends, at Rinku Town over the
-    /// railway until it is out from under them.
+    /// railway until it is out from under them, and over Nankai's tracks too,
+    /// which come under it farther back (decision 2305).
     func testTheRoadRunsOnItsUpperDeck() throws {
-        for order in [[], ["jrwest:R", "jrwest:S"]] {
+        for order in [[], ["jrwest:R", "jrwest:S"], ["jrwest:R", "jrwest:S", "nankai:NK", "nankai:NKA"]] {
             let game = try Self.game(order), deck = try XCTUnwrap(game.builder.skyGateDeck)
             var builder = game.builder
             let before = try Self.map(game), map = before.carried(on: deck)
@@ -190,7 +191,7 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
                     for step in 0...steps {
                         let share = Double(step) / Double(steps), p = Map3DBaseMap.Point(x: a.x + (b.x - a.x) * share, z: a.z + (b.z - a.z) * share)
                         let at = deck.place(Map3DPoint(Float(p.x), 0, Float(p.z)))
-                        if at.along > -200, at.along < -1, abs(at.across) < 30 {
+                        if at.along > -430, at.along < -1, abs(at.across) < 30 {
                             let top = builder.drawnGround(x: Float(p.x), z: Float(p.z)) + builder.pieceRise(bridges, piece: piece, at: p)
                             lowest = min(lowest, top)
                         }
@@ -209,9 +210,9 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
             print("DECISION-2236 \(order) the road up to \(off) m off its height, before it down to \(lowest) m; past the airport's end \(ends)")
             for (side, found) in covered { XCTAssertEqual(found.count, Int(deck.length / 20) + 1, accuracy: 1, "\(side)") }
             XCTAssertLessThan(off, 0.05)
-            // JR's rails are 12.2 m up there: a train's 4.1 m and the road's
-            // girder under its top.
-            XCTAssertGreaterThan(lowest, 18.2)
+            // Nankai's rails are up to 14.87 m there: a train and its wires'
+            // 6.4 m and the road's girder under its top.
+            XCTAssertGreaterThan(lowest, 14.87 + 6.4 + Map3DElevatedLook.roadBridge.girderDepth)
             XCTAssertEqual(Set(ends.map { $0.0.across > 0 }).count, 2)
             XCTAssertFalse(map.groundRoads.contains { road in
                 road.kind == .motorway && road.points.contains { p in

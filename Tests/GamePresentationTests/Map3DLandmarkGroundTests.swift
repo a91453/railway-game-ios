@@ -406,6 +406,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // after the lines beside them are bought
         // (`Map3DHongKongTowerVillagesPortTests`).
         "hk-landmark-nina-tower", "hk-landmark-tsang-tai-uk",
+        // Decision 2321, Tamsui's Lover's Bridge (`sink` 3 m) and Suita's
+        // brewery (`sink` 6 m): this measure reads the bridge's northern
+        // quay before it is levelled with the water, and the slope the
+        // brewery's halls stand across, 4.8 m from end to end. As the map
+        // draws them the ground is 0.29 m or more under the bridge's paving
+        // and stairs, and 2.6 m or more under every pane of the brewery, which
+        // has no yard of its own (`Map3DDecision2321LandmarksTests`).
+        "tw-landmark-tamsui-lovers-bridge", "jp-landmark-suita-brewery",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

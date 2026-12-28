@@ -240,6 +240,19 @@ public enum Map3DPalette {
     /// Decision 1083 (`SMALLSF-NIGHT-GLOW`): warm amber ground glow pool cast
     /// ahead of running train headlights after dark.
     public static let amberHeadlightPool = Map3DColor.rgb(0xFFC266)
+    /// Decision 2313: the street lights that are not the warm white every
+    /// map had (`Map3DProp.lampLight`, which stands for 3000 K): that
+    /// colour times how a black body's red, green and blue at the lamp's
+    /// temperature differ from its at 3000 K, the brightest channel at 255.
+    /// Japan's 4500 K LED, a cool white: its lit head and its pool on the
+    /// ground.
+    public static let lampCoolWhite = Map3DColor.rgb(0xD9EDFF)
+    /// Decision 2313: the pool on the ground of a 2100 K high-pressure
+    /// sodium lamp, on the stretches of road in Taiwan, Hong Kong and Japan
+    /// whose lights have not been changed yet...
+    public static let lampSodiumPool = Map3DColor.rgb(0xFFB62B)
+    /// ...and that lamp's lit head, a deeper orange than its pool.
+    public static let lampSodiumHead = Map3DColor.rgb(0xFFA01A)
 
     /// Row house walls: `city_world_reference`'s shophouse palette (white
     /// 4, #F2E2D6 2, #E0D0C8 1, #D6C2B0 1) and four tile colours common in

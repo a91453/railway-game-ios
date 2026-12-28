@@ -256,6 +256,31 @@ public enum Map3DWetSurface {
         return most * wet * (1 - kept * night) * (1 + (nightShare - 1) * night)
     }
 
+    /// Decision 2313: how a road under a street light gives its light back.
+    public struct LampReflection: Equatable, Sendable {
+        /// The light's own colour, dry, wet or under snow.
+        public let colour: UInt32
+        /// How much of the light a wet road mirrors toward the eye, 0 to 1.
+        public let mirror: Float
+        /// How much of it the ground scatters every way, 0 to 1.
+        public let scatter: Float
+    }
+
+    /// Decision 2313: a road's reflection of a street light `light` (the
+    /// region's, ``Map3DStreetRegion/mainLampLight``, or an old stretch's
+    /// sodium; with none told, the warm white every map had), `wet` and
+    /// under `snow` 0 to 1. Snow mirrors nothing and scatters most of the
+    /// light, so a street under it is lit softly.
+    public static func lampReflection(_ light: Map3DLampLight = .warmLED, wet: Float, snow: Float = 0) -> LampReflection {
+        let wet = min(max(wet, 0), 1), snow = min(max(snow, 0), 1)
+        let dry = roadScatter * (1 - smoothDarkening * nightShare * wet)
+        return LampReflection(colour: light.colour, mirror: sheenShare * wet * (1 - snow), scatter: dry + (snowScatter - dry) * snow)
+    }
+
+    /// How much light asphalt and fresh snow scatter (their albedos).
+    static let roadScatter: Float = 0.12
+    static let snowScatter: Float = 0.80
+
     /// How much of the sky a wet smooth face mirrors, 0 to 1, seen at
     /// `cosine` of the angle from straight on.
     public static func sheen(wet: Float, cosine: Float) -> Float {

@@ -793,7 +793,8 @@ struct Map3DRoadMarkings {
     }
 
     /// Decision 920's later note (the owner: 「我記得一堆單行道你都畫
-    /// 雙向」): a one-way road's lanes, one each 3.2 m (one to three), and
+    /// 雙向」): a one-way road's lanes (one to three; decision 2313: by the
+    /// region's and the road's lane width, 3.2 m where neither is told), and
     /// the white broken lines between them (道路交通標誌標線號誌設置規則
     /// 第 182 條, 車道線: 10 cm, 4 m painted and 6 m left out; Japan's
     /// 車線境界線 on an ordinary road, 区画線及び道路標示に関する命令
@@ -804,11 +805,31 @@ struct Map3DRoadMarkings {
     }
     static func lanes(oneWayWidth width: Double) -> Int { max(1, min(3, Int(width / 3.2))) }
 
+    /// Decision 2313: how much of a lane a road may be short of its last
+    /// one and still have it, each a little narrower: Finland's 11 m
+    /// carriageway is three lanes (of 3.67 m, not 3.75), not two of 5.5 m.
+    static let laneShortfall = 0.15
+
+    /// Decision 2313: the lanes of a one-way road of `kind` in `region`,
+    /// `width` metres wide, and how wide each is: the region's
+    /// (``Map3DStreetRegion/laneWidth(_:)``), or the road's share of it
+    /// where that is less. What they leave of the road is its shoulders'.
+    static func lanes(oneWayWidth width: Double, region: Map3DStreetRegion, kind: Map3DBaseMap.RoadKind) -> (count: Int, width: Double) {
+        let lane = Double(region.laneWidth(kind))
+        let count = max(1, min(3, Int(width / lane + laneShortfall)))
+        return (count, min(lane, width / Double(count)))
+    }
+
     /// Decision 920's later note: the dashes of the lane lines of a
     /// one-way road `width` metres wide along its middle line `points`.
-    static func laneLines(along points: [Map3DBaseMap.Point], width: Double, region: Map3DStreetRegion = .taiwan) -> [[Map3DBaseMap.Point]] {
+    /// Decision 2313: with its `kind`, its lanes as wide as the region's;
+    /// without, one each 3.2 m, sharing the whole width.
+    static func laneLines(along points: [Map3DBaseMap.Point], width: Double, region: Map3DStreetRegion = .taiwan,
+                          kind: Map3DBaseMap.RoadKind? = nil) -> [[Map3DBaseMap.Point]] {
         let (laneDash, laneGap) = laneDashAndGap(region)
-        let period = laneDash + laneGap, lanes = lanes(oneWayWidth: width)
+        let plain = lanes(oneWayWidth: width)
+        let (lanes, laneWidth) = kind.map { Self.lanes(oneWayWidth: width, region: region, kind: $0) } ?? (plain, width / Double(plain))
+        let period = laneDash + laneGap
         guard lanes > 1, points.count >= 2 else { return [] }
         var dashes: [[Map3DBaseMap.Point]] = []
         // Each straight piece on its own, its dashes where the map's own
@@ -822,7 +843,7 @@ struct Map3DRoadMarkings {
             let along = (x: (b.x - a.x) / length, z: (b.z - a.z) / length), left = (x: along.z, z: -along.x)
             let start = a.x * along.x + a.z * along.z, end = start + length
             for line in 1..<lanes {
-                let offset = -width / 2 + Double(line) * width / Double(lanes)
+                let offset = (Double(line) - Double(lanes) / 2) * laneWidth
                 // The foot of the shifted line nearest the origin, and a
                 // point `s` metres along from it.
                 let across = a.x * left.x + a.z * left.z + offset
@@ -1088,11 +1109,15 @@ struct Map3DRoadMarkings {
                 // Two lanes each way on a road this wide, the inner one
                 // through and left (decision 732: through and right in
                 // Hong Kong).
-                // Decision 920: a one-way road's lanes, one each 3.2 m.
-                let lanes = arm.oneway ? Self.lanes(oneWayWidth: incoming.width) : half >= 5 ? 2 : 1, lane = incoming.width / Double(lanes)
+                // Decision 920: a one-way road's lanes; decision 2313: as
+                // wide as the region's, in the middle of the road.
+                let oneWay = Self.lanes(oneWayWidth: incoming.width, region: region, kind: arm.kind)
+                let lanes = arm.oneway ? oneWay.count : half >= 5 ? 2 : 1
+                let lane = arm.oneway ? oneWay.width : incoming.width / Double(lanes)
+                let first = incoming.start + (incoming.width - lane * Double(lanes)) / 2
                 for index in 0..<lanes {
                     marks.append(Mark(kind: .arrow(left: lanes > 1 && index == 0, mirrored: region.keepsLeft),
-                                      centre: moved(place.point, right(way), incoming.start + (Double(index) + 0.5) * lane),
+                                      centre: moved(place.point, right(way), first + (Double(index) + 0.5) * lane),
                                       along: way, length: Self.arrowLength, width: Self.arrowWidth, onDeck: arm.onDeck))
                 }
             }
