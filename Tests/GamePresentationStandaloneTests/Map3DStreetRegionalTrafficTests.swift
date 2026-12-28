@@ -266,7 +266,7 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
 
     func testTheStreetsAtEachDensity() throws {
         var signalled = try lane(seed: 5, perHundred: 3)
-        signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
+        signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0, kind: .primary)]
         signalled.schedules = Map3DStreetLife.schedules(of: signalled)
         var life = Map3DStreetLife()
         life.lanes = [signalled]
@@ -329,7 +329,7 @@ final class Map3DStreetRegionalTrafficTests: XCTestCase {
     @MainActor
     func testTheStreetsKeptForTheFrames() async throws {
         var signalled = try lane(seed: 5, perHundred: 3)
-        signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0)]
+        signalled.stops = [Map3DStreetLife.Stop(at: 1_000, direction: 1, road: .main, group: 0, kind: .primary)]
         signalled.schedules = Map3DStreetLife.schedules(of: signalled)
         var life = Map3DStreetLife()
         life.lanes = [signalled, try lane(seed: 6, perHundred: 3)]

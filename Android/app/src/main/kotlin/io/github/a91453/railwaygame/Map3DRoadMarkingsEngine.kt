@@ -37,11 +37,12 @@ internal object Map3DRoadMarkingsEngine {
     const val STOP_DEPTH: Double = 0.4
     const val CROSSWALK_PITCH: Double = 0.8
 
-    const val SCOOTER_BOX_DEPTH: Double = 3.0
+    /** Decision 2351: as deep as two rows of scooters with the stop line behind it, on the arms the queue has one on. */
+    const val SCOOTER_BOX_DEPTH: Double = 4.0
     const val SCOOTER_BOX_FRONT: Double = 0.2
     const val SCOOTER_BOX_SIDE: Double = 0.15
-    const val SCOOTER_BOX_HALF: Double = 4.0
 
+    const val TURN_BOX_HALF: Double = 4.0
     const val TURN_BOX_DEPTH: Double = 2.0
     const val TURN_BOX_WIDTH: Double = 3.0
     const val TURN_BOX_GAP: Double = 0.5
@@ -167,7 +168,8 @@ internal object Map3DRoadMarkingsEngine {
 
     data class Walk(val foot: Point, val facing: Point, val road: SignalRoad, val group: Int)
 
-    data class Stop(val point: Point, val along: Point, val road: SignalRoad, val group: Int)
+    /** Where an approach's traffic stops for its signal, the way it goes, and its road's class, which the scooter box goes by. */
+    data class Stop(val point: Point, val along: Point, val road: SignalRoad, val group: Int, val kind: RoadKind)
 
     data class Crossing(val centre: Point, val out: Point, val half: Double, val road: SignalRoad, val group: Int)
 
@@ -1041,6 +1043,19 @@ internal object Map3DRoadMarkingsEngine {
         }
     }
 
+    /**
+     * Decision 2351: how far out of a junction an approach's paint is: the crossing's middle, the first line before it
+     * (the scooter box's front, or the cars' stop line where there is none) and the middle of the cars' stop line.
+     */
+    data class Approach(val crosswalk: Double, val front: Double, val stop: Double)
+
+    /** An approach's paint where the crossing roads' kerbs are [clear] metres out, a scooter box ahead of the cars where [boxed]. */
+    fun approach(clear: Double, boxed: Boolean): Approach {
+        val crosswalk = clear + KERB_GAP + CROSSWALK_DEPTH / 2.0
+        val front = crosswalk + CROSSWALK_DEPTH / 2.0 + STOP_GAP
+        return Approach(crosswalk, front, front + (if (boxed) SCOOTER_BOX_DEPTH else 0.0) + STOP_DEPTH / 2.0)
+    }
+
     private fun addJunction(
         target: RoadMarkings,
         arms: List<Arm>,
@@ -1085,10 +1100,8 @@ internal object Map3DRoadMarkingsEngine {
                 if (merged && dot(outs[number], outs[other]) > 0.9) continue
                 clear = SwiftMath.max(clear, crossing.half / sine)
             }
-            val crosswalk = clear + KERB_GAP + CROSSWALK_DEPTH / 2.0
-            val boxed = region.hasScooterBoxes && arm.half >= SCOOTER_BOX_HALF
-            val front = crosswalk + CROSSWALK_DEPTH / 2.0 + STOP_GAP
-            val stop = front + (if (boxed) SCOOTER_BOX_DEPTH else 0.0) + STOP_DEPTH / 2.0
+            val boxed = Map3DTrafficSignalQueueEngine.hasScooterBox(arm.kind, isRamp = false, region)
+            val (crosswalk, front, stop) = approach(clear, boxed)
             val arrow = stop + STOP_DEPTH / 2.0 + ARROW_GAP + ARROW_LENGTH / 2.0
             val length = arm.length
             val cut = SwiftMath.min(length, crosswalk + CROSSWALK_DEPTH / 2.0)
@@ -1210,7 +1223,7 @@ internal object Map3DRoadMarkingsEngine {
                     }
                 }
             }
-            if (boxed && outs.indices.any { it != number && abs(dot(outs[it], outs[number])) < 0.7 }) {
+            if (region.hasScooterBoxes && arm.half >= TURN_BOX_HALF && outs.indices.any { it != number && abs(dot(outs[it], outs[number])) < 0.7 }) {
                 val turnPos = crosswalk - CROSSWALK_DEPTH / 2.0 - TURN_BOX_GAP - TURN_BOX_DEPTH / 2.0
                 val box = arm.place(turnPos)
                 if (box != null) {
@@ -1262,7 +1275,7 @@ internal object Map3DRoadMarkingsEngine {
                 }
             }
             target.signals.add(Signal(moved(line.point, right(toward(line.out)), kerb), way, road, group))
-            target.stops.add(Stop(line.point, way, road, group))
+            target.stops.add(Stop(line.point, way, road, group, arm.kind))
             target.crossings.add(
                 Crossing(zebra.point, zebraOut, half, if (road == SignalRoad.MAIN) SignalRoad.CROSS else SignalRoad.MAIN, group),
             )

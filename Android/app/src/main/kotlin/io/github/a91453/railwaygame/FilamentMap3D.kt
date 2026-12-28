@@ -630,6 +630,17 @@ fun FilamentMap3D(
             controller.markRegionalLandmarksNeeded()
         }
     }
+    // Decision 2357: the pack's tallest landmarks past that land, each by its far model.
+    LaunchedEffect(controller, regionalLandmarks, sceneMesh != null, landmarkFrame?.originKey) {
+        val landmarks = regionalLandmarks ?: return@LaunchedEffect
+        if (sceneMesh == null || landmarkFrame == null || landmarks.skyline.isEmpty()) return@LaunchedEffect
+        fun mayLoad() = runtimeGuard?.state?.value?.memoryDegraded != true &&
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        val meshes = if (!mayLoad()) null else withContext(Dispatchers.IO) {
+            landmarks.loadMeshes(landmarks.skyline.mapTo(HashSet()) { Map3DSkylineBeaconsEngine.MESH_PREFIX + it.name })
+        }
+        if (meshes != null && mayLoad()) controller.standSkyline(landmarkFrame, meshes) else controller.markRegionalLandmarksNeeded()
+    }
     // Decision 2335: the streets' traffic. The roads are read back from the land, and who drives where is worked out
     // anew for another land, landmark, region or density, off the main thread; what there was drives on meanwhile.
     LaunchedEffect(controller, sceneMesh) {
@@ -646,8 +657,10 @@ fun FilamentMap3D(
     // Decision 2343: whose vehicles they are. In Finland they change with the game's months too.
     fun isStreetSummer(frame: WorldFrame?) = frame != null && streetRegion == StreetRegion.FINLAND &&
         TrafficArea.isFinnishSummer(DisplayTextEngine.gameTimeDate(GameTime(frame.seconds)).month)
+    // Decision 2364: read once to begin with, not at every composition; the flow tells what changes after.
+    val summerAtFirst = remember(frameFlow, streetRegion) { isStreetSummer(frameFlow.value) }
     val streetSummer by remember(frameFlow, streetRegion) { frameFlow.map(::isStreetSummer).distinctUntilChanged() }
-        .collectAsStateWithLifecycle(isStreetSummer(frameFlow.value))
+        .collectAsStateWithLifecycle(summerAtFirst)
     // Taiwan's drawn roads are all in Taipei.
     val streetArea = TrafficArea.of(streetRegion, isTaipei = true, presetRegion?.anchorLongitudeE7 ?: 0L, streetSummer)
     LaunchedEffect(controller, streetRoads, landmarkBoxes, streetArea, trafficDensity) {
@@ -1021,8 +1034,27 @@ private class FilamentTaipeiController(
     /** Decision 1988: how many triangles Taipei's bundled landmarks have; 0 when they could not be read. */
     val bundledLandmarkTriangles: Int get() = landmarkTriangles
 
+    /**
+     * Decision 2357: one of the skyline's landmarks ([Map3DSkylineBeaconsEngine]) on the GPU, with the material
+     * instance its haze is set on. [mesh] is `null` for one of the bundled pack's, whose buffers are the pack's.
+     */
+    private class SkylineLandmark(val placed: Map3DSkylineBeaconsEngine.Placed, val entity: Int, val haze: MaterialInstance, val mesh: GpuMesh?) {
+        var isDrawn = false
+    }
+
+    /** The bundled pack's, drawn on the land and past it, and a regional pack's far models, drawn past it alone. */
+    private val bundledSkyline = ArrayList<SkylineLandmark>()
+    private val regionalSkyline = ArrayList<SkylineLandmark>()
+    private var skylineTriangles = 0
+    private var skylineVisibility = 1f
+    private var fogMaxOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY
+
     /** Decision 1979: a downloaded region's landmark on the land; [box] is its mesh's own, about its middle. */
     private class RegionalLandmark(val entity: Int, val mesh: GpuMesh, val box: LandmarkBox) {
+        /** Decision 2357: its own material instance, and what it is of the skyline; `null` for all others. */
+        var haze: MaterialInstance? = null
+        var beacon: Map3DSkylineBeaconsEngine.Beacon? = null
+
         /** Decision 2289: how [mesh] was changed to put its rails on the drawn ones; `null` for not at all. */
         var fit: StationRailFit? = null
 
@@ -1374,13 +1406,13 @@ private class FilamentTaipeiController(
 
             view.fogOptions = View.FogOptions().apply {
                 enabled = true
-                distance = 2400f
+                distance = Map3DShaderContract.FOG_DISTANCE
                 cutOffDistance = 18_000f
                 // Decision 1702: with horizonFade the far land fades into the fog colour.
                 maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY
-                height = 140f
-                heightFalloff = 0.008f
-                density = 0.00009f
+                height = Map3DShaderContract.FOG_HEIGHT
+                heightFalloff = Map3DShaderContract.FOG_HEIGHT_FALLOFF
+                density = Map3DShaderContract.FOG_DENSITY
                 color = floatArrayOf(0.80f, 0.88f, 0.94f)
             }
 
@@ -1454,14 +1486,27 @@ private class FilamentTaipeiController(
         }
 
         pack["taipei_landmarks"]?.let { lm ->
+            // Decision 2357: Taipei 101 and Shin Kong Life Tower are drawn by themselves, each in its own haze.
+            val apart = Map3DSkylineBeaconsEngine.bundled(lm)
             val gpu = uploadPackedMesh(lm)
             loadedMeshes.add(gpu)
             landmarkTriangles = gpu.triangles
+            for (part in apart.parts) {
+                val box = Box(
+                    (part.low[0] + part.high[0]) / 2, (part.low[1] + part.high[1]) / 2, (part.low[2] + part.high[2]) / 2,
+                    (part.high[0] - part.low[0]) / 2, (part.high[1] - part.low[1]) / 2, (part.high[2] - part.low[2]) / 2,
+                )
+                bundledSkyline += makeSkylineLandmark(part.placed, gpu, part.run, box, isOwnMesh = false)
+            }
             landmarkEntity = EntityManager.get().create()
-            RenderableManager.Builder(1)
+            RenderableManager.Builder(apart.rest.size)
                 .boundingBox(gpu.bounds)
-                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, gpu.vertexBuffer, gpu.indexBuffer)
-                .material(0, matCity)
+                .apply {
+                    apart.rest.forEachIndexed { index, run ->
+                        geometry(index, RenderableManager.PrimitiveType.TRIANGLES, gpu.vertexBuffer, gpu.indexBuffer, run.offset, run.count)
+                        material(index, matCity)
+                    }
+                }
                 .castShadows(true)
                 .receiveShadows(true)
                 .culling(false)
@@ -1668,13 +1713,17 @@ private class FilamentTaipeiController(
         val landmark = RegionalLandmark(entity, mesh, packed.landmarkBox)
         regionalLandmarks[packed.name] = landmark
         regionalLandmarkTriangles += mesh.triangles
+        // Decision 2357: one of the skyline's is in the layer's own haze on the land too, as iOS's in its chunk.
+        landmark.beacon = Map3DSkylineBeaconsEngine.beacon(packed.name)
+        landmark.haze = if (landmark.beacon == null) null else cityMaterial()
         RenderableManager.Builder(1)
             .boundingBox(mesh.bounds)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
-            .material(0, matCity)
+            .material(0, landmark.haze ?: matCity)
             .castShadows(true)
             .receiveShadows(true)
             .culling(true)
+            .fog(landmark.haze == null)
             .build(engine, entity)
         engine.transformManager.create(entity, 0, HIDDEN_MATRIX)
         scene.addEntity(entity)
@@ -1685,6 +1734,7 @@ private class FilamentTaipeiController(
     private fun dropRegionalLandmark(name: String) {
         val landmark = regionalLandmarks.remove(name) ?: return
         destroyEntityIfAlive(landmark.entity)
+        landmark.haze?.let(engine::destroyMaterialInstance)
         engine.destroyVertexBuffer(landmark.mesh.vertexBuffer)
         engine.destroyIndexBuffer(landmark.mesh.indexBuffer)
         regionalLandmarkTriangles -= landmark.mesh.triangles
@@ -1692,6 +1742,110 @@ private class FilamentTaipeiController(
 
     private fun destroyRegionalLandmarks() {
         for (name in regionalLandmarks.keys.toList()) dropRegionalLandmark(name)
+        for (landmark in regionalSkyline) dropSkylineLandmark(landmark)
+        regionalSkyline.clear()
+    }
+
+    // Decision 2357: the tallest landmarks past the built land.
+
+    private fun cityMaterial(): MaterialInstance =
+        initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
+
+    private fun makeSkylineLandmark(
+        placed: Map3DSkylineBeaconsEngine.Placed, mesh: GpuMesh, run: Map3DSkylineBeaconsEngine.Run, box: Box, isOwnMesh: Boolean,
+    ): SkylineLandmark {
+        val landmark = SkylineLandmark(placed, EntityManager.get().create(), cityMaterial(), mesh.takeIf { isOwnMesh })
+        RenderableManager.Builder(1)
+            .boundingBox(box)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, run.offset, run.count)
+            .material(0, landmark.haze)
+            .castShadows(!isOwnMesh)
+            .receiveShadows(!isOwnMesh)
+            .culling(true)
+            // Its haze is all the fog it has.
+            .fog(false)
+            .build(engine, landmark.entity)
+        return landmark
+    }
+
+    /** The entity before what it draws with. */
+    private fun dropSkylineLandmark(landmark: SkylineLandmark) {
+        destroyEntityIfAlive(landmark.entity)
+        engine.destroyMaterialInstance(landmark.haze)
+        landmark.mesh?.let {
+            engine.destroyVertexBuffer(it.vertexBuffer)
+            engine.destroyIndexBuffer(it.indexBuffer)
+        }
+    }
+
+    /** Stands the region's far models ([meshes], by their names in the pack) where [frame] has them, in place of the last ones. */
+    fun standSkyline(frame: SceneGeoFrame, meshes: Map<String, PackedMesh3D>) {
+        if (destroyed) return
+        for (landmark in regionalSkyline) dropSkylineLandmark(landmark)
+        regionalSkyline.clear()
+        try {
+            for (beacon in Map3DSkylineBeaconsEngine.catalog) {
+                val packed = meshes[Map3DSkylineBeaconsEngine.MESH_PREFIX + beacon.id] ?: continue
+                val mesh = uploadPackedMesh(packed)
+                val x = frame.sceneX(beacon.longitude)
+                val z = frame.sceneZ(beacon.latitude)
+                val placed = Map3DSkylineBeaconsEngine.Placed(beacon.id, x, z, beacon.floor, beacon.height, mesh.triangles)
+                val landmark = makeSkylineLandmark(placed, mesh, Map3DSkylineBeaconsEngine.Run(0, packed.indexCount), mesh.bounds, isOwnMesh = true)
+                regionalSkyline += landmark
+                val matrix = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, x.toFloat(), beacon.floor, z.toFloat(), 1f)
+                engine.transformManager.create(landmark.entity, 0, matrix)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "The skyline's landmarks could not be uploaded", e)
+        }
+        Log.i(TAG, "Skyline: ${regionalSkyline.size} far landmarks")
+    }
+
+    /** Whether ([x], [z]) is on the land last uploaded, where [applyRegionalLandmarks] stands landmarks. */
+    private fun isOnLand(x: Double, z: Double): Boolean =
+        corridorEntity != 0 && max(abs(x - lastCorridorCenterX), abs(z - lastCorridorCenterZ)) <= REGIONAL_LANDMARK_REACH_METRES
+
+    /**
+     * Which of the skyline's landmarks this frame draws, and the haze of each. One on the land is the land's: its near
+     * model is drawn there and its far one is not, so none is drawn twice, and none is left out in between.
+     */
+    private fun showSkyline() {
+        val eye = eyeSeen ?: return
+        if (bundledSkyline.isEmpty() && regionalSkyline.isEmpty() && regionalLandmarks.isEmpty()) return
+        val land = Map3DSkylineBeaconsEngine.Land(
+            lastCorridorCenterX.toDouble(), lastCorridorCenterZ.toDouble(), landReach(),
+            horizonFrom(), horizonFrom() + HORIZON_FADE_LENGTH, horizonPitchBoost(), fogMaxOpacity,
+        )
+        fun setHaze(inst: MaterialInstance, placed: Map3DSkylineBeaconsEngine.Placed) {
+            val haze = Map3DSkylineBeaconsEngine.haze(placed, land, eye.x, eye.y, eye.z, skylineVisibility)
+            val edge = Map3DSkylineBeaconsEngine.edge(haze, placed.x, placed.z)
+            inst.setParameter("horizonFade", land.horizonFrom, land.horizonTo, 0f, 0f)
+            inst.setParameter("edgeFade", edge.x, edge.z, edge.reach, skyShown)
+        }
+        for (landmark in regionalLandmarks.values) {
+            val haze = landmark.haze ?: continue
+            val beacon = landmark.beacon ?: continue
+            setHaze(haze, Map3DSkylineBeaconsEngine.Placed(beacon.id, landmark.x, landmark.z, landmark.y.toFloat(), beacon.height, landmark.mesh.triangles))
+        }
+        val all = bundledSkyline + regionalSkyline
+        fun isHeld(one: Map3DSkylineBeaconsEngine.Placed) = one.id in regionalLandmarks || (bundledSkyline.any { it.placed.id == one.id } && isOnLand(one.x, one.z))
+        val isPastLand = corridorEntity != 0
+        val chosen = if (!isPastLand) emptySet() else Map3DSkylineBeaconsEngine.drawn(
+            all.map { it.placed }, eye.x, eye.y, eye.z, skylineVisibility,
+            isInView = { Map3DSkylineBeaconsEngine.isAhead(it.x, it.z, eye.x, eye.z, eye.targetX - eye.x, eye.targetZ - eye.z) &&
+                (taipeiDecorVisible || bundledSkyline.none { own -> own.placed.id == it.id }) },
+            isDrawn = ::isHeld,
+        ).toSet()
+        skylineTriangles = 0
+        all.forEachIndexed { index, landmark ->
+            val isBundled = index < bundledSkyline.size
+            val drawn = index in chosen || (isBundled && taipeiDecorVisible && (!isPastLand || isOnLand(landmark.placed.x, landmark.placed.z)))
+            if (drawn) setHaze(landmark.haze, landmark.placed)
+            if (drawn && !isBundled) skylineTriangles += landmark.placed.triangles
+            if (drawn == landmark.isDrawn) return@forEachIndexed
+            landmark.isDrawn = drawn
+            if (drawn) scene.addEntity(landmark.entity) else scene.remove(landmark.entity)
+        }
     }
 
     fun clearRegionalLandmarks() {
@@ -1700,7 +1854,7 @@ private class FilamentTaipeiController(
 
     /** Memory is short: they go now, and come back with the next regional reload. */
     fun releaseRegionalLandmarks() {
-        if (destroyed || regionalLandmarks.isEmpty()) return
+        if (destroyed || (regionalLandmarks.isEmpty() && regionalSkyline.isEmpty())) return
         destroyRegionalLandmarks()
         regionalLandmarksNeeded = true
     }
@@ -1722,17 +1876,31 @@ private class FilamentTaipeiController(
      * looks at is never faded.
      */
     private fun applyHorizonAndClay(inst: MaterialInstance) {
-        val pitchRad = Math.toRadians(pitchDeg)
-        val horiz = (distance * cos(pitchRad)).toFloat()
-        val inner = max(Map3DShaderContract.HORIZON_FADE_INNER, horiz + Map3DShaderContract.HORIZON_FADE_MARGIN)
-        val outer = inner + (Map3DShaderContract.HORIZON_FADE_OUTER - Map3DShaderContract.HORIZON_FADE_INNER)
-        val pitchBoost = 1f - smoothstep(20f, 45f, pitchDeg.toFloat())
-        inst.setParameter("horizonFade", inner, outer, pitchBoost, 1f)
-        // Decision 1918: none until there is land with an edge.
-        val offset = max(abs(targetX - lastCorridorCenterX), abs(targetZ - lastCorridorCenterZ)).toFloat()
-        val reach = if (corridorEntity == 0) 0f else Map3DEdgeFade.reach(offset)
+        val inner = horizonFrom()
+        inst.setParameter("horizonFade", inner, inner + HORIZON_FADE_LENGTH, horizonPitchBoost(), 1f)
+        val reach = landReach()
         inst.setParameter("edgeFade", lastCorridorCenterX, lastCorridorCenterZ, reach, skyShown)
         inst.setParameter("clayMode", clayMode)
+    }
+
+    private fun horizonFrom(): Float = max(
+        Map3DShaderContract.HORIZON_FADE_INNER,
+        (distance * cos(Math.toRadians(pitchDeg))).toFloat() + Map3DShaderContract.HORIZON_FADE_MARGIN,
+    )
+
+    private fun horizonPitchBoost(): Float = 1f - smoothstep(20f, 45f, pitchDeg.toFloat())
+
+    /** Decision 1918: none until there is land with an edge. */
+    private fun landReach(): Float {
+        val offset = max(abs(targetX - lastCorridorCenterX), abs(targetZ - lastCorridorCenterZ)).toFloat()
+        return if (corridorEntity == 0) 0f else Map3DEdgeFade.reach(offset)
+    }
+
+    /** The skyline's landmarks' own instances, which have [matCity]'s numbers but for their haze. */
+    private inline fun forEachSkylineMaterial(act: (MaterialInstance) -> Unit) {
+        for (landmark in bundledSkyline) act(landmark.haze)
+        for (landmark in regionalSkyline) act(landmark.haze)
+        for (landmark in regionalLandmarks.values) landmark.haze?.let(act)
     }
 
     fun showTaipeiDecor(visible: Boolean) {
@@ -2252,6 +2420,8 @@ private class FilamentTaipeiController(
         val dpPerRadian = Map3DFarLandmark.dpPerRadian(viewportHeight, surfaceView.resources.displayMetrics.density, lensDegrees)
         val eye = eyeSeen
         for (landmark in regionalLandmarks.values) {
+            // Decision 2357: the tallest are what is seen farthest.
+            if (landmark.haze != null) continue
             val away = if (eye == null) 0.0 else {
                 val dx = landmark.x - eye.x
                 val dy = landmark.y - eye.y
@@ -3138,7 +3308,7 @@ private class FilamentTaipeiController(
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
-                regionalLandmarkTriangles + fireworkTriangles + streetTraffic.triangles +
+                regionalLandmarkTriangles + skylineTriangles + fireworkTriangles + streetTraffic.triangles +
                 (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0)
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
@@ -3366,6 +3536,7 @@ private class FilamentTaipeiController(
             applyHorizonAndClay(matCity)
             applyHorizonAndClay(matRoad)
             applyHorizonAndClay(matTrain)
+            showSkyline()
             return
         }
         // Decision 2331: the night under the day's rain or snow; by day the very same numbers.
@@ -3475,7 +3646,8 @@ private class FilamentTaipeiController(
             setClearColor(horLinR.toDouble(), horLinG.toDouble(), horLinB.toDouble(), 1.0)
         }
         view.fogOptions = view.fogOptions.apply {
-            maximumOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY + (Map3DShaderContract.FOG_MAX_OPACITY_NIGHT - Map3DShaderContract.FOG_MAX_OPACITY_DAY) * nightFall
+            fogMaxOpacity = Map3DShaderContract.FOG_MAX_OPACITY_DAY + (Map3DShaderContract.FOG_MAX_OPACITY_NIGHT - Map3DShaderContract.FOG_MAX_OPACITY_DAY) * nightFall
+            maximumOpacity = fogMaxOpacity
             // Decision 1918: the colour the sky shows, at night too.
             val fogScale = Map3DEdgeFade.fogScale(skyShown, ambientLux * skyExposure)
             color = floatArrayOf(horLinR * fogScale, horLinG * fogScale, horLinB * fogScale)
@@ -3499,12 +3671,15 @@ private class FilamentTaipeiController(
             applyHorizonAndClay(inst)
         }
         updateParams(matCity)
+        forEachSkylineMaterial(::updateParams)
         updateParams(matRoad)
         matRoad.setParameter("lights", lights * roads.brightness)
         matRoad.setParameter("colourGrade", gradeR * roads.shade, gradeG * roads.shade, gradeB * roads.shade, roads.hue)
         matRoad.setParameter("roughness", roads.roughness)
         matRoad.setParameter("reflectance", roads.reflectance)
         updateParams(matTrain)
+        skylineVisibility = nightStreets.visibility(daylight)
+        showSkyline()
     }
 
     /**
@@ -3689,6 +3864,8 @@ private class FilamentTaipeiController(
             engine.destroyVertexBuffer(it.vertexBuffer)
             engine.destroyIndexBuffer(it.indexBuffer)
         }
+        for (landmark in bundledSkyline) dropSkylineLandmark(landmark)
+        bundledSkyline.clear()
         for (m in loadedMeshes) {
             engine.destroyVertexBuffer(m.vertexBuffer)
             engine.destroyIndexBuffer(m.indexBuffer)
@@ -3761,6 +3938,8 @@ private class FilamentTaipeiController(
     private companion object {
         const val TAG = "FilamentMap3D"
 
+        const val HORIZON_FADE_LENGTH = Map3DShaderContract.HORIZON_FADE_OUTER - Map3DShaderContract.HORIZON_FADE_INNER
+
         /** Decision 1972: how near a train is before it is watched for passing the followed one, metres. */
         const val MEETING_METRES = 1_500.0
 
@@ -3824,6 +4003,12 @@ internal object Map3DShaderContract {
     const val CAMERA_NEAR = 4.0
     const val CAMERA_FAR = 18_000.0
     const val SHADOW_FAR = 2600f
+
+    /** Filament's fog: from how far off, how thick at which height, and how fast it thins above that. */
+    const val FOG_DISTANCE = 2400f
+    const val FOG_DENSITY = 0.00009f
+    const val FOG_HEIGHT = 140f
+    const val FOG_HEIGHT_FALLOFF = 0.008f
 
     /** The fog's furthest opacity by day and at night. */
     const val FOG_MAX_OPACITY_DAY = 0.92f

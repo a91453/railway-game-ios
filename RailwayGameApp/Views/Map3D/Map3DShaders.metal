@@ -171,8 +171,12 @@ struct Map3DVertexOut {
     float plane [[flat]];
     // Decision 721: 1 for a train (Map3DInstance.lit), which the night
     // does not dim; 0 for anything else.
+    // Decision 2357: skylineLit for a landmark of the skyline.
     float lit [[flat]];
 };
+
+constant float skylineLit = -1.0;
+static inline bool map3dIsSkyline(float lit) { return lit < -0.5; }
 
 // Decision 1233: where `world` of the scene falls in the view, counted
 // from the eye: less the eye's place first (a float takes one near it from
@@ -256,6 +260,9 @@ vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], c
     out.layer = float(in.layer.x);
     out.plane = dot(in.position, normal);
     out.lit = 0.0;
+    // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
+    // alpha of 254 of 255; every other vertex of a chunk is opaque).
+    if (in.color.a > 0.9941 && in.color.a < 0.9980) { out.lit = skylineLit; }
     return out;
 }
 
@@ -491,6 +498,23 @@ static inline float map3dHorizonFade(float far, float fogNear, float fogFar, flo
     float farShare = smoothstep(start, end, far);
     float grazing = 1.0 - smoothstep(horizonFadeParams.y, horizonFadeParams.z, abs(rayY));
     return farShare * grazing;
+}
+
+// Decision 2357: the fog on a landmark of the skyline, seen past the built
+// ground: `land`, what anything else there has, or where that is less the
+// air's alone. Matches Map3DSkylineBeacons.fog (clearTo, airScale,
+// fadesFrom, farthest; mistSlope, ownAir) and Android's
+// Map3DSkylineBeaconsEngine; change the three together. `visibility` is
+// the day's (shade.w), 0 where the layer is off.
+constant float4 skylineAir = {1500.0, 7250.0, 11000.0, 12000.0};
+constant float3 skylineFoot = {0.03, 1000.0, 2500.0};
+
+static inline float map3dSkylineFog(float land, float far, float rayY, float visibility) {
+    if (visibility <= 0.0) { return land; }
+    float seen = far / visibility;
+    float clear = exp(-max(seen - skylineAir.x, 0.0) / skylineAir.y) * (1.0 - smoothstep(skylineAir.z, skylineAir.w, seen));
+    clear *= 1.0 - smoothstep(0.0, skylineFoot.x, -rayY);
+    return land - max(land - (1.0 - clear), 0.0) * smoothstep(skylineFoot.y, skylineFoot.z, far);
 }
 
 // Decision 2259: the air toward a low sun, as Map3DWaterAtmosphereOptical
@@ -736,7 +760,7 @@ static inline half3 map3dApplyIsometricInk(half3 finalColour, float3 world, floa
 }
 
 half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
-               bool soft = false, float kept = 1.0) {
+               bool soft = false, float kept = 1.0, bool skyline = false) {
     half3 light;
     if (soft) {
         half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * (1.0 - (1.0 - sunSeen) * 0.55));
@@ -765,6 +789,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, way.y));
     // Decision 1909 (YEO-1): and at the edge of the ground that is built.
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(world, far, way.y, uniforms));
+    // Decision 2357: but a landmark of the skyline shows past both.
+    if (skyline) { fog = map3dSkylineFog(fog, far, way.y, uniforms.shade.w); }
     float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
     float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
     // Decision 2259: and toward a low sun the fog glows as the sky there.
@@ -902,6 +928,9 @@ constant float roadLamp = 0.5;
 // as exp(-d² / roadPool.z) of the metres from it.
 constant float3 roadPool = {0.08, 1.6, 28.0};
 constant float roadPoolCell = 24.0;
+// Decision 2364: less exp(-12² / roadPool.z), so a pool ends 12 m (half a
+// square) from its lamp, and a lamp no nearer than that adds nothing.
+constant float roadPoolCut = 0.005842;
 // Decision 1299: blend narrow road markings back into road asphalt between
 // 0.15 and 0.45 m/px so distant crosswalks and centre lines do not shimmer.
 constant float2 roadMarkFadeRange = {0.15, 0.45};
@@ -927,15 +956,16 @@ constant float3 windowWarm = {1.0, 0.784, 0.420};
 constant float3 nightWindowsFar = {0.25, 0.7, 1.4};
 
 // Decision 721: how much of the street lights' light reaches `at` on a
-// road: the nearest pools of the nine squares round it. Map3D phone
-// performance, step 5 (2026-12-03): exp falls as the distance grows, so the
-// brightest pool is the nearest lamp's: the nine squared distances, their
-// least, and one exp, not nine (the same light).
+// road. Map3D phone performance, step 5 (2026-12-03): exp falls as the
+// distance grows, so the brightest pool is the nearest lamp's: the squared
+// distances, their least, and one exp. Decision 2364: of the four squares
+// nearest `at`, not the nine round it: a lamp in any other is half a square
+// or more away, where its pool has ended (roadPoolCut).
 float map3dRoadPool(float2 at) {
-    float2 g = at / roadPoolCell, cell = floor(g);
+    float2 g = at / roadPoolCell, cell = floor(g - 0.5);
     float nearest = 1.0e30;
-    for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
+    for (int i = 0; i <= 1; i++) {
+        for (int j = 0; j <= 1; j++) {
             float2 c = cell + float2(float(i), float(j));
             // Decision 1233: `at` is the wrapped place; the square's own
             // number within a repeat (312 of 24 m) says where its pool is.
@@ -944,7 +974,7 @@ float map3dRoadPool(float2 at) {
             nearest = min(nearest, dot(off, off));
         }
     }
-    return roadPool.x + roadPool.y * exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z);
+    return roadPool.x + roadPool.y * max(exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z) - roadPoolCut, 0.0);
 }
 
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
@@ -1236,7 +1266,7 @@ static float2 map3dWetRoadPool(float2 at, float3 toEye) {
         }
     }
     float2 metres = float2(nearest, seen) * (roadPoolCell * roadPoolCell);
-    return float2(roadPool.x + roadPool.y * exp(-metres.x / roadPool.z), lampGlint.y * exp(-metres.y / lampGlint.x));
+    return float2(roadPool.x + roadPool.y * max(exp(-metres.x / roadPool.z) - roadPoolCut, 0.0), lampGlint.y * exp(-metres.y / lampGlint.x));
 }
 
 // The street lights' light on a road's face of colour `base`: in pools; on
@@ -1308,6 +1338,9 @@ static inline float2 map3dTrackBeat(float layer, float2 at, float2 foot, float n
 static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces,
                                    depth2d<float> sunShadow, bool enableSunShadow, bool shadowSingleTap,
                                    bool enableReflections, bool enableDetailTex, bool enableSurfaceArray) {
+    // Decision 2357: lit as any building is, but for the fog.
+    bool skyline = map3dIsSkyline(in.lit);
+    in.lit = max(in.lit, 0.0);
     constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     half3 base = in.color;
     // Decision 229 續: light of its own at night, added after the fog.
@@ -1573,7 +1606,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept, skyline);
 }
 
 // Decision 1678: whether a fragment that is not drawn may be discarded
@@ -1635,7 +1668,8 @@ fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3
                                    constant float &reveal [[buffer(3)]],
                                    texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                    bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }
@@ -1691,7 +1725,7 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0, map3dIsSkyline(in.lit));
 }
 
 fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
@@ -1704,7 +1738,8 @@ fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant M
                                       constant float &reveal [[buffer(3)]],
                                       texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                       bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }

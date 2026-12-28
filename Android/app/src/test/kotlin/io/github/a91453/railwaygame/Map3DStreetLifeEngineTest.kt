@@ -6,6 +6,7 @@ import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Path
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.SpecialKind
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.StreetModel
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Streets
+import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Place
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.SignalRoad
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Window
@@ -20,7 +21,7 @@ import kotlin.math.roundToInt
 
 /**
  * Decision 2335: the street traffic's rules beside iOS's. `street_life_ios.txt`
- * is what `Map3DStreetLife` itself gave (on 2026-12-28, as decision 2336 has it):
+ * is what `Map3DStreetLife` itself gave (on 2026-12-28, as decision 2336 has it, and `S` and `F` with the signals as decision 2351):
  * `V` which vehicle has each place in each area, on a main road, down a lane 5 m
  * wide and where they are close; `S` how far along it is at a time as it waits
  * at the signals, `F` whole frames; `M` and `P` the regions' own vehicles
@@ -67,7 +68,8 @@ class Map3DStreetLifeEngineTest {
     @Test
     fun theWaitsAtTheSignalsAreIOSs() {
         val rows = ios.filter { it[0] == "S" }
-        assertEquals(400, rows.size)
+        assertEquals(428, rows.size)
+        val spot = Place()
         val streets = HashMap<Pair<String, String>, Streets>()
         for (row in rows) {
             val schedule = checkNotNull(
@@ -76,8 +78,9 @@ class Map3DStreetLifeEngineTest {
             )
             assertEquals(row[4].toInt(), schedule.count)
             assertEquals(row[5].toDouble(), schedule.way.lap, 0.0)
-            val at = schedule.position(row[6].toInt(), row[7].toDouble())
-            if (row[8] == "-") assertTrue(row.joinToString(" "), at.isNaN()) else assertEquals(row.joinToString(" "), row[8].toDouble(), at, 0.01)
+            val isThere = schedule.place(row[6].toInt(), row[7].toDouble(), spot)
+            assertEquals(row.joinToString(" "), row[8] != "-", isThere)
+            if (isThere) assertEquals(row.joinToString(" "), row[8].toDouble(), spot.along, 1e-4)
         }
     }
 
@@ -168,11 +171,12 @@ class Map3DStreetLifeEngineTest {
         }
         val schedule = checkNotNull(Streets(listOf(lane(stops = stops)), Map3DTrafficDensity.NORMAL).schedule(0, 1f))
         var stood = 0
-        for (slot in 0 until schedule.count) {
+        val spot = Place()
+        for (rider in schedule.riders.indices) {
             var last = Double.NaN
             for (tick in 0 until 700) {
-                val at = schedule.position(slot, tick * 0.5)
-                if (!at.isNaN() && !last.isNaN() && at >= 0 && at > 1) assertTrue("$slot $tick $last $at", at >= last - 1e-6 || at < 6)
+                val at = if (schedule.place(rider, tick * 0.5, spot)) spot.along else Double.NaN
+                if (!at.isNaN() && !last.isNaN() && at > 1) assertTrue("$rider $tick $last $at", at >= last - 1e-6 || at < 6)
                 if (at == last) stood += 1
                 last = at
             }

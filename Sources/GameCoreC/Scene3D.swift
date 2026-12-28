@@ -645,8 +645,10 @@ public enum Scene3DBuilder {
     /// Builds the 3D scene mesh centred near `(centerX, centerZ)` with detail
     /// within `radiusMetres` (clamped to `[500, 12000]`). Decision 2289: the
     /// stations under `stationLandmarks` keep what those leave them.
+    /// Decision 2349: its curves lean as `cant` says, worked out from
+    /// `world` without one.
     public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float,
-                             stationLandmarks: [StationLandmarkSite] = []) -> Scene3DMesh {
+                             stationLandmarks: [StationLandmarkSite] = [], cant: Map3DTrackCantField? = nil) -> Scene3DMesh {
         let origin = sceneOrigin(of: world)
         let radius = max(500.0, min(12_000.0, radiusMetres))
         var mesh = Scene3DMesh()
@@ -672,7 +674,7 @@ public enum Scene3DBuilder {
         // 3. Real GameCore railway tracks, viaducts, piers, ballast & rails.
         let trackBoxes = addTracks(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, cant: cant ?? Map3DTrackCantField(world: world), mesh: &mesh
         )
 
         // 4. Real GameCore stations (explicit quad-track platforms when covered,
@@ -817,6 +819,7 @@ public enum Scene3DBuilder {
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
         quadSpecs: [QuadSceneLayoutSpec], applyTaipeiDecor: Bool,
+        cant: Map3DTrackCantField,
         mesh: inout Scene3DMesh
     ) -> [ClearBox] {
         var clearBoxes: [ClearBox] = []
@@ -866,6 +869,7 @@ public enum Scene3DBuilder {
                     slotIndex: member.slotIndex,
                     world: world,
                     origin: origin,
+                    cant: cant,
                     quadSpans: &quadSpans,
                     lowerTracks: &lowerTracks,
                     clearBoxes: &clearBoxes,
@@ -881,6 +885,7 @@ public enum Scene3DBuilder {
                     slotIndex: nil,
                     world: world,
                     origin: origin,
+                    cant: cant,
                     quadSpans: &quadSpans,
                     lowerTracks: &lowerTracks,
                     clearBoxes: &clearBoxes,
@@ -918,6 +923,7 @@ public enum Scene3DBuilder {
 
                 let midDist = (dists[prevIdx] + dists[idx]) / 2
                 let kind = sectionKind(at: midDist)
+                let firstIdx = prevIdx
                 prevIdx = idx
                 let along = alongEnd
                 alongEnd += ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)).squareRoot()
@@ -993,6 +999,12 @@ public enum Scene3DBuilder {
                         topBeat: .sleepers, along: along
                     )
                 }
+
+                // Decision 2349: where the track leans, its rails along its
+                // own points and ballast banked up under the outer one, on
+                // the bed or the deck above as it is.
+                if addLeaningTrack(points: pts, distances: dists, from: firstIdx, to: idx, startY: ay, endY: by, along: along, alongEnd: alongEnd,
+                                   beat: elevated ? .slabs : .sleepers, origin: origin, cant: cant, mesh: &mesh) { continue }
 
                 // Twin steel rails (standard 1.435 m gauge)
                 let dx = bx - ax, dz = bz - az
@@ -1089,6 +1101,46 @@ public enum Scene3DBuilder {
         return clearBoxes
     }
 
+    /// Decision 2349: the rails of an edge from its point `first` to `last`,
+    /// whose heads are `startY` and `endY` high there, and the ballast banked
+    /// up under them; `false`, and nothing laid, where all of it is level.
+    private static func addLeaningTrack(
+        points: [WorldCoordinate], distances: [Int64], from first: Int, to last: Int, startY: Float, endY: Float,
+        along: Float, alongEnd: Float, beat: RGTrackBeat, origin: (x: Double, y: Double),
+        cant: Map3DTrackCantField, mesh: inout Scene3DMesh
+    ) -> Bool {
+        guard !cant.isLevel else { return false }
+        let reach = Double(distances[last] - distances[first])
+        guard reach > 0 else { return false }
+        // Its own points, as many as keep the rails within 3 cm of the curve:
+        // a tight curve's are under a metre apart.
+        let ax = Double(points[first].x), ay = Double(points[first].y)
+        let wx = Double(points[last].x) - ax, wy = Double(points[last].y) - ay, chord = (wx * wx + wy * wy).squareRoot()
+        guard chord > 0 else { return false }
+        let bow = (first...last).map { abs((Double(points[$0].x) - ax) * wy - (Double(points[$0].y) - ay) * wx) / chord }.max() ?? 0
+        let spacing = reach / max(1, (bow / unitsPerMetre / 0.03).squareRoot().rounded(.up))
+        var kept = [first]
+        for index in first + 1..<last where Double(distances[index] - distances[kept[kept.count - 1]]) >= spacing - 0.01 { kept.append(index) }
+        kept.append(last)
+        func share(_ index: Int) -> Float { Float(Double(distances[index] - distances[first]) / reach) }
+        let scene = kept.map { index in
+            QuadSceneVec3(Float((Double(points[index].x) - origin.x) / unitsPerMetre), startY + (endY - startY) * share(index),
+                          Float((Double(points[index].y) - origin.y) / unitsPerMetre))
+        }
+        guard let line = Scene3DLeaningLine(scene, at: kept.map { (Double(points[$0].x), Double(points[$0].y), Double(points[$0].z)) }, in: cant) else { return false }
+        let metres = line.places.map { place -> Float in
+            let index = min(Int(place), kept.count - 1), next = min(index + 1, kept.count - 1), rest = Float(place - Double(index))
+            return along + (alongEnd - along) * (share(kept[index]) + (share(kept[next]) - share(kept[index])) * rest)
+        }
+        // The least over the bed, so the two never flicker.
+        mesh.addBankedBallast(along: line, lift: -0.145, beat: beat, metres: metres)
+        for side: Float in [-1, 1] {
+            mesh.addLeaningRibbon(along: line, width: 0.2, offset: side * 0.72, topLift: 0, bottomLift: -0.16, isTurnedWhole: true,
+                                  topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail, topSurface: .nightLit, sideSurface: .nightLit)
+        }
+        return true
+    }
+
     // MARK: - Shared Quad-Track Geometry Emission (Decision 1366)
 
     private static func addQuadTrackEdge(
@@ -1098,6 +1150,7 @@ public enum Scene3DBuilder {
         slotIndex: Int?,
         world: GameWorld,
         origin: (x: Double, y: Double),
+        cant: Map3DTrackCantField,
         quadSpans: inout [QuadSceneSpan],
         lowerTracks: inout [[QuadSceneVec3]],
         clearBoxes: inout [ClearBox],
@@ -1128,6 +1181,10 @@ public enum Scene3DBuilder {
             )
             guard pts.count >= 2 else { continue }
             lowerTracks.append(pts)
+            // Decision 2349: where the track leans, its bed and rails with it.
+            let leaning = Scene3DLeaningLine(pts, at: pts.map {
+                (origin.x + Double($0.x) * unitsPerMetre, origin.y + Double($0.z) * unitsPerMetre, Double($0.y - railLift) * unitsPerMetre)
+            }, in: cant)
 
             var minX = Float.infinity, maxX = -Float.infinity
             var minZ = Float.infinity, maxZ = -Float.infinity
@@ -1143,17 +1200,22 @@ public enum Scene3DBuilder {
             if elevated {
                 let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
                 let bedSurface: RGVertexSurface = isSlab ? .concrete : .nightLit
-                mesh.addPolylineRibbon(
-                    along: pts,
-                    width: bedTopWidth,
-                    topLift: quadBallastTop,
-                    bottomLift: quadBallastBot,
-                    topColor: bedTopColor,
-                    sideColor: bedTopColor,
-                    topSurface: bedSurface,
-                    sideSurface: .concrete,
-                    topBeat: bedBeat
-                )
+                if let leaning {
+                    mesh.addLeaningRibbon(along: leaning, width: bedTopWidth, topLift: quadBallastTop, bottomLift: quadBallastBot, isTurnedWhole: false,
+                                          topColor: bedTopColor, sideColor: bedTopColor, topSurface: bedSurface, sideSurface: .concrete, topBeat: bedBeat)
+                } else {
+                    mesh.addPolylineRibbon(
+                        along: pts,
+                        width: bedTopWidth,
+                        topLift: quadBallastTop,
+                        bottomLift: quadBallastBot,
+                        topColor: bedTopColor,
+                        sideColor: bedTopColor,
+                        topSurface: bedSurface,
+                        sideSurface: .concrete,
+                        topBeat: bedBeat
+                    )
+                }
                 if let slotIndex {
                     let grounds = pts.map { pt -> Float in
                         let wx = origin.x + Double(pt.x) * unitsPerMetre
@@ -1173,23 +1235,34 @@ public enum Scene3DBuilder {
             } else {
                 let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
                 let bedSideColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.embankment
-                mesh.addPolylineRibbon(
-                    along: pts,
-                    width: bedTopWidth,
-                    topLift: -railHeight,
-                    bottomLift: -Float(Map3DTrackLayout.bedDropMetres),
-                    topColor: bedTopColor,
-                    sideColor: bedSideColor,
-                    topSurface: isSlab ? .concrete : .nightLit,
-                    sideSurface: .plain,
-                    topBeat: bedBeat
-                )
+                let bedFoot = -Float(Map3DTrackLayout.bedDropMetres)
+                if let leaning {
+                    mesh.addLeaningRibbon(along: leaning, width: bedTopWidth, topLift: -railHeight, bottomLift: bedFoot, isTurnedWhole: false,
+                                          topColor: bedTopColor, sideColor: bedSideColor, topSurface: isSlab ? .concrete : .nightLit, topBeat: bedBeat)
+                } else {
+                    mesh.addPolylineRibbon(
+                        along: pts,
+                        width: bedTopWidth,
+                        topLift: -railHeight,
+                        bottomLift: bedFoot,
+                        topColor: bedTopColor,
+                        sideColor: bedSideColor,
+                        topSurface: isSlab ? .concrete : .nightLit,
+                        sideSurface: .plain,
+                        topBeat: bedBeat
+                    )
+                }
             }
 
             // Two steel rails per gauge at exact `Map3DTrackLayout.railHalfSpan(gauge:)`.
             for railGauge in effectiveGauges {
                 let halfSpan = Float(Map3DTrackLayout.railHalfSpan(gauge: railGauge))
                 for side: Float in [-1, 1] {
+                    if let leaning {
+                        mesh.addLeaningRibbon(along: leaning, width: railWidth, offset: side * halfSpan, topLift: 0, bottomLift: -railHeight, isTurnedWhole: true,
+                                              topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail, topSurface: .nightLit, sideSurface: .nightLit)
+                        continue
+                    }
                     mesh.addPolylineRibbon(
                         along: pts,
                         width: railWidth,
@@ -1834,14 +1907,17 @@ public func worldSceneMesh(
     guard let box = WorldBox.from(handle) else { return 0 }
     let quadSignature = QuadSceneLayoutRegistry.signature(in: box.world)
     let key = WorldBox.Scene3DCacheKey(
-        centerX: centerX, centerZ: centerZ, radius: radiusMetres, quadSignature: quadSignature
+        centerX: centerX, centerZ: centerZ, radius: radiusMetres, quadSignature: quadSignature,
+        cantSignature: Map3DTrackCantSignature(world: box.world)
     )
     let mesh: Scene3DMesh
     if let cached = box.cachedScene3D, box.cachedScene3DKey == key {
         mesh = cached
     } else {
+        // Decision 2349: kept, so the trains stand as these rails do.
+        box.drawnTrackCant = Map3DTrackCantField(world: box.world)
         mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres,
-                                    stationLandmarks: box.stationLandmarks)
+                                    stationLandmarks: box.stationLandmarks, cant: box.drawnTrackCant)
         box.cachedScene3D = mesh
         box.cachedScene3DKey = key
     }

@@ -127,6 +127,19 @@ final class PostcardSchematicTests: XCTestCase {
         XCTAssertEqual(shapes["hongKong"], .wide)
     }
 
+    /// Decision 2353: the card each stands on is the one its golden table was
+    /// drawn for, where that is the wide one.
+    func testASquarishNetworkStandsOnTheWideCard() throws {
+        for name in ["taipei", "hongKong"] {
+            let network = try XCTUnwrap(Self.networks.first { $0.name == name })
+            let poster = PostcardSchematicPoster(input: network.input, hasLegend: true)
+            XCTAssertEqual(poster.shape, .wide, name)
+            XCTAssertEqual(poster.drawing, network.schematic, name)
+        }
+        let highSpeed = try XCTUnwrap(Self.networks.first { $0.name == "highSpeed" })
+        XCTAssertEqual(PostcardSchematicPoster(input: highSpeed.input, hasLegend: true).drawing, highSpeed.schematic)
+    }
+
     func testLinesSideBySideKeepTheirDistanceAndTheirSides() throws {
         let taipei = try XCTUnwrap(Self.networks.first { $0.name == "taipei" }).schematic
         // The two orange lines share seven stations' track: wherever they run

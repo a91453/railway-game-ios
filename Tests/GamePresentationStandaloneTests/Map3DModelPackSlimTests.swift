@@ -3,9 +3,9 @@ import XCTest
 
 /// Decision 608: the app puts the model pack's vertices on the GPU and
 /// keeps the pack without them (``Map3DModelPack/withoutVertices()``). What
-/// it keeps is what the renderer, the train layout, the lamps and the
-/// destination signs read: every model's name, vertex count and bounds,
-/// in the same order, and the pack's lamps, signs and locked sets.
+/// it keeps is what the renderer, the train layout and the lamps
+/// read: every model's name, vertex count and bounds,
+/// in the same order, and the pack's lamps and locked sets.
 final class Map3DModelPackSlimTests: XCTestCase {
     func testTheSlimPackKeepsEveryModelsCountAndBounds() {
         for (label, full) in [("standard", Map3DModelPack.standard), ("studies", Map3DModelPack.studies)] {
@@ -24,12 +24,11 @@ final class Map3DModelPackSlimTests: XCTestCase {
         }
     }
 
-    func testTheSlimPackKeepsTheLampsSignsAndLocks() {
+    func testTheSlimPackKeepsTheLampsAndLocks() {
         var full = Map3DModelPack.standard
         full.locked = ["set-test"]
         let slim = full.withoutVertices()
         XCTAssertEqual(slim.locked, full.locked)
-        XCTAssertEqual(slim.headSigns, full.headSigns)
         XCTAssertEqual(Set(slim.lights.keys), Set(full.lights.keys))
         XCTAssertFalse(full.lights.isEmpty)
         for (model, car) in full.lights {

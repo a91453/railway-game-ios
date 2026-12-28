@@ -115,6 +115,39 @@ class RailTracks3DTest {
         assertFalse("no land known", rails.isElevated(TrackPoint(300.0, 10.0, 0.0, 0.0)))
     }
 
+    /**
+     * Decision 2349: a canted curve of 300 m in pieces of 2 to 5 m, its rails turned
+     * about the inner one: the track's middle is found all along it, joints on its
+     * outer side too, at the inner rail's height.
+     */
+    @Test
+    fun aCantedCurve_isFoundAllAlong_atItsInnerRailsHeight() {
+        val sine = 0.105f / 1.12f
+        val radius = 300f
+        val angles = generateSequence(0f to 0) { (at, n) -> at + (2 + n % 4) / radius to n + 1 }.takeWhile { it.first < 1f }.map { it.first }.toList()
+        val rails = Mesh().apply {
+            // A left curve: its middle at (0, −300), so the right rail is the outer one.
+            for ((a, b) in angles.zipWithNext()) for (rail in listOf(-0.72f, 0.72f)) {
+                val along = floatArrayOf(kotlin.math.cos((a + b) / 2), -sin((a + b) / 2))
+                fun corner(angle: Float, across: Float): FloatArray {
+                    val x = radius * sin(angle) - along[1] * (rail + across)
+                    val z = radius * (cos(angle) - 1) + along[0] * (rail + across)
+                    return floatArrayOf(x, 10f + (rail + across + 0.72f) * sine, z)
+                }
+                square(RailTracks3D.RAIL_TOP_HEX, corner(a, -0.1f), corner(a, 0.1f), corner(b, 0.1f), corner(b, -0.1f))
+            }
+        }.read()
+        assertEquals((angles.size - 1) * 2, rails.railCount)
+        var angle = 0.02f
+        while (angle < angles.last() - 0.02f) {
+            val found = rails.trackAt(TrackPoint(radius * sin(angle).toDouble(), 10.0, radius * (cos(angle) - 1.0), -angle.toDouble()))
+            assertNotNull("no gap at $angle", found)
+            assertEquals(10.0, found!!.y, 1e-3)
+            angle += 0.05f / radius
+        }
+        assertNotNull(rails.ahead(TrackPoint(1.0, 10.0, 0.0, 0.0), 250.0))
+    }
+
     @Test
     fun theColours_areGameCoresOwn() {
         val scene = StringsAndWiringTestSources.repositoryFile("Sources/GameCoreC/Scene3D.swift").readText()

@@ -1,10 +1,13 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.RoadKind
+import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Lane
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Path
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.SignalRoad
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
 import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
+import io.github.a91453.railwaygame.Map3DTrafficSignalQueueEngine.hasScooterBox
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
@@ -86,7 +89,7 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
         val open = roads.map { road -> road.open(boxes.mapNotNull { under(road, it) }) }
         return roads.indices.flatMap { index ->
             val road = roads[index]
-            val stops = crossings(index, open)
+            val stops = crossings(index, open, area.region)
             open[index].map { (from, to) ->
                 Lane(
                     path = Path(floatArrayOf(road.x(from), road.y(from) + LIFT, road.z(from), road.x(to), road.y(to) + LIFT, road.z(to))),
@@ -99,7 +102,7 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
                     seedZ = road.z(from).roundToInt(),
                     buses = true,
                     area = area,
-                    stops = stops.filter { it.at > from + LEAST_BEFORE_STOP && it.at < to - LEAST_BEFORE_STOP }.map { it.copy(at = it.at - from) },
+                    stops = stops.filter { it.at >= from + LEAST_BEFORE_STOP && it.at <= to - LEAST_BEFORE_STOP }.map { it.copy(at = it.at - from) },
                 )
             }
         }
@@ -121,34 +124,35 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
     }
 
     /** Where road [index]'s traffic stops for the others that cross it on the level, metres along it. */
-    private fun crossings(index: Int, open: List<List<FloatArray>>): List<Stop> {
+    private fun crossings(index: Int, open: List<List<FloatArray>>, region: StreetRegion): List<Stop> {
         val road = roads[index]
         return roads.indices.filter { it != index }.flatMap { other ->
             val cross = roads[other]
             val turn = road.dirX * cross.dirZ - road.dirZ * cross.dirX
-            if (abs(turn) < 0.5f) return@flatMap emptyList()
+            // As on iOS, two roads this nearly in line are one.
+            if (abs(road.dirX * cross.dirX + road.dirZ * cross.dirZ) > IN_LINE) return@flatMap emptyList()
             val at = ((cross.ax - road.ax) * cross.dirZ - (cross.az - road.az) * cross.dirX) / turn
             val there = cross.along(road.x(at), road.z(at))
             fun isOpen(road: Int, along: Float, half: Float) = open[road].any { along >= it[0] - half && along <= it[1] + half }
             val meets = isOpen(index, at, cross.half) && isOpen(other, there, road.half) && abs(road.y(at) - cross.y(there)) < ON_THE_LEVEL
             if (!meets) return@flatMap emptyList()
-            val main = road.half > cross.half || (road.half == cross.half && index < other)
+            val main = if (abs(road.half - cross.half) > SAME_WIDTH) road.half > cross.half else index < other
             val signal = if (main) SignalRoad.MAIN else SignalRoad.CROSS
             val group = Map3DStreetStopsEngine.group(road.x(at).toDouble(), road.z(at).toDouble())
-            val before = cross.half + KERB_GAP + CROSSWALK_DEPTH + STOP_GAP
-            listOf(Stop(at - before, 1f, signal, group), Stop(at + before, -1f, signal, group))
+            // Decision 2351: where iOS paints the stop line: farther off a road crossed at a slant, behind the scooter box.
+            val clear = cross.half.toDouble() / max(0.5, abs(turn).toDouble())
+            val before = Map3DRoadMarkingsEngine.approach(clear, hasScooterBox(KIND, isRamp = false, region)).stop
+            listOf(Stop((at - before).toFloat(), 1f, signal, group, KIND), Stop((at + before).toFloat(), -1f, signal, group, KIND))
         }
     }
 
     companion object {
-        /** iOS's `Map3DRoads`: a primary road's limit, km/h, and its vehicles each way every 100 m where the town is busiest. */
+        /** GameCoreC's mesh does not say a road's class: each is taken for a primary one, its scooter box and its lanes' width too. */
+        val KIND = RoadKind.PRIMARY
+
+        /** iOS's `Map3DRoads`: such a road's limit, km/h, and its vehicles each way every 100 m where the town is busiest. */
         const val LIMIT = 50f
         const val PER_HUNDRED = 4f
-
-        /** iOS's kerb, zebra and stop line, metres, from the edge of the road crossed. */
-        const val KERB_GAP = 3f
-        const val CROSSWALK_DEPTH = 3.6f
-        const val STOP_GAP = 2f
 
         /** Half a bus and the room beside it, and out to the far side of the scooters. */
         private const val CAR_HALF = 1.5f
@@ -166,8 +170,16 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
 
         /** No shorter stretch has traffic: longer than a building between whose two walls it would lie. */
         const val LEAST_STRETCH = 60f
-        private const val LEAST_BEFORE_STOP = 8f
+
+        /** From a stop line's middle to the end of the road, iOS's `stopDepth + 8`. */
+        private const val LEAST_BEFORE_STOP = 8.4f
+
+        /** The cosine of the angle from which two roads are one, as iOS takes a junction's arms. */
+        private const val IN_LINE = 0.98f
         private const val ON_THE_LEVEL = 1.5f
+
+        /** Two roads as wide as one another but for what is lost reading them back at their slants, metres. */
+        private const val SAME_WIDTH = 0.01f
         private const val GROUND_STEP = 6f
 
         private const val VERTEX_BYTES = 36

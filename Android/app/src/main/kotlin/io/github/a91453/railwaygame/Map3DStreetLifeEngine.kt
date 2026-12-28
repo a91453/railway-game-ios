@@ -3,13 +3,18 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.map3DRandom
 import io.github.a91453.railwaygame.Map3DRealGroundEngine.rgb
+import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Line
+import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Place
+import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Rider
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Schedule
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Way
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Window
 import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
 import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficKind
+import io.github.a91453.railwaygame.Map3DTrafficSignalQueueEngine.QueueClass
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -268,6 +273,10 @@ internal object Map3DStreetLifeEngine {
     ) {
         /** Half its length as drawn, metres. */
         val half: Float get() = special?.half ?: model.half
+
+        /** Decision 2351: how it stands and goes at a signal. */
+        val queueClass: QueueClass
+            get() = special?.let { Map3DTrafficSignalQueueEngine.queueClass(it) } ?: Map3DTrafficSignalQueueEngine.queueClass(model)
     }
 
     private fun draw(lane: Lane, direction: Float, index: Int, salt: Int): Float =
@@ -414,7 +423,7 @@ internal object Map3DStreetLifeEngine {
 
     // region The streets at a density
 
-    /** One way along a lane: its vehicles by their places, and by their trips past its signals where it has any. */
+    /** One way along a lane: its vehicles by their places, and those of its trips past its signals where it has any. */
     private class Run(
         val direction: Float,
         val spacing: Float,
@@ -451,21 +460,65 @@ internal object Map3DStreetLifeEngine {
                 Run(direction, spacing, vehicles(count), schedule?.first, schedule?.second ?: emptyArray())
             }
 
-        /** The trips going [direction]: as many as come by in one, no closer than [Map3DStreetStopsEngine.headway]. */
+        /** The trips going [direction] past its signals, and who has each place. */
         private fun schedule(lane: Lane, direction: Float, spacing: Float, vehicles: (Int) -> Array<Vehicle>): Pair<Schedule, Array<Vehicle>>? {
             val length = lane.path.length
-            val stops = lane.stops.filter { it.direction == direction }
-                .map { (if (direction > 0) it.at else length - it.at).toDouble() to Window.driving(it.road, it.group) }
-                .sortedBy { it.first }
-            if (stops.isEmpty()) return null
-            val way = Way(stops.map { it.first }.toDoubleArray(), stops.map { it.second }, lane.speed, length)
-            val headway = max((spacing / lane.speed).toDouble(), Map3DStreetStopsEngine.headway(lane.speed))
-            val slots = max(1, Map3DRealGroundEngine.swiftRoundedLong(way.lap / headway).toInt())
-            val drivers = vehicles(slots)
-            val entries = DoubleArray(slots) { -(it + 0.4 * drivers[it].jitter.toDouble()) * way.lap / slots }
-            val fronts = FloatArray(slots) { drivers[it].half }
-            val rears = FloatArray(slots) { fronts[it] + if (drivers[it].beside == null) 0f else BESIDE_BEHIND }
-            return way.schedule(direction, entries, fronts, rears) to drivers
+            val speed = max(lane.speed, 0.5f).toDouble()
+            val met = lane.stops.map { (if (direction > 0) it.at else length - it.at).toDouble() to it }.sortedBy { it.first }
+            val lines = met.filter { it.second.direction == direction }.map { (at, stop) ->
+                // The junction's other line, of the traffic that comes the other way.
+                val opposite = met.firstOrNull { (there, other) ->
+                    there > at && other.direction != direction && other.group == stop.group && there - at < WIDEST_JUNCTION
+                }
+                Line(at, opposite?.first, stop.kind, lane.area.region, Window.driving(stop.road, stop.group), speed)
+            }
+            if (lines.isEmpty()) return null
+            var made = schedule(lane, direction, lines, spacing, vehicles, cycles = 0)
+            // A trip that would not be over before its next begins: longer.
+            for (cycles in 1..MOST_CYCLES) if (!made.first.fits) made = schedule(lane, direction, lines, spacing, vehicles, cycles)
+            return made
+        }
+
+        /**
+         * As many as come by in a trip, each trip [cycles] of the signals longer than it need be. Decision 2351: no more
+         * than a green clears of what these are ([Map3DTrafficSignalQueueEngine.effectiveHeadway]), a scooter beside another
+         * counted as one of its own.
+         */
+        private fun schedule(
+            lane: Lane, direction: Float, lines: List<Line>, spacing: Float, vehicles: (Int) -> Array<Vehicle>, cycles: Int,
+        ): Pair<Schedule, Array<Vehicle>> {
+            val way = Way(lines, lane.speed, lane.path.length, (lane.half - lane.carSide).toDouble(), cycles)
+            val scooterOut = way.track ?: (lane.scooterSide - lane.carSide).toDouble()
+            var slots = max(1, Map3DRealGroundEngine.swiftRoundedLong(way.lap / (spacing / lane.speed).toDouble()).toInt())
+            while (true) {
+                val drivers = vehicles(slots)
+                val places = ArrayList<Int>()
+                val besides = ArrayList<Boolean>()
+                val riders = ArrayList<Rider>()
+                for ((slot, driver) in drivers.withIndex()) {
+                    val entry = -(slot.toDouble() + 0.4 * driver.jitter.toDouble()) * way.lap / slots.toDouble()
+                    val kind = driver.queueClass
+                    places += slot
+                    besides += false
+                    riders += Rider(kind, driver.half.toDouble(), entry, if (kind == QueueClass.SCOOTER) scooterOut else 0.0)
+                    val beside = driver.beside ?: continue
+                    places += slot
+                    besides += true
+                    riders += Rider(
+                        QueueClass.SCOOTER, beside.half.toDouble(), entry + BESIDE_BEHIND.toDouble() / way.speed, scooterOut - BESIDE_ACROSS.toDouble(),
+                    )
+                }
+                val headway = Map3DTrafficSignalQueueEngine.effectiveHeadway(way.speed, riders.map { it.kind })
+                val most = max(1, floor(way.lap / headway * slots.toDouble() / riders.size.toDouble()).toInt())
+                if (slots > most) {
+                    slots = most
+                    continue
+                }
+                val made = way.schedule(direction, slots, places.toIntArray(), besides.toBooleanArray(), riders)
+                if (slots == 1 || made.keepsClear && (cycles < MOST_CYCLES || made.fits)) return made to drivers
+                // Fewer, until each queue has room before the junction behind it (and every trip is over in time).
+                slots = slots * 7 / 8
+            }
         }
 
         /**
@@ -482,22 +535,24 @@ internal object Map3DStreetLifeEngine {
             if (distance > VEHICLES_FROM || limits.vehicles <= 0) return
             val reach = vehiclesReach(distance)
             val keep = region.trafficSide
+            val spot = Place()
             for (road in laneRuns) {
                 val lane = road.lane
                 if (lane.path.boxDistance(x, z) >= reach) continue
                 val length = lane.path.length
                 for (run in road.runs) {
-                    val schedule = if (signals == null) null else run.schedule
-                    val vehicles = if (schedule == null) run.vehicles else run.scheduled
-                    for (slot in vehicles.indices) {
-                        val vehicle = vehicles[slot]
-                        val travelled = if (schedule != null) {
-                            schedule.position(slot, signals!!)
-                        } else {
-                            val start = (slot + 0.4f * vehicle.jitter) * run.spacing
-                            (start.toDouble() + lane.speed.toDouble() * (signals ?: time)) % length.toDouble()
+                    val schedule = run.schedule
+                    if (signals != null && schedule != null) {
+                        for (rider in schedule.slots.indices) {
+                            if (!schedule.place(rider, signals, spot)) continue
+                            into.offer(lane, run.direction, keep, spot, length, run.scheduled[schedule.slots[rider]], schedule.isBeside[rider], x, z, reach)
                         }
-                        if (travelled.isNaN()) continue
+                        continue
+                    }
+                    for (slot in run.vehicles.indices) {
+                        val vehicle = run.vehicles[slot]
+                        val start = (slot + 0.4f * vehicle.jitter) * run.spacing
+                        val travelled = (start.toDouble() + lane.speed.toDouble() * (signals ?: time)) % length.toDouble()
                         val along = if (run.direction > 0) travelled.toFloat() else length - travelled.toFloat()
                         into.offer(lane, run.direction, keep, along, length, vehicle, x, z, reach)
                     }
@@ -506,6 +561,12 @@ internal object Map3DStreetLifeEngine {
             into.settle(distance, reach, limits, region)
         }
     }
+
+    /** How many cycles longer than it need be a trip may get. */
+    private const val MOST_CYCLES = 4
+
+    /** From one of a junction's stop lines to the other, at the most, metres. */
+    private const val WIDEST_JUNCTION = 100.0
 
     /** Within this camera distance, metres, vehicles are drawn; within [vehiclesReach] of its target, shrinking away at its edge. */
     const val VEHICLES_FROM = 1_300f
@@ -553,13 +614,8 @@ internal object Map3DStreetLifeEngine {
         internal fun offer(
             lane: Lane, direction: Float, keep: Float, along: Float, length: Float, vehicle: Vehicle, x: Float, z: Float, reach: Float,
         ) {
-            val ends = when {
-                vehicle.special != null -> max(vehicle.special.length, 4f)
-                vehicle.model.isBus -> 2 * vehicle.model.half
-                else -> 4f
-            }
             val side = if (vehicle.special == null && vehicle.model.isScooter) lane.scooterSide else lane.carSide
-            put(lane, direction, side * direction * keep, along, length, ends, vehicle, false, x, z, reach)
+            put(lane, direction, side * direction * keep, along, length, ends(vehicle), vehicle, false, x, z, reach)
             if (vehicle.beside == null) return
             val behind = along - BESIDE_BEHIND * direction
             if (behind > 0 && behind < length) {
@@ -567,9 +623,28 @@ internal object Map3DStreetLifeEngine {
             }
         }
 
+        /** Decision 2351: a vehicle of a lane with signals where its trip has it, turned the way it goes across the lane. */
+        internal fun offer(
+            lane: Lane, direction: Float, keep: Float, spot: Place, length: Float, vehicle: Vehicle, beside: Boolean, x: Float, z: Float, reach: Float,
+        ) {
+            val along = if (direction > 0) spot.along.toFloat() else length - spot.along.toFloat()
+            put(
+                lane, direction, direction * keep * (lane.carSide + spot.out.toFloat()), along, length, if (beside) 4f else ends(vehicle), vehicle, beside,
+                x, z, reach, turn = keep * spot.turn.toFloat(),
+            )
+        }
+
+        /** Over how much of the road's ends it comes out and goes in. */
+        private fun ends(vehicle: Vehicle): Float = when {
+            vehicle.special != null -> max(vehicle.special.length, 4f)
+            vehicle.model.isBus -> 2 * vehicle.model.half
+            else -> 4f
+        }
+
+        /** [turn]: how much farther to the right it is a metre on. */
         private fun put(
             lane: Lane, direction: Float, across: Float, along: Float, length: Float, ends: Float, vehicle: Vehicle, beside: Boolean,
-            x: Float, z: Float, reach: Float,
+            x: Float, z: Float, reach: Float, turn: Float = 0f,
         ) {
             lane.path.at(along, spot)
             val footX = spot[0] - spot[4] * across
@@ -586,8 +661,9 @@ internal object Map3DStreetLifeEngine {
             places[at * PLACE] = footX
             places[at * PLACE + 1] = spot[1]
             places[at * PLACE + 2] = footZ
-            places[at * PLACE + 3] = spot[3] * direction
-            places[at * PLACE + 4] = spot[4] * direction
+            val long = sqrt(1 + turn * turn)
+            places[at * PLACE + 3] = (spot[3] - spot[4] * turn) * direction / long
+            places[at * PLACE + 4] = (spot[4] + spot[3] * turn) * direction / long
             size[at] = shown
             away[at] = off
             offers[at] = vehicle

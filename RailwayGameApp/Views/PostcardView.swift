@@ -33,15 +33,23 @@ struct PostcardMap: Sendable {
 /// network or under a wide one. It is never Apple's or OpenStreetMap's base
 /// map, which cannot be drawn into a picture; ``NetworkPostcard/credit``
 /// keeps the railways' credit on a real-world map.
+///
+/// Decision 2353: `style` says which map: the one above, or the network as
+/// an official route map (``PostcardSchematicPoster``) on plain paper.
 struct PostcardCard: View {
     let postcard: NetworkPostcard
     let world: GameWorld
+    var style = PostcardMapStyle.geographic
     let map: PostcardMap?
+    var schematic: PostcardSchematicPoster?
     let skyline: CitySkyline?
+    /// What the card's few words of its own are written in.
+    var language = DisplayLanguage.english
     @Environment(\.regionStyle) private var region
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let parts = PostcardLayout.parts(of: postcard)
+        let parts = PostcardLayout.parts(of: postcard, style: style, schematic: schematic?.shape)
         ZStack(alignment: .topLeading) {
             RoundedRectangle(cornerRadius: PostcardLayout.cornerRadius)
                 .fill(Theme.panel)
@@ -55,11 +63,16 @@ struct PostcardCard: View {
             }
             text(postcard.title, in: PostcardLayout.title(hasOpeningMark: postcard.hasOpeningMark), size: PostcardLayout.titleSize, weight: .heavy, colour: Theme.textPrimary)
             text(postcard.subtitle, in: PostcardLayout.subtitle, size: PostcardLayout.subtitleSize, weight: .medium, colour: Theme.textSecondary)
-            mapView
-                .frame(width: parts.map.width, height: parts.map.height)
-                .clipShape(RoundedRectangle(cornerRadius: PostcardLayout.mapCornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: PostcardLayout.mapCornerRadius).strokeBorder(Palette.ink, lineWidth: 1.7))
-                .offset(x: parts.map.x, y: parts.map.y)
+            Group {
+                switch style {
+                case .geographic: mapView
+                case .schematic: schematicView
+                }
+            }
+            .frame(width: parts.map.width, height: parts.map.height)
+            .clipShape(RoundedRectangle(cornerRadius: PostcardLayout.mapCornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: PostcardLayout.mapCornerRadius).strokeBorder(Palette.ink, lineWidth: 1.7))
+            .offset(x: parts.map.x, y: parts.map.y)
             ForEach(Array(zip(parts.legend, postcard.legendEntries(slots: parts.legend.count)).enumerated()), id: \.offset) { _, entry in
                 legend(entry.1, in: entry.0)
             }
@@ -192,6 +205,100 @@ struct PostcardCard: View {
         }
     }
 
+    /// The network as an official route map (decision 2353), on paper: no
+    /// land, no sea.
+    private var schematicView: some View {
+        let isDark = colorScheme == .dark
+        return Canvas { context, size in
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.postcardPaper))
+            if let schematic { Self.drawSchematic(schematic.drawing, isDark: isDark, in: context) }
+        }
+        .overlay {
+            if schematic?.isEmpty == true {
+                Text(verbatim: PostcardSchematicPoster.emptyNote(in: language))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(20)
+            }
+        }
+    }
+
+    private static func drawSchematic(_ drawing: PostcardSchematic, isDark: Bool, in context: GraphicsContext) {
+        func point(_ point: ScreenPoint) -> CGPoint { CGPoint(x: point.x, y: point.y) }
+        func path(_ stroke: PostcardSchematic.Stroke) -> Path {
+            let outline = stroke.outline
+            var path = Path()
+            path.move(to: point(outline.start))
+            for step in outline.steps {
+                switch step {
+                case .line(let end): path.addLine(to: point(end))
+                case .curve(let first, let second, let end): path.addCurve(to: point(end), control1: point(first), control2: point(second))
+                }
+            }
+            if stroke.isClosed { path.closeSubpath() }
+            return path
+        }
+        let round = { (width: Double) in StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+        let palette = LinePalette.current
+        // Every edge under every line, so no edge crosses a line beside it.
+        let strokes = drawing.strokes.map { (path: path($0), width: $0.width, rgb: palette.color(for: $0.rgb)) }
+        for stroke in strokes where PostcardSchematicPoster.needsEdge(rgb: stroke.rgb, onDarkPaper: isDark) {
+            context.stroke(stroke.path, with: .color(Palette.ink), style: round(stroke.width + 2 * PostcardSchematicPoster.faintEdge))
+        }
+        for stroke in strokes {
+            context.stroke(stroke.path, with: .color(Palette.rgb(stroke.rgb)), style: round(stroke.width))
+        }
+        for label in drawing.labels {
+            if let leader = label.leader {
+                var line = Path()
+                line.addLines(leader.map(point))
+                context.stroke(line, with: .color(Palette.ink), lineWidth: 0.8)
+            }
+        }
+        for dot in drawing.dots {
+            var capsule = Path()
+            capsule.addLines([point(dot.from), point(dot.to)])
+            let radius = dot.isInterchange ? PostcardSchematic.dotRadius : PostcardSchematicPoster.plainDotRadius
+            let edge = dot.isInterchange ? PostcardSchematic.dotEdge : PostcardSchematicPoster.plainDotEdge
+            // The edge half inside and half outside the radius: the room the
+            // names were kept out of.
+            context.stroke(capsule, with: .color(Palette.ink), style: round(2 * radius + edge))
+            context.stroke(capsule, with: .color(Palette.markerFill), style: round(2 * radius - edge))
+        }
+        for badge in drawing.badges {
+            let rect = CGRect(x: badge.frame.x, y: badge.frame.y, width: badge.frame.width, height: badge.frame.height)
+            let rgb = palette.color(for: badge.rgb), shape = Path(roundedRect: rect, cornerRadius: 2.5)
+            context.fill(shape, with: .color(Palette.rgb(rgb)))
+            if PostcardSchematicPoster.needsEdge(rgb: rgb, onDarkPaper: isDark) {
+                context.stroke(shape, with: .color(Palette.ink), lineWidth: PostcardSchematicPoster.faintEdge * 2)
+            }
+            let ink = LineBadge.wantsDarkMark(on: rgb) ? Palette.rgb(0x262C57) : Color.white
+            draw(
+                Text(verbatim: badge.code).font(.system(size: PostcardSchematic.badgeSize, weight: .heavy, design: .rounded)).foregroundStyle(ink),
+                in: badge.frame, clockwise: 0, context
+            )
+        }
+        for label in drawing.labels {
+            draw(
+                Text(verbatim: label.name).font(.system(size: drawing.labelSize, weight: .semibold)).foregroundStyle(Palette.ink),
+                in: label.frame, clockwise: label.clockwiseDegrees, context
+            )
+        }
+    }
+
+    /// `text` in the middle of `frame`, turned about it, and made smaller
+    /// where its letters are wider than the frame was reckoned for.
+    private static func draw(_ text: Text, in frame: PostcardLayout.Frame, clockwise degrees: Double, _ context: GraphicsContext) {
+        var context = context
+        let resolved = context.resolve(text)
+        let width = resolved.measure(in: CGSize(width: 10_000, height: 10_000)).width
+        context.translateBy(x: frame.x + frame.width / 2, y: frame.y + frame.height / 2)
+        context.rotate(by: .degrees(degrees))
+        if width > frame.width { context.scaleBy(x: frame.width / width, y: frame.width / width) }
+        context.draw(resolved, at: .zero)
+    }
+
     /// The station master's head (``StationMasterAvatar``'s zoom), happy,
     /// in a rounded square beside the title: inside the card, over nothing.
     private var stationMaster: some View {
@@ -216,13 +323,16 @@ struct PostcardCard: View {
 struct PostcardCardFit: View {
     let postcard: NetworkPostcard
     let world: GameWorld
+    var style = PostcardMapStyle.geographic
     let map: PostcardMap?
+    var schematic: PostcardSchematicPoster?
     let skyline: CitySkyline?
+    var language = DisplayLanguage.english
     let size: CGSize
 
     var body: some View {
         let scale = min(1, size.width / PostcardLayout.size.width)
-        PostcardCard(postcard: postcard, world: world, map: map, skyline: skyline)
+        PostcardCard(postcard: postcard, world: world, style: style, map: map, schematic: schematic, skyline: skyline, language: language)
             .scaleEffect(scale, anchor: .top)
             .frame(width: size.width, height: size.height, alignment: .top)
     }
@@ -244,10 +354,11 @@ enum PostcardAppearance: String, CaseIterable, Identifiable {
 }
 
 /// What the picture to share was drawn with (``PostcardSheet``): the
-/// company's name and light or dark, once the map was worked out.
+/// company's name, light or dark and which map, once that map was worked out.
 private struct PostcardPictureKey: Equatable {
     let companyName: String
     let appearance: PostcardAppearance
+    let mapStyle: PostcardMapStyle
     let mapReady: Bool
 }
 
@@ -259,8 +370,8 @@ private struct PostcardPicture {
 }
 
 /// "Make a Postcard" (decision 215), from the game menu: the card as
-/// it will be shared, the company's name to write on it, light or dark, and
-/// the share button, which hands the picture (1200 by 1500 pixels) to the
+/// it will be shared, the company's name to write on it, light or dark, the
+/// route map or the real one (decision 2353), and the share button, which hands the picture (1200 by 1500 pixels) to the
 /// system's share sheet. The card shows the network as it was when the
 /// sheet opened, and the picture shared is drawn from that same moment:
 /// the game running underneath changes neither.
@@ -281,7 +392,10 @@ struct PostcardSheet: View {
     /// drawn from it, not redrawn on every tick of the game.
     @State private var world: GameWorld
     @State private var skyline: CitySkyline?
+    /// Each map is worked out the first time it is shown, then kept.
     @State private var map: PostcardMap?
+    @State private var schematic: PostcardSchematicPoster?
+    @AppStorage(PostcardMapStyle.key) private var mapStyle = PostcardMapStyle.standard
     @State private var picture: PostcardPicture?
     /// Decision 1916: the network's growth played back, over the sheet.
     @State private var showsTimelapse = false
@@ -299,11 +413,14 @@ struct PostcardSheet: View {
         NavigationStack {
             let postcard = NetworkPostcard(world: world, companyName: companyName, in: language, highestTitle: session.news.highestCompanyTitle,
                                            hasOpeningMark: session.hasOpeningPostcardMark)
-            let key = PostcardPictureKey(companyName: companyName, appearance: chosen, mapReady: map != nil)
+            let key = PostcardPictureKey(companyName: companyName, appearance: chosen, mapStyle: mapStyle, mapReady: isReady(mapStyle))
             // Copies for the reader's sendable closure.
             let cardWorld = world
             let cardMap = map
             let cardSkyline = skyline
+            let cardStyle = mapStyle
+            let cardSchematic = schematic
+            let cardLanguage = language
             ScrollView {
                 VStack(spacing: 16) {
                     // A sendable closure, not main-actor code (CRASHSWEEP-3):
@@ -311,14 +428,17 @@ struct PostcardSheet: View {
                     // whenever its size changes, which its asynchronous
                     // renderer may do off the main thread (CRASH101).
                     GeometryReader { @Sendable proxy in
-                        PostcardCardFit(postcard: postcard, world: cardWorld, map: cardMap, skyline: cardSkyline, size: proxy.size)
+                        PostcardCardFit(
+                            postcard: postcard, world: cardWorld, style: cardStyle, map: cardMap, schematic: cardSchematic,
+                            skyline: cardSkyline, language: cardLanguage, size: proxy.size
+                        )
                     }
                     .environment(\.colorScheme, chosen.colorScheme)
                     .environment(\.regionStyle, region)
                     .aspectRatio(PostcardLayout.size.width / PostcardLayout.size.height, contentMode: .fit)
                     .frame(maxWidth: PostcardLayout.size.width)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: ([postcard.title, postcard.subtitle] + postcard.figures.map { "\($0.value) \($0.label)" }).joined(separator: ", ")))
+                    .accessibilityLabel(Text(verbatim: ([postcard.title, postcard.subtitle, mapStyle.title(in: language)] + postcard.figures.map { "\($0.value) \($0.label)" }).joined(separator: ", ")))
                     .accessibilityIdentifier("postcard.card")
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -330,15 +450,29 @@ struct PostcardSheet: View {
                             .submitLabel(.done)
                             .accessibilityIdentifier("postcard.name")
                     }
-                    Picker(selection: Binding(get: { chosen }, set: { appearance = $0 })) {
-                        ForEach(PostcardAppearance.allCases) { option in
-                            Text(verbatim: option.title(in: language)).tag(option)
+                    // Outside the card, so neither is in the picture shared.
+                    HStack(spacing: 12) {
+                        Picker(selection: $mapStyle) {
+                            ForEach(PostcardMapStyle.allCases, id: \.self) { option in
+                                Text(verbatim: option.title(in: language)).tag(option)
+                            }
+                        } label: {
+                            Text(verbatim: PostcardMapStyle.choiceTitle(in: language))
                         }
-                    } label: {
-                        Text(verbatim: language.text("Appearance", "外觀"))
+                        .pickerStyle(.segmented)
+                        .accessibilityLabel(Text(verbatim: PostcardMapStyle.choiceTitle(in: language)))
+                        .accessibilityValue(Text(verbatim: mapStyle.title(in: language)))
+                        .accessibilityIdentifier("postcard.mapStyle")
+                        Picker(selection: Binding(get: { chosen }, set: { appearance = $0 })) {
+                            ForEach(PostcardAppearance.allCases) { option in
+                                Text(verbatim: option.title(in: language)).tag(option)
+                            }
+                        } label: {
+                            Text(verbatim: language.text("Appearance", "外觀"))
+                        }
+                        .pickerStyle(.segmented)
+                        .accessibilityIdentifier("postcard.appearance")
                     }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("postcard.appearance")
 
                     if let picture {
                         ShareLink(item: picture.image, preview: SharePreview(Text(verbatim: picture.title), image: picture.image)) {
@@ -423,19 +557,7 @@ struct PostcardSheet: View {
             .sheet(isPresented: $showsRecords) {
                 NetworkExtremesView(world: world, language: language)
             }
-            .task {
-                // The town under the network, as the map draws it; not on a
-                // real-world map, whose houses are the base map's.
-                let world = world
-                if world.geoAnchor == nil, !world.land.isEmpty {
-                    skyline = await Task.detached(priority: .userInitiated) { CitySkyline(world: world) }.value
-                }
-                // The route map and the sea (decision 215, v2): the lines'
-                // journeys and the names' places take a moment on a large
-                // network.
-                let water = session.water
-                map = await Task.detached(priority: .userInitiated) { PostcardMap(world: world, water: water) }.value
-            }
+            .task(id: mapStyle) { await workOut(mapStyle) }
             // The picture to share: once the map is worked out, at once for
             // a new look, and a moment after the name stops changing, not
             // on every keystroke.
@@ -449,18 +571,47 @@ struct PostcardSheet: View {
         }
     }
 
-    private func card(_ postcard: NetworkPostcard, appearance: PostcardAppearance) -> some View {
-        PostcardCard(postcard: postcard, world: world, map: map, skyline: skyline)
-            .environment(\.colorScheme, appearance.colorScheme)
+    private func isReady(_ style: PostcardMapStyle) -> Bool {
+        switch style {
+        case .schematic: schematic != nil
+        case .geographic: map != nil
+        }
+    }
+
+    /// Works out `style`'s map, unless it was already, off the main actor:
+    /// either takes a moment on a large network.
+    private func workOut(_ style: PostcardMapStyle) async {
+        guard !isReady(style) else { return }
+        let world = world
+        switch style {
+        case .schematic:
+            let work = Task.detached(priority: .userInitiated) { Task.isCancelled ? nil : PostcardSchematicPoster(world: world) }
+            let drawn = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
+            if let drawn { schematic = drawn }
+        case .geographic:
+            // The town under the network, as the map draws it; not on a
+            // real-world map, whose houses are the base map's.
+            if world.geoAnchor == nil, !world.land.isEmpty {
+                skyline = await Task.detached(priority: .userInitiated) { CitySkyline(world: world) }.value
+            }
+            // The route map and the sea (decision 215, v2).
+            let water = session.water
+            map = await Task.detached(priority: .userInitiated) { PostcardMap(world: world, water: water) }.value
+        }
+    }
+
+    private func card(_ postcard: NetworkPostcard, key: PostcardPictureKey) -> some View {
+        PostcardCard(postcard: postcard, world: world, style: key.mapStyle, map: map, schematic: schematic, skyline: skyline, language: language)
+            .environment(\.colorScheme, key.appearance.colorScheme)
             .environment(\.regionStyle, region)
     }
 
     /// The picture to share, at ``PostcardLayout/scale``, as the card
-    /// shows with `key`'s name and look.
+    /// shows with `key`'s name, look and map.
     private func render(_ key: PostcardPictureKey) {
         let postcard = NetworkPostcard(world: world, companyName: key.companyName, in: language, highestTitle: session.news.highestCompanyTitle,
                                            hasOpeningMark: session.hasOpeningPostcardMark)
-        let renderer = ImageRenderer(content: card(postcard, appearance: key.appearance))
+        let renderer = ImageRenderer(content: card(postcard, key: key))
         renderer.scale = PostcardLayout.scale
         picture = renderer.uiImage.map { PostcardPicture(key: key, title: postcard.title, image: Image(uiImage: $0)) }
     }

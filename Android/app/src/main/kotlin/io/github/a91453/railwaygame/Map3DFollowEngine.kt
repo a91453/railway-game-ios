@@ -618,7 +618,29 @@ internal object Map3DFollowEngine {
         val seats: SeatConsist? = null,
     ) {
         /** One car on the rail: its two ends, and the drawn ground over its middle. */
-        data class Car(val front: Point, val back: Point, val ground: Float? = null, val inTunnel: Boolean = false)
+        data class Car(
+            val front: Point,
+            val back: Point,
+            val ground: Float? = null,
+            val inTunnel: Boolean = false,
+            /** Decision 2349: how it leans with the track of a curve, looking to its front; `null` standing level. */
+            val lean: Map3DTrackCantEngine.Pose? = null,
+        ) {
+            companion object {
+                /**
+                 * Decision 2349: from its middle on the rail to a place [across] out to [out]
+                 * (level, square to it) and [height] over the rail, moved as the car leans, so
+                 * an eye just outside its side stays there.
+                 */
+                fun place(across: Float, out: Point, height: Float, way: Point, lean: Map3DTrackCantEngine.Pose?): Point {
+                    val right = if (lean == null) null else Point(-way.z, 0f, way.x).normalized
+                    if (lean == null || right == null) return out * across + Point(0f, height, 0f)
+                    val side = if (out.x * right.x + out.y * right.y + out.z * right.z < 0f) -1f else 1f
+                    val to = lean.placing(Map3DTrackCantEngine.CrossSection((side * across).toDouble(), height.toDouble()))
+                    return right * to.lateral.toFloat() + Point(0f, to.height.toFloat(), 0f)
+                }
+            }
+        }
 
         /** A camera a vehicle places itself: [offset] from [anchor], facing [heading], [lookDown] under level. */
         data class Rig(
@@ -1066,8 +1088,8 @@ internal object Map3DFollowEngine {
             val next = from.copy(heading = heading(out), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
             // A car drawn shorter than its seats were laid out for keeps them off its ends.
             val end = most(0f, along.length / 2f - Map3DPassengerWindowSeatRegistry.END_CLEARANCE_GUARD_MM.toFloat() / 1_000f)
-            var eye = (car.front + car.back) * 0.5f + way * least(most(place.ahead, -end), end) + out * place.across
-            eye = eye.copy(y = eye.y + place.height)
+            var eye = (car.front + car.back) * 0.5f + way * least(most(place.ahead, -end), end)
+            eye = eye + Pose.Car.place(place.across, out, place.height, along, car.lean)
             if (car.ground != null && !car.inTunnel) eye = eye.copy(y = most(eye.y, car.ground + place.height))
             return next.copy(target = targetFrom(eye, next.forward, next.distance, tilt))
         }
@@ -1082,7 +1104,9 @@ internal object Map3DFollowEngine {
             val seat = head.window ?: Pose.Window(WINDOW_EYE_ACROSS, WINDOW_EYE_HEIGHT, WINDOW_LOOK_DOWN)
             val tilt = PI_FLOAT / 2f - seat.lookDown
             val next = from.copy(heading = heading(left), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
-            var eye = (head.middle ?: head.rail) + left * seat.across + Point(0f, seat.height, 0f) + forward * seat.ahead
+            // Decision 2349: leaning with the train's middle car.
+            val lean = head.cars.getOrNull(head.cars.size / 2)?.lean
+            var eye = (head.middle ?: head.rail) + Pose.Car.place(seat.across, left, seat.height, forward, lean) + forward * seat.ahead
             if (head.ground != null && !head.inTunnel) eye = eye.copy(y = most(eye.y, head.ground + seat.height))
             return next.copy(target = targetFrom(eye, next.forward, next.distance, tilt))
         }

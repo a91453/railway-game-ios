@@ -181,7 +181,6 @@ final class Map3DMemoryAndVertexManifestTests: XCTestCase {
         XCTAssertEqual(restored.pack.models.map(\.maximum), pack.models.map(\.maximum))
         XCTAssertTrue(restored.pack.models.allSatisfy(\.vertices.isEmpty))
         XCTAssertEqual(restored.pack.index(of: "test-cab"), 2)
-        XCTAssertEqual(restored.pack.headSigns, pack.headSigns)
         XCTAssertEqual(restored.pack.paintFamilies, pack.paintFamilies)
         XCTAssertEqual(restored.pack.pedestrianModels, pack.pedestrianModels)
         XCTAssertEqual(restored.pack.locked, pack.locked)
@@ -243,6 +242,27 @@ final class Map3DMemoryAndVertexManifestTests: XCTestCase {
         try encoder.encode(manifest).write(to: url)
         XCTAssertNil(Map3DModelManifest.restore(build: "1.0 (7)", in: caches))
         XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+    }
+
+    /// Decision 2352: a manifest from before the cab cars' signs went
+    /// (version 1, its pack with a list of them) is thrown away, not read
+    /// and not a crash: the launch makes the pack anew.
+    func testAManifestWithTheOldCabSignsIsMadeAnew() throws {
+        let caches = try makeCaches()
+        _ = try kept(in: caches)
+        let url = Map3DModelManifest.location(in: caches)
+        var root = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+        var pack = try XCTUnwrap(root["pack"] as? [String: Any])
+        XCTAssertNil(pack["headSigns"])
+        pack["headSigns"] = [String: Any]()
+        root["pack"] = pack
+        root["version"] = 1
+        try PropertyListSerialization.data(fromPropertyList: root, format: .binary, options: 0).write(to: url)
+        XCTAssertNil(Map3DModelManifest.restore(build: "1.0 (7)", in: caches))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+        // Kept again, it is read again.
+        _ = try kept(in: caches)
+        XCTAssertNotNil(Map3DModelManifest.restore(build: "1.0 (7)", in: caches))
     }
 
     func testAFileOfAnotherLengthOrAMissingFileIsNotTrusted() throws {

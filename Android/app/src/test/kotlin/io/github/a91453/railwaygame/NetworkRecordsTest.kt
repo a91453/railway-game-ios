@@ -286,6 +286,46 @@ class NetworkRecordsTest {
         assertEquals("nothing laid", 0.0, records.trackMetres, 0.0)
     }
 
+    // Its route map (decision 2353)
+
+    @Test
+    fun theRouteMapIsDrawnFromTheGamesOwnStationsAndLines() {
+        val input = records.schematicInput()
+        assertEquals(listOf("North", "Middle", "South", "East", "Depot"), input.stations.map { it.name })
+        assertEquals("north is up: the scene's z runs south, as the picture's y", listOf(-9_000.0, 0.0, 5_000.0), input.stations.take(3).map { it.y })
+        assertEquals(listOf(listOf(0L, 1L, 2L), listOf(1L, 3L), listOf(0L, 3L)), input.lines.map { it.stops })
+        assertEquals("as on the key", postcard(records).badges.map { it.code }, input.lines.map { it.code })
+        assertEquals("a line with no colour has the app's", listOf(0x112233, 0x1273E0, 0x219E5C), input.lines.map { it.rgb })
+        assertEquals(input.lines.map { it.rgb }, postcard(records).badges.map { it.colorRgb })
+        assertTrue(NetworkRecords.of(snapshot(lines = listOf(trunk.copy(isRing = true)))).schematicInput().lines.single().isRing)
+        val ios = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/LineBadge.swift").readText()
+        assertTrue(LineBadge.AUTOMATIC_COLORS.joinToString(", ", "automaticColors = [", "]") { "0x%06X".format(it) } in ios)
+
+        val poster = records.workOutPoster()
+        assertEquals(listOf(0L, 1L, 2L, 3L), poster.drawing.dots.map { it.station })
+        val at = poster.drawing.dots.associate { it.station to it.center }
+        assertTrue(at.getValue(0).y < at.getValue(1).y && at.getValue(1).y < at.getValue(2).y && at.getValue(3).x > at.getValue(1).x)
+    }
+
+    @Test
+    fun theRouteMapIsWorkedOutOnceAndNotBeforeItIsAsked() {
+        val fresh = NetworkRecords.of(snapshot())
+        assertNull(fresh.posterOrNull)
+        val poster = fresh.workOutPoster()
+        assertTrue(poster === fresh.posterOrNull && poster === fresh.workOutPoster())
+        val panel = StringsAndWiringTestSources.source("ui/panels/NetworkRecordsPanels.kt")
+        assertTrue("withContext(Dispatchers.Default) { records.workOutPoster() }" in panel)
+        assertTrue("no picture is sent without its map", "canShare = !isSharing && poster != null," in panel)
+    }
+
+    @Test
+    fun aGameWithNothingToDrawHasAnEmptyMap() {
+        for (read in listOf(snapshot(emptyList(), emptyList()), snapshot(listOf(depot), emptyList()), snapshot(emptyList(), listOf(trunk)), snapshot(listOf(depot), listOf(trunk), stopsOf = { null }))) {
+            assertTrue(NetworkRecords.of(read).workOutPoster().isEmpty)
+        }
+        assertFalse("a station with no line yet", NetworkRecords.of(snapshot(listOf(north), emptyList())).workOutPoster().isEmpty)
+    }
+
     // Nothing built yet, and a great deal
 
     @Test

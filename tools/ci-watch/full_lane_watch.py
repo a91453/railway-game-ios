@@ -32,12 +32,20 @@ same failing jobs is one comment, not one a run:
   "error: -[Class test]" lines); a log that cannot be read leaves the jobs
   to say what is new.
 - green after a red run: "green again".
-A cancelled run says nothing (a newer full lane or a release check replaced
-it). A run re-run (its attempt 2 or later) is compared with its own attempt
-before, which is what the last comment said about it: a red full lane re-run
-green says "green again". A run with a newer full lane already finished says
-nothing: it is no longer main's latest (PR #945–#961 review). The comment never holds an at sign: the account's comments by a person
-start claude.yml when they mention it, and job names come from the workflow.
+A cancelled or timed-out run is red (decision 2358): GitHub records a run that
+reached a job's time limit as cancelled, and nothing else cancels a full lane
+(each has its own concurrency group), so until then a full lane that ran out
+of time was told to nobody. A run re-run (its attempt 2 or later) is compared
+with its own attempt before, which is what the last comment said about it: a
+red full lane re-run green says "green again". A run with a newer full lane already finished says
+nothing: it is no longer main's latest (PR #945–#961 review).
+
+Whether or not there is news, the exit status is 1 when the full lane looked
+at is main's latest and red, so the watch's own job shows red too (decision
+2358); it holds up no pull request.
+
+The comment never holds an at sign: the account's comments by a person start
+claude.yml when they mention it, and job names come from the workflow.
 
 Python 3 standard library only:
     python3 -I tools/ci-watch/full_lane_watch.py --run <id>             # post when there is news
@@ -48,7 +56,9 @@ Environment: GITHUB_REPOSITORY (owner/name), GH_TOKEN (not needed for
 --dry-run on a public repository), ISSUE (default 3733).
 """
 import argparse
+import contextlib
 import datetime
+import io
 import json
 import os
 import re
@@ -60,6 +70,20 @@ HAND = "UI tests by hand"
 FULL_LANE_EVENTS = ("workflow_dispatch", "schedule")
 BOT = "github-actions[bot]"
 STREAK = 10
+# How a full lane that ran to an end (or out of time) finishes.
+FINISHED = ("success", "failure", "cancelled", "timed_out")
+RED = ("failure", "cancelled", "timed_out")
+
+
+def is_red(run):
+    """Whether `run` finished red: failed, or cut off at its time limit."""
+    return bool(run) and run.get("conclusion") in RED
+
+
+def ran_out(run):
+    """Whether `run` was cut off (its time limit, or cancelled by hand)
+    rather than failed."""
+    return is_red(run) and run.get("conclusion") != "failure"
 
 
 def request(path, token=None, body=None):
@@ -92,7 +116,7 @@ def failed_tests(jobs, read_log):
     job's log could not be read."""
     tests = set()
     for job in jobs:
-        if job.get("conclusion") not in ("failure", "timed_out"):
+        if not is_red(job):
             continue
         try:
             log = read_log(job["id"])
@@ -113,19 +137,20 @@ def is_full_lane(run):
 
 def bot_full_lane(runs, now, hours):
     """The newest full lane of main that github-actions[bot] started and
-    that finished green or red in the `hours` before `now` (an aware
-    datetime), which no workflow_run told about; `None` when there is none."""
+    that finished green or red (cut off included) in the `hours` before
+    `now` (an aware datetime), which no workflow_run told about; `None` when there is none."""
     since = now - datetime.timedelta(hours=hours)
     def finished(r):
         return datetime.datetime.fromisoformat(r["updated_at"].replace("Z", "+00:00"))
     found = [r for r in runs if is_full_lane(r) and (r.get("actor") or {}).get("login") == BOT
-             and r.get("status") == "completed" and r.get("conclusion") in ("success", "failure")
+             and r.get("status") == "completed" and r.get("conclusion") in FINISHED
              and since <= finished(r) < now]
     return max(found, key=lambda r: r["created_at"]) if found else None
 
 
 def failed_jobs(jobs):
-    return sorted(job["name"] for job in jobs if job.get("conclusion") in ("failure", "timed_out"))
+    """The red jobs' names: a job cut off at its time limit reads cancelled."""
+    return sorted(job["name"] for job in jobs if is_red(job))
 
 
 def news(run, failed, previous, streak_failed, tests=None, streak_tests=None):
@@ -134,14 +159,12 @@ def news(run, failed, previous, streak_failed, tests=None, streak_tests=None):
     `streak_failed` is every job that failed in the red runs before `run`
     back to the last green one, `streak_tests` every test (None when a log
     could not be read), `tests` the tests that failed in `run`."""
-    conclusion = run.get("conclusion")
-    before = previous.get("conclusion") if previous else None
-    if conclusion == "success":
-        return "main 的 full lane 綠了" if before == "failure" else None
-    if conclusion != "failure":
+    if run.get("conclusion") == "success":
+        return "main 的 full lane 綠了" if is_red(previous) else None
+    if not is_red(run):
         return None
-    if before != "failure":
-        return "main 的 full lane 紅了"
+    if not is_red(previous):
+        return "main 的 full lane 紅了（逾時或被取消）" if ran_out(run) else "main 的 full lane 紅了"
     if set(failed) - set(streak_failed):
         return "main 的 full lane 還是紅的，又有 job 紅了"
     if tests is not None and streak_tests is not None and set(tests) - set(streak_tests):
@@ -157,20 +180,24 @@ def clean(text):
 def comment(run, failed, previous, streak_failed, headline, tests=None, streak_tests=None):
     lines = [f"**{headline}**（自動留言，`full-lane-watch.yml`，決策 329）", ""]
     lines.append(f"- run：{run['html_url']}（`{run['head_sha'][:7]}`，{run.get('event')}，{run.get('created_at')}）")
+    if ran_out(run):
+        lines.append("- 沒跑完：跑到時限被中止（GitHub 把逾時記成 cancelled），或有人手動取消")
     if failed:
         lines.append("- 紅的 job：" + "、".join(f"`{name}`" for name in failed))
     if tests:
         lines.append("- 紅的測試：" + "、".join(f"`{name}`" for name in tests))
     if previous:
-        state = "紅" if previous.get("conclusion") == "failure" else "綠"
+        state = "紅，逾時或被取消" if ran_out(previous) else "紅" if is_red(previous) else "綠"
         lines.append(f"- 上一次 full lane：{previous['html_url']}（`{previous['head_sha'][:7]}`，{state}）")
         new = sorted(set(failed) - set(streak_failed))
-        if streak_failed and new and run.get("conclusion") == "failure":
+        if streak_failed and new and is_red(run):
             lines.append("- 這一段紅燈裡之前沒紅過的：" + "、".join(f"`{name}`" for name in new))
         new_tests = sorted(set(tests or []) - set(streak_tests or []))
-        if streak_tests and new_tests and run.get("conclusion") == "failure":
+        if streak_tests and new_tests and is_red(run):
             lines.append("- 這一段紅燈裡之前沒紅過的測試：" + "、".join(f"`{name}`" for name in new_tests))
-    if run.get("conclusion") == "failure":
+    if ran_out(run):
+        lines += ["", "先看是哪個 job 跑到時限、停在哪一個測試：卡住的測試當失敗查（私有素材庫 `docs/planning/HANDOFF.md` §1.2「full lane 紅了」）；手動取消的要再手動起一輪。有自己的一輪綠 full lane 以前不發版。"]
+    elif is_red(run):
         lines += ["", "照私有素材庫 `docs/planning/HANDOFF.md` §1.2「full lane 紅了」查：失敗的測試與行號、和上一次綠的比、交給可疑 PR 的 session。修好以前不發版。"]
     else:
         lines += ["", "要發版的 commit 仍要有自己的一輪綠 full lane（HANDOFF §1.2）。"]
@@ -180,21 +207,21 @@ def comment(run, failed, previous, streak_failed, headline, tests=None, streak_t
 def earlier_full_lanes(runs, run):
     """The full lanes of main that finished green or red before `run`, newest first."""
     earlier = [r for r in runs if is_full_lane(r) and r["id"] != run["id"] and r.get("status") == "completed"
-               and r.get("conclusion") in ("success", "failure") and r["created_at"] < run["created_at"]]
+               and r.get("conclusion") in FINISHED and r["created_at"] < run["created_at"]]
     return sorted(earlier, key=lambda r: r["created_at"], reverse=True)
 
 
 def newer_full_lanes(runs, run):
     """The full lanes of main created after `run` that finished green or red."""
     return [r for r in runs if is_full_lane(r) and r["id"] != run["id"] and r.get("status") == "completed"
-            and r.get("conclusion") in ("success", "failure") and r["created_at"] > run["created_at"]]
+            and r.get("conclusion") in FINISHED and r["created_at"] > run["created_at"]]
 
 
 def compared_with(attempt_before, earlier):
     """What `run` is compared with: its own attempt before when it was
     re-run and that attempt finished green or red, else the full lane
     before it."""
-    if attempt_before and attempt_before.get("conclusion") in ("success", "failure"):
+    if attempt_before and attempt_before.get("conclusion") in FINISHED:
         return attempt_before
     return earlier[0] if earlier else None
 
@@ -203,10 +230,19 @@ def red_streak(earlier):
     """The red runs at the head of `earlier`, up to the first green one."""
     streak = []
     for r in earlier[:STREAK]:
-        if r.get("conclusion") != "failure":
+        if not is_red(r):
             break
         streak.append(r)
     return streak
+
+
+def exit_status(run):
+    """1 when main's latest full lane, `run`, is red, so the watch's job is
+    red with it; 0 when it is green (decision 2358)."""
+    if not is_red(run):
+        return 0
+    print(f"::error::main's latest full lane is red ({run.get('conclusion')}): {run.get('html_url')}")
+    return 1
 
 
 def main(argv=None):
@@ -257,11 +293,11 @@ def main(argv=None):
     all_jobs = lambda r: api(f"/repos/{repository}/actions/runs/{r['id']}/jobs?per_page=100&filter=latest", token)["jobs"]
     run_jobs = all_jobs(run)
     failed = failed_jobs(run_jobs)
-    tests = failed_tests(run_jobs, read_log) if run.get("conclusion") == "failure" else None
+    tests = failed_tests(run_jobs, read_log) if is_red(run) else None
     streak_failed, streak_tests = [], None
-    if run.get("conclusion") == "failure":
+    if is_red(run):
         streak_jobs = [all_jobs(r) for r in red_streak(earlier)]
-        if previous is attempt_before and attempt_before.get("conclusion") == "failure":
+        if previous is attempt_before and is_red(attempt_before):
             # The jobs of the attempt before, not of the run's latest attempt.
             streak_jobs.append(api(f"/repos/{repository}/actions/runs/{run['id']}/attempts/{attempt - 1}/jobs?per_page=100", token)["jobs"])
         streak_failed = sorted({name for jobs in streak_jobs for name in failed_jobs(jobs)})
@@ -281,7 +317,7 @@ def main(argv=None):
         if summary:
             with open(summary, "a", encoding="utf-8") as out:
                 out.write(text + "\n")
-        return 0
+        return exit_status(run)
     body = comment(run, failed, previous, streak_failed, headline, tests, streak_tests) + "\n"
     print(body)
     if summary:
@@ -289,10 +325,10 @@ def main(argv=None):
             out.write(body)
     if options.dry_run:
         print(f"(dry run: not posted to #{issue})")
-        return 0
+        return exit_status(run)
     posted = api(f"/repos/{repository}/issues/{issue}/comments", token, {"body": body})
     print(f"Posted: {posted.get('html_url')}")
-    return 0
+    return exit_status(run)
 
 
 def selftest():
@@ -309,7 +345,15 @@ def selftest():
     assert news(red, a + b, run(0, "failure", "x"), a) == "main 的 full lane 還是紅的，又有 job 紅了"
     assert news(green, [], run(0, "failure", "x"), a) == "main 的 full lane 綠了"
     assert news(green, [], run(0, "success", "x"), []) is None
-    assert news(run(3, "cancelled", "x"), [], red, a) is None
+    # Decision 2358: a run cut off at its time limit reads cancelled, and is red.
+    cut = run(3, "cancelled", "2026-10-20T15:00:00Z")
+    assert news(cut, a, green, []) == "main 的 full lane 紅了（逾時或被取消）"
+    assert news(dict(cut, conclusion="timed_out"), a, None, []) == "main 的 full lane 紅了（逾時或被取消）"
+    assert news(cut, a, red, a) is None, "cut off in the jobs that were red is no news"
+    assert news(cut, a + b, red, a) == "main 的 full lane 還是紅的，又有 job 紅了"
+    assert news(red, a, cut, a) is None
+    assert news(green, [], cut, a) == "main 的 full lane 綠了"
+    assert news(run(3, "startup_failure", "x"), [], green, []) is None
     # The same red jobs, a test in them red that was not before.
     t, u = ["SettingsUITests/testA"], ["MapInteractionTests/testB"]
     assert news(red, a, run(0, "failure", "x"), a, t + u, t) == "main 的 full lane 還是紅的，又有測試紅了"
@@ -337,19 +381,21 @@ def selftest():
     assert [is_full_lane(r) for r in (green, hand, pr, other, nightly)] == [True, False, False, False, True]
     newest = run(8, "failure", "2026-10-20T17:00:00Z")
     earlier = earlier_full_lanes([green, red, hand, pr, other, nightly, newest, run(9, "cancelled", "2026-10-20T16:30:00Z")], newest)
-    assert [r["id"] for r in earlier] == [7, 2, 1], earlier
-    assert red_streak(earlier) == []
-    assert [r["id"] for r in red_streak(earlier[1:])] == [2]
+    assert [r["id"] for r in earlier] == [9, 7, 2, 1], earlier
+    assert [r["id"] for r in red_streak(earlier)] == [9]
+    assert red_streak(earlier[1:]) == []
+    assert [r["id"] for r in red_streak(earlier[2:])] == [2]
 
     # A red full lane re-run green is "green again": it is compared with its
     # own red attempt, not the green run before it.
     rerun = dict(red, conclusion="success", run_attempt=2)
     assert news(rerun, [], compared_with(dict(red), [green]), a) == "main 的 full lane 綠了"
     assert compared_with(None, [green]) is green and compared_with(None, []) is None
-    assert compared_with(run(2, "cancelled", "x"), [green]) is green
+    assert compared_with(cut, [green]) is cut
+    assert compared_with(run(2, None, "x"), [green]) is green
     # A re-run of an older full lane says nothing once a newer one finished.
     assert [r["id"] for r in newer_full_lanes([green, red, hand, nightly, newest], red)] == [7, 8]
-    assert newer_full_lanes([green, red, run(10, "cancelled", "2026-10-20T18:00:00Z")], red) == []
+    assert [r["id"] for r in newer_full_lanes([green, red, run(10, "cancelled", "2026-10-20T18:00:00Z")], red)] == [10]
 
     # The morning look: the bot's newest full lane of the last day only.
     def by(r, login, updated):
@@ -361,17 +407,62 @@ def selftest():
     old = by(run(14, "failure", "2026-12-03T10:00:00Z"), BOT, "2026-12-03T11:40:00Z")
     gone = by(run(15, "cancelled", "2026-12-04T11:00:00Z"), BOT, "2026-12-04T11:10:00Z")
     hand_bot = by(hand, BOT, "2026-12-04T12:00:00Z")
-    assert bot_full_lane([night, later, person, old, gone, hand_bot], now, 24) is later
+    assert bot_full_lane([night, later, person, old, hand_bot], now, 24) is later
     assert bot_full_lane([night, person, old], now, 24) is night
-    assert bot_full_lane([person, old, gone], now, 24) is None
+    assert bot_full_lane([person, old], now, 24) is None
+    assert bot_full_lane([person, old, gone], now, 24) is gone, "one cut off, alone in the day, is told about"
+    assert bot_full_lane([night, later, gone], now, 24) is gone
 
     assert failed_jobs([{"name": "b", "conclusion": "failure"}, {"name": "a", "conclusion": "timed_out"},
-                        {"name": "c", "conclusion": "success"}, {"name": "d", "conclusion": "skipped"}]) == ["a", "b"]
+                        {"name": "c", "conclusion": "success"}, {"name": "d", "conclusion": "skipped"},
+                        {"name": "e", "conclusion": "cancelled"}]) == ["a", "b", "e"]
     text = comment(red, ["job @claude"], green, [], "main 的 full lane 紅了")
     assert "@" not in text and "planning/HANDOFF.md` §1.2" in text and "https://example.invalid/1" in text, text
     text = comment(red, a, run(0, "failure", "x"), a, "main 的 full lane 還是紅的，又有測試紅了", sorted(t + u), t)
     assert "紅的測試：`MapInteractionTests/testB`、`SettingsUITests/testA`" in text, text
     assert "之前沒紅過的測試：`MapInteractionTests/testB`" in text, text
+    text = comment(cut, a, red, a + b, "main 的 full lane 紅了（逾時或被取消）")
+    assert "跑到時限被中止" in text and "，紅）" in text and "修好以前不發版" not in text, text
+    assert "，紅，逾時或被取消）" in comment(red, a, cut, a, "x")
+
+    # The whole run, with GitHub's answers made up: what it exits with, and
+    # what it posts.
+    def looked_at(latest, before, jobs):
+        """`main`'s exit status for `latest` after `before`, and its comments."""
+        posted = []
+        def answer(path, token=None, body=None):
+            if body is not None:
+                posted.append(body["body"])
+                return {}
+            if "/jobs" in path:
+                return {"jobs": jobs[int(path.split("/runs/")[1].split("/")[0])]}
+            if "/workflows/" in path:
+                return {"workflow_runs": [latest, before]}
+            return latest
+        def no_log(path, token=None, body=None):
+            raise OSError("no log")
+        kept = {name: globals()[name] for name in ("api", "request")}
+        summary = os.environ.pop("GITHUB_STEP_SUMMARY", None)
+        globals().update(api=answer, request=no_log)
+        try:
+            # Its lines (an ::error:: among them) are not this run's.
+            with contextlib.redirect_stdout(io.StringIO()):
+                return main(["--run", str(latest["id"])]), posted
+        finally:
+            globals().update(kept)
+            if summary is not None:
+                os.environ["GITHUB_STEP_SUMMARY"] = summary
+    failed_job = [{"id": 1, "name": a[0], "conclusion": "failure"}]
+    cut_job = [{"id": 2, "name": a[0], "conclusion": "cancelled"}]
+    passed_job = [{"id": 3, "name": a[0], "conclusion": "success"}]
+    status, posted = looked_at(cut, red, {3: cut_job, 2: failed_job})
+    assert (status, posted) == (1, []), "red again in the same job: no comment, and still a red job"
+    status, posted = looked_at(red, green, {2: failed_job, 1: passed_job})
+    assert status == 1 and len(posted) == 1, (status, posted)
+    status, posted = looked_at(run(4, "success", "2026-10-20T18:00:00Z"), cut, {4: passed_job, 3: cut_job})
+    assert status == 0 and "main 的 full lane 綠了" in posted[0], (status, posted)
+    status, posted = looked_at(run(4, "success", "2026-10-20T18:00:00Z"), green, {4: passed_job, 1: passed_job})
+    assert (status, posted) == (0, [])
     print("selftest：all cases passed")
     return 0
 

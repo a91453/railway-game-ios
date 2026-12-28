@@ -103,8 +103,8 @@ public struct PostcardSchematic: Hashable, Sendable {
         public let isClosed: Bool
     }
 
-    /// A station's mark: a dot in its line's colour, or, where several
-    /// lines call, a white capsule from `from` to `to` across them.
+    /// A station's mark: a dot, or, where several lines call, a white
+    /// capsule from `from` to `to` across them.
     public struct Dot: Hashable, Sendable {
         public let station: Int
         public let from: ScreenPoint

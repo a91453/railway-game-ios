@@ -76,6 +76,10 @@ internal class NightStreets3D {
         weatherShare * light[LIGHTS_AT],
     )
 
+    /** Decision 2357: how far one sees in the day's weather ([Map3DSkylineBeaconsEngine.visibility]), with [daylight] of the day. */
+    fun visibility(daylight: Float): Float =
+        Map3DSkylineBeaconsEngine.visibility(Map3DSkylineBeaconsEngine.fogFar(weatherShare, isUnderSnow, daylight))
+
     /** The roads' parameters with the city's lights [lights] of the way on, [nightFall] as the shader has it. */
     fun roads(lights: Float, warmGlow: Float, nightFall: Float): Roads {
         val shown = surface.shown

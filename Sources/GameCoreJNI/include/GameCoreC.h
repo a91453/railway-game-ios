@@ -274,6 +274,11 @@ int32_t rg_world_region_portal(
 #define RG_CAR_POSE_FLAG_MODEL_FLIPPED (1u << 0)
 #define RG_CAR_POSE_FLAG_REVERSED_TRAVEL (1u << 1)
 #define RG_CAR_POSE_FLAG_PROXY_MODEL (1u << 2)
+// Decision 2349: how the track under the car leans. Bits 3-4 are what the cant is
+// measured over (0 level, 1 1120 mm, 2 1500 mm, 3 1600 mm); bits 5-15, signed, the
+// cant in quarters of a millimetre, positive leaning left from the car's back to front.
+#define RG_CAR_POSE_CANT_SPAN_SHIFT 3u
+#define RG_CAR_POSE_CANT_SHIFT 5u
 
 // Fixed 48-byte snapshot header (matches Swift RGCarPoseHeaderV1).
 typedef struct rg_car_pose_header_v1 {

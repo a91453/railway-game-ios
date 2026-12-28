@@ -193,21 +193,32 @@ public enum Map3DCabModels {
     /// Subtle gauge / indicator swatch indices lit via `Map3DVertex.glowing` at night or in tunnels.
     static let consoleLampIndices: Set<Int> = [7, 11, 13, 23]
 
-    /// All six decoded cab interior models keyed by variant.
-    public static let all: [Map3DCabVariant: Map3DModelPack.Model] = {
-        var result: [Map3DCabVariant: Map3DModelPack.Model] = [:]
-        for variant in Map3DCabVariant.allCases {
-            if let decoded = decodeModel(variant) {
-                result[variant] = decoded
-            }
-        }
-        return result
-    }()
+    /// Decision 2361: each variant's model, by its place among the cases,
+    /// decoded the first time that one is asked for.
+    private static let cache = Map3DEvictableCache<Map3DModelPack.Model?, Void>(
+        count: Map3DCabVariant.allCases.count, make: { decodeModel(Map3DCabVariant.allCases[$0]) }, facts: { _ in }
+    )
 
-    /// Returns the decoded interior mesh for `variant`.
-    public static func model(for variant: Map3DCabVariant) -> Map3DModelPack.Model? {
-        all[variant]
+    /// All six decoded cab interior models keyed by variant. Decodes those
+    /// not held: for one, ask ``model(for:)``.
+    public static var all: [Map3DCabVariant: Map3DModelPack.Model] {
+        var result: [Map3DCabVariant: Map3DModelPack.Model] = [:]
+        for variant in Map3DCabVariant.allCases { result[variant] = model(for: variant) }
+        return result
     }
+
+    /// Returns the decoded interior mesh for `variant`, decoding it alone
+    /// if it is not held.
+    public static func model(for variant: Map3DCabVariant) -> Map3DModelPack.Model? {
+        Map3DCabVariant.allCases.firstIndex(of: variant).flatMap { cache.value($0) }
+    }
+
+    /// Decision 2361: lets go of the models held, when memory runs short;
+    /// the next asked for is decoded again, the same.
+    public static func evictCachedModels() { cache.evict() }
+
+    /// The variants held now (for the tests).
+    static var cachedVariants: Set<Map3DCabVariant> { Set(cache.held.map { Map3DCabVariant.allCases[$0] }) }
 
     static func decodeModel(_ variant: Map3DCabVariant) -> Map3DModelPack.Model? {
         guard let encoded = Map3DCabMeshData.encoded[variant.rawValue],

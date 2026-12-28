@@ -552,7 +552,11 @@ public enum Map3DTrains {
                 if quadEvaluated != nil {
                     quadSegments.append(Head.Segment(front: a, back: b, inTunnel: inTunnelAtMid))
                 }
-                if run.train == headlamp { rideCars.append(.init(front: a, back: b, ground: under?.height, inTunnel: inTunnelAtMid)) }
+                // Decision 2349: how the track under its middle leans, by
+                // what laid the rails there. The points above stay on the
+                // track's level middle, which the cameras follow.
+                let lean = onFlushTram ? nil : scene.trackCover.cant.pose(at: base, along: a - b)
+                if run.train == headlamp { rideCars.append(.init(front: a, back: b, ground: under?.height, inTunnel: inTunnelAtMid, lean: lean)) }
                 if let under, under.inTunnel {
                     if buried, under.height - base.y <= Map3DXRay.deepest {
                         frame.buried.append(Map3DXRay.Car(back: b, front: a, colour: stripe ?? side))
@@ -563,9 +567,11 @@ public enum Map3DTrains {
                 }
                 // Decision 232 / 1196: a soft shadow on the bed (or road asphalt) under the car.
                 let bed = Map3DPoint(0, onFlushTram ? -0.008 : 0.05 - Map3DScene.Builder.bedDrop, 0)
+                let shadowStart = frame.shadows.vertices.count
                 frame.shadows.addShadow(
                     inner: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length, width: carWidth),
                     outer: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length + 1, width: carWidth + 1), darkness: 0.38)
+                if let lean { frame.shadows.leanShadow(from: shadowStart, about: base, facing: a - b, lean) }
                 // Decision 1159: a pushed train's cars last car first
                 // (``cars(of:progress:heights:models:)`` laid them so),
                 // each turned the other way: the locomotive at the back,
@@ -582,7 +588,7 @@ public enum Map3DTrains {
                     // push-pull set's back power car, its cab to the back).
                     let turned = models.isTurned(forType: trainType, carIndex: unit, count: cars.count) != run.pushed
                     var car = instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
-                                       stripe: stripe ?? band)
+                                       stripe: stripe ?? band, lean: lean.map { turned ? $0.reversed : $0 })
                     if liveried || opened, models.christmas[model] != nil { car.livery = liveried ? .christmas : .opening }
                     // The opening livery is a paint of its own.
                     if car.livery != .opening, let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
@@ -622,6 +628,8 @@ public enum Map3DTrains {
                     }
                     continue
                 }
+                let boxStart = frame.boxes.vertices.count
+                defer { if let lean { frame.boxes.lean(from: boxStart, about: base, facing: a - b, lean) } }
                 frame.boxes.addBox(base: base + Map3DPoint(0, 0.3, 0), forward: a - b, length: length, width: carWidth,
                                    height: carHeight - 0.3, top: liveried ? Map3DChristmasLivery.snow : roof, side: opened ? Map3DOpeningLivery.navy : side)
                 if let stripe = opened ? Map3DOpeningLivery.gold : stripe {
@@ -863,15 +871,24 @@ public enum Map3DTrains {
 
     /// Model `model` stood on the rail from `back` to `front` (scene
     /// points at the rail's height), stretched along to fit, its front at
-    /// `front`.
-    static func instance(of model: Map3DModelPack.Model, index: Int, from back: Map3DPoint, to front: Map3DPoint, stripe: UInt32) -> Map3DInstance {
+    /// `front`. Decision 2349: stood as the track under it leans (`lean`,
+    /// looking to `front`): turned about the inner rail's head.
+    static func instance(of model: Map3DModelPack.Model, index: Int, from back: Map3DPoint, to front: Map3DPoint, stripe: UInt32,
+                         lean: Map3DTrackCant.Pose? = nil) -> Map3DInstance {
         let along = front - back
         let forward = along.normalized ?? Map3DPoint(0, 0, -1)
-        let left = Map3DPoint(forward.z, 0, -forward.x).normalized ?? Map3DPoint(-1, 0, 0)
-        let up = forward.cross(left)
+        var left = Map3DPoint(forward.z, 0, -forward.x).normalized ?? Map3DPoint(-1, 0, 0)
+        var up = forward.cross(left)
+        var shift = Map3DPoint.zero
+        if let lean {
+            shift = Map3DPoint(0, Float(lean.centreLiftMetres), 0) - left * Float(lean.lateralOffset)
+            let cosine = Float(lean.up.height), sine = -Float(lean.up.lateral)
+            (left, up) = (left * cosine - up * sine, up * cosine + left * sine)
+        }
         let stretch = model.length > 0 ? along.length / model.length : 1
         let middle = (model.minimum.x + model.maximum.x) / 2
-        let origin = (front + back) * 0.5 - forward * (middle * stretch)
+        var origin = (front + back) * 0.5 - forward * (middle * stretch)
+        if lean != nil { origin = origin + shift }
         let x = forward * stretch
         let transform: [Float] = [
             x.x, x.y, x.z, 0,

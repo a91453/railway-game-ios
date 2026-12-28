@@ -124,7 +124,8 @@ workflows' files.
   - It runs on `main` once a night (`ios-full-lane.yml`, 02:17 Taiwan time,
     unless `main`'s newest commit already had one or one is still going) and
     by hand, only for the commit a release will use and to bisect a red full
-    lane.
+    lane. When that one full run is red or ran out of time, the nightly job
+    ends red too and starts no other (decision 2358).
   - A merge does not start it (decision 582, amending 265), and its red result
     does not block a pull request.
   - The iPad job waits for the other iPhone UI jobs, so the full lane never
@@ -147,7 +148,7 @@ workflows' files.
 | `testflight-checks.yml` | Tests of the release scripts with fake values and a macOS dry run; no secrets |
 | `website-screenshots.yml` | The website's screenshots from the Debug app on an iPhone Simulator (`WebsiteScreenshotTests`): by hand only, on the branch whose screenshots are wanted (decisions 165 and 187) |
 | `claude.yml` | `@claude` in an issue, a pull request comment or a review by the owner or a collaborator runs `anthropics/claude-code-action` on a Linux runner, billed to the Claude API key in the repository secret `ANTHROPIC_API_KEY` (decision 187's later amendment) |
-| `full-lane-watch.yml` | When a full lane of `main` finishes, `tools/ci-watch/full_lane_watch.py` comments on the work registry (#3733) if it turned red, a job turned red that had not in this red streak, or it turned green again; as github-actions[bot], never with an at sign (decision 329) |
+| `full-lane-watch.yml` | When a full lane of `main` finishes, `tools/ci-watch/full_lane_watch.py` comments on the work registry (#3733) if it turned red, a job turned red that had not in this red streak, or it turned green again; as github-actions[bot], never with an at sign (decision 329). A full lane cut off at its time limit (GitHub calls it cancelled) is red, and the watch's own job is red while `main`'s latest full lane is (decision 2358); neither holds up a pull request |
 | `conflict-watch.yml` | After every push to `main`, and by hand, `tools/ci-watch/conflict_watch.py` comments on each open pull request into `main`, drafts too, that conflicts with `main`: 「和 main 衝突，CI 不會跑，請併 main」, once per head, as github-actions[bot], never with an at sign. A conflicting pull request gets no CI run at all, so the comment is what wakes its session, which then merges `main` and pushes (decision 830) |
 | `lessons-link.yml` | A pull request that adds or changes a file in `RailwayGameApp/Resources/Models/` or adds a `Map3D*.swift` under `Sources/GamePresentation/` names its lessons file, the private assets repository's `docs/studio/lessons/<model>.md`, in its description, or a line 「經驗：<reason>」; red otherwise (owner, 2026-11-20) |
 | `ios-compilation-cache.yml` | A push to `main` that changes GameCore, the package manifest or the Xcode project builds the app for the Simulator with `ios-build.yml`'s exact build command and saves the compilation cache pull requests read; no UI tests (decision 775's later note) |

@@ -106,22 +106,51 @@ public enum Map3DLandmarkPrototypes {
         }
     }
 
-    /// The prototypes: the pieces of 西螺大橋 and 大樹舊鐵橋, Fo Guang
-    /// Shan's pagoda, and Sky Gate Bridge R's truss span. Decoded when the first of them is laid, so a map
-    /// without them keeps none.
-    public static let all: [Prototype] = {
-        func bridge(_ bridge: Map3DTrussBridge, _ names: [String]) -> [Prototype] {
-            names.map { Prototype(name: $0, near: bridge.model($0, full: true), far: bridge.model($0, full: false)) }
+    /// Decision 2361: what each prototype is made of: its name, and its
+    /// model in full or from afar. Naming them decodes nothing.
+    private static let sources: [(name: String, model: @Sendable (_ full: Bool) -> LandmarkMesh)] = {
+        func bridge(_ bridge: Map3DTrussBridge, _ names: [String]) -> [(name: String, model: @Sendable (Bool) -> LandmarkMesh)] {
+            names.map { name in (name, { @Sendable full in bridge.model(name, full: full) }) }
         }
-        let pagoda = Map3DFoGuangShanPagodas.first
         return bridge(.xiluo, ["tw-xiluo-span", "tw-xiluo-end", "tw-xiluo-pier"])
             + bridge(.dashu, ["tw-dashu-span", "tw-dashu-pier"])
-            + [Prototype(name: Map3DFoGuangShanPagodas.sharedMesh, near: pagoda.model(full: true), far: pagoda.model(full: false))]
-            + ["jp-skygate-truss-span"].map { Prototype(name: $0, near: Map3DSkyGateBridge.model($0, full: true), far: Map3DSkyGateBridge.model($0, full: false)) }
+            + [(Map3DFoGuangShanPagodas.sharedMesh, { @Sendable full in Map3DFoGuangShanPagodas.first.model(full: full) })]
+            + [("jp-skygate-truss-span", { @Sendable full in Map3DSkyGateBridge.model("jp-skygate-truss-span", full: full) })]
     }()
 
+    /// Decision 2361: what laying and counting instances asks of a
+    /// prototype, kept when its meshes are let go of, so that neither
+    /// decodes it again.
+    struct Facts: Sendable {
+        let instanceable: Bool
+        let nearTriangles: Int
+        let farTriangles: Int
+    }
+
+    private static let cache = Map3DEvictableCache<Prototype, Facts>(count: sources.count, make: { index in
+        let source = sources[index]
+        return Prototype(name: source.name, near: source.model(true), far: source.model(false))
+    }, facts: {
+        Facts(instanceable: $0.instanceable, nearTriangles: $0.near.triangleCount, farTriangles: $0.far.triangleCount)
+    })
+
+    /// The prototypes: the pieces of 西螺大橋 and 大樹舊鐵橋, Fo Guang
+    /// Shan's pagoda, and Sky Gate Bridge R's truss span. Each is decoded
+    /// when it is first read here (decision 2361), so a map keeps only its
+    /// own.
+    public static let all = Map3DPrototypeList(cache)
+
+    static func facts(_ prototype: Int) -> Facts { cache.facts(prototype) }
+
+    /// Decision 2361: lets go of the meshes held, when memory runs short:
+    /// those drawn are on the GPU. The next read is decoded again, the same.
+    public static func evictCachedPrototypes() { cache.evict() }
+
+    /// The names of the prototypes held now (for the tests).
+    static var cachedNames: [String] { cache.held.map { sources[$0].name } }
+
     /// The prototype called `name`, `nil` for none.
-    static func index(of name: String) -> Int? { all.firstIndex { $0.name == name } }
+    static func index(of name: String) -> Int? { sources.firstIndex { $0.name == name } }
 
     /// `instances` copied in turn, in full (`full`) or as from afar, as a
     /// chunk's own mesh would hold them.
@@ -137,7 +166,8 @@ public enum Map3DLandmarkPrototypes {
     public static func triangles(of instances: [Map3DLandmarkInstance], full: Bool) -> Int {
         instances.reduce(0) { sum, instance in
             guard all.indices.contains(instance.prototype) else { return sum }
-            return sum + (full ? all[instance.prototype].near : all[instance.prototype].far).triangleCount
+            let facts = facts(instance.prototype)
+            return sum + (full ? facts.nearTriangles : facts.farTriangles)
         }
     }
 }
@@ -188,13 +218,14 @@ extension Map3DScene.Builder {
     /// chunk instead (instancing off, a map under snow, a model with no
     /// shared mesh, or one the instanced stage does not draw as it is).
     mutating func addSharedLandmark(_ name: String, foot: Map3DPoint, turn: Float, stretch: Float = 1, at anchor: Map3DPoint) -> Bool {
-        guard state.sharedLandmarks.instancing, !look.snow, let prototype = Map3DLandmarkPrototypes.index(of: name),
-              Map3DLandmarkPrototypes.all[prototype].instanceable else { return false }
+        guard state.sharedLandmarks.instancing, !look.snow, let prototype = Map3DLandmarkPrototypes.index(of: name) else { return false }
+        let facts = Map3DLandmarkPrototypes.facts(prototype)
+        guard facts.instanceable else { return false }
         let key = key(of: anchor)
         state.sharedLandmarks.instances[key, default: []].append(Map3DLandmarkInstance(prototype: prototype, foot: foot, turn: turn, stretch: stretch))
         // Decision 368: a coarse chunk shows only its far model.
-        if !isCoarse(key) { state.sharedLandmarks.nearTriangles += Map3DLandmarkPrototypes.all[prototype].near.triangleCount }
-        state.sharedLandmarks.farTriangles += Map3DLandmarkPrototypes.all[prototype].far.triangleCount
+        if !isCoarse(key) { state.sharedLandmarks.nearTriangles += facts.nearTriangles }
+        state.sharedLandmarks.farTriangles += facts.farTriangles
         return true
     }
 }

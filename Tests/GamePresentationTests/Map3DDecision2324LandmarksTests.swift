@@ -10,7 +10,7 @@ import XCTest
 /// bought and after; the ground over none of their courts and no hole beside
 /// them; the castle's own waters over the model's; its gates open; of the
 /// real buildings only their own not drawn again, no tree or lamp of the
-/// map's in them; their light after dark; Kansai's landmarks within 60 MB.
+/// map's in them; their light after dark; Kansai's landmarks within 90 MB.
 /// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 @MainActor
 final class Map3DDecision2324LandmarksTests: XCTestCase {

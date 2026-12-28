@@ -136,7 +136,7 @@ final class Map3DTrainModels {
 /// Decision 608: the 3D map's train and street models on the GPU, one
 /// buffer each, made once off the main thread and never changed, so any
 /// thread may read them; the CPU keeps the pack without its vertices
-/// (names, vertex counts, bounds, lamps, destination signs) and the glass
+/// (names, vertex counts, bounds, lamps) and the glass
 /// the transparent-glass pass sorts each frame, taken before the
 /// vertices are let go of.
 /// Decision 750: each model's buffer made the first time it is drawn
@@ -552,6 +552,11 @@ final class Map3DSceneCache {
         Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         // Decision 1759: and the models' buffers the map no longer draws.
         Map3DTrainModels.shared.uploaded?.buffers.releaseColdBuffers()
+        // Decision 2361: and the shared meshes read for the GPU, which has
+        // those it draws; another is read again when it is first drawn.
+        Map3DLandmarkPrototypes.evictCachedPrototypes()
+        Map3DCityKitPrototypes.evictCachedPrototypes()
+        Map3DCabModels.evictCachedModels()
         // Decision 1678: a build under way only for the week's growth is
         // cancelled, not held until it ends: until then the scene shown
         // and the one being built stand together, and the city's growth

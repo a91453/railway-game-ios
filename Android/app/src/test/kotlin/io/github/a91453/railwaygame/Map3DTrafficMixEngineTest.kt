@@ -191,8 +191,13 @@ class Map3DTrafficMixEngineTest {
         val (_, spacing) = checkNotNull(Map3DStreetLifeEngine.places(lane, Map3DTrafficDensity.NORMAL))
         val vehicles = List(schedule.count) { Map3DStreetLifeEngine.vehicle(it, schedule.count, lane, 1f, spacing) }
         assertTrue(vehicles.any { it.kind == TrafficKind.HEAVY_TRUCK })
+        assertEquals("no scooters in Finland's winter", vehicles.map { it.half.toDouble() }, schedule.riders.map { it.half })
+        val spot = Map3DStreetStopsEngine.Place()
         for (second in 0..600 step 7) {
-            val on = vehicles.indices.map { schedule.position(it, second.toDouble()) to vehicles[it].half }.filterNot { it.first.isNaN() }.sortedBy { it.first }
+            val on = vehicles.indices.mapNotNull { rider ->
+                if (!schedule.place(rider, second.toDouble(), spot)) return@mapNotNull null
+                spot.along to vehicles[rider].half
+            }.sortedBy { it.first }
             for ((a, b) in on.zipWithNext()) assertTrue("at $second s", b.first - a.first > a.second + b.second)
         }
     }

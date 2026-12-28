@@ -56,7 +56,18 @@ final class Scene3DTrackBeatTests: XCTestCase {
         let data = try Data(contentsOf: root.appendingPathComponent("SaveFixtures").appendingPathComponent(GameCoreCTests.save))
         let world = try JSONDecoder().decode(SavedGame.self, from: data).world
         let mesh = Scene3DBuilder.build(world: world, centerX: 0, centerZ: 0, radiusMetres: 6_000)
-        checkMetres(bedTops(of: mesh))
+        // Decision 2349: ballast banked up under a curve's outer rail lies on
+        // one side of the track; its `v` is still the metres to the right of
+        // the track's middle, and it runs only on as the bed under it does.
+        let tops = bedTops(of: mesh), banked = tops.filter { $0.corners[0].v != -$0.corners[1].v }
+        for top in banked {
+            XCTAssertLessThan(top.corners[0].v, top.corners[1].v)
+            XCTAssertTrue(top.corners.allSatisfy { abs($0.v) <= 1.9 })
+            XCTAssertGreaterThan(top.corners[2].u, top.corners[0].u)
+            // Along the track's middle, so an edge to the curve's outside is longer.
+            XCTAssertEqual(top.corners[2].u - top.corners[0].u, top.length, accuracy: 0.02 + top.length * 0.06)
+        }
+        checkMetres(tops.filter { $0.corners[0].v == -$0.corners[1].v })
         // Every bed's top, and nothing else: not the rails, not a platform's yellow edge.
         for vertex in mesh.vertices { XCTAssertEqual(beat(vertex) != 0, vertex.color == Scene3DPalette.ballast) }
         XCTAssertTrue(mesh.vertices.contains { $0.color == Scene3DPalette.railTop && $0.surface == .nightLit })

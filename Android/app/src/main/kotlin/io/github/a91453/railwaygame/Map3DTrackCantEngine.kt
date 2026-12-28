@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 
 /**
  * Decision 2344: how far a curve's track leans into the curve (cant, or superelevation), for the
- * five regions' railways. The same rules as `Sources/GamePresentation/Map3DTrackCant.swift`,
+ * five regions' railways. The same rules as `Sources/Map3DTrackLayout/Map3DTrackCant.swift`,
  * operation for operation in the same order: a cant uses only + − × ÷, √ and rounding down, so both
  * give the same bits; the angles go through arcsine and agree within 1e-9. Change both files
  * together: each one's tests hold the same table.

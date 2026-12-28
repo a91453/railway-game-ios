@@ -108,4 +108,46 @@ final class Map3DRoadLeapCutTests: XCTestCase {
             }
         }
     }
+
+    /// Decision 2358: a street lifted 8 m at its middle, with no ramp down
+    /// from there (a side street at a ramp's mouth it is not lifted to: the
+    /// road drawn steps down, cut on both sides of the leap): its lane steps
+    /// at the same place, with a point at each height, and is nowhere in the
+    /// air between the two.
+    func testALaneStepsWhereTheRoadDrawnDoes() throws {
+        var builder = try builder()
+        let at = Map3DBaseMap.Point(x: 500.3, z: 500.7)
+        for along: (x: Double, z: Double) in [(1, 0), (0.6, 0.8)] {
+            func point(_ metres: Double) -> Map3DBaseMap.Point { Map3DBaseMap.Point(x: at.x + along.x * metres, z: at.z + along.z * metres) }
+            let street = Map3DBaseMap.Road(kind: .secondary, isRamp: false, points: [point(-60), point(60)], bounds: Self.bounds)
+            builder.state.roadBridges.grounds.append((.secondary, street.points, false))
+            let number = builder.state.roadBridges.grounds.count - 1
+            let ground = builder.roadGround(at: at, along: along, onDeck: false)
+            builder.state.roadBridges.joins.append(.init(point: at, along: .init(x: along.x, z: along.z), half: 6, height: ground + 8, plateau: 12.3, grade: 0.06,
+                                                         reach: 12.3, roads: [(number, 1)]))
+            let low = Map3DRoadBridges.key(at.x - 20, at.z - 20), high = Map3DRoadBridges.key(at.x + 20, at.z + 20)
+            for row in low.row...high.row {
+                for column in low.column...high.column {
+                    builder.state.roadBridges.joinCells[Map3DScene.ChunkKey(column: column, row: row)] = [builder.state.roadBridges.joins.count - 1]
+                }
+            }
+            let before = builder.streetLife.lanes.count
+            builder.addStreetLife(street)
+            let lane = try XCTUnwrap(builder.streetLife.lanes.dropFirst(before).first)
+            // The road drawn: cut at the ground's height and at the lifted
+            // one, at the same place.
+            let cuts = builder.raisedCuts(from: street.points[0], to: street.points[1], anchor: street.points[0], along: along, onDeck: false).map { Float($0 * 120) }
+            let heights = lane.path.points.map(\.y)
+            let foot = try XCTUnwrap(heights.min()), top = try XCTUnwrap(heights.max())
+            XCTAssertEqual(top - foot, 8, accuracy: 0.05)
+            for step in stride(from: Float(0), through: lane.path.length, by: 0.1) {
+                let height = lane.path.at(step).point.y
+                XCTAssertTrue(min(abs(height - foot), abs(height - top)) < 0.05, "\(step) m along, in the air at \(height)")
+                if abs(abs(step - 60) - 12.3) > 0.06 { XCTAssertEqual(height, abs(step - 60) < 12.3 ? top : foot, accuracy: 0.05, "\(step) m along") }
+            }
+            for edge: Float in [60 - 12.3, 60 + 12.3] {
+                XCTAssertGreaterThanOrEqual(cuts.filter { abs($0 - edge) < 0.02 }.count, 2, "the road drawn is cut on both sides of the leap at \(edge): \(cuts)")
+            }
+        }
+    }
 }

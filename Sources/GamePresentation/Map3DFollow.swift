@@ -266,12 +266,27 @@ public struct Map3DFollow: Hashable, Sendable {
             public var back: Map3DPoint
             public var ground: Float?
             public var inTunnel: Bool
+            /// Decision 2349: how it leans with the track of a curve,
+            /// looking to its front; `nil` standing level.
+            public var lean: Map3DTrackCant.Pose?
 
-            public init(front: Map3DPoint, back: Map3DPoint, ground: Float? = nil, inTunnel: Bool = false) {
+            public init(front: Map3DPoint, back: Map3DPoint, ground: Float? = nil, inTunnel: Bool = false, lean: Map3DTrackCant.Pose? = nil) {
                 self.front = front
                 self.back = back
                 self.ground = ground
                 self.inTunnel = inTunnel
+                self.lean = lean
+            }
+
+            /// Decision 2349: from its middle on the rail to a place `across`
+            /// out to `out` (level, square to it) and `height` over the
+            /// rail, moved as the car leans, so an eye just outside its side
+            /// stays there.
+            static func place(across: Float, to out: Map3DPoint, height: Float, facing way: Map3DPoint, lean: Map3DTrackCant.Pose?) -> Map3DPoint {
+                guard let lean, let right = Map3DPoint(-way.z, 0, way.x).normalized else { return out * across + Map3DPoint(0, height, 0) }
+                let side: Float = out.dot(right) < 0 ? -1 : 1
+                let to = lean.placing(Map3DTrackCant.CrossSection(lateral: Double(side * across), height: Double(height)))
+                return right * Float(to.lateral) + Map3DPoint(0, Float(to.height), 0)
             }
         }
 
@@ -724,8 +739,8 @@ public struct Map3DFollow: Hashable, Sendable {
         // A car drawn shorter than its seats were laid out for keeps them
         // off its ends.
         let most = max(0, along.length / 2 - Float(Map3DPassengerWindowSeatRegistry.endClearanceGuardMm) / 1_000)
-        var eye = (car.front + car.back) * 0.5 + way * min(max(place.ahead, -most), most) + out * place.across
-        eye.y += place.height
+        var eye = (car.front + car.back) * 0.5 + way * min(max(place.ahead, -most), most)
+        eye = eye + Pose.Car.place(across: place.across, to: out, height: place.height, facing: along, lean: car.lean)
         if let ground = car.ground, !car.inTunnel { eye.y = max(eye.y, ground + place.height) }
         next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
         return next
@@ -801,7 +816,10 @@ public struct Map3DFollow: Hashable, Sendable {
             next.lens = Self.cabLens
             next.distance = Map3DCamera.nearest
             next.roll = 0
-            var eye = (head.middle ?? head.rail) + left * seat.across + Map3DPoint(0, seat.height, 0) + forward * seat.ahead
+            // Decision 2349: leaning with the train's middle car.
+            let lean = head.cars.isEmpty ? nil : head.cars[head.cars.count / 2].lean
+            var eye = (head.middle ?? head.rail) + Pose.Car.place(across: seat.across, to: left, height: seat.height, facing: forward, lean: lean)
+                + forward * seat.ahead
             if let ground = head.ground, !head.inTunnel { eye.y = max(eye.y, ground + seat.height) }
             next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
             return next

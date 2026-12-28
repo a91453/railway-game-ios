@@ -173,6 +173,9 @@ extension Map3DScene.Builder {
     /// `scene` is in only: that of a landmark standing there.
     mutating func keepLandmarkColours(_ colours: some Sequence<UInt32>, at scene: Map3DPoint) {
         state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours)
+        // Decision 2357: and as they were before the mark, for what else in
+        // the chunk is of the same colours.
+        state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours.lazy.filter { $0 >> 24 == Map3DSkylineBeacons.mark }.map { $0 | 0xFF00_0000 })
     }
 
     /// Decision 2054: the colours the look leaves as they are in chunk
@@ -289,6 +292,7 @@ extension Map3DScene.Builder {
             for (level, placed, ownBase) in [(Target.near, meshes.near, sharedBases?.near), (.far, meshes.far, sharedBases?.far)] {
                 target = level
                 var mesh = placed
+                if Map3DSkylineBeacons.holds(landmark.id) { mesh = Map3DSkylineBeacons.marked(mesh) }
                 // Decision 1987: the walls round its terraces' cuts.
                 if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
                 keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
@@ -343,19 +347,29 @@ extension Map3DScene.Builder {
         // Decision 2162: one the track runs on where it was surveyed, as
         // its track is.
         if registration?.railDeck != nil { return LandmarkFooting(ground: baseHeight - sink, plinth: nil) }
-        var found = sink > 0 ? drawnGround(x: centre.x, z: centre.z)
-            : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
         // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
         // ground at its ends, where the roads come onto it: decision 2237,
         // the banks' the roads are laid on, not the water's edge.
+        var level: Float?
         if let deck, let ends = registration?.levelDeckEnds ?? Self.deckEnds(of: model, deck: deck) {
-            found = bridgeFoot(deck: deck, ends: ends, centre: centre)
+            level = bridgeFoot(deck: deck, ends: ends, centre: centre)
         }
+        return Self.standing(of: model, body: body, centre: centre, baseHeight: baseHeight, sink: sink, deck: deck, level: level,
+                             registration: registration) { drawnGround(x: $0, z: $1) }
+    }
+
+    /// The same over the ground `ground` gives at a scene point (x, z), a
+    /// bridge's foot at `level`: decision 2357's, which stands one where
+    /// nothing is built.
+    static func standing(of model: LandmarkMesh, body: [Map3DPoint], centre: Map3DPoint, baseHeight: Float, sink: Float, deck: Float? = nil,
+                         level: Float? = nil, registration: Map3DLandmarkRegistration?, ground drawnGround: (Float, Float) -> Float) -> LandmarkFooting {
+        var found = level ?? (sink > 0 ? drawnGround(centre.x, centre.z)
+            : body.map { drawnGround($0.x, $0.z) }.min() ?? 0)
         var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
         // LANDMARK-PLINTH: on the highest ground under its foot, on
         // a base down to the lowest.
         if let colour = registration?.plinth, sink == 0, deck == nil, let foot = model.footOutline() {
-            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(centre.x + $0.x, centre.z - $0.y) }
             if let high = heights.max(), let low = heights.min() {
                 found = high
                 plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
@@ -365,7 +379,7 @@ extension Map3DScene.Builder {
             // its own accord where its uphill side would be sunk; and
             // (decision 798's later note, 2026-12-05) Hong Kong's made
             // before the registry, over their surveyed foot.
-            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(centre.x + $0.x, centre.z - $0.y) }
             if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: registration == nil ? max(found, baseHeight) : found) {
                 found = footing.floor
                 plinth = (foot.ring, foot.z, foot.z - footing.depth, LandmarkMesh.plinthStone)

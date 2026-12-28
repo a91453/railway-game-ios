@@ -59,7 +59,7 @@ _TRAIN_FILE_RE = re.compile(
     r"EMU\d|TEMU\d|DR\d|CT\d|E200|R100|R200|N700|C381|G12|Sr2|DoubleDeck|"
     r"MTR.*Line|Fukuoka.*Line|Alishan|BreezyBlue|ChuKuang|Keikyu|MetroStudy|"
     r"Taipei610|Sanying|TaichungGreen|TaoyuanAirport|Kaohsiung|Wenhu(?:APM|VAL)|"
-    r"Headlamp|HeadSign"
+    r"Headlamp"
     r")"
 )
 _NON_TRAIN_FILE_RE = re.compile(
