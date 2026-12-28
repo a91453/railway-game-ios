@@ -257,14 +257,17 @@ struct Map3DPreviewScreen: View {
     }
 
     /// What the layers read, worked out once each time ``body`` runs.
+    /// Decision 2361: nothing here changes with the clock alone. What does
+    /// (the train followed's display, the building preview) is read by the
+    /// layer that shows it, so a tick runs neither ``body`` nor the others.
     private struct Moment {
         let language: DisplayLanguage
         let stage: MapStage
         let driving: ManualDrive.Reading.Phase?
-        let driver: Map3DDriverHUD?
+        /// Set by ``barsLayer(_:)`` for the two bars; `nil` elsewhere.
+        var driver: Map3DDriverHUD?
         let ambient: AmbientScreen?
         let activeBuilding: (card: Map3DBuildingCard?, revision: UInt64)
-        let activePreview: (mesh: Map3DBuildPreview.Mesh?, revision: UInt64)
         let effectiveShowsUnderground: Bool
         let showsMiniMap: Bool
         let own: MapStageHUD.OwnControls
@@ -276,10 +279,12 @@ struct Map3DPreviewScreen: View {
         let language = DisplayLanguage.app
         let stage = self.stage
         let driving = session.manualDrivePhase
-        let driver = driving == nil ? self.driver : nil
         let ambient = ambientScreen?.ambient
+        // Decision 2361: with a tool out, told of every change as before:
+        // what the tools show is worked out from ``GameSession/world``,
+        // which tells nobody under this map.
+        if quickBuildTool != nil || showsLineDraft { _ = session.map3DWorld.clock }
         let activeBuilding = activeBuildingState(language: language, ambient: ambient)
-        let activePreview = activeBuildPreview(ambient: ambient)
         let effectiveShowsUnderground = showsUnderground
             || (quickBuildTool == .track && (session.networkHeight < 0 || session.networkStructure == .tunnel))
         // Decision 1847, amended by 1903: while a vehicle is followed, the
@@ -309,8 +314,7 @@ struct Map3DPreviewScreen: View {
             hasDiscoveryTour: discoveryTour != nil
         )
         return Moment(
-            language: language, stage: stage, driving: driving, driver: driver, ambient: ambient,
-            activeBuilding: activeBuilding, activePreview: activePreview,
+            language: language, stage: stage, driving: driving, ambient: ambient, activeBuilding: activeBuilding,
             effectiveShowsUnderground: effectiveShowsUnderground, showsMiniMap: showsMiniMap, own: own,
             opensOverview: opensOverview, showsIn3DGestureHint: showsIn3DGestureHint
         )
@@ -430,7 +434,7 @@ struct Map3DPreviewScreen: View {
         let language = now.language
         let ambient = now.ambient
         let activeBuilding = now.activeBuilding
-        let activePreview = now.activePreview
+        let activePreview = activeBuildPreview(ambient: ambient)
         let effectiveShowsUnderground = now.effectiveShowsUnderground
         // Once: each read is some 17 KB more of this function's stack frame.
         let world = session.map3DWorld
@@ -524,7 +528,11 @@ struct Map3DPreviewScreen: View {
         // that came or went. `minHeight: 0` keeps a layer the screen's
         // height even when what is in it is higher; the padding and the
         // rest below are each layer's own.
-        Group {
+        // Decision 2361: the train followed's display is worked out here,
+        // once for both.
+        var now = now
+        now.driver = now.driving == nil ? driver : nil
+        return Group {
             TopBar(host: self, now: now)
             BottomBar(host: self, now: now)
         }
@@ -3421,7 +3429,9 @@ private struct Map3DBottomBarStack<AircraftCard: View, Dock: View>: View {
             }
             if driving {
                 EmptyView()
-            } else if let train = session.followedTrain {
+            } else if let train = session.followedTrainID.flatMap({ session.map3DWorld.train(id: $0) }), train.position != nil {
+                // Decision 2361: ``GameSession/followedTrain`` as the 3D map
+                // is told of it, so that a new name shows at once.
                 Map3DFollowBar(train: train, session: session, view: $trainView, seats: windowSeats, takePhoto: takePhoto,
                                openPhotoMode: openPhotoMode, gauge: hud.joinsSpeedToBar ? driver : nil)
                     .transition(.card(from: .bottom, reduceMotion: reduceMotion))

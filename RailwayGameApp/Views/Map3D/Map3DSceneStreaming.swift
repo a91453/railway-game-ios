@@ -552,6 +552,11 @@ final class Map3DSceneCache {
         Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         // Decision 1759: and the models' buffers the map no longer draws.
         Map3DTrainModels.shared.uploaded?.buffers.releaseColdBuffers()
+        // Decision 2361: and the shared meshes read for the GPU, which has
+        // those it draws; another is read again when it is first drawn.
+        Map3DLandmarkPrototypes.evictCachedPrototypes()
+        Map3DCityKitPrototypes.evictCachedPrototypes()
+        Map3DCabModels.evictCachedModels()
         // Decision 1678: a build under way only for the week's growth is
         // cancelled, not held until it ends: until then the scene shown
         // and the one being built stand together, and the city's growth
