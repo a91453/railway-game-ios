@@ -1430,6 +1430,11 @@ enum Map3DTrainDoorTable {
             Door(x: 4.92...5.86, z: 0.49...2.63, side: -1, wall: 1.574, right: 4502..<4594),
             Door(x: -6.8 ... -5.86, z: 0.49...2.63, side: -1, wall: 1.574, right: 4594..<4686),
         ],
+        // Decision 2347: the Finnish double-deck sleeping car.
+        "finland-sleeper-double-deck-coach": [
+            Door(x: -6.4 ... -5.46, z: 0.49...2.63, side: 1, wall: 1.574, left: 3104..<3196),
+            Door(x: -6.4 ... -5.46, z: 0.49...2.63, side: -1, wall: 1.574, right: 3208..<3300),
+        ],
         "hankyu-8000-cab": [
             Door(x: 5.25...6.55, z: 1.1...3.06, side: 1, wall: 1.33, left: 0..<92),
             Door(x: -0.65 ... 0.65, z: 1.1...3.06, side: 1, wall: 1.33, left: 92..<184),

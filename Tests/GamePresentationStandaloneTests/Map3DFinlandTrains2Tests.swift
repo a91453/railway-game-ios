@@ -107,6 +107,108 @@ final class Map3DFinlandTrains2Tests: XCTestCase {
         XCTAssertLessThan(lamps.max() ?? 0, tail.minimum.x + 2, "its cab faces back")
     }
 
+    /// Decision 2347: the sleeping car is closed near and far, stands
+    /// on its wheels' flanges, and its far model is under 45 % of the near.
+    func testTheSleepingCarIsClosedNearAndFar() throws {
+        let near = try XCTUnwrap(Map3DFinlandSleeper.model()), far = try XCTUnwrap(Map3DFinlandSleeper.model(far: true))
+        XCTAssertLessThanOrEqual(near.triangleCount, 6_000)
+        XCTAssertLessThan(Float(far.triangleCount), Float(near.triangleCount) * 0.45)
+        for (label, car) in [("near", near), ("far", far)] {
+            XCTAssertEqual(car.minimum.z, -0.025, accuracy: 0.002, label)
+            XCTAssertEqual(car.maximum.z, 5.2, accuracy: 0.011, label)
+            var edges: [[SIMD3<Float>]: Int] = [:]
+            for start in stride(from: 0, to: car.vertices.count, by: 3) {
+                let corners = car.vertices[start ..< start + 3].map { SIMD3<Float>($0.x, $0.y, $0.z) }
+                for i in 0..<3 {
+                    edges[[corners[i], corners[(i + 1) % 3]], default: 0] += 1
+                    edges[[corners[(i + 1) % 3], corners[i]], default: 0] -= 1
+                }
+            }
+            XCTAssertTrue(edges.values.allSatisfy { $0 == 0 }, "\(label): every edge has its other face")
+        }
+    }
+
+    /// Decision 2347: the two sides are not alike: on the car's left
+    /// (+y) eight narrow windows upstairs and four wide ones below, on its
+    /// right six upstairs, four of them wide, and eight narrow ones below.
+    func testTheSleepingCarsSidesAreNotAlike() throws {
+        for far in [false, true] {
+            let car = try XCTUnwrap(Map3DFinlandSleeper.model(far: far))
+            /// The widths of the panes on one side of one deck, the lower deck's between the door and the front end's tall windows.
+            func panes(_ side: Float, upper: Bool) -> [Float] {
+                var spans: [ClosedRange<Float>] = []
+                for start in stride(from: 0, to: car.vertices.count, by: 3) where car.vertices[start].layer == Map3DVertex.trainGlass {
+                    let corners = car.vertices[start ..< start + 3], xs = corners.map(\.x)
+                    guard corners.allSatisfy({ $0.y * side > 1 && ($0.z > 3) == upper }), let low = xs.min(), let high = xs.max() else { continue }
+                    if !upper, low < -5.3 || low > 8 { continue }
+                    spans.append(low...high)
+                }
+                var whole: [ClosedRange<Float>] = []
+                for span in spans.sorted(by: { $0.lowerBound < $1.lowerBound }) {
+                    if let last = whole.last, last.overlaps(span) {
+                        whole[whole.count - 1] = last.lowerBound...max(last.upperBound, span.upperBound)
+                    } else {
+                        whole.append(span)
+                    }
+                }
+                return whole.map { $0.upperBound - $0.lowerBound }
+            }
+            let label = far ? "far" : "near"
+            XCTAssertEqual([panes(1, upper: true).count, panes(1, upper: false).count], [8, 4], label)
+            XCTAssertEqual([panes(-1, upper: true).count, panes(-1, upper: false).count], [6, 8], label)
+            XCTAssertEqual(panes(-1, upper: true).filter { $0 > 1 }.count, 4, label)
+            XCTAssertTrue(panes(1, upper: true).allSatisfy { $0 < 0.6 } && panes(1, upper: false).allSatisfy { $0 > 1 }, label)
+        }
+    }
+
+    /// Decision 2347: every window of the sleeping car lights at
+    /// night, both decks' and those by the gangways, behind either
+    /// locomotive, near and far; the night train's other cars keep the
+    /// rules they had.
+    func testEveryWindowOfTheSleepingCarLights() throws {
+        let pack = Map3DModelPack.standard
+        for key in [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key] {
+            for set in [key, key + "Far"] {
+                let name = "set-\(set)-car", index = try XCTUnwrap(pack.index(of: name), name), model = pack.models[index]
+                let lit = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)].vertices
+                XCTAssertEqual(lit.count, model.vertices.filter { $0.layer == Map3DVertex.trainGlass }.count, name)
+                XCTAssertGreaterThan(lit.map(\.x).max() ?? 0, 9, name)
+                XCTAssertLessThan(lit.map(\.x).min() ?? 0, -11, name)
+                XCTAssertTrue(lit.contains { $0.z < 1.56 }, "\(name): the lower deck's down to their sills")
+                XCTAssertEqual(Map3DTrainLights.windowFloor(name), 0.2, name)
+                XCTAssertTrue(Map3DTrainLights.redLampsOnly(name) == (true, true), name)
+                for role in ["head", "panto", "fourth", "centre", "tail"] {
+                    let other = "set-\(set)-\(role)"
+                    XCTAssertNotNil(pack.index(of: other), other)
+                    XCTAssertEqual(Map3DTrainLights.windowFloor(other), 0.3, other)
+                    XCTAssertTrue(Map3DTrainLights.redLampsOnly(other) == (false, false), other)
+                }
+            }
+        }
+    }
+
+    /// Decision 2347: one low door a side opens on the sleeping cars,
+    /// pushed out and slid 720 mm, the dark plate behind it 6 cm clear of
+    /// the leaf; no other car of the night train has a door that opens.
+    func testTheSleepingCarsOpenOneDoorASide() throws {
+        let pack = Map3DModelPack.standard, doors = Map3DTrainDoors.definitions
+        for key in [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key] {
+            for role in ["head", "panto", "fourth", "centre", "tail"] { XCTAssertNil(doors["set-\(key)-\(role)"], role) }
+            let own = try XCTUnwrap(doors["set-\(key)-car"], key)
+            XCTAssertEqual(own.map(\.side).sorted(), [-1, 1], key)
+            XCTAssertTrue(own.allSatisfy { !$0.crew && $0.z.lowerBound < 0.5 && $0.x.upperBound < -5 }, key)
+            let rig = try XCTUnwrap(pack.index(of: "set-\(key)-car").flatMap { pack.doorRigs[$0] }, key)
+            XCTAssertFalse(rig.slidesInside, key)
+            XCTAssertEqual(rig.leaves.count, 2, key)
+            for leaf in rig.leaves {
+                XCTAssertEqual(abs(leaf.travel), 0.72, accuracy: 0.0001, key)
+                let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min())
+                let plate = try XCTUnwrap(rig.mesh.vertices[try XCTUnwrap(rig.backings[leaf.side])].map { abs($0.y) }.min())
+                XCTAssertGreaterThanOrEqual(inner - plate, 0.0599, key)
+            }
+        }
+    }
+
     /// Each train by its name: `PYO` a night train, any other an
     /// intercity; three numbers in eight behind the Sr3, the Kemijärvi line's night
     /// trains behind the Sr2.
