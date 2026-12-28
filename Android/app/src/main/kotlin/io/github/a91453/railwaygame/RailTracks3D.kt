@@ -41,21 +41,26 @@ internal class RailTracks3D private constructor(
         val rightZ = cos(place.yaw)
         var left = Double.NEGATIVE_INFINITY
         var right = Double.POSITIVE_INFINITY
-        var height = 0.0
+        var leftHeight = 0.0
+        var rightHeight = 0.0
         var yaw = place.yaw
         rails.near(place, TRACK_SEARCH) { aside, y, turned ->
             if (abs(y - place.y) <= SAME_LEVEL) {
                 if (aside in -FARTHEST_RAIL..0.0 && aside > left) {
                     left = aside
-                    height = y
+                    leftHeight = y
                     yaw = place.yaw + turned
                 }
-                if (aside in 0.0..FARTHEST_RAIL && aside < right) right = aside
+                if (aside in 0.0..FARTHEST_RAIL && aside < right) {
+                    right = aside
+                    rightHeight = y
+                }
             }
         }
         if (right - left !in NARROWEST_TRACK..WIDEST_TRACK) return null
         val middle = (left + right) / 2
-        return TrackPoint(place.x + rightX * middle, height, place.z + rightZ * middle, yaw)
+        // Decision 2349: the inner rail's of a canted curve, which stays where the level track's is.
+        return TrackPoint(place.x + rightX * middle, min(leftHeight, rightHeight), place.z + rightZ * middle, yaw)
     }
 
     /** How far the middle of the next track is on either side, metres; infinite with none within [BESIDE_REACH]. */
@@ -290,7 +295,8 @@ internal class RailTracks3D private constructor(
                     if (width in 0.05f..0.4f) {
                         rails.add(
                             (x(at) + x(at + 1)) / 2, (z(at) + z(at + 1)) / 2, (x(at + 3) + x(at + 2)) / 2, (z(at + 3) + z(at + 2)) / 2,
-                            y(at), y(at + 3),
+                            // Decision 2349: its middle's: a canted rail's top leans.
+                            (y(at) + y(at + 1)) / 2, (y(at + 3) + y(at + 2)) / 2,
                         )
                     }
                 } else {

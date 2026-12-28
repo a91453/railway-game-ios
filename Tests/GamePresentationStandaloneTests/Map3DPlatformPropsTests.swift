@@ -3,8 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// ARCHITECTURE decision 436: the platforms' small things close up and the
-/// cab cars' destination signs.
+/// ARCHITECTURE decision 436: the platforms' small things close up.
 final class Map3DPlatformPropsTests: XCTestCase {
     private typealias Props = Map3DPlatformProps
     private typealias Builder = Map3DScene.Builder
@@ -469,50 +468,5 @@ final class Map3DPlatformPropsTests: XCTestCase {
             print("Decision 436: a 200 m \(system) platform adds \(triangles) triangles close up")
             XCTAssertLessThan(triangles, 2_500)
         }
-    }
-
-    // MARK: Destination signs
-
-    func testTheLocalAndTzeChiangCabCarsCarryASignInFrontOfTheirCab() throws {
-        let pack = Map3DModelPack.standard
-        for (name, facing, service) in [("set-emu900-head", Float(1), Map3DHeadSign.Service.local), ("set-emu900-tail", -1, .local),
-                                        ("set-emu800-head", 1, .local), ("set-emu500-head", 1, .local),
-                                        ("set-emu3000-head", 1, .express), ("set-puyuma-head", 1, .express),
-                                        ("set-taroko-head", 1, .express), ("set-emu900Far-head", 1, .local)] {
-            let index = try XCTUnwrap(pack.index(of: name))
-            let sign = try XCTUnwrap(pack.headSigns[index], name)
-            let model = pack.models[index]
-            XCTAssertEqual(sign.facing, facing, name)
-            XCTAssertEqual(sign.service, service, name)
-            // At the cab's end, under the roof.
-            let end = facing > 0 ? model.maximum.x : -model.minimum.x
-            XCTAssertLessThanOrEqual(sign.middle.x * facing, end + 0.05, name)
-            XCTAssertGreaterThan(sign.middle.x * facing, end - 2.5, name)
-            XCTAssertEqual(sign.middle.z, model.maximum.z - 0.75, accuracy: 0.001)
-        }
-        // No sign on a middle car, a locomotive or a metro car.
-        for name in ["set-emu900-car", "set-pushPull-head", "set-metroC381-head"] {
-            if let index = pack.index(of: name) { XCTAssertNil(pack.headSigns[index], name) }
-        }
-        XCTAssertEqual(Map3DHeadSign.Service.local.colour, Map3DColor.rgb(0x2E6FB0))
-        XCTAssertEqual(Map3DHeadSign.Service.express.colour, Map3DColor.rgb(0xC0392B))
-    }
-
-    func testASignIsDrawnCloseUpOnlyLitAtNight() throws {
-        let pack = Map3DModelPack.standard
-        let index = try XCTUnwrap(pack.index(of: "set-emu900-head"))
-        var frame = Map3DTrains.Frame()
-        frame.instances = [Map3DTrains.instance(of: pack.models[index], index: index, from: Map3DPoint(-21.5, 0, 0),
-                                                to: Map3DPoint(0, 0, 0), stripe: 0)]
-        var near = frame
-        Map3DHeadSign.add(to: &near, signs: pack.headSigns, eye: Map3DPoint(30, 5, 0))
-        XCTAssertEqual(near.boxes.triangleCount, 4, "a board and its strip")
-        XCTAssertEqual(near.boxes.vertices.filter { $0.layer == Map3DVertex.glowing }.count, 4)
-        // In front of the cab (its front at x 0), over the windscreen,
-        // facing forward.
-        XCTAssertTrue(near.boxes.vertices.allSatisfy { $0.x > -2 && $0.x < 0.1 && $0.y > 2.9 && $0.y < 3.6 && $0.nx > 0.5 })
-        var far = frame
-        Map3DHeadSign.add(to: &far, signs: pack.headSigns, eye: Map3DPoint(Map3DHeadSign.reach + 50, 5, 0))
-        XCTAssertTrue(far.boxes.isEmpty)
     }
 }

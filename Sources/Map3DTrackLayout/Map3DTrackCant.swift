@@ -1,9 +1,17 @@
-import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Android)
+import Android
+#elseif canImport(Glibc)
+import Glibc
+#elseif canImport(Musl)
+import Musl
+#endif
 
 // Decision 2344: how far a curve's track leans into the curve (cant, or
 // superelevation), for the five regions' railways. Pure arithmetic on
-// `Double`: nothing here draws, and nothing calls it yet; laying the 3D
-// map's track and trains on it is the next step.
+// `Double`: nothing here draws. ``Map3DTrackCantField`` (decision 2349)
+// lays it along the player's track, for the 3D map's rails and trains.
 //
 // `Map3DTrackCantEngine.kt` is the same rules for Android, operation for
 // operation in the same order. A cant uses only + − × ÷, √ and rounding
@@ -200,6 +208,12 @@ public enum Map3DTrackCant {
             return CrossSection(lateral: pivotLateral + arm * up.height + place.height * up.lateral,
                                 height: place.height * up.height - arm * up.lateral)
         }
+
+        /// The same track, looking the other way along it.
+        public var reversed: Pose {
+            Pose(rollRadians: -rollRadians, pivotLateral: -pivotLateral, up: CrossSection(lateral: -up.lateral, height: up.height),
+                 lateralOffset: -lateralOffset, centreLiftMetres: centreLiftMetres, outerRailLiftMetres: outerRailLiftMetres)
+        }
     }
 
     public static func pose(signedCantMm: Double, profile: CantProfile, exaggeration: Double = 1) -> Pose {
@@ -284,13 +298,25 @@ public enum Map3DTrackCant {
                               sample: Double = sampleMetres, step: Double = stepMetres) -> Layout {
         let path = Path(points)
         let length = path.length
-        guard length > 0, length.isFinite, sample > 0, step > 0, step.isFinite else { return Layout(profile: profile, stations: []) }
-        let zones = zeroZones.filter { !$0.start.isNaN && !$0.end.isNaN }
-
-        // Every `step`, the end, and the ends of the zones, so that a zone
-        // shorter than a step is not stepped over.
+        guard length > 0, length.isFinite, step > 0, step.isFinite else { return Layout(profile: profile, stations: []) }
+        // Every `step`, and the end.
         var places = (0...Int((length / step).rounded(.down))).map { Double($0) * step }
         places.append(length)
+        return layout(along: path, places: places, profile: profile, zeroZones: zeroZones, sample: sample) { _ in lineSpeedKmh }
+    }
+
+    /// The same along a `path` whose line speed changes on the way
+    /// (`speedKmh`, by metres along it), with stations at `places`
+    /// (decision 2349).
+    static func layout(along path: Path, places: [Double], profile: CantProfile, zeroZones: [ZeroZone], sample: Double = sampleMetres,
+                       speedKmh: (Double) -> Double) -> Layout {
+        let length = path.length
+        guard length > 0, length.isFinite, sample > 0 else { return Layout(profile: profile, stations: []) }
+        let zones = zeroZones.filter { !$0.start.isNaN && !$0.end.isNaN }
+
+        // The ends of the zones too, so that a zone shorter than a step is
+        // not stepped over.
+        var places = places
         for zone in zones {
             places.append(zone.start)
             places.append(zone.end)
@@ -305,7 +331,7 @@ public enum Map3DTrackCant {
         var due: [Double] = [], cant: [Double] = []
         for distance in distances {
             let radius = path.signedRadius(at: distance, sample: sample)
-            let design = designCantMm(signedRadius: radius, lineSpeedKmh: lineSpeedKmh, profile: profile)
+            let design = designCantMm(signedRadius: radius, lineSpeedKmh: speedKmh(distance), profile: profile)
             due.append((radius ?? 0) < 0 && design > 0 ? -design : design)
             var most = design
             for zone in zones { most = min(most, zone.gap(to: distance) * gradient) }
@@ -330,14 +356,14 @@ public enum Map3DTrackCant {
     }
 
     /// Points joined by straight lines, and how far along each is.
-    struct Path {
+    public struct Path: Sendable {
         private var points: [Point] = []
         private var reached: [Double] = []
 
-        var length: Double { reached.last ?? 0 }
+        public var length: Double { reached.last ?? 0 }
 
         /// A point that repeats the one before it, or is no number, is left out.
-        init(_ all: [Point]) {
+        public init(_ all: [Point]) {
             for point in all where point.x.isFinite && point.y.isFinite {
                 guard let last = points.last, let far = reached.last else {
                     points.append(point)

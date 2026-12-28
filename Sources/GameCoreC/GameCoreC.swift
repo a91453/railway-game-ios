@@ -30,6 +30,8 @@ final class WorldBox {
         /// Decision 1366: deterministic signature of active quad-track groups,
         /// member edge topology/splits and covered platforms (`0` on non-quad worlds).
         let quadSignature: UInt64
+        /// Decision 2349: what of the lines the track's cant comes from.
+        let cantSignature: Map3DTrackCantSignature
     }
 
     var world: GameWorld
@@ -37,6 +39,9 @@ final class WorldBox {
     let sceneOrigin: (x: Double, y: Double)
     var cachedScene3D: Scene3DMesh?
     var cachedScene3DKey: Scene3DCacheKey?
+    /// Decision 2349: how the rails of the last scene mesh lean, for the
+    /// trains on them (``rg_world_car_poses_3d_v1``); level before one.
+    var drawnTrackCant = Map3DTrackCantField()
     /// Decision 2289: the station landmarks the app has stood on the land; the
     /// drawing's own, never saved.
     var stationLandmarks: [StationLandmarkSite] = []

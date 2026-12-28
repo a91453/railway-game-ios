@@ -7,10 +7,10 @@ import GameCore
 // and goes sooner than a car, and a bus or a lorry stands farther and goes
 // later.
 //
-// Rules alone, in 64 bits: nothing is kept from one frame to the next and
-// nothing draws with it yet. Android's `Map3DTrafficSignalQueueEngine` is the
-// same, operation by operation: change both, and the golden table the two
-// tests share.
+// Rules alone, in 64 bits: nothing is kept from one frame to the next.
+// Decision 2351: ``Map3DStreetStops`` drives the streets by them. Android's
+// `Map3DTrafficSignalQueueEngine` is the same, operation by operation: change
+// both, and the golden table the two tests share.
 //
 // The box is that of 道路交通標誌標線號誌設置規則 第 174-2 條: at a junction
 // with signals, where the limit is 60 km/h or less, 2.5 to 6 m deep, behind
@@ -101,9 +101,9 @@ enum Map3DTrafficSignalQueue {
 
     /// The shortest time between vehicles entering a lane with signals at
     /// `speed`, for traffic mixed as `classes`: few enough that the shorter
-    /// green clears what a cycle brings, so the queue does not grow. As
-    /// ``Map3DStreetStops/headway(speed:)``, with each class's own length,
-    /// gap and reaction, and less the time the first one takes to get going.
+    /// green clears what a cycle brings, so the queue does not grow: by each
+    /// class's own length, gap and reaction, and less the time the first one
+    /// takes to get going.
     static func effectiveHeadway(speed: Double, classes: [QueueClass]) -> Double {
         let speed = max(speed, 1)
         let green = Double(Map3DPedestrianSignal.window(.cross).count)
@@ -129,11 +129,22 @@ enum Map3DTrafficSignalQueue {
     static let crosswalkGap = Map3DRoadMarkings.stopGap
     /// The scooter box: how deep, how wide a scooter's place in it is, and
     /// how many rows.
-    static let scooterBoxDepth = 4.0
+    static let scooterBoxDepth = Map3DRoadMarkings.scooterBoxDepth
     static let scooterColumnWidth = 0.9
     static let scooterRows = 2
     /// How long after the box's last scooter the first vehicle behind it goes.
     static let afterScooterBoxDelay = 1.0
+
+    /// Whether a signal's approach along a road of `kind` has a scooter box:
+    /// Taiwan's alone, on a street of 60 km/h or less. Decision 2351: the
+    /// paint (``Map3DRoadMarkings``) and the queue both ask here.
+    static func hasScooterBox(_ kind: Map3DBaseMap.RoadKind, isRamp: Bool = false, in region: Map3DStreetRegion) -> Bool {
+        guard region.hasScooterBoxes, !isRamp else { return false }
+        switch kind {
+        case .primary, .secondary, .tertiary, .minor: return true
+        case .service, .trunk, .motorway: return false
+        }
+    }
 
     /// One lane coming to a junction, and what its signal shows.
     struct Junction: Sendable {
@@ -159,14 +170,7 @@ enum Map3DTrafficSignalQueue {
 
         var crosswalkEnd: Double { crosswalkStart + crosswalkWidth }
 
-        /// Taiwan's alone, at a signal, on a street of 60 km/h or less.
-        var hasScooterBox: Bool {
-            guard region.hasScooterBoxes, hasSignal, !isRamp else { return false }
-            switch kind {
-            case .primary, .secondary, .tertiary, .minor: return true
-            case .service, .trunk, .motorway: return false
-            }
-        }
+        var hasScooterBox: Bool { hasSignal && Map3DTrafficSignalQueue.hasScooterBox(kind, isRamp: isRamp, in: region) }
 
         var scooterBoxDepth: Double { hasScooterBox ? Map3DTrafficSignalQueue.scooterBoxDepth : 0 }
         /// How many scooters stand side by side in the box.

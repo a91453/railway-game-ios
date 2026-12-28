@@ -481,6 +481,98 @@ class CarPose3DPlacementTest {
         assertEquals(3, request.current.size)
     }
 
+    // region Decision 2349: canted track
+
+    private fun cantFlags(span: Int, cantMm: Double) =
+        ((cantMm * 4).toInt() shl CarPose3DV1.CANT_SHIFT or (span shl CarPose3DV1.CANT_SPAN_SHIFT)) and 0xFFFF
+
+    @Test
+    fun theCantInTheFlags_isReadToAQuarterMillimetre_andLeavesTheOldFlagsAlone() {
+        val front = Triple(10f, 0f, 0f)
+        val back = Triple(-10f, 0f, 0f)
+        for (quarters in -720..720 step 7) {
+            val car = pose(flags = cantFlags(1, quarters / 4.0) or CarPose3DV1.FLAG_MODEL_FLIPPED, front = front, back = back)
+            assertEquals(quarters / 4.0, car.signedCantMm, 0.0)
+            assertTrue(car.isModelFlipped)
+            assertFalse(car.isReversedTravel || car.isProxyModel)
+        }
+        for (flags in 0..7) assertNull("level", pose(flags = flags, front = front, back = back).lean)
+    }
+
+    /** East: a car on a left curve leans north (left), on a right one south, its inner wheel where it was and its outer one up by the cant. */
+    @Test
+    fun aCarOnACantedCurve_turnsAboutTheInnerRailsHead_whicheverWayRoundItsModel() {
+        val spans = mapOf(1 to 1_120.0, 2 to 1_500.0, 3 to 1_600.0)
+        for ((span, across) in spans) for (cant in listOf(105.0, -105.0, 40.25)) for (flipped in listOf(false, true)) {
+            val m = matrixOf(pose(flags = cantFlags(span, cant), front = Triple(20f, 5f, 0f), back = Triple(0f, 5f, 0f)), flipped)
+            fun place(right: Double, up: Double): FloatArray {
+                val side = if (flipped) -right else right
+                return FloatArray(3) { (m[4 + it] * up + m[8 + it] * side + m[12 + it]).toFloat() }
+            }
+            val inner = if (cant > 0) -across / 2_000 else across / 2_000
+            assertEquals(5f, place(inner, 0.0)[1], 1e-5f)
+            assertEquals(inner.toFloat(), place(inner, 0.0)[2], 1e-5f)
+            assertEquals((5 + abs(cant) / 1_000).toFloat(), place(-inner, 0.0)[1], 1e-5f)
+            // Its roof: north is −z.
+            assertTrue((place(0.0, 3.0)[2] - place(0.0, 0.0)[2]) * cant < 0)
+            // Still a turn: square, of length one, right-handed.
+            val (x, y, z) = (0..2).map { column(m, it) }
+            for (axis in listOf(x, y, z)) assertEquals(1f, dot(axis, axis), 1e-5f)
+            assertArrayEquals(z, cross(x, y), 1e-5f)
+        }
+    }
+
+    /** The table `Map3DTrackCantWiringTests` made of iOS's rails and cars: the same curve, the same cant, the same car to 1e-4. */
+    @Test
+    fun theGoldenTableOfRailsAndCars_isIOSs() {
+        val swift = StringsAndWiringTestSources
+            .repositoryFile("Tests/GamePresentationStandaloneTests/Map3DTrackCantWiringTests.swift").readText()
+        val rows = swift.substringAfter("golden = \"\"\"\n").substringBefore("\n    \"\"\"").trimIndent().lines().map { it.split(" ") }
+        assertEquals(32, rows.size)
+        val profile = Map3DTrackCantEngine.CantProfile
+        val systems = mapOf(
+            "tra" to (profile.tra to 1), "thsr" to (profile.thsr to 2), "metro" to (profile.metro to 2), "mtr" to (profile.mtr to 2),
+            "japanConventional" to (profile.japanConventional to 1), "japanStandardGauge" to (profile.japanStandardGauge to 2),
+            "shinkansen" to (profile.shinkansen to 2), "finlandVR" to (profile.finlandVR to 3),
+        )
+        assertEquals(systems.keys, rows.map { it[0] }.toSet())
+        for (row in rows) {
+            val (system, span) = systems.getValue(row[0])
+            val given = row.drop(1).map(String::toDouble)
+            val zones = if (given[3] > 0) listOf(Map3DTrackCantEngine.ZeroZone(given[3] - 27, given[3] + 200)) else emptyList()
+            val cant = Map3DTrackCantEngine.layout(track(given[0], given[1]), given[2], system, zones).signedCantMm(given[6])
+            assertEquals("$row", given[7], cant, 0.1251)
+            assertEquals("$row", given[8], Map3DTrackCantEngine.pose(given[7], system).outerRailLiftMetres, 1e-5)
+            val heading = given[4] * PI / 180
+            val x = (cos(heading) * 10).toFloat()
+            val y = (given[5] / 100).toFloat()
+            val z = (sin(heading) * 10).toFloat()
+            val flags = if (given[7] == 0.0) 0 else cantFlags(span, given[7])
+            val m = matrixOf(pose(flags = flags, front = Triple(x, y, z), back = Triple(-x, -y, -z)))
+            val made = column(m, 3).toList() + column(m, 1).toList() + column(m, 2).map { -it }
+            for ((value, expected) in made.zip(given.drop(9))) assertEquals("$row", expected, value.toDouble(), 1e-4)
+        }
+    }
+
+    /** `Map3DTrackCantWiringTests.track`. */
+    private fun track(first: Double, second: Double): List<Map3DTrackCantEngine.Point> {
+        var x = 0.0
+        var y = 0.0
+        var heading = 0.0
+        val points = arrayListOf(Map3DTrackCantEngine.Point(0.0, 0.0))
+        for (step in 0 until 240) {
+            val radius = if (step < 60 || step >= 180) 0.0 else if (step < 120) first else second
+            val turn = if (radius == 0.0) 0.0 else -5 / radius
+            x += 5 * cos(heading + turn / 2)
+            y += 5 * sin(heading + turn / 2)
+            heading += turn
+            points += Map3DTrackCantEngine.Point(x, y)
+        }
+        return points
+    }
+
+    // endregion
+
     @Test
     fun theRendererAndTheSession_areWiredToThePoses() {
         val main = listOf(File("src/main"), File("app/src/main"), File("Android/app/src/main"))

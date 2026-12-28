@@ -189,8 +189,8 @@ final class Map3DStreetRegionTests: XCTestCase {
     func testTheScreenshotLooksAtTheNearestSignalledStopLine() throws {
         let path = try XCTUnwrap(Map3DStreetLife.Path([Map3DPoint(0, 0, 0), Map3DPoint(400, 0, 0)]))
         var lane = Map3DStreetLife.Lane(path: path, half: 4, twoWay: true, speed: 11, perHundred: 6, scooters: true, seed: (1, 2))
-        lane.stops = [Map3DStreetLife.Stop(at: 100, direction: 1, road: .main, group: 0),
-                      Map3DStreetLife.Stop(at: 300, direction: 1, road: .main, group: 1)]
+        lane.stops = [Map3DStreetLife.Stop(at: 100, direction: 1, road: .main, group: 0, kind: .primary),
+                      Map3DStreetLife.Stop(at: 300, direction: 1, road: .main, group: 1, kind: .primary)]
         var life = Map3DStreetLife()
         life.lanes = [lane]
         let near = try XCTUnwrap(Map3DScreenshotView.signalStop(near: Map3DPoint(280, 0, 50), in: life, within: 600))
