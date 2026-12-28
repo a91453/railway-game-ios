@@ -1,9 +1,9 @@
 package io.github.a91453.railwaygame
 
-import io.github.a91453.railwaygame.Map3DRealGroundEngine.StreetRegion
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.SpecialKind
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.StreetModel
 import io.github.a91453.railwaygame.Map3DStreetLifeEngine.Streets
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -70,7 +70,7 @@ class StreetTraffic3DTest {
     }
 
     private fun stretches(land: Land, boxes: List<StreetRoads3D.Box> = emptyList(), others: List<StreetRoads3D.Solid> = emptyList()): List<Pair<Int, Int>> =
-        StreetRoads3D.of(land.solid(), ground = null) { others }.lanes(boxes, taipei = true).map { lane ->
+        StreetRoads3D.of(land.solid(), ground = null) { others }.lanes(boxes, TrafficArea.TAIPEI).map { lane ->
             val from = FloatArray(5).also { lane.path.at(0f, it) }
             val to = FloatArray(5).also { lane.path.at(lane.path.length, it) }
             (if (from[4] == 0f) from[0] else from[2]).toInt() to (if (from[4] == 0f) to[0] else to[2]).toInt()
@@ -81,7 +81,7 @@ class StreetTraffic3DTest {
         val land = Land().apply { box(0f, 0f, 20f, 20f, 0f, 30f) }
         val roads = StreetRoads3D.of(land.solid(), ground = null)
         assertTrue(roads.isEmpty)
-        assertEquals(0, roads.lanes(emptyList(), taipei = false).size)
+        assertEquals(0, roads.lanes(emptyList(), TrafficArea.TAIWAN).size)
     }
 
     @Test
@@ -127,7 +127,7 @@ class StreetTraffic3DTest {
         land.road(0f, 30f, 2_400f, 30f, half = 16f, ay = 0.28f)
         val solid = land.solid()
         val ground = checkNotNull(TerrainHeights3D.of(solid.vertices, solid.vertexCount))
-        val lanes = StreetRoads3D.of(solid, ground).lanes(emptyList(), taipei = false)
+        val lanes = StreetRoads3D.of(solid, ground).lanes(emptyList(), TrafficArea.TAIWAN)
         assertEquals(2, lanes.size)
         for (lane in lanes) {
             val at = FloatArray(5)
@@ -144,19 +144,19 @@ class StreetTraffic3DTest {
             road(0f, 0f, 1_000f, 0f, half = 18f)
             road(500f, -400f, 500f, 400f, half = 16f)
         }
-        val (wide, narrow) = StreetRoads3D.of(land.solid(), ground = null).lanes(emptyList(), taipei = true)
+        val (wide, narrow) = StreetRoads3D.of(land.solid(), ground = null).lanes(emptyList(), TrafficArea.TAIPEI)
         assertEquals(listOf(475.4f to 1f, 524.6f to -1f), wide.stops.map { it.at to it.direction })
         assertEquals(listOf(373.4f to 1f, 426.6f to -1f), narrow.stops.map { it.at to it.direction })
         assertTrue(wide.stops.all { it.road == Map3DStreetStopsEngine.SignalRoad.MAIN } && narrow.stops.all { it.road == Map3DStreetStopsEngine.SignalRoad.CROSS })
         assertEquals("one junction, one clock", 1, (wide.stops + narrow.stops).map { it.group }.toSet().size)
         assertEquals(listOf(18f, 16f), listOf(wide.half, narrow.half))
-        assertTrue(wide.twoWay && wide.buses && wide.scooters && wide.taipei)
+        assertTrue(wide.twoWay && wide.buses && wide.scooters && wide.area == TrafficArea.TAIPEI)
 
         val over = Land().apply {
             road(0f, 0f, 1_000f, 0f, half = 18f)
             road(500f, -400f, 500f, 400f, half = 16f, ay = 8f)
         }
-        assertTrue(StreetRoads3D.of(over.solid(), ground = null).lanes(emptyList(), taipei = true).all { it.stops.isEmpty() })
+        assertTrue(StreetRoads3D.of(over.solid(), ground = null).lanes(emptyList(), TrafficArea.TAIPEI).all { it.stops.isEmpty() })
     }
 
     // endregion
@@ -181,6 +181,10 @@ class StreetTraffic3DTest {
             "veh-logistics-van" to 592, "veh-logistics-van-far" to 220, "veh-box-truck" to 716, "veh-box-truck-far" to 332,
             "veh-semi-flatbed" to 1_176, "veh-semi-flatbed-far" to 492, "veh-tow-truck" to 644, "veh-tow-truck-far" to 292,
             "veh-dump-truck" to 684, "veh-dump-truck-far" to 300, "car-sedan-far" to 100, "car-compact-far" to 100,
+            // Decision 2343: the regions' own.
+            "car-taxi-japan" to 1_046, "car-taxi-japan-far" to 112, "car-taxi-finland" to 1_334, "car-taxi-finland-far" to 112,
+            "veh-heavy-truck-taiwan" to 332, "veh-heavy-truck-taiwan-far" to 120, "veh-heavy-truck-japan" to 300, "veh-heavy-truck-japan-far" to 112,
+            "veh-heavy-truck-hong-kong" to 344, "veh-heavy-truck-hong-kong-far" to 144, "veh-heavy-truck-finland" to 420, "veh-heavy-truck-finland-far" to 160,
         )
         assertEquals(triangles, StreetVehicleMeshes.NAMES.withIndex().associate { (index, name) -> name to meshes.triangles(index) })
         for (index in StreetVehicleMeshes.NAMES.indices) {
@@ -288,13 +292,13 @@ class StreetTraffic3DTest {
 
     private val world = WorldFrame(40_000, 40_000.0, FloatArray(0), 1, 0, DoubleArray(0), 0, FloatArray(0), 0, 0)
 
-    private fun traffic(stage: Stage, density: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL): StreetTraffic3D<String, Int> {
+    private fun traffic(stage: Stage, density: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL, area: TrafficArea = TrafficArea.TAIPEI): StreetTraffic3D<String, Int> {
         val land = Land().apply { for (row in 0 until 6) road(-1_500f, row * 80f, 1_500f, row * 80f, half = 16f) }
         val roads = StreetRoads3D.of(land.solid(), ground = null)
         return StreetTraffic3D(stage).apply {
             this.density = density
             load(meshes)
-            drive(Streets(roads.lanes(emptyList(), taipei = true), StreetRegion.TAIWAN, density))
+            drive(Streets(roads.lanes(emptyList(), area), density))
         }
     }
 
@@ -321,6 +325,26 @@ class StreetTraffic3DTest {
             assertEquals(matrix[5], sqrt(matrix[0] * matrix[0] + matrix[2] * matrix[2]), 1e-3f)
             assertEquals(1.02f, matrix[13], 1e-3f)
             assertEquals(1f, matrix[15])
+        }
+    }
+
+    /** Decision 2343: however the place's vehicles are mixed, within the uploads, the vehicles and the triangles there were. */
+    @Test
+    fun everyAreasTrafficKeepsWithinTheFramesLimits() {
+        for (area in TrafficArea.entries) for (tier in Map3DDeviceTier.entries) {
+            val budget = Map3DMotionBudget(tier)
+            val limits = budget.limits(trafficDensity = Map3DTrafficDensity.BUSY)
+            val stage = Stage()
+            val traffic = traffic(stage, Map3DTrafficDensity.BUSY, area)
+            var made = 0
+            repeat(160) {
+                traffic.steps(1, budget = budget)
+                assertTrue("$area $tier", stage.uploads.size - made <= StreetTraffic3D.MOST_UPLOADS)
+                made = stage.uploads.size
+            }
+            assertTrue("$area $tier ${traffic.vehicles}", traffic.vehicles <= limits.vehicles)
+            assertTrue("$area $tier ${traffic.triangles}", traffic.triangles <= tier.triangles)
+            assertEquals(traffic.vehicles, stage.shown)
         }
     }
 

@@ -7,6 +7,8 @@ import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Schedule
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Stop
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Way
 import io.github.a91453.railwaygame.Map3DStreetStopsEngine.Window
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficArea
+import io.github.a91453.railwaygame.Map3DTrafficMixEngine.TrafficKind
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -15,9 +17,10 @@ import kotlin.math.sqrt
 /**
  * Decision 2335: the vehicles of the 3D map's streets, a 1:1 port of the
  * traffic of iOS's `Map3DStreetLife` (decision 259 and on) and the rules it
- * reads: which vehicles each region has (`Map3DTaxis`, `Map3DStreetScooters`,
- * `Map3DTaiwanCars`, `Map3DJapanCars`, `Map3DHongKongVehicles`,
- * `Map3DFinlandCars`) and the lorries among them (`Map3DStreetVehiclesWaveB1`).
+ * reads: the paints of each region (`Map3DTaxis`, `Map3DJapanCars`,
+ * `Map3DHongKongVehicles`), its scooters (`Map3DStreetScooters`) and the lorries
+ * (`Map3DStreetVehiclesWaveB1`). Which vehicles each place has is
+ * [Map3DTrafficMixEngine]'s (decision 2343).
  * Where each one is comes from the clock and its own seed alone, so nothing is
  * kept and GameCore never knows of them.
  *
@@ -68,7 +71,10 @@ internal object Map3DStreetLifeEngine {
             }
     }
 
-    /** The lorries and other special vehicles, and the two private cars' far models. */
+    /**
+     * The lorries and other special vehicles, the two private cars' far models, and (decision 2343) Japan's and
+     * Finland's taxis and each region's own lorry, which [StreetRegionalVehicles] builds.
+     */
     enum class SpecialKind(val meshKey: String, val length: Float, val leastSpacing: Float, val isPainted: Boolean = false) {
         FIRE_TRUCK("veh-fire-truck", 8.2f, 15f),
         AMBULANCE("veh-ambulance", 5.8f, 12f),
@@ -79,10 +85,22 @@ internal object Map3DStreetLifeEngine {
         DUMP_TRUCK("veh-dump-truck", 7.2f, 14f),
         SEDAN_FAR("car-sedan-far", 4.63f, 9f, isPainted = true),
         COMPACT_FAR("car-compact-far", 3.4f, 9f, isPainted = true),
+        JAPAN_TAXI("car-taxi-japan", 4.64f, 9f, isPainted = true),
+        FINLAND_TAXI("car-taxi-finland", 4.63f, 9f, isPainted = true),
+        HEAVY_TRUCK_TAIWAN("veh-heavy-truck-taiwan", 9f, 14f, isPainted = true),
+        HEAVY_TRUCK_JAPAN("veh-heavy-truck-japan", 8.2f, 13f, isPainted = true),
+        HEAVY_TRUCK_HONG_KONG("veh-heavy-truck-hong-kong", 10f, 15f, isPainted = true),
+        HEAVY_TRUCK_FINLAND("veh-heavy-truck-finland", 12f, 16f, isPainted = true),
+        ;
+
+        val half: Float get() = length / 2
     }
 
-    /** Every mesh there is: the [StreetModel]s, then each special vehicle near and far, then the two far cars. */
-    const val MESHES = 35
+    /** The special vehicles [StreetRegionalVehicles] builds; the others are packed (`Android/street/README.md`). */
+    val REGIONAL_KINDS: List<SpecialKind> = SpecialKind.entries.filter { it >= SpecialKind.JAPAN_TAXI }
+
+    /** Every mesh there is: the [StreetModel]s, each special vehicle near and far, the two far cars, then the regional ones near and far. */
+    const val MESHES = 47
     private val FIRST_SPECIAL = StreetModel.entries.size
 
     fun mesh(model: StreetModel): Int = model.ordinal
@@ -90,6 +108,7 @@ internal object Map3DStreetLifeEngine {
     fun mesh(kind: SpecialKind, far: Boolean): Int = FIRST_SPECIAL + when (kind) {
         SpecialKind.SEDAN_FAR -> 14
         SpecialKind.COMPACT_FAR -> 15
+        in REGIONAL_KINDS -> 16 + (kind.ordinal - SpecialKind.JAPAN_TAXI.ordinal) * 2 + if (far) 1 else 0
         else -> kind.ordinal * 2 + if (far) 1 else 0
     }
 
@@ -116,58 +135,10 @@ internal object Map3DStreetLifeEngine {
 
     // endregion
 
-    // region The regions' traffic
-
-    /** Of the drawn vehicles, how many are scooters, those riding beside another counted. */
-    fun scooterShare(region: StreetRegion, taipei: Boolean): Float = when (region) {
-        StreetRegion.TAIWAN -> if (taipei) 0.46f else 0.57f
-        StreetRegion.HONG_KONG, StreetRegion.JAPAN -> 0.03f
-        StreetRegion.FINLAND -> 0f
-    }
-
-    /** Of the drawn vehicles, scooters counted, how many are taxis. */
-    fun taxiShare(region: StreetRegion, taipei: Boolean = false): Float = when (region) {
-        StreetRegion.TAIWAN -> if (taipei) (1 - scooterShare(region, taipei = true)) / 8 else 0.02f
-        StreetRegion.HONG_KONG -> 0.17f
-        StreetRegion.JAPAN -> 0.04f
-        StreetRegion.FINLAND -> 0.03f
-    }
-
-    private fun taxiShareOfCars(region: StreetRegion, taipei: Boolean = false): Float =
-        taxiShare(region, taipei) / (1 - scooterShare(region, taipei))
+    // region Scooters
 
     /** Of Taiwan's scooter places, how many have two riding. */
     private const val PAIR_SHARE = 0.12f / 0.62f
-
-    /** The share of Taiwan's places to give scooters for [drawn] of the drawn vehicles to be scooters. */
-    fun scooterSlotShare(drawn: Float): Float = drawn / (1 + BESIDE_SHARE * (1 - PAIR_SHARE) * (1 - drawn))
-
-    private fun taiwanCar(share: Float): StreetModel =
-        if (share < 0.45f) StreetModel.CAR else if (share < 0.85f) StreetModel.SUV else StreetModel.VAN
-
-    private fun japanCar(share: Float): StreetModel {
-        if (share < 0.22f) return StreetModel.KEI_WAGON
-        if (share < 0.30f) return StreetModel.KEI_TRUCK
-        val taxis = 0.30f + taxiShareOfCars(StreetRegion.JAPAN)
-        if (share < taxis) return StreetModel.YELLOW_TAXI
-        return taiwanCar((share - taxis) / (1 - taxis))
-    }
-
-    private fun finlandCar(share: Float): StreetModel = when {
-        share < 0.50f -> StreetModel.SUV
-        share < 0.82f -> StreetModel.CAR
-        share < 1 - taxiShareOfCars(StreetRegion.FINLAND) -> StreetModel.VAN
-        else -> StreetModel.YELLOW_TAXI
-    }
-
-    private fun hongKongVehicle(kind: Float, scooters: Boolean): StreetModel = when {
-        scooters && kind < 0.03f -> StreetModel.SCOOTER
-        kind < 0.37f -> StreetModel.CAR
-        kind < 0.57f -> StreetModel.SUV
-        kind < 0.57f + taxiShare(StreetRegion.HONG_KONG) -> StreetModel.TAXI
-        kind < 0.76f -> StreetModel.MINIBUS
-        else -> StreetModel.VAN
-    }
 
     /** Within this of the eye, metres, a scooter is drawn in full. */
     fun scooterDetailReach(region: StreetRegion): Float = if (region == StreetRegion.TAIWAN) 240f else 150f
@@ -248,7 +219,7 @@ internal object Map3DStreetLifeEngine {
         val seedX: Int,
         val seedZ: Int,
         val buses: Boolean = false,
-        val taipei: Boolean = false,
+        val area: TrafficArea = TrafficArea.TAIWAN,
         val stops: List<Stop> = emptyList(),
     ) {
         /** How far from the road's middle its cars go, and its scooters, nearer the kerb where there is room. */
@@ -259,14 +230,17 @@ internal object Map3DStreetLifeEngine {
     /** How fast a road of a limit goes, metres a second: 0.8 of it on a main road. */
     fun mainRoadSpeed(limit: Float): Float = min(15f, max(4.5f, limit * 0.8f / 3.6f))
 
-    /** One vehicle in this many on a road buses run on is a bus. */
-    private const val BUS_SHARE = 0.05f
+    /** No place's buses are drawn for more of its roads' places than this ([Map3DTrafficMixEngine.TrafficMix.busDraw]). */
+    const val BUS_SHARE = 0.07f
 
     /** The scooter riding beside a lone one: this far nearer the middle, this far behind, on this share of them, where there is room. */
     private const val BESIDE_ACROSS = 0.7f
     const val BESIDE_BEHIND = 2.3f
     private const val BESIDE_SHARE = 0.45f
     private const val BESIDE_SPACING = 10f
+
+    /** How many more vehicles than one a Taiwanese scooter's place draws on average where one may ride beside a lone one. */
+    const val BESIDE_EXTRA = BESIDE_SHARE * (1 - PAIR_SHARE)
 
     /** How many vehicles [lane] has each way and how far apart; `null` for none. */
     fun places(lane: Lane, density: Map3DTrafficDensity): Map3DTrafficDensity.Places? =
@@ -279,94 +253,103 @@ internal object Map3DStreetLifeEngine {
 
     // region Which vehicle has a place
 
-    /** What drives at a place: its paint, the scooter beside it, how late in its place it starts, and the lorry in its stead. */
+    /**
+     * What drives at a place: what the place's table counts it as, its paint, how late in its place it starts, the
+     * scooter beside it, and the special vehicle it is drawn as instead of [model].
+     */
     data class Vehicle(
+        val kind: TrafficKind,
         val model: StreetModel,
         val tint: Int,
         val jitter: Float,
         val beside: StreetModel? = null,
         val besideTint: Int = 0,
         val special: SpecialKind? = null,
-        val specialTint: Int = 0,
-    )
+    ) {
+        /** Half its length as drawn, metres. */
+        val half: Float get() = special?.half ?: model.half
+    }
 
     private fun draw(lane: Lane, direction: Float, index: Int, salt: Int): Float =
         map3DRandom(lane.seedX + index, lane.seedZ + direction.toInt(), salt)
 
-    /** Place [index] of [count] on [lane] going [direction], the places [spacing] apart. */
-    fun vehicle(index: Int, count: Int, lane: Lane, direction: Float, spacing: Float, region: StreetRegion): Vehicle {
-        val made = ordinary(index, count, lane, direction, spacing, region)
-        val special = special(index, count, lane, direction, spacing, made.model) ?: return made
-        return made.copy(special = special, specialTint = specialTint(special, draw(lane, direction, index, 1668)))
+    /** Place [index] of [count] on [lane] going [direction], the places [spacing] apart, by the table of the lane's area. */
+    fun vehicle(index: Int, count: Int, lane: Lane, direction: Float, spacing: Float): Vehicle {
+        fun r(salt: Int): Float = draw(lane, direction, index, salt)
+        val area = lane.area
+        val region = area.region
+        val besides = hasRoomBeside(lane, spacing)
+        val extra = if (besides && area.ridesBeside) BESIDE_EXTRA else 0f
+        val busDraw = area.mix.busDraw(lane.scooters, extra)
+        val previous = (index + count - 1) % count
+        if (lane.buses && spacing >= Map3DTrafficDensity.BUS_SPACING && r(5) < busDraw && (count == 1 || draw(lane, direction, previous, 5) >= busDraw)) {
+            val variant = r(6)
+            val model = when {
+                region == StreetRegion.HONG_KONG -> if (variant < DOUBLE_DECKERS) StreetModel.DOUBLE_DECKER else StreetModel.MIDI_BUS
+                variant < 0.40f -> StreetModel.LOW_FLOOR_BUS
+                variant < 0.60f -> StreetModel.COACH_BUS
+                variant < 0.90f -> StreetModel.MIDI_BUS
+                else -> StreetModel.BUS
+            }
+            val paints = if (model == StreetModel.DOUBLE_DECKER) DOUBLE_DECKER_PAINTS else BUS_PAINTS
+            return Vehicle(TrafficKind.BUS, model, chosen(paints, r(3)), r(1))
+        }
+        // Private cars without Taiwan's taxi yellow (the last).
+        fun car(kind: TrafficKind, model: StreetModel, tint: Int = chosen(CAR_PAINTS, r(3), CAR_PAINTS.size - 1), special: SpecialKind? = null) =
+            Vehicle(kind, model, tint, r(1), special = special)
+        fun van(): Vehicle {
+            val special = special(index, count, lane, direction, spacing, isHeavy = false) ?: return car(TrafficKind.VAN, StreetModel.VAN)
+            return car(TrafficKind.VAN, StreetModel.VAN, fleetTint(special, r(1668)), special)
+        }
+        val drawn = area.mix.vehicle(r(2), lane.scooters, extra)
+        return when (drawn.kind) {
+            TrafficKind.SALOON, TrafficKind.BUS -> car(TrafficKind.SALOON, StreetModel.CAR)
+            TrafficKind.SUV -> car(drawn.kind, StreetModel.SUV)
+            TrafficKind.KEI_WAGON -> car(drawn.kind, StreetModel.KEI_WAGON)
+            TrafficKind.KEI_TRUCK -> car(drawn.kind, StreetModel.KEI_TRUCK, if (r(3) < 0.80f) CAR_PAINTS[0] else CAR_PAINTS[2])
+            TrafficKind.MINIBUS -> car(drawn.kind, StreetModel.MINIBUS, chosen(MINIBUS_ROOFS, r(3)))
+            TrafficKind.VAN -> van()
+            TrafficKind.TAXI -> when (region) {
+                StreetRegion.TAIWAN -> car(drawn.kind, StreetModel.YELLOW_TAXI, CAR_PAINTS.last())
+                StreetRegion.HONG_KONG ->
+                    car(drawn.kind, StreetModel.TAXI, HONG_KONG_TAXI_PAINTS[if (r(3) < 0.84f) 0 else if (r(3) < 0.996f) 1 else 2])
+                StreetRegion.JAPAN -> car(drawn.kind, StreetModel.YELLOW_TAXI, chosen(JAPAN_TAXI_PAINTS, r(3)), SpecialKind.JAPAN_TAXI)
+                StreetRegion.FINLAND -> car(drawn.kind, StreetModel.YELLOW_TAXI, chosen(FINLAND_TAXI_PAINTS, r(3)), SpecialKind.FINLAND_TAXI)
+            }
+            TrafficKind.HEAVY_TRUCK -> {
+                // Not down a side street 5 m wide, nor where the places are too close for it: a van there. Beside a
+                // place that may be a bus's, or behind another lorry, only where both have room.
+                val longNext = draw(lane, direction, previous, 5) < BUS_SHARE || draw(lane, direction, (index + 1) % count, 5) < BUS_SHARE ||
+                    area.mix.vehicle(draw(lane, direction, previous, 2), lane.scooters, extra).kind == TrafficKind.HEAVY_TRUCK
+                fun fits(lorry: SpecialKind) = spacing >= lorry.leastSpacing && (!longNext || 0.6f * spacing > lorry.half + LONGEST_HALF)
+                if (lane.half < LORRY_ROAD_HALF || !fits(area.heavyTruck)) return van()
+                val special = special(index, count, lane, direction, spacing, isHeavy = true)
+                if (special != null && fits(special)) {
+                    car(drawn.kind, StreetModel.VAN, fleetTint(special, r(1668)), special)
+                } else {
+                    car(drawn.kind, StreetModel.VAN, fleetTint(area.heavyTruck, r(3)), area.heavyTruck)
+                }
+            }
+            TrafficKind.SCOOTER -> {
+                val tint = chosen(SCOOTER_PAINTS, r(3))
+                // Elsewhere than in Taiwan the step-through alone, none riding beside another or two up.
+                if (!area.ridesBeside) return car(drawn.kind, StreetModel.STEP_SCOOTER, tint)
+                val isLone = drawn.within < 1 - PAIR_SHARE
+                val rider = car(drawn.kind, scooter(if (isLone) StreetModel.SCOOTER else StreetModel.SCOOTER_PAIR, r(7)), tint)
+                if (!isLone || !besides || r(8) >= BESIDE_SHARE) return rider
+                rider.copy(beside = scooter(StreetModel.SCOOTER, r(10)), besideTint = chosen(SCOOTER_PAINTS, r(9)))
+            }
+        }
     }
 
-    private fun ordinary(index: Int, count: Int, lane: Lane, direction: Float, spacing: Float, region: StreetRegion): Vehicle {
-        fun r(salt: Int): Float = draw(lane, direction, index, salt)
-        val kind = r(2)
-        val isBus = lane.buses && spacing >= Map3DTrafficDensity.BUS_SPACING && r(5) < BUS_SHARE &&
-            (count == 1 || draw(lane, direction, (index + count - 1) % count, 5) >= BUS_SHARE)
-        if (region == StreetRegion.HONG_KONG) {
-            val model = if (isBus) {
-                if (r(6) < 0.86f) StreetModel.DOUBLE_DECKER else StreetModel.MIDI_BUS
-            } else {
-                hongKongVehicle(kind, lane.scooters)
-            }
-            val tint = when {
-                model == StreetModel.TAXI -> HONG_KONG_TAXI_PAINTS[if (r(3) < 0.84f) 0 else if (r(3) < 0.996f) 1 else 2]
-                model == StreetModel.MINIBUS -> chosen(MINIBUS_ROOFS, r(3))
-                model == StreetModel.DOUBLE_DECKER -> chosen(DOUBLE_DECKER_PAINTS, r(3))
-                model.isBus -> chosen(BUS_PAINTS, r(3))
-                model.isScooter -> chosen(SCOOTER_PAINTS, r(3))
-                else -> chosen(CAR_PAINTS, r(3), CAR_PAINTS.size - 1)
-            }
-            return Vehicle(if (model.isScooter) StreetModel.STEP_SCOOTER else model, tint, r(1))
-        }
-        var model = when {
-            isBus -> {
-                val variant = r(6)
-                when {
-                    variant < 0.40f -> StreetModel.LOW_FLOOR_BUS
-                    variant < 0.60f -> StreetModel.COACH_BUS
-                    variant < 0.90f -> StreetModel.MIDI_BUS
-                    else -> StreetModel.BUS
-                }
-            }
-            region == StreetRegion.JAPAN -> {
-                val scooters = if (lane.scooters) scooterShare(region, taipei = false) else 0f
-                if (kind < scooters) StreetModel.STEP_SCOOTER else japanCar((kind - scooters) / (1 - scooters))
-            }
-            region == StreetRegion.FINLAND -> finlandCar(kind)
-            lane.scooters -> {
-                val scooters = scooterSlotShare(scooterShare(region, lane.taipei))
-                when {
-                    kind < scooters * (1 - PAIR_SHARE) -> StreetModel.SCOOTER
-                    kind < scooters -> StreetModel.SCOOTER_PAIR
-                    else -> taiwanCar((kind - scooters) / (1 - scooters))
-                }
-            }
-            else -> taiwanCar(kind)
-        }
-        val yellow = CAR_PAINTS.last()
-        val tint = when {
-            model == StreetModel.KEI_TRUCK -> if (r(3) < 0.80f) CAR_PAINTS[0] else CAR_PAINTS[2]
-            model == StreetModel.YELLOW_TAXI -> chosen(if (region == StreetRegion.JAPAN) JAPAN_TAXI_PAINTS else FINLAND_TAXI_PAINTS, r(3))
-            model.isBus -> chosen(BUS_PAINTS, r(3))
-            model.isScooter -> chosen(SCOOTER_PAINTS, r(3))
-            region == StreetRegion.TAIWAN -> {
-                // As many of the cars in the taxis' yellow as the place has taxis.
-                val own = 1 - taxiShareOfCars(region, lane.taipei)
-                if (r(3) >= own) yellow else chosen(CAR_PAINTS, r(3) / own, CAR_PAINTS.size - 1)
-            }
-            else -> chosen(CAR_PAINTS, r(3), CAR_PAINTS.size - 1)
-        }
-        if (region == StreetRegion.TAIWAN && !model.isBus && !model.isScooter && tint == yellow) model = StreetModel.YELLOW_TAXI
-        val isLone = model == StreetModel.SCOOTER
-        if (model.isScooter) model = scooter(model, r(7))
-        if (isLone && hasRoomBeside(lane, spacing) && r(8) < BESIDE_SHARE) {
-            return Vehicle(model, tint, r(1), scooter(StreetModel.SCOOTER, r(10)), chosen(SCOOTER_PAINTS, r(9)))
-        }
-        return Vehicle(model, tint, r(1))
-    }
+    /** Of Hong Kong's buses, how many are double-deckers. */
+    private const val DOUBLE_DECKERS = 0.85f
+
+    /** Half the narrowest carriageway a lorry takes, metres. */
+    private const val LORRY_ROAD_HALF = 3.5f
+
+    /** Half the longest vehicle of the streets and a gap, metres. */
+    private const val LONGEST_HALF = 6.8f
 
     private fun scooter(model: StreetModel, pick: Float): StreetModel = when {
         model == StreetModel.SCOOTER_PAIR -> StreetModel.STEP_SCOOTER_PAIR
@@ -376,41 +359,38 @@ internal object Map3DStreetLifeEngine {
         else -> StreetModel.DELIVERY_SCOOTER
     }
 
-    /** The share of the private cars' places a special vehicle takes. */
-    private const val SPECIAL_SHARE = 0.06f
+    /** How often a van's or a lorry's place draws a special one of its kind; those beside a bus or behind another give theirs up. */
+    private const val SPECIAL_SHARE = 0.4f
 
+    private val VANS = listOf(SpecialKind.LOGISTICS_VAN to 88f, SpecialKind.AMBULANCE to 12f)
     private val WIDE_ROADS = listOf(
-        SpecialKind.LOGISTICS_VAN to 26f, SpecialKind.BOX_TRUCK to 24f, SpecialKind.SEMI_FLATBED to 16f, SpecialKind.DUMP_TRUCK to 12f,
-        SpecialKind.TOW_TRUCK to 10f, SpecialKind.AMBULANCE to 7f, SpecialKind.FIRE_TRUCK to 5f,
+        SpecialKind.BOX_TRUCK to 30f, SpecialKind.SEMI_FLATBED to 25f, SpecialKind.DUMP_TRUCK to 22f, SpecialKind.TOW_TRUCK to 15f,
+        SpecialKind.FIRE_TRUCK to 8f,
     )
     private val MAIN_ROADS = listOf(
-        SpecialKind.LOGISTICS_VAN to 36f, SpecialKind.BOX_TRUCK to 28f, SpecialKind.AMBULANCE to 11f, SpecialKind.TOW_TRUCK to 9f,
-        SpecialKind.DUMP_TRUCK to 9f, SpecialKind.FIRE_TRUCK to 7f,
+        SpecialKind.BOX_TRUCK to 45f, SpecialKind.DUMP_TRUCK to 25f, SpecialKind.TOW_TRUCK to 18f, SpecialKind.FIRE_TRUCK to 12f,
     )
-    private val STREETS = listOf(SpecialKind.LOGISTICS_VAN to 60f, SpecialKind.AMBULANCE to 20f, SpecialKind.BOX_TRUCK to 20f)
-    private val LANES = STREETS.dropLast(1)
+    private val STREETS = listOf(SpecialKind.BOX_TRUCK to 1f)
 
-    /** The lorry or other special vehicle in place of [model] at a place; never next to where a bus may be, nor two in a row. */
-    private fun special(index: Int, count: Int, lane: Lane, direction: Float, spacing: Float, model: StreetModel): SpecialKind? {
-        val isPrivate = model == StreetModel.CAR || model == StreetModel.SUV || model == StreetModel.VAN ||
-            model == StreetModel.KEI_WAGON || model == StreetModel.KEI_TRUCK
-        if (!isPrivate || draw(lane, direction, index, 5) < BUS_SHARE) return null
-        val before = (index + count - 1) % count
-        if (count > 1) {
-            if (draw(lane, direction, before, 5) < BUS_SHARE || draw(lane, direction, (index + 1) % count, 5) < BUS_SHARE) return null
-        }
+    /**
+     * The special van, or where [isHeavy] lorry, in place of an ordinary one; never next to where a bus may be, nor two
+     * in a row. Each stands in for its own kind, so the place's mix stays as the table says.
+     */
+    private fun special(index: Int, count: Int, lane: Lane, direction: Float, spacing: Float, isHeavy: Boolean): SpecialKind? {
         if (draw(lane, direction, index, 1666) >= SPECIAL_SHARE) return null
-        if (count > 1 && draw(lane, direction, before, 1666) < SPECIAL_SHARE) return null
+        val previous = (index + count - 1) % count
+        if (intArrayOf(index, previous, (index + 1) % count).any { draw(lane, direction, it, 5) < BUS_SHARE }) return null
+        if (count > 1 && draw(lane, direction, previous, 1666) < SPECIAL_SHARE) return null
         val table = when {
+            !isHeavy -> VANS
             lane.half >= 5f -> WIDE_ROADS
             lane.half >= 4f -> MAIN_ROADS
-            lane.half >= 3.5f -> STREETS
-            else -> LANES
+            lane.half >= LORRY_ROAD_HALF -> STREETS
+            else -> return null
         }
         val fitting = table.filter { (kind, _) ->
             spacing >= kind.leastSpacing && !(kind == SpecialKind.SEMI_FLATBED && lane.stops.isNotEmpty())
         }
-        if (fitting.isEmpty()) return null
         var total = 0f
         for ((_, weight) in fitting) total += weight
         var cursor = min(max(draw(lane, direction, index, 1667), 0f), 0.999_999f) * total
@@ -418,10 +398,10 @@ internal object Map3DStreetLifeEngine {
             if (cursor < weight) return kind
             cursor -= weight
         }
-        return fitting.last().first
+        return fitting.lastOrNull()?.first
     }
 
-    private fun specialTint(kind: SpecialKind, pick: Float): Int = when {
+    private fun fleetTint(kind: SpecialKind, pick: Float): Int = when {
         !kind.isPainted -> TILE_WHITE
         pick < 0.50f -> CAR_PAINTS[0]
         pick < 0.70f -> CAR_PAINTS[2]
@@ -449,7 +429,10 @@ internal object Map3DStreetLifeEngine {
      * The map's roads with their traffic [density]: who has each place and its trip past the signals, worked out here
      * once (a whole city's take a while: off the main thread), so a frame only asks where each one is.
      */
-    class Streets(val lanes: List<Lane>, val region: StreetRegion, val density: Map3DTrafficDensity) {
+    class Streets(val lanes: List<Lane>, val density: Map3DTrafficDensity) {
+        /** One map's lanes are all in one region. */
+        val region: StreetRegion = lanes.firstOrNull()?.area?.region ?: StreetRegion.TAIWAN
+
         private val laneRuns: List<LaneRuns> = lanes.mapNotNull { lane ->
             places(lane, density)?.let { LaneRuns(lane, runs(lane, it.count, it.spacing)) }
         }
@@ -463,7 +446,7 @@ internal object Map3DStreetLifeEngine {
 
         private fun runs(lane: Lane, count: Int, spacing: Float): List<Run> =
             (if (lane.twoWay) listOf(1f, -1f) else listOf(1f)).map { direction ->
-                fun vehicles(count: Int) = Array(count) { vehicle(it, count, lane, direction, spacing, region) }
+                fun vehicles(count: Int) = Array(count) { vehicle(it, count, lane, direction, spacing) }
                 val schedule = schedule(lane, direction, spacing, ::vehicles)
                 Run(direction, spacing, vehicles(count), schedule?.first, schedule?.second ?: emptyArray())
             }
@@ -480,7 +463,7 @@ internal object Map3DStreetLifeEngine {
             val slots = max(1, Map3DRealGroundEngine.swiftRoundedLong(way.lap / headway).toInt())
             val drivers = vehicles(slots)
             val entries = DoubleArray(slots) { -(it + 0.4 * drivers[it].jitter.toDouble()) * way.lap / slots }
-            val fronts = FloatArray(slots) { drivers[it].model.half }
+            val fronts = FloatArray(slots) { drivers[it].half }
             val rears = FloatArray(slots) { fronts[it] + if (drivers[it].beside == null) 0f else BESIDE_BEHIND }
             return way.schedule(direction, entries, fronts, rears) to drivers
         }
@@ -637,7 +620,7 @@ internal object Map3DStreetLifeEngine {
                     lorry = if (model == StreetModel.CAR) SpecialKind.SEDAN_FAR else if (model == StreetModel.KEI_WAGON) SpecialKind.COMPACT_FAR else null
                 }
                 val drawn = lorry?.let { mesh(it, far) } ?: mesh(if (distance < scooterReach) model else model.far)
-                keep(at, drawn, if (!isBeside[at] && vehicle.special != null) vehicle.specialTint else paint, shown)
+                keep(at, drawn, paint, shown)
             }
             offers.fill(null, 0, offered)
             offered = 0
