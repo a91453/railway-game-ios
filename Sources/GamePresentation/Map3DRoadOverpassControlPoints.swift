@@ -1,18 +1,20 @@
 import Foundation
 
-/// Decision 2256: the reference deck heights of Taiwan's elevated roads:
-/// 12,391 points on viaducts and interchanges within 8 km of a railway
-/// station, one a square of some 44 m, each with how far its deck stands
-/// over the ground.
+/// Decision 2256: the reference deck heights of elevated roads: points on
+/// viaducts within 8 km of a railway station, one a square of some 44 m,
+/// each with how far its deck stands over the ground. Taiwan has 12,391;
+/// decision 2359 adds Kansai, Kyushu and Yamaguchi, Hong Kong and
+/// Rovaniemi, a file each beside this one.
 ///
-/// The heights are a road model's, not a survey's: its decks stand on
-/// storeys of 5 m and run straight between them. So they say where a road
-/// is up on a viaduct, and ``Map3DScene/Builder/bridgeDecks(of:frame:)``
-/// holds a deck up by them no higher than its own level's height
-/// (``Map3DRoadBridges/rise(ofLevel:)``).
+/// The heights are not a survey's. Taiwan's are a road model's, whose
+/// decks stand on storeys of 5 m and run straight between them; overseas
+/// they only say which level of OpenStreetMap's (`layer`) a bridge is. So
+/// they say where a road is up on a viaduct, and
+/// ``Map3DScene/Builder/bridgeDecks(of:frame:)`` holds a deck up by them
+/// no higher than its own level's height (``Map3DRoadBridges/rise(ofLevel:)``).
 ///
-/// Other countries have no such points yet: ``regions`` takes another
-/// table with its own corner.
+/// A surveyed source takes the place of a table and nothing else: it goes
+/// through `tools/road-overpass` into the same form.
 enum Map3DRoadOverpassControlPoints {
     struct Point: Equatable, Sendable {
         let latitude: Double
@@ -78,7 +80,17 @@ enum Map3DRoadOverpassControlPoints {
         }
     }
 
-    static let regions = [Region(latitude: 2_180, longitude: 11_990, encoded: taiwan)]
+    /// Every table there is, none over another: a place lies in one at most.
+    /// Kyushu is wider than a table's 256 columns, so it is two, side by
+    /// side at 131.10° E, which is the east one's.
+    static let regions = [
+        Region(latitude: 2_180, longitude: 11_990, encoded: taiwan),
+        Region(latitude: 3_330, longitude: 13_410, encoded: kansai),
+        Region(latitude: 3_090, longitude: 12_940, encoded: kyushuWest),
+        Region(latitude: 3_090, longitude: 13_110, encoded: kyushuEastYamaguchi),
+        Region(latitude: 2_210, longitude: 11_380, encoded: hongKong),
+        Region(latitude: 6_630, longitude: 2_540, encoded: rovaniemi),
+    ]
 
     /// The points between `latitudes` and `longitudes`, and round them to
     /// the squares' edges, in one order: region by region, south to north,
