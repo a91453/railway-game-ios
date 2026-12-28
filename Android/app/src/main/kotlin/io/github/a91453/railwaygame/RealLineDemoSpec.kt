@@ -5,9 +5,10 @@ import kotlin.math.sqrt
 /*
  * Decision 2126: the Android copy of iOS's `RealLineDemoSpec.swift`
  * (decision 240): what a demo of a real double-track line running its real
- * day is built from; and the two demos iOS builds from one, the High Speed
- * Rail (`HighSpeedDemo.spec`) and the Taiwan Railway's Yilan Line
- * (`TRADemo.spec`), row for row ([RealLineDemos]).
+ * day is built from; and the one iOS builds from it, the Taiwan Railway's
+ * Yilan Line (`TRADemo.spec`), row for row ([RealLineDemos]). The High Speed
+ * Rail's demo buys its line since decision 2354 ([HighSpeedDemoEngine]); its
+ * fares are here.
  *
  * The depots' places come from OpenStreetMap (ODbL 1.0); the High Speed
  * Rail's fares from the Ministry of Transportation and Communications' TDX
@@ -231,11 +232,11 @@ internal class RealLineDemoPath(points: List<CatalogWorldVector>) {
     }
 }
 
-/** The two demos iOS builds from a [RealLineDemoSpec]. */
+/** The demo iOS builds from a [RealLineDemoSpec], and the High Speed Rail's fares. */
 internal object RealLineDemos {
     private const val METRE = RealLineDemoSpec.METRE
 
-    /** The world both are laid in: the whole of Taiwan (iOS `WholeTaiwan`'s anchor and bounds). */
+    /** The world the demos are laid in: the whole of Taiwan (iOS `WholeTaiwan`'s anchor and bounds). */
     val frame = CatalogWorldFrame(CatalogGeoAnchor(236_116_811, 1_206_500_000), CatalogWorldBounds(18_278_391, 24_938_704))
 
     /** The High Speed Rail's standard car fares in New Taiwan dollars, by station, north to south (decision 325). */
@@ -252,54 +253,6 @@ internal object RealLineDemos {
         listOf(1120, 1080, 1050, 920, 790, 640, 380, 250, 150, 0, 280, 410), // 嘉義
         listOf(1390, 1350, 1320, 1190, 1060, 920, 650, 530, 420, 280, 0, 140), // 台南
         listOf(1530, 1490, 1460, 1330, 1200, 1060, 790, 670, 560, 410, 140, 0), // 左營
-    )
-
-    private fun highSpeedKind(english: String, chinese: String, stops: List<Int>) = RealLineDemoSpec.Kind(
-        english, chinese, stops, models = null, type = RollingStockType.HIGH_SPEED, cars = 12,
-        performance = RollingStockPerformance.HIGH_SPEED, set = RealLineDemoSpec.SetName("THSR", "高鐵"),
-    )
-
-    /** The High Speed Rail, Nangang to Zuoying (iOS `HighSpeedDemo.spec`). */
-    val highSpeed = RealLineDemoSpec(
-        path = { railways, frame ->
-            // The line's pieces in the data's order, each beginning where the one before ends.
-            railways.lines.filter { it.name == "高鐵" }.sortedBy { it.id }
-                .flatMap { line -> line.points.map { frame.worldPosition(it.latitude, it.longitude) } }
-        },
-        stationNames = listOf("南港", "台北", "板橋", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南", "左營"),
-        stationIDPrefix = "thsr_sched|",
-        schedule = "thsr",
-        kinds = listOf(
-            highSpeedKind("THSR All Stops", "高鐵 各站停車", (0 until 12).toList()),
-            highSpeedKind("THSR Nine Stops", "高鐵 九站停車", listOf(0, 1, 2, 3, 4, 6, 9, 10, 11)),
-            highSpeedKind("THSR Five Stops", "高鐵 五站停車", listOf(0, 1, 2, 6, 11)),
-        ),
-        // Nangang's six platform tracks and Zuoying's eight, one of each the down track's.
-        endTrackSides = RealLineDemoSpec.Ends(
-            north = RealLineDemoSpec.TrackSides(east = 3, west = 2), south = RealLineDemoSpec.TrackSides(east = 4, west = 3),
-        ),
-        islandStations = setOf(1, 2),
-        depots = listOf(
-            RealLineDemoDepot(
-                "Nangang Sidings", "南港留置線", 25.054203, 121.615057, sidings = 8, lines = listOf("THSR All Stops", "THSR Nine Stops"),
-            ),
-            RealLineDemoDepot(
-                "Liujia Depot", "六家基地", 24.798603, 121.042793, sidings = 8, lines = listOf("THSR Five Stops"), trackLength = 420 * METRE,
-            ),
-            RealLineDemoDepot("Wuri Depot", "烏日機廠", 24.093566, 120.624164),
-            RealLineDemoDepot("Zuoying Depot", "左營機廠", 22.696992, 120.318536),
-        ),
-        tolerance = 10 * METRE,
-        longestEdge = 4_000 * METRE,
-        landAt = 5 * 60 + 30,
-        opensAt = 7 * 60,
-        followsRealStructures = true,
-        heightFit = 2 * METRE,
-        depotLeads = true,
-        fares = highSpeedFaresInDollars.map { row -> row.map { it * 100 } },
-        islandPlatforms = setOf(1, 2),
-        outerIslandPlatforms = setOf(6),
-        endIslands = RealLineDemoSpec.Ends(north = 0, south = 3),
     )
 
     /** How far beyond Toucheng and Su'aoxin the Yilan Line's track runs. */

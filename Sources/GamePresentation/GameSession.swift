@@ -1256,7 +1256,7 @@ public final class GameSession {
     /// and bought again (decision 1289: the line whose track the other
     /// runs on stays while it does, and the track the other leaves is
     /// taken up though it is joined to that line's).
-    @ObservationIgnored var sharesCorridors = true
+    @ObservationIgnored var sharesCorridors = RealLineLaying.gameSharesCorridors
 
     /// Decision 1694 (REAL-OSM-DEPOT-TRACKS-ENGINE): whether a depot that
     /// has a site on its real tracks (``RealLineDepotSite/onRealTracks``)
@@ -1268,7 +1268,7 @@ public final class GameSession {
     /// do yet. With it on, the Pingtung Line's trains from Fangliao could
     /// not reach the depot and stood at Fangliao until the single line
     /// south of Chaozhou locked up (decision 1694's measurements).
-    @ObservationIgnored var depotsOnRealTracks = false
+    @ObservationIgnored var depotsOnRealTracks = RealLineLaying.gameDepotsOnRealTracks
 
     /// Taiwan's real railways (stations and lines) for real-world maps.
     /// Handed to each session by the launcher; never saved. Once they are

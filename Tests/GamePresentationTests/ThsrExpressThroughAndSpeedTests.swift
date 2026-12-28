@@ -22,7 +22,7 @@ final class ThsrExpressThroughAndSpeedTests: XCTestCase {
         world.setSpeed(.normal)
         try world.advance(ticks: 6 * 60 + 30)
 
-        let allLoopEdges = tracks.downLoops.union(tracks.upLoops)
+        let allLoopEdges = tracks.loops.south.union(tracks.loops.north)
         var stationOfPlatformEdge: [TrackEdgeID: StationID] = [:]
         for p in world.network.platforms { stationOfPlatformEdge[p.edge] = p.station }
 

@@ -112,23 +112,19 @@ final class RunTimeRealismReportTests: XCTestCase {
         let real = try Self.thsrTrains()
         XCTAssertGreaterThan(real.count, 100, "the real day has some 169 trains")
         let railways = try HighSpeedDemoTests.railways()
-        let layout = try HighSpeedDemo.Layout(railways: railways)
-        var world = HighSpeedDemo.newWorld(paying: layout.cost(at: ConstructionCosts.newGame), eventSeed: 1)
-        try layout.build(in: &world, language: .traditionalChinese)
-        let names = HighSpeedDemo.stationNames
-        let ids = world.stations.map(\.id)
-        let built = world
+        let built = try HighSpeedDemo.bought(in: .traditionalChinese, railways: railways)
+        var world = built
         // Decision 207: the same lines planned with realistic operation;
         // decision 217: and with the curve limits too.
         for (realistic, limits) in [(false, false), (true, false), (true, true)] {
             world = built
             world.setRealisticOperation(realistic)
             world.setCurveSpeedLimits(limits)
-            say("== High-speed demo: Nangang → Zuoying, as built\(realistic ? ", realistic operation (decision 207)" : "")\(limits ? ", curve limits (decision 217)" : "") (journey legs + its dwell at each call between) ==")
+            say("== High-speed demo: Zuoying → Nangang, as built\(realistic ? ", realistic operation (decision 207)" : "")\(limits ? ", curve limits (decision 217)" : "") (journey legs + its dwell at each call between) ==")
             say("service | calls | game run | game dwell | game | real median (trains) | game/real")
             var legRows: [String] = []
             for line in world.lines {
-                let calls = line.stops.compactMap { ids.firstIndex(of: $0) }
+                let stopNames = line.stops.compactMap { world.station(id: $0)?.name }, calls = stopNames
                 let journey = try XCTUnwrap(world.lineJourney(line.id, pattern: nil))
                 let out = Array(journey.legs.prefix(calls.count - 1))
                 for leg in out where !limits {
@@ -137,7 +133,6 @@ final class RunTimeRealismReportTests: XCTestCase {
                 }
                 let run = out.map(\.seconds).reduce(0, +)
                 let dwell = journey.dwellSeconds * Int64(calls.count - 2)
-                let stopNames = calls.map { names[$0] }
                 let same = real.filter { $0.names == stopNames }
                 let median = Self.median(same.map { $0.arrivals.last! - $0.departures.first! })
                 XCTAssertFalse(same.isEmpty, "the real day has trains calling at \(stopNames)")
@@ -160,7 +155,7 @@ final class RunTimeRealismReportTests: XCTestCase {
         // minute for two hours.
         var opened = try HighSpeedDemo.make(in: .traditionalChinese, railways: railways)
         say("opened: realistic operation \(opened.realisticOperation ? "on" : "off") (the demo runs the real timetable)")
-        let (nangang, zuoying) = (opened.stations[0].id, opened.stations[11].id)
+        let nangang = try XCTUnwrap(opened.stations.first { $0.name == "南港" }).id, zuoying = try XCTUnwrap(opened.stations.first { $0.name == "左營" }).id
         for (name, trains) in opened.lines.map({ ($0.name, $0.trains) }) {
             let journeys: [Int64] = trains.compactMap { id in
                 guard let timetable = opened.train(id: id)?.timetable,

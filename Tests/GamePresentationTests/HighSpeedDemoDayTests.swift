@@ -35,15 +35,19 @@ final class HighSpeedDemoDayTests: XCTestCase {
         var world: GameWorld
     }
 
+    /// Taipei and Banqiao, whose platforms serve the through tracks too:
+    /// Taipei's as the real island platforms, Banqiao's its only two.
+    private static let islandStations: Set<Int> = [1, 2]
+
     private static let day: Result<Day, Error> = Result {
         var world = try HighSpeedDemoTests.opened.get()
         let tracks = try HighSpeedDemoTests.built.get().tracks
         var day = Day(world: world)
-        let through = Set(tracks.down).union(tracks.up).subtracting(tracks.ends)
+        let through = Set((tracks.through.south + tracks.through.north).map(\.edge))
         var stationOf: [TrackEdgeID: StationID] = [:]
         for platform in world.network.platforms { stationOf[platform.edge] = platform.station }
-        let stations = world.lines.first?.stops ?? []
-        let loopEdges = Set(tracks.downLoops).union(tracks.upLoops)
+        let stations = tracks.stations
+        let loopEdges = tracks.loops.south.union(tracks.loops.north)
         for _ in 0..<(24 * 60 + 30) {
             try world.advance(ticks: 1)
             let minute = world.clock.now.minute
@@ -57,11 +61,11 @@ final class HighSpeedDemoDayTests: XCTestCase {
                       stop > 0, train.call(after: stop, cycle: cycle) != nil,
                       through.contains(traversal.edge), let station = stationOf[traversal.edge],
                       let index = stations.firstIndex(of: station), index > 0, index < stations.count - 1,
-                      !HighSpeedDemo.islandStations.contains(index)
+                      !HighSpeedDemoDayTests.islandStations.contains(index)
                 else { continue }
-                let southbound = traversal.direction == .forward
+                let southbound = tracks.south[traversal.edge] != nil
                 let key = "\(train.name) \(stop) \(cycle)"
-                let loops = Set(world.network.platforms(of: station).map(\.edge).filter { (southbound ? tracks.downLoops : tracks.upLoops).contains($0) })
+                let loops = Set(world.network.platforms(of: station).map(\.edge).filter { (southbound ? tracks.loops.south : tracks.loops.north).contains($0) })
                 if let stand = day.onTheThroughTrack[key] {
                     day.onTheThroughTrack[key]?.last = max(stand.last, minute)
                 } else {

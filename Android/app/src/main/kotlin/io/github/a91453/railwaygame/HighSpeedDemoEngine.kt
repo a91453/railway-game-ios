@@ -10,17 +10,18 @@ import kotlin.math.sqrt
 
 /**
  * Decision 2204: 1:1 Android port of iOS's `GamePresentation/HighSpeedDemo.swift`
- * (decisions 170, 197, 221, 228, 240, 279, 281, 325, 618, 661, 741): the real
- * Taiwan High Speed Rail, Nangang to Zuoying, laid out as the game's own track
- * beside its real alignment, with its loops, crossovers, end tracks, depots,
- * lines and the sets that run the real day; and the same for any other
- * [RealLineDemoSpec].
+ * (decisions 170, 197, 221, 228, 240, 279, 281, 325, 618, 661, 741, 2354): the
+ * real Taiwan High Speed Rail as the player buys it, in a whole-Taiwan game of
+ * its own ([make] and [bought]); and a real line's demo laid out from a
+ * [RealLineDemoSpec], the Yilan Line's, as the game's own track beside its real
+ * alignment, with its loops, crossovers, end tracks, depots, lines and the sets
+ * that run the real day ([Layout]).
  *
  * What the file reads of others on iOS is ported here only as far as it reads
  * it: the plane geometry and the track plan of `RealWorldDemo.swift`
  * ([WorldVector], [WorldPath], [TrackPlan], [Track]) and the day of
  * `HighSpeedTimetable.swift` ([HighSpeedTimetable]). [RealLineDemoSpec] and
- * the two demos' data are decision 2126's, not declared again.
+ * the Yilan Line's data are decision 2126's, not declared again.
  *
  * What Android does not have yet is asked of the caller: a new game, running
  * it and reading its land ([DemoHost]), and the heights of a track over real
@@ -34,21 +35,6 @@ internal object HighSpeedDemoEngine {
     // region Constants
 
     private const val METRE = CatalogWorldFrame.UNITS_PER_METRE
-
-    /** Cars of every set (`cars`). */
-    const val CARS = 12
-
-    /** A platform takes a car more than the set has (`platformLength`). */
-    const val PLATFORM_LENGTH: Long = (CARS + 1) * RealLineDemoSpec.CAR_LENGTH
-
-    /** How far the track may stray from the real alignment (`tolerance`). */
-    const val TOLERANCE = 10.0 * METRE
-
-    /** How long an edge may be (`longestEdge`). */
-    const val LONGEST_EDGE = 4_000.0 * METRE
-
-    /** How far an edge's straight grade may stray from the heights asked for (`heightFit`). */
-    const val HEIGHT_FIT = 2.0 * METRE
 
     /** How far apart the two tracks' centre lines are (`trackOffset`). */
     const val TRACK_OFFSET = 5.0 * METRE
@@ -71,12 +57,6 @@ internal object HighSpeedDemoEngine {
     /** How far apart a station's platforms are staggered along the line (`platformStagger`). */
     const val PLATFORM_STAGGER: Long = 640L
 
-    /** How many platform tracks each end has (`endPlatformTracks`). */
-    val END_PLATFORM_TRACKS = RealLineDemoSpec.Ends(north = 6, south = 8)
-
-    /** The stations between the ends whose island platforms serve every track (`islandStations`). */
-    val ISLAND_STATIONS: Set<Int> = setOf(1, 2)
-
     /** The stations' names in the data, north to south (`stationNames`). */
     val STATION_NAMES: List<String> = listOf("南港", "台北", "板橋", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南", "左營")
 
@@ -89,12 +69,6 @@ internal object HighSpeedDemoEngine {
     /** The minute the game opens at (`opensAt`), and the minute the land round the stations is read in (`landAt`). */
     const val OPENS_AT: Long = 7 * 60
     const val LAND_AT: Long = 5 * 60 + 30
-
-    /** iOS `RealWorldDemo.platformMargin`. */
-    private const val PLATFORM_MARGIN = RealLineDemoSpec.PLATFORM_MARGIN
-
-    /** How long each siding runs past its ladder (`sidingRun`). */
-    const val SIDING_RUN = PLATFORM_LENGTH.toDouble() + 2 * PLATFORM_MARGIN + RAMP_LENGTH
 
     /** iOS `RealWorldDemo.shortestEdge` and `sharpestTurn`. */
     const val SHORTEST_EDGE = 30.0 * METRE
@@ -114,9 +88,6 @@ internal object HighSpeedDemoEngine {
     val NEW_GAME_COSTS = WorldRuleConstructionCosts(
         track = Money(480_000L), station = Money(60_000_000L), train = Money(45_000_000L), car = Money(12_000_000L),
     )
-
-    /** What the High Speed Rail's demo is built from (`spec`). */
-    val spec: RealLineDemoSpec get() = RealLineDemos.highSpeed
 
     /** The world's frame, the whole of Taiwan's (`frame`). */
     val frame: CatalogWorldFrame get() = RealLineDemos.frame
@@ -141,7 +112,7 @@ internal object HighSpeedDemoEngine {
 
     /** Why the demo cannot be built from the real data (`Failure`). */
     enum class Failure {
-        /** The railways have no such line, or not its stations. */
+        /** The railways have no such line, or not its stations, or it cannot be laid. */
         NO_HIGH_SPEED_RAIL,
 
         /** The railways have no day of its trains. */
@@ -555,7 +526,7 @@ internal object HighSpeedDemoEngine {
                 longestEdge: Double,
                 heightFit: Double,
             ): TrackPlan {
-                val keepOut = avoiding.map { Span(it.lower - PLATFORM_MARGIN, it.upper + PLATFORM_MARGIN) }
+                val keepOut = avoiding.map { Span(it.lower - RealLineDemoSpec.PLATFORM_MARGIN, it.upper + RealLineDemoSpec.PLATFORM_MARGIN) }
                 fun cubic(a: Double, b: Double): Cubic {
                     val p0 = path.point(a)
                     val p3 = path.point(b)
@@ -792,7 +763,7 @@ internal object HighSpeedDemoEngine {
      * drop, with the positioning runs and the sets each line needs to run the
      * same day again and again.
      */
-    class HighSpeedTimetable(schedule: DailySchedule, names: List<String>, distances: List<Double>, kinds: List<RealLineDemoSpec.Kind> = spec.kinds) {
+    class HighSpeedTimetable(schedule: DailySchedule, names: List<String>, distances: List<Double>, kinds: List<RealLineDemoSpec.Kind>) {
         val lines: List<TimetableLine>
 
         private class Call(val station: Int, val arrival: Long, val departure: Long)
@@ -1033,9 +1004,9 @@ internal object HighSpeedDemoEngine {
             get() {
                 val length = platformLength.toDouble()
                 return if (southward) {
-                    Span(deadEnd - PLATFORM_MARGIN - length, deadEnd - PLATFORM_MARGIN)
+                    Span(deadEnd - RealLineDemoSpec.PLATFORM_MARGIN - length, deadEnd - RealLineDemoSpec.PLATFORM_MARGIN)
                 } else {
-                    Span(deadEnd + PLATFORM_MARGIN, deadEnd + PLATFORM_MARGIN + length)
+                    Span(deadEnd + RealLineDemoSpec.PLATFORM_MARGIN, deadEnd + RealLineDemoSpec.PLATFORM_MARGIN + length)
                 }
             }
     }
@@ -1054,7 +1025,7 @@ internal object HighSpeedDemoEngine {
     private data class Turn(val north: Boolean, val south: Boolean)
 
     /** Works out where everything goes (`Layout.init(railways:spec:heights:)`); [surroundings], `null` for flat ground. */
-    fun layout(railways: DemoRailways, spec: RealLineDemoSpec = this.spec, surroundings: Surroundings? = null): Outcome<Layout> = try {
+    fun layout(railways: DemoRailways, spec: RealLineDemoSpec, surroundings: Surroundings? = null): Outcome<Layout> = try {
         Outcome.Done(Layout(railways, spec, surroundings))
     } catch (failed: FailureException) {
         Outcome.Failed(failed.failure)
@@ -1112,15 +1083,7 @@ internal object HighSpeedDemoEngine {
             val depotLines = spec.depots.map { it.lineIndices(spec.kinds) }
             // Decision 661: every line a depot keeps is one of the kinds.
             if (spec.depots.indices.any { spec.depots[it].lines != null && depotLines[it] == null }) throw FailureException(Failure.DEPOTS_DO_NOT_FIT)
-            // Decision 2290: Miaoli's tracks where the real ones are.
-            val miaoli = if (spec.schedule == "thsr") spec.stationNames.indexOf("苗栗") else -1
-            val drawn = WorldPath(points)
-            val path = if (miaoli < 0) drawn else {
-                HighSpeedMiaoliTracks.aligned(
-                    drawn.distances, frame, HighSpeedMiaoliTracks.DEMO_TRACK,
-                    { at -> drawn.nearest(WorldVector(at)).let { it.along to it.away } }, { at -> drawn.point(at).let { CatalogWorldVector(it.x, it.y) } },
-                )?.let { aligned -> WorldPath(aligned.map(::WorldVector)) } ?: drawn
-            }
+            val path = WorldPath(points)
             val platforms = stops.map { platformZone(path, it.point, spec.platformLength) }
             this.platforms = platforms
             val middles = platforms.map { (it.lower + it.upper) / 2 }
@@ -1190,7 +1153,7 @@ internal object HighSpeedDemoEngine {
             val outer = turnbacks.filter { standing[it] > 2 }
 
             val ramp = RAMP_LENGTH
-            val margin = PLATFORM_MARGIN
+            val margin = RealLineDemoSpec.PLATFORM_MARGIN
             val step = YARD_STEP
             val reach = CROSSOVER_REACH
             val sides = spec.endTrackSides
@@ -1205,15 +1168,10 @@ internal object HighSpeedDemoEngine {
             this.junctions = junctions
             val upNorth = junctions.north + ramp
             val upSouth = junctions.south - ramp
-            // Decision 2290: Miaoli's straight on past its platforms, whose middle is not the real platforms'.
-            val straights = platforms.mapIndexed { station, zone ->
-                val more = if (station == miaoli) HighSpeedMiaoliTracks.DEMO_RUN_ON else 0.0
-                Span(zone.lower - more, zone.upper + more)
-            }
             fun loopNodes(zone: Span): List<Double> =
                 listOf(zone.lower - margin - ramp, zone.lower - margin, zone.upper + margin, zone.upper + margin + ramp)
             fun outerEnds(station: Int): Pair<Double, Double> {
-                val nodes = loopNodes(straights[station])
+                val nodes = loopNodes(platforms[station])
                 return if (station in outer) nodes[0] - ramp to nodes[3] + ramp else nodes[0] to nodes[3]
             }
             fun crossoverNodes(station: Int): List<List<Double>> {
@@ -1255,7 +1213,7 @@ internal object HighSpeedDemoEngine {
                 spec.depotLeads && ladder.serving == listOf(last) && ladder.deadEnd < ladder.entry && ladder.west == 0 && ladder.entry < throat - ramp
 
             val forced = arrayListOf(0.0, path.length, junctions.north, upNorth, upSouth, junctions.south)
-            for (station in between) forced += loopNodes(straights[station])
+            for (station in between) forced += loopNodes(platforms[station])
             for (station in outer) forced += outerEnds(station).toList()
             for (station in turnbacks) forced += crossoverNodes(station).flatten()
             // Decision 228: the ends' tracks' nodes, `k` ramps out for the `k`th on a side.
@@ -1271,7 +1229,7 @@ internal object HighSpeedDemoEngine {
 
             // Decision 279: over the ground, the stations' platforms and the depots' sidings level.
             val risen = if (spec.followsRealStructures && surroundings != null) {
-                val levels = straights.map { Span(it.lower - margin, it.upper + margin) } + ladders.map { ladder ->
+                val levels = platforms.map { Span(it.lower - margin, it.upper + margin) } + ladders.map { ladder ->
                     val nodes = depotNodes(ladder)
                     val far = nodes[nodes.size - 2]
                     Span(min(far, ladder.deadEnd), max(far, ladder.deadEnd))
@@ -1282,7 +1240,7 @@ internal object HighSpeedDemoEngine {
             }
             ground = risen?.ground ?: emptyList()
             val plan = TrackPlan.along(
-                path, forced, straights, risen?.rise,
+                path, forced, platforms, risen?.rise,
                 if (risen?.rise == null) TrackProfileStructure.SURFACE else TrackProfileStructure.AUTOMATIC,
                 spec.tolerance, spec.longestEdge, spec.heightFit,
             )
@@ -1306,11 +1264,11 @@ internal object HighSpeedDemoEngine {
                 up = TrackPlan.beside(plan, at, listOf(offset, offset + out, offset + out, offset)),
             )
             loops = between.associateWith { station ->
-                val out = if (station == miaoli) HighSpeedMiaoliTracks.LOOP_OFFSET else offset + island(station)
-                pair(loopNodes(straights[station]).map(::index), out)
+                val out = offset + island(station)
+                pair(loopNodes(platforms[station]).map(::index), out)
             }
             outerLoops = outer.associateWith { station ->
-                val nodes = loopNodes(straights[station])
+                val nodes = loopNodes(platforms[station])
                 val (north, south) = outerEnds(station)
                 pair(listOf(north, nodes[1], nodes[2], south).map(::index), 2 * offset + island(station) + outerIsland(station))
             }
@@ -1687,9 +1645,9 @@ internal object HighSpeedDemoEngine {
      * point of the path nearest the station, moved in from either end of the
      * path (`platformZone(on:at:length:)`).
      */
-    fun platformZone(path: WorldPath, point: WorldVector, length: Long = PLATFORM_LENGTH): Span {
+    fun platformZone(path: WorldPath, point: WorldVector, length: Long): Span {
         val half = (length + 3 * PLATFORM_STAGGER).toDouble() / 2
-        val room = half + PLATFORM_MARGIN
+        val room = half + RealLineDemoSpec.PLATFORM_MARGIN
         val middle = min(max(path.project(point), room), path.length - room)
         return Span(middle - half, middle + half)
     }
@@ -1708,7 +1666,7 @@ internal object HighSpeedDemoEngine {
     fun run(
         world: GameWorldEngine.GameWorld,
         language: AdvisorLanguage,
-        spec: RealLineDemoSpec = this.spec,
+        spec: RealLineDemoSpec,
         timetable: HighSpeedTimetable,
         stations: List<StationID>,
         platforms: Map<Int, Built.Platforms>,
@@ -1819,7 +1777,7 @@ internal object HighSpeedDemoEngine {
     }
 
     /**
-     * The world the demo is built in (`newWorld(paying:eventSeed:ground:)`): a
+     * The world a spec's demo is built in (`newWorld(paying:eventSeed:ground:)`): a
      * new whole-Taiwan game with [cost] on top of its money and [ground] read,
      * and the rules made after the demo was measured turned off.
      */
@@ -1858,6 +1816,84 @@ internal object HighSpeedDemoEngine {
         return world
     }
 
+    /** Decision 2354: what [source] sells, bought with no monthly fee to pay (`RealLineLaying.waivesMonthlyFee`). */
+    class FreeOfMonthlyFee(environment: RealLineAcquisitionBuild.Environment) : RealLineAcquisitionBuild.Environment by environment {
+        override val waivesMonthlyFee get() = true
+    }
+
+    /**
+     * The new whole-Taiwan game the High Speed Rail is bought in
+     * (`newBuyersWorld(paying:eventSeed:grounded:)`): [cost] on top of a new
+     * game's money, a new game's realistic rules, which [DemoHost.newGame]
+     * begins with, and nothing the city asks for (decision 183).
+     */
+    private fun newBuyersWorld(cost: Money, eventSeed: UInt, host: DemoHost): GameWorldEngine.GameWorld {
+        val world = host.newGame(cost, eventSeed)
+        world.cityRequests = null
+        if (host.surroundings != null) world.ground = landed(GroundEngine.mapGround(world.ground, world.network.nodes.isNotEmpty()))
+        return world
+    }
+
+    /**
+     * The High Speed Rail's demo at midnight, before its first set leaves
+     * (`bought(in:railways:…eventSeed:)`, decision 2354): the line [source]
+     * sells, laid and bought as the player buys it, for nothing: its price is
+     * on top of a new game's money and it pays no monthly fee ([source]'s
+     * environment is a [FreeOfMonthlyFee]); its trips pay the real fares
+     * (decision 325) and traffic control is off (decision 197).
+     */
+    fun bought(host: DemoHost, source: RealLineSource, eventSeed: UInt = 1u): Outcome<GameWorldEngine.GameWorld> {
+        require(source.environment.waivesMonthlyFee) { "The demo pays no monthly fee." }
+        val empty = newBuyersWorld(Money(0L), eventSeed, host)
+        val line = source.sale(empty).lines.firstOrNull { it.isTaiwanHighSpeedRail && it.stops == STATION_NAMES }
+            ?: return Outcome.Failed(Failure.NO_HIGH_SPEED_RAIL)
+        val offer = source.offer(empty, line)
+        if (offer.problem == RealLineAcquisitionPlanning.Problem.MISSING_DATA) return Outcome.Failed(Failure.NO_TIMETABLE)
+        val plan = offer.acquisition ?: return Outcome.Failed(Failure.NO_HIGH_SPEED_RAIL)
+        val price = offer.price ?: return Outcome.Failed(Failure.NO_HIGH_SPEED_RAIL)
+        val paid = newBuyersWorld(price.total, eventSeed, host)
+        val built = refusing {
+            val world = (offer.trial?.built(plan, paid) ?: RealLineAcquisitionBuild.build(plan, paid, source.environment).orRefuse()).world
+            // The line runs from its last station to its first.
+            val owned = world.acquisitions.firstOrNull { it.realLine == line.id }?.line
+            val ids = world.lines.firstOrNull { it.id.rawValue == owned }?.stops.orEmpty().reversed()
+            if (ids.size != STATION_NAMES.size) throw RefusedException(GameError.InvalidFareRules)
+            setHighSpeedFares(
+                world,
+                ids.indices.flatMap { i ->
+                    (i + 1 until ids.size).map { j ->
+                        HighSpeedFare.between(ids[i].rawValue, ids[j].rawValue, Money(RealLineDemos.highSpeedFaresInDollars[i][j] * 100))
+                    }
+                },
+            ).orRefuse()
+            GameWorldOperationsEngine.setTrafficControl(world, false).orRefuse()
+            world
+        }
+        check(built is GameErrorOutcome.Done) { "The high-speed demo no longer builds: $built" }
+        return Outcome.Done(built.value)
+    }
+
+    /**
+     * The High Speed Rail's demo (`make(in:railways:…eventSeed:)`, decision
+     * 2354): [bought], run through the night and opened at 07:00.
+     */
+    fun make(host: DemoHost, source: RealLineSource, eventSeed: UInt = 1u): Outcome<GameWorldEngine.GameWorld> {
+        val world = when (val made = bought(host, source, eventSeed)) {
+            is Outcome.Done -> made.value
+            is Outcome.Failed -> return made
+        }
+        val run = refusing {
+            // Until the first sets leave nothing runs and no one is waiting, so the night passes before the land's people are read in.
+            world.clock = world.clock.setSpeed(GameSpeed.FAST)
+            host.advance(world, (LAND_AT / 10).toInt()).orRefuse()
+            host.readLand(world)
+            host.advance(world, ((OPENS_AT - LAND_AT) / 10).toInt()).orRefuse()
+            world.clock = world.clock.setSpeed(GameSpeed.NORMAL)
+        }
+        check(run is GameErrorOutcome.Done) { "The high-speed demo no longer runs: $run" }
+        return Outcome.Done(world)
+    }
+
     /**
      * The demo of [spec]'s line (`make(_:in:railways:…eventSeed:)`): a new
      * whole-Taiwan game with the railway built, run through the night and
@@ -1867,7 +1903,7 @@ internal object HighSpeedDemoEngine {
         railways: DemoRailways,
         language: AdvisorLanguage,
         host: DemoHost,
-        spec: RealLineDemoSpec = this.spec,
+        spec: RealLineDemoSpec,
         eventSeed: UInt = 1u,
     ): Outcome<GameWorldEngine.GameWorld> {
         val layout = when (val made = layout(railways, spec, host.surroundings)) {

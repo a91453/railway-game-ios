@@ -2549,6 +2549,13 @@ struct RealLineLaying: Sendable {
     /// (``RealLineDepotSite/onRealTracks``) is laid there. Off but where
     /// the session has it on (``GameSession/depotsOnRealTracks``).
     var depotsOnRealTracks = false
+    /// Decision 2354: how the game lays a line it sells, a session's
+    /// (``GameSession/sharesCorridors``, ``GameSession/depotsOnRealTracks``)
+    /// and the high-speed demo's (``HighSpeedDemo``) alike.
+    static let gameSharesCorridors = true, gameDepotsOnRealTracks = false
+    /// Decision 2354: whether the line bought pays no monthly fee
+    /// (``RealBranchLine/monthlyFee(of:)``): the high-speed demo's.
+    var waivesMonthlyFee = false
     /// Decision 1754: whether the depots of ``RealLineDepotSite/bought(with:onRealTracks:)``
     /// are laid; off, the line's own yards (``RealLineDepotSite/sites(of:onRealTracks:)``)
     /// in their place, where a purchase with them was refused.
@@ -2645,6 +2652,7 @@ extension RealLineLaying {
             laying.trackProfiles = trackProfiles
             laying.lanes = lanes
             laying.trackLevels = trackLevels
+            laying.waivesMonthlyFee = waivesMonthlyFee
             let again = laying.laidOfferOnceClear(for: line)
             // LIUJIA-REBUY (decision 528, later): still refused, the line
             // is laid where it stood, on its real way, no station moved
@@ -7322,7 +7330,8 @@ extension RealLineLaying {
             try world.recordLineAcquisition(
                 line: line.id, realLine: acquisition.realLine, dailyRiders: acquisition.dailyRiders,
                 tier: acquisition.tier ?? .branch,
-                track: laid.isEmpty ? nil : laid, stateTrack: stateTrack, monthlyFee: RealBranchLine.monthlyFee(of: acquisition.realLine)
+                track: laid.isEmpty ? nil : laid, stateTrack: stateTrack,
+                monthlyFee: waivesMonthlyFee ? .zero : RealBranchLine.monthlyFee(of: acquisition.realLine)
             )
             if let throughBuilt {
                 try world.recordLineAcquisition(
