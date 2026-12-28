@@ -558,8 +558,8 @@ let kansaiLineCatalog: [CatalogLineSpec] = [
         isElevated: true, isLightRail: false, elevationMetres: 28,
         trainType: .b, carsPerTrain: 6, initialTrains: 2, defaultHeadwayMinutes: 10,
         stops: [
-            CatalogStopSpec(name: "泉佐野", latitude: 34.41114, longitude: 135.317012, demandKind: .residential, dailyTrips: 8_572),
-            CatalogStopSpec(name: "臨空城", latitude: 34.41077, longitude: 135.299659, demandKind: .office, dailyTrips: 5_891),
+            CatalogStopSpec(name: "泉佐野", latitude: 34.41114, longitude: 135.317012, demandKind: .residential, dailyTrips: 8_576),
+            CatalogStopSpec(name: "臨空城", latitude: 34.41077, longitude: 135.299659, demandKind: .office, dailyTrips: 5_903),
             CatalogStopSpec(name: "關西機場", latitude: 34.435926, longitude: 135.243581, demandKind: .office, dailyTrips: 3_643),
         ],
         keepsRight: false, hasTwoPlatformEnds: true, longestCurveReachMetres: 1_500, hasRealGauge: true, runsWholeFleet: true
