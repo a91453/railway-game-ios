@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 #if canImport(Darwin)
 import Darwin
@@ -588,7 +589,9 @@ public enum QuadCarPoseStream {
 
     /// Samples every enabled train's cars now. With no four-track train
     /// enabled this returns an empty snapshot without allocating.
-    public static func snapshot(world: GameWorld, request: Request) -> Snapshot {
+    /// Decision 2349: each car stands as `cant`, what its rails were laid
+    /// with, says of the track under its middle; level without.
+    public static func snapshot(world: GameWorld, request: Request, cant: Map3DTrackCantField = Map3DTrackCantField()) -> Snapshot {
         let regionBits = UInt32(request.context.region.rawValue) << RGCarPoseHeaderV1.regionShift
         guard request.isActive else {
             var header = RGCarPoseHeaderV1(
@@ -600,7 +603,7 @@ public enum QuadCarPoseStream {
         }
         var poses: [RGCarPose3DV1] = []
         for train in world.trains where request.quadTrains.contains(train.id) {
-            appendPoses(of: train, in: world, request: request, to: &poses)
+            appendPoses(of: train, in: world, request: request, cant: cant, to: &poses)
         }
         var flags = RGCarPoseHeaderV1.flagQuadActive | regionBits
         if poses.contains(where: { $0.flags & RGCarPose3DV1.flagProxyModel != 0 }) {
@@ -623,11 +626,12 @@ public enum QuadCarPoseStream {
     public static func query(
         world: GameWorld,
         request: Request,
+        cant: Map3DTrackCantField = Map3DTrackCantField(),
         expectedSnapshotSeq: UInt64?,
         header: UnsafeMutablePointer<RGCarPoseHeaderV1>?,
         poses: UnsafeMutableBufferPointer<RGCarPose3DV1>?
     ) -> Status {
-        let current = snapshot(world: world, request: request)
+        let current = snapshot(world: world, request: request, cant: cant)
         let seq = current.header.snapshotSeq
         let required = current.poses.count
         guard let poses else {
@@ -660,7 +664,7 @@ public enum QuadCarPoseStream {
 
     // MARK: Sampling one train
 
-    static func appendPoses(of train: Train, in world: GameWorld, request: Request, to poses: inout [RGCarPose3DV1]) {
+    static func appendPoses(of train: Train, in world: GameWorld, request: Request, cant: Map3DTrackCantField, to poses: inout [RGCarPose3DV1]) {
         guard let position = train.position, let location = world.location(of: position) else { return }
         let body = world.bodyPath(of: train.id).map(QuadCarSampler.Point.init)
         guard !body.isEmpty, train.cars > 0, train.carPitch > 0 else { return }
@@ -689,6 +693,9 @@ public enum QuadCarPoseStream {
             if role == .cabRear { flags |= RGCarPose3DV1.flagModelFlipped }
             if reversed { flags |= RGCarPose3DV1.flagReversedTravel }
             if modelClass == AndroidScene3DAssetContext.proxyModelClass { flags |= RGCarPose3DV1.flagProxyModel }
+            flags |= RGCarPose3DV1.cantFlags(cant.lean(
+                x: (car.front.x + car.back.x) / 2, y: (car.front.y + car.back.y) / 2, z: (car.front.z + car.back.z) / 2,
+                dx: car.front.x - car.back.x, dy: car.front.y - car.back.y))
             let frontHidden = tunnels.isTunnel(atBodyChainage: car.frontChainage - lead)
             let backHidden = tunnels.isTunnel(atBodyChainage: car.backChainage - lead)
             let visibility: RGTunnelVisibility = frontHidden && backHidden ? .hidden : (frontHidden || backHidden ? .partial : .visible)
@@ -857,6 +864,7 @@ public func worldCarPoses3DV1(
     let status = QuadCarPoseStream.query(
         world: box.world,
         request: request,
+        cant: box.drawnTrackCant,
         expectedSnapshotSeq: expectedSnapshotSeq == 0 ? nil : expectedSnapshotSeq,
         header: &header,
         poses: buffer

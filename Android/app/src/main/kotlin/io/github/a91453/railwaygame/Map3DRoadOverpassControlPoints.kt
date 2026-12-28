@@ -9,16 +9,16 @@ import io.github.a91453.railwaygame.Map3DRoadBedEngine.Point as ScenePoint
 
 /**
  * Decision 2338 (Android 1:1 port of `Sources/GamePresentation/Map3DRoadOverpassControlPoints.swift`,
- * decision 2256): the reference deck heights of Taiwan's elevated roads, 12,391 points on viaducts and
- * interchanges within 8 km of a railway station, one a square of some 44 m, each with how far its deck
- * stands over the ground.
+ * decision 2256): the reference deck heights of elevated roads, points on viaducts within 8 km of a railway
+ * station, one a square of some 44 m, each with how far its deck stands over the ground. Taiwan has 12,391;
+ * decision 2359 adds Kansai, Kyushu and Yamaguchi, Hong Kong and Rovaniemi, a file each beside this one.
  *
  * The heights are a road model's, not a survey's: its decks stand on storeys of 5 m and run straight
  * between them. So they say where a road is up on a viaduct, and [Map3DRoadBridgeBuilderEngine] holds a
  * deck up by them no higher than its own level's height ([Map3DRoadBridgeBuilderEngine.rise]).
  *
- * Other countries have no such points yet: [regions] takes another table with its own corner. Change iOS
- * first: the tests read the Swift source and compare the table with it.
+ * Overseas a point says only which level of OpenStreetMap's a bridge is. Change iOS first: the tests read the
+ * Swift sources and compare the tables with them.
  */
 internal object Map3DRoadOverpassControlPoints {
     /** A square's rows reach this far from its region's corner, as in Swift; a column is one byte. */
@@ -81,15 +81,29 @@ internal object Map3DRoadOverpassControlPoints {
     /** The latitudes and longitudes some lines reach over, degrees. */
     data class Reach(val latitudes: ClosedRange<Double>, val longitudes: ClosedRange<Double>)
 
-    /** Every table there is: another country's is one more [Region] here. */
-    val regions: List<Region> = listOf(Region(cornerLatitude = 2_180, cornerLongitude = 11_990, encoded = TAIWAN))
+    /**
+     * Every table there is, none over another: a place lies in one at most. Kyushu is wider than a table's 256
+     * columns, so it is two, side by side at 131.10° E, which is the east one's.
+     */
+    val regions: List<Region> = listOf(
+        Region(cornerLatitude = 2_180, cornerLongitude = 11_990, encoded = TAIWAN),
+        region(3_330, 13_410, Map3DRoadOverpassControlPointsKansai.KANSAI),
+        region(3_090, 12_940, Map3DRoadOverpassControlPointsKyushu.KYUSHU_WEST),
+        region(3_090, 13_110, Map3DRoadOverpassControlPointsKyushu.KYUSHU_EAST_YAMAGUCHI),
+        region(2_210, 11_380, Map3DRoadOverpassControlPointsHongKong.HONG_KONG),
+        region(6_630, 2_540, Map3DRoadOverpassControlPointsRovaniemi.ROVANIEMI),
+    )
+
+    /** A table too long for one string of a class file comes in [pieces]. */
+    private fun region(latitude: Int, longitude: Int, pieces: List<String>): Region =
+        Region(cornerLatitude = latitude, cornerLongitude = longitude, encoded = pieces.joinToString(""))
 
     /**
      * The points between [latitudes] and [longitudes], and round them to the squares' edges, in one order:
      * region by region, south to north, west to east.
      *
-     * A region the range does not touch gives none. (Swift's `clamped(to:)` looks in the region's nearest
-     * edge squares then, which Taiwan's table leaves empty, so both give the same points.)
+     * A region the range does not touch gives none, whatever its edge squares hold; Swift too since
+     * decision 2346.
      */
     fun points(
         latitudes: ClosedRange<Double>,

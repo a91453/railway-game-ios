@@ -20,12 +20,22 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         let name: String
         let latitude: Double
         let longitude: Double
+        /// Decision 2358: points put right for good: every bus within
+        /// ``mendedReach`` of one is on the road drawn, and steps from one
+        /// road to another at most once on its way past.
+        var mended: [(latitude: Double, longitude: Double)] = []
     }
+
+    /// How far round a mended point the buses are looked at, metres.
+    static let mendedReach: Float = 20
 
     /// The audit's four places, and central Taipei on the flat.
     static let places = [
         Place(map: "hongkong", name: "Hong Kong Mid-Levels", latitude: 22.27646, longitude: 114.15768),
-        Place(map: "rovaniemi", name: "Rovaniemi E75", latitude: 66.50694, longitude: 25.72748),
+        // A street at the mouth of a ramp 9 m over it, and a lane crossing
+        // a main road.
+        Place(map: "rovaniemi", name: "Rovaniemi E75", latitude: 66.50694, longitude: 25.72748,
+              mended: [(66.50701, 25.72763), (66.51573, 25.71399)]),
         Place(map: "taiwan", name: "Taipei Muzha", latitude: 24.99145, longitude: 121.56836),
         Place(map: "fukuoka", name: "Fukuoka Tenjin", latitude: 33.58556, longitude: 130.40907),
         Place(map: "taiwan", name: "Taipei Main Station", latitude: 25.0478, longitude: 121.5170),
@@ -52,6 +62,9 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         /// The points off: on a lane's height within 1.5 m of the road drawn, on a lane's farther from it, on no lane's.
         var offNear = 0, offBare = 0, offBetween = 0
         var bare: [(latitude: Double, longitude: Double)] = []
+        /// By each of the place's mended points: the bus's points there, the
+        /// farthest off the road drawn, and the most leaps of one bus by it.
+        var mended: [(points: Int, worst: Float, leaps: Int)] = []
 
         func percentile(_ share: Double) -> Float {
             guard !gaps.isEmpty else { return 0 }
@@ -70,7 +83,10 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
     /// street lifted to a step over another, decision 1065); with both
     /// put right, lowered to what it measured, the nightly run now
     /// holding every place to it.
-    static let ceilings = ["Hong Kong Mid-Levels": 1_023, "Rovaniemi E75": 92, "Taipei Muzha": 0, "Fukuoka Tenjin": 70, "Taipei Main Station": 30]
+    /// Decision 2358 (2026-12-29): Rovaniemi 96 and Hong Kong 645 to 9
+    /// and 230, a bus stepping from one road to another where the road
+    /// drawn does.
+    static let ceilings = ["Hong Kong Mid-Levels": 230, "Rovaniemi E75": 9, "Taipei Muzha": 0, "Fukuoka Tenjin": 70, "Taipei Main Station": 30]
     /// The audit's bound on the 99th percentile of the gap, metres.
     static let p99: Float = 0.15
 
@@ -192,6 +208,11 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
         let ways = ways(round: PlanPoint(x: Int64(at.x.rounded()), y: Int64(at.y.rounded())), roads: roads)
         var count = Count()
         let metre = Double(WorldCoordinate.unitsPerMetre)
+        let mended = place.mended.map { spot -> Map3DPoint in
+            let at = map.frame.worldPosition(latitude: spot.latitude, longitude: spot.longitude)
+            return scene.point(worldX: at.x, worldY: at.y, height: 0)
+        }
+        count.mended = mended.map { _ in (0, 0, 0) }
         for way in ways {
             let plan = Map3DBuses.Plan(points: way.points, stops: way.marks, tunnels: way.tunnels)
             let index = Map3DBuses.RoadIndex(lanes: scene.streetLife.lanes,
@@ -203,6 +224,8 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
             count.ways += 1
             for (path, hidden) in [(route.out, route.outHidden), (route.back, route.backHidden)] {
                 var before: Float?
+                var leapsBy = mended.map { _ in 0 }
+                defer { for spot in mended.indices { count.mended[spot].leaps = max(count.mended[spot].leaps, leapsBy[spot]) } }
                 func coordinate(_ point: Map3DPoint) -> (latitude: Double, longitude: Double) {
                     let at = map.frame.coordinate(worldX: scene.originX + Double(point.x) * metre, worldY: scene.originY + Double(point.z) * metre)
                     return (at.latitude, at.longitude)
@@ -214,7 +237,11 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
                     }
                     let bus = path.at(step).point
                     count.points += 1
-                    if let before, abs(bus.y - before) > allowed { count.leaps += 1 }
+                    let by = mended.indices.filter { Map3DPoint(mended[$0].x - bus.x, 0, mended[$0].z - bus.z).length <= mendedReach }
+                    if let before, abs(bus.y - before) > allowed {
+                        count.leaps += 1
+                        for spot in by { leapsBy[spot] += 1 }
+                    }
                     before = bus.y
                     let under = surfaces.heights(over: bus.x, bus.z)
                     guard let road = under.min(by: { abs($0 - bus.y) < abs($1 - bus.y) }) else {
@@ -224,6 +251,10 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
                     }
                     let gap = bus.y - road
                     count.gaps.append(abs(gap))
+                    for spot in by {
+                        count.mended[spot].points += 1
+                        count.mended[spot].worst = max(count.mended[spot].worst, abs(gap))
+                    }
                     if abs(gap) > allowed {
                         count.off += 1
                         if index.levels(at: bus, along: nil).contains(where: { abs($0.height - bus.y) < 0.15 }) {
@@ -309,6 +340,14 @@ final class Map3DPlacementAuditBusesTests: XCTestCase {
             for note in count.notes { print("BUS-AUDIT   " + note) }
             XCTAssertLessThanOrEqual(count.off, Self.ceilings[place.name] ?? 0, "\(place.name): points more than \(Self.allowed) m off the road")
             XCTAssertLessThanOrEqual(count.percentile(0.99), Self.p99, "\(place.name): the 99th percentile")
+            for (spot, found) in zip(place.mended, count.mended) {
+                let name = "\(place.name): (\(spot.latitude), \(spot.longitude))"
+                print(String(format: "BUS-AUDIT   mended (%.5f, %.5f): %d points, worst %.2f m, at most %d leaps", spot.latitude, spot.longitude,
+                             found.points, found.worst, found.leaps))
+                XCTAssertGreaterThan(found.points, 0, "\(name): no bus by it")
+                XCTAssertLessThanOrEqual(found.worst, Self.allowed, "\(name): a bus off the road")
+                XCTAssertLessThanOrEqual(found.leaps, 1, "\(name): a bus from one road to another and back")
+            }
             if environment["PLACEMENT_AUDIT_BARE"] != nil {
                 for index in stride(from: 0, to: count.bare.count, by: max(1, count.bare.count / 12)) {
                     print(String(format: "BUS-AUDIT   no road under (%.5f, %.5f)", count.bare[index].latitude, count.bare[index].longitude))

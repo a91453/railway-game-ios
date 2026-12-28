@@ -252,6 +252,14 @@ internal class RegionalLandmarkPack(
             BundledLandmarkShare.NONE
         }
 
+    /**
+     * Decision 2357: this pack's landmarks of the skyline that have a far model in it, with where each stands.
+     * None in a pack from before that.
+     */
+    val skyline: List<RegionalLandmarkAnchor> = anchors.filter {
+        Map3DSkylineBeaconsEngine.beacon(it.name) != null && (meshTriangles[Map3DSkylineBeaconsEngine.MESH_PREFIX + it.name] ?: 0) > 0
+    }
+
     /** The meshes of [names], read where the pack lies; none when it cannot be read any more. Runs off the main thread. */
     fun loadMeshes(names: Set<String>): Map<String, PackedMesh3D> {
         if (names.isEmpty()) return emptyMap()

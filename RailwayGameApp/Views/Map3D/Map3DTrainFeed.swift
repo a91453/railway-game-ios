@@ -394,8 +394,6 @@ final class Map3DTrainFeed {
         ) {
             onPassingTrain?()
         }
-        // Decision 436: the cab cars' lit destination signs, close up.
-        Map3DHeadSign.add(to: &frame, signs: models?.headSigns ?? [:], eye: eye)
         // Decision 575 續 (CABLEMAP): and the cable cars' halls, towers,
         // ropes and cabins, on the buses' clock.
         if let models, let laid = laidCableways(in: scene), let second = cableSecond(at: now) {

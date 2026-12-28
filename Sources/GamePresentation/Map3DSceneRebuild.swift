@@ -106,6 +106,12 @@ public enum Map3DSceneRebuild {
         for (id, building) in newBuildings where oldBuildings[id] != building {
             points.append((Double(building.centre.x), Double(building.centre.y)))
         }
+        // Decision 2349: and the curves that lean otherwise though their own
+        // track did not change: a line now runs another way round, or a
+        // platform or a turnout beyond them holds them level.
+        if old.edges != new.edges || oldPlatforms != newPlatforms {
+            points += Map3DTrackCantField.of(newWorld).differences(from: .of(oldWorld))
+        }
         return points
     }
 

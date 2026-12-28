@@ -156,6 +156,9 @@ final class Map3DCompactMeshTests: XCTestCase {
             out.layer = float(in.layer.x);
             out.plane = dot(in.position, normal);
             out.lit = 0.0;
+            // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
+            // alpha of 254 of 255; every other vertex of a chunk is opaque).
+            if (in.color.a > 0.9941 && in.color.a < 0.9980) { out.lit = skylineLit; }
             return out;
         }
         """))
@@ -200,8 +203,8 @@ final class Map3DCompactMeshTests: XCTestCase {
         for mesh in ["chunk", "far", "standIn", "close", "facade", "boxes.mesh"] {
             XCTAssertFalse(view[main...].contains("setVertexBuffer(\(mesh).vertices"), mesh)
         }
-        XCTAssertEqual(view.components(separatedBy: "Self.bindVertices(").count - 1, 6,
-                       "the ranges', the stand-ins', the closest, the fronts, the boxes, and the warm-up's (decision 2311)")
+        XCTAssertEqual(view.components(separatedBy: "Self.bindVertices(").count - 1, 7,
+                       "the ranges', the stand-ins', the closest, the fronts, the boxes, the skyline's (decision 2357), and the warm-up's (decision 2311)")
     }
 
     private func source(_ name: String) throws -> String {

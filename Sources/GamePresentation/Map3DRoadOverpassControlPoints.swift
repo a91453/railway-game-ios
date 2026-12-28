@@ -1,18 +1,20 @@
 import Foundation
 
-/// Decision 2256: the reference deck heights of Taiwan's elevated roads:
-/// 12,391 points on viaducts and interchanges within 8 km of a railway
-/// station, one a square of some 44 m, each with how far its deck stands
-/// over the ground.
+/// Decision 2256: the reference deck heights of elevated roads: points on
+/// viaducts within 8 km of a railway station, one a square of some 44 m,
+/// each with how far its deck stands over the ground. Taiwan has 12,391;
+/// decision 2359 adds Kansai, Kyushu and Yamaguchi, Hong Kong and
+/// Rovaniemi, a file each beside this one.
 ///
-/// The heights are a road model's, not a survey's: its decks stand on
-/// storeys of 5 m and run straight between them. So they say where a road
-/// is up on a viaduct, and ``Map3DScene/Builder/bridgeDecks(of:frame:)``
-/// holds a deck up by them no higher than its own level's height
-/// (``Map3DRoadBridges/rise(ofLevel:)``).
+/// The heights are not a survey's. Taiwan's are a road model's, whose
+/// decks stand on storeys of 5 m and run straight between them; overseas
+/// they only say which level of OpenStreetMap's (`layer`) a bridge is. So
+/// they say where a road is up on a viaduct, and
+/// ``Map3DScene/Builder/bridgeDecks(of:frame:)`` holds a deck up by them
+/// no higher than its own level's height (``Map3DRoadBridges/rise(ofLevel:)``).
 ///
-/// Other countries have no such points yet: ``regions`` takes another
-/// table with its own corner.
+/// A surveyed source takes the place of a table and nothing else: it goes
+/// through `tools/road-overpass` into the same form.
 enum Map3DRoadOverpassControlPoints {
     struct Point: Equatable, Sendable {
         let latitude: Double
@@ -26,6 +28,10 @@ enum Map3DRoadOverpassControlPoints {
     /// count, then 3 bytes a point: the height (5 bits, metres) and how far
     /// east and north in the square (9 bits each, 1/50,000 of a degree).
     struct Region: Sendable {
+        /// The furthest square from the corner a table is looked up in: a
+        /// column is one byte.
+        static let lastRow = 400, lastColumn = 255
+
         let corner: (latitude: Int, longitude: Int)
         private let bytes: [UInt8]
         /// Where each square's points start, and how many.
@@ -58,23 +64,44 @@ enum Map3DRoadOverpassControlPoints {
                              rise: Float(packed & 31))
             }
         }
-    }
 
-    static let regions = [Region(latitude: 2_180, longitude: 11_990, encoded: taiwan)]
-
-    /// The points between `latitudes` and `longitudes`, and round them to
-    /// the squares' edges, in one order: south to north, west to east.
-    static func points(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
-        func square(_ degrees: Double) -> Int { Int((degrees * 100).rounded(.down)) }
-        let rows = square(latitudes.lowerBound)...square(latitudes.upperBound)
-        let columns = square(longitudes.lowerBound)...square(longitudes.upperBound)
-        return regions.flatMap { region in
-            rows.clamped(to: region.corner.latitude...region.corner.latitude + 400).flatMap { row in
-                columns.clamped(to: region.corner.longitude...region.corner.longitude + 255).flatMap { column in
-                    region.points(row: row - region.corner.latitude, column: column - region.corner.longitude)
-                }
+        /// The points of every square `latitudes` and `longitudes` touch,
+        /// south to north, west to east: none when they lie wholly beside
+        /// the table, whatever its edge squares hold (decision 2346).
+        func points(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
+            func square(_ degrees: Double) -> Int { Int((degrees * 100).rounded(.down)) }
+            let rawLowRow = square(latitudes.lowerBound) - corner.latitude, rawHighRow = square(latitudes.upperBound) - corner.latitude
+            let rawLowCol = square(longitudes.lowerBound) - corner.longitude, rawHighCol = square(longitudes.upperBound) - corner.longitude
+            if rawHighRow < 0 || rawLowRow > Self.lastRow || rawHighCol < 0 || rawLowCol > Self.lastColumn { return [] }
+            let columns = max(rawLowCol, 0)...min(rawHighCol, Self.lastColumn)
+            return (max(rawLowRow, 0)...min(rawHighRow, Self.lastRow)).flatMap { row in
+                columns.flatMap { points(row: row, column: $0) }
             }
         }
+    }
+
+    /// Every table there is, none over another: a place lies in one at most.
+    /// Kyushu is wider than a table's 256 columns, so it is two, side by
+    /// side at 131.10° E, which is the east one's.
+    static let regions = [
+        Region(latitude: 2_180, longitude: 11_990, encoded: taiwan),
+        Region(latitude: 3_330, longitude: 13_410, encoded: kansai),
+        Region(latitude: 3_090, longitude: 12_940, encoded: kyushuWest),
+        Region(latitude: 3_090, longitude: 13_110, encoded: kyushuEastYamaguchi),
+        Region(latitude: 2_210, longitude: 11_380, encoded: hongKong),
+        Region(latitude: 6_630, longitude: 2_540, encoded: rovaniemi),
+    ]
+
+    /// The points between `latitudes` and `longitudes`, and round them to
+    /// the squares' edges, in one order: region by region, south to north,
+    /// west to east.
+    static func points(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
+        points(in: regions, latitudes: latitudes, longitudes: longitudes)
+    }
+
+    /// The same from `regions`, whichever tables they are.
+    static func points(in regions: [Region], latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>) -> [Point] {
+        regions.flatMap { $0.points(latitudes: latitudes, longitudes: longitudes) }
     }
 
     private static let taiwan = """

@@ -762,10 +762,12 @@ extension Map3DScene.Builder {
             // The slab track's concrete bed on the deck, near (decision 238).
             if !look.ballasted {
                 target = .near
+                // Decision 2349: as its rails lean; the real lines' are level.
+                let leaning = piece.owned ? trackCover.cant.leaning(line, tolerance: Map3DTrackCantField.bedToleranceMm) : nil
                 mesh(at: line[line.count / 2]) { mesh in
                     let start = mesh.vertices.count
-                    mesh.addRibbon(along: line, width: 2.6, lift: -0.2 - bedDrop, depth: 0.15 + deckDrop, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
-                                   beat: .slabs)
+                    mesh.addRibbon(along: leaning?.points ?? line, width: 2.6, lift: -0.2 - bedDrop, depth: 0.15 + deckDrop, top: Map3DPalette.ballast,
+                                   side: Map3DPalette.ballast, beat: .slabs, lean: leaning?.lean.standing(.standing))
                     mesh.makeNightLit(from: start) // Decision 721: as the ballast is.
                 }
             }

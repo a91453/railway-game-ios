@@ -59,6 +59,9 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// third rail, rubber-tyred pads, an embedded track), which the
     /// track is drawn as.
     public let trackKinds: Map3DTrackKindSignature
+    /// Decision 2349: the lines and how fast they run, which their curves'
+    /// cant is worked out from.
+    public let trackCants: Map3DTrackCantSignature
     /// Decision 847 續: the screen doors the player chose for their own
     /// metro stations (``Map3DScreenDoors/PlayerDoors``).
     public let playerDoors: [StationID: Map3DScreenDoors.Doors]
@@ -112,6 +115,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
         freightYards = Map3DFreightYard.signature(of: world)
         guideways = Map3DGuidewaySignature(world: world)
         trackKinds = Map3DTrackKindSignature(world: world)
+        trackCants = Map3DTrackCantSignature(world: world)
         let savedDoors = playerDoorsChosen ?? Map3DScreenDoors.PlayerDoors.saved()
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: savedDoors)
         self.vintageLines = vintageLines
@@ -170,7 +174,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && lines == other.lines && palette == other.palette
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && freightYards == other.freightYards
-            && trackKinds == other.trackKinds && playerDoors == other.playerDoors
+            && trackKinds == other.trackKinds && trackCants == other.trackCants && playerDoors == other.playerDoors
             && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
             && taiwanOverlayChanges == other.taiwanOverlayChanges
             && quadTracks == other.quadTracks

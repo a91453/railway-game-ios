@@ -1180,7 +1180,15 @@ CAMPAIGN_SHARDS=(campaigns-1 campaigns-2 campaigns-3 campaigns-4 campaigns-5 cam
 # 1,124-1,906 s of tests (rest-5's job 37.2 minutes, the longest of all), some
 # 1,410 s each on a median runner; six bring that to about 1,180. That is 19
 # Swift shards, and 20 jobs at a time with the build's save beside them.
-REST_PARTS=6
+# Decision 2355 (CIOPT-50, 2026-12-28): twelve. On run 52282627720 rest-1,
+# rest-3 and rest-6 reached the test step's 45 minutes, all on runners 1.3
+# times slower than the median, 150-190 s of tests short of the end. rest is
+# some 11,800 s of tests on a median runner (2,166 s in the heaviest of six
+# parts), so even weights leave six at about 2,000. Twelve take 934-1,076 s:
+# jobs of about 22 minutes, 29 at 1.3 times. That is 25 Swift shards, and 26
+# jobs at a time with the build's save: two full tiers no longer fit in the
+# account's 40, and the second waits for part of its shards.
+REST_PARTS=12
 REST_SHARDS=()
 for ((part = 1; part <= REST_PARTS; part++)); do REST_SHARDS+=("rest-$part"); done
 SHARDS=("${CAMPAIGN_SHARDS[@]}" "${REST_SHARDS[@]}")
@@ -1406,58 +1414,64 @@ selected_pattern() {
 # weights were stale by decision 1832's rule (15,477 s that measure 12,609).
 # Its method again: medians over 15 runs (258 jobs) with each job's runner speed
 # (0.7-1.5x) divided out. The table: docs/decisions/2307.md.
+# Decision 2355 (CIOPT-50, 2026-12-28): the same method over 286 jobs of 16
+# runs. 31 classes of 2 s or more had no weight (1,436 s in all, most of it
+# landmarks and stations of the last two days), and 34 weights were stale. Of the
+# stale ones, 15 whose time jumps by 20-30 s from run to run stay as they
+# are: they pay for a shared fixture only when they are the first of their
+# process to need it, so no one number fits. The table: docs/decisions/2355.md.
 CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
-  Map3DSceneLayerRegistryTests:23 HongKongBaseMapTests:40 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:49
+  Map3DSceneLayerRegistryTests:23 HongKongBaseMapTests:54 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:49
   DepotLadderSpacingTests:8 Map3DGroundTintTests:7 RoadLookRealTests:6 StationSecondNameTests:3
   Map3DLevelCrossingDeckTests:7 Map3DXRayRealTests:11 Map3DNightTests:7 Map3DRegionLookTests:20
-  HongKongLandCoverTests:21 TrainRosterTests:8 ScreenDoorAlignmentTests:5 Map3DRoundaboutTests:8
+  HongKongLandCoverTests:13 TrainRosterTests:8 ScreenDoorAlignmentTests:5 Map3DRoundaboutTests:8
   TermLoanBoardTests:6 Map3DBlockMemoTests:4 FairSingleTrackTests:4 Map3DRoofContrastTests:7
   Map3DScreenDoorsTests:90 Map3DGuanduBridgeTests:8 Map3DNorthernMapTests:11 SharedStationLayoutTests:56
   RealLineBoughtAgainTests:31 SharedStationLayoutShinkansenTests:79 SharedStationLayoutHongKongTests:22
   SharedStationLayoutKyushuTests:206 RealLineBoughtAgainHongKongTests:14 RealLineBoughtAgainKyushuTests:97
   SanyoShinkansenTests:184 KyushuShinkansenOldMapTests:77 NippoLineTests:128 KagoshimaTramTests:36
-  SanyoShinkansenOldMapTests:76 KumamotoTramTests:63 Map3DStreetScootersTests:50 Map3DStationLandmarksTests:501
+  SanyoShinkansenOldMapTests:76 KumamotoTramTests:63 Map3DStreetScootersTests:50 Map3DStationLandmarksTests:570
   StationAlignmentReportTests:28 RelayKamomeTests:14 Map3DKyushuLandmarksTests:116 NishiKyushuShinkansenTests:17
   RealLineBundleTests:66 HongKongBoughtAgainTests:10 PlatformNameBoardStylesTests:54 UndergroundStationsTests:44
   Map3DHSRStudioStationTests:25 Map3DStreamingPaceTests:33 TrainPortraitTests:32 Map3DHKWestKowloonTests:11
   Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:61 RealUndergroundTests:63 TimetableCheckupTests:47
-  TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:16 HongKongBuildingsTests:64
+  TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:16 HongKongBuildingsTests:83
   LandCoverGridTests:16 Map3DChristmasLiveryTests:35 Map3DOpeningLiveryTests:4 Map3DWinterLightsTests:20 RovaniemiBuildingsTests:22
   TerminalPlatformWaitTests:12 HolderUpdateTests:13 Map3DCityPaletteTests:20 SpacingRingTests:8
   FerryFollowTests:15 HongKongAirportTests:30 TrafficMeetIndexTests:18 RoadJoinDrawRealMapTests:2
-  HongKongTungChungDayTests:26 Map3DFarViewTests:980 HongKongEveryLineTests:27 HongKongMapTests:39
+  HongKongTungChungDayTests:26 Map3DFarViewTests:935 HongKongEveryLineTests:27 HongKongMapTests:39
   DemoRealLinesEverySystemTests:52 WenhuUndergroundTests:40 AirportLineWholeIslandTests:18
   HongKongRailwaysTests:17 Map3DCablewaysTests:34 Map3DNearestTrackTests:13 SingleLineThreeTrainsTests:14
   AirCollectionTests:21 DemoRealLinesTrainTypeTests:3 Map3DCoachesTests:75 AirRoutesTests:122
   TrafficPlanKeptTests:9 Map3DStationExteriorBatch2MapTests:6 Map3DAircraftLayerTests:5 Map3DAirfieldsTests:61
   Map3DRoadTunnelTests:45 Map3DFarSightTests:4 NewTrainArrivalTests:5 Map3DStationExteriorsTests:53
   Map3DSceneMemoryTests:205 KaohsiungLightRailDayTests:69 WenhuLineTests:83 SaveMutationSecondHalfTests:98
-  RealLineRebuildTests:29 RealLineListingTests:116 TaoyuanAirportLineTests:42 Map3DSceneRebuildTests:345
+  RealLineRebuildTests:29 RealLineListingTests:116 TaoyuanAirportLineTests:42 Map3DSceneRebuildTests:387
   Map3DBusesTests:183 RealLineAcquisitionTests:88 SaveMutationTests:80 Map3DBusLayerTests:125
-  HighSpeedDemoTests:169 LiujiaLineTrainsTests:40 HighSpeedDemoDayTests:29 ServicePropertyTests:48
+  HighSpeedDemoTests:169 LiujiaLineTrainsTests:62 HighSpeedDemoDayTests:29 ServicePropertyTests:48
   ServiceRepeatingPropertyTests:47 Map3DStreetLifeTests:104 TrafficControlPropertyTests:60
   LinePatternPropertyTests:28 SingleTrackLengthTests:8 Map3DPlatformClearanceTests:24 LineDispatchPropertyTests:74
-  Map3DCoarseChunkTests:37 Map3DModelTests:40 GoldenScenarioTests:138 TrafficFollowingPropertyTests:34
+  Map3DCoarseChunkTests:65 Map3DModelTests:55 GoldenScenarioTests:138 TrafficFollowingPropertyTests:34
   Map3DC341IntegrationTests:36 Map3DTests:42 ServiceLinePropertyTests:57 Map3DStreetsTests:41
   Map3DBuildReturnTests:29 NetworkServicePropertyTests:28 DemoRealLinesTrackTests:12 BoardingPropertyTests:53
   SanyingLineSimpleDayTests:15 Map3DRealBuildingsTests:158 Map3DTrainSetTests:38 PassengerCheckOnceTests:26
-  ServiceRepeatingSecondHalfPropertyTests:48 Map3DSurfaceTests:49 RealLineDepotAdditionTests:26
+  ServiceRepeatingSecondHalfPropertyTests:48 Map3DSurfaceTests:35 RealLineDepotAdditionTests:26
   DanhaiBothLinesDayTests:26 OldStationCrossoverTests:15 DemoSightsAndTransfersTests:14 HighSpeedDemoBatchTests:15
   Map3DNightAndGroundTests:81 ScheduledTrafficPropertyTests:27 SeededStreetPlanTests:19 DanhaiBlueThenGreenSimpleDayTests:18
-  Map3DBuildingsTests:21 Map3DHandoffTests:13 DanhaiBlueThenGreenRealisticDayTests:20 Map3DC341Tests:27
+  Map3DBuildingsTests:27 Map3DHandoffTests:13 DanhaiBlueThenGreenRealisticDayTests:20 Map3DC341Tests:27
   Map3DStreamingTests:67 ReservationShortcutTests:26 SanyingLineRealisticDayTests:14 DanhaiGreenLineDayTests:10
-  EconomyPropertyTests:26 Map3DEMU900IntegrationTests:18 Map3DSceneryPropsTests:85 Map3DEMU700IntegrationTests:6
+  EconomyPropertyTests:26 Map3DEMU900IntegrationTests:32 Map3DSceneryPropsTests:85 Map3DEMU700IntegrationTests:6
   FollowBusTests:30 KernelDifferentialTests:17 Map3DRealGroundTests:89 ScheduledOvertakeTrackMiddlePropertyTests:16
   Map3DEMU800IntegrationTests:8 Map3DPropsTests:118 Map3DTrainOcclusionTests:50 PassengerPlanKeyTests:2
   AmbientRealTrainsTests:10 Map3DPPIntegrationTests:9 RealLineRunningSideTests:7 ScheduledTrafficSecondHalfPropertyTests:33
   Map3DEMU500Tests:8 TimetablePropertyTests:14 DeadlockPropertyTests:19 EconomySecondHalfPropertyTests:27
-  Map3DNextDepartureTests:24 RealRailwayTracingTests:119 Map3DDuplexSteamTests:20 VerticalRailwayPropertyTests:18
+  Map3DNextDepartureTests:24 RealRailwayTracingTests:119 Map3DDuplexSteamTests:1 VerticalRailwayPropertyTests:18
   BusOneWayAndTunnelRealMapTests:74 Map3DSignTests:42 ScheduledOvertakeTrackLastPropertyTests:12
   ScreenshotLandmarkTests:5 TRADemoTests:13 DanhaiDepotTests:30 DoubleTrackDeadlockTests:6
   Map3DChuKuangIntegrationTests:5 Map3DTourismEMU500Tests:8 NewGameSavePropertyTests:17 RealWorldDataLoadTests:58
   WorldSharedAcrossTasksTests:16 ContinuousTrackPropertyTests:15 FollowBusVisibleTests:24
-  Map3DDetailTests:19 Map3DShadowTests:21 ScheduledOvertakeTrackFinalPropertyTests:14 AnkengLineTests:8
-  Map3DBoxInstanceTests:32 Map3DC371C381Tests:25 Map3DCableCarTests:27 Map3DFrontageTests:46
+  Map3DDetailTests:19 Map3DShadowTests:27 ScheduledOvertakeTrackFinalPropertyTests:14 AnkengLineTests:8
+  Map3DBoxInstanceTests:32 Map3DC371C381Tests:25 Map3DCableCarTests:6 Map3DFrontageTests:46
   Map3DKaohsiungLRTTests:25 Map3DTrainMaterialTests:6 OnboardingTests:12 Map3DTaichungGreenTests:3
   MetroStructuresTests:3 ScreenshotStreetFrontsTests:45 TRADemoDayTests:9 BusReadAheadTests:9
   CommandLogTests:12 Map3DE500Tests:4 RealBusesTests:6 ScheduledOvertakeTrackPropertyTests:12
@@ -1483,20 +1497,20 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   Map3DFreightTrainTests:32 Map3DSunMoonCabinTests:2 Map3DTaipeiMetro461Tests:2 MapTrainCarsOnTrackTests:2
   MonthlyReportTests:2 NewsSessionTests:3 RealTRAScheduleTests:3 SavedGameTests:22 ScheduledOvertakeTrackTests:2
   StationCommerceCardTests:2 TraceOverlapTests:2 TrafficControlTests:2 TrainSessionPropertyTests:2
-  TrainTripLogTests:2 Map3DTrackKindsTests:34 ThsrExpressThroughAndSpeedTests:50 ShinkansenThroughRunsTests:245
-  Map3DFarSets420Tests:4 HeldDepartureMemoTests:11 Map3DPlacementAuditTests:88 SharedStationLayoutSanyoTests:163
+  TrainTripLogTests:2 Map3DTrackKindsTests:25 ThsrExpressThroughAndSpeedTests:50 ShinkansenThroughRunsTests:245
+  Map3DFarSets420Tests:4 HeldDepartureMemoTests:11 Map3DPlacementAuditTests:111 SharedStationLayoutSanyoTests:163
   ThsrEndPlatformsTests:90 BoughtLineGroundTests:23 SharedStationLayoutAirportLinesTests:11
   RealLineGradeCapTests:49 LoopsStraightBesidePlatformsTests:119 Map3DPlacementAuditAirfieldTests:60
-  Map3DPlacementAuditLandmarksTests:46 Map3DRoadStackRampTests:58 Map3DPlacementAuditOverheadLineTests:167
-  CatalogLineStockTests:14 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:111 YilanLineSaleTests:118
+  Map3DPlacementAuditLandmarksTests:59 Map3DRoadStackRampTests:58 Map3DPlacementAuditOverheadLineTests:167
+  CatalogLineStockTests:14 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:77 YilanLineSaleTests:118
   NorthLinkLineSaleTests:190 TaitungLineSaleTests:175 Map3DSunMoonLandmarksTests:25 CurrentPlaceNameTests:3 ThsrDemoPlatformsAndViaductDeckTests:22
-  HohiLineTests:30 AlishanSaleTests:26 YilanLineExpressRunsTests:16 NagasakiTramTests:23 MapGrowthLayoutTests:24
+  HohiLineTests:21 AlishanSaleTests:26 YilanLineExpressRunsTests:16 NagasakiTramTests:23 MapGrowthLayoutTests:24
   Map3DLandmarkRegistryTests:65 Map3DPushPullTests:11 Map3DLandmarkPlinthTests:46 OverseasStartLandJapanTests:15
-  FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:10
+  FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:24 JapanBusRoadsTests:10
   Map3DRoadBedTests:32 TrafficCoreKeptTests:10 MapPackDownloadsTests:8 TickPerf1235Tests:3
-  KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:77 Map3DPaintLUTTests:7 KansaiShinOsakaTests:365
+  KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:77 Map3DPaintLUTTests:7 KansaiShinOsakaTests:354
   KansaiEveryLineTests:117 KansaiEveryLinePart2Tests:317 KitakyushuMonorailSaleTests:100 SanyoThroughDeadlockTests:39 KansaiEveryLineFlatTests:109 KansaiEveryLineFlatPart2Tests:305
-  Map3DKansaiStationsTests:478 HongKongSharedCorridorTests:60 HongKongCorridorBoughtAgainTests:68
+  Map3DKansaiStationsTests:579 HongKongSharedCorridorTests:60 HongKongCorridorBoughtAgainTests:68
   RealLineDualGroundTests:38 Map3DClosedMeshCCWTests:13 KansaiWave2AHanshinKintetsuTests:30
   KansaiWave2AInterchangeTests:22 KansaiWave2ADayTests:118 OsakaLoopLineTests:64 KansaiShinkansenThroughTests:359
   KansaiHanwaKankuTests:165 KansaiHanwaKankuClearanceTests:141 KansaiHanwaKankuDayTests:248
@@ -1530,14 +1544,14 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   KansaiWave2BKeihanNankaiTests:74 KansaiWave2BInterchangeTests:152 KansaiWave2BDayTests:192
   KansaiStationAlignmentKyotoTests:139 KansaiStationAlignmentOsakaTests:86 KansaiStationAlignmentShinOsakaTests:36 SharedStationLayoutKansaiTests:184 KansaiRailwaysDayTests:690
   KansaiStationTrackAlignmentTests:114 Map3DOsakaAbenoHarukasTests:49 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:1 Map3DCityBusTests:1
-  Map3DBusRegistryTests:1 CollectionShowcaseTests:21 Map3DEMU800Tests:3 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
-  HKFootbridgesAndSlopesTests:97 KumamotoTramCrossingTests:41 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
-  Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12
+  Map3DBusRegistryTests:1 CollectionShowcaseTests:21 Map3DEMU800Tests:25 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
+  HKFootbridgesAndSlopesTests:97 KumamotoTramCrossingTests:41 Map3DChuKuangPassengerTests:21 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
+  Map3DAonami1000Tests:21 Map3DFerriesTests:12 Map3DYellowTitTests:12
   CircularLineTests:92 KaohsiungOrangeLineTests:46 KaohsiungRedLineTests:235 SouthLinkLineSaleTests:119 PingtungLineSaleTests:582
-  RealLineTimetableRefreshTests:271 RealDepotOSMAlignmentTests:317 RealDepotPhase2g2iAlignmentTests:143 Map3DShinTosuStationTests:82 Map3DShinShimonosekiStationTests:47
+  RealLineTimetableRefreshTests:271 RealDepotOSMAlignmentTests:327 RealDepotPhase2g2iAlignmentTests:143 Map3DShinTosuStationTests:82 Map3DShinShimonosekiStationTests:47
   Map3DHyugashiStationTests:32 Map3DMiyazakiAirportStationTests:29 RealDepotPhase2hAlignmentTests:44 RegionalStarterLoanTests:151 TaiwanTrunkExpressRunsTests:28
   AppStoreIAPWiringTests:34 Map3DShinSuizenjiStationTests:25 TaichungGreenLineTests:32 Map3DRoadBridgeSlopSynthesisTests:33 AndroidScene3DRegionalPacksTests:86
-  Map3DStudioStationPlacementTests:293 RealDepotTaiwanWaveE1AlignmentTests:219 XinzuoyingSurfaceGeometryTests:107 Map3DModelPackBatchedTests:112
+  Map3DStudioStationPlacementTests:293 RealDepotTaiwanWaveE1AlignmentTests:158 XinzuoyingSurfaceGeometryTests:107 Map3DModelPackBatchedTests:112
   RealLinePlatformLengthTests:31 Map3DHongKongCableStayedBridgeTests:47 Map3DAsoStationTests:19 MapPackHotReloadTests:21 RealDepotKitPlacementTests:12
   GradedVerticalClearancePresentationTests:7 AdvisorTelemetryBridgeTests:6 Map3DYeouidoShaderTests:6 Map3DShadowProxySubgridTests:5
   EconomyDepthTests:4 Map3DFukuokaTrainsTests:4 AirRoutesPaywallTests:3 Map3DKaohsiungTests:3 Map3DKyotoTogetsukyoTests:3 Map3DKyotoTojiPagodaTests:3
@@ -1549,7 +1563,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   GameLauncherQueuedSaveTests:1 GameWorldLayoutBudgetTests:1 GradedVerticalClearanceTests:1 HeightGridZeroCopyTests:1 LargerTextChromeCapTests:1
   LauncherPreferencesTests:1 LineBadgeColorblindContrastTests:1 Map3DHKSpaceMuseumTests:1 Map3DJREastE2330Tests:1 Map3DJREastE2331000Tests:1
   Map3DJREastE2333000Tests:1 Map3DJREastE235Tests:1 Map3DKeihan13000Tests:1 Map3DKeihan3000Tests:1 Map3DKeikyu2100Tests:1 Map3DKeio5000Tests:1
-  Map3DKyushu783Tests:1 Map3DKyushuKawasemiYamasemiTests:21 Map3DMemoryAndVertexManifestTests:1 Map3DModelBufferBudgetTests:1 Map3DNankai12000Tests:1
+  Map3DKyushu783Tests:1 Map3DKyushuKawasemiYamasemiTests:1 Map3DMemoryAndVertexManifestTests:1 Map3DModelBufferBudgetTests:1 Map3DNankai12000Tests:1
   Map3DOdakyu5000Tests:1 Map3DPlacementAuditKansaiTests:1 Map3DRealPOIBuildingsTests:1 Map3DRealPOIsPlacementTests:1 Map3DRealTrainsJapanStockTests:1
   Map3DRoadLeapCutTests:1 Map3DStreamingMemoryThresholdTests:1 Map3DTokyoMetro1000Tests:1 Map3DTokyoMetro2000Tests:1 Map3DTokyu2020Tests:1
   Map3DTunnel6mClearanceTests:1 MapPackBoundaryAndNightSkipTests:1 MapPackCopyBudgetTests:1 MapPackRetryFuseTests:1 MapUnlockCopyTrademarkTests:1
@@ -1560,7 +1574,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   MinquanWestLayoutTests:80 RealLineTerminalThroatDeadlockTests:75
   DispatchTierRealLinesTests:190 TerminalThroatTaiwanTests:115 Map3DKaohsiungLandmarksTests:95 Map3DSceneMeshReleaseTests:75
   HongKongLevelCrossingTests:68 Map3DHanshinKoshienStadiumTests:38 TokyoCorridorEngineATests:36 Map3DLightRailStationTests:34
-  LegacySavePaywallIsolationGuardTests:30 RealLineTerminalThroatTests:30 Map3DFollowCostGateTests:2 TrainAppearanceOverrideTests:1
+  LegacySavePaywallIsolationGuardTests:30 RealLineTerminalThroatTests:22 Map3DFollowCostGateTests:22 TrainAppearanceOverrideTests:1
   Map3DKyoceraDomeOsakaTests:14 Map3DNagasakiTemplesTests:24 Map3DTainanArtMuseum2Tests:22
   Map3DRinkuGateTowerTests:97 RealLineDepotThroatCrossoverTests:48
   Map3DFrontageLandmarkAvoidanceTests:132 Map3DTaichungHSRStationTests:123 Map3DZuoyingStationTests:118
@@ -1570,9 +1584,9 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   Map3DDecision2300LandmarksTests:55 Map3DIzumiStationTests:54 Map3DSendaiKyushuStationTests:53 Map3DHongKongTowerVillagesPortTests:48
   Map3DDecision2247LandmarksTests:46 Map3DLandmarkBridgeDeckTests:46 Map3DCheKungTempleTests:44 Map3DWakayamashiStationTests:44
   Map3DHepFiveFerrisWheelTests:42 Map3DKaohsiungNewStationTests:41 Map3DYehliuMiramarSunMoonTests:37 Map3DHKCentralTowersTests:34
-  HighSpeedStationRailsTests:32 Map3DBeitunMainStationTests:31 Map3DFoGuangShanTests:31 Map3DKobeStationTests:26 Map3DHakataStationTests:25
-  Map3DFiveTrainsPack1843Tests:24 Map3DNobeokaStationTests:24 Map3DTokuyamaStationTests:24 Map3DWongTaiSinTests:24
-  RealLineDepotEngineBTests:22 Map3DC381Tests:20 Map3DJRCentral313Tests:20 DepotTurnBackTests:19 Map3DCompactMeshTests:19
+  HighSpeedStationRailsTests:32 Map3DBeitunMainStationTests:94 Map3DFoGuangShanTests:31 Map3DKobeStationTests:26 Map3DHakataStationTests:25
+  Map3DFiveTrainsPack1843Tests:9 Map3DNobeokaStationTests:24 Map3DTokuyamaStationTests:24 Map3DWongTaiSinTests:24
+  RealLineDepotEngineBTests:22 Map3DC381Tests:20 Map3DJRCentral313Tests:1 DepotTurnBackTests:19 Map3DCompactMeshTests:19
   Map3DGreenTramTests:19 Map3DNishinomiyaShrineTests:19 Map3DTianTanBuddhaTests:19 Map3DNatureTreesTests:18 Map3DPackedMeshTests:18
   LongPlatformThroatRegressionTests:17 Map3DCoastalKitTests:17 Map3DAmagasakiCastleTests:16 Map3DLightRailCrossingTests:16
   Map3DOunaskoskenSiltaTests:16 Map3DRovaniemiArcticVillageTests:15 Map3DTaipeiSmallSouthGateTests:15 Map3DSuizenjiGardenTests:14
@@ -1594,11 +1608,23 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   StationPassportJournalTests:4 FlatTraceBridgeTests:3 LongLegClaimTests:3 Map3DChanghuaRoundhouseTests:3 Map3DKaohsiungArenaTests:3
   Map3DKaohsiungExhibitionCenterTests:3 Map3DKaohsiungNationalStadiumTests:3 Map3DLandmarksTests:3 Map3DLanyangMuseumTests:3
   Map3DLovePierStationTests:3 Map3DStationHubKitTests:3 Map3DSumiyoshiTaishaTests:3 Map3DTaichungPrefecturalHallTests:3
-  Map3DTsuiSingLauTests:3 Map3DYasakaShrineTests:3 TrainCarsPlanTests:3"
+  Map3DTsuiSingLauTests:3 Map3DYasakaShrineTests:3 TrainCarsPlanTests:3
+  Map3DDecision2324LandmarksTests:272 Map3DDecision2340LandmarksTests:233 KansaiSkyGateSharedTrackTests:158
+  Map3DSongzhuStationsTests:119 Map3DDaqingStationsTests:104 Map3DDecision2321LandmarksTests:84
+  Map3DDecision2328LandmarksTests:69 Map3DStreetRegionalTrafficTests:68 Map3DLevel1Batch4LandmarksTests:59
+  Map3DDecision2317LandmarksTests:56 Map3DDecision2332LandmarksTests:51 Map3DRoadExpansionJointsTests:27
+  Map3DGarbageTruckTests:20 Map3DGreenCommuterTests:19 Map3DJapanCarsTests:19 Map3DFiveSectionLRTTests:18
+  Map3DCameraGuardTests:11 Map3DSimplifiedCacheTests:10 Map3DBicycleTests:9 Map3DModelPackLockTests:6
+  Map3DTrainAutoSmoothTests:3 Map3DTrainRunningGearTests:3 DistrictStationPassportJournalTests:2 Map3DEMU900Tests:2
+  Map3DHoryujiSaiinTests:2 Map3DKaohsiungCruiseTerminalTests:2 Map3DKobeHarborFerrisWheelTests:2 Map3DLandmarkColoursTests:2
+  Map3DRingTrackKindsTests:2 Map3DRoadSlopeTests:2 Map3DTaipeiDomeTests:2"
 CLASS_WEIGHT_DEFAULT=1
 # Decision 1803 (CIOPT-41): a class no weight names yet takes its family's
 # default: the real-depot alignment classes take 40-300 s each.
-CLASS_WEIGHT_PREFIXES="RealDepot:200"
+# Decision 2355 (CIOPT-50): so do the landmark classes named after their
+# decision (Map3DDecision2324LandmarksTests): the eight so far take 46-272 s,
+# the middle two 57 and 69, and six of them reached main with no weight.
+CLASS_WEIGHT_PREFIXES="RealDepot:200 Map3DDecision:60"
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
 # class stays in one part; the classes, heaviest first (CLASS_WEIGHTS; ties
@@ -2670,7 +2696,11 @@ app_plans() {
 # CIOPT-31 (2026-12-10): raised from 12 to 20 after total GamePresentation
 # weight grew past 23,800 s (~33 min/shard at 12 parts, hitting the 30-min cap
 # on 48526550549 / 48536231079); 20 parts keeps every shard around 1,200 s.
-PRESENTATION_PARTS=20
+# Decision 2355 (CIOPT-50, 2026-12-28): 24. In the ten runs of 20 parts since
+# decision 2307, 69 of 200 jobs took over 30 minutes, the longest 45.9. With
+# every weight up to date 20 parts are still 1,279-1,409 s of tests each on a
+# median runner; 24 are 1,039-1,170.
+PRESENTATION_PARTS=24
 pr_plan() {
   local path line tier rank best=0 tests="" edited="" plans files app
   code_cache

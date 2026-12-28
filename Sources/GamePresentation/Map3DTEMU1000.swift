@@ -10,8 +10,8 @@ import Map3DMeshData
 /// blunt round face, a dark window band through the doors to the car ends,
 /// the real train's orange band and two roof boxes a car, each car its
 /// real length. The upper head lamps sit about 8 cm higher than the real
-/// train's, clear of the sign the game hangs on the nose
-/// (``Map3DHeadSign``). Model space: +x the front, +y the left, +z up,
+/// train's: they were set clear of a sign the game hung on the nose
+/// until decision 2352. Model space: +x the front, +y the left, +z up,
 /// metres, the rail at z 0, the origin mid-car.
 public enum Map3DTEMU1000 {
     public enum Unit: String, CaseIterable, Sendable { case leading, middle, pantograph, trailing }

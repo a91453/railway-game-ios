@@ -444,7 +444,8 @@ extension Map3DScene.Builder {
                 target = level
                 var model = landmark.model(full: full)
                 for base in footing.bases { model.addPlinth(base.ring, top: base.top, bottom: base.bottom, colour: base.colour) }
-                let mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
+                var mesh = model.placed(origin: centre, ground: ground, rotation: landmark.rotation)
+                if Map3DSkylineBeacons.holds("\(landmark)") { mesh = Map3DSkylineBeacons.marked(mesh) }
                 if full { shape = mesh }
                 keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
@@ -478,12 +479,21 @@ extension Map3DScene.Builder {
     /// convex hull of its foot, or one under each part of it
     /// (``Map3DTaipeiLandmark/yardByPart``) that shows.
     mutating func taipeiFooting(_ landmark: Map3DTaipeiLandmark, centre: Map3DPoint) -> (ground: Float, bases: [TaipeiBase]) {
+        Self.taipeiFooting(landmark, centre: centre) { drawnGround(x: $0, z: $1) }
+    }
+
+    /// The same over the ground `ground` gives at a scene point (x, z):
+    /// decision 2357's, which stands one where nothing is built.
+    static func taipeiFooting(_ landmark: Map3DTaipeiLandmark, centre: Map3DPoint, ground drawnGround: (Float, Float) -> Float)
+        -> (ground: Float, bases: [TaipeiBase]) {
         let body = LandmarkMesh.corners(landmark.body, origin: centre, rotation: landmark.rotation)
-        let lowest = body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        let lowest = body.map { drawnGround($0.x, $0.z) }.min() ?? 0
         guard let colour = landmark.yard else { return (lowest, []) }
         let model = landmark.model(full: true)
         guard landmark.yardByPart || landmark.hillsideEntrance != nil else {
-            guard let yard = yard(under: model, colour: colour, centre: centre, rotation: landmark.rotation) else { return (lowest, []) }
+            guard let yard = yard(under: model, colour: colour, centre: centre, rotation: landmark.rotation, ground: drawnGround) else {
+                return (lowest, [])
+            }
             // A base is built only where the ground falls under it.
             let shows = yard.top - yard.bottom - LandmarkMesh.plinthTuck
             guard shows >= Map3DTaipeiLandmark.partLeast else { return (yard.ground, []) }
@@ -495,14 +505,14 @@ extension Map3DScene.Builder {
         let r = landmark.rotation * .pi / 180, c = cos(r), s = sin(r)
         let spans: [(ring: [LandmarkMesh.P2], low: Float, high: Float)] = foot.rings.compactMap { ring in
             let heights = LandmarkMesh.plinthSamples(ring, step: 2).map { p in
-                drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+                drawnGround(centre.x + p.x * c - p.y * s, centre.z - (p.x * s + p.y * c))
             }
             guard let low = heights.min(), let high = heights.max() else { return nil }
             return (ring, low, high)
         }
         guard let high = spans.map(\.high).max(), let low = spans.map(\.low).min() else { return (lowest, []) }
         let floor = landmark.hillsideEntrance.map { p in
-            min(drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c)), low + LandmarkMesh.plinthMost)
+            min(drawnGround(centre.x + p.x * c - p.y * s, centre.z - (p.x * s + p.y * c)), low + LandmarkMesh.plinthMost)
         } ?? high
         let top = foot.z - Map3DTaipeiLandmark.yardUnder
         let bases: [TaipeiBase] = spans.compactMap { span in
@@ -522,10 +532,16 @@ extension Map3DScene.Builder {
     /// has no foot.
     mutating func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float)
         -> (ground: Float, ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)? {
+        Self.yard(under: model, colour: colour, centre: centre, rotation: rotation) { drawnGround(x: $0, z: $1) }
+    }
+
+    /// The same over the ground `ground` gives at a scene point (x, z).
+    static func yard(under model: LandmarkMesh, colour: UInt32, centre: Map3DPoint, rotation: Float, ground drawnGround: (Float, Float) -> Float)
+        -> (ground: Float, ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)? {
         guard let foot = model.footOutline() else { return nil }
         let r = rotation * .pi / 180, c = cos(r), s = sin(r)
         let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { p in
-            drawnGround(x: centre.x + p.x * c - p.y * s, z: centre.z - (p.x * s + p.y * c))
+            drawnGround(centre.x + p.x * c - p.y * s, centre.z - (p.x * s + p.y * c))
         }
         guard let high = heights.max(), let low = heights.min() else { return nil }
         let top = foot.z - Map3DTaipeiLandmark.yardUnder

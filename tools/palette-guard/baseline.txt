@@ -52,8 +52,6 @@ Map3DG12.swift EF7138
 Map3DG12.swift F4CC36
 Map3DG12.swift F7F3EA
 Map3DGarbageTruck.swift F0A93C
-Map3DHeadSigns.swift 2E6FB0
-Map3DHeadSigns.swift C0392B
 Map3DHeadlamp.swift FFF1CF
 Map3DHongKongBuildings.swift C9C8BF
 Map3DHongKongVehicles.swift 3B7CC4

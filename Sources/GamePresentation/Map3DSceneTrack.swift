@@ -343,6 +343,14 @@ extension Map3DScene.Builder {
                                 from along: Float? = nil, guideway: Map3DGuideway.Kind? = nil, track: Map3DTrackKind = .ballast,
                                 gauges: [Float]? = nil, flushInStreet: Bool = false) {
         let middle = line[line.count / 2]
+        // Decision 2349: where the track leans on a curve, its points with
+        // those the ramps need; `nil`, and laid as it always was, elsewhere.
+        // Not the real lines' (not `owned`): theirs stay level, as their
+        // trains do.
+        let leaning = guideway == nil && state.elevated.viaducts.owned && !flushInStreet && track != .embedded && track.hasRails ? trackCover.cant.leaning(line) : nil
+        // Its bed's line, and how that stands.
+        let leaningBed = leaning == nil ? nil : trackCover.cant.leaning(line, tolerance: Map3DTrackCantField.bedToleranceMm)
+        let bed = leaningBed?.points ?? line, bedLean = leaningBed?.lean.standing(.hinged)
         // Decision 947: a guideway in place of the rails, the bed and
         // the viaduct.
         if let guideway {
@@ -374,16 +382,16 @@ extension Map3DScene.Builder {
             if let deck = railDeck(under: line), let floor = deck.floor {
                 let isBallast = track == .ballast
                 mesh(at: middle) {
-                    $0.addRibbon(along: line, width: Self.bedTop, lift: -Self.bedDrop, depth: deck.rails - Self.bedDrop - floor + 0.05,
+                    $0.addRibbon(along: bed, width: Self.bedTop, lift: -Self.bedDrop, depth: deck.rails - Self.bedDrop - floor + 0.05,
                                  top: isBallast ? Map3DPalette.ballast : Map3DPalette.concrete, side: Map3DPalette.concrete,
-                                 topPaint: isBallast ? Self.ballast : Self.concrete, sidePaint: Self.concrete)
+                                 topPaint: isBallast ? Self.ballast : Self.concrete, sidePaint: Self.concrete, lean: bedLean)
                 }
                 break
             }
             guard track == .ballast else { break }
             mesh(at: middle) {
-                $0.addRibbon(along: line, width: Self.bedTop, lift: -PlacedRailDeck.bed, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
-                             topPaint: Self.ballast, sidePaint: Self.concrete)
+                $0.addRibbon(along: bed, width: Self.bedTop, lift: -PlacedRailDeck.bed, depth: 0.15, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                             topPaint: Self.ballast, sidePaint: Self.concrete, lean: bedLean)
             }
         case .tunnel:
             // Decision 359 (續): its bore round its bed.
@@ -394,11 +402,11 @@ extension Map3DScene.Builder {
             mesh(at: middle) { mesh in
                 mesh.append(bore)
                 guard track == .ballast else {
-                    Map3DTrackKind.addBed(track, along: line, depth: 0.6, green: false, into: &mesh)
+                    Map3DTrackKind.addBed(track, along: bed, depth: 0.6, green: false, lean: bedLean, into: &mesh)
                     return
                 }
-                mesh.addRibbon(along: line, width: Self.bedTop, lift: -Self.bedDrop, depth: 0.6, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
-                               topPaint: Self.ballast, sidePaint: Self.concrete)
+                mesh.addRibbon(along: bed, width: Self.bedTop, lift: -Self.bedDrop, depth: 0.6, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                               topPaint: Self.ballast, sidePaint: Self.concrete, lean: bedLean)
             }
         case .viaduct, .bridge:
             // Decision 407: drawn with the rest (addViaducts()).
@@ -409,6 +417,9 @@ extension Map3DScene.Builder {
             markRaisedDeck(along: line)
             // Decision 964: an embedded track's paving on the deck.
             if track == .embedded { mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: line, green: false, into: &$0) } }
+            // Decision 2349: the deck is level: its ballast banked up under
+            // the outer rail, close up.
+            if let bedLean, track == .ballast { addDeckBallast(along: bed, bedLean) }
         case .surface, .embankment, .cutting:
             if flushInStreet && track == .embedded {
                 // Decision 1196: street-running embedded tram rails sit flush
@@ -439,11 +450,11 @@ extension Map3DScene.Builder {
                     }
                 }
                 guard track == .ballast else {
-                    Map3DTrackKind.addBed(track, along: line, depth: min(depth, 0.6), green: true, into: &mesh)
+                    Map3DTrackKind.addBed(track, along: bed, depth: min(depth, 0.6), green: true, lean: bedLean, into: &mesh)
                     return
                 }
-                mesh.addRibbon(along: line, width: Self.bedTop, lift: -Self.bedDrop, depth: min(depth, 0.6), top: Map3DPalette.ballast, side: Map3DPalette.ballast,
-                               topPaint: Self.ballast, sidePaint: Self.concrete)
+                mesh.addRibbon(along: bed, width: Self.bedTop, lift: -Self.bedDrop, depth: min(depth, 0.6), top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                               topPaint: Self.ballast, sidePaint: Self.concrete, lean: bedLean)
             }
         }
         // The rails, their middles half a rail outside the gauge.
@@ -460,7 +471,7 @@ extension Map3DScene.Builder {
                 if flushInStreet && track == .embedded {
                     mesh(at: middle) { Map3DTrackKind.addEmbeddedFlushDetails(along: line, railOffset: offset, into: &$0) }
                 } else {
-                    mesh(at: middle) { Map3DTrackKind.addDetails(track, along: line, railOffset: offset, into: &$0) }
+                    mesh(at: middle) { Map3DTrackKind.addDetails(track, along: line, railOffset: offset, leaning: leaning, into: &$0) }
                 }
             }
         }
@@ -472,6 +483,7 @@ extension Map3DScene.Builder {
         if railsNear { self.target = .near }
         // Decision 888: at a diamond, short of the rail it crosses.
         let gaps = [Float(-1), 1].map { diamondGaps(line, offset: $0 * offset) }
+        let cant = trackCover.cant
         mesh(at: middle) { mesh in
             func rail(_ piece: [Map3DPoint], at offset: Float) {
                 guard track != .embedded else {
@@ -479,8 +491,10 @@ extension Map3DScene.Builder {
                     Map3DTrackKind.addEmbeddedRail(along: piece, offset: offset, depth: depth, into: &mesh)
                     return
                 }
-                mesh.addRibbon(along: piece, width: Self.railWidth, offset: offset, lift: 0, depth: Self.railHeight,
-                               top: Map3DPalette.railTop, side: Map3DPalette.rail)
+                // Decision 2349: a piece cut at a diamond has points of its own.
+                let leaned = leaning == nil ? nil : piece == line ? leaning : cant.leaning(piece)
+                mesh.addRibbon(along: leaned?.points ?? piece, width: Self.railWidth, offset: offset, lift: 0, depth: Self.railHeight,
+                               top: Map3DPalette.railTop, side: Map3DPalette.rail, lean: leaned?.lean)
             }
             for (number, side) in [Float(-1), 1].enumerated() {
                 for piece in gaps[number].isEmpty ? [line] : Map3DDiamondCrossings.cut(line, without: gaps[number]) {
@@ -488,6 +502,22 @@ extension Map3DScene.Builder {
                 }
                 // Decision 984: a narrower gauge's rail inside it.
                 for inner in gauges.dropFirst() { rail(line, at: side * (inner + Self.railWidth) / 2) }
+            }
+        }
+    }
+
+    /// Decision 2349: on a deck whose top is its ballast, that ballast banked
+    /// up under a curve's outer rail, close up: the least over the deck, so
+    /// the two never flicker.
+    mutating func addDeckBallast(along line: [Map3DPoint], _ lean: Map3DRibbonLean) {
+        let saved = target
+        target = .near
+        defer { target = saved }
+        // Only where it leans: the deck's own top is the ballast elsewhere.
+        for run in lean.leaningRuns {
+            mesh(at: line[line.count / 2]) {
+                $0.addRibbon(along: Array(line[run]), width: Self.bedTop, lift: 0.01 - Self.bedDrop, depth: 0.01, top: Map3DPalette.ballast, side: Map3DPalette.ballast,
+                             topPaint: Self.ballast, sidePaint: Self.concrete, lean: lean.over(run))
             }
         }
     }

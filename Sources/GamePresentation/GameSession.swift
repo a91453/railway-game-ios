@@ -945,6 +945,10 @@ public final class GameSession {
     /// Decision 438: what the bus tool draws, routes or roads, and the road
     /// being drawn or the player's road picked to take up (RoadDraft.swift).
     public internal(set) var busMode = BusToolMode.routes
+    /// Decision 2356: what the Transit tool put down last, so reopening it
+    /// returns to cable cars even after the build bar switched through track
+    /// (decision 2303). Not saved.
+    @ObservationIgnored var lastFeederMode: FeederMode = .buses
     public internal(set) var roadDraft = RoadDraft()
     public internal(set) var roadPreview: RoadPreview?
     public internal(set) var roadRemoval: RoadRemoval?

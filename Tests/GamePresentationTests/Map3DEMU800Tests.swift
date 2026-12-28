@@ -98,15 +98,4 @@ final class Map3DEMU800Tests: XCTestCase {
             }
         }
     }
-
-    /// The place for the train's name is over the display in the middle of
-    /// the forehead: no lamp is under it.
-    func testTheHeadSignLeavesTheUpperLampsFree() {
-        for far in [false, true] {
-            let car = Map3DEMU800.model(.ed, far: far), middle = car.maximum.z - 0.75
-            let lamps = car.vertices.filter { $0.color == Map3DTrainStyle.headlamp && $0.z > 3 }
-            XCTAssertFalse(lamps.isEmpty)
-            XCTAssertTrue(lamps.allSatisfy { abs($0.y) > 0.55 || abs($0.z - middle) > 0.11 })
-        }
-    }
 }

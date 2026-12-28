@@ -1,2 +1,0 @@
-en: Songzhu's two stations in Taichung have their own 3D models: the Taiwan Railway station's long wavy silver roof with thirteen round skylights, the metro station's two-winged roof and tall station house, and the covered bridge that joins them.
-zh: 臺中松竹兩站有了專屬 3D 模型：臺鐵站的銀色波浪長棚與十三個圓天窗、捷運站的雙翼屋頂，還有連接兩站的空橋。

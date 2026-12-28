@@ -1,2 +1,0 @@
-en: Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.
-zh: 3D 地圖新增三座地標：關西扇形車庫旁的京都鐵道博物館本館，九州 JR 鹿兒島本線穿過的水城跡，以及宮崎的都農神社。

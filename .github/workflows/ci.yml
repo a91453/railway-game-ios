@@ -115,9 +115,10 @@ permissions:
 #   request at once. Push a change when it is ready, not piece by piece.
 # - Merge in batches of 3 to 5 green pull requests, then wait for this
 #   workflow to turn green on main before the next batch. Keep at most 2
-#   pull requests that change GameCore running CI at once (a full tier holds
-#   20 of the account's 40 jobs at a time since decision 2165's six rest
-#   shards: 19 shards and the build's save).
+#   pull requests that change GameCore running CI at once. A full tier holds
+#   26 of the account's 40 jobs at a time since decision 2355's twelve rest
+#   shards (25 shards and the build's save), so of two at once the second
+#   waits for part of its shards; one after the other is better.
 concurrency:
   group: ${{ github.event_name == 'push' && 'ci-main' || format('ci-{0}', github.event_name == 'pull_request' && github.ref || github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -265,7 +266,7 @@ jobs:
 
   # The one build of the tier (decision 411, shared build): every shard job
   # downloads this job's .build and only runs its tests (swift test
-  # --skip-build). Until 2026-10-25 each of the 19 shards built the package
+  # --skip-build). Until 2026-10-25 each shard built the package
   # itself, about 5 minutes each. Same container and workspace path as the
   # shards, so the paths inside .build still hold there. A build killed by a
   # signal is built once more here (decision 329, swift-shards.sh build); a

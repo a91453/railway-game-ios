@@ -429,6 +429,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // it the ground is over none of its paving, before and after the
         // East Rail Line is bought (`Map3DDecision2332LandmarksTests`).
         "hk-landmark-fung-ying-seen-koon",
+        // Decision 2340: the 921 Earthquake Museum (`sink` 10 m) and Ruisui's
+        // Tropic of Cancer marker (2.2 m) on their slopes: the ground over
+        // the museum's lawns and halls and over the marker's lowest step is
+        // cut away by their `terraces`, which this measure does not read. As
+        // the map lays it the ground is over none of their floors
+        // (`Map3DDecision2340LandmarksTests`).
+        "tw-landmark-921-earthquake-museum", "tw-landmark-ruisui-tropic-of-cancer-marker",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

@@ -132,6 +132,7 @@ Detail	細部
 Details	詳細
 Details of {0}	{0}の詳細
 Developed independently; not affiliated with, authorized by, or endorsed by any railway company, airline, or government agency.	本作は個人開発のシミュレーションゲームであり、登場する鉄道会社・航空会社・行政機関とは一切関係がなく、公認や許諾を受けたものでもありません。
+Diagram	路線図
 Did not reach the stop in time	停止位置に間に合わず
 Did you know this station was taken down at the old Yangmei station on the main line and put back up here in 1930? With more people coming by train, the shops out front are getting busier too.	この駅舎、もとは本線の楊梅駅にあったのを解体して、1930年にここへ建て直したって知ってました？列車で来る人が増えて、駅前の店もにぎやかになってきましたよ。
 Diesel railcar recordings	気動車の録音
@@ -464,6 +465,7 @@ Finish	完了
 Finish Line · {0} stations	路線を完成 · {0}駅
 Finland	フィンランド
 Finland's double-deck intercity trains have new 3D models, with a curved cab on the control car, recessed windows and doors that open at stations.	フィンランドの2階建てインターシティが新しい3Dモデルになりました。制御車の先頭部がなめらかな丸みを帯び、窓に奥行きがつき、駅ではドアが外へせり出してから横に開きます。
+Finland's night trains have a new 3D model of the double-deck sleeping car, with recessed windows lit on both decks at night and doors that open at stations.	フィンランドの夜行列車の2階建て寝台車が新しい3Dモデルになりました。窓に奥行きがつき、夜は上下両方の階の窓に明かりがともり、駅ではドアが外へせり出してから横に開きます。
 Finnish Meteorological Institute open data	フィンランド気象研究所オープンデータ
 Finnish Meteorological Institute open data, CC BY 4.0: daily precipitation at Rovaniemi airport, 1998–2020, and lightning within 10 km of the town, 2011–2020, counted by month.	フィンランド気象研究所オープンデータ、CC BY 4.0：ロヴァニエミ空港の日降水量（1998〜2020年）と、市から10km以内の落雷（2011〜2020年）を月別に集計。
 Finnish houses and blocks of flats on the 3D map keep the same roof height as you zoom out, instead of jumping taller or shorter.	3D地図のフィンランドの木造住宅とアパートは、ズームアウトしても屋根の高さが変わらなくなりました。
@@ -1266,6 +1268,7 @@ Kansai International and Osaka Itami airports are now open on the Kansai map: fl
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
 Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
 Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.	関西に追加：奈良・法隆寺西院伽藍、西大寺境内全域、そして道路上層・鉄道下層の関西国際空港連絡橋。
+Kansai adds Nijo Castle, Otori Taisha, the Kyoto Railway Museum, the Torikai Shinkansen depot, Sojiji, Nagai stadium, the Hyogo art museum and a brewery in Suita.	関西に二条城、大鳥大社、京都鉄道博物館、鳥飼の新幹線車両基地、総持寺、長居陸上競技場、兵庫県立美術館、吹田のビール工場が加わりました。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has 75 sights to serve, from Osaka Castle to Kiyomizu-dera and Nara. The station passport and its local food are easier to find in Achievements and Goals.	京阪神に大阪城・清水寺・東大寺など75か所の観光名所が加わりました。「駅スタンプ帳と沿線グルメ」も実績と目標からすぐ見つかります。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
@@ -1418,6 +1421,7 @@ Kyushu Shinkansen	九州新幹線
 Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）
 Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
+Kyushu adds Usuki Castle, the Shin-Aso Bridge, the Mizuki earthwork and Tsuno Shrine; Hong Kong adds Fung Ying Seen Koon, Nina Tower, Tsang Tai Uk, the Kwai Tsing terminals and Kat Hing Wai.	九州に臼杵城跡、新阿蘇大橋、水城跡、都農神社、香港に蓬瀛仙館、如心広場、曾大屋、葵青コンテナターミナル、吉慶囲が加わりました。
 Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.	九州に新鳥栖・新下関・宮崎空港・日向市・新水前寺の5つの専用3D駅舎を追加しました。
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi on the 3D map: rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji and Suwa Shrine, plus Tokuyama Station.	九州・山口の3Dマップ：熊本城と水前寺成趣園を全面刷新し、長崎の崇福寺と諏訪神社、山口の徳山駅と駅前図書館を追加しました。

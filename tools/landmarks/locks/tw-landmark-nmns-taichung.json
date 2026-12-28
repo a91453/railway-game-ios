@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-nmns-taichung: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-nmns-taichung" : {
+      "hash" : "d1e6881052648241",
+      "triangles" : 8496
+    },
+    "tw-landmark-nmns-taichung-far" : {
+      "hash" : "fc9aa41bf947da84",
+      "triangles" : 3816
+    }
+  }
+}

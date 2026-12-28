@@ -218,8 +218,12 @@ extension Map3DSceneMemoryTests {
         // it, and a link road level with its main road while it lies on
         // it, 260 (from 268: two decks 44 → 36, a deck and the ground
         // 49 → 48, ramps 175 → 176).
-        XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 262, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        // Decision 2342 (LINK-ON-LINK): a link road level with the link or
+        // the main road it lies on, 228 (from 246: two decks 36 → 20, a
+        // deck and the ground 45 → 43, ramps 165).
+        XCTAssertLessThanOrEqual(kinds[.decks] ?? 0, 22, "\(kinds[.decks] ?? 0) sites where two decks meet 0.5–4.5 m apart")
+        XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 45, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
+        XCTAssertLessThanOrEqual(all.count, 230, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

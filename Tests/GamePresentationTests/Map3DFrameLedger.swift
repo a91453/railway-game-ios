@@ -150,12 +150,13 @@ struct Map3DFrameLedger: Codable, Equatable {
         var props: [Map3DInstance]
         var signs: [Map3DSign]
         var farLevels: [Map3DFarDetail.Counts]
+        var farGround: Map3DMesh
 
         init(_ chunk: Map3DScene.Chunk) {
             (column, row, minimum, maximum, coarse) = (chunk.column, chunk.row, chunk.minimum, chunk.maximum, chunk.coarse)
             (mesh, baseIndexCount, far, farBoxes) = (chunk.mesh, chunk.baseIndexCount, chunk.far, chunk.farBoxes)
             (close, standIn, shadows, facade) = (chunk.close, chunk.standIn, chunk.shadows, chunk.facade)
-            (props, signs, farLevels) = (chunk.props, chunk.signs, chunk.farLevels)
+            (props, signs, farLevels, farGround) = (chunk.props, chunk.signs, chunk.farLevels, chunk.farGround)
         }
 
         var key: String { "\(column),\(row)" }
@@ -194,7 +195,7 @@ struct Map3DFrameLedger: Codable, Equatable {
             let da = distance(chunks[seen[a].source]), db = distance(chunks[seen[b].source])
             return da != db ? da < db : seen[a].source < seen[b].source
         }
-        let costs = nearest.map { Self.cost(chunks[seen[$0].source], detailed: seen[$0].detailed, level: seen[$0].level, models: models) }
+        let costs = nearest.map { Self.cost(chunks[seen[$0].source], detailed: seen[$0].detailed, level: seen[$0].level, distance: camera.distance, models: models) }
         let shares = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: nil))
         for (place, share) in zip(nearest, shares) where share != .whole {
             seen[place].share = share
@@ -218,8 +219,12 @@ struct Map3DFrameLedger: Codable, Equatable {
         // close detail (267), street fronts (610), and the city past the
         // ground: the kit buildings' stand-ins, or afar the simplified city.
         for place in drawn {
-            let s = seen[place], chunk = chunks[s.source], afar = chunk.farLevels[s.level], level = s.detailed ? -1 : s.level
-            add("chunks", chunk.key, "mesh", level: level, mesh: chunk.mesh, count: s.detailed ? chunk.mesh.indices.count : afar.base)
+            let s = seen[place], chunk = chunks[s.source], level = s.detailed ? -1 : s.level
+            let afar = Map3DFarDetail.drawn(chunk.farLevels[s.level], distance: camera.distance)
+            let range = s.detailed ? 0..<chunk.mesh.indices.count : afar.baseRange
+            add("chunks", chunk.key, "mesh", level: level, mesh: chunk.mesh, count: range.count, from: range.lowerBound)
+            // Decision 2348: afar, its simple ground in place of the first of them.
+            if !s.detailed { add("chunks", chunk.key, "farGround", level: level, mesh: chunk.farGround, count: afar.farGround) }
             if s.closeUp { add("chunks", chunk.key, "close", level: level, mesh: chunk.close, count: chunk.close.indices.count) }
             if s.frontsUp { add("chunks", chunk.key, "facade", level: level, mesh: chunk.facade, count: chunk.facade.indices.count) }
             if s.detailed, !s.closeUp {
@@ -302,9 +307,9 @@ struct Map3DFrameLedger: Codable, Equatable {
 
     /// Decision 711's cost of a chunk, as `Map3DMetalView`'s `Chunk.cost`
     /// works it out (an empty mesh is one the app has no buffer for).
-    static func cost(_ chunk: Source, detailed: Bool, level: Int, models: Map3DModelPack?) -> Map3DSceneBudget.Cost {
-        let afar = chunk.farLevels[level]
-        let ground = afar.base / 3
+    static func cost(_ chunk: Source, detailed: Bool, level: Int, distance: Float, models: Map3DModelPack?) -> Map3DSceneBudget.Cost {
+        let afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: distance)
+        let ground = afar.baseTriangles
         let simplified = ground + (chunk.far.isEmpty ? 0 : afar.far / 3) + (chunk.farBoxes.isEmpty ? 0 : afar.boxTriangles)
             + (chunk.shadows.isEmpty ? 0 : afar.shadows / 3)
         guard detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }

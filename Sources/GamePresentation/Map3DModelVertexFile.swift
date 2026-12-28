@@ -169,6 +169,32 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         }
     }
 
+    /// Decision 2361: packs vertices and writes them a piece at a time, so
+    /// a model's packed bytes are never all in memory, let alone twice
+    /// (packed, then copied to be written). The bytes are the same.
+    struct PackedPieces {
+        /// The most vertices packed at once: 128 KB.
+        static let most = 4_096
+        /// Used again for every piece.
+        private var piece: [Map3DPackedVertex] = []
+
+        init() { piece.reserveCapacity(Self.most) }
+
+        /// Gives `vertices`' packed bytes to `write`, in order; how many
+        /// there were. The bytes are only there while `write` runs.
+        mutating func write(_ vertices: [Map3DVertex], to write: (UnsafeRawBufferPointer) throws -> Void) rethrows -> Int {
+            var first = 0
+            while first < vertices.count {
+                let end = min(first + Self.most, vertices.count)
+                piece.removeAll(keepingCapacity: true)
+                for index in first ..< end { piece.append(Map3DPackedVertex(vertices[index])) }
+                try piece.withUnsafeBytes(write)
+                first = end
+            }
+            return vertices.count * MemoryLayout<Map3DPackedVertex>.stride
+        }
+    }
+
     fileprivate static let prefix = "map3d-models-p32-"
     private static let legacyPrefix = "map3d-models-"
 
@@ -200,6 +226,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         private var ranges: [Range<Int>] = []
         private var offset = 0
         private var name = KeptName()
+        private var pieces = PackedPieces()
 
         /// How many models have been written.
         public var count: Int { ranges.count }
@@ -230,17 +257,16 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         @discardableResult
         public func append(_ vertices: [Map3DVertex]) -> Bool {
             guard let handle else { return false }
-            let packed = Map3DPackedVertex.pack(vertices)
-            let bytes = packed.withUnsafeBytes { Data($0) }
+            let count: Int
             do {
-                try handle.write(contentsOf: bytes)
+                count = try pieces.write(vertices) { try handle.write(contentsOf: $0) }
             } catch {
                 abandon()
                 return false
             }
             name.add(vertices)
-            ranges.append(offset ..< offset + bytes.count)
-            offset += bytes.count
+            ranges.append(offset ..< offset + count)
+            offset += count
             return true
         }
 
@@ -281,13 +307,12 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
         var ranges: [Range<Int>] = []
         ranges.reserveCapacity(pack.models.count)
         var offset = 0
+        var pieces = PackedPieces()
         do {
             for model in pack.models {
-                let packed = Map3DPackedVertex.pack(model.vertices)
-                let bytes = packed.withUnsafeBytes { Data($0) }
-                try handle.write(contentsOf: bytes)
-                ranges.append(offset ..< offset + bytes.count)
-                offset += bytes.count
+                let count = try pieces.write(model.vertices) { try handle.write(contentsOf: $0) }
+                ranges.append(offset ..< offset + count)
+                offset += count
             }
             try handle.synchronize()
             try handle.close()
@@ -335,7 +360,7 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
 ///
 /// It holds what the app keeps once the vertices are in the files: the
 /// pack without them (``Map3DModelPack/Slim``: names, vertex counts,
-/// bounds, lamps, signs, door rigs), where each model's vertices are in
+/// bounds, lamps, door rigs), where each model's vertices are in
 /// the models' file and each door mesh's in the doors' file, the glass
 /// the transparent pass sorts, the glow spots and the closed models.
 ///
@@ -349,8 +374,9 @@ public final class Map3DModelVertexFile: @unchecked Sendable {
 /// - each file is there and exactly as long as its layout says, and each
 ///   model's bytes are its vertex count's.
 public struct Map3DModelManifest: Codable, Sendable {
-    /// What this build writes and reads.
-    public static let currentVersion = 1
+    /// What this build writes and reads. 2: the pack is kept without the
+    /// cab cars' signs (decision 2352).
+    public static let currentVersion = 2
     /// The manifest's name in the models' directory. Not one
     /// ``Map3DModelVertexFile`` removes as another pack's file.
     public static let fileName = "map3d-manifest.plist"

@@ -69,10 +69,12 @@ extension GameSession {
 
     /// Chooses `button`: its tool, and for the building tool the mode it
     /// stands for. A button chosen again stays chosen. The Transit tool opens
-    /// on what it put down last, a cable car too (decision 2303).
+    /// on what it put down last, a cable car too (decisions 2303, 2356).
     public func choose(_ button: BuildToolbarButton) {
         guard !isChosen(button) else { return }
-        if button == .bus, networkMode == .cableway { return setFeederMode(.cableways) }
+        if button == .bus, lastFeederMode == .cableways, feederModes.contains(.cableways) {
+            return setFeederMode(.cableways)
+        }
         // From the cable car back to laying track, the same tool.
         if button == .network, networkMode == .cableway { setNetworkMode(.build) }
         selectTool(button.tool)

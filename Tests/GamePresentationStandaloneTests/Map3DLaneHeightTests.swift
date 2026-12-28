@@ -78,4 +78,60 @@ final class Map3DLaneHeightTests: XCTestCase {
         // Nothing is put on the expressway, and nothing found on it.
         XCTAssertEqual(try XCTUnwrap(roads.nearest(to: Map3DPoint(50, 0, 0.2), within: 40)).point.y, 5, accuracy: 0.01)
     }
+
+    /// Decision 2358: a street that ends at the mouth of a ramp 9 m over it
+    /// (Rovaniemi, at the E75): a way from it onto the ramp steps up there,
+    /// as the road drawn does. Every metre it is at the street's height or
+    /// the ramp's, and it steps once.
+    func testAWayStepsFromOneRoadToAnotherAndIsNeverBetweenThem() throws {
+        let street = try lane([Map3DPoint(0, 5, 0), Map3DPoint(100, 5, 0), Map3DPoint(100, 14, 0)])
+        let ramp = try lane([Map3DPoint(100, 14, 0), Map3DPoint(200, 14, 0)])
+        for spacing: Float in [16, 7, 1] {
+            let way = stride(from: Float(0), through: 200, by: spacing).map { Map3DPoint($0, 0, 0) }
+            let laid = try XCTUnwrap(Map3DBuses.RoadIndex(lanes: [street, ramp], near: way).laid(way))
+            var line: [Map3DPoint] = []
+            for (index, point) in way.enumerated() { line += laid.between[index] + [Map3DPoint(point.x, laid.heights[index], point.z)] }
+            let path = try XCTUnwrap(try XCTUnwrap(Map3DStreetLife.Path(line)).shifted(2))
+            var steps = 0, before: Float?
+            for at in stride(from: Float(0), through: path.length, by: 0.5) {
+                let on = path.at(at).point
+                XCTAssertTrue(abs(on.y - 5) < 0.01 || abs(on.y - 14) < 0.01, "\(spacing) m apart, \(at) m along: \(on.y)")
+                XCTAssertEqual(on.z, 2, accuracy: 0.01, "it keeps to its side")
+                XCTAssertTrue(on.y < 6 ? on.x < 103 : on.x > 97, "the step is where the roads meet: \(on)")
+                if let before, abs(on.y - before) > 1 { steps += 1 }
+                before = on.y
+            }
+            XCTAssertEqual(steps, 1)
+        }
+    }
+
+    /// Decision 2358: a way to a piece of a lane so short that its ends are
+    /// one node, and one over a leap of 2 m, whose two heights are.
+    func testAWayEndsOnAShortPieceAndCrossesASmallLeap() throws {
+        let short = try lane([Map3DPoint(0, 5, 0), Map3DPoint(50, 5, 0), Map3DPoint(50.1, 5, 0), Map3DPoint(100, 5, 0), Map3DPoint(100, 7, 0),
+                              Map3DPoint(150, 7, 0)])
+        let points = [Map3DPoint(0, 0, 0), Map3DPoint(150, 0, 0)]
+        let roads = Map3DBuses.RoadIndex(lanes: [short], near: points)
+        for x: Float in [50.05, 100, 100.05, 140] {
+            let from = try XCTUnwrap(roads.nearest(to: points[0], within: 1)), to = try XCTUnwrap(roads.nearest(to: Map3DPoint(x, 0, 0), within: 1))
+            let way = try XCTUnwrap(roads.way(from: from, to: to, longest: 200), "to \(x) m")
+            let length = zip(way, way.dropFirst()).reduce(Float(0)) { $0 + Map3DPoint($1.1.x - $1.0.x, 0, $1.1.z - $1.0.z).length }
+            XCTAssertEqual(length, x, accuracy: 0.6, "to \(x) m")
+        }
+    }
+
+    /// Decision 2358: a way out of one lane, across a main road 0.6 m higher
+    /// and on in another lane: on the main road from kerb to kerb, though it
+    /// runs square across the way and the lanes along it (Rovaniemi, 0.59 m
+    /// into the road).
+    func testAWayAcrossAMainRoadIsOnItFromKerbToKerb() throws {
+        let west = try lane([Map3DPoint(0, 5.6, 0), Map3DPoint(40, 5.6, 0)]), east = try lane([Map3DPoint(54, 5, 0), Map3DPoint(100, 5, 0)])
+        let main = try lane([Map3DPoint(47, 5.6, -100), Map3DPoint(47, 5.6, 100)])
+        let way = stride(from: Float(0), through: 100, by: 1).map { Map3DPoint($0, 0, 0) }
+        let laid = try XCTUnwrap(Map3DBuses.RoadIndex(lanes: [west, main, east], near: way).laid(way))
+        // The lanes here are 4 m to a side: the main road alone from 44 to
+        // 50 m, under both it and the lane beyond to 51 m.
+        for (point, height) in zip(way, laid.heights) where point.x < 50 { XCTAssertEqual(height, 5.6, accuracy: 0.01, "\(point.x) m") }
+        for (point, height) in zip(way, laid.heights) where point.x >= 52 { XCTAssertEqual(height, 5, accuracy: 0.01, "\(point.x) m") }
+    }
 }

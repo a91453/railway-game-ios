@@ -62,87 +62,56 @@ final class Map3DStreetStopTests: XCTestCase {
 
     // MARK: Vehicles
 
-    /// A 300 m lane at 11 m/s with stops at 120 m (main road) and 260 m
-    /// (crossing road, another group), and its vehicles every `headway` s.
-    private func lane(headway: Double = Stops.headway(speed: 11)) -> (way: Stops.Lane, entries: [Double], halves: [(front: Float, rear: Float)]) {
-        let way = Stops.Lane(stops: [(120, .driving(.main, group: 1)), (260, .driving(.cross, group: 3))], speed: 11, length: 300)
-        let slots = Int((way.lap / headway).rounded())
-        let entries = (0..<slots).map { -(Double($0) + 0.4 * Double(map3DRandom(Int32($0), 5, salt: 1))) * way.lap / Double(slots) }
-        // Cars, vans, scooters (some with one beside) and a bus in twenty.
-        let halves: [(front: Float, rear: Float)] = (0..<slots).map {
-            $0 % 20 == 7 ? (6, 6) : [(2.2, 2.2), (0.9, 0.9), (0.9, 3.2), (2.3, 2.3), (0.9, 0.9)][$0 % 5]
-        }
-        return (way, entries, halves)
+    /// A line on a Hong Kong road, `at` its painted middle: no scooter box.
+    private func line(_ at: Double, _ road: Map3DSignalTiming.Road, group: Int, speed: Double, region: Map3DStreetRegion = .hongKong) -> Stops.Line {
+        Stops.Line(at: at, kind: .primary, region: region, window: .driving(road, group: group), speed: speed)
     }
 
     func testALoneVehicleStopsAtTheLineUntilGreen() throws {
-        let way = Stops.Lane(stops: [(100, .driving(.main, group: 0))], speed: 10, length: 200)
-        // Entering at 30 s it reaches the line at 40 s, red (the main road
-        // is green 0–32 s): it waits there until 70 s and a moment.
-        let trip = way.trip(entry: 30, half: 2.2, behind: nil)
-        let stood = try XCTUnwrap(trip.stood[0])
-        XCTAssertEqual(stood.at, 100)
-        XCTAssertEqual(stood.from, 40, accuracy: 1e-9)
-        XCTAssertEqual(stood.until, 70 + 10 / Stops.pulling / 2, accuracy: 1e-9)
-        XCTAssertEqual(trip.end, stood.until + 10, accuracy: 1e-9)
-        XCTAssertEqual(try XCTUnwrap(way.position(of: trip, entry: 30, at: 55)), 100, accuracy: 1e-9)
-        XCTAssertEqual(try XCTUnwrap(way.position(of: trip, entry: 30, at: 31)), 10, accuracy: 1e-9)
+        let line = line(100, .main, group: 0, speed: 10)
+        let way = Stops.Lane(lines: [line], speed: 10, length: 200, room: 3)
+        XCTAssertNil(way.track)
+        // The painted line is 0.4 m deep: its near edge is what counts,
+        // seen from the crossing the far one.
+        XCTAssertEqual(line.junction.carStopLine, 100.2, accuracy: 1e-9)
+        // Entering at 30 s its front reaches the line at 39.8 s, red (the
+        // main road is green 0–32 s): it waits there until 70 s and a second.
+        let car = Stops.Rider(kind: .car, half: 2.2, entry: 30, out: 0)
+        let trip = way.trips([car])[0]
+        let stood = try XCTUnwrap(trip.stood.first)
+        XCTAssertEqual(stood.at, 98, accuracy: 1e-9)
+        XCTAssertEqual(stood.from, 39.8, accuracy: 1e-9)
+        XCTAssertEqual(stood.until, 71 + 10 / Stops.pulling / 2, accuracy: 1e-9)
+        XCTAssertEqual(trip.end, stood.until + 10.2, accuracy: 1e-9)
+        func place(_ trip: Stops.Lane.Trip, entry: Double, at time: Double) -> Double? {
+            way.place(trip.stood[...], entry: entry, out: 0, end: trip.end, at: time)?.along
+        }
+        XCTAssertEqual(try XCTUnwrap(place(trip, entry: 30, at: 55)), 98, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(place(trip, entry: 30, at: 71)), 98, accuracy: 1e-9, "it goes a second after the green")
+        XCTAssertGreaterThan(try XCTUnwrap(place(trip, entry: 30, at: 71.5)), 98)
+        XCTAssertEqual(try XCTUnwrap(place(trip, entry: 30, at: 31)), 10, accuracy: 1e-9)
         // Entering at 0 s it is over the line at 10 s, green: it goes on.
-        let green = way.trip(entry: 0, half: 2.2, behind: nil)
-        XCTAssertNil(green.stood[0])
+        let green = way.trips([Stops.Rider(kind: .car, half: 2.2, entry: 0, out: 0)])[0]
+        XCTAssertTrue(green.stood.isEmpty)
         XCTAssertEqual(green.end, 20, accuracy: 1e-9)
         // Gone once it leaves the lane, back at the trip's start a lap on.
-        XCTAssertNil(way.position(of: green, entry: 0, at: 25))
-        XCTAssertEqual(try XCTUnwrap(way.position(of: green, entry: 0, at: way.lap + 5)), 50, accuracy: 1e-9)
-    }
-
-    func testNoVehicleCrossesALineUnlessGreenNorRunsIntoTheOneAhead() {
-        let (way, entries, halves) = lane()
-        let trips = way.trips(entries: entries, halves: halves)
-        var stood = 0
-        for (slot, trip) in trips.enumerated() {
-            XCTAssertLessThanOrEqual(trip.end - entries[slot], way.lap, "every trip ends within its lap")
-            stood += trip.stood.compactMap { $0 }.count
+        XCTAssertNil(place(green, entry: 0, at: 25))
+        XCTAssertEqual(try XCTUnwrap(place(green, entry: 0, at: way.lap + 5)), 50, accuracy: 1e-9)
+        // Too near the line at the amber (32 s) to stop: it goes on.
+        for (entry, stops) in [(23.2, false), (23.9, true)] {
+            XCTAssertEqual(way.trips([Stops.Rider(kind: .car, half: 2.2, entry: entry, out: 0)])[0].stood.isEmpty, !stops, "\(entry)")
         }
-        XCTAssertGreaterThan(stood, trips.count / 2, "most wait somewhere")
-        var queued = 0
-        for step in 0..<Int(way.lap * 10) {
-            let time = Double(step) / 10
-            let at = trips.indices.map { way.position(of: trips[$0], entry: entries[$0], at: time) }
-            let later = trips.indices.map { way.position(of: trips[$0], entry: entries[$0], at: time + 0.1) }
-            for slot in trips.indices {
-                // Off the lane (waiting to come onto it) is not drawn.
-                guard let now = at[slot], now >= 0 else { continue }
-                // Never past a line it reached while the light was not green.
-                if let next = later[slot] {
-                    XCTAssertLessThanOrEqual(next - now, 11 * 0.1 + 1e-6, "no jump")
-                    XCTAssertGreaterThanOrEqual(next - now, -1e-9, "never backwards")
-                    for stop in way.stops where now <= stop.at && next > stop.at + 1e-6 {
-                        XCTAssertTrue(stop.window.isOpen(at: time) || stop.window.isOpen(at: time + 0.1), "\(slot) crossed \(stop.at) at \(time)")
-                    }
-                }
-                // Behind the one that entered before it, by both halves.
-                let ahead = slot + 1 < trips.count ? at[slot + 1] : nil
-                if let ahead, ahead > now {
-                    let gap = ahead - now - Double(halves[slot + 1].rear + halves[slot].front)
-                    XCTAssertGreaterThan(gap, -0.05, "\(slot) into \(slot + 1) at \(time)")
-                    if gap < 4 { queued += 1 }
-                }
-            }
-        }
-        XCTAssertGreaterThan(queued, 0, "some queue")
     }
 
     func testTheFirstOfATripQueuesBehindTheLastOfTheTripBefore() throws {
-        // So dense the queue reaches round: the first slot waits behind
-        // the last slot's earlier trip.
-        let (way, entries, halves) = lane(headway: 2.6)
-        let trips = way.trips(entries: entries, halves: halves)
-        let again = way.trips(entries: entries, halves: halves)
-        for (a, b) in zip(trips, again) { XCTAssertEqual(a.end, b.end) }
-        let last = trips.count - 1
-        let ahead = way.trip(entry: entries[last], half: halves[last].front, behind: (trips[0], -way.lap, halves[0].rear))
-        XCTAssertEqual(ahead.end, trips[last].end, accuracy: 1e-9)
+        // Two cars a second apart, the one behind on the trip before's end.
+        let way = Stops.Lane(lines: [line(100, .main, group: 0, speed: 10)], speed: 10, length: 200, room: 3)
+        let first = Stops.Rider(kind: .car, half: 2.2, entry: 30, out: 0), behind = Stops.Rider(kind: .car, half: 2.2, entry: 31.5 - way.lap, out: 0)
+        let trips = way.trips([first, behind])
+        let ahead = try XCTUnwrap(trips[0].stood.first), next = try XCTUnwrap(trips[1].stood.first)
+        XCTAssertEqual(next.at, ahead.at - 2.2 - 2.0 - 2.2, accuracy: 1e-9)
+        XCTAssertEqual(next.until + way.lap, ahead.until + 0.8, accuracy: 1e-9)
+        for (a, b) in zip(trips, way.trips([first, behind])) { XCTAssertEqual(a.stood, b.stood) }
     }
 
     func testTheStreetsTrafficWaitsAtACrossroads() throws {

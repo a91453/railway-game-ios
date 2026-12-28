@@ -60,7 +60,9 @@ extension GameSession {
     /// Chooses what the Transit tool puts down. What was picked for another
     /// of its modes is let go; the one already chosen keeps its own.
     public func setFeederMode(_ mode: FeederMode) {
-        guard mode != feederMode, feederModes.contains(mode) else { return }
+        guard feederModes.contains(mode) else { return }
+        lastFeederMode = mode
+        guard mode != feederMode else { return }
         if let busMode = mode.busMode {
             selectTool(.bus)
             setBusMode(busMode)

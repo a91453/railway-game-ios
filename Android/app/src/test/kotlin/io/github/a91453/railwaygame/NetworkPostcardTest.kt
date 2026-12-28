@@ -14,6 +14,7 @@ import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel.Badge
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel.Figure
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel.Highlight
+import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel.LegendEntry
 import io.github.a91453.railwaygame.ui.panels.NetworkPostcardModel.Postmark
 import io.github.a91453.railwaygame.ui.panels.PostcardPaper
 import io.github.a91453.railwaygame.ui.panels.buildNetworkPostcardModel
@@ -316,6 +317,32 @@ class NetworkPostcardTest {
         assertEquals(1 to "+1", shown(NetworkPostcardInput(lines = listOf(Line(-1, " "), Line(2, "紅線")))))
     }
 
+    @Test
+    fun thePostersKeySaysHowManyLinesItLeavesOut() {
+        fun key(input: NetworkPostcardInput, slots: Int) = build(input).legendEntries(slots).map {
+            when (it) {
+                is LegendEntry.Line -> it.badge.code
+                is LegendEntry.More -> it.text
+            }
+        }
+        val six = NetworkPostcardInput(lines = lines(6))
+        assertEquals(listOf("C1", "C2", "C3", "C4", "C5", "C6"), key(six, 6))
+        assertEquals(listOf("C1", "C2", "C3", "+3"), key(six, 4))
+        assertEquals(listOf("C1", "C2", "C3", "+6"), key(NetworkPostcardInput(lines = lines(9)), 4))
+        assertEquals(listOf("C1", "C2", "C3", "C4", "C5", "+4"), key(NetworkPostcardInput(lines = lines(9)), 6))
+        assertEquals("one that cannot be named", listOf("C2", "+1"), key(NetworkPostcardInput(lines = listOf(Line(-1, " "), Line(2, "紅線", "C2"))), 2))
+        assertEquals(emptyList<String>(), key(six, 0))
+        assertEquals("nothing to name takes no place", 0, build(NetworkPostcardInput(lineCount = 10)).legendCount)
+        assertEquals(listOf(6, 6, 1), listOf(6, 9, 1).map { build(NetworkPostcardInput(lines = lines(it))).legendCount })
+    }
+
+    @Test
+    fun aCardWithNoLineHasNoDiagramToTellOf() {
+        assertNull(build().mapLabel)
+        assertEquals("路線圖", build(full).mapLabel)
+        assertFalse("the picture sent along shows it", "路線圖" in build(full).shareCaption())
+    }
+
     // The network's records
 
     @Test
@@ -407,7 +434,7 @@ class NetworkPostcardTest {
     fun aScreenReaderIsToldWhatTheCardShows() {
         val some = full.copy(totalRiders = 0, trackMetres = 0.0, stations = 0, trains = 0, lineCount = 9, extremes = records.copy(span = null, hub = null, mostStations = null))
         assertEquals(
-            "山線鐵道，路網明信片，台北，第 12 天，昨日旅客 12,345 人次，9 條路線，BL 藍線，R 紅線，+7，最長的路線：藍線（28.2 公里），© OpenStreetMap，測試鐵道",
+            "山線鐵道，路網明信片，台北，第 12 天，路線圖，昨日旅客 12,345 人次，9 條路線，BL 藍線，R 紅線，+7，最長的路線：藍線（28.2 公里），© OpenStreetMap，測試鐵道",
             build(some).spokenText,
         )
         assertEquals("My Railway, Network Postcard, Run your first passenger line to set your network's records., Railway Game", build(language = ENGLISH).spokenText)
@@ -419,7 +446,7 @@ class NetworkPostcardTest {
     @Test
     fun theWordsAreIosOwn_andTheJapaneseItsTables() {
         val folder = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation")
-        val swift = listOf("NetworkPostcard.swift", "NetworkExtremes.swift", "FinanceHistory.swift").joinToString("\n") { folder.resolve(it).readText() } +
+        val swift = listOf("NetworkPostcard.swift", "PostcardSchematicPoster.swift", "NetworkExtremes.swift", "FinanceHistory.swift").joinToString("\n") { folder.resolve(it).readText() } +
             StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Views/PostcardView.swift").readText()
         val japanese = folder.resolve("Translations").listFiles()!!.filter { it.name.startsWith("Japanese_") }.flatMap { it.readLines() }.toSet()
 
@@ -428,7 +455,7 @@ class NetworkPostcardTest {
             val one = build(NetworkPostcardInput(stations = 1, lines = lines(1)), language)
             // iOS has no figure of every rider or of the trains.
             val figures = listOf(0, 2, 3, 4).map { card.figures[it].label } + one.figures.map { it.label }
-            listOf(card.title, card.subtitle, card.shareLabel, card.highlightsTitle, build(language = language).emptyNote!!) + figures +
+            listOf(card.title, card.subtitle, card.shareLabel, card.highlightsTitle, build(language = language).emptyNote!!, card.mapLabel!!, card.emptyMapNote) + figures +
                 card.highlights.map { it.title } +
                 build(full.copy(extremes = NetworkExtremes(mostStations = records.mostStations)), language).highlights.map { it.title }
         }
@@ -467,6 +494,7 @@ class NetworkPostcardTest {
                 assertTrue("$ink on $ground: $ratio", ratio >= TEXT_MIN_CONTRAST)
             }
         }
+        for (paper in listOf(PostcardPaper.Light, PostcardPaper.Dark)) assertTrue(contrastRatio(paper.ink, paper.marker) >= TEXT_MIN_CONTRAST)
         assertTrue(contrastRatio(PostcardPaper.Light.paper, Color.Black) > contrastRatio(PostcardPaper.Dark.paper, Color.Black))
     }
 
@@ -478,6 +506,7 @@ class NetworkPostcardTest {
         assertTrue(card.contains("if (onShare != null)") && card.contains("if (onOpenExtremes != null)"))
         val face = source.substringAfter("private fun PostcardFace(")
         assertTrue(face.contains("contentDescription = model.spokenText"))
+        assertTrue("what is under the card is read out with it, not twice", "clearAndSetSemantics {}" in face.substringAfter("private fun PostcardDetails("))
         assertFalse("a picture has nothing to press", face.contains("AlongActionButton") || face.contains("clickable"))
     }
 }

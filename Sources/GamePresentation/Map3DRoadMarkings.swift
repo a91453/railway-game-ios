@@ -21,7 +21,7 @@ import GameCore
 // "the rules" below). The zebra's bars 0.4 m with 0.4 m between (第 185
 // 條: 40 cm, 40–80 cm apart), standing 3 m back from the crossing road's
 // kerb (3–5 m); a scooter box (機車停等區, 第 174-2 條) between the stop
-// line and the crossing on the wider roads; a two-stage turn box (機車待
+// line and the crossing; on the wider roads a two-stage turn box (機車待
 // 轉區, 第 191 條) in the corner before the crossing; and the kerb lines
 // (第 168、169 條): red (no stopping) along the trunk and primary roads
 // and within 10 m of a junction, yellow (no parking) along the others.
@@ -163,14 +163,18 @@ struct Map3DRoadMarkings {
     /// (第 185 條: bars 40 cm, 40–80 cm apart).
     static let crosswalkPitch = 0.8
     /// Decision 447: the scooter box (第 174-2 條: 2.5–6 m deep, its cross
-    /// lines 20 cm, its sides 10 or 15 cm) on an arm at least this wide
-    /// each way (a secondary road's 8 m and up).
-    static let scooterBoxDepth = 3.0
+    /// lines 20 cm, its sides 10 or 15 cm). Decision 2351: as deep as two
+    /// rows of scooters with the stop line behind it, and on the arms the
+    /// queue has one on
+    /// (``Map3DTrafficSignalQueue/hasScooterBox(_:isRamp:in:)``).
+    static let scooterBoxDepth = 4.0
     static let scooterBoxFront = 0.2
     static let scooterBoxSide = 0.15
-    static let scooterBoxHalf = 4.0
     /// Decision 447: the turn box (第 191 條: lines 15 cm, at least 50 cm
-    /// before the crossing), this deep along the arm and at most this wide.
+    /// before the crossing), on an arm at least this wide each way (a
+    /// secondary road's 8 m and up), this deep along it and at most this
+    /// wide.
+    static let turnBoxHalf = 4.0
     static let turnBoxDepth = 2.0
     static let turnBoxWidth = 3.0
     static let turnBoxGap = 0.5
@@ -189,11 +193,24 @@ struct Map3DRoadMarkings {
     /// Decision 596: where an approach's traffic stops for its signal: the
     /// stop line's point on the road's middle line, the way the traffic
     /// goes (toward the junction), its road and its junction's group.
+    /// Decision 2351: and its road's class, which the scooter box goes by.
     struct Stop {
         let point: Map3DBaseMap.Point
         let along: Map3DBaseMap.Point
         let road: Map3DSignalTiming.Road
         let group: Int
+        let kind: Map3DBaseMap.RoadKind
+    }
+
+    /// Decision 2351: how far out of a junction an approach's paint is, when
+    /// the crossing roads' kerbs are `clear` metres out: the crossing's
+    /// middle, the first line before it (the scooter box's front, or the
+    /// cars' stop line where there is none) and the middle of the cars' stop
+    /// line, behind the box where the approach is `boxed`.
+    static func approach(clear: Double, boxed: Bool) -> (crosswalk: Double, front: Double, stop: Double) {
+        let crosswalk = clear + kerbGap + crosswalkDepth / 2
+        let front = crosswalk + crosswalkDepth / 2 + stopGap
+        return (crosswalk, front, front + (boxed ? scooterBoxDepth : 0) + stopDepth / 2)
     }
 
     /// Decision 596: a zebra crossing with signals: its middle on the
@@ -978,13 +995,11 @@ struct Map3DRoadMarkings {
                 if merged && Self.dot(outs[number], outs[other]) > 0.9 { continue }
                 clear = max(clear, crossing.half / sine)
             }
-            let crosswalk = clear + Self.kerbGap + Self.crosswalkDepth / 2
-            // Decision 447: on a wide arm the scooters wait in their box
-            // ahead of the cars' stop line.
-            // Decision 732: none in Hong Kong.
-            let boxed = region.hasScooterBoxes && arm.half >= Self.scooterBoxHalf
-            let front = crosswalk + Self.crosswalkDepth / 2 + Self.stopGap
-            let stop = front + (boxed ? Self.scooterBoxDepth : 0) + Self.stopDepth / 2
+            // Decision 447: the scooters wait in their box ahead of the
+            // cars' stop line. Decision 732: none in Hong Kong. Decision
+            // 2351: where the queue has one.
+            let boxed = Map3DTrafficSignalQueue.hasScooterBox(arm.kind, in: region)
+            let (crosswalk, front, stop) = Self.approach(clear: clear, boxed: boxed)
             let arrow = stop + Self.stopDepth / 2 + Self.arrowGap + Self.arrowLength / 2
             let length = arm.length
             // The centre line stops where the crossing starts.
@@ -1091,7 +1106,8 @@ struct Map3DRoadMarkings {
             // crossing road's kerb and this crossing, by the kerb of the
             // incoming half: where a scooter turning left from the road
             // on its right waits for this road's green.
-            if boxed, outs.indices.contains(where: { $0 != number && abs(Self.dot(outs[$0], outs[number])) < 0.7 }),
+            if region.hasScooterBoxes, arm.half >= Self.turnBoxHalf,
+               outs.indices.contains(where: { $0 != number && abs(Self.dot(outs[$0], outs[number])) < 0.7 }),
                let box = arm.place(crosswalk - Self.crosswalkDepth / 2 - Self.turnBoxGap - Self.turnBoxDepth / 2) {
                 let way = inward(crosswalk - Self.crosswalkDepth / 2 - Self.turnBoxGap - Self.turnBoxDepth / 2, box.out)
                 let width = min(Self.turnBoxWidth, outer - inner), edge = Self.scooterBoxSide
@@ -1127,7 +1143,7 @@ struct Map3DRoadMarkings {
             signals.append(Signal(foot: moved(line.point, right(toward(line.out)), kerb), along: way, road: road, group: group))
             // Decision 596: the traffic coming in waits at the stop line; who
             // crosses here waits at the crossing's ends.
-            stops.append(Stop(point: line.point, along: way, road: road, group: group))
+            stops.append(Stop(point: line.point, along: way, road: road, group: group, kind: arm.kind))
             crossings.append(Crossing(centre: zebra.point, out: zebraOut, half: half, road: road == .main ? .cross : .main, group: group))
             addWalks(arm, crosswalk: crosswalk, kerb: kerb, road: road, group: group)
         }

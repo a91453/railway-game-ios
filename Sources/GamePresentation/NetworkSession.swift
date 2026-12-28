@@ -14,6 +14,7 @@ extension GameSession {
     /// Switches what a tap does with the network tool and forgets what the
     /// previous mode picked. Never changes the world.
     public func setNetworkMode(_ mode: NetworkToolMode) {
+        if mode == .cableway { lastFeederMode = .cableways }
         guard mode != networkMode else { return }
         networkMode = mode
         clearNetworkDraft()
