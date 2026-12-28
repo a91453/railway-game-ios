@@ -613,6 +613,118 @@ final class Map3DMetalView: MTKView {
         }
     }
 
+    /// Decision 2364: a chunk as this frame draws it: its place in ``chunks``
+    /// and plain numbers. A list of them retains nothing, where each copy of
+    /// a ``Chunk`` retains and releases every buffer and array it holds.
+    private struct DrawnChunk {
+        /// Its place in ``chunks``, which stays as it is until the frame's
+        /// commands are handed over.
+        let at: Int
+        let column: Int
+        let row: Int
+        let holdsSkyline: Bool
+        let walksClose: Bool
+        let farLevel: Int
+        /// What the budget gave it last frame (``Chunk/shareWas``).
+        let shareWas: Map3DSceneBudget.Share?
+        // As the camera asks, then as the budget leaves it; ``chunks`` keeps
+        // the camera's own `closeUp` and `frontsUp`, for their margins.
+        var detailed: Bool
+        var closeUp: Bool
+        var frontsUp: Bool
+        var share = Map3DSceneBudget.Share.whole
+    }
+
+    /// Decision 2364: the lists a frame works out, kept from one frame to
+    /// the next so they are not allocated anew. Emptied as each frame ends
+    /// (``letGo()``), so no buffer is held between frames.
+    private struct FrameScratch {
+        var visible: [DrawnChunk] = []
+        var nearestFirst: [(place: Int, distance: Float)] = []
+        var costs: [Map3DSceneBudget.Cost] = []
+        var sharesWere: [Map3DSceneBudget.Share?] = []
+        var visibleNearest: [DrawnChunk] = []
+        var visibleNearestMeta: [(seen: Bool, reveal: Float)] = []
+        var seenChunks: [(chunk: DrawnChunk, afar: Map3DFarDetail.Counts)] = []
+        var cars: [Map3DInstance] = []
+        var openCars: [Map3DInstance] = []
+        var life: [Map3DInstance] = []
+        var waveB1: [Map3DInstance] = []
+        var farBoxes: [Map3DFarBoxBatch.Entry] = []
+        var farBoxSources: [MTLBuffer] = []
+        var propRuns: [Map3DPropBatch.Run] = []
+        var propSources: [MTLBuffer] = []
+        var kitRuns: [Map3DPropBatch.Run] = []
+        var kitSources: [MTLBuffer] = []
+        var landmarks = LandmarkList()
+        var signs: [Map3DSignBatch.Entry] = []
+        var signSources: [MTLBuffer] = []
+        var sourceIDs: [ObjectIdentifier] = []
+        var glowRuns: [(instances: MTLBuffer, offset: Int, model: Int, count: Int)] = []
+        var chunkShadows: [(mesh: IndexedMesh, count: Int)] = []
+        // The sun's shadow map's own, filled while the frame's are in use.
+        var sunSeen: [Int] = []
+        var sunBoxes: [Map3DFarBoxBatch.Entry] = []
+        var sunBoxSources: [MTLBuffer] = []
+        var sunPropRuns: [Map3DPropBatch.Run] = []
+        var sunPropSources: [MTLBuffer] = []
+        var sunKitRuns: [Map3DPropBatch.Run] = []
+        var sunKitSources: [MTLBuffer] = []
+        var sunLandmarks = LandmarkList()
+
+        /// Chunks' landmarks made of a shared mesh, and the buffers they
+        /// are in.
+        struct LandmarkList {
+            var entries: [Map3DLandmarkBatch.Entry] = []
+            var sources: [MTLBuffer] = []
+
+            mutating func letGo() {
+                entries.removeAll(keepingCapacity: true)
+                sources.removeAll(keepingCapacity: true)
+            }
+        }
+
+        mutating func letGo() {
+            visible.removeAll(keepingCapacity: true)
+            nearestFirst.removeAll(keepingCapacity: true)
+            costs.removeAll(keepingCapacity: true)
+            sharesWere.removeAll(keepingCapacity: true)
+            visibleNearest.removeAll(keepingCapacity: true)
+            visibleNearestMeta.removeAll(keepingCapacity: true)
+            seenChunks.removeAll(keepingCapacity: true)
+            cars.removeAll(keepingCapacity: true)
+            openCars.removeAll(keepingCapacity: true)
+            life.removeAll(keepingCapacity: true)
+            waveB1.removeAll(keepingCapacity: true)
+            farBoxes.removeAll(keepingCapacity: true)
+            farBoxSources.removeAll(keepingCapacity: true)
+            propRuns.removeAll(keepingCapacity: true)
+            propSources.removeAll(keepingCapacity: true)
+            kitRuns.removeAll(keepingCapacity: true)
+            kitSources.removeAll(keepingCapacity: true)
+            landmarks.letGo()
+            signs.removeAll(keepingCapacity: true)
+            signSources.removeAll(keepingCapacity: true)
+            sourceIDs.removeAll(keepingCapacity: true)
+            glowRuns.removeAll(keepingCapacity: true)
+            chunkShadows.removeAll(keepingCapacity: true)
+            sunSeen.removeAll(keepingCapacity: true)
+            sunBoxes.removeAll(keepingCapacity: true)
+            sunBoxSources.removeAll(keepingCapacity: true)
+            sunPropRuns.removeAll(keepingCapacity: true)
+            sunPropSources.removeAll(keepingCapacity: true)
+            sunKitRuns.removeAll(keepingCapacity: true)
+            sunKitSources.removeAll(keepingCapacity: true)
+            sunLandmarks.letGo()
+        }
+    }
+    private var scratch = FrameScratch()
+    /// The chunks this frame draws, the nearest first, and their far boxes.
+    private var visibleNearest: [DrawnChunk] { scratch.visibleNearest }
+    private var farBoxes: [Map3DFarBoxBatch.Entry] { scratch.farBoxes }
+    /// Decision 2364: the last frame's uniforms' array, for the next to fill.
+    private var uniformStore: [Float] = []
+
     private let queue: MTLCommandQueue
     /// Decision 1211: compile-time specialized opaque/instanced pipeline matrix
     /// (<= 10 PSOs) keyed by runtime shadow, tap, reflection and street-life needs.
@@ -1439,56 +1551,59 @@ final class Map3DMetalView: MTKView {
             guard let base = bytes.baseAddress else { return }
             encoder.setVertexBytes(base, length: bytes.count, index: 1)
         }
-        let seen = chunks.filter { $0.share != .nothing && Map3DCamera.sees(minimum: $0.minimum, maximum: $0.maximum, through: matrix) }
+        // Decision 2364: by their places in `chunks`, none copied.
+        for at in chunks.indices where chunks[at].share != .nothing
+            && Map3DCamera.sees(minimum: chunks[at].minimum, maximum: chunks[at].maximum, through: matrix) {
+            scratch.sunSeen.append(at)
+        }
         // Map3D phone performance, step 5 (2026-12-03): afar, the
         // simplified city's things under 16 m cast nothing
         // (Map3DSunShadow.farLevel), unless the plan is fine (the highest
         // device tier).
         let fine = sunPlan?.fine == true
-        var shadowBoxSources: [MTLBuffer] = []
-        var shadowBoxEntries: [Map3DFarBoxBatch.Entry] = []
-        for chunk in seen {
+        for at in scratch.sunSeen {
+            let detailed = chunks[at].detailed, share = chunks[at].share
             // Decision 709: from afar, what is too small to see casts
             // nothing; decision 1244: at the chunk's own level.
-            let level = chunk.farLevel
-            let afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
-            let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(level, fine: fine)]
-            let range = chunk.detailed ? 0..<chunk.indexCount : afar.baseRange
+            let level = chunks[at].farLevel
+            let afar = Map3DFarDetail.drawn(chunks[at].farLevels[level], distance: camera.distance)
+            let sunAfar = chunks[at].farLevels[Map3DSunShadow.farLevel(level, fine: fine)]
+            let range = detailed ? 0..<chunks[at].indexCount : afar.baseRange
             // Decision 2348: and its simple ground from afar, as in the frame.
-            let farGround = chunk.detailed ? 0 : afar.farGround
-            for (first, count) in [(range.lowerBound, range.count), (chunk.farGroundStart, farGround)] where count > 0 {
-                encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: chunk.indexType, indexBuffer: chunk.indices,
-                                              indexBufferOffset: first * chunk.indexStride)
+            let farGround = detailed ? 0 : afar.farGround
+            for (first, count) in [(range.lowerBound, range.count), (chunks[at].farGroundStart, farGround)] where count > 0 {
+                encoder.setVertexBuffer(chunks[at].vertices, offset: 0, index: 0)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: chunks[at].indexType, indexBuffer: chunks[at].indices,
+                                              indexBufferOffset: first * chunks[at].indexStride)
                 drawCalls += 1
                 triangles += count / 3
             }
-            if chunk.detailed, let standIn = chunk.standIn {
+            if detailed, let standIn = chunks[at].standIn {
                 encoder.setVertexBuffer(standIn.vertices, offset: 0, index: 0)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: standIn.indexCount, indexType: standIn.indexType, indexBuffer: standIn.indices,
                                               indexBufferOffset: 0)
                 drawCalls += 1
                 triangles += standIn.indexCount / 3
             }
-            if !chunk.detailed, chunk.share < .ground, let far = chunk.far, sunAfar.far > 0 {
+            if !detailed, share < .ground, let far = chunks[at].far, sunAfar.far > 0 {
                 encoder.setVertexBuffer(far.vertices, offset: 0, index: 0)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: sunAfar.far, indexType: far.indexType, indexBuffer: far.indices, indexBufferOffset: 0)
                 drawCalls += 1
                 triangles += sunAfar.far / 3
             }
-            if !chunk.detailed, chunk.share < .ground, let boxes = chunk.farBoxes, sunAfar.boxes > 0 {
-                let source = shadowBoxSources.count
-                shadowBoxSources.append(boxes.instances)
-                shadowBoxEntries.append(Map3DFarBoxBatch.Entry(source: source, count: sunAfar.boxes, triangles: sunAfar.boxTriangles))
+            if !detailed, share < .ground, let boxes = chunks[at].farBoxes, sunAfar.boxes > 0 {
+                let source = scratch.sunBoxSources.count
+                scratch.sunBoxSources.append(boxes.instances)
+                scratch.sunBoxes.append(Map3DFarBoxBatch.Entry(source: source, count: sunAfar.boxes, triangles: sunAfar.boxTriangles))
             }
         }
         // Decision 455 + Decision 1212: merge the simplified city's boxes into
         // one ring buffer (1 DC) with outward CCW backface culling.
-        let shadowBoxGroup = Map3DFarBoxBatch.shadowGroup(shadowBoxEntries)
+        let shadowBoxGroup = Map3DFarBoxBatch.shadowGroup(scratch.sunBoxes)
         if !shadowBoxGroup.isEmpty, let device,
            let shadowBoxBuffer = frameBuffers.buffer(.farBoxShadow, bytes: shadowBoxGroup.byteCount,
                                                      make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-            Self.copyFarBoxGroup(shadowBoxGroup, from: shadowBoxSources, into: shadowBoxBuffer)
+            Self.copyFarBoxGroup(shadowBoxGroup, from: scratch.sunBoxSources, into: shadowBoxBuffer)
             encoder.setRenderPipelineState(sunDrawing.boxes)
             encoder.setCullMode(.back)
             encoder.setVertexBuffer(shadowBoxBuffer, offset: 0, index: 2)
@@ -1501,12 +1616,10 @@ final class Map3DMetalView: MTKView {
         if let models {
             let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
             let shelters = Map3DShelter.looksDown(region)
-            var shadowRuns: [Map3DPropBatch.Run] = []
-            var shadowSources: [MTLBuffer] = []
-            for chunk in seen where chunk.detailed {
-                guard let props = chunk.props else { continue }
-                let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunk.column, row: chunk.row), to: camera.eye)
-                let source = shadowSources.count
+            for at in scratch.sunSeen where chunks[at].detailed {
+                guard let props = chunks[at].props else { continue }
+                let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunks[at].column, row: chunks[at].row), to: camera.eye)
+                let source = scratch.sunPropSources.count
                 var used = false
                 // Decision 445: the pedestrian signals, small and close up,
                 // cast none. Map3D phone performance, step 5: nor the
@@ -1524,17 +1637,18 @@ final class Map3DMetalView: MTKView {
                         drawnModel = lod
                     }
                     guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
-                    shadowRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    scratch.sunPropRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
                     used = true
                 }
-                if used { shadowSources.append(props.instances) }
+                if used { scratch.sunPropSources.append(props.instances) }
             }
+            let shadowRuns = scratch.sunPropRuns
             if !shadowRuns.isEmpty, let device {
                 let shadowBatch = Map3DPropBatch(shadowRuns)
                 if shadowBatch.instanceCount > 0,
                    let shadowPropBuffer = frameBuffers.buffer(.propShadowBatch, bytes: shadowBatch.instanceCount * Self.instanceStride,
                                                               make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-                    Self.copyPropBatch(shadowBatch, from: shadowSources, into: shadowPropBuffer)
+                    Self.copyPropBatch(shadowBatch, from: scratch.sunPropSources, into: shadowPropBuffer)
                     encoder.setRenderPipelineState(sunDrawing.instanced)
                     for draw in shadowBatch.draws {
                         guard let vertices = models.buffers[draw.model] else { continue }
@@ -1553,24 +1667,22 @@ final class Map3DMetalView: MTKView {
         // Decision 1437: the kit layouts of the chunks close up cast their
         // models' shadows, as the street furniture's (.propShadowBatch), a
         // draw a prototype.
-        var kitShadowRuns: [Map3DPropBatch.Run] = []
-        var kitShadowSources: [MTLBuffer] = []
-        for chunk in seen where chunk.detailed && chunk.closeUp {
-            guard let kits = chunk.cityKits else { continue }
-            let source = kitShadowSources.count
+        for at in scratch.sunSeen where chunks[at].detailed && chunks[at].closeUp {
+            guard let kits = chunks[at].cityKits else { continue }
+            let source = scratch.sunKitSources.count
             var used = false
             for run in kits.runs where cityKitPrototype(run.prototype) != nil {
-                kitShadowRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
+                scratch.sunKitRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
                 used = true
             }
-            if used { kitShadowSources.append(kits.instances) }
+            if used { scratch.sunKitSources.append(kits.instances) }
         }
-        if !kitShadowRuns.isEmpty, let device {
-            let kitBatch = Map3DPropBatch(kitShadowRuns)
+        if !scratch.sunKitRuns.isEmpty, let device {
+            let kitBatch = Map3DPropBatch(scratch.sunKitRuns)
             if kitBatch.instanceCount > 0,
                let kitShadowBuffer = frameBuffers.buffer(.cityKitShadowBatch, bytes: kitBatch.instanceCount * Self.instanceStride,
                                                          make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-                Self.copyPropBatch(kitBatch, from: kitShadowSources, into: kitShadowBuffer)
+                Self.copyPropBatch(kitBatch, from: scratch.sunKitSources, into: kitShadowBuffer)
                 encoder.setRenderPipelineState(sunDrawing.instanced)
                 for draw in kitBatch.draws {
                     guard let prototype = cityKitPrototypes[draw.model] else { continue }
@@ -1584,11 +1696,17 @@ final class Map3DMetalView: MTKView {
             }
         }
         // Decision 1989: and the landmarks made of a shared mesh, in full
-        // or from afar as their chunk's city.
-        if seen.contains(where: { $0.landmarks != nil }) {
+        // or from afar as their chunk's city; decision 2364: every chunk's
+        // together, a draw a mesh.
+        for at in scratch.sunSeen where chunks[at].detailed || chunks[at].share < .ground {
+            gatherLandmarks(at: at, near: chunks[at].detailed, into: &scratch.sunLandmarks)
+        }
+        let landmarkBatch = Map3DLandmarkBatch(scratch.sunLandmarks.entries)
+        if !landmarkBatch.draws.isEmpty, let buffer = landmarkBuffer(.landmarkShadowBatch, landmarkBatch, from: scratch.sunLandmarks.sources) {
             encoder.setRenderPipelineState(sunDrawing.instanced)
-            for chunk in seen where chunk.detailed || chunk.share < .ground {
-                drawLandmarks(of: chunk, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
+            for draw in landmarkBatch.draws {
+                drawLandmarks(draw.prototype, near: draw.near, from: buffer, first: draw.first, count: draw.count,
+                              encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
             }
         }
         encoder.endEncoding()
@@ -1606,21 +1724,41 @@ final class Map3DMetalView: MTKView {
         return (near, far)
     }
 
-    /// Decision 1989: draws `chunk`'s landmarks made of a shared mesh, in
-    /// full where the chunk is, else from afar, a draw a prototype, under
-    /// the instanced pipeline `encoder` holds (its instances at buffer 2).
-    private func drawLandmarks(of chunk: Chunk, encoder: MTLRenderCommandEncoder, drawCalls: inout Int, triangles: inout Int) {
-        guard let landmarks = chunk.landmarks else { return }
-        for run in landmarks.runs {
-            guard let prototype = landmarkPrototype(run.prototype) else { continue }
-            let mesh = chunk.detailed ? prototype.near : prototype.far
-            encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
-            encoder.setVertexBuffer(landmarks.instances, offset: run.first * Self.instanceStride, index: 2)
-            encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: mesh.indexType,
-                                          indexBuffer: mesh.indices, indexBufferOffset: 0, instanceCount: run.count)
-            drawCalls += 1
-            triangles += mesh.indexCount / 3 * run.count
+    /// Decision 2364: adds the landmarks made of a shared mesh of the chunk
+    /// at `at` to the frame's `list`, `near` where it is drawn in full.
+    private func gatherLandmarks(at: Int, near: Bool, seen: Bool = false, reveal: Float = 1,
+                                 into list: inout FrameScratch.LandmarkList) {
+        guard let landmarks = chunks[at].landmarks else { return }
+        let source = list.sources.count
+        list.sources.append(landmarks.instances)
+        for run in landmarks.runs where landmarkPrototype(run.prototype) != nil {
+            list.entries.append(Map3DLandmarkBatch.Entry(source: source, prototype: run.prototype, near: near,
+                                                         first: run.first, count: run.count, seen: seen, reveal: reveal))
         }
+    }
+
+    /// `batch`'s instances copied from `sources` into this frame's buffer for
+    /// `use`.
+    private func landmarkBuffer(_ use: Map3DFrameBuffers<MTLBuffer>.Use, _ batch: Map3DLandmarkBatch, from sources: [MTLBuffer]) -> MTLBuffer? {
+        guard let device, let buffer = frameBuffers.buffer(use, bytes: batch.batch.instanceCount * Self.instanceStride,
+                                                           make: { device.makeBuffer(length: $0, options: .storageModeShared) }) else { return nil }
+        Self.copyPropBatch(batch.batch, from: sources, into: buffer)
+        return buffer
+    }
+
+    /// Decision 1989: draws `count` landmarks of one shared mesh from
+    /// `first` of `instances`, under the instanced pipeline `encoder` holds
+    /// (its instances at buffer 2).
+    private func drawLandmarks(_ prototype: Int, near: Bool, from instances: MTLBuffer, first: Int, count: Int,
+                               encoder: MTLRenderCommandEncoder, drawCalls: inout Int, triangles: inout Int) {
+        guard let made = landmarkPrototypes[prototype] else { return }
+        let mesh = near ? made.near : made.far
+        encoder.setVertexBuffer(mesh.vertices, offset: 0, index: 0)
+        encoder.setVertexBuffer(instances, offset: first * Self.instanceStride, index: 2)
+        encoder.drawIndexedPrimitives(type: .triangle, indexCount: mesh.indexCount, indexType: mesh.indexType,
+                                      indexBuffer: mesh.indices, indexBufferOffset: 0, instanceCount: count)
+        drawCalls += 1
+        triangles += mesh.indexCount / 3 * count
     }
 
     /// Decision 1437: prototype `index`'s buffers (``Map3DCityKitPrototypes/all``),
@@ -1673,6 +1811,14 @@ final class Map3DMetalView: MTKView {
         propBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
         cityKitBatchCache.release()
         cityKitBatchSources = Array(repeating: [], count: Map3DFrameBuffers<MTLBuffer>.sets)
+        // Decision 2364: and the shared meshes, each made again the next time
+        // one is drawn, the cabs but the one looked out of, and the room the
+        // frame's lists had grown to.
+        cityKitPrototypes = [:]
+        landmarkPrototypes = [:]
+        waveB1VehiclePrototypes = [:]
+        cabDrawing?.release(keeping: following?.view == .cab ? followedCabVariant : nil)
+        scratch = FrameScratch()
         // Decision 711: and the chunks out of the camera's reach.
         Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
@@ -2503,16 +2649,16 @@ final class Map3DMetalView: MTKView {
     /// Which of ``skylineBeacons`` no chunk of `drawn` (those this frame
     /// draws) has: one is drawn by its chunk or here, never by both, and by
     /// neither only where the scene leaves it out (track runs through it).
-    private func skylineDrawn(by camera: Map3DCamera, beside drawn: [Chunk]) -> [Int] {
+    private func skylineDrawn(by camera: Map3DCamera, beside drawn: [DrawnChunk]) -> [Int] {
         var held = Set<Map3DStreaming.Key>()
         let keys = Set(skylineBeacons.map(\.placed.key))
         for chunk in drawn where chunk.holdsSkyline && (chunk.detailed || chunk.share < .ground) {
             held.insert(Map3DStreaming.Key(column: chunk.column, row: chunk.row))
         }
-        for chunk in chunks {
-            let key = Map3DStreaming.Key(column: chunk.column, row: chunk.row)
+        for at in chunks.indices {
+            let key = Map3DStreaming.Key(column: chunks[at].column, row: chunks[at].row)
             guard keys.contains(key) else { continue }
-            if chunk.holdsSkyline { skylineLeftOut.remove(key) } else { skylineLeftOut.insert(key) }
+            if chunks[at].holdsSkyline { skylineLeftOut.remove(key) } else { skylineLeftOut.insert(key) }
         }
         let leftOut = skylineLeftOut
         return Map3DSkylineBeacons.drawn(of: skylineBeacons.map(\.placed), eye: camera.eye, visibility: skylineVisibility,
@@ -2661,6 +2807,9 @@ final class Map3DMetalView: MTKView {
         guard bounds.width >= 1, bounds.height >= 1, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
         let start = CACurrentMediaTime()
         var waited = 0.0
+        // Decision 2364: whichever way the frame ends, its lists hold no
+        // buffer after it.
+        defer { scratch.letGo() }
         shown = lighting
         shown.weather = weatherChange?.weather(at: start) ?? .clear
         // Decision 1285: the ground wets and dries, the snow settles and
@@ -2737,9 +2886,6 @@ final class Map3DMetalView: MTKView {
         let skylineCamera = below ? nil : skylineCamera(camera)
         let relative = (skylineCamera ?? camera).relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
         let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)
-        var visible: [Chunk] = []
-        var visibleAt: [Int] = []
-        var visibleWas: [Map3DSceneBudget.Share?] = []
         var facadeUploads = 0
         for index in chunks.indices {
             let shareWas = chunks[index].shareWas
@@ -2796,42 +2942,48 @@ final class Map3DMetalView: MTKView {
                 chunks[index].farLevel = Map3DFarDetail.level(
                     distance: Map3DFarDetail.distance(minimum: chunks[index].minimum, maximum: chunks[index].maximum, from: camera),
                     was: chunks[index].farLevel)
-                visible.append(chunks[index])
-                visibleAt.append(index)
-                visibleWas.append(shareWas)
+                scratch.visible.append(DrawnChunk(
+                    at: index, column: chunks[index].column, row: chunks[index].row, holdsSkyline: chunks[index].holdsSkyline,
+                    walksClose: chunks[index].walksClose, farLevel: chunks[index].farLevel, shareWas: shareWas,
+                    detailed: chunks[index].detailed, closeUp: chunks[index].closeUp, frontsUp: chunks[index].frontsUp))
             }
         }
         // Decision 711: the still scene within its budget, shared out from
         // the chunk nearest what the camera looks at: past it, a chunk is
         // drawn simplified, then as its ground alone, then not at all. The
         // sun's map draws them the same.
-        let nearestFirst = visible.indices.map { place in
-            (place: place, distance: Map3DStreaming.distance(of: Map3DStreaming.Key(column: visible[place].column, row: visible[place].row),
-                                                             to: camera.target))
-        }.sorted { $0.distance < $1.distance }
-        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel, distance: camera.distance, quality: quality) }
-        let shares = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: level?.tier),
-                                             were: nearestFirst.map { visibleWas[$0.place] })
+        for place in scratch.visible.indices {
+            let key = Map3DStreaming.Key(column: scratch.visible[place].column, row: scratch.visible[place].row)
+            scratch.nearestFirst.append((place, Map3DStreaming.distance(of: key, to: camera.target)))
+        }
+        scratch.nearestFirst.sort { $0.distance < $1.distance }
+        for entry in scratch.nearestFirst {
+            let at = scratch.visible[entry.place].at
+            scratch.costs.append(chunks[at].cost(pack: models?.pack, level: chunks[at].farLevel, distance: camera.distance, quality: quality))
+            scratch.sharesWere.append(scratch.visible[entry.place].shareWas)
+        }
+        let shares = Map3DSceneBudget.shares(of: scratch.costs, within: Map3DSceneBudget.triangles(tier: level?.tier), were: scratch.sharesWere)
         // Decision 1244: the still scene's part of this frame, for the
         // debug numbers and the frame time record.
-        let sceneTriangles = Map3DSceneBudget.triangles(of: costs, shares: shares)
-        for (entry, share) in zip(nearestFirst, shares) { chunks[visibleAt[entry.place]].shareWas = share }
-        for (entry, share) in zip(nearestFirst, shares) where share != .whole {
-            visible[entry.place].share = share
-            visible[entry.place].detailed = false
-            visible[entry.place].closeUp = false
-            visible[entry.place].frontsUp = false
-            chunks[visibleAt[entry.place]].share = share
-            chunks[visibleAt[entry.place]].detailed = false
+        let sceneTriangles = Map3DSceneBudget.triangles(of: scratch.costs, shares: shares)
+        for (entry, share) in zip(scratch.nearestFirst, shares) {
+            let at = scratch.visible[entry.place].at
+            chunks[at].shareWas = share
+            guard share != .whole else { continue }
+            scratch.visible[entry.place].share = share
+            scratch.visible[entry.place].detailed = false
+            scratch.visible[entry.place].closeUp = false
+            scratch.visible[entry.place].frontsUp = false
+            chunks[at].share = share
+            chunks[at].detailed = false
         }
         // Phase 2b: reuse nearestFirst for front-to-back opaque chunk & farBoxes
         // submission (maximizing Early-Z / HSR / LRZ), while keeping `visible`
         // in stable chunk order so `propBatch` retains its buffer cache hits.
-        let visibleNearest: [Chunk] = nearestFirst.compactMap { entry in
-            let chunk = visible[entry.place]
-            return chunk.share == .nothing ? nil : chunk
+        for entry in scratch.nearestFirst where scratch.visible[entry.place].share != .nothing {
+            scratch.visibleNearest.append(scratch.visible[entry.place])
         }
-        if shares.contains(.nothing) { visible.removeAll { $0.share == .nothing } }
+        if shares.contains(.nothing) { scratch.visible.removeAll { $0.share == .nothing } }
         // Decision 2357: the skyline's landmarks no chunk of this frame draws.
         let skyline = skylineCamera.map { skylineDrawn(by: $0, beside: visibleNearest) } ?? []
         trainHeads?(frame?.heads ?? [], camera)
@@ -2842,20 +2994,19 @@ final class Map3DMetalView: MTKView {
                                          followed: followedSeeThrough)
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
-        var carsSorted: [Map3DInstance] = []
-        var openCars: [Map3DInstance] = []
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
             // Decision 795 + Decision 1214 (PR 2A): batch cars strictly by
             // `(model, livery)`; line paint customisation runs per-instance on
             // the GPU via `paintLUT` so N liveries merge into 1 draw call.
-            carsSorted = Map3DInstance.sortedByModelAndLivery(instances)
             if frame?.hasOpenDoors == true {
-                carsSorted.removeAll { car in
-                    guard car.doorOpening > 0.001 else { return false }
-                    openCars.append(car)
-                    return true
+                for car in instances {
+                    if car.doorOpening > 0.001 { scratch.openCars.append(car) } else { scratch.cars.append(car) }
                 }
+                Map3DInstance.sortByModelAndLivery(&scratch.openCars)
+            } else {
+                scratch.cars.append(contentsOf: instances)
             }
+            Map3DInstance.sortByModelAndLivery(&scratch.cars)
         }
         // Decision 259: the people and vehicles near the target.
         // Decision 417: in what the trains leave of the budget.
@@ -2867,25 +3018,27 @@ final class Map3DMetalView: MTKView {
         // streets' people are drawn.
         let drawsWalks = !below && budget.drawsPedestrianSignals
         if drawsWalks, let walkModels, let pack = models?.pack {
-            budget.signalTriangles = visible.reduce(0) { sum, chunk in
-                chunk.detailed && chunk.walksClose ? sum + (chunk.props.map { walkModels.triangles($0.runs, in: pack) } ?? 0) : sum
+            budget.signalTriangles = scratch.visible.reduce(0) { sum, chunk in
+                chunk.detailed && chunk.walksClose ? sum + (chunks[chunk.at].props.map { walkModels.triangles($0.runs, in: pack) } ?? 0) : sum
             }
         }
         let life = below ? nil : streetLife?(camera, shown.lights, budget)
-        var lifeSorted: [Map3DInstance] = []
         if let instances = life?.instances, !instances.isEmpty, models != nil {
-            lifeSorted = Array(instances.sorted { $0.model < $1.model }.prefix(Self.lifeCapacity))
+            scratch.life.append(contentsOf: instances)
+            scratch.life.sort { $0.model < $1.model }
+            scratch.life.removeLast(max(0, scratch.life.count - Self.lifeCapacity))
         }
-        var waveB1Sorted: [Map3DInstance] = []
         if let instances = life?.waveB1Vehicles, !instances.isEmpty, models != nil {
-            waveB1Sorted = Array(instances.sorted { $0.model < $1.model }.prefix(Self.lifeCapacity))
-            for instance in waveB1Sorted { _ = waveB1VehiclePrototype(instance.model) }
+            scratch.waveB1.append(contentsOf: instances)
+            scratch.waveB1.sort { $0.model < $1.model }
+            scratch.waveB1.removeLast(max(0, scratch.waveB1.count - Self.lifeCapacity))
+            for instance in scratch.waveB1 { _ = waveB1VehiclePrototype(instance.model) }
         }
         // Build one globally sorted scene-space glass batch for the selected
         // native model instances. Ordinary model packs fill no batch.
         var glassVertices: [Map3DVertex] = []
         if !transparentGlass.isEmpty, glassDrawing != nil {
-            glassVertices = transparentGlass.vertices(instances: carsSorted + lifeSorted, eye: camera.eye, toward: camera.target)
+            glassVertices = transparentGlass.vertices(instances: scratch.cars + scratch.life, eye: camera.eye, toward: camera.target)
         }
         // Decision 608, second continuation: this frame's buffers are the
         // next of three sets, once the GPU is done with it, none made anew
@@ -2918,40 +3071,42 @@ final class Map3DMetalView: MTKView {
         // Decision 1212: pre-plan cross-chunk batches (farBoxes, propBatch, signs)
         // and dynamic shadow visibility before taking a ring slot so `fills`
         // guarantees `frameBuffers.advance()` whenever any slot buffer is used.
-        var visibleNearestMeta: [(seen: Bool, reveal: Float)] = []
-        visibleNearestMeta.reserveCapacity(visibleNearest.count)
-        var farBoxes: [Map3DFarBoxBatch.Entry] = []
-        var farBoxSources: [MTLBuffer] = []
         for chunk in visibleNearest {
-            let afar = chunk.farLevels[chunk.farLevel]
-            let seen = !below && seeThrough.cuts(column: chunk.column, row: chunk.row, tops: chunk.cityTops)
-            let reveal: Float = chunk.revealedAt.map { Map3DChunkReveal.factor(elapsed: start - $0, reduceMotion: reduceMotion) } ?? 1
-            visibleNearestMeta.append((seen, reveal))
-            if !below, !chunk.detailed, chunk.share < .ground, let boxes = chunk.farBoxes, afar.boxes > 0 {
-                let source = farBoxSources.count
-                farBoxSources.append(boxes.instances)
-                farBoxes.append(Map3DFarBoxBatch.Entry(source: source, count: afar.boxes, triangles: afar.boxTriangles,
-                                                       seen: seen, reveal: reveal))
+            let at = chunk.at
+            let afar = chunks[at].farLevels[chunk.farLevel]
+            let seen = !below && seeThrough.cuts(column: chunk.column, row: chunk.row, tops: chunks[at].cityTops)
+            let reveal: Float = chunks[at].revealedAt.map { Map3DChunkReveal.factor(elapsed: start - $0, reduceMotion: reduceMotion) } ?? 1
+            scratch.visibleNearestMeta.append((seen, reveal))
+            if !below, !chunk.detailed, chunk.share < .ground, let boxes = chunks[at].farBoxes, afar.boxes > 0 {
+                let source = scratch.farBoxSources.count
+                scratch.farBoxSources.append(boxes.instances)
+                scratch.farBoxes.append(Map3DFarBoxBatch.Entry(source: source, count: afar.boxes, triangles: afar.boxTriangles,
+                                                               seen: seen, reveal: reveal))
             }
             // Decision 1418: the tree clumps, in the same batches; never in the sun's.
-            if !below, let boxes = chunk.farBoxes,
-               let canopy = Map3DFarCanopy.entry(source: farBoxSources.count, counts: afar, detailed: chunk.detailed, share: chunk.share,
+            if !below, let boxes = chunks[at].farBoxes,
+               let canopy = Map3DFarCanopy.entry(source: scratch.farBoxSources.count, counts: afar, detailed: chunk.detailed, share: chunk.share,
                                                  seen: seen, reveal: reveal, quality: quality) {
-                farBoxSources.append(boxes.instances)
-                farBoxes.append(canopy)
+                scratch.farBoxSources.append(boxes.instances)
+                scratch.farBoxes.append(canopy)
+            }
+            // Decision 1989: the landmarks made of a shared mesh, solid, seen
+            // through or being revealed as their chunk's city is.
+            if !below, chunk.detailed || chunk.share < .ground {
+                gatherLandmarks(at: at, near: chunk.detailed, seen: seen, reveal: reveal, into: &scratch.landmarks)
             }
         }
         let farBoxPlan = Map3DFarBoxBatch.mainPlan(farBoxes, allowsReveal: boxRevealPipeline != nil)
+        let landmarkPlan = Map3DLandmarkBatch(scratch.landmarks.entries, seesThrough: landmarkSeeThroughPipeline != nil,
+                                              reveals: landmarkRevealPipeline != nil)
 
         walkPace.advance(to: start, clock: signalClock, reduceMotion: reduceMotion)
-        var propRuns: [Map3DPropBatch.Run] = []
-        var propSources: [MTLBuffer] = []
         if let models, !below {
             let leftOut = Map3DProp.modelsLeftOut(quality, in: models.pack)
-            for chunk in visible where chunk.detailed {
-                guard let props = chunk.props else { continue }
+            for chunk in scratch.visible where chunk.detailed {
+                guard let props = chunks[chunk.at].props else { continue }
                 let chunkDistance = Map3DStreaming.distance(of: Map3DStreaming.Key(column: chunk.column, row: chunk.row), to: camera.eye)
-                let source = propSources.count
+                let source = scratch.propSources.count
                 var used = false
                 for run in props.runs where run.model < models.buffers.count && !leftOut.contains(run.model) {
                     let drawn: Int
@@ -2975,40 +3130,36 @@ final class Map3DMetalView: MTKView {
                         drawnModel = lod
                     }
                     guard drawnModel < models.buffers.count, models.buffers[drawnModel] != nil else { continue }
-                    propRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
+                    scratch.propRuns.append(Map3DPropBatch.Run(source: source, model: drawnModel, first: run.first, count: run.count))
                     used = true
                 }
-                if used { propSources.append(props.instances) }
+                if used { scratch.propSources.append(props.instances) }
             }
         }
         // Decision 1437: the kit layouts of every chunk close up, a draw a
         // prototype (its buffers made the first time one is drawn).
-        var kitRuns: [Map3DPropBatch.Run] = []
-        var kitSources: [MTLBuffer] = []
         if !below {
-            for chunk in visible where chunk.closeUp {
-                guard let kits = chunk.cityKits else { continue }
-                let source = kitSources.count
+            for chunk in scratch.visible where chunk.closeUp {
+                guard let kits = chunks[chunk.at].cityKits else { continue }
+                let source = scratch.kitSources.count
                 var used = false
                 for run in kits.runs where cityKitPrototype(run.prototype) != nil {
-                    kitRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
+                    scratch.kitRuns.append(Map3DPropBatch.Run(source: source, model: run.prototype, first: run.first, count: run.count))
                     used = true
                 }
-                if used { kitSources.append(kits.instances) }
+                if used { scratch.kitSources.append(kits.instances) }
             }
         }
 
-        var signSources: [MTLBuffer] = []
-        var signEntries: [Map3DSignBatch.Entry] = []
         if !below, signDrawing != nil {
-            for chunk in visible where chunk.detailed {
-                guard let signs = chunk.signs, signs.count > 0 else { continue }
-                let source = signSources.count
-                signSources.append(signs.instances)
-                signEntries.append(Map3DSignBatch.Entry(source: source, count: signs.count))
+            for chunk in scratch.visible where chunk.detailed {
+                guard let signs = chunks[chunk.at].signs, signs.count > 0 else { continue }
+                let source = scratch.signSources.count
+                scratch.signSources.append(signs.instances)
+                scratch.signs.append(Map3DSignBatch.Entry(source: source, count: signs.count))
             }
         }
-        let signPlan = Map3DSignBatch.Plan(signEntries)
+        let signPlan = Map3DSignBatch.Plan(scratch.signs)
 
         let hasDarkShadowsActive = Map3DSunShadow.blobStrength(shown, drawn: sunRegion.drawn != nil) > 0
         let hasLightPoolsActive = shown.lights > 0
@@ -3017,9 +3168,10 @@ final class Map3DMetalView: MTKView {
         } ?? false
 
         let hasMainFarBoxBatch = !farBoxPlan.solid.isEmpty || !farBoxPlan.seeThrough.isEmpty
-        let fills = boxMesh != nil || drawsDynamicShadows || !carsSorted.isEmpty || !lifeSorted.isEmpty || !glassVertices.isEmpty
+        let fills = boxMesh != nil || drawsDynamicShadows || !scratch.cars.isEmpty || !scratch.life.isEmpty || !glassVertices.isEmpty
             || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || !fireworkFloats.isEmpty || xrayCarMesh != nil
-            || sunRegion.redraw != nil || !propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty || !kitRuns.isEmpty
+            || sunRegion.redraw != nil || !scratch.propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty || !scratch.kitRuns.isEmpty
+            || !landmarkPlan.draws.isEmpty
         if fills {
             let waiting = CACurrentMediaTime()
             frameInFlight.wait()
@@ -3054,34 +3206,35 @@ final class Map3DMetalView: MTKView {
         if !farBoxPlan.solid.isEmpty, let device,
            let buffer = frameBuffers.buffer(.farBoxSolid, bytes: farBoxPlan.solid.byteCount,
                                             make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-            Self.copyFarBoxGroup(farBoxPlan.solid, from: farBoxSources, into: buffer)
+            Self.copyFarBoxGroup(farBoxPlan.solid, from: scratch.farBoxSources, into: buffer)
             farBoxSolidBuffer = buffer
         }
         var farBoxSeeThroughBuffer: MTLBuffer?
         if !farBoxPlan.seeThrough.isEmpty, let device,
            let buffer = frameBuffers.buffer(.farBoxSeeThrough, bytes: farBoxPlan.seeThrough.byteCount,
                                             make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-            Self.copyFarBoxGroup(farBoxPlan.seeThrough, from: farBoxSources, into: buffer)
+            Self.copyFarBoxGroup(farBoxPlan.seeThrough, from: scratch.farBoxSources, into: buffer)
             farBoxSeeThroughBuffer = buffer
         }
         var signBatchBuffer: MTLBuffer?
         if !signPlan.isEmpty, let device,
            let buffer = frameBuffers.buffer(.signBatch, bytes: signPlan.byteCount,
                                             make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
-            Self.copySignPlan(signPlan, from: signSources, into: buffer)
+            Self.copySignPlan(signPlan, from: scratch.signSources, into: buffer)
             signBatchBuffer = buffer
         }
         var activePropBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
         if fills, let slot = frameBuffers.current {
-            let sourceIDs = propSources.map(ObjectIdentifier.init)
-            if let batch = propBatchCache.batch(for: propRuns, sourceIDs: sourceIDs, slot: slot), let device,
+            scratch.sourceIDs.removeAll(keepingCapacity: true)
+            for source in scratch.propSources { scratch.sourceIDs.append(ObjectIdentifier(source)) }
+            if let batch = propBatchCache.batch(for: scratch.propRuns, sourceIDs: scratch.sourceIDs, slot: slot), let device,
                let buffer = frameBuffers.buffer(.propBatch, bytes: batch.instanceCount * Self.instanceStride,
                                                 make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
                 let generation = frameBuffers.generation(.propBatch)
-                if propBatchCache.needsCopy(slot: slot, runs: propRuns, sourceIDs: sourceIDs, generation: generation) {
-                    Self.copyPropBatch(batch, from: propSources, into: buffer)
-                    propBatchCache.record(slot: slot, runs: propRuns, sourceIDs: sourceIDs, batch: batch, generation: generation)
-                    propBatchSources[slot] = propSources
+                if propBatchCache.needsCopy(slot: slot, runs: scratch.propRuns, sourceIDs: scratch.sourceIDs, generation: generation) {
+                    Self.copyPropBatch(batch, from: scratch.propSources, into: buffer)
+                    propBatchCache.record(slot: slot, runs: scratch.propRuns, sourceIDs: scratch.sourceIDs, batch: batch, generation: generation)
+                    propBatchSources[slot] = scratch.propSources
                 }
                 activePropBatch = (batch, buffer)
             } else {
@@ -3093,15 +3246,16 @@ final class Map3DMetalView: MTKView {
         // furniture's (decision 1212's ring cache).
         var activeKitBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
         if fills, let slot = frameBuffers.current {
-            let sourceIDs = kitSources.map(ObjectIdentifier.init)
-            if let batch = cityKitBatchCache.batch(for: kitRuns, sourceIDs: sourceIDs, slot: slot), let device,
+            scratch.sourceIDs.removeAll(keepingCapacity: true)
+            for source in scratch.kitSources { scratch.sourceIDs.append(ObjectIdentifier(source)) }
+            if let batch = cityKitBatchCache.batch(for: scratch.kitRuns, sourceIDs: scratch.sourceIDs, slot: slot), let device,
                let buffer = frameBuffers.buffer(.cityKitBatch, bytes: batch.instanceCount * Self.instanceStride,
                                                 make: { device.makeBuffer(length: $0, options: .storageModeShared) }) {
                 let generation = frameBuffers.generation(.cityKitBatch)
-                if cityKitBatchCache.needsCopy(slot: slot, runs: kitRuns, sourceIDs: sourceIDs, generation: generation) {
-                    Self.copyPropBatch(batch, from: kitSources, into: buffer)
-                    cityKitBatchCache.record(slot: slot, runs: kitRuns, sourceIDs: sourceIDs, batch: batch, generation: generation)
-                    cityKitBatchSources[slot] = kitSources
+                if cityKitBatchCache.needsCopy(slot: slot, runs: scratch.kitRuns, sourceIDs: scratch.sourceIDs, generation: generation) {
+                    Self.copyPropBatch(batch, from: scratch.kitSources, into: buffer)
+                    cityKitBatchCache.record(slot: slot, runs: scratch.kitRuns, sourceIDs: scratch.sourceIDs, batch: batch, generation: generation)
+                    cityKitBatchSources[slot] = scratch.kitSources
                 }
                 activeKitBatch = (batch, buffer)
             } else {
@@ -3109,16 +3263,15 @@ final class Map3DMetalView: MTKView {
                 cityKitBatchSources[slot] = []
             }
         }
+        var landmarkInstances: MTLBuffer?
+        if !landmarkPlan.draws.isEmpty { landmarkInstances = landmarkBuffer(.landmarkBatch, landmarkPlan, from: scratch.landmarks.sources) }
         var xrayCars: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
         if let mesh = xrayCarMesh, let vertices = fill(.xrayVertices, mesh.vertices), let indices = fill(.xrayIndices, mesh.indices) {
             xrayCars = (vertices, indices, mesh.indices.count)
         }
-        var cars: (sorted: [Map3DInstance], buffer: MTLBuffer)?
-        if let buffer = fill(.cars, Map3DPackedInstance.pack(carsSorted, paintLUT: paintLUT, in: models?.pack)) { cars = (carsSorted, buffer) }
-        var lifeDraw: (sorted: [Map3DInstance], buffer: MTLBuffer)?
-        if let buffer = fill(.life, Map3DPackedInstance.pack(lifeSorted, paintLUT: paintLUT, in: models?.pack)) { lifeDraw = (lifeSorted, buffer) }
-        var waveB1Draw: (sorted: [Map3DInstance], buffer: MTLBuffer)?
-        if let buffer = fill(.waveB1Vehicles, Map3DPackedInstance.pack(waveB1Sorted)) { waveB1Draw = (waveB1Sorted, buffer) }
+        let cars = fill(.cars, Map3DPackedInstance.pack(scratch.cars, paintLUT: paintLUT, in: models?.pack))
+        let lifeDraw = fill(.life, Map3DPackedInstance.pack(scratch.life, paintLUT: paintLUT, in: models?.pack))
+        let waveB1Draw = fill(.waveB1Vehicles, Map3DPackedInstance.pack(scratch.waveB1))
         var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
         if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
         let trainGlows = fill(.glows, trainGlowFloats)
@@ -3126,9 +3279,8 @@ final class Map3DMetalView: MTKView {
         let fireworksBuffer = fill(.fireworks, fireworkFloats)
         // Decision 617: the runs of instances whose models glow, as they
         // are drawn: the instances' buffer and offset, the model, how many.
-        var glowRuns: [(instances: MTLBuffer, offset: Int, model: Int, count: Int)] = []
         func glowRun(_ instances: MTLBuffer, offset: Int, model: Int, count: Int) {
-            if glows, let glowSpots, glowSpots.table.spots(of: model) > 0 { glowRuns.append((instances, offset, model, count)) }
+            if glows, let glowSpots, glowSpots.table.spots(of: model) > 0 { scratch.glowRuns.append((instances, offset, model, count)) }
         }
         let waiting = CACurrentMediaTime()
         guard let pass = currentRenderPassDescriptor, let drawable = currentDrawable, let commands = queue.makeCommandBuffer()
@@ -3271,14 +3423,16 @@ final class Map3DMetalView: MTKView {
         // A chunk's city past its ground and track (decision 342: seen
         // through, when a cone crosses it), its kit buildings' boxes and,
         // afar, its simplified city.
-        func drawCity(_ chunk: Chunk, afar: Map3DFarDetail.Counts, detailed: Bool, seen: Bool) {
-            if detailed, seen, chunk.indexCount > chunk.baseIndexCount {
-                let city = chunk.indexCount - chunk.baseIndexCount
-                drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
-                                 start: chunk.baseIndexCount, count: city, stationRange: chunk.stationNearRange)
+        func drawCity(_ chunk: DrawnChunk, afar: Map3DFarDetail.Counts, detailed: Bool, seen: Bool) {
+            let at = chunk.at
+            if detailed, seen, chunks[at].indexCount > chunks[at].baseIndexCount {
+                let city = chunks[at].indexCount - chunks[at].baseIndexCount
+                drawIndexedRange(vertices: chunks[at].vertices, placesOffset: chunks[at].placesOffset, indices: chunks[at].indices,
+                                 indexType: chunks[at].indexType, indexStride: chunks[at].indexStride,
+                                 start: chunks[at].baseIndexCount, count: city, stationRange: chunks[at].stationNearRange)
             }
             // The kit buildings' boxes, but not over their models close up.
-            if detailed, !chunk.closeUp, let standIn = chunk.standIn {
+            if detailed, !chunk.closeUp, let standIn = chunks[at].standIn {
                 setFragmentClayPreserved(false)
                 Self.bindVertices(standIn.vertices, placesOffset: standIn.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: standIn.indexCount, indexType: standIn.indexType,
@@ -3286,27 +3440,18 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += standIn.indexCount / 3
             }
-            if !detailed, chunk.share < .ground, let far = chunk.far, afar.far > 0 {
+            if !detailed, chunk.share < .ground, let far = chunks[at].far, afar.far > 0 {
                 drawIndexedRange(vertices: far.vertices, placesOffset: far.placesOffset, indices: far.indices, indexType: far.indexType, indexStride: far.indexStride,
-                                 start: 0, count: afar.far, stationRange: chunk.stationFarRange)
+                                 start: 0, count: afar.far, stationRange: chunks[at].stationFarRange)
             }
         }
-        // Map3D phone performance, step 3 (2026-12-03): the chunks a cone
-        // crosses draw their city seen through after the loop, all under
-        // one change of pipeline, not two changes a chunk among the solid
-        // ones (the depth test and alpha to coverage keep the picture
-        // whatever the order).
-        var seenChunks: [(chunk: Chunk, afar: Map3DFarDetail.Counts)] = []
-        // Decision 1989: the chunks whose landmarks made of a shared mesh
-        // show, drawn after the loop as they are solid, seen through or
-        // being revealed, as their city is.
-        var landmarkChunks: [(chunk: Chunk, seen: Bool, reveal: Float)] = []
         var usingRevealPipeline = false
         var nearIndex = 0
         for chunk in visibleNearest {
-            let meta = visibleNearestMeta[nearIndex]
+            let at = chunk.at
+            let meta = scratch.visibleNearestMeta[nearIndex]
             nearIndex += 1
-            let afar = Map3DFarDetail.drawn(chunk.farLevels[chunk.farLevel], distance: camera.distance)
+            let afar = Map3DFarDetail.drawn(chunks[at].farLevels[chunk.farLevel], distance: camera.distance)
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
             let detailed = chunk.detailed
@@ -3326,21 +3471,23 @@ final class Map3DMetalView: MTKView {
                 encoder.setRenderPipelineState(activeChunkPipeline)
                 usingRevealPipeline = false
             }
-            let range = detailed ? 0..<(!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.baseRange
-            drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
-                             start: range.lowerBound, count: range.count, stationRange: chunk.stationNearRange)
+            let range = detailed ? 0..<(!seen && !below ? chunks[at].indexCount : chunks[at].baseIndexCount) : afar.baseRange
+            drawIndexedRange(vertices: chunks[at].vertices, placesOffset: chunks[at].placesOffset, indices: chunks[at].indices,
+                             indexType: chunks[at].indexType, indexStride: chunks[at].indexStride,
+                             start: range.lowerBound, count: range.count, stationRange: chunks[at].stationNearRange)
             // Decision 2348: from afar the ground whole, not cut round every
             // road: its own indices after the chunk's, in place of the first.
             if !detailed {
-                drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
-                                 start: chunk.farGroundStart, count: afar.farGround, stationRange: 0..<0)
+                drawIndexedRange(vertices: chunks[at].vertices, placesOffset: chunks[at].placesOffset, indices: chunks[at].indices,
+                                 indexType: chunks[at].indexType, indexStride: chunks[at].indexStride,
+                                 start: chunks[at].farGroundStart, count: afar.farGround, stationRange: 0..<0)
             }
             // Decision 394: under the ground, only its ground, track and
             // roads, where the tunnels are.
             if below { continue }
             // Decision 267's closest detail (the overhead line among it)
             // stays solid.
-            if chunk.closeUp, let close = chunk.close {
+            if chunk.closeUp, let close = chunks[at].close {
                 setFragmentClayPreserved(false)
                 Self.bindVertices(close.vertices, placesOffset: close.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: close.indexCount, indexType: close.indexType,
@@ -3348,7 +3495,7 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += close.indexCount / 3
             }
-            if chunk.frontsUp, let facade = chunk.facade {
+            if chunk.frontsUp, let facade = chunks[at].facade {
                 setFragmentClayPreserved(false)
                 Self.bindVertices(facade.vertices, placesOffset: facade.placesOffset, to: encoder)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: facade.indexCount, indexType: facade.indexType,
@@ -3356,33 +3503,47 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += facade.indexCount / 3
             }
-            if seen { seenChunks.append((chunk, afar)) } else { drawCity(chunk, afar: afar, detailed: detailed, seen: false) }
-            if chunk.landmarks != nil, detailed || chunk.share < .ground { landmarkChunks.append((chunk, seen, reveal)) }
+            if seen { scratch.seenChunks.append((chunk, afar)) } else { drawCity(chunk, afar: afar, detailed: detailed, seen: false) }
         }
         if usingRevealPipeline {
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
-        if !seenChunks.isEmpty {
+        // Map3D phone performance, step 3 (2026-12-03): the chunks a cone
+        // crosses draw their city seen through after the loop, all under
+        // one change of pipeline, not two changes a chunk among the solid
+        // ones (the depth test and alpha to coverage keep the picture
+        // whatever the order).
+        if !scratch.seenChunks.isEmpty {
             encoder.setRenderPipelineState(seeThroughPipeline)
-            for (chunk, afar) in seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
+            for (chunk, afar) in scratch.seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
         setFragmentClayPreserved(false)
-        // Decision 1989: the landmarks made of a shared mesh, each chunk's
-        // under the fragment stage the rest of its city took.
-        if !landmarkChunks.isEmpty {
+        // Decision 1989: the landmarks made of a shared mesh, under the
+        // fragment stage the rest of their chunk's city took. Decision 2364:
+        // every chunk's together, a draw a mesh, the solid ones first; those
+        // of a chunk being revealed apart, each at its own strength.
+        if landmarkInstances != nil || !landmarkPlan.revealing.isEmpty {
             encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
-            for (chunk, seen, reveal) in landmarkChunks {
-                if seen, let landmarkSeeThroughPipeline {
-                    encoder.setRenderPipelineState(landmarkSeeThroughPipeline)
-                } else if !seen, reveal < 0.999, let landmarkRevealPipeline {
-                    encoder.setRenderPipelineState(landmarkRevealPipeline)
-                    var r = reveal
-                    encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
-                } else {
-                    encoder.setRenderPipelineState(activeLandmarkPipeline)
+            if let landmarkInstances {
+                var seeingThrough: Bool?
+                for draw in landmarkPlan.draws {
+                    if draw.seen != seeingThrough {
+                        encoder.setRenderPipelineState(draw.seen ? landmarkSeeThroughPipeline ?? activeLandmarkPipeline : activeLandmarkPipeline)
+                        seeingThrough = draw.seen
+                    }
+                    drawLandmarks(draw.prototype, near: draw.near, from: landmarkInstances, first: draw.first, count: draw.count,
+                                  encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
                 }
-                drawLandmarks(of: chunk, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
+            }
+            if !landmarkPlan.revealing.isEmpty, let landmarkRevealPipeline {
+                encoder.setRenderPipelineState(landmarkRevealPipeline)
+                for entry in landmarkPlan.revealing {
+                    var r = entry.reveal
+                    encoder.setFragmentBytes(&r, length: MemoryLayout<Float>.stride, index: 3)
+                    drawLandmarks(entry.prototype, near: entry.near, from: scratch.landmarks.sources[entry.source], first: entry.first,
+                                  count: entry.count, encoder: encoder, drawCalls: &drawCalls, triangles: &triangles)
+                }
             }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
@@ -3424,7 +3585,7 @@ final class Map3DMetalView: MTKView {
                     encoder.setRenderPipelineState(activeBoxPipeline)
                     currentBoxMode = 0
                 }
-                encoder.setVertexBuffer(farBoxSources[entry.source], offset: entry.first * Self.boxInstanceStride, index: 2)
+                encoder.setVertexBuffer(scratch.farBoxSources[entry.source], offset: entry.first * Self.boxInstanceStride, index: 2)
                 encoder.drawIndexedPrimitives(type: .triangle, indexCount: Map3DBoxInstance.indices.count, indexType: .uint16,
                                               indexBuffer: boxIndices, indexBufferOffset: 0, instanceCount: entry.count)
                 drawCalls += 1
@@ -3496,11 +3657,11 @@ final class Map3DMetalView: MTKView {
                 carPipeline = instancedPipeline
             }
             let lifePipeline = transparentGlass.isEmpty ? specialized.streetLifeLite : instancedPipeline
-            if !openCars.isEmpty {
+            if !scratch.openCars.isEmpty {
                 encoder.setRenderPipelineState(carPipeline)
                 encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
                 encoder.setCullMode(.none)
-                for car in openCars {
+                for car in scratch.openCars {
                     guard let rig = models.pack.doorRigs[car.model], let vertices = doorBuffers[car.model] else { continue }
                     encoder.setVertexBuffer(vertices, offset: 0, index: 0)
                     rig.draw(car) { range, pose in
@@ -3512,11 +3673,7 @@ final class Map3DMetalView: MTKView {
                     }
                 }
             }
-            let instancedBatches: [(sorted: [Map3DInstance], buffer: MTLBuffer, pipeline: MTLRenderPipelineState)] = [
-                cars.map { ($0.sorted, $0.buffer, carPipeline) },
-                lifeDraw.map { ($0.sorted, $0.buffer, lifePipeline) },
-            ].compactMap { $0 }
-            for (sorted, buffer, modelPipeline) in instancedBatches {
+            func drawInstances(_ sorted: [Map3DInstance], from buffer: MTLBuffer, with modelPipeline: MTLRenderPipelineState) {
                 encoder.setRenderPipelineState(modelPipeline)
                 encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
                 for batch in Map3DInstance.carDrawBatches(inSorted: sorted) {
@@ -3541,14 +3698,16 @@ final class Map3DMetalView: MTKView {
                     }
                 }
             }
+            if let cars { drawInstances(scratch.cars, from: cars, with: carPipeline) }
+            if let lifeDraw { drawInstances(scratch.life, from: lifeDraw, with: lifePipeline) }
             if let waveB1Draw {
                 encoder.setRenderPipelineState(lifePipeline)
                 encoder.setVertexBuffer(paintLUTBuffer, offset: 0, index: 3)
                 encoder.setCullMode(.back)
-                for batch in Map3DInstance.carDrawBatches(inSorted: waveB1Draw.sorted) {
+                for batch in Map3DInstance.carDrawBatches(inSorted: scratch.waveB1) {
                     guard let prototype = waveB1VehiclePrototypes[batch.model] else { continue }
                     encoder.setVertexBuffer(prototype.vertices, offset: 0, index: 0)
-                    encoder.setVertexBuffer(waveB1Draw.buffer, offset: batch.first * Self.instanceStride, index: 2)
+                    encoder.setVertexBuffer(waveB1Draw, offset: batch.first * Self.instanceStride, index: 2)
                     encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: prototype.vertexCount, instanceCount: batch.count)
                     drawCalls += 1
                     triangles += prototype.vertexCount / 3 * batch.count
@@ -3649,23 +3808,23 @@ final class Map3DMetalView: MTKView {
         // skipping static chunks whose kind is inactive this frame (e.g., pools
         // by day). Dynamic train/aircraft shadows use `dynamicShadowPipeline`
         // (height guard enabled) while static chunks keep `chunkShadowPipeline`.
-        var chunkShadowDraws: [(mesh: IndexedMesh, count: Int)] = []
         if !below, hasDarkShadowsActive || hasLightPoolsActive {
-            for chunk in visible where chunk.share < .ground {
-                guard let shadows = chunk.shadows else { continue }
-                if !hasDarkShadowsActive && !chunk.shadowsHasLightPool { continue }
-                if !hasLightPoolsActive && !chunk.shadowsHasDarkShadow { continue }
+            for chunk in scratch.visible where chunk.share < .ground {
+                let at = chunk.at
+                if !hasDarkShadowsActive && !chunks[at].shadowsHasLightPool { continue }
+                if !hasLightPoolsActive && !chunks[at].shadowsHasDarkShadow { continue }
+                guard let shadows = chunks[at].shadows else { continue }
                 // Decision 709: from afar, only the shadows of what is drawn.
-                let count = chunk.detailed ? shadows.indexCount : chunk.farLevels[chunk.farLevel].shadows
-                if count > 0 { chunkShadowDraws.append((shadows, count)) }
+                let count = chunk.detailed ? shadows.indexCount : chunks[at].farLevels[chunk.farLevel].shadows
+                if count > 0 { scratch.chunkShadows.append((shadows, count)) }
             }
         }
-        if !chunkShadowDraws.isEmpty || trainShadows != nil {
+        if !scratch.chunkShadows.isEmpty || trainShadows != nil {
             encoder.setDepthStencilState(shadowDepthState)
             encoder.setFragmentTexture(sunRegion.drawn == nil ? noSunMap : sunMap, index: 1)
-            if !chunkShadowDraws.isEmpty {
+            if !scratch.chunkShadows.isEmpty {
                 encoder.setRenderPipelineState(chunkShadowPipeline)
-                for (shadows, count) in chunkShadowDraws {
+                for (shadows, count) in scratch.chunkShadows {
                     encoder.setVertexBuffer(shadows.vertices, offset: 0, index: 0)
                     encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: shadows.indexType,
                                                   indexBuffer: shadows.indices, indexBufferOffset: 0)
@@ -3769,7 +3928,7 @@ final class Map3DMetalView: MTKView {
             let spotStride = Map3DGlow.floatsASpot * MemoryLayout<Float>.stride
             if let glowSpots {
                 encoder.setVertexBuffer(glowSpots.buffer, offset: 0, index: 0)
-                for run in glowRuns {
+                for run in scratch.glowRuns {
                     let spots = glowSpots.table.spots(of: run.model)
                     encoder.setVertexBufferOffset(glowSpots.table.first[run.model] * spotStride, index: 0)
                     encoder.setVertexBuffer(run.instances, offset: run.offset, index: 2)
@@ -3949,6 +4108,8 @@ final class Map3DMetalView: MTKView {
             }
         }
         lastFrameBegan = start
+        // Before `record`, which empties the lists when memory runs short.
+        let chunksDrawn = scratch.visible.count
         record(cpu: cpu, wait: waited, drawCalls: drawCalls, triangles: triangles, scene: sceneTriangles,
                rest: max(0, triangles - sunMapNow - sceneTriangles))
         // Decision 1432: the four stages, plain numbers made on the stack;
@@ -3968,7 +4129,7 @@ final class Map3DMetalView: MTKView {
         // Decision 1244: with the frame taken apart, and the rung it was
         // drawn on.
         FrameTimeRecorder.shared.drew3D(following: following != nil, cpuMilliseconds: cpu * 1_000, triangles: triangles,
-                                        drawCalls: drawCalls, chunks: visible.count,
+                                        drawCalls: drawCalls, chunks: chunksDrawn,
                                         peak: FrameTimePeak(scene: sceneTriangles, sunMap: sunMapNow, level: level?.summary,
                                                             camera: camera.distance.isFinite ? Int(camera.distance) : nil,
                                                             passes: passes))
@@ -4051,6 +4212,13 @@ final class Map3DMetalView: MTKView {
     /// Decision 2357: `skyline`, how far the skyline's landmarks show
     /// (``Map3DSkylineBeacons/visibility(fogFar:)``), 0 for not at all.
     private func uniformValues(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?, skyline: Float = 0) -> [Float] {
+        // Decision 2364: in the last frame's array, which nothing reads now.
+        uniformStore = uniformRows(relative, seconds: seconds, sun: sun, skyline: skyline).floats
+        assert(uniformStore.count == Map3DStreetLight.uniformOffset + 8, "as long as the shader's Map3DUniforms")
+        return uniformStore
+    }
+
+    private func uniformRows(_ relative: Map3DCamera.Relative, seconds: Double, sun: Map3DSunShadow.Region?, skyline: Float) -> Map3DUniformFloats {
         func padded(_ light: SIMD3<Float>) -> [Float] { [light.x, light.y, light.z, 0] }
         let eye = camera.eye
         let far = camera.depthRange.far
@@ -4062,7 +4230,7 @@ final class Map3DMetalView: MTKView {
         // a tick are how many times real time it runs at).
         let nightWindows: [Float] = Map3DLighting.nightWindowRows(hour: shown.hour, timeScale: Double(simulationSpeed.tenthsPerTick),
                                                                   reduceMotion: reduceMotion || UIAccessibility.isReduceMotionEnabled)
-        return relative.viewProjection.columns
+        return relative.viewProjection.columns.asUniforms(reusing: &uniformStore)
             + [shown.sunDirection.x, shown.sunDirection.y, shown.sunDirection.z, 0]
             + padded(shown.sunLight)
             + padded(shown.skyLight)
@@ -4350,6 +4518,7 @@ private final class Map3DCabDrawing {
     let opaqueDepth: MTLDepthStencilState
     let glassDepth: MTLDepthStencilState
     private var buffers: [Map3DCabVariant: (buffer: MTLBuffer, vertexCount: Int)] = [:]
+    private var uniformFloats: [Float] = []
 
     private init(device: MTLDevice, cabPipeline: MTLRenderPipelineState, windshieldPipeline: MTLRenderPipelineState,
                  opaqueDepth: MTLDepthStencilState, glassDepth: MTLDepthStencilState) {
@@ -4403,6 +4572,12 @@ private final class Map3DCabDrawing {
                                opaqueDepth: opaqueDepth, glassDepth: glassDepth)
     }
 
+    /// Decision 2364: lets go of every cab's buffer but `variant`'s, which
+    /// the next frame would read from the app's files again.
+    func release(keeping variant: Map3DCabVariant?) {
+        buffers = buffers.filter { $0.key == variant }
+    }
+
     private func meshBuffer(for variant: Map3DCabVariant) -> (buffer: MTLBuffer, vertexCount: Int)? {
         if let cached = buffers[variant] { return cached }
         // Decision 2311: its vertices go once they are in the buffer.
@@ -4441,7 +4616,9 @@ private final class Map3DCabDrawing {
         let frame = spec.windshield
         let topDelta = SIMD3<Float>(frame.topX - frame.bottomX, 0, frame.topZ - frame.bottomZ)
 
-        var uniformFloats: [Float] = camera.cabViewProjection().columns
+        // Decision 2364: in one array kept from frame to frame.
+        uniformFloats.removeAll(keepingCapacity: true)
+        uniformFloats += camera.cabViewProjection().columns
         uniformFloats += [forward.x, forward.y, forward.z, nightMix]
         uniformFloats += [left.x, left.y, left.z, state.activeRainIntensity]
         uniformFloats += [eye.x, eye.y, eye.z, Float(now.truncatingRemainder(dividingBy: 3_600.0))]

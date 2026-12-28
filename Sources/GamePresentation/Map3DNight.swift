@@ -22,6 +22,10 @@ public enum Map3DNight {
     public static let roadPool: (between: Float, middle: Float, spread: Float) = (0.08, 1.6, 28)
     /// A pool somewhere in every square of this many metres.
     public static let roadPoolCell: Float = 24
+    /// Decision 2364: taken off a pool's falling off so it ends half a
+    /// square from its middle, where it had `exp(-12² / 28)` left: the
+    /// shader then has only the four nearest squares to look in.
+    public static let roadPoolCut: Float = 0.005842
     /// The lit windows after dark: their share times this,
     public static let windowsShare: Float = 1.7
     /// their light times this,

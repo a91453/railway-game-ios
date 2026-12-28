@@ -1297,7 +1297,14 @@ extension Map3DInstance {
     /// Sorts instanced models by `(model, livery)` without splitting on
     /// `paint`, because `TrainPaint` swaps run per instance on the GPU.
     public static func sortedByModelAndLivery(_ instances: [Map3DInstance]) -> [Map3DInstance] {
-        instances.sorted {
+        var sorted = instances
+        sortByModelAndLivery(&sorted)
+        return sorted
+    }
+
+    /// Decision 2364: the same in place, for a list kept from frame to frame.
+    public static func sortByModelAndLivery(_ instances: inout [Map3DInstance]) {
+        instances.sort {
             $0.model != $1.model ? $0.model < $1.model : $0.livery.rawValue < $1.livery.rawValue
         }
     }

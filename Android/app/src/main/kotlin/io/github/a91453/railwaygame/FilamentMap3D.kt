@@ -657,8 +657,10 @@ fun FilamentMap3D(
     // Decision 2343: whose vehicles they are. In Finland they change with the game's months too.
     fun isStreetSummer(frame: WorldFrame?) = frame != null && streetRegion == StreetRegion.FINLAND &&
         TrafficArea.isFinnishSummer(DisplayTextEngine.gameTimeDate(GameTime(frame.seconds)).month)
+    // Decision 2364: read once to begin with, not at every composition; the flow tells what changes after.
+    val summerAtFirst = remember(frameFlow, streetRegion) { isStreetSummer(frameFlow.value) }
     val streetSummer by remember(frameFlow, streetRegion) { frameFlow.map(::isStreetSummer).distinctUntilChanged() }
-        .collectAsStateWithLifecycle(isStreetSummer(frameFlow.value))
+        .collectAsStateWithLifecycle(summerAtFirst)
     // Taiwan's drawn roads are all in Taipei.
     val streetArea = TrafficArea.of(streetRegion, isTaipei = true, presetRegion?.anchorLongitudeE7 ?: 0L, streetSummer)
     LaunchedEffect(controller, streetRoads, landmarkBoxes, streetArea, trafficDensity) {
