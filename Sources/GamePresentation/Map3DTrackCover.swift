@@ -72,6 +72,10 @@ public struct Map3DTrackCover: Sendable {
     /// index (empty when no embedded track is flushed onto a road).
     var flushSegments: [FlushSegment] = []
     var flushCells: [Map3DScene.ChunkKey: [Int]] = [:]
+    /// Decision 2349: how the player's track leans on its curves: what the
+    /// scene, and the blocks built with this, lay its rails by and stand the
+    /// trains on it by.
+    var cant = Map3DSceneCant()
 
     /// The squares the pieces are found by, in metres.
     static let cell: Float = 32
@@ -210,6 +214,7 @@ public struct Map3DTrackCover: Sendable {
         cells = Self.cells(of: pieces)
         trenches = Self.trenches(trenchLines, bores: bores, builder: &builder)
         openings = builder.portalEnds(snapshot).map(\.point)
+        cant = Map3DSceneCant(field: .of(builder.world), originX: builder.originX, originY: builder.originY)
     }
 
     /// `pieces` alone, no tunnel's opening nor trench among them.
