@@ -434,8 +434,8 @@ struct Map3DFollowFrameCount {
         }.sorted { $0.distance < $1.distance }
         inView = inViewAt.count
         let costs: [Map3DSceneBudget.Cost] = inViewAt.map { entry in
-            let one = seen[entry.place], chunk = one.chunk, afar = chunk.farLevels[one.level]
-            let ground = afar.base / 3
+            let one = seen[entry.place], chunk = one.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[one.level], distance: camera.distance)
+            let ground = afar.baseTriangles
             // Decision 1989: and the landmarks drawn as instances.
             let simplified = ground + afar.far / 3 + afar.boxTriangles + afar.shadows / 3 + Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: false)
             guard one.detailed else { return Map3DSceneBudget.Cost(whole: simplified, simplified: simplified, ground: ground) }
@@ -455,7 +455,7 @@ struct Map3DFollowFrameCount {
         // The main pass.
         var propModels: Set<Int> = [], signs = 0, boxes = 0, kitPrototypes: Set<Int> = []
         for one in seen where one.inView && one.share != .nothing {
-            let chunk = one.chunk, afar = chunk.farLevels[one.level]
+            let chunk = one.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[one.level], distance: camera.distance)
             drawn += 1
             func add(_ part: String, _ triangles: Int, draws: Int = 1) {
                 guard triangles > 0 else { return }
@@ -487,7 +487,7 @@ struct Map3DFollowFrameCount {
                 signs += chunk.signs.count
             } else {
                 levels[one.level, default: 0] += 1
-                add(one.share == .ground ? "ground alone: ground, track, roads" : "afar: ground, track, roads", afar.base / 3)
+                add(one.share == .ground ? "ground alone: ground, track, roads" : "afar: ground, track, roads", afar.baseTriangles, draws: afar.farGround > 0 ? 2 : 1)
                 guard one.share < .ground else { continue }
                 add("afar: simplified city", afar.far / 3)
                 add("afar: landmarks' instances", Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: false),
@@ -505,7 +505,7 @@ struct Map3DFollowFrameCount {
         let sunMatrix = region.matrix
         var sunModels: Set<Int> = [], sunBoxes = 0, sunKits: Set<Int> = []
         for one in seen where one.share != .nothing && Map3DCamera.sees(minimum: one.chunk.minimum, maximum: one.chunk.maximum, through: sunMatrix) {
-            let chunk = one.chunk, afar = chunk.farLevels[one.level]
+            let chunk = one.chunk, afar = Map3DFarDetail.drawn(chunk.farLevels[one.level], distance: camera.distance)
             let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(one.level, fine: fineSun)]
             sunChunks += 1
             func add(_ triangles: Int, draws: Int = 1) {
@@ -513,7 +513,7 @@ struct Map3DFollowFrameCount {
                 sun += triangles
                 sunDraws += draws
             }
-            add(one.detailed ? chunk.mesh.indices.count / 3 : afar.base / 3)
+            add(one.detailed ? chunk.mesh.indices.count / 3 : afar.baseTriangles, draws: !one.detailed && afar.farGround > 0 ? 2 : 1)
             if one.detailed || one.share < .ground {
                 add(Map3DLandmarkPrototypes.triangles(of: chunk.landmarks, full: one.detailed), draws: Set(chunk.landmarks.map(\.prototype)).count)
             }

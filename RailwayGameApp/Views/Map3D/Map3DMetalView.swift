@@ -499,6 +499,9 @@ final class Map3DMetalView: MTKView {
         /// Decision 709: what it draws from afar at each level, the first
         /// so many of its base indices, far indices, boxes and shadows.
         let farLevels: [Map3DFarDetail.Counts]
+        /// Decision 2348: its simple ground, for afar, is in its buffers
+        /// after its ``indexCount`` indices.
+        var farGroundStart: Int { indexCount }
         /// Whether it was drawn in full last frame (decision 238's margin).
         var detailed = false
         /// Decision 267: its closest detail, and whether it was drawn last
@@ -582,9 +585,10 @@ final class Map3DMetalView: MTKView {
         /// Decision 711: its triangles as the camera asks, simplified and
         /// as its ground alone. Decision 709: simplified, what the far
         /// `level` draws of it this frame, not all it holds.
-        func cost(pack: Map3DModelPack?, level: Int, quality: Map3DQuality) -> Map3DSceneBudget.Cost {
-            let afar = farLevels[level], shadow = (shadows?.indexCount ?? 0) / 3
-            let ground = afar.base / 3
+        /// Decision 2348: by a camera `distance` from what it looks at.
+        func cost(pack: Map3DModelPack?, level: Int, distance: Float, quality: Map3DQuality) -> Map3DSceneBudget.Cost {
+            let afar = Map3DFarDetail.drawn(farLevels[level], distance: distance), shadow = (shadows?.indexCount ?? 0) / 3
+            let ground = afar.baseTriangles
             // Decision 1418: and its tree clumps, when the frame draws them.
             var simplified = ground + (far == nil ? 0 : afar.far / 3) + (farBoxes == nil ? 0 : afar.boxTriangles + Map3DFarCanopy.triangles(afar, quality: quality))
                 + (shadows == nil ? 0 : afar.shadows / 3)
@@ -1438,12 +1442,15 @@ final class Map3DMetalView: MTKView {
             // Decision 709: from afar, what is too small to see casts
             // nothing; decision 1244: at the chunk's own level.
             let level = chunk.farLevel
-            let afar = chunk.farLevels[level]
+            let afar = Map3DFarDetail.drawn(chunk.farLevels[level], distance: camera.distance)
             let sunAfar = chunk.farLevels[Map3DSunShadow.farLevel(level, fine: fine)]
-            let count = chunk.detailed ? chunk.indexCount : afar.base
-            if count > 0 {
+            let range = chunk.detailed ? 0..<chunk.indexCount : afar.baseRange
+            // Decision 2348: and its simple ground from afar, as in the frame.
+            let farGround = chunk.detailed ? 0 : afar.farGround
+            for (first, count) in [(range.lowerBound, range.count), (chunk.farGroundStart, farGround)] where count > 0 {
                 encoder.setVertexBuffer(chunk.vertices, offset: 0, index: 0)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: chunk.indexType, indexBuffer: chunk.indices, indexBufferOffset: 0)
+                encoder.drawIndexedPrimitives(type: .triangle, indexCount: count, indexType: chunk.indexType, indexBuffer: chunk.indices,
+                                              indexBufferOffset: first * chunk.indexStride)
                 drawCalls += 1
                 triangles += count / 3
             }
@@ -2481,7 +2488,8 @@ final class Map3DMetalView: MTKView {
     /// some 250–520 ms at a time, the frames waiting on it.
     nonisolated static func makeChunk(_ chunk: Map3DScene.Chunk, device: MTLDevice) -> Chunk? {
         func buffer<Element>(_ array: [Element]) -> MTLBuffer? { Map3DMetalView.makeBuffer(array, device: device) }
-        guard let main = makeIndexedMesh(chunk.mesh, device: device) else { return nil }
+        // Decision 2348: its simple ground after it, in the same buffers.
+        guard let main = makeIndexedMesh(chunk.meshWithFarGround, device: device) else { return nil }
         let shadows = makeIndexedMesh(chunk.shadows, device: device)
         let shadowKinds = Map3DShadowKinds(mesh: chunk.shadows)
         let far = makeIndexedMesh(chunk.far, device: device)
@@ -2508,7 +2516,7 @@ final class Map3DMetalView: MTKView {
             props = (instances, sorted.runs, sorted.shapes)
         }
         let signs = buffer(chunk.signs.flatMap(\.floats)).map { (instances: $0, count: chunk.signs.count) }
-        var made = Chunk(vertices: main.vertices, placesOffset: main.placesOffset, indices: main.indices, indexCount: main.indexCount, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
+        var made = Chunk(vertices: main.vertices, placesOffset: main.placesOffset, indices: main.indices, indexCount: chunk.mesh.indices.count, indexType: main.indexType, baseIndexCount: chunk.baseIndexCount,
                      far: far, farBoxes: farBoxes, farLevels: chunk.farLevels, close: close, cityKits: cityKits, standIn: standIn, shadows: shadows,
                      shadowsHasDarkShadow: shadowKinds.hasDarkShadow, shadowsHasLightPool: shadowKinds.hasLightPool,
                      props: props, signs: signs, minimum: chunk.minimum, maximum: chunk.maximum,
@@ -2718,7 +2726,7 @@ final class Map3DMetalView: MTKView {
             (place: place, distance: Map3DStreaming.distance(of: Map3DStreaming.Key(column: visible[place].column, row: visible[place].row),
                                                              to: camera.target))
         }.sorted { $0.distance < $1.distance }
-        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel, quality: quality) }
+        let costs = nearestFirst.map { visible[$0.place].cost(pack: models?.pack, level: visible[$0.place].farLevel, distance: camera.distance, quality: quality) }
         let shares = Map3DSceneBudget.shares(of: costs, within: Map3DSceneBudget.triangles(tier: level?.tier),
                                              were: nearestFirst.map { visibleWas[$0.place] })
         // Decision 1244: the still scene's part of this frame, for the
@@ -3213,7 +3221,7 @@ final class Map3DMetalView: MTKView {
         for chunk in visibleNearest {
             let meta = visibleNearestMeta[nearIndex]
             nearIndex += 1
-            let afar = chunk.farLevels[chunk.farLevel]
+            let afar = Map3DFarDetail.drawn(chunk.farLevels[chunk.farLevel], distance: camera.distance)
             // Decision 238: the city in full near the camera; afar, the
             // ground and track, then the city simplified.
             let detailed = chunk.detailed
@@ -3233,10 +3241,14 @@ final class Map3DMetalView: MTKView {
                 encoder.setRenderPipelineState(activeChunkPipeline)
                 usingRevealPipeline = false
             }
-            let count = detailed ? (!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.base
-            if count > 0 {
+            let range = detailed ? 0..<(!seen && !below ? chunk.indexCount : chunk.baseIndexCount) : afar.baseRange
+            drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
+                             start: range.lowerBound, count: range.count, stationRange: chunk.stationNearRange)
+            // Decision 2348: from afar the ground whole, not cut round every
+            // road: its own indices after the chunk's, in place of the first.
+            if !detailed {
                 drawIndexedRange(vertices: chunk.vertices, placesOffset: chunk.placesOffset, indices: chunk.indices, indexType: chunk.indexType, indexStride: chunk.indexStride,
-                                 start: 0, count: count, stationRange: chunk.stationNearRange)
+                                 start: chunk.farGroundStart, count: afar.farGround, stationRange: 0..<0)
             }
             // Decision 394: under the ground, only its ground, track and
             // roads, where the tunnels are.
