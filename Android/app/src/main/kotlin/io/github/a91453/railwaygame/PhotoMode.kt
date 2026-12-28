@@ -153,6 +153,14 @@ internal class PhotoMode {
     var showsControls by mutableStateOf(true)
         private set
 
+    /**
+     * Decision 2333: the composition lines over the map, off at first. A player's way of looking, not the
+     * picture's look: [reset] leaves them, and they are as they were left when the mode opens again, until
+     * the 3D map closes ([mapGone]).
+     */
+    var grid by mutableStateOf(PhotoCompositionGrid.OFF)
+        private set
+
     /** The postcard near the camera and the next step to it. */
     var guidance by mutableStateOf<RailPassportPhotoEvaluator.Guidance?>(null)
         private set
@@ -190,6 +198,11 @@ internal class PhotoMode {
 
     fun showControls() {
         if (isOpen) showsControls = true
+    }
+
+    /** Decision 2333: none, the thirds, the thirds and a cross, and round again. */
+    fun changeGrid() {
+        if (isOpen) grid = grid.next
     }
 
     /**
@@ -340,7 +353,10 @@ internal class PhotoMode {
     }
 
     /** The map itself is gone, and with it all that was lent to it. */
-    fun mapGone() = clear()
+    fun mapGone() {
+        clear()
+        grid = PhotoCompositionGrid.OFF
+    }
 
     private fun clear() {
         port = null

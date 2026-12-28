@@ -93,6 +93,12 @@ final class Map3DPhotoModeState {
     private(set) var showsPostcardTip = false
     private(set) var postcardsTaken = 0
 
+    /// Decision 2333: the composition lines over the map, off at first. A
+    /// player's way of looking, not the picture's look: Reset leaves them,
+    /// and they are as they were left when the mode opens again, until the
+    /// 3D map closes.
+    private(set) var grid = PhotoCompositionGrid.off
+
     func open(language: DisplayLanguage, mapView: Map3DMetalView? = nil) {
         cancelPreview()
         stopTrackside()
@@ -135,6 +141,7 @@ final class Map3DPhotoModeState {
         cancelPreview()
         stopTrackside()
         if let cameraReturn { giveCameraBack(cameraReturn) }
+        if cameraReturn == .whole { grid = .off }
         look = nil
         sun = nil
         mapView = nil
@@ -410,6 +417,11 @@ final class Map3DPhotoModeState {
 
     func showControls() {
         showsControls = true
+    }
+
+    /// Decision 2333: none, the thirds, the thirds and a cross, and round again.
+    func changeGrid() {
+        grid = grid.next
     }
 
     /// The mode follows a train from `view`, or (`nil`) no longer does.
@@ -702,7 +714,9 @@ struct Map3DPhotoBar: View {
                         }
                         .accessibilityLabel(Text(verbatim: language.text("Leave Photo Mode", "離開拍照模式")))
                         .accessibilityIdentifier("map3D.photoMode.close")
-                        Spacer(minLength: 12)
+                        // Decision 2333: both sides as wide, so the shutter
+                        // stays in the middle with two buttons after it.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         Button(action: shoot) {
                             Image(systemName: "camera.fill")
                                 .font(.title2)
@@ -716,8 +730,11 @@ struct Map3DPhotoBar: View {
                         .accessibilityLabel(Text(verbatim: language.text("Take Photo", "拍照")))
                         .accessibilityHint(Text(verbatim: language.text("Saves the 3D view, without the buttons, to Photos.", "把現在的 3D 畫面存到「照片」，不含按鈕。")))
                         .accessibilityIdentifier("map3D.photoMode.shutter")
-                        Spacer(minLength: 12)
-                        Map3DPhotoPauseButton(session: session)
+                        HStack(spacing: 8) {
+                            Map3DPhotoGridButton(grid: state.grid, language: language, change: state.changeGrid)
+                            Map3DPhotoPauseButton(session: session)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
                     .frame(maxWidth: Self.controlsWidth)
                 }
@@ -739,6 +756,9 @@ struct Map3DPhotoBar: View {
         // sizes the time slider and the menus hid half of the picture.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(CGFloat(HUDMargins.edge))
+        // Decision 2333: under the buttons and there without them, over all
+        // of the map's view, whose shape the picture has.
+        .background { if state.grid != .off { Map3DPhotoGrid(grid: state.grid).ignoresSafeArea() } }
         .onChange(of: session.map3DWorld.clock.now.date, initial: true) { _, _ in
             state.updateDay(in: session.map3DWorld)
         }
@@ -889,6 +909,53 @@ struct Map3DPhotoBar: View {
         case .station: "building.columns.fill"
         case .skyline: "building.2.fill"
         }
+    }
+}
+
+/// Decision 2333: the composition lines over the 3D map, for the eye alone:
+/// a finger and VoiceOver go through them to the map, and the shutter saves
+/// the map's own drawing, which they are no part of.
+private struct Map3DPhotoGrid: View {
+    let grid: PhotoCompositionGrid
+
+    var body: some View {
+        let grid = grid
+        let strokes = PhotoCompositionGrid.strokes.map { (Palette.rgb($0.rgb).opacity($0.opacity), CGFloat($0.width)) }
+        Canvas { @Sendable context, size in
+            var path = Path()
+            for line in grid.lines(width: size.width, height: size.height) {
+                path.move(to: CGPoint(x: line.x1 * size.width, y: line.y1 * size.height))
+                path.addLine(to: CGPoint(x: line.x2 * size.width, y: line.y2 * size.height))
+            }
+            for (color, width) in strokes {
+                context.stroke(path, with: .color(color), lineWidth: width)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Decision 2333: changes the composition lines, one kind at a tap.
+private struct Map3DPhotoGridButton: View {
+    let grid: PhotoCompositionGrid
+    let language: DisplayLanguage
+    let change: () -> Void
+
+    var body: some View {
+        let isOn = grid != .off
+        Button(action: change) {
+            Image(systemName: "squareshape.split.3x3")
+                .font(.headline)
+                .foregroundStyle(isOn ? Theme.primary : Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+                .overlay { if isOn { Circle().strokeBorder(Theme.primary, lineWidth: 2) } }
+        }
+        .accessibilityLabel(Text(verbatim: PhotoCompositionGrid.name(in: language)))
+        .accessibilityValue(Text(verbatim: grid.title(in: language)))
+        .accessibilityHint(Text(verbatim: PhotoCompositionGrid.hint(in: language)))
+        .accessibilityIdentifier("map3D.photoMode.grid")
     }
 }
 

@@ -847,6 +847,7 @@ Changed: {0}.	変更：{0}。
 Changes how this line's trains look in 3D. Their speed and capacity stay the same.	この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。
 Changes how this line's trains look on the 3D map. Kept on this device.	3D地図でのこの路線の列車の見た目を変えます。この端末に記録されます。
 Changes the game's colours at once, for every game on this device.	すぐに反映され、この端末のすべてのゲームに適用されます。
+Changes the lines that help you frame the picture. They are never in the photo.	構図を決めるための線を切り替えます。線は写真に写りません。
 Changes {0} {1} now.	今すぐ{0}編成を変更します。
 Changhua Roundhouse	彰化扇形車庫
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
@@ -1007,6 +1008,7 @@ Company · {0}	自社塗装 · {0}
 Completed in {0} days: {1}	{0}日で達成：{1}
 Compose	作曲
 Compose length	小節数
+Composition Grid	構図グリッド
 Confirmed single-track token · visibility under {0} m	指令確認済みの指導通信式・視距離{0} m未満
 Conflicting gauges	軌間の不一致
 Conflicting power systems	電化方式の不一致
