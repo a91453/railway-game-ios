@@ -385,6 +385,32 @@ class PhotoModeTest {
         assertNull(mode.notice)
     }
 
+    @Test
+    fun theCompositionLinesAreOffAtFirst_andStayAsChosenUntilTheMapIsGone() {
+        val mode = PhotoMode()
+        mode.changeGrid()
+        assertEquals("closed, it changes nothing", PhotoCompositionGrid.OFF, mode.grid)
+        assertTrue(mode.open(FakeMap()))
+        assertEquals(PhotoCompositionGrid.OFF, mode.grid)
+        mode.changeGrid()
+        assertEquals(PhotoCompositionGrid.THIRDS, mode.grid)
+        assertFalse("not the picture's look", mode.look!!.isChanged)
+        mode.toggleControls()
+        assertEquals("the buttons are away, the lines are not", PhotoCompositionGrid.THIRDS, mode.grid)
+        mode.reset()
+        mode.changeGrid()
+        mode.close()
+        assertTrue(mode.open(FakeMap()))
+        assertEquals(PhotoCompositionGrid.THIRDS_AND_CROSS, mode.grid)
+        mode.worldChanged()
+        assertEquals("another map", PhotoCompositionGrid.THIRDS_AND_CROSS, mode.grid)
+        mode.mapGone()
+        assertEquals("the 3D map is closed", PhotoCompositionGrid.OFF, mode.grid)
+        assertTrue(mode.open(FakeMap()))
+        repeat(3) { mode.changeGrid() }
+        assertEquals("round again", PhotoCompositionGrid.OFF, mode.grid)
+    }
+
     // The camera's own rules
 
     @Test

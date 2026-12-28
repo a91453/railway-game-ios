@@ -473,7 +473,10 @@ extension Map3DScene.Builder {
         // apart from its roof (``Map3DScene/Builder/farSizing``).
         // Decision 2316: and its ground floor's band apart from the walls
         // over it; near, each wall's two together (`parts` both).
-        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int, parts: RealWallParts = .all) {
+        // Decision 2327: only the walls of one size class (`rank`), from
+        // afar (``farWallRank(_:_:lean:)``).
+        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int, parts: RealWallParts = .all,
+                      rank: (lean: Float, only: Int)? = nil) {
             for (index, ring) in polygon.enumerated() where ring.count >= 3 {
                 // Outlines counter-clockwise and holes clockwise in x
                 // and z, so every wall faces away from the building.
@@ -486,6 +489,7 @@ extension Map3DScene.Builder {
                 let longestWall = sidePaint == nil ? 0 : ring.indices.map { (ring[($0 + 1) % ring.count] - ring[$0]).length }.max() ?? 0
                 for (at, a) in ring.enumerated() {
                     let b = ring[(at + 1) % ring.count]
+                    if let rank, Self.farWallRank(ring, at, lean: rank.lean) != rank.only { continue }
                     let low = Map3DPoint(0, ground + wallBottom, 0)
                     var bottom = (a: Map3DPoint(a.x, 0, a.z) + low, b: Map3DPoint(b.x, 0, b.z) + low)
                     // BUILDING-FOOT-SKIRT: where the ground falls away
@@ -671,9 +675,16 @@ extension Map3DScene.Builder {
         // stays while its outline is large enough; a house's roof clutter
         // goes by its own size.
         if far, !rectangle {
-            farSizing = (eaves - wallBottom) * Map3DFarDetail.heightSeen
-            mesh(at: centre) { mesh in
-                for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .above) }
+            // Decision 2327: and a narrow one by its width.
+            let lean = (eaves - wallBottom) * Map3DFarDetail.heightSeen
+            let ranks = Set(polygons.lazy.joined().filter { $0.count >= 3 }.flatMap { ring in
+                ring.indices.map { Self.farWallRank(ring, $0, lean: lean) }
+            })
+            for rank in ranks.sorted(by: >) {
+                farSizing = Map3DFarDetail.sizes[rank]
+                mesh(at: centre) { mesh in
+                    for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .above, rank: (lean, rank)) }
+                }
             }
             if groundFloor > 0 {
                 farSizing = bandSizing
@@ -849,6 +860,22 @@ extension Map3DScene.Builder {
         if case let .bays(bay, _)? = paint?.fit { return max(2, bay / 2) }
         return 2
     }
+
+    /// Decision 2327: the size class from afar of `ring`'s wall from
+    /// corner `at`: how far its height leans (`lean`, decision 1015), or
+    /// ``narrowWall`` times its width where that is less, so a jog's wall
+    /// goes once it is under a point across, not with the tower it is on.
+    /// A piece of a curve counts as the curve.
+    static func farWallRank(_ ring: [Map3DPoint], _ at: Int, lean: Float) -> Int {
+        let a = ring[at], b = ring[(at + 1) % ring.count], width = (b - a).length * narrowWall
+        guard width < lean, !isCurvePiece(ring[(at + ring.count - 1) % ring.count], a, b, ring[(at + 2) % ring.count]) else {
+            return Map3DFarDetail.rank(size: lean)
+        }
+        return Map3DFarDetail.rank(size: width)
+    }
+    /// The smallest thing a level draws is about a point and a half across
+    /// (``Map3DFarDetail``): a wall goes at half of that.
+    static let narrowWall: Float = 2
 
     /// Decision 765: whether the wall from `a` to `b`, between the walls
     /// from `before` and to `after`, is a piece of a curve: it turns no

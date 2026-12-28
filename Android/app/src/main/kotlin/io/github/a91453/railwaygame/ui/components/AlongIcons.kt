@@ -53,6 +53,9 @@ enum class AlongGlyph {
 
     /** Decision 2325: the photo mode, iOS's `camera.fill`. */
     PhotoCamera,
+
+    /** Decision 2333: the photo mode's composition lines, iOS's `squareshape.split.3x3`. */
+    PhotoGrid,
 }
 
 @Composable
@@ -187,6 +190,19 @@ fun AlongGlyphIcon(
                 }
                 drawPath(body, tint, style = stroke)
                 drawCircle(tint, radius = w * 0.14f, center = Offset(w * 0.50f, h * 0.55f), style = stroke)
+            }
+            AlongGlyph.PhotoGrid -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.12f, h * 0.12f),
+                    size = Size(w * 0.76f, h * 0.76f),
+                    cornerRadius = CornerRadius(w * 0.14f, w * 0.14f),
+                    style = stroke,
+                )
+                for (share in listOf(0.373f, 0.627f)) {
+                    drawLine(tint, Offset(w * share, h * 0.12f), Offset(w * share, h * 0.88f), strokeWidth * 0.75f)
+                    drawLine(tint, Offset(w * 0.12f, h * share), Offset(w * 0.88f, h * share), strokeWidth * 0.75f)
+                }
             }
             AlongGlyph.Star -> {
                 val path = Path().apply {

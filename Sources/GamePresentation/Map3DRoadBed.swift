@@ -87,6 +87,8 @@ struct Map3DRoadBed: Sendable {
     static let wallThickness: Float = 0.30
     static let coping: Float = 0.08
     static let railDrop: Float = 2
+    /// How high the railing stands, metres.
+    static let railHeight: Float = 1
     /// Longitudinal smoothing parameters (local linear LOESS).
     static let smoothRadius: Double = 36
     static let smoothSigma: Double = 16
@@ -1611,6 +1613,13 @@ extension Map3DScene.Builder {
         func needsRail(_ edge: Edge?) -> Bool { (edge?.drop ?? 0) >= Map3DRoadBed.railDrop }
 
         func layWall(_ first: RoadWallSection, _ last: RoadWallSection, reversed: Bool, colour: UInt32) {
+            // Decision 2327: from afar it counts as what shows of it, looked
+            // straight down on (decision 1015): how far its height leans.
+            // Counted as a bridge's structure, one a metre high was drawn
+            // out to 5.7 km.
+            let outer = sizing
+            if target == .base { sizing = max(first.height, last.height) * Map3DFarDetail.heightSeen }
+            defer { sizing = outer }
             let middle = (first.top + last.top) * 0.5
             mesh(at: middle) {
                 $0.addRoadWall(reversed ? last : first, reversed ? first : last,
@@ -1800,6 +1809,8 @@ private struct RoadWallSection: Sendable {
     let drop: Float
 
     var bottom: Map3DPoint { Map3DPoint(top.x, foot, top.z) }
+    /// From its foot to its coping, with the railing a high fill carries.
+    var height: Float { cap.y - foot + (drop >= Map3DRoadBed.railDrop ? Map3DRoadBed.railHeight : 0) }
     var cap: Map3DPoint { top + Map3DPoint.up * Map3DRoadBed.coping }
     var centre: Map3DPoint { top + back * 0.5 }
 }
@@ -1850,7 +1861,7 @@ private extension Map3DMesh {
     mutating func addRoadWallRail(from a: Map3DPoint, to b: Map3DPoint) {
         let run = Map3DPoint(b.x - a.x, 0, b.z - a.z)
         guard let along = run.normalized else { return }
-        let height: Float = 1, width: Float = 0.08
+        let height = Map3DRoadBed.railHeight, width: Float = 0.08
         let colour = Map3DPalette.rail
         addRibbon(along: [a, b], width: width, lift: height, depth: width, top: colour, side: colour)
         // Two intersecting strips per post, one at the centre of each

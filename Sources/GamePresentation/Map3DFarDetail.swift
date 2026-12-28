@@ -281,22 +281,27 @@ extension Map3DScene.Chunk {
     /// (``Map3DFarDetail/level(distance:)``), for the Metal view to keep
     /// beside its buffers.
     public var farLevels: [Map3DFarDetail.Counts] {
-        (0..<Map3DFarDetail.ranks).map { level in
-            let boxes = farBoxCount(at: level), canopy = farCanopyCount(at: level)
-            return Map3DFarDetail.Counts(base: baseIndexCount(at: level), far: farIndexCount(at: level), boxes: boxes,
-                                         boxTriangles: farBoxes.prefix(boxes).reduce(0) { $0 + $1.triangleCount },
-                                         shadows: shadowIndexCount(at: level), canopy: canopy, canopyFirst: farCanopy.isEmpty ? 0 : farBoxes.count,
-                                         canopyTriangles: farCanopy.prefix(canopy).reduce(0) { $0 + $1.triangleCount })
-        }
+        (0..<Map3DFarDetail.ranks).map(farCounts(at:))
+    }
+
+    /// ``farLevels``' `level`.
+    private func farCounts(at level: Int) -> Map3DFarDetail.Counts {
+        let boxes = farBoxCount(at: level), canopy = farCanopyCount(at: level)
+        return Map3DFarDetail.Counts(base: baseIndexCount(at: level), far: farIndexCount(at: level), boxes: boxes,
+                                     boxTriangles: farBoxes.prefix(boxes).reduce(0) { $0 + $1.triangleCount },
+                                     shadows: shadowIndexCount(at: level), canopy: canopy, canopyFirst: farCanopy.isEmpty ? 0 : farBoxes.count,
+                                     canopyTriangles: farCanopy.prefix(canopy).reduce(0) { $0 + $1.triangleCount })
     }
 
     /// Decision 709: the triangles and draw calls of the chunk drawn from
     /// afar at `level`, as the Metal view draws it: its ground, its
-    /// simplified city, the city's boxes and its shadows.
+    /// simplified city, the city's boxes and its shadows, and (decision
+    /// 2327) its landmarks drawn as instances, a draw a prototype, always.
     public func farFrame(at level: Int) -> (triangles: Int, drawCalls: Int) {
-        let drawn = farLevels[min(max(level, 0), Map3DFarDetail.always)]
+        let drawn = farCounts(at: min(max(level, 0), Map3DFarDetail.always))
         // Decision 1418: the tree clumps in the boxes' draw.
         let counts = [drawn.base / 3, drawn.far / 3, drawn.boxTriangles + drawn.canopyTriangles, drawn.shadows / 3]
-        return (counts.reduce(0, +), counts.filter { $0 > 0 }.count)
+        let shared = Map3DLandmarkRuns(landmarks)
+        return (counts.reduce(0, +) + shared.farTriangles, counts.filter { $0 > 0 }.count + shared.runs.count)
     }
 }

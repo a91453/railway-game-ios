@@ -76,6 +76,21 @@ val santaSleighMesh = tasks.register<Exec>("santaSleighMesh") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 2335: the 3D map's street vehicles, from the one copy of their meshes
+// in the repository (street/README.md). Needs python3, nothing else.
+val streetAssets = layout.buildDirectory.dir("generated/streetVehicles").get().asFile
+val streetVehicleMeshes = tasks.register<Exec>("streetVehicleMeshes") {
+    val tool = rootDir.resolve("street/pack_street_vehicles.py")
+    val buses = rootDir.resolve("street/buses.bin")
+    val source = repository.resolve("Sources/Map3DMeshData")
+    val target = streetAssets.resolve("street/vehicles.bin")
+    inputs.files(tool, buses)
+    inputs.files(listOf("TaiwanCars", "JapanCars", "HongKongVehicles", "Scooter", "StreetVehiclesWaveB1").map { source.resolve("Map3D${it}Mesh.swift") })
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, buses.path, target.path)
+}
+
 // Decision 1868: the iOS app's looping music as a WAV, which Android plays,
 // from the one copy of it in the repository. Needs python3, nothing else.
 val musicAssets = layout.buildDirectory.dir("generated/gameMusic").get().asFile
@@ -244,6 +259,7 @@ android {
             assets.directories.add(gameTiles.path)
             assets.directories.add(cutawayAssets.path)
             assets.directories.add(sleighAssets.path)
+            assets.directories.add(streetAssets.path)
             assets.directories.add(musicAssets.path)
             assets.directories.add(placeAssets.path)
             assets.directories.add(populationAssets.path)
@@ -543,7 +559,7 @@ val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -590,6 +606,8 @@ tasks.withType<Test>().configureEach {
         cutawayAssets.resolve("cutaway/minquan_west.bin"),
         // Decision 1973: ChristmasSleighEngineTest reads the packed sleigh.
         sleighAssets.resolve("sleigh/santa_sleigh.bin"),
+        // Decision 2335: StreetVehicleMeshesTest reads the packed vehicles.
+        streetAssets.resolve("street/vehicles.bin"),
         // Decision 1868: AudioEngineTest reads these.
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),

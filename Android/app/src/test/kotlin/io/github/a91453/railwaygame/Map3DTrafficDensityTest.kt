@@ -121,16 +121,33 @@ class Map3DTrafficDensityTest {
     }
 
     /**
-     * The setting's line says the 3D map has no street traffic yet. When the
-     * map draws it, the choice goes to it and that line goes away.
+     * Decision 2335: the choice goes to the 3D map, which draws as much traffic
+     * at once, and the setting's line no longer says that there is none yet.
      */
     @Test
-    fun theMapDrawsNoStreetTrafficYet_andTheSettingSaysSo() {
+    fun theMapDrawsTheChosenTraffic_andTheSettingSaysWhere() {
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        val call = screen.substringAfter("FilamentMap3D(\n").substringBefore("\n                    )")
+        assertTrue("trafficDensity = trafficDensity," in call)
+
         val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
-        assertFalse("Map3DMotionBudget(" in map)
-        assertFalse("trafficDensity" in map)
-        val english = StringsAndWiringTestSources.mainDir().resolve("res/values/strings.xml").readText()
-        assertTrue("The 3D map has no street traffic yet" in english)
+        val effect = map.substringAfter("LaunchedEffect(controller, streetRoads, landmarkBoxes, streetRegion, trafficDensity) {").substringBefore("\n    }\n")
+        assertTrue("told before anything is worked out", effect.trimStart().startsWith("controller.setTrafficDensity(trafficDensity)"))
+        val roads = effect.substringAfter("withContext(Dispatchers.Default) {").substringBefore("\n        }")
+        assertTrue("who drives where is worked out off the main thread", "Map3DStreetLifeEngine.Streets(" in roads && "trafficDensity" in roads)
+        assertTrue("controller.driveStreets(streets)" in effect)
+        assertTrue("Map3DMotionBudget(" in map)
+        assertTrue("budget.limits(trafficDensity = density)" in StringsAndWiringTestSources.source("StreetTraffic3D.kt"))
+
+        val notes = mapOf(
+            "values" to ("no street traffic yet" to "3D map"), "values-zh-rTW" to ("目前還沒有" to "3D 地圖"), "values-ja" to ("まだ走っていません" to "3D地図"),
+        )
+        for ((folder, words) in notes) {
+            val texts = StringsAndWiringTestSources.mainDir().resolve("res/$folder/strings.xml").readText()
+            val note = Regex("""<string name="settings_traffic_density_sub">(.*)</string>""").find(texts)?.groupValues?.get(1).orEmpty()
+            assertFalse(folder, words.first in note)
+            assertTrue(folder, words.second in note)
+        }
     }
 
     private companion object {

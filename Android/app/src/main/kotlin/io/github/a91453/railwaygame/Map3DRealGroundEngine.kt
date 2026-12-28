@@ -120,7 +120,7 @@ internal object Map3DRealGroundEngine {
     const val FAR_DETAIL_BRIDGE_STRUCTURE: Float = 12f
 
     /** Lane line width (`Map3DRoadMarkings.laneLineWidth`). */
-    const val LANE_LINE_WIDTH: Double = 0.15
+    const val LANE_LINE_WIDTH: Double = 0.10
 
     /** Palette colours referenced by `Map3DRealGround.swift` (ABGR layout of `Map3DColor.rgb`). */
     val COLOR_WATER: UInt = rgb(0x86D3E3u)

@@ -46,6 +46,10 @@ object Scene3DAsset {
     fun loadPack(assets: AssetManager, path: String = TAIPEI_PACK_PATH): Map<String, PackedMesh3D> =
         loadPack(assets.open(path).use { it.readBytes() })
 
+    /** Decision 2335: Taipei's landmarks alone, for what stands on its roads; none when they cannot be read. */
+    fun bundledLandmarks(assets: AssetManager): List<PackedMesh3D> =
+        runCatching { loadPack(assets.open(TAIPEI_PACK_PATH).use { it.readBytes() }) { it == "taipei_landmarks" }.values.toList() }.getOrDefault(emptyList())
+
     /**
      * Decision 1717: a regional pack on the disk (`filesDir/assetpacks/scene3d/`),
      * read by the same parser as the bundled one. Check it first with

@@ -786,6 +786,8 @@ These stations have an island platform between their two tracks in real life, bu
 These two points are too far apart in height for one stretch. Pick points at more similar heights.	2地点の高低差が大きすぎて1区間ではつなげません。高さの近い地点を選んでください。
 Third Class	三等駅
 Third rail and overhead lines have no through track here.	ここでは第三軌条と架空線の路線は直通できません。
+Thirds	三分割
+Thirds and Center Cross	三分割と中央の十字
 This	今期
 This building does not come in that look.	この建物にその外観はありません。
 This challenge cannot be started here.	このチャレンジはここでは始められません。
@@ -1163,6 +1165,7 @@ Tutorials and blank maps stay in 2D.	チュートリアルと白紙の地図は2
 Two Lines	2つの路線
 Two large cabins: one goes up as the other comes down	大型ゴンドラ2台：1台が上ると、もう1台が下ります
 Two narrow-body jets at the bridges, a 70-seat twin turboprop on a remote stand	搭乗橋にナローボディ機2機、沖止めに70席の双発ターボプロップ機1機
+Two new landmarks on the 3D map: the Torikai Shinkansen depot in Kansai, its long workshops beside the Tokaido Shinkansen, and Fung Ying Seen Koon in Fanling, Hong Kong, a Taoist temple climbing the hillside near the East Rail Line.	3D地図に2つのランドマークが加わりました。関西では東海道新幹線沿いに長い検修庫が並ぶ鳥飼の新幹線車両基地、香港の粉嶺では東鉄線に近い山の斜面に建つ道教寺院、蓬瀛仙館です。
 Two new landmarks on the Kansai 3D map, each with its whole grounds: Nijo Castle in Kyoto, with its palaces, moat and garden, and Otori Taisha shrine in its wood beside the JR Hanwa Line in Sakai.	関西の3D地図に、敷地全体を再現した2つのランドマークが加わりました。御殿、内堀、庭園のある京都の二条城と、堺のJR阪和線沿いで森に囲まれた大鳥大社です。
 Two stations. Tap ✕ to stop building.	駅が2つできました。✕をタップして建設を終了してください。
 Two stations: enough for a line.	駅が2つあれば、路線を開業できます。

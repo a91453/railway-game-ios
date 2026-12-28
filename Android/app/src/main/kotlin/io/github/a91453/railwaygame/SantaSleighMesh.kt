@@ -84,7 +84,7 @@ internal object SantaSleighMesh {
     }
 
     /** GameCoreC's `encodeTangentQuaternion` for a unit normal. */
-    private fun tangent(x: Float, y: Float, z: Float): ShortArray {
+    fun tangent(x: Float, y: Float, z: Float): ShortArray {
         if (z <= -0.9999f) return shortArrayOf(Short.MAX_VALUE, 0, 0, 0)
         val scale = 1f / sqrt(2f * (1f + z))
         fun short(value: Float) = (value * 32_767f).roundToInt().coerceIn(-32_767, 32_767).toShort()

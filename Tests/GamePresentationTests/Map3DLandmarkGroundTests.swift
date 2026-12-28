@@ -423,6 +423,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // after the lines beside them are bought
         // (`Map3DDecision2328LandmarksTests`).
         "jp-landmark-kyoto-railway-museum-main-hall", "jp-landmark-tsuno-shrine",
+        // Decision 2332, Fung Ying Seen Koon (`baseHeight`): eighteen courts
+        // up 29 m of its hillside, one of whose heights is taken for the
+        // floor of them all, before the hill is cut away. As the map draws
+        // it the ground is over none of its paving, before and after the
+        // East Rail Line is bought (`Map3DDecision2332LandmarksTests`).
+        "hk-landmark-fung-ying-seen-koon",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

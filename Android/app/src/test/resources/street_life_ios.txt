@@ -1,0 +1,1204 @@
+V TAIWAN true 1 0 yellowTaxi ff30c2f2 - - 0.44607 - -
+V TAIWAN true 1 1 yellowTaxi ff30c2f2 - - 0.89761 - -
+V TAIWAN true 1 2 deliveryScooter ff50413a - - 0.66095 - -
+V TAIWAN true 1 3 yellowTaxi ff30c2f2 - - 0.64848 - -
+V TAIWAN true 1 4 car ff3f47d9 - - 0.30486 - -
+V TAIWAN true 1 5 car ffcfc8c3 - - 0.84303 - -
+V TAIWAN true 1 6 midiBus ff8c8c3e - - 0.57908 - -
+V TAIWAN true 1 7 yellowTaxi ff30c2f2 - - 0.08675 - -
+V TAIWAN true 1 8 suv ff3f47d9 - - 0.77090 - -
+V TAIWAN true 1 9 car ff3f47d9 - - 0.96633 - -
+V TAIWAN true 1 10 stepScooter fff1f3f2 - - 0.18524 - -
+V TAIWAN true 1 11 midiBus ff789a5e - - 0.41199 - -
+V TAIWAN true 1 12 stepScooter ffcfc8c3 - - 0.24113 - -
+V TAIWAN true 1 13 suv ff50413a - - 0.84270 - -
+V TAIWAN true 1 14 deliveryScooter ff30c2f2 - - 0.65421 - -
+V TAIWAN true 1 15 van ffb66f3b - - 0.00858 - -
+V TAIWAN true 1 16 suv ff3f47d9 - - 0.95500 - -
+V TAIWAN true 1 17 yellowTaxi ff30c2f2 - - 0.21814 - -
+V TAIWAN true 1 18 van ffcfc8c3 - - 0.95405 - -
+V TAIWAN true 1 19 van ff50413a - - 0.70969 - -
+V TAIWAN true 1 20 electricScooter ff50413a stepScooter ffd87d3b 0.72849 - -
+V TAIWAN true 1 21 yellowTaxi ff30c2f2 - - 0.13796 - -
+V TAIWAN true 1 22 car ff50413a - - 0.06204 - -
+V TAIWAN true 1 23 stepScooter ffd87d3b - - 0.30626 - -
+V TAIWAN true 1 24 car fff1f3f2 - - 0.42402 - -
+V TAIWAN true 1 25 suv ff3f47d9 - - 0.08211 - -
+V TAIWAN true 1 26 stepScooterPair ff50413a - - 0.37472 - -
+V TAIWAN true 1 27 yellowTaxi ff30c2f2 - - 0.66659 - -
+V TAIWAN true 1 28 suv ff3f47d9 - - 0.07297 - -
+V TAIWAN true 1 29 car ff50413a - - 0.17030 - -
+V TAIWAN true 1 30 car ffcfc8c3 - - 0.73405 - -
+V TAIWAN true 1 31 electricScooter ff50413a electricScooter fff1f3f2 0.87027 - -
+V TAIWAN true 1 32 suv fff1f3f2 - - 0.54353 - -
+V TAIWAN true 1 33 car ff3f47d9 - - 0.11003 - -
+V TAIWAN true 1 34 car ffcfc8c3 - - 0.80884 - -
+V TAIWAN true 1 35 car ff3f47d9 - - 0.42030 veh-logistics-van ffb66f3b
+V TAIWAN true 1 36 stepScooterPair fff1f3f2 - - 0.77245 - -
+V TAIWAN true 1 37 electricScooter ff50413a - - 0.08553 - -
+V TAIWAN true 1 38 car fff1f3f2 - - 0.90398 - -
+V TAIWAN true 1 39 stepScooter ffcfc8c3 - - 0.99081 - -
+V TAIWAN true -1 0 car ffb66f3b - - 0.77125 - -
+V TAIWAN true -1 1 suv ff50413a - - 0.03430 - -
+V TAIWAN true -1 2 deliveryScooter ff50413a - - 0.37252 - -
+V TAIWAN true -1 3 stepScooterPair ffcfc8c3 - - 0.63044 - -
+V TAIWAN true -1 4 deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 - -
+V TAIWAN true -1 5 car ff3f47d9 - - 0.66199 - -
+V TAIWAN true -1 6 yellowTaxi ff30c2f2 - - 0.90783 - -
+V TAIWAN true -1 7 suv ffcfc8c3 - - 0.89250 - -
+V TAIWAN true -1 8 suv ffcfc8c3 - - 0.88931 - -
+V TAIWAN true -1 9 car ff3f47d9 - - 0.40025 - -
+V TAIWAN true -1 10 car fff1f3f2 - - 0.47807 - -
+V TAIWAN true -1 11 car ffcfc8c3 - - 0.36692 - -
+V TAIWAN true -1 12 stepScooter ffd87d3b - - 0.14918 - -
+V TAIWAN true -1 13 stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 - -
+V TAIWAN true -1 14 van ffcfc8c3 - - 0.72842 - -
+V TAIWAN true -1 15 suv ff50413a - - 0.63244 - -
+V TAIWAN true -1 16 suv ff50413a - - 0.59496 - -
+V TAIWAN true -1 17 electricScooter fff1f3f2 stepScooter ffcfc8c3 0.64453 - -
+V TAIWAN true -1 18 stepScooter ff50413a stepScooter ffcfc8c3 0.70693 - -
+V TAIWAN true -1 19 suv ffcfc8c3 - - 0.85182 - -
+V TAIWAN true -1 20 stepScooter ffcfc8c3 stepScooter ffd87d3b 0.72507 - -
+V TAIWAN true -1 21 van fff1f3f2 - - 0.74999 - -
+V TAIWAN true -1 22 van fff1f3f2 - - 0.12809 - -
+V TAIWAN true -1 23 deliveryScooter ff50413a stepScooter ffcfc8c3 0.46666 - -
+V TAIWAN true -1 24 stepScooter ffcfc8c3 deliveryScooter fff1f3f2 0.17997 - -
+V TAIWAN true -1 25 stepScooterPair ffcfc8c3 - - 0.62227 - -
+V TAIWAN true -1 26 car ff50413a - - 0.34356 - -
+V TAIWAN true -1 27 van ffb66f3b - - 0.80280 - -
+V TAIWAN true -1 28 suv ff3f47d9 - - 0.61602 - -
+V TAIWAN true -1 29 stepScooter ffcfc8c3 - - 0.45250 - -
+V TAIWAN true -1 30 suv ff3f47d9 - - 0.22564 - -
+V TAIWAN true -1 31 car fff1f3f2 - - 0.84742 - -
+V TAIWAN true -1 32 car ff50413a - - 0.93419 - -
+V TAIWAN true -1 33 car fff1f3f2 - - 0.48455 - -
+V TAIWAN true -1 34 suv ffcfc8c3 - - 0.93873 - -
+V TAIWAN true -1 35 coachBus fff0f2f2 - - 0.22889 - -
+V TAIWAN true -1 36 electricScooter fff1f3f2 - - 0.57898 - -
+V TAIWAN true -1 37 electricScooter ff50413a - - 0.36157 - -
+V TAIWAN true -1 38 suv ff3f47d9 - - 0.74880 veh-logistics-van fff1f3f2
+V TAIWAN true -1 39 yellowTaxi ff30c2f2 - - 0.38143 - -
+V TAIWAN false 1 0 yellowTaxi ff30c2f2 - - 0.44607 - -
+V TAIWAN false 1 1 stepScooterPair fff1f3f2 - - 0.89761 - -
+V TAIWAN false 1 2 deliveryScooter ff50413a - - 0.66095 - -
+V TAIWAN false 1 3 yellowTaxi ff30c2f2 - - 0.64848 - -
+V TAIWAN false 1 4 stepScooterPair ff50413a - - 0.30486 - -
+V TAIWAN false 1 5 stepScooterPair ff50413a - - 0.84303 - -
+V TAIWAN false 1 6 midiBus ff8c8c3e - - 0.57908 - -
+V TAIWAN false 1 7 yellowTaxi ff30c2f2 - - 0.08675 - -
+V TAIWAN false 1 8 suv ff3f47d9 - - 0.77090 - -
+V TAIWAN false 1 9 car ff3f47d9 - - 0.96633 - -
+V TAIWAN false 1 10 stepScooter fff1f3f2 - - 0.18524 - -
+V TAIWAN false 1 11 midiBus ff789a5e - - 0.41199 - -
+V TAIWAN false 1 12 stepScooter ffcfc8c3 - - 0.24113 - -
+V TAIWAN false 1 13 car ff3f47d9 - - 0.84270 - -
+V TAIWAN false 1 14 deliveryScooter ff30c2f2 - - 0.65421 - -
+V TAIWAN false 1 15 suv ff50413a - - 0.00858 - -
+V TAIWAN false 1 16 suv ffcfc8c3 - - 0.95500 - -
+V TAIWAN false 1 17 suv ffb66f3b - - 0.21814 - -
+V TAIWAN false 1 18 suv ffcfc8c3 - - 0.95405 - -
+V TAIWAN false 1 19 van ff50413a - - 0.70969 - -
+V TAIWAN false 1 20 electricScooter ff50413a stepScooter ffd87d3b 0.72849 - -
+V TAIWAN false 1 21 suv ffb66f3b - - 0.13796 - -
+V TAIWAN false 1 22 car ff50413a - - 0.06204 - -
+V TAIWAN false 1 23 stepScooter ffd87d3b - - 0.30626 - -
+V TAIWAN false 1 24 car fff1f3f2 - - 0.42402 - -
+V TAIWAN false 1 25 suv ff3f47d9 - - 0.08211 - -
+V TAIWAN false 1 26 electricScooter ff50413a electricScooter fff1f3f2 0.37472 - -
+V TAIWAN false 1 27 suv ffb66f3b - - 0.66659 veh-box-truck ff50413a
+V TAIWAN false 1 28 car ffcfc8c3 - - 0.07297 - -
+V TAIWAN false 1 29 car ff3f47d9 - - 0.17030 - -
+V TAIWAN false 1 30 car ffcfc8c3 - - 0.73405 - -
+V TAIWAN false 1 31 electricScooter ff50413a electricScooter fff1f3f2 0.87027 - -
+V TAIWAN false 1 32 suv fff1f3f2 - - 0.54353 - -
+V TAIWAN false 1 33 car ff3f47d9 - - 0.11003 - -
+V TAIWAN false 1 34 car ffcfc8c3 - - 0.80884 - -
+V TAIWAN false 1 35 car ff3f47d9 - - 0.42030 veh-logistics-van ffb66f3b
+V TAIWAN false 1 36 stepScooter fff1f3f2 - - 0.77245 - -
+V TAIWAN false 1 37 electricScooter ff50413a - - 0.08553 - -
+V TAIWAN false 1 38 deliveryScooter ffcfc8c3 electricScooter fff1f3f2 0.90398 - -
+V TAIWAN false 1 39 stepScooter ffcfc8c3 - - 0.99081 - -
+V TAIWAN false -1 0 car ff50413a - - 0.77125 - -
+V TAIWAN false -1 1 suv ff3f47d9 - - 0.03430 - -
+V TAIWAN false -1 2 deliveryScooter ff50413a - - 0.37252 - -
+V TAIWAN false -1 3 stepScooter ffcfc8c3 - - 0.63044 - -
+V TAIWAN false -1 4 deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 - -
+V TAIWAN false -1 5 car ffcfc8c3 - - 0.66199 - -
+V TAIWAN false -1 6 car ffb66f3b - - 0.90783 - -
+V TAIWAN false -1 7 suv ffcfc8c3 - - 0.89250 - -
+V TAIWAN false -1 8 car ffcfc8c3 - - 0.88931 - -
+V TAIWAN false -1 9 car ffcfc8c3 - - 0.40025 - -
+V TAIWAN false -1 10 car fff1f3f2 - - 0.47807 - -
+V TAIWAN false -1 11 car ffcfc8c3 - - 0.36692 - -
+V TAIWAN false -1 12 stepScooter ffd87d3b - - 0.14918 - -
+V TAIWAN false -1 13 stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 - -
+V TAIWAN false -1 14 van ffcfc8c3 - - 0.72842 - -
+V TAIWAN false -1 15 suv ff3f47d9 - - 0.63244 - -
+V TAIWAN false -1 16 suv ff3f47d9 - - 0.59496 - -
+V TAIWAN false -1 17 electricScooter fff1f3f2 stepScooter ffcfc8c3 0.64453 - -
+V TAIWAN false -1 18 stepScooter ff50413a stepScooter ffcfc8c3 0.70693 - -
+V TAIWAN false -1 19 car ffcfc8c3 - - 0.85182 - -
+V TAIWAN false -1 20 stepScooter ffcfc8c3 stepScooter ffd87d3b 0.72507 - -
+V TAIWAN false -1 21 suv fff1f3f2 - - 0.74999 - -
+V TAIWAN false -1 22 van fff1f3f2 - - 0.12809 - -
+V TAIWAN false -1 23 deliveryScooter ff50413a stepScooter ffcfc8c3 0.46666 - -
+V TAIWAN false -1 24 stepScooter ffcfc8c3 deliveryScooter fff1f3f2 0.17997 - -
+V TAIWAN false -1 25 electricScooter ffcfc8c3 - - 0.62227 - -
+V TAIWAN false -1 26 stepScooterPair ff3f47d9 - - 0.34356 - -
+V TAIWAN false -1 27 suv ffb66f3b - - 0.80280 - -
+V TAIWAN false -1 28 suv ff3f47d9 - - 0.61602 - -
+V TAIWAN false -1 29 stepScooter ffcfc8c3 - - 0.45250 - -
+V TAIWAN false -1 30 car ff3f47d9 - - 0.22564 - -
+V TAIWAN false -1 31 car fff1f3f2 - - 0.84742 - -
+V TAIWAN false -1 32 car ff50413a - - 0.93419 - -
+V TAIWAN false -1 33 car fff1f3f2 - - 0.48455 - -
+V TAIWAN false -1 34 suv ffcfc8c3 - - 0.93873 - -
+V TAIWAN false -1 35 coachBus fff0f2f2 - - 0.22889 - -
+V TAIWAN false -1 36 electricScooter fff1f3f2 - - 0.57898 - -
+V TAIWAN false -1 37 electricScooter ff50413a - - 0.36157 - -
+V TAIWAN false -1 38 suv ff3f47d9 - - 0.74880 veh-logistics-van fff1f3f2
+V TAIWAN false -1 39 suv ffb66f3b - - 0.38143 - -
+V JAPAN false 1 0 car ffb66f3b - - 0.44607 - -
+V JAPAN false 1 1 car ffb66f3b - - 0.89761 - -
+V JAPAN false 1 2 keiWagon ffcfc8c3 - - 0.66095 - -
+V JAPAN false 1 3 suv ffb66f3b - - 0.64848 - -
+V JAPAN false 1 4 car ff3f47d9 - - 0.30486 - -
+V JAPAN false 1 5 car ffcfc8c3 - - 0.84303 - -
+V JAPAN false 1 6 midiBus ff8c8c3e - - 0.57908 - -
+V JAPAN false 1 7 suv ffb66f3b - - 0.08675 - -
+V JAPAN false 1 8 suv ffcfc8c3 - - 0.77090 - -
+V JAPAN false 1 9 car ff3f47d9 - - 0.96633 - -
+V JAPAN false 1 10 keiTruck fff1f3f2 - - 0.18524 - -
+V JAPAN false 1 11 midiBus ff789a5e - - 0.41199 - -
+V JAPAN false 1 12 keiWagon ffcfc8c3 - - 0.24113 - -
+V JAPAN false 1 13 suv ff3f47d9 - - 0.84270 - -
+V JAPAN false 1 14 keiWagon ffb66f3b - - 0.65421 - -
+V JAPAN false 1 15 van ff50413a - - 0.00858 - -
+V JAPAN false 1 16 suv ffcfc8c3 - - 0.95500 - -
+V JAPAN false 1 17 suv ffb66f3b - - 0.21814 - -
+V JAPAN false 1 18 van ffcfc8c3 - - 0.95405 - -
+V JAPAN false 1 19 van ff3f47d9 - - 0.70969 - -
+V JAPAN false 1 20 keiWagon ff3f47d9 - - 0.72849 - -
+V JAPAN false 1 21 suv ffb66f3b - - 0.13796 - -
+V JAPAN false 1 22 car ff50413a - - 0.06204 - -
+V JAPAN false 1 23 keiWagon ff50413a - - 0.30626 - -
+V JAPAN false 1 24 car fff1f3f2 - - 0.42402 - -
+V JAPAN false 1 25 suv ff3f47d9 - - 0.08211 - -
+V JAPAN false 1 26 car ffcfc8c3 - - 0.37472 - -
+V JAPAN false 1 27 suv ffb66f3b - - 0.66659 veh-box-truck ff50413a
+V JAPAN false 1 28 suv ffcfc8c3 - - 0.07297 - -
+V JAPAN false 1 29 car ff3f47d9 - - 0.17030 - -
+V JAPAN false 1 30 car ffcfc8c3 - - 0.73405 - -
+V JAPAN false 1 31 keiWagon ffcfc8c3 - - 0.87027 - -
+V JAPAN false 1 32 suv fff1f3f2 - - 0.54353 - -
+V JAPAN false 1 33 car ffcfc8c3 - - 0.11003 - -
+V JAPAN false 1 34 car ffcfc8c3 - - 0.80884 - -
+V JAPAN false 1 35 car ffcfc8c3 - - 0.42030 veh-logistics-van ffb66f3b
+V JAPAN false 1 36 keiTruck ffcfc8c3 - - 0.77245 - -
+V JAPAN false 1 37 keiWagon ff3f47d9 - - 0.08553 - -
+V JAPAN false 1 38 car fff1f3f2 - - 0.90398 - -
+V JAPAN false 1 39 keiWagon ffcfc8c3 - - 0.99081 - -
+V JAPAN false -1 0 car ff50413a - - 0.77125 - -
+V JAPAN false -1 1 suv ff3f47d9 - - 0.03430 - -
+V JAPAN false -1 2 keiWagon ff3f47d9 - - 0.37252 - -
+V JAPAN false -1 3 keiTruck fff1f3f2 - - 0.63044 - -
+V JAPAN false -1 4 keiWagon ffb66f3b - - 0.18231 veh-tow-truck fff0efed
+V JAPAN false -1 5 car ffcfc8c3 - - 0.66199 - -
+V JAPAN false -1 6 car ffb66f3b - - 0.90783 - -
+V JAPAN false -1 7 suv fff1f3f2 - - 0.89250 - -
+V JAPAN false -1 8 suv ffcfc8c3 - - 0.88931 - -
+V JAPAN false -1 9 car ffcfc8c3 - - 0.40025 - -
+V JAPAN false -1 10 car fff1f3f2 - - 0.47807 - -
+V JAPAN false -1 11 suv ffcfc8c3 - - 0.36692 - -
+V JAPAN false -1 12 keiTruck fff1f3f2 - - 0.14918 - -
+V JAPAN false -1 13 keiWagon ff50413a - - 0.50380 - -
+V JAPAN false -1 14 van ffcfc8c3 - - 0.72842 - -
+V JAPAN false -1 15 van ff3f47d9 - - 0.63244 - -
+V JAPAN false -1 16 suv ff3f47d9 - - 0.59496 - -
+V JAPAN false -1 17 keiWagon fff1f3f2 - - 0.64453 - -
+V JAPAN false -1 18 keiTruck fff1f3f2 - - 0.70693 - -
+V JAPAN false -1 19 suv ffcfc8c3 - - 0.85182 - -
+V JAPAN false -1 20 keiWagon ffcfc8c3 - - 0.72507 - -
+V JAPAN false -1 21 van fff1f3f2 - - 0.74999 - -
+V JAPAN false -1 22 van fff1f3f2 - - 0.12809 - -
+V JAPAN false -1 23 keiWagon ffcfc8c3 - - 0.46666 - -
+V JAPAN false -1 24 keiWagon ffcfc8c3 - - 0.17997 - -
+V JAPAN false -1 25 yellowTaxi ff5c3526 - - 0.62227 - -
+V JAPAN false -1 26 car ff50413a - - 0.34356 - -
+V JAPAN false -1 27 van ff50413a - - 0.80280 - -
+V JAPAN false -1 28 suv ff3f47d9 - - 0.61602 - -
+V JAPAN false -1 29 keiWagon fff1f3f2 - - 0.45250 - -
+V JAPAN false -1 30 suv ff3f47d9 - - 0.22564 - -
+V JAPAN false -1 31 car fff1f3f2 - - 0.84742 - -
+V JAPAN false -1 32 car ff50413a - - 0.93419 - -
+V JAPAN false -1 33 car fff1f3f2 - - 0.48455 - -
+V JAPAN false -1 34 suv ffcfc8c3 - - 0.93873 - -
+V JAPAN false -1 35 coachBus fff0f2f2 - - 0.22889 - -
+V JAPAN false -1 36 keiWagon fff1f3f2 - - 0.57898 - -
+V JAPAN false -1 37 keiWagon ffcfc8c3 - - 0.36157 - -
+V JAPAN false -1 38 suv ff3f47d9 - - 0.74880 veh-logistics-van fff1f3f2
+V JAPAN false -1 39 suv ffb66f3b - - 0.38143 - -
+V HONG_KONG false 1 0 suv ffb66f3b - - 0.44607 - -
+V HONG_KONG false 1 1 suv ffb66f3b - - 0.89761 - -
+V HONG_KONG false 1 2 car ffcfc8c3 - - 0.66095 - -
+V HONG_KONG false 1 3 van ffb66f3b - - 0.64848 - -
+V HONG_KONG false 1 4 suv ff3f47d9 - - 0.30486 - -
+V HONG_KONG false 1 5 suv ffcfc8c3 - - 0.84303 - -
+V HONG_KONG false 1 6 doubleDecker ffdcd9d7 - - 0.57908 - -
+V HONG_KONG false 1 7 taxi ff4a9a3e - - 0.08675 - -
+V HONG_KONG false 1 8 taxi ff2c30c8 - - 0.77090 - -
+V HONG_KONG false 1 9 suv ff3f47d9 - - 0.96633 - -
+V HONG_KONG false 1 10 car fff1f3f2 - - 0.18524 - -
+V HONG_KONG false 1 11 doubleDecker ff30b2f2 - - 0.41199 - -
+V HONG_KONG false 1 12 car ffcfc8c3 - - 0.24113 - -
+V HONG_KONG false 1 13 taxi ff2c30c8 - - 0.84270 - -
+V HONG_KONG false 1 14 car ffb66f3b - - 0.65421 - -
+V HONG_KONG false 1 15 van ff50413a - - 0.00858 - -
+V HONG_KONG false 1 16 van ffcfc8c3 - - 0.95500 - -
+V HONG_KONG false 1 17 van ffb66f3b - - 0.21814 - -
+V HONG_KONG false 1 18 van ffcfc8c3 - - 0.95405 - -
+V HONG_KONG false 1 19 van ff3f47d9 - - 0.70969 - -
+V HONG_KONG false 1 20 car ff3f47d9 - - 0.72849 - -
+V HONG_KONG false 1 21 van ffb66f3b - - 0.13796 - -
+V HONG_KONG false 1 22 suv ff50413a - - 0.06204 - -
+V HONG_KONG false 1 23 car ff50413a - - 0.30626 - -
+V HONG_KONG false 1 24 suv fff1f3f2 - - 0.42402 - -
+V HONG_KONG false 1 25 van ff3f47d9 - - 0.08211 - -
+V HONG_KONG false 1 26 suv ffcfc8c3 - - 0.37472 - -
+V HONG_KONG false 1 27 minibus ff578b2e - - 0.66659 - -
+V HONG_KONG false 1 28 taxi ff2c30c8 - - 0.07297 - -
+V HONG_KONG false 1 29 taxi ff2c30c8 - - 0.17030 - -
+V HONG_KONG false 1 30 taxi ff2c30c8 - - 0.73405 - -
+V HONG_KONG false 1 31 car ffcfc8c3 - - 0.87027 - -
+V HONG_KONG false 1 32 van fff1f3f2 - - 0.54353 - -
+V HONG_KONG false 1 33 taxi ff2c30c8 - - 0.11003 - -
+V HONG_KONG false 1 34 taxi ff2c30c8 - - 0.80884 - -
+V HONG_KONG false 1 35 suv ffcfc8c3 - - 0.42030 veh-logistics-van ffb66f3b
+V HONG_KONG false 1 36 car ffb66f3b - - 0.77245 - -
+V HONG_KONG false 1 37 car ff3f47d9 - - 0.08553 - -
+V HONG_KONG false 1 38 suv fff1f3f2 - - 0.90398 - -
+V HONG_KONG false 1 39 car ffcfc8c3 - - 0.99081 - -
+V HONG_KONG false -1 0 taxi ff2c30c8 - - 0.77125 - -
+V HONG_KONG false -1 1 van ff3f47d9 - - 0.03430 - -
+V HONG_KONG false -1 2 car ff3f47d9 - - 0.37252 - -
+V HONG_KONG false -1 3 car fff1f3f2 - - 0.63044 - -
+V HONG_KONG false -1 4 car ffb66f3b - - 0.18231 veh-tow-truck fff0efed
+V HONG_KONG false -1 5 taxi ff2c30c8 - - 0.66199 - -
+V HONG_KONG false -1 6 taxi ff4a9a3e - - 0.90783 - -
+V HONG_KONG false -1 7 van fff1f3f2 - - 0.89250 - -
+V HONG_KONG false -1 8 taxi ff2c30c8 - - 0.88931 - -
+V HONG_KONG false -1 9 taxi ff2c30c8 - - 0.40025 - -
+V HONG_KONG false -1 10 taxi ff2c30c8 - - 0.47807 - -
+V HONG_KONG false -1 11 taxi ff2c30c8 - - 0.36692 - -
+V HONG_KONG false -1 12 car ff50413a - - 0.14918 - -
+V HONG_KONG false -1 13 car ff50413a - - 0.50380 - -
+V HONG_KONG false -1 14 van ffcfc8c3 - - 0.72842 - -
+V HONG_KONG false -1 15 van ff3f47d9 - - 0.63244 - -
+V HONG_KONG false -1 16 van ff3f47d9 - - 0.59496 - -
+V HONG_KONG false -1 17 car fff1f3f2 - - 0.64453 - -
+V HONG_KONG false -1 18 car ff3f47d9 - - 0.70693 - -
+V HONG_KONG false -1 19 taxi ff2c30c8 - - 0.85182 - -
+V HONG_KONG false -1 20 car ffcfc8c3 - - 0.72507 - -
+V HONG_KONG false -1 21 van fff1f3f2 - - 0.74999 - -
+V HONG_KONG false -1 22 van fff1f3f2 - - 0.12809 - -
+V HONG_KONG false -1 23 car ffcfc8c3 - - 0.46666 - -
+V HONG_KONG false -1 24 car ffcfc8c3 - - 0.17997 - -
+V HONG_KONG false -1 25 car ffcfc8c3 - - 0.62227 - -
+V HONG_KONG false -1 26 suv ff50413a - - 0.34356 - -
+V HONG_KONG false -1 27 van ff50413a - - 0.80280 - -
+V HONG_KONG false -1 28 van ff3f47d9 - - 0.61602 - -
+V HONG_KONG false -1 29 car fff1f3f2 - - 0.45250 - -
+V HONG_KONG false -1 30 taxi ff2c30c8 - - 0.22564 - -
+V HONG_KONG false -1 31 taxi ff2c30c8 - - 0.84742 - -
+V HONG_KONG false -1 32 taxi ff2c30c8 - - 0.93419 - -
+V HONG_KONG false -1 33 suv fff1f3f2 - - 0.48455 - -
+V HONG_KONG false -1 34 van ffcfc8c3 - - 0.93873 - -
+V HONG_KONG false -1 35 doubleDecker ff333ac6 - - 0.22889 - -
+V HONG_KONG false -1 36 car fff1f3f2 - - 0.57898 - -
+V HONG_KONG false -1 37 car ffcfc8c3 - - 0.36157 - -
+V HONG_KONG false -1 38 van ff3f47d9 - - 0.74880 veh-logistics-van fff1f3f2
+V HONG_KONG false -1 39 van ffb66f3b - - 0.38143 - -
+V FINLAND false 1 0 car ffb66f3b - - 0.44607 - -
+V FINLAND false 1 1 suv ffb66f3b - - 0.89761 - -
+V FINLAND false 1 2 suv ffcfc8c3 - - 0.66095 - -
+V FINLAND false 1 3 van ffb66f3b - - 0.64848 - -
+V FINLAND false 1 4 suv ff3f47d9 - - 0.30486 - -
+V FINLAND false 1 5 suv ffcfc8c3 - - 0.84303 - -
+V FINLAND false 1 6 midiBus ff8c8c3e - - 0.57908 - -
+V FINLAND false 1 7 car ffb66f3b - - 0.08675 - -
+V FINLAND false 1 8 car ffcfc8c3 - - 0.77090 - -
+V FINLAND false 1 9 car ff3f47d9 - - 0.96633 - -
+V FINLAND false 1 10 suv fff1f3f2 - - 0.18524 - -
+V FINLAND false 1 11 midiBus ff789a5e - - 0.41199 - -
+V FINLAND false 1 12 suv ffcfc8c3 - - 0.24113 - -
+V FINLAND false 1 13 car ff3f47d9 - - 0.84270 - -
+V FINLAND false 1 14 suv ffb66f3b - - 0.65421 - -
+V FINLAND false 1 15 van ff50413a - - 0.00858 - -
+V FINLAND false 1 16 car ffcfc8c3 - - 0.95500 - -
+V FINLAND false 1 17 car ffb66f3b - - 0.21814 - -
+V FINLAND false 1 18 van ffcfc8c3 - - 0.95405 - -
+V FINLAND false 1 19 van ff3f47d9 - - 0.70969 - -
+V FINLAND false 1 20 suv ff3f47d9 - - 0.72849 - -
+V FINLAND false 1 21 van ffb66f3b - - 0.13796 - -
+V FINLAND false 1 22 car ff50413a - - 0.06204 - -
+V FINLAND false 1 23 suv ff50413a - - 0.30626 - -
+V FINLAND false 1 24 car fff1f3f2 - - 0.42402 - -
+V FINLAND false 1 25 car ff3f47d9 - - 0.08211 - -
+V FINLAND false 1 26 suv ffcfc8c3 - - 0.37472 - -
+V FINLAND false 1 27 car ffb66f3b - - 0.66659 veh-box-truck ff50413a
+V FINLAND false 1 28 car ffcfc8c3 - - 0.07297 - -
+V FINLAND false 1 29 car ff3f47d9 - - 0.17030 - -
+V FINLAND false 1 30 car ffcfc8c3 - - 0.73405 - -
+V FINLAND false 1 31 suv ffcfc8c3 - - 0.87027 - -
+V FINLAND false 1 32 van fff1f3f2 - - 0.54353 - -
+V FINLAND false 1 33 car ffcfc8c3 - - 0.11003 - -
+V FINLAND false 1 34 car ffcfc8c3 - - 0.80884 - -
+V FINLAND false 1 35 car ffcfc8c3 - - 0.42030 veh-logistics-van ffb66f3b
+V FINLAND false 1 36 suv ffb66f3b - - 0.77245 - -
+V FINLAND false 1 37 suv ff3f47d9 - - 0.08553 - -
+V FINLAND false 1 38 suv fff1f3f2 - - 0.90398 - -
+V FINLAND false 1 39 suv ffcfc8c3 - - 0.99081 - -
+V FINLAND false -1 0 car ff50413a - - 0.77125 - -
+V FINLAND false -1 1 car ff3f47d9 - - 0.03430 - -
+V FINLAND false -1 2 suv ff3f47d9 - - 0.37252 - -
+V FINLAND false -1 3 suv fff1f3f2 - - 0.63044 - -
+V FINLAND false -1 4 suv ffb66f3b - - 0.18231 veh-tow-truck fff0efed
+V FINLAND false -1 5 car ffcfc8c3 - - 0.66199 - -
+V FINLAND false -1 6 car ffb66f3b - - 0.90783 - -
+V FINLAND false -1 7 van fff1f3f2 - - 0.89250 - -
+V FINLAND false -1 8 car ffcfc8c3 - - 0.88931 - -
+V FINLAND false -1 9 car ffcfc8c3 - - 0.40025 - -
+V FINLAND false -1 10 car fff1f3f2 - - 0.47807 - -
+V FINLAND false -1 11 car ffcfc8c3 - - 0.36692 - -
+V FINLAND false -1 12 suv ff50413a - - 0.14918 - -
+V FINLAND false -1 13 suv ff50413a - - 0.50380 - -
+V FINLAND false -1 14 yellowTaxi ff50413a - - 0.72842 - -
+V FINLAND false -1 15 van ff3f47d9 - - 0.63244 - -
+V FINLAND false -1 16 van ff3f47d9 - - 0.59496 - -
+V FINLAND false -1 17 suv fff1f3f2 - - 0.64453 - -
+V FINLAND false -1 18 suv ff3f47d9 - - 0.70693 - -
+V FINLAND false -1 19 car ffcfc8c3 - - 0.85182 - -
+V FINLAND false -1 20 suv ffcfc8c3 - - 0.72507 - -
+V FINLAND false -1 21 van fff1f3f2 - - 0.74999 - -
+V FINLAND false -1 22 van fff1f3f2 - - 0.12809 - -
+V FINLAND false -1 23 suv ffcfc8c3 - - 0.46666 - -
+V FINLAND false -1 24 suv ffcfc8c3 - - 0.17997 - -
+V FINLAND false -1 25 suv ffcfc8c3 - - 0.62227 - -
+V FINLAND false -1 26 suv ff50413a - - 0.34356 - -
+V FINLAND false -1 27 van ff50413a - - 0.80280 - -
+V FINLAND false -1 28 van ff3f47d9 - - 0.61602 - -
+V FINLAND false -1 29 suv fff1f3f2 - - 0.45250 - -
+V FINLAND false -1 30 car ff3f47d9 - - 0.22564 - -
+V FINLAND false -1 31 car fff1f3f2 - - 0.84742 - -
+V FINLAND false -1 32 car ff50413a - - 0.93419 - -
+V FINLAND false -1 33 suv fff1f3f2 - - 0.48455 - -
+V FINLAND false -1 34 car ffcfc8c3 - - 0.93873 - -
+V FINLAND false -1 35 coachBus fff0f2f2 - - 0.22889 - -
+V FINLAND false -1 36 suv fff1f3f2 - - 0.57898 - -
+V FINLAND false -1 37 suv ffcfc8c3 - - 0.36157 - -
+V FINLAND false -1 38 van ff3f47d9 - - 0.74880 veh-logistics-van fff1f3f2
+V FINLAND false -1 39 car ffb66f3b - - 0.38143 - -
+S sparse 1 61 350.0 0 0.0 11.2614
+S sparse 1 61 350.0 0 33.5 379.7614
+S sparse 1 61 350.0 0 91.25 1003.8650
+S sparse 1 61 350.0 0 100000.75 -
+S sparse 1 61 350.0 7 0.0 443.9935
+S sparse 1 61 350.0 7 33.5 693.4550
+S sparse 1 61 350.0 7 91.25 1082.3050
+S sparse 1 61 350.0 7 100000.75 -
+S sparse 1 61 350.0 14 0.0 794.1100
+S sparse 1 61 350.0 14 33.5 1162.6100
+S sparse 1 61 350.0 14 91.25 1797.8600
+S sparse 1 61 350.0 14 100000.75 -
+S sparse 1 61 350.0 21 0.0 1328.8928
+S sparse 1 61 350.0 21 33.5 1500.0000
+S sparse 1 61 350.0 21 91.25 1882.2500
+S sparse 1 61 350.0 21 100000.75 237.1428
+S sparse 1 61 350.0 28 0.0 1586.5400
+S sparse 1 61 350.0 28 33.5 1955.0400
+S sparse 1 61 350.0 28 91.25 -
+S sparse 1 61 350.0 28 100000.75 670.8429
+S sparse 1 61 350.0 35 0.0 -
+S sparse 1 61 350.0 35 33.5 -
+S sparse 1 61 350.0 35 91.25 -
+S sparse 1 61 350.0 35 100000.75 1127.8772
+S sparse 1 61 350.0 42 0.0 -
+S sparse 1 61 350.0 42 33.5 -
+S sparse 1 61 350.0 42 91.25 -
+S sparse 1 61 350.0 42 100000.75 1285.8900
+S sparse 1 61 350.0 49 0.0 -
+S sparse 1 61 350.0 49 33.5 -
+S sparse 1 61 350.0 49 91.25 268.0983
+S sparse 1 61 350.0 49 100000.75 1993.1400
+S sparse 1 61 350.0 56 0.0 -
+S sparse 1 61 350.0 56 33.5 57.3840
+S sparse 1 61 350.0 56 91.25 688.0017
+S sparse 1 61 350.0 56 100000.75 -
+S sparse -1 61 350.0 0 0.0 19.4710
+S sparse -1 61 350.0 0 33.5 387.9710
+S sparse -1 61 350.0 0 91.25 800.1528
+S sparse -1 61 350.0 0 100000.75 -
+S sparse -1 61 350.0 7 0.0 464.3352
+S sparse -1 61 350.0 7 33.5 832.8352
+S sparse -1 61 350.0 7 91.25 1468.0852
+S sparse -1 61 350.0 7 100000.75 -
+S sparse -1 61 350.0 14 0.0 581.3428
+S sparse -1 61 350.0 14 33.5 949.8428
+S sparse -1 61 350.0 14 91.25 1585.0928
+S sparse -1 61 350.0 14 100000.75 -
+S sparse -1 61 350.0 21 0.0 1302.5028
+S sparse -1 61 350.0 21 33.5 1671.0028
+S sparse -1 61 350.0 21 91.25 -
+S sparse -1 61 350.0 21 100000.75 252.5941
+S sparse -1 61 350.0 28 0.0 1375.4328
+S sparse -1 61 350.0 28 33.5 1743.9328
+S sparse -1 61 350.0 28 91.25 -
+S sparse -1 61 350.0 28 100000.75 461.3328
+S sparse -1 61 350.0 35 0.0 -
+S sparse -1 61 350.0 35 33.5 -
+S sparse -1 61 350.0 35 91.25 -
+S sparse -1 61 350.0 35 100000.75 1002.8278
+S sparse -1 61 350.0 42 0.0 -
+S sparse -1 61 350.0 42 33.5 -
+S sparse -1 61 350.0 42 91.25 -
+S sparse -1 61 350.0 42 100000.75 1571.6708
+S sparse -1 61 350.0 49 0.0 -
+S sparse -1 61 350.0 49 33.5 -
+S sparse -1 61 350.0 49 91.25 251.3821
+S sparse -1 61 350.0 49 100000.75 1782.9928
+S sparse -1 61 350.0 56 0.0 -
+S sparse -1 61 350.0 56 33.5 73.4318
+S sparse -1 61 350.0 56 91.25 708.6818
+S sparse -1 61 350.0 56 100000.75 -
+S normal 1 128 350.0 0 0.0 5.3667
+S normal 1 128 350.0 0 33.5 373.8667
+S normal 1 128 350.0 0 91.25 909.2500
+S normal 1 128 350.0 0 100000.75 -
+S normal 1 128 350.0 7 0.0 211.5906
+S normal 1 128 350.0 7 33.5 580.0906
+S normal 1 128 350.0 7 91.25 987.6900
+S normal 1 128 350.0 7 100000.75 -
+S normal 1 128 350.0 14 0.0 428.9647
+S normal 1 128 350.0 14 33.5 681.7250
+S normal 1 128 350.0 14 91.25 1061.7750
+S normal 1 128 350.0 14 100000.75 -
+S normal 1 128 350.0 21 0.0 633.3005
+S normal 1 128 350.0 21 33.5 1001.8005
+S normal 1 128 350.0 21 91.25 1637.0505
+S normal 1 128 350.0 21 100000.75 -
+S normal 1 128 350.0 28 0.0 707.9950
+S normal 1 128 350.0 28 33.5 1076.4950
+S normal 1 128 350.0 28 91.25 1708.9700
+S normal 1 128 350.0 28 100000.75 -
+S normal 1 128 350.0 35 0.0 783.3850
+S normal 1 128 350.0 35 33.5 1151.8850
+S normal 1 128 350.0 35 91.25 1784.3600
+S normal 1 128 350.0 35 100000.75 -
+S normal 1 128 350.0 42 0.0 848.5850
+S normal 1 128 350.0 42 33.5 1217.0850
+S normal 1 128 350.0 42 91.25 1849.5600
+S normal 1 128 350.0 42 100000.75 178.0862
+S normal 1 128 350.0 49 0.0 1418.0800
+S normal 1 128 350.0 49 33.5 1786.5800
+S normal 1 128 350.0 49 91.25 -
+S normal 1 128 350.0 49 100000.75 392.4316
+S normal 1 128 350.0 56 0.0 1491.7600
+S normal 1 128 350.0 56 33.5 1860.2600
+S normal 1 128 350.0 56 91.25 -
+S normal 1 128 350.0 56 100000.75 594.7494
+S normal 1 128 350.0 63 0.0 1565.2100
+S normal 1 128 350.0 63 33.5 1933.7100
+S normal 1 128 350.0 63 91.25 -
+S normal 1 128 350.0 63 100000.75 667.2100
+S normal 1 128 350.0 70 0.0 1639.0000
+S normal 1 128 350.0 70 33.5 2007.5000
+S normal 1 128 350.0 70 91.25 -
+S normal 1 128 350.0 70 100000.75 1019.2128
+S normal 1 128 350.0 77 0.0 -
+S normal 1 128 350.0 77 33.5 -
+S normal 1 128 350.0 77 91.25 -
+S normal 1 128 350.0 77 100000.75 1114.2200
+S normal 1 128 350.0 84 0.0 -
+S normal 1 128 350.0 84 33.5 -
+S normal 1 128 350.0 84 91.25 -
+S normal 1 128 350.0 84 100000.75 1194.6900
+S normal 1 128 350.0 91 0.0 -
+S normal 1 128 350.0 91 33.5 -
+S normal 1 128 350.0 91 91.25 -
+S normal 1 128 350.0 91 100000.75 1275.1900
+S normal 1 128 350.0 98 0.0 -
+S normal 1 128 350.0 98 33.5 -
+S normal 1 128 350.0 98 91.25 103.5849
+S normal 1 128 350.0 98 100000.75 1823.7000
+S normal 1 128 350.0 105 0.0 -
+S normal 1 128 350.0 105 33.5 -
+S normal 1 128 350.0 105 91.25 312.5281
+S normal 1 128 350.0 105 100000.75 1907.9900
+S normal 1 128 350.0 112 0.0 -
+S normal 1 128 350.0 112 33.5 -
+S normal 1 128 350.0 112 91.25 527.4049
+S normal 1 128 350.0 112 100000.75 1985.9000
+S normal 1 128 350.0 119 0.0 -
+S normal 1 128 350.0 119 33.5 98.4683
+S normal 1 128 350.0 119 91.25 700.0000
+S normal 1 128 350.0 119 100000.75 -
+S normal 1 128 350.0 126 0.0 -
+S normal 1 128 350.0 126 33.5 314.7609
+S normal 1 128 350.0 126 91.25 891.4350
+S normal 1 128 350.0 126 100000.75 -
+S normal -1 128 350.0 0 0.0 9.2791
+S normal -1 128 350.0 0 33.5 377.7791
+S normal -1 128 350.0 0 91.25 745.8028
+S normal -1 128 350.0 0 100000.75 -
+S normal -1 128 350.0 7 0.0 221.2847
+S normal -1 128 350.0 7 33.5 447.1728
+S normal -1 128 350.0 7 91.25 816.2228
+S normal -1 128 350.0 7 100000.75 -
+S normal -1 128 350.0 14 0.0 375.5128
+S normal -1 128 350.0 14 33.5 744.0128
+S normal -1 128 350.0 14 91.25 1379.2628
+S normal -1 128 350.0 14 100000.75 -
+S normal -1 128 350.0 21 0.0 450.5928
+S normal -1 128 350.0 21 33.5 819.0928
+S normal -1 128 350.0 21 91.25 1454.3428
+S normal -1 128 350.0 21 100000.75 -
+S normal -1 128 350.0 28 0.0 523.5228
+S normal -1 128 350.0 28 33.5 892.0228
+S normal -1 128 350.0 28 91.25 1527.2728
+S normal -1 128 350.0 28 100000.75 -
+S normal -1 128 350.0 35 0.0 601.0678
+S normal -1 128 350.0 35 33.5 969.5678
+S normal -1 128 350.0 35 91.25 1604.8178
+S normal -1 128 350.0 35 100000.75 -
+S normal -1 128 350.0 42 0.0 1179.0228
+S normal -1 128 350.0 42 33.5 1547.5228
+S normal -1 128 350.0 42 91.25 -
+S normal -1 128 350.0 42 100000.75 177.5365
+S normal -1 128 350.0 49 0.0 1252.2428
+S normal -1 128 350.0 49 33.5 1620.7428
+S normal -1 128 350.0 49 91.25 -
+S normal -1 128 350.0 49 100000.75 382.1422
+S normal -1 128 350.0 56 0.0 1323.9628
+S normal -1 128 350.0 56 33.5 1692.4628
+S normal -1 128 350.0 56 91.25 -
+S normal -1 128 350.0 56 100000.75 431.8628
+S normal -1 128 350.0 63 0.0 1898.3923
+S normal -1 128 350.0 63 33.5 -
+S normal -1 128 350.0 63 91.25 -
+S normal -1 128 350.0 63 100000.75 806.6423
+S normal -1 128 350.0 70 0.0 1990.8728
+S normal -1 128 350.0 70 33.5 -
+S normal -1 128 350.0 70 91.25 -
+S normal -1 128 350.0 70 100000.75 899.1228
+S normal -1 128 350.0 77 0.0 -
+S normal -1 128 350.0 77 33.5 -
+S normal -1 128 350.0 77 91.25 -
+S normal -1 128 350.0 77 100000.75 969.4828
+S normal -1 128 350.0 84 0.0 -
+S normal -1 128 350.0 84 33.5 -
+S normal -1 128 350.0 84 91.25 -
+S normal -1 128 350.0 84 100000.75 1033.4128
+S normal -1 128 350.0 91 0.0 -
+S normal -1 128 350.0 91 33.5 -
+S normal -1 128 350.0 91 91.25 -
+S normal -1 128 350.0 91 100000.75 1598.5528
+S normal -1 128 350.0 98 0.0 -
+S normal -1 128 350.0 98 33.5 -
+S normal -1 128 350.0 98 91.25 102.9456
+S normal -1 128 350.0 98 100000.75 1670.3028
+S normal -1 128 350.0 105 0.0 -
+S normal -1 128 350.0 105 33.5 -
+S normal -1 128 350.0 105 91.25 322.6879
+S normal -1 128 350.0 105 100000.75 1744.4928
+S normal -1 128 350.0 112 0.0 -
+S normal -1 128 350.0 112 33.5 -
+S normal -1 128 350.0 112 91.25 461.2478
+S normal -1 128 350.0 112 100000.75 1823.5978
+S normal -1 128 350.0 119 0.0 -
+S normal -1 128 350.0 119 33.5 108.1656
+S normal -1 128 350.0 119 91.25 645.6028
+S normal -1 128 350.0 119 100000.75 -
+S normal -1 128 350.0 126 0.0 -
+S normal -1 128 350.0 126 33.5 309.7182
+S normal -1 128 350.0 126 91.25 725.5028
+S normal -1 128 350.0 126 100000.75 -
+S busy 1 128 350.0 0 0.0 5.3667
+S busy 1 128 350.0 0 33.5 373.8667
+S busy 1 128 350.0 0 91.25 909.2500
+S busy 1 128 350.0 0 100000.75 -
+S busy 1 128 350.0 7 0.0 211.5906
+S busy 1 128 350.0 7 33.5 580.0906
+S busy 1 128 350.0 7 91.25 987.6900
+S busy 1 128 350.0 7 100000.75 -
+S busy 1 128 350.0 14 0.0 428.9647
+S busy 1 128 350.0 14 33.5 681.7250
+S busy 1 128 350.0 14 91.25 1061.7750
+S busy 1 128 350.0 14 100000.75 -
+S busy 1 128 350.0 21 0.0 633.3005
+S busy 1 128 350.0 21 33.5 1001.8005
+S busy 1 128 350.0 21 91.25 1637.0505
+S busy 1 128 350.0 21 100000.75 -
+S busy 1 128 350.0 28 0.0 707.9950
+S busy 1 128 350.0 28 33.5 1076.4950
+S busy 1 128 350.0 28 91.25 1708.9700
+S busy 1 128 350.0 28 100000.75 -
+S busy 1 128 350.0 35 0.0 783.3850
+S busy 1 128 350.0 35 33.5 1151.8850
+S busy 1 128 350.0 35 91.25 1784.3600
+S busy 1 128 350.0 35 100000.75 -
+S busy 1 128 350.0 42 0.0 848.5850
+S busy 1 128 350.0 42 33.5 1217.0850
+S busy 1 128 350.0 42 91.25 1849.5600
+S busy 1 128 350.0 42 100000.75 178.0862
+S busy 1 128 350.0 49 0.0 1418.0800
+S busy 1 128 350.0 49 33.5 1786.5800
+S busy 1 128 350.0 49 91.25 -
+S busy 1 128 350.0 49 100000.75 392.4316
+S busy 1 128 350.0 56 0.0 1491.7600
+S busy 1 128 350.0 56 33.5 1860.2600
+S busy 1 128 350.0 56 91.25 -
+S busy 1 128 350.0 56 100000.75 594.7494
+S busy 1 128 350.0 63 0.0 1565.2100
+S busy 1 128 350.0 63 33.5 1933.7100
+S busy 1 128 350.0 63 91.25 -
+S busy 1 128 350.0 63 100000.75 667.2100
+S busy 1 128 350.0 70 0.0 1639.0000
+S busy 1 128 350.0 70 33.5 2007.5000
+S busy 1 128 350.0 70 91.25 -
+S busy 1 128 350.0 70 100000.75 1019.2128
+S busy 1 128 350.0 77 0.0 -
+S busy 1 128 350.0 77 33.5 -
+S busy 1 128 350.0 77 91.25 -
+S busy 1 128 350.0 77 100000.75 1114.2200
+S busy 1 128 350.0 84 0.0 -
+S busy 1 128 350.0 84 33.5 -
+S busy 1 128 350.0 84 91.25 -
+S busy 1 128 350.0 84 100000.75 1194.6900
+S busy 1 128 350.0 91 0.0 -
+S busy 1 128 350.0 91 33.5 -
+S busy 1 128 350.0 91 91.25 -
+S busy 1 128 350.0 91 100000.75 1275.1900
+S busy 1 128 350.0 98 0.0 -
+S busy 1 128 350.0 98 33.5 -
+S busy 1 128 350.0 98 91.25 103.5849
+S busy 1 128 350.0 98 100000.75 1823.7000
+S busy 1 128 350.0 105 0.0 -
+S busy 1 128 350.0 105 33.5 -
+S busy 1 128 350.0 105 91.25 312.5281
+S busy 1 128 350.0 105 100000.75 1907.9900
+S busy 1 128 350.0 112 0.0 -
+S busy 1 128 350.0 112 33.5 -
+S busy 1 128 350.0 112 91.25 527.4049
+S busy 1 128 350.0 112 100000.75 1985.9000
+S busy 1 128 350.0 119 0.0 -
+S busy 1 128 350.0 119 33.5 98.4683
+S busy 1 128 350.0 119 91.25 700.0000
+S busy 1 128 350.0 119 100000.75 -
+S busy 1 128 350.0 126 0.0 -
+S busy 1 128 350.0 126 33.5 314.7609
+S busy 1 128 350.0 126 91.25 891.4350
+S busy 1 128 350.0 126 100000.75 -
+S busy -1 128 350.0 0 0.0 9.2791
+S busy -1 128 350.0 0 33.5 377.7791
+S busy -1 128 350.0 0 91.25 745.8028
+S busy -1 128 350.0 0 100000.75 -
+S busy -1 128 350.0 7 0.0 221.2847
+S busy -1 128 350.0 7 33.5 447.1728
+S busy -1 128 350.0 7 91.25 816.2228
+S busy -1 128 350.0 7 100000.75 -
+S busy -1 128 350.0 14 0.0 375.5128
+S busy -1 128 350.0 14 33.5 744.0128
+S busy -1 128 350.0 14 91.25 1379.2628
+S busy -1 128 350.0 14 100000.75 -
+S busy -1 128 350.0 21 0.0 450.5928
+S busy -1 128 350.0 21 33.5 819.0928
+S busy -1 128 350.0 21 91.25 1454.3428
+S busy -1 128 350.0 21 100000.75 -
+S busy -1 128 350.0 28 0.0 523.5228
+S busy -1 128 350.0 28 33.5 892.0228
+S busy -1 128 350.0 28 91.25 1527.2728
+S busy -1 128 350.0 28 100000.75 -
+S busy -1 128 350.0 35 0.0 601.0678
+S busy -1 128 350.0 35 33.5 969.5678
+S busy -1 128 350.0 35 91.25 1604.8178
+S busy -1 128 350.0 35 100000.75 -
+S busy -1 128 350.0 42 0.0 1179.0228
+S busy -1 128 350.0 42 33.5 1547.5228
+S busy -1 128 350.0 42 91.25 -
+S busy -1 128 350.0 42 100000.75 177.5365
+S busy -1 128 350.0 49 0.0 1252.2428
+S busy -1 128 350.0 49 33.5 1620.7428
+S busy -1 128 350.0 49 91.25 -
+S busy -1 128 350.0 49 100000.75 382.1422
+S busy -1 128 350.0 56 0.0 1323.9628
+S busy -1 128 350.0 56 33.5 1692.4628
+S busy -1 128 350.0 56 91.25 -
+S busy -1 128 350.0 56 100000.75 431.8628
+S busy -1 128 350.0 63 0.0 1898.3923
+S busy -1 128 350.0 63 33.5 -
+S busy -1 128 350.0 63 91.25 -
+S busy -1 128 350.0 63 100000.75 806.6423
+S busy -1 128 350.0 70 0.0 1990.8728
+S busy -1 128 350.0 70 33.5 -
+S busy -1 128 350.0 70 91.25 -
+S busy -1 128 350.0 70 100000.75 899.1228
+S busy -1 128 350.0 77 0.0 -
+S busy -1 128 350.0 77 33.5 -
+S busy -1 128 350.0 77 91.25 -
+S busy -1 128 350.0 77 100000.75 969.4828
+S busy -1 128 350.0 84 0.0 -
+S busy -1 128 350.0 84 33.5 -
+S busy -1 128 350.0 84 91.25 -
+S busy -1 128 350.0 84 100000.75 1033.4128
+S busy -1 128 350.0 91 0.0 -
+S busy -1 128 350.0 91 33.5 -
+S busy -1 128 350.0 91 91.25 -
+S busy -1 128 350.0 91 100000.75 1598.5528
+S busy -1 128 350.0 98 0.0 -
+S busy -1 128 350.0 98 33.5 -
+S busy -1 128 350.0 98 91.25 102.9456
+S busy -1 128 350.0 98 100000.75 1670.3028
+S busy -1 128 350.0 105 0.0 -
+S busy -1 128 350.0 105 33.5 -
+S busy -1 128 350.0 105 91.25 322.6879
+S busy -1 128 350.0 105 100000.75 1744.4928
+S busy -1 128 350.0 112 0.0 -
+S busy -1 128 350.0 112 33.5 -
+S busy -1 128 350.0 112 91.25 461.2478
+S busy -1 128 350.0 112 100000.75 1823.5978
+S busy -1 128 350.0 119 0.0 -
+S busy -1 128 350.0 119 33.5 108.1656
+S busy -1 128 350.0 119 91.25 645.6028
+S busy -1 128 350.0 119 100000.75 -
+S busy -1 128 350.0 126 0.0 -
+S busy -1 128 350.0 126 33.5 309.7182
+S busy -1 128 350.0 126 91.25 725.5028
+S busy -1 128 350.0 126 100000.75 -
+F false sparse yellowTaxi 852.901 2.134 118.260 0.991 0.132 f2c230
+F false sparse yellowTaxi 927.010 2.319 128.141 0.991 0.132 f2c230
+F false sparse scooter 983.694 2.461 136.809 0.991 0.132 3a4150
+F false sparse yellowTaxi 1046.298 2.617 144.046 0.991 0.132 f2c230
+F false sparse midiBus 1233.988 2.876 157.792 0.981 -0.196 3e8c8c
+F false sparse yellowTaxi 1283.856 2.689 147.818 0.790 -0.158 f2c230
+F false sparse scooterPair 474.336 1.188 68.894 0.198 0.026 3a4150
+F false sparse yellowTaxi 544.581 1.363 77.151 0.991 0.132 f2c230
+F false sparse suv 592.447 1.483 83.533 0.991 0.132 d9473f
+F false sparse scooter 800.635 2.003 112.401 0.991 0.132 3a4150
+F false sparse scooter 798.448 1.998 111.403 0.991 0.132 f2f3f1
+F false sparse suv 1103.353 2.757 142.574 -0.991 -0.132 3a4150
+F false sparse scooter 1032.234 2.579 131.982 -0.991 -0.132 3a4150
+F false sparse scooterPair 962.987 2.406 122.749 -0.991 -0.132 c3c8cf
+F false sparse scooter 911.467 2.277 115.879 -0.991 -0.132 f2f3f1
+F false sparse scooter 913.655 2.283 116.877 -0.991 -0.132 3a4150
+F false sparse yellowTaxi 767.562 1.917 97.802 -0.991 -0.132 f2c230
+F false sparse suv 705.176 1.761 89.484 -0.991 -0.132 c3c8cf
+F false sparse suv 642.484 1.605 81.125 -0.991 -0.132 c3c8cf
+F false sparse suv 1284.459 2.680 138.519 -0.797 0.159 d9473f
+F false sparse car-sedan-far 1100.441 2.753 151.265 0.991 0.132 d9473f
+F false sparse car-sedan-far 1176.726 2.943 161.437 0.991 0.132 c3c8cf
+F false sparse car-sedan-far 657.663 1.646 92.228 0.991 0.132 3a4150
+F false sparse car-sedan-far 734.589 1.838 102.485 0.991 0.132 c3c8cf
+F false sparse car-sedan-far 1147.620 2.868 148.476 -0.991 -0.132 3b6fb6
+F false sparse car-sedan-far 836.507 2.090 106.994 -0.991 -0.132 d9473f
+F false sparse car-sedan-far 591.993 1.478 74.393 -0.991 -0.132 d9473f
+F false sparse car-sedan-far 527.267 1.317 65.762 -0.987 -0.132 f2f3f1
+F false sparse car-sedan-far 467.286 1.167 57.765 -0.079 -0.010 c3c8cf
+F false sparse car-sedan-far 1206.917 2.971 154.027 -0.981 0.196 f2f3f1
+F false normal yellowTaxi 846.126 2.117 117.357 0.991 0.132 f2c230
+F false normal yellowTaxi 875.404 2.190 121.260 0.991 0.132 f2c230
+F false normal scooter 897.709 2.246 125.344 0.991 0.132 3a4150
+F false normal yellowTaxi 922.530 2.308 127.544 0.991 0.132 f2c230
+F false normal midiBus 996.237 2.492 137.371 0.991 0.132 3e8c8c
+F false normal yellowTaxi 1016.152 2.542 140.027 0.991 0.132 f2c230
+F false normal suv 1047.737 2.621 144.238 0.991 0.132 d9473f
+F false normal scooter 1091.379 2.730 151.167 0.991 0.132 f2f3f1
+F false normal midiBus 1118.572 2.798 153.683 0.991 0.132 5e9a78
+F false normal scooter 1141.531 2.856 157.854 0.991 0.132 c3c8cf
+F false normal suv 1172.442 2.933 160.865 0.991 0.132 3a4150
+F false normal scooter 1195.226 2.990 165.013 0.991 0.132 f2c230
+F false normal van 1215.088 2.947 161.571 0.981 -0.196 3b6fb6
+F false normal suv 1248.908 2.820 154.808 0.981 -0.196 d9473f
+F false normal yellowTaxi 1266.209 2.755 151.347 0.981 -0.196 f2c230
+F false normal van 1297.963 2.636 144.997 0.587 -0.117 c3c8cf
+F false normal van 1320.097 2.553 140.570 0.267 -0.053 3a4150
+F false normal suv 497.872 1.246 70.923 0.553 0.074 d9473f
+F false normal scooter 528.666 1.324 76.138 0.991 0.132 3a4150
+F false normal scooter 526.479 1.318 75.141 0.986 0.131 f2f3f1
+F false normal scooter 573.301 1.435 82.090 0.991 0.132 c3c8cf
+F false normal scooter 620.846 1.554 88.429 0.991 0.132 d9473f
+F false normal scooter 652.151 1.632 92.603 0.991 0.132 f2f3f1
+F false normal yellowTaxi 673.329 1.685 94.317 0.991 0.132 f2c230
+F false normal van 702.224 1.757 98.170 0.991 0.132 c3c8cf
+F false normal suv 725.073 1.814 101.216 0.991 0.132 3a4150
+F false normal suv 745.452 1.865 103.933 0.991 0.132 d9473f
+F false normal scooter 771.236 1.930 108.481 0.991 0.132 f2f3f1
+F false normal scooter 769.049 1.924 107.483 0.991 0.132 f2c230
+F false normal scooter 793.813 1.986 111.491 0.991 0.132 3b7dd8
+F false normal suv 1141.846 2.853 147.706 -0.991 -0.132 3a4150
+F false normal scooter 1113.838 2.783 142.862 -0.991 -0.132 3a4150
+F false normal scooterPair 1086.481 2.714 139.215 -0.991 -0.132 c3c8cf
+F false normal scooter 1066.128 2.663 136.501 -0.991 -0.132 f2f3f1
+F false normal scooter 1068.315 2.669 137.499 -0.991 -0.132 3a4150
+F false normal yellowTaxi 1009.189 2.521 130.019 -0.991 -0.132 f2c230
+F false normal suv 984.542 2.460 126.732 -0.991 -0.132 c3c8cf
+F false normal suv 959.775 2.398 123.430 -0.991 -0.132 c3c8cf
+F false normal scooter 868.068 2.168 110.093 -0.991 -0.132 3b7dd8
+F false normal scooter 839.751 2.098 106.317 -0.991 -0.132 3b7dd8
+F false normal scooter 841.939 2.103 107.315 -0.991 -0.132 c3c8cf
+F false normal van 812.579 2.030 103.804 -0.991 -0.132 c3c8cf
+F false normal suv 788.733 1.970 100.625 -0.991 -0.132 3a4150
+F false normal suv 764.306 1.909 97.368 -0.991 -0.132 3a4150
+F false normal scooter 739.161 1.846 92.905 -0.991 -0.132 f2f3f1
+F false normal scooter 741.348 1.852 93.903 -0.991 -0.132 c3c8cf
+F false normal scooter 713.744 1.783 89.516 -0.991 -0.132 3a4150
+F false normal scooter 715.931 1.788 90.514 -0.991 -0.132 c3c8cf
+F false normal suv 687.362 1.717 87.109 -0.991 -0.132 c3c8cf
+F false normal scooter 663.966 1.658 82.879 -0.991 -0.132 c3c8cf
+F false normal scooter 666.154 1.664 83.877 -0.991 -0.132 3b7dd8
+F false normal van 638.775 1.595 80.630 -0.991 -0.132 f2f3f1
+F false normal van 620.146 1.549 78.146 -0.991 -0.132 f2f3f1
+F false normal scooter 592.134 1.478 73.302 -0.991 -0.132 3a4150
+F false normal scooter 594.321 1.484 74.299 -0.991 -0.132 c3c8cf
+F false normal scooter 570.179 1.424 70.374 -0.991 -0.132 c3c8cf
+F false normal scooter 572.366 1.429 71.372 -0.991 -0.132 f2f3f1
+F false normal scooterPair 540.993 1.351 66.483 -0.991 -0.132 c3c8cf
+F false normal van 489.460 1.222 60.721 -0.414 -0.055 3b6fb6
+F false normal suv 466.514 1.165 57.662 -0.067 -0.009 d9473f
+F false normal scooter 1305.457 2.600 133.198 -0.493 0.099 3a4150
+F false normal scooter 1286.834 2.670 136.922 -0.764 0.153 3a4150
+F false normal scooter 1289.227 2.662 137.158 -0.728 0.146 f2f3f1
+F false normal suv 1262.313 2.763 142.948 -0.981 0.196 f2f3f1
+F false normal scooterPair 1189.902 2.973 153.004 -0.991 -0.132 f2f3f1
+F false normal car-sedan-far 943.920 2.361 130.396 0.991 0.132 d9473f
+F false normal car-sedan-far 974.057 2.437 134.414 0.991 0.132 c3c8cf
+F false normal car-sedan-far 1074.474 2.688 147.803 0.991 0.132 d9473f
+F false normal car-sedan-far 476.345 1.192 68.052 0.227 0.030 c3c8cf
+F false normal car-sedan-far 551.831 1.381 78.117 0.991 0.132 c3c8cf
+F false normal car-sedan-far 596.567 1.493 84.082 0.991 0.132 c3c8cf
+F false normal car-sedan-far 820.274 2.052 113.910 0.991 0.132 c3c8cf
+F false normal car-sedan-far 1159.335 2.897 150.038 -0.991 -0.132 3b6fb6
+F false normal car-sedan-far 1036.426 2.590 133.650 -0.991 -0.132 d9473f
+F false normal car-sedan-far 939.828 2.348 120.771 -0.991 -0.132 d9473f
+F false normal car-sedan-far 914.257 2.284 117.361 -0.991 -0.132 f2f3f1
+F false normal car-sedan-far 890.561 2.225 114.202 -0.991 -0.132 c3c8cf
+F false normal car-sedan-far 518.814 1.296 64.635 -0.859 -0.114 3a4150
+F false normal car-sedan-far 1331.412 2.504 129.129 -0.113 0.023 3b6fb6
+F false normal car-sedan-far 1238.555 2.852 147.700 -0.981 0.196 f2f3f1
+F false normal car-sedan-far 1207.191 2.970 153.973 -0.981 0.196 3a4150
+F false busy yellowTaxi 844.713 2.113 117.168 0.991 0.132 f2c230
+F false busy yellowTaxi 864.641 2.163 119.825 0.991 0.132 f2c230
+F false busy scooter 879.778 2.201 122.953 0.991 0.132 3a4150
+F false busy yellowTaxi 896.719 2.243 124.102 0.991 0.132 f2c230
+F false busy midiBus 946.889 2.369 130.792 0.991 0.132 3e8c8c
+F false busy yellowTaxi 960.445 2.403 132.599 0.991 0.132 f2c230
+F false busy suv 981.944 2.456 135.466 0.991 0.132 d9473f
+F false busy scooter 1011.604 2.531 140.530 0.991 0.132 f2f3f1
+F false busy midiBus 1030.160 2.577 141.894 0.991 0.132 5e9a78
+F false busy scooter 1045.741 2.616 145.082 0.991 0.132 c3c8cf
+F false busy suv 1066.827 2.669 146.783 0.991 0.132 3a4150
+F false busy scooter 1082.289 2.708 149.955 0.991 0.132 f2c230
+F false busy van 1094.955 2.739 150.534 0.991 0.132 3b6fb6
+F false busy suv 1118.225 2.797 153.636 0.991 0.132 d9473f
+F false busy yellowTaxi 1130.129 2.827 155.224 0.991 0.132 f2c230
+F false busy van 1151.978 2.881 158.137 0.991 0.132 c3c8cf
+F false busy van 1167.207 2.920 160.167 0.991 0.132 3a4150
+F false busy scooter 1184.069 2.962 163.525 0.991 0.132 3a4150
+F false busy scooter 1181.881 2.956 162.528 0.991 0.132 3b7dd8
+F false busy yellowTaxi 1197.107 2.994 164.154 0.991 0.132 f2c230
+F false busy scooter 1233.345 2.879 159.042 0.981 -0.196 3b7dd8
+F false busy suv 1265.029 2.759 151.583 0.981 -0.196 d9473f
+F false busy scooterPair 1283.898 2.690 148.931 0.787 -0.157 3a4150
+F false busy yellowTaxi 1302.330 2.620 144.123 0.524 -0.105 f2c230
+F false busy suv 1315.063 2.572 141.576 0.340 -0.068 d9473f
+F false busy van 476.033 1.192 68.011 0.223 0.030 3a4150
+F false busy scooter 488.304 1.223 70.757 0.410 0.055 f2f3f1
+F false busy scooter 524.682 1.314 75.607 0.960 0.128 c3c8cf
+F false busy bus 558.677 1.398 79.030 0.991 0.132 3e8c8c
+F false busy suv 571.735 1.431 80.771 0.991 0.132 f2f3f1
+F false busy midiBus 591.515 1.480 83.409 0.991 0.132 3e8c8c
+F false busy van 605.708 1.516 85.301 0.991 0.132 d9473f
+F false busy midiBus 656.607 1.643 92.087 0.991 0.132 5e9a78
+F false busy scooterPair 691.712 1.731 97.878 0.991 0.132 f2c230
+F false busy suv 709.038 1.774 99.078 0.991 0.132 3a4150
+F false busy scooter 746.665 1.869 105.205 0.991 0.132 3a4150
+F false busy suv 760.575 1.903 105.950 0.991 0.132 3b6fb6
+F false busy scooterPair 776.811 1.944 109.224 0.991 0.132 c3c8cf
+F false busy scooter 794.292 1.988 111.555 0.991 0.132 3a4150
+F false busy scooter 792.105 1.982 110.557 0.991 0.132 c3c8cf
+F false busy lowFloorBus 809.469 2.025 112.469 0.991 0.132 3e8c8c
+F false busy yellowTaxi 829.486 2.075 115.138 0.991 0.132 f2c230
+F false busy suv 1149.874 2.873 148.777 -0.991 -0.132 3a4150
+F false busy scooter 1130.856 2.825 145.131 -0.991 -0.132 3a4150
+F false busy scooterPair 1112.235 2.779 142.648 -0.991 -0.132 c3c8cf
+F false busy scooter 1098.381 2.744 140.801 -0.991 -0.132 f2f3f1
+F false busy scooter 1100.568 2.750 141.799 -0.991 -0.132 3a4150
+F false busy yellowTaxi 1059.577 2.647 136.737 -0.991 -0.132 f2c230
+F false busy suv 1042.801 2.606 134.500 -0.991 -0.132 c3c8cf
+F false busy suv 1025.943 2.563 132.253 -0.991 -0.132 c3c8cf
+F false busy scooter 963.567 2.407 122.826 -0.991 -0.132 3b7dd8
+F false busy scooter 944.293 2.359 120.256 -0.991 -0.132 3b7dd8
+F false busy scooter 946.480 2.365 121.254 -0.991 -0.132 c3c8cf
+F false busy van 925.751 2.313 118.894 -0.991 -0.132 c3c8cf
+F false busy suv 909.519 2.272 116.729 -0.991 -0.132 3a4150
+F false busy suv 892.893 2.231 114.513 -0.991 -0.132 3a4150
+F false busy scooter 875.824 2.188 111.127 -0.991 -0.132 f2f3f1
+F false busy scooter 878.011 2.193 112.125 -0.991 -0.132 c3c8cf
+F false busy scooter 858.523 2.144 108.820 -0.991 -0.132 3a4150
+F false busy scooter 860.710 2.150 109.818 -0.991 -0.132 c3c8cf
+F false busy suv 840.519 2.100 107.529 -0.991 -0.132 c3c8cf
+F false busy scooter 824.641 2.060 104.303 -0.991 -0.132 c3c8cf
+F false busy scooter 826.828 2.065 105.300 -0.991 -0.132 3b7dd8
+F false busy van 807.447 2.017 103.120 -0.991 -0.132 f2f3f1
+F false busy van 794.767 1.985 101.429 -0.991 -0.132 f2f3f1
+F false busy scooter 775.746 1.938 97.783 -0.991 -0.132 3a4150
+F false busy scooter 777.934 1.943 98.781 -0.991 -0.132 c3c8cf
+F false busy scooter 760.802 1.900 95.791 -0.991 -0.132 c3c8cf
+F false busy scooter 762.990 1.906 96.789 -0.991 -0.132 f2f3f1
+F false busy scooterPair 740.936 1.850 93.142 -0.991 -0.132 c3c8cf
+F false busy van 705.812 1.763 89.569 -0.991 -0.132 3b6fb6
+F false busy suv 690.194 1.724 87.486 -0.991 -0.132 d9473f
+F false busy scooter 674.564 1.685 84.292 -0.991 -0.132 c3c8cf
+F false busy suv 659.070 1.646 83.336 -0.991 -0.132 d9473f
+F false busy suv 586.737 1.465 73.692 -0.991 -0.132 c3c8cf
+F false busy coachBus 574.650 1.435 72.080 -0.991 -0.132 f2f2f0
+F false busy scooter 555.552 1.387 68.424 -0.991 -0.132 f2f3f1
+F false busy scooter 540.140 1.348 66.369 -0.991 -0.132 3a4150
+F false busy yellowTaxi 506.101 1.264 62.940 -0.666 -0.089 f2c230
+F false busy scooter 490.613 1.225 59.765 -0.430 -0.057 c3c8cf
+F false busy scooter 470.276 1.174 57.054 -0.122 -0.016 3a4150
+F false busy scooter 1327.445 2.518 128.800 -0.172 0.034 d9473f
+F false busy midiBus 1315.092 2.565 132.392 -0.351 0.070 f2f2f0
+F false busy scooterPair 1295.222 2.639 135.245 -0.642 0.128 c3c8cf
+F false busy yellowTaxi 1277.944 2.704 139.822 -0.891 0.178 f2c230
+F false busy scooter 1264.077 2.756 141.474 -0.981 0.196 3a4150
+F false busy midiBus 1227.529 2.893 149.905 -0.981 0.196 5e9a78
+F false busy coachBus 1195.234 2.987 154.825 -0.991 -0.132 f2f2f0
+F false busy suv 1178.071 2.944 152.536 -0.991 -0.132 c3c8cf
+F false busy car-sedan-far 911.278 2.280 126.044 0.991 0.132 d9473f
+F false busy car-sedan-far 931.792 2.331 128.779 0.991 0.132 c3c8cf
+F false busy car-sedan-far 1000.143 2.502 137.892 0.991 0.132 d9473f
+F false busy car-sedan-far 1214.800 2.948 161.629 0.981 -0.196 3a4150
+F false busy car-sedan-far 1250.615 2.814 154.466 0.981 -0.196 f2f3f1
+F false busy car-sedan-far 1332.412 2.507 138.107 0.088 -0.018 3a4150
+F false busy car-sedan-far 505.848 1.266 71.986 0.674 0.090 f2f3f1
+F false busy car-sedan-far 543.112 1.359 76.955 0.991 0.132 c3c8cf
+F false busy car-sedan-far 624.888 1.564 87.858 0.991 0.132 f2f3f1
+F false busy car-sedan-far 643.981 1.611 90.404 0.991 0.132 3a4150
+F false busy car-sedan-far 678.046 1.697 94.946 0.991 0.132 f2f3f1
+F false busy car-sedan-far 726.296 1.817 101.379 0.991 0.132 f2f3f1
+F false busy car-sedan-far 1161.778 2.903 150.364 -0.991 -0.132 3b6fb6
+F false busy car-sedan-far 1078.117 2.694 139.209 -0.991 -0.132 d9473f
+F false busy car-sedan-far 1012.365 2.529 130.442 -0.991 -0.132 d9473f
+F false busy car-sedan-far 994.960 2.486 128.122 -0.991 -0.132 f2f3f1
+F false busy car-sedan-far 978.831 2.446 125.971 -0.991 -0.132 c3c8cf
+F false busy car-sedan-far 725.793 1.813 92.233 -0.991 -0.132 3a4150
+F false busy car-sedan-far 637.992 1.593 80.526 -0.991 -0.132 f2f3f1
+F false busy car-sedan-far 620.527 1.550 78.197 -0.991 -0.132 3a4150
+F false busy car-sedan-far 606.683 1.515 76.351 -0.991 -0.132 f2f3f1
+F false busy veh-logistics-van-far 520.500 1.300 64.860 -0.884 -0.118 f2f3f1
+F false busy car-sedan-far 1246.114 2.824 146.188 -0.981 0.196 c3c8cf
+F false busy car-sedan-far 1210.320 2.958 153.347 -0.981 0.196 d9473f
+F true sparse yellowTaxi 1095.322 2.740 150.583 0.991 0.132 f2c230
+F true sparse yellowTaxi 1106.255 2.767 152.041 0.991 0.132 f2c230
+F true sparse scooter 1115.640 2.791 154.402 0.991 0.132 3a4150
+F true sparse yellowTaxi 1125.316 2.815 154.582 0.991 0.132 f2c230
+F true sparse midiBus 1159.900 2.901 159.193 0.991 0.132 3e8c8c
+F true sparse yellowTaxi 1173.074 2.934 160.950 0.991 0.132 f2c230
+F true sparse suv 1183.923 2.961 162.396 0.991 0.132 d9473f
+F true sparse suv 494.075 1.237 70.416 0.496 0.066 f2f3f1
+F true sparse scooter 547.492 1.371 78.648 0.991 0.132 3a4150
+F true sparse yellowTaxi 601.624 1.506 84.756 0.991 0.132 f2c230
+F true sparse yellowTaxi 671.796 1.681 94.113 0.991 0.132 f2c230
+F true sparse van 686.792 1.718 96.112 0.991 0.132 3b6fb6
+F true sparse suv 693.265 1.735 96.975 0.991 0.132 c3c8cf
+F true sparse van 929.089 2.324 128.418 0.991 0.132 3b6fb6
+F true sparse scooter 1038.723 2.599 144.146 0.991 0.132 f2f3f1
+F true sparse suv 1104.555 2.760 142.734 -0.991 -0.132 3a4150
+F true sparse scooter 1095.254 2.736 140.384 -0.991 -0.132 3a4150
+F true sparse scooterPair 1087.126 2.716 139.301 -0.991 -0.132 c3c8cf
+F true sparse scooter 1076.718 2.690 137.913 -0.991 -0.132 f2f3f1
+F true sparse scooter 1078.905 2.696 138.911 -0.991 -0.132 3a4150
+F true sparse yellowTaxi 515.394 1.287 64.179 -0.807 -0.108 f2c230
+F true sparse scooter 1204.208 2.980 153.447 -0.981 0.196 3a4150
+F true sparse scooter 1206.601 2.972 153.683 -0.981 0.196 3a4150
+F true sparse car-sedan-far 1136.136 2.842 156.025 0.991 0.132 d9473f
+F true sparse car-sedan-far 1146.841 2.869 157.452 0.991 0.132 c3c8cf
+F true sparse car-sedan-far 680.349 1.702 95.253 0.991 0.132 f2f3f1
+F true sparse car-sedan-far 989.611 2.476 136.488 0.991 0.132 c3c8cf
+F true sparse car-sedan-far 1115.290 2.787 144.166 -0.991 -0.132 3b6fb6
+F true sparse car-sedan-far 1067.156 2.666 137.748 -0.991 -0.132 d9473f
+F true sparse veh-dump-truck-far 1277.598 2.706 139.891 -0.896 0.179 edeff0
+F true sparse car-sedan-far 1158.111 2.894 149.875 -0.991 -0.132 f2f3f1
+F true sparse car-sedan-far 1147.406 2.867 148.448 -0.991 -0.132 c3c8cf
+F true sparse car-sedan-far 1136.700 2.840 147.020 -0.991 -0.132 3a4150
+F true sparse veh-dump-truck-far 1125.995 2.814 145.593 -0.991 -0.132 edeff0
+F true normal yellowTaxi 1001.537 2.505 138.078 0.991 0.132 f2c230
+F true normal yellowTaxi 1012.470 2.533 139.536 0.991 0.132 f2c230
+F true normal scooter 1021.855 2.556 141.897 0.991 0.132 3a4150
+F true normal yellowTaxi 1031.531 2.580 142.077 0.991 0.132 f2c230
+F true normal midiBus 1066.115 2.667 146.689 0.991 0.132 3e8c8c
+F true normal yellowTaxi 1079.289 2.700 148.445 0.991 0.132 f2c230
+F true normal suv 1090.138 2.727 149.892 0.991 0.132 d9473f
+F true normal scooter 1110.144 2.777 153.669 0.991 0.132 f2f3f1
+F true normal midiBus 1122.060 2.807 154.148 0.991 0.132 5e9a78
+F true normal scooter 1133.686 2.836 156.808 0.991 0.132 c3c8cf
+F true normal suv 1143.277 2.860 156.977 0.991 0.132 3a4150
+F true normal scooter 1152.578 2.883 159.327 0.991 0.132 f2c230
+F true normal van 1162.240 2.907 159.505 0.991 0.132 3b6fb6
+F true normal suv 1173.074 2.934 160.950 0.991 0.132 d9473f
+F true normal yellowTaxi 1183.923 2.961 162.396 0.991 0.132 f2c230
+F true normal midiBus 499.951 1.251 71.200 0.584 0.078 5e9a78
+F true normal scooterPair 562.067 1.407 80.592 0.991 0.132 f2c230
+F true normal suv 592.559 1.483 83.548 0.991 0.132 3a4150
+F true normal scooter 649.444 1.625 92.242 0.991 0.132 3a4150
+F true normal suv 656.520 1.643 92.076 0.991 0.132 3b6fb6
+F true normal scooterPair 661.460 1.655 93.844 0.991 0.132 c3c8cf
+F true normal scooter 667.506 1.671 94.650 0.991 0.132 3a4150
+F true normal scooter 665.319 1.665 93.653 0.991 0.132 c3c8cf
+F true normal lowFloorBus 676.513 1.693 94.742 0.991 0.132 3e8c8c
+F true normal yellowTaxi 686.777 1.718 96.110 0.991 0.132 f2c230
+F true normal suv 693.265 1.735 96.975 0.991 0.132 3a4150
+F true normal yellowTaxi 865.510 2.165 119.941 0.991 0.132 f2c230
+F true normal suv 894.803 2.238 123.847 0.991 0.132 3b6fb6
+F true normal suv 918.265 2.297 126.975 0.991 0.132 c3c8cf
+F true normal bus 949.185 2.374 131.098 0.991 0.132 3e8c8c
+F true normal suv 974.432 2.438 134.464 0.991 0.132 c3c8cf
+F true normal scooter 983.733 2.461 136.814 0.991 0.132 3a4150
+F true normal scooter 991.861 2.482 137.898 0.991 0.132 f2f3f1
+F true normal suv 1158.428 2.895 149.917 -0.991 -0.132 3a4150
+F true normal scooter 1149.127 2.871 147.567 -0.991 -0.132 3a4150
+F true normal scooterPair 1140.999 2.851 146.484 -0.991 -0.132 c3c8cf
+F true normal scooter 1130.591 2.825 145.096 -0.991 -0.132 f2f3f1
+F true normal scooter 1132.779 2.830 146.094 -0.991 -0.132 3a4150
+F true normal yellowTaxi 1110.210 2.774 143.488 -0.991 -0.132 f2c230
+F true normal suv 1099.361 2.747 142.042 -0.991 -0.132 c3c8cf
+F true normal suv 1088.596 2.720 140.606 -0.991 -0.132 c3c8cf
+F true normal scooter 561.329 1.401 69.194 -0.991 -0.132 3b7dd8
+F true normal scooter 550.921 1.375 67.807 -0.991 -0.132 3b7dd8
+F true normal scooter 553.109 1.381 68.804 -0.991 -0.132 c3c8cf
+F true normal van 541.260 1.352 67.628 -0.991 -0.132 c3c8cf
+F true normal suv 530.426 1.325 66.184 -0.991 -0.132 3a4150
+F true normal suv 519.661 1.298 64.748 -0.872 -0.116 3a4150
+F true normal scooter 508.080 1.268 62.094 -0.695 -0.093 f2f3f1
+F true normal scooter 510.268 1.274 63.092 -0.729 -0.097 c3c8cf
+F true normal scooter 497.672 1.242 60.707 -0.537 -0.072 3a4150
+F true normal scooter 499.860 1.248 61.705 -0.571 -0.076 c3c8cf
+F true normal suv 488.081 1.219 60.538 -0.393 -0.052 c3c8cf
+F true normal scooter 476.500 1.189 57.884 -0.216 -0.029 c3c8cf
+F true normal scooter 478.687 1.195 58.882 -0.251 -0.033 3b7dd8
+F true normal van 466.839 1.166 57.705 -0.072 -0.010 f2f3f1
+F true normal midiBus 1320.626 2.544 131.286 -0.271 0.054 5e9a78
+F true normal coachBus 1292.807 2.649 136.849 -0.676 0.135 f2f2f0
+F true normal suv 1277.878 2.705 139.835 -0.892 0.178 c3c8cf
+F true normal scooter 1266.062 2.748 141.077 -0.981 0.196 f2c230
+F true normal scooter 1268.455 2.740 141.312 -0.981 0.196 3a4150
+F true normal scooter 1255.766 2.787 143.136 -0.981 0.196 c3c8cf
+F true normal scooter 1258.159 2.778 143.371 -0.981 0.196 c3c8cf
+F true normal scooter 1245.470 2.825 145.195 -0.981 0.196 8fd3c4
+F true normal scooter 1247.862 2.817 145.430 -0.981 0.196 f2f3f1
+F true normal scooter 1235.174 2.864 147.254 -0.981 0.196 8fd3c4
+F true normal scooter 1237.566 2.856 147.490 -0.981 0.196 3b7dd8
+F true normal suv 1226.045 2.899 150.202 -0.981 0.196 f2f3f1
+F true normal suv 1215.395 2.939 152.332 -0.981 0.196 f2f3f1
+F true normal lowFloorBus 1201.010 2.993 155.209 -0.981 0.196 f2f2f0
+F true normal scooterPair 1189.430 2.972 152.941 -0.991 -0.132 3a4150
+F true normal car-sedan-far 1042.351 2.607 143.520 0.991 0.132 d9473f
+F true normal car-sedan-far 1053.056 2.634 144.947 0.991 0.132 c3c8cf
+F true normal car-sedan-far 1100.873 2.754 151.323 0.991 0.132 d9473f
+F true normal car-sedan-far 477.651 1.196 68.227 0.247 0.033 3a4150
+F true normal car-sedan-far 537.819 1.346 76.249 0.991 0.132 f2f3f1
+F true normal car-sedan-far 623.041 1.559 87.612 0.991 0.132 f2f3f1
+F true normal car-sedan-far 963.697 2.411 133.033 0.991 0.132 c3c8cf
+F true normal car-sedan-far 1169.163 2.921 151.349 -0.991 -0.132 3b6fb6
+F true normal car-sedan-far 1121.029 2.801 144.931 -0.991 -0.132 d9473f
+F true normal car-sedan-far 1077.861 2.693 139.175 -0.991 -0.132 d9473f
+F true normal car-sedan-far 1067.156 2.666 137.748 -0.991 -0.132 f2f3f1
+F true normal car-sedan-far 581.146 1.451 72.946 -0.991 -0.132 c3c8cf
+F true normal car-sedan-far 1333.545 2.496 128.702 -0.082 0.016 c3c8cf
+F true normal car-sedan-far 1307.707 2.593 133.869 -0.459 0.092 d9473f
+F true normal car-sedan-far 1179.869 2.948 152.776 -0.991 -0.132 c3c8cf
+F true busy yellowTaxi 1001.537 2.505 138.078 0.991 0.132 f2c230
+F true busy yellowTaxi 1012.470 2.533 139.536 0.991 0.132 f2c230
+F true busy scooter 1021.855 2.556 141.897 0.991 0.132 3a4150
+F true busy yellowTaxi 1031.531 2.580 142.077 0.991 0.132 f2c230
+F true busy midiBus 1066.115 2.667 146.689 0.991 0.132 3e8c8c
+F true busy yellowTaxi 1079.289 2.700 148.445 0.991 0.132 f2c230
+F true busy suv 1090.138 2.727 149.892 0.991 0.132 d9473f
+F true busy scooter 1110.144 2.777 153.669 0.991 0.132 f2f3f1
+F true busy midiBus 1122.060 2.807 154.148 0.991 0.132 5e9a78
+F true busy scooter 1133.686 2.836 156.808 0.991 0.132 c3c8cf
+F true busy suv 1143.277 2.860 156.977 0.991 0.132 3a4150
+F true busy scooter 1152.578 2.883 159.327 0.991 0.132 f2c230
+F true busy van 1162.240 2.907 159.505 0.991 0.132 3b6fb6
+F true busy suv 1173.074 2.934 160.950 0.991 0.132 d9473f
+F true busy yellowTaxi 1183.923 2.961 162.396 0.991 0.132 f2c230
+F true busy midiBus 499.951 1.251 71.200 0.584 0.078 5e9a78
+F true busy scooterPair 562.067 1.407 80.592 0.991 0.132 f2c230
+F true busy suv 592.559 1.483 83.548 0.991 0.132 3a4150
+F true busy scooter 649.444 1.625 92.242 0.991 0.132 3a4150
+F true busy suv 656.520 1.643 92.076 0.991 0.132 3b6fb6
+F true busy scooterPair 661.460 1.655 93.844 0.991 0.132 c3c8cf
+F true busy scooter 667.506 1.671 94.650 0.991 0.132 3a4150
+F true busy scooter 665.319 1.665 93.653 0.991 0.132 c3c8cf
+F true busy lowFloorBus 676.513 1.693 94.742 0.991 0.132 3e8c8c
+F true busy yellowTaxi 686.777 1.718 96.110 0.991 0.132 f2c230
+F true busy suv 693.265 1.735 96.975 0.991 0.132 3a4150
+F true busy yellowTaxi 865.510 2.165 119.941 0.991 0.132 f2c230
+F true busy suv 894.803 2.238 123.847 0.991 0.132 3b6fb6
+F true busy suv 918.265 2.297 126.975 0.991 0.132 c3c8cf
+F true busy bus 949.185 2.374 131.098 0.991 0.132 3e8c8c
+F true busy suv 974.432 2.438 134.464 0.991 0.132 c3c8cf
+F true busy scooter 983.733 2.461 136.814 0.991 0.132 3a4150
+F true busy scooter 991.861 2.482 137.898 0.991 0.132 f2f3f1
+F true busy suv 1158.428 2.895 149.917 -0.991 -0.132 3a4150
+F true busy scooter 1149.127 2.871 147.567 -0.991 -0.132 3a4150
+F true busy scooterPair 1140.999 2.851 146.484 -0.991 -0.132 c3c8cf
+F true busy scooter 1130.591 2.825 145.096 -0.991 -0.132 f2f3f1
+F true busy scooter 1132.779 2.830 146.094 -0.991 -0.132 3a4150
+F true busy yellowTaxi 1110.210 2.774 143.488 -0.991 -0.132 f2c230
+F true busy suv 1099.361 2.747 142.042 -0.991 -0.132 c3c8cf
+F true busy suv 1088.596 2.720 140.606 -0.991 -0.132 c3c8cf
+F true busy scooter 561.329 1.401 69.194 -0.991 -0.132 3b7dd8
+F true busy scooter 550.921 1.375 67.807 -0.991 -0.132 3b7dd8
+F true busy scooter 553.109 1.381 68.804 -0.991 -0.132 c3c8cf
+F true busy van 541.260 1.352 67.628 -0.991 -0.132 c3c8cf
+F true busy suv 530.426 1.325 66.184 -0.991 -0.132 3a4150
+F true busy suv 519.661 1.298 64.748 -0.872 -0.116 3a4150
+F true busy scooter 508.080 1.268 62.094 -0.695 -0.093 f2f3f1
+F true busy scooter 510.268 1.274 63.092 -0.729 -0.097 c3c8cf
+F true busy scooter 497.672 1.242 60.707 -0.537 -0.072 3a4150
+F true busy scooter 499.860 1.248 61.705 -0.571 -0.076 c3c8cf
+F true busy suv 488.081 1.219 60.538 -0.393 -0.052 c3c8cf
+F true busy scooter 476.500 1.189 57.884 -0.216 -0.029 c3c8cf
+F true busy scooter 478.687 1.195 58.882 -0.251 -0.033 3b7dd8
+F true busy van 466.839 1.166 57.705 -0.072 -0.010 f2f3f1
+F true busy midiBus 1320.626 2.544 131.286 -0.271 0.054 5e9a78
+F true busy coachBus 1292.807 2.649 136.849 -0.676 0.135 f2f2f0
+F true busy suv 1277.878 2.705 139.835 -0.892 0.178 c3c8cf
+F true busy scooter 1266.062 2.748 141.077 -0.981 0.196 f2c230
+F true busy scooter 1268.455 2.740 141.312 -0.981 0.196 3a4150
+F true busy scooter 1255.766 2.787 143.136 -0.981 0.196 c3c8cf
+F true busy scooter 1258.159 2.778 143.371 -0.981 0.196 c3c8cf
+F true busy scooter 1245.470 2.825 145.195 -0.981 0.196 8fd3c4
+F true busy scooter 1247.862 2.817 145.430 -0.981 0.196 f2f3f1
+F true busy scooter 1235.174 2.864 147.254 -0.981 0.196 8fd3c4
+F true busy scooter 1237.566 2.856 147.490 -0.981 0.196 3b7dd8
+F true busy suv 1226.045 2.899 150.202 -0.981 0.196 f2f3f1
+F true busy suv 1215.395 2.939 152.332 -0.981 0.196 f2f3f1
+F true busy lowFloorBus 1201.010 2.993 155.209 -0.981 0.196 f2f2f0
+F true busy scooterPair 1189.430 2.972 152.941 -0.991 -0.132 3a4150
+F true busy car-sedan-far 1042.351 2.607 143.520 0.991 0.132 d9473f
+F true busy car-sedan-far 1053.056 2.634 144.947 0.991 0.132 c3c8cf
+F true busy car-sedan-far 1100.873 2.754 151.323 0.991 0.132 d9473f
+F true busy car-sedan-far 477.651 1.196 68.227 0.247 0.033 3a4150
+F true busy car-sedan-far 537.819 1.346 76.249 0.991 0.132 f2f3f1
+F true busy car-sedan-far 623.041 1.559 87.612 0.991 0.132 f2f3f1
+F true busy car-sedan-far 963.697 2.411 133.033 0.991 0.132 c3c8cf
+F true busy car-sedan-far 1169.163 2.921 151.349 -0.991 -0.132 3b6fb6
+F true busy car-sedan-far 1121.029 2.801 144.931 -0.991 -0.132 d9473f
+F true busy car-sedan-far 1077.861 2.693 139.175 -0.991 -0.132 d9473f
+F true busy car-sedan-far 1067.156 2.666 137.748 -0.991 -0.132 f2f3f1
+F true busy car-sedan-far 581.146 1.451 72.946 -0.991 -0.132 c3c8cf
+F true busy car-sedan-far 1333.545 2.496 128.702 -0.082 0.016 c3c8cf
+F true busy car-sedan-far 1307.707 2.593 133.869 -0.459 0.092 d9473f
+F true busy car-sedan-far 1179.869 2.948 152.776 -0.991 -0.132 c3c8cf

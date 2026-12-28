@@ -108,7 +108,7 @@
     <string name="setting_festive_decorations_title">季節の飾りつけ</string>
     <string name="setting_festive_decorations_sub">3D地図に、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
     <string name="settings_traffic_density_heading">道路の交通量</string>
-    <string name="settings_traffic_density_sub">街の道路を走る車やバイクの多さです。3D地図にはまだ走っていません。選んだ設定は保存され、登場したときに反映されます。</string>
+    <string name="settings_traffic_density_sub">3D地図の道路を走る車やバイクの多さです。道路が描かれていない地図では走りません。</string>
     <string name="traffic_density_none">オフ</string>
     <string name="traffic_density_sparse">少なめ</string>
     <string name="traffic_density_normal">標準</string>
