@@ -303,7 +303,9 @@ final class Map3DRegionLookTests: XCTestCase {
         let baseMap = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped), cities: [XCTUnwrap(ground.baseMap)])
         let scene = Map3DScene(world: world, focus: focus, baseMap: baseMap, footprints: try RovaniemiBuildingsTests.tiles())
         var colours = Set<UInt32>()
-        for chunk in scene.chunks { colours.formUnion(chunk.mesh.vertices.map(\.color)) }
+        // Not what is lit from within: a warm street light's head on a
+        // viaduct's parapet (decision 2342) is the centre line's yellow.
+        for chunk in scene.chunks { colours.formUnion(chunk.mesh.vertices.lazy.filter { $0.layer != Map3DVertex.glowing }.map(\.color)) }
         XCTAssertTrue(colours.isDisjoint(with: [Map3DPalette.centreLine, Map3DPalette.tankBlue]))
         XCTAssertTrue(colours.contains(Map3DPalette.paved))
         XCTAssertGreaterThan(scene.triangleCount, 50_000)

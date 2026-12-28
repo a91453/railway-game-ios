@@ -30,7 +30,7 @@ rm Tests/GamePresentationTests/Map3DPreviewDump.swift
 | 變數 | 意思 |
 | --- | --- |
 | `MAP3D_DUMP` | 輸出檔的前綴（必填） |
-| `MAP3D_WORLD` | `towns`（測試用兩鎮地圖）、`demo`（示範地圖）、`taipei`（台北車站的實景新局）、`taipeiline`（穿過台北車站的一條線，同畫面成本報告；決策 321）、`kaohsiung`、`taichung`、`douliu`（三個車站的實景新局；`douliu` 是決策 389 加的）、`realdemo`（瑞芳、平溪的實景示範）、`xiaogang`（高鐵示範的世界讀進小港機場周圍 3 km 的真實人口與分區，焦點在機場；決策 385）、`island`（任一點的新局，見 `MAP3D_AT`；決策 707）、`hongkong`（香港地圖的新局，看 `MAP3D_AT`，不設就是中環；`MAP3D_BASEMAP=1` 連地圖包的底圖一起讀，`MAP3D_FOOTPRINTS=1` 連地圖包的建物一起讀，`MAP3D_BUY=hkmtr:AEL,hkmtr:SIL` 先買下這幾條綫；決策 712）、`rovaniemi`（羅瓦涅米地圖的新局，同樣看 `MAP3D_AT`，不設就是車站；`MAP3D_BUY=vr:KJA,vr:MUL`；決策 799）、`fukuoka`（福岡地圖的新局，看 `MAP3D_AT`，不設就是天神；決策 920） |
+| `MAP3D_WORLD` | `towns`（測試用兩鎮地圖）、`demo`（示範地圖）、`taipei`（台北車站的實景新局）、`taipeiline`（穿過台北車站的一條線，同畫面成本報告；決策 321）、`kaohsiung`、`taichung`、`douliu`（三個車站的實景新局；`douliu` 是決策 389 加的）、`realdemo`（瑞芳、平溪的實景示範）、`xiaogang`（高鐵示範的世界讀進小港機場周圍 3 km 的真實人口與分區，焦點在機場；決策 385）、`island`（任一點的新局，見 `MAP3D_AT`；決策 707）、`hongkong`（香港地圖的新局，看 `MAP3D_AT`，不設就是中環；`MAP3D_BASEMAP=1` 連地圖包的底圖一起讀，`MAP3D_FOOTPRINTS=1` 連地圖包的建物一起讀，`MAP3D_BUY=hkmtr:AEL,hkmtr:SIL` 先買下這幾條綫；決策 712）、`rovaniemi`（羅瓦涅米地圖的新局，同樣看 `MAP3D_AT`，不設就是車站；`MAP3D_BUY=vr:KJA,vr:MUL`；決策 799）、`fukuoka`（福岡地圖的新局，看 `MAP3D_AT`，不設就是天神；決策 920）、`kansai`（關西地圖的新局，看 `MAP3D_AT`，不設就是大阪車站；決策 2348） |
 | （注意） | `taipei`、`kaohsiung`、`taichung`、`douliu` 的土地不是真實的：`GameWorld.newGame(anchor:)` 不給土地，用空白地圖的種子城鎮（底圖、足跡、地標仍是真的）。要看 App 新局在那裡的樣子，用 `MAP3D_WORLD=island MAP3D_AT=緯度:經度`（決策 431 的「後來」） |
 | `MAP3D_AT`、`MAP3D_LAND` | 和 `MAP3D_WORLD=island` 一起用（決策 707）：`MAP3D_AT=緯度:經度` 是新局的中心；`MAP3D_LAND=towns` 不讀真實土地（空白地圖的城鎮，機場截圖場景改之前的樣子，邊長兩倍）、`empty` 沒有土地（那些場景現在的樣子）、不設就是 App 新局讀的真實人口與分區 |
 | `MAP3D_FOCUS` | `緯度:經度`：場景的原點放在這裡，不用世界自己的焦點（決策 822：新局中心照不到的河邊）；`MAP3D_VIEWS` 的座標從這一點量 |
@@ -50,6 +50,7 @@ rm Tests/GamePresentationTests/Map3DPreviewDump.swift
 | `MAP3D_BUSY` | `1`：和 `MAP3D_LIFE` 一起用，每個車站都當作候車 400 人、一天 8,000 人次 |
 | `MAP3D_WEATHER` | `rain`、`thunderstorm`、`typhoon`：那種天氣的光線與霧（決策 277），和第 36,000 秒的雨絲（決策 320）。雨絲照手機畫：圖當成 533 × 300 點、每點 3 像素；預設是晴天 |
 | `MAP3D_DETAIL` | `far`：輸出遠處看到的簡化版城市（決策 238）；`near`：近版但不含最近一層（決策 267 的騎樓、遮雨棚、晾衣）；預設是最近的完整版（連街道設施一起，決策 244：每個實例展開成網格） |
+| `MAP3D_LEVEL`、`MAP3D_GROUND` | 和 `MAP3D_DETAIL=far` 一起用（決策 2348）：`MAP3D_LEVEL=數字` 照決策 709 的那一級輸出，那麼遠看不見的小東西不畫，地面在第 3 級起換成簡化的，和 App 一樣；`MAP3D_GROUND=cut` 地面照原本挖開的畫，當作「之前」的圖。不設就是遠景版全部 |
 | `MAP3D_TRAINS` | `x:z`：在這一點的灰色地面上排出每一套列車（決策 318），一列一套：頭車、中間車、最後一節，最上面一列是一般通勤車；和 `MAP3D_CROP` 一起用 |
 | `MAP3D_REAL` | `1`：用 App 的全部真實鐵路資料（含 `rail_tracks.json` 與時刻表），場景會畫真實線的每一股軌道（決策 402、742）；不設就只有中心線，沒有真實軌道；`hongkong`、`rovaniemi` 連地圖包的鐵路一起讀（它們的橋與隧道） |
 | `MAP3D_BUY_STATION` | 台鐵站名：和 `MAP3D_WORLD=island`、`MAP3D_AT=該站緯度:經度` 一起用，先照站卡收購這一站（決策 400 A.8），連帶 `MAP3D_REAL=1`；看收購後真實軌道讓不讓開（決策 742） |
