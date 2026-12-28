@@ -150,7 +150,7 @@ class RailPassportEngineTest {
     /** As [PhotoCameraPresetsEngineTest.theSwiftCodeIsTheOneThisMatches]. */
     @Test
     fun theSwiftCodeIsTheOneThisMatches() {
-        assertEquals("RailPassportEngine.swift changed", "78efce2aabb99877", PhotoPassportQuestions.lock(swift("RailPassportEngine")))
+        assertEquals("RailPassportEngine.swift changed", "1552401be15a24dc", PhotoPassportQuestions.lock(swift("RailPassportEngine")))
     }
 
     @Test

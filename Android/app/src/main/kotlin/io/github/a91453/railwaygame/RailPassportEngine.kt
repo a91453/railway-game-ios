@@ -105,6 +105,13 @@ internal sealed interface RailPassportEvent {
     /** Every stamp and every postcard of the region. */
     data class RegionCompleted(val region: StationPassportRegion) : RailPassportEvent
     data object PassportCompleted : RailPassportEvent
+
+    /** Decision 2322: whether it is more than one more of something. */
+    val isMilestone: Boolean
+        get() = when (this) {
+            is StationVisited, is PostcardTaken -> false
+            is StampUnlocked, is RegionCompleted, PassportCompleted -> true
+        }
 }
 
 /** A picture as it was taken. */
@@ -119,7 +126,22 @@ internal data class PostcardShot(
     val aspect: Float = Sight.DEFAULT_ASPECT,
     /** What stands about. */
     val occluders: List<Sight.Occluder> = emptyList(),
-)
+    /**
+     * Decision 2322: as a camera measured it; `null` to reckon it from [heading], [lens] and
+     * [aspect], whichever way up or down the camera looks.
+     */
+    val framing: Framing? = null,
+) {
+    /**
+     * Decision 2322: what a camera shows of the landmark, measured in its own picture, up and down
+     * as well as to the sides.
+     */
+    data class Framing(
+        val isInPicture: Boolean,
+        /** How much of the picture the landmark fills, the fuller of its height and width; over 1 it is cut off. */
+        val share: Float,
+    )
+}
 
 /** Whether a picture is a postcard, and if not, why. */
 internal sealed interface PostcardVerdict {
@@ -203,9 +225,9 @@ internal object RailPassportEngine {
         if (shot.viewpoint.place == Sight.Place.UNDERGROUND_TRACK) return PostcardVerdict.Underground
         val plan = Sight.plan(shot.landmark, shot.viewpoint, shot.aspect, shot.occluders)
         if (!(plan.distance <= FARTHEST)) return PostcardVerdict.TooFar
-        if (!isInPicture(shot, plan)) return PostcardVerdict.NotInPicture
+        if (!(shot.framing?.isInPicture ?: isInPicture(shot, plan))) return PostcardVerdict.NotInPicture
         // The plan's share is with its own lens; a picture's grows with the focal length.
-        val share = plan.share * shot.lens.focalLength.toFloat() / plan.lens.focalLength.toFloat()
+        val share = shot.framing?.share ?: (plan.share * shot.lens.focalLength.toFloat() / plan.lens.focalLength.toFloat())
         if (!(share >= LEAST_SHARE)) return PostcardVerdict.TooSmall
         // A train's window cannot step back: from beside the line, the recommended lens is as much
         // of the landmark as there is to have.

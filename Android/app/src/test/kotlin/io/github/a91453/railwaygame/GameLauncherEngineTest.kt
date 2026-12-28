@@ -45,9 +45,9 @@ class GameLauncherEngineTest {
 
     @Test fun swiftSourceLocks() {
         val bytes = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/GameLauncher.swift").readBytes()
-        assertEquals("af07c2278c8882439ce9d02a3b2a9961e775eb3aab71e277425e4b0314c7b4fc", sha(bytes))
+        assertEquals("8c86376f8a3c8e8ffdb46ade8bf9652f96a73842f87fcfb38cf92d58648a1aaa", sha(bytes))
         val bare = bytes.decodeToString().replace(Regex("//.*"), "").replace(Regex("\\s+"), "")
-        assertEquals("1a41b3b30398d86b19187485b226fb4906e9b312a1fa5c6dbfdff65d4564846a", sha(bare.encodeToByteArray()))
+        assertEquals("a06365d56bb7aa0d958ebec5a8d02bd5cc025b84738786166f94f7cfdc23a763", sha(bare.encodeToByteArray()))
     }
 
     @Test fun launcherConstantsFollowSwift() = with(GameLauncherEngine) {
