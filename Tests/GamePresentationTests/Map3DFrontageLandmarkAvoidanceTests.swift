@@ -234,7 +234,10 @@ final class Map3DFrontageLandmarkAvoidanceTests: XCTestCase {
     /// them as the one that draws them.
     func testABlockBesideALongLandmarkKeepsItsGroundToo() throws {
         let apron = Float(Map3DStreaming.apron)
-        let long = Map3DLandmarkRegistry.landmarks.filter { max($0.size.x, $0.size.y) / 2 > apron && Map3DPlacementAuditLandmarksTests.hasGround($0) }
+        // Those that reach the ground read below, which starts eleven metres
+        // past the apron and ends ten past the landmark. Nijo Castle's end is
+        // 0.23 m past the apron: none of it lies there.
+        let long = Map3DLandmarkRegistry.landmarks.filter { max($0.size.x, $0.size.y) / 2 > apron + 1 && Map3DPlacementAuditLandmarksTests.hasGround($0) }
         XCTAssertTrue(long.contains { $0.station != nil } && long.contains { $0.station == nil }, "\(long.map(\.id))")
         for landmark in long {
             var (whole, frame) = try Map3DPlacementAuditLandmarksTests.scene(map: landmark.map, latitude: landmark.latitude, longitude: landmark.longitude, half: 500)

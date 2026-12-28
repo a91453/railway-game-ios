@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-nijo-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-nijo-castle" : {
+      "hash" : "292fbc4e7357ef0f",
+      "triangles" : 10000
+    },
+    "jp-landmark-nijo-castle-far" : {
+      "hash" : "b8571f3ba1d1eb14",
+      "triangles" : 4198
+    }
+  }
+}

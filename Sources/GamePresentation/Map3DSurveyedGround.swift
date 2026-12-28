@@ -70,6 +70,8 @@ enum Map3DSurveyedGrounds {
         Map3DHKKwaiTsingTerminals.ground,
         Map3DHepingPowerPlant.ground,
         Map3DTamsuiLoversBridge.ground,
+        Map3DNijoCastle.ground,
+        Map3DOtoriTaisha.ground,
     ]
 }
 
