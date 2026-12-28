@@ -32,6 +32,7 @@ Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
 Taichung's 3D map now draws its buildings from the city's own building map: every street lined as it really is, and nearly three times as many buildings.	台中市の3D地図は市の建物図を使うようになりました。どの通りも実際どおりに建物が並び、建物の数は約3倍になりました。
+Taichung's Daqing and Songzhu stations have their own 3D models, joined by covered bridges, and so does Beitun Main Station.	台中の大慶と松竹の駅に専用の3Dモデルが登場し、屋根付きの連絡橋でつながりました。北屯総站も専用モデルになりました。
 Tainan Airport	台南空港
 Tainan Confucius Temple	台南孔子廟
 Tainan Municipal Baseball Stadium	台南市立野球場
@@ -407,6 +408,7 @@ The 3D city loads from the game's website: connect to the internet and try again
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
 The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.	3D地図を開くときや作り直すときのメモリ使用量を減らし、ゲームが予期せず終了しにくくなりました。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
 The 3D train garage now showcases trains inside six miniature dioramas with automatic backdrop matching and expandable trilingual train story cards.	3D車庫に6つのミニチュアジオラマを新設し、車両に合わせた自動背景切替や3言語対応の車両ストーリーカードを追加しました。
@@ -692,6 +694,7 @@ The station is at its largest.	駅は最大規模です。
 The station master's reminders, goals met, holidays and typhoons are kept here.	駅長からのお知らせ、達成した目標、祝日、台風がここに記録されます。
 The station page lists the stations within walking distance, with the minutes to walk and the lines there.	駅ページの「乗り換え」に、歩いて行ける駅と徒歩の分数、そこを通る路線が並びます。
 The station passport has a new railway passport page: 15 city stamps to unlock and 49 landmark postcards to take in Photo Mode, which now shows you how to frame them.	駅スタンプ帳に「鉄道パスポート」のページができました。都市スタンプ15個と、名所の絵はがき49枚を集められます。撮影モードでは構図のとり方も案内します。
+The station passport has a railway passport page: 15 city stamps, each with its own emblem, and 49 landmark postcards. Tap one to see what is left to do.	駅スタンプ帳に「鉄道パスポート」のページができました。図柄の違う都市スタンプ15個と名所の絵はがき49枚を集められ、タップすると残りの条件がわかります。
 The station stamp passport adds a Districts page showing local food along each line and your badge progress.	駅スタンプパスポートに「街とグルメ」ページを追加し、沿線の名物と路線のバッジ進捗が見られます。
 The station stamp passport has a Districts page: the stations along each line, their local food, and how far your trains have opened each line's badge.	駅スタンプ帳に「沿線グルメ」ページを追加しました。路線ごとに沿線の駅とご当地グルメを見られ、列車の運行で進む路線バッジの達成度もわかります。
 The station's shops are at their top level.	この駅の店舗は最高レベルです。

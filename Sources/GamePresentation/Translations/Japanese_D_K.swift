@@ -1267,6 +1267,7 @@ Kansai International and Osaka Itami airports are now open on the Kansai map: fl
 Kansai International, Osaka International (Itami) and Kobe Airports	関西国際空港、大阪国際空港（伊丹）、神戸空港
 Kansai Kyoto landmarks: full Kiyomizu-dera, Fushimi Inari, Yasaka Shrine, Higashi Honganji, Sanjusangendo, Tofukuji, Byodoin, Iwashimizu and Umekoji Roundhouse.	京都3Dランドマーク大充実：清水寺、伏見稲荷大社、八坂神社、東本願寺、三十三間堂、東福寺、平等院鳳凰堂、石清水八幡宮、梅小路扇形車庫。
 Kansai additions: Horyuji's western precinct, Saidaiji Temple in Nara, and the double-deck Kansai Airport Sky Gate Bridge.	関西に追加：奈良・法隆寺西院伽藍、西大寺境内全域、そして道路上層・鉄道下層の関西国際空港連絡橋。
+Kansai adds Nijo Castle, Otori Taisha, the Kyoto Railway Museum, the Torikai Shinkansen depot, Sojiji, Nagai stadium, the Hyogo art museum and a brewery in Suita.	関西に二条城、大鳥大社、京都鉄道博物館、鳥飼の新幹線車両基地、総持寺、長居陸上競技場、兵庫県立美術館、吹田のビール工場が加わりました。
 Kansai and Kyushu starts now offer 10-year starter loans, and four depots add grade-separated real-track leads.	京阪神・九州の開始時に10年建設融資を導入し、青埔・蘆竹・熊本・川内の4車庫に立体実軌道引込線を整備しました。
 Kansai has 75 sights to serve, from Osaka Castle to Kiyomizu-dera and Nara. The station passport and its local food are easier to find in Achievements and Goals.	京阪神に大阪城・清水寺・東大寺など75か所の観光名所が加わりました。「駅スタンプ帳と沿線グルメ」も実績と目標からすぐ見つかります。
 Kansai has its own scenic spots for the 3D tour and its own exploration missions in the station stamp passport.	京阪神に3D巡りの名所と、駅スタンプ帳の沿線探索ミッションを追加しました。
@@ -1419,6 +1420,7 @@ Kyushu Shinkansen	九州新幹線
 Kyushu Shinkansen (Shin-Minamata)	九州新幹線（新水俣）
 Kyushu Shinkansen 800 series	九州新幹線 800系
 Kyushu Shinkansen N700 series	九州新幹線 N700系
+Kyushu adds Usuki Castle, the Shin-Aso Bridge, the Mizuki earthwork and Tsuno Shrine; Hong Kong adds Fung Ying Seen Koon, Nina Tower, Tsang Tai Uk, the Kwai Tsing terminals and Kat Hing Wai.	九州に臼杵城跡、新阿蘇大橋、水城跡、都農神社、香港に蓬瀛仙館、如心広場、曾大屋、葵青コンテナターミナル、吉慶囲が加わりました。
 Kyushu adds custom 3D stations at Shin-Tosu, Shin-Shimonoseki, Miyazaki Airport, Hyugashi, and Shin-Suizenji.	九州に新鳥栖・新下関・宮崎空港・日向市・新水前寺の5つの専用3D駅舎を追加しました。
 Kyushu and Yamaguchi	九州・山口
 Kyushu and Yamaguchi on the 3D map: rebuilt Kumamoto Castle and Suizenji Garden, Nagasaki's Sofukuji and Suwa Shrine, plus Tokuyama Station.	九州・山口の3Dマップ：熊本城と水前寺成趣園を全面刷新し、長崎の崇福寺と諏訪神社、山口の徳山駅と駅前図書館を追加しました。
