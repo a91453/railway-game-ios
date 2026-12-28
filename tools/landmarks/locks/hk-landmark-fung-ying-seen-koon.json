@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-fung-ying-seen-koon: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-fung-ying-seen-koon" : {
+      "hash" : "65022e71bb19e53f",
+      "triangles" : 5592
+    },
+    "hk-landmark-fung-ying-seen-koon-far" : {
+      "hash" : "009e13154fa19dec",
+      "triangles" : 2398
+    }
+  }
+}

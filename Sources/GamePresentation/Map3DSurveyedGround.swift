@@ -78,6 +78,7 @@ enum Map3DSurveyedGrounds {
         Map3DNijoCastle.ground,
         Map3DOtoriTaisha.ground,
         Map3DTsunoShrine.ground,
+        Map3DFungYingSeenKoon.ground,
     ]
 }
 

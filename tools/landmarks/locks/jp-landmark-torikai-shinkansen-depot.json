@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-torikai-shinkansen-depot: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-torikai-shinkansen-depot" : {
+      "hash" : "4488f1b0ff43e581",
+      "triangles" : 8380
+    },
+    "jp-landmark-torikai-shinkansen-depot-far" : {
+      "hash" : "21a837bf560583f6",
+      "triangles" : 3088
+    }
+  }
+}
