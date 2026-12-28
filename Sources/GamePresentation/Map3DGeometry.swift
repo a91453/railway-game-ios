@@ -562,8 +562,8 @@ public struct Map3DMesh: Sendable {
         for index in start..<vertices.count { vertices[index].markRing(at: metres(vertices[index].position)) }
     }
 
-    mutating func restyleVertices(_ change: (inout Map3DVertex) -> Void) {
-        for index in vertices.indices { change(&vertices[index]) }
+    mutating func restyleVertices(from start: Int = 0, _ change: (inout Map3DVertex) -> Void) {
+        for index in start..<vertices.count { change(&vertices[index]) }
     }
 
     public mutating func append(_ other: Map3DMesh) {
@@ -802,20 +802,44 @@ public struct Map3DMesh: Sendable {
         topPaint: Map3DPaint? = nil, sidePaint: Map3DPaint? = nil, widths: [Float]? = nil, offsets: [Float]? = nil,
         drops: (left: [Float], right: [Float])? = nil, beat: Map3DSpeedSense.TrackBeat? = nil
     ) {
+        addRibbon(along: line, width: width, offset: offset, lift: lift, depth: depth, top: top, side: side, topPaint: topPaint,
+                  sidePaint: sidePaint, widths: widths, offsets: offsets, drops: drops, beat: beat, lean: nil)
+    }
+
+    /// Decision 2349: the same along track that leans (`lean`, one pose for
+    /// each point of `line`; it takes no `drops`); level without.
+    mutating func addRibbon(
+        along line: [Map3DPoint], width: Float, offset: Float = 0, lift: Float = 0, depth: Float = 0, top: UInt32, side: UInt32? = nil,
+        topPaint: Map3DPaint? = nil, sidePaint: Map3DPaint? = nil, widths: [Float]? = nil, offsets: [Float]? = nil,
+        drops: (left: [Float], right: [Float])? = nil, beat: Map3DSpeedSense.TrackBeat? = nil, lean: Map3DRibbonLean?
+    ) {
         guard line.count > 1 else { return }
         let across = Self.acrossDirections(line)
         let halves = widths.map { $0.map { $0 / 2 } } ?? Array(repeating: width / 2, count: line.count)
         let shifts = offsets ?? Array(repeating: offset, count: line.count)
         precondition(halves.count == line.count && shifts.count == line.count)
         precondition(drops.map { $0.left.count == line.count && $0.right.count == line.count } ?? true)
-        let left = line.indices.map { line[$0] + across[$0] * (shifts[$0] - halves[$0]) + Map3DPoint(0, lift, 0) }
-        let right = line.indices.map { line[$0] + across[$0] * (shifts[$0] + halves[$0]) + Map3DPoint(0, lift, 0) }
+        var left = line.indices.map { line[$0] + across[$0] * (shifts[$0] - halves[$0]) + Map3DPoint(0, lift, 0) }
+        var right = line.indices.map { line[$0] + across[$0] * (shifts[$0] + halves[$0]) + Map3DPoint(0, lift, 0) }
+        // Decision 2349: the foot of each side, where the track leans.
+        var feet: (left: [Map3DPoint], right: [Map3DPoint])?
+        if let lean {
+            precondition(lean.poses.count == line.count && drops == nil)
+            var leftFeet = left.map { $0 + Map3DPoint(0, -depth, 0) }, rightFeet = right.map { $0 + Map3DPoint(0, -depth, 0) }
+            for index in line.indices where lean.poses[index].rollRadians != 0 {
+                let corners = lean.corners(at: index, from: shifts[index] - halves[index], to: shifts[index] + halves[index], lift: lift, depth: depth)
+                    .map { line[index] + across[index] * Float($0.lateral) + Map3DPoint(0, Float($0.height), 0) }
+                (left[index], right[index], leftFeet[index], rightFeet[index]) = (corners[0], corners[1], corners[2], corners[3])
+            }
+            feet = (leftFeet, rightFeet)
+        }
         // How far along the line each point is, in metres.
         var travelled: [Float] = [0]
         for index in 1..<line.count {
             let step = line[index] - line[index - 1]
             travelled.append(travelled[index - 1] + Map3DPoint(step.x, 0, step.z).length)
         }
+        if let lean { travelled = lean.metres }
         func repeats(_ paint: Map3DPaint) -> (across: Float, along: Float) {
             switch paint.fit {
             case let .tile(width, height): (width, height)
@@ -851,8 +875,12 @@ public struct Map3DMesh: Sendable {
                     rightTexture = [(end, up), (start, up), (start, foot(rightDrop.0)), (end, foot(rightDrop.1))]
                     leftTexture = [(start, up), (end, up), (end, foot(leftDrop.1)), (start, foot(leftDrop.0))]
                 }
-                let rightSide = [corners[2], corners[1], corners[1] + Map3DPoint(0, -rightDrop.0, 0), corners[2] + Map3DPoint(0, -rightDrop.1, 0)]
-                let leftSide = [corners[0], corners[3], corners[3] + Map3DPoint(0, -leftDrop.1, 0), corners[0] + Map3DPoint(0, -leftDrop.0, 0)]
+                var rightSide = [corners[2], corners[1], corners[1] + Map3DPoint(0, -rightDrop.0, 0), corners[2] + Map3DPoint(0, -rightDrop.1, 0)]
+                var leftSide = [corners[0], corners[3], corners[3] + Map3DPoint(0, -leftDrop.1, 0), corners[0] + Map3DPoint(0, -leftDrop.0, 0)]
+                if let feet {
+                    (rightSide[2], rightSide[3]) = (feet.right[index], feet.right[index + 1])
+                    (leftSide[2], leftSide[3]) = (feet.left[index + 1], feet.left[index])
+                }
                 if let normal = Self.normal(of: rightSide) {
                     addQuad(rightSide, normal: normal, color: Map3DColor.shaded(side, 0.82), layer: sideLayer, texture: rightTexture)
                 }

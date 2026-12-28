@@ -166,6 +166,9 @@ fun isCarPoseDrawn(pose: CarPose3DV1): Boolean =
  * grade), +Y up tilted with the grade, centred between the car's two ends.
  * [flipped] turns it round about its own up axis. The car model's axes are
  * those `placeConsist` uses (a level car comes out as its matrix exactly).
+ *
+ * Decision 2349: on canted track the car turns about its own length with it, about the
+ * inner rail's head ([CarPose3DV1.lean]), as iOS's `Map3DTrains.instance` turns it.
  */
 fun writeCarPoseTransform(pose: CarPose3DV1, flipped: Boolean, out: FloatArray, offset: Int = 0) {
     require(offset >= 0 && out.size - offset >= 16) { "needs 16 floats from $offset" }
@@ -196,4 +199,16 @@ fun writeCarPoseTransform(pose: CarPose3DV1, flipped: Boolean, out: FloatArray, 
     out[offset + 13] = pose.centerY
     out[offset + 14] = pose.centerZ
     out[offset + 15] = 1f
+    val lean = pose.lean ?: return
+    val cosine = lean.up.height.toFloat()
+    val sine = -lean.up.lateral.toFloat()
+    // The car's own up and right, whichever way round its model is.
+    for (axis in 0..2) {
+        val up = out[offset + 4 + axis]
+        val right = s * out[offset + 8 + axis]
+        out[offset + 4 + axis] = up * cosine - right * sine
+        out[offset + 8 + axis] = s * (right * cosine + up * sine)
+        out[offset + 12 + axis] += right * lean.lateralOffset.toFloat()
+    }
+    out[offset + 13] += lean.centreLiftMetres.toFloat()
 }

@@ -207,7 +207,7 @@ class FollowStreamingInspectionEnginesTest {
     // region Locks and guards
 
     private val sources = listOf(
-        "Map3DFollow" to "11a2d7e103664818ae08624f35703fa2b13ec33a3551ee02976bedbf8d7d389f",
+        "Map3DFollow" to "a98125f959f21ca581bb7d36b279b7605acb868825a4123e04600dce50a5cc4c",
         "Map3DStreaming" to "6c0713173d4b9676fc626982bdc2d18fb92a73857356a1dedb38e0145e56c795",
         "Map3DBuildingInspection" to "6824718a7176932526122080f43ec7160e157336221f7ce847fdaa63322171d2",
     )
@@ -215,7 +215,7 @@ class FollowStreamingInspectionEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val bare = mapOf(
-            "Map3DFollow" to "5137a55eba14d8433720c8f1a03bbac6a33a6c58fc2bddb919246825969f36d5",
+            "Map3DFollow" to "b66ab383ab3b619e1cc2357a4446d7ea6d41a26fc50d5b5504f464b171d9147c",
             "Map3DStreaming" to "7ea944742b401f3df305890ad11e3b1e5d9c1e82e920e8792c6ac6c5f0757283",
             "Map3DBuildingInspection" to "9fc55c8963078e36cb4d936846b6a1ddd1c3931b13bf0ad9c8a68ec85d9ff1df",
             "Map3DBuildingWireframe" to "86a763b966b3fb9a3673f0637b962873d10a7b0ae923540876209c782fcca347",
@@ -388,6 +388,22 @@ class FollowStreamingInspectionEnginesTest {
             out += c.viewProjection.columns.joinToString(",") { h(it) }
         }
         return out
+    }
+
+    /** Decision 2349: `Map3DTrackCantWiringTests.testTheWindowSeatRidesWithTheLean`: the eye stays as far outside a leaning car's side. */
+    @Test
+    fun theWindowSeatRidesWithTheLean() {
+        val way = Point(1f, 0f, 0f)
+        assertEquals(Point(0f, 2f, -1.6f), Pose.Car.place(1.6f, Point(0f, 0f, -1f), 2f, way, null))
+        for (cant in listOf(105.0, -105.0)) {
+            val lean = Map3DTrackCantEngine.pose(cant, Map3DTrackCantEngine.CantProfile.tra)
+            for (side in listOf(-1.0, 1.0)) {
+                val eye = Pose.Car.place(1.6f, Point(0f, 0f, side.toFloat()), 2f, way, lean)
+                val wall = lean.placing(Map3DTrackCantEngine.CrossSection(side * 1.46, 2.0))
+                assertEquals(0.14, kotlin.math.hypot(eye.z - wall.lateral, eye.y - wall.height), 1e-5)
+                assertTrue("outside it", eye.z * side > wall.lateral * side)
+            }
+        }
     }
 
     /**

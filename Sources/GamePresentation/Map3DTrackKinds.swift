@@ -298,11 +298,13 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     /// ``Map3DScene/Builder/bedDrop``: concrete, and on it the embedded
     /// track's kerbs and its lawn (`green`) or paving, level with the
     /// rails.
-    static func addBed(_ kind: Map3DTrackKind, along line: [Map3DPoint], depth: Float, green: Bool, into mesh: inout Map3DMesh) {
+    /// Decision 2349: `lean`, how the track stands on a curve.
+    static func addBed(_ kind: Map3DTrackKind, along line: [Map3DPoint], depth: Float, green: Bool, lean: Map3DRibbonLean? = nil,
+                       into mesh: inout Map3DMesh) {
         typealias Builder = Map3DScene.Builder
         let concrete = Map3DPalette.concrete
         mesh.addRibbon(along: line, width: Builder.bedTop, lift: -Builder.bedDrop, depth: depth, top: concrete, side: concrete,
-                       topPaint: Builder.concrete, sidePaint: Builder.concrete)
+                       topPaint: Builder.concrete, sidePaint: Builder.concrete, lean: lean?.standing(.hinged))
         guard kind == .embedded else { return }
         addEmbeddedSurface(along: line, green: green, into: &mesh)
     }
@@ -349,23 +351,28 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     /// and their fastenings (`railOffset` out), the third rail under its
     /// cover on its brackets, the guide bars on their posts, the grooves
     /// beside the embedded rails.
-    static func addDetails(_ kind: Map3DTrackKind, along line: [Map3DPoint], railOffset: Float, into mesh: inout Map3DMesh) {
+    /// Decision 2349: `leaning`, `line` where its track leans on a curve, in
+    /// place of it (a tram's and a rubber-tyred track are always level).
+    static func addDetails(_ kind: Map3DTrackKind, along line: [Map3DPoint], railOffset: Float, leaning: Map3DLeaningLine? = nil,
+                           into mesh: inout Map3DMesh) {
         let bedDrop = Map3DScene.Builder.bedDrop
+        let line = leaning?.points ?? line, lean = leaning?.lean
         switch kind {
         case .ballast:
             break
         case .slab, .thirdRail, .wiredMetro:
-            mesh.addRibbon(along: line, width: slabWidth, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour, beat: .slabs)
+            mesh.addRibbon(along: line, width: slabWidth, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour, beat: .slabs,
+                           lean: lean?.standing(.standing))
             for side in [Float(-1), 1] {
-                mesh.addRibbon(along: line, width: fasteningWidth, offset: side * railOffset, lift: slabTop + 0.02, top: fastening)
+                mesh.addRibbon(along: line, width: fasteningWidth, offset: side * railOffset, lift: slabTop + 0.02, top: fastening, lean: lean)
             }
             guard kind == .thirdRail else { break }
             mesh.addRibbon(along: line, width: conductorWidth, offset: thirdRailOffset, lift: conductorTop, depth: 0.06, top: Map3DPalette.railTop,
-                           side: Map3DPalette.rail)
+                           side: Map3DPalette.rail, lean: lean)
             mesh.addRibbon(along: line, width: coverWidth, offset: thirdRailOffset, lift: coverTop, depth: 0.08, top: cover,
-                           side: Map3DColor.shaded(cover, 0.82))
+                           side: Map3DColor.shaded(cover, 0.82), lean: lean)
             addPosts(along: line, every: bracketSpacing, offset: thirdRailOffset + 0.08, across: 0.1, bottom: -bedDrop, top: coverTop - 0.02,
-                     colour: insulator, into: &mesh)
+                     colour: insulator, leaning: leaning, into: &mesh)
         case .rubber:
             mesh.addRibbon(along: line, width: 2 * guideOffset + 0.4, lift: slabTop, depth: bedDrop + slabTop, top: slabColour, side: slabColour,
                            beat: .slabs)
@@ -386,15 +393,16 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     /// spacing in from its start, `offset` right of its middle, `across`
     /// wide, from `bottom` to `top` over the rails' top.
     static func addPosts(along line: [Map3DPoint], every spacing: Float, offset: Float, across: Float, bottom: Float, top: Float, colour: UInt32,
-                         into mesh: inout Map3DMesh) {
+                         leaning: Map3DLeaningLine? = nil, into mesh: inout Map3DMesh) {
         guard let path = Map3DStreetLife.Path(line), top > bottom else { return }
         var distance = spacing / 2
         while distance < path.length {
             let at = path.at(distance)
             if let forward = Map3DPoint(at.along.x, 0, at.along.z).normalized {
-                let right = Map3DPoint(-forward.z, 0, forward.x)
+                let right = Map3DPoint(-forward.z, 0, forward.x), start = mesh.vertices.count
                 mesh.addBox(base: at.point + right * offset + Map3DPoint(0, bottom, 0), forward: forward, length: 0.1, width: across,
                             height: top - bottom, top: colour, side: colour)
+                if let leaning { mesh.lean(from: start, about: at.point, facing: forward, leaning.pose(at: distance)) }
             }
             distance += spacing
         }
