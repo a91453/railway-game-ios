@@ -24,6 +24,10 @@ name: Android probe
 # request that changes another test file no longer compiles it for Android.
 # The Swift SDK and the NDK are not cached: downloading both is some 6 s of
 # that step's 38, and a pull request's cache is read by no other pull request.
+#
+# Decision 2433 (draft-ci-guard.py): a draft pull request without the label
+# full-ci runs only the unit-tests job, and one put aside (WIP) not that
+# either. Marking it ready runs the rest.
 on:
   pull_request:
     paths:
@@ -52,6 +56,7 @@ on:
       - 'tools/basemap/sea_box.py'
       - 'tools/basemap/slim_tiles.py'
       - '.github/workflows/android-probe.yml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
@@ -71,9 +76,15 @@ jobs:
     name: Changes (do the emulator probe and the APK need to run?)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # The draft state, title and labels a pull request has now.
+      pull-requests: read
     outputs:
-      swift_probe: ${{ steps.detect.outputs.swift_probe }}
-      app_build: ${{ steps.detect.outputs.app_build }}
+      # A draft without full-ci runs neither (decision 2433).
+      swift_probe: ${{ steps.detect.outputs.swift_probe == 'true' && steps.draft.outputs.draft_fast != 'true' && steps.draft.outputs.wip_skip != 'true' }}
+      app_build: ${{ steps.detect.outputs.app_build == 'true' && steps.draft.outputs.draft_fast != 'true' && steps.draft.outputs.wip_skip != 'true' }}
+      wip_skip: ${{ steps.draft.outputs.wip_skip }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -107,6 +118,22 @@ jobs:
           echo "swift_probe=$swift_probe" >> "$GITHUB_OUTPUT"
           echo "app_build=$app_build" >> "$GITHUB_OUTPUT"
           echo "Swift Android emulator probe: $swift_probe; C interface and APK: $app_build"
+
+      # Decision 2433. A failing step holds nothing back.
+      - name: Is it a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
+          echo "$decision" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Build for Android (x86_64, API 33)
@@ -258,6 +285,10 @@ jobs:
 
   unit-tests:
     name: Android unit tests (JVM)
+    # Whatever the changes job found, and when it failed; not for a draft put
+    # aside (decision 2433).
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.wip_skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
