@@ -10,7 +10,10 @@ import GameCore
 // parapet did, and a mast in the parapet's line rises through it.
 //
 // Decision 2283: a high-speed line's stands only beside dense homes, a
-// school or a hospital, so its trains look out over the plains.
+// school or a hospital, so its trains look out over the plains. Decision
+// 2389: every line's, the railway's and the metro's too (a four-track
+// stretch is laid as viaducts side by side, so the same rule), so a
+// country town's viaduct is not walled in by a few scattered houses.
 //
 // The parapet is left as it was (0.9 m over the deck) where a taller one
 // would stand in something: round a station's platforms, where another track
@@ -31,15 +34,17 @@ extension Map3DViaduct {
 
 extension VBCSensitivity {
     /// What a cell of land beside `viaduct` is to decision 1530's matrix.
-    /// Beside a high-speed line, homes (over shops and offices too) count
-    /// only where ``Map3DViaductBarrier/denseResidents`` live in the cell
-    /// (decision 2283): a real map's cells are homes wherever anyone lives.
+    /// Homes (over shops and offices too) count only where
+    /// ``Map3DViaductBarrier/denseResidents`` live in the cell (decision
+    /// 2283, for every kind of line since decision 2389): a real map's
+    /// cells are homes wherever anyone lives. A school or a hospital always
+    /// counts. The line does not change the answer; its class picks the
+    /// barrier from the matrix (``Map3DViaductBarrier/height(_:beside:)``).
     init(_ cell: LandCell?, beside viaduct: Map3DViaduct) {
         switch cell?.use {
         case .civic: self = .hospitalSchoolDense
         case .residential, .commercial, .office, .leisure:
-            let isDense = (cell?.residents ?? 0) >= Map3DViaductBarrier.denseResidents
-            self = viaduct != .highSpeed || isDense ? .generalResidential : .industrialOpen
+            self = (cell?.residents ?? 0) >= Map3DViaductBarrier.denseResidents ? .generalResidential : .industrialOpen
         case .industrial, .agricultural, .park, nil: self = .industrialOpen
         }
     }
@@ -86,13 +91,15 @@ enum Map3DViaductBarrier {
     /// and this far out from the track's middle, metres, so a barrier runs
     /// on past the last house instead of stopping at each gap. Decision
     /// 2283: a high-speed line's only by the row of cells along it, so a
-    /// village standing back from the line does not wall it in.
+    /// village standing back from the line does not wall it in; decision
+    /// 2389: every line's.
     static let landAlong: [Float] = [-96, -48, 0, 48, 96]
-    static func landOut(_ viaduct: Map3DViaduct) -> [Float] { viaduct == .highSpeed ? [24] : [24, 72] }
+    static func landOut(_ viaduct: Map3DViaduct) -> [Float] { [24] }
     /// Decision 2283: the people in a 64 m cell from which its homes are
     /// dense, some 7,300 a square kilometre. Along Taiwan's line the
     /// villages of the southern plains have up to 27 there, half of
-    /// Banqiao's and Shulin's peopled cells 50 or more.
+    /// Banqiao's and Shulin's peopled cells 50 or more. Decision 2389:
+    /// beside every kind of line.
     static let denseResidents: Int64 = 30
 
     static let panel = Map3DPalette.tymetroRoof
