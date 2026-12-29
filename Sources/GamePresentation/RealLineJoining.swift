@@ -412,7 +412,16 @@ extension RealLineLaying {
             // sections keeps left too.
             // Decision 1279: from the end its second track starts on, where
             // both of that line's tracks run on past its station.
-            if let leaving = leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world) { routes.append(leaving) }
+            if let leaving = leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world) {
+                // Decision 2386: where that walk begins on a platform its
+                // trains do not stand at (Kansai's airport lines turn back on
+                // the loops), only the platform it leads to: a walk holds
+                // only for a train on it, and theirs went out along the track
+                // of the trains coming in, head on.
+                let begins = leaving.tracks.first?.edge
+                let isElsewhere = world.network.platforms(of: first).contains { $0.edge == begins } && !platforms.contains { $0.edge == begins }
+                routes.append(isElsewhere ? LineRoutePreference(from: leaving.from, to: leaving.to, platform: leaving.platform) : leaving)
+            }
             return routes
         }
         func platform(at node: WorldCoordinate) -> TrackPlatform? {

@@ -5289,17 +5289,30 @@ extension RealLineLaying {
             // more this keeps of a track between stations): the Midosuji
             // Line's viaduct 8 m under the Shinkansen's at Shin-Osaka.
             let margin = RealLineLaying.crossingMargin
-            crossings.removeAll { crossing in
+            func isClearAlready(_ crossing: TrackRise.Level) -> Bool {
                 (joined != nil && crossing.range.lowerBound <= max(diamondReach, RealLineAcquisition.joinLead))
                     || corridors.contains { ($0.from...$0.to).contains(crossing.range.lowerBound) }
                     || storeyLevels.contains { $0.range.contains(crossing.range.lowerBound) && $0.height >= crossing.low - margin && $0.height <= crossing.high + margin }
             }
+            crossings.removeAll(where: isClearAlready)
             guard !crossings.isEmpty,
-                  let clear = laidRise(levels: levels + crossings) else {
+                  var clear = laidRise(levels: levels + crossings) else {
                 return refused(
                     "The track cannot climb along this line within the steepest grade.",
                     "沿這條線的高低差超過遊戲的坡度上限，鋪不上去。"
                 )
+            }
+            // Decision 2386: an airport line over the other's all but along it
+            // cannot stay as high as that one climbs beside it to the station
+            // they share (JR's over Nankai's before Rinku Town): then only
+            // over what of it lies under its two tracks.
+            if line.partsFromItsDrawing, joined != nil,
+               crossings.contains(where: { clear.rise.height(at: $0.range.lowerBound) < $0.low - margin }) {
+                let under = RealLineLaying.crossingLevels(
+                    of: world.network, along: path, rise: rise, right: RealLineLaying.crossingReach - HighSpeedDemo.trackOffset,
+                    ground: grades(line) ? pointGround : nil, work: work
+                ).filter { !isClearAlready($0) }
+                if !under.isEmpty, let over = laidRise(levels: levels + under) { (crossings, clear) = (under, over) }
             }
             (rise, laidGrade) = clear
             levels += crossings
@@ -6488,8 +6501,11 @@ extension RealLineLaying {
     /// on a viaduct or in a cutting over a tunnel keeps the whole. Where
     /// a track that asks the whole clearance and one that asks the
     /// tunnels' are sampled at one metre of the path, the whole.
+    ///
+    /// Decision 2386: a track on the path's right only within `right` of it:
+    /// the second track is on its left.
     static func crossingLevels(
-        of network: RailwayNetwork, along path: WorldPath, rise: TrackRise, ground: ((WorldVector) -> Double)? = nil, work: RealLineLayingWork? = nil
+        of network: RailwayNetwork, along path: WorldPath, rise: TrackRise, right: Double = crossingReach, ground: ((WorldVector) -> Double)? = nil, work: RealLineLayingWork? = nil
     ) -> [TrackRise.Level] {
         let step = Int64(4 * RealLineAcquisition.metre)
         let keep = keptClearance(between: .surface, and: .surface)
@@ -6575,6 +6591,7 @@ extension RealLineLaying {
                       let segments = grid[Cell(x: Int((px * invCell).rounded(.down)), y: Int((py * invCell).rounded(.down)))] else { continue }
                 let near = nearest(to: WorldVector(position.plan), in: segments)
                 guard near.away <= crossingReach, near.along > 0, near.along < path.length else { continue }
+                if near.away > right, (WorldVector(position.plan) - path.point(at: near.along)).dot(path.tangent(at: near.along).normal) > 0 { continue }
                 let other = Double(position.z)
                 let above = rise.height(at: near.along) >= other
                 // One level a metre of the path (the last track sampled there).

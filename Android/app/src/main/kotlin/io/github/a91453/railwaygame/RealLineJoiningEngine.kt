@@ -678,7 +678,12 @@ internal object RealLineJoiningEngine {
             val platforms = platformsAtJoinedEnd(stations[0], GameWorldEngine.LineID(other), world)
             val platform = platforms.firstOrNull() ?: return refused
             val end = stations.size - 1
-            val leaving = leavingWalk(joins.inbound ?: joins.at, joins.line, stations[1], end, end - 1, world)
+            // Decision 2386: a walk that begins on a platform its trains do not stand at only names the platform it leads to.
+            val leaving = leavingWalk(joins.inbound ?: joins.at, joins.line, stations[1], end, end - 1, world)?.let { walk ->
+                val begins = walk.tracks.firstOrNull()?.edge
+                val isElsewhere = platforms(world, stations[0]).any { it.edge == begins } && platforms.none { it.edge == begins }
+                if (isElsewhere) LineRoutePreference(walk.from, walk.to, platform = walk.platform) else walk
+            }
             return GameErrorOutcome.Done(
                 listOfNotNull(LineRoutePreference(end - 1, end, platform = platform, alternates = platforms.drop(1)), leaving),
             )
