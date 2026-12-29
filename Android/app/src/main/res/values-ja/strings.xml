@@ -219,11 +219,11 @@
     <string name="station_expansion_none">標準</string>
     <string name="station_expansion_concourse">コンコース拡張</string>
     <string name="station_expansion_hall">大型ターミナル</string>
-    <string name="station_commerce_label">駅ナカ商業</string>
+    <string name="station_commerce_label">駅ナカ店舗</string>
     <string name="station_commerce_none">未設置</string>
-    <string name="station_commerce_store">売店</string>
-    <string name="station_commerce_arcade">駅地下街</string>
-    <string name="station_commerce_mall">駅ビル商業施設</string>
+    <string name="station_commerce_store">コンビニ</string>
+    <string name="station_commerce_arcade">駅ナカ商店街</string>
+    <string name="station_commerce_mall">駅ビル</string>
     <string name="station_flow_breakdown_fmt">乗車 %1$d · 降車 %2$d · 乗換 %3$d</string>
 
     <string name="tool_build">建設</string>
