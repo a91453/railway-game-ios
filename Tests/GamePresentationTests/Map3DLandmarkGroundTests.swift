@@ -83,6 +83,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // seawall (`Map3DDecision2390LandmarksTests`).
         "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
         "tw-landmark-gaomei-wetlands",
+        // Decision 2395: the Lin Family Garden (`sink` 3 m), measured here
+        // before its ground is laid: the map lays it level at 7.5 m, 1.11 m
+        // under its yards; the Pingtung Academy (`sink` 0.7 m) on ground up
+        // to 0.53 m over that at its middle, 0.08 m under its yards as it is
+        // drawn; and the Taoyuan Martyrs' Shrine (`sink` 13.28 m) on its
+        // hillside, cut away along its courts and stairs by its `terraces`
+        // (`Map3DDecision2395LandmarksTests`).
+        "tw-landmark-lin-family-garden", "tw-landmark-pingtung-academy", "tw-landmark-taoyuan-martyrs-shrine",
         // Decision 2396: the same measure of four more: the Blue House in Wan
         // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
         // middle, where the hill begins behind it, inside its walls; Hong

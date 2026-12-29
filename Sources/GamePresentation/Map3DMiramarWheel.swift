@@ -9,7 +9,7 @@ import Map3DMeshData
 /// and the two decks its riders board from. Already turned along the long
 /// side of the shopping centre's OpenStreetMap outline (way 155816458),
 /// 0.47 degrees north of east, its origin under the axle, and written here
-/// by `tools/landmarks/glb_to_swift.py --turn 0 --raise 1.50` (``encoded``).
+/// by `tools/landmarks/glb_to_swift.py --turn 0 --raise 1.50` (`Map3DMiramarWheelMesh`).
 enum Map3DMiramarWheel {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-miramar-wheel", map: "taiwan",
@@ -28,10 +28,6 @@ enum Map3DMiramarWheel {
         // The cabins' windows; at night (decision 2242) the legs and spokes
         // floodlit and the two rims shining.
         glass: [3, 4], floodlit: [0], glowing: [5],
-        encoded: encoded,
+        source: .packed(Map3DMiramarWheelMesh.self),
         size: (79.94, 15.68, 85.73))
-}
-
-extension Map3DMiramarWheel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiramarWheelMesh.encoded }
 }

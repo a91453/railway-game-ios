@@ -4,6 +4,7 @@ import io.github.a91453.railwaygame.data.CreditSectionId
 import io.github.a91453.railwaygame.data.DataSourceCreditEntry
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,38 +32,98 @@ class DataSourceCreditsParityTest {
         "map3DGround" to "earcut",
     )
 
-    /** iOS credits of something this app does not carry, and what that is. */
+    /**
+     * What this app has not got, with the files that would be in its build and
+     * the words that would be in its code if it had: both are looked for.
+     */
+    private class Absent(val what: String, val files: List<String> = emptyList(), val code: List<String> = emptyList())
+
+    /** iOS credits of something this app does not carry (decision 2406: each checked against what it does carry). */
     private val notOnAndroid = mapOf(
-        "realRailways" to "the layer of real lines and Real Trains",
-        "tra" to "TRA's lines for sale",
-        "thsr" to "the High Speed Rail's line and demo",
-        "afr" to "the Alishan Forest Railway's lines",
-        "taichungMetro" to "Taichung Metro's line",
-        "kaohsiungMetro" to "Kaohsiung Metro's lines",
-        "traOpenData" to "TRA's timetables and level crossings",
-        "nlsc" to "the bridges and tunnels of traced track",
-        "ridership" to "the riders of the real stations beside yours",
-        "travelSurvey" to "riders who take a scooter or a car (a new Android game leaves it off)",
-        "sightVisitors" to "the sights panel",
-        "appleMaps" to "Apple's base map",
-        "openFreeMap" to "OpenFreeMap's base map",
-        "taiwanStreetLevels" to "Taiwan's street levels on the 3D map",
-        "wikidata" to "the city list",
-        "worldUrbanizationProspects" to "the city list",
-        "temples" to "the temples outside the 3D packs",
-        "taipeiTempleModels" to "the models of Taipei's temples",
-        "buildingStoreys" to "Taiwan's real buildings on the 3D map",
-        "noBuildLand" to "the 3D map's airports and open land",
-        "freewayBridges" to "the 3D map's freeway bridges",
-        "kenney" to "Kenney's trees, tanks and cars",
-        "taipeiGarbageTrucks" to "the garbage trucks",
-        "platformNameBoards" to "the platforms' name boards",
-        "proceduralTokyo" to "the 3D city preview",
-        "polyHaven" to "the 3D city preview",
-        "runningSound" to "the wheels' sound made after the recordings",
-        "dieselSound" to "the diesel railcar's sound",
-        "weatherSound" to "the rain's and thunder's sound",
+        "travelSurvey" to Absent("riders who take a scooter or a car: a new Android game leaves that rule off"),
+        "sightVisitors" to Absent("the sights' visitors", files = listOf("taiwan_sight_visitors.json")),
+        "appleMaps" to Absent("Apple's base map, which only Apple's devices have"),
+        "openFreeMap" to Absent("OpenFreeMap's base map", code = listOf("openfreemap.org")),
+        "taiwanStreetLevels" to Absent("Taiwan's surveyed street levels", files = listOf("taiwan_road_levels.dat")),
+        "wikidata" to Absent("the city list", code = listOf("wikidata.org")),
+        "worldUrbanizationProspects" to Absent("the city list", code = listOf("population.un.org")),
+        "temples" to Absent("the temples outside the 3D packs", files = listOf("taiwan_temples.json")),
+        "buildingStoreys" to Absent("the storeys of Taiwan's buildings", files = listOf("taiwan_buildings.pmtiles", "taiwan_registry_houses.dat")),
+        "noBuildLand" to Absent("the 3D map's airports and open land", files = listOf("taiwan_no_build.json", "taiwan_airfields.json")),
+        "taipeiGarbageTrucks" to Absent("the evening garbage truck", files = listOf("garbage-truck.caf"), code = listOf("Map3DGarbageTruck")),
+        "proceduralTokyo" to Absent("the 3D city round two stations", files = listOf("BaseMap/city"), code = listOf("Procedural Tokyo")),
+        "polyHaven" to Absent("the 3D city round two stations", files = listOf("BaseMap/city"), code = listOf("polyhaven.com")),
+        "runningSound" to Absent("the sound of the wheels", files = listOf("run-electric.caf", "run-highspeed.caf")),
+        "dieselSound" to Absent("the sound of a diesel engine", files = listOf("run-diesel")),
+        "weatherSound" to Absent("the sound of rain and thunder", files = listOf("rain-", "thunder")),
     )
+
+    /** Android's credits with none of their id on iOS, and why; beside them those of [saidBy]. */
+    private val onlyOnAndroid = mapOf(
+        "filament" to "the 3D map's renderer (iOS: Metal)",
+        "androidx" to "the app's interface (iOS: SwiftUI)",
+        "swiftRuntime" to "comes with iOS",
+        "libcxx" to "comes with iOS",
+        "notoSans" to "the flat map's letters, drawn from the app's own fonts",
+        "worldPop" to "iOS names it in each map's own credits",
+    )
+
+    /** Decision 2406: the other way round, so that neither page can fall behind the other. */
+    @Test
+    fun everyAndroidCredit_isOnIosPage_orSaysWhyNot() {
+        val ios = swift.map { it.id }.toSet()
+        val android = catalog.sections.flatMap { it.credits }.map { it.id }
+        for (id in android) {
+            val places = listOf(id in ios || id in saidBy.values, id in onlyOnAndroid).count { it }
+            assertEquals("Android's credit $id: on iOS's page, part of another there, or this platform's own", 1, places)
+        }
+        assertEquals("no Android credit has this id any more", emptySet<String>(), onlyOnAndroid.keys - android.toSet())
+        assertTrue(onlyOnAndroid.values.all { it.isNotBlank() })
+        assertTrue(swift.any { "WorldPop" in it.block })
+    }
+
+    /** Decision 2406: "not needed" is true only while the thing is not in the app. */
+    @Test
+    fun whatIsLeftOut_isNotInTheApp() {
+        val repository = StringsAndWiringTestSources.repositoryFile("Android").absoluteFile
+        val builds = repository.listFiles()!!.map { it.resolve("build.gradle.kts") }.filter { it.isFile } +
+            StringsAndWiringTestSources.repositoryFile("tools/android-probe/stage-pad-packs.py")
+        assertTrue("found only ${builds.size} builds", builds.size >= 7)
+        val build = builds.joinToString("\n") { it.readText() }
+        val main = StringsAndWiringTestSources.mainDir()
+        val packed = main.resolve("assets").walkTopDown().filter { it.isFile }.map { it.name }.toList()
+        val code = main.resolve("kotlin").walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.toList()
+        assertTrue(code.size > 100 && "track_lines.geojson" in build)
+        for ((id, absent) in notOnAndroid) {
+            for (file in absent.files) {
+                assertFalse("$id: the build takes $file, so the page must credit it", file in build)
+                assertFalse("$id: $file is in the app, so the page must credit it", packed.any { it.startsWith(file) })
+            }
+            for (word in absent.code) assertFalse("$id: the app's code has $word, so the page must credit it", code.any { word in it })
+        }
+    }
+
+    /** Decision 2406: what the page left out while the app already carried it. */
+    @Test
+    fun whatTheAppCarries_isCredited() {
+        val android = catalog.sections.flatMap { it.credits }.map { it.id }.toSet()
+        val build = StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText()
+        val files = mapOf(
+            "track_lines.geojson" to listOf("realRailways", "tra", "thsr", "afr", "taichungMetro", "kaohsiungMetro"),
+            "tra_branch_runs.json" to listOf("traOpenData"),
+            "rail_structures.json" to listOf("nlsc"),
+            "tra_ridership.json" to listOf("ridership"),
+            // The street's cars, packed from iOS's meshes.
+            "TaiwanCars" to listOf("kenney"),
+        )
+        for ((file, ids) in files) if ("\"$file\"" in build) assertTrue("$file: ${ids - android}", android.containsAll(ids))
+        // The freeways' tallest bridges, Taipei's temples and the trains' lit signs.
+        assertTrue(android.containsAll(listOf("freewayBridges", "taipeiTempleModels", "platformNameBoards")))
+        // Taiwan's 3D buildings are this project's own models: no credit may name a city's official ones for them.
+        for (credit in catalog.section(CreditSectionId.TAIWAN).credits) {
+            for (text in credit.title.all + credit.detail.all + credit.notice.all) assertFalse("${credit.id}: $text", "PLATEAU" in text)
+        }
+    }
 
     private data class SwiftCredit(val file: String, val id: String, val block: String) {
         /** The string literals with no `\(…)` in them, as the page shows them; not the addresses. */
@@ -102,7 +163,7 @@ class DataSourceCreditsParityTest {
         }
         for ((id, other) in saidBy) assertTrue("$id is said by $other, which is not there", id in ids && other in android)
         assertEquals("no iOS credit has this id any more", emptySet<String>(), notOnAndroid.keys - ids.toSet())
-        assertTrue(notOnAndroid.values.all { it.isNotBlank() })
+        assertTrue(notOnAndroid.values.all { it.what.isNotBlank() })
         for (language in listOf("values", "values-zh-rTW", "values-ja")) {
             val strings = StringsAndWiringTestSources.mainDir().resolve("res/$language/strings.xml").readText()
             assertTrue(strings.contains("name=\"sources_disclaimer_body\""))
@@ -135,6 +196,8 @@ class DataSourceCreditsParityTest {
             setOf(
                 "taipeiMetro", "newTaipeiMetro", "taoyuanMetro", "operators", "openStreetMap", "taiwanCensus",
                 "landPrice", "airports", "taiwanWeather", "moiTerrain", "esaWorldCover", "motorSound",
+                "realRailways", "tra", "thsr", "afr", "taichungMetro", "kaohsiungMetro", "traOpenData", "nlsc", "ridership",
+                "taipeiTempleModels", "freewayBridges", "kenney", "platformNameBoards",
             ),
             taiwan.map { it.id }.toSet(),
         )

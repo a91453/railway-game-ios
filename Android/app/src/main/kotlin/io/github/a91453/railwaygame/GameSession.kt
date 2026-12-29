@@ -630,6 +630,41 @@ class GameSession internal constructor(
         readScreenDoors(ctx.world)
     }
 
+    /**
+     * Decision 2405: the game as it is now and where it draws train [trainId], both of one tick, for a
+     * train taken over by hand; `null` for one off the track, or when the game closes first.
+     */
+    internal suspend fun manualDriveSnapshot(trainId: Long): ManualDriveSnapshot? = askGameCore { ctx ->
+        val fields = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
+        TrainFollowState.fromFields(fields, GameCoreNative.trainFollow(ctx.world, trainId, fields))?.let { train ->
+            saveBridge.saveWorld(ctx.world)?.let { ManualDriveSnapshot(it, train.sceneX, train.sceneZ) }
+        }
+    }
+
+    /**
+     * Decision 2405: counts a run driven by hand, the way a train's cars are changed ([RealLineHandover]);
+     * `null` when the game does not take it, and it goes on as it was.
+     */
+    internal suspend fun settleDrivenRun(run: DrivenRun): DrivenRunSettlement? = askGameCore { ctx ->
+        try {
+            val (world, settlement) = RealLineHandover.exchange(ctx.world, saveBridge) { ManualDriveSettlement.settle(it, run) }
+            goOnIn(ctx, world)
+            realLineDesk.worldChanged()
+            refreshOperationalTelemetry(ctx.world, ctx.stations)
+            settlement
+        } catch (_: RealLineHandover.Refused) {
+            null
+        }
+    }
+
+    /** What [ask] answers on the GameCore thread; `null` when the game closes first or is too long about it. */
+    private suspend fun <T : Any> askGameCore(ask: (LoopContext) -> T?): T? {
+        if (closed) return null
+        val answer = CompletableDeferred<T?>()
+        enqueueCommand { ctx -> answer.complete(ask(ctx)) }
+        return withTimeoutOrNull(ASK_MILLIS) { answer.await() }
+    }
+
     internal fun openPassport() = enqueueCommand(::readPassport)
 
     /** Decision 2325: whether the pictures taken in this game fill the railway passport. */
@@ -1759,5 +1794,7 @@ class GameSession internal constructor(
         const val MOST_ARRIVALS = 64
         /** Decision 2325: how long the photo mode waits to hear of the postcards it handed over. */
         const val KEEP_POSTCARDS_MILLIS = 10_000L
+        /** Decision 2405: how long the driving screen waits for the GameCore thread. */
+        const val ASK_MILLIS = 20_000L
     }
 }

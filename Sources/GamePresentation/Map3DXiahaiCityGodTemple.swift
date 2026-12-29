@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Government Department of Civil Affairs' "臺北市宗教建築 3D 模型庫"
 /// (https://data.gov.tw/dataset/121136, Open Government Data License v1.0;
 /// 103002.kmz; no mesh of theirs in it), written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (`Map3DXiahaiCityGodTempleMesh`).
 /// A registered landmark (decision 895).
 enum Map3DXiahaiCityGodTemple {
     /// roofTerracotta, ridgeGold, ridgeRed, ridgeGreen, roofSlate,
@@ -29,10 +29,6 @@ enum Map3DXiahaiCityGodTemple {
         latitude: 25.0555979, longitude: 121.5101577,
         palette: palette,
         floodlit: [1, 8, 9],
-        encoded: encoded,
+        source: .packed(Map3DXiahaiCityGodTempleMesh.self),
         size: (24.31, 14.85, 8.45))
-}
-
-extension Map3DXiahaiCityGodTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXiahaiCityGodTempleMesh.encoded }
 }

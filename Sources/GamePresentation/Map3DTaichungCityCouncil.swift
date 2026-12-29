@@ -22,7 +22,7 @@ enum Map3DTaichungCityCouncil {
         // Its upright windows. Lit at night (decision 2242): the pale stone
         // inside the great opening and the passage.
         glass: [3], floodlit: [1],
-        encoded: Map3DTaichungCityCouncilMesh.encoded,
+        source: .packed(Map3DTaichungCityCouncilMesh.self),
         body: [(-55.11, 15.1), (38.58, -42.15), (55.11, -15.1), (-38.58, 42.15)],
         size: (110.10, 84.20, 73.50),
         clearsProps: true)

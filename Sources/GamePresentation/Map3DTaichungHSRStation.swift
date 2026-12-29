@@ -26,7 +26,7 @@ enum Map3DTaichungHSRStation {
         // patinaGreen: the windows lit after dark, upright panes only.
         // paneSky is the blinded window bands and the canopies, not lit.
         glass: [4],
-        encoded: encoded,
+        source: .packed(Map3DTaichungHSRStationMesh.self),
         station: Map3DStationLandmark(railHeight: 22, suppressesPlatforms: .all, keepsBelow: 10.9, maxShift: 0,
                                       ownsPlatforms: true, middle: (95.84, 40.37)),
         size: (143.45, 425.12, 32.55))
@@ -41,12 +41,7 @@ enum Map3DTaichungHSRStation {
                   Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.platform, Map3DPalette.rail,
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terracottaTile],
         glass: [4],
-        encoded: groundsEncoded,
+        source: .packed(Map3DTaichungHSRStationGroundsMesh.self),
         station: Map3DStationLandmark(suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true, middle: (-123.51, -148.57)),
         size: (399.02, 157.13, 26.06))
-}
-
-extension Map3DTaichungHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungHSRStationMesh.encoded }
-    static var groundsEncoded: [String: String] { Map3DMeshData.Map3DTaichungHSRStationGroundsMesh.encoded }
 }

@@ -8,7 +8,7 @@ import Map3DMeshData
 /// studio on aerial photographs, in the place of OpenStreetMap's 22
 /// buildings (ways 1274037894 to 1274037915, ODbL), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DBeigangChaotianTempleMesh`). A registered landmark (decision 895).
 enum Map3DBeigangChaotianTemple {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-beigang-chaotian-temple", map: "taiwan",
@@ -23,12 +23,8 @@ enum Map3DBeigangChaotianTemple {
                   Map3DPalette.concrete, Map3DPalette.portal, Map3DPalette.ballast, Map3DPalette.arcade,
                   Map3DPalette.signBracket, Map3DPalette.trainRed],
         floodlit: [1, 6, 13],
-        encoded: encoded,
+        source: .packed(Map3DBeigangChaotianTempleMesh.self),
         // The small building across the lane west of the furnace.
         keeps: [(-25.8, -16.4)],
         size: (46.15, 65.24, 18.95))
-}
-
-extension Map3DBeigangChaotianTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBeigangChaotianTempleMesh.encoded }
 }

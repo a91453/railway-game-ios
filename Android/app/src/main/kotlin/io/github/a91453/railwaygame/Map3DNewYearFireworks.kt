@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.PI
 import kotlin.math.abs
@@ -349,6 +350,32 @@ internal object Map3DNewYearFireworks {
         }
     }
 
+    /**
+     * Decision 2419: how long before midnight the sky is left empty, and how long
+     * after it the finale lasts.
+     */
+    const val QUIET_MILLIS = 10_000L
+    const val FINALE_MILLIS = 60_000L
+
+    /**
+     * Decision 2419: the moment the new year begins by the clock of [zone], for
+     * an [epochMillis] near enough to it that the quiet before it or the finale
+     * after it matters; `null` otherwise. By the device's clock alone: a night of
+     * the world's goes by in moments, so its New Year has no count.
+     */
+    fun newYear(epochMillis: Long, zone: ZoneId): Long? {
+        val day = Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate()
+        val year = when {
+            day.monthValue == 12 && day.dayOfMonth == 31 -> day.year + 1
+            day.dayOfYear == 1 -> day.year
+            else -> return null
+        }
+        val begins = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return begins.takeIf { epochMillis - it in -NEAR_NEW_YEAR..FINALE_MILLIS + NEAR_NEW_YEAR }
+    }
+
+    private const val NEAR_NEW_YEAR = 60_000L
+
     private fun isGameNewYear(gameSeconds: Long): Boolean {
         val date = GameHolidayCalendar.dateOfDay(Math.floorDiv(gameSeconds, DAY_SECONDS))
         val hour = Math.floorMod(gameSeconds, DAY_SECONDS) / 3_600L
@@ -367,8 +394,12 @@ internal object Map3DNewYearFireworks {
     const val LOWEST_JET = 180.0
     const val HIGHEST_JET = 510.0
 
-    /** The camera sees no fireworks farther off than this, metres; a surprise comes no farther off than the other. */
-    const val DRAW_RANGE = 6_000.0
+    /**
+     * The camera sees no fireworks farther off than this, metres (decision 2419:
+     * across a whole city, twice as far as before); a surprise comes no farther
+     * off than the other.
+     */
+    const val DRAW_RANGE = 12_000.0
     const val SURPRISE_RANGE = 4_500.0
 
     /**
@@ -480,9 +511,12 @@ internal object Map3DNewYearFireworks {
         }
     }
 
-    /** The shells in the air at [epochMillis] over [stage]. */
-    fun shells(mode: FireworkMode, stage: FireworkStage, epochMillis: Long): List<FireworkShell> =
-        shellsBetween(mode, stage, epochMillis, epochMillis)
+    /**
+     * The shells in the air at [epochMillis] over [stage]. [newYear] is what
+     * [newYear] gives for the moment: `null` away from midnight.
+     */
+    fun shells(mode: FireworkMode, stage: FireworkStage, epochMillis: Long, newYear: Long? = null): List<FireworkShell> =
+        shellsBetween(mode, stage, epochMillis, epochMillis, newYear)
             .filter { epochMillis >= it.launchMillis && epochMillis < it.endMillis }
 
     /**
@@ -490,11 +524,89 @@ internal object Map3DNewYearFireworks {
      * [until]. A salvo is over within 8 s, before the clock comes to the next
      * one's number, so none before [from]'s own is still on.
      */
-    private fun shellsBetween(mode: FireworkMode, stage: FireworkStage, from: Long, until: Long): List<FireworkShell> {
+    private fun shellsBetween(mode: FireworkMode, stage: FireworkStage, from: Long, until: Long, newYear: Long? = null): List<FireworkShell> {
         if (mode == FireworkMode.OFF) return emptyList()
         val every = every(mode)
-        return (Math.floorDiv(from, every)..Math.floorDiv(until + drift(mode), every))
+        val salvos = (Math.floorDiv(from, every)..Math.floorDiv(until + drift(mode), every))
             .flatMap { salvo(mode, stage, it) }
+        if (mode != FireworkMode.GALA || newYear == null) return salvos
+        // None of them still up in the year's last seconds, nor before the finale is over.
+        return salvos.filter { it.endMillis <= newYear - QUIET_MILLIS || it.launchMillis >= newYear + FINALE_MILLIS } +
+            finale(stage, newYear, from, until)
+    }
+
+    /**
+     * Decision 2419, iOS's rounds: one every 1.25 s from midnight on, the last so
+     * that all is dark again as the finale ends. Two shells each; the first of
+     * every fourteenth a great willow high over the others (three in the first
+     * round), and at Taipei 101 one of every fourth the tower's own jets.
+     */
+    const val FINALE_EVERY = 1_250L
+    const val FINALE_ROUNDS = 44
+    const val CROWN_EVERY = 14
+    private const val CASCADE_EVERY = 4
+
+    /** The shares of a frame's sparks the finale's shells in the air take at most: a great willow two, any other one. */
+    const val FINALE_SHARES = 10
+
+    /** How much larger than another a great willow is, and the height it opens at, metres. */
+    const val CROWN_SCALE = 2.6
+    const val CROWN_HEIGHT = 340.0
+    const val CROWN_HEIGHT_TOWER = 600.0
+
+    /** The finale's salvos are numbered from here: no other's number, for the boom each shell gives once. */
+    private const val FINALE_SALVO = -1_000L
+
+    /** The finale's shells at [stage] that may be on at some moment from [from] to [until]. */
+    fun finale(stage: FireworkStage, newYear: Long, from: Long = newYear, until: Long = newYear + FINALE_MILLIS): List<FireworkShell> {
+        val show = stage.show
+        // None is on for longer than a great willow.
+        val longest = RISE_MILLIS + FireworkPattern.WILLOW.lifeMillis + LATEST
+        val firstRound = Math.floorDiv(from - newYear - longest, FINALE_EVERY).coerceAtLeast(0L).toInt()
+        val lastRound = Math.floorDiv(until - newYear, FINALE_EVERY).coerceAtMost(FINALE_ROUNDS - 1L).toInt()
+        return (firstRound..lastRound).flatMap { round ->
+            val salvo = FINALE_SALVO + round
+            val hasCrown = round % CROWN_EVERY == 0
+            (0 until if (round == 0) 3 else 2).map { index ->
+                val launch = newYear + round * FINALE_EVERY +
+                    if (round == 0) 0L else Math.floorMod(hash(show, salvo, index, LATE), LATEST + 1)
+                val slot = Math.floorMod(hash(show, salvo, index, COLOUR), show.colours.size.toLong()).toInt()
+                val first = show.colours[slot]
+                val second = show.colours[(slot + 1) % show.colours.size]
+                val seed = hash(show, salvo, index, SEED)
+                if (stage.tower != null && round % CASCADE_EVERY == 0 && index == (if (hasCrown) 1 else 0)) {
+                    val middle = stage.tower.copy(y = stage.tower.y + (LOWEST_JET + HIGHEST_JET) / 2)
+                    return@map FireworkShell(
+                        show, salvo, index, FireworkPattern.TOWER_CASCADE, launch, launch, stage.tower, middle, first, second, seed,
+                    )
+                }
+                val isCrown = hasCrown && index == 0
+                // From each of its points in turn, left and right of the round's own line; clear of a tower.
+                val place = stage.tower ?: stage.points[(round + index) % stage.points.size]
+                val line = 2 * PI * unit(hash(show, salvo, 0, LINE)) + if (index % 2 == 0) 0.0 else PI
+                val out = when {
+                    !isCrown -> (if (stage.tower != null) TOWER_CLEAR else SPREAD) + 2 * SPREAD * unit(hash(show, salvo, index, OUT))
+                    stage.tower != null -> TOWER_CLEAR
+                    else -> 0.0
+                }
+                val foot = FireworkPoint(place.x + out * StrictMath.cos(line), place.y, place.z + out * StrictMath.sin(line))
+                val height = when {
+                    !isCrown -> LOWEST_BLOOM + 20 + (HIGHEST_BLOOM - LOWEST_BLOOM) * unit(hash(show, salvo, index, HEIGHT))
+                    stage.tower != null -> CROWN_HEIGHT_TOWER
+                    else -> CROWN_HEIGHT
+                }
+                FireworkShell(
+                    show, salvo, index,
+                    when {
+                        isCrown -> FireworkPattern.WILLOW
+                        unit(hash(show, salvo, index, PATTERN)) < 0.65 -> FireworkPattern.PEONY
+                        else -> FireworkPattern.RING
+                    },
+                    launch, launch + RISE_MILLIS, foot, foot.copy(y = foot.y + height),
+                    if (isCrown) FireworkColour.GOLD else first, second, seed, if (isCrown) CROWN_SCALE else 1.0,
+                )
+            }
+        }
     }
 
     private fun every(mode: FireworkMode): Long = if (mode == FireworkMode.GALA) GALA_EVERY else SURPRISE_EVERY
@@ -521,23 +633,31 @@ internal object Map3DNewYearFireworks {
      * Writes every spark a camera at [eye] sees at [epochMillis] into [into],
      * [SPARK_FLOATS] each, and gives how many. Never more than [mostSparks] or
      * than [into] holds: each shell has its share, which only a show coming into
-     * sight changes, so none loses sparks as another one opens.
+     * sight changes, so none loses sparks as another one opens. Decision 2419: a
+     * show farther off than [NEAR_RANGE] has a quarter of a nearer one's, and
+     * [newYear] is what [newYear] gives for the moment.
      */
     fun write(
         mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, epochMillis: Long,
-        tier: Map3DRideTier?, into: FloatArray,
+        tier: Map3DRideTier?, into: FloatArray, newYear: Long? = null,
     ): Int {
         val playing = playing(mode, stages, eye)
         if (playing.isEmpty()) return 0
-        val share = min(mostSparks(tier), into.size / SPARK_FLOATS) / (playing.size * MOST_SHELLS)
+        val isFinale = mode == FireworkMode.GALA && newYear != null && epochMillis - newYear in 0 until FINALE_MILLIS
+        fun weight(stage: FireworkStage) = if (stage.centre.distanceTo(eye) <= NEAR_RANGE) 4 else 1
+        val whole = playing.sumOf(::weight) * if (isFinale) FINALE_SHARES else MOST_SHELLS
         val sparks = Sparks(into)
         for (stage in playing) {
-            for (shell in shells(mode, stage, epochMillis)) {
-                draw(shell, epochMillis, eye, share, sparks)
+            val share = min(MOST_SPARKS / MOST_SHELLS, min(mostSparks(tier), into.size / SPARK_FLOATS) * weight(stage) / whole)
+            for (shell in shells(mode, stage, epochMillis, newYear)) {
+                draw(shell, epochMillis, eye, if (isFinale && shell.scale > 1) 2 * share else share, sparks)
             }
         }
         return sparks.count
     }
+
+    /** Decision 2419: a show farther off than this has fewer sparks when a nearer one plays too, metres. */
+    const val NEAR_RANGE = 6_000.0
 
     /**
      * [write] for an opening's celebration (decision 2223). [lights] is how much of
@@ -739,14 +859,14 @@ internal object Map3DNewYearFireworks {
     /**
      * The booms of the shells that opened after [afterMillis] and by
      * [untilMillis], near enough to [eye] to be heard: asked each frame from the
-     * last one's moment to this one's, each is given once.
+     * last one's moment to this one's, each is given once. [newYear] as in [shells].
      */
     fun booms(
-        mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, afterMillis: Long, untilMillis: Long,
+        mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, afterMillis: Long, untilMillis: Long, newYear: Long? = null,
     ): List<FireworkBoomCue> {
         val after = max(afterMillis, untilMillis - BOOM_MEMORY)
         return playing(mode, stages, eye)
-            .flatMap { shellsBetween(mode, it, after, untilMillis) }
+            .flatMap { shellsBetween(mode, it, after, untilMillis, newYear) }
             .filter { it.bloomMillis > after && it.bloomMillis <= untilMillis }
             .mapNotNull { shell ->
                 val metres = shell.bloom.distanceTo(eye)

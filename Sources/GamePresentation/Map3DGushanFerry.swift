@@ -33,7 +33,7 @@ enum Map3DGushanFerry {
         // Decision 2242: its white walls, piers and railings; the canopy
         // shares its colour with roofs, which stay dark.
         glass: [8], floodlit: [0, 1],
-        encoded: Map3DGushanFerryMesh.encoded,
+        source: .packed(Map3DGushanFerryMesh.self),
         // Two buildings of their own beside the southern hall, two corners
         // of each against it: the old fish market company's office (way
         // 588103932) and the fish market south of it (way 114252589).

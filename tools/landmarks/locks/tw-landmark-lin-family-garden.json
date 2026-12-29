@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-lin-family-garden: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-lin-family-garden" : {
+      "hash" : "78da32c13413fe44",
+      "triangles" : 8390
+    },
+    "tw-landmark-lin-family-garden-far" : {
+      "hash" : "0f144833f5c0f02e",
+      "triangles" : 3650
+    }
+  }
+}

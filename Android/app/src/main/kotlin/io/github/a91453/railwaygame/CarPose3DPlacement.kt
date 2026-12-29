@@ -27,6 +27,9 @@ class CarPoseFrame private constructor(
     /** Train [trainId]'s cars from the leading one, or `null` when this frame has none of it. */
     fun posesFor(trainId: Long): List<CarPose3DV1>? = byTrain[trainId]
 
+    /** Decision 2405: the same frame with train [trainId]'s cars standing as [cars]. */
+    internal fun replacing(trainId: Long, cars: List<CarPose3DV1>): CarPoseFrame = CarPoseFrame(snapshotSeq, byTrain + (trainId to cars))
+
     companion object {
         val EMPTY = CarPoseFrame(0L, emptyMap())
 

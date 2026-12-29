@@ -25,12 +25,8 @@ enum Map3DYunlinHSRStation {
         // columns. (The leaning columns share their colours with the roofs,
         // which stay dark.)
         glass: [5], floodlit: [11],
-        encoded: encoded,
+        source: .packed(Map3DYunlinHSRStationMesh.self),
         station: Map3DStationLandmark(railHeight: 15.3, suppressesPlatforms: .elevated, keepsBelow: 2.5,
                                       ownsPlatforms: true, middle: (-16.18, -3.2)),
         size: (164.7, 336.94, 23.06))
-}
-
-extension Map3DYunlinHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYunlinHSRStationMesh.encoded }
 }

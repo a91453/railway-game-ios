@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outlines (ways
 /// 1240137344, 1240347186, 1240344546, 1240344547 and 294961645, ODbL), its
 /// heights read from photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``; decision 2004 has the
+/// `tools/landmarks/glb_to_swift.py` (`Map3DTaichungPrefecturalHallMesh`; decision 2004 has the
 /// command). Decision 895: a registered landmark.
 enum Map3DTaichungPrefecturalHall {
     static let registration = Map3DLandmarkRegistration(
@@ -28,11 +28,7 @@ enum Map3DTaichungPrefecturalHall {
                   Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.signBracket,
                   Map3DPalette.ballast, Map3DPalette.cityRoof, Map3DPalette.timber, Map3DPalette.steel, Map3DPalette.park],
         glass: [7], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DTaichungPrefecturalHallMesh.self),
         // 23.22 m over the street, to the middle flagpole's top.
         size: (109.83, 125.74, 24.90))
-}
-
-extension Map3DTaichungPrefecturalHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungPrefecturalHallMesh.encoded }
 }

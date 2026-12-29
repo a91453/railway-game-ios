@@ -11,7 +11,7 @@ import Map3DMeshData
 /// 3D 模型庫" (https://data.gov.tw/dataset/121136, Open Government Data
 /// License v1.0; 111001_01.kmz; no mesh of theirs in it), and written here
 /// by `tools/landmarks/glb_to_swift.py --turn 0 --centre --slope 0,0
-/// --feet-deeper 1.25` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 1.25` (`Map3DCixianTempleMesh`). A registered landmark (decision 895).
 enum Map3DCixianTemple {
     /// roofTerracotta, ridgeRed, ridgeGreen, ridgeGold, wallBrick,
     /// wallRedwood, wallDarkwood, columnDeep, wallStone, wallPale,
@@ -34,14 +34,10 @@ enum Map3DCixianTemple {
         sink: 0.85,
         palette: palette,
         floodlit: [2, 3, 7, 9],
-        encoded: encoded,
+        source: .packed(Map3DCixianTempleMesh.self),
         // The building 1.8 m from its western wall (OpenStreetMap way
         // 658689773).
         keeps: [(-28.09, -0.40)],
         // 13.40 m over its yard's foot.
         size: (39.06, 37.74, 14.65))
-}
-
-extension Map3DCixianTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCixianTempleMesh.encoded }
 }

@@ -9,8 +9,8 @@ import Map3DMeshData
 /// #622; lessons in `docs/studio/lessons/tw-truss-bridges.md`). Each is
 /// 1.5 to 2 km long, more than `glb_to_swift.py`'s ±327 m, so the studio
 /// made one span (with the pier at its −X end), an end span and a pier
-/// on their own (``Map3DXiluoBridge/encoded``,
-/// ``Map3DDashuIronBridge/encoded``: +X along the bridge, the span's
+/// on their own (`Map3DXiluoBridgeMesh`,
+/// `Map3DDashuIronBridgeMesh`: +X along the bridge, the span's
 /// middle at the origin, z 0 on the water), and the game lays them one
 /// after another at their pitch along OpenStreetMap's line.
 ///
@@ -100,17 +100,17 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
     /// stage has no floodlit layer (`Map3DCityKitPrototypes.Prototype`).
     var glowing: Set<Int> { [0] }
 
-    var encoded: [String: String] {
+    var meshes: any Map3DPackedMeshes.Type {
         switch self {
-        case .xiluo: Map3DXiluoBridge.encoded
-        case .dashu: Map3DDashuIronBridge.encoded
+        case .xiluo: Map3DXiluoBridgeMesh.self
+        case .dashu: Map3DDashuIronBridgeMesh.self
         }
     }
 
     /// The model `name` in full close by, or its far model; empty if it
     /// does not decode (`Map3DTrussBridgesTests` keeps that from happening).
     func model(_ name: String, full: Bool) -> LandmarkMesh {
-        guard let text = encoded[full ? name : name + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = meshes.bytes(full ? name : name + "-far"),
               let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [], glowing: glowing)
         else { return LandmarkMesh(full: full) }
         return mesh
@@ -122,11 +122,6 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
         pieces.reduce(0) { $0 + model($1.model, full: true).indices.count / 3 }
     }
 }
-
-/// The two models' meshes (``encoded``, `Map3DXiluoBridgeMesh.swift`).
-enum Map3DXiluoBridge {}
-/// The two models' meshes (``encoded``, `Map3DDashuIronBridgeMesh.swift`).
-enum Map3DDashuIronBridge {}
 
 extension Map3DScene.Builder {
     /// Decision 1033: the foot every piece of a landmark bridge stands on,
@@ -188,12 +183,4 @@ extension Map3DScene.Builder {
         }
         return built
     }
-}
-
-extension Map3DDashuIronBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDashuIronBridgeMesh.encoded }
-}
-
-extension Map3DXiluoBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXiluoBridgeMesh.encoded }
 }

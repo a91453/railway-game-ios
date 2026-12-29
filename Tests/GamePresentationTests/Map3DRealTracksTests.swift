@@ -336,4 +336,264 @@ final class Map3DRealTracksTests: XCTestCase {
         }
         print("TRA demo: real TRA track points within 30 m of the player's, by distance (< 1, 1-2, 2-\(Map3DRealTrains.overlap), -8, -16, -30 m): \(counts)")
     }
+
+    // MARK: - Decision 2398
+
+    /// The Circular Line's ways where one deck is over the other and where
+    /// the upper one climbs to it, the way its trains run.
+    private static let towardsIndustrialPark = ["198159370", "665151385", "741259907", "741259908", "492239306", "767908306", "492239303"]
+    private static let towardsDapinglin = ["492239305", "492239307", "767908307", "741259909", "198159369", "741259906", "584844917"]
+
+    private struct Place {
+        let x, y, height: Double
+
+        func away(from other: Place) -> Double { ((x - other.x) * (x - other.x) + (y - other.y) * (y - other.y)).squareRoot() }
+    }
+
+    /// `track`'s points in metres east and north of the Circular Line's
+    /// Qiaohe, and their heights.
+    private static func places(_ track: RealRailTracks.Track) -> [Place] {
+        zip(track.points, track.heights).map { point, height in
+            Place(x: (point.longitude - 121.4902498) * 111_320 * cos(point.latitude * .pi / 180), y: (point.latitude - 25.0046066) * 111_320, height: height)
+        }
+    }
+
+    private static func length(_ track: RealRailTracks.Track) -> Double {
+        let places = places(track)
+        return zip(places, places.dropFirst()).reduce(0) { $0 + $1.0.away(from: $1.1) }
+    }
+
+    private func ways() throws -> [String: RealRailTracks.Track] {
+        Dictionary(uniqueKeysWithValues: try XCTUnwrap(Self.tracks).tracks.compactMap { track in track.way.map { ($0, track) } })
+    }
+
+    /// The ways `ids` as one line, each beginning where, and as high as,
+    /// the one before it ends.
+    private func line(_ ids: [String], file: StaticString = #filePath, at sourceLine: UInt = #line) throws -> [Place] {
+        let ways = try ways()
+        var line: [Place] = []
+        for id in ids {
+            let places = Self.places(try XCTUnwrap(ways[id], id))
+            if let last = line.last, let first = places.first {
+                XCTAssertLessThan(last.away(from: first), 0.05, "\(id) begins where the last ends", file: file, line: sourceLine)
+                XCTAssertEqual(last.height, first.height, accuracy: 0.001, "no step at \(id)", file: file, line: sourceLine)
+                line += places.dropFirst()
+            } else {
+                line = places
+            }
+        }
+        return line
+    }
+
+    /// The Circular Line between Zhongyuan, Qiaohe and Zhonghe is one
+    /// viaduct of two decks: towards Dapinglin on the fifth floor, towards
+    /// New Taipei Industrial Park on the third. Wherever its two tracks lie
+    /// on one another in plan, the one is 7 m over the other.
+    func testTheCircularLinesDecksAreOneOverTheOther() throws {
+        let upper = try line(Self.towardsDapinglin), lower = try line(Self.towardsIndustrialPark)
+        // Which way each runs: to Dapinglin is east.
+        XCTAssertLessThan(try XCTUnwrap(upper.first).x, try XCTUnwrap(upper.last).x)
+        XCTAssertGreaterThan(try XCTUnwrap(lower.first).x, try XCTUnwrap(lower.last).x)
+        XCTAssertTrue(lower.allSatisfy { $0.height == 8 }, "the lower deck stays as high as the viaduct either side")
+
+        var stacked = 0.0
+        for (a, b) in zip(upper, upper.dropFirst()) {
+            let steps = max(1, Int((a.away(from: b) / 5).rounded(.up)))
+            for step in 0..<steps {
+                let share = Double(step) / Double(steps)
+                let p = Place(x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, height: a.height + (b.height - a.height) * share)
+                var nearest = Place(x: .infinity, y: .infinity, height: 0), off = Double.infinity
+                for (c, d) in zip(lower, lower.dropFirst()) {
+                    let dx = d.x - c.x, dy = d.y - c.y, squared = dx * dx + dy * dy
+                    let t = squared > 0 ? max(0, min(1, ((p.x - c.x) * dx + (p.y - c.y) * dy) / squared)) : 0
+                    let q = Place(x: c.x + dx * t, y: c.y + dy * t, height: c.height + (d.height - c.height) * t)
+                    if q.away(from: p) < off { (nearest, off) = (q, q.away(from: p)) }
+                }
+                guard off <= 2 else { continue }
+                stacked += a.away(from: b) / Double(steps)
+                XCTAssertTrue((6.5...7.5).contains(p.height - nearest.height), "\(p.height) over \(nearest.height), \(off) m apart in plan at \(p.x), \(p.y)")
+            }
+        }
+        XCTAssertGreaterThan(stacked, 1_850)
+        XCTAssertLessThan(stacked, 2_100)
+    }
+
+    /// The upper deck climbs and comes down at 4 % at most, over 175 m or
+    /// more either end, to the viaduct's 8 m.
+    func testTheCircularLinesUpperDeckClimbsGently() throws {
+        for (name, ids) in [("upper", Self.towardsDapinglin), ("lower", Self.towardsIndustrialPark)] {
+            let line = try line(ids)
+            XCTAssertEqual(line.first?.height, 8, name)
+            XCTAssertEqual(line.last?.height, 8, name)
+            for (a, b) in zip(line, line.dropFirst()) where a.height != b.height {
+                XCTAssertLessThanOrEqual(abs(b.height - a.height) / a.away(from: b), 0.04, "\(name) at \(a.x), \(a.y)")
+            }
+        }
+        let upper = try line(Self.towardsDapinglin)
+        var along = [0.0]
+        for (a, b) in zip(upper, upper.dropFirst()) { along.append(along[along.count - 1] + a.away(from: b)) }
+        XCTAssertEqual(upper.map(\.height).max(), 15)
+        let foot = try XCTUnwrap(upper.firstIndex { $0.height > 8 }) - 1, top = try XCTUnwrap(upper.firstIndex { $0.height == 15 })
+        let down = try XCTUnwrap(upper.lastIndex { $0.height == 15 }), end = try XCTUnwrap(upper.lastIndex { $0.height > 8 }) + 1
+        XCTAssertGreaterThan(along[top] - along[foot], 175)
+        XCTAssertGreaterThan(along[end] - along[down], 175)
+        XCTAssertTrue(upper[top...down].allSatisfy { $0.height == 15 }, "level between")
+    }
+
+    /// The site draws a mountain's tunnel as high over its flat ground as
+    /// the track at its mouths: the Baguashan Tunnel 8 m up. So a tunnel
+    /// that is 3 m or more over the ground throughout is no viaduct: of
+    /// the 140 such, 138 are under a hill of the game's own ground, or run
+    /// on into one that is. The other two, 71 and 42 m of the airport
+    /// line, OpenStreetMap says are tunnels.
+    func testTheTunnelsDrawnOverTheGroundAreUnderHills() throws {
+        let tracks = try XCTUnwrap(Self.tracks).tracks
+        let tunnels = tracks.filter { $0.kind == .tunnel }
+        XCTAssertEqual(tunnels.count, 671)
+        let raised = tunnels.filter { $0.heights.allSatisfy { $0 >= 3 } }
+        XCTAssertEqual(Dictionary(grouping: raised, by: \.system).mapValues(\.count),
+                       ["thsr_sched": 89, "tra_sched": 37, "mrt": 6, "tymc": 6, "afr_sched": 2])
+
+        var ground = HeightGrid.Reader(try XCTUnwrap(TRADemoTests.heights))
+        /// How far the ground rises over the straight line from mouth to
+        /// mouth, at most.
+        func cover(_ track: RealRailTracks.Track) -> Double {
+            let places = Self.places(track), whole = Self.length(track)
+            var samples: [(along: Double, ground: Double)] = [], along = 0.0
+            for index in track.points.indices.dropFirst() {
+                let a = track.points[index - 1], b = track.points[index], length = places[index - 1].away(from: places[index])
+                let steps = max(1, Int((length / 30).rounded(.up)))
+                for step in (index == 1 ? 0 : 1)...steps {
+                    let share = Double(step) / Double(steps)
+                    samples.append((along + length * share, ground.height(latitude: a.latitude + (b.latitude - a.latitude) * share,
+                                                                          longitude: a.longitude + (b.longitude - a.longitude) * share)))
+                }
+                along += length
+            }
+            guard let first = samples.first?.ground, let last = samples.last?.ground else { return 0 }
+            return samples.map { $0.ground - (first + (last - first) * $0.along / whole) }.max() ?? 0
+        }
+        // The tunnels, joined where one's end is another's.
+        var joined: [String: [Int]] = [:]
+        for (index, track) in tunnels.enumerated() {
+            for end in [track.points[0], track.points[track.points.count - 1]] {
+                joined["\(track.system) \(end.latitude) \(end.longitude)", default: []].append(index)
+            }
+        }
+        var open: Set<String> = []
+        for (index, track) in tunnels.enumerated() where track.heights.allSatisfy({ $0 >= 3 }) {
+            var reached: Set<Int> = [index], next = [index], covered = false
+            while !covered, let at = next.popLast() {
+                covered = cover(tunnels[at]) > 3
+                for end in [tunnels[at].points[0], tunnels[at].points[tunnels[at].points.count - 1]] {
+                    for other in joined["\(track.system) \(end.latitude) \(end.longitude)"] ?? [] where reached.insert(other).inserted { next.append(other) }
+                }
+            }
+            if !covered, let way = track.way { open.insert(way) }
+        }
+        XCTAssertEqual(open, ["1494511284", "1494511285"])
+    }
+
+    /// The two files say the same of a way both list.
+    func testTheStructuresAndTheTracksAgree() throws {
+        struct File: Decodable {
+            struct Structure: Decodable {
+                let way: String
+                let kind: RealRailStructures.Kind
+            }
+
+            let structures: [Structure]
+        }
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: Self.realRailways.appendingPathComponent("rail_structures.json")))
+        let ways = try ways()
+        for structure in file.structures {
+            XCTAssertEqual(try XCTUnwrap(ways[structure.way], structure.way).kind, structure.kind == .tunnel ? .tunnel : .bridge, structure.way)
+        }
+    }
+
+    /// The tunnels whose track fell 8 % from their mouths fall no faster
+    /// than the line does in the open, the mouths where they were; and the
+    /// four hidden for lying over 3 m down still do.
+    func testTheTunnelsFallGentlyFromTheirMouths() throws {
+        let ways = try ways()
+        let portals: [(way: String, grade: Double, mouths: (Double, Double), hidden: Bool)] = [
+            ("118296630", 0.025, (-1.3, -1.6), true), ("376922441", 0.025, (-1.5, -1.6), true),
+            ("525611070", 0.025, (-6.8, -3.1), true), ("533464245", 0.025, (-3.1, -7.0), true),
+            ("229143353", 0.06, (4.7, 0), false),
+        ]
+        for portal in portals {
+            let track = try XCTUnwrap(ways[portal.way], portal.way), places = Self.places(track)
+            XCTAssertEqual(track.kind, .tunnel)
+            XCTAssertEqual(track.heights.first, portal.mouths.0, portal.way)
+            XCTAssertEqual(track.heights.last, portal.mouths.1, portal.way)
+            for (a, b) in zip(places, places.dropFirst()) {
+                // Heights are whole tenths of a metre.
+                XCTAssertLessThanOrEqual(abs(b.height - a.height), portal.grade * a.away(from: b) + 0.1, portal.way)
+            }
+            XCTAssertEqual(track.heights.contains { $0 < -Double(Map3DRealTrains.tunnelDepth) }, portal.hidden, portal.way)
+        }
+    }
+
+    private static let realRailways = Map3DRealTrainsTests.resources.appendingPathComponent("RealRailways")
+
+    /// `rail_dispatch.json` names a track's points by their number, so a
+    /// correction may not add or drop one: every path runs from one of its
+    /// ways' points to another, and the points are as many as they were.
+    func testTheDispatchedPathsRunFromPointToPoint() throws {
+        struct File: Decodable {
+            /// A way's name, or the number of a point.
+            enum Entry: Decodable {
+                case way(String)
+                case point(Int)
+
+                init(from decoder: any Decoder) throws {
+                    let container = try decoder.singleValueContainer()
+                    if let point = try? container.decode(Int.self) { self = .point(point) } else { self = .way(try container.decode(String.self)) }
+                }
+            }
+
+            let paths: [[Entry]]
+        }
+        let ways = try ways()
+        let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: Self.realRailways.appendingPathComponent("rail_dispatch.json")))
+        XCTAssertEqual(file.paths.count, 1_363)
+        var runs = 0
+        for (number, path) in file.paths.enumerated() {
+            XCTAssertEqual(path.count % 3, 0, "path \(number)")
+            for index in stride(from: 0, to: path.count - 2, by: 3) {
+                guard case .way(let way) = path[index], case .point(let from) = path[index + 1], case .point(let to) = path[index + 2] else {
+                    XCTFail("path \(number) is not way, from, to")
+                    continue
+                }
+                let points = try XCTUnwrap(ways[way], "path \(number): \(way)").points.indices
+                XCTAssertTrue(points.contains(from) && points.contains(to) && from != to, "path \(number): \(way) \(from) to \(to) of \(points.count)")
+                runs += 1
+            }
+        }
+        XCTAssertEqual(runs, 20_258)
+        XCTAssertEqual(ways.values.reduce(0) { $0 + $1.points.count }, 43_864)
+    }
+
+    #if os(macOS) || os(Linux)
+    /// The corrections are in the files, and made again change nothing.
+    func testTheCorrectionsChangeNothingMadeAgain() throws {
+        let names = ["rail_structures.json", "rail_tracks.json"]
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("osm-corrections-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for name in names { try FileManager.default.copyItem(at: Self.realRailways.appendingPathComponent(name), to: folder.appendingPathComponent(name)) }
+        let root = Map3DRealTrainsTests.resources.deletingLastPathComponent().deletingLastPathComponent()
+        let python = Process()
+        python.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        python.arguments = ["python3", "-I", root.appendingPathComponent("tools/real-railways/osm_corrections.py").path, folder.path]
+        try python.run()
+        python.waitUntilExit()
+        // `env`'s answer where there is no python3.
+        if python.terminationStatus == 127 { throw XCTSkip("No python3 here.") }
+        XCTAssertEqual(python.terminationStatus, 0)
+        for name in names {
+            XCTAssertTrue(try Data(contentsOf: folder.appendingPathComponent(name)) == Data(contentsOf: Self.realRailways.appendingPathComponent(name)), name)
+        }
+    }
+    #endif
 }
