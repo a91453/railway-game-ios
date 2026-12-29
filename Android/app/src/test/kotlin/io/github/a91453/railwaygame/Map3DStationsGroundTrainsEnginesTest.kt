@@ -185,8 +185,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealGround.swift",
-                raw = "7ad32b7ca67139a64c2925603192eff57b7c769b4dd5232258103751a32367c7",
-                bare = "c991d1f7970e732ccd5bb88bf2b5e8d9e5f3f9189a8aeb153eb94a03e8322316",
+                raw = "aa2bfb9fba09a73a84d11b5d73a18f207d4dd5e06ae9041d61573cc81510e3de",
+                bare = "e5126eca482d02edaf4bcfbbba5aabb8fe60e5a518680b083dbd8f4d04a53c4b",
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
