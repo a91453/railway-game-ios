@@ -31,7 +31,7 @@ public enum Map3DFinlandSleeper {
     /// its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandSleeperMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }

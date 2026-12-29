@@ -7,7 +7,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/tymetro-airport-1000-2000-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in
 /// `docs/studio/lessons/tymetro-airport-1000-2000.md`), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
+/// `tools/train-models/glb_to_swift.py` (``Map3DTaoyuanAirportMesh``). They take the place
 /// of #1700's drawn units.
 ///
 /// Five models, each near and far: the commuter 1000's cab car and middle
@@ -66,7 +66,7 @@ public enum Map3DTaoyuanAirport {
     /// `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DTaoyuanAirportMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -96,8 +96,4 @@ extension Map3DPalette {
     public static let tymetroPurple = Map3DColor.rgb(0xB57BC8)
     /// Decision 1124: the express's and the DMB's magenta-purple band under their windows.
     public static let tymetroDeepPurple = Map3DColor.rgb(0x9A4FB0)
-}
-
-extension Map3DTaoyuanAirport {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaoyuanAirportMesh.encoded }
 }

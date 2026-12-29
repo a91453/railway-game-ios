@@ -149,7 +149,7 @@ public enum Map3DN700S {
     /// `unit`'s car, its cab (if it has one) at +x; the pantograph car's
     /// cover over its back half. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DN700SMesh.bytes(unit.rawValue) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: meshPalette, glass: glassIndex)
     }
 }

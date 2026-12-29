@@ -30,7 +30,7 @@ public enum Map3DTEMU2000 {
     /// repository: a nose without folds, the lamps in recessed pods, the
     /// windscreen set back, single-leaf doors with pockets, in place of
     /// decision 905's cars; written in with `tools/train-models/glb_to_swift.py`
-    /// (``encoded``): `temu2000-leading`, `-tem` (both TEMA and TEMB) and
+    /// (``Map3DTEMU2000Mesh``): `temu2000-leading`, `-tem` (both TEMA and TEMB) and
     /// `-tep`, each with its `-far` version drawn from 500 m out. The
     /// trailing cab is the leading one turned round (its x and y negated:
     /// no sine, the same to the bit on Linux and on a Mac).
@@ -46,7 +46,7 @@ public enum Map3DTEMU2000 {
         case .tep: file = "temu2000-tep"
         }
         let name = "temu2000-\(unit.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[file + (far ? "-far" : "")], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DTEMU2000Mesh.bytes(file + (far ? "-far" : "")),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                        cabGlass: cabGlassIndex, lamps: lamps ? [9, 10] : [])
         else { preconditionFailure("\(file): its mesh does not decode") }
@@ -107,8 +107,4 @@ public enum Map3DTEMU2000 {
         }
         return .flat(named: "temu2000-formation", from: builder.mesh)
     }
-}
-
-extension Map3DTEMU2000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTEMU2000Mesh.encoded }
 }
