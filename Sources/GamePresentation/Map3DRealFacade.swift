@@ -65,6 +65,13 @@ public enum Map3DRealFacade {
     static let conditionerShare: Float = 0.2
     /// §c.8: 0–2 blade signs a shopfront.
     static let signShare: Float = 0.55
+    /// Decision 2388: the same at the most a station's commerce lifts it.
+    static let liftedSignShare: Float = 0.9
+    /// The light along a shop window's top, metres deep, and decision
+    /// 2388's at the most: a chunk's fronts are as many as its budget holds
+    /// either way, so by a station's commerce each one shines more.
+    static let lightBand: Float = 0.2
+    static let liftedLightBand: Float = 0.4
     /// §c.12: a rooftop room on 30–50% of older walk-ups.
     static let roomShare: Float = 0.4
     /// Decision 1392: an old town's narrow bay, metres (a 透天厝's 3.2–4.2 m
@@ -111,6 +118,9 @@ public enum Map3DRealFacade {
     /// (透天店屋): most on a main street, a few on a lane.
     static let mainStreetShopShare: Float = 0.85
     static let laneShopShare: Float = 0.12
+    /// Decision 2388: the most of Japan's homes of two storeys and up over
+    /// a shop, by a station's mall; none without commerce.
+    static let japaneseShopShare: Float = 0.4
 
     /// Decision 2000: a shop's stretch of a street wall: from `start`
     /// metres along it, `width` wide.
@@ -159,7 +169,11 @@ public enum Map3DRealFacade {
         case bright, dim, shuttered
 
         /// By a number from 0 to 1: half bright, 28% dim, 22% shuttered.
-        static func pick(_ share: Float) -> ShopState { share < 0.50 ? .bright : share < 0.78 ? .dim : .shuttered }
+        /// Decision 2388: by a station's commerce more of them open, by
+        /// `lift` (0 to 1): 90% bright and none shuttered at its most.
+        static func pick(_ share: Float, lift: Float = 0) -> ShopState {
+            share < 0.50 + 0.40 * lift ? .bright : share < 0.78 + 0.22 * lift ? .dim : .shuttered
+        }
     }
 
     /// Decision 2000: the share of shops with an awning (遮雨棚), and its
@@ -218,8 +232,9 @@ extension Map3DScene.Builder {
     /// scene is built (``LayerStates/facades``).
     struct FacadeState {
         /// Decision 610: each chunk's buildings' street fronts as built, with
-        /// the number they are kept by (``addFacadeParts()``).
-        var facadeParts: [ChunkKey: [(rank: Float, mesh: Map3DMesh)]] = [:]
+        /// the number they are kept by (``addFacadeParts()``); decision
+        /// 2388: and their words, hung only where the front is kept.
+        var facadeParts: [ChunkKey: [(rank: Float, mesh: Map3DMesh, signs: [Map3DSign])]] = [:]
         /// Decision 817: each chunk's towers' reliefs (balconies, fins, bay
         /// windows) as built, kept by their number within their own budget
         /// (``Map3DFacadeVariety/chunkBudget``).
@@ -264,13 +279,19 @@ extension Map3DScene.Builder {
     /// `outline` stands over a shop (透天店屋), by its longest wall on a
     /// street and its own number `share`: most on a main street, a few on a
     /// lane, none of one floor or where the streets are not worked out.
-    func opensShop(_ outline: [Map3DPoint], centre: Map3DPoint, storeys: Int, share: Float) -> Bool {
-        guard storeys >= 2, let streets = state.facades.facadeStreets, let main = state.facades.mainStreets, share < Map3DRealFacade.mainStreetShopShare,
-              !isCoarse(key(of: centre)) else { return false }
+    /// Decision 2388: more of them by a station's commerce, by `lift`, and
+    /// then some of Japan's too (``Map3DRealFacade/japaneseShopShare``).
+    func opensShop(_ outline: [Map3DPoint], centre: Map3DPoint, storeys: Int, share: Float, lift: Float = 0) -> Bool {
+        let taiwanese = look.buildings == .taiwan
+        func lifted(_ share: Float) -> Float { share + (1 - share) * lift / 2 }
+        let most = taiwanese ? lifted(Map3DRealFacade.mainStreetShopShare) : Map3DRealFacade.japaneseShopShare * lift
+        guard storeys >= 2, let streets = state.facades.facadeStreets, share < most, !isCoarse(key(of: centre)) else { return false }
         let walls = Self.adWalls(outline) { Self.facesStreet(streets, middle: $0, normal: $1) }.filter { $0.street && $0.length >= 3 }
         guard let front = walls.max(by: { $0.length < $1.length }) else { return false }
+        guard taiwanese else { return true }
+        guard let main = state.facades.mainStreets else { return false }
         let middle = front.start + front.direction * (front.length / 2)
-        return share < (Self.facesStreet(main, middle: middle, normal: front.normal) ? Map3DRealFacade.mainStreetShopShare : Map3DRealFacade.laneShopShare)
+        return share < lifted(Self.facesStreet(main, middle: middle, normal: front.normal) ? Map3DRealFacade.mainStreetShopShare : Map3DRealFacade.laneShopShare)
     }
 
     /// What a real building's ground floor has on its streets.
@@ -288,10 +309,12 @@ extension Map3DScene.Builder {
     /// `centre`, of `storeys` and `kind`, its walls `wall`, `street` its
     /// ground floor, `rooms` whether a rooftop room may stand on it (none
     /// stands there yet). Into ``Map3DScene/Chunk/facade``, only while
-    /// ``facadeStreets`` is set and its chunk is built in full.
+    /// ``facadeStreets`` is set and its chunk is built in full. Decision
+    /// 2388: `lift`, how much a station's commerce brings its shops to
+    /// life (``quarterLift(at:)``): 0 as it always was.
     mutating func addRealFacade(_ outline: [Map3DPoint], centre: Map3DPoint, ground: Float, height: Float, storeys: Int, kind: RealKind,
-                                wall: UInt32, street: FrontStreetLevel, rooms: Bool, r: (Int32) -> Float) {
-        guard state.facades.buildsFacades, let streets = state.facades.facadeStreets, outline.count >= 3, !isCoarse(key(of: centre)) else { return }
+                                wall: UInt32, street: FrontStreetLevel, rooms: Bool, lift: Float = 0, r: (Int32) -> Float) {
+        guard state.facades.buildsFacades, let sheet = look.buildings.signs, let streets = state.facades.facadeStreets, outline.count >= 3, !isCoarse(key(of: centre)) else { return }
         let homes: Bool
         switch kind {
         case .shophouse, .house: homes = true
@@ -304,7 +327,7 @@ extension Map3DScene.Builder {
         let above = street.height > 0 ? max(0, storeys - 1) : storeys
         let storey = above > 0 ? (height - street.height) / Float(above) : 0
         let polygon = [outline]
-        var front = Map3DMesh()
+        var front = Map3DMesh(), words: [Map3DSign] = []
         let sides = walls.sorted(by: { $0.length > $1.length }).prefix(Map3DRealFacade.mostWalls)
         // Decision 1392: an old town's narrow fronts.
         let taiwanese = look.buildings == .taiwan
@@ -335,28 +358,42 @@ extension Map3DScene.Builder {
                 guard street.shops else { continue }
                 // Decision 1392: the unit's shop, whose fascia and sign are
                 // one shop's colours.
-                let shop = Map3DShopNames.shop(r(salt + 3)), board = Map3DColor.rgb(shop.board)
+                let shop = sheet.shop(r(salt + 3)), board = Map3DColor.rgb(shop.board)
+                let opens = Map3DRealFacade.ShopState.pick(r(salt + 41), lift: lift)
+                let shutter = taiwan ? opens == .shuttered : r(salt + 41) < Map3DRealFacade.shutterShare * (1 - lift)
+                // Decision 2388: whether its words hang, and until when
+                // they are lit: not at all behind its shutter.
+                let named = lift > 0 && street.height > 0 && r(salt + 46) < lift
+                let closes = named && !shutter ? sheet.closes(shop.picture, share: r(salt + 47)) : 0
+                let light = Map3DRealFacade.lightBand + (Map3DRealFacade.liftedLightBand - Map3DRealFacade.lightBand) * lift
+                if named { words += Self.quarterFascia(foot: foot, out: out, bay: unit.width, street: street, shop: shop, closes: closes) }
                 if taiwan {
                     Self.addShopfront(&front, foot: foot, along: along, out: out, bay: unit.width, street: street, board: board,
-                                      state: Map3DRealFacade.ShopState.pick(r(salt + 41)), look: r(salt + 42), doorAtEnd: r(salt + 45) < 0.5,
-                                      awning: r(salt + 43) < Map3DRealFacade.awningShare ? Map3DRealFacade.awning(r(salt + 44)) : nil)
+                                      state: opens, look: r(salt + 42), doorAtEnd: r(salt + 45) < 0.5,
+                                      awning: r(salt + 43) < Map3DRealFacade.awningShare ? Map3DRealFacade.awning(r(salt + 44)) : nil, light: light)
                 } else {
                     Self.addShopfront(&front, foot: foot, along: along, out: out, bay: unit.width, street: street, board: board,
-                                      shutter: r(salt + 41) < Map3DRealFacade.shutterShare, look: r(salt + 42))
+                                      shutter: shutter, look: r(salt + 42), light: light)
                 }
                 // §c.8: a blade sign at the unit's edge, 0.9–1.4 m out,
                 // 2–4.5 m tall from just over the ground floor.
                 // Decision 1392: or a square or round one on a bracket.
-                if street.height > 0, above > 0, r(salt) < Map3DRealFacade.signShare {
+                if street.height > 0, above > 0,
+                   r(salt) < Map3DRealFacade.signShare + (Map3DRealFacade.liftedSignShare - Map3DRealFacade.signShare) * lift {
                     let reach = 0.9 + 0.5 * r(salt + 1)
                     let tall = min(2 + 2.5 * r(salt + 2), height - street.height - 0.6)
                     let form = Map3DShopSignForm.pick(r(salt + 40))
                     let wallFoot = foot + along * (unit.width / 2 - 0.6) + Map3DPoint(0, street.height + 0.3, 0)
                     if form != .vertical, height - street.height - 0.3 >= Map3DShopSignForm.squareSide + 0.4 {
-                        Self.addShopSignBody(&front, form: form, wall: wallFoot, facing: out, board: board)
+                        let middle = Self.addShopSignBody(&front, form: form, wall: wallFoot, facing: out, board: board)
+                        if named { words += Self.shopSignFaces(form: form, middle: middle, facing: out, shop: shop, closes: closes) }
                     } else if tall >= 1.5 {
                         Self.addStub(&front, base: wallFoot + out * (reach / 2), out: out, depth: reach, width: 0.25, height: tall,
                                      top: Map3DPalette.tileWhite, side: board)
+                        if named {
+                            words += Self.bladeSigns(middle: wallFoot + out * (reach / 2) + Map3DPoint(0, tall / 2, 0), facing: out, depth: reach,
+                                                     height: tall, board: shop.board, word: shop.picture, closes: closes)
+                        }
                     }
                 }
             }
@@ -409,7 +446,8 @@ extension Map3DScene.Builder {
         let isMain = sides.first.map { side in
             state.facades.mainStreets.map { Self.facesStreet($0, middle: side.start + side.direction * (side.length / 2), normal: side.normal) } ?? false
         } ?? false
-        state.facades.facadeParts[key(of: centre), default: []].append((isMain ? r(999) / 2 : r(999), front))
+        // Decision 2388: and up to four times by a station's commerce.
+        state.facades.facadeParts[key(of: centre), default: []].append(((isMain ? r(999) / 2 : r(999)) / (1 + 3 * lift), front, words))
     }
 
     /// Decision 1392: a shopfront set back in its bay of the ground floor
@@ -422,7 +460,7 @@ extension Map3DScene.Builder {
     /// arcade's pillars stands from the pavement itself); along the window's
     /// top the warm light inside. 12 triangles (10 behind a shutter).
     static func addShopfront(_ mesh: inout Map3DMesh, foot: Map3DPoint, along: Map3DPoint, out: Map3DPoint, bay: Float, street: FrontStreetLevel,
-                             board: UInt32, shutter: Bool, look: Float) {
+                             board: UInt32, shutter: Bool, look: Float, light: Float = Map3DRealFacade.lightBand) {
         let fascia = Map3DRealFacade.fasciaHeight, step: Float = 0.12
         let opening = street.height - fascia - step
         guard opening >= 1.9, bay >= 2 else { return }
@@ -435,11 +473,11 @@ extension Map3DScene.Builder {
         let window = wide - 0.2, bottom = foot + out * 0.03 + Map3DPoint(0, step, 0)
         let paint = shutter ? Map3DPaint.bays(.shutter, bay: window, floors: 1)
             : Map3DPaint.bays(pick(Map3DSurface.shops, look), bay: window, floors: 1)
-        addWallPanel(&mesh, bottom: bottom, along: along, out: out, width: window, height: opening - (shutter ? 0 : 0.2),
+        addWallPanel(&mesh, bottom: bottom, along: along, out: out, width: window, height: opening - (shutter ? 0 : light),
                      color: shutter ? Map3DRealFacade.shutterGrey : Map3DRealFacade.shopInterior, paint: paint)
         guard !shutter else { return }
         let lit = mesh.vertices.count
-        addWallPanel(&mesh, bottom: bottom + Map3DPoint(0, opening - 0.2, 0), along: along, out: out, width: window, height: 0.2,
+        addWallPanel(&mesh, bottom: bottom + Map3DPoint(0, opening - light, 0), along: along, out: out, width: window, height: light,
                      color: Map3DRealFacade.shopLight, paint: nil)
         mesh.makeGlowing(from: lit)
     }
@@ -454,7 +492,8 @@ extension Map3DScene.Builder {
     /// fascia's foot, never lower than ``Map3DRealFacade/awningHeadroom``.
     /// At most 20 triangles.
     static func addShopfront(_ mesh: inout Map3DMesh, foot: Map3DPoint, along: Map3DPoint, out: Map3DPoint, bay: Float, street: FrontStreetLevel,
-                             board: UInt32, state: Map3DRealFacade.ShopState, look: Float, doorAtEnd: Bool, awning: UInt32?) {
+                             board: UInt32, state: Map3DRealFacade.ShopState, look: Float, doorAtEnd: Bool, awning: UInt32?,
+                             light: Float = Map3DRealFacade.lightBand) {
         let fascia = Map3DRealFacade.fasciaHeight, step: Float = 0.12
         let opening = street.height - fascia - step
         guard opening >= 1.9, bay >= 2 else { return }
@@ -471,7 +510,7 @@ extension Map3DScene.Builder {
                          paint: paint(.shutter, inner))
         } else {
             let door = inner - Map3DRealFacade.doorWidth >= Map3DRealFacade.leastWindow ? Map3DRealFacade.doorWidth : 0
-            let end: Float = doorAtEnd ? 1 : -1, window = inner - door, tall = opening - 0.2
+            let end: Float = doorAtEnd ? 1 : -1, window = inner - door, tall = opening - light
             let middle = foot + out * Map3DRealFacade.windowOut + along * (-end * door / 2) + Map3DPoint(0, step, 0)
             addWallPanel(&mesh, bottom: middle, along: along, out: out, width: window, height: tall, color: Map3DRealFacade.shopInterior,
                          paint: paint(pick(Map3DSurface.shops, look), window))
@@ -485,7 +524,7 @@ extension Map3DScene.Builder {
             }
             let lit = mesh.vertices.count
             addWallPanel(&mesh, bottom: middle + Map3DPoint(0, tall, 0), along: along, out: out, width: state == .dim ? window * 0.3 : window,
-                         height: state == .dim ? 0.12 : 0.2, color: Map3DRealFacade.shopLight, paint: nil)
+                         height: state == .dim ? 0.12 + (light - Map3DRealFacade.lightBand) / 2 : light, color: Map3DRealFacade.shopLight, paint: nil)
             mesh.makeGlowing(from: lit)
         }
         let high = street.height - fascia, low = high - Map3DRealFacade.awningDrop - Map3DRealFacade.awningEdge
@@ -512,12 +551,14 @@ extension Map3DScene.Builder {
     /// triangles.
     mutating func addFacadeParts() {
         for (key, parts) in state.facades.facadeParts {
-            var kept = Map3DMesh()
+            var kept = Map3DMesh(), words: [Map3DSign] = []
             for part in parts.sorted(by: { ($0.rank, $0.mesh.triangleCount) < ($1.rank, $1.mesh.triangleCount) }) {
                 guard kept.triangleCount + part.mesh.triangleCount <= Map3DRealFacade.chunkBudget else { continue }
                 kept.append(part.mesh)
+                words += part.signs
             }
             facadeMeshes[key, default: Map3DMesh()].append(kept)
+            if !words.isEmpty { signs[key, default: []] += words }
         }
         state.facades.facadeParts = [:]
         // Decision 817: the towers' reliefs, within their own budget.

@@ -773,7 +773,11 @@ final class Map3DMetalView: MTKView {
     private let paintLUTBuffer: MTLBuffer
     /// Decision 352: the signs' pipeline and their atlas; none where the
     /// shader or the picture does not load (the map is drawn without).
+    /// Decision 2388: the atlas is the scene's own (``Map3DScene/signSheet``),
+    /// one at a time, and none for a scene that hangs no signs.
     private var signDrawing: (pipeline: MTLRenderPipelineState, atlas: MTLTexture)?
+    private var signPipeline: MTLRenderPipelineState?
+    private var signPicture: String?
     /// Decision 617: the glows' pipelines (round the models' lights, round
     /// the signs), added to the picture, tested against the depth and
     /// writing none; none where they do not load (no glows are drawn).
@@ -1218,15 +1222,15 @@ final class Map3DMetalView: MTKView {
         #endif
         // Decision 352: the signs, four corners an instance, solid, tested
         // and written into the depth as the city is.
-        if let signVertex = library.makeFunction(name: "map3dSignVertex"), let signFragment = library.makeFunction(name: "map3dSignFragment"),
-           let atlas = makeSignAtlas(device: device, queue: queue) {
+        if let signVertex = library.makeFunction(name: "map3dSignVertex"), let signFragment = library.makeFunction(name: "map3dSignFragment") {
             let signs = MTLRenderPipelineDescriptor()
             signs.vertexFunction = signVertex
             signs.fragmentFunction = signFragment
             signs.colorAttachments[0].pixelFormat = .bgra8Unorm
             signs.depthAttachmentPixelFormat = .depth32Float
             signs.rasterSampleCount = samples
-            if let signPipeline = try? device.makeRenderPipelineState(descriptor: signs) { view.signDrawing = (signPipeline, atlas) }
+            // Decision 2388: their atlas with the scene (``useSigns(of:)``).
+            view.signPipeline = try? device.makeRenderPipelineState(descriptor: signs)
         }
         // Decision 617: the glows, added.
         if let glowVertex = library.makeFunction(name: "map3dGlowVertex"), let glowFragment = library.makeFunction(name: "map3dGlowFragment") {
@@ -2096,12 +2100,25 @@ final class Map3DMetalView: MTKView {
         return texture
     }
 
-    /// Decision 352: `Map3DSigns.png` with its first few mipmaps (to 128
-    /// pixels, a word's strip still 4 pixels high: smaller, the words
-    /// beside it would bleed in), or `nil` without the file.
-    private static func makeSignAtlas(device: MTLDevice, queue: MTLCommandQueue) -> MTLTexture? {
+    /// Decision 2388: draws `scene`'s signs from its own country's atlas.
+    /// The one before goes first, so the two never stand in memory together
+    /// (each some 22 MB); the same one stays.
+    private func useSigns(of scene: Map3DScene) {
+        let picture = scene.signSheet?.picture
+        guard picture != signPicture, let signPipeline, let device else { return }
+        signDrawing = nil
+        signPicture = picture
+        guard let picture, let atlas = Self.makeSignAtlas(picture, device: device, queue: queue) else { return }
+        signDrawing = (signPipeline, atlas)
+    }
+
+    /// Decision 352: the signs' atlas `picture` (``Map3DSignSheet/picture``)
+    /// with its first few mipmaps (to 128 pixels, a word's strip still 4
+    /// pixels high: smaller, the words beside it would bleed in), or `nil`
+    /// without the file.
+    private static func makeSignAtlas(_ picture: String, device: MTLDevice, queue: MTLCommandQueue) -> MTLTexture? {
         let side = Map3DSignAtlas.side
-        guard let url = Bundle.main.url(forResource: "Map3DSigns", withExtension: "png"),
+        guard let url = Bundle.main.url(forResource: picture, withExtension: "png"),
               let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
               image.width == side, image.height == side,
@@ -2461,6 +2478,7 @@ final class Map3DMetalView: MTKView {
             showStaged(scene, keeping: kept)
             return
         }
+        useSigns(of: scene)
         withoutMeshes = []
         sunSceneChanged = true
         openings = scene.trackCover.openings
@@ -2490,6 +2508,7 @@ final class Map3DMetalView: MTKView {
     /// never stand whole side by side, nor are 600 chunks' made in one
     /// turn of the main thread. Until a chunk's turn the old one is drawn.
     func showStaged(_ scene: Map3DScene, keeping kept: Set<Map3DStreaming.Key> = []) {
+        useSigns(of: scene)
         sunSceneChanged = true
         openings = scene.trackCover.openings
         staged.removeAll()

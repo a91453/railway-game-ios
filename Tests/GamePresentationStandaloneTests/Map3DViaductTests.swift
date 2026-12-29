@@ -144,4 +144,86 @@ final class Map3DViaductTests: XCTestCase {
         let mesh = builder.chunks().reduce(into: Map3DMesh()) { $0.append($1.mesh); $0.append($1.close) }
         XCTAssertTrue(mesh.vertices.contains { $0.y > 17 })
     }
+
+    /// Decision 2392: curved double tracks whose pier requests stagger by
+    /// 12.5–15 m along the line (crossing a 12 m spatial cell boundary) must
+    /// still merge into one shared pier instead of spawning 2× dense columns.
+    func testStaggeredCurvedPairMergesIntoOneSharedPierPastTwelveMetreCell() {
+        var requests: [Map3DViaducts.Pier] = []
+        // Metro (30 m span, reach 15 m): place track A at x = 12.1 + 30*k
+        // and track B staggered by -14.2 m (x = -2.1 + 30*k), 4 m apart in z.
+        // Previously cell(12.1)=1 and cell(-2.1)=-1 differed by dc=2 and missed!
+        for k in 0..<8 {
+            let xA: Float = 12.1 + Float(k) * 30
+            let xB: Float = xA - 14.2
+            requests.append(.init(top: Map3DPoint(xA, 10, 0), foot: 0, forward: Map3DPoint(1, 0, 0), kind: .viaduct, viaduct: .metro, piece: 0))
+            requests.append(.init(top: Map3DPoint(xB, 10, 4), foot: 0, forward: Map3DPoint(1, 0, 0), kind: .viaduct, viaduct: .metro, piece: 1))
+        }
+        let groups = Map3DViaducts.sharedPiers(of: requests)
+        XCTAssertEqual(groups.count, 8, "every staggered pair must merge into 1 shared pier (never 16)")
+        XCTAssertTrue(groups.allSatisfy { $0.count == 2 })
+
+        // High Speed Rail (35 m span, reach 17.5 m) staggered by 16.8 m.
+        var hsr: [Map3DViaducts.Pier] = []
+        for k in 0..<6 {
+            let xA: Float = 24.1 + Float(k) * 35
+            let xB: Float = xA - 16.8
+            hsr.append(.init(top: Map3DPoint(xA, 12, 0), foot: 0, forward: Map3DPoint(1, 0, 0), kind: .viaduct, viaduct: .highSpeed, piece: 0))
+            hsr.append(.init(top: Map3DPoint(xB, 12, 4.5), foot: 0, forward: Map3DPoint(1, 0, 0), kind: .viaduct, viaduct: .highSpeed, piece: 1))
+        }
+        let hsrGroups = Map3DViaducts.sharedPiers(of: hsr)
+        XCTAssertEqual(hsrGroups.count, 6)
+        XCTAssertTrue(hsrGroups.allSatisfy { $0.count == 2 })
+    }
+
+    /// Decision 2392: tall valley viaducts (e.g. 28 m Taoyuan Airport MRT in
+    /// Luzhu) transition smoothly to realistic long-span box-girder spacing
+    /// and sturdier piers while urban low viaducts (<= 15 m) remain exact.
+    func testTallValleyViaductUsesLongSpanAndSturdierPiersWhileUrbanStaysBase() throws {
+        // Urban <= 15 m stays exact base span & 1.0× pier scale.
+        XCTAssertEqual(Map3DViaduct.effectiveSpan(base: 30, railHeight: 12), 30, accuracy: 0.001)
+        XCTAssertEqual(Map3DViaduct.effectiveSpan(base: 32, railHeight: 15), 32, accuracy: 0.001)
+        XCTAssertEqual(Map3DViaduct.tallPierScale(columnHeight: 12), 1, accuracy: 0.001)
+
+        // Tall 28 m Luzhu valley metro viaduct transitions to ~49.5 m spans and wider columns.
+        let (tallMesh, tallRail, _) = try pair("mrt", apart: 34, height: 280)
+        let tallStanding = piers(tallMesh, under: tallRail + 16)
+        // Compute spans on a 400 m stretch at 28 m height (base ground + 28 m).
+        let feet = tallMesh.vertices.filter { $0.y < tallRail - 2 && abs($0.x) < 160 }.sorted { $0.x < $1.x }
+        var clusters: [[Map3DVertex]] = []
+        for foot in feet {
+            if let last = clusters.last?.last, foot.x - last.x < 6 { clusters[clusters.count - 1].append(foot) } else { clusters.append([foot]) }
+        }
+        let centers = clusters.map { c in (x: c.map(\.x).reduce(0, +) / Float(c.count), spanAcross: (c.map(\.z).max() ?? 0) - (c.map(\.z).min() ?? 0)) }
+            .filter { abs($0.x) < 145 }
+        XCTAssertGreaterThanOrEqual(centers.count, 4)
+        XCTAssertLessThanOrEqual(centers.count, 7, "tall 28 m viaduct must have far fewer piers than urban 30 m spacing (\(tallStanding.count))")
+        for (a, b) in zip(centers, centers.dropFirst()) {
+            XCTAssertGreaterThan(b.x - a.x, 44, "tall valley metro span widens past 44 m")
+            XCTAssertLessThan(b.x - a.x, 54)
+        }
+        for c in centers {
+            XCTAssertGreaterThan(c.spanAcross, 2.2, "tall 28 m metro column thickens past thin 1.8 m urban stilt")
+        }
+    }
+
+    /// Decision 2392: Wenhu Line (.rubber) and MRT/HSR (.slab/.thirdRail/.wiredMetro)
+    /// viaducts must NOT emit the legacy coplanar −0.20 m dark ballast strip on
+    /// top of their own trackSlab, preventing Z-fighting down the track centre.
+    func testNonBallastedViaductsWithOwnTrackSlabEmitZeroCoplanarBallastRibbon() {
+        let world = GameWorld.newGame()
+        for (viaduct, track) in [(Map3DViaduct.metro, Map3DTrackKind.rubber), (.metro, .thirdRail), (.metro, .wiredMetro), (.highSpeed, .slab)] {
+            var builder = Map3DScene.Builder(originX: 0, originY: 0, region: WorldRegion(bounds: world.bounds), world: world)
+            let railY: Float = 12
+            let line = stride(from: Float(0), through: 160, by: 16).map { Map3DPoint($0, railY, 100) }
+            builder.addTrackPiece(line, kind: .viaduct, viaduct: viaduct, track: track)
+            builder.addViaducts()
+            let nearVerts = builder.nearMeshes.values.flatMap(\.vertices)
+            let slabY = railY + Map3DTrackKind.slabTop
+            let darkAtSlabTop = nearVerts.filter { abs($0.y - slabY) < 0.005 && $0.color == Map3DPalette.ballast }
+            let ownSlabAtTop = nearVerts.filter { abs($0.y - slabY) < 0.005 && $0.color == Map3DTrackKind.slabColour }
+            XCTAssertTrue(darkAtSlabTop.isEmpty, "\(viaduct)/\(track): must emit 0 coplanar ballast vertices at y=\(slabY)")
+            XCTAssertFalse(ownSlabAtTop.isEmpty, "\(viaduct)/\(track): must still emit its own trackSlab at y=\(slabY)")
+        }
+    }
 }

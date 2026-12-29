@@ -98,9 +98,7 @@ final class Map3DCommercialKitTests: XCTestCase {
     /// Decision 1428: from farther the transit hub is its three studio
     /// buildings' far models (``Map3DCommercialPilot``) and nothing else of
     /// it, each where the scene stands it, on the scene's foot; the other
-    /// scenes have none. The far layer before a big station draws that
-    /// (``Map3DScene/Builder/commerceFarModels``,
-    /// `Map3DStationCommerceTests`).
+    /// scenes have none.
     func testTheTransitHubsFarModelIsTheStudioBuildingsFarModels() throws {
         let hub = try XCTUnwrap(Map3DCommercialKit.farModel(for: .stationTransitHub))
         XCTAssertEqual(hub.name, "commercial-example-stationTransitHub-far")

@@ -81,6 +81,11 @@
 ///
 /// Decision 2288 (2026-12-27), no signals under a viaduct's fork and no bus
 /// stops along a bridge: D7 2 → 0 in the sample and 9 → 3 in the whole audit.
+///
+/// Decision 2384 (2026-12-29), a viaduct on a hillside runs level rather than
+/// with the ground: D1 5 → 1 and D11 24 → 23 in the sample, D1 12 → 3 and
+/// D11 103 → 99 in the whole audit. D7 0 → 1 and 3 → 4: one prop at 天神
+/// stands 0.21 m under a road that now starts at its bridge's height.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -88,17 +93,17 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 5,
+        d1: 1,
         d2: 1,
         d3: 0,
         d4: 2,
         d5: 1,
         d6: 12,
-        d7: 0,
+        d7: 1,
         d8: 0,
         d9: 7,
         d10: 35,
-        d11: 24
+        d11: 23
     )
 
     /// Nightly `48492641199` on 2026-12-10 (`main`): D5 10 → 8, D6 20 → 19.
@@ -155,16 +160,16 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 12,
+        d1: 3,
         d2: 14,
         d3: 0,
         d4: 12,
         d5: 10,
         d6: 19,
-        d7: 3,
+        d7: 4,
         d8: 0,
         d9: 23,
         d10: 68,
-        d11: 103
+        d11: 99
     )
 }

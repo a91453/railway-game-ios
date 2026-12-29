@@ -383,6 +383,7 @@
 		EA2DB01D5B1C41355DD0FBD3 /* melody-clockwork-click.wav in Resources */ = {isa = PBXBuildFile; fileRef = 7EDC2FAF0F0FC83B4CCA299B /* melody-clockwork-click.wav */; };
 		EB5F149F1C5ED00E96A4BDB5 /* MiniMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81D550FDBEF9E69496D0BF4D /* MiniMapView.swift */; };
 		EBF4B51615CD5EA956ADD087 /* tra_station_class.json in Resources */ = {isa = PBXBuildFile; fileRef = F34F5FAD9996ED6204B4F23C /* tra_station_class.json */; };
+		ED3958BC9A1372BC1E7C460F /* Map3DSignsJapan.png in Resources */ = {isa = PBXBuildFile; fileRef = E0881486A696CE24E1E3F00A /* Map3DSignsJapan.png */; };
 		EF10C3282B343EA5EFF85035 /* melody-bell-90.wav in Resources */ = {isa = PBXBuildFile; fileRef = 94A10FDB557CEA8D02FE225F /* melody-bell-90.wav */; };
 		F07F758009A9A5A53D4F075F /* rain-steady.caf in Resources */ = {isa = PBXBuildFile; fileRef = EC04F05461D58759373672F0 /* rain-steady.caf */; };
 		F199B5397675D4313FDF2279 /* real_buses_HsinchuCounty.json in Resources */ = {isa = PBXBuildFile; fileRef = D129610F8191026E87FF4557 /* real_buses_HsinchuCounty.json */; };
@@ -791,6 +792,7 @@
 		DF4ECEF39653EB84A83986DA /* run-motor-power-09.caf */ = {isa = PBXFileReference; path = "run-motor-power-09.caf"; sourceTree = "<group>"; };
 		DF53C2E1CD8814F61A774072 /* garbage-truck.caf */ = {isa = PBXFileReference; path = "garbage-truck.caf"; sourceTree = "<group>"; };
 		DF79937B71C73C05EB0285FF /* PerformanceMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceMenu.swift; sourceTree = "<group>"; };
+		E0881486A696CE24E1E3F00A /* Map3DSignsJapan.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Map3DSignsJapan.png; sourceTree = "<group>"; };
 		E2038D64EB91D02F90FE6716 /* ntdlrt.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ntdlrt.json; sourceTree = "<group>"; };
 		E28390FC7EE0974B5F944298 /* kenney-ui-cancel.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "kenney-ui-cancel.wav"; sourceTree = "<group>"; };
 		E4631B47557CC9944903820E /* refused.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = refused.wav; sourceTree = "<group>"; };
@@ -1152,6 +1154,7 @@
 			isa = PBXGroup;
 			children = (
 				782C96DBD713D96F9EADF2EE /* Map3DSigns.png */,
+				E0881486A696CE24E1E3F00A /* Map3DSignsJapan.png */,
 				70170091E76358BF8886BB8E /* Map3DSurfaces.png */,
 			);
 			path = Map3D;
@@ -1532,6 +1535,7 @@
 				D7C2F05C8F97660E0404A588 /* Localizable.xcstrings in Resources */,
 				16B0D432E289EB83ED89A745 /* MIT-notices.txt in Resources */,
 				47D1900E3FE4045E389BE121 /* Map3DSigns.png in Resources */,
+				ED3958BC9A1372BC1E7C460F /* Map3DSignsJapan.png in Resources */,
 				47D7D11A0F4705BFD3BE7E6A /* Map3DSurfaces.png in Resources */,
 				68C5B44129E827A4E417FB63 /* MapLibre-iOS-LICENSE.md in Resources */,
 				D9A96F6DD6A7A5B69078119E /* NotoSans-OFL.txt in Resources */,
