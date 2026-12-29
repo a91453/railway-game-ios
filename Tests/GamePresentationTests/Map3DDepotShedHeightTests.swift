@@ -116,11 +116,8 @@ final class Map3DDepotShedHeightTests: XCTestCase {
         for (ids, start) in [(["fksubway:K", "fksubway:H", "fksubway:N"], 0), (["kyushushinkansen:KS"], 0),
                              (["kumamotocity:A", "kumamotocity:B"], 2)] {
             let session = try FukuokaRailwaysTests.fukuoka(start: start, balance: Money(1_000_000_000_000))
-            if ids.count > 1 {
-                try TimetableCheckupAllBoughtTests.buyTogether(ids, in: session)
-            } else {
-                _ = TimetableCheckupAllBoughtTests.buy(Set(ids), in: session)
-            }
+            // Decision 1058: the Nanakuma Line is sold separately.
+            try TimetableCheckupAllBoughtTests.buyAsSold(ids, in: session)
             text += " \(ids.joined(separator: " "))\n"
             try report(session)
         }

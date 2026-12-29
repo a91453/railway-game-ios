@@ -68,7 +68,8 @@ struct Map3DArchBridgeDeck: Sendable {
     /// not read from the drawn ground.
     var foot: Float?
 
-    static let all = [Map3DGuanduBridge.deck, Map3DTrussBridge.xiluo.line, Map3DPengwanBridge.deck]
+    static let all = [Map3DGuanduBridge.deck, Map3DTrussBridge.xiluo.line, Map3DPengwanBridge.deck,
+                      Map3DHKCrossBayLink.deck]
 
     /// How far the road's top stands over the model's deck, metres: as
     /// decision 873's deck between 淡江大橋's carriageways keeps under it.

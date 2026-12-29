@@ -25,7 +25,7 @@ enum Map3DRovaniemiChurch {
         // Its upright windows; the cross, the ball under it and the clocks'
         // hands shine as the cross did before (decision 2242).
         glass: [0], glowing: [10],
-        encoded: Map3DRovaniemiChurchMesh.encoded,
+        source: .packed(Map3DRovaniemiChurchMesh.self),
         // The church itself, as OpenStreetMap has it.
         replaces: [(-2.40, 1.47)],
         size: (55.06, 28.91, 57.00))

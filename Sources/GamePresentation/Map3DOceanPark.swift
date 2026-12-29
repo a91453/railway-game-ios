@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/hk-ocean-park-landmarks-2026-11/revision-1`;
 // lessons in `docs/studio/lessons/hk-ocean-park-landmarks.md`), placed where
 // OpenStreetMap maps them and written here by `tools/landmarks/glb_to_swift.py`
-// (``encoded``). The cable car's towers, rope and moving cabins are drawn by
+// (M3MP). The cable car's towers, rope and moving cabins are drawn by
 // ``Map3DOceanParkCableway``; the wheel's ring turns (``Map3DOceanParkWheelRotor``).
 
 import Map3DMeshData
@@ -73,7 +73,7 @@ enum Map3DOceanParkTower {
         // OSM way 92241278 (the tower's round base station).
         latitude: 22.2336703, longitude: 114.1703929,
         palette: palette,
-        glass: [3], floodlit: [6], glowing: [1], encoded: encoded,
+        glass: [3], floodlit: [6], glowing: [1], source: .packed(Map3DOceanParkTowerMesh.self),
         // The 15.6 m round base, 72 m to the antenna's tip.
         size: (15.60, 15.60, 72.00))
 }
@@ -93,7 +93,7 @@ enum Map3DOceanParkAquarium {
         // (`--turn 126`).
         latitude: 22.2458626, longitude: 114.1746654,
         palette: palette,
-        floodlit: [2], encoded: encoded,
+        floodlit: [2], source: .packed(Map3DOceanParkAquariumMesh.self),
         // 70 m by 50 m turned 126°, 30 m to the egg's top.
         size: (81.60, 86.02, 30.00))
 }
@@ -120,7 +120,7 @@ enum Map3DOceanParkCoaster {
         // its middle (decision 913's sink).
         sink: 21.94,
         palette: palette,
-        floodlit: [0], encoded: encoded,
+        floodlit: [0], source: .packed(Map3DOceanParkCoasterMesh.self),
         // 160.23 m by 65.12 m turned 91°, 34 m to the top of the track
         // on level ground; 60.73 m from its lowest foot on the slope.
         size: (64.74, 160.15, 60.73))
@@ -189,7 +189,7 @@ enum Map3DOceanParkCableStationLower {
         // east up the hill (`--turn -16`).
         latitude: 22.2464683, longitude: 114.1764632,
         palette: palette,
-        glass: [2], floodlit: [4], encoded: encoded,
+        glass: [2], floodlit: [4], source: .packed(Map3DOceanParkCableStationLowerMesh.self),
         // 40 m by 20 m turned 16° clockwise, 12 m to the plant rooms.
         size: (43.96, 30.26, 12.00))
 }
@@ -202,15 +202,9 @@ enum Map3DOceanParkCableStationUpper {
         // The middle between OSM's two cable lines' upper ends.
         latitude: 22.2336701, longitude: 114.1724903,
         palette: Map3DOceanParkCableStationLower.palette,
-        glass: [2], floodlit: [4], encoded: encoded,
+        glass: [2], floodlit: [4], source: .packed(Map3DOceanParkCableStationUpperMesh.self),
         size: (43.96, 30.26, 12.00))
 }
-
-/// The cable car's cabin and tower (the studio's `hk-ocean-park-gondola`
-/// and `hk-ocean-park-cable-tower`), written by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): drawn each frame by
-/// ``Map3DOceanParkCableway``.
-enum Map3DOceanParkCableCar {}
 
 /// The Ferris wheel's ring and its cabins (the studio's `wheel` node, about
 /// its axle, split by `tools/landmarks/ocean_park_wheel_parts.py`:
@@ -223,36 +217,12 @@ enum Map3DOceanParkWheelRotor {
     ]
 }
 
-extension Map3DOceanParkAquarium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkAquariumMesh.encoded }
-}
-
-extension Map3DOceanParkCableCar {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableCarMesh.encoded }
-}
-
-extension Map3DOceanParkCableStationLower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableStationLowerMesh.encoded }
-}
-
-extension Map3DOceanParkCableStationUpper {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCableStationUpperMesh.encoded }
-}
-
-extension Map3DOceanParkCoaster {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkCoasterMesh.encoded }
-}
-
-extension Map3DOceanParkTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkTowerMesh.encoded }
-}
-
 extension Map3DOceanParkWheel {
     static var farStand: String { Map3DMeshData.Map3DOceanParkWheelFarMesh.farStand }
     static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkWheelMesh.encoded }
 }
 
 extension Map3DOceanParkWheelRotor {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkWheelRotorMesh.encoded }
+    static let encoded = Map3DOceanParkWheelRotorMesh.encoded
     static var cabins: [(colour: String, east: Float, north: Float, up: Float)] { Map3DMeshData.Map3DOceanParkWheelRotorMesh.cabins }
 }

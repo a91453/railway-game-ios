@@ -43,7 +43,7 @@ enum Map3DHKCoastalDefence {
         ],
         // paneSky: the halls' windows.
         glass: [17],
-        encoded: encoded,
+        source: .packed(Map3DHKCoastalDefenceMesh.self),
         // A house east of the fort that is not of it.
         keeps: [(east: 99.8, north: -34.3)],
         size: (186.36, 185.79, 61.57),
@@ -87,8 +87,4 @@ enum Map3DHKCoastalDefence {
             }
         }
     }()
-}
-
-extension Map3DHKCoastalDefence {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKCoastalDefenceMesh.encoded }
 }

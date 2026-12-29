@@ -8,7 +8,7 @@
 // #875; lessons in `docs/studio/lessons/hk-landmarks-west-kowloon-coliseum.md`),
 // turned 6.0° anticlockwise (aligned with Austin Road West and the sculpted atrium
 // spine) and written here by `tools/landmarks/glb_to_swift.py --centre --turn 6.0`
-// (``encoded``).
+// (M3MP).
 
 import Map3DMeshData
 
@@ -33,7 +33,7 @@ enum Map3DHKWestKowloonStation {
         latitude: 22.3040822, longitude: 114.1656011,
         palette: palette,
         glass: [4, 5], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DHKWestKowloonStationMesh.self),
         // LANDMARK-PLINTH: the station plaza is level with Austin Road West,
         // while the Copernicus DEM captures the 2011–2015 open-cut excavation
         // pit (-14 m) under the footprint; stand on the surrounding street
@@ -41,8 +41,4 @@ enum Map3DHKWestKowloonStation {
         plinth: Map3DPalette.concrete,
         // 96.00 m by 200.00 m turned 6.0° anticlockwise, 27.00 m to the south V-wing tip.
         size: (105.13, 203.06, 27.00))
-}
-
-extension Map3DHKWestKowloonStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKWestKowloonStationMesh.encoded }
 }

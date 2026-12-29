@@ -17,7 +17,7 @@ import Map3DMeshData
 // building's outline, its approach or its forecourt, none on a road,
 // path, building or water OpenStreetMap has, at most 30 m out from the
 // building. Each is written by `tools/landmarks/glb_to_swift.py --turn 0
-// --centre --raise <its depth>` (``encoded``) and registered on its own
+// --centre --raise <its depth>` and registered on its own
 // middle, beside its building's registration; it lies on the map's ground
 // tree by tree (``Map3DLandmarkRegistration/drapes``).
 
@@ -52,7 +52,7 @@ enum Map3DYutokuInariGrove {
         // Its banks 1.42 m under the ground at the shrine's posts.
         sink: 1.42,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DYutokuInariGroveMesh.self),
         // 46.7 m by 87.2 m; 44.95 m to the tallest crown over the 1.42 m
         // below.
         size: (46.70, 87.19, 46.37),
@@ -72,7 +72,7 @@ enum Map3DOitaUsaJinguGrove {
         // below the ground at the shrine's middle.
         sink: 17.04,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DOitaUsaJinguGroveMesh.self),
         // 85.0 m by 77.7 m; 10.1 m to the tallest crown over the 17.04 m
         // below.
         size: (85.01, 77.70, 27.13),
@@ -157,7 +157,7 @@ enum Map3DYamaguchiRurikojiPagodaGrove {
         // below the ground at the pagoda.
         sink: 1.45,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DYamaguchiRurikojiPagodaGroveMesh.self),
         // 73.8 m by 43.9 m; 31.4 m to the tallest crown over the 1.45 m
         // below.
         size: (73.84, 43.92, 32.84),
@@ -178,7 +178,7 @@ enum Map3DKaratsuCastleGrove {
         // below the ground at the keep.
         sink: 15.50,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DKaratsuCastleGroveMesh.self),
         // 69.1 m by 87.0 m; 11.8 m to the tallest crown over the 15.50 m
         // below.
         size: (69.05, 87.03, 27.26),
@@ -201,7 +201,7 @@ enum Map3DMunakataTaishaGrove {
         // below the ground at the halls.
         sink: 2.25,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DMunakataTaishaGroveMesh.self),
         // 78.5 m by 66.1 m; 17.9 m to the tallest crown over the 2.25 m
         // below.
         size: (78.49, 66.08, 20.13),
@@ -486,28 +486,8 @@ extension Map3DCienPagodaGrove {
     static var encoded: [String: String] { Map3DMeshData.Map3DCienPagodaGroveMesh.encoded }
 }
 
-extension Map3DKaratsuCastleGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaratsuCastleGroveMesh.encoded }
-}
-
-extension Map3DMunakataTaishaGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMunakataTaishaGroveMesh.encoded }
-}
-
-extension Map3DOitaUsaJinguGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOitaUsaJinguGroveMesh.encoded }
-}
-
 extension Map3DWenwuMainHallGrove {
     static var encoded: [String: String] { Map3DMeshData.Map3DWenwuMainHallGroveMesh.encoded }
-}
-
-extension Map3DYamaguchiRurikojiPagodaGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiRurikojiPagodaGroveMesh.encoded }
-}
-
-extension Map3DYutokuInariGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYutokuInariGroveMesh.encoded }
 }
 
 extension Map3DZhinanTempleGrove {

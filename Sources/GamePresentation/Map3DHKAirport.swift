@@ -57,7 +57,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1EastHallMesh.encoded,
+        source: .packed(Map3DHKAirportT1EastHallMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 195.70, north: 190.61), (east: -25.19, north: 181.53), (east: 166.91, north: 42.98), (east: -70.14, north: -28.68)],
         // Decision 1033: the rectangle round it turned 20° west of north,
@@ -85,7 +85,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1NorthWingMesh.encoded,
+        source: .packed(Map3DHKAirportT1NorthWingMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 100.44, north: 137.02), (east: 46.09, north: -48.30)],
         size: (194.15, 322.02, 33.35))
@@ -108,7 +108,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1SouthWingMesh.encoded,
+        source: .packed(Map3DHKAirportT1SouthWingMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 12.47, north: 40.51)],
         size: (144.43, 261.40, 33.35))
@@ -131,7 +131,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1SpineMesh.encoded,
+        source: .packed(Map3DHKAirportT1SpineMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 133.40, north: 112.73), (east: -9.48, north: -14.17)],
         size: (570.00, 342.59, 31.37))
@@ -154,7 +154,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1NorthWestWingMesh.encoded,
+        source: .packed(Map3DHKAirportT1NorthWestWingMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 79.28, north: -73.85)],
         size: (560.02, 266.82, 31.75))
@@ -177,7 +177,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportT1SouthWestWingMesh.encoded,
+        source: .packed(Map3DHKAirportT1SouthWestWingMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 45.14, north: 48.90)],
         size: (294.83, 496.52, 31.75))
@@ -201,7 +201,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 3],
-        encoded: Map3DMeshData.Map3DHKAirportNorthSatelliteMesh.encoded,
+        source: .packed(Map3DHKAirportNorthSatelliteMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: -53.61, north: 103.58), (east: 9.58, north: 54.48), (east: 100.97, north: -128.07)],
         size: (268.62, 359.58, 43.30))
@@ -225,7 +225,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 4],
-        encoded: Map3DMeshData.Map3DHKAirportMidfieldNorthMesh.encoded,
+        source: .packed(Map3DHKAirportMidfieldNorthMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: 24.08, north: -148.22)],
         size: (284.60, 408.08, 27.50))
@@ -249,7 +249,7 @@ enum Map3DHKAirport {
         ],
         // commPanelGlass, paneSky.
         glass: [0, 4],
-        encoded: Map3DMeshData.Map3DHKAirportMidfieldSouthMesh.encoded,
+        source: .packed(Map3DHKAirportMidfieldSouthMesh.self),
         size: (235.96, 260.25, 24.90))
 
     /// The control tower (its cab's roof 93.15 m up) and the six-storey technical block beside it.
@@ -270,7 +270,7 @@ enum Map3DHKAirport {
         ],
         // gymGreen, taipeiTempleRidgeGreen.
         glass: [1, 3],
-        encoded: Map3DMeshData.Map3DHKAirportControlTowerMesh.encoded,
+        source: .packed(Map3DHKAirportControlTowerMesh.self),
         // The Lands Department outlines it stands in the place of that reach beyond it.
         replaces: [(east: -7.77, north: -14.68)],
         size: (51.86, 88.75, 93.15))

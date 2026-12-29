@@ -80,15 +80,17 @@ final class Map3DFollowTests: XCTestCase {
     }
 
     /// The camera turns after the train 2 % of the way a 60th of a second,
-    /// the shorter way round; twice as far on a 30-frame screen, no more
-    /// for a longer pause; at once when asked.
+    /// the shorter way round; twice as far on a 30-frame screen, four times
+    /// on a 15-frame one and no more for a longer pause; at once when asked.
     func testTheCameraTurnsAfterTheTrainSlowly() {
         let front = head(x: 0, z: 0, heading: 0.5)
         let start = Map3DCamera(heading: 0, viewport: (390, 844))
         let follow = Map3DFollow(train: train)
         XCTAssertEqual(follow.camera(following: front, from: start, elapsed: 1 / 60).heading, 0.01, accuracy: 0.0001)
         XCTAssertEqual(Map3DFollow.headingShare(elapsed: 1 / 30), 1 - 0.98 * 0.98, accuracy: 0.0001)
-        XCTAssertEqual(Map3DFollow.headingShare(elapsed: 5), Map3DFollow.headingShare(elapsed: 1 / 30), "at most two frames")
+        // Decision 2421: up to four frames' worth, 15 a second.
+        XCTAssertEqual(Map3DFollow.headingShare(elapsed: 1 / 15), 1 - 0.98 * 0.98 * 0.98 * 0.98, accuracy: 0.0001)
+        XCTAssertEqual(Map3DFollow.headingShare(elapsed: 5), Map3DFollow.headingShare(elapsed: 1 / 15), "at most four frames")
         XCTAssertEqual(follow.camera(following: front, from: start, elapsed: 1 / 60, turnsAtOnce: true).heading, 0.5, accuracy: 0.0001)
         // Across south: from just west of it to just east, through it.
         let south = head(x: 0, z: 0, heading: -3.1)

@@ -12,7 +12,7 @@
 // mesh, only an east footbridge) (the private assets repository's
 // `game-art-previews/docs/art/hk-resort-station-2026-12/revision-1`,
 // #1129). Written here by `tools/landmarks/glb_to_swift.py --turn 0`
-// (``encoded``, without `--centre`) so the model stays centred on OSM
+// (M3MP, without `--centre`) so the model stays centred on OSM
 // way 112659018's verified anchor (22.3153919, 114.0451412).
 // Decision 1187 (decision 1110 §7: neutral geographic/railway naming only).
 
@@ -43,7 +43,7 @@ enum Map3DHKResortStation {
         // `canopyGlass` vertical window faces (|n.z| < 0.7) on the north-east
         // wing draw as night-lit glazing; sloped roof skylights stay plain sky glass.
         glass: [3],
-        encoded: encoded,
+        source: .packed(Map3DHKResortStationMesh.self),
         // Decision 1020: a station landmark, so the branch line's tracks and
         // platform run through the open north corridor both before and after
         // the line is acquired, while the game's generic station house and
@@ -58,8 +58,4 @@ enum Map3DHKResortStation {
         plinth: Map3DPalette.limestoneWarm,
         // 84.80 m east–west by 35.40 m north–south, 15.50 m tall.
         size: (84.80, 35.40, 15.50))
-}
-
-extension Map3DHKResortStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortStationMesh.encoded }
 }

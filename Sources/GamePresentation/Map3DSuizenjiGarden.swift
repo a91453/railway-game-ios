@@ -35,7 +35,7 @@ enum Map3DSuizenjiShrine {
             Map3DPalette.slateRoofTile, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.tunnelLining,
         ],
         floodlit: [3, 9],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiShrineMesh.self),
         // The small three-storey house 1.5 m east of its office.
         keeps: [(28.1, 3.6)],
         size: (48.94, 70.37, 12.04),
@@ -115,7 +115,7 @@ enum Map3DSuizenjiTeahouse {
             Map3DPalette.timber, Map3DPalette.trunk,
         ],
         floodlit: [3],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiTeahouseMesh.self),
         // The house 3 m south-west of it.
         keeps: [(-4.1, -11.5)],
         size: (13.94, 16.20, 11.52))
@@ -132,7 +132,7 @@ enum Map3DSuizenjiFujiMound {
         palette: [
             Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.park,
         ],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiFujiMoundMesh.self),
         size: (33.80, 37.40, 9.44))
 }
 
@@ -151,7 +151,7 @@ enum Map3DSuizenjiNohStage {
             Map3DPalette.timber, Map3DPalette.trunk,
         ],
         floodlit: [4, 10],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiNohStageMesh.self),
         // The house 2 m south of the dressing rooms.
         keeps: [(7.0, -11.1)],
         size: (24.50, 17.79, 10.64))
@@ -167,7 +167,7 @@ enum Map3DSuizenjiWestBridge {
         palette: [
             Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved,
         ],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiWestBridgeMesh.self),
         size: (10.18, 4.08, 3.28))
 }
 
@@ -181,30 +181,6 @@ enum Map3DSuizenjiEastBridge {
         palette: [
             Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved,
         ],
-        encoded: encoded,
+        source: .packed(Map3DSuizenjiEastBridgeMesh.self),
         size: (8.56, 4.60, 3.28))
-}
-
-extension Map3DSuizenjiEastBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiEastBridgeMesh.encoded }
-}
-
-extension Map3DSuizenjiFujiMound {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiFujiMoundMesh.encoded }
-}
-
-extension Map3DSuizenjiNohStage {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiNohStageMesh.encoded }
-}
-
-extension Map3DSuizenjiShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiShrineMesh.encoded }
-}
-
-extension Map3DSuizenjiTeahouse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiTeahouseMesh.encoded }
-}
-
-extension Map3DSuizenjiWestBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSuizenjiWestBridgeMesh.encoded }
 }

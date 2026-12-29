@@ -77,6 +77,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // seawall (`Map3DDecision2390LandmarksTests`).
         "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
         "tw-landmark-gaomei-wetlands",
+        // Decision 2396: the same measure of four more: the Blue House in Wan
+        // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
+        // middle, where the hill begins behind it, inside its walls; Hong
+        // Kong's Heritage Museum (3 m) up to 0.83 m, 2.6 m under every floor;
+        // Miyazaki Shrine (`sink` 3 m) up to 1.00 m, 0.25 m under its paving;
+        // Kasuga Taisha up to 5.46 m, where its courts climb the hill, cut
+        // away along them by its `terraces`
+        // (`Map3DDecision2396LandmarksTests`).
+        "hk-landmark-blue-house-wanchai", "hk-landmark-hk-heritage-museum", "jp-landmark-miyazaki-jingu", "jp-landmark-kasuga-taisha",
         // Decision 2300: measured here before its ground is laid: the map
         // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
         // and none of it is over its floors

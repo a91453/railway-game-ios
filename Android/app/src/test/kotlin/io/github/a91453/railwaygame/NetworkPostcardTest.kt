@@ -340,6 +340,7 @@ class NetworkPostcardTest {
     fun aCardWithNoLineHasNoDiagramToTellOf() {
         assertNull(build().mapLabel)
         assertEquals("路線圖", build(full).mapLabel)
+        assertEquals("the other map (decision 2413)", listOf("Map", "地理圖", "地図"), listOf(ENGLISH, TRADITIONAL_CHINESE, JAPANESE).map { buildNetworkPostcardModel(full, it, PostcardMapStyle.GEOGRAPHIC).mapLabel })
         assertFalse("the picture sent along shows it", "路線圖" in build(full).shareCaption())
     }
 

@@ -14,7 +14,7 @@
 // `docs/studio/lessons/hk-xiqu-centre.md`), turned 4.4° anticlockwise so its
 // local +X axis aligns to its real 85.6° ENE Canton Road / Austin Road West
 // bearing and written here by
-// `tools/landmarks/glb_to_swift.py --turn 4.4 --centre` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --turn 4.4 --centre` (M3MP).
 // Decision 1837.
 
 import Map3DMeshData
@@ -43,7 +43,7 @@ enum Map3DHKXiquCentre {
         latitude: 22.3021579, longitude: 114.1672137,
         palette: palette,
         glass: [4, 5], floodlit: [2, 6],
-        encoded: encoded,
+        source: .packed(Map3DHKXiquCentreMesh.self),
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~1.68 m across the 92.88 × 72.90 m footprint (5.10–6.78 m across the
         // West Kowloon excavation dip up to Canton Road). Stand the theatre
@@ -53,8 +53,4 @@ enum Map3DHKXiquCentre {
         // 92.88 m by 72.90 m turned 4.4° anticlockwise (bearing 85.6° ENE),
         // 40.00 m to the stepped roof plant top.
         size: (92.80, 76.89, 40.00))
-}
-
-extension Map3DHKXiquCentre {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKXiquCentreMesh.encoded }
 }

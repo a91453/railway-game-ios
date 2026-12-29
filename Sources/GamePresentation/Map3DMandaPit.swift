@@ -9,7 +9,7 @@
 // lessons in `docs/studio/lessons/jp-manda-pit.md`), its origin the
 // shaft (node 2517094468), its +x toward the winding house (19.9°), and
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn 70.1
-// --raise 1.5` (``encoded``): raised by the 1.5 m its footings reach
+// --raise 1.5`: raised by the 1.5 m its footings reach
 // into the ground, which ``registration``'s `sink` lowers again.
 
 import Map3DMeshData
@@ -34,13 +34,9 @@ enum Map3DMandaPit {
         sink: 1.5,
         palette: palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DMandaPitMesh.self),
         // Its outline (an L, 32.26 m by 21.33 m at most) turned 70.1°;
         // the headframe's mast 18.9 m up, its footings 1.5 m under the
         // ground.
         size: (23.52, 35.87, 20.40))
-}
-
-extension Map3DMandaPit {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMandaPitMesh.encoded }
 }

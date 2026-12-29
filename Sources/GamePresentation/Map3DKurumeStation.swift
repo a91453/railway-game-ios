@@ -18,7 +18,7 @@
 // corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kurume-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-kurume.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (without `--centre`)
 // so the model stays aligned to the PLATEAU origin (33.3205899, 130.5014194).
 // Decision 1197.
 
@@ -58,7 +58,7 @@ enum Map3DKurumeStation {
         // `windowPane` faces are strictly vertical (|n.z| < 0.05) and draw as
         // night-lit curtain glazing on both arched entrances and Shinkansen halls.
         glass: [12],
-        encoded: encoded,
+        source: .packed(Map3DKurumeStationMesh.self),
         // Decision 1020: an elevated station landmark whose Shinkansen viaduct
         // deck sits at 9.90 m, platforms 11/12 at 11.20 m (below the 11.5 - 0.30 m
         // clearance floor when stretched onto Kyushu Shinkansen's drawn viaduct),
@@ -68,8 +68,4 @@ enum Map3DKurumeStation {
         station: Map3DStationLandmark(railHeight: 11.5),
         // 118.52 m east–west by 210.53 m north–south, 23.37 m tall.
         size: (118.52, 210.53, 23.37))
-}
-
-extension Map3DKurumeStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKurumeStationMesh.encoded }
 }

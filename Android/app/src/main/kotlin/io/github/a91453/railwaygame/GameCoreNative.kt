@@ -102,6 +102,9 @@ object GameCoreNative {
         vertices: ByteBuffer, indices: ByteBuffer,
     ): Boolean
 
+    /** Decision 2403: the tunnels round there, which the mesh leaves out, as [Tunnels3D.of] reads them. */
+    @JvmStatic external fun tunnels3D(world: Long, centerX: Float, centerZ: Float, radius: Float): FloatArray?
+
     /**
      * Decision 2289: the station landmarks standing on the drawn land ([StationLandmark.pack]),
      * in place of those told before: [sceneMeshCounts] then leaves out what they take the place
