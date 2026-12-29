@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bring a model of the owner's earlier version (SwiftRailMac,
+"""Bring a model of the owner's earlier version (its
 `assets/models/item_<hash>.glb`) into the game as one of its own: the
 game draws no textures, so the texture each face wears becomes geometry
 in the game's colours (decision 922).

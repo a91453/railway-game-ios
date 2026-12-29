@@ -30,8 +30,8 @@
 ## 量法（release，約 30 分鐘建置）
 
 ```sh
-swift build -c release -Xswiftc -enable-testing --build-tests --scratch-path /home/user/rel-build
-B=/home/user/rel-build/release/GamePresentationTests-test-runner
+swift build -c release -Xswiftc -enable-testing --build-tests --scratch-path /tmp/rel-build
+B=/tmp/rel-build/release/GamePresentationTests-test-runner
 TIMETABLE_CHECKUP=1 TIMETABLE_CHECKUP_ONLY='thsr_sched:THSR simple' $B GamePresentationTests.TimetableCheckupFullTests/testTaiwanMetroLines   # 約 1 小時
 TIMETABLE_CHECKUP=1 TIMETABLE_CHECKUP_ONLY='thsr_sched:THSR realistic' $B GamePresentationTests.TimetableCheckupFullTests/testTaiwanMetroLines # 約 25 分
 DEPOT_RETURN_REPORT=1 DEPOT_RETURN_ONLY=thsr DEPOT_RETURN_SIMPLE=1 DEPOT_RETURN_CONTROLLED=1 $B GamePresentationTests.DepotReturnReportTests/testTheHighSpeedRail  # 約 1 小時，列出沒發的班

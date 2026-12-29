@@ -16,7 +16,7 @@
 
 ## 還留下什麼
 
-1. **京急新1000形改用精細版重轉**（要 Mac）：舊版 `~/SwiftRailMac/assets/models/item_54af03fae6….glb`（車頭）與 `item_a78b3de843….glb`（中間車）。雲端找不到備份。
+1. **京急新1000形改用精細版重轉**（要 Mac）：舊版 `<舊版資料夾>/assets/models/item_54af03fae6….glb`（車頭）與 `item_a78b3de843….glb`（中間車）。雲端找不到備份。
    - 第一步：在 Mac 把兩個 GLB 與縮圖推到素材庫 -2 `game-art-previews/docs/art/old-port-keikyu-new1000-2026-11/old-version/`（照 `old-port-japan-modern-station-2026-11/README.md` 的表記大小與 SHA-256）。
    - 再照 `tools/texture-palette/`（`cut_faces.py`、`to_swift.py`）重轉成 `Map3DRedCommuterMesh.swift` 的 `encodedCab`、`encodedMiddle`：中間車改用 `a78b3de843`，不再拿車頭後半鏡像。顏色照決策 891 的色票。
    - 改了網格要重算 `Map3DModelPackLockTests` 的摘要；`Map3DTrainSetTests`、`Map3DModelTests` 的 `set-redCommuter-*` 名稱不用改。

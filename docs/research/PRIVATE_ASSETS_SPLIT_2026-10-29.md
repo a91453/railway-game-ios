@@ -193,8 +193,8 @@ GamePresentation 全部 7.0 MB，其中 Map3D 開頭的 2.8 MB。
 - 雲端 session 用 `add_repo` 掛上 `a91453/railway-game-data-private`（需要作者讓 Claude GitHub App 也裝到這個私庫，第 4 節）。然後跑：
 
   ```sh
-  git clone --depth 1 https://github.com/a91453/railway-game-data-private /home/user/railway-game-data-private
-  tools/private-assets/fetch.sh --from /home/user/railway-game-data-private   # 檢查 lock 的 SHA、疊回
+  git clone --depth 1 https://github.com/a91453/railway-game-data-private ../railway-game-data-private
+  tools/private-assets/fetch.sh --from ../railway-game-data-private   # 檢查 lock 的 SHA、疊回
   ```
 
 - `.claude/hooks/session-start.sh` 加一段：私庫的資料夾在的話就自動疊回；不在的話印一行提示，不擋 session。

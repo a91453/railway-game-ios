@@ -22,7 +22,7 @@
 
 - 模擬器「DEVICE-C iPhone 17 Pro」（上一個對話建的），裡面裝著 main 的 Debug 版與實機備份來的六筆存檔。可以刪。
 - worktree `.claude/worktrees/device-c-perf-far`（`claude/perf-far`，上一個對話開的）。
-- 手機備份 `~/RailwayGameDeviceBackups/2026-11-13-before-device-c/`；手機上裝的是 main `726da5f` 的開發簽章 Release 版。
+- 手機備份 `<手機備份資料夾>/2026-11-13-before-device-c/`；手機上裝的是 main `726da5f` 的開發簽章 Release 版。
 
 ## UNVERIFIED
 

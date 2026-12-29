@@ -39,7 +39,7 @@
 
 - 手機上現在裝的是量測版（main + #2116 + #2098 + 本機量測開關，開發簽名 Release，版號 9709），不是 `726da5f`；六筆存檔沒動。要回到正式的版本就裝 TestFlight 的。
 - 沿用 DEVICE-C 留下的模擬器「DEVICE-C iPhone 17 Pro」（515E3DDD…），裡面現在裝的是量測版的 Debug 版；`autosave.json` 被換成存檔 A（原本的六筆存檔沒動）。
-- 存檔來源：`~/RailwayGameDeviceBackups/2026-11-13-before-device-c/`（B 是 `save-2026-11-12 120131.json`，A 是 `save-2026-11-12 203909.json`）。
+- 存檔來源：`<手機備份資料夾>/2026-11-13-before-device-c/`（B 是 `save-2026-11-12 120131.json`，A 是 `save-2026-11-12 203909.json`）。
 
 ## UNVERIFIED
 

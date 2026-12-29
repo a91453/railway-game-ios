@@ -3,7 +3,7 @@
 - 派工：遊戲規劃第 65 任（2026-11-13），雲端 thread session，分支 `claude/project-thread-3r2lp3`。
 - 決策 726（`docs/decisions/726.md`）。存檔版本、golden、fixtures、GameCore：不動。
 - 做了：`tools/hk-map/build_hk_ground_grids.py`；地圖包加 `heights.dat`、`water.json`、`terrain.pmtiles`；香港開局讀香港自己的高度與水域、開局有地面；2D 地圖的香港山影；`DataSourceCredits` 的「香港的地形」；`HongKongGroundTests`，`HongKongMapTests` 的香港局改成站在地面上。
-- 資料在作者 Mac 的 `~/Developer/hk-ground-downloads/`（`hk_dtm.zip`、`hong_kong.pbf`）。雲端連 `static.csdi.gov.hk`、`osmtoday.com` 都 403。
+- 資料在作者 Mac 的 `<開發資料夾>/hk-ground-downloads/`（`hk_dtm.zip`、`hong_kong.pbf`）。雲端連 `static.csdi.gov.hk`、`osmtoday.com` 都 403。
 
 ## UNVERIFIED
 

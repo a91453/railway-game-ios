@@ -5,16 +5,16 @@ import Map3DMeshData
 // Decision 791: Hong Kong's landmark towers on its 3D map. Their shapes
 // are the Lands Department's surveyed models (3D Visualisation Map,
 // non-textured individualised models), cut down and painted by the local
-// studio in Blender (`a91453/railway-assets-private`,
+// studio in Blender (the author's studio asset library,
 // `game-art-previews/docs/art/hk-landmarks-2026-11/revision-11/`);
 // `tools/landmarks/glb_to_swift.py --legacy hongkong` writes them into
 // `Map3DHongKongLandmarkMeshes.swift`. Decision 793 adds the bank
 // headquarters at 1 Queen's Road Central, which the studio made again
-// (and fixed in 793's later note: `railway-assets-private-2`,
+// (and fixed in 793's later note: the same library,
 // `hk-landmark-hsbc-fix-2026-12/revision-2/`);
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
 // curved roofs rebuilt piece by piece from the surveyed one (fixed in
-// 798's later note: `railway-assets-private-2`,
+// 798's later note: the same library,
 // `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision 1339 replaces
 // the other eight's meshes with the studio's repaired round
 // (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; five of

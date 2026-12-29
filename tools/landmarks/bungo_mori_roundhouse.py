@@ -3,7 +3,7 @@
 Oita, 1934) and its turntable, from the owner's earlier version bent onto
 OpenStreetMap's outline and coloured from photographs.
 
-The owner's earlier version (SwiftRailMac) has a roundhouse, 扇形機関庫
+The owner's earlier version has a roundhouse, 扇形機関庫
 (`item_0b7296fe8458392569167aac.glb`: seven bays of 22.5 degrees, a closed
 room at each end, five open stalls, a smokejack on each bay, its walls,
 windows and roof drawn on two textures) and a turntable's red girder bridge
@@ -38,7 +38,7 @@ red oxide, a grey pit floor and gravel tracks (Wikimedia Commons
 photographs, CC BY-SA, listed in the decision).
 
     python3 -I tools/landmarks/bungo_mori_roundhouse.py \\
-        --old ~/SwiftRailMac/assets/models --out /tmp/bm
+        --old OLD_VERSION/assets/models --out /tmp/bm
     python3 -I tools/landmarks/glb_to_swift.py --enum Map3DBungoMoriRoundhouse \\
         --materials wall,opening,roof,stack,oxide,glass,gravel \\
         --source "tools/landmarks/bungo_mori_roundhouse.py" \\

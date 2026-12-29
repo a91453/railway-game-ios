@@ -100,6 +100,7 @@ object DataSourceCreditsCatalog {
     const val MAPLIBRE_URL = "https://github.com/maplibre/maplibre-native"
     const val FILAMENT_URL = "https://github.com/google/filament"
     const val NOTO_SANS_URL = "https://notofonts.github.io"
+    const val EARCUT_URL = "https://github.com/mapbox/earcut"
     const val ANDROIDX_URL = "https://developer.android.com/jetpack/androidx"
     const val SWIFT_URL = "https://www.swift.org"
     const val LLVM_URL = "https://llvm.org"
@@ -157,12 +158,15 @@ object DataSourceCreditsCatalog {
     /** Decision 1957: the three MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
     val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York", "licenses/MIT-notices.txt")
 
+    /** Decision 2381: Map3DRealGroundEngine's Earcut is a port of it; the iOS app's file (decision 1799), copied in by the build. */
+    val EARCUT_ISC = BundledLicense("earcutIsc", "ISC License (earcut)", "licenses/earcut-ISC.txt")
+
     /** The copyright lines of [MIT_NOTICES], word for word. */
     private const val MIT_COPYRIGHTS =
         "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob"
 
     /** Every licence text the app carries, each once. */
-    val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION, MIT_NOTICES)
+    val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION, MIT_NOTICES, EARCUT_ISC)
 
     private fun link(en: String, zh: String, ja: String, url: String) = CreditLink(CreditText(en, zh, ja), url)
 
@@ -596,6 +600,23 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("Slop New York"), SLOP_NEW_YORK_URL),
                 ),
                 listOf(MIT_NOTICES),
+            ),
+            // Decision 2381: iOS's map3DGround without puff, which this app does not carry.
+            DataSourceCreditEntry(
+                "earcut",
+                CreditText("earcut"),
+                CreditText(
+                    "Lays the base map's roads, rivers, woods and parks on the 3D map's ground.",
+                    "把底圖的道路、河川、森林與公園鋪在 3D 地圖的地面上。",
+                    "ベースマップの道路、川、森、公園を 3D 地図の地面に敷きます。",
+                ),
+                CreditText(
+                    "Copyright (c) 2016, Mapbox, under the ISC License. Altered from the original.",
+                    "Copyright (c) 2016, Mapbox，依 ISC 授權使用。經過修改。",
+                    "Copyright (c) 2016, Mapbox、ISC License に基づき利用。改変しています。",
+                ),
+                listOf(CreditLink(CreditText("earcut"), EARCUT_URL)),
+                listOf(EARCUT_ISC),
             ),
         ),
     )
