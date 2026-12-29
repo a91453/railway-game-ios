@@ -159,6 +159,19 @@ val horizonHeights = tasks.register<Exec>("horizonHeights") {
     commandLine(listOf("python3", "-I", tool.path, target.path) + grids.map { (region, file) -> "$region=${file.path}" })
 }
 
+// Decision 2376: the letters of the trains' lit destination signs, from the one copy of the
+// station boards' in the repository. Needs python3, nothing else.
+val glyphAssets = layout.buildDirectory.dir("generated/boardGlyphs").get().asFile
+val boardGlyphs = tasks.register<Exec>("boardGlyphs") {
+    val tool = rootDir.resolve("glyphs/pack_board_glyphs.py")
+    val source = repository.resolve("Sources/GamePresentation/Map3DBoardGlyphsData.swift")
+    val target = glyphAssets.resolve("glyphs/board_glyphs.bin")
+    inputs.files(source, tool)
+    outputs.file(target)
+    doFirst { target.parentFile.mkdirs() }
+    commandLine("python3", "-I", tool.path, source.path, target.path)
+}
+
 // GameCore and the Swift runtime, built by tools/android-probe/build-jnilibs.sh.
 val jniLibs = file("src/main/jniLibs")
 val checkJniLibs = tasks.register("checkJniLibs") {
@@ -285,6 +298,7 @@ android {
             assets.directories.add(placeAssets.path)
             assets.directories.add(populationAssets.path)
             assets.directories.add(horizonAssets.path)
+            assets.directories.add(glyphAssets.path)
         }
     }
     androidResources {
@@ -581,7 +595,7 @@ val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, horizonHeights, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, horizonHeights, boardGlyphs, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -643,6 +657,11 @@ tasks.withType<Test>().configureEach {
         // Decision 2371: Map3DHorizonKeeperTest reads these, and Hong Kong's as it was before it was packed.
         fileTree(horizonAssets) { include("horizon/*.bin") },
         repository.resolve("RailwayGameApp/Resources/MapPacks/hongkong/heights.dat"),
+        // Decision 2376: TrainBoardGlyphFileTest reads this, and the Swift source it is packed from
+        // (above); TrainBoardAnchorsTest the trains as they are drawn.
+        glyphAssets.resolve("glyphs/board_glyphs.bin"),
+        rootDir.resolve("glyphs/pack_board_glyphs.py"),
+        "src/main/assets/scene3d/taipei_pack.m3da",
         // Decision 2291: AndroidRealLineSourceTest buys real lines from these.
         fileTree(repository.resolve("RailwayGameApp/Resources/RealRailways")) { include("*.json", "*.geojson") },
         fileTree(repository.resolve("RailwayGameApp/Resources/MapPacks")) {

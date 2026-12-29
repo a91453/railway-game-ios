@@ -348,6 +348,11 @@ class GameSession internal constructor(
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
+    /** Decision 2376: what the lit destination signs of the 3D map's drawn trains say, by the train's number; read once a second. */
+    private val _trainBoards = MutableStateFlow<Map<Long, TrainBoardSays>>(emptyMap())
+    internal val trainBoards: StateFlow<Map<Long, TrainBoardSays>> = _trainBoards
+    /** The GameCore thread's own; before [loop]. */
+    private val trainBoardDirectory = TrainBoardDirectory()
     /**
      * Decision 1962: each train on the track's service, by the train's number
      * ([TrainServiceDirectory]); read only while a screen collects it.
@@ -1133,6 +1138,8 @@ class GameSession internal constructor(
         // Decision 1421: one just begun, or a save read back; its trains' lines are asked anew.
         unsaved.worldOpened(fresh)
         if (trainLineDirectory.clear()) _trainLines.value = emptyMap()
+        trainBoardDirectory.clear()
+        _trainBoards.value = emptyMap()
         trainLinesDue = true
         if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
         onTimeTrainLook.clear()
@@ -1355,6 +1362,8 @@ class GameSession internal constructor(
                     _lineOnTime.value = onTimeTrainLook.look(trains3d, safe3d, latenessOfTrain)
                 }
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
+                    if (operationalDirty) trainBoardDirectory.clear()
+                    readTrainBoards(ctx, trainLineBuf)
                     val includeCatalog = operationalDirty
                     operationalDirty = false
                     telemetryTicks = 0
@@ -1636,6 +1645,22 @@ class GameSession internal constructor(
             )
         }
         return LineBadge.withAutomaticCodes(lines)
+    }
+
+    /** Decision 2376: none while the 3D map draws no train. */
+    private fun readTrainBoards(ctx: LoopContext, buffer: DoubleArray) {
+        val trainIds = carPoseTrainIds
+        val regionId = _region.value?.regionId
+        _trainBoards.value = if (trainIds.isEmpty()) emptyMap() else trainBoardDirectory.read(
+            trainIds = trainIds,
+            region = RegionalBasemapMap.of(regionId),
+            lines = _lines.value,
+            stations = ctx.stations,
+            // Read anew once they are in, as the passport is: whoever asks first has them read.
+            real = realStations?.stations(regionId) { enqueueCommand(::readPassport) },
+            trainOf = { id -> TrainFollowState.fromFields(buffer, GameCoreNative.trainFollow(ctx.world, id, buffer)) },
+            stopsOf = { line -> GameCoreNative.lineStops(ctx.world, line) },
+        )
     }
 
     private fun readLineDetail(world: Long, summary: LineSummary): LineDetail {
