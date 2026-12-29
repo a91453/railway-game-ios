@@ -189,7 +189,7 @@ class DriveMotionAndClosureEnginesTest {
     fun swiftSourcesMatchPortedLocks() {
         val locks = mapOf(
             "ManualDrive.swift" to "8402c1b0b66597bf79e244189032b2f9465176303ba1dde72e2cbb6efce758d4",
-            "RealTrainMotion.swift" to "1b098a2caf6ffe8ecc69a9edec1e3602c55bfcf48b8f736a7e20eac9abea149c",
+            "RealTrainMotion.swift" to "58b56bafb9a4790284159dc2466c9c727bb89a9d6866868433c78e93c9176c47",
             "TrackClosureImpact.swift" to "d22de8c97f09c90b08d088c994ce0055687429dcdab1b0e85ca6de7bddc35112",
         )
         for ((file, expected) in locks) {
