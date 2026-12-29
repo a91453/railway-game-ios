@@ -31,11 +31,7 @@ enum Map3DNangangStation {
     /// `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "tw-station-nangang" + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DNangangStationMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
     }
-}
-
-extension Map3DNangangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNangangStationMesh.encoded }
 }

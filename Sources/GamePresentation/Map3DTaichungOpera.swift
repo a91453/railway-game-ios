@@ -9,7 +9,7 @@ import Map3DMeshData
 /// fountain's way 889455387, ODbL), its heights read from photographs, and
 /// it is written here by `tools/landmarks/glb_to_swift.py --turn 0
 /// --raise 0.25 --centre --slope=0.0097,0.0085 --feet-deeper 1`
-/// (``encoded``).
+/// (`Map3DTaichungOperaMesh`).
 enum Map3DTaichungOpera {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-taichung-opera", map: "taiwan",
@@ -30,12 +30,8 @@ enum Map3DTaichungOpera {
                   Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.terrazzo, Map3DPalette.platform,
                   Map3DPalette.officeWalls[2], Map3DPalette.water],
         glass: [2], floodlit: [0], glowing: [6],
-        encoded: encoded,
+        source: .packed(Map3DTaichungOperaMesh.self),
         // The turned building and its plaza; the stage tower 36.5 m
         // over its ground floor.
         size: (167.69, 158.77, 39.20))
-}
-
-extension Map3DTaichungOpera {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOperaMesh.encoded }
 }

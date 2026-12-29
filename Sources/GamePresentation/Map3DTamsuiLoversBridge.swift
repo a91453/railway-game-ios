@@ -33,7 +33,7 @@ enum Map3DTamsuiLoversBridge {
         // Lit at night (decision 2242): the tower, the cables and the white
         // edges of the walkway, dark itself.
         floodlit: [0],
-        encoded: Map3DTamsuiLoversBridgeMesh.encoded,
+        source: .packed(Map3DTamsuiLoversBridgeMesh.self),
         // The boardwalk's shops, whose roof its southern stairs come down to.
         keeps: [(-19.36, -96.85)],
         size: (42.70, 180.89, 52.00),

@@ -10,7 +10,7 @@ import Map3DMeshData
 /// Affairs' "臺北市宗教建築 3D 模型庫" (https://data.gov.tw/dataset/121136, Open
 /// Government Data License v1.0; 111003.kmz; no mesh of theirs in it), and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 6
-/// --centre --slope 0,0 --feet-deeper 0.5` (``encoded``). A registered
+/// --centre --slope 0,0 --feet-deeper 0.5` (`Map3DHuijiTempleMesh`). A registered
 /// landmark (decision 895).
 enum Map3DHuijiTemple {
     /// roofTerracotta, ridgeRed, ridgeGreen, ridgeGold, columnDeep,
@@ -35,14 +35,10 @@ enum Map3DHuijiTemple {
         sink: 5,
         palette: palette,
         floodlit: [3, 4], glowing: [12],
-        encoded: encoded,
+        source: .packed(Map3DHuijiTempleMesh.self),
         // The small building 6 m off the front corner of its terrace, in
         // the same 4 m squares as its plan.
         keeps: [(15.82, -22.62)],
         // 13.20 m over the top of its terrace.
         size: (47.92, 55.00, 19.70))
-}
-
-extension Map3DHuijiTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHuijiTempleMesh.encoded }
 }

@@ -30,7 +30,7 @@ enum Map3DHoutongRuisanCoalPlant {
         // The two rows of windows in its gable; lit at night (decision 2242)
         // with the white letters over them.
         glass: [4], floodlit: [11],
-        encoded: Map3DHoutongRuisanCoalPlantMesh.encoded,
+        source: .packed(Map3DHoutongRuisanCoalPlantMesh.self),
         // The four houses beside it, by their OpenStreetMap ways: 196959309,
         // 196959310, 196628883 and, at the bridge's far end, 1087099289.
         keeps: [(22.82, 58.18), (-15.73, 64.17), (25.66, 22.80), (24.81, -75.86)],

@@ -908,8 +908,7 @@ enum Map3DHualienCanopy {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "station-hualien-canopy" + (far ? "-far" : "")
-        guard let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHualienCanopyMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette,
                                             lamps: [lamp], perMetre: 100)
     }
@@ -950,8 +949,4 @@ extension StationKitBuilder {
         }
         mesh.append(Map3DMesh(vertices: vertices, indices: indices))
     }
-}
-
-extension Map3DHualienCanopy {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHualienCanopyMesh.encoded }
 }

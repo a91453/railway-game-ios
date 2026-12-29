@@ -8,7 +8,7 @@ import Map3DMeshData
 /// 1387946573 and the fifteen round it, ODbL), its heights read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py --turn 0
 /// --raise 0.25 --centre --slope=0.0025,-0.0033 --feet-deeper 0.5`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DHsinchuCityGodTempleMesh`). A registered landmark (decision 895).
 enum Map3DHsinchuCityGodTemple {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-hsinchu-city-god-temple", map: "taiwan",
@@ -24,14 +24,10 @@ enum Map3DHsinchuCityGodTemple {
                   Map3DPalette.portal, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.paneSky, Map3DPalette.gold, Map3DPalette.trainRed],
         floodlit: [4, 13, 14],
-        encoded: encoded,
+        source: .packed(Map3DHsinchuCityGodTempleMesh.self),
         // The shops along its south side, in the same 4 m squares as its
         // plan.
         keeps: [(-6.3, -21.7), (-26.6, -16.8), (32.2, -27.4)],
         // 12.05 m over the street.
         size: (71.03, 52.45, 13.01))
-}
-
-extension Map3DHsinchuCityGodTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHsinchuCityGodTempleMesh.encoded }
 }

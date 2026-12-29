@@ -8,7 +8,7 @@ import Map3DMeshData
 /// roof comes down in the middle of its long south side. Its plan is
 /// OpenStreetMap's (way 203360692, ODbL), its long side bearing 110°, and it
 /// is written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25`
-/// (``encoded``).
+/// (`Map3DWeiwuyingMesh`).
 enum Map3DWeiwuying {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-weiwuying", map: "taiwan",
@@ -19,7 +19,7 @@ enum Map3DWeiwuying {
         palette: [Map3DPalette.ground, Map3DPalette.tankSteel, Map3DPalette.concrete, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.park, Map3DPalette.terrazzo, Map3DPalette.tunnelLamp],
         glass: [3], floodlit: [6], glowing: [7],
-        encoded: encoded,
+        source: .packed(Map3DWeiwuyingMesh.self),
         // The map's ground is near level under it, but for its edges, up to
         // 1.1 m lower: on its highest, over a base of its paving's concrete.
         plinth: Map3DPalette.concrete,
@@ -33,8 +33,4 @@ extension Map3DPalette {
     /// depot's doors): the dark glass the depots, the street's shops and
     /// the old models already wrote for themselves, now the palette's.
     static let shadedGlass = Map3DColor.rgb(0x26313D)
-}
-
-extension Map3DWeiwuying {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWeiwuyingMesh.encoded }
 }

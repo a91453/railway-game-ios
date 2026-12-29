@@ -10,7 +10,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outlines (ways 209580573
 /// and 1298790522, ODbL), its heights read from photographs, and written here
 /// by `tools/landmarks/glb_to_swift.py --turn 0 --raise 1.50 --centre`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DTaipeiEastGateMesh`). A registered landmark (decision 895).
 enum Map3DTaipeiEastGate {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-east-gate", map: "taiwan",
@@ -26,11 +26,7 @@ enum Map3DTaipeiEastGate {
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.tunnelLining,
                   Map3DPalette.park],
         floodlit: [1, 2, 7],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiEastGateMesh.self),
         // 15.54 m over the street, to the tails of the ridge's dragons.
         size: (29.40, 29.25, 17.04))
-}
-
-extension Map3DTaipeiEastGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiEastGateMesh.encoded }
 }

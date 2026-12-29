@@ -8,7 +8,7 @@ import Map3DMeshData
 /// its two whitewashed houses. (The model before had the fort on the west.)
 /// Its plan is OpenStreetMap's (relation 3986680, ODbL), its heights read from
 /// photographs, and it is written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``; decision 1974 has the command).
+/// (`Map3DFortSanDomingoMesh`; decision 1974 has the command).
 enum Map3DFortSanDomingo {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-fort-san-domingo", map: "taiwan",
@@ -28,11 +28,7 @@ enum Map3DFortSanDomingo {
                   Map3DPalette.ground, Map3DPalette.railTop, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.embankment],
         glass: [12], floodlit: [3, 6], glowing: [0],
-        encoded: encoded,
+        source: .packed(Map3DFortSanDomingoMesh.self),
         // 21.3 m over its floor, to the top of the flagpole.
         size: (30.59, 27.06, 25.30))
-}
-
-extension Map3DFortSanDomingo {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFortSanDomingoMesh.encoded }
 }
