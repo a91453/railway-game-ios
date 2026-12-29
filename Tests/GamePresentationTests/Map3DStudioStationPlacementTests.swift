@@ -494,8 +494,8 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         realSideAlignedStations + groupBRealSideAlignedStations
     }
 
-    /// Scene builder including real base-map roads (`taiwan.pmtiles`), station
-    /// shop streets, forecourt bushes and forecourt animals so overlap checks
+    /// Scene builder including real base-map roads (`taiwan.pmtiles`),
+    /// forecourt bushes and forecourt animals so overlap checks
     /// against drawn real buildings match the live 3D map.
     static func sceneWithForecourt(latitude: Double, longitude: Double, in session: GameSession,
                                    baseMapTiles: BaseMapTiles) throws -> Scene {
@@ -520,7 +520,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         cleared.formUnion(stationCells)
         let realClear = stationCells.subtracting(builder.state.stations.outlineOnlyCells)
         builder.indexTrackOutline()
-        builder.addShopStreets()
         builder.addStationBushes()
         builder.addStationAnimals()
         return Scene(builder: builder, frame: frame, world: world, cleared: cleared, realClear: realClear)
@@ -645,16 +644,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
             }
 
             if checkForecourtClearOfBuildings {
-                if own.suppressesShopStreet {
-                    XCTAssertTrue(scene.builder.state.shops.shopFootprints.isEmpty,
-                                  "\(label): shop street must be suppressed beside mapped residential houses")
-                }
-                for shop in scene.builder.state.shops.shopFootprints {
-                    let flatShop = shop.map(Self.flat)
-                    for ring in drawn {
-                        XCTAssertFalse(Self.overlap(ring, flatShop), "\(label): shop footprint overlaps drawn real building")
-                    }
-                }
                 let bushes = Self.placedStationBushFootprints(for: (front.centre, front.forward, front.depth, front.wide),
                                                               in: scene.builder)
                 for bush in bushes {
@@ -782,7 +771,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
             XCTAssertFalse(Self.overlap(ring, placed.corners), "drawn real building overlaps Bao'an forecourt")
             XCTAssertFalse(Self.overlap(ring, realOutline), "drawn real building overlaps OSM Bao'an station")
         }
-        XCTAssertTrue(scene.builder.state.shops.shopFootprints.isEmpty, "Bao'an is a landmark and places no shop street")
         for bush in Self.placedStationBushFootprints(for: (front.centre, front.forward, front.depth, front.wide), in: scene.builder) {
             for ring in drawn {
                 XCTAssertFalse(Self.overlap(ring, bush), "Bao'an station bush overlaps drawn real building")

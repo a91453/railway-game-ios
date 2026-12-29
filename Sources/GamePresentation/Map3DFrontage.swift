@@ -716,7 +716,7 @@ extension Map3DScene.Builder {
         if !far {
             blades += Self.addFrontDetail(&mesh, close: &closeDetail, front: middle + front * (depth / 2), facing: front, width: width,
                                 groundFloor: groundFloor, upper: upper, floors: Int(floors), wall: wall,
-                                balconies: balconies, sign: shops, arcade: arcade, r: r)
+                                balconies: balconies, sign: shops, arcade: arcade, sheet: look.buildings.signs, r: r)
             mesh.addBox(base: middle + Map3DPoint(0, height, 0), forward: front, length: depth, width: width - 0.1,
                         height: 0.7, top: roof, side: Map3DColor.shaded(wall, 0.95),
                         topPaint: Self.roofing, frontPaint: Self.plaster, flankPaint: Self.plaster)

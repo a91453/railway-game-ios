@@ -428,6 +428,8 @@ extension Map3DLandmarkRegistry {
         Map3DGinkakuji.registration,
         Map3DHeianShrine.registration,
         Map3DNanzenjiAqueduct.registration,
+        Map3DKongobuji.registration,
+        Map3DIshiyamadera.registration,
         Map3DTaichungAirport.registration,
         Map3DCaowudaoMall.registration,
         Map3DTaichungEastTwinMall.registration,

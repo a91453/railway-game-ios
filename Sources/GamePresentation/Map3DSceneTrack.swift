@@ -411,8 +411,10 @@ extension Map3DScene.Builder {
         case .viaduct, .bridge:
             // Decision 407: drawn with the rest (addViaducts()).
             let grounds = line.map { openGround(x: $0.x, z: $0.z) }
+            let terrainGrounds = line.map { drawnGround(x: $0.x, z: $0.z) }
             addDeckShadow(line, grounds: grounds, width: viaduct.look(over: kind).deckWidth)
-            state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along)
+            state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along, hasTrackSlab: track != .ballast,
+                                        terrainGrounds: terrainGrounds)
             // Decision 1400: a clear night lends the overhead map only near one.
             markRaisedDeck(along: line)
             // Decision 964: an embedded track's paving on the deck.

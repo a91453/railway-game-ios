@@ -121,7 +121,8 @@ extension Map3DScene.Builder {
                 guard out <= join.reach else { return nil }
                 return join.height - join.grade * max(0, out - join.plateau) - roadGround(at: q, onDeck: false)
             case .piece(let number):
-                return pieceRise(result, piece: number, at: q)
+                // Decision 2384: over the road's bed, as an end's.
+                return pieceRise(result, piece: number, at: q, ground: roadGround(at: q, onDeck: false))
             }
         }
         // Its surface's segments (a line, half its width) near `q`.
@@ -255,7 +256,7 @@ extension Map3DScene.Builder {
                                     let piece = result.pieces[number]
                                     guard Map3DRoadBridges.nearest(q, piece.points[index - 1], piece.points[index]).distance <= Double(piece.kind.width(ramp: false)) / 2
                                     else { continue }
-                                    let over = pieceRise(result, piece: number, at: q)
+                                    let over = pieceRise(result, piece: number, at: q, ground: roadGround(at: q, onDeck: false))
                                     // Only a deck over it: one under it (a bridge at the
                                     // ground's height it runs on to) is passed over.
                                     guard over - r > 0.5, over - r < Map3DRoadBridges.underDeck else { continue }
