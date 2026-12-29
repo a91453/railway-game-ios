@@ -7,7 +7,7 @@ import Map3DMeshData
 /// local studio on OpenStreetMap's outline (relation 9272690, ODbL), its
 /// shape read from photographs, its height the architects' association's,
 /// and written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre
-/// --slope 0,0 --feet-deeper 2` (``encoded``). Decision 895: a registered landmark.
+/// --slope 0,0 --feet-deeper 2` (`Map3DTainanArtMuseum2Mesh`). Decision 895: a registered landmark.
 enum Map3DTainanArtMuseum2 {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-tainan-art-museum-2", map: "taiwan",
@@ -24,11 +24,7 @@ enum Map3DTainanArtMuseum2 {
                   Map3DPalette.paneSky, Map3DPalette.slateRoofTile, Map3DPalette.concreteWalls[1], Map3DPalette.crown,
                   Map3DPalette.trunk, Map3DPalette.park],
         glass: [4], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DTainanArtMuseum2Mesh.self),
         // 30 m over its ground floor, its foot 2.25 m under it.
         size: (137.15, 121.39, 32.25))
-}
-
-extension Map3DTainanArtMuseum2 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanArtMuseum2Mesh.encoded }
 }

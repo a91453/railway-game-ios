@@ -9,7 +9,7 @@ import Map3DMeshData
 /// and paths, and what is left of the fort's walls. Its plan is
 /// OpenStreetMap's (way 158995081 and those in it, ODbL), its heights read
 /// from photographs, and it is written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``; decision 2189 has the
+/// `tools/landmarks/glb_to_swift.py` (`Map3DChihkanTowerMesh`; decision 2189 has the
 /// command).
 enum Map3DChihkanTower {
     static let registration = Map3DLandmarkRegistration(
@@ -30,7 +30,7 @@ enum Map3DChihkanTower {
                   Map3DPalette.paved, Map3DPalette.rail, Map3DPalette.redBrick, Map3DPalette.signBracket,
                   Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.water],
         floodlit: [8, 12],
-        encoded: encoded,
+        source: .packed(Map3DChihkanTowerMesh.self),
         // The hall of the temple next door (OpenStreetMap way 561994812) and
         // the canopy before it (way 1382572619), 3 and 4 m from its northern
         // wall, in the same 4 m squares as its plan.
@@ -40,8 +40,4 @@ enum Map3DChihkanTower {
         // The base map has the precinct and what lies east of it as one
         // park, and the map put a playground across its wall.
         clearsProps: true)
-}
-
-extension Map3DChihkanTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChihkanTowerMesh.encoded }
 }

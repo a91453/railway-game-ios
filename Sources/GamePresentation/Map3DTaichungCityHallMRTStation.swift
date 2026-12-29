@@ -26,7 +26,7 @@ enum Map3DTaichungCityHallMRTStation {
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terrazzo],
         // paneSky: upright panes only. At night the waves are lit.
         glass: [6], floodlit: [13],
-        encoded: Map3DTaichungCityHallMRTStationMesh.encoded,
+        source: .packed(Map3DTaichungCityHallMRTStationMesh.self),
         station: Map3DStationLandmark(railHeight: 11.8, suppressesPlatforms: .all, keepsBelow: 1.6, maxShift: 0,
                                       ownsPlatforms: true, middle: (-0.015, -0.005)),
         // Four neighbours closer than 6 m that it does not touch.

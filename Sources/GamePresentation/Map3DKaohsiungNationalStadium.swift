@@ -8,7 +8,7 @@ import Map3DMeshData
 /// end. The stadium of `EventVenueCatalog`'s `tw18`. Modelled by the local
 /// studio on OpenStreetMap's outlines (ODbL), its shape read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``; decision 1961 has the command). Decision 895: a registered
+/// (`Map3DKaohsiungNationalStadiumMesh`; decision 1961 has the command). Decision 895: a registered
 /// landmark.
 enum Map3DKaohsiungNationalStadium {
     static let registration = Map3DLandmarkRegistration(
@@ -29,11 +29,7 @@ enum Map3DKaohsiungNationalStadium {
                   Map3DPalette.water, Map3DPalette.embankment, Map3DPalette.hallRoofs[3], Map3DPalette.heritageBrick,
                   Map3DPalette.trainRed],
         floodlit: [1, 8],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungNationalStadiumMesh.self),
         // 35 m over the street.
         size: (346.55, 369.71, 36.25))
-}
-
-extension Map3DKaohsiungNationalStadium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungNationalStadiumMesh.encoded }
 }

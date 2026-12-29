@@ -11,7 +11,7 @@ import Map3DMeshData
 /// outlines (ways 111991261 and 303296097) and tracks (ODbL), the Ministry
 /// of the Interior's heights and photographs, with no lettering, and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 4`
-/// (``encoded``): its feet reach 4 m under its floor, which is level with
+/// (`Map3DZuoyingStationMesh`): its feet reach 4 m under its floor, which is level with
 /// its rails. The game's rails run up to 2.6 m over the ground there, so the
 /// feet are seen, in the stone every landmark's foot is drawn in and not
 /// the ballast the studio gave what it took to be underground.
@@ -29,14 +29,10 @@ enum Map3DZuoyingStation {
         // paneSkyWindow: the rooms' windows. The skylights and the glazed
         // ends over the tracks are the paneSky before it, not lit.
         glass: [6],
-        encoded: encoded,
+        source: .packed(Map3DZuoyingStationMesh.self),
         // Its rails on the game's, not moved off the real tracks; the model
         // has all five platforms, so the game lays none.
         station: Map3DStationLandmark(railHeight: 4, suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true,
                                       middle: (17.00, 22.80)),
         size: (257.22, 274.42, 35.45))
-}
-
-extension Map3DZuoyingStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DZuoyingStationMesh.encoded }
 }

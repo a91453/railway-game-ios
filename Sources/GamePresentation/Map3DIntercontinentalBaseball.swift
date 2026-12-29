@@ -28,7 +28,7 @@ enum Map3DIntercontinentalBaseball {
         // Not the pale yellow of its light towers (13): it is on their
         // backs, away from the field, and on the arches' feet.
         floodlit: [0, 5, 6],
-        encoded: Map3DIntercontinentalBaseballMesh.encoded,
+        source: .packed(Map3DIntercontinentalBaseballMesh.self),
         // The domed banquet hall south of it and the shopping mall east.
         keeps: [(-6.78, -147.14), (144.24, -29.76)],
         size: (222.23, 201.00, 61.11),

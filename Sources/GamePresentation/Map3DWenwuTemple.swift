@@ -12,7 +12,7 @@
 // `docs/studio/lessons/tw-landmark-wenwu-temple.md`), already turned as the
 // temple stands (its front to 236 degrees), its middle at the origin, and
 // written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 7.60`
-// (``encoded``). Its woods are ``Map3DWenwuMainHallGrove``.
+// (`Map3DWenwuTempleMesh`). Its woods are ``Map3DWenwuMainHallGrove``.
 
 import Map3DMeshData
 
@@ -41,7 +41,7 @@ enum Map3DWenwuTemple {
         // the ridges, the two colours of the bracket bands and the white
         // stone. Its roofs stay dark, so that their outline shows.
         floodlit: [3, 4, 5, 7, 8],
-        encoded: encoded,
+        source: .packed(Map3DWenwuTempleMesh.self),
         // The Matchmaker Temple and the toilets beside it are not its own.
         keeps: [(-9.0, 32.5), (-34.3, 17.6)],
         // Turned with its walls.
@@ -88,10 +88,6 @@ enum Map3DWenwuTemple {
     private static func level(_ height: Float, _ ring: [(x: Float, y: Float)]) -> Map3DLandmarkTerrace {
         Map3DLandmarkTerrace(ring.map { ($0.x, $0.y, height) })
     }
-}
-
-extension Map3DWenwuTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWenwuTempleMesh.encoded }
 }
 
 extension Map3DPalette {

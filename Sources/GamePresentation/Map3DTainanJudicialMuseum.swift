@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outline (way 274594793,
 /// ODbL), its heights read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre
-/// --slope=0.0085,-0.0025 --feet-deeper 0.75` (``encoded``). A registered landmark (decision 895).
+/// --slope=0.0085,-0.0025 --feet-deeper 0.75` (`Map3DTainanJudicialMuseumMesh`). A registered landmark (decision 895).
 enum Map3DTainanJudicialMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-tainan-judicial-museum", map: "taiwan",
@@ -26,15 +26,11 @@ enum Map3DTainanJudicialMuseum {
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.arcade, Map3DPalette.terrazzo,
                   Map3DPalette.roof, Map3DPalette.paneSky, Map3DPalette.signBracket, Map3DPalette.gold],
         glass: [9], floodlit: [2, 7, 11],
-        encoded: encoded,
+        source: .packed(Map3DTainanJudicialMuseumMesh.self),
         // The two real buildings that touch its back: the enforcement
         // agency's offices (OpenStreetMap relation 7598521) and the one west
         // of them, in the same 4 m squares as its plan.
         keeps: [(50.1, -35.0), (1.8, -37.4)],
         // 22.95 m over its floor to the gold ball.
         size: (140.43, 59.73, 24.55))
-}
-
-extension Map3DTainanJudicialMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanJudicialMuseumMesh.encoded }
 }
