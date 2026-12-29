@@ -1116,6 +1116,8 @@ fun GameScreen(
                         // the live region's downloaded 3D pack (decision 1717).
                         linesFlow = session.lines,
                         trainLinesFlow = session.trainLines,
+                        // Decision 2376: where each drawn train goes, for its lit signs.
+                        trainBoardsFlow = session.trainBoards,
                         regionalPackRoot = regionalPackRoot,
                         regionalExternalRootFor = playAssetDelivery::externalRootFor,
                         externalRegionalReloadToken = regionalPackReloadToken,

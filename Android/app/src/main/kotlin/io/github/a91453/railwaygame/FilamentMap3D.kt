@@ -220,7 +220,7 @@ internal interface PhotoMapView : PhotoMapPort {
  * panels open, S-Pen hover/drag, mouse wheel & touchpad zoom, and multi-resume.
  */
 @Composable
-fun FilamentMap3D(
+internal fun FilamentMap3D(
     frameFlow: StateFlow<WorldFrame?>,
     sceneMesh: Scene3DMeshData?,
     preset: CameraPreset3D,
@@ -273,6 +273,8 @@ fun FilamentMap3D(
      */
     linesFlow: StateFlow<List<LineSummary>>? = null,
     trainLinesFlow: StateFlow<Map<Long, Int>>? = null,
+    /** Decision 2376: [GameSession.trainBoards], what the drawn trains' lit destination signs say; `null` draws none. */
+    trainBoardsFlow: StateFlow<Map<Long, TrainBoardSays>>? = null,
     /**
      * Decision 1721: where the other live regions' 3D packs are downloaded
      * ([RegionalM3daPackLocator.packRoot]); `null` draws every region with the
@@ -482,6 +484,18 @@ fun FilamentMap3D(
             controller.updateTrainLines(emptyMap())
         } else {
             trainLinesFlow.collect { controller.updateTrainLines(it) }
+        }
+    }
+    LaunchedEffect(controller, trainBoardsFlow) {
+        if (trainBoardsFlow == null) {
+            controller.updateTrainBoards(emptyMap())
+        } else {
+            controller.loadTrainBoardLetters(
+                withContext(Dispatchers.IO) {
+                    runCatching { context.assets.open(TrainBoardGlyphFile.ASSET).use { TrainBoardGlyphFile.decode(it.readBytes()) } }.getOrNull()
+                },
+            )
+            trainBoardsFlow.collect { controller.updateTrainBoards(it) }
         }
     }
     LaunchedEffect(controller, followedTrainFlow) {
@@ -984,13 +998,24 @@ private class FilamentTaipeiController(
         val indexBuffer: IndexBuffer,
         val bounds: Box,
         val triangles: Int,
-    )
+    ) {
+        /** Decision 2376: where a train's car has its destination signs, once they are measured. */
+        @Volatile var signs: List<TrainBoardSign> = emptyList()
+    }
 
     private class ConsistEntities(
         val entities: IntArray,
         val carPitch: Float,
         val triangles: Int,
-    )
+        val cab: GpuMesh,
+        val mid: GpuMesh,
+    ) {
+        /** Decision 2376: the train it draws this frame, and how far from its head its cars reach, metres. */
+        var trainId = -1L
+        var headX = 0f
+        var headZ = 0f
+        var length = 0f
+    }
 
     /** The cab and middle car of one kind of train model. */
     private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh)
@@ -1101,6 +1126,15 @@ private class FilamentTaipeiController(
     private class ScreenDoorPart(val entity: Int, val mesh: GpuMesh)
 
     private val screenDoors = ScreenDoorLayer(upload = ::makeScreenDoors, drop = ::dropScreenDoors)
+
+    /** Decision 2376: the trains' lit destination signs, on the cars that carry them. */
+    private val boardWork: ExecutorService by lazy { Executors.newSingleThreadExecutor { Thread(it, "train boards").apply { isDaemon = true } } }
+    private val boardHand = TrainBoardHand()
+    private val trainBoards = TrainBoardLayer(boardHand) { boardWork.execute(it) }
+    /** How far the city's lights were on as the last frame was lit. */
+    private var boardLights = 0f
+    private var trainBoardSays: Map<Long, TrainBoardSays> = emptyMap()
+    private val boardCarMatrix = FloatArray(16)
 
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
@@ -1564,6 +1598,7 @@ private class FilamentTaipeiController(
                 val gpu = uploadPackedMesh(m)
                 loadedMeshes.add(gpu)
                 trainMeshes[key] = gpu
+                measureSigns(gpu, m, isCab = key.endsWith("_cab"))
             }
         }
 
@@ -1620,6 +1655,8 @@ private class FilamentTaipeiController(
                     val cab = uploadPackedMesh(pair.first).also(regionalTrainGpuMeshes::add)
                     val mid = if (pair.second === pair.first) cab else uploadPackedMesh(pair.second).also(regionalTrainGpuMeshes::add)
                     trainModelMeshes[variant.ordinal] = TrainModelMeshes(cab, mid)
+                    measureSigns(cab, pair.first, isCab = true)
+                    if (mid !== cab) measureSigns(mid, pair.second, isCab = false)
                 }
                 regionalTrainsPack = trains.pack
                 regionalReloadNeeded = false
@@ -1661,6 +1698,7 @@ private class FilamentTaipeiController(
             dropLivePool(kind)
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
         }
+        trainBoards.clear()
         destroyRegionalTrainBuffers()
         releaseRegionalLandmarks()
         letGoOfMountains()
@@ -2105,10 +2143,12 @@ private class FilamentTaipeiController(
             e
         }
         if (attach) trainTriangles += triangles
-        return ConsistEntities(entities, carPitch, triangles)
+        return ConsistEntities(entities, carPitch, triangles, cab, mid)
     }
 
     private fun destroyConsist(consist: ConsistEntities) {
+        // Its signs before the cars they hang on; the next frame hangs up the others' again.
+        trainBoards.unmount()
         for (e in consist.entities) destroyEntityIfAlive(e)
         trainTriangles -= consist.triangles
     }
@@ -2144,6 +2184,176 @@ private class FilamentTaipeiController(
             while (pool.size < targets[kind]) {
                 pool.add(createConsist(meshes.cab, meshes.mid, cars = 4, carPitch = 20.5f))
             }
+        }
+    }
+
+    /** Decision 2376: looks for the places of [mesh]'s signs off the main thread; until they are known it has none. */
+    private fun measureSigns(mesh: GpuMesh, packed: PackedMesh3D, isCab: Boolean) = boardWork.execute {
+        try {
+            mesh.signs = TrainBoardAnchors.of(packed, isCab)
+        } catch (e: Exception) {
+            Log.w(TAG, "No places for the destination signs of ${packed.name}", e)
+        }
+    }
+
+    fun loadTrainBoardLetters(glyphs: Map3DBoardGlyphs?) {
+        if (glyphs == null) Log.w(TAG, "The destination signs' letters could not be read; no sign is drawn")
+        if (!destroyed) trainBoards.glyphs = glyphs
+    }
+
+    fun updateTrainBoards(says: Map<Long, TrainBoardSays>) {
+        trainBoardSays = says
+    }
+
+    /** Decision 2376: this frame's signs, the trains and the eye being where they are drawn. */
+    private fun showTrainBoards(eye: SpeedSense3D.Eye, followedId: Long?, lights: Float, seconds: Double) {
+        val tm = engine.transformManager
+        val own = followedId ?: -1L
+        for (kind in livePools.indices) {
+            for (index in 0 until minOf(liveUsed[kind], livePools[kind].size)) {
+                val consist = livePools[kind][index]
+                val says = trainBoardSays[consist.trainId] ?: continue
+                val reach = Map3DTrainBoardLOD.REACH + consist.length
+                val x = eye.x - consist.headX
+                val z = eye.z - consist.headZ
+                if (x * x + z * z > reach * reach) continue
+                val last = consist.entities.size - 1
+                for ((car, entity) in consist.entities.withIndex()) {
+                    val isEnd = car == 0 || car == last
+                    val signs = (if (isEnd) consist.cab else consist.mid).signs
+                    if (signs.isEmpty()) continue
+                    tm.getTransform(tm.getInstance(entity), boardCarMatrix)
+                    for (sign in signs) {
+                        val isFront = sign.place == TrainBoardSign.Place.FRONT
+                        if (!isFront || isEnd) trainBoards.offer(entity, boardCarMatrix, sign, says, isOwnEnd = isFront && consist.trainId == own)
+                    }
+                }
+            }
+        }
+        trainBoards.step(
+            eye = Map3DTrainBoardLOD.Point(eye.x.toFloat(), eye.y.toFloat(), eye.z.toFloat()),
+            hidesOwnEnds = Map3DTrainBoardLOD.hidesOwnEnds(if (railLevelEye != null) Map3DFollowEngine.View.CAB else null),
+            seconds = seconds,
+            reduceMotion = !ValueAnimator.areAnimatorsEnabled(),
+            lights = lights,
+        )
+    }
+
+    /**
+     * Decision 2376: [TrainBoardLayer]'s signs in Filament, each two entities whose parent is the car: a shallow box, and
+     * the letters 2 mm before it. They wear [material] in instances of their own, whose `lights` is how
+     * brightly that sign glows and whose `colourGrade` leaves next to nothing of the paint the sun would light.
+     */
+    private inner class TrainBoardHand : TrainBoardLayer.Hand<GpuMesh> {
+        private inner class Sign {
+            val face = BoardPart(-1f)
+            val letters = BoardPart(-2f)
+            var hasLetters = false
+        }
+
+        private inner class BoardPart(depthOffset: Float) {
+            val entity: Int = EntityManager.get().create()
+            val look: MaterialInstance = initMaterialInstance(rough = 1f, metal = 0f, refl = 0f).apply {
+                // Filament turns it round for its reversed depth: below 0 is towards the eye.
+                setPolygonOffset(depthOffset, depthOffset)
+                setParameter("colourGrade", BOARD_GRADE, BOARD_GRADE, BOARD_GRADE, 0f)
+            }
+
+            init {
+                val box = box()
+                RenderableManager.Builder(1)
+                    .boundingBox(box.bounds)
+                    .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, box.vertexBuffer, box.indexBuffer)
+                    .material(0, look)
+                    .castShadows(false)
+                    .receiveShadows(false)
+                    .culling(true)
+                    .build(engine, entity)
+                engine.transformManager.create(entity)
+            }
+
+            fun hang(car: Int) = engine.transformManager.let { tm -> tm.setParent(tm.getInstance(entity), if (car == 0) 0 else tm.getInstance(car)) }
+
+            fun place() = engine.transformManager.let { tm -> tm.setTransform(tm.getInstance(entity), matrix) }
+
+            fun draw(mesh: GpuMesh) {
+                val rm = engine.renderableManager
+                val instance = rm.getInstance(entity)
+                rm.setGeometryAt(instance, 0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, 0, mesh.triangles * 3)
+                rm.setAxisAlignedBoundingBox(instance, mesh.bounds)
+            }
+
+            fun release() {
+                destroyEntityIfAlive(entity)
+                engine.destroyMaterialInstance(look)
+            }
+        }
+
+        private val signs = arrayOfNulls<Sign>(Map3DTrainBoardLOD.MOST)
+        private val slotTriangles = IntArray(Map3DTrainBoardLOD.MOST)
+        private val matrix = FloatArray(16)
+        private var box: GpuMesh? = null
+
+        val triangles: Int get() = slotTriangles.sum()
+
+        private fun box(): GpuMesh = box ?: upload(TrainBoardMesh.box()).also { box = it }
+
+        override fun upload(mesh: PackedMesh3D): GpuMesh = uploadPackedMesh(mesh)
+
+        override fun drop(mesh: GpuMesh) {
+            engine.destroyVertexBuffer(mesh.vertexBuffer)
+            engine.destroyIndexBuffer(mesh.indexBuffer)
+        }
+
+        override fun mount(slot: Int, car: Int, sign: TrainBoardSign) {
+            val made = signs[slot] ?: Sign().also { signs[slot] = it }
+            sign.write(matrix, sign.width, sign.height, sign.depth + BOARD_SUNK)
+            made.face.place()
+            made.face.hang(car)
+            made.letters.hang(car)
+            scene.addEntity(made.face.entity)
+            slotTriangles[slot] = box().triangles
+        }
+
+        override fun letters(slot: Int, sign: TrainBoardSign, mesh: GpuMesh?, columns: Int) {
+            val made = signs[slot] ?: return
+            slotTriangles[slot] = box().triangles + (mesh?.triangles ?: 0)
+            made.letters.draw(mesh ?: box())
+            if (mesh != null) {
+                sign.write(matrix, sign.width / columns, sign.height / Map3DTrainBoardText.ROWS, off = BOARD_LETTERS_OUT)
+                made.letters.place()
+            }
+            if ((mesh != null) == made.hasLetters) return
+            made.hasLetters = mesh != null
+            if (mesh != null) scene.addEntity(made.letters.entity) else scene.remove(made.letters.entity)
+        }
+
+        override fun light(slot: Int, letters: Float, face: Float) {
+            val made = signs[slot] ?: return
+            made.letters.look.setParameter("lights", letters)
+            made.face.look.setParameter("lights", face)
+        }
+
+        override fun clear(slot: Int) {
+            val made = signs[slot] ?: return
+            scene.remove(made.face.entity)
+            scene.remove(made.letters.entity)
+            made.hasLetters = false
+            made.letters.draw(box())
+            made.face.hang(0)
+            made.letters.hang(0)
+            slotTriangles[slot] = 0
+        }
+
+        /** After [TrainBoardLayer.clear]: the entities, their materials, and the box they drew. */
+        fun release() {
+            for (made in signs) {
+                made?.face?.release()
+                made?.letters?.release()
+            }
+            signs.fill(null)
+            box?.let(::drop)
+            box = null
         }
     }
 
@@ -3478,7 +3688,7 @@ private class FilamentTaipeiController(
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
             val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
                 regionalLandmarkTriangles + skylineTriangles + fireworkTriangles + streetTraffic.triangles +
-                (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0)
+                (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0) + boardHand.triangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
             val guardSnap = runtimeGuard?.state?.value
             rideQuality.record(
@@ -3598,6 +3808,10 @@ private class FilamentTaipeiController(
                 liveUsed[kind] += 1
                 // Decision 1712: each car where GameCore stands it, else straight from the head.
                 val poses = frame.carPoses?.posesFor(trainIdAt(frame.trains3d, row))
+                consist.trainId = trainIdAt(frame.trains3d, row)
+                consist.headX = tx
+                consist.headZ = tz
+                consist.length = max(consist.entities.size.toFloat(), frame.trains3d[base + 6]) * max(consist.carPitch, frame.trains3d[base + 7])
                 if (!poses.isNullOrEmpty()) {
                     placeConsistFromPoses(tm, consist, poses)
                 } else {
@@ -3667,6 +3881,7 @@ private class FilamentTaipeiController(
         eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
         showFireworks(frame, seen, frameTimeNanos)
+        showTrainBoards(seen, followedId, boardLights, elapsedSec.toDouble())
         applyLens()
 
         val alpha = 1f - exp(-camDt * 10f)
@@ -3718,6 +3933,7 @@ private class FilamentTaipeiController(
         val sunDirY = sunHold.y
         val sunDirZ = sunHold.z
         val lights = l[3]
+        boardLights = lights
         val sunLightR = l[4]
         val sunLightG = l[5]
         val sunLightB = l[6]
@@ -4022,6 +4238,10 @@ private class FilamentTaipeiController(
         uiHelper.detach()
         displayHelper.detach()
 
+        // Decision 2376: the signs before the cars they hang on.
+        boardWork.shutdownNow()
+        trainBoards.clear()
+        boardHand.release()
         destroyEntityIfAlive(landmarkEntity)
         destroyEntityIfAlive(corridorEntity)
         destroyEntityIfAlive(sunEntity)
@@ -4138,6 +4358,16 @@ private class FilamentTaipeiController(
             sunDirX = -0.46f, sunDirY = 0.74f, sunDirZ = 0.49f,
             sunGlow = 0.6f,
         )
+        /** Decision 2376: how far a sign's box goes on into the car, and its letters stand before it, metres. */
+        const val BOARD_SUNK = 0.02f
+        const val BOARD_LETTERS_OUT = 0.002f
+
+        /**
+         * `colourGrade` of a sign: the material keeps 0.45 of a glowing surface's own paint and grades the
+         * rest, so this leaves 0.05 of it. A dark screen by day; what it glows is not graded.
+         */
+        const val BOARD_GRADE = (0.05f - 0.45f) / 0.55f
+
         val HIDDEN_MATRIX = floatArrayOf(
             1f, 0f, 0f, 0f,
             0f, 1f, 0f, 0f,
@@ -4166,6 +4396,7 @@ private class FilamentTaipeiController(
  */
 internal object Map3DShaderContract {
     /** `RGVertexSurface` codes in the packed vertices' `meta` byte 0. */
+    const val SURF_GLOWING = 4
     const val SURF_TRAIN_GLASS = 12
     const val SURF_TRAIN_GLASS_LIT = 15
     const val SURF_ROAD_MARKING = 16
