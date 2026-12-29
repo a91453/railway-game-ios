@@ -24,7 +24,7 @@ enum Map3DBaishatunGongtianTemple {
         // Lit at night (decision 2242): the gilding along its ridges, beams
         // and dragons; its tiles are all roof, and stay dark.
         floodlit: [5],
-        encoded: Map3DBaishatunGongtianTempleMesh.encoded,
+        source: .packed(Map3DBaishatunGongtianTempleMesh.self),
         // It stands askew of the map.
         body: [(-24.61, -0.98), (-5.95, 23.90), (24.13, 1.34), (5.47, -23.54)],
         size: (48.74, 47.14, 20.15),
@@ -46,7 +46,7 @@ enum Map3DBaishatunGongtianGate {
         ],
         // Lit at night as the temple is: the gilding.
         floodlit: [2],
-        encoded: Map3DBaishatunGongtianGateMesh.encoded,
+        source: .packed(Map3DBaishatunGongtianGateMesh.self),
         body: [(-5.15, -4.27), (0.80, 6.64), (5.15, 4.27), (-0.80, -6.64)],
         size: (10.60, 13.54, 12.75),
         clearsProps: true)

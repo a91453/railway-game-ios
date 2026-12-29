@@ -1493,10 +1493,15 @@ public enum CabAnnouncer: Sendable {
 }
 
 /// Stateful per-session deduplicator wrapping ``CabAnnouncer/evaluate(following:in:view:language:enabled:drivenProgress:)``
-/// so consecutive frames never repeat or spam the same `(trainID, cycle, stopIndex, phase)`.
+/// so consecutive frames never repeat or spam the same `(trainID, cycle, stopIndex, phase)`
+/// of one run.
 public struct CabAnnouncerPlanner: Equatable, Sendable {
     private var announcedKeys: Set<CabAnnouncement.Key> = []
     private var activeTrainID: TrainID?
+    /// When the run under way leaves its first stop. Every run of a real line
+    /// is a timetable of its own that starts at stop 0 of cycle 0 again, so
+    /// its keys are those of the run before it (decision 2412).
+    private var activeRunStart: GameTime?
 
     public init() {}
 
@@ -1504,10 +1509,11 @@ public struct CabAnnouncerPlanner: Equatable, Sendable {
     public mutating func reset() {
         announcedKeys.removeAll(keepingCapacity: false)
         activeTrainID = nil
+        activeRunStart = nil
     }
 
     /// Evaluates the current train state and returns a new ``CabAnnouncement``
-    /// only if its `(trainID, cycle, stopIndex, phase)` has not already been spoken.
+    /// only if its `(trainID, cycle, stopIndex, phase)` has not already been spoken in this run.
     public mutating func nextAnnouncement(
         following train: Train?,
         in world: GameWorld,
@@ -1517,8 +1523,10 @@ public struct CabAnnouncerPlanner: Equatable, Sendable {
         drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil,
         compact: Bool? = nil
     ) -> CabAnnouncement? {
-        if train?.id != activeTrainID {
+        let runStart = train?.timetable.first?.departure
+        if train?.id != activeTrainID || runStart != activeRunStart {
             activeTrainID = train?.id
+            activeRunStart = runStart
             announcedKeys.removeAll(keepingCapacity: true)
         }
         guard let announcement = CabAnnouncer.evaluate(

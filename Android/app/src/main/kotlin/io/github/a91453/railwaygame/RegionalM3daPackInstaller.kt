@@ -468,8 +468,15 @@ internal class RegionalM3daPackInstaller(
     ) = RegionalPackInstallResult.Failed(pack, problem, httpStatus, headerProblem)
 
     companion object {
-        /** The most a region's pack may be, as decision 1716's encoder is held to. */
-        const val MAX_PACK_BYTES = 50L shl 20
+        /**
+         * Decision 2406: the most a region's pack may be, 128 MiB: above the 80 MiB
+         * the encoder's packs are held to (`AndroidScene3DRegionalPacksTests`,
+         * decision 2227) and far below Play's 512 MB for one asset pack. It stops a
+         * host that never ends, not a pack that has grown. The size costs no
+         * memory: a pack is written to the disk piece by piece, checked where it
+         * lies and mapped, not read, by [Scene3DAsset].
+         */
+        const val MAX_PACK_BYTES = 128L shl 20
         private const val UNKNOWN = -1L
 
         /** The packs being installed now, by whichever installer. */

@@ -43,6 +43,11 @@ python3 -I tools/hk-map/next_train_service.py /tmp/hk/osm/hong_kong.pbf \
 python3 -I tools/hk-map/build_hk_mtr.py /tmp/hk/osm/hong_kong.pbf \
   /tmp/hk/mtr/mtr_lines_and_stations.csv tools/hk-map/service.json RailwayGameApp/Resources/MapPacks/hongkong
 
+#    機場快綫和東涌綫過青衣後共用一對軌道，第 3 步會把機場快綫放在東涌綫右邊那一股（決策 2406）。
+#    只要在已經建好的地圖包上重做這件事（做過就不會再動）：
+#      python3 -B tools/hk-map/hk_shared_corridor.py RailwayGameApp/Resources/MapPacks/hongkong
+#    檢查：python3 -B -m unittest discover -s tools/hk-map
+
 # 4. 把每條綫一天的車排成車組的班次（買下之後照這個跑）。
 python3 -I tools/hk-map/extract_hk_runs.py RailwayGameApp/Resources/MapPacks/hongkong
 

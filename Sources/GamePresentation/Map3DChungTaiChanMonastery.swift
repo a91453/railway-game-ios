@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Modelled by the local studio inside OpenStreetMap's outline (way
 /// 287892695, ODbL), its heights read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py` laid on the slope of its ground
-/// (decision 1935 has the command) (``encoded``). Decision 895: a
+/// (decision 1935 has the command) (`Map3DChungTaiChanMonasteryMesh`). Decision 895: a
 /// registered landmark.
 enum Map3DChungTaiChanMonastery {
     static let registration = Map3DLandmarkRegistration(
@@ -32,13 +32,9 @@ enum Map3DChungTaiChanMonastery {
                   Map3DPalette.signBracket, Map3DPalette.houseWalls[6].color, Map3DPalette.terrazzo, Map3DPalette.platform,
                   Map3DPalette.patinaGreen],
         glass: [7], floodlit: [5, 6],
-        encoded: encoded,
+        source: .packed(Map3DChungTaiChanMonasteryMesh.self),
         // The small building 1.5 m behind its northern wing.
         keeps: [(-2.9, 94.2)],
         // 136 m over its ground floor.
         size: (206.87, 223.43, 140.58))
-}
-
-extension Map3DChungTaiChanMonastery {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChungTaiChanMonasteryMesh.encoded }
 }

@@ -155,6 +155,7 @@ Tamsui Old Street	淡水老街
 Tamsui–Bali	淡水〜八里
 Tamsui–Bali ferry	淡水〜八里フェリー
 Tanga Market	旦過市場
+Tanzi Station on Taiwan Railway's Taichung line has its own 3D model with a twin-arched roof, and Taitung Railway Art Village is on the map with its old platforms, turntable and engine shed.	台鉄の潭子駅が、二連アーチの屋根をもつ専用の3Dモデルになりました。台東鉄道芸術村も地図に加わり、昔のホームや転車台、機関庫が見られます。
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
 Taoyuan Airport MRT Type 1000 (commuter)	桃園空港MRT 1000型（普通車）
@@ -412,6 +413,7 @@ The 3D city loads from the game's website: connect to the internet and try again
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
 The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
+The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.	3D地図に、奈良の薬師寺と唐招提寺、高雄の三鳳宮、香港の甘棠第（コム・トン・ホール）が加わり、ロヴァニエミのラッピア・ホールもより細かい模型になりました。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map stutters less and uses less memory.	3D マップのカクつきが減り、メモリーの使用量も少なくなりました。
 The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
@@ -1381,6 +1383,7 @@ Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
+Wenxin Zhongqing and Fengle Park on the Taichung Metro have their own 3D models, and the Lin Family Garden, the Anping Tree House, the Pingtung Academy and the Taoyuan Martyrs' Shrine now stand on the map.	台中MRTの文心中清駅と豊楽公園駅が専用の3Dモデルになりました。地図には林本源園邸、安平樹屋、屏東書院、桃園忠烈祠も加わりました。
 West	西
 West Depot	西車両基地
 Westernmost station	最西端の駅
@@ -1413,6 +1416,7 @@ When a line has no trains yet, buying from the train catalog puts them in servic
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When a year closes, the report opens by itself: revenue against costs, profit and what the company owns and owes. Compare it with last year's. Tap Data at the bottom at any time for the day, week, month and year so far (under More reports and settings, when they are folded).	1年が締まると報告が自動で開きます。収入と費用、利益、会社の資産と負債が表示されるので、前年と比べてみましょう。下の「データ」をタップすれば、いつでもその日・週・月・年初からの数字を見られます（折りたたまれているときは「その他のレポートと設定」の中）。
 When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.	阪神本線を買収すると20編成と12線の尼崎車庫が付き、両端で5分の折り返し時間を取るため、遅れが大幅に減りました。
+When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.	3D地図で列車が見えるように建物が透けるとき、1階の店舗も一緒に透けるようになりました。
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。

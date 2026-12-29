@@ -147,6 +147,8 @@ class AlongThemeContrastTest {
             "TaiwanMapBackdrop.kt: drawLine(c.accentAmber, Offset(tx, h * 0.25f), Offset(tx, h * 0.19f), 3f)",
             // Decision 2329: a stamp's emblem, edged in the frame's ink, or a line on a fill of that ink.
             "RailPassportPage.kt: RailPassportStampEmblem.Tone.GOLD_FILL -> c.accentAmber",
+            // Decision 2405: the brake notches of the handle, lettered in inkOn of it.
+            "ManualDriveOverlay.kt: return if (notch.isEmergency) c.statusRed else if (notch.step > 0) c.accentTeal else if (notch.step < 0) c.accentAmber else c.surfaceChip",
         )
         assertEquals("use accentAmberText or accentGoldText", fills.sorted(), offenders.sorted())
     }

@@ -8,7 +8,7 @@ import Map3DMeshData
 /// religious buildings' 3D models (data.gov.tw dataset 121136, Open
 /// Government Data License v1.0); no mesh or picture of theirs is in it.
 /// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre` (``encoded``). Decision 895: a registered landmark.
+/// --centre` (`Map3DJinanChurchMesh`). Decision 895: a registered landmark.
 enum Map3DJinanChurch {
     static let palette: [UInt32] = [
         Map3DPalette.taipeiTempleWallBrick, Map3DPalette.limestoneWarm, Map3DPalette.taipeiTempleWallStone, Map3DPalette.taipeiTempleRoofSlate,
@@ -25,10 +25,6 @@ enum Map3DJinanChurch {
         palette: palette,
         // paneSky: the windows, lit at night; the slate roof is not glass.
         glass: [5], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DJinanChurchMesh.self),
         size: (26.67, 20.84, 20.95))
-}
-
-extension Map3DJinanChurch {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJinanChurchMesh.encoded }
 }

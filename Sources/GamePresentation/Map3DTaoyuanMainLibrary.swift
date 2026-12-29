@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Life" light well, and the pool by its glass entrance. Modelled by the
 /// local studio on OpenStreetMap's outlines (way 1396499204 and the parts in
 /// it, ODbL), its heights read from photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``; decision 1974 has the
+/// `tools/landmarks/glb_to_swift.py` (`Map3DTaoyuanMainLibraryMesh`; decision 1974 has the
 /// command). Decision 895: a registered landmark.
 enum Map3DTaoyuanMainLibrary {
     static let registration = Map3DLandmarkRegistration(
@@ -30,11 +30,7 @@ enum Map3DTaoyuanMainLibrary {
                   Map3DPalette.officeWalls[1], Map3DPalette.officeWalls[0],
                   Map3DPalette.paneSky, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile],
         glass: [18, 19, 20],
-        encoded: encoded,
+        source: .packed(Map3DTaoyuanMainLibraryMesh.self),
         // 39.55 m over the street, to the top of the light well.
         size: (100.93, 123.60, 40.50))
-}
-
-extension Map3DTaoyuanMainLibrary {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaoyuanMainLibraryMesh.encoded }
 }

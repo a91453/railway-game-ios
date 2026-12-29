@@ -102,7 +102,8 @@ struct Map3DUniforms {
     // (Map3DSurfaceWeather.rows): how wet they are (x), how much fresh snow
     // lies on them (y), and how far the depth map is trusted as the rain's
     // shelter (z: the map is then drawn from straight above, not from the
-    // sun, and sunShadow.x is 0).
+    // sun, and sunShadow.x is 0). Decision 2419: w is 1 on a map that lies
+    // under snow all winter (Rovaniemi's), 0 on any other.
     float4 surface;
     // Decision 1285: for a draw of trees (Map3DFoliage.rows), how far its
     // top sways now, in metres (x), the sway's seconds (y), the model's
@@ -702,7 +703,11 @@ static inline float map3dRoadPoolOverhead(float3 world, constant Map3DUniforms &
 // stockLit of their colour), so the player's line is the lightest thing
 // on the dark ground. Map3DNight in GamePresentation holds the same
 // numbers; tools/map3d-preview draws the same.
+// Decision 2419: on a map under snow what faces the sky falls to
+// nightDimSnow only (snow gives the sky and the town their light back);
+// the walls to nightDim as everywhere.
 constant float nightDim = 0.42;
+constant float nightDimSnow = 0.52;
 constant float trackLit = 0.30;
 constant float stockLit = 0.30;
 // The dimming and the track's and trains' light come in together and
@@ -778,7 +783,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
         half sky = half(0.85 - 0.05 * uniforms.shade.y);
         light = half3(sky + 0.02h * half(max(normal.y, 0.0)) + 0.15h * sun) * mix(half3(0.94h, 0.96h, 1.0h), half3(1.0h, 0.99h, 0.97h), sun);
         light *= half3((uniforms.ambientSky.rgb + uniforms.sunColor.rgb * 0.5) / float3(0.925, 0.871, 0.806));
-        light *= half(mix(1.0, mix(nightDim, 1.0, kept), map3dNightFall(uniforms.shade.y)));
+        float dimmed = mix(nightDim, nightDimSnow, uniforms.surface.w * smoothstep(0.35, 0.8, normal.y));
+        light *= half(mix(1.0, mix(dimmed, 1.0, kept), map3dNightFall(uniforms.shade.y)));
     } else {
         half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * sunSeen);
         half3 ambient = half3(mix(uniforms.ambientGround.rgb, uniforms.ambientSky.rgb, normal.y * 0.5 + 0.5));
@@ -1278,11 +1284,21 @@ static float2 map3dWetRoadPool(float2 at, float3 toEye) {
     return float2(roadPool.x + roadPool.y * max(exp(-metres.x / roadPool.z) - roadPoolCut, 0.0), lampGlint.y * exp(-metres.y / lampGlint.x));
 }
 
+// Decision 2419: how much of a road's face at `world` fresh snow covers, as
+// map3dWeathered lays it: none under a bridge.
+static inline float map3dRoadSnow(float3 world, float3 normal, constant Map3DUniforms &uniforms, depth2d<float> sunShadow, bool enableSunShadow) {
+    if (uniforms.surface.y <= 0.0) { return 0.0; }
+    return uniforms.surface.y * map3dOpenSky(world, uniforms, sunShadow, enableSunShadow) * snowHeld.z * smoothstep(0.35, 0.8, normal.y);
+}
+
 // The street lights' light on a road's face of colour `base`: in pools; on
 // a wet road (`mirrors`: reflections are drawn) the lamps' pictures in it
-// too, in the lamps' colour and not the road's; under snow spread evenly.
-static inline half3 map3dRoadLight(half3 base, half3 streetLight, float2 at, float3 toEye, float overhead, bool mirrors,
+// too, in the lamps' colour and not the road's; under snow spread evenly,
+// on the snow's own colour as far as it lies on the road here (decision
+// 2419: `snow`, map3dRoadSnow; the asphalt's under it before).
+static inline half3 map3dRoadLight(half3 base, half3 streetLight, float2 at, float3 toEye, float overhead, bool mirrors, float snow,
                                    constant Map3DUniforms &uniforms) {
+    base = mix(base, half3(snowColour), half(snow));
     if (mirrors && uniforms.streetLamp.w > 0.0 && uniforms.shade.y > 0.0) {
         float2 pool = map3dWetRoadPool(at, toEye);
         return streetLight * (base * half(pool.x * overhead) + half(pool.y * map3dLampGlint(uniforms.streetLamp.w, toEye.y) * overhead));
@@ -1381,7 +1397,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
             }
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-            glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors, uniforms);
+            glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors,
+                                   map3dRoadSnow(in.world, normalize(in.normal), uniforms, sunShadow, enableSunShadow), uniforms);
         }
     }
     // Decision 1966: the track's rhythm, before the night's light is laid on
@@ -1562,7 +1579,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 half3 painted = mix(texel.rgb, in.color, texel.a);
                 base = mix(painted, in.color, half(roadMarkFade));
                 float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-                glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors, uniforms);
+                glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors,
+                                       map3dRoadSnow(in.world, normal, uniforms, sunShadow, enableSunShadow), uniforms);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
             // whole front) where the hash of its bay, floor and face says so.

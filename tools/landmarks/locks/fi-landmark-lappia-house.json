@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-landmark-lappia-house: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-landmark-lappia-house" : {
+      "hash" : "04ef7248db9c6176",
+      "triangles" : 3984
+    },
+    "fi-landmark-lappia-house-far" : {
+      "hash" : "29e749085febda94",
+      "triangles" : 1664
+    }
+  }
+}

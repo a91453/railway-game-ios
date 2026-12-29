@@ -14,7 +14,7 @@ import Map3DMeshData
 /// tracks (ODbL), the Ministry of the Interior's heights and photographs,
 /// with no lettering, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --centre --raise 0.98
-/// --deeper-bases=-0.18:0.8` (``encoded``, ``airportMRTEncoded``): each
+/// --deeper-bases=-0.18:0.8` (`Map3DTaoyuanHSRStationMesh`, `Map3DTaoyuanHSRStationA18Mesh`): each
 /// half round its own middle, its feet 0.8 m deeper than the studio's, for
 /// the slope between the two.
 ///
@@ -34,7 +34,7 @@ enum Map3DTaoyuanHSRStation {
         // paneSky: upright panes only. Floodlit: the white columns, and the
         // rims of the main roof, its skylights and the bus shelters.
         glass: [8], floodlit: [1, 4],
-        encoded: encoded,
+        source: .packed(Map3DTaoyuanHSRStationMesh.self),
         station: Map3DStationLandmark(maxShift: 0, ownsPlatforms: true),
         size: (218.72, 230.06, 13.66))
 
@@ -50,7 +50,7 @@ enum Map3DTaoyuanHSRStation {
         // Floodlit: the white skylights along the roof and the white struts
         // under it.
         glass: [8], floodlit: [1],
-        encoded: airportMRTEncoded,
+        source: .packed(Map3DTaoyuanHSRStationA18Mesh.self),
         // The foot of the columns keeps its height. Up to the concourse's
         // floor (8.7) the trackbed was pressed into the trains' room.
         // The game's second track runs through the inner edge of the
@@ -60,9 +60,4 @@ enum Map3DTaoyuanHSRStation {
         // The building at the northern stairs, not the station's.
         keeps: [(-54.80, 34.29)],
         size: (145.23, 154.32, 25.70))
-}
-
-extension Map3DTaoyuanHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaoyuanHSRStationMesh.encoded }
-    static var airportMRTEncoded: [String: String] { Map3DMeshData.Map3DTaoyuanHSRStationA18Mesh.encoded }
 }

@@ -109,6 +109,9 @@ internal class NewYearFireworkScene3DBatch {
     private var modeZone: ZoneId? = null
     private var modeConditions: FireworkConditions? = null
 
+    /** Decision 2419: the midnight of the New Year, near it ([Map3DNewYearFireworks.newYear]); asked with [mode]. */
+    private var newYear: Long? = null
+
     /**
      * What a camera at [camera] sees and is to hear at [epochMillis] (the
      * device's clock) of the shows [stages] ([Map3DNewYearFireworks.stages]).
@@ -126,7 +129,7 @@ internal class NewYearFireworkScene3DBatch {
         val mode = modeAt(epochMillis, zone, conditions)
         if (mode == FireworkMode.OFF || stages.isEmpty()) return
         val eye = FireworkPoint(camera.x, camera.y, camera.z)
-        draw(Map3DNewYearFireworks.write(mode, stages, eye, epochMillis, tier, sparks), eye)
+        draw(Map3DNewYearFireworks.write(mode, stages, eye, epochMillis, tier, sparks, newYear), eye)
         if (clockSec.isFinite()) listen(mode, stages, eye, camera, epochMillis, clockSec)
     }
 
@@ -160,6 +163,7 @@ internal class NewYearFireworkScene3DBatch {
         val second = Math.floorDiv(epochMillis, 1_000L)
         if (second != modeSecond || zone != modeZone || conditions != modeConditions) {
             mode = Map3DNewYearFireworks.mode(epochMillis, zone, conditions)
+            newYear = Map3DNewYearFireworks.newYear(epochMillis, zone)
             modeSecond = second
             modeZone = zone
             modeConditions = conditions
@@ -234,7 +238,7 @@ internal class NewYearFireworkScene3DBatch {
         mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, camera: SpeedSense3D.Eye, epochMillis: Long, clockSec: Double,
     ) {
         for (stage in Map3DNewYearFireworks.playing(mode, stages, eye)) {
-            if (!hear(Map3DNewYearFireworks.shells(mode, stage, epochMillis), eye, camera, epochMillis, clockSec)) return
+            if (!hear(Map3DNewYearFireworks.shells(mode, stage, epochMillis, newYear), eye, camera, epochMillis, clockSec)) return
         }
     }
 
@@ -246,7 +250,7 @@ internal class NewYearFireworkScene3DBatch {
             val age = epochMillis - shell.bloomMillis
             if (age < 0 || age >= Map3DNewYearFireworks.BOOM_MEMORY) continue
             val metres = shell.bloom.distanceTo(eye)
-            if (!(metres <= RANGE_METRES)) continue
+            if (!(metres <= HEARD_METRES)) continue
             // Full: the next frame gives it, as it is not marked as heard.
             if (cueCount == MOST_CUES) return false
             val key = key(shell)
@@ -268,8 +272,11 @@ internal class NewYearFireworkScene3DBatch {
         const val MOST_VERTICES = MOST_SPARKS * SPARK_VERTICES
         const val MOST_INDICES = MOST_SPARKS * SPARK_INDICES
 
-        /** No spark is drawn and no shell heard from farther off than this, metres, even of a show whose middle is nearer. */
+        /** No spark is drawn from farther off than this, metres, even of a show whose middle is nearer. */
         const val RANGE_METRES = Map3DNewYearFireworks.DRAW_RANGE
+
+        /** Nor is a shell heard from farther off than this, metres: where the synth's own sound ends (decision 2017). */
+        const val HEARD_METRES = 6_000.0
 
         /** The most booms one [update] gives. */
         const val MOST_CUES = 16

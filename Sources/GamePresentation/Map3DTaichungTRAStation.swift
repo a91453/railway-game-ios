@@ -30,15 +30,11 @@ enum Map3DTaichungTRAStation {
         // and the walls and ceilings under the roof. (tankSteel is the
         // roof's bands of daylight, seen from above, and stays dark.)
         glass: [5], floodlit: [3, 4],
-        encoded: encoded,
+        source: .packed(Map3DTaichungTRAStationMesh.self),
         station: Map3DStationLandmark(railHeight: 15.9, suppressesPlatforms: .elevated, keepsBelow: 3.2, minRailHeight: 10.2, maxShift: 3,
                                       ownsPlatforms: true, middle: (12.585, -21.665)),
         // The building across the lane south-east of the viaduct, clear of
         // it but within the plan's margin.
         keeps: [(138, 0.5)],
         size: (326.37, 177.73, 40.65))
-}
-
-extension Map3DTaichungTRAStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungTRAStationMesh.encoded }
 }

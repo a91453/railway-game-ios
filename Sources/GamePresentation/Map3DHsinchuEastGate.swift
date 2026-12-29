@@ -6,7 +6,7 @@ import Map3DMeshData
 /// columns and two tiers of swallow-tailed roofs (10.8 m). Modelled by the
 /// local studio inside OpenStreetMap's outline (way 288147742, ODbL), its
 /// shape read from photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25` (`Map3DHsinchuEastGateMesh`).
 /// Decision 895: a registered landmark.
 enum Map3DHsinchuEastGate {
     static let registration = Map3DLandmarkRegistration(
@@ -25,11 +25,7 @@ enum Map3DHsinchuEastGate {
                   Map3DPalette.paved, Map3DPalette.signBracket, Map3DPalette.hallWalls[0], Map3DPalette.hallRoofs[0],
                   Map3DPalette.patinaGreen, Map3DPalette.terracottaTile, Map3DPalette.heritageBrick],
         glass: [], floodlit: [9, 12, 13, 16, 18],
-        encoded: encoded,
+        source: .packed(Map3DHsinchuEastGateMesh.self),
         // 10.78 m over its ground.
         size: (8.90, 12.38, 11.03))
-}
-
-extension Map3DHsinchuEastGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHsinchuEastGateMesh.encoded }
 }

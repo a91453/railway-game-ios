@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tra-tanzi: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tra-tanzi" : {
+      "hash" : "3921529d86fd8663",
+      "triangles" : 8844
+    },
+    "tw-station-tra-tanzi-far" : {
+      "hash" : "a8ea95c24d44504f",
+      "triangles" : 3516
+    }
+  }
+}

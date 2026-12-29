@@ -7,7 +7,7 @@ import Map3DMeshData
 /// south-east side. The hall of `EventVenueCatalog`'s `tw06`. Modelled by the
 /// local studio on OpenStreetMap's outline (way 558011738, ODbL), its folds
 /// read from photographs, and written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``; decision 1969 has the command). Decision 895: a registered
+/// (`Map3DTaipeiMusicCenterMesh`; decision 1969 has the command). Decision 895: a registered
 /// landmark.
 enum Map3DTaipeiMusicCenter {
     static let registration = Map3DLandmarkRegistration(
@@ -25,11 +25,7 @@ enum Map3DTaipeiMusicCenter {
                   Map3DPalette.paved, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.limestoneWarm],
         floodlit: [0, 4],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiMusicCenterMesh.self),
         // 35.5 m over the street.
         size: (119.64, 120.28, 36.22))
-}
-
-extension Map3DTaipeiMusicCenter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiMusicCenterMesh.encoded }
 }

@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Modelled by the local studio inside OpenStreetMap's wall (way 310320728,
 /// ODbL), its shape read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.11 --centre
-/// --slope=0.066,0.0215 --feet-deeper 1.8` (``encoded``). A registered
+/// --slope=0.066,0.0215 --feet-deeper 1.8` (`Map3DEluanbiLighthouseMesh`). A registered
 /// landmark (decision 895).
 enum Map3DEluanbiLighthouse {
     static let registration = Map3DLandmarkRegistration(
@@ -29,11 +29,7 @@ enum Map3DEluanbiLighthouse {
                   Map3DPalette.heritageBrick, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.officeWalls[0], Map3DPalette.arcade, Map3DPalette.hallWalls[1]],
         floodlit: [0], glowing: [8],
-        encoded: encoded,
+        source: .packed(Map3DEluanbiLighthouseMesh.self),
         // 22.91 m over its ground.
         size: (61.35, 55.66, 27.80))
-}
-
-extension Map3DEluanbiLighthouse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEluanbiLighthouseMesh.encoded }
 }

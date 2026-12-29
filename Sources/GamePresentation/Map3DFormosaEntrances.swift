@@ -7,7 +7,7 @@ import Map3DMeshData
 // pyramids: the local studio's model, each entrance inside OpenStreetMap's
 // outline of it (ways 214524876 to 214524879, ODbL) and its shape read from
 // photographs, written here by `tools/landmarks/glb_to_swift.py --turn 0`
-// (``encoded``).
+// (`Map3DFormosaEntrancesMesh`).
 
 /// The four entrances: two leaning wings of glass that meet as hands in
 /// prayer, their tips to the roundabout and their doorways away from it.
@@ -58,7 +58,7 @@ enum Map3DFormosaEntrances {
     /// decode (`Map3DKaohsiungLandmarksTests` keeps that from happening).
     static func models(full: Bool) -> [LandmarkMesh] {
         let name = full ? "tw-kaohsiung-formosa-boulevard" : "tw-kaohsiung-formosa-boulevard-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DFormosaEntrancesMesh.bytes(name),
               let all = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
         else { return [] }
         var exits = middles.map { _ in LandmarkMesh(full: full) }
@@ -77,10 +77,6 @@ enum Map3DFormosaEntrances {
         }
         return exits
     }
-}
-
-extension Map3DFormosaEntrances {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFormosaEntrancesMesh.encoded }
 }
 
 extension Map3DScene.Builder {

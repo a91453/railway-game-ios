@@ -57,6 +57,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is cut away by its `terraces`, which this measure does not read
         // (`Map3DDecision2317LandmarksTests`).
         "tw-landmark-houtong-ruisan-coal-plant",
+        // Decision 2399: this measure takes the ground at the middle for
+        // Taitung Railway Art Village's floor (`sink` 4 m), 441 m across; at
+        // its north-west end the ground is up to 1.76 m over that, cut away
+        // over its lawns by its `terraces`, which this measure does not read
+        // (`Map3DDecision2399LandmarksTests`).
+        "tw-landmark-taitung-railway-art-village",
         // Decision 2296: this measure takes the ground at the middle for
         // their floor. The National Taiwan Museum of Fine Arts (`sink`
         // 2.5 m) stands on ground up to 2.03 m over that, cut away along its
@@ -77,6 +83,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // seawall (`Map3DDecision2390LandmarksTests`).
         "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
         "tw-landmark-gaomei-wetlands",
+        // Decision 2395: the Lin Family Garden (`sink` 3 m), measured here
+        // before its ground is laid: the map lays it level at 7.5 m, 1.11 m
+        // under its yards; the Pingtung Academy (`sink` 0.7 m) on ground up
+        // to 0.53 m over that at its middle, 0.08 m under its yards as it is
+        // drawn; and the Taoyuan Martyrs' Shrine (`sink` 13.28 m) on its
+        // hillside, cut away along its courts and stairs by its `terraces`
+        // (`Map3DDecision2395LandmarksTests`).
+        "tw-landmark-lin-family-garden", "tw-landmark-pingtung-academy", "tw-landmark-taoyuan-martyrs-shrine",
         // Decision 2396: the same measure of four more: the Blue House in Wan
         // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
         // middle, where the hill begins behind it, inside its walls; Hong

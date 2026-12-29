@@ -7,7 +7,7 @@ import Map3DMeshData
 /// of `AttractionCatalog`. Modelled by the local studio on OpenStreetMap's
 /// outlines (relation 3705175 and those round it, ODbL), its heights read
 /// from photographs, and written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``; decision 1969 has the command). Decision 895: a registered
+/// (`Map3DTainanConfuciusTempleMesh`; decision 1969 has the command). Decision 895: a registered
 /// landmark.
 enum Map3DTainanConfuciusTemple {
     static let registration = Map3DLandmarkRegistration(
@@ -25,11 +25,7 @@ enum Map3DTainanConfuciusTemple {
                   Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.paneSky,
                   Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.timber, Map3DPalette.signBracket],
         floodlit: [3, 4, 9],
-        encoded: encoded,
+        source: .packed(Map3DTainanConfuciusTempleMesh.self),
         // 13.8 m over the street, to the top of the Wenchang Pavilion.
         size: (96.07, 108.59, 15.65))
-}
-
-extension Map3DTainanConfuciusTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanConfuciusTempleMesh.encoded }
 }

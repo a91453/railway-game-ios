@@ -21,7 +21,7 @@ enum Map3DSongzhuTRAStation {
         // paneSky: upright panes only. At night the red slats and girders
         // along both platforms are lit.
         glass: [4], floodlit: [7],
-        encoded: encoded,
+        source: .packed(Map3DSongzhuTRAStationMesh.self),
         // The real second track runs west of the first; the demo's Taiwan
         // Railway has its own to the east, and the station goes 4.5 m that
         // way to have both between its platforms.
@@ -51,7 +51,7 @@ enum Map3DSongzhuMRTStation {
         // paneSky: upright panes only. At night the steel is lit: the
         // trusses in the roof's openings, the window frames and the bridge.
         glass: [3], floodlit: [8],
-        encoded: encoded,
+        source: .packed(Map3DSongzhuMRTStationMesh.self),
         station: Map3DStationLandmark(railHeight: 16.77, suppressesPlatforms: .all, keepsBelow: 1.6, maxShift: 0,
                                       ownsPlatforms: true, middle: (2.415, -4.645), connection: transfer),
         size: (96.13, 101.47, 31.04))
@@ -64,12 +64,4 @@ enum Map3DSongzhuMRTStation {
         seam: (50.1159, -53.3961, 6.15), otherSeam: (-10.34, 52.155, 4.88),
         outline: [(29.79, -31.41), (56.41, -42.06), (50.51, -56.82), (23.88, -46.17)], above: 5.2, top: 9.8,
         roof: (9.38, 8.21), easing: ((41.596, -38.179), (51.809, -42.264)))
-}
-
-extension Map3DSongzhuTRAStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSongzhuTRAStationMesh.encoded }
-}
-
-extension Map3DSongzhuMRTStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSongzhuMRTStationMesh.encoded }
 }

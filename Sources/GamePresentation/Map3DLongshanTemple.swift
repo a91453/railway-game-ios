@@ -10,7 +10,7 @@ import Map3DMeshData
 /// 3D 模型庫" (https://data.gov.tw/dataset/121136, Open Government Data
 /// License v1.0; 108003.kmz, 108003A.kmz; no mesh of theirs in it), written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DLongshanTempleMesh`). A registered landmark (decision 895).
 enum Map3DLongshanTemple {
     /// roofTerracotta, ridgeGreen, ridgeGold, ridgeRed, roofGreen,
     /// roofSlate, wallStone, wallPale, wallBrick, wallRedwood, columnDeep,
@@ -29,10 +29,6 @@ enum Map3DLongshanTemple {
         latitude: 25.0371597, longitude: 121.4998750,
         palette: palette,
         floodlit: [2, 7, 10],
-        encoded: encoded,
+        source: .packed(Map3DLongshanTempleMesh.self),
         size: (46.22, 87.82, 15.25))
-}
-
-extension Map3DLongshanTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLongshanTempleMesh.encoded }
 }

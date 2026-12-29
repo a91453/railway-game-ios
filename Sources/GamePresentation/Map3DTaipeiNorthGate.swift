@@ -8,7 +8,7 @@ import Map3DMeshData
 /// by the local studio at the middle of OpenStreetMap's outline (way
 /// 238316480, ODbL), its outer side facing 15° east of north, and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DTaipeiNorthGateMesh`). A registered landmark (decision 895).
 enum Map3DTaipeiNorthGate {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-north-gate", map: "taiwan",
@@ -20,10 +20,6 @@ enum Map3DTaipeiNorthGate {
                   Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.terracottaTile, Map3DPalette.signBracket,
                   Map3DPalette.timber],
         floodlit: [4, 6, 9],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiNorthGateMesh.self),
         size: (19.40, 16.72, 14.05))
-}
-
-extension Map3DTaipeiNorthGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiNorthGateMesh.encoded }
 }

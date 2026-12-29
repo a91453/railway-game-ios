@@ -7,7 +7,7 @@ import Map3DMeshData
 /// OpenStreetMap's outlines (relations 2138696 and 2138697, ODbL), its
 /// heights read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre --slope 0,0
-/// --feet-deeper 0.75` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 0.75` (`Map3DEternalGoldenCastleMesh`). A registered landmark (decision 895).
 enum Map3DEternalGoldenCastle {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-eternal-golden-castle", map: "taiwan",
@@ -24,11 +24,7 @@ enum Map3DEternalGoldenCastle {
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo,
                   Map3DPalette.water],
         floodlit: [4, 5, 15],
-        encoded: encoded,
+        source: .packed(Map3DEternalGoldenCastleMesh.self),
         // 7.48 m over the ground.
         size: (257.40, 256.96, 8.48))
-}
-
-extension Map3DEternalGoldenCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEternalGoldenCastleMesh.encoded }
 }

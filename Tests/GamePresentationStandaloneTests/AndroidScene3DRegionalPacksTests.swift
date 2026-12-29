@@ -26,9 +26,10 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         AndroidScene3DRegionPack.allCases.map { ($0, AndroidScene3DRegionalPacks.encode($0, world: world)) })
 
     /// Each pack well under Play Asset Delivery's 512 MB per-pack cap
-    /// (raised from 50 MiB in decision 2227 as regional packs now auto-derive
-    /// every live real-line train set alongside the growing landmark catalogue).
-    private static let budgetBytes = 80 * 1024 * 1024
+    /// (raised from 50 → 80 MiB in decision 2227 and to 100 MiB in decision 2395
+    /// as regional packs carry every live real-line train set alongside full-campus
+    /// heritage & station landmarks).
+    private static let budgetBytes = 100 * 1024 * 1024
 
     func testOnlyTheLiveRegionsHavePacks() {
         XCTAssertEqual(AndroidScene3DRegionPack.allCases.map(\.rawValue),
