@@ -36,6 +36,7 @@ on:
       - '!Sources/GamePresentation/WhatsNewNext/**'
       - '!Sources/GamePresentation/Resources/**'
       - 'Sources/Map3DTrackLayout/**'
+      - 'Sources/Map3DMeshData/Map3DMeshPack.swift'
       - 'Sources/Map3DMeshData/Map3DMinquanWestMesh.swift'
       - 'Sources/Map3DMeshData/Packs/Map3DMinquanWestMesh.m3mp'
       # Decision 2374: what the packing scripts of Android/ read the meshes with.
@@ -89,7 +90,7 @@ jobs:
           # decision 2307, checked by swift-shards-selftest.sh); the C
           # interface and the APK also for the app and its map tiles.
           # Anything else that starts this workflow runs the JVM tests alone.
-          core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
+          core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/Map3DMeshData/Map3DMeshPack\.swift$|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
           tests='^Tests/(GameCoreTests/|GamePresentation(Standalone)?Tests/(Map3DPortableMath|Map3DEMU3000|Map3DModelPackLock)Tests\.swift$)'
           app='^(Android/|RailwayGameApp/Resources/(BaseMap|RealRailways)/|tools/basemap/(sea_box|slim_tiles)\.py$)'
           swift_probe=true
@@ -147,7 +148,16 @@ jobs:
           mkdir -p android-libs
           cp "$BUNDLE"/swift-android/swift-resources/usr/lib/swift-x86_64/android/*.so android-libs/
           cp "$RUNNER_TEMP/$NDK"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so android-libs/
-          tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so
+          # Decision 2436: include SwiftPM resource bundles (*.resources, e.g.
+          # RailwayGame_Map3DMeshData.resources for M3MP packs read via Bundle.module).
+          test -d "$products/RailwayGame_Map3DMeshData.resources" || {
+            echo "::error::Missing RailwayGame_Map3DMeshData.resources in $products:"
+            ls -la "$products"
+            exit 1
+          }
+          shopt -s nullglob
+          resources=("$products"/*.resources)
+          tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so "${resources[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: android-probe-build
