@@ -188,7 +188,7 @@ class DriveMotionAndClosureEnginesTest {
     @Test
     fun swiftSourcesMatchPortedLocks() {
         val locks = mapOf(
-            "ManualDrive.swift" to "8402c1b0b66597bf79e244189032b2f9465176303ba1dde72e2cbb6efce758d4",
+            "ManualDrive.swift" to "3da16caacf91a5a18d4f6d51e091764c49ebe47272d05dc688302ac735d8f25d",
             "RealTrainMotion.swift" to "58b56bafb9a4790284159dc2466c9c727bb89a9d6866868433c78e93c9176c47",
             "TrackClosureImpact.swift" to "d22de8c97f09c90b08d088c994ce0055687429dcdab1b0e85ca6de7bddc35112",
         )
@@ -228,6 +228,7 @@ class DriveMotionAndClosureEnginesTest {
         assertEquals(swiftDouble(mdSource, "jerk"), ManualDriveEngine.JERK, 0.0)
         assertEquals(swiftDouble(mdSource, "emergencyJerk"), ManualDriveEngine.EMERGENCY_JERK, 0.0)
         assertEquals(swiftDouble(mdSource, "stepSeconds"), ManualDriveEngine.STEP_SECONDS, 0.0)
+        assertEquals(swiftDouble(mdSource, "stepSlack"), ManualDriveEngine.STEP_SLACK, 0.0)
         assertEquals(swiftDouble(mdSource, "overspeedTolerance"), ManualDriveEngine.OVERSPEED_TOLERANCE, 0.0)
         assertEquals(swiftDouble(mdSource, "stopWindowMetres"), ManualDriveEngine.STOP_WINDOW_METRES, 0.0)
         assertEquals(swiftDouble(mdSource, "overrunMetres"), ManualDriveEngine.OVERRUN_METRES, 0.0)
@@ -273,6 +274,14 @@ class DriveMotionAndClosureEnginesTest {
         assertEquals(swiftDouble(mdSource, "bufferMetres"), ATSP.BUFFER_METRES, 0.0)
         assertEquals(swiftDouble(mdSource, "bufferMargin"), ATSP.BUFFER_MARGIN, 0.0)
         assertEquals(swiftDouble(mdSource, "neutralCatch"), Lever.NEUTRAL_CATCH, 0.0)
+
+        // The stopping assist and the predicted stand (ManualDriveStop.swift)
+        val stopSource = swift("ManualDriveStop.swift")
+        assertEquals(swiftDouble(stopSource, "takesShare"), StopAssist.TAKES_SHARE, 0.0)
+        assertEquals(swiftDouble(stopSource, "takesAtMostShare"), StopAssist.TAKES_AT_MOST_SHARE, 0.0)
+        assertEquals(swiftDouble(stopSource, "rollsShare"), StopAssist.ROLLS_SHARE, 0.0)
+        assertEquals(swiftDouble(stopSource, "leadSeconds"), StopAssist.LEAD_SECONDS, 0.0)
+        assertEquals(swiftDouble(stopSource, "leastSlowing"), ManualDriveEngine.LEAST_SLOWING, 0.0)
 
         // RealTrainMotion constants
         assertEquals(swiftInt(rtmSource, "dwellSeconds"), RealTrainMotionEngine.DWELL_SECONDS)
@@ -634,7 +643,7 @@ class DriveMotionAndClosureEnginesTest {
             }
         }
 
-        golden(lines, 735, "1059d64ddd77fe33339a463a9c04fc13752e211af35b0ac7ade3c9b31cde7e88")
+        golden(lines, 735, "1a151a0fe95844e75fa3c0c734bd2c3da830804dd0a0a14d821364062ffd076c")
     }
 
     // endregion
@@ -1233,6 +1242,129 @@ class DriveMotionAndClosureEnginesTest {
         assertEquals(coarse.assisted, fine.assisted)
         assertTrue("assist should engage within 200 m", coarse.assisted)
         assertEquals(Outcome.STOPPED, coarse.result?.outcome)
+    }
+
+    /** A run made up from [seed] (`ManualDriveStopPlaceTests.run`). */
+    private fun seededRun(seed: ULong): Drive {
+        val rng = Rng(seed)
+        val performances = listOf(
+            TrainPerformance.STANDARD, TrainPerformance.METRO, TrainPerformance.EMU3000, TrainPerformance.HIGH_SPEED, TrainPerformance.STEAM,
+        )
+        val train = ManualDriveEngine.Train.of(performances[rng.int(5)])
+        val rail = Rail.entries[rng.int(4)]
+        val grades = List(12) { rng.double(-0.03, 0.03) }
+        val start = rng.double(50.0, 300.0)
+        val end = rng.double(350.0, 600.0)
+        val limit = rng.double(8.0, 20.0)
+        val stop = rng.double(700.0, 1_500.0)
+        val scheduled = rng.double(60.0, 160.0)
+        val speed = rng.double(0.0, train.topSpeed * 0.5)
+        val assists = rng.int(2) == 1
+        val protects = rng.int(2) == 1
+        val course = Course(stop = stop, limits = listOf(Limit(start, end, limit)), scheduled = scheduled, grades = grades, rail = rail)
+        return Drive(train = train, course = course, speed = speed, assists = assists, protects = protects)
+    }
+
+    /** The handle of a driver who looks once a second (`ManualDriveStopPlaceTests.look`). */
+    private fun look(d: Drive): Notch {
+        val braking = d.train.braking
+        if (d.remaining > d.speed * d.speed / (2.0 * braking * 0.5) + d.speed * 2.5) {
+            return if (d.speed < d.limit(d.distance) - 2.0) Notch.FULL_POWER else Notch.NEUTRAL
+        }
+        val needed = d.speed * d.speed / (2.0 * ManualDriveEngine.swiftMax(d.remaining - d.speed * 0.5, 0.5))
+        return Notch(-minOf(maxOf(ManualDriveEngine.swiftRoundedUpToInt(needed / braking * 5.0), 1), 7))
+    }
+
+    /** A second cut into frames: 120, 60, 30, 20 and 15 a second, one that stalls, and one of no steady rate. */
+    private fun secondOfFrames(kind: Int, rng: Rng): List<Double> = when (kind) {
+        5 -> listOf(0.25, 0.5, 0.25)
+        6 -> (listOf(0.0) + List(9) { rng.double(0.0, 1.0) }.sorted() + 1.0).zipWithNext { a, b -> b - a }
+        else -> listOf(120, 60, 30, 20, 15)[kind].let { rate -> List(rate) { 1.0 / rate } }
+    }
+
+    /** Decision 2383: the table of stands is the Swift test's own, so the two platforms stop at the same place, bit for bit. */
+    @Test
+    fun manualDriveStandsAtTheSamePlaceAtAnyFrameRateAndAsSwift() {
+        val source = StringsAndWiringTestSources.repositoryFile("Tests/GamePresentationTests/ManualDriveStopPlaceTests.swift").readText()
+        val table = source.substringAfter("private static let stands = \"\"\"\n").substringBefore("\n    \"\"\"").lines().map { it.trim() }
+        assertEquals(16, table.size)
+        val lines = (1..16).map { seed ->
+            val ended = (0 until 7).map { kind ->
+                val d = seededRun(seed.toULong())
+                val rng = Rng(seed.toULong())
+                var seconds = 0
+                while (!d.isOver && seconds < 600) {
+                    d.set(look(d))
+                    for (frame in secondOfFrames(kind, rng)) d.advance(frame)
+                    seconds += 1
+                }
+                val result = checkNotNull(d.result) { "seed $seed, frames $kind" }
+                "$seed|${swiftOutcomeName(result.outcome)}|${h(result.offset)}|${h(result.lateness)}|${d.slips}|${result.total}"
+            }
+            assertEquals("seed $seed", 1, ended.toSet().size)
+            ended.first()
+        }
+        assertEquals(table, lines)
+    }
+
+    @Test
+    fun manualDriveKeepsWhatAFrameLeavesOfAStep() {
+        val train = ManualDriveEngine.Train.of(TrainPerformance.STANDARD)
+        // A frame of 0.2 s left a scrap of a step, and the predicted stand went.
+        for (frame in listOf(0.1, 0.2, 0.25, 0.3, 0.5, 5.0)) {
+            val d = Drive(train = train, course = Course(stop = 180.0, scheduled = 60.0), speed = 14.0)
+            d.set(Notch(-2))
+            repeat(100) { d.advance(ManualDriveEngine.STEP_SECONDS) }
+            d.advance(frame)
+            assertTrue("$frame: ${d.net}", d.net < -0.1)
+            assertNotNull("$frame", d.predictedStopOffsetMetres)
+        }
+        val d = Drive(train = train, course = Course(stop = 1_000.0, scheduled = 60.0), speed = 10.0)
+        d.advance(0.015)
+        assertEquals(0.0, d.distance, 0.0)
+        assertEquals(0.015, d.pendingSeconds, 1e-12)
+        d.advance(0.015)
+        assertEquals(0.02, d.elapsed, 0.0)
+        assertEquals(0.01, d.pendingSeconds, 1e-12)
+        for (seconds in listOf(0.0, -1.0, Double.NEGATIVE_INFINITY, Double.NaN)) d.advance(seconds)
+        assertEquals(0.02, d.elapsed, 0.0)
+        assertEquals(0.01, d.pendingSeconds, 1e-12)
+        d.advance(Double.POSITIVE_INFINITY)
+        assertEquals(5.02, d.elapsed, 1e-9)
+    }
+
+    @Test
+    fun manualDriveStopAheadShowsWhileTheRailsBrakeStillStopsShortOfThePoint() {
+        for (performance in listOf(TrainPerformance.STANDARD, TrainPerformance.METRO, TrainPerformance.HIGH_SPEED)) {
+            val train = ManualDriveEngine.Train.of(performance)
+            for (rail in Rail.entries) {
+                for (grade in listOf(0.02, 0.0, -0.02, -0.035)) {
+                    val course = Course(stop = 30_000.0, scheduled = 1e5, grades = listOf(grade, grade), rail = rail)
+                    val d = Drive(train = train, course = course, speed = train.topSpeed, distance = 5_000.0)
+                    d.set(Notch.FULL_POWER)
+                    while (!d.isStopAhead && !d.isOver && d.speed > 0.0) d.advance(0.1)
+                    d.set(Notch(if (rail == Rail.SNOW) -4 else -5))
+                    while (d.speed > 0.0 && !d.isOver) d.advance(0.1)
+                    assertTrue("${performance.topSpeed} km/h, $rail, $grade: ${d.remaining}", d.remaining > 0.0)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun manualDriveStandsAtItsStopWithASignalBehindIt() {
+        val train = ManualDriveEngine.Train.of(TrainPerformance.STANDARD)
+        fun outcome(signal: Double): Outcome? {
+            val d = Drive(train = train, course = Course(stop = 1_000.0, scheduled = 60.0), protects = true, distance = 999.8)
+            d.setSignal(signal)
+            d.set(Notch(-3))
+            d.advance(1.0)
+            return d.result?.outcome
+        }
+        assertEquals(Outcome.STOPPED, outcome(990.0))
+        assertNull("at the head it still holds", outcome(999.8))
+        assertNull(outcome(999.9))
+        assertEquals(Outcome.STOPPED, outcome(1_000.0))
     }
 
     @Test
