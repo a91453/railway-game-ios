@@ -284,7 +284,7 @@ extension Map3DScene.Builder {
     /// Decision 389: `footprints`' buildings whose middles are in the
     /// scene, but those reaching cells in `cleared` (the track's and the
     /// stations') or with their middles on cells in `taken` (the real
-    /// buildings, temples and kits' scenes before them). Returns the 64 m
+    /// buildings and temples before them). Returns the 64 m
     /// cells under them, which keep no city lot (decision 723: but the
     /// houses along the roads of those they cover little of,
     /// ``thinlyBuilt(but:)``).
