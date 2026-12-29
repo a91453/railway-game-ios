@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("d0a0e984d49878e81abc7bbca1da99fe1eb7089dfa051af1fed06bc35d1da318", sha(source.readBytes()))
+        assertEquals("098a1e54cc045be4ab76799821f22e3e5e01412e0443a22dbb09fe06d2812a83", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {

@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("7c5d466fde3c5a41cbdd718ee4fc5de50104f5f32377244509de2b5cf961044e" to "b55bdd4a5d8ee951bd8f74c438ae2eaaab8fe0da4fdba5f4b6a8378477257432"),
+            "RealLineJoining.swift" to ("384fff865890c30c11a5e19701ed66b697bbbf8acf57f68112b4ec706a1425ca" to "6d6c23fd28209f07da50646bf5efcf03a143b2f065dda433a38d341303499cb2"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -668,7 +668,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val turning = line.copy(runs = List(8) { LineRunsEngine.LineRun(rng.below(4), rng.below(4), listOf(LineRunsEngine.LineRunTime(0L, 0L))) })
             say("turning", "${ids.map { RealLineJoiningEngine.runsTurning(it, turning) }}")
         }
-        golden("stations", out, 3_112, "b6ab376a5e442fdd3b3fa5c112d037a204df2f918c03d7f9f2ed10c75e7274ba")
+        golden("stations", out, 3_112, "f44a77fa731f5a23582a7963e2b3f04649f27518a8b51497429f03d4dbfae160")
     }
 
     private fun solution(s: SharedCorridor.Solution): String {
