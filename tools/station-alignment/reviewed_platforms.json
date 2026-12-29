@@ -1,0 +1,32 @@
+{
+  "_readme": "Decision 2409: the stations of real_platforms.json whose real platforms' middle lies more than 15 m from their own track, each looked at. 'corrected': the entry had taken another line's platforms (or old ones), and is now the ends of the OpenStreetMap platforms listed here, the station's own. 'removed': another line's platforms, and its own are not drawn in full, so the station is laid about its own point. 'kept': its own platforms, far from the track for the reason given. audit_platforms.py and RealPlatformTrackDistanceTests read this file.",
+  "corrected": {
+    "hkmtr:DRL|欣澳": {"platforms": ["w454648300"], "was": "東涌綫 1、2 號月台"},
+    "hkmtr:SIL|金鐘": {"platforms": ["w1060045021"], "was": "東鐵綫 8 號月台"},
+    "krtc:C|鼓山": {"platforms": ["w985434978", "w985434979"], "was": "台鐵鼓山站月台"},
+    "kyushushinkansen:KS|久留米": {"platforms": ["w909790859", "w909790860"], "was": "在來線 1–3 號月台"},
+    "kyushushinkansen:NK|新大村": {"platforms": ["w784641302", "w784641303"], "was": "一端是大村線月台"},
+    "kyushushinkansen:NK|諫早": {"platforms": ["w403332915", "w909735265"], "was": "一端是在來線 1、2 號月台"},
+    "ntdlrt:VB|紅樹林": {"platforms": ["w655301801"], "was": "一端是淡水信義線 2 號月台"},
+    "ntdlrt:V|紅樹林": {"platforms": ["w655301801"], "was": "一端是淡水信義線 2 號月台"},
+    "thsr_sched:THSR|台北": {"platforms": ["w584167409", "w584167411"], "was": "台鐵 3 月台"},
+    "thsr_sched|台北": {"platforms": ["w584167409", "w584167411"], "was": "台鐵 3 月台"},
+    "tra:SHALUN|沙崙": {"platforms": ["w316034167"], "was": "一端是高鐵台南站月台"},
+    "tra_sched|沙崙": {"platforms": ["w316034167"], "was": "一端是高鐵台南站月台"},
+    "tra_sched|臺南": {"platforms": ["w1568933254", "w1568933255"], "was": "地下化前的舊第二月台"},
+    "trtc:Y|大坪林": {"platforms": ["w198159388"], "was": "一端是松山新店線月台"}
+  },
+  "removed": {
+    "tra_sched|板橋": {"was": "高鐵月台", "why": "台鐵自己的兩座月台 OSM 只畫了約 180 m，比 12 節列車（240 m）短，中點不可信"}
+  },
+  "kept": {
+    "fksubway:H|貝塚": {"why": "past the line's end"},
+    "hankyu:HK|大阪梅田": {"why": "past the line's end"},
+    "hkmtr:EAL_LMC|落馬洲": {"why": "past the line's end"},
+    "hkmtr:TCL|香港": {"why": "past the line's end"},
+    "krtc:KR|岡山車站": {"why": "past the line's end"},
+    "trtc:Y|中和": {"why": "on a curve"},
+    "vr:KJA|凱米耶爾維": {"why": "past the line's end"},
+    "vr:MUL|穆羅拉": {"why": "past the line's end"}
+  }
+}
