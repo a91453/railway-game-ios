@@ -39,7 +39,7 @@ enum Map3DTaipei101 {
     /// it is not turned where it stands.
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tw-landmark-taipei-101" : "tw-landmark-taipei-101-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DTaipei101Mesh.bytes(name),
               var mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: glass)
         else { return LandmarkMesh(full: full) }
         light(&mesh)

@@ -25,7 +25,7 @@ enum Map3DNationalPalaceMuseum {
                   Map3DPalette.patinaGreen, Map3DPalette.heritageBrick, Map3DPalette.trainRed, Map3DPalette.cityRoof,
                   Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.park, Map3DPalette.paneSky, Map3DPalette.paneSky],
         glass: [11], floodlit: [3],
-        encoded: encoded,
+        source: .packed(Map3DNationalPalaceMuseumMesh.self),
         // 27.2 m over the plaza, its base 3 m down the hillside.
         size: (136.76, 118.17, 30.2))
 }

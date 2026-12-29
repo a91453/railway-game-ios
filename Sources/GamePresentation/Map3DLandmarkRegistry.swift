@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 895: a landmark that keeps everything of its own in its own
 /// files, as decision 782's trains do, so two pull requests that each add
@@ -86,6 +87,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         /// The bytes themselves, as an extra map pack keeps them; `far`
         /// `nil` draws the near model far away too.
         case bytes(near: Data, far: Data?)
+        /// Decision 2372: an enum whose meshes are in a pack, by the same
+        /// names as `encoded`.
+        case packed(any Map3DPackedMeshes.Type)
     }
 
     /// Decision 1785: its near and far models.
@@ -93,8 +97,11 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// Its near and far models, encoded (`glb_to_swift.py`'s `encoded`);
     /// empty for one whose models are bytes.
     var encoded: [String: String] {
-        if case .encoded(let encoded) = source { return encoded }
-        return [:]
+        switch source {
+        case .encoded(let encoded): encoded
+        case .bytes: [:]
+        case .packed(let meshes): meshes.encoded
+        }
     }
     /// Its size, metres east, north and up, that
     /// `Map3DLandmarkRegistryTests` checks its models against (half a
@@ -250,6 +257,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         case .bytes(let near, let far):
             // Decision 1785: no base64 round trip; no far model, the near one.
             bytes = Array(full ? near : far ?? near)
+        case .packed(let meshes):
+            guard let data = meshes.bytes(full ? id : id + "-far") else { return LandmarkMesh(full: full) }
+            bytes = Array(data)
         }
         guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass,
                                                        floodlit: floodlit, glowing: glowing)

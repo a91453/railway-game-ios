@@ -158,6 +158,7 @@ workflows' files.
 | `audio-check.yml` | The game's audio is exactly what its tools make; only when its files change |
 | `gltf-validate.yml` | The Khronos validator over GLB and glTF files; only when its files change |
 | `skills-check.yml` | The skill folders, links and names; only when its files change |
+| `meshpack-tools.yml` | The 3D map's mesh packs: `tools/meshpack`'s tests, every pack in `Sources/Map3DMeshData/Packs` and the Swift file beside it; only when they, `affected-tests.py` or `lessons-link.yml` change (decision 2372) |
 
 `tools/translations/check_terms.py` runs in no workflow: run it yourself
 (`CLAUDE.md`, Red lines).
