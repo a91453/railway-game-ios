@@ -171,8 +171,8 @@ class Map3DRoadEnginesTest {
                     "85305dfcb967ee80a2fe7a5665e811dab31befe0f72cfbd880f69e220703bf59"
                 ),
             "Map3DRoadBridgeBuilder.swift" to (
-                "823a28bf1ad5243da144fe45d0b2ccb62ad2135cca45dc054d8d61e0c656ced0" to
-                    "504c1feb1b45428e33bbe9689b790e54b7acaf67c5eb0778d9315117802256e1"
+                "551884bac90816d98fca9e6a41ba1e22534f35cb1a2d9db7b0ba607efc560f63" to
+                    "90698c2c00c4c6159efeceff3d26eb0a62566e3dc433bb35151cc5559508c4cf"
                 ),
         )
         for ((file, expected) in locks) {
@@ -313,6 +313,10 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bridgeSwift, "maxLevel").toInt(), Bridge.MAX_LEVEL)
         assertEquals(swiftDouble(bridgeSwift, "culvert"), Bridge.CULVERT, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "plateau").toFloat(), Bridge.PLATEAU, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "absoluteCap").toFloat(), Bridge.ABSOLUTE_CAP, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "absoluteKeep").toFloat(), Bridge.ABSOLUTE_KEEP, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "slackMost").toFloat(), Bridge.SLACK_MOST, 0f)
+        assertEquals(swiftDouble(bridgeSwift, "slackGrade"), Bridge.SLACK_GRADE, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "liftSpacing"), Bridge.LIFT_SPACING, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "wetSquare"), Bridge.WET_SQUARE, 0.0)
         assertEquals(swiftDouble(bridgeSwift, "wetFlat").toFloat(), Bridge.WET_FLAT, 0f)
@@ -639,7 +643,7 @@ class Map3DRoadEnginesTest {
 
     /**
      * Decision 2255: Swift 6.4.4, unmodified `Map3DRoadSlope.withoutSpikes` and `Map3DScene.Builder.roadBed`
-     * over ground too steep for the roads (every class, crossings, a tile's edge, a tunnel's mouths, a bridge,
+     * over ground too steep for the roads (every class, crossings, a tile's edge, a tunnel's limits, a bridge,
      * a level crossing, buildings beside the road): IEEE-754 decimal bit patterns + LF, UTF-8 SHA-256.
      */
     @Test
@@ -1378,6 +1382,134 @@ class Map3DRoadEnginesTest {
         assertTrue("the short link is held up", bridges.pieces.any { it.isRamp && it.held.isNotEmpty() })
         assertEquals("link on link sweep lines", 123, lines.size)
         assertEquals("fa3e55554efa22410c798c778be6f824570b3c301a41d11b1d7dd9bbc887d91b", sha256(lines.joinToString("\n") + "\n"))
+    }
+
+    /** The grounds [swiftGoldenSweepLevelDecks] lays its decks on, as Swift's `Map3DRoadLevelDeckTests` has them. */
+    private val levelDeckGrounds: List<(col: Int, row: Int) -> Int> = listOf(
+        { _, _ -> 20 },
+        { col, _ -> 20 + col },
+        { col, _ -> 20 + 10 * col },
+        { col, _ -> 20 + 25 * abs(col - 8) },
+        { col, row -> 20 + (col * 7 + row * 13) % 29 },
+    )
+
+    /** Numbers in a fixed order, the same in Swift. */
+    private class Dice(var state: UInt) {
+        fun next(count: Int): Int {
+            state = state * 1_664_525u + 1_013_904_223u
+            return ((state shr 8) % count.toUInt()).toInt()
+        }
+    }
+
+    private fun levelDeck(dice: Dice, ground: (Bed.Point) -> Float, bounds: Boolean): Bridge.Deck {
+        fun place(): Bed.Point {
+            val x = (64 + dice.next(3_585)).toDouble() / 4.0
+            return Bed.Point(x, (64 + dice.next(3_585)).toDouble() / 4.0)
+        }
+        val lifts = List(1 + dice.next(3)) {
+            val p = place()
+            Bridge.Lift(p, Bridge.rise(1 + dice.next(5)), ground(p))
+        }
+        val controls = List(dice.next(3)) {
+            val p = place()
+            Bridge.Lift(p, (4 + dice.next(20)).toFloat(), ground(p))
+        }
+        val held = List(if (bounds) 1 + dice.next(3) else 0) {
+            val p = place()
+            val isFloor = dice.next(3) > 0
+            val level = dice.next(4)
+            val height = ground(p) + dice.next(24).toFloat()
+            Bridge.Bound(p, height, isFloor, (dice.next(3) * 15).toFloat(), if (level == 0) null else level)
+        }
+        val grade = listOf(0.05f, 0.06f, 0.08f)[dice.next(3)]
+        val limits = List(dice.next(3)) {
+            val p = place()
+            Bridge.Limit(p, ground(p) + dice.next(12).toFloat())
+        }
+        return Bridge.Deck(lifts, grade, held, controls, limits)
+    }
+
+    /**
+     * Decision 2384: decks held at their height over the sea, on level ground, two slopes, a steep valley and
+     * broken ground, with what holds them up and down: every number bit for bit as Swift's
+     * `Map3DRoadLevelDeckTests.testTheSweepAndroidLocks` (which locks the same hash) gives it.
+     */
+    @Test
+    fun swiftGoldenSweepLevelDecks() {
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(pts: List<Pair<Double, Double>>, level: Int = 0, kind: Bed.RoadKind = Bed.RoadKind.TRUNK, link: Boolean = false): Bed.Road =
+            Bed.Road(kind = kind, isRamp = link, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds, bridgeLevel = level)
+        val lines = mutableListOf<String>()
+        for ((index, height) in levelDeckGrounds.withIndex()) {
+            val drawn = makeDrawnGround(height)
+            val builder = Bridge.Builder(originX = 0.0, originY = 0.0, drawnGround = drawn, trackCover = Bed.TrackCover.fromPieces(emptyList()))
+            fun ground(p: Bed.Point): Float = drawn(p.x.toFloat(), p.z.toFloat())
+            val dice = Dice(7u + index.toUInt())
+            for (number in 0 until 60) {
+                val deck = levelDeck(dice, ::ground, bounds = number % 2 == 1)
+                val level = 1 + dice.next(4)
+                repeat(8) {
+                    val x = dice.next(3_840).toDouble() / 4.0
+                    val p = Bed.Point(x, dice.next(3_840).toDouble() / 4.0)
+                    val bed = if (dice.next(2) == 0) null else ground(p) + (dice.next(5) - 2).toFloat()
+                    lines.add("D $index $number ${fBits(builder.deckRise(deck, p, level, bed))}")
+                }
+            }
+            val roads = listOf(
+                road(listOf(60.0 to 500.0, 964.0 to 500.0), 2, Bed.RoadKind.MOTORWAY),
+                road(listOf(300.0 to 500.0, 420.0 to 530.0, 900.0 to 700.0), 1, Bed.RoadKind.PRIMARY),
+                road(listOf(350.0 to 200.0, 350.0 to 900.0), kind = Bed.RoadKind.MINOR),
+                road(listOf(700.0 to 200.0, 700.0 to 900.0), kind = Bed.RoadKind.MINOR),
+                road(listOf(120.0 to 120.0, 120.0 to 900.0), 1),
+                // A link road off the motorway down to the ground.
+                road(listOf(560.0 to 500.0, 700.0 to 470.0, 860.0 to 400.0), 2, Bed.RoadKind.MOTORWAY, link = true),
+            )
+            val bridges = builder.bridgeDecks(baseMapFrom(roads))
+            for ((number, piece) in bridges.pieces.withIndex()) {
+                for (step in 0..48) {
+                    lines.add("P $index $number $step ${fBits(builder.pieceRise(bridges, number, piece.point(step * 20.0)))}")
+                }
+            }
+            for (end in bridges.ends) lines.add("E $index ${fBits(end.rise)} ${fBits(end.grade)}")
+            // And over the roads' beds, cut and filled off the ground.
+            builder.roadBed = Bed.Builder(originX = 0.0, originY = 0.0, drawnGround = drawn).buildRoadBed(baseMapFrom(roads))
+            val bedded = builder.bridgeDecks(baseMapFrom(roads))
+            for ((number, piece) in bedded.pieces.withIndex()) {
+                for (step in 0..48) {
+                    lines.add("B $index $number $step ${fBits(builder.pieceRise(bedded, number, piece.point(step * 20.0)))}")
+                }
+            }
+            for (end in bedded.ends) lines.add("F $index ${fBits(end.rise)} ${fBits(end.grade)}")
+        }
+        var hash = 0xcbf29ce484222325uL
+        for (byte in lines.joinToString("\n").encodeToByteArray()) hash = (hash xor byte.toUByte().toULong()) * 0x100000001b3uL
+        assertEquals("level deck sweep lines", 4_390, lines.size)
+        assertEquals("change Swift's sweep with it", "3caae13bcfa96caf", hash.toString(16))
+    }
+
+    /** Decision 2384: on level ground the deck stands as it did; on a slope it is level round what it crosses. */
+    @Test
+    fun aViaductRunsLevelAcrossASlope() {
+        val lift = Bed.Point(512.0, 500.0)
+        val slope: (Float, Float) -> Float = { x, _ -> 20f + x / 64f }
+        val deck = Bridge.Deck(listOf(Bridge.Lift(lift, 9f, slope(512f, 500f))), 0.05f, emptyList())
+        val builder = Bridge.Builder(drawnGround = slope)
+        for (x in 362..662 step 10) {
+            assertEquals("level at $x", 37f, slope(x.toFloat(), 500f) + builder.deckRise(deck, Bed.Point(x.toDouble(), 500.0), 1), 0.002f)
+        }
+        // 1 in 4: 40 m up at most downhill, and still 5 m over the ground uphill.
+        val cliff: (Float, Float) -> Float = { x, _ -> x / 4f }
+        val steep = Bridge.Deck(listOf(Bridge.Lift(lift, 9f, cliff(512f, 500f))), 0.05f, emptyList())
+        val hill = Bridge.Builder(drawnGround = cliff)
+        assertEquals(Bridge.ABSOLUTE_CAP, hill.deckRise(steep, Bed.Point(362.0, 500.0), 1), 0.002f)
+        assertEquals(Bridge.ABSOLUTE_KEEP, hill.deckRise(steep, Bed.Point(662.0, 500.0), 1), 0.002f)
+        assertEquals(9f, hill.deckRise(steep, lift, 1), 0.002f)
+        // Where it comes down to the ground downhill it stands as high as it did, and goes up from there at its grade.
+        val ended = steep.copy(limits = listOf(Bridge.Limit(Bed.Point(362.0, 500.0), cliff(362f, 500f) + 9f)))
+        assertEquals(9f, hill.deckRise(ended, Bed.Point(362.0, 500.0), 1), 0.002f)
+        assertEquals(9f, hill.deckRise(ended, lift, 1), 0.002f)
+        // A road's lights stand on it from this height up.
+        assertEquals(Bridge.ABSOLUTE_KEEP, Map3DRoadParapetLampsEngine.LOWEST, 0f)
     }
 
     /** Decision 2256: a reference point holds a viaduct up at its own level at most, and never a link road. */
