@@ -82,6 +82,8 @@ enum Map3DSurveyedGrounds {
         Map3DNMNSMainHall.ground,
         Map3DLinFamilyGarden.ground,
         Map3DAnpingTreeHouse.ground,
+        Map3DKongobuji.ground,
+        Map3DIshiyamadera.ground,
     ]
 }
 

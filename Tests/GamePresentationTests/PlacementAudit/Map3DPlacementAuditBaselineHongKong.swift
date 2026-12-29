@@ -46,6 +46,12 @@
 ///
 /// Decision 2288 (2026-12-27), no signals under a viaduct's fork and none in
 /// the water: D7 `13 → 12` in the sample and `26 → 25` in the whole audit.
+///
+/// Decision 2384 (2026-12-29), a viaduct on a hillside runs level rather than
+/// with the ground: D1 `8 → 3` and D11 `107 → 104` in the sample, D1
+/// `17 → 12` and D11 `232 → 229` in the whole audit. D7 `12 → 13` and
+/// `25 → 26`: one prop at 黃竹坑 stands 0.13 m under a road that now starts
+/// at its bridge's height.
 extension Map3DPlacementAuditBaseline {
     static let sampleHongKong = CountryCounts(
         // R1: the height plan's phase 3 (#2893) hangs a platform's walls
@@ -55,17 +61,17 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 11,
         r4: 1,
-        d1: 8,
+        d1: 3,
         d2: 1,
         d3: 0,
         d4: 1,
         d5: 0,
         d6: 0,
-        d7: 12,
+        d7: 13,
         d8: 0,
         d9: 22,
         d10: 22,
-        d11: 107
+        d11: 104
     )
 
     static let wholeHongKong = CountryCounts(
@@ -73,16 +79,16 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 11,
         r4: 1,
-        d1: 17,
+        d1: 12,
         d2: 3,
         d3: 0,
         d4: 5,
         d5: 4,
         d6: 0,
-        d7: 25,
+        d7: 26,
         d8: 0,
         d9: 63,
         d10: 49,
-        d11: 232
+        d11: 229
     )
 }

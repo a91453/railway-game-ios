@@ -5,7 +5,8 @@ import Foundation
 // pictures and words (`Map3DSigns.png`, drawn by `tools/map3d-signs/`),
 // every sign one instance of a quad that shows a part of it, lit at night
 // by the glow the windows and street lights use, a screen's picture
-// changing with the time. The shops' boards say what kind of shop each is
+// changing with the time (decision 2388: another country's words in an atlas
+// of the same cells, ``Map3DSignSheet``). The shops' boards say what kind of shop each is
 // in a word of the atlas's (art-style §7: never a real shop's name), and go
 // dark when the shop closes (the night district reference's opening hours).
 
@@ -270,9 +271,11 @@ extension Map3DSignAtlas {
     /// 23:00–03:00; food 20:00–24:00; shops 19:00–22:00; offices and
     /// clinics 21:00–23:00 (their boards lit for the evening); a
     /// breakfast shop 13:00 (the town scene's 阿嬤早餐), dark all night.
-    public static func closes(_ word: Int, share: Float) -> Float {
+    public static func closes(_ word: Int, share: Float) -> Float { closes(hours(word), share: share) }
+
+    static func closes(_ hours: Hours, share: Float) -> Float {
         let share = min(max(share, 0), 1)
-        switch hours(word) {
+        switch hours {
         case .allNight: return Map3DSign.allNight
         case .lateFood: return (660 + 240 * share).rounded()
         case .food: return (480 + 240 * share).rounded()

@@ -122,12 +122,18 @@ extension Map3DViaduct.Pier {
     /// Decision 1052: half its foot along the line and across it, metres,
     /// under tracks `spread` apart. Decision 1417: under `tracks` of them,
     /// three or four, a column's and a round column's wider by
-    /// ``widening(spread:tracks:)``.
-    func foot(spread: Float, tracks: Int = 2) -> (along: Float, across: Float) {
+    /// ``widening(spread:tracks:)``. Decision 2392: tall piers (> 12 m column)
+    /// scale their foot to match ``Map3DViaduct/tallPierScale(columnHeight:)``.
+    func foot(spread: Float, tracks: Int = 2, columnHeight: Float = 0) -> (along: Float, across: Float) {
+        let tallScale = Map3DViaduct.tallPierScale(columnHeight: columnHeight)
         switch self {
-        case let .wall(along, across, _): (along / 2, (across + spread) / 2)
-        case let .column(along, across, _): (along / 2, (across + Self.widening(spread: spread, tracks: tracks)) / 2)
-        case let .round(radius, _): (radius, radius + Self.widening(spread: spread, tracks: tracks) / 2)
+        case let .wall(along, across, _): return (along * tallScale / 2, (across + spread) / 2)
+        case let .column(along, across, _):
+            let colScale = 1 + (tallScale - 1) * 0.7
+            return (along * colScale / 2, (across * colScale + Self.widening(spread: spread, tracks: tracks)) / 2)
+        case let .round(radius, _):
+            let scaled = radius * tallScale
+            return (scaled, scaled + Self.widening(spread: spread, tracks: tracks) / 2)
         }
     }
 

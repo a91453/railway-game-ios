@@ -6,13 +6,17 @@
 ///
 /// Decision 2255 (2026-12-27), roads held to their class's grade: D7 8 → 4,
 /// D10 34 → 31 and D11 36 → 33 in both.
+///
+/// Decision 2384 (2026-12-29): D1 1 → 2 in both: a link road by the station
+/// rises 1.48 m in 12 m, 2 cm over the limit, to a road that now starts at its
+/// bridge's height.
 extension Map3DPlacementAuditBaseline {
     static let sampleFinland = CountryCounts(
         r1: 0,
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 1,
+        d1: 2,
         d2: 0,
         d3: 0,
         d4: 0,
@@ -30,7 +34,7 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 1,
+        d1: 2,
         d2: 0,
         d3: 0,
         d4: 0,

@@ -211,6 +211,9 @@ public struct Map3DScene: Sendable {
     /// The part of the world the scene covers, in world units.
     public let region: WorldRegion
     public internal(set) var chunks: [Chunk]
+    /// Decision 2388: whose words its signs are in, and so which atlas they
+    /// are drawn from; `nil` when it hangs none.
+    public let signSheet: Map3DSignSheet?
     /// Decision 1863: the meshes its ``chunks`` let go of that are not on
     /// the GPU yet (``setMeshesAside()``); `nil` while its chunks have them.
     var meshes: Map3DSceneMeshes?

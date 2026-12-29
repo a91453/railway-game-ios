@@ -219,10 +219,10 @@ final class Map3DStreetscapeModernizationTests: XCTestCase {
         // barred list was made with.
         XCTAssertEqual(Map3DSignAtlas.stableHash("a"), 0xE40C_292C)
         // A share picks across the whole list, the same each time.
-        XCTAssertEqual(Map3DShopNames.shop(0), shops[0])
-        XCTAssertEqual(Map3DShopNames.shop(0.999_999), shops[shops.count - 1])
-        XCTAssertEqual(Map3DShopNames.shop(1.5), shops[shops.count - 1])
-        XCTAssertEqual(Map3DShopNames.shop(-1), shops[0])
+        XCTAssertEqual(Map3DSignSheet.taiwan.shop(0), shops[0])
+        XCTAssertEqual(Map3DSignSheet.taiwan.shop(0.999_999), shops[shops.count - 1])
+        XCTAssertEqual(Map3DSignSheet.taiwan.shop(1.5), shops[shops.count - 1])
+        XCTAssertEqual(Map3DSignSheet.taiwan.shop(-1), shops[0])
     }
 
     /// A row house's shop hangs an upright, square or round sign and a
