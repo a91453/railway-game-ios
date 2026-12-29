@@ -1,0 +1,24 @@
+{
+  "note": "Decision 2388: the words drawn into Map3DSignsJapan.png, Japan's sign atlas, cell for cell as words.json's. The order is the atlas's: Map3DSignSheet.japan's shopWords, posters and banners in GamePresentation must list the same in the same order (Map3DSignTests checks it). Everyday trades only: no shop's, brand's or place's name (art-style §7). posters: a picture's name in atlas.html and its word, every third in Latin letters on its side.",
+  "font": "Noto Sans JP",
+  "posters": [
+    ["coffee", "カフェ"], ["noodles", "ラーメン"], ["lantern", "LIVE"], ["hotspring", "温泉"],
+    ["sushi", "寿司"], ["scooter", "MUSIC"], ["train", "駅弁"], ["pad", "ゲーム"],
+    ["chip", "TECH"], ["steamer", "餃子"], ["blossom", "化粧品"], ["torii", "HOTEL"],
+    ["coffee", "喫茶"], ["noodles", "うどん"], ["lantern", "OPEN"], ["mountains", "旅館"],
+    ["wave", "海鮮"], ["scooter", "NEON"], ["train", "旅行"], ["pad", "カラオケ"],
+    ["chip", "GAME"], ["steamer", "肉まん"], ["blossom", "花屋"], ["torii", "SALE"]
+  ],
+  "bannerWords": ["ラーメン", "寿司", "ホテル", "大売出し", "居酒屋", "焼肉", "薬局", "カラオケ"],
+  "bannerPictures": ["noodles", "sushi", "mountains", "blossom", "lantern", "steamer", "wave", "pad"],
+  "shopWords": [
+    "コンビニ", "スーパー", "喫茶", "甘味処", "カフェ", "ラーメン", "定食", "お弁当",
+    "餃子", "うどん", "丼", "珈琲", "パン", "アイス", "焼鳥", "鍋料理",
+    "食堂", "酒屋", "文房具", "雑貨", "書店", "花屋", "クリーニング", "青果",
+    "金物", "写真館", "薬局", "メガネ", "洋服", "時計", "電器", "バイク",
+    "銀行", "内科", "歯科", "旅館", "学習塾", "美容室", "不動産", "携帯",
+    "宝くじ", "ペット", "漢方", "自転車", "お茶", "米店", "そば", "焼肉",
+    "寿司", "居酒屋", "靴", "呉服", "はんこ", "理容", "和菓子", "印刷",
+    "カラオケ", "整体", "漫画喫茶", "ゲーム", "商店街", "ホテル", "ビル", "百貨店"
+  ]
+}

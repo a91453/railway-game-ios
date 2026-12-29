@@ -287,15 +287,15 @@ final class Map3DWinterLightsTests: XCTestCase {
     }
 
     /// XMAS-TREE-SIZE: a big station's tree is drawn as big as its plaza
-    /// has room for: on the demo's plazas, shops across them, 12 m (the
-    /// 15 m one's planter would reach the shops' awnings); on a plaza with
-    /// nothing across, 15 m; and a frame draws it at its size.
+    /// has room for: on the demo's plazas, nothing across them since the
+    /// made-up shops went (decision 2388), 15 m; a house across it, 12 m;
+    /// and a frame draws it at its size.
     func testAStationsTreeIsAsBigAsItsPlaza() throws {
         let trees = Self.demo.winterLights.placements.filter { $0.decor == .treeMedium }
         XCTAssertFalse(trees.isEmpty)
         XCTAssertTrue(trees.allSatisfy { Map3DWinterLights.stationTreeScales.contains($0.scale) }, "\(trees.map(\.scale))")
-        XCTAssertTrue(trees.allSatisfy { $0.scale == 2 }, "\(trees.map(\.scale))")
-        // With nothing across the plaza, the biggest; a shop across it,
+        XCTAssertTrue(trees.allSatisfy { $0.scale == 2.5 }, "\(trees.map(\.scale))")
+        // With nothing across the plaza, the biggest; a house across it,
         // 12 m; the plaza no deeper than the model's own planter, 6 m.
         let banqiao = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0141, longitudeDegrees: 121.4637))
         let world = GameWorld.newGame(anchor: banqiao)
@@ -308,7 +308,7 @@ final class Map3DWinterLightsTests: XCTestCase {
             builder.state.stations.stationFronts = [(centre: .zero, forward: Map3DPoint(1, 0, 0), depth: 20, wide: 40, top: 10, big: true, strings: [])]
             builder.state.stations.houseFootprints = [[Map3DPoint(-10, 0, -20), Map3DPoint(10, 0, -20), Map3DPoint(10, 0, 20), Map3DPoint(-10, 0, 20)]]
             if let near {
-                builder.state.shops.shopFootprints = [[Map3DPoint(10 + near, 0, -3), Map3DPoint(30, 0, -3), Map3DPoint(30, 0, 3), Map3DPoint(10 + near, 0, 3)]]
+                builder.state.stations.houseFootprints.append([Map3DPoint(10 + near, 0, -3), Map3DPoint(30, 0, -3), Map3DPoint(30, 0, 3), Map3DPoint(10 + near, 0, 3)])
             }
             builder.addWinterDecor(frame: nil)
             return builder.state.winter.winterDecor.first { $0.decor == .treeMedium }?.scale

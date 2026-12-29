@@ -42,6 +42,10 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// Decision 506, later: an expanded station's bigger building shows
     /// at once.
     public let expansions: Int
+    /// Decision 2388: each station's commerce, which the real buildings
+    /// round it and the shops under its viaduct show, so a store built or
+    /// made an arcade shows at once.
+    public let commerce: [StationID: StationCommerceLevel]
     /// Decision 610 續 (review L12-1): whether the street fronts are built,
     /// so a scene is built again when the 3D look starts or stops drawing
     /// them.
@@ -111,6 +115,9 @@ public struct Map3DSceneKey: Hashable, Sendable {
         roads = world.geoAnchor == nil ? (world.roads?.roadCellCount ?? 0) : 0
         ownRoads = world.roads?.built ?? []
         expansions = Map3DStationKit.expansionSignature(of: world)
+        commerce = world.stations.reduce(into: [:]) { levels, station in
+            if !station.isDepot, let level = station.commerce { levels[station.id] = level }
+        }
         exhibits = Map3DRailwayMuseum.shown(in: world)
         freightYards = Map3DFreightYard.signature(of: world)
         guideways = Map3DGuidewaySignature(world: world)
@@ -151,7 +158,8 @@ public struct Map3DSceneKey: Hashable, Sendable {
     }
 
     /// Decision 1232: whether any player-editable incremental field (track,
-    /// guideways, platforms, placed buildings, or railway museum exhibits)
+    /// guideways, platforms, placed buildings, railway museum exhibits or
+    /// the stations' commerce)
     /// differs from `other`.
     public func hasIncrementalChange(comparedTo other: Map3DSceneKey) -> Bool {
         edges != other.edges || lastEdge != other.lastEdge
@@ -160,6 +168,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
             || buildingsSignature != other.buildingsSignature
             || exhibits != other.exhibits
             || guideways != other.guideways
+            || commerce != other.commerce
     }
 
     /// Decision 1232: whether `other` differs from this solely in the game

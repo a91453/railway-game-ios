@@ -380,11 +380,10 @@ extension Map3DScene.Builder {
     static let stationTreeFrontage: Float = 4
 
     /// XMAS-TREE-SIZE: whether a tree's planter, `radius` round `spot`,
-    /// keeps off every station building and station shop
-    /// (``houseFootprints``, ``shopFootprints``), each a convex outline
-    /// on the ground.
+    /// keeps off every station building (``houseFootprints``), each a
+    /// convex outline on the ground.
     func isClearOfBuildings(_ spot: Map3DPoint, radius: Float) -> Bool {
-        !(state.stations.houseFootprints + state.shops.shopFootprints).contains { Self.distance(from: spot, to: $0) < radius }
+        !state.stations.houseFootprints.contains { Self.distance(from: spot, to: $0) < radius }
     }
 
     /// How far `point` is from the convex outline `corners` on the

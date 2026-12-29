@@ -2208,7 +2208,8 @@ fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUn
 // (red + green * 256 + blue * 65536) and the minutes after noon it goes
 // dark. Beside them, as Map3DSign.clock writes it: the seconds the screens
 // run on, the minutes after noon now, and how far from the eye signs are
-// drawn. The atlas (Map3DSigns.png, Map3DSignAtlas): 8 by 8 cells.
+// drawn. The atlas (Map3DSigns.png, or Japan's Map3DSignsJapan.png, cell for
+// cell alike: Map3DSignSheet, Map3DSignAtlas): 8 by 8 cells.
 struct Map3DSignIn {
     float4 middle;
     float4 right;
