@@ -9,13 +9,19 @@
   game's navy. Then the shop words (words.json) as white on black masks,
   across for a board over a shop and down for a blade sign; the shader
   paints them in a sign's own two colours.
+
+  Decision 2388: with a words file that has `posters` and `bannerPictures`
+  (words-japan.json, Japan's Map3DSignsJapan.png), each poster and banner is
+  the picture and the word it names, not one chosen at random, and the font
+  is the file's. Every cell keeps its place, so the shader reads either
+  picture the same way.
 -->
 <meta charset="utf-8">
 <link rel="stylesheet" href="http://local/font/900.css">
 <canvas id="c"></canvas>
 <script>
 const COLS = 8, SIZE = 256, POSTERS = 24, BANNERS = 8;
-const FONT = '"Noto Sans TC", sans-serif';
+let FONT = '"Noto Sans TC", sans-serif';
 // neon tubes: pink, cyan, yellow, green, orange, violet, red, white (ads.js)
 const NEON = ['#ff3d9a', '#22e6ff', '#ffe23d', '#4dff88', '#ff8a2b', '#b56bff', '#ff3838', '#f4f8ff'];
 // the backdrops: the game's navy (#262C57) and darker ones of its hue
@@ -92,13 +98,47 @@ const PICTURES = [
     tube(g, b, 0.035); line(g, [[-0.14, -0.14], [0.14, -0.14], [0.14, -0.02], [-0.14, -0.02]], true);
   },
 ];
+// Decision 2388: Japan's own, by name in words-japan.json.
+const NAMED = Object.fromEntries(PICTURES.map((draw) => [draw.name, draw]));
+NAMED.torii = function torii(g, a, b) { // a shrine's gate (ads.js's)
+  tube(g, a, 0.06); g.beginPath(); g.moveTo(-0.46, -0.36); g.quadraticCurveTo(0, -0.26, 0.46, -0.36); g.stroke();
+  line(g, [[-0.34, -0.1], [0.34, -0.1]]); line(g, [[-0.26, -0.3], [-0.3, 0.42]]); line(g, [[0.26, -0.3], [0.3, 0.42]]);
+  tube(g, b, 0.04); line(g, [[0, -0.28], [0, -0.12]]);
+};
+NAMED.coffee = function coffee(g, a, b) { // a cup of coffee on its saucer
+  tube(g, a); line(g, [[-0.28, -0.08], [0.2, -0.08], [0.14, 0.26], [-0.22, 0.26]], true);
+  g.beginPath(); g.arc(0.2, 0.06, 0.12, -Math.PI / 2, Math.PI / 2); g.stroke(); line(g, [[-0.36, 0.38], [0.3, 0.38]]);
+  tube(g, b, 0.035); for (const x of [-0.14, 0.06]) { g.beginPath(); g.moveTo(x, -0.18); g.bezierCurveTo(x + 0.08, -0.26, x - 0.08, -0.34, x, -0.44); g.stroke(); }
+};
+NAMED.hotspring = function hotspring(g, a, b) { // the hot spring mark: a basin and three rising steams
+  tube(g, a, 0.06); g.beginPath(); g.moveTo(-0.24, 0.0); g.bezierCurveTo(-0.5, 0.18, -0.34, 0.38, 0, 0.38); g.bezierCurveTo(0.34, 0.38, 0.5, 0.18, 0.24, 0.0); g.stroke();
+  tube(g, b, 0.05); for (const [x, top] of [[-0.16, -0.26], [0, -0.38], [0.16, -0.26]]) { g.beginPath(); g.moveTo(x, 0.2); g.bezierCurveTo(x + 0.1, 0.06, x - 0.1, -0.1, x, top); g.stroke(); }
+};
+NAMED.sushi = function sushi(g, a, b) { // two pieces of sushi on a board
+  for (const [x, c] of [[-0.25, a], [0.25, b]]) {
+    tube(g, '#f4f8ff', 0.035); line(g, [[x - 0.15, 0.04], [x + 0.15, 0.04], [x + 0.17, 0.16], [x - 0.17, 0.16]], true);
+    tube(g, c, 0.045); g.beginPath(); g.moveTo(x - 0.22, 0.04); g.quadraticCurveTo(x - 0.2, -0.1, x, -0.1); g.quadraticCurveTo(x + 0.2, -0.1, x + 0.22, 0.04); g.closePath(); g.stroke();
+    line(g, [[x - 0.06, -0.08], [x - 0.1, 0.02]]); line(g, [[x + 0.08, -0.08], [x + 0.04, 0.02]]);
+  }
+  tube(g, a, 0.05); line(g, [[-0.48, 0.26], [0.48, 0.26]]);
+};
 
 let seed = 11;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
+// Decision 2388: a word's characters down a sign as Japanese is set: the
+// long-vowel bar turned upright, a small kana to its cell's upper right.
+const SMALL = 'ァィゥェォッャュョヮぁぃぅぇぉっゃゅょゎ';
+const upright = (g, ch, x, y, size, draw) => {
+  if (ch === 'ー') { g.save(); g.translate(x, y); g.transform(0, 1, 1, 0, 0, 0); draw(ch, 0, 0); g.restore(); }
+  else if (SMALL.includes(ch)) draw(ch, x + size * 0.1, y - size * 0.1);
+  else draw(ch, x, y);
+};
+
 window.drawAtlas = async (words) => {
-  const all = [...words.posterWords, ...words.posterLatin, ...words.bannerWords, ...words.shopWords].join('');
+  if (words.font) FONT = `"${words.font}", sans-serif`;
+  const all = [...(words.posterWords ?? words.posters.map((p) => p[1])), ...(words.posterLatin ?? []), ...words.bannerWords, ...words.shopWords].join('');
   await document.fonts.load(`900 64px ${FONT}`, all);
   await document.fonts.ready;
   const c = document.getElementById('c');
@@ -119,16 +159,19 @@ window.drawAtlas = async (words) => {
     g.font = `900 ${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.shadowColor = colour; g.shadowBlur = 15; g.fillStyle = '#ffffff'; g.strokeStyle = colour; g.lineWidth = size * 0.09;
     const chars = vertical ? [...text] : [text];
-    chars.forEach((ch, k) => { const yy = y + (k - (chars.length - 1) / 2) * size * 1.06; g.strokeText(ch, x, yy); g.fillText(ch, x, yy); });
+    chars.forEach((ch, k) => {
+      const yy = y + (k - (chars.length - 1) / 2) * size * 1.06, draw = (t, tx, ty) => { g.strokeText(t, tx, ty); g.fillText(t, tx, ty); };
+      if (vertical) upright(g, ch, x, yy, size, draw); else draw(ch, x, yy);
+    });
   };
   // ---- posters: a picture on one side, words on the other, a tube round the edge (ads.js)
   for (let i = 0; i < POSTERS; i++) cell(i, () => {
     const a = NEON[i % NEON.length], b = NEON[(i * 3 + 2) % NEON.length], w = NEON[(i * 5 + 4) % NEON.length], left = i % 2 === 0;
     backdrop(S);
     g.lineWidth = 5; g.strokeStyle = w; g.shadowColor = w; g.shadowBlur = 12; g.strokeRect(11, 11, S - 22, S - 22);
-    g.save(); g.translate(S * (left ? 0.32 : 0.68), S * 0.5); g.scale(S * 0.5, S * 0.74); PICTURES[i % PICTURES.length](g, a, b); g.restore();
-    if (i % 3 !== 2) { const t = pick(words.posterWords), size = Math.min(S * 0.19, (S * 0.8) / [...t].length); neonWords(t, S * (left ? 0.78 : 0.22), S * 0.5, size, w, true); }
-    else { const t = pick(words.posterLatin); g.save(); g.translate(S * (left ? 0.74 : 0.26), S * 0.5); g.rotate(-Math.PI / 2); neonWords(t, 0, 0, Math.min(S * 0.16, (S * 0.8) / (t.length * 0.62)), w, false); g.restore(); }
+    g.save(); g.translate(S * (left ? 0.32 : 0.68), S * 0.5); g.scale(S * 0.5, S * 0.74); (words.posters ? NAMED[words.posters[i][0]] : PICTURES[i % PICTURES.length])(g, a, b); g.restore();
+    if (i % 3 !== 2) { const t = words.posters ? words.posters[i][1] : pick(words.posterWords), size = Math.min(S * 0.19, (S * 0.8) / [...t].length); neonWords(t, S * (left ? 0.78 : 0.22), S * 0.5, size, w, true); }
+    else { const t = words.posters ? words.posters[i][1] : pick(words.posterLatin); g.save(); g.translate(S * (left ? 0.74 : 0.26), S * 0.5); g.rotate(-Math.PI / 2); neonWords(t, 0, 0, Math.min(S * 0.16, (S * 0.8) / (t.length * 0.62)), w, false); g.restore(); }
   });
   // ---- banners: one column of big characters over a small picture, in the left third (ads.js)
   for (let i = 0; i < BANNERS; i++) cell(POSTERS + i, () => {
@@ -137,7 +180,7 @@ window.drawAtlas = async (words) => {
     g.lineWidth = 4; g.strokeStyle = a; g.shadowColor = a; g.shadowBlur = 11; g.strokeRect(6, 6, W - 12, S - 12);
     const t = words.bannerWords[i], n = [...t].length;
     neonWords(t, W / 2, S * 0.4, Math.min(W * 0.62, (S * 0.62) / n), a, true);
-    g.save(); g.translate(W / 2, S * 0.84); g.scale(W * 0.7, S * 0.2); PICTURES[(i * 5 + 1) % PICTURES.length](g, b, a); g.restore();
+    g.save(); g.translate(W / 2, S * 0.84); g.scale(W * 0.7, S * 0.2); (words.bannerPictures ? NAMED[words.bannerPictures[i]] : PICTURES[(i * 5 + 1) % PICTURES.length])(g, b, a); g.restore();
   });
   // ---- the shop words, white on black: across in 256 x 64 strips, down in 64 x 256 columns, four to a cell
   const first = POSTERS + BANNERS;
@@ -159,7 +202,7 @@ window.drawAtlas = async (words) => {
       // one character a cell, top to bottom; Latin letters upright too
       const step = Math.min(52, (S - 16) / chars.length), size = Math.min(46, step * 0.92);
       g.font = `900 ${size}px ${FONT}`;
-      chars.forEach((ch, i) => g.fillText(ch, S / 8, S / 2 + (i - (chars.length - 1) / 2) * step));
+      chars.forEach((ch, i) => upright(g, ch, S / 8, S / 2 + (i - (chars.length - 1) / 2) * step, size, (t, x, y) => g.fillText(t, x, y)));
     });
   });
   return c.toDataURL('image/png');

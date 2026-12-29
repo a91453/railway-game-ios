@@ -97,6 +97,7 @@ extension Map3DScene {
         let worldFrame = RealWorldFrame(world: world)
 
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
+        signSheet = builder.look.buildings.signs
         builder.detail = detail
         builder.detailAhead = detailAhead
         // Decision 1057: the whole map's water, for its level.
@@ -318,8 +319,6 @@ extension Map3DScene {
         try checkCancelled()
         seededStreets = SeededStreetPlan(edges: builder.state.streets.streetEdges)
         stationExteriors = builder.state.exteriors.stationExteriors
-        // Decision 322: the shops, clear of the streets.
-        builder.addShopStreets()
         // Decision 1035: the shops under the player's viaducts by its
         // elevated stations, clear of the streets now laid.
         builder.addViaductShops()
@@ -406,6 +405,9 @@ extension Map3DScene {
             footprints = Map3DFootprints(tiles: tiles, frame: worldFrame, region: builder.region)
             builder.state.lowRise.lowRise = Map3DLowRise(tiles: tiles, frame: worldFrame)
         }
+        // Decision 2388: where a station's commerce brings the real
+        // buildings to life.
+        builder.planStationQuarters(snapshot)
         let targets: [Builder.Target] = farBuildingsOnly ? [.far] : [.near, .far]
         for target in targets {
             let full = target == .near
@@ -434,21 +436,14 @@ extension Map3DScene {
                 }
                 builder.mark("temples")
                 // Decision 1891: the raised concourse and its bridge beside
-                // the big stations expanded to a hall, before the scenes
-                // across the forecourt.
+                // the big stations expanded to a hall.
                 let hubs = builder.addStationHubKit(snapshot, clearOf: standing)
                 standing.formUnion(hubs)
                 scenes.formUnion(hubs)
                 builder.mark("station hubs")
-                // Decision 331: the commercial kit's scenes before the big
-                // stations, on no real building or temple.
-                let commerce = builder.addStationCommerce(clearOf: standing)
-                standing.formUnion(commerce)
-                scenes.formUnion(commerce)
                 builder.target = .near
-                builder.mark("station commerce")
                 // Decision 331: the park kit's scenes in the real parks, on
-                // no station, real building, temple or commercial scene; no
+                // no station, real building or temple; no
                 // city lot on them.
                 if let real {
                     let parks = builder.addParks(real, clearOf: stations.union(standing))

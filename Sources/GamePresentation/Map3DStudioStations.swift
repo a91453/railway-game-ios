@@ -943,13 +943,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         self == .ruifang
     }
 
-    /// Decision 1779: whether the generic station-front shop street should be
-    /// omitted because the studio station's real-side forecourt opens directly
-    /// into mapped base-map residential streets (Neiwan Old Street, Ershui).
-    var suppressesShopStreet: Bool {
-        self == .neiwan || self == .ershui
-    }
-
     /// Decision 1779: OpenStreetMap real station building footprints (bounding
     /// rectangle corners in `(latitude, longitude)`, from
     /// `tools/station-alignment/data/taiwan.json`, © OpenStreetMap contributors,

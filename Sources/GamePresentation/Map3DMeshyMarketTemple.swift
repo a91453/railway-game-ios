@@ -19,7 +19,7 @@ import Map3DMeshData
 ///
 /// Not in the model pack: they are laid into the night markets' and
 /// temples' own meshes (``Map3DScene/Builder/placedKitLayouts``,
-/// ``Map3DScene/Builder/commerceModels``, ``Map3DScene/Builder/templeModels``),
+/// ``Map3DScene/Builder/templeModels``),
 /// drawn close up only, as the kits' stalls and burners beside them are.
 public enum Map3DMeshyMarketTemple: String, CaseIterable, Sendable {
     /// Two 2.6 m posts 4 m apart, a sagging wire and twelve warm bulbs.

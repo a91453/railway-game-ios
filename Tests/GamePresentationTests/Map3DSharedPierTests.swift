@@ -426,8 +426,10 @@ final class Map3DSharedPierTests: XCTestCase {
             let across = Map3DPoint(-forward.z, 0, forward.x)
             var pair: (index: Int, ahead: Float)?
             let home = Map3DViaducts.cell(request.top)
-            for dc in -1...1 {
-                for dr in -1...1 {
+            // Decision 2392: search enough 12 m cells to cover the full half-span + neighbourReach.
+            let cellRadius = max(2, Int((hypot(look.span / 2, Map3DViaduct.neighbourReach) / 12).rounded(.up)))
+            for dc in -cellRadius...cellRadius {
+                for dr in -cellRadius...cellRadius {
                     for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? [] where !used[other] {
                         let candidate = requests[other]
                         guard candidate.viaduct == request.viaduct, candidate.kind == request.kind,

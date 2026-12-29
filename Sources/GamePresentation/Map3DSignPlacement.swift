@@ -1,9 +1,7 @@
 import Foundation
 import GameCore
 
-// ARCHITECTURE decision 352: where the signs hang. The station-front shops'
-// boards (decision 322's "a colour-block sign" now says what the shop
-// sells), the row houses' blade signs, the real signs of Kaohsiung's and
+// ARCHITECTURE decision 352: where the signs hang. The row houses' blade signs, the real signs of Kaohsiung's and
 // Taichung's city tiles (where `Web/CityView`'s pipeline hung them, from
 // OpenStreetMap's named places, ODbL), and billboards, LED screens and
 // banners on tall commercial buildings by `tools/pipeline/signs.mjs`'s
@@ -23,9 +21,11 @@ struct Map3DShopName: Sendable, Equatable {
     let name: String
     let word: String
     let board: UInt32
+    /// Decision 2388: whose streets it stands on.
+    var sheet: Map3DSignSheet = .taiwan
 
     /// The word's place in the atlas.
-    var picture: Int { Map3DSignAtlas.word(word) ?? 0 }
+    var picture: Int { sheet.word(word) ?? 0 }
     /// Its letters' colour on its board.
     var letters: UInt32 { Map3DScene.Builder.letters(on: board) }
 }
@@ -84,11 +84,6 @@ enum Map3DShopNames {
         Map3DShopName(name: "阿福雜貨店", word: "雜貨店", board: 0xF6C400),
         Map3DShopName(name: "好運彩券行", word: "彩券行", board: 0xC8102E),
     ]
-
-    /// The shop a share from 0 to 1 picks.
-    static func shop(_ share: Float) -> Map3DShopName {
-        all[min(max(Int(share * Float(all.count)), 0), all.count - 1)]
-    }
 }
 
 /// Decision 1392: what a shop's projecting sign is: an upright lightbox
@@ -217,12 +212,6 @@ extension Map3DScene.Builder {
         signs[key(of: sign.centre), default: []].append(sign)
     }
 
-    /// The shop words a station-front food shop's board may say, and a
-    /// shop's (the town scene's `SHOP_NAMES` among them).
-    static let foodWords = ["早餐店", "豆花", "麵店", "小吃", "便當", "水餃", "牛肉麵", "滷肉飯", "咖啡", "麵包", "冰店", "鹹酥雞", "手搖飲", "肉圓",
-                            "燒臘", "粥"].compactMap(Map3DSignAtlas.word)
-    static let retailWords = ["便利商店", "文具行", "雜貨店", "書店", "花店", "洗衣店", "水果行", "五金行", "照相館", "藥局", "眼鏡行", "服飾",
-                              "鐘錶行", "電器行", "機車行", "彩券行", "鞋店", "電信"].compactMap(Map3DSignAtlas.word)
     /// What a row house's blade sign may say: any shop's word but a
     /// building's, a mall's or a night market's.
     static let streetWords = Map3DSignAtlas.shopWords.indices.filter { !["大樓", "商場", "夜市", "飯店"].contains(Map3DSignAtlas.shopWords[$0]) }
@@ -236,12 +225,12 @@ extension Map3DScene.Builder {
     }
 
     /// A row house's blade sign's two faces: the box `addFrontDetail`
-    /// stands 0.7 m out from `front` (0.25 m thick, `height` tall from
+    /// stands `depth` out from `front` (0.25 m thick, `height` tall from
     /// `bottom`), its word on each side.
-    static func bladeSigns(middle: Map3DPoint, facing: Map3DPoint, height: Float, board: UInt32, word: Int, closes: Float) -> [Map3DSign] {
+    static func bladeSigns(middle: Map3DPoint, facing: Map3DPoint, depth: Float = 0.7, height: Float, board: UInt32, word: Int, closes: Float) -> [Map3DSign] {
         let across = Map3DPoint(-facing.z, 0, facing.x)
         return [Float(1), -1].map { side in
-            Map3DSign(kind: .down, centre: middle + across * (side * (0.125 + 0.012)), facing: across * side, width: 0.7 * 0.86,
+            Map3DSign(kind: .down, centre: middle + across * (side * (0.125 + 0.012)), facing: across * side, width: depth * 0.86,
                       height: height * 0.9, picture: word, seed: 0, board: board, letters: letters(on: board), closes: closes)
         }
     }
@@ -301,8 +290,10 @@ extension Map3DScene.Builder {
     /// `placeAds` (`signs.mjs`) on one building standing on `foot`,
     /// `height` tall: on its two longest walls onto a street, a billboard
     /// or a screen, a banner down one end, and on the roof a board on a
-    /// frame. Returns the signs and, for each, the roof under its legs.
-    static func ads(walls: [AdWall], foot: Float, height: Float, chances: AdChances, r: (Int32) -> Float) -> [(sign: Map3DSign, roof: Float?)] {
+    /// frame, of `sheet`'s pictures. Returns the signs and, for each, the
+    /// roof under its legs.
+    static func ads(walls: [AdWall], foot: Float, height: Float, chances: AdChances, sheet: Map3DSignSheet = .taiwan,
+                    r: (Int32) -> Float) -> [(sign: Map3DSign, roof: Float?)] {
         guard height >= 12 else { return [] }
         var placed: [(sign: Map3DSign, roof: Float?)] = []
         let chosen = walls.filter { $0.street && $0.length >= 4.5 }.sorted { $0.length > $1.length }.prefix(2)
@@ -316,10 +307,10 @@ extension Map3DScene.Builder {
                 let h = tall ? min(height * 0.5, width * 2.2, 14) : min(height * 0.34, width * 0.62, 9)
                 let y = foot + max(6.5 + h / 2, height * 0.62)
                 if h > 2.5, y + h / 2 < foot + height - 0.8 {
-                    let screen = h2 < chances.screen
+                    let screen = sheet.hasScreens && h2 < chances.screen
                     let kind: Map3DSign.Kind = screen ? .screen : .poster
                     placed.append((Map3DSign(kind: kind, centre: Map3DPoint(middle.x, y, middle.z) + wall.normal * 0.3, facing: wall.normal,
-                                             width: width, height: h, picture: Int(h5 * 997) % Map3DSignAtlas.posters, seed: h6,
+                                             width: width, height: h, picture: sheet.poster(Int(h5 * 997)), seed: h6,
                                              closes: Map3DSignAtlas.adCloses(kind, rooftop: false, share: h3)), nil))
                 }
             }
@@ -329,7 +320,7 @@ extension Map3DScene.Builder {
                 let end = h6 < 0.5 ? 0.9 + width / 2 : wall.length - 0.9 - width / 2
                 let at = wall.start + wall.direction * end
                 placed.append((Map3DSign(kind: .banner, centre: Map3DPoint(at.x, foot + max(4.5 + h / 2, height * 0.5), at.z) + wall.normal * 0.3,
-                                         facing: wall.normal, width: width, height: h, picture: Int(h4 * 9_973) % Map3DSignAtlas.banners,
+                                         facing: wall.normal, width: width, height: h, picture: sheet.banner(Int(h4 * 9_973)),
                                          seed: h6, closes: Map3DSignAtlas.adCloses(.banner, rooftop: false, share: h2)), nil))
             }
             // On the roof, on a frame.
@@ -338,7 +329,7 @@ extension Map3DScene.Builder {
                 if width > 4 {
                     let centre = Map3DPoint(middle.x, foot + height + 1.6 + h / 2, middle.z) - wall.normal * 0.6
                     placed.append((Map3DSign(kind: .poster, centre: centre, facing: wall.normal, width: width, height: h,
-                                             picture: Int(r(salt + 7) * 991) % Map3DSignAtlas.posters, seed: h6,
+                                             picture: sheet.poster(Int(r(salt + 7) * 991)), seed: h6,
                                              closes: Map3DSignAtlas.adCloses(.poster, rooftop: true, share: h1)), foot + height))
                 }
             }
@@ -410,7 +401,7 @@ extension Map3DScene.Builder {
     /// `world` (the tiles' projection): each says the word its place's
     /// name tells (never the name), in the pipeline's colours.
     mutating func addTileSigns(_ area: CityTileArea, world: (CityTileArea.Point) -> (x: Double, y: Double)) {
-        guard !isFar else { return }
+        guard !isFar, let sheet = look.buildings.signs else { return }
         for tile in area.signs where tile.style <= 2 && tile.height >= 0.5 && tile.width > 0 {
             let spot = world(CityTileArea.Point(x: tile.x, z: tile.z))
             guard contains(x: spot.x, y: spot.y) else { continue }
@@ -420,9 +411,9 @@ extension Map3DScene.Builder {
             let ground = self.ground(x: spot.x, y: spot.y)
             let centre = Map3DPoint(foot.x, ground + tile.y, foot.z)
             let colours = Map3DSignAtlas.tileColours[Map3DSignAtlas.plainColour(tile.colour)]
-            let word = Map3DSignAtlas.word(forName: tile.text, title: tile.style == 2)
+            let word = sheet.word(forName: tile.text, title: tile.style == 2)
             let hash = Map3DSignAtlas.stableHash(tile.text + "\(Int(tile.x)),\(Int(tile.z))")
-            let closes = Map3DSignAtlas.closes(word, share: Float(hash % 1_000) / 1_000)
+            let closes = sheet.closes(word, share: Float(hash % 1_000) / 1_000)
             if tile.style == 1 {
                 // A blade: out from the wall, read from both ways along
                 // the street (`signs.js`).
@@ -447,7 +438,7 @@ extension Map3DScene.Builder {
     /// on a slab its roof too. The game's city has no street names to
     /// thin them out by, so the chance goes by what the block is.
     mutating func addBlockAds(base: Map3DPoint, side: Float, density: Int, office: Bool, commercial: Bool, r: (Int32) -> Float) {
-        guard density >= 3, office || commercial else { return }
+        guard density >= 3, office || commercial, let sheet = look.buildings.signs else { return }
         let chances = density >= 4
             ? (commercial ? AdChances(wall: 0.7, screen: 0.35, banner: 0.5, roof: 0) : AdChances(wall: 0.3, screen: 0.15, banner: 0.2, roof: 0))
             : (commercial ? AdChances(wall: 0.4, screen: 0.12, banner: 0.3, roof: 0.25) : AdChances(wall: 0.3, screen: 0.15, banner: 0.2, roof: 0.15))
@@ -467,7 +458,7 @@ extension Map3DScene.Builder {
         let outline = [(Float(1), Float(1)), (1, -1), (-1, -1), (-1, 1)].map { base + along * ($0.0 * length / 2) + across * ($0.1 * width / 2) }
         // Lots stand between streets on every side.
         let walls = Self.adWalls(outline) { _, _ in true }
-        for ad in Self.ads(walls: walls, foot: foot, height: height, chances: chances, r: r) {
+        for ad in Self.ads(walls: walls, foot: foot, height: height, chances: chances, sheet: sheet, r: r) {
             addSign(ad.sign)
             addAdFrame(ad.sign, roof: ad.roof)
         }

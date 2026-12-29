@@ -188,20 +188,6 @@ final class Map3DSignTests: XCTestCase {
         XCTAssertEqual(Map3DSignAtlas.plainColour(40), 13)
     }
 
-    func testStationShopsBoardsSayWhatTheySell() {
-        for index: Int32 in 0..<24 {
-            let shop = Map3DScene.Builder.shop(seed: 77, index: index, lane: Int(index), tall: index == 0)
-            XCTAssertEqual(shop.signs.count, index == 0 ? 2 : 1)
-            for sign in shop.signs {
-                XCTAssertEqual(sign.kind, .across)
-                XCTAssertTrue(Map3DScene.Builder.foodWords.contains(sign.picture) || Map3DScene.Builder.retailWords.contains(sign.picture))
-                // Facing out of the shop's front, over its sign box.
-                XCTAssertEqual(sign.facing, Map3DPoint(1, 0, 0))
-                XCTAssertGreaterThan(sign.centre.x, shop.depth / 2 - 1.2)
-            }
-        }
-    }
-
     func testAKaohsiungMapHangsSignsBillboardsAndScreens() throws {
         let tiles = try BaseMapTiles(data: Data(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"),
                                                 options: .alwaysMapped))
