@@ -159,8 +159,8 @@ class Map3DRoadEnginesTest {
     fun swiftSourcesMatchRawAndBareSha256Locks() {
         val locks = mapOf(
             "Map3DRoadBed.swift" to (
-                "ff92be3006305774c9a1f67e07ede902e911260c8468e810763cc07a34848f77" to
-                    "425aa514d74f7125be377d78971fefde61830b219e9e7b3b9cb7615e6d0ac7e8"
+                "2cb137ff4e224a347c57d373deb963de769350c86ab3fc0cd3ed62341448df02" to
+                    "3cca974ecaf0e1fc78b450b5d252f66c6d2a22bc5376ee725c5aa1678bca7044"
                 ),
             "Map3DRoadSlope.swift" to (
                 "4906098f3012da5e98b059f40baaefb1945ce61b9c7e8f915e733d7cc4ac8c09" to
@@ -209,6 +209,10 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bedSwift, "wallThickness").toFloat(), Bed.WALL_THICKNESS, 0f)
         assertEquals(swiftDouble(bedSwift, "coping").toFloat(), Bed.COPING, 0f)
         assertEquals(swiftDouble(bedSwift, "railDrop").toFloat(), Bed.RAIL_DROP, 0f)
+        assertEquals(swiftDouble(bedSwift, "dropFoot").toFloat(), Bed.DROP_FOOT, 0f)
+        assertEquals(swiftDouble(bedSwift, "dropCoping").toFloat(), Bed.DROP_COPING, 0f)
+        assertEquals(swiftDouble(bedSwift, "setback"), Bed.SETBACK, 0.0)
+        assertEquals(swiftDouble(bedSwift, "tight"), Bed.TIGHT, 0.0)
         assertEquals(swiftDouble(bedSwift, "smoothRadius"), Bed.SMOOTH_RADIUS, 0.0)
         assertEquals(swiftDouble(bedSwift, "smoothSigma"), Bed.SMOOTH_SIGMA, 0.0)
         assertEquals(swiftDouble(bedSwift, "surveyRadius"), Bed.SURVEY_RADIUS, 0.0)
@@ -525,6 +529,112 @@ class Map3DRoadEnginesTest {
         assertEquals("RoadBed sweep lines", 1_245, lines.size)
         val payload = lines.joinToString("\n") + "\n"
         assertEquals("85b9975017742608cc88be24a00aaddc25a22e4ba25c77fcd1414b5bf6334013", sha256(payload))
+    }
+
+    /**
+     * Decision 2378: Swift 6.4.3, `BuildingGuard.clampReaches` beside buildings that all but reach a road's
+     * middle line, the cuts of roads whose sides rise by turns (each piece's outline and floor), and
+     * `lowerBed` and `addRoadBedWalls` along a road over a lower one: IEEE-754 decimal bit patterns + LF,
+     * UTF-8 SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepRoadCutsBesideBuildingsAndLowerRoads() {
+        val lines = mutableListOf<String>()
+        val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
+        fun road(kind: Bed.RoadKind, vararg pts: Pair<Double, Double>): Bed.Road =
+            Bed.Road(kind = kind, isRamp = false, points = pts.map { Bed.Point(it.first, it.second) }, bounds = bounds)
+        fun ring(vararg pts: Pair<Double, Double>): List<Bed.Point> = pts.map { Bed.Point(it.first, it.second) }
+
+        val roads = listOf(
+            road(Bed.RoadKind.SECONDARY, 100.0 to 300.0, 500.0 to 330.0),
+            road(Bed.RoadKind.MINOR, 100.0 to 420.0, 600.0 to 500.0, 900.0 to 430.0),
+            road(Bed.RoadKind.SERVICE, 300.0 to 100.0, 340.0 to 700.0),
+            road(Bed.RoadKind.TERTIARY, 620.0 to 120.0, 640.0 to 380.0),
+        )
+        val builder = Bed.Builder(drawnGround = makeDrawnGround { col, row -> (col * 5 + row * 3) % 7 * 4 + 20 })
+        for (building in listOf(
+            ring(200.0 to 307.9, 212.0 to 312.0, 205.0 to 320.0),
+            ring(300.0 to 314.7, 306.0 to 305.0, 294.0 to 305.0),
+            ring(380.0 to 310.0, 400.0 to 310.0, 400.0 to 340.0, 380.0 to 340.0),
+            ring(220.0 to 438.0, 240.0 to 441.3, 238.0 to 452.0, 218.0 to 449.0),
+            ring(330.0 to 440.0, 352.0 to 450.0, 350.0 to 460.0, 331.0 to 456.3),
+            ring(700.0 to 470.0, 712.0 to 474.0, 708.0 to 482.0),
+            ring(420.0 to 471.4, 424.0 to 460.0, 416.0 to 460.0),
+            ring(420.0 to 471.9, 424.0 to 483.0, 416.0 to 483.0),
+            ring(630.4 to 250.0, 640.0 to 246.0, 640.0 to 262.0),
+            ring(311.0 to 260.0, 330.0 to 260.0, 330.0 to 275.0, 311.0 to 275.0),
+        )) {
+            builder.roadBed.buildingGuard.add(building)
+        }
+        val bed = builder.buildRoadBed(baseMapFrom(roads))
+        for ((number, piece) in bed.pieces.withIndex()) {
+            var at = 0.5
+            while (at < piece.distances.last()) {
+                val p = piece.point(at)
+                val q = piece.point(at + 0.25)
+                val length = kotlin.math.sqrt((q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z))
+                if (length > 0.01) {
+                    val c = bed.buildingGuard.clampReaches(p, Bed.Dir((q.x - p.x) / length, (q.z - p.z) / length), piece.half, piece.half, 1.0)
+                    lines.add("RD|C $number ${c.blocked} ${c.tight} ${dBits(c.minus)} ${dBits(c.plus)}")
+                }
+                at += 1.5
+            }
+            lines.add("RD|P $number ${piece.levels.joinToString(",") { fBits(it).toString() }}")
+        }
+        for ((piece, floor) in bed.cuts.pieces.zip(bed.cuts.floors)) {
+            lines.add(
+                "RD|CUT ${fBits(piece.floor)} ${fBits(floor.from.y)} ${fBits(floor.to.y)} " +
+                    piece.ring.joinToString(",") { "${dBits(it.x)}:${dBits(it.z)}" },
+            )
+        }
+
+        for (hongKong in listOf(false, true)) {
+            for ((number, gap) in listOf(-2.0, 0.0, 0.5, 1.2, 3.0).withIndex()) {
+                for (drop in listOf(2.4f, 2.6f, 5f)) {
+                    for ((high, isCut) in listOf(20f to true, 20f to false, 23f to true, 18f to true)) {
+                        val x = 500.0 + Bed.half(Bed.RoadKind.SECONDARY, false) + Bed.half(Bed.RoadKind.MINOR, false) + gap
+                        val upper = road(Bed.RoadKind.SECONDARY, 500.0 to 256.0, 500.0 to 276.0, 503.0 to 300.0)
+                        val lower = road(Bed.RoadKind.MINOR, x to 250.0, x to 310.0)
+                        val b = Bed.Builder(
+                            streetsRegion = if (hongKong) Bed.StreetRegion.HONG_KONG else Bed.StreetRegion.TAIWAN,
+                            drawnGround = { _, _ -> 20f },
+                        )
+                        val beds = b.buildRoadBed(baseMapFrom(listOf(upper, lower)))
+                        beds.pieces[0].levels = beds.pieces[0].levels.map { high }
+                        beds.pieces[1].levels = beds.pieces[1].along.map { high - drop - (it / 60).toFloat() * 0.5f }
+                        if (isCut) {
+                            val half = beds.pieces[1].half.toFloat()
+                            beds.cuts = Bed.Trenches.fromRuns(
+                                emptyList(), emptyList(),
+                                listOf(
+                                    (250..310 step 10).map { z ->
+                                        Bed.Trenches.Section(
+                                            rail = Bed.Vec3(x.toFloat(), high - drop + Bed.BED_DROP + Bed.Trenches.FLOOR_DROP, z.toFloat()),
+                                            across = Bed.Vec3(1f, 0f, 0f),
+                                            floorMinus = half, floorPlus = half, rimMinus = half, rimPlus = half,
+                                        )
+                                    },
+                                ),
+                            )
+                        }
+                        b.roadBed = beds
+                        val below = listOf(493.0, 507.0).map { at -> beds.lowerBed(Bed.Point(at, 270.0), high)?.let { fBits(it).toString() } ?: "-" }
+                        b.addRoadBedWalls(listOf(upper, lower))
+                        val vertices = b.meshes.keys.sorted().flatMap { b.meshes[it]!!.vertices }
+                        lines.add("RD|W $hongKong $number ${fBits(drop)} ${fBits(high)} $isCut ${below.joinToString(" ")} ${b.meshes.size} ${vertices.size}")
+                        for (v in vertices) {
+                            lines.add(
+                                "RD|V " + listOf(v.x, v.y, v.z, v.nx, v.ny, v.nz).joinToString(" ") { fBits(it).toString() } +
+                                    " ${v.color} " + listOf(v.u, v.v, v.layer).joinToString(" ") { fBits(it).toString() },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("Road cut sweep lines", 51_370, lines.size)
+        assertEquals("68f4933b8502e2d140f578a12bb3a2c51370604094fc8aa79f5a14c407e2b952", sha256(payload))
     }
 
     /**
@@ -946,6 +1056,17 @@ class Map3DRoadEnginesTest {
             plusReach = 4.0,
         )
         assertTrue(blocked.blocked)
+
+        // Decision 2378: a corner 0.3 m from the middle line narrows its own side to the setback; one on
+        // each side leaves 0.4 m; ground asked for on a corner's side alone leaves no room.
+        val corners = Bed.BuildingGuard()
+        corners.add(listOf(Bed.Point(50.0, 0.3), Bed.Point(56.0, 8.0), Bed.Point(44.0, 8.0)))
+        val near = corners.clampReaches(Bed.Point(50.0, 0.0), Bed.Dir(1.0, 0.0), 6.0, 6.0, 6.0)
+        assertEquals(Bed.ClampResult(blocked = false, minus = 6.0, plus = 0.2, tight = true), near)
+        assertTrue(corners.clampReaches(Bed.Point(50.0, 0.0), Bed.Dir(1.0, 0.0), 6.0, -1.0, 6.0).blocked)
+        corners.add(listOf(Bed.Point(50.0, -0.3), Bed.Point(56.0, -8.0), Bed.Point(44.0, -8.0)))
+        val between = corners.clampReaches(Bed.Point(50.0, 0.0), Bed.Dir(1.0, 0.0), 6.0, 6.0, 6.0)
+        assertEquals(Bed.ClampResult(blocked = false, minus = 0.2, plus = 0.2, tight = true), between)
 
         // Verify cut vs fill wall colours, rail threshold, and Hong Kong paved cut colour
         val bounds = Bed.Bounds(0.0, 0.0, 1_024.0, 1_024.0)
