@@ -346,8 +346,8 @@ final class Map3DSkylineBeaconsTests: XCTestCase {
         XCTAssertEqual(drawn([try placed(x: 0, z: -8_000), try placed(x: 100, z: -5_000)]), [1, 0], "the nearest first")
         let many = try (0..<30).map { try placed(x: 0, z: -4_000 - Float($0) * 100) }
         XCTAssertEqual(drawn(many).count, Beacons.mostOnAMap)
-        let heavy = try (0..<6).map { try placed(x: 0, z: -4_000 - Float($0) * 100, triangles: 4_000) }
-        XCTAssertEqual(drawn(heavy), [0, 1, 2], "within 15,000 triangles")
+        let heavy = try (0..<6).map { try placed(x: 0, z: -4_000 - Float($0) * 100, triangles: 4_500) }
+        XCTAssertEqual(drawn(heavy), [0, 1, 2], "within 16,000 triangles")
         XCTAssertNil(Beacons.Placed(id: "none", key: .init(column: 0, row: 0), mesh: Map3DMesh(), floor: 0))
         XCTAssertEqual(try placed(x: 0, z: 0).withoutMesh.triangles, 12)
         XCTAssertTrue(try placed(x: 0, z: 0).withoutMesh.mesh.isEmpty)

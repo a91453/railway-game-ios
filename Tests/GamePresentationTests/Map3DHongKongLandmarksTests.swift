@@ -10,7 +10,6 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
     /// `base/landmarks.json` in the studio's brief.
     private static let surveyed: [Map3DHongKongLandmark: (x: Float, y: Float, z: Float)] = [
         .internationalCommerceCentre: (90.4, 89.2, 463.2),
-        .centralPlaza: (78.6, 82.9, 374.5),
         .cheungKongCenter: (66.5, 66.2, 284.9),
         .hsbcMainBuilding: (80.3, 72.8, 185.1),
         .conventionCentre: (201.3, 349.0, 67.9),
@@ -48,7 +47,7 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
 
     /// The encoding is read whole or not at all.
     func testABrokenMeshIsRefused() throws {
-        let text = try XCTUnwrap(Map3DHongKongLandmark.encodedMeshes["central-plaza"])
+        let text = try XCTUnwrap(Map3DHongKongLandmark.encodedMeshes["cheung-kong-center"])
         let bytes = try Array(XCTUnwrap(Data(base64Encoded: text)))
         XCTAssertNotNil(Map3DHongKongLandmark.decoded(bytes, full: true))
         XCTAssertNil(Map3DHongKongLandmark.decoded(Array(bytes.dropLast()), full: true))
@@ -72,19 +71,20 @@ final class Map3DHongKongLandmarksTests: XCTestCase {
         var central = builder()
         let names = central.addHongKongLandmarks(frame: frame)
         let built = Set(names.compactMap(Map3DHongKongLandmark.init(rawValue:)))
-        // Decision 925 / 895 / 1816 / 2220 / 2231 / 2253: the Observation
+        // Decision 925 / 895 / 1816 / 2220 / 2231 / 2253 / 2390: the Observation
         // Wheel, Court of Final Appeal, Peninsula Hotel, Space Museum, Tsim
-        // Sha Tsui Clock Tower, Cultural Centre, Two IFC, The Center, and
-        // Bank of China Tower (registered) stand within the Central /
+        // Sha Tsui Clock Tower, Cultural Centre, Two IFC, The Center, Bank
+        // of China Tower, and Central Plaza (registered) stand within the Central /
         // Victoria Harbour scene too.
         let registered = names.compactMap(Map3DLandmarkRegistry.registration)
         XCTAssertEqual(Set(registered.map(\.id)),
                        ["hk-observation-wheel", "hk-court-of-final-appeal", "hk-peninsula-hotel", "hk-space-museum",
                         "hk-landmark-tst-clock-tower", "hk-landmark-cultural-centre",
-                        "hk-landmark-two-ifc", "hk-landmark-the-center", "hk-landmark-bank-of-china-tower"],
+                        "hk-landmark-two-ifc", "hk-landmark-the-center", "hk-landmark-bank-of-china-tower",
+                        "hk-landmark-central-plaza"],
                        "\(names)")
         XCTAssertEqual(built.count + registered.count, names.count, "\(names)")
-        XCTAssertTrue(built.isSuperset(of: [.cheungKongCenter, .hsbcMainBuilding, .centralPlaza, .conventionCentre]), "\(built)")
+        XCTAssertTrue(built.isSuperset(of: [.cheungKongCenter, .hsbcMainBuilding, .conventionCentre]), "\(built)")
         let triangles = { (meshes: [Map3DScene.ChunkKey: Map3DMesh]) in meshes.values.reduce(0) { $0 + $1.indices.count / 3 } }
         XCTAssertEqual(triangles(central.nearMeshes), built.reduce(0) { $0 + $1.model(full: true).indices.count / 3 }
             + registered.reduce(0) { $0 + $1.model(full: true).indices.count / 3 })

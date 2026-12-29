@@ -430,14 +430,14 @@ public struct Map3DClayOverviewConfig: Equatable, Hashable, Codable, Sendable {
 
     /// Short control title (English / Traditional Chinese; Japanese via `TranslationTable`).
     public static func title(in language: DisplayLanguage) -> String {
-        language.text("Clay Overview", "白模俯瞰")
+        language.text("Model View", "模型視角")
     }
 
     /// Accessibility hint describing the toggle.
     public static func hint(in language: DisplayLanguage) -> String {
         language.text(
-            "Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.",
-            "將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。"
+            "Turns the city into a clean miniature backdrop so tracks, trains, stations and water stand out.",
+            "將城市建築轉為素雅微縮模型風格，讓軌道、列車、車站與水岸更加醒目。"
         )
     }
 }

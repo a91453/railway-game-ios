@@ -105,8 +105,8 @@
     <string name="setting_low_power_sub">Shadows &amp; AA off, 0.72× scale, 30 fps pacing</string>
     <string name="setting_telemetry_title">Performance Overlay</string>
     <string name="setting_telemetry_sub">Show renderer backend, FPS &amp; triangle count</string>
-    <string name="setting_clay_overview_title">Clay Overview</string>
-    <string name="setting_clay_overview_sub">Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.</string>
+    <string name="setting_clay_overview_title">Model View</string>
+    <string name="setting_clay_overview_sub">Turns the city into a clean miniature backdrop so tracks, trains, stations and water stand out.</string>
     <string name="setting_festive_decorations_title">Festive Decorations</string>
     <string name="setting_festive_decorations_sub">Santa\'s sleigh, winter lights and the New Year fireworks show on the 3D map.</string>
     <string name="settings_traffic_density_heading">Street Traffic</string>
@@ -878,7 +878,7 @@
     <string name="opening_fireworks_need_decorations">Turn on Festive Decorations in Settings to see the fireworks.</string>
     <string name="opening_fireworks_need_animations">The fireworks rest while your device\'s animations are off.</string>
     <string name="opening_fireworks_need_power">The fireworks rest in Low-Power 3D Mode.</string>
-    <string name="opening_fireworks_need_colour">Turn off Clay Overview to see the fireworks.</string>
+    <string name="opening_fireworks_need_colour">Turn off Model View to see the fireworks.</string>
     <string name="opening_badge_earned_fmt">Badge earned: %1$s</string>
     <string name="opening_announcement">We are open for service! Until 31 January, three opening missions wait for you in Goals, each with a badge.</string>
 

@@ -630,7 +630,7 @@ class AnnouncerDiscoveryBusEnginesTest {
                     countries = Countries { country },
                 )
                 for ((li, l) in LANGUAGES.withIndex()) {
-                    val a = CabAnnouncerEngine.evaluate(train, world, CabAnnouncerEngine.FollowView.CAB, l)
+                    val a = CabAnnouncerEngine.evaluate(train, world, CabAnnouncerEngine.FollowView.CAB, l, compact = false)
                     rows.add("eval|$si|$k|$li|${fmtCabAnn(a)}")
                 }
                 if (k == 0) {
@@ -643,16 +643,41 @@ class AnnouncerDiscoveryBusEnginesTest {
                         val a = CabAnnouncerEngine.evaluate(
                             train, world, CabAnnouncerEngine.FollowView.WINDOW, Language.TRADITIONAL_CHINESE,
                             drivenProgress = CabAnnouncerEngine.Progress(dp.first, dp.second),
+                            compact = false,
                         )
                         rows.add("drv|$si|$pi|${fmtCabAnn(a)}")
                     }
                 }
-                val p1 = planner.nextAnnouncement(train, world, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH)
-                val p2 = planner.nextAnnouncement(train, world, CabAnnouncerEngine.FollowView.WINDOW, Language.ENGLISH)
+                val p1 = planner.nextAnnouncement(train, world, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, compact = false)
+                val p2 = planner.nextAnnouncement(train, world, CabAnnouncerEngine.FollowView.WINDOW, Language.ENGLISH, compact = false)
                 rows.add("pln|$si|$k|${fmtCabAnn(p1)}|${fmtCabAnn(p2)}")
             }
         }
         rows.check(266, "aaa56ac175998ec4bfbb203b20382aada97a0767ef535757627d1729989081ec")
+
+        // Decision 2393: verify 10x compact mode rules match iOS 1:1.
+        assertFalse(CabAnnouncerEngine.Mode.isCompact(GameSpeed.X1))
+        assertTrue(CabAnnouncerEngine.Mode.isCompact(GameSpeed.X10))
+        assertFalse(CabAnnouncerEngine.Mode.isCompact(GameSpeed.X60))
+        val compactQueries = object : CabAnnouncerEngine.Queries {
+            override fun spoken(name: String, language: Language): String =
+                cabSpokenMap()[SwiftText.trimmed(name)]?.get(language) ?: SwiftText.trimmed(name)
+            override fun title(type: TrainType): Names = titles.getValue(type.rawValue)
+            override fun distance(run: ServiceDwellRun, performance: TrainPerformance, milliseconds: Long): Long? = null
+            override fun pathDistanceLeft(train: Train): Long? = null
+            override fun speedKmh(train: TrainID): Double = 0.0
+        }
+        assertEquals("下一站，台北。", CabAnnouncerEngine.compactScript("台北", false, Language.TRADITIONAL_CHINESE, compactQueries))
+        assertEquals("下一站是終點站，新竹。", CabAnnouncerEngine.compactScript("新竹", true, Language.TRADITIONAL_CHINESE, compactQueries))
+        assertEquals("Next stop, Taipei.", CabAnnouncerEngine.compactScript("Taipei", false, Language.ENGLISH, compactQueries))
+        assertEquals("次は、終点、台北です。", CabAnnouncerEngine.compactScript("台北", true, Language.JAPANESE, compactQueries))
+        for (sl in CabAnnouncerEngine.SpeechLanguage.entries) {
+            for (term in listOf(false, true)) {
+                val segs = CabAnnouncerEngine.compactSegments("台北", term, sl, compactQueries)
+                assertTrue("compact segments non-empty for $sl", segs.isNotEmpty() && segs.size <= 5)
+                assertFalse("no language switch pause in compact $sl", segs.any { it == CabAnnouncerEngine.Segment.Pause(CabAnnouncerEngine.LANGUAGE_SWITCH_MS) })
+            }
+        }
 
         // Edge suppressions & Planner reset / train-switch / >32 bounded history
         val sfx = scenarios.first().at("snaps").list().map { it.obj() }
@@ -681,6 +706,12 @@ class AnnouncerDiscoveryBusEnginesTest {
 
         val planner = CabAnnouncerEngine.Planner()
         val first = checkNotNull(planner.nextAnnouncement(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = progress))
+        assertEquals(1, first.speechLanguages.size)
+        assertTrue(first.transferLines.isEmpty())
+        assertEquals(CabAnnouncerEngine.Phase.DEPARTURE, first.key.phase)
+        // Ultra-short leg (< 350 m) and final 30% of leg stay silent at 10x
+        assertNull(CabAnnouncerEngine.evaluate(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = CabAnnouncerEngine.Progress(40.0, 200.0)))
+        assertNull(CabAnnouncerEngine.evaluate(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = CabAnnouncerEngine.Progress(750.0, 250.0)))
         assertNull(planner.nextAnnouncement(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.WINDOW, Language.ENGLISH, drivenProgress = progress))
         planner.reset()
         assertEquals(first.key, planner.nextAnnouncement(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = progress)?.key)
@@ -1471,7 +1502,7 @@ class AnnouncerDiscoveryBusEnginesTest {
     @Test
     fun threeGamePresentationSwiftSourcesMatchTheirLocks() {
         val locks = mapOf(
-            "CabAnnouncer.swift" to "3273f607d9aa13eac8ee1ff4538fa4d41e1a3839f34e6224dcac235d25776656",
+            "CabAnnouncer.swift" to "e05049e45f4161656031d3903e9b3864c2f1b91b84efd0a24bc5599da336640b",
             "RailDiscovery.swift" to "1b996373d4fdc2b92466461b48bc9b11f5d578393ba1bd54fddcb3cd0cb934e6",
             "BusRouteEditor.swift" to "50642eb3a5a34472de10f67cc72fc80656fc8ee4844c4d199891e7dbf5bb8abf",
         )

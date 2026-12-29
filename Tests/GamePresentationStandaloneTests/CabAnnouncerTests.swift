@@ -67,7 +67,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: world.train(id: Self.trainID),
                 in: world,
                 view: .cab,
-                language: .traditionalChinese
+                language: .traditionalChinese,
+                compact: false
             ) {
                 spoken.append(next)
             }
@@ -426,15 +427,105 @@ final class CabAnnouncerTests: XCTestCase {
         session.setSpeed(.x60)
         XCTAssertEqual(events.count, countAfterPause, "already silenced, no duplicate nil spam")
 
-        // Back to 10x and advancing to approach emits approaching announcement, then unfollow emits nil.
-        session.setSpeed(.x10)
-        for _ in 0..<260 where events.compactMap({ $0 }).count < 2 {
+        // Back to 1x and advancing to approach emits approaching announcement, then unfollow emits nil.
+        session.setSpeed(.x1)
+        for _ in 0..<2600 where events.compactMap({ $0 }).count < 2 {
             session.advance(realElapsed: GameSession.tickInterval)
         }
         XCTAssertEqual(events.compactMap { $0 }.last?.key.phase, .approaching)
 
         session.stopFollowingTrain()
         XCTAssertNil(events.last ?? nil)
+    }
+
+    // MARK: - Decision 2393 (10x compact single-language announcements)
+
+    func testCompact10xModeSpeaksOncePerStopInPrimaryLanguageAndSkipsUltraShortLegs() throws {
+        XCTAssertFalse(CabAnnouncerMode.isCompact(speed: .x1))
+        XCTAssertTrue(CabAnnouncerMode.isCompact(speed: .x10))
+        XCTAssertFalse(CabAnnouncerMode.isCompact(speed: .x60))
+
+        // Full 2-leg corridor at 10x emits ONLY 1 compact single-language callout per stop (2 total, no approaching).
+        var world = try makeCorridorWorld(speed: .x10)
+        world.setGeoAnchor(try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
+        var planner = CabAnnouncerPlanner()
+        var spoken: [CabAnnouncement] = []
+        for _ in 0..<720 {
+            try world.advance(ticks: 1)
+            if let next = planner.nextAnnouncement(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: .traditionalChinese
+            ) {
+                spoken.append(next)
+            }
+            if case .waitingAtStop(2, _)? = world.train(id: Self.trainID)?.execution {
+                break
+            }
+        }
+        XCTAssertEqual(spoken.count, 2, "10x compact mode speaks once per stop (no approaching phase)")
+        XCTAssertTrue(spoken.allSatisfy { $0.key.phase == .departure })
+        XCTAssertTrue(spoken.allSatisfy { $0.speechLanguages == [.zhTW] }, "single primary language only")
+        XCTAssertTrue(spoken.allSatisfy { $0.transferLines.isEmpty })
+        XCTAssertTrue(spoken.allSatisfy { !$0.segments.contains(.pause(milliseconds: CabSpeechTiming.languageSwitchMs)) })
+        XCTAssertEqual(spoken[0].text, "下一站，桃園。")
+        XCTAssertEqual(spoken[1].text, "下一站是終點站，新竹。")
+
+        // Ultra-short leg (< 350 m manual drive or < 3 real seconds at 10x) is silently skipped at 10x.
+        let train = try XCTUnwrap(world.train(id: Self.trainID))
+        var shortWorld = try makeCorridorWorld(speed: .x10)
+        var inMotion: Train?
+        for _ in 0..<180 where inMotion == nil {
+            try shortWorld.advance(ticks: 1)
+            if case .travellingToStop? = shortWorld.train(id: Self.trainID)?.execution {
+                inMotion = shortWorld.train(id: Self.trainID)
+            }
+        }
+        let moving = try XCTUnwrap(inMotion)
+        XCTAssertNil(
+            CabAnnouncer.evaluate(
+                following: moving,
+                in: shortWorld,
+                view: .cab,
+                language: .traditionalChinese,
+                drivenProgress: (coveredMetres: 40, remainingMetres: 200)
+            ),
+            "240 m hop (< 350 m) must skip speech at 10x"
+        )
+        XCTAssertNotNil(
+            CabAnnouncer.evaluate(
+                following: moving,
+                in: shortWorld,
+                view: .cab,
+                language: .traditionalChinese,
+                drivenProgress: (coveredMetres: 50, remainingMetres: 950)
+            ),
+            "1000 m metro leg still speaks compact callout at 10x"
+        )
+        XCTAssertNil(
+            CabAnnouncer.evaluate(
+                following: moving,
+                in: shortWorld,
+                view: .cab,
+                language: .traditionalChinese,
+                drivenProgress: (coveredMetres: 750, remainingMetres: 250)
+            ),
+            "final 30% of leg does not start a fresh 10x callout"
+        )
+        _ = train
+
+        // Verify all 5 speech languages produce concise valid pre-recorded phrase segments.
+        for lang in CabSpeechLanguage.allCases {
+            for terminus in [false, true] {
+                let segs = CabAnnouncer.compactSegments(stationName: "台北", isTerminus: terminus, language: lang)
+                XCTAssertFalse(segs.isEmpty, "\(lang) terminus=\(terminus)")
+                XCTAssertLessThanOrEqual(segs.count, 5, "\(lang) stays concise")
+                XCTAssertFalse(segs.contains(.pause(milliseconds: CabSpeechTiming.languageSwitchMs)))
+            }
+        }
+        XCTAssertEqual(CabAnnouncer.compactScript(stationName: "Taipei", isTerminus: false, in: .english), "Next stop, Taipei.")
+        XCTAssertEqual(CabAnnouncer.compactScript(stationName: "台北", isTerminus: true, in: .japanese), "次は、終点、台北です。")
     }
 
     // MARK: - Decision 1201 (CAB-ANNOUNCER-PRONUNCIATION)
@@ -602,7 +693,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: world.train(id: Self.trainID),
                 in: world,
                 view: .cab,
-                language: .traditionalChinese
+                language: .traditionalChinese,
+                compact: false
             )
         }
         let announcement = try XCTUnwrap(firstAnnouncement)
@@ -915,7 +1007,8 @@ final class CabAnnouncerTests: XCTestCase {
                     following: world.train(id: Self.trainID),
                     in: world,
                     view: .cab,
-                    language: .english
+                    language: .english,
+                    compact: false
                 )
             }
             let fired = try XCTUnwrap(announcement, "expected announcement in \(entry.region)")
@@ -1311,7 +1404,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: world.train(id: Self.trainID),
                 in: world,
                 view: .cab,
-                language: .traditionalChinese
+                language: .traditionalChinese,
+                compact: false
             )
         }
         let fired = try XCTUnwrap(announcement)
@@ -1368,7 +1462,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: world.train(id: Self.trainID),
                 in: world,
                 view: .cab,
-                language: .english
+                language: .english,
+                compact: false
             )
         }
         let announcement = try XCTUnwrap(fired)
@@ -1423,7 +1518,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: expressWorld.train(id: Self.trainID),
                 in: expressWorld,
                 view: .cab,
-                language: .english
+                language: .english,
+                compact: false
             )
         }
         let expressAnnouncement = try XCTUnwrap(expressFired)
@@ -1464,7 +1560,8 @@ final class CabAnnouncerTests: XCTestCase {
                 following: world.train(id: Self.trainID),
                 in: world,
                 view: .cab,
-                language: .traditionalChinese
+                language: .traditionalChinese,
+                compact: false
             )
         }
         let announcement = try XCTUnwrap(fired)
@@ -1562,7 +1659,13 @@ final class CabAnnouncerTests: XCTestCase {
         var world = world
         for _ in 0..<900 {
             try world.advance(ticks: 1)
-            if let fired = CabAnnouncer.evaluate(following: world.train(id: Self.trainID), in: world, view: .cab, language: language) {
+            if let fired = CabAnnouncer.evaluate(
+                following: world.train(id: Self.trainID),
+                in: world,
+                view: .cab,
+                language: language,
+                compact: false
+            ) {
                 return fired
             }
         }

@@ -1104,6 +1104,7 @@ Intercity Coaches	高速バス
 Intercity coach routes	都市間バス路線
 Interest in all	利息合計
 Interest paid	利息の支払
+Interior	内部表示
 Interlocking Relays	連動装置リレー
 Into the red: a loss this month	赤字転落：今月は損失
 Investing activities	投資活動

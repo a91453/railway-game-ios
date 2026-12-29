@@ -32,7 +32,7 @@ internal object Map3DSkylineBeaconsEngine {
 
     /** The most of them, and of their triangles, in one frame past the built land. */
     const val MOST_ON_A_MAP = 18
-    const val MOST_TRIANGLES = 15_000
+    const val MOST_TRIANGLES = 16_000
 
     /** Before a landmark's name, its far model's in a regional pack (`AndroidScene3DRegionalPacks.skylinePrefix`). */
     const val MESH_PREFIX = "skyline-"
@@ -50,7 +50,7 @@ internal object Map3DSkylineBeaconsEngine {
         Beacon("tw-landmark-chung-tai-chan-monastery", "taiwan", 24.00931769, 120.94442356, height = 137.16f, floor = 482f),
         Beacon("tw-landmark-heping-power-plant", "taiwan", 24.30619654, 121.7658898, height = 250f, floor = 10f),
         Beacon("international-commerce-centre", "hongkong", 22.303338, 114.1602056, height = 463.17f, floor = 29f),
-        Beacon("central-plaza", "hongkong", 22.2801147, 114.1735806, height = 374.5f, floor = 5f),
+        Beacon("hk-landmark-central-plaza", "hongkong", 22.2801147, 114.1735806, height = 374.5f, floor = 5f),
         Beacon("cheung-kong-center", "hongkong", 22.279541, 114.1605384, height = 284.94f, floor = 15.3f),
         Beacon("hsbc-main-building", "hongkong", 22.2802842, 114.1595382, height = 185.09f, floor = 10.1f),
         Beacon("hk-landmark-two-ifc", "hongkong", 22.2852974845, 114.1592803037, height = 415.55f, floor = 4.3f),

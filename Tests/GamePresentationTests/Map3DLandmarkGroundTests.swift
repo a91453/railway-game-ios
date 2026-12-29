@@ -66,6 +66,17 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws them the ground is over none of their paving
         // (`Map3DTaichungMuseumStadiumHuashanTests`).
         "tw-landmark-ntmofa", "tw-landmark-taichung-intercontinental-baseball",
+        // Decision 2390: the same measure of four of Taichung's: the
+        // airport's terminal (`sink` 3.6 m) on ground up to 1.00 m over that
+        // at its middle, its lowest floor still 0.48 m over what is drawn;
+        // the twin shopping centres (`sink` 2 m) up to 1.00 m, the ground
+        // inside their walls and 4 m under every floor; the Lin family's
+        // mansion (`sink` 4.58 m) up to 1.33 m, cut away along its courts by
+        // its `terraces`; the Gaomei Wetlands (`sink` 2 m) up to 0.93 m
+        // where the bank rises, under its walks and against the foot of its
+        // seawall (`Map3DDecision2390LandmarksTests`).
+        "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
+        "tw-landmark-gaomei-wetlands",
         // Decision 2300: measured here before its ground is laid: the map
         // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
         // and none of it is over its floors

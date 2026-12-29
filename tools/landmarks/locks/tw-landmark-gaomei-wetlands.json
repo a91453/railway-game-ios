@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-gaomei-wetlands: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-gaomei-wetlands" : {
+      "hash" : "baa28786019cf206",
+      "triangles" : 4472
+    },
+    "tw-landmark-gaomei-wetlands-far" : {
+      "hash" : "b7ebedb36d31dbff",
+      "triangles" : 1912
+    }
+  }
+}
