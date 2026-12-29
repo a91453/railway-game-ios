@@ -260,6 +260,30 @@ extension Map3DMeshPack {
     }
 }
 
+// MARK: - An enum whose meshes are in a pack
+
+/// A mesh enum of this module whose meshes are in the pack of its own name,
+/// `Packs/<its name>.m3mp`, and no longer in its Swift file (decision 2372).
+public protocol Map3DPackedMeshes: Sendable {}
+
+extension Map3DPackedMeshes {
+    /// The bytes of the mesh called `name`, a slice of the mapped pack whose
+    /// indices do not start at 0 (``Map3DMeshPack/bytes(_:verifyFNV:)``).
+    public static func bytes(_ name: String) -> Data? {
+        Map3DMeshPack.named(String(describing: Self.self))?.bytes(name)
+    }
+
+    /// Every mesh by its name as Base64 text, as the Swift file held them.
+    /// Written anew at each call, for tests and tools; the game reads
+    /// ``bytes(_:)``.
+    public static var encoded: [String: String] {
+        guard let pack = Map3DMeshPack.named(String(describing: Self.self)) else { return [:] }
+        var meshes: [String: String] = [:]
+        for name in pack.names { meshes[name] = pack.bytes(name)?.base64EncodedString() }
+        return meshes
+    }
+}
+
 // MARK: - Checksums
 
 extension Map3DMeshPack {

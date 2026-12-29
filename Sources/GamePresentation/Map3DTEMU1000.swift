@@ -2,17 +2,19 @@ import Foundation
 import Map3DMeshData
 
 /// The TEMU1000 (the Taroko): the operating set's cars and the static
-/// studies' units. Decision 2306: the local studio's second models, kept
-/// in the private assets repository: a nose without folds, the lamps and
-/// the windscreen set back, two plug doors a side with nodes of their own,
-/// raised single-arm pantographs, in place of decision 906's cars; written
-/// in with `tools/train-models/glb_to_swift.py` (``encoded``). A tall
-/// blunt round face, a dark window band through the doors to the car ends,
-/// the real train's orange band and two roof boxes a car, each car its
-/// real length. The upper head lamps sit about 8 cm higher than the real
-/// train's: they were set clear of a sign the game hung on the nose
-/// until decision 2352. Model space: +x the front, +y the left, +z up,
-/// metres, the rail at z 0, the origin mid-car.
+/// studies' units. The models are the local studio's, kept in the private
+/// assets repository and written in with `tools/train-models/glb_to_swift.py`
+/// (``encoded``). Decision 2306: a nose without folds, the lamps and the
+/// windscreen set back, two plug doors a side with nodes of their own,
+/// raised single-arm pantographs. Decision 2370 reshaped the body: a
+/// long low egg of a nose, 4.2 m from the full section to the tip, its
+/// windscreen frame leaning back about 40 degrees; the upper head lamps in
+/// a small round-topped housing at the real train's height; full shoulders,
+/// 2.57 m wide at 3.45 m, either side of roof units 1.68 m wide; a dark
+/// window band through the doors to the car ends, the real train's orange
+/// band and two roof units a car, each car its real length. Model space:
+/// +x the front, +y the left, +z up, metres, the rail at z 0, the origin
+/// mid-car.
 public enum Map3DTEMU1000 {
     public enum Unit: String, CaseIterable, Sendable { case leading, middle, pantograph, trailing }
     /// The operating set's key (its light one is `tarokoFar`).
@@ -47,7 +49,7 @@ public enum Map3DTEMU1000 {
     static let cabGlassIndex = 11
     /// Decision 2306: the cab cars' glass from 6 m before their middle on
     /// is the cab's, dark at night: the last saloon glass, the front door's,
-    /// ends at 4.22 m and the cab's side window begins at 7.81 m.
+    /// ends at 4.22 m and the cab's side window begins at 7.76 m.
     static let cabGlassFrom: Float = 6
     /// How far from a lamp end the night's lit windows stop
     /// (``Map3DTrainLights/cabReach(for:)``).

@@ -74,7 +74,9 @@
 /// the crew doors are painted on and have no node.
 ///
 /// Decision 2306: the TEMU1000's three near cars too, two single plug doors
-/// a side, in the same order.
+/// a side, in the same order. Decision 2370: their triangles, head height and
+/// wall again, for its reshaped body; `wall` is 10 mm inside the leaves'
+/// innermost point (1.289 m), since a leaf counts only outside it.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -86,22 +88,22 @@ enum Map3DTrainDoorTable {
 
     private static let part1: [String: [Door]] = [
         "temu1000-leading": [
-            Door(x: -10.406 ... -9.334, z: 1.046...3.162, side: 1, wall: 1.311, left: 3934..<4070),
-            Door(x: 3.444...4.516, z: 1.046...3.162, side: 1, wall: 1.311, left: 4070..<4206),
-            Door(x: -10.406 ... -9.334, z: 1.046...3.162, side: -1, wall: 1.311, right: 4206..<4342),
-            Door(x: 3.444...4.516, z: 1.046...3.162, side: -1, wall: 1.311, right: 4342..<4478),
+            Door(x: -10.406 ... -9.334, z: 1.046...3.126, side: 1, wall: 1.279, left: 4548..<4684),
+            Door(x: 3.444...4.516, z: 1.046...3.126, side: 1, wall: 1.279, left: 4684..<4820),
+            Door(x: -10.406 ... -9.334, z: 1.046...3.126, side: -1, wall: 1.279, right: 4820..<4956),
+            Door(x: 3.444...4.516, z: 1.046...3.126, side: -1, wall: 1.279, right: 4956..<5092),
         ],
         "temu1000-middle": [
-            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: 1, wall: 1.311, left: 1816..<1952),
-            Door(x: 8.584...9.656, z: 1.046...3.162, side: 1, wall: 1.311, left: 1952..<2088),
-            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: -1, wall: 1.311, right: 2088..<2224),
-            Door(x: 8.584...9.656, z: 1.046...3.162, side: -1, wall: 1.311, right: 2224..<2360),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.126, side: 1, wall: 1.279, left: 1808..<1944),
+            Door(x: 8.584...9.656, z: 1.046...3.126, side: 1, wall: 1.279, left: 1944..<2080),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.126, side: -1, wall: 1.279, right: 2080..<2216),
+            Door(x: 8.584...9.656, z: 1.046...3.126, side: -1, wall: 1.279, right: 2216..<2352),
         ],
         "temu1000-pantograph": [
-            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: 1, wall: 1.311, left: 1816..<1952),
-            Door(x: 8.584...9.656, z: 1.046...3.162, side: 1, wall: 1.311, left: 1952..<2088),
-            Door(x: -9.656 ... -8.584, z: 1.046...3.162, side: -1, wall: 1.311, right: 2088..<2224),
-            Door(x: 8.584...9.656, z: 1.046...3.162, side: -1, wall: 1.311, right: 2224..<2360),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.126, side: 1, wall: 1.279, left: 1808..<1944),
+            Door(x: 8.584...9.656, z: 1.046...3.126, side: 1, wall: 1.279, left: 1944..<2080),
+            Door(x: -9.656 ... -8.584, z: 1.046...3.126, side: -1, wall: 1.279, right: 2080..<2216),
+            Door(x: 8.584...9.656, z: 1.046...3.126, side: -1, wall: 1.279, right: 2216..<2352),
         ],
         "kyushu-n700-cab": [
             Door(x: -13.1 ... -12.1, z: 1.16...3.04, side: -1, wall: 1.14, right: 952..<1060),

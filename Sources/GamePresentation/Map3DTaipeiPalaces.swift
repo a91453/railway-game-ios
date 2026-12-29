@@ -29,7 +29,9 @@ import Map3DMeshData
 struct Map3DTaipeiStudioModel {
     /// The studio's name of the model; its far one's ends in `-far`.
     let name: String
-    let encoded: [String: String]
+    /// Its near and far models' pack (decision 2372).
+    let meshes: any Map3DPackedMeshes.Type
+    var encoded: [String: String] { meshes.encoded }
     /// The colour of each of the mesh's materials, in its file's order: all
     /// existing ``Map3DPalette`` slots.
     let palette: [UInt32]
@@ -50,20 +52,20 @@ extension Map3DTaipeiLandmark {
         case .chiangKaiShekMemorialHall:
             // To Liberty Square's gate's ten: stairTread, stairRiser,
             // archDark, archShade, finialClay, finialGold.
-            Map3DTaipeiStudioModel(name: "tw-landmark-cks-memorial-hall", encoded: Map3DChiangKaiShekMemorialHallMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-cks-memorial-hall", meshes: Map3DChiangKaiShekMemorialHallMesh.self,
                                    palette: Self.libertySquarePalette + [
                                        Map3DPalette.arcade, Map3DPalette.slateRoofTile, Map3DPalette.tymetroDark,
                                        Map3DPalette.signBracket, Map3DPalette.terracottaTile, Map3DPalette.slatGold,
                                    ])
         case .libertySquareGate:
-            Map3DTaipeiStudioModel(name: "tw-landmark-liberty-square-gate", encoded: Map3DLibertySquareGateMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-liberty-square-gate", meshes: Map3DLibertySquareGateMesh.self,
                                    palette: Self.libertySquarePalette)
         case .taipeiMainStation:
             // roofTile, roofRib, roofRidge, crownFrame, crownPane,
             // crownTrim, stoneWarm, stonePanel, fairConcrete, soffitShade,
             // windowSlate (the tall windows between the columns),
             // latticeDeep, doorDark.
-            Map3DTaipeiStudioModel(name: "tw-taipei-main-station", encoded: Map3DTaipeiMainStationMesh.encoded, palette: [
+            Map3DTaipeiStudioModel(name: "tw-taipei-main-station", meshes: Map3DTaipeiMainStationMesh.self, palette: [
                 Map3DPalette.terracottaTile, Map3DPalette.redBrick, Map3DPalette.heritageBrick, Map3DPalette.officeWalls[2],
                 Map3DPalette.commPanelGlass, Map3DPalette.tymetroSilver, Map3DPalette.limestoneWarm, Map3DPalette.platform,
                 Map3DPalette.concrete, Map3DPalette.arcade, Map3DPalette.slateRoofTile, Map3DPalette.tymetroHardware,
@@ -73,7 +75,7 @@ extension Map3DTaipeiLandmark {
             // The materials have their slots' names; the windows are
             // tymetroDark and, the large ones, paneSky. The tower's white
             // top is floodlit.
-            Map3DTaipeiStudioModel(name: "tw-landmark-presidential-office", encoded: Map3DPresidentialOfficeMesh.encoded, palette: [
+            Map3DTaipeiStudioModel(name: "tw-landmark-presidential-office", meshes: Map3DPresidentialOfficeMesh.self, palette: [
                 Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.tileWhite, Map3DPalette.tankWhite,
                 Map3DPalette.limestoneWarm, Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.patinaGreen,
                 Map3DPalette.slateRoofTile, Map3DPalette.tymetroRoof, Map3DPalette.tymetroDark, Map3DPalette.tymetroHardware,
@@ -81,7 +83,7 @@ extension Map3DTaipeiLandmark {
             ], glass: [10, 13], floodlitFrom: 45)
         case .ximenRedHouse:
             // The materials have their slots' names.
-            Map3DTaipeiStudioModel(name: "tw-landmark-ximen-red-house", encoded: Map3DXimenRedHouseMesh.encoded, palette: [
+            Map3DTaipeiStudioModel(name: "tw-landmark-ximen-red-house", meshes: Map3DXimenRedHouseMesh.self, palette: [
                 Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.tileWhite, Map3DPalette.concrete,
                 Map3DPalette.slateRoofTile, Map3DPalette.tymetroRoof, Map3DPalette.cityRoof, Map3DPalette.tymetroDark,
                 Map3DPalette.tymetroHardware, Map3DPalette.paneSky,
@@ -91,7 +93,7 @@ extension Map3DTaipeiLandmark {
             // beamGreen, bracketGreen, marbleWhite, bandWhite, deckStone,
             // plinthStone, baseStone, balconyFloor, wallShade, wallDark,
             // windowPane.
-            Map3DTaipeiStudioModel(name: "tw-landmark-grand-hotel-taipei", encoded: Map3DGrandHotelMesh.encoded, palette: [
+            Map3DTaipeiStudioModel(name: "tw-landmark-grand-hotel-taipei", meshes: Map3DGrandHotelMesh.self, palette: [
                 Map3DPalette.slatGold, Map3DPalette.hallWalls[4], Map3DPalette.hallWalls[3], Map3DPalette.heritageBrick,
                 Map3DPalette.playerRim, Map3DPalette.hallRoofs[1], Map3DPalette.patinaGreen, Map3DPalette.tileWhite,
                 Map3DPalette.tankWhite, Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete,
@@ -100,26 +102,26 @@ extension Map3DTaipeiLandmark {
         case .nationalTheater:
             // Their doors and dark openings (doorDark) are lit after dark
             // with the panes beside them, as the halls were before.
-            Map3DTaipeiStudioModel(name: "tw-landmark-national-theater", encoded: Map3DNationalTheaterMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-national-theater", meshes: Map3DNationalTheaterMesh.self,
                                    palette: Self.performingArtsPalette, glass: [14, 15], light: Self.performingArtsLight)
         case .nationalConcertHall:
             // To the theater's sixteen: gableBlue, gableDeep.
-            Map3DTaipeiStudioModel(name: "tw-landmark-national-concert-hall", encoded: Map3DNationalConcertHallMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-national-concert-hall", meshes: Map3DNationalConcertHallMesh.self,
                                    palette: Self.performingArtsPalette + [Map3DPalette.hallRoofs[0], Map3DPalette.waterTankShades[0]],
                                    glass: [14, 15], light: Self.performingArtsLight)
         case .kaohsiung85SkyTower:
-            Map3DTaipeiStudioModel(name: "tw-landmark-kaohsiung-85-tower", encoded: Map3DKaohsiung85TowerMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-kaohsiung-85-tower", meshes: Map3DKaohsiung85TowerMesh.self,
                                    palette: Map3DKaohsiung85Tower.palette, glass: Map3DKaohsiung85Tower.glass,
                                    light: Map3DKaohsiung85Tower.light)
         case .shinKongLifeTower:
-            Map3DTaipeiStudioModel(name: "tw-landmark-shin-kong-life-tower", encoded: Map3DShinKongLifeTowerMesh.encoded,
+            Map3DTaipeiStudioModel(name: "tw-landmark-shin-kong-life-tower", meshes: Map3DShinKongLifeTowerMesh.self,
                                    palette: Map3DShinKongLifeTower.palette, glass: Map3DShinKongLifeTower.glass,
                                    light: Map3DShinKongLifeTower.light)
         case .sunYatSenMemorialHall:
             // tileGold, brickWall, roofBrick, columnConcrete, ribConcrete,
             // deckStone, riserGrey, soffitShade, windowDark (its windows,
             // doors and the name board's field), entranceGlass.
-            Map3DTaipeiStudioModel(name: "tw-landmark-sun-yat-sen-memorial", encoded: Map3DSunYatSenMemorialHallMesh.encoded, palette: [
+            Map3DTaipeiStudioModel(name: "tw-landmark-sun-yat-sen-memorial", meshes: Map3DSunYatSenMemorialHallMesh.self, palette: [
                 Map3DPalette.slatGold, Map3DPalette.heritageBrick, Map3DPalette.redBrick, Map3DPalette.concrete,
                 Map3DPalette.tymetroRoof, Map3DPalette.limestoneWarm, Map3DPalette.steel, Map3DPalette.arcade,
                 Map3DPalette.tymetroDark, Map3DPalette.paneSky,
@@ -201,8 +203,7 @@ extension Map3DTaipeiLandmark {
     /// where they stand (decision 1884). So the points are turned back by
     /// it here: standing, they are the studio's again.
     func studioModel(full: Bool) -> LandmarkMesh {
-        guard let studio, let text = studio.encoded[full ? studio.name : studio.name + "-far"],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let studio, let data = studio.meshes.bytes(full ? studio.name : studio.name + "-far"),
               var mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: studio.palette, glass: studio.glass)
         else { return LandmarkMesh(full: full) }
         if let from = studio.floodlitFrom {

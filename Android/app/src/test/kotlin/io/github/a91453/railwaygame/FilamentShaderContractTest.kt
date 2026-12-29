@@ -128,6 +128,90 @@ class FilamentShaderContractTest {
         assertFalse("compiled material is stale (nightFactor); rebuild it with matc", text.contains("nightFactor"))
     }
 
+    // Decision 2371: one source, two packages. Both are built by .github/workflows/android-materials.yml.
+    private fun packaged(name: String): ByteArray {
+        val file = java.io.File(StringsAndWiringTestSources.mainDir(), "assets/materials/$name.filamat")
+        assertTrue("$name.filamat is not here yet: android-materials.yml builds it from map3d_vertex.mat", file.isFile)
+        return file.readBytes()
+    }
+
+    /** The material's name, `MAT_NAME`'s payload up to its 0: one name is the other's beginning. */
+    private fun materialName(compiled: ByteArray): String {
+        val buffer = java.nio.ByteBuffer.wrap(compiled).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        while (buffer.remaining() >= 12) {
+            val tag = String(ByteArray(8).also(buffer::get), Charsets.US_ASCII).reversed()
+            val size = buffer.getInt()
+            if (tag == "MAT_NAME") return String(ByteArray(size).also(buffer::get), Charsets.US_ASCII).substringBefore('\u0000')
+            buffer.position(buffer.position() + size)
+        }
+        error("No name in the package")
+    }
+
+    @Test fun theAirPackageIsTheSameMaterialUnderItsOwnName() {
+        assertEquals("materials/map3d_vertex_air.filamat", Scene3DAsset.AIR_MATERIAL_PATH)
+        val air = packaged("map3d_vertex_air")
+        assertEquals("SREV_TAM", String(air.copyOfRange(0, 8), Charsets.US_ASCII))
+        assertEquals(MATERIAL_VERSION, materialVersion(air))
+        assertEquals("Map3DVertexAir", materialName(air))
+        assertEquals("Map3DVertex", materialName(filamat))
+        // One controller sets both, so what one declares the other does.
+        for ((name, compiled) in listOf("map3d_vertex" to filamat, "map3d_vertex_air" to air)) {
+            val text = String(compiled, Charsets.ISO_8859_1)
+            for (parameter in Map3DShaderContract.PARAMETERS) assertTrue("$name lacks $parameter; rebuild it with matc", parameter in text)
+        }
+    }
+
+    @Test fun theSourceDeclaresOwnAirAndDefinesItsCodeOnlyForTheAirPackage() {
+        for (line in listOf("name : Map3DVertex,", "postLightingBlending : transparent,", "{ type : float4, name : ownAir }")) {
+            assertTrue(line, line in materialSource)
+        }
+        assertTrue("Google Filament 1.82.0" in materialSource)
+        assertFalse("1.81.1" in materialSource)
+        // Without the define nothing reads the parameter or writes what the light has no part in.
+        val land = withoutOwnAir(materialSource.substringAfter("fragment {"))
+        for (word in listOf("ownAir", "postLighting", "skyline", "MARK_MOUNTAIN", "MARK_SKYLINE", "viewFog", "getUserWorld")) assertFalse(word, word in land)
+        val air = materialSource.substringAfter("void material(inout MaterialInputs material) {")
+        val prepared = air.indexOf("prepareMaterial(material);")
+        assertTrue(prepared in 1 until air.indexOf("if (mark == MARK_MOUNTAIN) {"))
+        assertEquals("one way out before the end, a mountain's", 1, Regex("""\breturn;""").findAll(air).count())
+        assertTrue(air.indexOf("return;") in air.indexOf("MARK_MOUNTAIN") until air.indexOf("bool skyline"))
+        assertTrue("srgbToLinear(getColor().rgb) * materialParams.ownAir.y, 1.0)" in air)
+        // How high the eye is comes from the map, not from the shader's world, which stands on the eye.
+        assertTrue("highp vec3 eyeOnMap = (getUserWorldFromWorldMatrix() * vec4(getWorldCameraPosition(), 1.0)).xyz;" in air)
+        assertTrue("viewFog(eyeOnMap.y, ray.y, away)" in air)
+    }
+
+    /** What the land's own package is compiled from: every `#if defined(MAP3D_OWN_AIR)` left out, its `#else` kept. */
+    private fun withoutOwnAir(source: String): String {
+        val out = StringBuilder()
+        var inside = false
+        var kept = true
+        for (line in source.lines()) when (line.trim()) {
+            "#if defined(MAP3D_OWN_AIR)" -> { assertFalse(inside); inside = true; kept = false }
+            "#else" -> { assertTrue(inside); kept = true }
+            "#endif" -> { assertTrue(inside); inside = false; kept = true }
+            else -> if (kept) out.appendLine(line)
+        }
+        assertFalse(inside)
+        return out.toString()
+    }
+
+    @Test fun theAirMaterialMayBeMissing() {
+        val map = StringsAndWiringTestSources.source("FilamentMap3D.kt")
+        for (line in listOf(
+            "airMaterial = loadAirMaterial(context)",
+            "if (Map3DShaderContract.PARAMETERS.all(made::hasParameter)) made else null",
+            "of = airMaterial ?: material",
+            "val air = airMaterial ?: return null",
+            "val drawsMountains: Boolean get() = airMaterial != null",
+            "if (landReadsAir || inst.material === airMaterial) inst.setParameter(\"ownAir\", visibility, sky, mostFog, clay)",
+            "if (airMaterial != null) return applyHorizonAndClay(inst)",
+        )) assertTrue(line, line in map)
+        // What is marked is drawn with the material that knows the mark, or not marked.
+        assertEquals(3, Regex("""Map3DSkylineBeaconsEngine\.mark\(""").findAll(map).count())
+        assertEquals(3, Regex("""if \((?:beacon != null && )?airMaterial != null\) (?:for \(part in apart\.parts\) )?Map3DSkylineBeaconsEngine\.mark\(""").findAll(map).count())
+    }
+
     // Decision 1853: the station cutaway's material, its compiled asset and its renderer agree.
     private val cutawaySource: String by lazy {
         StringsAndWiringTestSources.repositoryFile("Android/materials/map3d_cutaway.mat").readText()

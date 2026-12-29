@@ -103,9 +103,9 @@ final class Map3DTrainSetTests: XCTestCase {
                     : set.key == "metroC341" && [set.headName, set.tailName].contains(name) ? 4_500...4_600
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
                     : set.key == "sanying" ? 4_200...4_400
-                    // Decision 2306: the studio's new Taroko, 6,766 a cab and 4,184
-                    // to 4,484 the others near, 1,876 to 2,506 far.
-                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_800...6_800
+                    // Decision 2370: the reshaped Taroko, 7,372 a cab and 4,132
+                    // to 4,432 the others near, 1,856 to 3,216 far.
+                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_800...7_400
                     // Decision 2301: the studio's second Puyuma, 6,690 a cab and
                     // 3,956 to 4,080 the others near, 1,624 to 2,848 far.
                     : ["puyuma", "puyumaFar"].contains(set.key) ? 1_600...6_700

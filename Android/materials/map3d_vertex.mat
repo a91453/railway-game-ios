@@ -1,5 +1,5 @@
 // Decision 1185 (ANDROID-3D-MATERIAL-DETAIL): ported procedural surface details
-// from RailwayGameApp/Views/Map3D/Map3DShaders.metal to Google Filament 1.81.1
+// from RailwayGameApp/Views/Map3D/Map3DShaders.metal to Google Filament 1.82.0
 // (Vulkan SPIR-V + OpenGL ES 3.0 mobile):
 // - Curtain wall grid lines (mullions & spandrels on landmarks + CBD towers)
 // - Floor slab / window horizontal bands (landmarks + Taipei urban blocks)
@@ -25,6 +25,13 @@
 // (trackSpeed), as Map3DShaders.metal's map3dTrackBeat (decision 1966). A track
 // bed's top says in custom0.z what repeats along it and in uv0.x the metres
 // along the track.
+// Decision 2371: one source, two packages. map3d_vertex.filamat draws the land
+// and all on it. map3d_vertex_air.filamat is built with -DMAP3D_OWN_AIR and the
+// view's fog filtered out (-V ...,fog), which a material cannot leave out pixel
+// by pixel, and works out its own air for two marks in the vertex colour's alpha:
+// 253, the mountains round the map, whose colour has its light and air in it; and
+// 254, a landmark of the skyline, in the land's fog but clearer (the same as
+// Map3DShaders.metal's map3dSkylineFog, decision 2357).
 material {
     name : Map3DVertex,
     shadingModel : lit,
@@ -38,6 +45,8 @@ material {
         vMeta
     ],
     doubleSided : false,
+    // Decision 2371: for MAP3D_OWN_AIR; nothing else writes postLightingColor.
+    postLightingBlending : transparent,
     parameters : [
         { type : float,  name : roughness },
         { type : float,  name : metallic },
@@ -51,9 +60,10 @@ material {
         { type : float3, name : sunTint },
         { type : float4, name : colourGrade },
         { type : float4, name : horizonFade },
-        { type : float4, name : edgeFade },
+        { type : float4, precision : high, name : edgeFade },
         { type : float,  name : clayMode },
-        { type : float4, name : trackSpeed }
+        { type : float4, name : trackSpeed },
+        { type : float4, name : ownAir }
     ]
 }
 
@@ -173,23 +183,28 @@ fragment {
         return horizon * (1.0 - 0.45 * smoothstep(0.0, 0.4, -way.y));
     }
 
+    // Decision 2364 (Map3DShaders.metal roadPoolCut; change both together): less
+    // exp(-12 * 12 / 28), so a pool ends 12 m, half a square, from its lamp.
+    const float ROAD_POOL_CUT = 0.005842;
+
     // `at` is the wrapped world (x, z); a square's own number within a repeat
     // (312 squares of 24 m) says where its pool is, so pools do not jump at
-    // a repeat's edge (Map3DShaders.metal map3dWrappedCell).
+    // a repeat's edge (Map3DShaders.metal map3dWrappedCell). Of the four squares
+    // nearest `at`, as map3dRoadPool: a lamp in any other has ended before it.
     float roadPoolAt(vec2 at) {
         const float cellsARepeat = PATTERN_WRAP / 24.0;
         vec2 g = at / 24.0;
-        vec2 cell = floor(g);
+        vec2 cell = floor(g - 0.5);
         float nearest = 1.0e30;
-        for (int i = -1; i <= 1; i++) {
-            for (int j = -1; j <= 1; j++) {
+        for (int i = 0; i <= 1; i++) {
+            for (int j = 0; j <= 1; j++) {
                 vec2 c = cell + vec2(float(i), float(j));
                 vec2 own = c - cellsARepeat * floor(c / cellsARepeat);
                 vec2 off = g - (c + vec2(hash12(own + 3.1), hash12(own + 7.7)));
                 nearest = min(nearest, dot(off, off));
             }
         }
-        return 0.08 + 1.6 * exp(-nearest * 576.0 / 28.0);
+        return 0.08 + 1.6 * max(exp(-nearest * 576.0 / 28.0) - ROAD_POOL_CUT, 0.0);
     }
 
     vec3 litWindowGlow(
@@ -247,6 +262,46 @@ fragment {
             * (1.0 + materialParams.trackSpeed.w) * materialParams.trackSpeed.z * fade;
     }
 
+#if defined(MAP3D_OWN_AIR)
+    // Decision 2371. ownAir: x how far one sees in the day's weather (iOS's shade.w,
+    // 0 where the skyline's layer is off), y how brightly the sky shows its colours
+    // (edgeFade.w's number), z the most the view's fog takes (its maximumOpacity),
+    // w the clay overview's share: the mountains, as iOS's, keep their own colours
+    // under it, as the sky does.
+    const int MARK_MOUNTAIN = 253;
+    const int MARK_SKYLINE = 254;
+
+    // Map3DShaders.metal skylineAir and skylineFoot, Map3DSkylineBeaconsEngine;
+    // change the three together.
+    const highp vec4 SKYLINE_AIR = vec4(1500.0, 7250.0, 11000.0, 12000.0);
+    const highp vec3 SKYLINE_FOOT = vec3(0.03, 1000.0, 2500.0);
+    // The view's fog (Map3DShaderContract.FOG_*): from how far off, how thick, at
+    // what height, and how fast it thins above that.
+    const highp vec4 VIEW_FOG = vec4(2400.0, 0.00009, 140.0, 0.008);
+
+    // Filament's own fog (surface_fog.fs) for a point `up` metres over an eye
+    // `eyeHeight` metres up on the map, `away` metres off. In 32 bits throughout.
+    float viewFog(highp float eyeHeight, highp float up, highp float away) {
+        highp float fall = VIEW_FOG.w * up;
+        highp float atEye = -VIEW_FOG.w * (eyeHeight - VIEW_FOG.z);
+        highp float thick = VIEW_FOG.y * exp(atEye);
+        if (abs(fall) > 0.00125) {
+            thick = (thick - VIEW_FOG.y * exp(atEye - fall)) / fall;
+        }
+        return min(1.0 - exp(-thick * max(away - VIEW_FOG.x, 0.0)), materialParams.ownAir.z);
+    }
+
+    // Map3DShaders.metal map3dSkylineFog.
+    float skylineFog(float land, highp float away, highp float rayY, highp float visibility) {
+        if (visibility <= 0.0) { return land; }
+        highp float seen = away / visibility;
+        float clear = exp(-max(seen - SKYLINE_AIR.x, 0.0) / SKYLINE_AIR.y)
+            * (1.0 - smoothstep(SKYLINE_AIR.z, SKYLINE_AIR.w, seen));
+        clear *= 1.0 - smoothstep(0.0, SKYLINE_FOOT.x, -rayY);
+        return land - max(land - (1.0 - clear), 0.0) * smoothstep(SKYLINE_FOOT.y, SKYLINE_FOOT.z, away);
+    }
+#endif
+
     void material(inout MaterialInputs material) {
         vec3 wp = getWorldPosition();
         // Decision 1982: in 32 bits. A phone's 16 would tell the metres along a
@@ -273,6 +328,30 @@ fragment {
         }
 
         prepareMaterial(material);
+
+#if defined(MAP3D_OWN_AIR)
+        int mark = int(floor(getColor().a * 255.0 + 0.5));
+        if (mark == MARK_MOUNTAIN) {
+            // Decision 2363: its colour is worked out already, light and air in it.
+            // Black and rough under it: all the lighting makes is replaced.
+            material.baseColor = vec4(0.0, 0.0, 0.0, 1.0);
+            material.roughness = 1.0;
+            material.metallic = 0.0;
+            material.reflectance = 0.0;
+            material.emissive = vec4(0.0);
+            material.postLightingColor = vec4(srgbToLinear(getColor().rgb) * materialParams.ownAir.y, 1.0);
+            material.postLightingMixFactor = 1.0;
+            return;
+        }
+        bool skyline = mark == MARK_SKYLINE;
+        float landClear = 1.0;
+        // The shader's world may stand on the eye (Filament moves it there): the map's
+        // own place is asked for by getUserWorldFromWorldMatrix(), never wp, or the eye
+        // would always be at height 0.
+        highp vec3 ray = getWorldPosition() - getWorldCameraPosition();
+        highp float away = length(ray);
+        highp vec3 eyeOnMap = (getUserWorldFromWorldMatrix() * vec4(getWorldCameraPosition(), 1.0)).xyz;
+#endif
 
         vec4 vertColor = getColor();
         vec3 srgb = vertColor.rgb;
@@ -485,6 +564,14 @@ fragment {
         // low camera), and their own light fades with them: no hard edge where
         // the streamed land ends. Trains and lit track (kept) are not faded.
         vec4 hf = materialParams.horizonFade;
+#if defined(MAP3D_OWN_AIR)
+        if (skyline) {
+            // As below, whatever the surface, as iOS's: taken with the rest of its air.
+            float far = smoothstep(hf.x, max(hf.y, hf.x + 1.0), length(ray.xz));
+            float grazing = 1.0 - smoothstep(0.06, 0.30, abs(toEye.y));
+            landClear *= 1.0 - clamp(far * hf.w * max(grazing, clamp(hf.z, 0.0, 1.0)), 0.0, 1.0);
+        } else
+#endif
         if (hf.w > 0.0 && kept < 0.5) {
             float horizDist = length(wp.xz - getWorldCameraPosition().xz);
             float far = smoothstep(hf.x, max(hf.y, hf.x + 1.0), horizDist);
@@ -501,16 +588,39 @@ fragment {
         // colour at any hour; tracks and trains go with the ground they stand on.
         vec4 builtLand = materialParams.edgeFade;
         if (builtLand.z > 0.0) {
+#if defined(MAP3D_OWN_AIR)
+            highp vec2 fromMiddle = abs(getUserWorldPosition().xz - materialParams.edgeFade.xy);
+#else
             vec2 fromMiddle = abs(wp.xz - builtLand.xy);
+#endif
             float edge = smoothstep(builtLand.z * EDGE_START, builtLand.z, max(fromMiddle.x, fromMiddle.y))
                 * smoothstep(EDGE_EYE.x, EDGE_EYE.y, length(getWorldCameraPosition() - wp))
                 * (1.0 - smoothstep(EDGE_SLOPE.x, EDGE_SLOPE.y, abs(toEye.y)));
+#if defined(MAP3D_OWN_AIR)
+            if (skyline) {
+                landClear *= 1.0 - edge;
+                edge = 0.0;
+            }
+#endif
             lin *= 1.0 - edge;
             emissive = mix(emissive, materialParams.skyHorizon * builtLand.w, edge);
             rough = mix(rough, 1.0, edge);
             metal *= 1.0 - edge;
             refl *= 1.0 - edge;
         }
+
+#if defined(MAP3D_OWN_AIR)
+        // Decision 2371: the land's whole fog at this very point, less where the skyline's
+        // own air leaves more, laid on once and after the light. Any other mark in this
+        // package has the view's fog alone, as in the other one.
+        float air = viewFog(eyeOnMap.y, ray.y, away);
+        if (skyline) {
+            air = skylineFog(1.0 - landClear * (1.0 - air), away, ray.y / max(away, 1e-3), materialParams.ownAir.x);
+        }
+        air = clamp(air, 0.0, 1.0);
+        material.postLightingColor = vec4(materialParams.skyHorizon * (materialParams.ownAir.y * air), air);
+        material.postLightingMixFactor = 1.0;
+#endif
 
         material.baseColor = vec4(lin, 1.0);
         material.roughness = rough;

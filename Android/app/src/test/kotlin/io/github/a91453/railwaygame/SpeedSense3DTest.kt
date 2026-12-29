@@ -722,7 +722,7 @@ class SpeedSense3DTest {
         assertTrue(map.contains("clock = frame.tenthsPerTick.toFloat(),"))
         assertTrue(map.contains("camera.lookAt(seen.x, seen.y, seen.z,"))
         assertEquals(1, Regex("""camera\.setProjection\(""").findAll(map).count())
-        assertTrue(map.contains("if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear) return"))
+        assertTrue(map.contains("if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear && far == appliedFar) return"))
         val screen = StringsAndWiringTestSources.source("GameScreen.kt")
         assertTrue(screen.contains("railLevelView = railLevelView && isFollowingTrain,"))
         // Leaving the train, and any camera chosen, puts it away.

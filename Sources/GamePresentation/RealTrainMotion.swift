@@ -739,12 +739,7 @@ public struct RealTrainTraffic: Sendable {
     /// FINLAND-TRAINS-2: the name of the train at `line`'s place `key`
     /// (``places(of:at:on:dayBefore:)``), as its timetable gives it
     /// (`PYO 265`); `nil` where the timetable names none.
-    public func trainName(of line: Line, place key: String) -> String? {
-        guard case .sets(_, let sets) = line.schedule else { return nil }
-        let own = key.hasPrefix("-") ? key.dropFirst() : key[...]
-        guard let hash = own.lastIndex(of: "#"), let runs = sets[String(own[..<hash])] else { return nil }
-        return runs.name(ofKey: String(own[own.index(after: hash)...]))
-    }
+    public func trainName(of line: Line, place key: String) -> String? { line.name(ofPlace: key) }
 
     /// Where `line`'s trains are at second `second` of game day `day` (a
     /// fraction for the frames between two ticks): how far along the line
