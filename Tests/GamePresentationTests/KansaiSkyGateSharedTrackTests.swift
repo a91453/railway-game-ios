@@ -128,6 +128,38 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
         XCTAssertGreaterThan(waited, 0)
     }
 
+    /// Decision 2386: both companies' lines and Haruka together. The airport
+    /// lines' trains stand on the loops at Hineno and Izumisano: from either
+    /// loop they go out along the track of their own way, not the one the
+    /// trains from the airport come in on, where every hour from six three of
+    /// Nankai's stood against each other, and later one of them ran off up the
+    /// Main Line. None does through the first two hours of trains.
+    func testTheAirportTrainsKeepToTheirOwnTrackAndMeetNobody() throws {
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        _ = try SharedStationLayoutTests.buy(Self.nankai + Self.jr + ["jrwest:HRK"], on: session)
+        var world = session.world
+        for id in Self.both {
+            let line = try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }, id)
+            let end = line.stops.count - 1
+            let into = try XCTUnwrap(line.routePreferences.first { $0.from == end - 1 && $0.to == end }, id)
+            let out = try XCTUnwrap(line.routePreferences.first { $0.from == end && $0.to == end - 1 }, id)
+            let back = try XCTUnwrap(line.routePreferences.first { $0.from == end - 2 && $0.to == end - 1 }, id)
+            XCTAssertNotEqual(out.platform, back.platform, "\(id): a track each way")
+            let length = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0)?.length }, id)
+            for loop in [into.platform] + into.alternates {
+                let ways = world.berths(of: line.stops[end], length: length).filter { $0.traversal.edge == loop.edge }.compactMap { berth in
+                    world.preferredPath(from: .onEdge(berth.traversal, offset: berth.offset), preference: out.toPlatformAlone(out.platform), length: length)
+                }
+                XCTAssertFalse(ways.isEmpty, "\(id): from its loop \(loop.edge) out along its own track")
+            }
+        }
+        while world.clock.now.seconds < 7 * 3_600 + 5 * 60 {
+            try world.advance(ticks: 1)
+            guard world.clock.now.seconds >= 5 * 3_600 + 30 * 60 else { continue }
+            XCTAssertEqual(world.deadlockedTrains(), [], "\(world.clock.now.minuteOfDay / 60):\(world.clock.now.minuteOfDay % 60)")
+        }
+    }
+
     /// Where the second cannot come onto the first's track at all, it is still
     /// sold, on a way of its own beside it, whichever it is.
     func testLaidBesideItWhereItCannotShare() throws {

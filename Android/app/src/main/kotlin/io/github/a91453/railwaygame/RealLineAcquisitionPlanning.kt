@@ -733,16 +733,29 @@ internal object RealLineAcquisitionPlanning {
                 TrackGeometry.of(a.position, b.position, edge.curve, edge.profile)?.let { Geometry.Edge(it, edge.sectionSpans) }
             }
             val gradeClearance = o.grades && line.system in inputs.gradedSystems
-            crossings = Geometry.crossingLevels(edges, path, { selected.second.node(it).toDouble() }, if (gradeClearance) d.ground else null)
-                .filterNot { level ->
-                    (input.joined && level.along <= (if (line.id == "hanshin:HSN") 100 else 30) * Engine.METRE) ||
-                        positions.indices.any { i ->
-                            val storey = d.heights[i].storeyHeight
-                            storey != null && level.along in positions[i].level && storey in (level.from - 2 * Engine.METRE)..(level.to + 2 * Engine.METRE)
-                        }
-                }
+            val before = selected.second
+            fun levels(right: Double) = Geometry.crossingLevels(
+                edges, path, { before.node(it).toDouble() }, if (gradeClearance) d.ground else null, right,
+            ).filterNot { level ->
+                (input.joined && level.along <= (if (line.id == "hanshin:HSN") 100 else 30) * Engine.METRE) ||
+                    positions.indices.any { i ->
+                        val storey = d.heights[i].storeyHeight
+                        storey != null && level.along in positions[i].level && storey in (level.from - 2 * Engine.METRE)..(level.to + 2 * Engine.METRE)
+                    }
+            }
+            crossings = levels(Geometry.CROSSING_REACH)
             if (crossings.isEmpty()) return@laidOffer failure(Problem.GRADE)
             selected = choose() ?: return@laidOffer failure(Problem.GRADE)
+            // Decision 2386: an airport line over the other's all but along it
+            // cannot stay as high as that one climbs beside it to the station
+            // they share: then only over what of it lies under its two tracks.
+            if (line.partsFromItsDrawing && input.joined &&
+                crossings.any { selected.second.node(it.along) < it.from - 2 * Engine.METRE }) {
+                val all = crossings
+                crossings = levels(Geometry.CROSSING_REACH - 5 * Engine.METRE)
+                val over = if (crossings.isEmpty()) null else choose()
+                if (over != null) selected = over else crossings = all
+            }
         }
         val tracks = if (line.isRing) {
             val ring = requireNotNull(d.ring)
