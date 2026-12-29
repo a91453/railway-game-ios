@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-ishiyamadera: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-ishiyamadera" : {
+      "hash" : "a01fd024ecd9281b",
+      "triangles" : 6000
+    },
+    "jp-landmark-ishiyamadera-far" : {
+      "hash" : "8b823eaeabd9c4fc",
+      "triangles" : 2616
+    }
+  }
+}

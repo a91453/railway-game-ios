@@ -1,0 +1,2 @@
+en: Tall noise walls now line viaducts only beside dense housing, schools and hospitals, so country viaducts look out over open fields.
+zh: 高架只在密集住宅、學校與醫院旁築高隔音牆，郊區高架恢復開闊的窗外風景。
