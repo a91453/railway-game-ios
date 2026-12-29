@@ -21,7 +21,7 @@
 // forecourt roads `way/175276703`/`RdCL[21]`/`RdCL[48]`), and Wikimedia
 // Commons site photographs (`jp-station-aso-2026-12/revision-1`, lessons in
 // `docs/studio/lessons/jp-station-aso.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn -7.25 --centre` (``encoded``) so
+// `tools/landmarks/glb_to_swift.py --turn -7.25 --centre` so
 // the model aligns its local `+X` axis (97.25° ESE toward Miyaji/Oita) and
 // centres its asymmetric envelope (-48.30 m to +58.55 m along track,
 // -19.97 m to +8.89 m across, shifted +4.74 m east and -4.85 m north in
@@ -65,7 +65,7 @@ enum Map3DAsoStation {
         // station facade windows and glazed doors (`abs(n.z) < 0.7`); there are
         // no roof skylights.
         glass: [10, 11],
-        encoded: encoded,
+        source: .packed(Map3DAsoStationMesh.self),
         // Decision 1020, 1200 & 1808: ground-level non-electrified Hohi Main
         // Line through-station whose built-in Platform 1 (canopied) and
         // Platform 2 (weathered-rust deck + waiting shelter) flank an open
@@ -80,8 +80,4 @@ enum Map3DAsoStation {
         plinth: Map3DPalette.concrete,
         // 107.49 m east–west by 36.82 m north–south (106.85 × 28.86 m rotated to 97.25° ESE), 8.50 m tall.
         size: (107.49, 36.82, 8.50))
-}
-
-extension Map3DAsoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAsoStationMesh.encoded }
 }

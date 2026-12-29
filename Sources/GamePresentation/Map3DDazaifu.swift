@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/jp-dazaifu-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-dazaifu.md`), the hall and the gate with their
 // +x along the precinct's 91.8°, and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn`.
 //
 // OpenStreetMap draws the hall, its cloister and the gate as one outline
 // (relation 7396059, 78.5 m by 50.7 m, its long side at 1.8°): the hall
@@ -34,7 +34,7 @@ enum Map3DDazaifuHonden {
         latitude: 33.5215138, longitude: 130.5348300,
         palette: palette,
         floodlit: [5, 6],
-        encoded: encoded,
+        source: .packed(Map3DDazaifuHondenMesh.self),
         // The precinct's outline, whose middle (the mean of its corners)
         // is in the courtyard, 1.8 m west and 21.3 m south of the hall's.
         replaces: [(east: -1.84, north: -21.28)],
@@ -59,7 +59,7 @@ enum Map3DDazaifuRomon {
         latitude: 33.5209343, longitude: 130.5347796,
         palette: palette,
         floodlit: [1, 6],
-        encoded: encoded,
+        source: .packed(Map3DDazaifuRomonMesh.self),
         // LANDMARK-PLINTH: the map's ground under the gate rises 1.4 m to
         // its south-east corner.
         plinth: Map3DPalette.portal,
@@ -82,18 +82,6 @@ enum Map3DDazaifuTaikoBridge {
         latitude: 33.5200816, longitude: 130.5347055,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DDazaifuTaikoBridgeMesh.self),
         size: (8.02, 58.67, 5.84))
-}
-
-extension Map3DDazaifuHonden {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuHondenMesh.encoded }
-}
-
-extension Map3DDazaifuRomon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuRomonMesh.encoded }
-}
-
-extension Map3DDazaifuTaikoBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDazaifuTaikoBridgeMesh.encoded }
 }

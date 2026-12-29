@@ -33,7 +33,7 @@ enum Map3DIzumiStation {
                   Map3DPalette.tankSteel],
         // paneSky: upright panes only.
         glass: [3],
-        encoded: encoded,
+        source: .packed(Map3DIzumiStationMesh.self),
         // The game's two tracks are some 4 m east of the real ones; the hall
         // stays where it is, off the road along its east side.
         station: Map3DStationLandmark(railHeight: 13.80, suppressesPlatforms: .all, keepsBelow: 6.90, maxShift: 0, ownsPlatforms: true,
@@ -54,16 +54,11 @@ enum Map3DIzumiStation {
                   Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terrazzo,
                   Map3DPalette.timber],
         glass: [8],
-        encoded: groundsEncoded,
+        source: .packed(Map3DIzumiStationGroundsMesh.self),
         // A player's own stop on the railway's tracks uses these platforms.
         station: Map3DStationLandmark(suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true, middle: (-25.555, -2.335)),
         // The two buildings north of the bus shelters (OpenStreetMap ways
         // 1536015461 and 1536015460), a few metres clear of it.
         keeps: [(-62.85, 68.61), (-73.39, 94.37)],
         size: (134.99, 137.39, 18.68))
-}
-
-extension Map3DIzumiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DIzumiStationMesh.encoded }
-    static var groundsEncoded: [String: String] { Map3DMeshData.Map3DIzumiStationGroundsMesh.encoded }
 }
