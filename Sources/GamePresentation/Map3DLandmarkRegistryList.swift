@@ -381,6 +381,8 @@ extension Map3DLandmarkRegistry {
         Map3DSongzhuTRAStation.registration,
         Map3DSongzhuMRTStation.registration,
         Map3DTaichungCityHallMRTStation.registration,
+        Map3DWenxinZhongqingStation.registration,
+        Map3DFengleParkStation.registration,
         Map3DTaichungTRAStation.registration,
         Map3DTaitungTRAStation.registration,
         Map3DCentralParkEntrance.registration,
@@ -422,5 +424,9 @@ extension Map3DLandmarkRegistry {
         Map3DRuisuiTropicMarker.registration,
         Map3DTaichungCityHall.registration,
         Map3DTaichungCityCouncil.registration,
+        Map3DLinFamilyGarden.registration,
+        Map3DAnpingTreeHouse.registration,
+        Map3DPingtungAcademy.registration,
+        Map3DTaoyuanMartyrsShrine.registration,
     ]
 }
