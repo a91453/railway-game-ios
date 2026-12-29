@@ -135,7 +135,6 @@ Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
 Licence	ライセンス
 Licences	ライセンス
-Lifts the roofs off the depot buildings near the camera. Tap inside one for its live figures.	カメラ近くの車両基地の建物の屋根を外します。建物の中をタップすると、リアルタイムの運行状況を表示します。
 Light	ライト
 Light Rail	ライトレール
 Light blue	水色
@@ -383,6 +382,7 @@ Miyazaki Airport	宮崎空港
 Miyazaki Prefectural Office	宮崎県庁
 Mizuho and Sakura through trains no longer get stuck at Kokura or Kagoshima-Chuo, and buying the Sanyo Shinkansen at any hour brings them.	「みずほ」「さくら」直通列車が小倉や鹿児島中央で立ち往生しなくなり、何時に山陽新幹線を買収しても直通運転が始まります。
 Mizuho and Sakura through trains now run straight across the Kyushu and Sanyo Shinkansen between Kumamoto and Kokura, stopping for two minutes at Hakata.	九州新幹線と山陽新幹線を買収すると、「みずほ」「さくら」直通列車が熊本〜小倉間を博多2分停車で直通運転します。
+Model View	模型ビュー
 Modern	現代
 Mojiko Retro	門司港レトロ
 Money	財務
@@ -429,6 +429,7 @@ Mountain	山岳
 Move	移動
 Move Stops	停留所を変更
 Move down	後ろへ移動
+Move near a depot to look inside.	車両基地の近くへ移動すると内部を見られます。
 Move the Trackside Camera	沿線撮影カメラを移動
 Move the camera to a view you like and tap Save Current View.	好きな構図にカメラを合わせて「現在の視点を保存」をタップしてください。
 Move to {0}	{0}へ移す
@@ -684,7 +685,6 @@ No cross-platform connection for this pair.	この2列車は同じホームの�
 No days recorded yet.	日別の記録はまだありません。
 No delays recorded yet, so riders count it as on time.	遅延の記録がまだないため、乗客は定時運行とみなします。
 No departures in this direction in the next three hours.	この方面は今後3時間、発車する列車がありません。
-No depot buildings near the camera to open.	カメラの近くに屋根を外せる車両基地の建物がありません。
 No depot yet: make a station no line stops at a depot on its panel, or lay sidings with the network tool's Depot.	車両基地がまだありません：どの路線も停車しない駅のパネルで車両基地にするか、路線網ツールの「車両基地」で留置線を敷いてください。
 No development	開発なし
 No direct train between these stations.	この2駅間に直通列車はありません。

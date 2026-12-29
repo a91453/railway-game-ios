@@ -103,8 +103,8 @@
     <string name="setting_low_power_sub">影とAAを無効化し解像度を抑え 30 fps で駆動</string>
     <string name="setting_telemetry_title">パフォーマンス表示</string>
     <string name="setting_telemetry_sub">レンダラー・FPS・三角形数を表示</string>
-    <string name="setting_clay_overview_title">白模型俯瞰</string>
-    <string name="setting_clay_overview_sub">街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。</string>
+    <string name="setting_clay_overview_title">模型ビュー</string>
+    <string name="setting_clay_overview_sub">街並みを落ち着いた模型風に抑え、線路・列車・駅・水辺を際立たせます。</string>
     <string name="setting_festive_decorations_title">季節の飾りつけ</string>
     <string name="setting_festive_decorations_sub">3D地図に、サンタのそり・冬のイルミネーション・年越しの花火を表示します。</string>
     <string name="settings_traffic_density_heading">道路の交通量</string>
@@ -849,7 +849,7 @@
     <string name="opening_fireworks_need_decorations">設定で「季節の飾りつけ」をオンにすると花火を見られます。</string>
     <string name="opening_fireworks_need_animations">端末のアニメーションがオフのときは花火は上がりません。</string>
     <string name="opening_fireworks_need_power">省電力 3D モードでは花火は上がりません。</string>
-    <string name="opening_fireworks_need_colour">「白模型俯瞰」をオフにすると花火を見られます。</string>
+    <string name="opening_fireworks_need_colour">「模型ビュー」をオフにすると花火を見られます。</string>
     <string name="opening_badge_earned_fmt">バッジ獲得：%1$s</string>
     <string name="opening_announcement">全線開業しました！1月31日まで、「目標」に3つの開業ミッションがあります。達成するとバッジがもらえます。</string>
 
