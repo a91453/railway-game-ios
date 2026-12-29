@@ -26,7 +26,7 @@ enum Map3DUmekojiRoundhouse {
                   Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.terrazzo, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.rail, Map3DPalette.patinaGreen, Map3DPalette.canopy, Map3DPalette.playerRoof],
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DUmekojiRoundhouseMesh.self),
         // Two neighbours it bends round: the old Nijo Station (way 191034998)
         // and a hut beside the shed's east end (way 449092827).
         keeps: [(32, 51.5), (68, 16)],
@@ -34,8 +34,4 @@ enum Map3DUmekojiRoundhouse {
         // the real San'in Main Line, this stays 21 m from it.
         body: [(-35.20, -74.86), (77.31, -12.50), (33.99, 65.64), (-78.51, 3.27)],
         size: (130.77, 90.52, 25.50))
-}
-
-extension Map3DUmekojiRoundhouse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DUmekojiRoundhouseMesh.encoded }
 }

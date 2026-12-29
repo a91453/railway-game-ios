@@ -26,14 +26,10 @@ enum Map3DHigashiHonganji {
                   Map3DPalette.trunk, Map3DPalette.paved, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.limestoneWarm, Map3DPalette.portal],
         floodlit: [5, 6, 7],
-        encoded: encoded,
+        source: .packed(Map3DHigashiHonganjiMesh.self),
         // Five neighbours hard against it: the house inside the street wall
         // (way 99130308), the three galleries to the west (ways 1239574516,
         // 1239574515 and 1239574514) and the one to the south (1239574509).
         keeps: [(55.6, 34.8), (-71.8, 4.4), (-71.2, -16.1), (-71.8, -37.5), (-53.7, -114.6)],
         size: (130.25, 252.20, 43.20))
-}
-
-extension Map3DHigashiHonganji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHigashiHonganjiMesh.encoded }
 }

@@ -11,8 +11,8 @@
 // private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-imamiya-2026-12/revision-2`,
 // lessons in `docs/studio/lessons/jp-station-shin-imamiya.md` there).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-// (``encoded``): the studio built it on east, north and up round
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`:
+// the studio built it on east, north and up round
 // (34.65020, 135.50050), its JR rails 6.00 m and Nankai's 14.60 m over
 // its foot; `--centre` moved its footprint's middle 106.41 m east and
 // 33.54 m north of that.
@@ -55,7 +55,7 @@ enum Map3DShinImamiyaStation {
         latitude: 34.6505013, longitude: 135.5016620,
         palette: palette,
         glass: [15],
-        encoded: encoded,
+        source: .packed(Map3DShinImamiyaStationMesh.self),
         // Its JR rails (6.00 m, the line along its middle) on the drawn
         // ones, Nankai's deck raised as much; its elevated platforms are
         // its own, a station of the game's on the ground or under it
@@ -66,8 +66,4 @@ enum Map3DShinImamiyaStation {
         plinth: Map3DPalette.concrete,
         // 319.85 m east–west by 237.24 m north–south, 22.20 m tall.
         size: (319.85, 237.24, 22.20))
-}
-
-extension Map3DShinImamiyaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShinImamiyaStationMesh.encoded }
 }

@@ -36,8 +36,11 @@ internal object ManualDriveEngine {
     /** Emergency brake jerk rate in m/s³ (`ManualDrive.emergencyJerk`). */
     const val EMERGENCY_JERK: Double = 3.0
 
-    /** Maximum physics sub-step duration in seconds (`ManualDrive.stepSeconds`). */
+    /** Length of every physics step in seconds; what a frame leaves of one is kept (`ManualDrive.stepSeconds`, decision 2383). */
     const val STEP_SECONDS: Double = 0.02
+
+    /** Rounding under which frames still add up to a whole step, in seconds (`ManualDrive.stepSlack`). */
+    const val STEP_SLACK: Double = 1e-9
 
     /** Overspeed grace tolerance in m/s: 3 km/h (`ManualDrive.overspeedTolerance`). */
     const val OVERSPEED_TOLERANCE: Double = 3.0 / 3.6
@@ -764,6 +767,9 @@ internal object ManualDriveEngine {
             private set
         var elapsed: Double = 0.0
             private set
+
+        /** Time told and not yet a whole step (decision 2383). */
+        private var untold: Double = 0.0
         var overspeedSeconds: Double = 0.0
             private set
         var usedEmergency: Boolean = false
@@ -795,6 +801,9 @@ internal object ManualDriveEngine {
 
         val isOver: Boolean get() = result != null
         val speedKMH: Double get() = speed * 3.6
+
+        /** Time told and not yet driven, under a step: a screen draws the train that much further on (decision 2383). */
+        val pendingSeconds: Double get() = if (isOver) 0.0 else swiftMax(0.0, untold)
         val remaining: Double get() = course.stop - distance
         val lateness: Double get() = elapsed - course.scheduled - allowance
 
@@ -840,11 +849,13 @@ internal object ManualDriveEngine {
 
         val isOverspeed: Boolean get() = speed > limit(distance) + OVERSPEED_TOLERANCE
 
+        /** Whether the brake is due, by the braking the rail and the steepest fall leave (decisions 704 and 2383). */
         val isStopAhead: Boolean
             get() {
                 if (isOver || !(speed > 0.0) || !(remaining > 0.0)) return false
-                val braking = if (train.braking > 0.0) speed * speed / (2.0 * train.braking) else 0.0
-                return remaining <= swiftMax(braking * STOP_AHEAD_SHARE, STOP_AHEAD_METRES)
+                val braking = steadyBraking(1.0) + slopeOf(course.steepestFall(distance, course.stop))
+                val room = if (braking > 0.0) speed * speed / (2.0 * braking) else 0.0
+                return remaining <= swiftMax(room * STOP_AHEAD_SHARE, STOP_AHEAD_METRES)
             }
 
         val slope: Double get() = slopeOf(course.grade(distance))
@@ -873,14 +884,15 @@ internal object ManualDriveEngine {
                 return if (notch.step < 0 || isAssisting) TrainDrive.BRAKING else TrainDrive.COASTING
             }
 
-        /** Advances simulation by [seconds], capped at 5 s and sub-stepped at [STEP_SECONDS]. */
+        /** Runs on for [seconds] (at most 5) in whole steps of [STEP_SECONDS]; what is left of one is kept (decision 2383). */
         fun advance(seconds: Double) {
-            var left = swiftMin(swiftMax(seconds, 0.0), 5.0)
-            while (left > 0.0 && !isOver) {
-                val dt = swiftMin(left, STEP_SECONDS)
-                left -= dt
-                step(dt)
+            if (isOver || !(seconds > 0.0)) return
+            untold += swiftMin(seconds, 5.0)
+            while (!isOver && untold >= STEP_SECONDS - STEP_SLACK) {
+                untold -= STEP_SECONDS
+                step(STEP_SECONDS)
             }
+            if (isOver) untold = 0.0
         }
 
         private fun step(dt: Double) {
@@ -894,7 +906,7 @@ internal object ManualDriveEngine {
             var gain = gripped(dt) - train.resistance(speed) - slope
             if (speed == 0.0 && gain < 0.0) gain = 0.0
             val next = swiftMin(swiftMax(speed + gain * dt, 0.0), train.topSpeed)
-            net = if (dt > 0.0) (next - speed) / dt else 0.0
+            net = (next - speed) / dt
             distance += (speed + next) / 2.0 * dt
             speed = next
             elapsed += dt
@@ -1018,7 +1030,7 @@ internal object ManualDriveEngine {
             }
 
         internal val isShortOfSignal: Boolean
-            get() = protects && (signal?.let { it < course.stop } ?: false)
+            get() = protects && (signal?.let { distance <= it && it < course.stop } ?: false)
 
         private fun protect() {
             val allowed = if (protects && !isOver) pattern() else null
@@ -1051,7 +1063,7 @@ internal object ManualDriveEngine {
             if (!assists || isOver || notch.step > 0 || notch.isEmergency || !(speed > 0.0) || !(train.braking > 0.0)) {
                 return null
             }
-            val most = assistBraking(StopAssist.MOST_SHARE)
+            val most = steadyBraking(StopAssist.MOST_SHARE)
             val needed = assistNeeded()
             if (isAssisting) {
                 if (needed == null) return -most
@@ -1062,7 +1074,7 @@ internal object ManualDriveEngine {
                 !(remaining > 0.0) ||
                 !(remaining <= StopAssist.SHOW_METRES) ||
                 !(needed >= train.braking * StopAssist.TAKES_SHARE) ||
-                !(needed <= assistBraking(StopAssist.TAKES_AT_MOST_SHARE))
+                !(needed <= steadyBraking(StopAssist.TAKES_AT_MOST_SHARE))
             ) {
                 return null
             }
@@ -1074,7 +1086,7 @@ internal object ManualDriveEngine {
             return if (room > 0.0) speed * speed / (2.0 * room) - train.resistance(speed) - slope else null
         }
 
-        private fun assistBraking(share: Double): Double {
+        private fun steadyBraking(share: Double): Double {
             val brake = train.braking * share
             return grip(pulling = false)?.let { swiftMin(brake, it * Slip.HOLD_SHARE) } ?: brake
         }
@@ -1088,7 +1100,7 @@ internal object ManualDriveEngine {
                     return false
                 }
                 val needed = assistNeeded() ?: return true
-                return needed > assistBraking(StopAssist.TAKES_AT_MOST_SHARE)
+                return needed > steadyBraking(StopAssist.TAKES_AT_MOST_SHARE)
             }
 
         val predictedStopOffsetMetres: Double?

@@ -4,7 +4,7 @@
 
 - 派工：遊戲規劃第 65 任。作者 2026-11-13：「有些我覺得舊版設計的比較好」「好先設計整合再依優先程度排入實作清單」。
 - 原則（作者定的）：**一套規則**。舊版提供規則，新版的 GameCore 是引擎，**數值由新版自己訂並量過**，不照搬舊版。
-- 讀了什麼：作者 Mac 上的舊版（`~/SwiftRailMac`，`SwiftRail/Sources/RailCore` 的 `Demand.swift`、`FleetSimulation.swift`、`Signalling.swift`、`FinanceEngine.swift`、`CalendarFinanceEngine.swift`，只讀不改）；新版 `main` `89bbb34` 的 `Passenger/StationPassengers.swift`、`Passenger/PassengerDemand.swift`、`Railway/RunSpacing.swift`、`Railway/RouteReservation.swift`，以及 [ANNUAL_FINANCE_DESIGN_2026-11-13.md](ANNUAL_FINANCE_DESIGN_2026-11-13.md)、[SWITCH_LOCK_DESIGN_2026-11-13.md](SWITCH_LOCK_DESIGN_2026-11-13.md)。
+- 讀了什麼：作者 Mac 上的舊版（其 `RailCore` 的 `Demand.swift`、`FleetSimulation.swift`、`Signalling.swift`、`FinanceEngine.swift`、`CalendarFinanceEngine.swift`，只讀不改）；新版 `main` `89bbb34` 的 `Passenger/StationPassengers.swift`、`Passenger/PassengerDemand.swift`、`Railway/RunSpacing.swift`、`Railway/RouteReservation.swift`，以及 [ANNUAL_FINANCE_DESIGN_2026-11-13.md](ANNUAL_FINANCE_DESIGN_2026-11-13.md)、[SWITCH_LOCK_DESIGN_2026-11-13.md](SWITCH_LOCK_DESIGN_2026-11-13.md)。
 - 外面的開源專案：這三條都是小規則，新版已有的程式碼可以直接接，沒有另外找。
 
 ## 0. 摘要

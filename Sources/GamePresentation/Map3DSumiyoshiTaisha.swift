@@ -30,7 +30,7 @@ enum Map3DSumiyoshiTaisha {
                   Map3DPalette.ballast, Map3DPalette.timber, Map3DPalette.shopInterior, Map3DPalette.plaza,
                   Map3DPalette.slateRoofTile, Map3DPalette.slatGold],
         floodlit: [2, 13],
-        encoded: encoded,
+        source: .packed(Map3DSumiyoshiTaishaMesh.self),
         // Real buildings within 5 m of it that stay the map's: the
         // purification hall (way 530931817), Omotosha (234736167) and four
         // small ones (1255498128, 1255497608, 530931801, 530430660).
@@ -75,8 +75,4 @@ enum Map3DSumiyoshiTaisha {
         [(-53.21, 73.09), (-64.91, 73.59), (-67.41, 60.89), (-66.43, 13.89)],
         [(-66.43, 13.89), (-77.21, 40.79), (-83.11, 16.79), (-67.93, 7.19)],
     ].map { ring in .init(ring.map { ($0.0, $0.1, water) }, surface: .water) }
-}
-
-extension Map3DSumiyoshiTaisha {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSumiyoshiTaishaMesh.encoded }
 }

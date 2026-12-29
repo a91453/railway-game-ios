@@ -48,7 +48,7 @@ class DataSourceCreditsCatalogTest {
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
         assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
-        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices"), libraries)
+        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
         assertTrue(catalog.section(CreditSectionId.OPEN_SOURCE).credits.all { it.licenses.isNotEmpty() })
     }
 
@@ -63,7 +63,7 @@ class DataSourceCreditsCatalogTest {
             CreditSectionId.KANSAI to 12,
             CreditSectionId.ROVANIEMI to 8,
             CreditSectionId.SOUNDS to 2,
-            CreditSectionId.OPEN_SOURCE to 7,
+            CreditSectionId.OPEN_SOURCE to 8,
         )
         assertEquals(counts, catalog.sections.associate { it.id to it.credits.size })
         for (credit in catalog.sections.flatMap { it.credits }) {
@@ -184,14 +184,15 @@ class DataSourceCreditsCatalogTest {
         assertEquals(catalog.bundledLicenses.toSet(), referenced)
         for (license in catalog.bundledLicenses) {
             assertTrue(license.assetPath, license.assetPath.startsWith("licenses/"))
-            // Noto Sans's comes from the iOS app's copy at build time (build.gradle.kts).
-            val file = if (license == DataSourceCreditsCatalog.NOTO_SANS_OFL) {
-                StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt")
+            // Noto Sans's and earcut's come from the iOS app's copies at build time (build.gradle.kts).
+            val file = if (license == DataSourceCreditsCatalog.NOTO_SANS_OFL || license == DataSourceCreditsCatalog.EARCUT_ISC) {
+                StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/Licenses/${license.assetPath.substringAfter('/')}")
             } else {
                 File(main, "assets/${license.assetPath}")
             }
             assertTrue("${file.path} is missing", file.isFile)
-            assertTrue("${file.path} is empty", file.length() > 1_000)
+            // The whole ISC licence is 738 bytes; the others are longer than 1,000.
+            assertTrue("${file.path} is empty", file.length() > if (license == DataSourceCreditsCatalog.EARCUT_ISC) 700 else 1_000)
         }
         val apache = File(main, "assets/licenses/Apache-2.0.txt").readText()
         assertTrue(apache.contains("Version 2.0, January 2004"))
@@ -208,6 +209,30 @@ class DataSourceCreditsCatalogTest {
         val viewer = StringsAndWiringTestSources.source("ui/panels/DataSourceCreditSections.kt")
         assertTrue(viewer.contains("context.assets.open(license.assetPath)"))
         assertTrue(viewer.contains("withContext(Dispatchers.IO)"))
+    }
+
+    /** Decision 2381: the build copies earcut's licence in, whole, and its credit opens it. */
+    @Test
+    fun earcutsLicence_isInTheAppsAssets_andMatchesThePort() {
+        val license = DataSourceCreditsCatalog.EARCUT_ISC
+        assertEquals("licenses/earcut-ISC.txt", license.assetPath)
+        val main = StringsAndWiringTestSources.mainDir()
+        val original = StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/Licenses/earcut-ISC.txt").readText()
+        // copyGameAssets runs before every build (preBuild), so its copy is there when this test runs.
+        val packed = File(main.parentFile!!.parentFile, "build/generated/gameAssets/${license.assetPath}")
+        assertTrue("${packed.path} is not in the app's assets", packed.isFile)
+        assertEquals(original, packed.readText())
+        val words = original.split(Regex("\\s+")).joinToString(" ")
+        for (part in listOf(
+            "ISC License",
+            "Copyright (c) 2016, Mapbox",
+            "provided that the above copyright notice and this permission notice appear in all copies",
+            "THE SOFTWARE IS PROVIDED \"AS IS\"",
+        )) assertTrue(part, words.contains(part))
+        assertTrue(StringsAndWiringTestSources.source("Map3DRealGroundEngine.kt").contains("Copyright (c) 2016, Mapbox"))
+        val credit = catalog.section(CreditSectionId.OPEN_SOURCE).credits.single { license in it.licenses }
+        assertEquals("earcut", credit.id)
+        for (notice in credit.notice.all) assertTrue(notice, notice.contains("Copyright (c) 2016, Mapbox") && notice.contains("ISC"))
     }
 
     /** Decision 1957: the MIT projects' notices, offline, as iOS carries them (decision 1869). */
@@ -275,7 +300,7 @@ class DataSourceCreditsCatalogTest {
         // The titles left in English are proper names.
         val properNames = setOf(
             "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "hongKongMTR",
-            "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices",
+            "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices", "earcut",
         )
         val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
         assertEquals(properNames, english.map { it.id }.toSet())

@@ -11,8 +11,8 @@
 // assets repository's
 // `game-art-previews/docs/art/jp-station-nankai-namba-2026-12/revision-2`,
 // lessons in `docs/studio/lessons/jp-station-nankai-namba.md` there).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-// (``encoded``): the studio built it on east, north and up round
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`:
+// the studio built it on east, north and up round
 // (34.66314, 135.50208), its rails 10.00 m over its foot; `--centre`
 // moved its footprint's middle 37.08 m west and 23.12 m south of that.
 
@@ -46,7 +46,7 @@ enum Map3DNankaiNambaStation {
         latitude: 34.6629323, longitude: 135.5016750,
         palette: palette,
         glass: [10],
-        encoded: encoded,
+        source: .packed(Map3DNankaiNambaStationMesh.self),
         // Its rails 10.00 m up on the terminus's viaduct; its elevated
         // platforms are its own, a station of the game's on the ground or
         // under it (the Midosuji Line's Namba) keeps its own.
@@ -56,8 +56,4 @@ enum Map3DNankaiNambaStation {
         plinth: Map3DPalette.concrete,
         // 273.53 m east–west by 454.56 m north–south, 147.00 m tall.
         size: (273.53, 454.56, 147.00))
-}
-
-extension Map3DNankaiNambaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNankaiNambaStationMesh.encoded }
 }

@@ -51,7 +51,7 @@ GitHub Actions → TestFlight → Run workflow，branch `main`：
 
 1. App Store 分頁 → iOS App 的新版本：預設版號 1.0 **改成 0.6.0**（要和 build 的 `MARKETING_VERSION` 一樣）。
 2. 「建置版本」選剛處理好的 build。
-3. 上架資料的文字、關鍵字、截圖：專案資料夾 `app-store-1.0/`（截圖：iphone-6.9-zh、ipad-13-zh、iphone-6.9-en；英文 iPad 那組在作者的 Mac `~/Developer/app-store-1.0/`），檢查清單在專案的 Claude Doc「App Store 上架資料」。
+3. 上架資料的文字、關鍵字、截圖：專案資料夾 `app-store-1.0/`（截圖：iphone-6.9-zh、ipad-13-zh、iphone-6.9-en；英文 iPad 那組在作者的 Mac `app-store-1.0/`），檢查清單在專案的 Claude Doc「App Store 上架資料」。
 4. App 內購買項目**不勾**（內購草稿留著，下一版才送）。
 5. 隱私：不蒐集資料（#2752 的隱私清單）。出口合規：`Info.plist` 已寫 `ITSAppUsesNonExemptEncryption = NO`。
 6. 定價與供應狀況：免費，排除中國大陸。歐盟 DSA：非商家。合約、稅務、銀行作者已設好。

@@ -17,4 +17,4 @@
 
 ## 怎麼重跑轉檔
 
-`tools/texture-palette/kyushu_n700.py --cab <舊版 bc97d3e5 的 GLB> --middle <舊版 fd0310c2 的 GLB> --out-dir <資料夾>`：原檔在作者 Mac 的 `~/SwiftRailMac/assets/models/item_<id>.glb`（雲端串可以用連線的資料夾暫存過來跑，Linux 上輸出和 Mac 一樣：頭車 1,726 面、中間車 1,420 面）。原檔與貼圖不進公開庫。
+`tools/texture-palette/kyushu_n700.py --cab <舊版 bc97d3e5 的 GLB> --middle <舊版 fd0310c2 的 GLB> --out-dir <資料夾>`：原檔在作者 Mac 的 `<舊版資料夾>/assets/models/item_<id>.glb`（雲端串可以用連線的資料夾暫存過來跑，Linux 上輸出和 Mac 一樣：頭車 1,726 面、中間車 1,420 面）。原檔與貼圖不進公開庫。

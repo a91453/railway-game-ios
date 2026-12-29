@@ -27,6 +27,8 @@ class DataSourceCreditsParityTest {
         "mapLibre" to "maplibre",
         "copernicusDEM" to "copernicusDem",
         "slopNewYork" to "mitNotices",
+        // Decision 2381: its earcut; its puff is not in this app.
+        "map3DGround" to "earcut",
     )
 
     /** iOS credits of something this app does not carry, and what that is. */
@@ -47,7 +49,6 @@ class DataSourceCreditsParityTest {
         "taiwanStreetLevels" to "Taiwan's street levels on the 3D map",
         "wikidata" to "the city list",
         "worldUrbanizationProspects" to "the city list",
-        "map3DGround" to "earcut and puff",
         "temples" to "the temples outside the 3D packs",
         "taipeiTempleModels" to "the models of Taipei's temples",
         "buildingStoreys" to "Taiwan's real buildings on the 3D map",

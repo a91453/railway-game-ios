@@ -21,12 +21,8 @@ enum Map3DHeijoSuzakumon {
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.concrete, Map3DPalette.ballast, Map3DPalette.plaza],
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DHeijoSuzakumonMesh.self),
         // The hut (way 592409736) 2 m south of the eastern wall.
         keeps: [(east: 38.9, north: -5.9)],
         size: (171.71, 27.60, 26.31))
-}
-
-extension Map3DHeijoSuzakumon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHeijoSuzakumonMesh.encoded }
 }

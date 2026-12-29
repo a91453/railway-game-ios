@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the exterior studies of #1904 (seven since decision 2273) stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (six since decision 2385) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -18,7 +18,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// high-speed demo's map.
     static let laidAt: [Study: (system: String, name: String)] = [
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
-        .taitungTRA: ("tra_sched", "臺東"), .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
+        .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
         .hsinchuHSR: ("thsr_sched", "新竹"),
     ]
 
@@ -105,7 +105,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// other recipe has one.
     func testEachRecipeHasItsStudy() {
         let expected: [Map3DStationKit.Profile: Study] = [
-            .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA, .taitung: .taitungTRA,
+            .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA,
             .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrHsinchu: .hsinchuHSR,
         ]
         for profile in Map3DStationKit.Profile.allCases {

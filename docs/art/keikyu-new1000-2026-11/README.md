@@ -11,7 +11,7 @@
 - 重檔（4 個 GLB、七向圖、編組圖、遊戲大小圖、建置與檢查腳本）：素材庫 -2 `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-3/`。
 - 轉進遊戲：`tools/train-models/glb_to_swift.py`，材質順序寫在 `Sources/GamePresentation/Map3DRedCommuter.swift`。
 - 用在：四節以上的無型號通勤 EMU；車庫在「日本」類。
-- 來源與授權：作者舊版 SwiftRailMac 的模型（作者自己的內容），不用加資料來源頁。
+- 來源與授權：作者舊版的模型（作者自己的內容），不用加資料來源頁。
 
 ## 接回時比的四樣
 

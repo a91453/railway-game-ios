@@ -858,21 +858,37 @@ jobs:
           key: ${{ steps.key.outputs.key }}
 
       # A build on the restored one that fails is built once more from
-      # nothing (decision 545).
+      # nothing (decision 545), but not when the compiler was killed (decision
+      # 2381): it wrote no dependencies file, or the exit code is a signal's.
+      # From nothing it is killed again, some 27 minutes later. That run says so
+      # and lists no frames, as when the tools cannot be installed.
       - name: Build GamePresentation and GameCore optimised
+        id: build
         if: steps.tools.outputs.ready == 'true'
         run: |
+          log="$RUNNER_TEMP/stack-frames-build.log"
+          # pipefail (this workflow's shell): the pipe fails with swift build's exit code.
+          build() { swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation 2>&1 | tee "$log"; }
           .github/scripts/swift-shards.sh stamp
-          if ! swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation; then
+          status=0
+          build || status=$?
+          if [ "$status" -ne 0 ]; then
+            if [ "$status" -ge 128 ] || grep -q "unable to open dependencies file" "$log"; then
+              echo "::warning::The compiler was killed while optimising (exit code $status): not built again from nothing, no stack frames listed (decision 2381)."
+              echo "編譯器在最佳化產碼階段被終止，略過從零重編以避免撞 60 分上限（本次未產出堆疊框報表）。" >>"$GITHUB_STEP_SUMMARY"
+              echo "built=false" >>"$GITHUB_OUTPUT"
+              exit 0
+            fi
             [ -e .build/ci-built-on-cache ] || exit 1
             echo "::warning::The build on the cache failed; building once more from nothing (decision 1881)."
             rm -rf .build
             .github/scripts/swift-shards.sh stamp
-            swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation
+            build
           fi
+          echo "built=true" >>"$GITHUB_OUTPUT"
 
       - name: List the frames
-        if: steps.tools.outputs.ready == 'true'
+        if: steps.build.outputs.built == 'true'
         run: |
           objects="$(find .build -path '*Release*' \( -path '*/GameCore-t.build/*' -o -path '*/GamePresentation-t.build/*' \) -name '*.o' | sort)"
           if [ -z "$objects" ]; then

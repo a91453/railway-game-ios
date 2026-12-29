@@ -521,18 +521,6 @@ internal object Map3DStationsEngine {
         fun emitHighSpeed(builder: StationKitBuilder, profile: Profile, variant: Int) {}
         fun emitGenericHouse(builder: StationKitBuilder, station: KitStation, expansion: StationExpansion?, far: Boolean) {}
         fun emitStairHead(builder: StationKitBuilder) {}
-        fun emitSupportedRoof(
-            builder: StationKitBuilder,
-            x: Float,
-            y: Float,
-            z: Float,
-            length: Float,
-            width: Float,
-            rise: Float,
-            wave: Boolean,
-            color: UInt,
-            base: Float,
-        ) {}
         fun winterStrings(builder: StationKitBuilder): List<Point> = emptyList()
     }
 
@@ -2179,7 +2167,9 @@ internal object Map3DStationsEngine {
                 val exits = if (recipe.profile == Profile.FORMOSA) {
                     emptyList()
                 } else {
-                    planExitsForStation(id, longest, extra, surfaceTrackPoints)
+                    planExitsForStation(id, longest, extra, surfaceTrackPoints).filterNot {
+                        recipe.profile == Profile.CENTRAL_PARK && frame != null && isCentralParkExit(it.point, frame)
+                    }
                 }
                 state.plannedExits[id] = exits
                 for (exit in exits) {
@@ -2200,6 +2190,16 @@ internal object Map3DStationsEngine {
                     )
                 }
             }
+        }
+
+        /**
+         * Exact port of `Map3DScene.Builder.isCentralParkExit(_:frame:)`
+         * (decision 2385), with `Map3DCentralParkEntrance.registration`'s place and size.
+         */
+        private fun isCentralParkExit(exit: Point, frame: WorldFrame): Boolean {
+            val place = frame.worldPosition(22.6248643, 120.3006715)
+            val middle = point(place.x, place.y, 0.0)
+            return kotlin.math.abs(exit.x - middle.x) < 59.25f / 2f + 3f && kotlin.math.abs(exit.z - middle.z) < 54.71f / 2f + 3f
         }
 
         /** Exact port of `Map3DScene.Builder.planExitsForStation(id:path:extra:surfaceTrackPoints:)`. */
@@ -2355,31 +2355,12 @@ internal object Map3DStationsEngine {
                                 state.exitLights.add(ExitLight(canopyCenter + left * ySide + Point(0f, 2.75f, 0f), along))
                             }
                         }
-                        if (station.profile == Profile.CENTRAL_PARK) {
-                            val kit = StationKitBuilder(hooks.kitHooks)
-                            hooks.kitHooks.emitSupportedRoof(
-                                kit,
-                                x = 0f,
-                                y = 6.8f,
-                                z = 0f,
-                                length = 39f + (station.seed % 7u).toFloat() * 2f,
-                                width = 26f,
-                                rise = 2.2f,
-                                wave = true,
-                                color = COLOR_GYM_GREEN,
-                                base = 0f,
-                            )
-                            pieces.add(Piece("centralParkRoof", kit.bounds, middle.point, middle.along))
-                        }
                     }
                 }
             }
-            val lit = if (station.profile == Profile.CENTRAL_PARK) pieces.size - 1 else pieces.size
-            for (number in pieces.indices) {
-                val piece = pieces[number]
+            for (piece in pieces) {
                 val foot = Point(piece.at.x, hooks.drawnGround(piece.at.x, piece.at.z), piece.at.z)
                 emittedEntrances.add(EntranceEmit(piece.kind, key(foot), foot, piece.forward))
-                if (number >= lit) continue
                 val b = piece.bounds
                 if (b != null) {
                     emittedBikeRacks.add(

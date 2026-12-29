@@ -29,11 +29,7 @@ enum Map3DHanazonoRugbyStadium {
                   Map3DPalette.terracottaTile, Map3DPalette.tunnelWall],
         // The front's low windows, the press box's and the side walls' bands.
         glass: [8],
-        encoded: encoded,
+        source: .packed(Map3DHanazonoRugbyStadiumMesh.self),
         // 37 m over its paving to the floodlights' top, 3 m of base under it.
         size: (184.86, 246.78, 40.00))
-}
-
-extension Map3DHanazonoRugbyStadium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHanazonoRugbyStadiumMesh.encoded }
 }

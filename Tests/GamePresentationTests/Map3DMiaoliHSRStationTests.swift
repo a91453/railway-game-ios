@@ -8,7 +8,7 @@ import XCTest
 /// of the real buildings only its own not drawn again, and no street under
 /// its deck lower than a lorry; whole over the real tracks, the line bought,
 /// its station bought alone and the demo's line, each laid over the real
-/// tracks there (``HighSpeedMiaoliTracks``), with none of the game's own
+/// tracks there (``HighSpeedStationTracks``), with none of the game's own
 /// buildings and platforms in it.
 /// (`Map3DLandmarkRegistryTests` holds its hashes, size and budgets.)
 @MainActor
@@ -83,8 +83,8 @@ final class Map3DMiaoliHSRStationTests: XCTestCase {
             for edge in world.railwaySnapshot().edges {
                 for point in edge.geometry.points {
                     let from = WorldVector(x: Double(point.x), y: Double(point.y)) - origin
-                    guard abs(from.dot(HighSpeedMiaoliTracks.along)) < 163 * Self.metre, from.length < 170 * Self.metre else { continue }
-                    let out = from.dot(HighSpeedMiaoliTracks.across) / Self.metre
+                    guard abs(from.dot(HighSpeedStationTracks.miaoli.along)) < 163 * Self.metre, from.length < 170 * Self.metre else { continue }
+                    let out = from.dot(HighSpeedStationTracks.miaoli.across) / Self.metre
                     let nearest = try XCTUnwrap(Self.tracks.indices.min { abs(Self.tracks[$0] - out) < abs(Self.tracks[$1] - out) })
                     across[nearest, default: []].append(out)
                     XCTAssertEqual(out, Self.tracks[nearest], accuracy: 0.6, name)
@@ -99,19 +99,19 @@ final class Map3DMiaoliHSRStationTests: XCTestCase {
     func testOnlyMiaoliIsMoved() throws {
         let world = try Self.world(east: 0, north: 0), frame = try XCTUnwrap(RealWorldFrame(world: world))
         let origin = WorldVector(frame.worldPosition(latitude: Self.station.latitude, longitude: Self.station.longitude))
-        let along = HighSpeedMiaoliTracks.along, across = HighSpeedMiaoliTracks.across, far = 5_000 * Self.metre
+        let miaoli = HighSpeedStationTracks.miaoli, along = miaoli.along, across = miaoli.across, far = 5_000 * Self.metre
         let south = WorldPath([origin + along * far + across * (7 * Self.metre), origin - along * far])
-        let moved = HighSpeedMiaoliTracks.aligned(south, frame: frame, track: HighSpeedMiaoliTracks.boughtTrack)
+        let moved = miaoli.aligned(south, frame: frame)
         XCTAssertGreaterThan(moved.points.count, 90)
         for point in moved.points {
             let from = point - origin, by = abs(from.dot(along)) / Self.metre
-            if by <= 400 { XCTAssertEqual(from.dot(across), HighSpeedMiaoliTracks.boughtTrack, accuracy: 0.01) }
+            if by <= 400 { XCTAssertEqual(from.dot(across), miaoli.boughtTrack, accuracy: 0.01) }
             if by >= 1_200 { XCTAssertLessThan(south.nearest(point).away, 0.01) }
         }
         XCTAssertEqual(moved.length, south.length, accuracy: Self.metre)
         for other in [WorldPath(south.points.reversed()), WorldPath(south.points.map { $0 + across * (40 * Self.metre) }),
                       WorldPath([origin + across * far, origin - across * far])] {
-            XCTAssertEqual(HighSpeedMiaoliTracks.aligned(other, frame: frame, track: HighSpeedMiaoliTracks.boughtTrack).points.map(\.plan),
+            XCTAssertEqual(miaoli.aligned(other, frame: frame).points.map(\.plan),
                            other.points.map(\.plan))
         }
     }

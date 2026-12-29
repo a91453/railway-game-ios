@@ -89,6 +89,11 @@ public struct DemoRealLines: Sendable {
         "mrt|O_LUZHOU|民權西路": 14.6 * metre,
         "mrt|O_XINZHUANG|民權西路": 14.6 * metre,
     ]
+    /// Decision 2379: how far apart a TRA line's two tracks stand at a
+    /// station whose island platform the 3D map's model has between them, by
+    /// `<line key>|<station>`: the second track on its real side but only 5 m
+    /// off would run through the platform. Wuri's are the real 8.4 m apart.
+    static let traTrackSpacings: [String: Double] = ["tra_sched|山線|烏日": 8.4 * metre]
 
     /// Decision 1823: the stretch of a line through an island station, laid
     /// before the lines: its platforms, and either side of them its tracks
@@ -666,7 +671,17 @@ extension GameSession {
         let double = route.system.id == Self.traSystem
             ? realDoubleTrack(along: built) ?? true
             : DemoRealLines.isDouble(system: route.system.id)
-        let side = joint?.side ?? island?.side
+        // Decision 2379: a TRA line's on the side its real second track is on,
+        // and the runs that go on from this one on the same side.
+        var side = joint?.side ?? island?.side
+        if side == nil, double, route.system.id == Self.traSystem {
+            side = realSecondTrackSide(along: built) ?? networkDoubleSide
+        }
+        // The stretches at platforms with the second track further off.
+        var apart: [Int: Double] = [:]
+        for (stop, index) in zip(run.prefix(reached), plan.platformStretches) where double {
+            if let index { apart[index] = DemoRealLines.traTrackSpacings["\(route.lineKey)|\(stop.chinese)"] }
+        }
         networkHeight = best.height
         do throws(GameError) {
             // A second track on either side, a crossover at each end so a
@@ -676,10 +691,10 @@ extension GameSession {
             // it cannot.
             if !double {
                 try performCommand(.buildTrackChain(built))
-            } else if let command = demoDouble(built, on: side) {
+            } else if let command = demoDouble(built, on: side, apart: apart) {
                 try performCommand(command)
             } else {
-                try layDemoDouble(built, on: side)
+                try layDemoDouble(built, on: side, apart: apart)
             }
         } catch {
             return ([], joint == nil ? max(1, reached) : 0, nil, false)
@@ -693,7 +708,7 @@ extension GameSession {
             let middle = route.path.point(at: (stop.platform.lowerBound + stop.platform.upperBound) / 2)
             guard let edge = demoEdge(from: stretch.from.plan, to: stretch.to.plan)
                 ?? demoEdge(through: middle.plan, at: (stretch.from.z + stretch.to.z) / 2) else { continue }
-            if let station = addDemoPlatform(on: edge, named: stop.chinese, of: route) {
+            if let station = addDemoPlatform(on: edge, named: stop.chinese, of: route, apart: apart[index]) {
                 stations.append(station)
             }
         }
@@ -726,7 +741,9 @@ extension GameSession {
     /// of it tried first, then each half, down to pieces of
     /// ``DemoRealLines/shortestDoublePiece``, one command each, a crossover
     /// at each end of a double piece so trains pass the single one.
-    private func layDemoDouble(_ built: [PlayerCommand.TrackStretch], on side: PlatformTrackSide? = nil) throws(GameError) {
+    private func layDemoDouble(
+        _ built: [PlayerCommand.TrackStretch], on side: PlatformTrackSide? = nil, apart: [Int: Double] = [:]
+    ) throws(GameError) {
         func length(_ range: Range<Int>) -> Double {
             built[range].reduce(0) { $0 + (TrackGeometry(from: $1.from, to: $1.to, curve: $1.curve).map { Double($0.length) } ?? 0) }
         }
@@ -739,7 +756,8 @@ extension GameSession {
             if range.lowerBound > 0, let node = world.trackNode(at: piece[0].from, within: DoubleTrack.joinReach) {
                 piece[0] = piece[0].starting(at: node.id)
             }
-            if let double = demoDouble(piece, on: side), (try? performCommand(double)) != nil { continue }
+            let wide = Dictionary(uniqueKeysWithValues: apart.filter { range.contains($0.key) }.map { ($0.key - range.lowerBound, $0.value) })
+            if let double = demoDouble(piece, on: side, apart: wide), (try? performCommand(double)) != nil { continue }
             if range.count >= 2, length(range) >= 2 * DemoRealLines.shortestDoublePiece {
                 let middle = range.lowerBound + range.count / 2
                 pieces.insert(contentsOf: [range.lowerBound..<middle, middle..<range.upperBound], at: 0)
@@ -751,16 +769,58 @@ extension GameSession {
 
     /// `built` with a second track beside it, on either side, and a
     /// crossover at each end; `nil` where GameCore refuses it on both.
-    /// Decision 1823: `side` first, where given.
-    private func demoDouble(_ built: [PlayerCommand.TrackStretch], on side: PlatformTrackSide? = nil) -> PlayerCommand? {
+    /// Decision 1823: `side` first, where given; decision 2379: there with
+    /// the stretches in `apart` that far off, if GameCore takes it.
+    private func demoDouble(_ built: [PlayerCommand.TrackStretch], on side: PlatformTrackSide? = nil, apart: [Int: Double] = [:]) -> PlayerCommand? {
         let first = side ?? networkDoubleSide
-        for side in [first, first == .left ? .right : .left] {
-            guard let parallel = parallelChain(beside: built.map(ChainSegment.init), side: side, in: world),
+        for (side, apart) in [(first, apart), (first, [:]), (first == .left ? .right : .left, [:])].dropFirst(apart.isEmpty ? 1 : 0) {
+            guard let beside = parallelChain(beside: built.map(ChainSegment.init), side: side, in: world),
+                  let parallel = Self.widened(beside, side: side, to: apart),
                   let found = try? planDoubleChain(main: built, run: [], parallel: parallel, platforms: [], wantsCrossover: (true, true), in: world)
             else { continue }
             return found.command
         }
         return nil
+    }
+
+    /// Decision 2379: the second track `parallel`, on `side`, with each
+    /// stretch in `apart` moved out until it is that far from the first, with
+    /// the one before and the one after it (a real platform is longer than the
+    /// game's), and the next ones easing out and back in: moving a curve's end
+    /// and the control point there together keeps the way it runs at both
+    /// ends. The chain's own ends stay where they are, joined to the track
+    /// there. `nil` where one cannot be drawn.
+    static func widened(_ parallel: [PlayerCommand.TrackStretch], side: PlatformTrackSide, to apart: [Int: Double]) -> [PlayerCommand.TrackStretch]? {
+        var moved = Array(repeating: (x: Int64(0), y: Int64(0)), count: parallel.count + 1)
+        for (index, spacing) in apart where index > 0 && index < parallel.count - 1 {
+            let stretch = parallel[index], way = (WorldVector(stretch.to.plan) - WorldVector(stretch.from.plan)).unit
+            let out = way.normal * ((side == .right ? 1 : -1) * (spacing - Double(DoubleTrack.spacing)))
+            for node in max(1, index - 1)...min(parallel.count - 1, index + 2) {
+                moved[node] = (Int64(out.x.rounded()), Int64(out.y.rounded()))
+            }
+        }
+        var stretches = parallel
+        for (index, stretch) in parallel.enumerated() where moved[index] != (0, 0) || moved[index + 1] != (0, 0) {
+            func plan(_ point: PlanPoint, _ by: (x: Int64, y: Int64)) -> PlanPoint { PlanPoint(x: point.x + by.x, y: point.y + by.y) }
+            func place(_ point: WorldCoordinate, _ by: (x: Int64, y: Int64)) -> WorldCoordinate { WorldCoordinate(x: point.x + by.x, y: point.y + by.y, z: point.z) }
+            let a = moved[index], b = moved[index + 1], from = place(stretch.from, a), to = place(stretch.to, b)
+            let curve: TrackCurve
+            switch stretch.curve {
+            case .straight where a == b: curve = .straight
+            case .straight:
+                let start = WorldVector(stretch.from.plan), third = (WorldVector(stretch.to.plan) - start) * (1.0 / 3)
+                curve = .cubic(plan((start + third).plan, a), plan((start + third * 2).plan, b))
+            case .cubic(let first, let second): curve = .cubic(plan(first, a), plan(second, b))
+            }
+            guard let geometry = TrackGeometry(from: from, to: to, curve: curve, profile: stretch.profile) else { return nil }
+            stretches[index] = PlayerCommand.TrackStretch(
+                start: a == (0, 0) ? stretch.start : .point(from.plan), end: b == (0, 0) ? stretch.end : .point(to.plan), from: from, to: to,
+                curve: curve, profile: stretch.profile, structure: stretch.structure,
+                ground: [from.plan, to.plan] + NetworkBuilding.surveyedPoints(of: geometry),
+                mountain: stretch.mountain, system: stretch.system, gauge: stretch.gauge
+            )
+        }
+        return stretches
     }
 
     /// The edge of the network from the node at `a` to the node at `b`
@@ -791,8 +851,9 @@ extension GameSession {
     /// A platform the whole of `edge`, levelled where it climbs, with one
     /// beside it on a second track (decision 285), of the station of the
     /// game named as the real one within 450 m, or a new one. Returns the
-    /// station; `nil` where GameCore refuses it.
-    private func addDemoPlatform(on edge: TrackEdge, named chinese: String, of route: DemoRealLines.Route) -> StationID? {
+    /// station; `nil` where GameCore refuses it. Decision 2379: the second
+    /// track `apart` from it, where that is further than the tool lays one.
+    private func addDemoPlatform(on edge: TrackEdge, named chinese: String, of route: DemoRealLines.Route, apart: Double? = nil) -> StationID? {
         let stretch = (edge: edge.id, start: Int64(0), end: edge.length)
         guard let geometry = world.trackGeometry(of: edge.id) else { return nil }
         var levelling: PlatformLevelling?
@@ -805,12 +866,29 @@ extension GameSession {
         // On both tracks even at the end of a run, where the crossover
         // beyond the platform joins them (DEMO-KRTC, 2026-11-12): a train
         // back on the second track calls there and turns round on it.
-        for beside in [besidePlatform(of: stretch, joined: true), nil] {
+        for beside in [besidePlatform(of: stretch, joined: true) ?? apart.flatMap { demoBeside(edge, apart: $0) }, nil] {
             let addition = PlayerCommand.PlatformAddition(
                 edge: edge.id, start: 0, end: edge.length, station: station, levelling: levelling, beside: beside
             )
             if let outcome = try? performCommand(.addPlatform(addition)), let id = outcome.station?.id { return id }
             if beside == nil { break }
+        }
+        return nil
+    }
+
+    /// Decision 2379: a platform the whole of the track beside `edge` that is
+    /// `apart` from it, levelled where it climbs.
+    private func demoBeside(_ edge: TrackEdge, apart: Double) -> PlayerCommand.BesidePlatform? {
+        guard let middle = world.trackGeometry(of: edge.id)?.location(at: edge.length / 2) else { return nil }
+        for side in PlatformTrackSide.allCases {
+            let place = DoubleTrack.beside(middle.position, way: middle.direction, side: side, distance: Int64(apart.rounded()))
+            guard let other = demoEdge(through: place.plan, at: place.z), other.id != edge.id else { continue }
+            var levelling: PlatformLevelling?
+            if platformGrade(of: (other.id, 0, other.length)) != nil {
+                guard case .success(let found) = platformLevelling(of: other.id, from: 0, to: other.length, in: world) else { continue }
+                levelling = found
+            }
+            return PlayerCommand.BesidePlatform(edge: other.id, start: 0, end: other.length, levelling: levelling)
         }
         return nil
     }

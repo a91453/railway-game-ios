@@ -14,8 +14,8 @@
 // another maker (the private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-osaka-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-shin-osaka.md` there).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-// (``encoded``): the studio built it on east, north and up round
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`:
+// the studio built it on east, north and up round
 // (34.7336642, 135.5001544), its footprint's middle, the JR rails 0.05 m,
 // the Midosuji Line's 5.90 m and the Shinkansen's 12.35 m over its foot.
 
@@ -53,7 +53,7 @@ enum Map3DShinOsakaStation {
         latitude: 34.7336642, longitude: 135.5001544,
         palette: palette,
         glass: [12],
-        encoded: encoded,
+        source: .packed(Map3DShinOsakaStationMesh.self),
         // Its Midosuji Line rails (5.90 m) on the Midosuji Line's viaduct,
         // which the game lays 10 m over the station's ground (decision
         // 1273), what is between its JR platforms (1.10 m, kept) and those
@@ -70,8 +70,4 @@ enum Map3DShinOsakaStation {
         plinth: Map3DPalette.concrete,
         // 454.22 m east–west by 399.00 m north–south, 25.08 m tall.
         size: (454.22, 399.00, 25.08))
-}
-
-extension Map3DShinOsakaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShinOsakaStationMesh.encoded }
 }

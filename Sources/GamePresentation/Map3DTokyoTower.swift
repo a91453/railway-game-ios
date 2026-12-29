@@ -8,7 +8,7 @@ import Map3DMeshData
 /// OpenStreetMap's outlines (relation 4247312, ways
 /// 1244967004–1244967007, ODbL), its taper fitted to a photograph, and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre` (``encoded``). Decision 895: a registered landmark.
+/// --centre`. Decision 895: a registered landmark.
 enum Map3DTokyoTower {
     /// The tower's axis: the mean of its four piers' outlines, which the
     /// studio built it round. `Map3DTokyoTowerTests` holds it there.
@@ -33,11 +33,7 @@ enum Map3DTokyoTower {
                   Map3DPalette.paneSky, Map3DPalette.portal, Map3DPalette.paved, Map3DPalette.cityRoof,
                   Map3DPalette.arcade, Map3DPalette.timberSiding],
         glass: [4], floodlit: [0, 2],
-        encoded: encoded,
+        source: .packed(Map3DTokyoTowerMesh.self),
         // 332.9 m over its ground, its foot 0.25 m under it.
         size: (124.96, 121.69, 333.15))
-}
-
-extension Map3DTokyoTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTokyoTowerMesh.encoded }
 }

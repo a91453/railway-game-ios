@@ -851,6 +851,7 @@ Changes the game's colours at once, for every game on this device.	すぐに反�
 Changes the lines that help you frame the picture. They are never in the photo.	構図を決めるための線を切り替えます。線は写真に写りません。
 Changes {0} {1} now.	今すぐ{0}編成を変更します。
 Changhua Roundhouse	彰化扇形車庫
+Changhua, Yunlin and Chiayi on the Taiwan High Speed Rail have lifelike new 3D stations, and on a newly bought line trains stop right beside Changhua's platforms.	台湾高速鉄道の彰化・雲林・嘉義の3駅が、実物により近い3Dモデルになりました。新しく買収する路線では、列車が彰化駅のホームのすぐ横に停まります。
 Changing feels {0} longer than the direct train.	乗り換えは直通より体感で{0}長く感じます。
 Changing feels {0} shorter than the direct train.	乗り換えは直通より体感で{0}短く感じます。
 Changing here from {0}: about {1} a day	{0}からの乗り換え：1日約{1}人

@@ -28,7 +28,7 @@ enum Map3DKishiwadaCastle {
                   Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.terrazzo, Map3DPalette.plaza, Map3DPalette.embankment,
                   Map3DPalette.water, Map3DPalette.slatGold, Map3DPalette.signBracket],
         glass: [12], floodlit: [0, 11],
-        encoded: encoded,
+        source: .packed(Map3DKishiwadaCastleMesh.self),
         size: (129.50, 125.50, 36.39),
         terraces: moat)
 
@@ -50,8 +50,4 @@ enum Map3DKishiwadaCastle {
     ]
 
     private static func level(_ ring: [(x: Float, y: Float)]) -> [(x: Float, y: Float, z: Float)] { ring.map { ($0.x, $0.y, water) } }
-}
-
-extension Map3DKishiwadaCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKishiwadaCastleMesh.encoded }
 }

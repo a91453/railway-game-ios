@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fukuoka Tower on Fukuoka's 3D map (FUKUOKA-LANDMARKS): the owner's own
-model from the earlier version (SwiftRailMac `item_5c80a900…`, kept in
+model from the earlier version (`item_5c80a900…`, kept in
 `a91453/railway-assets-private-2`,
 `game-art-previews/docs/art/fukuoka-landmarks-2026-11/old-version/fukuoka-tower.glb`,
 sha256 f15957a0…), written into the game's Swift source as a

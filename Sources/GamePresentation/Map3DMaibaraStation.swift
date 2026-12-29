@@ -9,8 +9,8 @@ import Map3DMeshData
 /// Railway's one). Modelled by the local studio on OpenStreetMap's outlines
 /// and tracks (ODbL), the Geospatial Information Authority of Japan's
 /// heights and photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`
-/// (``encoded``): its feet reach 3 m under its west plaza.
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`:
+/// its feet reach 3 m under its west plaza.
 enum Map3DMaibaraStation {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-station-maibara", map: "kansai",
@@ -29,13 +29,9 @@ enum Map3DMaibaraStation {
                   Map3DPalette.timber],
         // paneSky and signBracket: upright panes only.
         glass: [4, 11],
-        encoded: encoded,
+        source: .packed(Map3DMaibaraStationMesh.self),
         // The Shinkansen's rails 2.75 m over its west plaza, on the real
         // tracks: not moved off them, its own platforms kept.
         station: Map3DStationLandmark(railHeight: 5.75, suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true),
         size: (191.87, 445.85, 19.25))
-}
-
-extension Map3DMaibaraStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMaibaraStationMesh.encoded }
 }

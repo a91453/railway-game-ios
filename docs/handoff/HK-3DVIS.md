@@ -9,7 +9,7 @@
 - **要作者決定**：條款沒有明寫可以改作（報告 §2）；減面工具要不要加 meshoptimizer（MIT）當工具相依，或自己寫（§6）。
 - **沒有做的實作**：`tools/hk-landmarks/`、十來棟地標進香港地圖（§6 的四步）。要派實作單才做。
 - **另一張研究單**：下載地政總署 Buildings，看高度欄與涵蓋率（§5 第 2 點）。
-- 下載的原始檔、試做的 `.m3dmodel` 與腳本只在這個 session 的 scratchpad（`/private/tmp/claude-501/…/scratchpad/`），session 結束就沒有了；重做照報告 §1 的網址與 §4 的流程。
+- 下載的原始檔、試做的 `.m3dmodel` 與腳本只在這個 session 的 scratchpad（暫存資料夾），session 結束就沒有了；重做照報告 §1 的網址與 §4 的流程。
 
 ## UNVERIFIED
 

@@ -147,7 +147,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         }
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
-        assertEquals("HighSpeedMiaoliTracks.swift", "4419d01d7d53d5bcad353a10c9554b1d7299510afba974c50e87cae28f6d598a", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
+        assertEquals("HighSpeedStationTracks.swift", "34952985968f6c26a02d30f298fba0c37e496fbe447a5ffaab9ebb92f4abb20a", sha256(bare(swift("HighSpeedStationTracks.swift"))))
         assertEquals("RealLineSharedCorridor.swift", "92bc58ef18a1ebeaa9f2c266cc30d841cda2a3e471899d473eacf2957af0ca16", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 

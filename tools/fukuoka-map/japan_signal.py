@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Japan's traffic signal on Fukuoka's 3D map (JP-STREET-SIGNALS): the
-owner's own model from the earlier version (SwiftRailMac
-`item_ebd5cc627de55b8fb6e7ded9`, its list's 「三灯式信号」, kept in
+owner's own model from the earlier version
+(`item_ebd5cc627de55b8fb6e7ded9`, its list's 「三灯式信号」, kept in
 `a91453/railway-assets-private-2`,
 `game-art-previews/docs/art/jp-street-signals-2026-11/old-version/japan-signal-3lamp.glb`),
 written into the game's Swift source as three models, one a light it shows,

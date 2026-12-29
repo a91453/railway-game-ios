@@ -296,8 +296,8 @@ internal object RealLineAcquisitionEngine {
             "thsr_sched:THSR" -> when {
                 !end -> when (name) {
                     "台中" -> four()
-                    // Decision 2290: each loop as far out as the real one.
-                    "苗栗" -> listOf(Loop(HighSpeedMiaoliTracks.LOOP_OFFSET, 1), Loop(-HighSpeedMiaoliTracks.LOOP_OFFSET, 1, true))
+                    "苗栗" -> HighSpeedStationTracks.MIAOLI.loops
+                    "彰化" -> HighSpeedStationTracks.CHANGHUA.loops
                     else -> null
                 }
                 name == "左營" -> listOf(
