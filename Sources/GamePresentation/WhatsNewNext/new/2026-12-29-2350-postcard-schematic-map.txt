@@ -1,2 +1,0 @@
-en: A line's postcard can show its route as an official-style map with eight directions, or as it lies on the ground.
-zh: 路網明信片可以切換成八方位的官方路線圖，或照實際地理位置的路線圖。

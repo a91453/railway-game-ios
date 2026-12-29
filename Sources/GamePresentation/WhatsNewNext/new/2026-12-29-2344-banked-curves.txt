@@ -1,2 +1,0 @@
-en: Curves on all five maps are banked like the real track, and trains lean into them.
-zh: 五張地圖的彎道都照真實軌道做出超高，列車過彎會跟著傾斜。

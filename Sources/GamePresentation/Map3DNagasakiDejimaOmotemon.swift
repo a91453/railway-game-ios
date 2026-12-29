@@ -10,7 +10,7 @@
 // #940; lessons in `docs/studio/lessons/nagasaki-landmarks-megane-dejima.md`),
 // its +y (the bridge, toward the city) turned onto the bridge's line, 22.0°
 // east of north, and written here by `tools/landmarks/glb_to_swift.py
-// --centre --turn -22 --raise 1.5` (``encoded``, raised by the 1.5 m its stone
+// --centre --turn -22 --raise 1.5` (raised by the 1.5 m its stone
 // walls reach down the banks).
 
 import Map3DMeshData
@@ -45,12 +45,8 @@ enum Map3DNagasakiDejimaOmotemon {
         deck: 3.5,
         palette: palette,
         floodlit: [0, 3],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiDejimaOmotemonMesh.self),
         // 25.0 m by 47.0 m turned 22°; the gate's ridge 7.24 m over its
         // ground, the walls' foot 1.5 m under it.
         size: (31.06, 47.79, 8.74))
-}
-
-extension Map3DNagasakiDejimaOmotemon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiDejimaOmotemonMesh.encoded }
 }

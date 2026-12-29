@@ -172,6 +172,40 @@ final class Map3DSkyGateBridgeTests: XCTestCase {
         XCTAssertTrue(lines.allSatisfy { $0.kind == .viaduct || $0.kind == .bridge })
     }
 
+    /// Decision 2421: the camera behind a train goes through it under the
+    /// road, clear of the bridge and of the wires all the way; not where the
+    /// line was bought before the bridge and runs at another height.
+    func testTheFollowingCameraGoesUnderTheRoad() throws {
+        let game = try Self.game(["jrwest:R", "jrwest:S"]), line = game.builder.skyGateBridge(frame: game.frame).line
+        let deck = try XCTUnwrap(Map3DUpperDeck.skyGate(line, under: game.builder.trackCover))
+        let old = try Self.game(["jrwest:R"], before: true)
+        XCTAssertNil(Map3DUpperDeck.skyGate(old.builder.skyGateBridge(frame: old.frame).line, under: old.builder.trackCover))
+        let solid = Self.Solid(game.builder.skyGateBridge(frame: game.frame)), along = deck.line
+        for port in [(width: Float(390), height: Float(844)), (844, 390)] {
+            let follow = Map3DFollow(train: TrainID(rawValue: 1))
+            var hold = Map3DFollowGroundHold(), camera = Map3DCamera(viewport: port), clear = Float.infinity, across: Float = 0, seen = 0
+            for step in 0..<3_900 {
+                let at = -100 + Float(step), rail = along.point(along: at, across: 2.5) + Map3DPoint(0, Bridge.rail + max(0, -at) * 0.011, 0)
+                let forward = (along.point(along: at + 1, across: 2.5) - along.point(along: at, across: 2.5)).normalized!
+                let pose = Map3DFollow.Pose(forward: forward, nose: rail, rail: rail, middle: rail - forward * 80, length: 160, speed: 36)
+                let open = follow.camera(following: pose, from: camera, elapsed: 1 / 36, turnsAtOnce: step == 0)
+                camera = hold.held(open, following: follow, pose: pose, at: Double(step) / 36, openings: [], decks: [deck], reduceMotion: false,
+                                   over: { _, _ in (0, 0) })
+                let eye = camera.eye, place = along.place(eye)
+                guard place.along > 1, place.along < along.length - 1 else { continue }
+                XCTAssertEqual(eye.y, 16.7, accuracy: 0.05)
+                across = max(across, abs(place.across))
+                clear = solid.heights(eye.x, eye.z).reduce(clear) { min($0, abs($1 - eye.y)) }
+                seen += 1
+            }
+            print("DECISION-2421 \(port): \(seen) m under the road, up to \(across) m aside, \(clear) m clear of the bridge")
+            XCTAssertGreaterThan(seen, 3_300)
+            // Its approach boxes' frames cross 17.4 m up, the overhead line
+            // hangs 15.9 m up: half way between.
+            XCTAssertGreaterThan(clear, 0.7)
+        }
+    }
+
     /// The map's two carriageways run on the upper deck from end to end, a
     /// little over it, within its edges and on their own sides, with no pier of
     /// the road's under them, and go on past its ends, at Rinku Town over the

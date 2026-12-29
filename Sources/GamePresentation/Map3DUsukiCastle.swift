@@ -46,7 +46,7 @@ enum Map3DUsukiCastle {
         // Lit at night (decision 2242): the turrets' and the approach's
         // white plaster.
         floodlit: [11, 17],
-        encoded: Map3DUsukiCastleMesh.encoded,
+        source: .packed(Map3DUsukiCastleMesh.self),
         // The town's houses within 6 m of the foot of its walls.
         keeps: houses,
         body: [(-224.66, -81.86), (-182.61, -119.48), (-147.81, -121.85), (177.75, -2.51), (224.64, 70.53), (209.79, 105.29), (178.86, 121.73),

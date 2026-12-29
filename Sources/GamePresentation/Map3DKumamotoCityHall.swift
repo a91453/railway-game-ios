@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/kumamoto-city-hall-2026-11/revision-2`; lessons
 // in `docs/studio/lessons/kumamoto-city-hall.md`), turned 126.8° clockwise
 // (+x along SW 216.8°, -y facing NW 306.8° toward the tramway and castle) and
-// written by `tools/landmarks/glb_to_swift.py --centre --turn -126.8` (``encoded``).
+// written by `tools/landmarks/glb_to_swift.py --centre --turn -126.8`.
 
 import Map3DMeshData
 
@@ -32,10 +32,6 @@ enum Map3DKumamotoCityHall {
         latitude: 32.8032581, longitude: 130.7080370,
         palette: palette,
         glass: [1, 6],
-        encoded: encoded,
+        source: .packed(Map3DKumamotoCityHallMesh.self),
         size: (106.08, 123.24, 64.10))
-}
-
-extension Map3DKumamotoCityHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCityHallMesh.encoded }
 }

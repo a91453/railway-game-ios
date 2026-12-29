@@ -411,6 +411,7 @@ The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
+The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map stutters less and uses less memory.	3D マップのカクつきが減り、メモリーの使用量も少なくなりました。
 The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
@@ -1632,6 +1633,7 @@ Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Your network's postcard can show all lines as an official-style map with eight directions, or as they lie on the ground.	路線網のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 Yuanli Rush Weaving Museum	苑裡い草文化館
 Yuda Onsen	湯田温泉
 Yueijin Harbor	塩水月津港

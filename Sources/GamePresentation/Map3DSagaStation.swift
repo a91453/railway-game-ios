@@ -11,7 +11,7 @@
 // OpenStreetMap outlines (ODbL 1.0) and site photographs (the
 // private assets repository's `game-art-previews/docs/art/
 // jp-station-saga-2026-12/revision-1`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (origin
 // 33.264177, 130.297381 shifted +4.62 m east and -0.43 m north in
 // ``RealWorldFrame`` metres). Decision 1227.
 
@@ -52,15 +52,11 @@ enum Map3DSagaStation {
         // `windowPane` faces are strictly vertical (|n.z| = 0.000) and draw
         // as night-lit curtain glazing on the elevated acoustic wall and 1F storefronts.
         glass: [13],
-        encoded: encoded,
+        source: .packed(Map3DSagaStationMesh.self),
         // Decision 1020 & 1200: a fully elevated station whose two built-in
         // island platforms (10.60 m over 9.50 m rails) replace all generic
         // non-tunnel platform slabs (`suppressesPlatforms: .all`).
         station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
         // 333.70 m east–west by 99.62 m north–south, 16.90 m tall.
         size: (333.70, 99.62, 16.90))
-}
-
-extension Map3DSagaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSagaStationMesh.encoded }
 }

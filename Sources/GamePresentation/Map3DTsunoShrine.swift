@@ -49,7 +49,7 @@ enum Map3DTsunoShrine {
         // Lit at night (decision 2242): the timbers of the halls and the
         // gate, and the gilt of their ridges. It has no glass.
         floodlit: [3, 15],
-        encoded: Map3DTsunoShrineMesh.encoded,
+        source: .packed(Map3DTsunoShrineMesh.self),
         size: (71, 217, 27.20),
         terraces: terraces,
         clearsProps: true)

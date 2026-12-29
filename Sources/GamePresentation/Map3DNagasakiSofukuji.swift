@@ -7,7 +7,7 @@ import Map3DMeshData
 /// founder's hall against the hillside. Modelled by the local studio on
 /// OpenStreetMap's outlines (ODbL), the national elevation data and
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py --turn 0
-/// --raise 16.00 --centre --deeper-bases=-7.4:0.6` (``encoded``). A registered
+/// --raise 16.00 --centre --deeper-bases=-7.4:0.6`. A registered
 /// landmark (decision 895), `jp76` of the sights.
 enum Map3DNagasakiSofukuji {
     static let registration = Map3DLandmarkRegistration(
@@ -25,7 +25,7 @@ enum Map3DNagasakiSofukuji {
                   Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.slatGold],
         floodlit: [0, 8, 17],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiSofukujiMesh.self),
         // The house beside the abbot's lodgings (way 716597807), its own.
         keeps: [(13.9, -25.9)],
         // 13 m over the hall's paving to the ridge of its roof.
@@ -76,8 +76,4 @@ enum Map3DNagasakiSofukuji {
         .init([(37.94, -5.95, 16.25), (45.42, -22.39, 16.25), (50.28, -20.38, 16.25), (47.19, -13.00, 16.25)]),
         .init([(37.94, -5.95, 16.25), (47.19, -13.00, 16.25), (49.55, -12.05, 16.25), (45.76, -2.80, 16.25)]),
     ]
-}
-
-extension Map3DNagasakiSofukuji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiSofukujiMesh.encoded }
 }

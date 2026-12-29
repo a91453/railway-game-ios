@@ -16,7 +16,7 @@
 // corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-takeo-onsen-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-takeo-onsen.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (without `--centre`)
 // so the model stays aligned to the PLATEAU origin (33.1962508, 130.0230564).
 // Decision 1192.
 
@@ -55,7 +55,7 @@ enum Map3DTakeoOnsenStation {
         // `windowPane` faces are strictly vertical (|n.z| < 0.05) and draw as
         // night-lit curtain glazing on both south and north elevations.
         glass: [11],
-        encoded: encoded,
+        source: .packed(Map3DTakeoOnsenStationMesh.self),
         // Decision 1020: an elevated station landmark whose viaduct deck sits at
         // 8.40 m, platform paving at 9.60 m (< 10.0 - 0.30 m clearance floor),
         // and lowest track canopies at ≥ 16.56 m (> 10.0 + 6.50 m train room),
@@ -65,8 +65,4 @@ enum Map3DTakeoOnsenStation {
         station: Map3DStationLandmark(railHeight: 10),
         // 164.97 m east–west by 130.36 m north–south, 21.66 m tall.
         size: (164.97, 130.36, 21.66))
-}
-
-extension Map3DTakeoOnsenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTakeoOnsenStationMesh.encoded }
 }

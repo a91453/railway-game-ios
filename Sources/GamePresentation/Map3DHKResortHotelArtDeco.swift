@@ -14,7 +14,7 @@
 // (the private assets repository's
 // `game-art-previews/docs/art/hk-resort-hotels-2026-12/revision-4`, #1149;
 // lessons in `docs/studio/lessons/hk-resort-hotels.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (M3MP, without `--centre`)
 // so the model stays aligned to the Lands Department anchor
 // (22.3089386, 114.0367144). Decision 1198 (decision 1110 §7: neutral
 // geographic/architectural naming only, with no character motifs or signage).
@@ -44,7 +44,7 @@ enum Map3DHKResortHotelArtDeco {
         palette: palette,
         // `paneSkyGlass` faces are strictly vertical window strips, lit at night.
         glass: [2],
-        encoded: encoded,
+        source: .packed(Map3DHKResortHotelArtDecoMesh.self),
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // 0.65 m across the 174.25 m × 155.50 m footprint (8.35–9.00 m; 1.02 m
         // below the highest point from the body's lowest corner). Stand the
@@ -53,8 +53,4 @@ enum Map3DHKResortHotelArtDeco {
         plinth: Map3DPalette.concrete,
         // 174.25 m east–west by 155.50 m north–south, 39.83 m tall.
         size: (174.25, 155.50, 39.83))
-}
-
-extension Map3DHKResortHotelArtDeco {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortHotelArtDecoMesh.encoded }
 }

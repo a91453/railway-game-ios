@@ -10,7 +10,7 @@ import Map3DMeshData
 /// (ODbL), the Geospatial Information Authority of Japan's heights, two
 /// storeys' heights of Project PLATEAU's city model of Nobeoka and
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 2.0` (``encoded``): its feet reach 2 m under its ground.
+/// --turn 0 --raise 2.0`: its feet reach 2 m under its ground.
 enum Map3DNobeokaStation {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-station-nobeoka-encross", map: "fukuoka",
@@ -25,7 +25,7 @@ enum Map3DNobeokaStation {
                   Map3DPalette.ballast, Map3DPalette.portal, Map3DPalette.tankSteel, Map3DPalette.paneSky],
         // The upright panes only: a lit skylight would shine up at the sky.
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DNobeokaStationMesh.self),
         // The Nippo Line's rails 0.1 m under its ground, on the real
         // tracks: not moved off them, its own platforms kept. What is in
         // the ground stays there where the game lays the rails higher.
@@ -34,8 +34,4 @@ enum Map3DNobeokaStation {
         // Two neighbours south of the hall that the plan's 4 m cells reach.
         keeps: [(-7.5, -92.6), (-19.4, -89.4)],
         size: (114.48, 189.30, 13.06))
-}
-
-extension Map3DNobeokaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNobeokaStationMesh.encoded }
 }

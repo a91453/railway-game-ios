@@ -6,7 +6,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/hk-peak-tower-2026-11/revision-1`, #245),
 /// turned 5.5° clockwise as OpenStreetMap's outline (way 143716612), its
 /// plaza front to the south, and written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``, raised 8 m so the
+/// `tools/landmarks/glb_to_swift.py` (M3MP, raised 8 m so the
 /// plinth's foot down the hillside is its 0).
 enum Map3DPeakTower {
     static let registration = Map3DLandmarkRegistration(
@@ -22,10 +22,6 @@ enum Map3DPeakTower {
         palette: [Map3DPalette.mtrRoofSilver, Map3DPalette.steel, Map3DPalette.dark, Map3DPalette.cityOfficeWalls[5],
                   Map3DPalette.cityConcreteWalls[4], Map3DPalette.tileWhite, Map3DPalette.concrete],
         glass: [3], floodlit: [5],
-        encoded: encoded,
+        source: .packed(Map3DPeakTowerMesh.self),
         size: (71.02, 40.89, 43.0))
-}
-
-extension Map3DPeakTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPeakTowerMesh.encoded }
 }

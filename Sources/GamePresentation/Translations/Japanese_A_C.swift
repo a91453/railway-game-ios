@@ -81,7 +81,6 @@ A line tells trains where to stop. It opens on the right.	路線は、列車が�
 A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
 A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、始発や最終の便を走らせないこともできます。残した便は実際の時刻で走ります。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
-A line's postcard can show its route as an official-style map with eight directions, or as it lies on the ground.	路線のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。

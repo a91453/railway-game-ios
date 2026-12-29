@@ -5,7 +5,7 @@
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 3.1° anticlockwise (+x along 86.9°, -y facing south) and written by
-// `tools/landmarks/glb_to_swift.py --centre --turn 3.1` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn 3.1`.
 
 import Map3DMeshData
 
@@ -26,10 +26,6 @@ enum Map3DKagoshimaSenganenSuzumon {
         latitude: 31.6183811, longitude: 130.5798652,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaSenganenSuzumonMesh.self),
         size: (7.70, 3.84, 4.80))
-}
-
-extension Map3DKagoshimaSenganenSuzumon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSenganenSuzumonMesh.encoded }
 }

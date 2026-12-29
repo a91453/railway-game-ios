@@ -8,11 +8,10 @@ import Map3DMeshData
 /// `hk-park-zones-north-2026-11`, `hk-park-zones-south-2026-11`), stood
 /// whole as `hk-park-layout-2026-11/revision-1/layout.json` lays them out
 /// round its origin (22.31263, 114.04108) and written here by
-/// `tools/landmarks/hk_dream_park.py` (``encoded`` in the `…Mesh.swift`
-/// files). The rides' platforms and arms turn
+/// `tools/landmarks/hk_dream_park.py` (M3MP packs). The rides' platforms and arms turn
 /// (``Map3DTurningPart``); the park's ground is one level
 /// (``Map3DLevelledSite``). Each registration carries its own two models
-/// of its file's ``encoded`` (``models(_:_:)``).
+/// from a shared pack. Read each table once for the registrations and turning parts.
 enum Map3DHKDreamPark {
     /// The near and far models of landmark `id` among `encoded`.
     static func models(_ encoded: [String: String], _ id: String) -> [String: String] {
@@ -206,37 +205,22 @@ enum Map3DHKDreamPark {
         size: (49.7, 49.58, 22))
 }
 
-/// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
-enum Map3DHKDreamParkCastle {}
-
-/// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
-enum Map3DHKDreamParkStreet {}
-
-/// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
-enum Map3DHKDreamParkRides {}
-
-/// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
-enum Map3DHKDreamParkZones {}
-
-/// Decision 1110 (continued): models of the fairy-tale park (``Map3DHKDreamPark``).
-enum Map3DHKDreamParkTurning {}
-
-extension Map3DHKDreamParkCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkCastleMesh.encoded }
+enum Map3DHKDreamParkCastle {
+    static let encoded = Map3DHKDreamParkCastleMesh.encoded
 }
 
-extension Map3DHKDreamParkRides {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkRidesMesh.encoded }
+enum Map3DHKDreamParkRides {
+    static let encoded = Map3DHKDreamParkRidesMesh.encoded
 }
 
-extension Map3DHKDreamParkStreet {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkStreetMesh.encoded }
+enum Map3DHKDreamParkStreet {
+    static let encoded = Map3DHKDreamParkStreetMesh.encoded
 }
 
-extension Map3DHKDreamParkTurning {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkTurningMesh.encoded }
+enum Map3DHKDreamParkTurning {
+    static let encoded = Map3DHKDreamParkTurningMesh.encoded
 }
 
-extension Map3DHKDreamParkZones {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKDreamParkZonesMesh.encoded }
+enum Map3DHKDreamParkZones {
+    static let encoded = Map3DHKDreamParkZonesMesh.encoded
 }

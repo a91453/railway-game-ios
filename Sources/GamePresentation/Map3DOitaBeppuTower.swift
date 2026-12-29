@@ -12,7 +12,7 @@
 // its south face toward -y, turned here so it faces 165° as the tower's
 // and its base's walls do (75°, 165°, 255° and 345° in OSM), and written
 // by `tools/landmarks/glb_to_swift.py --centre --turn 15 --raise 2.0`
-// (``encoded``, raised by the 2 m its base reaches into the ground).
+// (raised by the 2 m its base reaches into the ground).
 
 import Map3DMeshData
 
@@ -43,12 +43,8 @@ enum Map3DOitaBeppuTower {
         sink: 2.0,
         palette: palette,
         glass: [3], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DOitaBeppuTowerMesh.self),
         // The 19.6 m square base turned 15°; 100 m to the lightning rod's
         // tip over the 2 m below ground.
         size: (24.00, 24.00, 102.00))
-}
-
-extension Map3DOitaBeppuTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOitaBeppuTowerMesh.encoded }
 }
