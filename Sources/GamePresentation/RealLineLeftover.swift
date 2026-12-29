@@ -110,13 +110,13 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
 
     /// Decision 1289: the track still standing that removed lines left
     /// which were laid onto another line's track between their stations
-    /// (decision 1281; ``SharedCorridorSpec/declared``, those calling
-    /// nowhere on it: Hong Kong's Airport Express). Only theirs: every
+    /// (decision 1281; ``SharedCorridorSpec/declared``: Hong Kong's Airport
+    /// Express, and Haruka, which calls on it). Only theirs: every
     /// other line's track, and a save's of before the decision, is of
     /// one piece with what it joins, as before.
     static func corridorTrackLeft(in world: GameWorld) -> Set<TrackEdgeID> {
         var left: Set<TrackEdgeID> = []
-        for spec in SharedCorridorSpec.declared where spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
+        for spec in SharedCorridorSpec.declared where world.acquisition(of: spec.line) == nil {
             left.formUnion(world.trackLeft(by: spec.line))
         }
         return left
@@ -235,7 +235,7 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
         var hung: [TrackEdgeID] = []
         if !own.isEmpty {
             let ends = Set(own.compactMap { world.network.edge($0) }.flatMap { [$0.from, $0.to] })
-            for spec in SharedCorridorSpec.declared where spec.host == line.id && spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
+            for spec in SharedCorridorSpec.declared where spec.host == line.id && world.acquisition(of: spec.line) == nil {
                 let theirs = world.trackLeft(by: spec.line).filter { !used.contains($0) && !own.contains($0) && !hung.contains($0) }
                 let joined = theirs.contains { id in world.network.edge(id).map { ends.contains($0.from) || ends.contains($0.to) } == true }
                 if joined { hung += theirs }

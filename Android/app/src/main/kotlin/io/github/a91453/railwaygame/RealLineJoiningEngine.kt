@@ -61,6 +61,13 @@ internal object RealLineJoiningEngine {
     const val THROUGH_SHARED = 211 * METRE
     const val THROUGH_BACK = 280 * METRE
 
+    /** Decision 2386: how far on along the drawing [throughSplit] tries its turnouts at a time, and at most. */
+    const val THROUGH_STEP = 10 * METRE
+    const val THROUGH_FURTHEST = 240 * METRE
+
+    /** Decision 2386: how near the station a track may start and still be one the drawing runs beside ([sharedDrawing]). */
+    const val DRAWING_REACH = 1_800 * METRE
+
     /** Decisions 1032, 1279: how far from its station the track run on past its platforms may end (`continuingReach`). */
     const val CONTINUING_REACH = 1_000 * METRE
 
@@ -76,6 +83,9 @@ internal object RealLineJoiningEngine {
     const val CORRIDOR_TOGETHER = 25 * METRE
     const val CORRIDOR_STEP = 60 * METRE
     const val CORRIDOR_LEAST = 4_000 * METRE
+
+    /** Decision 2386: how far from the station two hosts share their tracks may meet (`corridorChainReach`). */
+    const val CORRIDOR_CHAIN_REACH = 1_000 * METRE
     const val CORRIDOR_TRIES = 36
 
     /**
@@ -295,7 +305,12 @@ internal object RealLineJoiningEngine {
     /**
      * Decision 1255: where on the company's track [theirs] a line leaving it
      * to the right leaves it, past the station whose platform tracks end at
-     * [near] and [across] (`throughSplit(traced:near:across:theirs:end:in:)`).
+     * [near] and [across] (`throughSplit(traced:near:across:theirs:end:shared:in:)`),
+     * held off the drawing as far as [shared] along it (decision 2386).
+     *
+     * Decision 2386: where the turnouts fall on the crossovers past the
+     * station, the whole goes on along the drawing by [THROUGH_STEP] at a
+     * time to the first place both lie clear of a node, [furthest] at most.
      */
     fun throughSplit(
         traced: WorldPath,
@@ -304,39 +319,83 @@ internal object RealLineJoiningEngine {
         theirs: Set<TrackEdgeID>,
         end: List<WorldVector>,
         world: GameWorldEngine.GameWorld,
+        shared: Double = THROUGH_SHARED,
+        furthest: Double = THROUGH_FURTHEST,
     ): ThroughSplit? {
-        if (traced.length <= THROUGH_BACK + 60 * METRE) return null
+        var on = 0.0
+        while (on <= furthest) {
+            throughSplitOn(on, traced, near, across, theirs, end, world, max(shared, THROUGH_SHARED + on))?.let { return it }
+            on += THROUGH_STEP
+        }
+        return null
+    }
+
+    private fun throughSplitOn(
+        on: Double,
+        traced: WorldPath,
+        near: WorldCoordinate,
+        across: WorldCoordinate,
+        theirs: Set<TrackEdgeID>,
+        end: List<WorldVector>,
+        world: GameWorldEngine.GameWorld,
+        shared: Double,
+    ): ThroughSplit? {
+        val s0 = THROUGH_NEAR + on
+        val s1 = THROUGH_ACROSS + on
+        val back = shared + THROUGH_BACK - THROUGH_SHARED
+        if (traced.length <= back + 60 * METRE) return null
         val start = WorldVector(near.plan)
         // The side it leaves to: away from the far track.
         val side = if (traced.tangent(0.0).normal.dot(WorldVector(across.plan) - start) > 0) -1.0 else 1.0
-        val first = onTrack(traced.point(THROUGH_NEAR), theirs, world) ?: return null
+        val first = onTrack(traced.point(s0), theirs, world) ?: return null
         val second = onTrack(
-            traced.point(THROUGH_ACROSS) - traced.tangent(THROUGH_ACROSS).normal * (side * TRACK_OFFSET), theirs, world,
+            traced.point(s1) - traced.tangent(s1).normal * (side * TRACK_OFFSET), theirs, world,
         ) ?: return null
         if (first.edge == second.edge) return null
-        // The near track's edges: those within the stretch whose middle lies on the drawing.
+        // The near track's edges: those within the stretch whose middle lies on the drawing; further on, where the
+        // drawing may turn away on a long one, those that begin on it too (a crossover is short).
         val nearEdges = theirs.filterTo(HashSet()) { id ->
-            val points = geometry(world, id)?.points ?: return@filterTo false
-            val middle = points.getOrNull(points.size / 2) ?: return@filterTo false
-            val point = WorldVector(middle.plan)
-            (point - start).length < THROUGH_BACK + 60 * METRE && traced.nearest(point).away < 1.5 * METRE
+            val shape = geometry(world, id) ?: return@filterTo false
+            val middle = shape.points.getOrNull(shape.points.size / 2) ?: return@filterTo false
+            val points = arrayListOf(WorldVector(middle.plan))
+            if (on > 0 && shape.length > 150 * METRE) {
+                val lead = (30 * METRE).toLong()
+                for (at in listOf(lead, shape.length - lead)) points += WorldVector(shape.location(at).position.plan)
+            }
+            points.any { (it - start).length < back + 60 * METRE && traced.nearest(it).away < 1.5 * METRE }
         }
         if (first.edge !in nearEdges || second.edge in nearEdges) return null
         val points = arrayListOf(WorldVector(first.at.plan))
-        val from = THROUGH_NEAR + 12 * METRE
+        val from = s0 + 12 * METRE
         var count = 0
-        while (from + count * (10 * METRE) <= THROUGH_BACK) {
+        while (from + count * (10 * METRE) <= back) {
             val distance = from + count * (10 * METRE)
             val share = when {
-                distance < THROUGH_NEAR + THROUGH_EASE -> (distance - THROUGH_NEAR) / THROUGH_EASE
-                distance <= THROUGH_SHARED -> 1.0
-                else -> max(0.0, (THROUGH_BACK - distance) / (THROUGH_BACK - THROUGH_SHARED))
+                distance < s0 + THROUGH_EASE -> (distance - s0) / THROUGH_EASE
+                distance <= shared -> 1.0
+                else -> max(0.0, (back - distance) / (back - shared))
             }
             points += traced.point(distance) + traced.tangent(distance).normal * (side * THROUGH_OFFSET * share)
             count += 1
         }
-        for (index in traced.points.indices) if (traced.distances[index] > THROUGH_BACK) points += traced.points[index]
+        for (index in traced.points.indices) if (traced.distances[index] > back) points += traced.points[index]
         return ThroughSplit(WorldPath(points + end), Turnout(first.at, first.way), Turnout(second.at, second.way), nearEdges)
+    }
+
+    /**
+     * Decision 2386: how far along [traced], a line's drawing past the station
+     * it leaves the track [theirs] at, the two are still drawn within a track's
+     * offset more than [THROUGH_OFFSET] of each other (`sharedDrawing(_:theirs:in:)`).
+     */
+    fun sharedDrawing(traced: WorldPath, theirs: Set<TrackEdgeID>, world: GameWorldEngine.GameWorld): Double {
+        val clear = THROUGH_OFFSET + TRACK_OFFSET
+        val step = 10 * METRE
+        val start = traced.point(0.0)
+        val tracks = theirs.sorted().mapNotNull { geometry(world, it) }.map { shape -> WorldPath(shape.points.map { WorldVector(it.plan) }) }
+            .filter { it.nearest(start).away < DRAWING_REACH }
+        var along = THROUGH_SHARED
+        while (along + step < traced.length && tracks.any { it.nearest(traced.point(along)).away < clear }) along += step
+        return along
     }
 
     /** A point of the company's track, the way it runs there, and its edge. */
@@ -1058,7 +1117,20 @@ internal object RealLineJoiningEngine {
         val sharesUnderSimpleRules: Boolean = false,
         /** Decision 2305: the lane the line is laid in where it cannot be laid on the other's track, which stands on its own real way. */
         val besideHost: OverseasMapsEngine.RealLineLane? = null,
+        /** Decision 2386: whether it comes onto the other's track from under its viaduct ([corridorJunction]). */
+        val mergesFromBelow: Boolean = false,
+        /** Decision 2386: the lane the line comes up to the other's track in, as [besideHost] is where the other is not bought. */
+        val approach: OverseasMapsEngine.RealLineLane? = null,
     ) {
+        /**
+         * Decision 2386: where it ends past a station the line calls at on the
+         * other's platforms, the same stretch ending before that station
+         * (`leavingBeforeItsLastCall`); `null` for any other.
+         */
+        val leavingBeforeItsLastCall: SharedCorridorSpec?
+            get() = (diverge as? Junction.Past)?.takeIf { calls.lastOrNull() == it.name }
+                ?.let { copy(diverge = Junction.Before(it.name), calls = calls.dropLast(1)) }
+
         /** Where the line comes onto the other's track, or leaves it. */
         sealed interface Junction {
             data object LineStart : Junction
@@ -1108,6 +1180,15 @@ internal object RealLineJoiningEngine {
                 calls = listOf("新地中華街"),
             )
 
+            /** Decision 2386: Haruka on the Hanwa Line's track from past Tennoji through Hineno (`harukaOnHanwa`). */
+            val HARUKA_ON_HANWA = SharedCorridorSpec(
+                "jrwest:HRK", "jrwest:R", Junction.TracesMeet("天王寺", "美章園"), Junction.Past("日根野"),
+                calls = listOf("日根野"),
+                besideHost = OverseasMapsEngine.RealLineLane(beside = "jrwest:R", offset = 35.0, turnCosine = 0.92),
+                mergesFromBelow = true,
+                approach = OverseasMapsEngine.RealLineLane(beside = "jrwest:R", offset = 15.0, turnCosine = 0.92),
+            )
+
             /** Decision 1303: Haruka on the Kansai Airport Line's track (`harukaOnKanku`). */
             val HARUKA_ON_KANKU = SharedCorridorSpec("jrwest:HRK", "jrwest:S", Junction.Past("日根野"), Junction.LineEnd)
 
@@ -1127,8 +1208,8 @@ internal object RealLineJoiningEngine {
             /** The real stretches of shared track (`declared`). */
             val DECLARED: List<SharedCorridorSpec> =
                 listOf(
-                    AIRPORT_EXPRESS_ON_TUNG_CHUNG, NAGASAKI_ROUTE_5_ON_ROUTE_3, NAGASAKI_ROUTE_5_ON_ROUTE_1, HARUKA_ON_KANKU,
-                    NANKAI_ON_KANKU, KANKU_ON_NANKAI,
+                    AIRPORT_EXPRESS_ON_TUNG_CHUNG, NAGASAKI_ROUTE_5_ON_ROUTE_3, NAGASAKI_ROUTE_5_ON_ROUTE_1,
+                    HARUKA_ON_HANWA, HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
                 )
 
             /** The stretches [line] runs on another's track, in its order (`declared(of:)`). */
@@ -1412,17 +1493,24 @@ internal object RealLineJoiningEngine {
 
     /** Where a line leaves its own track for the other's, and where it is back on its own (`CorridorPlan`). */
     class CorridorPlan(
-        val spec: SharedCorridorSpec,
-        val tracks: TrackSamples,
+        /** The stretches it runs over, one after another (decision 2386), and the track of each one's host. */
+        val chain: List<SharedCorridorSpec>,
+        val tracks: List<TrackSamples>,
         /** Along the line's way: its own track ends at [from], and starts again at [to]. */
         val from: Double,
         val to: Double,
         val merge: CorridorJunction,
         /** `null` when it ends on the host. */
         val diverge: CorridorJunction?,
+        /** Decision 2386: the line's stops on the hosts' platforms, by their index in its timetable. */
+        val onHosts: Set<Int> = emptySet(),
         /** Decision 2305: past [to], where the other's track passes over the line's, the heights the line is held under it at. */
         val under: List<HighSpeedDemoEngine.RiseLevel> = emptyList(),
-    )
+    ) {
+        /** Decision 2386: the line whose platforms its stop [stop], called [name], stands at (`host(ofStop:named:)`). */
+        fun host(stop: Int, name: String): String? =
+            if (stop in onHosts) (chain.firstOrNull { name in it.calls } ?: chain.lastOrNull())?.host else null
+    }
 
     /** Decision 2305: the levels 10 m under each of [tracks] over [path] past [start] (`corridorUnder(_:along:past:)`). */
     fun corridorUnder(tracks: TrackSamples, path: WorldPath, start: Double): List<HighSpeedDemoEngine.RiseLevel> {
@@ -1433,12 +1521,44 @@ internal object RealLineJoiningEngine {
     }
 
     /**
-     * Decision 1281: the one stretch of shared track [line] is laid onto
-     * (`corridorSpec(of:)`); `null` for none, for more than one, and where the
-     * host is a four-track line, of which iOS declares none (decision 1307).
+     * Decision 2386: the stretches of shared track [line] is laid onto, in the
+     * order it runs over them (`corridorSpecs(of:)`), but one whose host is a
+     * four-track line, of which iOS declares none (decision 1307).
      */
-    fun corridorSpec(line: String, isQuadTrack: (String) -> Boolean = { false }): SharedCorridorSpec? =
-        SharedCorridorSpec.declaredOf(line).singleOrNull()?.takeIf { !isQuadTrack(it.host) }
+    fun corridorSpecs(line: String, isQuadTrack: (String) -> Boolean = { false }): List<SharedCorridorSpec> =
+        SharedCorridorSpec.declaredOf(line).filterNot { isQuadTrack(it.host) }
+
+    /**
+     * Decision 2386: [specs] as they are run over one after another without
+     * leaving the shared track between, where [isJoined] says the two hosts'
+     * tracks meet at the station (`corridorChains(_:isJoined:)`).
+     */
+    fun corridorChains(
+        specs: List<SharedCorridorSpec>,
+        isJoined: (host: String, next: String, station: String) -> Boolean,
+    ): List<List<SharedCorridorSpec>> {
+        val chains = ArrayList<MutableList<SharedCorridorSpec>>()
+        for (spec in specs) {
+            val last = chains.lastOrNull()?.last()
+            val past = last?.diverge as? SharedCorridorSpec.Junction.Past
+            if (last != null && past != null && spec.merge == past && past.name in last.calls && isJoined(last.host, spec.host, past.name)) {
+                chains.last() += spec
+            } else {
+                chains += arrayListOf(spec)
+            }
+        }
+        return chains
+    }
+
+    /** Decision 2386: whether the tracks of the company's lines [host] and [next] meet at a node near [point] (`corridorHostsMeet(_:_:at:)`). */
+    fun corridorHostsMeet(host: String, next: String, point: WorldVector, world: GameWorldEngine.GameWorld): Boolean {
+        val one = acquisition(world, host)?.track?.toSet() ?: return false
+        val other = acquisition(world, next)?.track?.toSet() ?: return false
+        return world.network.nodes.any { node ->
+            (WorldVector(node.position.plan) - point).length <= CORRIDOR_CHAIN_REACH &&
+                node.ends.any { it.edge in one } && node.ends.any { it.edge in other }
+        }
+    }
 
     /** What [corridorPlan] reads of the line bought (iOS `RealBranchLine`). */
     data class CorridorLine(
@@ -1452,17 +1572,18 @@ internal object RealLineJoiningEngine {
     )
 
     /**
-     * Decision 1281: the stretch of [line] laid along [path] that runs on
-     * another line's track (`corridorPlan(for:runs:path:spans:busy:second:ramp:…)`),
-     * between two flying junctions at the first places along that fit; `null`
-     * where the line is laid on a way of its own.
+     * Decision 2386: every stretch of [line] laid along [path] that runs on
+     * another line's track, in the line's order, each clear of the one before
+     * (`corridorPlans(for:runs:path:spans:busy:second:spread:ramp:…)`): hosts
+     * joined to each other as one ([isJoined]), else each alone, and one that
+     * cannot end past the station it calls at ending before it.
      *
      * [spans] are its stations' stretches by stop, [busy] what else of its own
      * stands along the way, [second] its second track's stretch. [hostKeepsRight]
      * and [drawn] answer for a line's ID (`RealBranchLine.keepsRight(realLine:)`,
      * `drawnWayAndStops(of:…)`); [sharesCorridors] is the session's switch.
      */
-    fun corridorPlan(
+    fun corridorPlans(
         line: CorridorLine,
         path: WorldPath,
         spans: List<Span>,
@@ -1477,72 +1598,134 @@ internal object RealLineJoiningEngine {
         spread: (Double) -> Double = { 0.0 },
         /** Whether a line's lane lies on another's drawing along the stretch they share (`RealLineLane.shared`). */
         lanesShared: (String) -> Boolean = { id -> OverseasMapsEngine.lanes(id).any { it.shared != null } },
-    ): CorridorPlan? {
-        if (!sharesCorridors) return null
-        val spec = corridorSpec(line.id)?.takeIf { world.blockSections || it.sharesUnderSimpleRules } ?: return null
-        if (spec.calls.isNotEmpty() || spec.tracks != 2 || !line.isDoubleTrack || hostKeepsRight(spec.host) != line.keepsRight) return null
-        val track = acquisition(world, spec.host)?.track?.takeIf { it.isNotEmpty() } ?: return null
-        val past = spec.merge as? SharedCorridorSpec.Junction.Past ?: return null
-        val lineEnds = spec.diverge == SharedCorridorSpec.Junction.LineEnd
-        if (!lineEnds && !divergesBetweenStations(spec)) return null
-        val stop = line.stops.indexOf(past.name)
-        if (stop !in spans.indices) return null
-        val own = drawn(line.id) ?: return null
-        val other = drawn(spec.host) ?: return null
-        val clear = line.platformLength.toDouble() / 2 + RealLineDemoSpec.PLATFORM_MARGIN
-        val solution = SharedCorridor.solve(spec, own, other, CORRIDOR_TOGETHER, clear)
-        if (solution.issues.isNotEmpty()) return null
-        val gap = HighSpeedDemoEngine.SHORTEST_EDGE
-        val high = if (lineEnds) {
-            second.upper - ramp - gap
-        } else {
-            val parts = path.nearest((solution.diverge ?: return null).point)
-            if (parts.away > 2 * LANE_REACH) return null
-            min(parts.along, second.upper - ramp - gap)
+        /** Whether two hosts' tracks meet at a station of both ([corridorHostsMeet]). */
+        isJoined: (host: String, next: String, station: String) -> Boolean = { _, _, _ -> false },
+    ): List<CorridorPlan> {
+        if (!sharesCorridors || !line.isDoubleTrack) return emptyList()
+        val owned = corridorSpecs(line.id).filter {
+            (world.blockSections || it.sharesUnderSimpleRules) && it.tracks == 2 && hostKeepsRight(it.host) == line.keepsRight &&
+                acquisition(world, it.host)?.track?.isNotEmpty() == true
         }
-        val samples = TrackSamples(track.toSet(), world)
+        fun plan(chain: List<SharedCorridorSpec>) = corridorPlan(line, chain, path, spans, busy, second, ramp, world, drawn, spread, lanesShared)
+        val plans = ArrayList<CorridorPlan>()
+        fun add(chain: List<SharedCorridorSpec>): Boolean {
+            val found = plan(chain) ?: chain.last().leavingBeforeItsLastCall?.let { plan(chain.dropLast(1) + it) } ?: return false
+            if (plans.lastOrNull()?.let { it.to >= found.from } == true) return false
+            plans += found
+            return true
+        }
+        for (chain in corridorChains(owned, isJoined)) if (!add(chain) && chain.size > 1) for (spec in chain) add(listOf(spec))
+        return plans
+    }
+
+    /**
+     * Decision 1281: the stretch of [line] laid along [path] on the track of
+     * one host after another ([chain], decision 2386), between two junctions at
+     * the first places along that fit, calling at the hosts' platforms on the
+     * way (`corridorPlan(for:chain:runs:path:spans:busy:second:spread:ramp:…)`);
+     * `null` where the line is laid on a way of its own.
+     */
+    private fun corridorPlan(
+        line: CorridorLine,
+        chain: List<SharedCorridorSpec>,
+        path: WorldPath,
+        spans: List<Span>,
+        busy: List<Span>,
+        second: Span,
+        ramp: Double,
+        world: GameWorldEngine.GameWorld,
+        drawn: (String) -> DrawnLine?,
+        spread: (Double) -> Double,
+        lanesShared: (String) -> Boolean,
+    ): CorridorPlan? {
+        val spec = chain.firstOrNull() ?: return null
+        val last = chain.last()
+        val own = drawn(line.id) ?: return null
+        val clear = line.platformLength.toDouble() / 2 + RealLineDemoSpec.PLATFORM_MARGIN
+        val solutions = chain.map { each ->
+            val other = drawn(each.host) ?: return null
+            SharedCorridor.solve(each, own, other, CORRIDOR_TOGETHER, clear).also { if (it.issues.isNotEmpty()) return null }
+        }
+        val gap = HighSpeedDemoEngine.SHORTEST_EDGE
+        val from = when (val merge = spec.merge) {
+            is SharedCorridorSpec.Junction.Past -> (spans.getOrNull(line.stops.indexOf(merge.name)) ?: return null).upper + gap
+            is SharedCorridorSpec.Junction.TracesMeet -> {
+                val meets = path.nearest((solutions.first().merge ?: return null).point)
+                if (meets.away > 2 * LANE_REACH) return null
+                meets.along
+            }
+            else -> return null
+        }
+        val lineEnds = last.diverge == SharedCorridorSpec.Junction.LineEnd
+        val high = when (val diverge = last.diverge) {
+            SharedCorridorSpec.Junction.LineEnd -> second.upper - ramp - gap
+            // Past the station, as far as the two are drawn together.
+            is SharedCorridorSpec.Junction.Past ->
+                min((spans.getOrNull(line.stops.indexOf(diverge.name)) ?: return null).upper + CORRIDOR_TRIES * CORRIDOR_STEP, second.upper - ramp - gap)
+            is SharedCorridorSpec.Junction.TracesMeet, is SharedCorridorSpec.Junction.Before -> {
+                val parts = path.nearest((solutions.last().diverge ?: return null).point)
+                if (parts.away > 2 * LANE_REACH) return null
+                min(parts.along, second.upper - ramp - gap)
+            }
+            SharedCorridorSpec.Junction.LineStart -> return null
+        }
+        // The stops on the hosts' platforms, and what of the line's own is laid at the others.
+        val calls = chain.flatMapTo(HashSet()) { it.calls }
+        val onHosts = line.stops.indices.filterTo(LinkedHashSet()) { line.stops[it] in calls || lineEnds && it == line.stops.size - 1 }
+        fun isClear(stretch: Span): Boolean = spans.withIndex().none { (index, span) -> index !in onHosts && span.overlaps(stretch) } &&
+            busy.none { range -> range.overlaps(stretch) && onHosts.none { spans[it].lower <= range.lower && range.upper <= spans[it].upper } } &&
+            onHosts.all { stretch.lower < spans[it].lower && (lineEnds || spans[it].upper < stretch.upper) }
+        val samples = chain.map { TrackSamples((acquisition(world, it.host)?.track.orEmpty()).toSet(), world) }
         val cuts = CorridorCuts(world)
         fun secondTrack(at: Double) = path.point(at) - path.tangent(at).normal * (TRACK_OFFSET + spread(at))
         fun junction(along: Double, onward: Boolean, atNodes: Boolean): CorridorJunction? {
-            val first = path.point(along)
             val tangent = path.tangent(along)
-            val beside = secondTrack(along)
-            val way = if (onward) tangent else tangent.reversed
             // The second track's own way, which a ramp of its turns off the first's.
             val ahead = (secondTrack(along + METRE) - secondTrack(along - METRE)).unit
-            val found = if (spec.joinsByTurnouts) {
-                corridorTurnouts(first, beside, way, if (onward) ahead else ahead.reversed, samples, atNodes)
-            } else {
-                corridorJunction(first, beside, way, samples)
-            }
+            val found = corridorJunction(
+                if (onward) spec else last, merging = onward, first = path.point(along), second = secondTrack(along),
+                way = if (onward) tangent else tangent.reversed, secondWay = if (onward) ahead else ahead.reversed,
+                tracks = if (onward) samples.first() else samples.last(), isOnlyAtNodes = atNodes,
+            )
             return found?.takeIf { cuts.mayBeCut(near = it.onNear.at, far = it.onFar.at) }
         }
-        val low = max(spans[stop].upper + gap, second.lower + ramp + gap)
-        val joiningStep = if (spec.joinsByTurnouts) TURNOUT_STEP else CORRIDOR_STEP
-        val joiningTries = if (spec.joinsByTurnouts) TURNOUT_TRIES else CORRIDOR_TRIES
-        // Decision 2305: first onto nodes the other's track has already, which cuts no track a train is on or on its way over.
-        val kinds = if (spec.joinsByTurnouts) listOf(true, false) else listOf(false)
-        val (mergeAt, merge) = kinds.firstNotNullOfOrNull { atNodes ->
-            (0 until joiningTries).asSequence().map { low + it.toDouble() * joiningStep }.takeWhile { it < high }
-                .firstNotNullOfOrNull { along -> junction(along, onward = true, atNodes)?.let { along to it } }
-        } ?: return null
-        if (lineEnds) {
-            if (path.length <= mergeAt + CORRIDOR_LEAST) return null
-            val stretch = Span(mergeAt, path.length)
-            val end = spans.last()
-            if (spans.dropLast(1).any { it.overlaps(stretch) }) return null
-            if (busy.any { !(it.lower >= end.lower && it.upper <= end.upper) && it.overlaps(stretch) }) return null
-            return CorridorPlan(spec, samples, mergeAt, path.length, merge, null)
+        val low = max(from, second.lower + ramp + gap)
+        fun search(spec: SharedCorridorSpec, onward: Boolean, place: (Double) -> Double, within: (Double) -> Boolean): Pair<Double, CorridorJunction>? {
+            val step = if (spec.joinsByTurnouts) TURNOUT_STEP else CORRIDOR_STEP
+            val tries = if (spec.joinsByTurnouts) TURNOUT_TRIES else CORRIDOR_TRIES
+            // Decision 2305: first onto nodes the other's track has already, which cuts no track a train is on or on its way over.
+            for (atNodes in if (spec.joinsByTurnouts) listOf(true, false) else listOf(false)) {
+                for (tried in 0 until tries) {
+                    val along = place(tried.toDouble() * step)
+                    if (!within(along)) break
+                    junction(along, onward, atNodes)?.let { return along to it }
+                }
+            }
+            return null
         }
-        val (divergeAt, diverge) = kinds.firstNotNullOfOrNull { atNodes ->
-            (0 until joiningTries).asSequence().map { high - it.toDouble() * joiningStep }.takeWhile { it > mergeAt + CORRIDOR_LEAST }
-                .firstNotNullOfOrNull { along -> junction(along, onward = false, atNodes)?.let { along to it } }
-        } ?: return null
+        val (mergeAt, merge) = search(spec, onward = true, { low + it }, { it < high }) ?: return null
+        if (lineEnds) {
+            if (path.length <= mergeAt + CORRIDOR_LEAST || !isClear(Span(mergeAt, path.length))) return null
+            return CorridorPlan(chain, samples, mergeAt, path.length, merge, null, onHosts)
+        }
         // Each of the line's tracks onto the same one of the other's at both ends, and nothing of its own between them.
-        val stretch = Span(mergeAt, divergeAt)
-        if (merge.nearIsFirst != diverge.nearIsFirst || (spans + busy).any { it.overlaps(stretch) }) return null
-        val under = if (spec.joinsByTurnouts && lanesShared(spec.host)) corridorUnder(samples, path, divergeAt + TURNOUT_BESIDE) else emptyList()
-        return CorridorPlan(spec, samples, mergeAt, divergeAt, merge, diverge, under)
+        val (divergeAt, diverge) = search(last, onward = false, { high - it }, { it > mergeAt + CORRIDOR_LEAST }) ?: return null
+        if (merge.nearIsFirst != diverge.nearIsFirst || !isClear(Span(mergeAt, divergeAt))) return null
+        val under = if (last.joinsByTurnouts && lanesShared(last.host)) corridorUnder(samples.last(), path, divergeAt + TURNOUT_BESIDE) else emptyList()
+        return CorridorPlan(chain, samples, mergeAt, divergeAt, merge, diverge, onHosts, under)
+    }
+
+    /**
+     * Decision 2386: the junction [spec] asks for, [merging] where it comes onto the track: turnouts, where the two
+     * lines' tracks stand one's outside the other's, or the flying one (`corridorJunction(of:merging:first:second:…)`).
+     */
+    fun corridorJunction(
+        spec: SharedCorridorSpec, merging: Boolean, first: WorldVector, second: WorldVector, way: WorldVector, secondWay: WorldVector,
+        tracks: TrackSamples, isOnlyAtNodes: Boolean = false,
+    ): CorridorJunction? = if (spec.joinsByTurnouts) {
+        corridorTurnouts(first, second, way, secondWay, tracks, isOnlyAtNodes)
+    } else {
+        corridorJunction(first, second, way, tracks, isBelow = merging && spec.mergesFromBelow)
     }
 
     /** Decision 2305: whether [spec]'s line leaves the other's track again between two stations (`divergesBetweenStations(_:)`). */
@@ -1632,7 +1815,7 @@ internal object RealLineJoiningEngine {
      * [second] and running [way] there, with the two tracks of [tracks] they
      * run along (`corridorJunction(first:second:way:tracks:)`).
      */
-    fun corridorJunction(first: WorldVector, second: WorldVector, way: WorldVector, tracks: TrackSamples): CorridorJunction? {
+    fun corridorJunction(first: WorldVector, second: WorldVector, way: WorldVector, tracks: TrackSamples, isBelow: Boolean = false): CorridorJunction? {
         val abreast = tracks.pair(first, way) ?: return null
         val secondSide = (second - first).dot(way.normal)
         // Both of the line's tracks on one side of the other's.
@@ -1679,6 +1862,47 @@ internal object RealLineJoiningEngine {
         }
         fun raised(point: WorldVector, z: Long, by: Double = 0.0): WorldCoordinate = point.coordinate(z + by.toLong())
         val start = on(if (nearIsFirst) first else second, way, 0.0) ?: return null
+        // Decision 2386: up from under the other's viaduct, its nearer track across under the two first.
+        if (isBelow) {
+            fun rise(from: Place, track: (Place) -> OnTrack): List<RampNode>? {
+                val nodes = ArrayList<RampNode>()
+                var last = from
+                var left = FLYOVER_HEIGHT
+                while (left > 0) {
+                    if (nodes.size >= FLYOVER_STRIDES) return null
+                    val next = on(last.lane, last.way, FLYOVER_STRIDE) ?: return null
+                    val climbs = (track(next).at.z - track(last).at.z).toDouble()
+                    left -= min(left, max(0.0, min(FLYOVER_GRADE * FLYOVER_STRIDE, FLYOVER_STEEPEST * FLYOVER_STRIDE - climbs)))
+                    nodes += RampNode(next, left)
+                    last = next
+                }
+                return nodes
+            }
+            val below = on(start.lane, start.way, apart / CROSSING_HALF_TANGENT) ?: return null
+            val beyond = on(below.lane, below.way, (below.between + FLYOVER_BESIDE) / CROSSING_HALF_TANGENT) ?: return null
+            val farClimb = rise(beyond) { it.far } ?: return null
+            val head = farClimb.last().place
+            val turns = on(head.lane, head.way, FLYOVER_TURNOUT)?.takeIf { it.far.cuts } ?: return null
+            val nearClimb = rise(start) { it.near } ?: return null
+            val top = nearClimb.last().place
+            val across = on(top.lane, top.way, apart / CROSSING_HALF_TANGENT) ?: return null
+            val joins = on(across.lane, across.way, across.between / CROSSING_HALF_TANGENT)?.takeIf { it.near.cuts } ?: return null
+            fun crossing(place: Place) = (place.way * CROSSING_COSINE + place.inward * CROSSING_SINE).unit
+            return CorridorJunction(
+                nearIsFirst = nearIsFirst,
+                height = start.near.at.z - FLYOVER_HEIGHT.toLong(),
+                over = listOf(
+                    CorridorJunction.Via(raised(below.near.point, below.near.at.z, -FLYOVER_HEIGHT), crossing(below)),
+                    CorridorJunction.Via(raised(beyond.far.point + beyond.inward * FLYOVER_BESIDE, beyond.far.at.z, -FLYOVER_HEIGHT), beyond.way),
+                ) + farClimb.map {
+                    CorridorJunction.Via(raised(it.place.far.point + it.place.inward * FLYOVER_BESIDE, it.place.far.at.z, -it.over), it.place.way)
+                },
+                onFar = turns.far,
+                under = nearClimb.map { CorridorJunction.Via(raised(it.place.lane - it.place.inward * spacing, it.place.near.at.z, -it.over), it.place.way) } +
+                    CorridorJunction.Via(raised(across.near.point - across.inward * spacing, across.near.at.z), crossing(across)),
+                onNear = joins.near,
+            )
+        }
         val climb = ramp(start, up = true) ?: return null
         val top = climb.last().place
         val crest = on(top.lane, top.way, apart / CROSSING_HALF_TANGENT) ?: return null

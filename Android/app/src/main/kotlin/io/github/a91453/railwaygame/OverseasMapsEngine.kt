@@ -558,7 +558,7 @@ internal object OverseasMapsEngine {
         BranchLine("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", null, Tier.metro, false),
         BranchLine("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", null, Tier.metro, false),
         BranchLine("nankai", "NK", "Nankai Main Line", "南海本線", null, Tier.metro, false),
-        BranchLine("nankai", "NKA", "Nankai Airport Line", "南海空港線", null, Tier.metro, true),
+        BranchLine("nankai", "NKA", "Nankai Airport Line", "南海空港線", "nankai:NK", Tier.metro, true),
     )
 
     val overseasLanes = mapOf(
@@ -570,7 +570,6 @@ internal object OverseasMapsEngine {
         "jrwest:HRK" to listOf(
             RealLineLane(beside = "jrwest:A", offset = -20.0),
             RealLineLane(beside = "jrwest:O", offset = 25.0),
-            RealLineLane(beside = "jrwest:R", offset = 35.0, turnCosine = 0.92),
             RealLineLane(beside = "jrwest:S", offset = 30.0, turnCosine = 0.5),
         ),
         "nankai:NKA" to listOf(
@@ -589,7 +588,8 @@ internal object OverseasMapsEngine {
     }
 
     fun lanes(lineID: String) = declaredLanes[lineID].orEmpty()
-    fun sharesALane(id: String) = id in declaredLanes || declaredLanes.values.any { lanes -> lanes.any { it.beside == id } }
+    fun sharesALane(id: String) = id in declaredLanes || declaredLanes.values.any { lanes -> lanes.any { it.beside == id } } ||
+        RealLineJoiningEngine.SharedCorridorSpec.DECLARED.any { it.approach != null && it.host == id }
 
     // JSONSerialization orders numeric portions of line IDs by value (e.g. L2 before L10).
     private fun compareKeys(a: String, b: String): Int {

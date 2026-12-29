@@ -123,7 +123,7 @@ internal object RealLineAcquisitionBuild {
         val shapes = GameWorldEngine.TrackShapes()
         val system = plan.realLine.substringBefore(':')
         val stateTrack = Engine.runsOnStateTrack(plan.realLine)
-        val movesHandles = plan.realLine in setOf("kumamotocity:B", "jrwest:S", "hanshin:HSN") || plan.pieces.any { it.gaps != null }
+        val movesHandles = plan.realLine in setOf("kumamotocity:B", "jrwest:S", "nankai:NKA", "hanshin:HSN") || plan.pieces.any { it.gaps != null }
         val performance = when {
             system in setOf("kumamotocity", "nagasakitram", "kagoshimatram") -> TrainPerformance.METRO.copy(topSpeed = 40)
             plan.trainType != RollingStockType.HIGH_SPEED -> null
@@ -276,7 +276,7 @@ internal object RealLineAcquisitionBuild {
         fun routes(stations: List<StationID>, runs: List<LineRun>): List<Preference> {
             val joined = if (plan.joins != null) env.joinedRoutes(world, plan, stations).get() else emptyList()
             val join = plan.joins
-            if (join != null && plan.realLine in setOf("kumamotocity:B", "jrwest:S", "hanshin:HSN") && join.stop in stations.indices) {
+            if (join != null && plan.realLine in setOf("kumamotocity:B", "nankai:NKA", "hanshin:HSN") && join.stop in stations.indices) {
                 val station = stations[join.stop]
                 val host = world.acquisitions.firstOrNull { it.realLine == join.line }?.line?.let { GameWorldEngine.line(world, LineID(it)) }
                 if (host != null) {

@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("230b77b9ed41bfd9bd1b26fe2ad2d81643c5b223ae9980fd2123389f249a2175", sha(source.readBytes()))
+        assertEquals("24f10867705200bd6ea9b0b0dfeeea37be7d5c249dbae892ad83075f77921973", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -332,7 +332,12 @@ class RealLineAcquisitionEngineTest {
             ) { _, half -> Engine.Layout.metro.holding(half) }
             row(at.joinToString(",") { it.along.toInt().toString() }, lengths.joinToString(","))
         }
-        assertEquals("22991e455f2fbf13c9cba6dbfd15496b3eed8d0065f399b5a5ad67789b8dda8c", sha(output.toString().toByteArray()))
+        // Decision 2386: Nankai's Airport Line leaves the Main Line at Izumisano, where its trains turn back; with
+        // that put back, every row is as it was.
+        val before = output.toString().replace(Regex("(?m)^(nankai:NKA .* )(?:-|泉佐野) true( \\d+ .*)$"), "$1- false$2")
+            .replace(Regex("(?m)^(nankai:NK .* false true )true( true false - .*)$"), "$1false$2")
+        assertEquals(4, output.lines().zip(before.lines()).count { (now, then) -> now != then })
+        assertEquals("22991e455f2fbf13c9cba6dbfd15496b3eed8d0065f399b5a5ad67789b8dda8c", sha(before.toByteArray()))
     }
 
     /**

@@ -264,8 +264,9 @@ final class TokyoCorridorEngineATests: XCTestCase {
     }
 
     /// The lanes on sale turn as they did when the angle was written into
-    /// the laying: 60° beside the Kansai Airport Line, 23° beside the
-    /// Hanwa Line, 37° beside every other.
+    /// the laying: 60° beside the Kansai Airport Line, 37° beside every
+    /// other. Haruka's 23° beside the Hanwa Line went with decision 2386,
+    /// which lays it on that line's track.
     func testTheLanesOnSaleTurnAsBefore() {
         var said: [String: Double] = [:]
         for (line, lanes) in RealBranchLine.declaredLanes {
@@ -274,10 +275,10 @@ final class TokyoCorridorEngineATests: XCTestCase {
         XCTAssertEqual(said, [
             "hkmtr:AEL beside hkmtr:TCL 25.0": 0.8, "hkmtr:DRL beside hkmtr:TCL -45.0": 0.8,
             "jrwest:HRK beside jrwest:A -20.0": 0.8, "jrwest:HRK beside jrwest:O 25.0": 0.8,
-            "jrwest:HRK beside jrwest:R 35.0": 0.92, "jrwest:HRK beside jrwest:S 30.0": 0.5,
+            "jrwest:HRK beside jrwest:S 30.0": 0.5,
             "nankai:NKA beside jrwest:S 25.0": 0.5,
         ])
-        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S"], "in the order they are laid")
+        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:S"], "in the order they are laid")
         XCTAssertEqual(RealBranchLine.lanes(of: "hkmtr:TCL"), [])
         // Hong Kong's are held to an island, as before, and Nankai's
         // Airport Line since decision 2049; Haruka is not.
@@ -287,7 +288,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// Each lane moves a way just inside its angle and leaves one just
     /// outside it, whichever line it is beside: the angle is the lane's.
     func testALaneTurnsAsFarAsItSays() {
-        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:R" || $0.beside == "jrwest:S" })
+        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:S" })
             + [RealLineLane(beside: "test:NEW", offset: 25), RealLineLane(beside: "test:NEW", offset: 25, turnCosine: cos(50 * .pi / 180))] {
             let limit = acos(lane.turnCosine) * 180 / .pi
             XCTAssertGreaterThan(moved(turned: limit - 1, lane: lane), 5, "\(lane) at \(limit - 1)°")

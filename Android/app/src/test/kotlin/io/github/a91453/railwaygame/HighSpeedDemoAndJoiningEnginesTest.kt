@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("b82d322c050953de7cf919862232821fc3e3359af45c59d9769da2d61e13f184" to "6bb5f796b7bdf75477524550f53d003de48a71bd1e4b44dfd7b148334032f9aa"),
+            "RealLineJoining.swift" to ("6a6c2f7acad687ee8269df3377ee065f20b34ed35152484229d59aca576d2503" to "491fe478ceaef1fd6cba8f903aed529e407e5315feb5ce69c3bb4c5641212126"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -148,7 +148,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedMiaoliTracks.swift", "4419d01d7d53d5bcad353a10c9554b1d7299510afba974c50e87cae28f6d598a", sha256(bare(swift("HighSpeedMiaoliTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "5f0551e6bedd430f455a32beab8a3912ef819c8e40c005f65da260e8761c3760", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "92bc58ef18a1ebeaa9f2c266cc30d841cda2a3e471899d473eacf2957af0ca16", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -477,9 +477,14 @@ class HighSpeedDemoAndJoiningEnginesTest {
                     strides(turned, 320.0).map { along.point(it) } +
                         (1..8).map { k -> along.point(turned) + bend * (k.toDouble() * 900) + bend.normal * (side * (k * k).toDouble() * 160) },
                 )
+                // Decision 2386 moves on past crossovers; where it has no need to, or may not, it is as it was.
                 val split = RealLineJoiningEngine.throughSplit(
-                    traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world,
+                    traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world, furthest = 0.0,
                 )
+                if (split != null) {
+                    val free = RealLineJoiningEngine.throughSplit(traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world)
+                    assertEquals(split.path.points, free?.path?.points)
+                }
                 say(
                     "split",
                     split?.let {
@@ -694,7 +699,10 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
         }
-        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpec(line)?.host)
+        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) {
+            // Decision 2386: Haruka runs on two; the one it had is asked as before.
+            say("one", RealLineJoiningEngine.corridorSpecs(line).filter { it != SharedCorridorSpec.HARUKA_ON_HANWA }.singleOrNull()?.host)
+        }
         repeat(300) {
             val host = WorldPath(smooth(rng, 20, 9_000, 12))
             val a = rng.real(10_000, 40_000)
@@ -763,14 +771,14 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val busy = if (rng.one(5)) listOf(Span(first + 60_000, first + 61_000)) else listOf(Span(100.0, 200.0), Span(path.length - 5_000, path.length - 4_500))
             // What iOS's `RealBranchLine` says of the two.
             val line = RealLineJoiningEngine.CorridorLine(id, isDoubleTrack = true, keepsRight = false, platformLength = if (ends) 7_168L else 3_072L, stops = stops)
-            val made = RealLineJoiningEngine.corridorPlan(
+            val made = RealLineJoiningEngine.corridorPlans(
                 line, path, spans, busy, second = Span(2_000.0, path.length - 2_000), ramp = 6_400.0, world = world, hostKeepsRight = { false },
                 drawn = drawn::get, sharesCorridors = index != 7,
-            )
+            ).singleOrNull()
             out += "asked $id ${line.isDoubleTrack} ${line.keepsRight} ${line.platformLength} ${near.edges.size} ${far.edges.size}"
             say(
                 if (ends) "planEnds" else "plan",
-                made?.let { "${it.spec.line} ${r(it.from)} ${r(it.to)} ${junction(it.merge)} / ${it.diverge?.let(::junction) ?: "-"}" },
+                made?.let { "${it.chain.single().line} ${r(it.from)} ${r(it.to)} ${junction(it.merge)} / ${it.diverge?.let(::junction) ?: "-"}" },
             )
         }
         // Overnight on its own track, and more tracks at a shared end.
@@ -801,7 +809,10 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val joined = RealLineJoiningEngine.joinedTracks("ntdlrt:V", LineRuns(ends, overnight, tracks), green(sides, LineRuns(listOf("紅樹林", "Q"), theirs).takeIf { index % 10 != 0 }))
             say("joined", table(joined.tracks))
         }
-        // Decision 2305 declared Nankai's Airport Line and JR's on each other's track: two lines more, the rest as it was.
+        // Decision 2386 declared Haruka on the Hanwa Line, one line more, and decision 2305 Nankai's Airport Line and JR's
+        // on each other's track, two: the rest as it was.
+        assertEquals(1, out.count { it.startsWith("spec jrwest:HRK jrwest:R ") })
+        out.removeAll { it.startsWith("spec jrwest:HRK jrwest:R ") }
         golden("corridors", out.filterNot { it.startsWith("spec ") && "nankai:NKA" in it }, 677, "0e3587aa5b78ef26f40ee36c67e69c8d3344511e8321f0aef1f0be75cf6d9e46")
         golden("corridors with the bridge", out, 679, "9f75ec442ed963b0009d0610ef4ce124ddcee0b7c823342e451d915b06b28b0c")
     }
@@ -979,8 +990,8 @@ class HighSpeedDemoAndJoiningEnginesTest {
 
     @Test
     fun `a corridor is not laid onto a four track host`() {
-        assertEquals("hkmtr:TCL", RealLineJoiningEngine.corridorSpec("hkmtr:AEL")?.host)
-        assertNull(RealLineJoiningEngine.corridorSpec("hkmtr:AEL") { it == "hkmtr:TCL" })
+        assertEquals(listOf("hkmtr:TCL"), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL").map { it.host })
+        assertEquals(emptyList<SharedCorridorSpec>(), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL") { it == "hkmtr:TCL" })
     }
 
     @Test

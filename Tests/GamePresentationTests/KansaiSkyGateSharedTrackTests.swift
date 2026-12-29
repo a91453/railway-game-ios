@@ -136,7 +136,7 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
             _ = try SharedStationLayoutTests.buy(Array(order.prefix(3)), on: session)
             var laying = session.realLineLaying
             laying.sharesCorridors = false
-            if let beside = RealLineLaying.corridorSpec(of: order[3])?.besideHost { laying.lanes[order[3]] = [beside] }
+            if let beside = RealLineLaying.corridorSpecs(of: order[3]).compactMap(\.besideHost).first { laying.lanes[order[3]] = [beside] }
             let offer = laying.offer(for: try XCTUnwrap(session.buyableRealLines.first { $0.id == order[3] }))
             XCTAssertTrue(session.acquireRealLine(offer), "\(order): \(offer.problem ?? session.message?.text ?? "")")
             XCTAssertEqual(try Self.overTheSea(session.world).length, 8 * Self.reach, accuracy: 60, "\(order)")

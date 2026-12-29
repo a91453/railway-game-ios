@@ -354,7 +354,8 @@ internal object RealLineAcquisitionPlanning {
         val tail = listOf(drawing.path.points.last())
         val split = if (right && !daimotsu && leaving != null) {
             Joining.throughSplit(traced.demo(), leaving.node, leaving.across.node, theirs,
-                tail.map { Demo.WorldVector(it) }, world) ?: return null
+                tail.map { Demo.WorldVector(it) }, world,
+                if (line.id == "nankai:NKA") Joining.sharedDrawing(traced.demo(), theirs, world) else Joining.THROUGH_SHARED) ?: return null
         } else null
         val at = end?.node ?: if (right) requireNotNull(leaving).node else requireNotNull(leaving).across.node
         val way = end?.way ?: if (right) requireNotNull(leaving).way else requireNotNull(leaving).across.way
