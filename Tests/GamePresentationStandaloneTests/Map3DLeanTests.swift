@@ -399,15 +399,18 @@ final class Map3DLeanTests: XCTestCase {
     }
 
     /// The app holds the view's camera as each frame is drawn, before the
-    /// frame reads it, and never a followed one.
+    /// frame reads it; a followed one by its eye's height instead (decision
+    /// 2421, `Map3DFollowGroundHoldTests`).
     func testTheAppHoldsTheCameraEveryFrame() throws {
         let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("RailwayGameApp/Views/Map3D")
         let view = try String(contentsOf: folder.appendingPathComponent("Map3DViewRepresentable.swift"), encoding: .utf8)
-        let hook = try XCTUnwrap(view.range(of: "let camera = coordinator?.heldOverGround(camera) ?? camera"))
+        let hook = try XCTUnwrap(view.range(of: "let camera = coordinator?.heldOverGround(camera, at: time) ?? camera"))
         let streams = try XCTUnwrap(view.range(of: "coordinator?.streamer.step(camera, at: time)"))
         XCTAssertLessThan(hook.lowerBound, streams.lowerBound)
-        XCTAssertTrue(view.contains("guard let view, view.following == nil, let placeContext else { return camera }"))
+        XCTAssertTrue(view.contains("guard let view, let placeContext else { return camera }"))
+        let free = try XCTUnwrap(view.range(of: "if following == nil {")), holds = try XCTUnwrap(view.range(of: "held = leanHold.held(camera, over:"))
+        XCTAssertLessThan(free.lowerBound, holds.lowerBound)
         XCTAssertTrue(view.contains("if held != camera { view.camera = held }"))
         let metal = try String(contentsOf: folder.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
         let moves = try XCTUnwrap(metal.range(of: "moveCamera(heads: frame?.heads ?? [], at: start)"))

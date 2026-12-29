@@ -792,6 +792,9 @@ internal object Map3DFollowEngine {
 
     /** Decision 1210: the camera banked through a curve. */
     const val MAX_CURVE_LEAN: Float = 2f * PI_FLOAT / 180f
+    /** Decision 2421: how much of the track's own lean the cab and the windows take, and the most the cab banks with it. */
+    const val CANT_SHARE: Float = 0.5f
+    const val MOST_CAB_LEAN: Float = 4f * PI_FLOAT / 180f
     const val CURVE_LEAN_MIN_SPEED: Float = 2f
     const val CURVE_LEAN_FULL_SPEED: Float = 8f
     const val CURVE_LEAN_REFERENCE_ACCEL: Float = 1f
@@ -835,9 +838,9 @@ internal object Map3DFollowEngine {
     fun distance(viewportHeight: Float): Float =
         METRES_PER_POINT * most(viewportHeight, 1f) / (2f * tanf(Camera.FIELD_OF_VIEW / 2f))
 
-    /** The share of the way to the train's heading the camera turns in [elapsed] seconds. */
+    /** The share of the way to the train's heading the camera turns in [elapsed] seconds, of four frames at most (decision 2421). */
     fun headingShare(elapsed: Double): Float {
-        val frames = least(most(if (elapsed.isFinite()) elapsed else 0.0, 0.0) * 60.0, 2.0)
+        val frames = least(most(if (elapsed.isFinite()) elapsed else 0.0, 0.0) * 60.0, 4.0)
         return 1f - powf(1f - HEADING_SHARE_A_FRAME, frames.toFloat())
     }
 
@@ -940,16 +943,44 @@ internal object Map3DFollowEngine {
         return MAX_CURVE_LEAN * tanhf(lateralAccel / CURVE_LEAN_REFERENCE_ACCEL) * speedGate
     }
 
-    /** The bank after [elapsed] seconds on its way from [current] to [target]; none with [reduceMotion]. */
-    fun smoothedCurveLean(current: Float, target: Float, elapsed: Double, snap: Boolean = false, reduceMotion: Boolean = false): Float {
+    /** The bank after [elapsed] seconds on its way from [current] to [target], within [limit]; none with [reduceMotion]. */
+    fun smoothedCurveLean(
+        current: Float,
+        target: Float,
+        elapsed: Double,
+        snap: Boolean = false,
+        reduceMotion: Boolean = false,
+        limit: Float = MAX_CURVE_LEAN,
+    ): Float {
         if (reduceMotion) return 0f
-        val clampedTarget = if (target.isFinite()) least(most(target, -MAX_CURVE_LEAN), MAX_CURVE_LEAN) else 0f
+        val clampedTarget = if (target.isFinite()) least(most(target, -limit), limit) else 0f
         if (snap) return clampedTarget
-        val clampedCurrent = if (current.isFinite()) least(most(current, -MAX_CURVE_LEAN), MAX_CURVE_LEAN) else 0f
+        val clampedCurrent = if (current.isFinite()) least(most(current, -limit), limit) else 0f
         if (!(elapsed.isFinite() && elapsed > 0.0)) return clampedCurrent
         val dt = least(elapsed, 0.25).toFloat()
         val alpha = 1f - expf(-dt / CURVE_LEAN_TIME_CONSTANT)
         return clampedCurrent + (clampedTarget - clampedCurrent) * alpha
+    }
+
+    /**
+     * The cab's bank on a curve (decision 2421): [CANT_SHARE] of the lean of
+     * the track under the front car ([cant], positive to the left), or the
+     * speed's ([curve], decision 1210) where that is more, never the two together.
+     */
+    fun cabLean(curve: Float, cant: Map3DTrackCantEngine.Pose?): Float {
+        if (cant == null) return curve
+        val lean = -cant.rollRadians.toFloat() * CANT_SHARE
+        return if (abs(lean) > abs(curve)) lean else curve
+    }
+
+    /**
+     * How much further under level a window looks in a car leaning with its
+     * track, in radians (decision 2421): out of its side the horizon stays
+     * level and moves up on the inside of the curve, down on the outside.
+     */
+    fun cantLookDown(cant: Map3DTrackCantEngine.Pose?, toLeft: Boolean, reduceMotion: Boolean): Float {
+        if (cant == null || reduceMotion) return 0f
+        return cant.rollRadians.toFloat() * CANT_SHARE * (if (toLeft) 1f else -1f)
     }
 
     /**
@@ -1045,7 +1076,7 @@ internal object Map3DFollowEngine {
                 // nothing. As in Swift, from `from`: its sky reach stays.
                 return cameraLooking(lookout.eye, head.nose + Point(0f, CAR_HEIGHT / 2f, 0f), WATCH_LENS, from).copy(roll = 0f)
             }
-            if (view == View.WINDOW) return windowCamera(head, next)
+            if (view == View.WINDOW) return windowCamera(head, next, reduceMotion)
             if (view == View.CAB) return cabCamera(head, from, next, elapsed, turnsAtOnce, reduceMotion, lensSpeed)
             return behindCamera(head, from, next, elapsed, turnsAtOnce, reduceMotion)
         }
@@ -1076,7 +1107,7 @@ internal object Map3DFollowEngine {
         }
 
         /** The camera from [windowSeat], along its own car's rails and square to them; `null` with no seat or no cars drawn. */
-        private fun seatCamera(head: Pose, from: Camera): Camera? {
+        private fun seatCamera(head: Pose, from: Camera, reduceMotion: Boolean): Camera? {
             if (windowSeat == null || train == null || head.seats == null || head.cars.isEmpty()) return null
             val place = head.seats.place(windowSeat)
             val car = head.cars[minOf(place.car, head.cars.size - 1)]
@@ -1084,7 +1115,7 @@ internal object Map3DFollowEngine {
             val way = along.normalized ?: return from
             val level = Point(along.x, 0f, along.z).normalized ?: return from
             val out = Point(level.z, 0f, -level.x) * (if (place.side == Map3DWindowSide.LEFT) 1f else -1f)
-            val tilt = PI_FLOAT / 2f - place.lookDown
+            val tilt = PI_FLOAT / 2f - place.lookDown - cantLookDown(car.lean, place.side == Map3DWindowSide.LEFT, reduceMotion)
             val next = from.copy(heading = heading(out), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
             // A car drawn shorter than its seats were laid out for keeps them off its ends.
             val end = most(0f, along.length / 2f - Map3DPassengerWindowSeatRegistry.END_CLEARANCE_GUARD_MM.toFloat() / 1_000f)
@@ -1094,18 +1125,18 @@ internal object Map3DFollowEngine {
             return next.copy(target = targetFrom(eye, next.forward, next.distance, tilt))
         }
 
-        private fun windowCamera(head: Pose, from: Camera): Camera {
-            seatCamera(head, from)?.let { return it }
+        private fun windowCamera(head: Pose, from: Camera, reduceMotion: Boolean): Camera {
+            seatCamera(head, from, reduceMotion)?.let { return it }
             // Fixed to the car, turned with it at once. A bus keeps right, so
             // its window is the right one; a train's is the side chosen.
             val forward = head.forward
             val toLeft = if (bus != null) -1f else if (windowSide == WindowSide.LEFT) 1f else -1f
             val left = Point(forward.z, 0f, -forward.x) * toLeft
             val seat = head.window ?: Pose.Window(WINDOW_EYE_ACROSS, WINDOW_EYE_HEIGHT, WINDOW_LOOK_DOWN)
-            val tilt = PI_FLOAT / 2f - seat.lookDown
-            val next = from.copy(heading = heading(left), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
             // Decision 2349: leaning with the train's middle car.
             val lean = head.cars.getOrNull(head.cars.size / 2)?.lean
+            val tilt = PI_FLOAT / 2f - seat.lookDown - cantLookDown(lean, toLeft > 0f, reduceMotion)
+            val next = from.copy(heading = heading(left), pitch = tilt, lens = CAB_LENS, distance = Camera.NEAREST, roll = 0f)
             var eye = (head.middle ?: head.rail) + Pose.Car.place(seat.across, left, seat.height, forward, lean) + forward * seat.ahead
             if (head.ground != null && !head.inTunnel) eye = eye.copy(y = most(eye.y, head.ground + seat.height))
             return next.copy(target = targetFrom(eye, next.forward, next.distance, tilt))
@@ -1138,10 +1169,11 @@ internal object Map3DFollowEngine {
                 }
                 roll = smoothedCurveLean(
                     current = from.roll,
-                    target = targetCurveLean(curvature, head.speed),
+                    target = cabLean(targetCurveLean(curvature, head.speed), head.cars.firstOrNull()?.lean),
                     elapsed = elapsed,
                     snap = turnsAtOnce && head.curvature != null,
                     reduceMotion = reduceMotion,
+                    limit = MOST_CAB_LEAN,
                 )
             }
             val next = start.copy(heading = wanted, pitch = tilt, lens = lens, distance = Camera.NEAREST, roll = roll)
