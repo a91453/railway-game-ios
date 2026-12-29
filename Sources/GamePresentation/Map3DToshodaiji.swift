@@ -31,10 +31,11 @@ enum Map3DToshodaiji {
         clearsProps: true)
 
     /// Its precinct, level along the outline of its paving and lawns: the
-    /// map's own ground there was up to 0.24 m over them.
+    /// map's own ground there was up to 0.24 m over them. The map's park is
+    /// drawn 0.06 m or so over the bare ground, and 0.2 m under the lawns.
     static let ground = Map3DSurveyedGround(
         id: registration.id, latitude: latitude, longitude: longitude,
-        corners: [], level: (64.6, [
+        corners: [], level: (64.4, [
             (-41.2, -69.39), (-41.2, -62.11), (-12.2, -57.11), (-12.2, -39.11), (-12.2, -32.11),
             (-13.2, -7.11), (-20.2, 4.89), (-20.2, 32.89), (-20.2, 44.89), (-19.2, 50.89),
             (-14.2, 69.39), (1.8, 69.39), (8.35, 69.39), (9.25, 69.39), (15.8, 69.39),

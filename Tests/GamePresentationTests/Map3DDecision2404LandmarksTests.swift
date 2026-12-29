@@ -320,15 +320,48 @@ final class Map3DDecision2404LandmarksTests: XCTestCase {
         }
     }
 
+    /// In the scene as the game builds it nothing of the map's, its grass and
+    /// parks among it (drawn some 0.2 m over the bare ground), lies over a
+    /// floor, a court or a step.
+    func testNothingOfTheMapsIsDrawnOverTheirFloors() throws {
+        for site in Self.sites {
+            let landmark = site.landmark, id = landmark.id, scene = try Self.drawn(site), body = Solid(landmark.model(full: true))
+            let near = { (face: [Map3DPoint]) in face.contains { abs($0.x) < site.box[1] + 70 && abs($0.z) < site.box[3] + 70 } }
+            let laid = Tops(scene.chunks.flatMap { (Self.corners(of: $0.mesh) + Self.corners(of: $0.close)).filter(near) })
+            let foot = max(try Self.scene(site).builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink
+            var floors = 0, over: [String] = [], room = Float.infinity
+            for x in stride(from: site.box[0] + 0.13, to: site.box[1], by: 0.7) {
+                for y in stride(from: site.box[2] + 0.17, to: site.box[3], by: 0.7) {
+                    // Level, and nothing solid on it.
+                    let own = body.crossings(x, y).filter { spot in
+                        spot.up && spot.height > 0.1 && !body.holds(x, y, spot.height + 0.1)
+                            && [(Float(0.04), Float(0)), (0, 0.04)].allSatisfy { east, north in
+                                body.crossings(x + east, y + north).contains { $0.up && abs($0.height - spot.height) < 0.001 }
+                            }
+                    }.map(\.height)
+                    guard let floor = own.min() else { continue }
+                    floors += 1
+                    // The scene holds the landmark too: what is its own is no cover.
+                    let whole = body.crossings(x, y).map(\.height)
+                    for height in laid.heights(x, -y).map({ $0 - foot }) where !whole.contains(where: { abs($0 - height) < 0.01 }) {
+                        if height < floor { room = min(room, floor - height) }
+                        if height > floor + 0.005, height < floor + 1.5 { over.append("\(x) \(y): \(height - floor)") }
+                    }
+                }
+            }
+            print("DECISION-2404 \(id): \(floors) spots of its floors, \(room) m or more over what the map draws, \(over.count) covered \(over.prefix(5))")
+            XCTAssertGreaterThan(floors, 200, id)
+            XCTAssertEqual(over.count, 0, "\(id): \(over.prefix(5))")
+            // Nearer than this the two flicker through each other from afar.
+            XCTAssertGreaterThan(room, 0.15, id)
+        }
+    }
+
     /// In a scene as the game builds it no tree or lamp of the map's stands
     /// in any; those round them stay.
     func testNoTreeOrLampOfTheMapsStandsInThem() throws {
         for site in Self.sites {
-            let landmark = site.landmark
-            let (builder, _) = try Self.scene(site)
-            let scene = Map3DScene(world: builder.world, snapshot: nil, skyline: nil, frame: (builder.region, builder.originX, builder.originY),
-                                   baseMap: try Sites.baseMap(site.checks), cityTiles: [], heights: landmark.map == "taiwan" ? try Map3DPlacementAuditLandmarksTests.taiwanHeights.get() : try Self.ground(landmark).heights,
-                                   landCover: nil, lineBands: nil, railways: nil, temples: nil, water: builder.state.water.grid)
+            let landmark = site.landmark, scene = try Self.drawn(site)
             let props = scene.chunks.flatMap(\.props).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }
             let body = Solid(landmark.model(full: true)), standing = props.filter { !body.crossings($0.x, -$0.z).isEmpty }
             print("DECISION-2404 \(landmark.id): \(props.count) props round it, \(standing.count) in it \(standing.prefix(5))")
@@ -444,7 +477,18 @@ final class Map3DDecision2404LandmarksTests: XCTestCase {
         builder.keepLevelledSitesDry(frame: frame, under: snapshot)
         builder.levelGround(under: snapshot)
         builder.fixLevelledSites(frame: frame, under: snapshot)
+        // Without its track a builder draws a landmark whatever runs through it.
+        builder.populateTrackLinesForClearance(snapshot)
         return (builder, frame)
+    }
+
+    /// The scene the game builds round one: the ground, the streets, the parks.
+    private static func drawn(_ site: Site) throws -> Map3DScene {
+        let (builder, _) = try scene(site), overseas = site.landmark.map == "taiwan" ? nil : try ground(site.landmark)
+        return Map3DScene(world: builder.world, snapshot: nil, skyline: nil, frame: (builder.region, builder.originX, builder.originY),
+                          baseMap: try Sites.baseMap(site.checks), cityTiles: [],
+                          heights: try overseas.map(\.heights) ?? Map3DPlacementAuditLandmarksTests.taiwanHeights.get(),
+                          landCover: overseas?.landCover, lineBands: nil, railways: nil, temples: nil, water: builder.state.water.grid)
     }
 
     private static func corners(of mesh: Map3DMesh) -> [[Map3DPoint]] {
