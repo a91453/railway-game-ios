@@ -2516,9 +2516,9 @@ private class FilamentTaipeiController(
     private class RoadLandPart(val entity: Int, val mesh: GpuMesh)
 
     /** The ground of a chunk its roads cut, and from afar its simple ground instead. */
-    private class CutGround(val ground: RoadLand3D.Ground, val near: RoadLandPart, val far: RoadLandPart?) {
-        var level = 0
-        var isFar = false
+    private class CutGround(ground: RoadLand3D.Ground, val near: RoadLandPart, val far: RoadLandPart?) {
+        val swap = RoadLand3D.Swap(ground)
+        val shown: RoadLandPart get() = if (swap.isFar && far != null) far else near
     }
 
     private val roadParts = ArrayList<RoadLandPart>()
@@ -2556,23 +2556,17 @@ private class FilamentTaipeiController(
         )
     }
 
-    private fun roadTriangles(): Int = roadParts.sumOf { it.mesh.triangles } + cutGrounds.sumOf { (if (it.isFar) it.far!! else it.near).mesh.triangles }
+    private fun roadTriangles(): Int = roadParts.sumOf { it.mesh.triangles } + cutGrounds.sumOf { it.shown.mesh.triangles }
 
-    /** Each cut chunk's ground by how far off it is ([Map3DFarGroundEngine]): simple only where the camera is too high to lean. */
+    /** Each cut chunk's ground by how far off it is ([RoadLand3D.Swap]). */
     private fun showCutGrounds() {
         if (cutGrounds.isEmpty()) return
         val eye = eyeSeen ?: return
         for (cut in cutGrounds) {
-            val far = cut.far ?: continue
-            val away = sqrt((eye.x - cut.ground.centreX).pow(2) + eye.y.pow(2) + (eye.z - cut.ground.centreZ).pow(2)).toFloat()
-            cut.level = Map3DFarGroundEngine.level(away, cut.level)
-            val near = cut.near.mesh.triangles * 3
-            val counts = Map3DFarGroundEngine.drawn(cut.level, distance.toFloat(), base = near, ground = near, simple = far.mesh.triangles * 3)
-            val isFar = counts.farGround > 0
-            if (isFar == cut.isFar) continue
-            cut.isFar = isFar
-            scene.addEntity(if (isFar) far.entity else cut.near.entity)
-            scene.remove(if (isFar) cut.near.entity else far.entity)
+            val was = cut.shown
+            if (!cut.swap.step(eye, distance.toFloat(), lensDegrees)) continue
+            scene.addEntity(cut.shown.entity)
+            scene.remove(was.entity)
         }
     }
 

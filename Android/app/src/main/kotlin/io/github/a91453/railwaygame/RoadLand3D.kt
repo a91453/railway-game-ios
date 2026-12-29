@@ -24,6 +24,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.tan
 
 /**
  * Decision 2403: GameCoreC's roads laid in the land as iOS lays its map's. GameCoreC draws each
@@ -47,11 +48,41 @@ internal class RoadLand3D private constructor(
     val avenues: List<Avenue>,
     val lampCount: Int,
     val jointCount: Int,
+    private val cutChunks: Set<ChunkKey>,
 ) {
-    /** A 512 m chunk whose ground is cut: as it is, and simple ([far], `null` where that is no simpler). */
-    class Ground(val key: ChunkKey, val near: PackedMesh3D, val far: PackedMesh3D?) {
-        val centreX: Float get() = (key.column + 0.5f) * CHUNK_SIZE
-        val centreZ: Float get() = (key.row + 0.5f) * CHUNK_SIZE
+    /** A 512 m chunk whose ground is cut: as it is, and simple ([far], `null` where that has no fewer triangles). */
+    class Ground(val key: ChunkKey, val near: PackedMesh3D, val far: PackedMesh3D?)
+
+    /** Which of [ground]'s two is drawn, by how far out it is seen from, as iOS's `Map3DFarDetail` has it. */
+    class Swap(val ground: Ground) {
+        private var level = 0
+        var isFar = false
+            private set
+
+        /**
+         * Whether it changed for a camera at [eye] whose target is [distance] off, through a lens
+         * [lensDegrees] tall: `Map3DFarDetail.distance(minimum:maximum:from:)`, then its levels.
+         */
+        fun step(eye: SpeedSense3D.Eye, distance: Float, lensDegrees: Float): Boolean {
+            val far = ground.far ?: return false
+            val near = ground.near
+            level = Map3DFarGroundEngine.level(seenFrom(eye, distance, lensDegrees), level)
+            val drawn = Map3DFarGroundEngine.drawn(level, distance, base = near.indexCount, ground = near.indexCount, simple = far.indexCount)
+            val was = isFar
+            isFar = drawn.farGround > 0
+            return isFar != was
+        }
+
+        private fun seenFrom(eye: SpeedSense3D.Eye, distance: Float, lensDegrees: Float): Float {
+            val look = Point((eye.targetX - eye.x).toFloat(), (eye.targetY - eye.y).toFloat(), (eye.targetZ - eye.z).toFloat()).normalized ?: return distance
+            val near = ground.near
+            var depth = Float.POSITIVE_INFINITY
+            for (x in floatArrayOf(near.minX, near.maxX)) for (y in floatArrayOf(near.minY, near.maxY)) for (z in floatArrayOf(near.minZ, near.maxZ)) {
+                depth = min(depth, Point((x - eye.x).toFloat(), (y - eye.y).toFloat(), (z - eye.z).toFloat()).dot(look))
+            }
+            val lens = tan(Math.toRadians(lensDegrees / 2.0)) / tan(Map3DFollowEngine.Camera.FIELD_OF_VIEW / 2.0)
+            return max(distance, (depth * lens).toFloat())
+        }
     }
 
     /** A straight road from (ax, az) to (bx, bz), its surface at [heights] over the metres [along] it. */
@@ -68,13 +99,25 @@ internal class RoadLand3D private constructor(
     }
 
     /** One of GameCoreC's: its top's square, and the first of its [BEAM_VERTICES] vertices. */
-    private class Drawn(val ax: Double, val az: Double, val bx: Double, val bz: Double, val half: Double, val top: Int, val side: Int, val first: Int) {
+    private data class Drawn(
+        val ax: Double, val az: Double, val bx: Double, val bz: Double, val half: Double, val ay: Double, val by: Double,
+        val top: Int, val side: Int,
+    ) {
+        /** Not of what it is: elsewhere in the next mesh. */
+        var first = 0
+
         val length = hypot(bx - ax, bz - az)
         val dirX = (bx - ax) / length
         val dirZ = (bz - az) / length
 
         fun x(along: Double, across: Double = 0.0): Double = ax + dirX * along - dirZ * across
         fun z(along: Double, across: Double = 0.0): Double = az + dirZ * along + dirX * across
+
+        /** Whether ([x], [z]) is on it, [room] metres or more in from its edges. */
+        fun holds(x: Double, z: Double, room: Double): Boolean {
+            val along = (x - ax) * dirX + (z - az) * dirZ
+            return along > room && along < length - room && abs((z - az) * dirX - (x - ax) * dirZ) < half - room
+        }
 
         /**
          * The middles of the carriageways it is laid as, metres to its right: as many of the widest
@@ -86,6 +129,9 @@ internal class RoadLand3D private constructor(
             List(count) { if (count == 1) 0.0 else -half + bed + it * (2 * half - 2 * bed) / (count - 1) }
         }
     }
+
+    private fun with(rest: Pair<ByteBuffer, Int>) =
+        RoadLand3D(rest.first, rest.second, grounds, solids, roads, avenues, lampCount, jointCount, cutChunks)
 
     companion object {
         private const val BYTES = Scene3DMeshWriter.STRIDE
@@ -100,6 +146,20 @@ internal class RoadLand3D private constructor(
         /** The bed finds its roads by pieces no longer than this, metres. */
         private const val PIECE = 400.0
 
+        /** Its surface over its bed, metres: over all of the ground [Map3DRoadBedEngine] leaves uncut (`edgeLift + 0.05`). */
+        private const val LIFT = Map3DRoadBedEngine.SIDEWALK_LIFT + 0.05f
+
+        /**
+         * A road lies well as GameCoreC drew it where the ground is no nearer under it than this and no
+         * farther, metres: it draws them 0.28 over the ground at their ends.
+         */
+        private const val NEAREST_GROUND = 0.05
+        private const val FARTHEST_GROUND = 0.75
+        private const val GROUND_STEP = 15.0
+
+        /** Nearer the edge than this a wall is the road's own; farther in it stands in the way, metres. */
+        private const val WALL_ROOM = 0.5
+
         /** How far down a road's sides go where no wall stands, and how far in from them, metres. */
         private const val SIDE = 0.8f
         private const val INSET = 0.02f
@@ -109,6 +169,10 @@ internal class RoadLand3D private constructor(
         private const val END_CREST = 0.08f
         private const val END_STEP = 4.0
 
+        /** Ground nearer than this under a road's surface is cut away, and how closely across it that is looked for, metres. */
+        private const val LEAST_COVER = 0.04f
+        private const val OPENING_STEP = 2.0
+
         /** Smaller pieces of ground than this are not drawn, square metres. */
         private const val LEAST_AREA = 1e-3
 
@@ -116,7 +180,8 @@ internal class RoadLand3D private constructor(
 
         /**
          * [land]'s roads laid in its ground, with [elevated] ones' lamps and joints; `null` with no road,
-         * or a land whose ground cannot be read, and it is then drawn as GameCoreC made it.
+         * roads that all lie well as they are (flat land: a new game's), or a land whose ground cannot be
+         * read, and it is then drawn as GameCoreC made it.
          */
         fun of(land: Scene3DMeshData): RoadLand3D? =
             of(land.vertices, land.vertexCount, land.indices, land.indexCount, land.roadIndexCount, land.elevatedRoads)
@@ -128,9 +193,61 @@ internal class RoadLand3D private constructor(
             val data = vertices.duplicate().order(ByteOrder.nativeOrder())
             val terrain = TerrainHeights3D.of(vertices, vertexCount) ?: return null
             val drawn = if (roadIndexCount > 0) read(data, vertexCount) else emptyList()
-            if (drawn.isEmpty() && elevated.isEmpty()) return null
-            return Layer(data, vertexCount, indices.duplicate().order(ByteOrder.nativeOrder()), indexCount, terrain, drawn, elevated).lay()
+            if (elevated.isEmpty() && drawn.all { liesWell(it, terrain) }) return null
+            val order = indices.duplicate().order(ByteOrder.nativeOrder())
+            val ground = data.duplicate().apply { position(0).limit(TerrainHeights3D.VERTEX_COUNT * BYTES) }
+            val before = last?.takeIf { it.drawn == drawn && it.elevated == elevated && it.ground.duplicate() == ground }
+            if (before != null) return before.land.with(rest(data, order, indexCount, drawn, before.land.cutChunks))
+            val land = Layer(data, order, indexCount, terrain, drawn, elevated).lay()
+            val copy = ByteBuffer.allocateDirect(ground.remaining()).put(ground).apply { flip() }
+            last = Last(copy, drawn, elevated, land)
+            return land
         }
+
+        /**
+         * The last land laid. The land is made anew whenever anything is built on it, mostly with the same
+         * ground and roads, and laying those is what takes long.
+         */
+        @Volatile private var last: Last? = null
+
+        private class Last(val ground: ByteBuffer, val drawn: List<Drawn>, val elevated: List<Road>, val land: RoadLand3D)
+
+        /** The indices but for the [drawn] roads' and those of the ground in the [cut] chunks, and how many. */
+        private fun rest(data: ByteBuffer, indices: ByteBuffer, indexCount: Int, drawn: List<Drawn>, cut: Set<ChunkKey>): Pair<ByteBuffer, Int> {
+            val kept = ByteBuffer.allocateDirect(indexCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
+            for (first in 0 until indexCount - 2 step 3) {
+                val at = indices.getInt(first * Int.SIZE_BYTES)
+                if (drawn.any { at >= it.first && at < it.first + BEAM_VERTICES }) continue
+                if (at < TerrainHeights3D.VERTEX_COUNT && touched(data, indices, first, cut).isNotEmpty()) continue
+                for (index in 0..2) kept.putInt(indices.getInt((first + index) * Int.SIZE_BYTES))
+            }
+            kept.flip()
+            return kept to kept.limit() / Int.SIZE_BYTES
+        }
+
+        /** Which of the [cut] chunks the triangle at index [first] reaches into. */
+        private fun touched(data: ByteBuffer, indices: ByteBuffer, first: Int, cut: Set<ChunkKey>): List<ChunkKey> {
+            if (cut.isEmpty()) return emptyList()
+            var minX = Double.POSITIVE_INFINITY
+            var minZ = Double.POSITIVE_INFINITY
+            var maxX = Double.NEGATIVE_INFINITY
+            var maxZ = Double.NEGATIVE_INFINITY
+            for (corner in 0..2) {
+                val at = indices.getInt((first + corner) * Int.SIZE_BYTES) * BYTES
+                val x = data.getFloat(at).toDouble()
+                val z = data.getFloat(at + 8).toDouble()
+                minX = min(minX, x)
+                minZ = min(minZ, z)
+                maxX = max(maxX, x)
+                maxZ = max(maxZ, z)
+            }
+            val low = chunk(minX, minZ)
+            // A square that ends where a chunk begins is not in it.
+            val high = chunk(maxX - 1e-6, maxZ - 1e-6)
+            return (low.row..high.row).flatMap { row -> (low.column..high.column).map { ChunkKey(it, row) } }.filter { it in cut }
+        }
+
+        private fun chunk(x: Double, z: Double) = ChunkKey(floor(x / CHUNK_SIZE).toInt(), floor(z / CHUNK_SIZE).toInt())
 
         /** The roads in the mesh: a top, all of it `RGVertexSurface.road`, and its two sides after it. */
         private fun read(data: ByteBuffer, vertexCount: Int): List<Drawn> {
@@ -147,16 +264,31 @@ internal class RoadLand3D private constructor(
                 val road = Drawn(
                     middle(0, 1, 0), middle(0, 1, 2), middle(3, 2, 0), middle(3, 2, 2),
                     half = hypot(number(at + 1, 0) - number(at, 0), number(at + 1, 2) - number(at, 2)) / 2,
-                    top = data.getInt(at * BYTES + 20), side = data.getInt((at + 4) * BYTES + 20), first = at,
-                )
+                    ay = middle(0, 1, 1), by = middle(3, 2, 1),
+                    top = data.getInt(at * BYTES + 20), side = data.getInt((at + 4) * BYTES + 20),
+                ).also { it.first = at }
                 if (road.length.isFinite() && road.length > 1 && road.half > 1) roads += road
                 at += BEAM_VERTICES
             }
             return roads
         }
 
-        /** Engine colours are already red in the lowest byte; its textures' layers become the material's surfaces. */
-        internal fun append(mesh: Mesh, to: Scene3DMeshWriter) {
+        /** Whether the ground is just under [road] all along it, on its edges too. Past the land there is none to lie on. */
+        private fun liesWell(road: Drawn, terrain: TerrainHeights3D): Boolean {
+            val steps = max(1, ceil(road.length / GROUND_STEP).toInt())
+            for (step in 0..steps) for (across in listOf(-road.half, 0.0, road.half)) {
+                val along = road.length * step / steps
+                val under = road.ay + (road.by - road.ay) * step / steps - terrain.heightAt(road.x(along, across), road.z(along, across))
+                if (under < NEAREST_GROUND || under > FARTHEST_GROUND) return false
+            }
+            return true
+        }
+
+        /**
+         * Engine colours are already red in the lowest byte; its textures' layers become the material's surfaces.
+         * Without the triangles whose middle is [left out][isLeftOut].
+         */
+        internal fun append(mesh: Mesh, to: Scene3DMeshWriter, isLeftOut: (Double, Double) -> Boolean = { _, _ -> false }) {
             val first = to.vertexCount
             for (v in mesh.vertices) {
                 val surface = when {
@@ -169,18 +301,23 @@ internal class RoadLand3D private constructor(
                 to.vertex(v.x, v.y, v.z, SantaSleighMesh.tangent(v.nx, v.ny, v.nz), v.color.toInt(), v.u, v.v, surface)
             }
             for (at in 0 until mesh.indices.size - 2 step 3) {
-                to.triangle(first + mesh.indices[at].toInt(), first + mesh.indices[at + 1].toInt(), first + mesh.indices[at + 2].toInt())
+                val corners = List(3) { mesh.indices[at + it].toInt() }
+                if (isLeftOut(corners.sumOf { mesh.vertices[it].x.toDouble() } / 3, corners.sumOf { mesh.vertices[it].z.toDouble() } / 3)) continue
+                to.triangle(first + corners[0], first + corners[1], first + corners[2])
             }
         }
     }
 
     /** One laying: the state [of] works on. */
     private class Layer(
-        private val data: ByteBuffer, private val vertexCount: Int, private val indices: ByteBuffer, private val indexCount: Int,
+        private val data: ByteBuffer, private val indices: ByteBuffer, private val indexCount: Int,
         private val terrain: TerrainHeights3D, private val drawn: List<Drawn>, private val elevated: List<Road>,
     ) {
         private val solids = Scene3DMeshWriter()
         private val roads = Scene3DMeshWriter()
+
+        /** Where the ground comes up through a road's surface though not over any of its carriageways' beds. */
+        private val openings = ArrayList<Trenches.TrenchPiece>()
 
         /** The ground, held at the land's edge past it. */
         private fun ground(x: Float, z: Float): Float =
@@ -204,13 +341,18 @@ internal class RoadLand3D private constructor(
             val beds = Map3DRoadBedEngine.Builder(region = WORLD, drawnGround = ::ground)
             beds.roadBed = beds.buildRoadBed(map)
             beds.addRoadBedWalls(all)
-            for (mesh in beds.meshes.values) append(mesh, solids)
+            // Its carriageways are one surface: no wall between two of them, nor across another road.
+            for (mesh in beds.meshes.values) append(mesh, solids) { x, z -> drawn.any { it.holds(x, z, WALL_ROOM) } }
             val avenues = drawn.map { surface(it, beds.roadBed) }
             val lit = decks(map, decks, beds.roadBed)
-            val (kept, grounds) = cut(beds.roadBed.cuts)
+            val cuts = listOf(beds.roadBed.cuts, Trenches.fromCutouts(openings))
+            val chunks = chunks(cuts)
+            val grounds = cut(cuts, chunks)
+            val rest = rest(data, indices, indexCount, drawn, chunks)
             return RoadLand3D(
-                landIndices = kept.first, landIndexCount = kept.second, grounds = grounds,
+                landIndices = rest.first, landIndexCount = rest.second, grounds = grounds,
                 solids = solids.mesh("road_walls"), roads = roads.mesh("roads"), avenues = avenues, lampCount = lit.first, jointCount = lit.second,
+                cutChunks = chunks,
             )
         }
 
@@ -222,7 +364,7 @@ internal class RoadLand3D private constructor(
             fun level(along: Double, across: Double): Float {
                 val x = road.x(along, across)
                 val z = road.z(along, across)
-                return (bed.level(Map3DRoadBedEngine.Point(x, z), way, onDeck = false) ?: ground(x.toFloat(), z.toFloat())) + KIND.lift()
+                return (bed.level(Map3DRoadBedEngine.Point(x, z), way, onDeck = false) ?: ground(x.toFloat(), z.toFloat())) + LIFT
             }
             // Where any of its carriageways' beds turns.
             val turns = sortedSetOf(0.0, road.length)
@@ -252,6 +394,11 @@ internal class RoadLand3D private constructor(
                         corner(station, place), corner(station, place + 1), corner(station + 1, place + 1), corner(station + 1, place),
                         UP, road.top, Scene3DMeshWriter.SURF_ROAD,
                     )
+                    open(road, stations[station], stations[station + 1], places[place], places[place + 1]) { along, across ->
+                        val near = heights[station][place] + (heights[station][place + 1] - heights[station][place]) * across
+                        val far = heights[station + 1][place] + (heights[station + 1][place + 1] - heights[station + 1][place]) * across
+                        near + (far - near) * along
+                    }
                 }
                 for ((place, out) in listOf(0 to right * -1f, places.size - 1 to right)) {
                     solids.quad(
@@ -270,6 +417,24 @@ internal class RoadLand3D private constructor(
             )
         }
 
+        /** An opening for the piece of [road] so many metres along and across it, if the ground comes up to its [surface] (at the shares along and across it). */
+        private fun open(road: Drawn, from: Double, to: Double, left: Double, right: Double, surface: (Float, Float) -> Float) {
+            val steps = max(1, ceil((to - from) / END_STEP).toInt())
+            val lines = max(1, ceil((right - left) / OPENING_STEP).toInt())
+            val isUnder = (0..steps).all { step ->
+                (0..lines).all { line ->
+                    val along = step.toFloat() / steps
+                    val across = line.toFloat() / lines
+                    val x = road.x(from + (to - from) * along, left + (right - left) * across)
+                    val z = road.z(from + (to - from) * along, left + (right - left) * across)
+                    ground(x.toFloat(), z.toFloat()) < surface(along, across) - LEAST_COVER
+                }
+            }
+            if (isUnder) return
+            val ring = listOf(from to left, to to left, to to right, from to right).map { (along, across) -> Map3DRoadBedEngine.Point(road.x(along, across), road.z(along, across)) }
+            openings += Trenches.TrenchPiece(ring, minOf(surface(0f, 0f), surface(1f, 0f), surface(0f, 1f), surface(1f, 1f)) - LIFT, Map3DRoadBedEngine.Vec3(road.dirX.toFloat(), 0f, road.dirZ.toFloat()))
+        }
+
         /** Where the ground is over [road]'s bed at its end [along] it: a face from under the one to over the other. */
         private fun closeEnd(road: Drawn, along: Double, inward: Float, level: (Double, Double) -> Float) {
             val steps = max(1, ceil(2 * road.half / END_STEP).toInt())
@@ -278,7 +443,7 @@ internal class RoadLand3D private constructor(
                 val across = -road.half + 2 * road.half * step / steps
                 val x = road.x(along, across).toFloat()
                 val z = road.z(along, across).toFloat()
-                Triple(Point(x, 0f, z), level(along, road.lanes.minBy { abs(it - across) }) - KIND.lift(), ground(x, z))
+                Triple(Point(x, 0f, z), level(along, road.lanes.minBy { abs(it - across) }) - LIFT, ground(x, z))
             }
             for ((a, b) in feet.zipWithNext()) {
                 if (a.third <= a.second && b.third <= b.second) continue
@@ -311,27 +476,26 @@ internal class RoadLand3D private constructor(
 
         // region The ground
 
-        /** What is left of GameCoreC's indices, and the ground of each chunk [cuts] go through. */
-        private fun cut(cuts: Trenches): Pair<Pair<ByteBuffer, Int>, List<Ground>> {
+        /** The chunks [cuts] go through. */
+        private fun chunks(cuts: List<Trenches>): Set<ChunkKey> {
             val chunks = LinkedHashSet<ChunkKey>()
-            for (piece in cuts.pieces) {
+            for (piece in cuts.flatMap { it.pieces }) {
                 val low = chunk(piece.ring.minOf { it.x }, piece.ring.minOf { it.z })
                 val high = chunk(piece.ring.maxOf { it.x }, piece.ring.maxOf { it.z })
                 for (row in low.row..high.row) for (column in low.column..high.column) chunks += ChunkKey(column, row)
             }
+            return chunks
+        }
+
+        /** The ground of each of the [chunks], which [cuts] go through. */
+        private fun cut(cuts: List<Trenches>, chunks: Set<ChunkKey>): List<Ground> {
             val near = LinkedHashMap<ChunkKey, Scene3DMeshWriter>()
             val watered = HashSet<ChunkKey>()
-            val kept = ByteBuffer.allocateDirect(indexCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
-            val gone = drawn.map { it.first until it.first + BEAM_VERTICES }
-            val ground = TerrainHeights3D.VERTEX_COUNT
-            for (triangle in 0 until indexCount / 3) {
-                val at = IntArray(3) { indices.getInt((triangle * 3 + it) * Int.SIZE_BYTES) }
-                if (gone.any { at[0] in it }) continue
-                val touched = if (at[0] < ground && chunks.isNotEmpty()) touched(at, chunks) else emptyList()
-                if (touched.isEmpty()) {
-                    for (index in at) kept.putInt(index)
-                    continue
-                }
+            for (first in 0 until indexCount - 2 step 3) {
+                if (indices.getInt(first * Int.SIZE_BYTES) >= TerrainHeights3D.VERTEX_COUNT) continue
+                val touched = touched(data, indices, first, chunks)
+                if (touched.isEmpty()) continue
+                val at = IntArray(3) { indices.getInt((first + it) * Int.SIZE_BYTES) }
                 val whole = Face(at)
                 if (whole.isWater) watered += touched
                 var outside = listOf(whole.corners)
@@ -341,42 +505,33 @@ internal class RoadLand3D private constructor(
                     if (Polygons.area(inside) < LEAST_AREA) continue
                     outside = outside.flatMap { Polygons.without(it, box) }
                     var left = listOf(inside)
-                    for (piece in cuts.piecesInBox(inside.minOf { it.x }, inside.minOf { it.z }, inside.maxOf { it.x }, inside.maxOf { it.z })) {
-                        left = left.flatMap { Polygons.without(it, cuts.pieces[piece].ring) }
+                    for (each in cuts) {
+                        for (piece in each.piecesInBox(inside.minOf { it.x }, inside.minOf { it.z }, inside.maxOf { it.x }, inside.maxOf { it.z })) {
+                            left = left.flatMap { Polygons.without(it, each.pieces[piece].ring) }
+                        }
                     }
                     val writer = near.getOrPut(key) { Scene3DMeshWriter() }
                     for (polygon in left) whole.draw(polygon, writer)
                 }
                 for (polygon in outside) whole.draw(polygon, solids)
             }
-            kept.flip()
             val simple = simple(cuts, near.mapValues { it.value.indexCount })
-            val grounds = near.mapNotNull { (key, writer) ->
+            return near.mapNotNull { (key, writer) ->
                 val far = if (key in watered || !isWithinLand(key)) null else simple.mesh(key)?.let(::simpleGround)
-                writer.mesh("ground_cut")?.let { Ground(key, it, far) }
+                // GameCoreC's squares are 120 m, the simple ground's 64 m: only much cut ground has more triangles.
+                writer.mesh("ground_cut")?.let { cut -> Ground(key, cut, far?.takeIf { it.indexCount < cut.indexCount }) }
             }
-            return (kept to kept.limit() / Int.SIZE_BYTES) to grounds
-        }
-
-        private fun touched(at: IntArray, chunks: Set<ChunkKey>): List<ChunkKey> {
-            fun number(axis: Int) = at.map { data.getFloat(it * BYTES + axis * 4).toDouble() }
-            val xs = number(0)
-            val zs = number(2)
-            val low = chunk(xs.min(), zs.min())
-            // A square that ends where a chunk begins is not in it.
-            val high = chunk(xs.max() - 1e-6, zs.max() - 1e-6)
-            return (low.row..high.row).flatMap { row -> (low.column..high.column).map { ChunkKey(it, row) } }.filter { it in chunks }
         }
 
         private fun isWithinLand(key: ChunkKey): Boolean =
             key.column * CHUNK_SIZE >= terrain.minX && (key.column + 1) * CHUNK_SIZE <= terrain.maxX &&
                 key.row * CHUNK_SIZE >= terrain.minZ && (key.row + 1) * CHUNK_SIZE <= terrain.maxZ
 
-        private fun simple(cuts: Trenches, counts: Map<ChunkKey, Int>): Map3DFarGroundEngine.Builder {
+        private fun simple(cuts: List<Trenches>, counts: Map<ChunkKey, Int>): Map3DFarGroundEngine.Builder {
             fun squares(from: Double, to: Double) = ceil(from / SQUARE).toInt() until floor(to / SQUARE).toInt()
             return Map3DFarGroundEngine.Builder(
                 rows = squares(terrain.minZ.toDouble(), terrain.maxZ), columns = squares(terrain.minX.toDouble(), terrain.maxX),
-                indexCounts = counts, cuts = Map3DFarGroundEngine.Cuts(roadBed = cuts),
+                indexCounts = counts, cuts = Map3DFarGroundEngine.Cuts(roadBed = cuts[0], terraces = cuts[1]),
             ) { row, column -> ground((column * SQUARE).toFloat(), (row * SQUARE).toFloat()) }
         }
 
@@ -411,7 +566,10 @@ internal class RoadLand3D private constructor(
             fun draw(polygon: List<Map3DRoadBedEngine.Point>, to: Scene3DMeshWriter) {
                 if (Polygons.area(polygon) < LEAST_AREA) return
                 val first = polygon.map { to.vertex(it.x.toFloat(), height(it), it.z.toFloat(), tangent, colour, it.x.toFloat(), it.z.toFloat(), meta) }.first()
-                for (next in 1 until polygon.size - 1) to.triangle(first, first + next, first + next + 1)
+                for (next in 1 until polygon.size - 1) {
+                    // One as good as a line may turn over as its corners are rounded.
+                    if (abs(cross(polygon[0], polygon[next], polygon[next + 1])) > LEAST_AREA) to.triangle(first, first + next, first + next + 1)
+                }
             }
         }
 
@@ -424,8 +582,6 @@ internal class RoadLand3D private constructor(
             /** Farther than any land goes, metres and world units. */
             val EVERYWHERE = Bounds(-1e6, -1e6, 1e6, 1e6)
             val WORLD = WorldRegion(-6.4e7, -6.4e7, 6.4e7, 6.4e7)
-
-            fun chunk(x: Double, z: Double) = ChunkKey(floor(x / CHUNK_SIZE).toInt(), floor(z / CHUNK_SIZE).toInt())
 
             fun square(key: ChunkKey): List<Map3DRoadBedEngine.Point> {
                 val x = key.column * CHUNK_SIZE.toDouble()
