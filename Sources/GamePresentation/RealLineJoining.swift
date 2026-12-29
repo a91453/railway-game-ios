@@ -67,32 +67,11 @@ extension RealLineLaying {
     /// other line has turned away. `crossed`: the near track's edges, which
     /// the second track crosses. `nil` where a turnout falls within a
     /// junction's reach of a node, or not on the company's track.
-    ///
-    /// Decision 2386: where the turnouts fall on the crossovers past the
-    /// station (Hineno and Izumisano, whose trains turn back there), the
-    /// whole goes on along the drawing by ``throughStep`` at a time to the
-    /// first place both lie clear of a node, `furthest` at most.
     static func throughSplit(
-        traced: WorldPath, near: WorldCoordinate, across: WorldCoordinate, theirs: Set<TrackEdgeID>, end: [WorldVector],
-        shared: Double = throughShared, furthest: Double = throughFurthest, in world: GameWorld
-    ) -> (path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector), crossed: Set<TrackEdgeID>)? {
-        for on in stride(from: 0, through: furthest, by: throughStep) {
-            if let split = throughSplit(traced: traced, near: near, across: across, theirs: theirs, end: end, shared: max(shared, throughShared + on), on: on, in: world) {
-                return split
-            }
-        }
-        return nil
-    }
-
-    static let throughStep = 10 * RealLineAcquisition.metre
-    static let throughFurthest = 240 * RealLineAcquisition.metre
-
-    private static func throughSplit(
-        traced: WorldPath, near: WorldCoordinate, across: WorldCoordinate, theirs: Set<TrackEdgeID>, end: [WorldVector],
-        shared: Double, on: Double, in world: GameWorld
+        traced: WorldPath, near: WorldCoordinate, across: WorldCoordinate, theirs: Set<TrackEdgeID>, end: [WorldVector], in world: GameWorld
     ) -> (path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector), crossed: Set<TrackEdgeID>)? {
         let m = RealLineAcquisition.metre
-        let s0 = throughNear + on, s1 = throughAcross + on, off = throughOffset, ease = throughEase, back = shared + throughBack - throughShared
+        let s0 = throughNear, s1 = throughAcross, off = throughOffset, ease = throughEase, shared = throughShared, back = throughBack
         guard traced.length > back + 60 * m else { return nil }
         let start = WorldVector(near.plan)
         // The side it leaves to: away from the far track.
@@ -102,16 +81,11 @@ extension RealLineLaying {
               first.edge != second.edge
         else { return nil }
         // The near track's edges: those within the stretch whose middle
-        // lies on the drawing; further on, where the drawing may turn away
-        // on a long one, those that begin on it too (a crossover is short).
+        // lies on the drawing.
         let nearEdges = Set(theirs.filter { id in
             guard let geometry = world.trackGeometry(of: id), let middle = geometry.points.dropFirst(geometry.points.count / 2).first else { return false }
-            var points = [WorldVector(middle.plan)]
-            if on > 0, Double(geometry.length) > 150 * m {
-                let lead = Int64(30 * m)
-                points += [lead, geometry.length - lead].map { WorldVector(geometry.location(at: $0).position.plan) }
-            }
-            return points.contains { ($0 - start).length < back + 60 * m && traced.nearest($0).away < 1.5 * m }
+            let point = WorldVector(middle.plan)
+            return (point - start).length < back + 60 * m && traced.nearest(point).away < 1.5 * m
         })
         guard nearEdges.contains(first.edge), !nearEdges.contains(second.edge) else { return nil }
         let out = stride(from: s0 + 12 * m, through: back, by: 10 * m).map { distance -> WorldVector in
@@ -122,20 +96,84 @@ extension RealLineLaying {
         return (path, (first.at, first.way), (second.at, second.way), nearEdges)
     }
 
-    /// Decision 2386: how far along `traced`, a line's drawing past the
-    /// station it leaves the track `theirs` at, the two are still drawn
-    /// within a track's offset more than ``throughOffset`` of each other:
-    /// Nankai's Airport Line lies on the Main Line's drawing for some 850 m
-    /// past Izumisano, and is held beside that line's track as far.
-    static func sharedDrawing(_ traced: WorldPath, theirs: Set<TrackEdgeID>, in world: GameWorld) -> Double {
-        let clear = throughOffset + HighSpeedDemo.trackOffset, step = 10 * RealLineAcquisition.metre
-        let start = traced.point(at: 0)
-        let tracks = theirs.sorted().compactMap { world.trackGeometry(of: $0) }.map { WorldPath($0.points.map { WorldVector($0.plan) }) }
-            .filter { $0.nearest(start).away < RealLineAcquisition.junctionReach * 4 }
-        var along = throughShared
-        while along + step < traced.length, tracks.contains(where: { $0.nearest(traced.point(at: along)).away < clear }) { along += step }
-        return along
+    /// Decision 2386: where on the company's track `theirs` a line drawn on
+    /// it past the station it leaves (Kansai's two airport lines, some 300 m
+    /// past Hineno and 530 m past Izumisano) leaves it to the right: where the
+    /// two drawings part, clear of the crossovers its trains turn back over,
+    /// not at a set distance as ``throughSplit(traced:near:across:theirs:end:in:)``.
+    /// Its first track runs straight on along its drawing (`traced`, from the
+    /// platforms' end `near`) as the near track turns away from under it; its
+    /// second from the far track beside, over the near one on a diamond
+    /// (`crossing`: how far along the way, and the height there). `nil` where
+    /// the two do not part so or a turnout does not fit.
+    static func partingSplit(
+        traced: WorldPath, near: WorldCoordinate, across: WorldCoordinate, theirs: Set<TrackEdgeID>, end: [WorldVector], in world: GameWorld
+    ) -> (path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector), crossed: Set<TrackEdgeID>, crossing: (along: Double, z: Int64))? {
+        let m = RealLineAcquisition.metre, start = WorldVector(near.plan)
+        let side: Double = traced.tangent(at: 0).normal.dot(WorldVector(across.plan) - start) > 0 ? -1 : 1
+        let reach = min(partingReach, traced.length - 200 * m)
+        guard reach > 0 else { return nil }
+        // The tracks the drawing lies on: edges long enough to be the way on
+        // past the station, not a crossover.
+        let tracks = theirs.sorted().compactMap { id -> (id: TrackEdgeID, path: WorldPath)? in
+            guard let geometry = world.trackGeometry(of: id) else { return nil }
+            let path = WorldPath(geometry.points.map { WorldVector($0.plan) })
+            return path.nearest(start).away < reach + path.length ? (id, path) : nil
+        }
+        func away(_ distance: Double) -> Double {
+            let point = traced.point(at: distance)
+            return tracks.map { $0.path.nearest(point).away }.min() ?? .infinity
+        }
+        let step = 5 * m
+        guard let parts = Array(stride(from: 0, through: reach, by: step)).last(where: { away($0) < partingApart }), parts < reach - step else { return nil }
+        // The first's turnout, there or the nearest before it that fits.
+        var first: (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)?, firstAlong = 0.0
+        for back in stride(from: 0.0, through: min(partingTries, parts), by: step) where first == nil {
+            first = onTrack(nearest: traced.point(at: parts - back), among: theirs, in: world)
+            firstAlong = parts - back
+        }
+        guard let first else { return nil }
+        // The track across, and the near one's edges from the turnout on.
+        func lies(_ track: WorldPath, _ offset: Double) -> Bool {
+            [0.0, 0.25, 0.5, 0.75, 1].contains { share in
+                let point = track.point(at: track.length * share), on = traced.nearest(point)
+                guard on.along > firstAlong - track.length, on.along > 0, on.along < parts + partingApart else { return false }
+                return abs((point - traced.point(at: on.along)).dot(traced.tangent(at: on.along).normal) + side * offset) < 1.5 * m
+            }
+        }
+        let nearEdges = Set(tracks.filter { lies($0.path, 0) }.map(\.id)).union([first.edge])
+        let farEdges = Set(tracks.filter { !nearEdges.contains($0.id) && lies($0.path, HighSpeedDemo.trackOffset) }.map(\.id))
+        // The second's turnout, the nearest to the first's from which it
+        // crosses the near track no flatter than a diamond may be laid.
+        for on in stride(from: 0, through: partingTries, by: step) {
+            let along = parts + on, point = traced.point(at: along)
+            let nearest = tracks.filter { farEdges.contains($0.id) }.map { track in track.path.point(at: track.path.nearest(point).along) }
+                .min { ($0 - point).length < ($1 - point).length }
+            guard let nearest, let second = onTrack(nearest: nearest, among: farEdges, in: world) else { continue }
+            let way = second.way.dot(traced.tangent(at: along)) > 0 ? second.way : second.way.reversed
+            for ahead in stride(from: 30 * m, through: 75 * m, by: step) {
+                let onto = traced.point(at: along + ahead) - traced.tangent(at: along + ahead).normal * (side * HighSpeedDemo.trackOffset)
+                let reach = (onto - WorldVector(second.at.plan)).length / 3
+                let curve = TrackCurve.cubic((WorldVector(second.at.plan) + way * reach).plan, (onto - traced.tangent(at: along + ahead) * reach).plan)
+                guard let geometry = TrackGeometry(from: second.at, to: onto.coordinate(z: second.at.z), curve: curve) else { continue }
+                let drawn = WorldPath(geometry.points.map { WorldVector($0.plan) })
+                guard let crossing = nearEdges.sorted().lazy.compactMap({ flatCrossing(of: drawn, with: $0, in: world) }).first,
+                      crossing.along > RealWorldDemo.shortestEdge / 2, crossing.along < drawn.length - 5 * m else { continue }
+                var points = [WorldVector(first.at.plan)]
+                for (point, at) in zip(traced.points, traced.distances) where at > firstAlong + 12 * m { points.append(point) }
+                let path = WorldPath(points + end)
+                return (path, (first.at, first.way), (second.at, second.way), nearEdges, (path.nearest(WorldVector(crossing.at.plan)).along, crossing.at.z))
+            }
+        }
+        return nil
     }
+
+    /// Decision 2386: how far past the station the two drawings are followed,
+    /// how far apart they have parted, and how far short of it a turnout may
+    /// be laid.
+    static let partingReach = 1_200 * RealLineAcquisition.metre
+    static let partingApart = 0.75 * RealLineAcquisition.metre
+    static let partingTries = 100 * RealLineAcquisition.metre
 
     /// Decision 1255: the point of the company's track `among` nearest
     /// `point`, at the track's height, the way the track runs there (as

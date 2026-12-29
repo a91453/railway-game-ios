@@ -233,6 +233,8 @@ internal object RealLineAcquisitionPlanning {
         val path: Geometry.Path, val positions: List<Stations.Position>, val heights: List<Stations.Height>,
         val grade: Double, val crossings: List<Geometry.Level>, val gentler: List<Geometry.GradeLimit>, val startHeight: Long? = null,
         val tied: Double? = null, val held: List<ClosedRange<Double>> = emptyList(),
+        /** Decision 2386: [Laying.Details.parting]. */
+        val parting: Pair<Double, Long>? = null,
     )
 
     /** Projected data from real railway traces, terrain and timetable resources. */
@@ -294,6 +296,7 @@ internal object RealLineAcquisitionPlanning {
             val high = minOf(path.length, crossing.along + 9 * Engine.METRE)
             levels += Ground.Level(low..high, crossing.from, crossing.to)
         }
+        request.parting?.let { (at, height) -> levels += Ground.Level(at..at + Laying.PARTING_LEVEL, height.toDouble(), height.toDouble()) }
         request.startHeight?.let { levels += Ground.Level(0.0..0.0, it.toDouble()) }
         seamEnd?.let { levels += Ground.Level(path.length..path.length, it.toDouble()) }
         request.tied?.let {
@@ -353,9 +356,10 @@ internal object RealLineAcquisitionPlanning {
         val daimotsu = line.id == "hanshin:HSN"
         val tail = listOf(drawing.path.points.last())
         val split = if (right && !daimotsu && leaving != null) {
-            Joining.throughSplit(traced.demo(), leaving.node, leaving.across.node, theirs,
-                tail.map { Demo.WorldVector(it) }, world,
-                if (line.id == "nankai:NKA") Joining.sharedDrawing(traced.demo(), theirs, world) else Joining.THROUGH_SHARED) ?: return null
+            val last = tail.map { Demo.WorldVector(it) }
+            // Decision 2386: Kansai's airport lines where the drawings part.
+            (if (line.partsFromItsDrawing) Joining.partingSplit(traced.demo(), leaving.node, leaving.across.node, theirs, last, world)
+            else Joining.throughSplit(traced.demo(), leaving.node, leaving.across.node, theirs, last, world)) ?: return null
         } else null
         val at = end?.node ?: if (right) requireNotNull(leaving).node else requireNotNull(leaving).across.node
         val way = end?.way ?: if (right) requireNotNull(leaving).way else requireNotNull(leaving).across.way
@@ -371,7 +375,7 @@ internal object RealLineAcquisitionPlanning {
         val across = split?.second ?: if (right && leaving != null) Joining.Turnout(leaving.across.node, leaving.across.way) else null
         val edges = split?.crossed ?: setOfNotNull(leaving?.onward)
         val details = Laying.Details(join = Geometry.Node(node.plan, direction, node.z),
-            inbound = split?.second?.at ?: inbound, split = split != null, crossing = crossing?.let { it.along to it.at },
+            inbound = split?.second?.at ?: inbound, split = split != null, crossing = crossing?.let { it.along to it.at }, parting = split?.crossing,
             fromAcross = across?.let { start -> { piece -> crossingPiece(piece, start, edges, world) } })
         val station = end?.station ?: requireNotNull(leaving).station
         val before = full.take(stop).map { n ->
@@ -495,7 +499,8 @@ internal object RealLineAcquisitionPlanning {
                 passes = run.passes.map { order.indexOf(it) }))
         })
         val input = Stations.LayoutInput(service, data, world.realCarLengths, world.blockSections,
-            timetable.calls.any { it.run.passes.isNotEmpty() }, joined = options.joining, legs = Stations.trackLegs(service))
+            timetable.calls.any { it.run.passes.isNotEmpty() }, joined = options.joining, legs = Stations.trackLegs(service),
+            noRoomAt = line.roomForAirportLine?.takeIf { (lines, _) -> world.acquisitions.any { it.realLine in lines } }?.second)
         val zigzag = if (line.id != "afr:AFR_ALISHAN") null else {
             if (data.any { it.tracks > 2 }) return null
             val turns = line.stops.indices.filter { it in 1 until line.stops.lastIndex &&
@@ -717,7 +722,7 @@ internal object RealLineAcquisitionPlanning {
             listOfNotNull(t.marks.first()..t.marks.last(), t.second?.reach)
         }
         fun profile(grade: Double, gentler: List<Geometry.GradeLimit>) = d.rise(
-            ProfileRequest(path, positions, heights, grade, crossings, gentler, held = held),
+            ProfileRequest(path, positions, heights, grade, crossings, gentler, held = held, parting = d.details.parting),
         )
         fun choose() = line.risingGrades.firstNotNullOfOrNull { grade -> profile(grade, emptyList())?.let { grade to it } }
         var selected = choose() ?: return@laidOffer failure(Problem.GRADE)

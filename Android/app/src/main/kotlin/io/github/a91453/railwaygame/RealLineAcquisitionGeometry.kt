@@ -931,7 +931,7 @@ internal object RealLineAcquisitionGeometry {
         val distance = (traced.point(0.0) - start).length
         val way = join.direction
         fun tail(d: Double) = traced.points.filterIndexed { i, _ -> traced.distances[i] > d }
-        if (daimotsu || (join.stop == 0 && distance > 20 * METRE)) {
+        if (daimotsu || (join.stop == 0 && join.split == null && distance > 20 * METRE)) {
             val p = if (daimotsu) start else start + way * lead
             val reach = if (daimotsu) 235 * METRE else maxOf(lead * 4, distance * 14)
             val rejoin = minOf(traced.length - 60 * METRE, reach)

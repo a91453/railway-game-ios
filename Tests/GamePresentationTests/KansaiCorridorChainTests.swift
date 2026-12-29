@@ -71,17 +71,40 @@ final class KansaiCorridorChainTests: XCTestCase {
         return (stations.count, own)
     }
 
-    /// ① With the Hanwa Line owned Haruka runs on it: one Hineno, no
-    /// platforms of its own there, and no track of its own beside the Hanwa
-    /// Line between Tennoji and Hineno but the way up at Tennoji.
+    /// ① With the Hanwa Line owned Haruka runs on it: one Hineno, and no
+    /// track of its own beside the Hanwa Line between Tennoji and Hineno but
+    /// the way up at Tennoji. With the Kansai Airport Line on it too, the
+    /// three share Hineno's platforms and the airport's; without, or with an
+    /// airport line that stands apart from the Hanwa Line (bought before it),
+    /// Haruka leaves short of Hineno for two of its own beside the others.
     func testHarukaRunsOnTheHanwaLine() throws {
-        for order in [["jrwest:R", "jrwest:HRK"], ["jrwest:R", "jrwest:S", "jrwest:HRK"], ["nankai:NK", "jrwest:S", "jrwest:R", "jrwest:HRK"]] {
+        for (order, shares) in [
+            (["jrwest:R", "jrwest:HRK"], false), (["jrwest:R", "jrwest:S", "jrwest:HRK"], true),
+            (["nankai:NK", "jrwest:S", "jrwest:R", "jrwest:HRK"], false),
+        ] {
             let world = try Self.bought(order).world, label = "\(order)"
             let hineno = try Self.platforms("日根野", in: world)
             XCTAssertEqual(hineno.stations, 1, label)
-            XCTAssertNil(hineno.own["jrwest:HRK"], "\(label): \(hineno.own)")
+            XCTAssertEqual(hineno.own["jrwest:HRK"], shares ? nil : 2, "\(label): \(hineno.own)")
+            if shares {
+                XCTAssertEqual(hineno.own, ["jrwest:R": 4], label)
+                XCTAssertEqual(try Self.platforms("關西機場", in: world).own, ["jrwest:S": 2], label)
+            }
             let ends = [try Self.real("天王寺", "jrwest:R", in: world), try Self.real("日根野", "jrwest:R", in: world)]
             XCTAssertEqual(try Self.beside("jrwest:HRK", "jrwest:R", in: world, outside: ends, clear: 1_600), 0, label)
+            for id in order { try Self.checkRuns(id, in: world, label) }
+        }
+    }
+
+    /// The Kansai Airport Line leaves the Hanwa Line's own track past
+    /// Hineno, on Nankai's bridge or not: no platforms of its own there.
+    func testTheKansaiAirportLineLeavesTheHanwaLineAtHineno() throws {
+        for order in [["jrwest:R", "jrwest:S"], ["nankai:NK", "nankai:NKA", "jrwest:R", "jrwest:S", "jrwest:HRK"]] {
+            let world = try Self.bought(order).world, label = "\(order)"
+            XCTAssertEqual(world.acquisition(of: "jrwest:S")?.track.map { !$0.isEmpty }, true, label)
+            XCTAssertNil(try Self.platforms("日根野", in: world).own["jrwest:S"], label)
+            let at = [try Self.real("日根野", "jrwest:R", in: world)]
+            XCTAssertEqual(try Self.beside("jrwest:S", "jrwest:R", in: world, outside: at, clear: 1_000), 0, label)
             for id in order { try Self.checkRuns(id, in: world, label) }
         }
     }

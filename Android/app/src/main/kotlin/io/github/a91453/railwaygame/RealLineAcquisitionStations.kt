@@ -111,7 +111,14 @@ internal object RealLineAcquisitionStations {
         val line: RealBranchLine, val stations: List<Data>, val real: Boolean, val blockSections: Boolean,
         val hasExpresses: Boolean, val joined: Boolean = false, val crossing: Double? = null,
         val legs: List<Int> = emptyList(), val shortOf: Set<Int> = emptySet(), val sanyoAfterTokaido: Boolean = false,
+        /**
+         * Decision 2386: the station it is laid at without the loops its airport line stands on: that line, bought before
+         * it, has platforms and a way out of its own there (iOS `hasNoRoomForAirportLine(_:at:)`).
+         */
+        val noRoomAt: String? = null,
     ) {
+        /** Its crossovers at Izumisano are the Airport Line's (decision 2386). */
+        val turnsBackBetween get() = line.turnsBackBetween && (line.id != "nankai:NK" || noRoomAt == null)
         private val double = if (legs.isEmpty()) line.isDoubleTrack else legs.any { it >= 2 }
         private val names = line.stops
         private val half = line.platformLength(real) / 2.0
@@ -195,7 +202,7 @@ internal object RealLineAcquisitionStations {
             stations[i].throat?.attached?.let { return it }
             val second = between(i)
             if (second) {
-                Engine.realLoops(line.system, line.network, names[i], false)?.let { return it }
+                if (names[i] != noRoomAt) Engine.realLoops(line.system, line.network, names[i], false)?.let { return it }
                 if (hasExpresses && names[i] in line.overtakeStations) {
                     return listOf(Loop(layout.loopOffset, 1), Loop(-layout.loopOffset, 1, true))
                 }
@@ -225,7 +232,7 @@ internal object RealLineAcquisitionStations {
             val points = stations.map { data ->
                 data.folded?.let { Engine.Station(it, 0.0) } ?: path.nearest(data.point).let { Engine.Station(it.along, it.away) }
             }
-            if (points.any { it.away > 150 * METRE } || points.zipWithNext().any { it.first.along >= it.second.along }) return null
+            if (points.drop(if (joined && line.partsFromItsDrawing) 1 else 0).any { it.away > 150 * METRE } || points.zipWithNext().any { it.first.along >= it.second.along }) return null
             val ends = stations.mapIndexed { i, data ->
                 val pair = data.realEnds ?: return@mapIndexed null
                 if (!align || (joined && i == 0) || data.folded != null) return@mapIndexed null
@@ -253,7 +260,7 @@ internal object RealLineAcquisitionStations {
                 }
                 val clearances = (0 until names.lastIndex).map { i ->
                     val needsRamp = double && (i == 0 || i + 1 == names.lastIndex || between(i) != between(i + 1) ||
-                        line.turnsBackBetween || stations[i].island || stations[i + 1].island)
+                        turnsBackBetween || stations[i].island || stations[i + 1].island)
                     2 * GAP + if (needsRamp) ramp else 0.0
                 }
                 Engine.clampedPlatformLengths(along, path.length, base, target, levels, names.indices.map(::open), joined, clearances, ::stationLayout)

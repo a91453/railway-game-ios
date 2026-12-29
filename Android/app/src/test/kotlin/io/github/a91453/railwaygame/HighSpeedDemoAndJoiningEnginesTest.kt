@@ -477,14 +477,9 @@ class HighSpeedDemoAndJoiningEnginesTest {
                     strides(turned, 320.0).map { along.point(it) } +
                         (1..8).map { k -> along.point(turned) + bend * (k.toDouble() * 900) + bend.normal * (side * (k * k).toDouble() * 160) },
                 )
-                // Decision 2386 moves on past crossovers; where it has no need to, or may not, it is as it was.
                 val split = RealLineJoiningEngine.throughSplit(
-                    traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world, furthest = 0.0,
+                    traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world,
                 )
-                if (split != null) {
-                    val free = RealLineJoiningEngine.throughSplit(traced, if (left) a else b, if (left) b else a, track, listOf(WorldVector(5.0, 5.0)), world)
-                    assertEquals(split.path.points, free?.path?.points)
-                }
                 say(
                     "split",
                     split?.let {

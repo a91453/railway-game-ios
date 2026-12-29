@@ -295,7 +295,7 @@ internal object RealLineAcquisitionLaying {
         val yards = connections.sites?.let {
             turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced)
         }.orEmpty()
-        if (line.turnsBackBetween && seconds.isNotEmpty()) {
+        if (input.turnsBackBetween && seconds.isNotEmpty()) {
             val stops = (turning + line.othersTurnBackAt).map { line.stops.indexOf(it) }.filter { it in 1 until spans.lastIndex }.sorted()
             for (i in stops) {
                 val span = spans[i]
@@ -586,7 +586,8 @@ internal object RealLineAcquisitionLaying {
         val forced = listOf(0.0, path.length) + positions.flatMap { it.forced } + junctions.forced + extra
         val close = positions.flatMap { p -> p.loops.map { it.range } } + details.besideFolds
         val marks = forced + details.folds.flatMap { listOf(it.turnout, it.tail, it.onward) } +
-            listOfNotNull(details.crossing?.first, details.corridor?.from, details.corridor?.to)
+            listOfNotNull(details.crossing?.first, details.corridor?.from, details.corridor?.to) +
+            details.parting?.let { listOf(it.first, it.first + PARTING_LEVEL) }.orEmpty()
         fun mainPlan(profile: Geometry.Rise) = Geometry.trackPlan(path, marks, positions.map { it.zone }, close, profile, details.join, folds = details.folds)
         fun parallel(main: Geometry.TrackPlan) = junctions.seconds.mapIndexed { i, second ->
             secondPlan(main, second, junctions.islands, i == 0 && leavesThrough)
@@ -725,10 +726,15 @@ internal object RealLineAcquisitionLaying {
         return Tracks(pieces, platforms)
     }
 
+    /** Decision 2386: how far on it is held at that height, till its second track lies beside its first. */
+    const val PARTING_LEVEL = 30 * METRE
+
     data class Details(
         val folds: List<Geometry.Fold> = emptyList(), val besideFolds: List<ClosedRange<Double>> = emptyList(),
         val join: Geometry.Node? = null, val inbound: WorldCoordinate? = null, val split: Boolean = false,
         val crossing: Pair<Double, WorldCoordinate>? = null,
+        /** Decision 2386: where its second track crosses the other line's near one on the way out, and the height there. */
+        val parting: Pair<Double, Long>? = null,
         val fromAcross: ((Build.Piece) -> Pair<Build.Piece, Int>?)? = null,
         val extras: List<Build.Piece> = emptyList(), val corridor: Corridor? = null,
     ) {

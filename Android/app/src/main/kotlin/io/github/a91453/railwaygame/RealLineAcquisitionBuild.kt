@@ -311,7 +311,13 @@ internal object RealLineAcquisitionBuild {
             return Routes.forLine(
                 plan.realLine, platforms, stations.size, plan.ring == true, runs, joined, kokura,
                 env.corridorPlatforms(world, plan, stations),
-            )
+            ) { to ->
+                if (plan.pieces.none { it.gaps != null }) return@forLine emptyList()
+                val hosts = RealLineJoiningEngine.SharedCorridorSpec.declaredOf(plan.realLine).mapNotNull { spec ->
+                    world.acquisitions.firstOrNull { it.realLine == spec.host }?.line?.let { GameWorldEngine.line(world, LineID(it)) }
+                }
+                RealLineJoiningEngine.routesOnHosts(hosts, to, stations.reversed(), runs, world)
+            }
         }
 
         fun buildDepots(line: LineID): List<StationID> {

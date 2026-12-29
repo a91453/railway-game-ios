@@ -77,6 +77,18 @@ internal object RealLineAcquisitionEngine {
         val paysForFirstStop = isUrban && after == null && !leavesALine
         val leavesAt = if (after == null) null else junctions[id]
         val leavesToTheRight = id == "kumamotocity:B" || id == "jrwest:S" || id == "nankai:NKA" || id == "hanshin:HSN"
+        /** Decision 2386: whether it leaves that track where the two lines' drawings part ([RealLineJoiningEngine.partingSplit]). */
+        val partsFromItsDrawing = id == "jrwest:S" || id == "nankai:NKA"
+
+        /**
+         * Decision 2386: the station on whose loops past an island the airport line that turns off this one stands, and
+         * the lines on that side that leave no room for them where they are the company's before it.
+         */
+        val roomForAirportLine = when (id) {
+            "nankai:NK" -> listOf("nankai:NKA") to "泉佐野"
+            "jrwest:R" -> listOf("jrwest:S", "jrwest:HRK") to "日根野"
+            else -> null
+        }
         val overtakeStations = overtakes[id].orEmpty()
         val othersTurnBackAt = when (id) {
             "sanyoshinkansen:SY" -> if (endsAt == null) listOf("小倉") else emptyList()

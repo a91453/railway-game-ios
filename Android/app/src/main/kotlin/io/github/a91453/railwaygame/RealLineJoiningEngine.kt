@@ -61,12 +61,10 @@ internal object RealLineJoiningEngine {
     const val THROUGH_SHARED = 211 * METRE
     const val THROUGH_BACK = 280 * METRE
 
-    /** Decision 2386: how far on along the drawing [throughSplit] tries its turnouts at a time, and at most. */
-    const val THROUGH_STEP = 10 * METRE
-    const val THROUGH_FURTHEST = 240 * METRE
-
-    /** Decision 2386: how near the station a track may start and still be one the drawing runs beside ([sharedDrawing]). */
-    const val DRAWING_REACH = 1_800 * METRE
+    /** Decision 2386: how far past the station [partingSplit] follows the two drawings, how far apart they have parted, and how far on it tries its turnouts. */
+    const val PARTING_REACH = 1_200 * METRE
+    const val PARTING_APART = 0.75 * METRE
+    const val PARTING_TRIES = 100 * METRE
 
     /** Decisions 1032, 1279: how far from its station the track run on past its platforms may end (`continuingReach`). */
     const val CONTINUING_REACH = 1_000 * METRE
@@ -300,17 +298,14 @@ internal object RealLineJoiningEngine {
         val second: Turnout,
         /** The near track's edges, which the second track crosses. */
         val crossed: Set<TrackEdgeID>,
+        /** Decision 2386: how far along [path] the second track crosses the near one, and the height there. */
+        val crossing: Pair<Double, Long>? = null,
     )
 
     /**
      * Decision 1255: where on the company's track [theirs] a line leaving it
      * to the right leaves it, past the station whose platform tracks end at
-     * [near] and [across] (`throughSplit(traced:near:across:theirs:end:shared:in:)`),
-     * held off the drawing as far as [shared] along it (decision 2386).
-     *
-     * Decision 2386: where the turnouts fall on the crossovers past the
-     * station, the whole goes on along the drawing by [THROUGH_STEP] at a
-     * time to the first place both lie clear of a node, [furthest] at most.
+     * [near] and [across] (`throughSplit(traced:near:across:theirs:end:in:)`).
      */
     fun throughSplit(
         traced: WorldPath,
@@ -319,83 +314,123 @@ internal object RealLineJoiningEngine {
         theirs: Set<TrackEdgeID>,
         end: List<WorldVector>,
         world: GameWorldEngine.GameWorld,
-        shared: Double = THROUGH_SHARED,
-        furthest: Double = THROUGH_FURTHEST,
     ): ThroughSplit? {
-        var on = 0.0
-        while (on <= furthest) {
-            throughSplitOn(on, traced, near, across, theirs, end, world, max(shared, THROUGH_SHARED + on))?.let { return it }
-            on += THROUGH_STEP
+        if (traced.length <= THROUGH_BACK + 60 * METRE) return null
+        val start = WorldVector(near.plan)
+        // The side it leaves to: away from the far track.
+        val side = if (traced.tangent(0.0).normal.dot(WorldVector(across.plan) - start) > 0) -1.0 else 1.0
+        val first = onTrack(traced.point(THROUGH_NEAR), theirs, world) ?: return null
+        val second = onTrack(
+            traced.point(THROUGH_ACROSS) - traced.tangent(THROUGH_ACROSS).normal * (side * TRACK_OFFSET), theirs, world,
+        ) ?: return null
+        if (first.edge == second.edge) return null
+        // The near track's edges: those within the stretch whose middle lies on the drawing.
+        val nearEdges = theirs.filterTo(HashSet()) { id ->
+            val points = geometry(world, id)?.points ?: return@filterTo false
+            val middle = points.getOrNull(points.size / 2) ?: return@filterTo false
+            val point = WorldVector(middle.plan)
+            (point - start).length < THROUGH_BACK + 60 * METRE && traced.nearest(point).away < 1.5 * METRE
         }
-        return null
+        if (first.edge !in nearEdges || second.edge in nearEdges) return null
+        val points = arrayListOf(WorldVector(first.at.plan))
+        val from = THROUGH_NEAR + 12 * METRE
+        var count = 0
+        while (from + count * (10 * METRE) <= THROUGH_BACK) {
+            val distance = from + count * (10 * METRE)
+            val share = when {
+                distance < THROUGH_NEAR + THROUGH_EASE -> (distance - THROUGH_NEAR) / THROUGH_EASE
+                distance <= THROUGH_SHARED -> 1.0
+                else -> max(0.0, (THROUGH_BACK - distance) / (THROUGH_BACK - THROUGH_SHARED))
+            }
+            points += traced.point(distance) + traced.tangent(distance).normal * (side * THROUGH_OFFSET * share)
+            count += 1
+        }
+        for (index in traced.points.indices) if (traced.distances[index] > THROUGH_BACK) points += traced.points[index]
+        return ThroughSplit(WorldPath(points + end), Turnout(first.at, first.way), Turnout(second.at, second.way), nearEdges)
     }
 
-    private fun throughSplitOn(
-        on: Double,
+    /**
+     * Decision 2386: where on the company's track [theirs] a line drawn on it
+     * past the station it leaves (Kansai's two airport lines) leaves it to the
+     * right: where the two drawings part, clear of the crossovers its trains
+     * turn back over, not at a set distance as [throughSplit]. Its first track
+     * runs straight on along its drawing [traced] as the near track turns away
+     * from under it; its second from the far track beside, over the near one on
+     * a diamond (`partingSplit(traced:near:across:theirs:end:in:)`).
+     */
+    fun partingSplit(
         traced: WorldPath,
         near: WorldCoordinate,
         across: WorldCoordinate,
         theirs: Set<TrackEdgeID>,
         end: List<WorldVector>,
         world: GameWorldEngine.GameWorld,
-        shared: Double,
     ): ThroughSplit? {
-        val s0 = THROUGH_NEAR + on
-        val s1 = THROUGH_ACROSS + on
-        val back = shared + THROUGH_BACK - THROUGH_SHARED
-        if (traced.length <= back + 60 * METRE) return null
         val start = WorldVector(near.plan)
-        // The side it leaves to: away from the far track.
         val side = if (traced.tangent(0.0).normal.dot(WorldVector(across.plan) - start) > 0) -1.0 else 1.0
-        val first = onTrack(traced.point(s0), theirs, world) ?: return null
-        val second = onTrack(
-            traced.point(s1) - traced.tangent(s1).normal * (side * TRACK_OFFSET), theirs, world,
-        ) ?: return null
-        if (first.edge == second.edge) return null
-        // The near track's edges: those within the stretch whose middle lies on the drawing; further on, where the
-        // drawing may turn away on a long one, those that begin on it too (a crossover is short).
-        val nearEdges = theirs.filterTo(HashSet()) { id ->
-            val shape = geometry(world, id) ?: return@filterTo false
-            val middle = shape.points.getOrNull(shape.points.size / 2) ?: return@filterTo false
-            val points = arrayListOf(WorldVector(middle.plan))
-            if (on > 0 && shape.length > 150 * METRE) {
-                val lead = (30 * METRE).toLong()
-                for (at in listOf(lead, shape.length - lead)) points += WorldVector(shape.location(at).position.plan)
-            }
-            points.any { (it - start).length < back + 60 * METRE && traced.nearest(it).away < 1.5 * METRE }
+        val reach = min(PARTING_REACH, traced.length - 200 * METRE)
+        if (reach <= 0) return null
+        val tracks = theirs.sorted().mapNotNull { id ->
+            val path = WorldPath((geometry(world, id) ?: return@mapNotNull null).points.map { WorldVector(it.plan) })
+            if (path.nearest(start).away < reach + path.length) id to path else null
         }
-        if (first.edge !in nearEdges || second.edge in nearEdges) return null
-        val points = arrayListOf(WorldVector(first.at.plan))
-        val from = s0 + 12 * METRE
+        val step = 5 * METRE
+        var parts = -1.0
         var count = 0
-        while (from + count * (10 * METRE) <= back) {
-            val distance = from + count * (10 * METRE)
-            val share = when {
-                distance < s0 + THROUGH_EASE -> (distance - s0) / THROUGH_EASE
-                distance <= shared -> 1.0
-                else -> max(0.0, (back - distance) / (back - shared))
-            }
-            points += traced.point(distance) + traced.tangent(distance).normal * (side * THROUGH_OFFSET * share)
+        while (count * step <= reach) {
+            val point = traced.point(count * step)
+            if (tracks.any { it.second.nearest(point).away < PARTING_APART }) parts = count * step
             count += 1
         }
-        for (index in traced.points.indices) if (traced.distances[index] > back) points += traced.points[index]
-        return ThroughSplit(WorldPath(points + end), Turnout(first.at, first.way), Turnout(second.at, second.way), nearEdges)
-    }
-
-    /**
-     * Decision 2386: how far along [traced], a line's drawing past the station
-     * it leaves the track [theirs] at, the two are still drawn within a track's
-     * offset more than [THROUGH_OFFSET] of each other (`sharedDrawing(_:theirs:in:)`).
-     */
-    fun sharedDrawing(traced: WorldPath, theirs: Set<TrackEdgeID>, world: GameWorldEngine.GameWorld): Double {
-        val clear = THROUGH_OFFSET + TRACK_OFFSET
-        val step = 10 * METRE
-        val start = traced.point(0.0)
-        val tracks = theirs.sorted().mapNotNull { geometry(world, it) }.map { shape -> WorldPath(shape.points.map { WorldVector(it.plan) }) }
-            .filter { it.nearest(start).away < DRAWING_REACH }
-        var along = THROUGH_SHARED
-        while (along + step < traced.length && tracks.any { it.nearest(traced.point(along)).away < clear }) along += step
-        return along
+        if (parts < 0 || parts >= reach - step) return null
+        // The first's turnout, there or the nearest before it that fits.
+        var turnout: TrackPoint? = null
+        var firstAlong = 0.0
+        count = 0
+        while (turnout == null && count * step <= min(PARTING_TRIES, parts)) {
+            firstAlong = parts - count * step
+            turnout = onTrack(traced.point(firstAlong), theirs, world)
+            count += 1
+        }
+        val first = turnout ?: return null
+        // The track across, and the near one's edges from the turnout on.
+        fun lies(track: WorldPath, offset: Double) = listOf(0.0, 0.25, 0.5, 0.75, 1.0).any { share ->
+            val point = track.point(track.length * share)
+            val on = traced.nearest(point)
+            on.along > firstAlong - track.length && on.along > 0 && on.along < parts + PARTING_APART &&
+                abs((point - traced.point(on.along)).dot(traced.tangent(on.along).normal) + side * offset) < 1.5 * METRE
+        }
+        val nearEdges = tracks.filter { lies(it.second, 0.0) }.mapTo(HashSet()) { it.first }
+        nearEdges += first.edge
+        val far = tracks.filter { it.first !in nearEdges && lies(it.second, TRACK_OFFSET) }
+        val farEdges = far.mapTo(HashSet()) { it.first }
+        // The second's turnout, the nearest to the first's from which it crosses the near track no flatter than a diamond may be laid.
+        count = 0
+        while (count * step <= PARTING_TRIES) {
+            val along = parts + count * step
+            count += 1
+            val point = traced.point(along)
+            val nearest = far.map { (_, track) -> track.point(track.nearest(point).along) }.minByOrNull { (it - point).length } ?: continue
+            val second = onTrack(nearest, farEdges, world) ?: continue
+            val way = if (second.way.dot(traced.tangent(along)) > 0) second.way else second.way.reversed
+            val from = WorldVector(second.at.plan)
+            for (metres in 30..75 step 5) {
+                val ahead = metres * METRE
+                val onto = traced.point(along + ahead) - traced.tangent(along + ahead).normal * (side * TRACK_OFFSET)
+                val handle = (onto - from).length / 3
+                val curve = TrackClearanceCurve.Cubic((from + way * handle).plan, (onto - traced.tangent(along + ahead) * handle).plan)
+                val shape = TrackGeometry.of(second.at, onto.coordinate(second.at.z), curve) ?: continue
+                val drawn = WorldPath(shape.points.map { WorldVector(it.plan) })
+                val crossing = nearEdges.sorted().firstNotNullOfOrNull { flatCrossing(drawn, it, world) } ?: continue
+                if (crossing.along <= HighSpeedDemoEngine.SHORTEST_EDGE / 2 || crossing.along >= drawn.length - 5 * METRE) continue
+                val points = arrayListOf(WorldVector(first.at.plan))
+                for (index in traced.points.indices) if (traced.distances[index] > firstAlong + 12 * METRE) points += traced.points[index]
+                val path = WorldPath(points + end)
+                return ThroughSplit(path, Turnout(first.at, first.way), Turnout(second.at, second.way), nearEdges,
+                    path.nearest(WorldVector(crossing.at.plan)).along to crossing.at.z)
+            }
+        }
+        return null
     }
 
     /** A point of the company's track, the way it runs there, and its edge. */
@@ -669,6 +704,42 @@ internal object RealLineJoiningEngine {
 
     private const val HANSHIN_MAIN = "hanshin:HS"
     private const val HANSHIN_NAMBA = "hanshin:HSN"
+
+    /**
+     * Decision 2386: the legs of a line calling at [stops] into its stop [to],
+     * which stands on the platforms of the first of [hosts] that calls there:
+     * each way at the platform the host's trains take coming in most nearly the
+     * same way, with the ones it lists after it
+     * (`routesOnHosts(_:to:stops:runs:in:)`).
+     */
+    fun routesOnHosts(
+        hosts: List<GameWorldEngine.ServiceLine>,
+        to: Int,
+        stops: List<StationID>,
+        runs: List<LineRunsEngine.LineRun>,
+        world: GameWorldEngine.GameWorld,
+    ): List<LineRoutePreference> {
+        val here = stops.getOrNull(to)?.let { GameWorldEngine.station(world, it) }?.let { WorldVector(it.point) } ?: return emptyList()
+        val host = hosts.firstOrNull { stops[to] in it.stops } ?: return emptyList()
+        val at = host.stops.indexOf(stops[to])
+        fun way(other: StationID): WorldVector? {
+            val there = GameWorldEngine.station(world, other)?.let { WorldVector(it.point) } ?: return null
+            return if ((here - there).length > 0) (here - there).unit else null
+        }
+        val legs = host.routePreferences.filter { it.to == at && it.from in host.stops.indices }
+            .mapNotNull { leg -> way(host.stops[leg.from])?.let { leg to it } }
+        val sources = sortedSetOf(to - 1, to + 1)
+        for (run in runs) {
+            if (run.from == to || to in run.passes || min(run.from, run.to) > to || max(run.from, run.to) < to) continue
+            val back = if (run.to >= run.from) to - 1 downTo run.from else to + 1..run.from
+            back.firstOrNull { it !in run.passes }?.let(sources::add)
+        }
+        return sources.filter { it in stops.indices }.mapNotNull { from ->
+            val mine = way(stops[from]) ?: return@mapNotNull null
+            val best = legs.maxByOrNull { it.second.dot(mine) } ?: return@mapNotNull null
+            LineRoutePreference(from, to, platform = best.first.platform, alternates = best.first.alternates)
+        }
+    }
 
     /** The two loops outside the Main Line's through platforms (`amagasakiTurnbacks(in:at:)`). */
     fun amagasakiTurnbacks(world: GameWorldEngine.GameWorld, station: StationID): List<TrackPlatform> {

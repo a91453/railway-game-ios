@@ -354,6 +354,19 @@ public struct RealBranchLine: Hashable, Sendable {
         }
     }
 
+    /// Decision 2386: the airport line that turns off this one at `station`
+    /// and stands there on two loops beyond an island on the airport's side
+    /// (``realLoops(system:network:name:end:)``): Izumisano's and Hineno's.
+    /// `lines`: those, on that side, that leave no room for the loops where
+    /// they are the company's before this one.
+    var roomForAirportLine: (lines: [String], station: String)? {
+        switch id {
+        case "nankai:NK": (["nankai:NKA"], "泉佐野")
+        case "jrwest:R": (["jrwest:S", "jrwest:HRK"], "日根野")
+        default: nil
+        }
+    }
+
     /// THSR-SALE (decision 993): whether it is the Taiwan High Speed Rail.
     var isTaiwanHighSpeedRail: Bool { id == Self.taiwanHighSpeedRail }
     /// Decision 1093: whether it is the TRA Yilan Line (Badu–Su'ao).
@@ -1027,6 +1040,11 @@ public struct RealBranchLine: Hashable, Sendable {
     var leavesToTheRight: Bool { Self.leavesToTheRight(realLine: id) }
 
     static func leavesToTheRight(realLine: String) -> Bool { realLine == "kumamotocity:B" || realLine == "jrwest:S" || realLine == "nankai:NKA" || realLine == "hanshin:HSN" }
+
+    /// Decision 2386: whether it leaves that track where the two lines'
+    /// drawings part, past the crossovers its trains turn back over
+    /// (``RealLineLaying/partingSplit(traced:near:across:theirs:end:in:)``).
+    var partsFromItsDrawing: Bool { id == "jrwest:S" || id == "nankai:NKA" }
 
     /// SANYO-HAKATA-SHARED (decision 1032): the lines on sale only once the
     /// line whose track they run onto (``leavesAt``, the line their
@@ -3194,6 +3212,17 @@ extension RealLineLaying {
         return WorldPath(kept + [drawn.point(at: leaves)] + curve(drawn.point(at: leaves), drawn.tangent(at: leaves), into, way) + [middle])
     }
 
+    /// Decision 2386: whether `line` is laid at the station `name` without
+    /// the loops its airport line stands on
+    /// (``RealBranchLine/roomForAirportLine``): that line, bought before it,
+    /// has platforms and a way out of its own there, over which they would lie
+    /// (and at Hineno Haruka, with which there the airport line has to stand
+    /// apart).
+    func hasNoRoomForAirportLine(_ line: RealBranchLine, at name: String) -> Bool {
+        guard let room = line.roomForAirportLine, room.station == name else { return false }
+        return room.lines.contains { world.acquisition(of: $0) != nil }
+    }
+
     /// LANE-SHARED-ISLAND: how far off the drawing of the line it is laid
     /// beside (on the lane's `side`, -1 left) a lane's line stands at a
     /// station both call at, its stop `index` and the other's `beside`:
@@ -3755,9 +3784,18 @@ extension RealLineLaying {
         // a diamond.
         var throughSplit: (path: WorldPath, at: WorldCoordinate)?
         var throughSplitSecondWay: WorldVector?
+        // Decision 2386: where its second track crosses the near one.
+        var partingCrossing: (along: Double, z: Int64)?
         if line.leavesToTheRight, let ends = joinedPlatformEnds, let theirs = line.after.flatMap({ world.acquisition(of: $0)?.track }) {
-            guard let split = Self.throughSplit(traced: traced, near: ends.near, across: ends.across, theirs: Set(theirs), end: end,
-                                                shared: line.id == "nankai:NKA" ? Self.sharedDrawing(traced, theirs: Set(theirs), in: world) : Self.throughShared, in: world) else {
+            // Decision 2386: Kansai's airport lines where the drawings part.
+            let parting = line.partsFromItsDrawing
+                ? Self.partingSplit(traced: traced, near: ends.near, across: ends.across, theirs: Set(theirs), end: end, in: world) : nil
+            partingCrossing = parting?.crossing
+            let split = line.partsFromItsDrawing
+                ? parting.map { ($0.path, $0.first, $0.second, $0.crossed) }
+                : Self.throughSplit(traced: traced, near: ends.near, across: ends.across, theirs: Set(theirs), end: end, in: world)
+                    .map { ($0.path, $0.first, $0.second, $0.crossed) }
+            guard let split: (path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector), crossed: Set<TrackEdgeID>) = split else {
                 return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
             }
             throughSplit = (split.path, split.first.at)
@@ -3775,7 +3813,7 @@ extension RealLineLaying {
             // curve north), blend smoothly onto the real alignment over a
             // gentle Hermite curve instead of hooking back to `traced(lead)`.
             let startOffset = (traced.point(at: 0) - start).length
-            if fromDaimotsu || (joined.stop == 0 && startOffset > 20 * RealLineAcquisition.metre) {
+            if fromDaimotsu || (joined.stop == 0 && throughSplit == nil && startOffset > 20 * RealLineAcquisition.metre) {
                 let p0 = fromDaimotsu ? start : start + joined.way * lead
                 let reach = fromDaimotsu ? 235 * RealLineAcquisition.metre : max(lead * 4, startOffset * 14)
                 let rejoin = min(traced.length - 60 * RealLineAcquisition.metre, reach)
@@ -4055,7 +4093,7 @@ extension RealLineLaying {
                 }
                 // Decision 1363: where the second track runs past it.
                 let overtakes = line.hasSecondTrack(at: name) && line.overtakeStations.contains(name) && runs.runs.contains { !$0.passes.isEmpty }
-                return Self.throughStationExtent(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
+                return Self.throughStationExtent(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout, real: !hasNoRoomForAirportLine(line, at: name))
             },
             // Decision 1336: a four-track station's throat, searched whole.
             yard: { index in
@@ -4108,7 +4146,10 @@ extension RealLineLaying {
         }
         // Decision 1161: a switchback's stop on its tail.
         let atPoints = points.indices.map { index in foldedStops[index].map { (along: $0, away: 0.0) } ?? path.nearest(points[index]) }
-        guard atPoints.allSatisfy({ $0.away <= RealLineAcquisition.stationReach }), zip(atPoints, atPoints.dropFirst()).allSatisfy({ $0.along < $1.along }) else {
+        // Decision 2386: but the station a line leaves the other's track some
+        // way past, which is the other's.
+        let leavesFurtherOn = throughSplit != nil && line.partsFromItsDrawing
+        guard atPoints.dropFirst(leavesFurtherOn ? 1 : 0).allSatisfy({ $0.away <= RealLineAcquisition.stationReach }), zip(atPoints, atPoints.dropFirst()).allSatisfy({ $0.along < $1.along }) else {
             return refused("The real line's stations are not along its track here.", "真實車站不在這段鐵路上。")
         }
         // STATION-ALIGN-APPLY (decision 1022): each station's platforms
@@ -4247,6 +4288,12 @@ extension RealLineLaying {
         // a station between the ends has the second track's platform too,
         // and a loop only on the other side.
         var forced = [0, path.length] + (crossing.map { [$0.along] } ?? [])
+        // Decision 2386: at the other line's height from where its second
+        // track crosses that line's near one till it lies beside its first.
+        let partingLevel = partingCrossing.map { crossing in
+            TrackRise.Level(crossing.along...(crossing.along + RealWorldDemo.shortestEdge), at: Double(crossing.z))
+        }
+        forced += partingLevel.map { [$0.range.lowerBound, $0.range.upperBound] } ?? []
         // Decision 1161: a node at each switchback's turnout, at its tail's
         // end, and where the way is back at the turnout.
         for fold in folds {
@@ -4255,6 +4302,7 @@ extension RealLineLaying {
         // GRADE-CROSSING-SHALUN: at the crossed track's height where it
         // crosses it.
         var levels: [TrackRise.Level] = crossing.map { [TrackRise.Level($0.along...$0.along, at: Double($0.at.z))] } ?? []
+        levels += partingLevel.map { [$0] } ?? []
         // Decision 1272: a landmark's guideway station's level (by its
         // index in `levels`), and the level it would have had without.
         var landmarkLevels: [Int: TrackRise.Level] = [:]
@@ -4340,7 +4388,7 @@ extension RealLineLaying {
                 guard !leaving else { return 0 }
                 let name = runs.stops[index], between = hasSecond(index)
                 let overtakes = between && line.overtakeStations.contains(name) && hasExpresses
-                let real = between ? RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) : nil
+                let real = between && !hasNoRoomForAirportLine(line, at: name) ? RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) : nil
                 var loops = real?.count ?? (overtakes ? 2 : (runs.tracks[name] ?? 1) - (between ? 2 : 1))
                 let offset = layout.loopOffset
                 var sides: [(Double, Int, Bool)] = real ?? (overtakes
@@ -4361,7 +4409,7 @@ extension RealLineLaying {
             let clearances: [Double] = (0..<max(0, runs.stops.count - 1)).map { i in
                 let doubleSide = double && (i == 0 || i + 1 == runs.stops.count - 1 || hasSecond(i) != hasSecond(i + 1))
                 let turnbackOrIsland = double && (
-                    line.turnsBackBetween
+                    line.turnsBackBetween && (line.id != "nankai:NK" || !hasNoRoomForAirportLine(line, at: "泉佐野"))
                         || line.islandStations.contains(runs.stops[i])
                         || line.islandStations.contains(runs.stops[i + 1])
                 )
@@ -4402,7 +4450,7 @@ extension RealLineLaying {
             // SHALUN-ONE-ISLAND: none at the station it leaves the other
             // line's track past, whose platform is the other line's.
             // Decision 995: as many as the real station has.
-            let real = between ? RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) : nil
+            let real = between && !hasNoRoomForAirportLine(line, at: name) ? RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) : nil
             var loops = leaving ? 0 : real?.count ?? (overtakes ? 2 : (runs.tracks[name] ?? 1) - (between ? 2 : 1))
             // A positive offset is on the right going up the line; on a
             // double track the second track is on the left, so a loop
@@ -4973,7 +5021,9 @@ extension RealLineLaying {
         // Where one does not fit clear of the stations, the depots' wyes
         // and the second track's ramps, it is left out.
         var turnbacks: [(low: Double, high: Double, facing: Bool)] = []
-        if line.turnsBackBetween, !seconds.isEmpty {
+        // Decision 2386: the Nankai Main Line's trains turn back at its ends;
+        // its crossovers at Izumisano are the Airport Line's.
+        if line.turnsBackBetween, !seconds.isEmpty, line.id != "nankai:NK" || !hasNoRoomForAirportLine(line, at: "泉佐野") {
             // Decision 1640: a train out of Shisizhang only reverses
             // for a start back towards Dapinglin. The other starts and
             // the outward workings continue on their own track.
@@ -5665,6 +5715,10 @@ extension RealLineLaying {
                     return refused("The line cannot join the track it runs on here.", "這條線在這裡接不上它要行駛的軌道。")
                 }
                 pieces[1] = laid.piece
+                // Decision 2386: a stretch of another line's track further on
+                // (the Kansai Airport Line on Nankai's bridge) finds its nodes
+                // where they now are, after the three the diamond put first.
+                besideNodes = [-1, -1, -1] + besideNodes.dropFirst(laid.kept)
                 if throughSplit == nil {
                     pieces[1].startsOnTrack = true
                     pieces[1].crossings = [1]
