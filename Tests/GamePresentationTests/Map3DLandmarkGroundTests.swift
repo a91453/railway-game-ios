@@ -57,6 +57,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is cut away by its `terraces`, which this measure does not read
         // (`Map3DDecision2317LandmarksTests`).
         "tw-landmark-houtong-ruisan-coal-plant",
+        // Decision 2399: this measure takes the ground at the middle for
+        // Taitung Railway Art Village's floor (`sink` 4 m), 441 m across; at
+        // its north-west end the ground is up to 1.76 m over that, cut away
+        // over its lawns by its `terraces`, which this measure does not read
+        // (`Map3DDecision2399LandmarksTests`).
+        "tw-landmark-taitung-railway-art-village",
         // Decision 2296: this measure takes the ground at the middle for
         // their floor. The National Taiwan Museum of Fine Arts (`sink`
         // 2.5 m) stands on ground up to 2.03 m over that, cut away along its

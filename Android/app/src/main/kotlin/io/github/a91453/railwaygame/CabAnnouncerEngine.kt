@@ -1277,14 +1277,21 @@ internal object CabAnnouncerEngine {
 
     // region Once each
 
-    /** Says each announcement of a train once (`CabAnnouncerPlanner`). */
+    /** Says each announcement of a train's run once (`CabAnnouncerPlanner`). */
     class Planner {
         private val announced = HashSet<Key>()
         private var activeTrain: TrainID? = null
 
+        /**
+         * When the run under way leaves its first stop: every run of a real
+         * line starts at stop 0 of cycle 0 again (decision 2412).
+         */
+        private var activeRunStart: GameTime? = null
+
         fun reset() {
             announced.clear()
             activeTrain = null
+            activeRunStart = null
         }
 
         /** What [evaluate] says, unless it was said already. */
@@ -1297,8 +1304,10 @@ internal object CabAnnouncerEngine {
             drivenProgress: Progress? = null,
             compact: Boolean? = null,
         ): Announcement? {
-            if (train?.id != activeTrain) {
+            val runStart = train?.timetable?.firstOrNull()?.departure
+            if (train?.id != activeTrain || runStart != activeRunStart) {
                 activeTrain = train?.id
+                activeRunStart = runStart
                 announced.clear()
             }
             val announcement = evaluate(train, world, view, language, enabled, drivenProgress, compact) ?: return null

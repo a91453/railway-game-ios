@@ -4,13 +4,22 @@ outline out of its mesh file (decision 2396: the city library out of
 Rovaniemi's Aalto Center, when it got a model of its own).
 
     python3 -I tools/landmarks/drop_parts.py Sources/Map3DMeshData/Map3DRovaniemiAaltoCenterMesh.swift \
-        --inside="-62.4,-14.1;-44.1,-0.9;..." --what "the city library" --pack
+        --inside="-62.4,-14.1;-44.1,-0.9;..." --what "the city library" [--centre] --pack
 
 `--inside` is the outline's corners, metres east and north of the model's
 middle, as `body:` is written. A part is the triangles of one material joined
 through shared vertices (`glb_to_swift.py`); it goes when more than half of
 its corners are inside. Every other vertex and triangle stays as it was, in
 its order. Run it once: a second run finds nothing to take out and stops.
+
+`--centre` (decision 2404: Lappia Hall, at the Aalto Center's western end,
+went the same way) then moves what is left so that the middle of the near
+(first) model's footprint is at the origin again, every model by the same, and
+prints by how much: the registration's place moves as far the other way.
+
+A palette colour that nothing left is painted with goes from the palette, the
+later ones each a place down, and is printed: it goes from the registration's
+palette too, whose slots (`glass`, `floodlit`) move down with it.
 """
 
 import argparse
@@ -33,6 +42,27 @@ def inside(ring, x, y):
         if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
             held = not held
     return held
+
+
+def middle(data):
+    """The middle of the encoded model's footprint, whole centimetres."""
+    points, _ = glb_to_swift.decoded(data)
+    return tuple(round((min(p[a] for p in points) + max(p[a] for p in points)) / 2) for a in (0, 1))
+
+
+def moved(data, east, north):
+    """The encoded model with every corner this many centimetres further
+    east and north."""
+    points, _ = glb_to_swift.decoded(data)
+    corners = b"".join(struct.pack("<hhH", x + east, y + north, z) for x, y, z in points)
+    return data[:2] + corners + data[2 + len(corners):]
+
+
+def repainted(data, slots):
+    """The encoded model with palette slot `s` of its triangles now `slots[s]`."""
+    _, triangles = glb_to_swift.decoded(data)
+    rest = len(data) - 7 * len(triangles)
+    return data[:rest] + b"".join(struct.pack("<HHHB", a, b, c, slots[paint]) for a, b, c, paint in triangles)
 
 
 def without_parts_inside(data, ring):
@@ -62,6 +92,7 @@ def main():
     parser.add_argument("mesh", help="the landmark's mesh file")
     parser.add_argument("--inside", required=True, metavar="EAST,NORTH;...", help="the outline's corners, metres from the model's middle")
     parser.add_argument("--what", required=True, help="what is taken out, for the file's first line")
+    parser.add_argument("--centre", action="store_true", help="move what is left so the near (first) model's footprint middle is at the origin")
     parser.add_argument("--pack", action="store_true", help=meshpack.PACK_HELP)
     a = parser.parse_args()
     ring = [tuple(map(float, corner.split(","))) for corner in a.inside.split(";")]
@@ -78,7 +109,18 @@ def main():
             raise SystemExit(f"{name}: no part inside the outline")
         print(f"{name}: {parts} parts, {less} triangles out; {vertices} vertices, {triangles} triangles left")
         models.append((name, data, vertices, triangles))
-    text = glb_to_swift.mesh_file(enum[1], palette[1].split(", "), f"{made[2]}, without {a.what} (drop_parts.py)", models, tool=made[1])
+    if a.centre:
+        east, north = middle(models[0][1])
+        models = [(name, moved(data, -east, -north), *counts) for name, data, *counts in models]
+        print(f"the middle is {east / 100} m east and {north / 100} m north of where it was: move the registration there")
+    colours = palette[1].split(", ")
+    used = sorted({t[3] for _, data, *_ in models for t in glb_to_swift.decoded(data)[1]})
+    if len(used) < len(colours):
+        print(f"no longer painted, out of the palette: {', '.join(c for i, c in enumerate(colours) if i not in used)}")
+        slots = {old: new for new, old in enumerate(used)}
+        models = [(name, repainted(data, slots), *counts) for name, data, *counts in models]
+        colours = [colours[i] for i in used]
+    text = glb_to_swift.mesh_file(enum[1], colours, f"{made[2]}, without {a.what} (drop_parts.py)", models, tool=made[1])
     meshpack.write_mesh_source(a.mesh, text, a.pack)
 
 
