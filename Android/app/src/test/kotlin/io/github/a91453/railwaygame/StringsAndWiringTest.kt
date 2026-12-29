@@ -816,19 +816,19 @@ class StringsAndWiringTest {
 
     @Test
     fun clayOverview_isSavedOffByDefault_switchedInTheCameraAndSettingsPanels_andDrawnBy3D() {
-        // Decision 1712 (YEO-4): the iOS wording in all three languages.
+        // Decision 1712 / 2391: the iOS wording in all three languages.
         val en = strings("values")
         val zh = strings("values-zh-rTW")
         val ja = strings("values-ja")
-        assertEquals("Clay Overview", en.getValue("setting_clay_overview_title"))
-        assertEquals("白模俯瞰", zh.getValue("setting_clay_overview_title"))
-        assertEquals("白模型俯瞰", ja.getValue("setting_clay_overview_title"))
+        assertEquals("Model View", en.getValue("setting_clay_overview_title"))
+        assertEquals("模型視角", zh.getValue("setting_clay_overview_title"))
+        assertEquals("模型ビュー", ja.getValue("setting_clay_overview_title"))
         assertEquals(
-            "Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.",
+            "Turns the city into a clean miniature backdrop so tracks, trains, stations and water stand out.",
             en.getValue("setting_clay_overview_sub"),
         )
-        assertEquals("將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。", zh.getValue("setting_clay_overview_sub"))
-        assertEquals("街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。", ja.getValue("setting_clay_overview_sub"))
+        assertEquals("將城市建築轉為素雅微縮模型風格，讓軌道、列車、車站與水岸更加醒目。", zh.getValue("setting_clay_overview_sub"))
+        assertEquals("街並みを落ち着いた模型風に抑え、線路・列車・駅・水辺を際立たせます。", ja.getValue("setting_clay_overview_sub"))
 
         assertFalse(CLAY_OVERVIEW_DEFAULT)
         val prefs = source("AppPreferences.kt")

@@ -181,9 +181,9 @@ final class Map3DYeouidoShaderTests: XCTestCase {
         }
         XCTAssertEqual(Set(titles).count, DisplayLanguage.allCases.count, "EN / ZH-Hant / JA titles each localized")
         XCTAssertEqual(Set(hints).count, DisplayLanguage.allCases.count, "EN / ZH-Hant / JA hints each localized")
-        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .english), "Clay Overview")
-        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .traditionalChinese), "白模俯瞰")
-        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .japanese), "白模型俯瞰")
+        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .english), "Model View")
+        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .traditionalChinese), "模型視角")
+        XCTAssertEqual(Map3DClayOverviewConfig.title(in: .japanese), "模型ビュー")
     }
 
     // MARK: - Shader Constants & App Wiring Parity
