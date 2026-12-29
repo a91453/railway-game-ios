@@ -48,8 +48,8 @@ enum Map3DKasugaTaisha {
     /// slope over their eastern ends to be cut away: metres east and north of
     /// its middle and over its foot, a hand under the model's paving.
     static let terraces: [Map3DLandmarkTerrace] = [
-        level(11.52, [(-28, -41.9), (-28.9, -27.75), (32.95, -24.1), (33.9, -38.1)]),
-        level(13.32, [(-29.6, -27.8), (-31.4, 2.1), (31.4, 5.95), (33, -24.1)]),
+        level(11.52, [(-28, -41.9), (-28.9, -27.65), (32.95, -24), (33.9, -38.1)]),
+        level(13.32, [(-29.6, -27.7), (-31.4, 2.1), (31.4, 5.95), (33, -24)]),
         level(15.62, [(-31.7, 2.1), (-32.4, 13.6), (29.9, 17.3), (30.4, 5.9)]),
         level(16.72, [(-32.4, 13.6), (-34, 39.6), (21.2, 42.9), (22.7, 16.9)]),
     ]
