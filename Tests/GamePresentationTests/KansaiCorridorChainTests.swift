@@ -73,32 +73,54 @@ final class KansaiCorridorChainTests: XCTestCase {
 
     /// Haruka keeps its own two tracks beside the Hanwa Line and platforms
     /// at the one Hineno, and past it comes onto the Kansai Airport Line's
-    /// track, whose trains out of Hineno are told their way over the very
-    /// track it cuts there: the airport has that line's two platforms alone,
-    /// and that line's trains the same way out of Hineno as before.
+    /// track, whose trains go out of Hineno over the very track it cuts
+    /// there: the airport has that line's two platforms alone, and that
+    /// line's trains the same way out of Hineno's loops as before.
     func testHarukaJoinsTheAirportLineThatLeavesTheHanwaLine() throws {
         let order = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
         let session = try Self.bought(Array(order.prefix(2)))
-        func wayOut() throws -> LineRoutePreference {
-            let line = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line.flatMap { session.world.line(id: $0) })
-            return try XCTUnwrap(line.routePreferences.first { !$0.tracks.isEmpty }, "the way out of Hineno is named")
+        func wayOut() throws -> (route: LineRoutePreference, tracks: [TrackTraversal]) {
+            let world = session.world
+            let line = try XCTUnwrap(world.acquisition(of: "jrwest:S")?.line.flatMap { world.line(id: $0) }), end = line.stops.count - 1
+            let into = try XCTUnwrap(line.routePreferences.first { $0.from == end - 1 && $0.to == end })
+            let route = try XCTUnwrap(line.routePreferences.first { $0.from == end && $0.to == end - 1 }, "the platform the way out leads to is named")
+            let length = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0)?.length })
+            let paths = world.berths(of: line.stops[end], length: length).filter { $0.traversal.edge == into.platform.edge }.compactMap {
+                world.preferredPath(from: .onEdge($0.traversal, offset: $0.offset), preference: route, length: length)
+            }
+            return (route, try XCTUnwrap(paths.min { $0.distance < $1.distance }, "a way out of the loop").traversals)
         }
         // Where the way runs, not how long the game says it is: an edge's
         // length is its samples' whole-unit pieces added up, some 0.6 m each,
         // so the parts of a cut edge measured 0.6 % shorter along the same curve.
-        func points(_ way: LineRoutePreference) -> [WorldVector] {
-            way.tracks.flatMap { track -> [WorldVector] in
+        func points(_ tracks: [TrackTraversal]) -> [WorldVector] {
+            tracks.flatMap { track -> [WorldVector] in
                 let points = session.world.trackGeometry(of: track.edge)?.points.map { WorldVector($0.plan) } ?? []
                 return track.direction == .forward ? points : points.reversed()
             }
         }
-        let before = try wayOut(), ran = points(before)
+        let before = try wayOut(), ran = points(before.tracks)
+        // A leg that names the way over a track keeps it when that is cut.
+        do {
+            var world = session.world
+            let line = try XCTUnwrap(world.acquisition(of: "jrwest:S")?.line)
+            let named = LineRoutePreference(from: before.route.from, to: before.route.to, tracks: before.tracks, platform: before.route.platform)
+            try world.setLineRoutePreferences(line, to: [named])
+            let cut = try XCTUnwrap(before.tracks.dropFirst().dropLast().max { world.trackGeometry(of: $0.edge)?.length ?? 0 < world.trackGeometry(of: $1.edge)?.length ?? 0 })
+            let middle = try XCTUnwrap(world.trackGeometry(of: cut.edge)).length / 2
+            var plain = world
+            XCTAssertThrowsError(try plain.splitTrackEdge(cut.edge, at: middle)) { XCTAssertTrue(($0 as? GameError).map(RealLineLaying.isOnANamedWalk) == true, "\($0)") }
+            _ = try RealLineLaying.splitKeepingWalks(cut.edge, at: middle, in: &world)
+            let kept = try XCTUnwrap(world.line(id: line)?.routePreferences.first)
+            XCTAssertEqual(kept.platform, named.platform)
+            XCTAssertEqual(kept.tracks.count, named.tracks.count + 1)
+            XCTAssertFalse(kept.tracks.contains(cut))
+        }
         _ = try SharedStationLayoutTests.buy(["jrwest:HRK"], on: session)
         let after = try wayOut()
-        XCTAssertEqual([after.from, after.to], [before.from, before.to])
-        XCTAssertEqual(after.platform, before.platform)
+        XCTAssertEqual(after.route, before.route)
         XCTAssertGreaterThan(after.tracks.count, before.tracks.count, "cut where Haruka comes onto it")
-        let runs = points(after), way = WorldPath(ran), again = WorldPath(runs)
+        let runs = points(after.tracks), way = WorldPath(ran), again = WorldPath(runs)
         XCTAssertEqual([runs.first, runs.last], [ran.first, ran.last], "from the same platform to the same one")
         XCTAssertLessThan(try XCTUnwrap(runs.map { way.nearest($0).away }.max()), 0.1 * Self.metre, "the same way")
         XCTAssertLessThan(try XCTUnwrap(ran.map { again.nearest($0).away }.max()), 0.1 * Self.metre, "all of it")
