@@ -54,7 +54,7 @@ const val FESTIVE_DECORATIONS_DEFAULT = true
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
  * map's clay overview and street traffic, the festive decorations, the first five minutes' coach
  * steps already done, the music's and the trains' sounds' switches and volumes,
- * the name on the postcard, and the opening festival's badges.
+ * the name on the postcard, the stopping assist of a train driven by hand, and the opening festival's badges.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -208,6 +208,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit { putString(KEY_POSTCARD_COMPANY_NAME, name) }
     }
 
+    /** Decision 2405: whether the stopping assist is on when a train is driven by hand (on at first, as iOS's `manualDriveStopAssist`). */
+    fun loadManualDriveStopAssist(): Boolean = prefs.getBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, true)
+
+    fun saveManualDriveStopAssist(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, enabled) }
+    }
+
     /** Decision 2223: the opening festival's badges, and the year it was last told of; every game's, and never in a save. */
     internal val openingEvent: OpeningEventStore = object : OpeningEventStore {
         override fun readRecords(): String? = prefs.getString(KEY_OPENING_EVENT, null)
@@ -241,6 +248,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
         const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
         const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
+        const val KEY_MANUAL_DRIVE_STOP_ASSIST = "manual_drive_stop_assist"
         const val KEY_OPENING_EVENT = "opening_event"
         const val KEY_OPENING_EVENT_DAMAGED = "opening_event_damaged"
         const val KEY_OPENING_EVENT_TOLD = "opening_event_told"

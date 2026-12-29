@@ -55,6 +55,8 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         /** The run has ended and the game is still counting it. */
         val isSettling: Boolean,
         val canContinue: Boolean,
+        /** Whether the train leaves again after the stop driven to. */
+        val hasMoreStops: Boolean,
         val doors: Doors,
         val assists: Boolean,
         val isPaused: Boolean,
@@ -332,6 +334,7 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
             settlement = run.settlement,
             isSettling = run.isSettling,
             canContinue = result?.outcome == Outcome.STOPPED && !run.isSettling && run.hasMoreStops,
+            hasMoreStops = run.hasMoreStops,
             doors = run.doors,
             assists = run.assists,
             isPaused = port.speed.value == Speed.PAUSED,

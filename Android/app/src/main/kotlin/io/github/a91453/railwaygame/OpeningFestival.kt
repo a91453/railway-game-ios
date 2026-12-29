@@ -100,6 +100,7 @@ internal fun OpeningFestivalEffects(
     session: GameSession,
     goalsOpen: Boolean,
     isRidingTrain: Boolean,
+    isDrivingTrain: Boolean,
     /** Android's photo of the map: the 3D map alone, its controls hidden. */
     isTakingPhoto: Boolean,
     region: WorldRegionInfo?,
@@ -131,6 +132,9 @@ internal fun OpeningFestivalEffects(
     }
     LaunchedEffect(festival, session, isRidingTrain) {
         if (isRidingTrain) festival.look(OpeningFacts(hasLineOnTime = session.lineOnTime.value, deed = OpeningDeed.RODE))
+    }
+    LaunchedEffect(festival, session, isDrivingTrain) {
+        if (isDrivingTrain) festival.look(OpeningFacts(hasLineOnTime = session.lineOnTime.value, deed = OpeningDeed.DROVE))
     }
     LaunchedEffect(festival, session, isTakingPhoto, region, stations, regionalPackRoot) {
         if (!isTakingPhoto || festival.records.hasEarned(OpeningMission.STAMPS)) return@LaunchedEffect

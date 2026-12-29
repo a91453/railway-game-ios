@@ -292,6 +292,21 @@ internal object ManualDriveWords {
 
     fun driveAgain(language: AdvisorLanguage): String = language.pick("Drive Again", "重新駕駛", "もう一度運転")
 
+    fun pause(isPaused: Boolean, language: AdvisorLanguage): String =
+        if (isPaused) language.pick("Resume", "繼續", "再開") else language.pick("Pause", "暫停", "一時停止")
+
+    fun nextStopHint(language: AdvisorLanguage): String = language.pick(
+        "Drives on to the next stop with the same settings.",
+        "用同樣的設定繼續開往下一站。",
+        "同じ設定のまま次の駅まで運転を続けます。",
+    )
+
+    fun driveAgainHint(language: AdvisorLanguage): String = language.pick(
+        "Starts a new shift from this train's next departure.",
+        "從這班車的下一次發車開始新的一班。",
+        "この列車の次の発車から新しい乗務を始めます。",
+    )
+
     fun speed(language: AdvisorLanguage): String = language.pick("Speed", "時速", "速度")
 
     /** What a screen reader says for the speed with what is drawn round it. */
