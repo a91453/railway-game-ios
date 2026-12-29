@@ -1,2 +1,0 @@
-en: At 10× speed, on-board announcements switch to one short line per station, so they no longer cut each other off.
-zh: 10 倍速時，車內廣播改成每站一句短報，不再互相打斷。

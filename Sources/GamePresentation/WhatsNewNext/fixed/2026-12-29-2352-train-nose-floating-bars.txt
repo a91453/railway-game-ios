@@ -1,2 +1,0 @@
-en: The floating red and blue bars above train fronts are gone, so the noses show their real shape.
-zh: 列車車頭上方漂浮的紅藍條拿掉了，車頭回到原本的曲面外形。
