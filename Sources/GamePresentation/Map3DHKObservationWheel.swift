@@ -31,15 +31,11 @@ enum Map3DHKObservationWheel {
         // At night the white frame is floodlit, the rims' edges shine and
         // the cabins and booths have their windows lit.
         glass: [7], floodlit: [0], glowing: [4],
-        encoded: encoded,
+        source: .packed(Map3DHKObservationWheelMesh.self),
         // The ground its legs, deck, tents and pavilions stand on, askew of
         // the map; the wheel turns out past both ends of it, 12 m up and
         // more.
         body: [(-18.53, 17.35), (-5.62, -20.08), (19.15, -11.55), (6.24, 25.89)],
         size: (39.29, 58.12, 65.65),
         clearsProps: true)
-}
-
-extension Map3DHKObservationWheel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKObservationWheelMesh.encoded }
 }
