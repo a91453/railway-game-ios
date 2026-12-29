@@ -35,16 +35,10 @@ final class Map3DMeshyMarketTempleTests: XCTestCase {
         }
     }
 
-    /// The alley's pieces are in the station squares' night market and the
-    /// company's own, and the Tiangong burner before every size of temple.
+    /// The alley's pieces are in the company's own night market, and the Tiangong burner before every size of temple.
     func testWhereTheyStand() throws {
         let pieces = Map3DMeshyMarketTemple.alleyParts(lift: 0)
         XCTAssertEqual(pieces.count, Map3DMeshyMarketTemple.alley.count)
-        let added = pieces.reduce(0) { $0 + $1.model.triangleCount }
-        var bare = StationKitBuilder()
-        bare.add(Map3DCommercialKit.model(for: .nightMarketAlley), at: .zero)
-        let alley = try XCTUnwrap(Map3DScene.Builder.commerceModels.first { $0.example == .nightMarketAlley })
-        XCTAssertEqual(alley.model.mesh.indices.count / 3, bare.mesh.indices.count / 3 + added)
         let market = try XCTUnwrap(Map3DScene.Builder.placedKitLayouts[.nightMarket]?.first)
         let bulbs = try XCTUnwrap(Map3DMeshyMarketTemple.bulbString.model)
         XCTAssertTrue(market.boxes.allSatisfy { !(abs($0.height - bulbs.maximum.z) < 0.01 && min($0.length, $0.width) < 0.5) }, "no box for the bulbs")

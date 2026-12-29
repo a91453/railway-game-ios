@@ -156,7 +156,9 @@ extension Map3DScene.Builder {
     /// stations (``isBig(_:)``) expanded to a hall, the station kit's,
     /// their platforms on the ground or under it, and the real ones their
     /// exterior studies draw (decision 625), each once; at no landmark,
-    /// metro shell or building over the tracks.
+    /// metro shell or building over the tracks. Decision 2388: nor at a
+    /// station with a model of its own (``hasOwnBuilding(_:_:)``), whose
+    /// real forecourt has no such bridge.
     mutating func hubHouses(_ snapshot: RailwaySnapshot) -> [Map3DStationHubKit.House] {
         guard look.buildings == .taiwan, let frame = RealWorldFrame(world: world),
               world.stations.contains(where: { $0.expansion == .hall && !$0.isDepot }) else { return [] }
@@ -165,7 +167,7 @@ extension Map3DScene.Builder {
         var laid: [StationID: [LaidPlatform]] = [:], under: [StationID: [[Map3DPoint]]] = [:]
         for platform in state.platforms.laidPlatforms { laid[platform.station, default: []].append(platform) }
         for platform in state.underground.undergroundStations.platforms { under[platform.station, default: []].append(platform.line) }
-        var owners: [(point: Map3DPoint, along: Map3DPoint, takes: Bool)] = [], studies: [Map3DExteriorStudy] = []
+        var owners: [(point: Map3DPoint, along: Map3DPoint, takes: Bool)] = [], studies: [Map3DExteriorStudy] = [], dedicated: [Map3DExteriorStudy] = []
         for id in Set(laid.keys).union(under.keys).sorted() {
             guard let game = world.station(id: id), !game.isDepot else { continue }
             let all = laid[id] ?? [], onGround = all.filter { $0.structure != .elevated && $0.structure != .bridge }
@@ -177,7 +179,10 @@ extension Map3DScene.Builder {
             let at = (x: originX + Double(middle.point.x) * Self.metre, y: originY + Double(middle.point.z) * Self.metre)
             let station = Map3DStationKit.recipe(for: id, at: at, layout: layout, frame: frame)
             guard Self.isBig(station) else { continue }
-            if state.stations.studiedStations.contains(id) {
+            if hasOwnBuilding(id, station) {
+                if let study = Map3DExteriorStudy.study(for: station.profile) { dedicated.append(study) }
+                owners.append((middle.point, middle.along, false))
+            } else if state.stations.studiedStations.contains(id) {
                 if game.expansion == .hall, let study = Map3DExteriorStudy.study(for: station.profile), !studies.contains(study) { studies.append(study) }
             } else {
                 // Taipei's and Kaohsiung's are landmarks (decision 370):
@@ -193,10 +198,16 @@ extension Map3DScene.Builder {
             guard owner?.takes == true, let front = state.stations.stationFronts.first(where: { $0.centre == big.centre }) else { return nil }
             return Map3DStationHubKit.House(centre: big.centre, forward: big.forward, depth: big.depth, wide: front.wide)
         }
-        for study in studies {
+        for study in studies where !dedicated.contains(study) {
             if let house = hubHouse(of: study, snapshot: snapshot, frame: frame) { houses.append(house) }
         }
         return houses
+    }
+
+    /// Decision 2388: whether station `id` is drawn as a model of its own,
+    /// a studio station's or a landmark's over its platforms.
+    func hasOwnBuilding(_ id: StationID, _ station: Map3DStationKit.Station) -> Bool {
+        state.stations.underStationLandmarks.contains(id) || Map3DStudioStation(rawValue: station.id) != nil
     }
 
     /// The real building `study` draws, as a hub stands beside it: its
