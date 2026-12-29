@@ -399,10 +399,8 @@ extension RealLineLaying {
         if joins.stop == 0 {
             guard let first = stations.first, stations.count > 1,
                   let other = world.acquisition(of: joins.line)?.line else { throw .invalidTrackGeometry }
-            let platforms = platformsAtJoinedEnd(station: first, line: other, in: world)
-            guard let platform = platforms.first else { throw .invalidTrackGeometry }
+            var platforms = platformsAtJoinedEnd(station: first, line: other, in: world)
             let end = stations.count - 1
-            var routes = [LineRoutePreference(from: end - 1, to: end, platform: platform, alternates: Array(platforms.dropFirst()))]
             // Leaving it, the way keeping left where its own two tracks
             // start: the second a few metres longer on a curve, the
             // shortest way (``GameWorld/preferredPath(from:preference:length:)``
@@ -412,16 +410,21 @@ extension RealLineLaying {
             // sections keeps left too.
             // Decision 1279: from the end its second track starts on, where
             // both of that line's tracks run on past its station.
-            if let leaving = leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world) {
-                // Decision 2386: where that walk begins on a platform its
-                // trains do not stand at (Kansai's airport lines turn back on
-                // the loops), only the platform it leads to: a walk holds
-                // only for a train on it, and theirs went out along the track
-                // of the trains coming in, head on.
-                let begins = leaving.tracks.first?.edge
-                let isElsewhere = world.network.platforms(of: first).contains { $0.edge == begins } && !platforms.contains { $0.edge == begins }
-                routes.append(isElsewhere ? LineRoutePreference(from: leaving.from, to: leaving.to, platform: leaving.platform) : leaving)
+            var leaving = leavingWalk(from: joins.inbound ?? joins.at, off: joins.line, to: stations[1], leg: (end, end - 1), in: world)
+            // Decision 2386: Kansai's airport lines turn back on the loops
+            // beside the platform that walk begins on. A walk holds only
+            // for a train on it, and theirs went out along the track of
+            // the trains coming in, head on: only the platform it leads to
+            // is named. The outer loop first: its turnout is the farther
+            // out, so a train to or from it takes less of the main line.
+            if let walk = leaving, RealBranchLine.partingLines.contains(where: { $0.host == joins.line }),
+               !platforms.contains(where: { $0.edge == walk.tracks.first?.edge }) {
+                leaving = LineRoutePreference(from: walk.from, to: walk.to, platform: walk.platform)
+                platforms.reverse()
             }
+            guard let platform = platforms.first else { throw .invalidTrackGeometry }
+            var routes = [LineRoutePreference(from: end - 1, to: end, platform: platform, alternates: Array(platforms.dropFirst()))]
+            if let leaving { routes.append(leaving) }
             return routes
         }
         func platform(at node: WorldCoordinate) -> TrackPlatform? {
@@ -471,9 +474,8 @@ extension RealLineLaying {
 
     /// Decision 2386: cuts edge `id` as `GameWorld.splitTrackEdge(_:at:)`
     /// does, where a line's leg names the way over it too
-    /// (``leavingWalk(from:off:to:leg:in:)``: Haruka joins the Kansai Airport
-    /// Line's track, whose trains out of Hineno are told theirs): the leg
-    /// names the two parts in its place.
+    /// (``leavingWalk(from:off:to:leg:in:)``): the leg names the two parts
+    /// in its place.
     static func splitKeepingWalks(_ id: TrackEdgeID, at distance: Int64, in world: inout GameWorld) throws(GameError) -> TrackNodeID {
         guard let refusal = world.trackEdgeSplitRefusal(id, at: distance), isOnANamedWalk(refusal), let edge = world.network.edge(id) else {
             return try world.splitTrackEdge(id, at: distance)

@@ -38,7 +38,7 @@ import kotlin.math.min
  * 1. Source SHA-256 locks (as committed, and with comments and whitespace out);
  * 2. JDK 17, determinism and single-top-level-object checks on both engines;
  * 3. Hand-worked regressions, those of `RealLineJoiningTests.swift` among them;
- * 4. Six Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
+ * 4. Seven Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
  *    seeded questions, and the Yilan Line's demo laid from the app's own railway data and
  *    built edge by edge, its worlds compared by their saves' SHA-256. The High Speed Rail's demo buys its line
  *    (decision 2354): [AndroidRealLineSourceTest].
@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("384fff865890c30c11a5e19701ed66b697bbbf8acf57f68112b4ec706a1425ca" to "6d6c23fd28209f07da50646bf5efcf03a143b2f065dda433a38d341303499cb2"),
+            "RealLineJoining.swift" to ("6602cd86bdb575cfe77832279ed79fe599639a51da226f6a3995aabe95a899cd" to "8b22917c0b7509a3416b7d0945d6f21fe26f4871e6638fca29f8f7a765077fcd"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -515,7 +515,19 @@ class HighSpeedDemoAndJoiningEnginesTest {
 
     @Test
     fun `golden sweep of the stations and lines joined`() {
-        val rng = Rng(0x2204_0004uL)
+        golden(
+            "stations", stationsJoined(0x2204_0004uL, listOf("sanyoshinkansen:SY", "hanshin:HS", "hanshin:HSN", "hkmtr:TCL", "tokaidoshinkansen:TK", "thsr_sched:THSR")),
+            3_112, "b6ab376a5e442fdd3b3fa5c112d037a204df2f918c03d7f9f2ed10c75e7274ba",
+        )
+        // Decision 2386: the two an airport line leaves, whose trains turn back on the loops.
+        golden(
+            "stations of the airport lines", stationsJoined(0x2386_0001uL, listOf("jrwest:R", "nankai:NK")),
+            3_118, "05a6fc39676ffc49ca72eef4b07be96e801b48f9a8b2a98cad89338a5c3f76f2",
+        )
+    }
+
+    private fun stationsJoined(seed: ULong, hosts: List<String>): List<String> {
+        val rng = Rng(seed)
         val out = ArrayList<String>()
         fun say(key: String, text: String?) {
             out += "$key ${text ?: "nil"}"
@@ -525,7 +537,6 @@ class HighSpeedDemoAndJoiningEnginesTest {
             is GameErrorOutcome.Done -> outcome.value.joinToString(" ; ") { route(it) }
             is GameErrorOutcome.Refused -> null.also { assertEquals(GameError.InvalidTrackGeometry, outcome.error) }
         }
-        val hosts = listOf("sanyoshinkansen:SY", "hanshin:HS", "hanshin:HSN", "hkmtr:TCL", "tokaidoshinkansen:TK", "thsr_sched:THSR")
         val ways = listOf(WorldVector(1.0, 0.0), WorldVector(0.0, 1.0), WorldVector(0.6, 0.8), WorldVector(0.8, -0.6), WorldVector(-0.6, 0.8))
         val depotNames = listOf("Torikai Depot", "博多綜合車輛所", "Zuoying Depot", "Somewhere")
         for (index in 0 until 90) {
@@ -668,7 +679,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val turning = line.copy(runs = List(8) { LineRunsEngine.LineRun(rng.below(4), rng.below(4), listOf(LineRunsEngine.LineRunTime(0L, 0L))) })
             say("turning", "${ids.map { RealLineJoiningEngine.runsTurning(it, turning) }}")
         }
-        golden("stations", out, 3_112, "f44a77fa731f5a23582a7963e2b3f04649f27518a8b51497429f03d4dbfae160")
+        return out
     }
 
     private fun solution(s: SharedCorridor.Solution): String {

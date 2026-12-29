@@ -145,6 +145,15 @@ final class KansaiSkyGateSharedTrackTests: XCTestCase {
             let out = try XCTUnwrap(line.routePreferences.first { $0.from == end && $0.to == end - 1 }, id)
             let back = try XCTUnwrap(line.routePreferences.first { $0.from == end - 2 && $0.to == end - 1 }, id)
             XCTAssertNotEqual(out.platform, back.platform, "\(id): a track each way")
+            // The outer loop first: farther from the main line's own platforms.
+            let host = try XCTUnwrap(RealBranchLine.partingLines.first { $0.line == id }?.host)
+            let theirs = try XCTUnwrap(world.acquisition(of: host)?.line.flatMap { world.line(id: $0) }, host).routePreferences.map(\.platform).filter { $0.station == line.stops[end] }
+            func middle(_ platform: TrackPlatform) throws -> WorldVector {
+                WorldVector(try XCTUnwrap(world.trackGeometry(of: platform.edge)).location(at: (platform.start + platform.end) / 2).position.plan)
+            }
+            func aside(_ platform: TrackPlatform) throws -> Double { try theirs.map { try (middle($0) - middle(platform)).length }.min() ?? 0 }
+            XCTAssertEqual(into.alternates.count, 1, id)
+            for inner in into.alternates { XCTAssertGreaterThan(try aside(into.platform), try aside(inner), id) }
             let length = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0)?.length }, id)
             for loop in [into.platform] + into.alternates {
                 let ways = world.berths(of: line.stops[end], length: length).filter { $0.traversal.edge == loop.edge }.compactMap { berth in

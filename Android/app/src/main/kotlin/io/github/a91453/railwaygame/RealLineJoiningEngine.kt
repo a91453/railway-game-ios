@@ -102,6 +102,9 @@ internal object RealLineJoiningEngine {
     private const val CROSSING_REACH = TRACK_OFFSET + 4 * METRE
     private const val HIGHEST_RISE = 56 * METRE
 
+    /** The hosts of iOS `RealBranchLine.partingLines`. */
+    private val PARTING_HOSTS = setOf("jrwest:R", "nankai:NK")
+
     /** Decision 1281: how the nearer track passes over the other line's two (`corridorFlyover`). */
     const val FLYOVER_HEIGHT = 9 * METRE
     const val FLYOVER_STRIDE = 64 * METRE
@@ -675,15 +678,18 @@ internal object RealLineJoiningEngine {
         if (joins.stop == 0) {
             if (stations.size <= 1) return refused
             val other = acquisition(world, joins.line)?.line ?: return refused
-            val platforms = platformsAtJoinedEnd(stations[0], GameWorldEngine.LineID(other), world)
-            val platform = platforms.firstOrNull() ?: return refused
+            var platforms = platformsAtJoinedEnd(stations[0], GameWorldEngine.LineID(other), world)
             val end = stations.size - 1
-            // Decision 2386: a walk that begins on a platform its trains do not stand at only names the platform it leads to.
-            val leaving = leavingWalk(joins.inbound ?: joins.at, joins.line, stations[1], end, end - 1, world)?.let { walk ->
-                val begins = walk.tracks.firstOrNull()?.edge
-                val isElsewhere = platforms(world, stations[0]).any { it.edge == begins } && platforms.none { it.edge == begins }
-                if (isElsewhere) LineRoutePreference(walk.from, walk.to, platform = walk.platform) else walk
+            var leaving = leavingWalk(joins.inbound ?: joins.at, joins.line, stations[1], end, end - 1, world)
+            // Decision 2386: Kansai's airport lines turn back on the loops beside the platform that walk begins on, and a walk
+            // holds only for a train on it: only the platform it leads to is named. The outer loop first, whose turnout is the
+            // farther out: a train to or from it takes less of the main line.
+            val walk = leaving
+            if (walk != null && joins.line in PARTING_HOSTS && platforms.none { it.edge == walk.tracks.firstOrNull()?.edge }) {
+                leaving = LineRoutePreference(walk.from, walk.to, platform = walk.platform)
+                platforms = platforms.reversed()
             }
+            val platform = platforms.firstOrNull() ?: return refused
             return GameErrorOutcome.Done(
                 listOfNotNull(LineRoutePreference(end - 1, end, platform = platform, alternates = platforms.drop(1)), leaving),
             )
