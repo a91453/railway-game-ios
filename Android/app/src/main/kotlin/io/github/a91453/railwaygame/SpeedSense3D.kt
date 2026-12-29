@@ -671,7 +671,9 @@ internal class SpeedSense3DState {
  * how the track turns, for the lean and the knock.
  */
 internal class RailLevelRide {
-    private var trainId: Long? = null
+    /** Whose nose it follows; `null` for none. */
+    var trainId: Long? = null
+        private set
     private var tickX = 0.0
     private var tickY = 0.0
     private var tickZ = 0.0

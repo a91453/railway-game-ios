@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -87,6 +88,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -347,6 +349,14 @@ internal fun FilamentMap3D(
     /** Decision 2335: how much traffic the drawn roads have (decision 2330's setting); a change shows at once. */
     trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
 ) {
+    // Decision 2403: a land is taken once its roads are laid in its ground, which is slow; the last one stays
+    // meanwhile. Everything below sees it at once, so what stands on it is set after its upload.
+    val laidLand by produceState<Scene3DMeshData?>(null, sceneMesh) {
+        if (sceneMesh != null) withContext(Dispatchers.Default) { sceneMesh.roadLand }
+        value = sceneMesh
+    }
+    @Suppress("NAME_SHADOWING")
+    val sceneMesh = laidLand
     val context = LocalContext.current
     // Decision 2287: Taiwan's landmarks and trains, installed with the game.
     val installedScenes = remember(context) { AndroidInstalledSceneAssets(context.applicationContext.assets) }
@@ -667,9 +677,13 @@ internal fun FilamentMap3D(
     // anew for another land, landmark, region or density, off the main thread; what there was drives on meanwhile.
     LaunchedEffect(controller, sceneMesh) {
         streetRoads = if (sceneMesh == null || sceneMesh.roadIndexCount == 0) null else withContext(Dispatchers.Default) {
+            val laid = sceneMesh.roadLand
             StreetRoads3D.of(
-                StreetRoads3D.Solid(sceneMesh.vertices, sceneMesh.vertexCount, sceneMesh.indices, sceneMesh.indexCount),
+                StreetRoads3D.Solid(
+                    sceneMesh.vertices, sceneMesh.vertexCount, laid?.landIndices ?: sceneMesh.indices, laid?.landIndexCount ?: sceneMesh.indexCount,
+                ),
                 TerrainHeights3D.of(sceneMesh.vertices, sceneMesh.vertexCount),
+                laid?.avenues,
             ) { Scene3DAsset.bundledLandmarks(context.assets).map { StreetRoads3D.Solid(it) } }
         }
     }
@@ -1135,6 +1149,19 @@ private class FilamentTaipeiController(
     private var boardLights = 0f
     private var trainBoardSays: Map<Long, TrainBoardSays> = emptyMap()
     private val boardCarMatrix = FloatArray(16)
+
+    // Decision 2403: the camera behind a followed train kept in the bore, and the bore round it.
+    private val tunnelGuard = FollowTunnelGuard3D()
+    private val boreKeeper = FollowTunnelGuard3D.BoreKeeper()
+    private var boreEntity: Int = 0
+    private var boreMesh: GpuMesh? = null
+    private var boreWork: ExecutorService? = null
+    /** Made off the main thread, for the next frame to take. */
+    @Volatile private var boreMade: BoreMade? = null
+    private var isBoreShown = false
+
+    /** A bore of [tunnels], or `null` with none there. */
+    private class BoreMade(val tunnels: Tunnels3D, val mesh: PackedMesh3D?)
 
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
@@ -2420,6 +2447,8 @@ private class FilamentTaipeiController(
 
     fun uploadCorridorMesh(data: Scene3DMeshData) {
         if (destroyed) return
+        // Decision 2403: its roads in its ground, worked out already; `null` for a land drawn as GameCoreC made it.
+        val laid = data.roadLand
         // Clean up previous corridor mesh if rebuilding around a distant train
         if (corridorEntity != 0) {
             scene.remove(corridorEntity)
@@ -2433,20 +2462,24 @@ private class FilamentTaipeiController(
             corridorGpuMesh = null
         }
 
+        dropRoadLand()
         data.vertices.rewind()
-        data.indices.rewind()
+        val indices = laid?.landIndices ?: data.indices
+        val indexCount = laid?.landIndexCount ?: data.indexCount
+        indices.rewind()
         ground = TerrainHeights3D.of(data.vertices, data.vertexCount)
+        tunnelGuard.tunnels = data.tunnels
         val vb = buildVertexBuffer(data.vertexCount)
         vb.setBufferAt(engine, 0, data.vertices)
 
         val ib = IndexBuffer.Builder()
-            .indexCount(data.indexCount)
+            .indexCount(indexCount)
             .bufferType(IndexBuffer.Builder.IndexType.UINT)
             .build(engine)
-        ib.setBuffer(engine, data.indices)
+        ib.setBuffer(engine, indices)
 
         val bounds = Box(data.centerX, 100f, data.centerZ, 24_000f, 500f, 24_000f)
-        val gpu = GpuMesh(vb, ib, bounds, data.indexCount / 3)
+        val gpu = GpuMesh(vb, ib, bounds, indexCount / 3)
         corridorGpuMesh = gpu
         corridorTriangles = gpu.triangles
         // Decision 2335: land with no roads has no traffic, from its first frame.
@@ -2456,8 +2489,9 @@ private class FilamentTaipeiController(
 
         corridorEntity = EntityManager.get().create()
         // Decision 2331: the roads, last in the mesh, are drawn with their own light; most maps have none.
-        val roads = data.roadIndexCount
-        val land = data.indexCount - roads
+        // Decision 2403: not here once they are laid in the ground.
+        val roads = if (laid == null) data.roadIndexCount else 0
+        val land = indexCount - roads
         RenderableManager.Builder(if (roads > 0) 2 else 1)
             .boundingBox(bounds)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib, 0, land)
@@ -2470,11 +2504,139 @@ private class FilamentTaipeiController(
             .culling(false)
             .build(engine, corridorEntity)
         scene.addEntity(corridorEntity)
+        laid?.let(::standRoadLand)
         Log.i(TAG, "Uploaded GameCoreC 3D mesh: ${data.vertexCount} verts, ${gpu.triangles} tris (built in ${data.buildNanos / 1_000_000} ms)")
         // Decision 1838: another world took the screen; the camera may look far from its origin.
         if (corridorRequest.arrived(data.centerX, data.centerZ)) {
             maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
         }
+    }
+
+    /** Decision 2403: what of the land [RoadLand3D] made. */
+    private class RoadLandPart(val entity: Int, val mesh: GpuMesh)
+
+    /** The ground of a chunk its roads cut, and from afar its simple ground instead. */
+    private class CutGround(val ground: RoadLand3D.Ground, val near: RoadLandPart, val far: RoadLandPart?) {
+        var level = 0
+        var isFar = false
+    }
+
+    private val roadParts = ArrayList<RoadLandPart>()
+    private val cutGrounds = ArrayList<CutGround>()
+
+    private fun roadLandPart(packed: PackedMesh3D, of: MaterialInstance): RoadLandPart {
+        val mesh = uploadPackedMesh(packed)
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, of)
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, entity)
+        return RoadLandPart(entity, mesh)
+    }
+
+    private fun standRoadLand(laid: RoadLand3D) {
+        laid.solids?.let { roadParts += roadLandPart(it, matCity) }
+        // Decision 2331: the roads, with their own light.
+        laid.roads?.let { roadParts += roadLandPart(it, matRoad) }
+        for (part in roadParts) scene.addEntity(part.entity)
+        for (ground in laid.grounds) {
+            val cut = CutGround(ground, roadLandPart(ground.near, matCity), ground.far?.let { roadLandPart(it, matCity) })
+            cutGrounds += cut
+            scene.addEntity(cut.near.entity)
+        }
+        showCutGrounds()
+        Log.i(
+            TAG,
+            "Roads laid: ${laid.avenues.size} roads, ${laid.grounds.size} cut chunks (${laid.grounds.count { it.far != null }} simple from afar), " +
+                "${roadTriangles()} tris, ${laid.lampCount} parapet lamps, ${laid.jointCount} joints",
+        )
+    }
+
+    private fun roadTriangles(): Int = roadParts.sumOf { it.mesh.triangles } + cutGrounds.sumOf { (if (it.isFar) it.far!! else it.near).mesh.triangles }
+
+    /** Each cut chunk's ground by how far off it is ([Map3DFarGroundEngine]): simple only where the camera is too high to lean. */
+    private fun showCutGrounds() {
+        if (cutGrounds.isEmpty()) return
+        val eye = eyeSeen ?: return
+        for (cut in cutGrounds) {
+            val far = cut.far ?: continue
+            val away = sqrt((eye.x - cut.ground.centreX).pow(2) + eye.y.pow(2) + (eye.z - cut.ground.centreZ).pow(2)).toFloat()
+            cut.level = Map3DFarGroundEngine.level(away, cut.level)
+            val near = cut.near.mesh.triangles * 3
+            val counts = Map3DFarGroundEngine.drawn(cut.level, distance.toFloat(), base = near, ground = near, simple = far.mesh.triangles * 3)
+            val isFar = counts.farGround > 0
+            if (isFar == cut.isFar) continue
+            cut.isFar = isFar
+            scene.addEntity(if (isFar) far.entity else cut.near.entity)
+            scene.remove(if (isFar) cut.near.entity else far.entity)
+        }
+    }
+
+    /** The entities before the buffers they draw. */
+    private fun dropRoadLand() {
+        for (part in roadParts + cutGrounds.flatMap { listOfNotNull(it.near, it.far) }) {
+            scene.remove(part.entity)
+            destroyEntityIfAlive(part.entity)
+            engine.destroyVertexBuffer(part.mesh.vertexBuffer)
+            engine.destroyIndexBuffer(part.mesh.indexBuffer)
+        }
+        roadParts.clear()
+        cutGrounds.clear()
+    }
+
+    /**
+     * Decision 2403: draws the bore round the followed train while it is in a tunnel or by its
+     * mouth, made anew as it runs on. The last one stays until the next is there.
+     */
+    private fun showBore(isWanted: Boolean) {
+        val tunnels = tunnelGuard.tunnels
+        boreMade?.let { made ->
+            boreMade = null
+            if (made.tunnels === tunnels) {
+                dropBore()
+                made.mesh?.let(::standBore)
+            }
+        }
+        if (isWanted && tunnels != null && boreKeeper.needs(tunnels, ride.x, ride.z)) {
+            val center = Map3DFollowEngine.Point(ride.x.toFloat(), ride.y.toFloat(), ride.z.toFloat())
+            val work = boreWork ?: Executors.newSingleThreadExecutor { Thread(it, "tunnel bore").apply { isDaemon = true } }.also { boreWork = it }
+            work.execute { boreMade = BoreMade(tunnels, tunnels.boreAround(center)) }
+        }
+        val isShown = isWanted && boreEntity != 0
+        if (isShown == isBoreShown) return
+        isBoreShown = isShown
+        if (boreEntity != 0) if (isShown) scene.addEntity(boreEntity) else scene.remove(boreEntity)
+    }
+
+    private fun standBore(packed: PackedMesh3D) {
+        val mesh = uploadPackedMesh(packed)
+        boreMesh = mesh
+        boreEntity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matCity)
+            // Its roof keeps the sun out of it.
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, boreEntity)
+    }
+
+    /** The entity before the buffers it draws. */
+    private fun dropBore() {
+        isBoreShown = false
+        destroyEntityIfAlive(boreEntity)
+        boreEntity = 0
+        boreMesh?.let {
+            engine.destroyVertexBuffer(it.vertexBuffer)
+            engine.destroyIndexBuffer(it.indexBuffer)
+        }
+        boreMesh = null
     }
 
     /** Decision 2331: the map is [world]'s; its night takes the street lights of that place. */
@@ -3033,7 +3195,7 @@ private class FilamentTaipeiController(
 
     /** Decision 1970: gives the camera [lensDegrees] and its view's near plane, only when either changed. */
     private fun applyLens() {
-        val near = if (railLevelEye != null) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
+        val near = if (railLevelEye != null || tunnelGuard.isInside) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
         // Decision 2371: out to the mountains while they are drawn. The sun's shadows end at their own distance.
         val far = if (mountains?.isDrawn == true) Map3DHorizonRingsEngine.FAR_PLANE else Map3DShaderContract.CAMERA_FAR
         if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear && far == appliedFar) return
@@ -3695,7 +3857,7 @@ private class FilamentTaipeiController(
         if (elapsed >= 500_000_000L) {
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
-            val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
+            val totalTris = corridorTriangles + roadTriangles() + (if (isBoreShown) boreMesh?.triangles ?: 0 else 0) + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
                 regionalLandmarkTriangles + skylineTriangles + fireworkTriangles + streetTraffic.triangles +
                 (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0) + boardHand.triangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
@@ -3822,7 +3984,9 @@ private class FilamentTaipeiController(
                 consist.headZ = tz
                 consist.length = max(consist.entities.size.toFloat(), frame.trains3d[base + 6]) * max(consist.carPitch, frame.trains3d[base + 7])
                 if (!poses.isNullOrEmpty()) {
-                    placeConsistFromPoses(tm, consist, poses)
+                    // Decision 2403: seen in the bore drawn round the followed train.
+                    val isInBore = isBoreShown && hypot(tx - targetX, tz - targetZ) < Tunnels3D.REACH
+                    placeConsistFromPoses(tm, consist, poses, isInBore)
                 } else {
                     val yaw = frame.trains3d[base + 4]
                     val pitch = max(18f, frame.trains3d[base + 7])
@@ -3883,10 +4047,20 @@ private class FilamentTaipeiController(
         // Decision 2325: the photo mode's lens over whichever the camera has.
         photoLens?.let { lensDegrees = PhotoMode.lensDegrees(it).toFloat() }
         drawnLens = lensDegrees
+        val open = SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ)
+        val guarded = if (followedId != null && ride.trainId == followedId) {
+            tunnelGuard.step(
+                followedId, ride, ((followedTrain?.takeIf { it.trainId == followedId }?.speedKmh ?: 0.0) / 3.6).toFloat(), ground?.heightAt(ride.x, ride.z) ?: Double.NaN, open,
+                distance, yawDeg, pitchDeg, sinceLast, isGuarded = railLevelEye == null && !photoOn,
+            )
+        } else {
+            tunnelGuard.reset()
+            open
+        }
+        showCutGrounds()
+        showBore(isWanted = tunnelGuard.wanted > 0f || tunnelGuard.isInside)
         // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
-        val seen = SpeedSense3D.sensed(
-            railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
-        )
+        val seen = SpeedSense3D.sensed(railLevelEye ?: guarded, speedSense.motion, ride.yaw)
         eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
         showFireworks(frame, seen, frameTimeNanos)
@@ -4217,19 +4391,20 @@ private class FilamentTaipeiController(
     /**
      * Decision 1712: places [consist]'s models on the train's own cars
      * ([carPoseSlotFor], [writeCarPoseTransform]); a model with no car, or whose
-     * car a tunnel hides whole, is put away.
+     * car a tunnel hides whole (not [isInBore]), is put away.
      */
     private fun placeConsistFromPoses(
         tm: com.google.android.filament.TransformManager,
         consist: ConsistEntities,
         poses: List<CarPose3DV1>,
+        isInBore: Boolean,
     ) {
         val models = consist.entities.size
         for (entity in 0 until models) {
             val instance = tm.getInstance(consist.entities[entity])
             val slot = carPoseSlotFor(entity, models, poses.size)
             val pose = if (slot >= 0) poses[slot] else null
-            if (pose == null || !isCarPoseDrawn(pose)) {
+            if (pose == null || !(isInBore || isCarPoseDrawn(pose))) {
                 tm.setTransform(instance, HIDDEN_MATRIX)
                 continue
             }
@@ -4253,6 +4428,9 @@ private class FilamentTaipeiController(
         boardHand.release()
         destroyEntityIfAlive(landmarkEntity)
         destroyEntityIfAlive(corridorEntity)
+        dropRoadLand()
+        boreWork?.shutdownNow()
+        dropBore()
         destroyEntityIfAlive(sunEntity)
         for (pool in livePools) {
             for (consist in pool) {
