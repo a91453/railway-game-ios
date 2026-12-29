@@ -83,7 +83,8 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
     func testSurvey() throws {
         guard let path = ProcessInfo.processInfo.environment["TRAIN_BOARD_SURVEY"] else { throw XCTSkip("only when asked for") }
         let rows = Self.cars.map { car in
-            car.name + "\t" + car.signs.map { String(format: "%@ w%.2f c(%.2f,%.2f,%.2f) t%.1f d%.0fmm", $0.place.rawValue, $0.width, $0.centre.x, $0.centre.y, $0.centre.z, $0.tilt, $0.depth * 1000) }.joined(separator: " | ")
+            car.name + "\t" + car.signs.map { String(format: "%@ w%.2f h%.2f c(%.2f,%.2f,%.2f) t%.1f d%.0fmm", $0.place.rawValue, $0.width, $0.height, $0.centre.x, $0.centre.y, $0.centre.z, $0.tilt,
+                                                       $0.depth * 1000) }.joined(separator: " | ")
         }
         try rows.joined(separator: "\n").write(toFile: path, atomically: true, encoding: .utf8)
     }
@@ -115,9 +116,12 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
                     XCTAssertTrue((Anchors.narrowest...Anchors.frontWidth).contains(sign.width), here)
                     XCTAssertEqual(sign.height, 0.22, here)
                 case .left, .right:
+                    // Decision 2387: as large as the panel it is set into, or
+                    // as there is room for.
                     XCTAssertTrue((-1...20).contains(sign.tilt), "\(here) \(sign.tilt)")
-                    XCTAssertEqual(sign.width, 0.90, here)
-                    XCTAssertEqual(sign.height, 0.18, here)
+                    XCTAssertTrue(Anchors.sideWidths.contains(sign.width), "\(here) \(sign.width)")
+                    XCTAssertTrue(Anchors.sideHeights.contains(sign.height), "\(here) \(sign.height)")
+                    XCTAssertGreaterThanOrEqual(sign.width, 1.8 * sign.height, here)
                 }
                 // By its vertices: a model's own bounds leave out its trims.
                 func reach(_ axis: KeyPath<Map3DVertex, Float>) -> ClosedRange<Float> {
@@ -176,10 +180,42 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         let unknown: Set = ["osakaMetro400", "osakaMetro66", "osakaMetro22", "osakaMetro23", "osakaMetro25", "kitaOsaka9000", "kyotoSubway20", "hanshin5700",
                             "nankai8300", "kyushu883", "kyushuKiha200", "kyushuKiha220", "osakaMetro30000", "tokyoMetro1000", "nankai50000"]
         let freight = sets.filter { $0.hasPrefix("FREIGHT") }
-        let known = long.union(unknown).union(freight).union(Anchors.hauled).union(["highSpeed"])
+        // Decision 2387: and those whose real trains have none there.
+        let known = long.union(unknown).union(freight).union(Anchors.hauled).union(Anchors.noFront)
         XCTAssertEqual(none.subtracting(known).sorted(), [], "no sign any more")
         XCTAssertEqual(known.subtracting(none).sorted(), [], "a sign now")
-        for set in long { XCTAssertEqual(Anchors.rule(ofSet: set).front, .on, "\(set) measures to none by itself") }
+        XCTAssertTrue(long.isSubset(of: Anchors.noFront), "the long noses are told so, not left to measure to none")
+    }
+
+    /// Decision 2387: the trains with no sign in front, and those whose signs
+    /// show every colour, by name; the commuter trains keep theirs.
+    func testWhichTrainsHaveNoneInFrontAndWhichShowEveryColour() throws {
+        let none: Set = ["highSpeed", "n700s", "n700a", "n700st", "series700", "shinkansen500", "kyushuN700", "kyushu800", "n700sKamome", "emu3000", "taroko",
+                         "puyuma", "EMU100", "jrWest271", "jrWest281", "nankai50000", "nankai12000", "kintetsu80000", "kyushu885", "kyushu883", "kyushu787",
+                         "kyushu783", "meitetsu2000", "kyushuAsoboy", "kyushuYufuinNoMori", "kyushuTamatebako", "kyushuKawasemiYamasemi", "mtrDisneylandLine"]
+        XCTAssertEqual(Set(Anchors.noFront), none)
+        XCTAssertEqual(Anchors.noFront.count, none.count, "none twice")
+        for set in none {
+            XCTAssertNotNil(Map3DTrainSet.byKey[set], set)
+            XCTAssertEqual(Anchors.rule(ofSet: set).front, .off, set)
+            XCTAssertEqual(Anchors.rule(ofSet: set + "Far").front, .off, set)
+            for car in Self.cars where car.set == set { XCTAssertNil(car.sign(.front) ?? car.sign(.back), car.name) }
+        }
+        for set in ["emu900", "emu800", "emu700", "emu500", "jrWest223", "mtrEastRailLine", "mtrUrbanLine"] {
+            XCTAssertEqual(Anchors.rule(ofSet: set).front, .on, set)
+            XCTAssertNotNil(try Self.head(set).sign(.front), set)
+        }
+        let every: Set = ["emu3000", "emu900", "highSpeed", "jrWest225", "jrWest323", "jrWest271", "shinkansen500", "n700a", "n700s", "kyushuN700", "n700sKamome",
+                          "kyushu305", "fukuokaAirportLine", "kyotoSubway20", "hankyu1000", "keihan13000", "keihan3000", "hanshin5700", "kintetsu80000",
+                          "kitaOsaka9000", "nankai50000"]
+        XCTAssertEqual(Set(Anchors.fullColour), every)
+        for set in Set(Self.cars.map(\.set)) {
+            XCTAssertEqual(Anchors.rule(ofSet: set).colour, every.contains(set) ? .fullColour : .amber, set)
+            XCTAssertEqual(Anchors.rule(ofSet: set + "Far").colour, Anchors.rule(ofSet: set).colour, set)
+        }
+        // A rule that turns the colour does not turn the front back on.
+        XCTAssertEqual(Anchors.rule(ofSet: "emu3000"), Map3DTrainBoardRule(front: .off, colour: .fullColour))
+        XCTAssertEqual(Anchors.rule(ofSet: "emu900"), Map3DTrainBoardRule(colour: .fullColour))
     }
 
     /// The cars whose windscreens were measured by hand (the survey the
@@ -189,7 +225,7 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         let tops: [(set: String, top: Float)] = [("emu3000", 3.61), ("emu900", 3.03), ("emu800", 3.40), ("emu700", 3.04), ("EMU100", 2.95), ("taroko", 3.32),
                                                  ("puyuma", 2.99), ("jrWest223", 3.19), ("kyushu885", 3.36), ("mtrEastRailLine", 2.95), ("mtrUrbanLine", 2.80)]
         for (set, top) in tops {
-            let sign = try XCTUnwrap(try Self.head(set).sign(.front), set)
+            let sign = try XCTUnwrap(try Self.measuredFront(set), set)
             XCTAssertLessThan(sign.centre.z, top + 0.1, set)
             XCTAssertGreaterThan(sign.centre.z, top - 1, set)
         }
@@ -201,8 +237,14 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         XCTAssertNil(try Self.head("highSpeed").sign(.front))
         XCTAssertNotNil(Anchors.end(of: Map3DTrainMaterial.marked(try Self.head("highSpeed").model), .front))
         // Steep noses lie well back, a flat front hardly.
-        for set in ["emu3000", "taroko", "puyuma", "kyushu885"] { XCTAssertGreaterThan(try XCTUnwrap(Self.head(set).sign(.front)).tilt, 30, set) }
-        for set in ["EMU100", "jrWest223", "mtrUrbanLine"] { XCTAssertLessThan(try XCTUnwrap(Self.head(set).sign(.front)).tilt, 15, set) }
+        for set in ["emu3000", "taroko", "puyuma", "kyushu885"] { XCTAssertGreaterThan(try XCTUnwrap(Self.measuredFront(set)).tilt, 30, set) }
+        for set in ["EMU100", "jrWest223", "mtrUrbanLine"] { XCTAssertLessThan(try XCTUnwrap(Self.measuredFront(set)).tilt, 15, set) }
+    }
+
+    /// Where the sign in front of `set`'s head would be measured to be,
+    /// whether its rule puts one there or not (decision 2387).
+    private static func measuredFront(_ set: String) throws -> Map3DTrainBoardAnchor? {
+        Anchors.end(of: Map3DTrainMaterial.marked(try head(set).model), .front)
     }
 
     /// Decision 2352 took away the plane every train's sign hung on, upright
@@ -211,7 +253,7 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         let fronts = try ["emu900", "emu800", "emu500", "emu3000", "taroko", "puyuma"].map { (set: $0, car: try Self.head($0)) }
         var places = Set<[Int]>()
         for (set, car) in fronts {
-            let sign = try XCTUnwrap(car.sign(.front), set)
+            let sign = try XCTUnwrap(try Self.measuredFront(set), set)
             XCTAssertLessThan(sign.corners.map(\.x).max()!, car.model.maximum.x, "\(set): behind the nose, not before it")
             places.insert([Int((sign.centre.z * 100).rounded()), Int(sign.tilt.rounded())])
         }
@@ -232,11 +274,13 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
             let doors = Map3DTrainDoors.definitions[car.name] ?? []
             for (place, side) in [(Map3DTrainBoardAnchor.Place.left, Float(1)), (.right, -1)] {
                 guard let sign = car.sign(place) else { continue }
-                let own = doors.filter { !$0.crew && ($0.side == 0 || $0.side == side) }.map(\.x)
-                let reach = sign.centre.x - 0.45...sign.centre.x + 0.45
-                XCTAssertFalse(own.contains { $0.overlaps(reach) }, "\(car.name) \(place): over a door")
+                let all = doors.filter { $0.side == 0 || $0.side == side }.map(\.x), own = doors.filter { !$0.crew && ($0.side == 0 || $0.side == side) }.map(\.x)
+                let reach = sign.centre.x - sign.width / 2...sign.centre.x + sign.width / 2
+                // Clear of every door, its crew's too, by 3 cm.
+                let clear = all.map { max($0.lowerBound - reach.upperBound, reach.lowerBound - $0.upperBound) }.min()
+                XCTAssertGreaterThanOrEqual(try XCTUnwrap(clear), Anchors.clearance - 2e-3, "\(car.name) \(place): over a door")
                 let gap = own.map { max($0.lowerBound - reach.upperBound, reach.lowerBound - $0.upperBound) }.min()
-                XCTAssertEqual(try XCTUnwrap(gap), 0.30, accuracy: 1e-3, "\(car.name) \(place): by the nearest")
+                XCTAssertLessThanOrEqual(try XCTUnwrap(gap), Anchors.boxReach, "\(car.name) \(place): by a passenger door")
             }
         }
         // A double decker's is by its upper windows.
@@ -249,6 +293,71 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
                 XCTAssertNotNil(car.sign(.right), car.name)
             }
         }
+    }
+
+    /// Decision 2387: no side sign lies over a passenger window, not by a
+    /// centimetre: looked at straight on, what of each window's triangles is
+    /// inside a sign has no area, and no place on them is inside it.
+    func testNoSideSignCoversAPassengerWindow() throws {
+        var signs = 0, panes = 0
+        for car in Self.cars {
+            let doors = Map3DTrainDoors.definitions[car.name] ?? [], model = Map3DTrainMaterial.marked(car.model)
+            for place in [Map3DTrainBoardAnchor.Place.left, .right] {
+                guard let sign = car.sign(place) else { continue }
+                signs += 1
+                for corners in Anchors.passengerWindows(of: model, place, doors: doors) {
+                    // Each by the sign's own axes, along and up.
+                    let own = corners.map { corner -> (x: Double, y: Double) in
+                        let from = corner - sign.centre
+                        return (Double(from.dot(sign.right)), Double(from.dot(sign.up)))
+                    }
+                    let w = Double(sign.width) / 2, h = Double(sign.height) / 2
+                    guard own.contains(where: { $0.x < w }), own.contains(where: { $0.x > -w }), own.contains(where: { $0.y < h }), own.contains(where: { $0.y > -h }) else { continue }
+                    panes += 1
+                    // Sutherland and Hodgman's, in Double.
+                    func clip(_ part: [(x: Double, y: Double)], _ inside: ((x: Double, y: Double)) -> Double) -> [(x: Double, y: Double)] {
+                        var kept: [(x: Double, y: Double)] = []
+                        for (index, a) in part.enumerated() {
+                            let b = part[(index + 1) % part.count], here = inside(a), there = inside(b)
+                            if here >= 0 { kept.append(a) }
+                            if (here >= 0) != (there >= 0) { let t = here / (here - there); kept.append((a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) }
+                        }
+                        return kept
+                    }
+                    let part = clip(clip(clip(clip(own) { w - $0.x }) { $0.x + w }) { h - $0.y }) { $0.y + h }
+                    var area = 0.0
+                    for index in part.indices { let a = part[index], b = part[(index + 1) % part.count]; area += a.x * b.y - b.x * a.y }
+                    XCTAssertLessThanOrEqual(abs(area) / 2, 1e-6, "\(car.name) \(place): over a window")
+                    // And no place on the window, its corners, its edges' middles and its middle, inside.
+                    let middle = (x: (own[0].x + own[1].x + own[2].x) / 3, y: (own[0].y + own[1].y + own[2].y) / 3)
+                    for at in own + [middle] + (0..<3).map({ (x: (own[$0].x + own[($0 + 1) % 3].x) / 2, y: (own[$0].y + own[($0 + 1) % 3].y) / 2) }) {
+                        XCTAssertFalse(abs(at.x) < w - 1e-4 && abs(at.y) < h - 1e-4, "\(car.name) \(place): over a window")
+                    }
+                }
+            }
+        }
+        print("Decision 2387: \(signs) side signs, \(panes) window triangles near one, none under one")
+        XCTAssertGreaterThan(signs, 500)
+    }
+
+    /// Decision 2387: the 700T's signs are in the black panels its cars have
+    /// for them over the windows by the doors, not on the windows below.
+    func testThe700TsSignsAreInTheirPanels() throws {
+        let units = ["head", "car", "panto", "tail", "carBack", "pantoBack"]
+        for unit in units {
+            let name = "set-\(Map3DTHSR700T.key)-\(unit)"
+            let car = try XCTUnwrap(Self.cars.first { $0.set == Map3DTHSR700T.key && $0.name == name }, name)
+            XCTAssertNil(car.sign(.front) ?? car.sign(.back), name)
+            for place in [Map3DTrainBoardAnchor.Place.left, .right] {
+                let sign = try XCTUnwrap(car.sign(place), "\(name) \(place)")
+                for corner in sign.corners { XCTAssertTrue((2.900...3.075).contains(corner.z), "\(name) \(place) \(corner)") }
+                XCTAssertTrue((0.40...0.55).contains(sign.width), "\(name) \(place) \(sign.width)")
+            }
+        }
+        // The cab car's, where the model has it.
+        let cab = try XCTUnwrap(Self.cars.first { $0.name == "set-\(Map3DTHSR700T.key)-head" }?.sign(.left))
+        XCTAssertEqual(cab.centre.x, (3.405 + 3.945) / 2, accuracy: 0.03)
+        XCTAssertEqual(cab.centre.z, (2.900 + 3.075) / 2, accuracy: 0.03)
     }
 
     // MARK: - The rules
@@ -265,6 +374,7 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         XCTAssertEqual(places(.init(side: .cabCarsOnly), unit: "car"), [])
         XCTAssertEqual(places(.init(), unit: "car"), [.left, .right], "no sign in front of a middle car")
         XCTAssertEqual(Map3DTrainBoardRule().colour, .amber)
+        XCTAssertEqual(Map3DTrainBoardRule().front, .on)
         let own = Map3DTrainBoardAnchor(place: .front, centre: Map3DPoint(10, 0, 3), right: Map3DPoint(0, 1, 0), up: Map3DPoint(0, 0, 1), normal: Map3DPoint(1, 0, 0),
                                         width: 1, height: 0.2, depth: 0.006)
         XCTAssertEqual(Anchors.anchors(of: model, unit: "head", doors: doors, rule: .init(overrides: ["head": [own]])), [own])
@@ -294,14 +404,16 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
             let middle = (Int64(32_768 + index % 2 * 65_536), Int64(32_768 + index / 2 * 65_536))
             let from = try world.buildTrackNode(at: WorldCoordinate(x: middle.0 - way.0 * 28_672, y: middle.1 - way.1 * 28_672))
             let to = try world.buildTrackNode(at: WorldCoordinate(x: middle.0 + way.0 * 28_672, y: middle.1 + way.1 * 28_672))
-            let edge = try world.buildTrackEdge(from: from, to: to)
-            let train = try world.purchaseTrain(named: "Train \(index)", as: .puyuma).id
+            let edge = try world.buildTrackEdge(from: from, to: to, gauge: .standard)
+            // Decision 2387: a commuter train whose every car has both end and
+            // side signs (`.emu800` rotates to EMU500, which has no door table).
+            let train = try world.purchaseTrain(named: "Train \(index)", as: .keikyuNew1000).id
             try world.setTrainCars(train, to: 8)
             try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: edge, direction: .forward), offset: 50_000))
         }
         let pack = Map3DModelPack.standard, scene = Map3DScene(world: world), motion = TrainMotion(world: world, time: 0)
         let heights = Map3DTrains.Heights(world: world)
-        let signs = Anchors.anchors(ofSet: "puyuma")
+        let signs = Anchors.anchors(ofSet: Map3DKeikyuNew1000.key)
         let plain = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: nil, eye: nil)
         XCTAssertEqual(plain.heads.count, 4)
         var seen = Set<[Int]>()

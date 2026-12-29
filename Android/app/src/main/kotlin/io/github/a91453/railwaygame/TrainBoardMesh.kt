@@ -10,13 +10,16 @@ import java.nio.ByteOrder
 internal object TrainBoardMesh {
     /** Amber, as the platforms' boards (`#FFA000`), and the box behind the letters. */
     const val AMBER = 0xFFA000
+
+    /** Decision 2387: a full-colour sign's white letters and face (iOS's `Map3DPalette.boardWhite`). */
+    const val WHITE = 0xFFF6E8
     const val BOX = 0x141414
 
     /** The most rectangles a text's mesh has, 2 triangles each; one with more is shown in parts ([TrainBoardScript]). */
     const val MOST_RECTANGLES = 150
 
-    /** [line]'s dots, one unit each, about the middle of its width and height. */
-    fun letters(line: Map3DBoardGlyphs.Line): PackedMesh3D {
+    /** [line]'s dots, one unit each, about the middle of its width and height, lit in [colour]. */
+    fun letters(line: Map3DBoardGlyphs.Line, colour: Int = AMBER): PackedMesh3D {
         val writer = Writer(line.rectangles.size)
         val left = -line.width / 2f
         val top = Map3DBoardGlyphs.GRID / 2f
@@ -24,18 +27,18 @@ internal object TrainBoardMesh {
             val x = left + r.x
             val y = top - r.y
             writer.quad(
-                AMBER, 0f, 0f, 1f,
+                colour, 0f, 0f, 1f,
                 x, y - r.height, 0f, x + r.width, y - r.height, 0f, x + r.width, y, 0f, x, y, 0f,
             )
         }
         return writer.mesh("train_board_letters")
     }
 
-    /** A box 1 by 1 by 1 whose lit face is at z 0 and whose dark sides go back into the car: no gap shows behind a sign on curved glass. */
-    fun box(): PackedMesh3D {
+    /** A box 1 by 1 by 1 whose lit face, in [colour], is at z 0 and whose dark sides go back into the car: no gap shows behind a sign on curved glass. */
+    fun box(colour: Int = AMBER): PackedMesh3D {
         val writer = Writer(5)
         val h = 0.5f
-        writer.quad(AMBER, 0f, 0f, 1f, -h, -h, 0f, h, -h, 0f, h, h, 0f, -h, h, 0f)
+        writer.quad(colour, 0f, 0f, 1f, -h, -h, 0f, h, -h, 0f, h, h, 0f, -h, h, 0f)
         writer.quad(BOX, 1f, 0f, 0f, h, -h, 0f, h, -h, -1f, h, h, -1f, h, h, 0f)
         writer.quad(BOX, -1f, 0f, 0f, -h, -h, -1f, -h, -h, 0f, -h, h, 0f, -h, h, -1f)
         writer.quad(BOX, 0f, 1f, 0f, -h, h, 0f, h, h, 0f, h, h, -1f, -h, h, -1f)
