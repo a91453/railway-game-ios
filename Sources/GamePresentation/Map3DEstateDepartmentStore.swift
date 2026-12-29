@@ -5,7 +5,7 @@ import Map3DMeshData
 /// local studio's (the private assets repository,
 /// `game-art-previews/docs/art/estate-department-store-2026-11/revision-1`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
-/// (``encoded``): a windowless box of eight floors banded every floor, a
+/// (``Map3DEstateDepartmentStoreMesh``): a windowless box of eight floors banded every floor, a
 /// rounded glass corner at the front right, a tall glass entrance under a
 /// canopy, two red sign panels with nothing on them, plant rooms on its
 /// grey roof (44.7 × 44.2 m, 38.0 m high, 2,226 triangles); and its far
@@ -16,7 +16,7 @@ import Map3DMeshData
 /// 902's shop. Both of the store's looks are this one model (the save's
 /// looks stay two): the first white, the second pale grey (``groups``).
 enum Map3DEstateDepartmentStore {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DEstateDepartmentStoreMesh``.
     static let name = "estate-department-store"
     static let farName = "estate-department-store-far"
 
@@ -45,11 +45,7 @@ enum Map3DEstateDepartmentStore {
     /// The model called `name` in colour group `group`; `nil` if it does
     /// not decode.
     static func model(_ name: String, group: Int) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEstateDepartmentStoreMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette(group: group), perMetre: 100)
     }
-}
-
-extension Map3DEstateDepartmentStore {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEstateDepartmentStoreMesh.encoded }
 }

@@ -84,8 +84,7 @@ enum Map3DCommercialWave2 {
     /// decode failure.
     static func model(_ part: Map3DCommercialKit.Part, far: Bool) -> Map3DModelPack.Model? {
         guard let name = meshName(part, far: far),
-              let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+              let data = Map3DCommercialWave2Mesh.bytes(name)
         else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: far ? part.id + "-far" : part.id, palette: meshPalette)
     }

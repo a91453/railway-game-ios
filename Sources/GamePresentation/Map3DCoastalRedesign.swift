@@ -6,7 +6,7 @@ import Map3DMeshData
 /// its scenes, the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/coastal-redesign-2026-12/revision-2`, #1094;
 /// lessons in `docs/studio/lessons/coastal-redesign.md`), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``):
+/// `tools/train-models/glb_to_swift.py` (``Map3DCoastalRedesignMesh``):
 ///
 /// - `coastal-auction-shelter`: a fishing harbour's auction hall, open at
 ///   its front under a standing-seam roof on red-brown timber posts, two
@@ -29,7 +29,7 @@ import Map3DMeshData
 /// shelter's open side, the doors, the bows) at +x. None has a slab or
 /// water of its own: a scene gives them the quay and the water.
 enum Map3DCoastalRedesign {
-    /// The models' names in ``encoded``; a far version's is its model's
+    /// The models' names in ``Map3DCoastalRedesignMesh``; a far version's is its model's
     /// and ``farSuffix``.
     static let shelterName = "coastal-auction-shelter"
     static let fishingBoatName = "coastal-fishing-boat"
@@ -69,7 +69,7 @@ enum Map3DCoastalRedesign {
     /// The model called `name` in its colours, named `id` (its own name
     /// when `nil`); `nil` if it does not decode.
     static func model(_ name: String, named id: String? = nil) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DCoastalRedesignMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? name, palette: meshPalette)
     }
 
@@ -85,8 +85,4 @@ enum Map3DCoastalRedesign {
         }
         return models
     }()
-}
-
-extension Map3DCoastalRedesign {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCoastalRedesignMesh.encoded }
 }

@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 2236: Sky Gate Bridge R, the double-deck bridge from Rinku Town to
 /// Kansai Airport: six lanes on top, the railway inside its truss. Modelled by
-/// the local studio in four pieces (``encoded``: +X along the bridge, +Y to
+/// the local studio in four pieces (``Map3DSkyGateBridgeMesh``: +X along the bridge, +Y to
 /// its left, the sea at 0 with the feet ``sink`` under it) on OpenStreetMap's
 /// way 394999725 (ODbL), the Geospatial Information Authority of Japan's
 /// elevation and aerial tiles and photographs, and written here by
@@ -99,7 +99,7 @@ enum Map3DSkyGateBridge {
     /// The model `name` in full close by, or its far model; empty if it does
     /// not decode (`Map3DSkyGateBridgeTests` keeps that from happening).
     static func model(_ name: String, full: Bool) -> LandmarkMesh {
-        guard let text = encoded[full ? name : name + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DSkyGateBridgeMesh.bytes(full ? name : name + "-far"),
               let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
         else { return LandmarkMesh(full: full) }
         return mesh
