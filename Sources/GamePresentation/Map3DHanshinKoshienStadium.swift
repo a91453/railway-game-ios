@@ -9,8 +9,8 @@ import Map3DMeshData
 /// local studio on OpenStreetMap's outlines (relation 9845926, ODbL), its
 /// heights from Hyogo Prefecture's 1 m laser surface model (CC BY 4.0) and
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 0.25 --centre --slope 0,0 --feet-deeper 0.75`
-/// (``encoded``). A registered landmark (decision 895).
+/// --turn 0 --raise 0.25 --centre --slope 0,0 --feet-deeper 0.75`.
+/// A registered landmark (decision 895).
 enum Map3DHanshinKoshienStadium {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-landmark-hanshin-koshien-stadium", map: "kansai",
@@ -29,14 +29,10 @@ enum Map3DHanshinKoshienStadium {
                   Map3DPalette.paneSky, Map3DPalette.slatGold],
         // The front hall and the boxes' windows under the roof.
         glass: [10],
-        encoded: encoded,
+        source: .packed(Map3DHanshinKoshienStadiumMesh.self),
         // The buildings joined to its west and east walls (OpenStreetMap's
         // ways 707987396 and 707987404).
         keeps: [(east: -115, north: 15), (east: 92.9, north: 45.1)],
         // 44.15 m over the street to the floodlights' top.
         size: (223.36, 225.18, 45.15))
-}
-
-extension Map3DHanshinKoshienStadium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHanshinKoshienStadiumMesh.encoded }
 }

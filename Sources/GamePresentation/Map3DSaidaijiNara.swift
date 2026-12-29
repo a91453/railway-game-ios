@@ -44,14 +44,10 @@ enum Map3DSaidaijiNara {
         ],
         // Floodlit limestone walls, vermilion halls and gold trim at night.
         floodlit: [9, 14, 16],
-        encoded: encoded,
+        source: .packed(Map3DSaidaijiNaraMesh.self),
         // Neighbours 2 to 6 m from its walls.
         keeps: [(-123, -13), (-111, -11), (-107, -48), (-106, -65), (-38, -85), (70, 66), (31, 49), (112, -7), (93, -9)],
         size: (245.31, 156.05, 21.50),
         // It has its own pines.
         clearsProps: true)
-}
-
-extension Map3DSaidaijiNara {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSaidaijiNaraMesh.encoded }
 }

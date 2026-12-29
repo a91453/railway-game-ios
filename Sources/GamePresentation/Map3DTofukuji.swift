@@ -37,7 +37,7 @@ enum Map3DTofukuji {
         palette: [Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.timber, Map3DPalette.slateRoofTile,
                   Map3DPalette.rail, Map3DPalette.paved, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.steel],
         floodlit: [6],
-        encoded: encoded,
+        source: .packed(Map3DTofukujiMesh.self),
         // The neighbours whose middles lie between its halls or under its
         // eaves, by their OpenStreetMap ways.
         keeps: [
@@ -174,8 +174,4 @@ enum Map3DTofukuji {
             return Map3DLandmarkTerrace([foot[side], foot[next], rim[next], rim[side]], surface: .gravel)
         }
     }
-}
-
-extension Map3DTofukuji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTofukujiMesh.encoded }
 }

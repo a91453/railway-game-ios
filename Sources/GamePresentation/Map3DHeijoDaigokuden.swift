@@ -26,14 +26,10 @@ enum Map3DHeijoDaigokuden {
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.slatGold, Map3DPalette.limestoneWarm,
                   Map3DPalette.plaza, Map3DPalette.signBracket],
         floodlit: [0, 6],
-        encoded: encoded,
+        source: .packed(Map3DHeijoDaigokudenMesh.self),
         size: (61.60, 268.78, 36.21),
         // The foot of the hall's three northern stairs, where the map's
         // ground is up to 0.35 m over their lowest step.
         terraces: [Map3DLandmarkTerrace([(-20, 129.5, 7.75), (20, 129.5, 7.75), (20, 134.8, 7.72), (-20, 134.8, 7.72)],
                                         open: [0, 1, 2, 3])])
-}
-
-extension Map3DHeijoDaigokuden {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHeijoDaigokudenMesh.encoded }
 }

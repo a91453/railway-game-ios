@@ -2,8 +2,8 @@ import Foundation
 @testable import Map3DMeshData
 import XCTest
 
-/// Decision 2372: the first enums whose meshes moved from Base64 text to a
-/// pack give the bytes they gave before.
+/// Decisions 2372 and 2382: check the original bytes of the first batch
+/// and a sample of the Kansai and Tokyo landmarks.
 final class Map3DPackedMeshesTests: XCTestCase {
     private typealias Mesh = (bytes: Int, fnv: UInt64)
 
@@ -41,6 +41,13 @@ final class Map3DPackedMeshesTests: XCTestCase {
          near: (71260, 0xaf0a705122d35391), far: (31316, 0x9f3fd926675b34ef)),
         (Map3DXimenRedHouseMesh.self, "tw-landmark-ximen-red-house",
          near: (33384, 0x8ca2dbc2b94a27de), far: (12968, 0x43dcb11dba72e63c)),
+        // Decision 2382: a shared registration file, a station and a Tokyo tower.
+        (Map3DOsakaCastleKeepMesh.self, "kansai-osaka-castle-keep",
+         near: (44332, 0x621a90e7eb7eda43), far: (18412, 0x965c3e01fda79219)),
+        (Map3DKyotoStationMesh.self, "jp-station-kyoto",
+         near: (57136, 0x7248f6dd9c3dc3b0), far: (24836, 0x74e1bd0f9ab1bdb6)),
+        (Map3DTokyoSkytreeMesh.self, "jp-landmark-tokyo-skytree",
+         near: (46228, 0x89e2c3e75ac666d0), far: (18228, 0x3612d92f6c022a39)),
     ]
 
     func testTheMovedMeshesAreTheOnesTheBase64Held() throws {

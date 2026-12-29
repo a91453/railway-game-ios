@@ -8,7 +8,7 @@ import Map3DMeshData
 /// on the east. The dome of ``EventVenueCatalog``'s `jp01`. Modelled by the
 /// local studio on OpenStreetMap's outline (way 149991212, ODbL) and
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 1.80` (``encoded``). A registered landmark (decision
+/// --turn 0 --raise 1.80`. A registered landmark (decision
 /// 895).
 enum Map3DKyoceraDomeOsaka {
     static let registration = Map3DLandmarkRegistration(
@@ -25,11 +25,7 @@ enum Map3DKyoceraDomeOsaka {
                   Map3DPalette.paneSky, Map3DPalette.steel, Map3DPalette.tunnelLining, Map3DPalette.arcade, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.paneSky, Map3DPalette.slateRoofTile, Map3DPalette.canopy],
         glass: [16, 17, 18],
-        encoded: encoded,
+        source: .packed(Map3DKyoceraDomeOsakaMesh.self),
         // 83 m over its floor to the crown.
         size: (207.67, 206.43, 84.80))
-}
-
-extension Map3DKyoceraDomeOsaka {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyoceraDomeOsakaMesh.encoded }
 }

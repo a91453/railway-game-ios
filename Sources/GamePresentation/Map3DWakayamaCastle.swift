@@ -35,11 +35,7 @@ enum Map3DWakayamaCastle {
                   Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.ballast,
                   Map3DPalette.portal, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.embankment],
         floodlit: [0, 6],
-        encoded: encoded,
+        source: .packed(Map3DWakayamaCastleMesh.self),
         // 31.61 m over the ground, to the dolphins on the great keep's ridge.
         size: (99.78, 64.01, 42.61))
-}
-
-extension Map3DWakayamaCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWakayamaCastleMesh.encoded }
 }

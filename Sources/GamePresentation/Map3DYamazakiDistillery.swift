@@ -43,13 +43,9 @@ enum Map3DYamazakiDistillery {
             Map3DPalette.trunk, Map3DPalette.tunnelWall,
         ],
         glass: [8],
-        encoded: encoded,
+        source: .packed(Map3DDistilleryMesh.self),
         // The three works buildings behind it (ways 472440186, 472440187 and
         // 472440183), within its box but none of its own.
         keeps: [(-17.8, 99.2), (41.4, 85.6), (29.4, 70.0)],
         size: (154.57, 193.81, 38.30))
-}
-
-extension Map3DYamazakiDistillery {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDistilleryMesh.encoded }
 }

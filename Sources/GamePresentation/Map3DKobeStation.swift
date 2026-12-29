@@ -30,12 +30,8 @@ enum Map3DKobeStation {
                   Map3DPalette.tankSteel, Map3DPalette.timber, Map3DPalette.tunnelWall],
         // paneSky: every window, the doors and the shelter's screen.
         glass: [6],
-        encoded: encoded,
+        source: .packed(Map3DKobeStationMesh.self),
         // It stands where it was surveyed, never moved off the square.
         station: Map3DStationLandmark(maxShift: 0),
         size: (29.66, 72.67, 15.22))
-}
-
-extension Map3DKobeStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKobeStationMesh.encoded }
 }

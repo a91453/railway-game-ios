@@ -34,7 +34,7 @@ enum Map3DHyogoMuseumOfArt {
         ],
         // The galleries' glass, a third of it lit; its walls stay dark.
         glass: [5],
-        encoded: Map3DHyogoMuseumOfArtMesh.encoded,
+        source: .packed(Map3DHyogoMuseumOfArtMesh.self),
         body: [(-73.62, 41.64), (-73.29, 37.79), (-21.78, -72.13), (-15.84, -83.62), (8.49, -77.56), (31.86, -60.75), (68.43, -21.34),
                (73.85, -9.90), (22.24, 83.61), (-33.78, 60.75)],
         size: (147.25, 167.23, 34.04),

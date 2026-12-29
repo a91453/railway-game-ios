@@ -15,7 +15,7 @@
 // `game-art-previews/docs/art/kansai-landmark-abeno-harukas-2026-12/revision-3`,
 // lessons in `docs/studio/lessons/kansai-landmark-abeno-harukas.md` there)
 // and written by `tools/landmarks/glb_to_swift.py --centre --turn 0
-// --raise 3.0` (``encoded``): the studio built it on east, north and up
+// --raise 3.0`: the studio built it on east, north and up
 // round (34.6457626, 135.5142781), its long side already along OSM's
 // 106.0°, its walls 3.00 m below its ground; `--centre` moved its
 // footprint's middle 12.84 m east and 2.09 m south of that. Every colour
@@ -56,12 +56,8 @@ enum Map3DOsakaAbenoHarukas {
         // bay in three after dark; its floor ribs and trusses stand out
         // from them, so nothing lies in their plane.
         glass: [0, 1],
-        encoded: encoded,
+        source: .packed(Map3DOsakaAbenoHarukasMesh.self),
         // 274.56 m along 106.0° by 87.29 m, east of north; 300 m to the
         // crown's frame over the 3 m below.
         size: (269.27, 157.40, 303.00))
-}
-
-extension Map3DOsakaAbenoHarukas {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaAbenoHarukasMesh.encoded }
 }

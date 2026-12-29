@@ -25,10 +25,6 @@ enum Map3DAmagasakiCastle {
                   Map3DPalette.limestoneWarm, Map3DPalette.timber, Map3DPalette.ballast, Map3DPalette.concrete,
                   Map3DPalette.plaza, Map3DPalette.embankment, Map3DPalette.water, Map3DPalette.signBracket],
         glass: [11], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DAmagasakiCastleMesh.self),
         size: (58.20, 61.44, 27.39))
-}
-
-extension Map3DAmagasakiCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAmagasakiCastleMesh.encoded }
 }

@@ -29,7 +29,7 @@ enum Map3DMinatogawaShrine {
                   Map3DPalette.trunk],
         // paneSky: the windows of the offices and the assembly hall.
         glass: [5], floodlit: [10, 15],
-        encoded: encoded,
+        source: .packed(Map3DMinatogawaShrineMesh.self),
         size: (180.18, 201.75, 17.66),
         terraces: terraces)
 
@@ -45,8 +45,4 @@ enum Map3DMinatogawaShrine {
         .init([(-35.72, 29.62, 4.89), (-21.32, 40.42, 4.89), (-21.53, 40.70, 4.89), (-35.93, 29.90, 4.89)], open: [0, 1, 2, 3]),
         .init([(-35.93, 29.89, 5.06), (-21.53, 40.70, 5.06), (-21.74, 40.98, 5.06), (-36.14, 30.18, 5.06)], open: [0, 1, 2, 3]),
     ]
-}
-
-extension Map3DMinatogawaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMinatogawaShrineMesh.encoded }
 }

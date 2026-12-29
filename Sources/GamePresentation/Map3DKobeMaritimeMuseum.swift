@@ -7,8 +7,8 @@ import Map3DMeshData
 /// under them, the terrace, and the green three-cornered porch. Modelled by
 /// the local studio on OpenStreetMap's outline (way 99456485, ODbL) and
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 0.50 --centre --slope=0,0 --feet-deeper 0.5`
-/// (``encoded``). A registered landmark (decision 895).
+/// --turn 0 --raise 0.50 --centre --slope=0,0 --feet-deeper 0.5`.
+/// A registered landmark (decision 895).
 enum Map3DKobeMaritimeMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-landmark-kobe-maritime-museum", map: "kansai",
@@ -27,11 +27,7 @@ enum Map3DKobeMaritimeMuseum {
                   Map3DPalette.timber, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.patinaGreen,
                   Map3DPalette.slateRoofTile, Map3DPalette.paneSky],
         glass: [9, 10], floodlit: [0, 1],
-        encoded: encoded,
+        source: .packed(Map3DKobeMaritimeMuseumMesh.self),
         // 50.8 m over its floor to the middle sail's tip.
         size: (114.93, 96.63, 51.80))
-}
-
-extension Map3DKobeMaritimeMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKobeMaritimeMuseumMesh.encoded }
 }

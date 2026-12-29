@@ -21,13 +21,9 @@ enum Map3DRinkuGateTower {
                   Map3DPalette.ballast, Map3DPalette.bridge, Map3DPalette.canopy, Map3DPalette.tunnelLining, Map3DPalette.paneSky],
         // The offices' and the entrance's windows, and the hotel's.
         glass: [8, 9],
-        encoded: encoded,
+        source: .packed(Map3DRinkuGateTowerMesh.self),
         // The building stands at 43° to the map, beside Rinku Town's
         // tracks: the box round it east and north reaches over them.
         body: [(-54.10, 16.38), (18.80, -51.66), (51.98, -16.10), (-20.92, 51.94)],
         size: (101.34, 96.81, 258.10))
-}
-
-extension Map3DRinkuGateTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRinkuGateTowerMesh.encoded }
 }

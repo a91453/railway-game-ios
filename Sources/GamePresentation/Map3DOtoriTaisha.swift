@@ -40,7 +40,7 @@ enum Map3DOtoriTaisha {
         // Lit at night (decision 2242): the timbers of the halls, the gate
         // and the two torii, and the gilt on the ridges. It has no glass.
         floodlit: [2, 3, 15],
-        encoded: Map3DOtoriTaishaMesh.encoded,
+        source: .packed(Map3DOtoriTaishaMesh.self),
         // The three houses beside its edge.
         keeps: [
             (-14.3, -93.9), (126.2, -65.0), (59.1, -99.8),
