@@ -39,7 +39,11 @@ import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.AdvisorText
 import io.github.a91453.railwaygame.NetworkExtremes
 import io.github.a91453.railwaygame.NetworkExtremesEngine
+import io.github.a91453.railwaygame.PostcardGeographicPoster
+import io.github.a91453.railwaygame.PostcardMapStyle
+import io.github.a91453.railwaygame.PostcardNetwork
 import io.github.a91453.railwaygame.PostcardPosterLayout
+import io.github.a91453.railwaygame.PostcardPosterMap
 import io.github.a91453.railwaygame.PostcardSchematicEngine
 import io.github.a91453.railwaygame.PostcardSchematicPoster
 import io.github.a91453.railwaygame.PostcardSchematicResult
@@ -62,8 +66,9 @@ import kotlin.math.roundToInt
 // JVM-testable; the card only lays it out.
 // `NetworkRecordsPanels.kt` shows it and shares its picture (decision 2034).
 // Decision 2353: the card is iOS's 4:5 poster, with the network's route map
-// (`PostcardSchematicPoster`) on it. Android has no drawing of the lines where
-// they really run, so there is no choice of map as on iOS.
+// (`PostcardSchematicPoster`) on it.
+// Decision 2413: or, as on iOS, the lines where they really run
+// (`PostcardGeographicPoster`, drawn by `PostcardGeographicMap.kt`).
 
 /** What a postcard is written from. A figure that is none, or cannot be one, is left off the card. */
 data class NetworkPostcardInput(
@@ -109,7 +114,7 @@ data class NetworkPostcardModel(
     val badges: List<Badge>,
     /** How many lines there are, those with no badge too. */
     val lineTotal: Long,
-    /** "Diagram", the map on the card, for who cannot see it; `null` with no line to draw. */
+    /** "Diagram" or "Map", the one on the card, for who cannot see it; `null` with no line to draw. */
     val mapLabel: String?,
     /** What the map says where there is no station to draw. */
     val emptyMapNote: String,
@@ -194,8 +199,12 @@ data class NetworkPostcardModel(
     }
 }
 
-/** What the postcard of [input] says in [language]. */
-fun buildNetworkPostcardModel(input: NetworkPostcardInput, language: AdvisorLanguage): NetworkPostcardModel {
+/** What the postcard of [input] with [mapStyle]'s map says in [language]. */
+fun buildNetworkPostcardModel(
+    input: NetworkPostcardInput,
+    language: AdvisorLanguage,
+    mapStyle: PostcardMapStyle = PostcardMapStyle.STANDARD,
+): NetworkPostcardModel {
     val place = cleanName(input.mapName).ifEmpty { null }
     val day = input.day.takeIf { it in 1..NetworkPostcardModel.DAY_LIMIT }?.let { language.pick("Day $it", "第 $it 天", "${it}日目") }
     val badges = input.lines.mapNotNull(::badge)
@@ -221,7 +230,7 @@ fun buildNetworkPostcardModel(input: NetworkPostcardInput, language: AdvisorLang
         },
         badges = shown,
         lineTotal = lineCount,
-        mapLabel = if (badges.isEmpty()) null else language.pick("Diagram", "路線圖", "路線図"),
+        mapLabel = if (badges.isEmpty()) null else mapStyle.title(language),
         emptyMapNote = language.pick("Build a station and it appears here.", "蓋好車站，就會畫在這裡。", "駅を建てると、ここに描かれます。"),
         moreLines = (lineCount - shown.size).takeIf { it > 0 && shown.isNotEmpty() }?.let { "+${countText(it)}" },
         highlightsTitle = language.pick("Network Records", "路網之最", "路線網の記録"),
@@ -388,8 +397,8 @@ internal data class PostcardPaper(
  * [face] is the card's alone, for its picture, and [controls] stand between it
  * and the buttons, as on iOS.
  *
- * Decision 2353: [poster] is the network's route map, `null` while it is
- * worked out. What the 4:5 card has no room for stands under it.
+ * Decision 2353: [poster] is the network's map, `null` while it is worked
+ * out. What the 4:5 card has no room for stands under it.
  */
 @Composable
 fun NetworkPostcardCard(
@@ -400,7 +409,7 @@ fun NetworkPostcardCard(
     canShare: Boolean = true,
     dark: Boolean = AlongTheme.colors.isDark,
     face: Modifier = Modifier,
-    poster: PostcardSchematicPoster? = null,
+    poster: PostcardPosterMap? = null,
     controls: @Composable () -> Unit = {},
 ) {
     Column(
@@ -427,7 +436,7 @@ fun NetworkPostcardCard(
 
 /** The 4:5 card, one drawing in points of [PostcardPosterLayout]: the same picture on every device and at every text size. */
 @Composable
-private fun PostcardFace(model: NetworkPostcardModel, poster: PostcardSchematicPoster?, paper: PostcardPaper, modifier: Modifier) {
+private fun PostcardFace(model: NetworkPostcardModel, poster: PostcardPosterMap?, paper: PostcardPaper, modifier: Modifier) {
     val measurer = rememberTextMeasurer(cacheSize = TEXTS_MEASURED)
     Canvas(
         // Read out as one, as on iOS: it is a picture of the network.
@@ -456,9 +465,9 @@ private fun rgbColor(rgb: Int) = Color(0xFF000000.toInt() or rgb)
 private class PosterPen(private val scope: DrawScope, private val measurer: TextMeasurer, private val paper: PostcardPaper) {
     private val unit = scope.size.width / PostcardPosterLayout.WIDTH.toFloat()
 
-    fun card(model: NetworkPostcardModel, poster: PostcardSchematicPoster?) {
+    fun card(model: NetworkPostcardModel, poster: PostcardPosterMap?) {
         val layout = PostcardPosterLayout
-        val parts = layout.parts(poster?.shape ?: PostcardSchematicResult.Shape.WIDE, model.legendCount, model.figures.size)
+        val parts = layout.parts(poster?.shape ?: PostcardSchematicResult.Shape.WIDE, model.legendCount, model.figures.size, poster?.aspect ?: 1.0)
         val whole = ScreenFrame(0.0, 0.0, layout.WIDTH, layout.HEIGHT)
         box(whole, layout.CORNER_RADIUS, paper.paper)
         box(whole, layout.CORNER_RADIUS, paper.edge, edge = 2.0)
@@ -467,8 +476,13 @@ private class PosterPen(private val scope: DrawScope, private val measurer: Text
         model.postmark?.let(::postmark)
 
         box(parts.map, layout.MAP_CORNER_RADIUS, paper.paper)
-        if (poster != null) {
-            if (poster.isEmpty) note(model.emptyNote ?: model.emptyMapNote, parts.map) else map(poster.drawing, parts.map)
+        when {
+            poster == null -> Unit
+            poster.isEmpty -> note(model.emptyNote ?: model.emptyMapNote, parts.map)
+            poster is PostcardSchematicPoster -> map(poster.drawing, parts.map)
+            poster is PostcardGeographicPoster -> scope.drawPostcardGeography(poster, parts.map, unit, dark = paper == PostcardPaper.Dark) { name, frame, ink ->
+                text(name, frame, PostcardNetwork.LABEL_SIZE, ink, FontWeight.SemiBold, side = 0.5f, least = 0f)
+            }
         }
         box(parts.map, layout.MAP_CORNER_RADIUS, paper.edge, edge = 1.7)
 

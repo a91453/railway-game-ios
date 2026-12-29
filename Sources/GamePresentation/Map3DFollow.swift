@@ -570,13 +570,15 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Mini Tokyo 3D turns the camera 2 % of the way to the train's heading
     /// each frame at 60 frames a second (`bearingFactor: .02`), and on a
     /// slower screen as far as the frames it missed would have
-    /// (`1 − (1 − factor)^frameRateFactor`, at most two frames).
+    /// (`1 − (1 − factor)^frameRateFactor`; decision 2421: at most four
+    /// frames, not Mini Tokyo 3D's two, so at 15 to 30 frames a second a
+    /// curve turns the view as fast as at 60).
     public static let headingShareAFrame: Float = 0.02
 
     /// The share of the way to the train's heading the camera turns in
     /// `elapsed` seconds.
     public static func headingShare(elapsed seconds: Double) -> Float {
-        let frames = min(max(seconds.isFinite ? seconds : 0, 0) * 60, 2)
+        let frames = min(max(seconds.isFinite ? seconds : 0, 0) * 60, 4)
         return 1 - powf(1 - headingShareAFrame, Float(frames))
     }
 
@@ -724,13 +726,13 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Decision 2258: the window view from a seat: along its own car's rails
     /// and square to them, not to the train's front, so on a curve the eye
     /// stays at that car's side. Over the ground at that car.
-    static func camera(in ride: (car: Pose.Car, place: Map3DWindowSeatConsist.Place), from camera: Map3DCamera) -> Map3DCamera {
+    static func camera(in ride: (car: Pose.Car, place: Map3DWindowSeatConsist.Place), from camera: Map3DCamera, reduceMotion: Bool = false) -> Map3DCamera {
         let (car, place) = ride
         let along = car.front - car.back
         guard let way = along.normalized, let level = Map3DPoint(along.x, 0, along.z).normalized else { return camera }
         var next = camera
         let out = Map3DPoint(level.z, 0, -level.x) * (place.side == .left ? 1 : -1)
-        let tilt = .pi / 2 - place.lookDown
+        let tilt = .pi / 2 - place.lookDown - cantLookDown(car.lean, toLeft: place.side == .left, reduceMotion: reduceMotion)
         next.heading = heading(of: out)
         next.pitch = tilt
         next.lens = cabLens
@@ -805,19 +807,19 @@ public struct Map3DFollow: Hashable, Sendable {
             // Review L9-8: a bus keeps right, so its window is the right one.
             // Decision 1142: a train's is the side the player chose.
             // Decision 2258: or the seat they picked, in its own car.
-            if let ride = seatRide(in: head) { return Self.camera(in: ride, from: next) }
+            if let ride = seatRide(in: head) { return Self.camera(in: ride, from: next, reduceMotion: reduceMotion) }
             let forward = head.forward
             let toLeft: Float = bus != nil ? -1 : windowSide == .left ? 1 : -1
             let left = Map3DPoint(forward.z, 0, -forward.x) * toLeft
             let seat = head.window ?? Pose.Window(across: Self.windowEyeAcross, height: Self.windowEyeHeight, lookDown: Self.windowLookDown)
-            let tilt = .pi / 2 - seat.lookDown
+            // Decision 2349: leaning with the train's middle car.
+            let lean = head.cars.isEmpty ? nil : head.cars[head.cars.count / 2].lean
+            let tilt = .pi / 2 - seat.lookDown - Self.cantLookDown(lean, toLeft: toLeft > 0, reduceMotion: reduceMotion)
             next.heading = Self.heading(of: left)
             next.pitch = tilt
             next.lens = Self.cabLens
             next.distance = Map3DCamera.nearest
             next.roll = 0
-            // Decision 2349: leaning with the train's middle car.
-            let lean = head.cars.isEmpty ? nil : head.cars[head.cars.count / 2].lean
             var eye = (head.middle ?? head.rail) + Pose.Car.place(across: seat.across, to: left, height: seat.height, facing: forward, lean: lean)
                 + forward * seat.ahead
             if let ground = head.ground, !head.inTunnel { eye.y = max(eye.y, ground + seat.height) }
@@ -848,9 +850,11 @@ public struct Map3DFollow: Hashable, Sendable {
                 } else {
                     curvature = 0
                 }
-                let targetRoll = Self.targetCurveLean(curvature: curvature, speed: head.speed)
+                // Decision 2421: or half the lean of the track under the
+                // front car, whichever is more: they are the same curve's.
+                let targetRoll = Self.cabLean(curve: Self.targetCurveLean(curvature: curvature, speed: head.speed), cant: head.cars.first?.lean)
                 next.roll = Self.smoothedCurveLean(current: camera.roll, target: targetRoll, elapsed: elapsed,
-                                                   snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion)
+                                                   snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion, most: Self.mostCabLean)
             default:
                 next.roll = 0
             }
@@ -1038,17 +1042,48 @@ public struct Map3DFollow: Hashable, Sendable {
 
     /// Decision 1210: exponentially smoothed curve lean roll from `current`
     /// toward `target` over `elapsed` seconds; returns `0` immediately when
-    /// `reduceMotion` is enabled.
+    /// `reduceMotion` is enabled. Decision 2421: held to `most` either way.
     public static func smoothedCurveLean(current: Float, target: Float, elapsed: Double,
-                                         snap: Bool = false, reduceMotion: Bool = false) -> Float {
+                                         snap: Bool = false, reduceMotion: Bool = false, most: Float = maxCurveLean) -> Float {
         guard !reduceMotion else { return 0 }
-        let clampedTarget = target.isFinite ? min(max(target, -maxCurveLean), maxCurveLean) : 0
+        let clampedTarget = target.isFinite ? min(max(target, -most), most) : 0
         if snap { return clampedTarget }
-        let clampedCurrent = current.isFinite ? min(max(current, -maxCurveLean), maxCurveLean) : 0
+        let clampedCurrent = current.isFinite ? min(max(current, -most), most) : 0
         guard elapsed.isFinite, elapsed > 0 else { return clampedCurrent }
         let dt = Float(min(elapsed, 0.25))
         let alpha = 1 - expf(-dt / curveLeanTimeConstant)
         return clampedCurrent + (clampedTarget - clampedCurrent) * alpha
+    }
+
+    // MARK: - The track's cant (decision 2421)
+
+    /// Decision 2421: how much of the track's lean (decision 2344) the view
+    /// from inside a train takes: half, so a curve is felt and the horizon
+    /// does not swing as far as the car really does.
+    public static let cantShare: Float = 0.5
+    /// The most the cab's view leans: ``cantShare`` of the 8° the track's
+    /// lean is held to. The steepest real cant (180 mm) is 6.9°, so 3.4°.
+    public static let mostCabLean: Float = 4 * .pi / 180
+
+    /// Decision 2421: the cab's lean on a curve, as ``Map3DCamera/roll``:
+    /// ``cantShare`` of the track's under the front car (`cant`, positive to
+    /// the left), or the speed's (`curve`, decision 1210) where that is
+    /// more. Never the two together: both stand for the same curve.
+    public static func cabLean(curve: Float, cant: Map3DTrackCant.Pose?) -> Float {
+        guard let cant else { return curve }
+        let lean = -Float(cant.rollRadians) * cantShare
+        return abs(lean) > abs(curve) ? lean : curve
+    }
+
+    /// Decision 2421: how much further under level a window looks in a car
+    /// leaning with its track, in radians: the car turns about the way it
+    /// runs, so out of its side the horizon stays level and moves up or down
+    /// the glass: up on the inside of the curve (more of the ground), down
+    /// on the outside (more of the sky). ``cantShare`` of the lean; 0 with
+    /// Reduce Motion.
+    public static func cantLookDown(_ cant: Map3DTrackCant.Pose?, toLeft: Bool, reduceMotion: Bool) -> Float {
+        guard let cant, !reduceMotion else { return 0 }
+        return Float(cant.rollRadians) * cantShare * (toLeft ? 1 : -1)
     }
 
     private static func smoothstep(_ low: Float, _ high: Float, _ x: Float) -> Float {

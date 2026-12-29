@@ -5,7 +5,7 @@
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 55.4° anticlockwise (+x along 34.6°, -y facing the moat and stone bridge)
-// and written by `tools/landmarks/glb_to_swift.py --centre --turn 55.4` (``encoded``).
+// and written by `tools/landmarks/glb_to_swift.py --centre --turn 55.4`.
 
 import Map3DMeshData
 
@@ -31,10 +31,6 @@ enum Map3DKagoshimaTsurumaruGoromon {
         latitude: 31.5982947, longitude: 130.5556703,
         palette: palette,
         floodlit: [6],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaTsurumaruGoromonMesh.self),
         size: (20.50, 26.22, 20.00))
-}
-
-extension Map3DKagoshimaTsurumaruGoromon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTsurumaruGoromonMesh.encoded }
 }

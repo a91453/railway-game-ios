@@ -10,7 +10,7 @@
 // its four wings to the photographs' proportions rather than OSM's
 // simplified 13.8 m by 12.6 m outline. Its +x along the outline's long
 // side (39.9° east of north), written here by `tools/landmarks/glb_to_swift.py
-// --turn 50.1 --raise 1.5` (``encoded``, raised by the 1.5 m its base
+// --turn 50.1 --raise 1.5` (raised by the 1.5 m its base
 // reaches down).
 
 import Map3DMeshData
@@ -42,11 +42,7 @@ enum Map3DYamaguchiKaikyoYumeTower {
         sink: 1.5,
         palette: palette,
         glass: [4], floodlit: [6],
-        encoded: encoded,
+        source: .packed(Map3DYamaguchiKaikyoYumeTowerMesh.self),
         // 23 m by 23 m turned 50.1°; 153 m to the rod over the 1.5 m base.
         size: (29.15, 29.19, 154.50))
-}
-
-extension Map3DYamaguchiKaikyoYumeTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKaikyoYumeTowerMesh.encoded }
 }

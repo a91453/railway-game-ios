@@ -33,11 +33,7 @@ enum Map3DFukuokaDome {
         // Decision 2242: the galleries on its sides and the ring round the
         // roof, tankSteel in the far model.
         floodlit: [1, 5],
-        encoded: encoded,
+        source: .packed(Map3DFukuokaDomeMesh.self),
         // 84.80 m from the lowest ground to the top of the roof.
         size: (265.11, 309.37, 86.90))
-}
-
-extension Map3DFukuokaDome {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaDomeMesh.encoded }
 }

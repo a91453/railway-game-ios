@@ -40,7 +40,7 @@ enum Map3DShinAsoOhashi {
         // Lit at night (decision 2242): its railings and lamp posts, under
         // the lamps that shine along it; its tall piers stay dark.
         floodlit: [6], glowing: [8],
-        encoded: Map3DShinAsoOhashiMesh.encoded,
+        source: .packed(Map3DShinAsoOhashiMesh.self),
         body: [(-219.89, 140.62), (218.60, -148.08), (226.19, -136.56), (-212.30, 152.14)],
         size: (438.85, 294.72, 147.19),
         clearsProps: true)

@@ -93,7 +93,7 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     /// The model in full close by, or the studio's far model.
     func model(full: Bool) -> LandmarkMesh {
         let name = rawValue + (full ? "" : "-far")
-        guard let text = Self.encodedMeshes[name], let data = Data(base64Encoded: text),
+        guard let data = Map3DHongKongLandmarkMeshes.bytes(name),
               let mesh = Self.decoded(Array(data), full: full) else { return LandmarkMesh(full: full) }
         return mesh
     }

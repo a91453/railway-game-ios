@@ -1,2 +1,0 @@
-en: Two temples join the Kansai 3D map: Kongobuji on Koyasan, and Ishiyamadera in Otsu with its main hall out over the slope on tall posts.
-zh: 關西地圖新增高野山金剛峯寺與大津石山寺的 3D 模型，石山寺本堂用高柱架在山坡上。

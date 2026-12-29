@@ -27,10 +27,6 @@ enum Map3DHongKongScienceParkGoldenEgg {
                   Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.patinaGreen, Map3DPalette.water,
                   Map3DPalette.park],
         glass: [9], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DHongKongScienceParkGoldenEggMesh.self),
         size: (64.72, 68.04, 25.95))
-}
-
-extension Map3DHongKongScienceParkGoldenEgg {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongScienceParkGoldenEggMesh.encoded }
 }

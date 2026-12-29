@@ -585,6 +585,7 @@ fun GameScreen(
     var recordsOverPostcard by remember { mutableStateOf(false) }
     var postcardCompanyName by remember { mutableStateOf(miniMapPrefs?.loadPostcardCompanyName().orEmpty()) }
     var postcardDark by remember { mutableStateOf<Boolean?>(null) }
+    var postcardMapStyle by remember { mutableStateOf(miniMapPrefs?.loadPostcardMapStyle() ?: PostcardMapStyle.STANDARD) }
     var writingText by remember { mutableStateOf(false) }
     val networkRecordsOpen = activePanel.showsNetworkRecords
     LaunchedEffect(session, networkRecordsOpen) { if (networkRecordsOpen) session.requestNetworkSnapshot() }
@@ -1340,6 +1341,11 @@ fun GameScreen(
                             },
                             cardDark = postcardDark,
                             onCardDarkChange = { postcardDark = it },
+                            mapStyle = postcardMapStyle,
+                            onMapStyleChange = { style ->
+                                postcardMapStyle = style
+                                miniMapPrefs?.savePostcardMapStyle(style)
+                            },
                             onWritingChange = { writingText = it },
                             onOpenRecords = { showRecordsPage(networkRecordsPages().recordsOpened()) },
                             onOpenPostcard = { showRecordsPage(networkRecordsPages().postcardOpened()) },
@@ -4189,6 +4195,7 @@ private fun PanelBody(
             onOpenLine = ops.onOpenLineFromStation,
             onFocusStation3D = ops.onFocusStation3D,
             onClose = onClose,
+            economyFlow = ops.economyFlow,
         )
         HudPanel.BUILD -> BuildPanelLeaf(
             economyFlow = ops.economyFlow,

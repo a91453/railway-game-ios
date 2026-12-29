@@ -5,7 +5,7 @@
 // `item_aab2ad157d178e8bb55736a7.glb`) laid on OpenStreetMap's fan (way
 // 332691978, ODbL) and coloured from photographs, by
 // `tools/landmarks/bungo_mori_roundhouse.py`, written here by
-// `tools/landmarks/glb_to_swift.py` (``encoded``).
+// `tools/landmarks/glb_to_swift.py`.
 
 import Map3DMeshData
 
@@ -29,7 +29,7 @@ enum Map3DBungoMoriRoundhouse {
         latitude: 33.281095, longitude: 131.158469,
         palette: palette,
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DBungoMoriRoundhouseMesh.self),
         // Decision 1162: the ground under the fan falls 1.4 m (GSI 5 m
         // DEM) and the map's 64 m ground 1.0-1.4 m: the yard stands level
         // on the highest of it, the stalls, the pit and the tracks on a
@@ -43,8 +43,4 @@ enum Map3DBungoMoriRoundhouse {
         // 1,928 m²) and the flush turntable pit north-west of it, the
         // smokejacks' caps 10.7 m over the floor.
         size: (70.67, 61.36, 10.7))
-}
-
-extension Map3DBungoMoriRoundhouse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBungoMoriRoundhouseMesh.encoded }
 }

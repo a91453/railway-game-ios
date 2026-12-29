@@ -5,7 +5,7 @@
 // `game-art-previews/docs/art/hk-landmarks-peninsula-cfa-2026-12/revision-2`, #865;
 // lessons in `docs/studio/lessons/hk-landmarks-peninsula-cfa.md`), turned 4.6°
 // anticlockwise (+x along Salisbury Road) and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn 4.6` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn 4.6` (M3MP).
 
 import Map3DMeshData
 
@@ -30,11 +30,7 @@ enum Map3DPeninsulaHotel {
         latitude: 22.2951691, longitude: 114.1717855,
         palette: palette,
         glass: [6], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DPeninsulaHotelMesh.self),
         // 88.00 m by 70.00 m turned 4.6° anticlockwise, 117.70 m to the helipad.
         size: (92.16, 76.53, 117.70))
-}
-
-extension Map3DPeninsulaHotel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPeninsulaHotelMesh.encoded }
 }

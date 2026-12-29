@@ -1,6 +1,7 @@
 import Foundation
 import GameCore
 @testable import GamePresentation
+import Map3DMeshData
 import XCTest
 
 /// Decision 924: the earlier version's gas holders and water towers where
@@ -8,6 +9,24 @@ import XCTest
 final class Map3DFukuokaTanksTests: XCTestCase {
     static var tanks: [Map3DLandmarkRegistration] {
         Map3DLandmarkRegistry.landmarks.filter { $0.id.hasPrefix("fukuoka-gas-holder-") || $0.id.hasPrefix("fukuoka-water-tower-") }
+    }
+
+    /// Decision 2397: tools still see a pair under each site's id, even
+    /// when several sites draw the same pair from the pack.
+    func testSharedModelsKeepTheirSiteNames() throws {
+        let names: [Float: String] = [
+            35.81: "fukuoka-gas-holder-large", 21.49: "fukuoka-gas-holder",
+            20.98: "fukuoka-water-tower", 29.97: "fukuoka-water-tower-tall",
+        ]
+        let models = Map3DFukuokaTanksMesh.encoded
+        for tank in Self.tanks {
+            let name = try XCTUnwrap(names[tank.size.z], tank.id)
+            let pair = tank.encoded
+            XCTAssertEqual(pair.count, 2, tank.id)
+            for suffix in ["", "-far"] {
+                XCTAssertEqual(pair[tank.id + suffix], try XCTUnwrap(models[name + suffix]), tank.id)
+            }
+        }
     }
 
     /// Ten gas holders and seven water towers, each standing where it is
