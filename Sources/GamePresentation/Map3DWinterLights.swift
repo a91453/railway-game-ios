@@ -237,6 +237,32 @@ public struct Map3DWinterLights: Equatable, Sendable {
         public let name: String
         public let latitude: Double
         public let longitude: Double
+        /// The model it is drawn with, and how many times its size, the
+        /// biggest first (decision 2419: a tree whose real height is
+        /// known has that one).
+        public let tree: Map3DWinterDecor
+        public let scales: [Float]
+        /// How far it may be moved to stand clear, metres. Decision 2419:
+        /// 0 for a tree whose spot is surveyed: there, clear of the real
+        /// buildings, or not at all.
+        public let search: Float
+        /// Decision 2419: whether it stands in the open middle of a
+        /// landmark, under what joins its towers.
+        public let insideLandmark: Bool
+
+        init(name: String, latitude: Double, longitude: Double, tree: Map3DWinterDecor = .treeLarge,
+             scales: [Float] = Map3DWinterLights.plazaTreeScales, search: Float = Map3DWinterLights.plazaSearch, insideLandmark: Bool = false) {
+            self.name = name
+            self.latitude = latitude
+            self.longitude = longitude
+            self.tree = tree
+            self.scales = scales
+            self.search = search
+            self.insideLandmark = insideLandmark
+        }
+
+        /// Its planter's half width at the model's own size, metres.
+        var foot: Float { tree == .treeLarge ? Map3DWinterLights.plazaTreeFoot : Map3DWinterLights.stationTreeFoot }
     }
 
     /// New Taipei's Christmasland on the civic square between Banqiao
@@ -245,10 +271,20 @@ public struct Map3DWinterLights: Equatable, Sendable {
     /// Rovaniemi (drawn once Rovaniemi's map is). Places from OpenStreetMap
     /// (ODbL); each tree is moved off a road, the track or a landmark
     /// (``plazaSearch``).
+    ///
+    /// Decision 2419: Kansai's and Kyushu's, only where a real one is put
+    /// up year after year, at its real height: the 25 m tree of the Umeda
+    /// Sky Building's Wonder Square between the two towers, the 7 m one
+    /// before the bus ticket centre on Kyoto Station's plaza, and the 12 m
+    /// one of Tenjin Central Park's Christmas market in Fukuoka. Hakata
+    /// Station's plaza has none: in 2026 its lights have no tree.
     public static let plazas: [Plaza] = [
         Plaza(name: "banqiao", latitude: 25.01330, longitude: 121.46450),
         Plaza(name: "tsim-sha-tsui", latitude: 22.29380, longitude: 114.16930),
         Plaza(name: "santa-claus-village", latitude: 66.54355, longitude: 25.84730),
+        Plaza(name: "umeda-wonder-square", latitude: 34.70530, longitude: 135.49010, scales: [1.4], search: 0, insideLandmark: true),
+        Plaza(name: "kyoto-station", latitude: 34.986422, longitude: 135.759200, tree: .treeMedium, scales: [1.2], search: 0),
+        Plaza(name: "tenjin-central-park", latitude: 33.59068, longitude: 130.40268, tree: .treeMedium, scales: [2], search: 0),
     ]
     /// How far a plaza's tree may be moved to stand clear, metres, and the
     /// step.
@@ -359,15 +395,15 @@ extension Map3DScene.Builder {
             // XMAS-TREE-SIZE: the biggest tree that finds room near the
             // plaza's middle. Its footprint is a little inside the
             // planter, as decision 794's was (3 m of 3.5 m).
-            for scale in Lights.plazaTreeScales {
-                let half = 3 * scale
-                guard let spot = Self.plazaSpot(round: middle, isClear: { spot in
+            for scale in plaza.scales {
+                let half = plaza.foot * scale * 6 / 7
+                guard let spot = Self.plazaSpot(round: middle, within: plaza.search, isClear: { spot in
                     let corners: [(Float, Float)] = [(-half, -half), (half, -half), (half, half), (-half, half)]
                     let footprint = corners.map { spot + Map3DPoint($0.0, 0, $0.1) }
-                    return !underLandmark(spot) && isClear(footprint, facing: Map3DPoint(1, 0, 0))
-                        && isClearOfBuildings(spot, radius: Lights.plazaTreeFoot * scale)
+                    return (plaza.insideLandmark || !underLandmark(spot)) && isClear(footprint, facing: Map3DPoint(1, 0, 0))
+                        && isClearOfBuildings(spot, radius: plaza.foot * scale)
                 }) else { continue }
-                state.winter.winterDecor.append(.init(decor: .treeLarge, point: Map3DPoint(spot.x, drawnGround(x: spot.x, z: spot.z), spot.z),
+                state.winter.winterDecor.append(.init(decor: plaza.tree, point: Map3DPoint(spot.x, drawnGround(x: spot.x, z: spot.z), spot.z),
                                          forward: Map3DPoint(1, 0, 0), scale: scale))
                 break
             }
@@ -408,12 +444,11 @@ extension Map3DScene.Builder {
 
     /// Decision 794: the spot nearest `middle` that `isClear` says is
     /// clear, by rings ``Map3DWinterLights/plazaStep`` apart out to
-    /// ``Map3DWinterLights/plazaSearch``, eight ways round each; `nil`
-    /// when none is.
-    static func plazaSpot(round middle: Map3DPoint, isClear: (Map3DPoint) -> Bool) -> Map3DPoint? {
+    /// `within` metres, eight ways round each; `nil` when none is.
+    static func plazaSpot(round middle: Map3DPoint, within: Float = Map3DWinterLights.plazaSearch, isClear: (Map3DPoint) -> Bool) -> Map3DPoint? {
         if isClear(middle) { return middle }
-        let rings = Int(Map3DWinterLights.plazaSearch / Map3DWinterLights.plazaStep)
-        for ring in 1...rings {
+        let rings = Int(within / Map3DWinterLights.plazaStep)
+        for ring in stride(from: 1, through: rings, by: 1) {
             let radius = Float(ring) * Map3DWinterLights.plazaStep
             for way in 0..<8 {
                 let angle = Float(way) * Float.pi / 4

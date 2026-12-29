@@ -1415,6 +1415,7 @@ When a line has no trains yet, buying from the train catalog puts them in servic
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When a year closes, the report opens by itself: revenue against costs, profit and what the company owns and owes. Compare it with last year's. Tap Data at the bottom at any time for the day, week, month and year so far (under More reports and settings, when they are folded).	1年が締まると報告が自動で開きます。収入と費用、利益、会社の資産と負債が表示されるので、前年と比べてみましょう。下の「データ」をタップすれば、いつでもその日・週・月・年初からの数字を見られます（折りたたまれているときは「その他のレポートと設定」の中）。
 When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.	阪神本線を買収すると20編成と12線の尼崎車庫が付き、両端で5分の折り返し時間を取るため、遅れが大幅に減りました。
+When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.	3D地図で列車が見えるように建物が透けるとき、1階の店舗も一緒に透けるようになりました。
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。

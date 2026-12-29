@@ -1,0 +1,2 @@
+en: Snow on Rovaniemi's 3D map is brighter at night, no longer as dark as bare ground.
+zh: 羅瓦涅米的 3D 地圖，夜裡的雪地變亮了，不再和沒有雪的地面一樣暗。
