@@ -21,7 +21,7 @@ Swift   Sources/GameCoreC/{GameCoreC,Scene3D}.swift（@c 匯出）→ GameCore
 - `libGameCoreC.so` 只連 GameCore 與 `FoundationEssentials`（讀存檔的 JSON），不連完整的 Foundation，所以沒有 ICU。
 - 2D 列車位置（每列 5 個 double）與 3D 列車姿態（每列 8 個 float）皆直接寫進 Kotlin 的 direct `ByteBuffer`，過 JNI 不複製。
 - 3D 場景（決策 1184／1185）：
-  - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.82.0 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。
+  - 材質：`Android/materials/map3d_vertex.mat` 以 Filament 1.82.0 的 `matc -a opengl -a vulkan -p mobile -S -V skinning,ssr,vsm,stereo` 預編譯為 `app/src/main/assets/materials/map3d_vertex.filamat`（同時含 Vulkan SPIR-V 與 OpenGL ES 3.0 shader，支援幕牆格線、樓層線、屋瓦肋條、4 波動態水面波紋與天空 Fresnel、夜間亮窗與台北 101 漸層照明、道路黃光路燈暈，並依遊戲時鐘連動日夜色溫與曝光後線性自發光）。重編見下面「重編 3D 材質」。
   - 單站剖視檢視器（決策 1853）：材質 `Android/materials/map3d_cutaway.mat` 用同一組 `matc` 參數預編譯為 `app/src/main/assets/materials/map3d_cutaway.filamat`。車站網格在建置時由 `Android/cutaway/pack_station_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DMinquanWestMesh.swift` 打包進 APK，repo 裡不放第二份。
   - 聖誕雪橇（決策 1973、2102）：12/1 到 1/6 由 `ChristmasSleighEngine.kt` 決定何時飛、飛到哪。網格在建置時由 `Android/sleigh/pack_sleigh_mesh.py`（只要 `python3`）從 `Sources/Map3DMeshData/Map3DReindeerMesh.swift` 打包進 APK，repo 裡不放第二份。
   - 街道車輛（決策 2335）：台北的 3D 地圖在畫出來的大道上有車流，多寡由設定的「道路車流」決定。模型在建置時由 `Android/street/pack_street_vehicles.py`（只要 `python3`）從 `Sources/Map3DMeshData/` 打包進 APK，repo 裡不放第二份；三款公車另有 `buses.bin`，說明在 `Android/street/README.md`。
@@ -78,6 +78,39 @@ adb shell am start -n io.github.a91453.railwaygame/.MainActivity
 ```
 
 artifact 裡另有 `app-debug-opengl.apk`（`-Pmaplibre.opengl`，MapLibre 的 OpenGL ES 版），畫面不對時拿來分辨是地圖的問題還是那台機器 Vulkan 的問題。
+
+## 重編 3D 材質（決策 2369）
+
+App 用的是 Filament **1.82.0**，只收材質版本 **82** 的包（`FilamentShaderContractTest` 鎖住）。改了 `Android/materials/*.mat`，就要用同一版的 `matc` 重編 `.filamat`，兩個一起提交；`.filamat` 不會在建置 APK 時產生。
+
+不用在自己的電腦裝 `matc`：`.github/workflows/android-materials.yml` 只能手動啟動，在 GitHub 的 `macos-15` 上編好，放成 artifact。用 macOS 是因為官方 Linux 版 `matc` 要 glibc 2.43，`ubuntu-24.04` 只有 2.39，載入不了。
+
+1. 把改好的 `.mat` 推到自己的分支（分支上要有這個 workflow 檔），啟動並等它跑完：
+
+   ```sh
+   gh workflow run android-materials.yml --ref <branch>
+   gh run list --workflow android-materials.yml --branch <branch> --limit 1     # 看 run 的號碼
+   gh run watch <run> --exit-status
+   ```
+
+2. 下載、放進 App，核對雜湊和那次執行的摘要相同：
+
+   ```sh
+   gh run download <run> -n android-materials-filamat -D /tmp/filamat
+   cp /tmp/filamat/*.filamat Android/app/src/main/assets/materials/
+   shasum -a 256 Android/app/src/main/assets/materials/*.filamat
+   ```
+
+3. 跑 `FilamentShaderContractTest`，再把 `.mat` 和 `.filamat` 放進同一個 commit：
+
+   ```sh
+   cd Android && ./gradlew :app:testDebugUnitTest -x checkJniLibs --tests '*FilamentShaderContractTest*'
+   ```
+
+- **閘門**：先用下載的 `matc` 重編 `main` 的 `map3d_vertex.mat`，要和 `main` 的 `.filamat` 逐位元組相同才往下編。紅了代表 `matc` 或參數不同，或有人改了 `main` 的 `.mat` 卻沒有一起提交包。後一種情形要修 `main` 時，才用 `-f verify_main_gate=false` 略過，摘要會寫明沒有跑。
+- **參數的順序也算**：`matc` 把收到的選項（`-o` 除外）原樣寫進包裡，換個順序或寫法，位元組就不同。
+- 產物是 `map3d_vertex.filamat` 與 `map3d_cutaway.filamat`；`map3d_vertex.mat` 裡有 `MAP3D_OWN_AIR` 時，多一個不含 Filament 霧的 `map3d_vertex_air.filamat`。
+- 升級 Filament 時，workflow 裡的版本、兩個 SHA-256 與材質版本要一起換。那一次 `main` 的包還是舊版編的，閘門一定不同，要略過。
 
 ## 不重建就試樣式
 
