@@ -41,6 +41,9 @@ import sys
 
 import osmium
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hk_shared_corridor  # noqa: E402
+
 SYSTEM = "hkmtr"
 # (game line id, CSV line code, CSV direction, Chinese name, English name,
 # the stations kept: None for all, or the first kept station's English name
@@ -366,14 +369,14 @@ SOURCES = {
                          "topology-preserving simplification and settlement/village split": OURS},
     "cab_stations.bin": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
     "cab_stations_index.json": {"offline pre-synthesized station name audio (open-weight MIT/Apache 2.0 and author-owned synthetic voice)": OURS},
-    "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS},
+    "track_lines.geojson": {"geometry": OSM, "color": OSM, "id (MTR's line code)": MTR, "name": OURS, hk_shared_corridor.SOURCE: OURS},
     "track_stations.geojson": {"geometry": OSM, "name (checked against MTR's list)": OSM, "name of 茘景 and 茘枝角 (MTR's form of 荔)": MTR, "color": OSM,
                                "code (MTR's station code)": MTR},
     "station_names.json": {"en (checked against MTR's list)": OSM, "routes": OURS},
-    "rail_structures.json": {"structures": OSM},
+    "rail_structures.json": {"structures": OSM, hk_shared_corridor.SOURCE: OURS},
     "hkmtr.json": {"stations (order checked against MTR's list)": OSM, "shape": OSM, "color": OSM,
                    "segs.run, peakHeadwaySec, offpeakHeadwaySec (sampled from MTR's next-train feed)": MTR,
-                   "dwellSec": OURS},
+                   "dwellSec": OURS, hk_shared_corridor.SOURCE: OURS},
     "hkmtr_times.json": {"sets (laid out from headways and running times sampled from MTR's next-train feed)": MTR},
     "metro_runs.json": {"runs (hkmtr_times.json's trips)": MTR, "overnight, tracks, positioning runs": OURS},
 }
@@ -441,6 +444,8 @@ def main(extract, stations_csv, service_json, out):
     parts = Parts(relations.ways, relations.nodes)
     parts.apply_file(extract, locations=True)
     lines = [line_of(spec, rows, relations.found, parts) for spec in LINES]
+    # Decision 2406: the two airport lines side by side on their one pair of tracks.
+    hk_shared_corridor.separate(lines)
 
     osm = {"credit": "© OpenStreetMap contributors", "license": "ODbL-1.0", "extract": os.path.basename(extract),
            "newestTrackEdit": parts.newest, "method": "tools/hk-map/build_hk_mtr.py"}

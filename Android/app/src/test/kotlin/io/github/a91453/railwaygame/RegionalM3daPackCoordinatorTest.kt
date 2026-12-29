@@ -557,24 +557,24 @@ class RegionalM3daPackCoordinatorTest {
     }
 
     @Test
-    fun aSizeNotTold_countsAsNone_andOnePastTheLimitIsTooLarge() {
+    fun aSizeNotTold_countsAsTheLargest_andOnePastTheLimitIsTooLarge() {
         kansaiRecord()
         val coordinator = coordinator().offering(
             record(kansai, remote("cdn.example/kansai", packBytes, byteCount = null), anchorsRemote.copy(byteCount = null)),
             record(kyushu, remote("cdn.example/kansai", packBytes, byteCount = 1L shl 50)),
             record(RegionalM3daPack.ROVANIEMI, remote("cdn.example/kansai", packBytes, byteCount = Long.MAX_VALUE)),
         )
-        space.available = (64L shl 20) - 1
+        // Decision 2406: the largest pack is more than what is left free, so it is asked for beside it.
+        val most = RegionalM3daPackInstaller.MAX_PACK_BYTES + MAX_ANCHORS_FILE_BYTES + RegionalM3daPackCoordinator.HEADROOM_BYTES
+        space.available = most - 1
         val short = coordinator.installAndAwait(kansai) as RegionalPackState.Failed
-        assertEquals(64L shl 20, short.requiredBytes)
-        space.available = 64L shl 20
+        assertEquals(most, short.requiredBytes)
+        space.available = most
         assertTrue(coordinator.installAndAwait(kansai) is RegionalPackState.Installed)
         space.available = 1L shl 40
         for (pack in listOf(kyushu, RegionalM3daPack.ROVANIEMI)) {
             assertEquals(RegionalPackState.Failed(RegionalPackInstallProblem.TOO_LARGE), coordinator.installAndAwait(pack))
         }
-        // What is left free covers the largest pack there may be.
-        assertTrue(RegionalM3daPackCoordinator.HEADROOM_BYTES > RegionalM3daPackInstaller.MAX_PACK_BYTES + MAX_ANCHORS_FILE_BYTES)
     }
 
     @Test
