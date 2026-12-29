@@ -110,3 +110,67 @@ extension GameSession {
             : language.text("Single track, as the real railway is here.", "照真實鐵路鋪成單線。")
     }
 }
+
+// MARK: - The side the second track goes on
+
+extension GameSession {
+    /// How far either side of a traced stretch the real line's other track
+    /// is looked for: 15 m, past an island platform's and short of most
+    /// lines beside it.
+    static let realTrackSideReach = 15 * RealRailwayTraces.metre
+    /// How near the traced way a real track is the one it was drawn along:
+    /// 1 m.
+    static let realTrackOwnReach = RealRailwayTraces.metre
+    /// The widest angle to the stretch a track beside it runs at: 60°, as
+    /// its cosine.
+    private static let realTrackLeastCosine = 0.5
+
+    /// Decision 2379: the side of the traced `built` edges, the way they
+    /// run, the TRA's real second track is on: each place
+    /// ``tracedSectionStep`` apart votes for the side of the nearest real
+    /// running track (``RealRailTracks``, no siding) that is not the one
+    /// drawn along, and most votes win. `nil` for a tie, with no such track
+    /// or without the data.
+    func realSecondTrackSide(along built: [PlayerCommand.TrackStretch]) -> PlatformTrackSide? {
+        guard let tracks = railways?.tracks, let frame = RealWorldFrame(world: world) else { return nil }
+        let path = WorldPath(built.flatMap(\.geometryPoints).map { WorldVector($0.plan) })
+        guard path.points.count > 1, path.length > 0 else { return nil }
+
+        // The real tracks' pieces near the stretch.
+        let reach = Self.realTrackSideReach
+        let xs = path.points.map(\.x), ys = path.points.map(\.y)
+        let west = (xs.min() ?? 0) - reach, east = (xs.max() ?? 0) + reach
+        let north = (ys.min() ?? 0) - reach, south = (ys.max() ?? 0) + reach
+        var pieces: [(a: WorldVector, b: WorldVector)] = []
+        for track in tracks.tracks where track.system == Self.traSystem && !track.isService {
+            let points = track.points.map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
+            for (a, b) in zip(points, points.dropFirst())
+            where max(a.x, b.x) >= west && min(a.x, b.x) <= east && max(a.y, b.y) >= north && min(a.y, b.y) <= south {
+                pieces.append((a, b))
+            }
+        }
+
+        let count = max(1, Int((path.length / Self.tracedSectionStep).rounded()))
+        var left = 0, right = 0
+        for index in 0..<count {
+            let along = path.length * (Double(index) + 0.5) / Double(count)
+            let point = path.point(at: along), way = path.tangent(at: along)
+            // y grows south, so a quarter turn from (x, y) to (-y, x) is to
+            // the right, and ``DoubleTrack/beside(_:way:side:distance:)``'s
+            // left, (y, -x), the other way.
+            let across = way.normal
+            var nearest: Double?
+            for (a, b) in pieces {
+                // Where the piece crosses the line across the stretch here.
+                let from = (a - point).dot(way), to = (b - point).dot(way)
+                guard (from <= 0) != (to <= 0), abs((b - a).unit.dot(way)) >= Self.realTrackLeastCosine else { continue }
+                let aside = (a + (b - a) * (from / (from - to)) - point).dot(across)
+                guard abs(aside) > Self.realTrackOwnReach, abs(aside) <= reach, abs(aside) < nearest.map(abs) ?? .infinity else { continue }
+                nearest = aside
+            }
+            guard let nearest else { continue }
+            if nearest > 0 { right += 1 } else { left += 1 }
+        }
+        return left == right ? nil : left > right ? .left : .right
+    }
+}
