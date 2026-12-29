@@ -65,10 +65,6 @@ public struct RunChallengeSession: Equatable, Sendable {
     /// When the timetable read for ``calls`` begins: a train that has
     /// another by now is on another trip. `nil` for calls given by hand.
     private let begins: GameTime?
-    /// Time told and not yet a whole step.
-    private var pendingMicroseconds: Int64 = 0
-
-    private static let stepMicroseconds = Int64((ManualDrive.stepSeconds * 1_000_000).rounded())
 
     /// `nil` for a trip that calls nowhere.
     public init?(train: TrainID, calls: [Call]) {
@@ -114,11 +110,6 @@ public struct RunChallengeSession: Equatable, Sendable {
         return drive.map { !$0.isOver } ?? false ? .driving : .waiting
     }
 
-    /// Decision 1915: the time told and not yet driven, under a step: a
-    /// screen draws the train that much further on, or it would go by
-    /// fits and starts between two steps.
-    public var pendingSeconds: Double { phase == .driving ? Double(pendingMicroseconds) / 1_000_000 : 0 }
-
     /// The call being driven to, or waited to leave for.
     public var next: Call? { end == nil ? calls[stops.count] : nil }
 
@@ -131,7 +122,6 @@ public struct RunChallengeSession: Equatable, Sendable {
         drive = run
         events = RunChallengeEvents()
         events.look(at: run)
-        pendingMicroseconds = 0
         return true
     }
 
@@ -177,23 +167,19 @@ public struct RunChallengeSession: Equatable, Sendable {
     /// (``ManualDrive/setSignal(_:)``).
     public mutating func setSignal(_ metres: Double?) { drive?.setSignal(metres) }
 
-    /// Drives on for `seconds`, in whole steps: what is left of one is
-    /// kept for the next time.
+    /// Drives on for `seconds`, in the run's whole steps
+    /// (``ManualDrive/advance(seconds:eachStep:)``), counting what each
+    /// began.
     public mutating func advance(seconds: Double) {
-        guard phase == .driving, seconds.isFinite else { return }
-        pendingMicroseconds += Int64((min(max(seconds, 0), 5) * 1_000_000).rounded())
-        while pendingMicroseconds >= Self.stepMicroseconds, phase == .driving {
-            pendingMicroseconds -= Self.stepMicroseconds
-            step()
+        guard phase == .driving else { return }
+        var events = events, steps = steps
+        drive?.advance(seconds: seconds) {
+            events.look(at: $0)
+            steps += 1
         }
-    }
-
-    private mutating func step() {
-        drive?.advance(seconds: ManualDrive.stepSeconds)
-        steps += 1
-        guard let drive else { return }
-        events.look(at: drive)
-        guard let result = drive.result else { return }
+        self.events = events
+        self.steps = steps
+        guard let result = drive?.result else { return }
         record(RunChallengeStop(call: calls[stops.count], run: result.run(of: train), events: events))
     }
 

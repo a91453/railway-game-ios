@@ -317,9 +317,13 @@ public struct ManualDrive: Equatable, Sendable {
     /// emergency brake ``emergencyJerk``.
     public static let jerk = 1.0
     public static let emergencyJerk = 3.0
-    /// The longest step worked out at once, seconds: a frame is cut into
-    /// steps this long, so the run does not depend on the frame rate.
+    /// Every step of the run is this long, seconds, and none is shorter:
+    /// what a frame leaves of one is kept for the next (decision 2383,
+    /// ``pendingSeconds``), so the run does not depend on the frame rate.
     public static let stepSeconds = 0.02
+    /// Frames that add up to a whole step but for this much rounding
+    /// make one, seconds.
+    static let stepSlack = 1e-9
     /// Over a limit by more than this counts, m/s (3 km/h).
     public static let overspeedTolerance = 3 / 3.6
     /// A stand this near short of the stopping point ends the run, metres;
@@ -429,6 +433,8 @@ public struct ManualDrive: Equatable, Sendable {
     public private(set) var net = 0.0
     /// Seconds since the take-over.
     public private(set) var elapsed = 0.0
+    /// Decision 2383: the time told and not yet a whole step.
+    private var untold = 0.0
     public private(set) var overspeedSeconds = 0.0
     public private(set) var usedEmergency = false
     public private(set) var result: Result?
@@ -474,6 +480,10 @@ public struct ManualDrive: Equatable, Sendable {
 
     public var isOver: Bool { result != nil }
     public var speedKMH: Double { speed * 3.6 }
+    /// Decision 2383: the time told and not yet driven, under a step: a
+    /// screen draws the train that much further on, or it would go by
+    /// fits and starts between two steps (as decision 1915's trips).
+    public var pendingSeconds: Double { isOver ? 0 : max(0, untold) }
     /// Metres still to the stopping point (negative past it).
     public var remaining: Double { course.stop - distance }
     /// Decision 1234: seconds past the timetable's arrival (negative
@@ -530,11 +540,14 @@ public struct ManualDrive: Equatable, Sendable {
     /// Decision 704: whether the brake is due: the run is on, the train
     /// moves, and the stopping point is no farther than the timetable's
     /// braking from this speed with ``stopAheadShare`` to spare, or than
-    /// ``stopAheadMetres``.
+    /// ``stopAheadMetres``. Decision 2383: that braking as the run has it
+    /// (``steadyBraking(_:)``): no more than the rail takes, and less what
+    /// the steepest fall before the point takes from it, as ATS-P's curve.
     public var isStopAhead: Bool {
         guard !isOver, speed > 0, remaining > 0 else { return false }
-        let braking = train.braking > 0 ? speed * speed / (2 * train.braking) : 0
-        return remaining <= max(braking * Self.stopAheadShare, Self.stopAheadMetres)
+        let braking = steadyBraking(1) + slope(of: course.steepestFall(from: distance, to: course.stop))
+        let room = braking > 0 ? speed * speed / (2 * braking) : 0
+        return remaining <= max(room * Self.stopAheadShare, Self.stopAheadMetres)
     }
 
     /// Decision 1234: what the grade under the train takes from its
@@ -576,14 +589,18 @@ public struct ManualDrive: Equatable, Sendable {
         return notch.step < 0 || isAssisting ? .braking : .coasting
     }
 
-    /// Runs on for `seconds`.
-    public mutating func advance(seconds: Double) {
-        var left = min(max(seconds, 0), 5)
-        while left > 0, !isOver {
-            let dt = min(left, Self.stepSeconds)
-            left -= dt
-            step(dt)
+    /// Runs on for `seconds` (no more than 5 at once), in whole steps:
+    /// what is left of one is kept for the next time. `eachStep` is told
+    /// of the run after every one.
+    public mutating func advance(seconds: Double, eachStep: (ManualDrive) -> Void = { _ in }) {
+        guard !isOver, seconds > 0 else { return }
+        untold += min(seconds, 5)
+        while !isOver, untold >= Self.stepSeconds - Self.stepSlack {
+            untold -= Self.stepSeconds
+            step(Self.stepSeconds)
+            eachStep(self)
         }
+        if isOver { untold = 0 }
     }
 
     private mutating func step(_ dt: Double) {
@@ -599,7 +616,7 @@ public struct ManualDrive: Equatable, Sendable {
         var gain = gripped(dt) - train.resistance(at: speed) - slope
         if speed == 0, gain < 0 { gain = 0 }
         let next = min(max(speed + gain * dt, 0), train.topSpeed)
-        net = dt > 0 ? (next - speed) / dt : 0
+        net = (next - speed) / dt
         distance += (speed + next) / 2 * dt
         speed = next
         elapsed += dt
@@ -1099,9 +1116,10 @@ extension ManualDrive {
     }
 
     /// Whether a signal at danger stands between the train and its stop:
-    /// a stand short of it is not the stop's.
+    /// a stand short of it is not the stop's. Decision 2383: one the head
+    /// has passed is not between them.
     var isShortOfSignal: Bool {
-        protects && (signal.map { $0 < course.stop } ?? false)
+        protects && (signal.map { distance <= $0 && $0 < course.stop } ?? false)
     }
 
     /// ATS-P looks at the speed: over its curve it takes the brake, and

@@ -231,6 +231,7 @@ Driven without ATS-P: no better than A.	ATS-Pなしで走った区間がある�
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
+Driving by hand in snow or downhill, the Stop ahead cue now comes early enough to stop. A slow frame rate no longer moves where the train stops.	手動運転で雪や下り坂のとき、停止位置の案内が早めに出て、余裕をもって止まれるようになりました。画面が重くても、止まる位置は変わりません。
 Driving by hand, the lever now follows local convention: pull down for power in Taiwan, Japan and Hong Kong, push up in Finland, or pick in Settings.	手動運転のマスコン方向が各地の方式に準拠（台湾・日本・香港は手前で加速、フィンランドは奥で加速）し、設定で変更もできます。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ
