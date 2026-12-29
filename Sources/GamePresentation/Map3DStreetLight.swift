@@ -42,9 +42,23 @@ public enum Map3DStreetLight {
 
     /// The row: the light on the roads and how much of a lamp a wet road
     /// mirrors. By day (no lights on) the shader reads neither.
+    ///
+    /// Decision 2419: the shader lays the light on the road as the snow
+    /// leaves it, not on the asphalt under it, and ``onRoads(_:surface:warmGlow:)``
+    /// has brightened the light for that snow already: taken out here, so a
+    /// road under snow is as bright as it was, in the snow's own colour, and
+    /// a road under a bridge, where none lies, no brighter than a dry one.
     public static func row(_ region: Map3DStreetRegion, surface: Map3DWeather.Surface, warmGlow: Float) -> [Float] {
-        let road = onRoads(region, surface: surface, warmGlow: warmGlow)
-        return [road.light.x, road.light.y, road.light.z, road.mirror]
+        let road = onRoads(region, surface: surface, warmGlow: warmGlow), light = road.light / snowBrightens(surface.snowCover)
+        return [light.x, light.y, light.z, road.mirror]
+    }
+
+    /// Decision 2419: how many times as bright a main road is with `cover`
+    /// of fresh snow on it as bare.
+    static func snowBrightens(_ cover: Float) -> Float {
+        func bright(_ colour: SIMD3<Float>) -> Float { 0.2126 * colour.x + 0.7152 * colour.y + 0.0722 * colour.z }
+        let bare = channels(Map3DPalette.road(.primary))
+        return bright(mix(bare, Map3DWetSurface.snowTint, cover * Map3DWetSurface.snowOnRoad)) / bright(bare)
     }
 
     // MARK: - The shader's sums

@@ -10,6 +10,11 @@ import GameCore
 // (20:00 on 31 December to 02:00 on 1 January by the game's calendar) is a
 // show too.
 //
+// Decision 2419: at the real midnight the shows hold their breath, the last
+// ten seconds of the year, and then send up their finale for the new year's
+// first minute (``sinceNewYear(_:calendar:)``). By the device's clock alone:
+// a night of the game's goes by in moments, so its New Year has no count.
+//
 // A picture only, as Santa's flight (``SantaFlight``): nothing of the game's
 // rules reads it, nothing is saved, and no random number decides it. When a
 // salvo goes up, what flowers it has, their colours and each star's way are
@@ -36,8 +41,9 @@ public enum Map3DNewYearFireworks {
         /// far each may come before or after its turn: 8 to 12 seconds
         /// apart, or 45 to 60.
         var turn: (every: Double, sway: Double) { self == .show ? (10, 1) : (52.5, 3.75) }
-        /// How far from the eye a place still sends them up, metres.
-        public var reach: Float { self == .show ? 6_000 : 4_500 }
+        /// How far from the eye a place still sends them up, metres
+        /// (decision 2419: 12 km, across a whole city; 6 km before).
+        public var reach: Float { self == .show ? 12_000 : 4_500 }
         var flowers: ClosedRange<Int> { self == .show ? 2...4 : 1...2 }
     }
 
@@ -56,6 +62,23 @@ public enum Map3DNewYearFireworks {
         guard let month = parts.month, let day = parts.day, let hour = parts.hour else { return nil }
         if month == 12 { return day == 31 && hour >= firstHour ? .show : day >= 26 ? .nowAndThen : nil }
         return day == 1 ? .show : .nowAndThen
+    }
+
+    /// Decision 2419: how long before midnight the sky is left empty, and
+    /// how long after it the finale lasts, seconds.
+    static let quiet = 10.0
+    static let finale = 60.0
+
+    /// Decision 2419: how many seconds `date` is after the new year began
+    /// by `calendar`'s clock, less than 0 before; `nil` but on 31 December
+    /// and 1 January.
+    static func sinceNewYear(_ date: Date, calendar: Calendar) -> Double? {
+        let parts = calendar.dateComponents([.month, .day, .hour, .minute, .second], from: date)
+        guard let hour = parts.hour, let minute = parts.minute, let second = parts.second else { return nil }
+        let whole = date.timeIntervalSinceReferenceDate
+        let ofDay = Double(hour * 3_600 + minute * 60 + second) + (whole - whole.rounded(.down))
+        if parts.month == 1, parts.day == 1 { return ofDay }
+        return parts.month == 12 && parts.day == 31 ? ofDay - 86_400 : nil
     }
 
     /// Whether the game's own time is in its New Year's night.
@@ -166,6 +189,9 @@ public enum Map3DNewYearFireworks {
         /// Taipei 101's: outwards from the tower at eight heights, the
         /// highest first, falling as a curtain.
         case towerCascade
+        /// Decision 2419: the finale's great one, high over the others:
+        /// gold and silver, falling in long branches over the whole sky.
+        case crown
 
         /// Its stars at the full look.
         var stars: Int {
@@ -174,6 +200,7 @@ public enum Map3DNewYearFireworks {
             case .willow: 72
             case .ring: 64
             case .towerCascade: Map3DNewYearFireworks.towerHeights.count * 18
+            case .crown: 168
             }
         }
 
@@ -184,6 +211,7 @@ public enum Map3DNewYearFireworks {
             case .willow: 4
             case .ring: 2
             case .towerCascade: 3 + Map3DNewYearFireworks.towerStep * Double(Map3DNewYearFireworks.towerHeights.count - 1)
+            case .crown: 4.6
             }
         }
 
@@ -195,6 +223,7 @@ public enum Map3DNewYearFireworks {
             case .willow: 1.6
             case .ring: 2.2
             case .towerCascade: 1.3
+            case .crown: 1.5
             }
         }
 
@@ -204,8 +233,12 @@ public enum Map3DNewYearFireworks {
             case .willow: 22
             case .ring: 7
             case .towerCascade: 24
+            case .crown: 20
             }
         }
+
+        /// Whether its stars draw long branches, glittering.
+        var hangs: Bool { self == .willow || self == .crown }
     }
 
     /// The heights over the ground Taipei 101's fireworks come out of the
@@ -292,6 +325,52 @@ public enum Map3DNewYearFireworks {
         }
     }
 
+    /// Decision 2419: the finale's rounds, one every 1.25 seconds from
+    /// midnight on, the last so that all is dark again as it ends: two
+    /// flowers each, every fourteenth round's first a ``Flower/crown``
+    /// (the first round's with two more), and every fourth at Taipei 101
+    /// the tower's own.
+    static let finaleEvery = 1.25
+    static let finaleRounds = 44
+    static let crownEvery = 14
+    static let cascadeEvery = 4
+
+    /// Decision 2419: the finale's flowers at `site` that may be in the air
+    /// `seconds` after midnight, their ``Shell/waits`` from midnight. The
+    /// places of one salvo (`partners`, their number, and `place`, this
+    /// one's among them) send each round's up between them. `isFull` false
+    /// for the places behind the nearest: one flower a round.
+    static func finaleShells(at site: Site, place: Int, of partners: Int, isFull: Bool = true, around seconds: Double) -> [Shell] {
+        let last = Int((seconds / finaleEvery).rounded(.down))
+        let first = Int(((seconds - 7) / finaleEvery).rounded(.down))
+        guard last >= 0, first < finaleRounds else { return [] }
+        return (max(first, 0)...min(max(last, 0), finaleRounds - 1)).flatMap { round -> [Shell] in
+            let seed = mix(Self.seed(site.salvo) ^ mix(UInt64(round) &+ 0x2419))
+            let turned = share(seed, 0, 1) * 2 * .pi, hasCrown = round % crownEvery == 0
+            return (0..<(!isFull ? 1 : round == 0 ? 3 : 2)).compactMap { index -> Shell? in
+                guard (round + index) % partners == place else { return nil }
+                let own = mix(seed &+ UInt64(index + 1))
+                func at(_ low: Float, _ high: Float, _ use: UInt64) -> Float { low + (high - low) * share(own, use, 7) }
+                let waits = Double(round) * finaleEvery + (round == 0 ? 0 : Double(at(0, 0.3, 4)))
+                let colours = pairs[Int(at(0, Float(pairs.count) - 0.01, 6))]
+                if hasCrown, index == 0 {
+                    return Shell(flower: .crown, seed: own, east: at(-20, 20, 3), south: at(-20, 20, 5), height: site.isTower ? at(600, 640, 2) : at(320, 380, 2),
+                                 radius: 210, waits: waits, climbs: 1.6, from: site.isTower ? towerTop : 4,
+                                 colours: (Map3DPalette.fireworkGold, Map3DPalette.fireworkIce))
+                }
+                if site.isTower, round % cascadeEvery == 0, index == (hasCrown ? 1 : 0) {
+                    return Shell(flower: .towerCascade, seed: own, east: 0, south: 0, height: towerHeights[0], radius: 95, waits: waits, climbs: 0,
+                                 from: towerHeights[0], colours: colours)
+                }
+                let height = site.isTower ? at(towerTop - 50, towerTop + 60, 2) : at(140, 280, 2)
+                let away = site.isTower ? at(0, 60, 3) : at(30, 130, 3), way = turned + (index % 2 == 0 ? 0 : .pi)
+                return Shell(flower: at(0, 1, 1) < 0.65 ? .peony : .ring, seed: own, east: cosf(way) * away, south: sinf(way) * away, height: height,
+                             radius: min(height * 0.6, 150), waits: waits, climbs: Double(at(0.9, 1.2, 8)),
+                             from: site.isTower ? towerTop - 110 : 4, colours: colours)
+            }
+        }
+    }
+
     /// The colours of a flower and of its middle.
     static let pairs: [(outer: UInt32, inner: UInt32)] = [
         (Map3DPalette.fireworkRed, Map3DPalette.fireworkGold), (Map3DPalette.fireworkBlue, Map3DPalette.fireworkCream),
@@ -347,6 +426,10 @@ public enum Map3DNewYearFireworks {
     static let tail = 4
     /// Over how many metres they fade in at the edge of the reach.
     static let fade: Float = 300
+    /// Decision 2419: a place farther off than this has half its stars, as
+    /// has every one behind the nearest and those of its salvo; so the whole
+    /// 12 km holds no more than one place close by did.
+    static let near: Float = 6_000
 
     /// The stars at `date` seen from `eye` in a light whose
     /// ``Map3DLighting/night`` is `night`, at most ``mostStars(light:)``,
@@ -364,16 +447,32 @@ public enum Map3DNewYearFireworks {
         }.filter { $0.distance < mode.reach }.sorted { $0.distance < $1.distance }
         guard !near.isEmpty else { return [] }
         let time = date.timeIntervalSinceReferenceDate, most = mostStars(light: light)
+        let newYear = mode == .show ? sinceNewYear(date, calendar: calendar) : nil
         var stars: [Star] = []
-        for (place, _) in near {
-            let salvo = salvo(of: place.site.salvo, mode, at: time)
+        for (place, distance) in near {
+            let isFirst = place.site.salvo == near[0].place.site.salvo, thin = isFirst && distance < Self.near ? 1 : 2
             let base = Map3DPoint(place.x, ground(place.x, place.z), place.z)
             // From the eye to its middle height: from straight above too, none too far.
             let away = (base + Map3DPoint(0, place.site.isTower ? towerTop : heights.upperBound, 0) - eye).length
             let shown = dark * min(max((mode.reach - away) / fade, 0), 1)
             guard shown > 0 else { continue }
-            for shell in shells(at: place.site, mode, number: salvo.number) where salvo.seconds >= shell.waits && salvo.seconds < shell.ends {
-                add(shell, at: salvo.seconds - shell.waits, over: base, shown: shown, light: light, eye: eye, to: &stars)
+            let up: [(shell: Shell, seconds: Double)]
+            if let newYear, newYear >= 0, newYear < finale {
+                let partners = near.map(\.place.site).filter { $0.salvo == place.site.salvo }.map(\.name).sorted()
+                up = finaleShells(at: place.site, place: partners.firstIndex(of: place.site.name) ?? 0, of: partners.count, isFull: isFirst, around: newYear)
+                    .map { ($0, newYear) }
+            } else {
+                let salvo = salvo(of: place.site.salvo, mode, at: time)
+                up = shells(at: place.site, mode, number: salvo.number).filter { shell in
+                    // None still up in the year's last seconds, nor from
+                    // before the finale's end after it.
+                    guard let newYear else { return true }
+                    let began = newYear - salvo.seconds
+                    return began + shell.ends <= -quiet || began + shell.waits >= finale
+                }.map { ($0, salvo.seconds) }
+            }
+            for (shell, seconds) in up where seconds >= shell.waits && seconds < shell.ends {
+                add(shell, at: seconds - shell.waits, over: base, shown: shown, light: light, thin: thin, eye: eye, to: &stars)
                 if stars.count >= most { return Array(stars.prefix(most)) }
             }
         }
@@ -382,8 +481,10 @@ public enum Map3DNewYearFireworks {
 
     /// `shell`'s stars `seconds` after it went up. Decision 2173: `scale`
     /// times as large, its distances, its stars and its fall alike.
+    /// Decision 2419: one star of each `thin` (and half of those on a
+    /// `light` look).
     static func add(
-        _ shell: Shell, at seconds: Double, over base: Map3DPoint, shown: Float, light: Bool, eye: Map3DPoint, scale: Float = 1, to stars: inout [Star]
+        _ shell: Shell, at seconds: Double, over base: Map3DPoint, shown: Float, light: Bool, thin: Int = 1, eye: Map3DPoint, scale: Float = 1, to stars: inout [Star]
     ) {
         let middle = base + Map3DPoint(shell.east, shell.height, shell.south) * scale
         let width = max(halfWidth * scale, (middle - eye).length * narrowest)
@@ -401,7 +502,7 @@ public enum Map3DNewYearFireworks {
             return
         }
         let count = shell.flower.stars, drag = shell.flower.drag, pull = shell.flower.pull * scale
-        for number in stride(from: 0, to: count, by: light ? 2 : 1) {
+        for number in stride(from: 0, to: count, by: (light ? 2 : 1) * thin) {
             let way = way(of: number, in: shell)
             let life = Float(shell.flower.burns - towerDelay(shell.flower, of: count - 1))
             let age = Float(seconds - shell.climbs - way.waits)
@@ -416,9 +517,9 @@ public enum Map3DNewYearFireworks {
             // Opens in a blink, and shrinks to nothing at the end.
             let size = min(age / 0.08 + 0.2, 1) * (1 - Map3DSeeThrough.smoothstep(0.55, 1, age / life))
             guard size > 0.01 else { continue }
-            let speed = velocity.length, half = max(min(speed * (shell.flower == .willow ? 0.45 : 0.2), 30 * scale), width * 1.4) * size
+            let speed = velocity.length, half = max(min(speed * (shell.flower.hangs ? 0.45 : 0.2), 30 * scale), width * 1.4) * size
             let ahead = speed > 1e-3 ? velocity * (half / speed) : Map3DPoint(0, half, 0)
-            let twinkle = shell.flower == .willow || shell.flower == .towerCascade ? 0.78 + 0.22 * sinf(age * 17 + Float(number) * 2.4) : 1
+            let twinkle = shell.flower.hangs || shell.flower == .towerCascade ? 0.78 + 0.22 * sinf(age * 17 + Float(number) * 2.4) : 1
             stars.append(Star(position: middle + at - ahead, width: width * size, along: ahead, light: shown * twinkle * (0.55 + 0.45 * size),
                               colour: way.isInner ? shell.colours.inner : shell.colours.outer, heat: max(0, 1 - age / 0.4) * 0.8))
         }
@@ -431,14 +532,14 @@ public enum Map3DNewYearFireworks {
         let own = UInt64(number), sway = share(shell.seed, own, 11)
         let turned = share(shell.seed, 0, 12) * 2 * .pi, golden = Float.pi * (3 - sqrtf(5))
         switch shell.flower {
-        case .peony, .willow:
+        case .peony, .willow, .crown:
             // Even over a ball (a golden spiral), each a little off. The
             // light look takes every other one, still even.
             let up = 1 - 2 * (Float(number) + 0.5) / Float(shell.flower.stars), level = sqrtf(max(0, 1 - up * up))
             let angle = Float(number) * golden + turned
             var out = Map3DPoint(cosf(angle) * level, up, sinf(angle) * level)
-            if shell.flower == .willow { out.y = out.y * 0.7 + 0.3 }
-            let inner = shell.flower == .peony && (number / 2) % 3 == 0
+            if shell.flower.hangs { out.y = out.y * 0.7 + 0.3 }
+            let inner = shell.flower != .willow && (number / 2) % 3 == 0
             return (.zero, out, (inner ? 0.5 : 1) * (0.94 + 0.12 * sway), 0, inner)
         case .ring:
             // Two rings, each tilted its own way; pairs of stars in turn.

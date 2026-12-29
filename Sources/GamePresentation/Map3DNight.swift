@@ -32,14 +32,24 @@ public enum Map3DNight {
     public static let windowsLight: Float = 1.35
     /// and the share of a landmark's bays lit.
     public static let bays: Float = 0.42
+    /// Decision 2419: what the light falls to on what faces the sky on a
+    /// map under snow (Rovaniemi's), in place of ``dim``: snow gives the
+    /// sky's and the town's light back, so its open fields, a flat dark
+    /// blue before, show as snow; the walls fall to ``dim`` as everywhere.
+    public static let snowDim: Float = 0.52
+    /// How much of ``snowDim`` a face takes whose normal's `up` is this,
+    /// as the shader's `map3dLit`: none on a wall, all on the flat.
+    public static func dim(up: Float, onSnow: Bool) -> Float {
+        onSnow ? dim + (snowDim - dim) * Map3DSeeThrough.smoothstep(0.35, 0.8, up) : dim
+    }
     /// The shares of the city's lights between which the dimming and the
     /// track's and trains' light come in: fast, as the track turns from
     /// darker than the ground to lighter and is neither in between.
     public static let fall: (from: Float, to: Float) = (0.45, 0.60)
-    /// A platform's lamps on the ground round it: a pool of this radius
-    /// and strength (as a street light's, ``Map3DScene``'s lamp pools)
-    /// every so many metres along it.
-    public static let platformPool: (radius: Float, strength: Float, every: Float) = (16, 0.6, 18)
+    /// A platform's lamps on its top (decision 2419; on the ground round
+    /// it at 0.6 before): how far along it each one's light reaches, how
+    /// strong it is under it, and how many metres apart they are.
+    public static let platformPool: (radius: Float, strength: Float, every: Float) = (16, 0.3, 18)
     /// And one wide pool round the station's middle.
     public static let stationPool: (radius: Float, strength: Float) = (48, 0.45)
     /// The ballast's layer, which the shader tells the track bed by.
