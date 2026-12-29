@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("098a1e54cc045be4ab76799821f22e3e5e01412e0443a22dbb09fe06d2812a83", sha(source.readBytes()))
+        assertEquals("9c3a876a2b0fad085d84026a8e2b972ea275774df0d1f395489ecacab349e76b", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -638,6 +638,49 @@ class RealLineAcquisitionEngineTest {
         assertNull(Planning.starts(
             line, false, mapOf("乙" to 3), positions, tracks.platforms, emptyList(), emptyList(), Int::toString,
         ))
+    }
+
+    /**
+     * Decision 2386: where a depot's crossovers may stand in a station's throat, the rows of
+     * `testACrossoverStandsInAThroatOnlyAcrossFromItsLoops` (iOS); and with the yard's turnout chosen among the stations.
+     */
+    @Test fun depotCrossoversInAStationsThroat() {
+        val metre = Engine.METRE
+        fun along(range: ClosedRange<Double>) = range.start * metre..range.endInclusive * metre
+        fun loop(a: Int, b: Int, offset: Int, onSecond: Boolean) = Depot.ThroatLoop(a * metre, b * metre, offset * metre, onSecond)
+        fun marks(
+            span: ClosedRange<Double>, loops: List<Depot.ThroatLoop>, side: Double = -1.0, platforms: ClosedRange<Double> = 690.0..846.0,
+        ) = Depot.marks(1_000 * metre, 100 * metre, side, listOf(Depot.Throat(along(span), along(platforms), loops)))
+            ?.map { it / metre }
+        val plain = listOf(870.0, 970.0, 1000.0, 1140.0, 1170.0, 1270.0)
+        val moved = listOf(870.0, 968.0, 1000.0, 1140.0, 1170.0, 1270.0)
+        val airport = listOf(loop(674, 918, 11, false), loop(674, 968, 18, false))
+        assertEquals(plain, marks(674.0..862.0, emptyList()))
+        assertNull(marks(674.0..968.0, emptyList()))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 918, 11, false), loop(674, 968, -11, true))))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 918, 11, false)), side = 1.0))
+        assertEquals(moved, marks(674.0..968.0, airport))
+        assertEquals(moved, marks(674.0..968.0, listOf(loop(674, 968, -11, true)), side = 1.0))
+        assertEquals(
+            listOf(870.0, 970.0, 1000.0, 1140.0, 1172.0, 1270.0),
+            marks(1172.0..1600.0, listOf(loop(1172, 1600, 11, false)), platforms = 1300.0..1456.0),
+        )
+        assertNull(marks(674.0..972.0, listOf(loop(674, 972, 11, false))))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 968, 11, false)), platforms = 690.0..856.0))
+
+        val yard = Laying.Site("Hineno Depot", 1_000 * metre, -1.0, 100 * metre, tracedWay = 1.0)
+        val seconds = listOf(Laying.Second(0.0, 5_000 * metre, 100 * metre, 100 * metre, 0..1))
+        for (loops in listOf(airport, emptyList())) {
+            val forced = mutableListOf<Double>()
+            val taken = mutableListOf<ClosedRange<Double>>()
+            val throat = Depot.Throat(along(674.0..968.0), along(690.0..846.0), loops)
+            val exits = Laying.turnouts(
+                Laying.Sites(listOf(yard), 5_000 * metre, emptyList()), seconds, listOf(throat.span), 100 * metre, 156 * metre, taken, forced, listOf(throat),
+            )
+            assertEquals(if (loops.isEmpty()) emptyList() else listOf(Laying.Exit.DOUBLE), exits.map { it.exit })
+            assertEquals(if (loops.isEmpty()) emptyList() else moved, forced.map { it / metre })
+            assertEquals(forced, exits.flatMap { it.marks })
+        }
     }
 
     @Test fun singleTrackYardClearsBothStationAndLead() {

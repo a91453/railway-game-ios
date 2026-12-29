@@ -4840,7 +4840,7 @@ extension RealLineLaying {
         // side of the line (Siu Ho Wan, north of the Tung Chung Line): the
         // wye leaves the first track, and the crossovers either side are
         // the other way round.
-        var depotsAt: [(site: RealLineDepotSite, points: [WorldVector], j: Double, onFirst: Bool)] = []
+        var depotsAt: [(site: RealLineDepotSite, points: [WorldVector], j: Double, onFirst: Bool, marks: [Double])] = []
         var taken: [ClosedRange<Double>] = []
         // Decision 1835: the crossover short of each end both tracks run
         // into, clear of the other stations.
@@ -4965,7 +4965,7 @@ extension RealLineLaying {
                             forced.append(at)
                         }
                     }
-                    depotsAt.append((site, points, j, side >= 0))
+                    depotsAt.append((site, points, j, side >= 0, marks))
                     taken.append(reach)
                 }
             }
@@ -4983,12 +4983,17 @@ extension RealLineLaying {
                 guard real.allSatisfy({ world.bounds.contains($0.plan) }),
                       let bearing = RealLineDepotLayout.Traced.bearing(of: berth.nodes.map { real[$0] }, along: path) else { continue }
                 let j = path.nearest(real[root]).along
-                let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength)
+                // Decision 2386: a crossover may stand in a station's throat
+                // among loops on the other side of the line from the lead.
+                let stations = spans.indices.map { stop in
+                    RealLineDepotLayout.Throat(span: spans[stop], platforms: zones[stop], loops: loopSpans.filter { $0.stop == stop }.map { ($0.a, $0.b, $0.offset, $0.onSecond) })
+                }
+                guard let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength, side: bearing.side, clearOf: stations) else { continue }
                 let reach = marks[0]...marks[marks.count - 1]
                 guard seconds.contains(where: { reach.lowerBound > $0.a + ramp + gap && reach.upperBound < $0.b - ramp - gap }),
-                      !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else { continue }
+                      !taken.contains(where: { $0.overlaps(reach) }) else { continue }
                 forced += marks
-                depotsAt.append((site, worldPoints(site), j, bearing.side > 0))
+                depotsAt.append((site, worldPoints(site), j, bearing.side > 0, marks))
                 taken.append(reach)
             }
         }
@@ -5163,8 +5168,7 @@ extension RealLineLaying {
         // its lead still gets down to the yard (Siu Ho Wan, Fukuoka's,
         // and real-track throat-turnout depots such as Taitung and Hualien).
         let depotTurnouts = depotsAt.map { depot in
-            let marks = RealLineDepotLayout.marks(at: depot.j, ramp: depot.site.rampLength)
-            return (marks[0] - gap)...(marks[marks.count - 1] + gap)
+            (depot.marks[0] - gap)...(depot.marks[depot.marks.count - 1] + gap)
         } + throatAt.map { ($0.j - gap)...($0.j + gap) } + secondTurnouts.map(\.turnout.reach) + throatCrossovers.map(\.reach)
         // SHARED-CORRIDOR-AEL-WIRING (decision 1281): the stretch the
         // line runs on another line's track, that line the company's: a
@@ -5579,11 +5583,11 @@ extension RealLineLaying {
         // depot's wye and crossovers stand beside (piece 1 on a line of one
         // stretch, as before).
         var depotSecondPieces: [Int] = []
-        for (site, _, j, onFirst) in depotsAt {
+        for (_, _, j, onFirst, places) in depotsAt {
             let found = mainNode(j).flatMap(onSecond)
             let beside = found.flatMap { at in secondPieces.first { $0.piece == at.piece } } ?? secondPieces.first
             let secondPiece = beside?.piece ?? 1
-            let marks: [(main: Int, second: Int)] = RealLineDepotLayout.marks(at: j, ramp: site.rampLength).compactMap { mark in
+            let marks: [(main: Int, second: Int)] = places.compactMap { mark in
                 mainNode(mark).flatMap { node in beside?.beside.firstIndex(of: node).map { (main: node, second: $0) } }
             }
             depotMarks.append(marks)
@@ -5815,7 +5819,7 @@ extension RealLineLaying {
         // Decision 1030: which end's overnight trains each depot beside
         // the line stables (``RealLineDepotSite/stablesFor``).
         var depotStablesFor: [Int: String] = [:]
-        for (((site, points, j, onFirst), marks), secondPiece) in zip(zip(depotsAt, depotMarks), depotSecondPieces) {
+        for (((site, points, j, onFirst, _), marks), secondPiece) in zip(zip(depotsAt, depotMarks), depotSecondPieces) {
             // Decision 1714: on its real tracks, off the second track;
             // decision 1730, off the first where its lead is on that side.
             if let trace = site.traced {

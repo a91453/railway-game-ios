@@ -224,23 +224,28 @@ internal object RealLineAcquisitionLaying {
 
     fun turnouts(
         sites: Sites, seconds: List<Second>, spans: List<ClosedRange<Double>>, ramp: Double, platform: Double,
-        taken: MutableList<ClosedRange<Double>>, forced: MutableList<Double>,
+        taken: MutableList<ClosedRange<Double>>, forced: MutableList<Double>, throats: List<RealLineDepotEngine.Throat> = emptyList(),
     ): List<Turnout> {
         val result = mutableListOf<Turnout>()
         for (site in sites.list.sortedBy { it.tracedWay != null }) {
             if (site.tracedWay == null && site.side >= 0 && !site.mayLeaveFirst) continue
             val j = site.root
-            val end = j + 140 * METRE
-            val reach = (j - GAP - site.ramp)..(end + GAP + site.ramp)
+            // Decision 2386: a crossover may stand in a station's throat among loops on the other side of the line from the
+            // lead (iOS `RealLineDepotLayout.marks(at:ramp:side:clearOf:)`).
+            val stations = throats.ifEmpty { spans.map { RealLineDepotEngine.Throat(it, it, emptyList()) } }
+            val marks = if (site.tracedWay == null) RealLineDepotEngine.marks(j, site.ramp)
+            else RealLineDepotEngine.marks(j, site.ramp, site.side, stations) ?: continue
+            val reach = marks.first()..marks.last()
             val second = seconds.firstOrNull { reach.start > it.a + ramp + GAP && reach.endInclusive < it.b - ramp - GAP } ?: continue
-            if ((spans + taken).any { it.start <= reach.endInclusive && reach.start <= it.endInclusive }) continue
-            forced.addAll(listOf(reach.start, j - GAP, j, end, end + GAP, reach.endInclusive))
+            val busy = if (site.tracedWay == null) spans + taken else taken
+            if (busy.any { it.start <= reach.endInclusive && reach.start <= it.endInclusive }) continue
+            forced.addAll(marks)
             if (site.tracedWay == null && site.clearAtFirst != null) {
                 val clear = platform + 16 * METRE + GAP
                 val at = if (site.clearAtFirst) reach.start - clear else reach.endInclusive + clear
                 if (at > second.a + ramp + GAP && at < second.b - ramp - GAP && spans.none { at in it }) forced.add(at)
             }
-            result.add(Turnout(site, j, if (site.tracedWay == null) site.side >= 0 else site.side > 0, Exit.DOUBLE))
+            result.add(Turnout(site, j, if (site.tracedWay == null) site.side >= 0 else site.side > 0, Exit.DOUBLE, marks))
             taken.add(reach)
         }
         for (throat in listOf(true, false)) for (site in sites.list) {
@@ -293,7 +298,12 @@ internal object RealLineAcquisitionLaying {
         }
         val line = input.line
         val yards = connections.sites?.let {
-            turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced)
+            val throats = positions.map { p ->
+                RealLineDepotEngine.Throat(p.station, p.zone, p.loops.map { l ->
+                    RealLineDepotEngine.ThroatLoop(l.range.start, l.range.endInclusive, l.loop.offset, l.loop.second)
+                })
+            }
+            turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced, throats)
         }.orEmpty()
         if (input.turnsBackBetween && seconds.isNotEmpty()) {
             // Decision 2386: the Hanwa Line's are longer (iOS `turnbackCrossover`).
