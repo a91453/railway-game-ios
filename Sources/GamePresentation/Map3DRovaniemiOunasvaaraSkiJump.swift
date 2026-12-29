@@ -8,7 +8,7 @@ import Map3DMeshData
 /// 3D and elevation models (CC BY 4.0), photographs and OpenStreetMap's
 /// outlines (ways 1047101946, 263355345 and 894233354, ODbL), and written here
 /// by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``). A registered landmark (decision 895).
+/// (M3MP). A registered landmark (decision 895).
 enum Map3DRovaniemiOunasvaaraSkiJump {
     static let registration = Map3DLandmarkRegistration(
         id: "fi-landmark-rovaniemi-ounasvaara-ski-jump", map: "rovaniemi",
@@ -23,11 +23,7 @@ enum Map3DRovaniemiOunasvaaraSkiJump {
                   Map3DPalette.steel, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.redBrick,
                   Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.paneSky],
         glass: [10],
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiOunasvaaraSkiJumpMesh.self),
         // 67.85 m over the foot of the judges' tower.
         size: (34.05, 129.62, 68.10))
-}
-
-extension Map3DRovaniemiOunasvaaraSkiJump {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiOunasvaaraSkiJumpMesh.encoded }
 }

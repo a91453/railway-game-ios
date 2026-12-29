@@ -169,5 +169,5 @@ enum Map3DOceanParkRides {
 }
 
 extension Map3DOceanParkRides {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOceanParkRidesMesh.encoded }
+    static let encoded = Map3DOceanParkRidesMesh.encoded
 }
