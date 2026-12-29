@@ -180,7 +180,7 @@ class Map3DEdgeFadeTest {
         val fade = material.substring(material.indexOf("vec4 builtLand = materialParams.edgeFade;"), material.indexOf("material.baseColor = vec4(lin, 1.0);"))
         for (sum in listOf(
             "if (builtLand.z > 0.0) {",
-            "vec2 fromMiddle = abs(wp.xz - builtLand.xy);",
+            "highp vec2 fromMiddle = abs(userAt.xz - builtLand.xy);",
             "smoothstep(builtLand.z * EDGE_START, builtLand.z, max(fromMiddle.x, fromMiddle.y))",
             "smoothstep(EDGE_EYE.x, EDGE_EYE.y, length(getWorldCameraPosition() - wp))",
             "(1.0 - smoothstep(EDGE_SLOPE.x, EDGE_SLOPE.y, abs(toEye.y)))",
