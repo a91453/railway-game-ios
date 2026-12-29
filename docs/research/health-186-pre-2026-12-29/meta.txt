@@ -1,0 +1,10 @@
+預跑，不是 0.8.0 (186) 的發版 commit
+HEAD=fa3160ff5e739f4195b844ee62b0b032cfeb4055
+BUILD_SECS=1118
+RUN_SECS=6837（同一台機器同時在編譯與跑別的實驗，不能拿來和 185 比快慢）
+JOBS=4 CPUS=4 MEM_MB=16087 SWAP_MB=12287
+UNAME=Linux 6.18.44-fc-v5796 x86_64
+Swift version 6.4.4 (swift-6.4.4-RELEASE)
+Target: x86_64-unknown-linux-gnu
+GP_RUNNER=GamePresentationTests-test-runner GC_RUNNER=GameCoreTests-test-runner (debug)
+夜間計時檢查：CI run 52423401862（commit 6c3c9bd80，2026-12-29 01:13 UTC 開始）

@@ -1,0 +1,141 @@
+世界	現行預算	實測	結果	超過的項目
+afr:AFR_ALISHAN realistic	0/0/0/0	0/0/0/0	在預算內	
+afr:AFR_ALISHAN simple	0/0/0/0	0/0/0/0	在預算內	
+fukuoka fksubway:K+fksubway:H realistic	0/0/0/3	0/0/0/3	在預算內	
+fukuoka fksubway:K+fksubway:H simple	0/0/0/4	0/0/0/4	在預算內	
+fukuoka fksubway:K+fksubway:H+fksubway:N realistic	0/0/0/2	0/0/0/4	超過	peak gap +4 min > +2
+fukuoka fksubway:K+fksubway:H+fksubway:N simple	0/0/0/3	0/0/0/3	在預算內	
+fukuoka fksubway:N realistic	0/0/0/2	0/0/0/2	在預算內	
+fukuoka fksubway:N simple	0/0/0/3	0/0/0/2	在預算內（數字不同）	
+fukuoka fksubway:N+fksubway:K+fksubway:H realistic	0/0/0/2	0/0/0/2	在預算內	
+fukuoka fksubway:N+fksubway:K+fksubway:H simple	0/0/0/3	0/0/0/4	超過	peak gap +4 min > +3
+fukuoka jrkyushu:HH realistic	0/0/0/0	0/0/0/0	在預算內	
+fukuoka jrkyushu:HH simple	0/0/0/0	0/0/0/0	在預算內	
+fukuoka jrkyushu:NP+NS realistic	0/0/0/5	0/0/0/5	在預算內	
+fukuoka jrkyushu:NP+NS simple	0/3/0/9	0/2/0/5	在預算內（數字不同）	
+fukuoka jrkyushu:RK realistic	0/0/0/0	0/0/0/0	在預算內	
+fukuoka jrkyushu:RK simple	0/0/0/0	0/0/0/0	在預算內	
+fukuoka kagoshimatram:1+2 realistic	0/2/2/0	0/2/2/0	在預算內	
+fukuoka kagoshimatram:1+2 simple	0/5/2/1	0/5/2/1	在預算內	
+fukuoka kumamotocity:A+B realistic	0/6/3/1	0/6/3/1	在預算內	
+fukuoka kumamotocity:A+B simple	0/7/3/1	0/7/3/1	在預算內	
+fukuoka kyushushinkansen:KS realistic	0/2/1/1	0/4/1/1	在預算內（數字不同）	
+fukuoka kyushushinkansen:KS simple	1/9/6/0	1/9/6/0	在預算內	
+fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic	0/4/3/5	0/5/4/4	超過	runs late out of a depot 4 > 3
+fukuoka kyushushinkansen:NK realistic	0/0/0/0	0/0/0/0	在預算內	
+fukuoka kyushushinkansen:NK simple	0/0/0/0	0/0/0/0	在預算內	
+fukuoka nagasakitram:1+3 realistic	0/3/1/2	0/3/1/2	在預算內	
+fukuoka nagasakitram:1+3 simple	0/13/2/8	0/14/2/8	在預算內（數字不同）	
+hanshin:HS realistic	0/0/0/3	0/0/0/3	在預算內	
+hanshin:HS simple	0/14/0/11	0/14/0/11	在預算內	
+hanshin:HSN realistic	0/0/0/0	0/0/0/0	在預算內	
+hanshin:HSN simple	0/0/0/0	0/0/0/0	在預算內	
+hk AEL realistic	0/0/0/0	0/0/0/0	在預算內	
+hk AEL simple	0/0/0/0	0/0/0/0	在預算內	
+hk DRL realistic	0/0/0/0	0/0/0/0	在預算內	
+hk DRL simple	0/0/0/0	0/0/0/0	在預算內	
+hk DRL+TCL+AEL realistic	0/3/0/5	0/6/2/6	超過	runs late 6 > 3 + 2, runs late out of a depot 2 > 0, peak gap +6 min > +5
+hk DRL+TCL+AEL simple	1/67/8/19	1/67/8/19	在預算內	
+hk EAL_LMC realistic	0/3/0/1	0/3/0/1	在預算內	
+hk EAL_LMC simple	0/21/0/8	0/21/0/8	在預算內	
+hk SIL realistic	0/0/0/2	0/1/0/2	在預算內（數字不同）	
+hk SIL simple	0/68/1/4	0/68/1/4	在預算內	
+hk TCL realistic	0/1/1/0	0/1/1/0	在預算內	
+hk TCL simple	1/67/8/19	1/67/8/19	在預算內	
+hk TCL+AEL apart realistic	0/1/1/0	0/2/1/0	在預算內（數字不同）	
+hk TCL+AEL realistic	0/1/0/2	0/6/2/6	超過	runs late 6 > 1 + 2, runs late out of a depot 2 > 0, peak gap +6 min > +2
+hk TCL+AEL simple	1/67/8/19	1/67/8/19	在預算內	
+hk TCL+AEL+DRL realistic	0/3/0/5	0/6/2/6	超過	runs late 6 > 3 + 2, runs late out of a depot 2 > 0, peak gap +6 min > +5
+hk TCL+AEL+DRL simple	1/67/8/19	1/67/8/19	在預算內	
+hk TKL_LHP realistic	0/0/0/0	0/0/0/0	在預算內	
+hk TKL_LHP simple	0/0/0/0	0/0/0/0	在預算內	
+jrwest:O realistic	0/0/0/0	0/0/0/0	在預算內	
+jrwest:O simple	0/0/0/0	0/0/0/0	在預算內	
+jrwest:S realistic	0/0/0/0	0/0/0/0	在預算內	
+jrwest:S simple	0/0/0/0	0/0/0/0	在預算內	
+kansai hankyu:HK realistic	0/0/0/0	0/0/0/0	在預算內	
+kansai hankyu:HK simple	0/0/0/0	0/0/0/0	在預算內	
+kansai hanshin:HS+hanshin:HSN+kintetsu:A realistic	0/88/5/5	0/88/5/5	在預算內	
+kansai hanshin:HS+hanshin:HSN+kintetsu:A simple	3/91/0/35	3/89/0/35	在預算內（數字不同）	
+kansai jrwest:A realistic	0/0/0/0	0/0/0/0	在預算內	
+kansai jrwest:A simple	0/0/0/0	0/0/0/0	在預算內	
+kansai jrwest:R+jrwest:S simple	11/60/17/16	13/89/16/19	超過	runs not sent 13 > 11, runs late 89 > 60 + 3, peak gap +19 min > +16
+kansai jrwest:R+jrwest:S+jrwest:HRK realistic	1/35/13/19	1/34/11/27	超過	peak gap +27 min > +19
+kansai keihan:KH+keihan:KHN realistic	0/0/0/0	0/0/0/0	在預算內	
+kansai keihan:KH+keihan:KHN simple	0/0/0/0	0/0/0/0	在預算內	
+kansai nankai:NK+nankai:NKA realistic	0/0/0/0	0/0/0/0	在預算內	
+kansai nankai:NK+nankai:NKA simple	0/0/0/0	0/0/0/0	在預算內	
+kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic	0/1/1/4	0/1/1/4	在預算內	
+keihan:KHN realistic	0/0/0/0	0/0/0/0	在預算內	
+keihan:KHN simple	0/0/0/0	0/0/0/0	在預算內	
+krtc:C realistic	0/0/0/0	0/0/0/0	在預算內	
+krtc:C simple	0/0/0/0	0/0/0/0	在預算內	
+krtc:KO realistic	0/5/0/0	0/6/0/0	在預算內（數字不同）	
+krtc:KO simple	0/2/0/2	0/2/0/2	在預算內	
+krtc:KR realistic	0/0/0/0	0/0/0/0	在預算內	
+krtc:KR simple	0/0/0/0	0/0/0/0	在預算內	
+nankai:NKA realistic	0/0/0/0	0/0/0/0	在預算內	
+nankai:NKA simple	0/0/0/0	0/0/0/0	在預算內	
+ntalrt:K realistic	0/1/0/0	0/1/0/0	在預算內	
+ntalrt:K simple	0/1/0/0	0/1/0/0	在預算內	
+ntdlrt:V realistic	0/0/0/0	0/0/0/0	在預算內	
+ntdlrt:V simple	0/0/0/0	0/0/0/0	在預算內	
+ntdlrt:VB realistic	0/0/0/0	0/0/0/0	在預算內	
+ntdlrt:VB simple	0/0/0/0	0/0/0/0	在預算內	
+osakametro:M realistic	0/0/0/1	0/0/0/1	在預算內	
+osakametro:M simple	0/0/0/1	0/0/0/1	在預算內	
+rovaniemi	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:KJA realistic	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:KJA simple	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:KJA+vr:MUL realistic	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:KJA+vr:MUL simple	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:MUL realistic	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:MUL simple	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:MUL+vr:KJA realistic	0/0/0/0	0/0/0/0	在預算內	
+rovaniemi vr:MUL+vr:KJA simple	0/0/0/0	0/0/0/0	在預算內	
+sanying:LB realistic	0/0/0/0	0/0/0/0	在預算內	
+sanying:LB simple	0/7/0/5	0/7/0/5	在預算內	
+sanyoshinkansen:SYK realistic	0/0/0/0	0/0/0/0	在預算內	
+taiwan ntdlrt:V+ntdlrt:VB realistic	0/0/0/0	0/0/0/0	在預算內	
+taiwan ntdlrt:V+ntdlrt:VB simple	0/1/0/7	0/1/0/7	在預算內	
+taiwan ntdlrt:VB+ntdlrt:V realistic	0/0/0/0	0/0/0/0	在預算內	
+taiwan ntdlrt:VB+ntdlrt:V simple	0/0/0/0	0/0/0/0	在預算內	
+taiwan tra:LIUJIA+tra:NEIWAN realistic	0/0/0/0	0/0/0/0	在預算內	
+taiwan tra:LIUJIA+tra:NEIWAN simple	0/0/0/0	0/0/0/0	在預算內	
+taiwan tra:NEIWAN+tra:LIUJIA realistic	0/0/0/0	0/0/0/0	在預算內	
+taiwan tra:NEIWAN+tra:LIUJIA simple	0/0/0/0	0/0/0/0	在預算內	
+thsr_sched:THSR realistic	0/32/2/11	0/22/1/1	在預算內（數字不同）	
+tmrt:TG realistic	0/0/0/0	0/0/0/0	在預算內	
+tmrt:TG simple	0/18/1/3	0/18/1/3	在預算內	
+tra:JIJI realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:JIJI simple	0/0/0/0	0/0/0/0	在預算內	
+tra:LIUJIA realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:LIUJIA simple	0/0/0/0	0/0/0/0	在預算內	
+tra:NEIWAN realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:NEIWAN simple	0/0/0/0	0/0/0/0	在預算內	
+tra:PINGXI realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:PINGXI simple	0/0/0/0	0/0/0/0	在預算內	
+tra:SHALUN realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:SHALUN simple	0/0/0/0	0/0/0/0	在預算內	
+tra:SHENAO realistic	0/0/0/0	0/0/0/0	在預算內	
+tra:SHENAO simple	0/0/0/0	0/0/0/0	在預算內	
+tra:北迴線 realistic	3/16/6/8	0/6/3/0	在預算內（數字不同）	
+tra:北迴線 simple	38/22/8/44	10/18/6/18	在預算內（數字不同）	
+tra:南迴線 realistic	2/1/1/1	2/2/1/1	在預算內（數字不同）	
+tra:南迴線 simple	10/8/3/58	2/6/2/4	在預算內（數字不同）	
+tra:宜蘭線 realistic	0/12/6/2	0/14/6/2	在預算內（數字不同）	
+tra:宜蘭線 simple	39/43/16/29	2/12/7/7	在預算內（數字不同）	
+tra:屏東線 realistic	1/35/13/31	1/37/10/21	在預算內（數字不同）	
+tra:屏東線 simple	26/93/15/34	25/78/13/18	在預算內（數字不同）	
+tra:臺東線 realistic	3/5/2/0	3/3/1/0	在預算內（數字不同）	
+tra:臺東線 simple	10/13/2/29	8/11/2/0	在預算內（數字不同）	
+trtc:BR realistic	0/76/0/6	0/84/0/5	超過	runs late 84 > 76 + 3
+trtc:BR simple	6/179/21/10	6/183/21/8	在預算內（數字不同）	
+trtc:G_XBT realistic	0/0/0/0	0/0/0/0	在預算內	
+trtc:G_XBT simple	0/0/0/0	0/0/0/0	在預算內	
+trtc:R_XBT realistic	0/0/0/0	0/0/0/0	在預算內	
+trtc:R_XBT simple	0/0/0/0	0/0/0/0	在預算內	
+trtc:Y realistic	0/21/6/4	0/13/6/7	超過	peak gap +7 min > +4
+trtc:Y simple	0/16/3/4	0/16/3/4	在預算內	
+tymc:A realistic	0/7/4/4	0/8/5/4	超過	runs late out of a depot 5 > 4
+tymc:A simple	5/107/8/14	5/107/8/14	在預算內	
