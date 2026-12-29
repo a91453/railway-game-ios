@@ -26,8 +26,9 @@ internal object PostcardPosterLayout {
     val credit = ScreenFrame(18.0, 474.0, 286.0, 12.0)
     val signature = ScreenFrame(308.0, 472.0, 74.0, 16.0)
 
-    /** A tall map is always as wide as it may be, for the names beside its lines. */
+    /** The widest a tall map is: always, on the route map, for the names beside its lines. */
     const val TALL_MAP_WIDTH = 250.0
+    const val TALL_MAP_NARROWEST = 160.0
     const val GAP = 8.0
     const val FIGURE_SPACING = 6.0
     const val TALL_FIGURE_HEIGHT = 58.0
@@ -38,14 +39,17 @@ internal object PostcardPosterLayout {
 
     data class Parts(val map: ScreenFrame, val legend: List<ScreenFrame>, val figures: List<ScreenFrame>)
 
-    /** The parts of a card with [legend] entries to name and [figures] figures, of which it has room for [FIGURE_LIMIT]. */
-    fun parts(shape: PostcardSchematicResult.Shape, legend: Int, figures: Int): Parts {
+    /**
+     * The parts of a card with [legend] entries to name and [figures] figures, of which it has room for [FIGURE_LIMIT].
+     * A tall card's map is no wider than [aspect], its width over its height, needs.
+     */
+    fun parts(shape: PostcardSchematicResult.Shape, legend: Int, figures: Int, aspect: Double = 1.0): Parts {
         val shownFigures = figures.coerceIn(0, FIGURE_LIMIT)
         val right = body.x + body.width
         val bottom = body.y + body.height
         return when (shape) {
             PostcardSchematicResult.Shape.TALL -> {
-                val map = ScreenFrame(body.x, body.y, TALL_MAP_WIDTH, body.height)
+                val map = ScreenFrame(body.x, body.y, (body.height * aspect).coerceIn(TALL_MAP_NARROWEST, TALL_MAP_WIDTH), body.height)
                 val x = map.x + map.width + GAP
                 val figureFrames = List(shownFigures) { index ->
                     val foot = bottom - (shownFigures - 1 - index) * (TALL_FIGURE_HEIGHT + FIGURE_SPACING)
@@ -75,11 +79,13 @@ internal object PostcardPosterLayout {
 /** The route map fitted to a postcard. A large network's takes a while: never on the main thread. */
 class PostcardSchematicPoster private constructor(
     /** Which way round the card stands: as the drawing itself asks, whatever the land's shape. */
-    val shape: PostcardSchematicResult.Shape,
+    override val shape: PostcardSchematicResult.Shape,
     val drawing: PostcardSchematicResult,
-) {
+) : PostcardPosterMap {
+    override val aspect: Double get() = 1.0
+
     /** Nothing on it: no station but depots. */
-    val isEmpty: Boolean get() = drawing.dots.isEmpty()
+    override val isEmpty: Boolean get() = drawing.dots.isEmpty()
 
     companion object {
         /** A plain station's mark, smaller than an interchange's. */
