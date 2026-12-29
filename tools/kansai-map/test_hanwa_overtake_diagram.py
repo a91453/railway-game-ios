@@ -1,0 +1,121 @@
+"""Decision 2416's trial timetable: found again, checked apart from how it was found, and spoiled to see the check bite."""
+import copy
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hanwa_overtake_diagram as trial  # noqa: E402
+
+
+class HanwaOvertakeTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.before = trial.PACK.read_bytes()
+        cls.plan, cls.slow, cls.fast = trial.build()
+
+    def kinds(self, slow, fast=None):
+        return {kind for _, _, kind in trial.conflicts(slow, fast or self.fast)}
+
+    def test_the_file_is_what_the_tool_finds(self):
+        doc = trial.document(self.plan, self.slow, self.fast)
+        self.assertEqual(trial.PLAN.read_text(encoding="utf-8"), trial.text(doc))
+        self.assertEqual(trial.PACK.read_bytes(), self.before)
+
+    def test_no_conflict_all_day(self):
+        self.assertEqual(trial.conflicts(self.slow, self.fast), [])
+
+    def test_every_pass_is_at_a_real_loop(self):
+        count = trial.passed(self.slow, self.fast)
+        self.assertLessEqual(set(count), set(trial.LOOPS))
+        # How many Hanwa trains each Haruka passes on its way by day.
+        self.assertEqual(sum(len(extra) for _, extra in self.plan["south"]), 6)
+        self.assertEqual(sum(len(extra) for _, extra in self.plan["north"]), 5)
+
+    def test_todays_pack_on_one_pair_of_tracks_does_conflict(self):
+        slow, fast = trial.lines()
+        found = trial.conflicts([r["calls"] for r in slow["runs"]], [r["calls"] for r in fast["runs"]])
+        self.assertGreater(len(found), 100)
+
+    def test_a_train_that_does_not_stand_longer_is_caught(self):
+        slow = copy.deepcopy(self.slow)
+        run = next(r for r in slow if r[0][0] == trial.NORTH and r[0][2] > 10 * 3600 and r[0][2] % 1800 == 1515)
+        k = [c[0] for c in run].index("上野芝")
+        for call in run[k:]:
+            call[1] -= 279 if call is not run[k] else 0
+            call[2] -= 279
+        self.assertTrue(self.kinds(slow))
+
+    def test_a_pass_away_from_a_loop_is_caught(self):
+        slow = copy.deepcopy(self.slow)
+        for run in slow:
+            names = [c[0] for c in run]
+            k = names.index("上野芝")
+            if run[0][0] == trial.NORTH and run[k][2] - run[k][1] > 200:
+                run[k][0] = "百舌鳥"
+                run[k - 1][0] = "上野芝"
+        self.assertIn("passed without a loop", self.kinds(slow))
+
+    def test_a_short_stand_is_caught(self):
+        slow = copy.deepcopy(self.slow)
+        for run in slow:
+            for call in run:
+                if call[0] == "上野芝" and call[2] - call[1] > 200:
+                    call[2] -= 40
+        self.assertIn("too short a stand", self.kinds(slow))
+
+    def test_the_harukas_leg_and_its_airport_side(self):
+        _, line = trial.lines()
+        kept = {tuple(c) for r in line["runs"] if len(r["calls"]) == 6 for c in r["calls"] if c[0] == "關西機場"}
+        moved = {tuple(c) for r in self.fast if len(r) == 6 for c in r if c[0] == "關西機場"}
+        self.assertEqual(kept, moved)
+        for run in self.fast:
+            at = {c[0]: c for c in run}
+            if trial.NORTH in at and trial.SOUTH in at:
+                a, b = sorted((at[trial.NORTH], at[trial.SOUTH]), key=lambda c: c[1])
+                self.assertEqual(b[1] - a[2], trial.HARUKA_LEG)
+
+    def test_every_haruka_keeps_the_half_hours_seconds(self):
+        # The runs that begin or end on the way too: the first of the day
+        # from Hineno, minutes off, met the airport line's train.
+        for way in (1, -1):
+            seconds = {c[1 if way == 1 else 2] % 1800 for r in self.fast for c in r[::way][-1:]
+                       if c[0] == "關西機場"}
+            self.assertEqual(len(seconds), 1, way)
+
+    def test_every_day_ends_where_the_next_begins(self):
+        self.assertEqual(sorted(r[0][0] for r in self.fast), sorted(r[-1][0] for r in self.fast))
+        # Nor does any Haruka stand on the Hanwa Line's tracks overnight.
+        self.assertNotIn(trial.SOUTH, {r[k][0] for r in self.fast for k in (0, -1)})
+        self.assertNotIn(trial.SOUTH, trial.OVERNIGHT)
+        self.assertEqual(sum(trial.OVERNIGHT.values()), trial.TRAINS["jrwest:HRK"])
+
+    def test_the_trains_in_at_night_fit(self):
+        # From the thinner evening on, what each end is sent less what
+        # leaves it: more toward Wakayama, whose platforms the trains out of
+        # Tennoji filled last.
+        late = [r for r in self.slow if r[0][2] >= trial.THIN_FROM]
+        self.assertEqual([sum(r[0][0] == end for r in late) for end in (trial.NORTH, "和歌山")], [8, 6])
+        self.assertLess(max(r[0][2] for r in late if r[0][0] == "和歌山"), max(r[0][2] for r in late if r[0][0] == trial.NORTH))
+
+    def test_the_last_toward_the_airport_do_not_shut_each_other_in(self):
+        late = [r for r in self.fast if r[0][0] == "京都" and r[-1][0] != "關西機場"]
+        self.assertEqual([r[-1][0] for r in late], [trial.NORTH, "大阪"])
+
+    def test_times_run_forward_and_calls_keep_their_length(self):
+        for run in self.slow:
+            for before, after in zip(run, run[1:]):
+                self.assertGreater(after[1], before[2])
+            for call in run[1:-1]:
+                self.assertLessEqual(25, call[2] - call[1])
+                self.assertLessEqual(call[2] - call[1], trial.LONGEST_CALL)
+
+    def test_the_day_is_full_between_a_thinner_morning_and_evening(self):
+        south = [r[0][2] for r in self.slow if r[0][0] == trial.NORTH]
+        self.assertTrue(all(b - a >= 600 for a, b in zip(south, south[1:]) if b < trial.THIN_UNTIL))
+        hours = [sum(h * 3600 <= s < (h + 1) * 3600 for s in south) for h in range(7, 21)]
+        self.assertEqual(set(hours), {8})
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,94 @@
+{
+ "note": "Trial of decision 2416, estimated times, not the operator's timetable; the game does not read it.",
+ "halfHour": {
+  "south": [
+   {
+    "leaves": 300,
+    "standsLonger": {
+     "杉本町": 152,
+     "熊取": 137
+    }
+   },
+   {
+    "leaves": 600,
+    "standsLonger": {
+     "鶴之丘": 128,
+     "東貝塚": 128
+    }
+   },
+   {
+    "leaves": 960,
+    "standsLonger": {
+     "和泉府中": 261
+    }
+   },
+   {
+    "leaves": 1515,
+    "standsLonger": {
+     "上野芝": 279
+    }
+   }
+  ],
+  "north": [
+   {
+    "leaves": 405,
+    "standsLonger": {
+     "上野芝": 286
+    }
+   },
+   {
+    "leaves": 705,
+    "standsLonger": {
+     "鳳": 177
+    }
+   },
+   {
+    "leaves": 1140,
+    "standsLonger": {
+     "和泉府中": 129
+    }
+   },
+   {
+    "leaves": 1740,
+    "standsLonger": {
+     "熊取": 164,
+     "杉本町": 126
+    }
+   }
+  ]
+ },
+ "harukaLeg": 1340,
+ "trimmed": 100,
+ "everyOtherTrain": {
+  "until": 24300,
+  "from": 78300
+ },
+ "last": {
+  "south": 85500,
+  "north": 83700
+ },
+ "trains": {
+  "jrwest:R": 28,
+  "jrwest:HRK": 6
+ },
+ "harukaOvernight": {
+  "京都": 2,
+  "新大阪": 1,
+  "大阪": 1,
+  "天王寺": 1,
+  "關西機場": 1
+ },
+ "runs": {
+  "jrwest:R": 268,
+  "jrwest:HRK": 75
+ },
+ "standAside": {
+  "上野芝": 65,
+  "和泉府中": 70,
+  "杉本町": 66,
+  "東貝塚": 30,
+  "熊取": 65,
+  "鳳": 30,
+  "鶴之丘": 30
+ }
+}
