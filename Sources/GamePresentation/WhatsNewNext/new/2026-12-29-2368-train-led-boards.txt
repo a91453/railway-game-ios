@@ -1,2 +1,0 @@
-en: Trains now light up their destination on LED boards, on iPhone, iPad and Android.
-zh: 列車亮起 LED 目的地燈箱，iPhone、iPad 與 Android 都看得到。

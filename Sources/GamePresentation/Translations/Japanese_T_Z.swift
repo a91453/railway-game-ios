@@ -1631,6 +1631,7 @@ Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Your network's postcard can show all lines as an official-style map with eight directions, or as they lie on the ground.	路線網のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 Yuanli Rush Weaving Museum	苑裡い草文化館
 Yuda Onsen	湯田温泉
 Yueijin Harbor	塩水月津港

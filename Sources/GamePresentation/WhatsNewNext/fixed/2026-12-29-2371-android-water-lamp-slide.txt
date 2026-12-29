@@ -1,2 +1,0 @@
-en: On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.
-zh: Android 的 3D 地圖：水面波紋、路燈光暈和地圖邊緣不再跟著鏡頭滑動。

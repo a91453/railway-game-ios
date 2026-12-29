@@ -1,2 +1,0 @@
-en: Hong Kong's Mid-Levels roads no longer sink under buildings or leave gaps between upper and lower roads.
-zh: 香港半山的道路不再被建物蓋住，上下兩層道路之間也不再露出空隙。
