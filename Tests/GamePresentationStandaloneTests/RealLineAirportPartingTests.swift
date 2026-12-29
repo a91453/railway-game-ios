@@ -98,7 +98,7 @@ final class RealLineAirportPartingTests: XCTestCase {
             }
             found += 1
             rows.append(
-                "\(index) \(Self.say(split.first.at)) \(Self.say(split.second.at)) \(split.crossed.sorted().map(\.rawValue)) "
+                "\(index) \(Self.say(split.first.at)) \(Self.say(split.second.at)) \(split.crossed.sorted().map(\.number)) "
                     + "\(Int(split.crossing.along.rounded())) \(split.crossing.z) \(split.path.points.count) \(Int(split.path.length.rounded()))"
             )
             // The first turns off where the main line does, not short of it;
@@ -125,7 +125,7 @@ final class RealLineAirportPartingTests: XCTestCase {
                 let x = base.x + Int64(k) * 40_000 + Int64(rng.below(20_001)), y = base.y + Int64(rng.below(60_001))
                 stops.append(try world.buildStation(named: "S\(k)", at: PlanPoint(x: x, y: y)).id)
                 // Edges need not stand there: only what is written of them is read.
-                platforms.append((0..<3).map { TrackPlatform(station: stops[k], edge: TrackEdgeID(rawValue: 10 * k + $0 + 1), start: 64, end: 6_464) })
+                platforms.append((0..<3).map { TrackPlatform(station: stops[k], edge: .edge(10 * k + $0 + 1), start: 64, end: 6_464) })
             }
             var hosts: [ServiceLine] = []
             for h in 0..<(1 + rng.below(2)) {
@@ -149,7 +149,7 @@ final class RealLineAirportPartingTests: XCTestCase {
             for to in 1..<5 {
                 let routes = RealLineLaying.routesOnHosts(hosts, to: to, stops: mine, runs: runs, in: world)
                 rows.append("\(index) \(to) " + routes.map { route in
-                    "\(route.from)>\(route.to) \(route.platform.edge.rawValue) \(route.alternates.map(\.edge.rawValue))"
+                    "\(route.from)>\(route.to) \(route.platform.edge.number) \(route.alternates.map(\.edge.number))"
                 }.joined(separator: " "))
                 // The next stops each side are always asked for.
                 if routes.isEmpty { continue }
