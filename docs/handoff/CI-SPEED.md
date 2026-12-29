@@ -19,6 +19,6 @@
 
 - **`WebsiteScreenshotTests` 有 7 處用 `frame.minX > app.frame.midX` 找車站或路線面板**，決策 745／746 後大概會找不到，`website-screenshots.yml` 的截圖可能壞。下一張單：照這次的改法（找含識別碼的清單、拖曳離螢幕邊 44 點）修，用 website-screenshots 跑一次驗。
 - 作者 Mac 的 iOS 27.2 模擬器上，建設模式的分段鈕在 XCTest 裡點不到（還原成舊測試也一樣），用到它的 UI 測試只能在 CI（iOS 26.4）驗。
-- Mac 上的 worktree `~/Developer/wt-giil3t` 與 `~/Library/Developer/RailwayGameDerived-giil3t`：這個 PR 合併後可刪。
+- Mac 上的 worktree `wt-giil3t` 與它的建置產物 `RailwayGameDerived-giil3t`：這個 PR 合併後可刪。
 - 沒做、另案評估：Xcode 26 編譯快取（`COMPILATION_CACHE_ENABLE_CACHING`）＋ actions/cache，可能把每個 job 的 11–15 分建置縮短；要先在 Mac 上量。
 - 偶發的「Timed out while launching application via Xcode」（#2179 的 run 43563652219）是模擬器那邊的，沒有改。

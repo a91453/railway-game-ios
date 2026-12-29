@@ -20,7 +20,7 @@ main `d098b79` 的 Release 組態裝上作者的 iPhone 17 Pro，用作者手機
 
 ## 這台 Mac 與作者帳號上留下的東西（不在 repo）
 
-- 作者手機的存檔備份：Mac 的 `~/RailwayGameDeviceBackups/2026-11-12-before-fps-device/`（裝新版之前的 `Application Support`，存檔版本 90）。
+- 作者手機的存檔備份：Mac 的 `<手機備份資料夾>/2026-11-12-before-fps-device/`（裝新版之前的 `Application Support`，存檔版本 90）。
 - 手機上的 App 現在是 main `d098b79`（存檔 91）：存檔在這版存過之後，TestFlight 127 讀不了，要等 128。作者 11-12 同意。
 - 作者同意後用 `-allowProvisioningUpdates` 建了 UI 測試執行檔的開發描述檔：Apple 開發者帳號下多一個 App ID `io.github.a91453.RailwayGameUITests.xctrunner`；手機上多一個 `RailwayGameUITests-Runner` App，可以刪。
 - 臨時的遙控 UI 測試沒有進 repo（做法寫在報告第 1 節）。Release 沒有 `-screenshot-*` 啟動參數，下次要在實機上自動擺鏡頭，得先決定要不要開一個 Release 也能用的入口。

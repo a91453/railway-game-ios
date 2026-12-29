@@ -103,7 +103,7 @@ Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤�
 Demolition	解体費
 Demolition Preview ({0})	解体プレビュー（{0}棟）
 Departing soon	まもなく発車
-Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
+Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, consulted for heights and other measurements, used under the Open Government Data License, version 1.0.	高さなどの寸法は、台北市政府民政局「台北市宗教建築3Dモデル」を参考にしています。Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（未収録の離島は Copernicus DEM GLO-30 / GLO-90 で補完）、© OpenStreetMap contributors（ODbL 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。

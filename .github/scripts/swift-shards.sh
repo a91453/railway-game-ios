@@ -1638,7 +1638,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   Map3DHoryujiSaiinTests:2 Map3DKaohsiungCruiseTerminalTests:2 Map3DKobeHarborFerrisWheelTests:2 Map3DLandmarkColoursTests:2
   Map3DRingTrackKindsTests:2 Map3DRoadSlopeTests:2 Map3DTaipeiDomeTests:2
   Map3DFarGroundTests:51 Map3DStreetQueueTests:47 PostcardSchematicTests:18 Map3DAdaptiveScaleGovernorTests:9
-  Map3DHighSpeedSetsTests:9 Map3DSkylineBeaconsTests:5 Map3DTrackCantWiringTests:4 Map3DSkylineBeaconsGroundTests:3 Map3DRoadCutFacesTests:20"
+  Map3DHighSpeedSetsTests:9 Map3DSkylineBeaconsTests:5 Map3DTrackCantWiringTests:4 Map3DSkylineBeaconsGroundTests:3 Map3DRoadCutFacesTests:35"
 CLASS_WEIGHT_DEFAULT=1
 # Decision 1803 (CIOPT-41): a class no weight names yet takes its family's
 # default: the real-depot alignment classes take 40-300 s each.

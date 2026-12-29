@@ -2,7 +2,7 @@
 
 - 派工：遊戲規劃第 65 任（2026-11-13），雲端 thread session，分支 `claude/project-thread-2pvrha`。決策 729。存檔版本、golden、fixtures、GameCore：不動。
 - 做了：`tools/hk-map/build_hk_buildings.py` 改讀地政總署 Building（外形、高度）＋ OSM（用途）；`buildings.pmtiles` 重建（297,019 棟，5.1 MB）；`DataSourceCredits` 的「香港的建物」；`HongKongBuildingsTests` 的數字。
-- 資料在作者 Mac 的 `~/Developer/hk-ground-downloads/`（`hk_buildings.zip` 與解開的 `hk_buildings/`、`hong_kong.pbf`、舊的 `buildings-osm-old.pmtiles`、`venv/` 有 osmium）。Mac 上的 worktree `~/Developer/hk-buildings-wt`。
+- 資料在作者 Mac 的 `<開發資料夾>/hk-ground-downloads/`（`hk_buildings.zip` 與解開的 `hk_buildings/`、`hong_kong.pbf`、舊的 `buildings-osm-old.pmtiles`、`venv/` 有 osmium）。Mac 上的 worktree `<開發資料夾>/hk-buildings-wt`。
 
 ## UNVERIFIED
 

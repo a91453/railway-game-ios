@@ -59,7 +59,7 @@
 - 先讀 `MAP3D-CAP.md`（決策 711）：已經有每格三角形預算、軌道抽稀、記憶體警告時卸遠的區塊。它的預算數字（240／160／100 萬、400／700／1,000 MB）沒有在實機上調過，這是最直接的槓桿。
 - 跑了 `Map3DFrameLoadReportTests`（`MAP3D_SAVE=<最重存檔> MAP3D_ALL=1`，Mac release），10 分鐘還沒出第一行就停掉了；下一串要嘛只跑一個焦點（不設 `MAP3D_ALL`），要嘛放背景跑久一點。
 - 建議的下一步：(1) 用上面的報告看最重存檔每格的緩衝 MB 與三角形，分到 base／city／far／close／props；(2) 另外量 2D 那 1.65 GB 是什麼（世界本身、旅客路線快取、真實地圖資料），因為它跟 3D 疊加；(3) 用手機量 main 版開 3D 的記憶體與警告次數，拿 Debug 版的 `-screenshot-3d-at` 固定地點，改前改後比。
-- 最重存檔的備份：`~/RailwayGameDeviceBackups/2026-11-14-before-perf/Saves/save-2026-11-14 034949.json`（作者的 Mac，不在 repo）。量法見本檔「量法」一節。
+- 最重存檔的備份：`<手機備份資料夾>/2026-11-14-before-perf/Saves/save-2026-11-14 034949.json`（作者的 Mac，不在 repo）。量法見本檔「量法」一節。
 
 ### MEM3D（2026-11-14 晚，Mac 本機 session，決策 749，分支 `claude/project-thread-r9xb1y`）
 
@@ -67,7 +67,7 @@
 - **更正上面的 2D 數字**：手機 frame-times.json（main 版，2026-11-14 18:46–18:51）最重那局的 2D 是 **1,087–1,311 MB**，不是 1.65 GB。2D 裡就有模型包 287 MB（讀檔 8 秒後先做好，決策 546）。
 - 最大的來源（模擬器 `heap -s`，同一局）：模型包 287 MB、區塊緩衝 360–450 MB（近景）到上限、場景 CPU 網格 276 MB、世界本身（`WorldCoordinate` 80 MB、`LandCell` 67 MB 等）。
 - 量法（這次用的）：暫時的 XCUITest 遙控（`ZZRemoteControlTests`，沒進 repo，`launch`／`tapid`／`drag`／`pinch`／`shot`／`dump`），App 用 `-screenshot-3d-view 1500,0,45 -screenshot-3d-at 25.0478,121.5170`（Debug）開在台北車站上空；模擬器上每 5 秒 `footprint -p`，`heap -s`、`vmmap` 看分項。手機上 `xctrace record --template 'Game Memory' --all-processes` 兩次都失敗（Recording failed with errors）。
-- 手機備份：`~/RailwayGameDeviceBackups/2026-11-14-before-mem3d/full/`（整個 App 資料容器，288 檔、174 MB，作者的 Mac）。
+- 手機備份：`<手機備份資料夾>/2026-11-14-before-mem3d/full/`（整個 App 資料容器，288 檔、174 MB，作者的 Mac）。
 - 截圖：`mem3d-shots/`（before／after 的 2d、3d、far）。
 
 VERIFIED／UNVERIFIED：

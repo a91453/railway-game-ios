@@ -9,7 +9,7 @@
 > **怎麼查的**
 > - **VERIFIED**（在雲端容器實際跑過）：Digitraffic 的車站清單、11-16 與 12-20 兩天經過羅瓦涅米的列車、三班車的編組（§3.2）；osmtoday 的芬蘭整包檔存在（853 MB）；Geofabrik 連不上（和 CLAUDE.md 說的一樣）。
 > - 讀過的程式：`Passenger/Holidays.swift`（沒有 `"FI"`）、`Passenger/Weather.swift`（只有晴、雨、雷雨，沒有雪）、`Passenger/TaiwanFestivals.swift`（已有 101 跨年 20–24 時）、`Passenger/DemandEvents.swift`、`Economy/Goals.swift`、`GamePresentation/Map3DWeather.swift`、`OverseasMaps.swift`、香港的 `pack.json`。
-> - 參考庫：`town-scene-reference-clean/source/weather.js`（有 `snow` 預設與雪花粒子）、`wishes.js`（「初雪」）、`world-rail-reference-clean`（12 座城市，沒有芬蘭；挪威有 Entur 的做法可對照）。舊版 `SwiftRailMac/assets/ASSETS_INDEX.md`：模型都是無名 glb、依尺寸分類，沒有「雪」「北歐」的標籤，要工作室看縮圖找（§4.4）。
+> - 參考庫：`town-scene-reference-clean/source/weather.js`（有 `snow` 預設與雪花粒子）、`wishes.js`（「初雪」）、`world-rail-reference-clean`（12 座城市，沒有芬蘭；挪威有 Entur 的做法可對照）。舊版 `<舊版資料夾>/assets/ASSETS_INDEX.md`：模型都是無名 glb、依尺寸分類，沒有「雪」「北歐」的標籤，要工作室看縮圖找（§4.4）。
 > - **UNVERIFIED**：芬蘭國土測量局（MML）DEM、建物與統計局人口格網的下載與條款細節只查了網頁說明，沒有下載；所有畫面、效能、記憶體都沒有在裝置上看過。
 
 ## 1. 結論
@@ -163,7 +163,7 @@
 
 ### 4.4 舊版素材怎麼找
 
-舊版 `SwiftRailMac/assets/分類/` 依尺寸分了 22 類，模型沒有名字，要看縮圖（`對照表.csv`）。請工作室先在 `06_號誌燈柱與樹木`（315 個）與 `03_建築_一般`（4,598 個）裡找針葉樹、斜屋頂獨棟、木造建築，挑得到就用預設 B。
+舊版 `<舊版資料夾>/assets/分類/` 依尺寸分了 22 類，模型沒有名字，要看縮圖（`對照表.csv`）。請工作室先在 `06_號誌燈柱與樹木`（315 個）與 `03_建築_一般`（4,598 個）裡找針葉樹、斜屋頂獨棟、木造建築，挑得到就用預設 B。
 
 ## 5. 五方評比與優先順序
 

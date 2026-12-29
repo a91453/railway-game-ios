@@ -35,9 +35,9 @@
 ```sh
 xcrun xctrace list devices                                   # 找 iPhone 的 UDID
 xcrun xctrace record --template 'Time Profiler' --device <UDID> --all-processes \
-  --time-limit 60s --output ~/Desktop/follow-154-b.trace
-xcrun xctrace export --input ~/Desktop/follow-154-b.trace --toc > toc.xml
-xcrun xctrace export --input ~/Desktop/follow-154-b.trace \
+  --time-limit 60s --output follow-154-b.trace
+xcrun xctrace export --input follow-154-b.trace --toc > toc.xml
+xcrun xctrace export --input follow-154-b.trace \
   --xpath '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]' > profile.xml
 ```
 

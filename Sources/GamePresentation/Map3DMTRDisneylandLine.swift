@@ -7,7 +7,7 @@ import Map3DMeshData
 /// in Blender from photographs and the dispatch's lengths (the cab car
 /// 22.85 m, the middle car 22.00 m, 3.11 m wide), one palette colour a
 /// triangle, the doors, windows and lines faces of their own
-/// (`a91453/railway-assets-private-2`,
+/// (the author's studio asset library,
 /// `game-art-previews/docs/art/mtr-disneyland-line-2026-11/revision-5`),
 /// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///

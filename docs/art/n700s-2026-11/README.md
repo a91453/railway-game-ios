@@ -11,7 +11,7 @@
 
 白色車身、窗下兩道藍線（上寬下細）、灰裙板、深色轉向架；車端的全周幌（車身色，口是深灰）；車頭一片前窗、鼻端兩肩各一組燈（白頭燈、紅尾燈）。色票平塗，不畫文字與標誌。
 
-- 來源：作者舊版 SwiftRailMac 的模型（作者自己的內容），舊版型錄的 N700S「のぞみ」：頭車 `c264b30b`、中間車 `2cf2255b`、集電弓車 `8d903762`。原始 GLB 與貼圖不進這個公開庫。
+- 來源：作者舊版的模型（作者自己的內容），舊版型錄的 N700S「のぞみ」：頭車 `c264b30b`、中間車 `2cf2255b`、集電弓車 `8d903762`。原始 GLB 與貼圖不進這個公開庫。
 - 轉換：`tools/texture-palette/n700s.py` 把貼圖切成色票面（頭車 4,865 面、中間車 2,664 面、集電弓車 2,898 面），再由 `tools/train-models/glb_to_swift.py` 寫成 `Sources/GamePresentation/Map3DN700SMesh.swift`。材質順序寫在 `Map3DN700S.swift`。
 - 用在：列車包的第二款高鐵車（原來的 N700S-G），十二節；車庫在「高鐵」類。
 - 決策：`docs/decisions/979.md`。
@@ -19,7 +19,7 @@
 ## 重做
 
 ```sh
-M=~/SwiftRailMac/assets/models
+M=<舊版資料夾>/assets/models
 uv run --with pillow --with numpy python tools/texture-palette/n700s.py \
     --cab $M/item_c264b30bdcd2d6c06bd11a45.glb --middle $M/item_2cf2255b345e32868908de7e.glb \
     --pantograph $M/item_8d903762bac47c2b84da2a0f.glb --out-dir OUT

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fukuoka's spherical gas holders and water towers from the owner's
-earlier version (SwiftRailMac's ガスタンク and 給水タンク), as registered
+earlier version (its ガスタンク and 給水タンク), as registered
 landmarks (decision 895) where OpenStreetMap maps them (decision 924).
 
     python3 -I tools/old-models/old_tanks.py \
