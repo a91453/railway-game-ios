@@ -73,7 +73,8 @@ internal class RoadLand3D private constructor(
             return isFar != was
         }
 
-        private fun seenFrom(eye: SpeedSense3D.Eye, distance: Float, lensDegrees: Float): Float {
+        /** How far out a camera looking straight down shows a thing as small as this one shows it at the ground's nearest corner. */
+        internal fun seenFrom(eye: SpeedSense3D.Eye, distance: Float, lensDegrees: Float): Float {
             val look = Point((eye.targetX - eye.x).toFloat(), (eye.targetY - eye.y).toFloat(), (eye.targetZ - eye.z).toFloat()).normalized ?: return distance
             val near = ground.near
             var depth = Float.POSITIVE_INFINITY

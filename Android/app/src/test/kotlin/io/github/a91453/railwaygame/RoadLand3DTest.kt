@@ -320,6 +320,57 @@ class RoadLand3DTest {
         assertFalse(only.step(over(9_000.0), 9_000f, 35f))
     }
 
+    /**
+     * 64 cameras and chunks of a fixed seed through GamePresentation's `Map3DFarDetail` (Swift 6.4.4): the camera's
+     * distance, heading, tilt and lens (degrees; 0 the map's own) and what it looks at, the chunk's place and its
+     * heights, then how far out it is seen from and whether its ground is simple, one frame after another.
+     */
+    @Test
+    fun aChunkIsAsFarOffAsSwiftHasIt() {
+        val rows = (
+            "705 91 57 0 -3299 1139 -3 3 16 53 2165.7 0;460 278 10 0 -2075 -293 -7 3 8 66 519.7 0;2860 139 14 0 965 -1255 5 -1 23 67 3193.5 1;1468 329 63 0 -2259 2031 7 7 16 54 1468.0 0;" +
+            "1886 9 48 30 -1398 -2165 -6 6 33 64 1886.0 0;1347 225 25 74 -946 -3419 6 -3 20 42 1347.0 0;2715 40 73 0 1071 -3659 2 -8 25 29 2715.0 1;860 337 19 24 -1741 -965 -4 -6 4 14 881.9 0;" +
+            "3740 239 68 0 2350 3760 5 -7 34 63 3740.0 1;3609 310 30 34 -787 -3502 -2 4 36 41 3609.0 1;117 109 9 74 -2642 131 -6 -6 10 31 117.0 0;103 125 60 73 -372 2801 5 5 2 12 4839.8 0;" +
+            "2040 275 3 0 -3046 3171 -1 -4 19 23 2040.0 0;118 32 74 0 -3441 822 -8 -7 18 23 2955.1 0;123 62 33 0 2446 -2312 0 5 28 60 123.0 0;510 236 19 0 -3637 -1974 4 3 0 60 510.0 0;" +
+            "2049 213 66 0 2314 1941 3 0 6 64 2049.0 0;1222 170 63 38 -2302 49 3 -1 18 49 1426.1 0;2910 223 2 29 3404 442 0 -2 13 55 2910.0 1;3840 118 43 0 1743 -1420 4 5 7 42 5274.6 1;" +
+            "60 101 28 0 2698 -2532 -2 -4 22 23 60.0 0;1590 144 46 0 2220 -2579 0 7 28 37 4219.2 0;148 289 45 0 -1638 2556 0 -8 34 41 148.0 0;3004 14 40 0 3105 66 -7 -1 7 11 3004.0 1;" +
+            "988 94 60 0 2306 315 -7 0 31 89 988.0 0;1512 334 12 0 -68 3427 -7 -6 20 36 2879.1 0;636 228 8 78 2927 -344 6 -7 1 29 636.0 0;4016 135 71 0 -1341 -3548 6 6 10 47 11380.4 1;" +
+            "2941 62 43 0 -2175 2810 -2 -8 37 80 5630.1 1;1404 290 43 0 1914 -3300 7 -7 26 47 1404.0 0;1236 132 64 39 2421 -3478 7 -7 8 38 2175.2 0;852 321 34 35 -1523 -3544 -4 -5 15 31 852.0 0;" +
+            "3162 163 43 0 -3639 -3347 -8 4 18 21 6581.4 1;1365 155 60 75 1991 -3007 -8 -6 10 28 1365.0 0;930 217 58 58 -1833 -3594 -5 -5 24 73 3000.4 0;2175 80 64 0 668 -940 -1 -2 1 61 2175.0 0;" +
+            "536 111 29 35 2953 3674 -8 -5 10 50 536.0 0;1923 265 42 52 -3041 3782 5 0 26 83 1923.0 0;171 308 5 0 -3640 -2452 -6 3 16 72 171.0 0;5028 261 63 0 -1413 996 3 4 36 52 5028.0 1;" +
+            "3538 356 60 27 -1826 3383 0 7 6 57 3538.0 1;303 209 59 38 -2894 -3715 7 0 21 26 303.0 0;4449 286 68 46 -415 -1038 5 -6 35 49 4449.0 1;543 47 53 51 -2343 1299 5 1 6 56 5338.4 0;" +
+            "800 145 9 0 3070 3654 3 3 1 7 800.0 0;195 255 31 0 2647 -3323 -6 -2 19 34 3071.3 0;2188 44 63 0 -85 -3779 2 3 32 83 2188.0 0;60 110 23 0 -2305 -2431 -7 1 20 47 60.0 0;" +
+            "2199 196 23 0 185 3121 2 7 12 30 2209.0 0;390 182 32 33 1676 3792 -5 -4 33 69 390.0 0;3965 177 24 0 -1529 2568 -1 -2 11 15 3965.0 1;522 91 13 31 140 1034 -5 -7 8 27 522.0 0;" +
+            "4955 77 78 0 -475 3302 4 6 31 52 7288.8 1;70 198 77 78 -3929 -2397 4 -2 37 71 70.0 0;828 356 24 0 2852 2688 6 -2 22 76 2045.3 0;555 267 24 44 3765 -20 -4 -4 10 40 3379.8 0;" +
+            "1325 294 8 0 -2970 -829 -1 7 28 64 1325.0 0;2236 77 21 0 -1412 -2979 1 6 37 47 2344.2 0;1048 306 68 0 3225 1208 2 -5 4 15 4087.5 0;1903 104 51 0 1568 -2590 2 -1 14 68 1903.0 0;" +
+            "2844 262 61 65 -196 -1898 5 -6 13 31 2844.0 1;2931 124 37 51 -499 -1422 -8 -1 12 70 2931.0 1;2500 317 44 47 3901 2801 4 -8 15 40 8767.4 1;3228 95 31 0 -2156 -3078 -8 7 11 59 3228.0 1"
+            ).split(";").map { row -> row.split(" ") }
+        assertEquals(64, rows.size)
+        var level = 0
+        for (row in rows) {
+            val (distance, heading, tilt, lens) = row.map { it.toFloat() }
+            val (x, z, column, line) = row.drop(4).map { it.toFloat() }
+            val (low, high, seen, simple) = row.drop(8).map { it.toFloat() }
+            val radians = Math.PI.toFloat() / 180f
+            val camera = Map3DFollowEngine.Camera(
+                target = Point(x, 10f, z), distance = distance, heading = heading * radians, viewport = Map3DFollowEngine.Viewport(390f, 844f), pitch = tilt * radians,
+            )
+            val eye = camera.eye
+            val box = Scene3DMeshWriter().apply {
+                for (corner in 0..2) vertex((column + corner % 2) * 512f, if (corner == 0) low else high, (line + corner / 2) * 512f, ShortArray(4), GRASS, 0f, 0f, 0)
+                triangle(0, 1, 2)
+            }.mesh("box")!!
+            val swap = RoadLand3D.Swap(RoadLand3D.Ground(Map3DRoadBedEngine.ChunkKey(column.toInt(), line.toInt()), box, null))
+            val from = swap.seenFrom(
+                SpeedSense3D.Eye(eye.x.toDouble(), eye.y.toDouble(), eye.z.toDouble(), x.toDouble(), 10.0, z.toDouble()), distance, if (lens > 0f) lens else 35f,
+            )
+            assertEquals(row.joinToString(" "), seen, from, 0.2f)
+            level = Map3DFarGroundEngine.level(from, level)
+            assertEquals(row.joinToString(" "), simple > 0f, Map3DFarGroundEngine.drawn(level, distance, base = 600, ground = 600, simple = 192).farGround > 0)
+        }
+        assertEquals(19, rows.count { it.last() == "1" })
+    }
+
     /** A town's worth of roads in one chunk: there the simple ground has fewer triangles. */
     @Test
     fun aChunkCutInManyPiecesHasASimpleGroundUnderItsRoads() {
@@ -405,6 +456,17 @@ class RoadLand3DTest {
     }
 
     // endregion
+
+    /** What the roads are read by, against `Scene3D.swift`; `Scene3DRoadLayoutTests` holds how it lays them. */
+    @Test
+    fun theSurfacesAndTheDeepestUncutGroundAreSwifts() {
+        val scene = StringsAndWiringTestSources.repositoryFile("Sources/GameCoreC/Scene3D.swift").readText()
+        val codes = mapOf("plain" to Scene3DMeshWriter.SURF_PLAIN, "road" to Scene3DMeshWriter.SURF_ROAD, "nightLit" to Scene3DMeshWriter.SURF_NIGHT_LIT, "concrete" to Scene3DMeshWriter.SURF_CONCRETE, "glowing" to Map3DShaderContract.SURF_GLOWING, "roadMarking" to Map3DShaderContract.SURF_ROAD_MARKING)
+        for ((name, code) in codes) assertTrue(name, Regex("""case $name = $code\b""").containsMatchIn(scene))
+        assertTrue("let yLift: Float = 0.28" in scene)
+        // The road's surface is over all the bed's engine leaves standing.
+        assertTrue("edgeLift + 0.05" in StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DRoadBed.swift").readText())
+    }
 
     @Test
     fun theMapDrawsItAndChangesItsGround() {

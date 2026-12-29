@@ -44,7 +44,7 @@ final class Scene3DTunnelsTests: XCTestCase {
 
     func testATunnelOfTwoEdgesOpensOnlyAtItsMouths() throws {
         var world = try makeWorld()
-        let nodes = try [100, 400, 700, 1_000, 1_300].map { try node(&world, $0, 500, 30) }
+        let nodes = try [100, 400, 700, 1_000, 1_300].map { try node(&world, $0, 500) }
         for (index, structure) in [TrackStructure.surface, .tunnel, .tunnel, .surface].enumerated() {
             try world.buildTrackEdge(from: nodes[index], to: nodes[index + 1], structure: structure)
         }
@@ -55,7 +55,7 @@ final class Scene3DTunnelsTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(run.points.last).x, ends.1, accuracy: 0.05)
             for point in run.points {
                 XCTAssertEqual(point.z, 500, accuracy: 0.05)
-                XCTAssertEqual(point.y, 30 + Scene3DBuilder.railLift, accuracy: 0.05, "the rails, as the mesh and the cars have them")
+                XCTAssertEqual(point.y, Scene3DBuilder.railLift, accuracy: 0.05, "the rails, as the mesh and the cars have them")
             }
         }
     }
@@ -76,7 +76,9 @@ final class Scene3DTunnelsTests: XCTestCase {
     func testAnAutomaticEdgeOpensWhereItsSectionsChange() throws {
         var world = try makeWorld()
         let side = GroundBlock.side
-        try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        try world.setGround(try (0..<2).map {
+            try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: $0), heights: [Int16](repeating: 20, count: side * side)))
+        })
         let nodes = [try node(&world, 64, 500, 20), try node(&world, 960, 500, -10), try node(&world, 1_856, 500, 20)]
         try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .automatic)
         try world.buildTrackEdge(from: nodes[1], to: nodes[2], structure: .automatic)
