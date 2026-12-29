@@ -81,6 +81,7 @@ A line tells trains where to stop. It opens on the right.	路線は、列車が�
 A line with a leg trains cannot drive is still drawn on the map where they can, and its page says which leg it is.	列車が通れない区間がある路線も、走れる区間は地図に描かれ、どの区間かは路線ページに表示されます。
 A line with a real timetable can now leave out its earliest and latest trains; the trains it keeps run at their real times.	実際の時刻表どおりの路線でも、始発や最終の便を走らせないこともできます。残した便は実際の時刻で走ります。
 A line's chosen path runs along that track. Clear the line's path first.	路線の指定経路がその線路を通っています。先に路線の経路を解除してください。
+A line's postcard can show its route as an official-style map with eight directions, or as it lies on the ground.	路線のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 A loop outside each track and a platform between each loop and its track, so fast trains can pass stopping ones.	各線の外側に待避線を設け、待避線と本線の間にホーム。速い列車が各停を追い越せます。
 A managed company's city sets each station's ridership. Only free play can change it.	経営モードでは各駅の利用者数を都市が決めます。フリープレイでのみ変更できます。
 A managed company's ridership comes from the land round its stations.	経営モードの利用者は駅周辺の土地から生まれます。
@@ -439,6 +440,7 @@ Assign to a Line	路線に配属
 Assign to line…	路線に割り当て…
 Assist	アシスト中
 Assistant Stationmaster	助役
+At 10× speed, on-board announcements switch to one short line per station, so they no longer cut each other off.	10 倍速では車内放送が駅ごとに短い一言になり、途中で途切れなくなりました。
 At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、高倍速ガードレールが一時停止せず自動で10×へ減速します。上部のバナーから問題箇所へ移動したり、元の速度に戻したりできます。オン／オフや対象カテゴリは「設定 → 秘書」で変更できます。
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
 At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.	新大阪駅で新幹線の6線が島式ホームの間に収まり、新幹線を買収しても駅舎が上に引き伸ばされなくなりました。関西のいくつかの主要駅でもホームが実際の位置に合います。
@@ -1088,6 +1090,7 @@ Current passengers {0} · Rated capacity {1}	現在の乗客 {0} · 定員 {1}
 Curve ahead: {0} km/h	前方カーブ：{0} km/h
 Curve limit {0} km/h	曲線制限 {0} km/h
 Curve too sharp: lay it longer	カーブが急すぎます：長く敷いてください
+Curves on all five maps are banked like the real track, and trains lean into them.	5 つのマップのカーブに本物どおりのカントが付き、列車が傾いて曲がるようになりました。
 Custom	カスタム
 Custom 1-bar chime	カスタム1小節チャイム
 Custom 3D stations debut at Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin, and Zhiben; Kansai adds Kyoto's Togetsukyo Bridge and Toji Pagoda, and JR Central 313, Nagoya 2000, and Osaka Metro 22 receive bogie upgrades.	3Dに屏東・潮州・枋寮・太麻里・大武・鳳林・知本の専用駅舎が登場。関西に京都の渡月橋と東寺五重塔を加え、JR東海313系・名古屋市営2000形・Osaka Metro 22系の台車も精密化しました。
