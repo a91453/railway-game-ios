@@ -803,6 +803,7 @@ public struct Map3DRealTrains: Sendable {
                         }
                         frame.instances.append(carInstance)
                         frame.addEnds(ofCar: car, count: cars.count, turned: turned)
+                        frame.addBoardCar(of: .real(line: index, key: place.key, km: place.km, towardKm: place.towardKm), distance: (base - eye).length)
                         continue
                     }
                     frame.boxes.addBox(base: base + Map3DPoint(0, 0.3, 0), forward: a - b, length: along, width: Map3DTrains.carWidth,

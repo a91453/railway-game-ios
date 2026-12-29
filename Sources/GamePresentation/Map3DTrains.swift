@@ -217,8 +217,19 @@ public enum Map3DTrains {
         /// Decision 1971: the marker posts ahead of the train followed
         /// (``Map3DOpticalFlow``), drawn from its cab.
         public var flowPosts: [Map3DSpeedSense.FlowPost] = []
+        /// Decision 2375: the cars near enough to the eye for their lit
+        /// destination signs to show, and whose they are
+        /// (``Map3DTrainBoardKeeper``).
+        public internal(set) var boardCars: [Map3DTrainBoardCar] = []
 
         public init() {}
+
+        /// Decision 2375: the instance just added is a car of `train`,
+        /// `distance` metres from the eye.
+        mutating func addBoardCar(of train: Map3DTrainBoardCar.Train, distance: Float) {
+            guard distance < Map3DTrainBoardCar.reach else { return }
+            boardCars.append(Map3DTrainBoardCar(train: train, instance: instances.count - 1))
+        }
 
         /// Decision 342 (續 2): the cars the city in front of is seen
         /// through while the camera follows `subject`: all of them when
@@ -613,6 +624,7 @@ public enum Map3DTrains {
                     )
                     frame.instances.append(car)
                     frame.addEnds(ofCar: index, count: cars.count, turned: turned)
+                    frame.addBoardCar(of: .player(run.train), distance: (base - eye).length)
                     if let steam = Map3DSteamRods.locomotiveKind(forModelName: models.models[model].name) {
                         let velocityHeading = Map3DPoint(a.x - b.x, 0, a.z - b.z).normalized ?? Map3DPoint(0, 0, -1)
                         frame.steamLocomotives.append(Map3DSteamRods.Locomotive(

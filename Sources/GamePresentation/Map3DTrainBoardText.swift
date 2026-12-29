@@ -6,7 +6,7 @@ import Foundation
 // 882), already on 16 cells a side: one cell is one lamp of the sign. This
 // file is the numbers alone, and Android's `Map3DTrainBoardEngine.kt` is the
 // same line by line; change both together (`train_board_ios.txt` compares
-// them). Nothing draws them yet.
+// them). ``Map3DTrainBoardDrawing`` puts the signs together for the map.
 
 /// One sign's text as dots, 255 lit and 0 not.
 public enum Map3DTrainBoardText {

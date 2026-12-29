@@ -153,6 +153,10 @@ final class Map3DTrainFeed {
     private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?, seats: Map3DWindowSeatConsist?)?
     /// Decision 1971: the marker posts beside the followed train's track.
     private var opticalFlow = Map3DOpticalFlow()
+    /// Decision 2375: what the trains' lit destination signs say and where
+    /// on each car they are, and the set whose cars are being measured now.
+    private var boards = Map3DTrainBoardKeeper()
+    private var measuring: String?
     private var isCabAudio = false
     private var cachedPlatformCount: Int?
     private var cachedFirstPlatformPoint: Map3DPoint?
@@ -209,6 +213,7 @@ final class Map3DTrainFeed {
         if cutawaySession !== session { cutawayReading = nil }
         cutawaySession = session
         cutawayMinute = world.clock.now.minute
+        boards.worldChanged()
     }
 
     /// Decision 1834: the trains of the lines given another appearance
@@ -485,6 +490,32 @@ final class Map3DTrainFeed {
             Map3DYellowTit.add(tit, to: &frame, pack: models)
         }
         return frame
+    }
+
+    /// Decision 2375: the lit destination signs of `frame`'s cars near the
+    /// eye, the player's and the real timetables'. A set's cars are measured
+    /// the first time one is near, off the main actor and one set at a time;
+    /// its signs show once that is done.
+    func trainBoards(of frame: Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, railways: RealRailways?) -> [Map3DTrainBoard] {
+        guard let models else { return [] }
+        let clock = realClock
+        let near = boards.boards(of: frame, pack: models, sources: Map3DTrainBoardKeeper.Sources(
+            world: cutawaySession?.map3DWorld, railways: railways, real: clock == nil ? nil : scene.realTrains,
+            day: clock?.today ?? RealServiceDay(weekday: 1), dayBefore: clock?.dayBefore ?? RealServiceDay(weekday: 0)
+        ))
+        if measuring == nil, let set = boards.nextToMeasure() {
+            measuring = set
+            Task.detached(priority: .utility) { [weak self] in
+                let signs = Map3DTrainBoardAnchors.anchors(ofSet: set)
+                await self?.measured(signs)
+            }
+        }
+        return near
+    }
+
+    private func measured(_ signs: [String: [Map3DTrainBoardAnchor]]) {
+        boards.take(signs)
+        measuring = nil
     }
 
     /// Decision 1615: the cutaway buildings within

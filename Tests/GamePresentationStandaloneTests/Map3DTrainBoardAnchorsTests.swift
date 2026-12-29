@@ -141,6 +141,28 @@ final class Map3DTrainBoardAnchorsTests: XCTestCase {
         XCTAssertGreaterThan(signs, 500)
     }
 
+    /// Decision 2375: no front sign lies over a head or tail lamp: looked at
+    /// straight on, each lamp is outside it, corners, edges and middle.
+    func testNoSignCoversALamp() {
+        var lamps = 0
+        for car in Self.cars {
+            let own = Map3DTrainLights.marksOwnLamps(car.name), vertices = car.model.vertices
+            let lit = stride(from: 0, to: vertices.count - 2, by: 3).filter { Map3DTrainLights.isLamp(vertices[$0], ownLamps: own) }
+            for sign in car.signs where sign.place == .front || sign.place == .back {
+                for first in lit {
+                    let corners = (0..<3).map { Map3DPoint(vertices[first + $0].x, vertices[first + $0].y, vertices[first + $0].z) - sign.centre }
+                    guard corners[0].length < 4 else { continue }
+                    lamps += 1
+                    let middle = (corners[0] + corners[1] + corners[2]) * (1 / 3)
+                    for at in corners + [middle, (corners[0] + corners[1]) * 0.5, (corners[1] + corners[2]) * 0.5, (corners[2] + corners[0]) * 0.5] {
+                        XCTAssertFalse(abs(at.dot(sign.right)) < sign.width / 2 && abs(at.dot(sign.up)) < sign.height / 2, "\(car.name) \(sign.place): over a lamp")
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(lamps, 1_000)
+    }
+
     /// Which trains have none in front, by name: a train redrawn that loses
     /// its sign, or gains one, is to be looked at.
     func testWhichTrainsHaveASignInFront() {
