@@ -172,11 +172,18 @@ struct Map3DVertexOut {
     // Decision 721: 1 for a train (Map3DInstance.lit), which the night
     // does not dim; 0 for anything else.
     // Decision 2357: skylineLit for a landmark of the skyline.
+    // Decision 2365: mountainLit for the mountains round the map.
     float lit [[flat]];
 };
 
 constant float skylineLit = -1.0;
-static inline bool map3dIsSkyline(float lit) { return lit < -0.5; }
+constant float mountainLit = -2.0;
+// Decision 2365: how far into the fog the ink look takes a mountain to be:
+// wholly, as all else that far off is. Less, and its few steps of brightness
+// cut the soft slopes into dark patches.
+constant float mountainInkFog = 1.0;
+static inline bool map3dIsSkyline(float lit) { return lit < -0.5 && lit > -1.5; }
+static inline bool map3dIsMountain(float lit) { return lit < -1.5; }
 
 // Decision 1233: where `world` of the scene falls in the view, counted
 // from the eye: less the eye's place first (a float takes one near it from
@@ -263,6 +270,8 @@ vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], c
     // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
     // alpha of 254 of 255; every other vertex of a chunk is opaque).
     if (in.color.a > 0.9941 && in.color.a < 0.9980) { out.lit = skylineLit; }
+    // Decision 2365: a mountain (Map3DHorizonRings.marker, 253 of 255).
+    if (in.color.a > 0.9902 && in.color.a < 0.9941) { out.lit = mountainLit; }
     return out;
 }
 
@@ -1338,6 +1347,11 @@ static inline float2 map3dTrackBeat(float layer, float2 at, float2 foot, float n
 static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces,
                                    depth2d<float> sunShadow, bool enableSunShadow, bool shadowSingleTap,
                                    bool enableReflections, bool enableDetailTex, bool enableSurfaceArray) {
+    // Decision 2365: a mountain's light and air are in its colour already
+    // (Map3DHorizonRings.vertices): only the picture's finish and the ink.
+    if (map3dIsMountain(in.lit)) {
+        return half4(map3dApplyIsometricInk(map3dFinish(in.color), in.world, in.normal, mountainInkFog, uniforms), 1.0h);
+    }
     // Decision 2357: lit as any building is, but for the fog.
     bool skyline = map3dIsSkyline(in.lit);
     in.lit = max(in.lit, 0.0);

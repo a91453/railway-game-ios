@@ -132,7 +132,8 @@ final class Map3DCameraRelativeShaderTests: XCTestCase {
         let floats = fields.reduce(0) { $0 + ($1.hasPrefix("float4x4") ? 16 : $1.contains("[16]") ? 64 : 4) }
         XCTAssertEqual(floats, 192)
         let view = try metalView()
-        XCTAssertTrue(view.contains("let relative = (skylineCamera ?? camera).relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
+        XCTAssertTrue(view.contains("var reaching = skylineCamera ?? camera\n"))
+        XCTAssertTrue(view.contains("let relative = reaching.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)"))
         XCTAssertTrue(view.contains("let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)"))
         XCTAssertTrue(view.contains("return relative.viewProjection.columns"))
         XCTAssertTrue(view.contains("""

@@ -7,7 +7,8 @@ import GameCore
 // own heights file has its highest ground against the sky.
 //
 // This file is the numbers alone: what the heights are read into, where
-// the curtains stand and what colour they are. Nothing draws them yet.
+// the curtains stand and what colour they are. The iOS map draws them
+// (decision 2365, ``Map3DHorizonKeeper``); Android does not yet.
 // Android's `Map3DHorizonRingsEngine.kt` works out the same numbers line
 // by line; change both together (`horizon_rings_ios.txt` compares them).
 //
