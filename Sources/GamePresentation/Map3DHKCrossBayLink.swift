@@ -24,4 +24,10 @@ enum Map3DHKCrossBayLink {
         floodlit: [0],
         source: .packed(Map3DHKCrossBayLinkMesh.self),
         size: (243.66, 131.45, 77))
+
+    /// The deck the model carries the map's two carriageways on (decision
+    /// 944): its line 114.06 degrees from north, 106.5 m either side of its
+    /// middle; its road 27.2 m over the water there, 0.65 m lower at its ends.
+    static let deck = Map3DArchBridgeDeck(
+        latitude: latitude, longitude: longitude, bearing: 114.06, half: 106.5, width: 19, top: 27.2)
 }

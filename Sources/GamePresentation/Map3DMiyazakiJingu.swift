@@ -25,6 +25,8 @@ enum Map3DMiyazakiJingu {
         // Its plain timbers lit at night (decision 2242); it has no glass.
         floodlit: [15],
         source: .packed(Map3DMiyazakiJinguMesh.self),
+        // The house beside its approach.
+        keeps: [(32.6, -51.3)],
         size: (74.04, 198.26, 20),
         clearsProps: true)
 }
