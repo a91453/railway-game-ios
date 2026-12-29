@@ -173,7 +173,10 @@ final class Map3DStreetLightTests: XCTestCase {
         XCTAssertFalse(body.contains("sample("))
         XCTAssertTrue(source.contains("if (mirrors && uniforms.streetLamp.w > 0.0 && uniforms.shade.y > 0.0) {"))
         XCTAssertEqual(source.components(separatedBy: "glow += map3dRoadLight(").count - 1, 2, "the roads and their paint")
-        XCTAssertEqual(source.components(separatedBy: "map3dRoadSnow(in.world, normal, uniforms, sunShadow, enableSunShadow), uniforms);").count - 1, 2, "both on the snow that lies there")
+        // The first is before `normal` is declared, and takes the face's own.
+        for normal in ["normalize(in.normal)", "normal"] {
+            XCTAssertEqual(source.components(separatedBy: "map3dRoadSnow(in.world, \(normal), uniforms, sunShadow, enableSunShadow), uniforms);").count - 1, 1, "on the snow that lies there")
+        }
     }
 
     func testTheViewWritesTheRowInItsPlace() throws {

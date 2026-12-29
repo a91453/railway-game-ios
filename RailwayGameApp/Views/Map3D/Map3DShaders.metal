@@ -1398,7 +1398,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             }
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
             glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors,
-                                   map3dRoadSnow(in.world, normal, uniforms, sunShadow, enableSunShadow), uniforms);
+                                   map3dRoadSnow(in.world, normalize(in.normal), uniforms, sunShadow, enableSunShadow), uniforms);
         }
     }
     // Decision 1966: the track's rhythm, before the night's light is laid on
