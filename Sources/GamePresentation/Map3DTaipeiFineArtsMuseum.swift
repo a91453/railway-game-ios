@@ -7,7 +7,7 @@ import Map3DMeshData
 /// 11736180, ODbL), its shape read from photographs (the height is the
 /// studio's estimate: none is published), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DTaipeiFineArtsMuseumMesh`). Decision 895: a registered landmark.
 enum Map3DTaipeiFineArtsMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-fine-arts-museum", map: "taiwan",
@@ -20,12 +20,8 @@ enum Map3DTaipeiFineArtsMuseum {
                   Map3DPalette.paneSky, Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen, Map3DPalette.patinaGreen,
                   Map3DPalette.tankSteel],
         glass: [4, 6],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiFineArtsMuseumMesh.self),
         plinth: Map3DPalette.concrete,
         // 16.1 m over its floor, its foot 0.25 m under it.
         size: (111.49, 123.82, 16.35))
-}
-
-extension Map3DTaipeiFineArtsMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiFineArtsMuseumMesh.encoded }
 }

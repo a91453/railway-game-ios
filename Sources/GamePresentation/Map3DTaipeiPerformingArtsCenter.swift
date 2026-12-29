@@ -9,7 +9,7 @@ import Map3DMeshData
 /// the local studio on OpenStreetMap's outline (way 449040993, ODbL),
 /// its shape read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre
-/// --slope 0,0 --feet-deeper 1.75` (``encoded``). Decision 895: a
+/// --slope 0,0 --feet-deeper 1.75` (`Map3DTaipeiPerformingArtsCenterMesh`). Decision 895: a
 /// registered landmark.
 enum Map3DTaipeiPerformingArtsCenter {
     static let registration = Map3DLandmarkRegistration(
@@ -32,11 +32,7 @@ enum Map3DTaipeiPerformingArtsCenter {
                   Map3DPalette.slateRoofTile, Map3DPalette.arcade, Map3DPalette.tunnelLining, Map3DPalette.concrete,
                   Map3DPalette.embankment, Map3DPalette.houseWalls[6].color],
         glass: [0, 1, 9, 14],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiPerformingArtsCenterMesh.self),
         // 63.9 m over its floor.
         size: (99.69, 125.74, 65.90))
-}
-
-extension Map3DTaipeiPerformingArtsCenter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiPerformingArtsCenterMesh.encoded }
 }

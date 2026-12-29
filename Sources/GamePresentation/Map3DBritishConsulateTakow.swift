@@ -8,7 +8,7 @@ import Map3DMeshData
 /// size and bearing (OpenStreetMap's outline, way 205060859, ODbL, is a
 /// third smaller), its heights read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.1 --centre --slope 0,0
-/// --feet-deeper 3.25` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 3.25` (`Map3DBritishConsulateTakowMesh`). A registered landmark (decision 895).
 enum Map3DBritishConsulateTakow {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-british-consulate-takow", map: "taiwan",
@@ -25,14 +25,10 @@ enum Map3DBritishConsulateTakow {
                   Map3DPalette.limestoneWarm, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.ground,
                   Map3DPalette.terrazzo, Map3DPalette.hallWalls[1], Map3DPalette.slateRoofTile],
         glass: [10], floodlit: [3, 7],
-        encoded: encoded,
+        source: .packed(Map3DBritishConsulateTakowMesh.self),
         // The middle of OpenStreetMap's own, smaller outline of it, off the
         // real building's east side.
         replaces: [(11.6, -6.9)],
         // 10.20 m over its lowest floor.
         size: (27.37, 35.91, 13.70))
-}
-
-extension Map3DBritishConsulateTakow {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBritishConsulateTakowMesh.encoded }
 }

@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Taipei City Government Department of Civil Affairs' "臺北市宗教建築 3D
 /// 模型庫" (https://data.gov.tw/dataset/121136, Open Government Data License
 /// v1.0; 104001.kmz; no mesh of theirs in it), written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (`Map3DXingtianTempleMesh`).
 /// A registered landmark (decision 895).
 enum Map3DXingtianTemple {
     /// roofTile, roofSlate, roofGreen, ridgeRed, ridgeGreen, ridgeGold,
@@ -30,10 +30,6 @@ enum Map3DXingtianTemple {
         latitude: 25.0630523, longitude: 121.5338381,
         palette: palette,
         floodlit: [5, 6, 11],
-        encoded: encoded,
+        source: .packed(Map3DXingtianTempleMesh.self),
         size: (82.48, 82.56, 16.77))
-}
-
-extension Map3DXingtianTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXingtianTempleMesh.encoded }
 }

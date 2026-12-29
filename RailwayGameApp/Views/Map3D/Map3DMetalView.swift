@@ -2973,6 +2973,8 @@ final class Map3DMetalView: MTKView {
         let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
         // Decision 1400: on a clear night only with a raised deck where the map would look.
         let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown)) { raisedDeckInShelterView() }
+        // Decision 2419: Rovaniemi's map, under snow all winter, is not dimmed as far by night.
+        surfaceWeather.liesUnderSnow = signalClock?.region == .finland
         surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
                                reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
         Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
@@ -3613,6 +3615,16 @@ final class Map3DMetalView: MTKView {
                                  start: 0, count: afar.far, stationRange: chunks[at].stationFarRange)
             }
         }
+        // A chunk's shopfronts and balconies, with the pipeline set by the caller.
+        func drawFacade(_ chunk: DrawnChunk) {
+            guard chunk.frontsUp, let facade = chunks[chunk.at].facade else { return }
+            setFragmentClayPreserved(false)
+            Self.bindVertices(facade.vertices, placesOffset: facade.placesOffset, to: encoder)
+            encoder.drawIndexedPrimitives(type: .triangle, indexCount: facade.indexCount, indexType: facade.indexType,
+                                          indexBuffer: facade.indices, indexBufferOffset: 0)
+            drawCalls += 1
+            triangles += facade.indexCount / 3
+        }
         var usingRevealPipeline = false
         var nearIndex = 0
         for chunk in visibleNearest {
@@ -3663,14 +3675,9 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += close.indexCount / 3
             }
-            if chunk.frontsUp, let facade = chunks[at].facade {
-                setFragmentClayPreserved(false)
-                Self.bindVertices(facade.vertices, placesOffset: facade.placesOffset, to: encoder)
-                encoder.drawIndexedPrimitives(type: .triangle, indexCount: facade.indexCount, indexType: facade.indexType,
-                                              indexBuffer: facade.indices, indexBufferOffset: 0)
-                drawCalls += 1
-                triangles += facade.indexCount / 3
-            }
+            // Decision 2419: its shopfronts and balconies with their
+            // buildings, solid here or seen through below.
+            if !seen { drawFacade(chunk) }
             if seen { scratch.seenChunks.append((chunk, afar)) } else { drawCity(chunk, afar: afar, detailed: detailed, seen: false) }
         }
         if usingRevealPipeline {
@@ -3683,7 +3690,10 @@ final class Map3DMetalView: MTKView {
         // whatever the order).
         if !scratch.seenChunks.isEmpty {
             encoder.setRenderPipelineState(seeThroughPipeline)
-            for (chunk, afar) in scratch.seenChunks { drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true) }
+            for (chunk, afar) in scratch.seenChunks {
+                drawFacade(chunk)
+                drawCity(chunk, afar: afar, detailed: chunk.detailed, seen: true)
+            }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
         setFragmentClayPreserved(false)

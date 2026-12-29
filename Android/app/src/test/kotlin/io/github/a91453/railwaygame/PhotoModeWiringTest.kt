@@ -181,7 +181,7 @@ class PhotoModeWiringTest {
         assertTrue("the map draws in a texture of its own", source("FilamentMap3D.kt").contains("TextureView"))
         val screen = source("GameScreen.kt")
         // The rest of the HUD is not there while the mode is open, nor are the lines of speed.
-        assertTrue(screen.contains("if (!photoMode.isOpen) CompositionLocalProvider("))
+        assertTrue(screen.contains("if (!photoMode.isOpen && !isDriving) CompositionLocalProvider("))
         assertTrue(screen.contains("if (!photoMode.isOpen) SpeedLinesOverlay("))
         val bar = source("ui/components/PhotoModeBar.kt")
         assertTrue("away, no button is drawn", bar.indexOf("if (!mode.showsControls) {") in 1 until bar.indexOf("AlongSafeHudBox {"))

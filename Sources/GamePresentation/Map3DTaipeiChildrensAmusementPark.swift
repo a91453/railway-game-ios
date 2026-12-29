@@ -9,7 +9,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 296123001, ODbL), its heights read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py` laid
 /// on the slope of its ground (decision 1929 has the command)
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DTaipeiChildrensAmusementParkMesh`). Decision 895: a registered landmark.
 enum Map3DTaipeiChildrensAmusementPark {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-children-amusement-park", map: "taiwan",
@@ -33,11 +33,7 @@ enum Map3DTaipeiChildrensAmusementPark {
                   Map3DPalette.park, Map3DPalette.cityRoofs[3].color, Map3DPalette.gold, Map3DPalette.cityRoofs[2].color,
                   Map3DPalette.timber, Map3DPalette.tunnelLining],
         glass: [4], glowing: [9, 13, 14],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiChildrensAmusementParkMesh.self),
         // 45 m over its garden.
         size: (270.30, 184.10, 48.12))
-}
-
-extension Map3DTaipeiChildrensAmusementPark {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiChildrensAmusementParkMesh.encoded }
 }

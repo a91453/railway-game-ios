@@ -12,7 +12,7 @@ import Map3DMeshData
 /// 108004.kmz; no mesh of theirs in it), clear of OpenStreetMap's
 /// buildings and paths round it (ODbL), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --centre --slope 0,0
-/// --feet-deeper 1.25` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 1.25` (`Map3DQingshuiTempleMesh`). A registered landmark (decision 895).
 enum Map3DQingshuiTemple {
     /// roofTerracotta, roofSlate, ridgeRed, ridgeGreen, ridgeGold,
     /// wallBrick, wallRedwood, wallDarkwood, columnDeep, wallStone,
@@ -36,7 +36,7 @@ enum Map3DQingshuiTemple {
         sink: 1,
         palette: palette,
         floodlit: [3, 4, 8, 9],
-        encoded: encoded,
+        source: .packed(Map3DQingshuiTempleMesh.self),
         // The two rows of houses on either side of the lane from the gate
         // to the temple (OpenStreetMap ways 399155200, north, and
         // 399155202, south): inside the box of the two together, but clear
@@ -44,8 +44,4 @@ enum Map3DQingshuiTemple {
         keeps: [(-17, 16.5), (-19, -8.5)],
         // The temple alone is 42.97 m by 39.22 m; 11.95 m over its floor.
         size: (93.80, 39.22, 13.20))
-}
-
-extension Map3DQingshuiTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DQingshuiTempleMesh.encoded }
 }

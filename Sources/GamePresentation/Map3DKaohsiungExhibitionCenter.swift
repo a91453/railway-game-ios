@@ -8,7 +8,7 @@ import Map3DMeshData
 /// by the local studio on OpenStreetMap's outline (relation 6464911,
 /// ODbL), its shape read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DKaohsiungExhibitionCenterMesh`). Decision 895: a registered landmark.
 enum Map3DKaohsiungExhibitionCenter {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-kaohsiung-exhibition-center", map: "taiwan",
@@ -22,7 +22,7 @@ enum Map3DKaohsiungExhibitionCenter {
                   Map3DPalette.slateRoofTile, Map3DPalette.tymetroHardware, Map3DPalette.tymetroDark, Map3DPalette.tankWhite,
                   Map3DPalette.steel, Map3DPalette.shopAwnings[0], Map3DPalette.r100BreezyRoof, Map3DPalette.tymetroDark],
         glass: [9, 10, 11],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungExhibitionCenterMesh.self),
         // The rectangle along the hall (224 m by 139 m, its length 19.4
         // degrees north of east): the light rail runs beside it, inside
         // the box east and north.
@@ -30,8 +30,4 @@ enum Map3DKaohsiungExhibitionCenter {
         plinth: Map3DPalette.concrete,
         // 36.8 m over its floor, its foot 0.25 m under it.
         size: (224.37, 191.56, 37.05))
-}
-
-extension Map3DKaohsiungExhibitionCenter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungExhibitionCenterMesh.encoded }
 }

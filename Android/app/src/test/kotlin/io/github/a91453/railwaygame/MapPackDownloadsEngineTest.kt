@@ -584,7 +584,8 @@ class MapPackDownloadsEngineTest {
         for ((di, map) in descCases.withIndex()) {
             rows.add("DESC|$di|${MapPackDownloadsEngine.describeMapPackFiles(map)}")
         }
-        rows.check(38, "18f28d628a074256e5629eed195deb1f33442d6c5711681c9b04cf2d493ec1b1")
+        // Decision 2406: Hong Kong's three track files are 649 bytes longer (22,084,800 to 22,085,449); no other row moved.
+        rows.check(38, "981ac36dc3d60c67122735d3cb661fb62d35895ed0b22ed14ba75cb974325f95")
     }
 
     @Test

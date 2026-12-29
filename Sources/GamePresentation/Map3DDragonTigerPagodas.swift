@@ -8,7 +8,7 @@ import Map3DMeshData
 /// west to the shore and the walk behind the towers, all on square piers.
 /// Its plan is OpenStreetMap's (ways 81161400, 81161399 and those round
 /// them, ODbL), its heights read from photographs, and it is written here
-/// by `tools/landmarks/glb_to_swift.py` (``encoded``; decision 2198 has the
+/// by `tools/landmarks/glb_to_swift.py` (`Map3DDragonTigerPagodasMesh`; decision 2198 has the
 /// command). Its far model has the bridge too, and the same box.
 enum Map3DDragonTigerPagodas {
     /// The middle of the whole model, bridge and all: the studio's origin.
@@ -31,11 +31,7 @@ enum Map3DDragonTigerPagodas {
                   Map3DPalette.patinaGreen, Map3DPalette.paved, Map3DPalette.plaza, Map3DPalette.signBracket,
                   Map3DPalette.slatGold, Map3DPalette.terracottaTile, Map3DPalette.timber],
         floodlit: [3, 6, 8],
-        encoded: encoded,
+        source: .packed(Map3DDragonTigerPagodasMesh.self),
         // The tips of the spires 31.5 m over the water.
         size: (78.16, 50.23, 33.00))
-}
-
-extension Map3DDragonTigerPagodas {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDragonTigerPagodasMesh.encoded }
 }

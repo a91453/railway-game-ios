@@ -409,4 +409,25 @@ final class Map3DRealTrainsTests: XCTestCase {
             }
         }
     }
+
+    /// Decision 2418: round Qiaohe the Circular Line's two tracks lie one
+    /// over the other. There a train up the line's km (to New Taipei
+    /// Industrial Park) runs on the lower and one down it on the upper,
+    /// all along.
+    func testTheCircularLinesTrainsKeepToTheirDecks() throws {
+        let (_, scene) = try scene(latitude: 25.0046, longitude: 121.4902)
+        let real = try XCTUnwrap(scene.realTrains)
+        let index = try XCTUnwrap(real.traffic.lines.firstIndex { $0.system == "trtc" && $0.line.id == "Y" })
+        var stacked = 0
+        for track in real.tracks[index] {
+            for sample in track.km.indices {
+                let up = track.lanes[0][sample], down = track.lanes[1][sample]
+                guard up.x * up.x + up.z * up.z < 1_500 * 1_500, Map3DRealTrains.Laid.across(up, down) <= Map3DRealTrains.stackAcross,
+                      abs(up.y - down.y) > Map3DRealTrains.stackRise else { continue }
+                XCTAssertLessThan(up.y, down.y, "\(track.km[sample]) km")
+                stacked += 1
+            }
+        }
+        XCTAssertGreaterThan(stacked, 15)
+    }
 }

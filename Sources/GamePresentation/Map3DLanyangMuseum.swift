@@ -8,7 +8,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 196842735, ODbL), its shape read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
 /// --turn 0 --raise 0.19 --centre --slope=-0.029,0.0142 --feet-deeper 5.8`
-/// (``encoded``). A registered landmark (decision 895).
+/// (`Map3DLanyangMuseumMesh`). A registered landmark (decision 895).
 enum Map3DLanyangMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-lanyang-museum", map: "taiwan",
@@ -29,11 +29,7 @@ enum Map3DLanyangMuseum {
                   Map3DPalette.breezyBlue, Map3DPalette.wenhuBlue, Map3DPalette.r100BreezyNavy, Map3DPalette.steel,
                   Map3DPalette.breezyBlue, Map3DPalette.tymetroDark],
         glass: [8],
-        encoded: encoded,
+        source: .packed(Map3DLanyangMuseumMesh.self),
         // 31.20 m over its ground.
         size: (137.97, 97.77, 37.61))
-}
-
-extension Map3DLanyangMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLanyangMuseumMesh.encoded }
 }

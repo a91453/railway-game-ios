@@ -118,15 +118,19 @@ class OpeningFireworksTest {
         assertEquals(Map3DNewYearFireworks.SPARK_SIZE * 0.15, room[3].toDouble(), 1e-6)
     }
 
-    /** The hash of ten minutes of New Year sparks as decision 2014's own code wrote them. */
+    /**
+     * The hash of ten minutes of New Year sparks as decision 2014's own code wrote them:
+     * the tower's alone, as it was then (decision 2419 lets the shows 6 to 12 km off play too).
+     */
     @Test
     fun theNewYearsSparks_areBitForBitWhatTheyWere() {
         val region = WorldRegionInfo("taiwan", false, true, 640_000, 640_000, 250_477_000L, 1_215_170_000L, 0, 0)
         val stages = Map3DNewYearFireworks.stages(CameraMapRegion.TAIWAN, SceneGeoFrame.of(region, emptyList()), 6.0) { _, _ -> 6.0 }
-        val tower = stages.first { it.show == FireworkShow.TAIPEI_101 }.centre
+        val only = stages.filter { it.show == FireworkShow.TAIPEI_101 }
+        val tower = only.single().centre
         val digest = MessageDigest.getInstance("SHA-256")
         for (mode in listOf(FireworkMode.GALA, FireworkMode.SURPRISE)) for (after in 0 until 300_000L step 170) {
-            val count = Map3DNewYearFireworks.write(mode, stages, tower.copy(z = tower.z + 1_200), at("2027-01-01T00:00:00") + after, null, room)
+            val count = Map3DNewYearFireworks.write(mode, only, tower.copy(z = tower.z + 1_200), at("2027-01-01T00:00:00") + after, null, room)
             digest.update(count.toByte())
             for (at in 0 until count * floats) room[at].toRawBits().let { bits -> for (byte in 0..3) digest.update((bits shr 8 * byte).toByte()) }
         }

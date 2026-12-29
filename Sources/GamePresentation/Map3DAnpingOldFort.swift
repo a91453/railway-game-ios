@@ -7,7 +7,7 @@ import Map3DMeshData
 /// two cannon. Modelled by the local studio on OpenStreetMap's outlines
 /// (way 303616608 and those on it, ODbL), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.18 --centre --slope 0,0
-/// --feet-deeper 1.5` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 1.5` (`Map3DAnpingOldFortMesh`). A registered landmark (decision 895).
 enum Map3DAnpingOldFort {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-anping-old-fort", map: "taiwan",
@@ -29,14 +29,10 @@ enum Map3DAnpingOldFort {
                   Map3DPalette.limestoneWarm, Map3DPalette.patinaGreen, Map3DPalette.embankment, Map3DPalette.crown,
                   Map3DPalette.trunk],
         glass: [10], floodlit: [6, 11],
-        encoded: encoded,
+        source: .packed(Map3DAnpingOldFortMesh.self),
         // The small building 1.6 m from its eastern wall (OpenStreetMap way
         // 303616610).
         keeps: [(54.07, -24.35)],
         // 28.62 m over its entrance's paving.
         size: (106.28, 99.54, 30.37))
-}
-
-extension Map3DAnpingOldFort {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAnpingOldFortMesh.encoded }
 }
