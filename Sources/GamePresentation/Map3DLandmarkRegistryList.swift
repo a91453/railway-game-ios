@@ -422,5 +422,12 @@ extension Map3DLandmarkRegistry {
         Map3DRuisuiTropicMarker.registration,
         Map3DTaichungCityHall.registration,
         Map3DTaichungCityCouncil.registration,
+        Map3DRovaniemiLibrary.registration,
+        Map3DHKBlueHouse.registration,
+        Map3DHKCrossBayLink.registration,
+        Map3DHKHeritageMuseum.registration,
+        Map3DMiyazakiJingu.registration,
+        Map3DKasugaTaisha.registration,
+        Map3DKimiidera.registration,
     ]
 }
