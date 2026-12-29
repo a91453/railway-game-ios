@@ -2048,8 +2048,10 @@ final class Map3DMetalView: MTKView {
         return Map3DDeviceTier.forGPU(family: appleFamily(of: device), name: device.name)
     }
 
+    /// The newest Apple GPU family of `device`, 0 for none known. Decision
+    /// 2403: 10 (A19, M5) and 11 (M6), which Metal names for every iOS.
     nonisolated static func appleFamily(of device: MTLDevice) -> Int {
-        let families: [(MTLGPUFamily, Int)] = [(.apple9, 9), (.apple8, 8), (.apple7, 7), (.apple6, 6), (.apple5, 5), (.apple4, 4)]
+        let families: [(MTLGPUFamily, Int)] = [(.apple11, 11), (.apple10, 10), (.apple9, 9), (.apple8, 8), (.apple7, 7), (.apple6, 6), (.apple5, 5), (.apple4, 4)]
         return families.first { device.supportsFamily($0.0) }?.1 ?? 0
     }
 
