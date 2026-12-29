@@ -129,7 +129,7 @@ extension RealLineLaying {
         // The first's turnout, there or the nearest before it that fits.
         var first: (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)?, firstAlong = 0.0
         for back in stride(from: 0.0, through: min(partingTries, parts), by: step) where first == nil {
-            first = onTrack(nearest: traced.point(at: parts - back), among: theirs, in: world)
+            first = onTrack(nearest: traced.point(at: parts - back), among: theirs, orLeft: true, in: world)
             firstAlong = parts - back
         }
         guard let first else { return nil }
@@ -149,7 +149,7 @@ extension RealLineLaying {
             let along = parts + on, point = traced.point(at: along)
             let nearest = tracks.filter { farEdges.contains($0.id) }.map { track in track.path.point(at: track.path.nearest(point).along) }
                 .min { ($0 - point).length < ($1 - point).length }
-            guard let nearest, let second = onTrack(nearest: nearest, among: farEdges, in: world) else { continue }
+            guard let nearest, let second = onTrack(nearest: nearest, among: farEdges, orLeft: true, in: world) else { continue }
             let way = second.way.dot(traced.tangent(at: along)) > 0 ? second.way : second.way.reversed
             for ahead in stride(from: 30 * m, through: 75 * m, by: step) {
                 let onto = traced.point(at: along + ahead) - traced.tangent(at: along + ahead).normal * (side * HighSpeedDemo.trackOffset)
@@ -157,7 +157,7 @@ extension RealLineLaying {
                 let curve = TrackCurve.cubic((WorldVector(second.at.plan) + way * reach).plan, (onto - traced.tangent(at: along + ahead) * reach).plan)
                 guard let geometry = TrackGeometry(from: second.at, to: onto.coordinate(z: second.at.z), curve: curve) else { continue }
                 let drawn = WorldPath(geometry.points.map { WorldVector($0.plan) })
-                guard let crossing = nearEdges.sorted().lazy.compactMap({ flatCrossing(of: drawn, with: $0, in: world) }).first,
+                guard let crossing = nearEdges.sorted().lazy.compactMap({ flatCrossing(of: drawn, with: $0, orLeft: true, in: world) }).first,
                       crossing.along > RealWorldDemo.shortestEdge / 2, crossing.along < drawn.length - 5 * m else { continue }
                 var points = [WorldVector(first.at.plan)]
                 for (point, at) in zip(traced.points, traced.distances) where at > firstAlong + 12 * m { points.append(point) }
@@ -181,7 +181,12 @@ extension RealLineLaying {
     /// of either of the edge's ends, or more than 3 m off.
     /// Decision 1297: iterate edges in `TrackEdgeID` order so exact
     /// distance ties are deterministic.
-    static func onTrack(nearest point: WorldVector, among edges: Set<TrackEdgeID>, in world: GameWorld) -> (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)? {
+    /// Decision 2386: with `orLeft`, at the plain node standing there (joining
+    /// two edges, within a metre): where the line's own turnout was, its
+    /// purchase taken back and made again.
+    static func onTrack(
+        nearest point: WorldVector, among edges: Set<TrackEdgeID>, orLeft: Bool = false, in world: GameWorld
+    ) -> (at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID)? {
         var best: (distance: Double, at: WorldCoordinate, way: WorldVector, edge: TrackEdgeID, chainage: Int64, length: Int64)?
         for id in edges.sorted() {
             guard let geometry = world.trackGeometry(of: id) else { continue }
@@ -194,6 +199,13 @@ extension RealLineLaying {
                     let way = WorldVector(x: Double(location.direction.dx), y: Double(location.direction.dy)).unit
                     best = (distance, location.position, way, id, chainage, geometry.length)
                 }
+            }
+        }
+        if orLeft, let best, best.distance <= 3 * RealLineAcquisition.metre, let edge = world.network.edge(best.edge) {
+            for (end, id) in [(Int64(0), edge.from), (best.length, edge.to)] where abs(best.chainage - end) < GameWorld.minimumSplitPiece {
+                guard let node = world.network.node(id), node.ends.count == 2,
+                      (WorldVector(node.position.plan) - WorldVector(best.at.plan)).length <= RealLineAcquisition.metre else { continue }
+                return (node.position, best.way, best.edge)
             }
         }
         guard let best, best.distance <= 3 * RealLineAcquisition.metre,
@@ -795,7 +807,11 @@ extension RealLineLaying {
     /// height there. `nil` where it does not cross it, or crosses it flatter
     /// than a diamond may be laid (``NetworkDiamond/minimumSine``) or too
     /// near either of the edge's ends to split it there.
-    static func flatCrossing(of path: WorldPath, with crossed: TrackEdgeID, in world: GameWorld) -> (along: Double, at: WorldCoordinate)? {
+    ///
+    /// Decision 2386: with `orLeft`, also where it crosses beside the plain
+    /// node its diamond left, not only at it: asked only whether it may cross
+    /// there, before its second track is laid to that node.
+    static func flatCrossing(of path: WorldPath, with crossed: TrackEdgeID, orLeft: Bool = false, in world: GameWorld) -> (along: Double, at: WorldCoordinate)? {
         // The line bought again after it was removed: its diamond's node
         // stays on the other line's track, a plain node joining two
         // edges, where it crosses again.
@@ -808,7 +824,7 @@ extension RealLineLaying {
             for edge in edges {
                 // Where it meets the track, the crossing, or `nil` where it
                 // may not cross there.
-                if let found = crossing(of: path, segment: index, with: edge, in: world) { return found }
+                if let found = crossing(of: path, segment: index, with: edge, orLeft: orLeft, in: world) { return found }
             }
         }
         return nil
@@ -818,7 +834,7 @@ extension RealLineLaying {
     /// it does not, `.some(nil)` where it meets it but may not cross it
     /// there, else the crossing.
     private static func crossing(
-        of path: WorldPath, segment index: Int, with crossed: TrackEdgeID, in world: GameWorld
+        of path: WorldPath, segment index: Int, with crossed: TrackEdgeID, orLeft: Bool, in world: GameWorld
     ) -> (along: Double, at: WorldCoordinate)?? {
         guard let track = world.trackGeometry(of: crossed), let edge = world.network.edge(crossed) else { return nil }
         let a = path.points[index], b = path.points[index + 1]
@@ -837,13 +853,15 @@ extension RealLineLaying {
             guard abs(denominator) >= NetworkDiamond.minimumSine * lengths else { return .some(nil) }
             let point = c + s * v
             let along = path.distances[index] + u * r.length
+            let here = (along, WorldCoordinate(x: Int64(point.x.rounded()), y: Int64(point.y.rounded()), z: track.height(at: chainage)))
             // At a plain node of the track's already (bought again).
             for (end, id) in [(Int64(0), edge.from), (track.length, edge.to)] where abs(chainage - end) < GameWorld.minimumSplitPiece {
-                guard let node = world.network.node(id), node.ends.count == 2,
-                      (WorldVector(node.position.plan) - point).length <= RealLineAcquisition.metre else { return .some(nil) }
+                guard let node = world.network.node(id), node.ends.count == 2 else { return .some(nil) }
+                if orLeft { return here }
+                guard (WorldVector(node.position.plan) - point).length <= RealLineAcquisition.metre else { return .some(nil) }
                 return (along, node.position)
             }
-            return (along, WorldCoordinate(x: Int64(point.x.rounded()), y: Int64(point.y.rounded()), z: track.height(at: chainage)))
+            return here
         }
         return nil
     }

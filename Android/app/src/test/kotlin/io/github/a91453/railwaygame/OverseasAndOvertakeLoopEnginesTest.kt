@@ -23,7 +23,7 @@ class OverseasAndOvertakeLoopEnginesTest {
 
     @Test fun swiftSources() {
         fun source(name: String) = hash(StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name.swift").readBytes())
-        assertEquals("7b7b1ca125aea4e242f6df0375f89cc93657f9eb2ffcc53c551337a2148253e7", source("OverseasMaps"))
+        assertEquals("856c789461c90d6d8cba4a797552e30823c4991a12746faaa435dc90110b305d", source("OverseasMaps"))
         assertEquals("8dedec1b4518777730ad8129c6adcffd0642fb6fe096f3976aa41b17249dffa1", source("OvertakeLoopPrioritySpec"))
     }
 

@@ -296,13 +296,15 @@ internal object RealLineAcquisitionLaying {
             turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced)
         }.orEmpty()
         if (input.turnsBackBetween && seconds.isNotEmpty()) {
+            // Decision 2386: the Hanwa Line's are longer (iOS `turnbackCrossover`).
+            val crossover = if (line.id == "jrwest:R") 125 * METRE else ramp
             val stops = (turning + line.othersTurnBackAt).map { line.stops.indexOf(it) }.filter { it in 1 until spans.lastIndex }.sorted()
             for (i in stops) {
                 val span = spans[i]
                 val facing = line.isTaoyuanAirport && line.stops[i] == "機場第一航廈站"
                 val before = span.start - 2 * GAP
                 val after = span.endInclusive + 2 * GAP
-                for (c in listOf(Crossover(before - ramp, before, false), Crossover(after, after + ramp, facing))) {
+                for (c in listOf(Crossover(before - crossover, before, false), Crossover(after, after + crossover, facing))) {
                     val low = c.low - GAP
                     val high = c.high + GAP
                     if (seconds.none { it.contains(c.low, c.high) } || !free(low, high)) {

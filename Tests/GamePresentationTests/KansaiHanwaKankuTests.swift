@@ -90,25 +90,32 @@ final class KansaiHanwaKankuTests: XCTestCase {
         try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:HRK"]) {
             try KansaiRailwaysTests.kansai(rules: .realistic)
         }
+        try Self.allBoughtAgain(Self.bundle)
+    }
+
+    /// `bundle`, each line but the last under the next one's trains, taken
+    /// up from the last to the first and bought again together: every
+    /// platform stands where it stood.
+    static func allBoughtAgain(_ bundle: [String]) throws {
         let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-        try TimetableCheckupAllBoughtTests.buyAsSold(Self.bundle, in: session)
+        try TimetableCheckupAllBoughtTests.buyAsSold(bundle, in: session)
         let stood = RealLineBoughtAgainTests.standing(in: session.world)
-        let ids = try Self.bundle.map { try XCTUnwrap(session.world.acquisition(of: $0)?.line, $0) }
-        let harukaName = try XCTUnwrap(session.world.line(id: ids[2])?.name), kankuName = try XCTUnwrap(session.world.line(id: ids[1])?.name)
-        for (host, guest) in [(ids[0], kankuName), (ids[1], harukaName)] {
+        let ids = try bundle.map { try XCTUnwrap(session.world.acquisition(of: $0)?.line, $0) }
+        for (host, on) in zip(ids, ids.dropFirst()) {
+            let guest = try XCTUnwrap(session.world.line(id: on)?.name)
             XCTAssertEqual(session.lineRemovalRefusal(host), "\(guest)的列車行駛在這條線的軌道上，請先刪除\(guest)。")
             session.selectLine(host)
             session.removeSelectedLine()
             XCTAssertNotNil(session.world.line(id: host))
         }
-        for index in [2, 1, 0] {
-            XCTAssertNil(session.lineRemovalRefusal(ids[index]), Self.bundle[index])
+        for index in ids.indices.reversed() {
+            XCTAssertNil(session.lineRemovalRefusal(ids[index]), bundle[index])
             session.selectLine(ids[index])
             session.removeSelectedLine()
             XCTAssertNil(session.world.line(id: ids[index]))
         }
-        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:S" } })
-        XCTAssertEqual(listed.lines.map(\.id), Self.bundle)
+        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == bundle[0] } })
+        XCTAssertEqual(listed.lines.map(\.id), bundle)
         let offer = session.realLineBundleOffer(for: listed)
         XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")

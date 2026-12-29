@@ -35,9 +35,20 @@ final class RealLineAirportPartingTests: XCTestCase {
         let traced: WorldPath
         let near: WorldCoordinate
         let across: WorldCoordinate
-        let track: Set<TrackEdgeID>
+        var track: Set<TrackEdgeID>
         /// How far along the drawing the two part.
         let parts: Double
+
+        /// Cuts its track where it passes `point`, as a purchase's turnout or
+        /// diamond did that was taken back: a plain node stays.
+        mutating func cut(at point: WorldVector) throws {
+            guard let found = RealLineLaying.onTrack(nearest: point, among: track, in: world) else { return }
+            let geometry = try XCTUnwrap(world.trackGeometry(of: found.edge))
+            let there = try XCTUnwrap(stride(from: Int64(0), through: geometry.length, by: 32).first { geometry.location(at: $0).position == found.at })
+            let node = try world.splitTrackEdge(found.edge, at: there)
+            track.remove(found.edge)
+            track.formUnion(try XCTUnwrap(world.network.node(node)).ends.map(\.edge))
+        }
     }
 
     /// A double track 5 m between, straight past a station's end, then
@@ -66,7 +77,7 @@ final class RealLineAirportPartingTests: XCTestCase {
                 guard k > 0 else { continue }
                 let before = beside[k - 1], reach = (point.at - before.at).length / 3
                 edges.append(try world.buildTrackEdge(
-                    from: nodes[k - 1], to: nodes[k], curve: .cubic((before.at + before.way * reach).plan, (point.at - point.way * reach).plan)
+                    from: nodes[k - 1], to: nodes[k], curve: .cubic((before.at + before.way * reach).plan, (point.at - point.way * reach).plan), structure: .automatic
                 ))
             }
             return (nodes, edges)
@@ -76,7 +87,7 @@ final class RealLineAirportPartingTests: XCTestCase {
         if index.isMultiple(of: 3) {
             let a = near.nodes[1], b = far.nodes[2]
             let from = points[1].at - points[1].way.normal * (away * 2.5 * metre), to = points[2].at + points[2].way.normal * (away * 2.5 * metre)
-            track.insert(try world.buildTrackEdge(from: a, to: b, curve: .cubic((from + way * (step / 3)).plan, (to - way * (step / 3)).plan)))
+            track.insert(try world.buildTrackEdge(from: a, to: b, curve: .cubic((from + way * (step / 3)).plan, (to - way * (step / 3)).plan), structure: .automatic))
         }
         let start = base - way.normal * (away * 2.5 * metre)
         let traced = WorldPath((0...440).map { start + way * (Double($0) * 5 * metre) })
@@ -86,13 +97,20 @@ final class RealLineAirportPartingTests: XCTestCase {
     }
 
     func testTheAirportLinesLeaveWhereTheDrawingsPart() throws {
-        var rng = Rng(state: 0x2386_0001), rows: [String] = [], found = 0
+        var rng = Rng(state: 0x2386_0001), rows: [String] = [], found = 0, foundAgain = 0
         for index in 0..<48 {
-            let street = try Self.street(index, &rng), m = Self.metre
-            let split = RealLineLaying.partingSplit(
-                traced: street.traced, near: street.near, across: street.across, theirs: street.track, end: [WorldVector(x: 5, y: 5)], in: street.world
+            var street = try Self.street(index, &rng)
+            let m = Self.metre
+            typealias Answer = (
+                path: WorldPath, first: (at: WorldCoordinate, way: WorldVector), second: (at: WorldCoordinate, way: WorldVector),
+                crossed: Set<TrackEdgeID>, crossing: (along: Double, z: Int64)
             )
-            guard let split else {
+            func ask(_ street: Street) -> Answer? {
+                RealLineLaying.partingSplit(
+                    traced: street.traced, near: street.near, across: street.across, theirs: street.track, end: [WorldVector(x: 5, y: 5)], in: street.world
+                )
+            }
+            guard let split = ask(street) else {
                 rows.append("\(index) nil")
                 continue
             }
@@ -101,6 +119,22 @@ final class RealLineAirportPartingTests: XCTestCase {
                 "\(index) \(Self.say(split.first.at)) \(Self.say(split.second.at)) \(split.crossed.sorted().map(\.number)) "
                     + "\(Int(split.crossing.along.rounded())) \(split.crossing.z) \(split.path.points.count) \(Int(split.path.length.rounded()))"
             )
+            // Bought again, its turnouts and its diamond left as plain nodes:
+            // at the same ones, or not where it only just crossed no flatter
+            // than a diamond may be laid (a few of these; the two real lines
+            // are bought again in `KansaiCorridorChainTests` and
+            // `KansaiWave2BKeihanNankaiTests`).
+            for point in [WorldVector(split.first.at.plan), WorldVector(split.second.at.plan), split.path.point(at: split.crossing.along)] {
+                try street.cut(at: point)
+            }
+            if let again = ask(street) {
+                rows.append("\(index) again \(Self.say(again.first.at)) \(Self.say(again.second.at)) \(again.crossed.sorted().map(\.number)) \(Int(again.crossing.along.rounded()))")
+                XCTAssertLessThan((WorldVector(again.first.at.plan) - WorldVector(split.first.at.plan)).length, 1 * m, "\(index)")
+                XCTAssertLessThan((WorldVector(again.second.at.plan) - WorldVector(split.second.at.plan)).length, 1 * m, "\(index)")
+                foundAgain += 1
+            } else {
+                rows.append("\(index) again nil")
+            }
             // The first turns off where the main line does, not short of it;
             // the second from the other track, over the near one.
             let first = street.traced.nearest(WorldVector(split.first.at.plan)), second = street.traced.nearest(WorldVector(split.second.at.plan))
@@ -111,7 +145,7 @@ final class RealLineAirportPartingTests: XCTestCase {
             // And lies on its drawing from there.
             XCTAssertLessThan(split.path.nearest(street.traced.point(at: street.parts + 200 * m)).away, 1, "\(index)")
         }
-        XCTAssertEqual(found, Self.partings, rows.joined(separator: "\n"))
+        XCTAssertEqual([found, foundAgain], Self.partings, rows.joined(separator: "\n"))
         XCTAssertEqual(Self.hash(rows), Self.partingHash, rows.joined(separator: "\n"))
     }
 
@@ -160,7 +194,7 @@ final class RealLineAirportPartingTests: XCTestCase {
         XCTAssertEqual(Self.hash(rows), Self.routeHash, rows.joined(separator: "\n"))
     }
 
-    private static let partings = 0
-    private static let partingHash: UInt64 = 0
-    private static let routeHash: UInt64 = 0
+    private static let partings = [43, 38]
+    private static let partingHash: UInt64 = 17_784_261_870_809_295_151
+    private static let routeHash: UInt64 = 13_669_054_209_567_791_864
 }

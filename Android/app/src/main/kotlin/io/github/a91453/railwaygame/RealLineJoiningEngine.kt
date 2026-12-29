@@ -389,7 +389,7 @@ internal object RealLineJoiningEngine {
         count = 0
         while (turnout == null && count * step <= min(PARTING_TRIES, parts)) {
             firstAlong = parts - count * step
-            turnout = onTrack(traced.point(firstAlong), theirs, world)
+            turnout = onTrack(traced.point(firstAlong), theirs, world, orLeft = true)
             count += 1
         }
         val first = turnout ?: return null
@@ -411,7 +411,7 @@ internal object RealLineJoiningEngine {
             count += 1
             val point = traced.point(along)
             val nearest = far.map { (_, track) -> track.point(track.nearest(point).along) }.minByOrNull { (it - point).length } ?: continue
-            val second = onTrack(nearest, farEdges, world) ?: continue
+            val second = onTrack(nearest, farEdges, world, orLeft = true) ?: continue
             val way = if (second.way.dot(traced.tangent(along)) > 0) second.way else second.way.reversed
             val from = WorldVector(second.at.plan)
             for (metres in 30..75 step 5) {
@@ -421,7 +421,7 @@ internal object RealLineJoiningEngine {
                 val curve = TrackClearanceCurve.Cubic((from + way * handle).plan, (onto - traced.tangent(along + ahead) * handle).plan)
                 val shape = TrackGeometry.of(second.at, onto.coordinate(second.at.z), curve) ?: continue
                 val drawn = WorldPath(shape.points.map { WorldVector(it.plan) })
-                val crossing = nearEdges.sorted().firstNotNullOfOrNull { flatCrossing(drawn, it, world) } ?: continue
+                val crossing = nearEdges.sorted().firstNotNullOfOrNull { flatCrossing(drawn, it, world, orLeft = true) } ?: continue
                 if (crossing.along <= HighSpeedDemoEngine.SHORTEST_EDGE / 2 || crossing.along >= drawn.length - 5 * METRE) continue
                 val points = arrayListOf(WorldVector(first.at.plan))
                 for (index in traced.points.indices) if (traced.distances[index] > firstAlong + 12 * METRE) points += traced.points[index]
@@ -441,8 +441,11 @@ internal object RealLineJoiningEngine {
      * sampled every half metre (`onTrack(nearest:among:in:)`); `null` within a
      * junction's reach of either of the edge's ends, or more than 3 m off.
      * Decision 1297: the edge with the lowest ID wins a tie.
+     * Decision 2386: with [orLeft], at the plain node standing there (joining
+     * two edges, within a metre): where the line's own turnout was, its
+     * purchase taken back and made again.
      */
-    fun onTrack(point: WorldVector, among: Set<TrackEdgeID>, world: GameWorldEngine.GameWorld): TrackPoint? {
+    fun onTrack(point: WorldVector, among: Set<TrackEdgeID>, world: GameWorldEngine.GameWorld, orLeft: Boolean = false): TrackPoint? {
         var least = Double.POSITIVE_INFINITY
         var best: TrackPoint? = null
         var bestChainage = 0L
@@ -460,6 +463,16 @@ internal object RealLineJoiningEngine {
                     bestChainage = chainage
                     bestLength = geometry.length
                 }
+            }
+        }
+        val found = best
+        val edge = found?.let { world.network.edge(it.edge) }
+        if (orLeft && edge != null && least <= 3 * METRE) {
+            for ((end, id) in listOf(0L to edge.from, bestLength to edge.to)) {
+                if (abs(bestChainage - end) >= SPLIT) continue
+                val node = world.network.node(id) ?: continue
+                if (node.ends.size != 2 || (WorldVector(node.position.plan) - WorldVector(found.at.plan)).length > METRE) continue
+                return TrackPoint(node.position, found.way, found.edge)
             }
         }
         return best?.takeIf { least <= 3 * METRE && bestChainage >= SPLIT && bestLength - bestChainage >= SPLIT }
@@ -1035,8 +1048,11 @@ internal object RealLineJoiningEngine {
      * Where [path] first crosses edge [crossed], or the next edge past a plain
      * node of an earlier diamond (`flatCrossing(of:with:in:)`); `null` where it
      * does not, crosses flatter than [MINIMUM_SINE] or too near an end.
+     * Decision 2386: with [orLeft], also where it crosses beside the plain
+     * node its diamond left, not only at it: asked only whether it may cross
+     * there, before its second track is laid to that node.
      */
-    fun flatCrossing(path: WorldPath, crossed: TrackEdgeID, world: GameWorldEngine.GameWorld): Crossing? {
+    fun flatCrossing(path: WorldPath, crossed: TrackEdgeID, world: GameWorldEngine.GameWorld, orLeft: Boolean = false): Crossing? {
         val edge = world.network.edge(crossed) ?: return null
         val edges = arrayListOf(crossed)
         val far = world.network.node(edge.to)
@@ -1046,12 +1062,14 @@ internal object RealLineJoiningEngine {
             world.network.edge(id)?.let { it to track }
         }
         for (index in 0 until path.points.size - 1) {
-            for ((under, track) in tracks) crossing(path, index, under, track, world)?.let { return it.crossing }
+            for ((under, track) in tracks) crossing(path, index, under, track, orLeft, world)?.let { return it.crossing }
         }
         return null
     }
 
-    private fun crossing(path: WorldPath, index: Int, edge: RailwayNetworkEngine.TrackEdge, track: TrackGeometry, world: GameWorldEngine.GameWorld): Met? {
+    private fun crossing(
+        path: WorldPath, index: Int, edge: RailwayNetworkEngine.TrackEdge, track: TrackGeometry, orLeft: Boolean, world: GameWorldEngine.GameWorld,
+    ): Met? {
         val a = path.points[index]
         val r = path.points[index + 1] - a
         for (segment in 0 until track.points.size - 1) {
@@ -1069,14 +1087,17 @@ internal object RealLineJoiningEngine {
             if (abs(denominator) < MINIMUM_SINE * lengths) return Met(null)
             val point = c + s * v
             val along = path.distances[index] + u * r.length
+            val here = Crossing(along, point.coordinate(track.height(chainage)))
             // At a plain node of the track's already (bought again).
             val near = if (chainage < SPLIT) edge.from else if (abs(chainage - track.length) < SPLIT) edge.to else null
             if (near != null) {
                 val node = world.network.node(near)
-                if (node == null || node.ends.size != 2 || (WorldVector(node.position.plan) - point).length > METRE) return Met(null)
+                if (node == null || node.ends.size != 2) return Met(null)
+                if (orLeft) return Met(here)
+                if ((WorldVector(node.position.plan) - point).length > METRE) return Met(null)
                 return Met(Crossing(along, node.position))
             }
-            return Met(Crossing(along, point.coordinate(track.height(chainage))))
+            return Met(here)
         }
         return null
     }

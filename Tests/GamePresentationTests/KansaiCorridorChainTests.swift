@@ -83,14 +83,25 @@ final class KansaiCorridorChainTests: XCTestCase {
             let line = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line.flatMap { session.world.line(id: $0) })
             return try XCTUnwrap(line.routePreferences.first { !$0.tracks.isEmpty }, "the way out of Hineno is named")
         }
-        func length(_ way: LineRoutePreference) -> Int64 { way.tracks.compactMap { session.world.trackGeometry(of: $0.edge)?.length }.reduce(0, +) }
-        let before = try wayOut(), measured = length(before)
+        // Where the way runs, not how long the game says it is: an edge's
+        // length is its samples' whole-unit pieces added up, some 0.6 m each,
+        // so the parts of a cut edge measured 0.6 % shorter along the same curve.
+        func points(_ way: LineRoutePreference) -> [WorldVector] {
+            way.tracks.flatMap { track -> [WorldVector] in
+                let points = session.world.trackGeometry(of: track.edge)?.points.map { WorldVector($0.plan) } ?? []
+                return track.direction == .forward ? points : points.reversed()
+            }
+        }
+        let before = try wayOut(), ran = points(before)
         _ = try SharedStationLayoutTests.buy(["jrwest:HRK"], on: session)
         let after = try wayOut()
         XCTAssertEqual([after.from, after.to], [before.from, before.to])
         XCTAssertEqual(after.platform, before.platform)
         XCTAssertGreaterThan(after.tracks.count, before.tracks.count, "cut where Haruka comes onto it")
-        XCTAssertEqual(Double(length(after)), Double(measured), accuracy: Self.metre, "the same way")
+        let runs = points(after), way = WorldPath(ran), again = WorldPath(runs)
+        XCTAssertEqual([runs.first, runs.last], [ran.first, ran.last], "from the same platform to the same one")
+        XCTAssertLessThan(try XCTUnwrap(runs.map { way.nearest($0).away }.max()), 0.1 * Self.metre, "the same way")
+        XCTAssertLessThan(try XCTUnwrap(ran.map { again.nearest($0).away }.max()), 0.1 * Self.metre, "all of it")
         let world = session.world
         let hineno = try Self.platforms("日根野", in: world)
         XCTAssertEqual(hineno.stations, 1)
@@ -111,6 +122,39 @@ final class KansaiCorridorChainTests: XCTestCase {
             let at = [try Self.real("日根野", "jrwest:R", in: world)]
             XCTAssertEqual(try Self.beside("jrwest:S", "jrwest:R", in: world, outside: at, clear: 1_000), 0, label)
             for id in order { try Self.checkRuns(id, in: world, label) }
+        }
+    }
+
+    /// Taken up and bought again alone, it stands on the Hanwa Line's
+    /// platforms again: its turnouts and its diamond are where they were,
+    /// at the plain nodes the first purchase left on that line's track.
+    func testTheKansaiAirportLineBoughtAgainAlone() throws {
+        try RealLineBoughtAgainTests.boughtAgain(["jrwest:R", "jrwest:S"], removing: ["jrwest:S"]) {
+            try KansaiRailwaysTests.kansai(rules: .simple)
+        }
+    }
+
+    /// The two loops the Kansai Airport Line's trains turn back on at Hineno
+    /// are joined on the airport's side only: no train of the Hanwa Line can
+    /// be planned to be overtaken on them. Izumisano's are joined both ways.
+    func testHinenosTwoLoopsAreOpenToTheAirportOnly() throws {
+        for (id, name, open) in [("jrwest:R", "日根野", 2), ("nankai:NK", "泉佐野", 0)] {
+            let world = try Self.bought([id]).world
+            let station = try XCTUnwrap(world.stations.first { $0.name == name })
+            // Away from Osaka: the airport lines run on that way past both.
+            let line = try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) })
+            let osaka = try XCTUnwrap(["天王寺", "難波"].compactMap { name in world.stations.first { $0.name == name && line.stops.contains($0.id) } }.first)
+            let onward = WorldVector(station.location) - WorldVector(osaka.location)
+            var short = 0
+            for platform in world.network.platforms(of: station.id) {
+                let edge = try XCTUnwrap(world.network.edge(platform.edge))
+                let ends = try [edge.from, edge.to].map { try XCTUnwrap(world.network.node($0)) }
+                    .sorted { WorldVector($0.position.plan).dot(onward) < WorldVector($1.position.plan).dot(onward) }
+                XCTAssertGreaterThan(ends[1].ends.count, 1, "\(name): toward the airport")
+                if ends[0].ends.count == 1 { short += 1 }
+            }
+            XCTAssertEqual(world.network.platforms(of: station.id).count, 4, name)
+            XCTAssertEqual(short, open, name)
         }
     }
 

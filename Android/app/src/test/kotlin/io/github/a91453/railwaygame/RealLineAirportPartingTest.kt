@@ -53,10 +53,19 @@ class RealLineAirportPartingTest {
         val traced: WorldPath,
         val near: WorldCoordinate,
         val across: WorldCoordinate,
-        val track: Set<TrackEdgeID>,
+        var track: Set<TrackEdgeID>,
         /** How far along the drawing the two part. */
         val parts: Double,
     )
+
+    /** Cuts its track where it passes [point], as a purchase's turnout or diamond did that was taken back (iOS `Street.cut(at:)`). */
+    private fun cut(street: Street, point: WorldVector) {
+        val found = RealLineJoiningEngine.onTrack(point, street.track, street.world) ?: return
+        val geometry = requireNotNull(street.world.network.geometry(found.edge))
+        val there = (0L..geometry.length step 32L).first { geometry.location(it).position == found.at }
+        val node = GameWorldOperationsEngine.splitTrackEdge(street.world, found.edge, there).done()
+        street.track = street.track - found.edge + requireNotNull(street.world.network.node(node)).ends.map { it.edge }
+    }
 
     /** As iOS's `street(_:_:)`, drawing for drawing. */
     private fun street(index: Int, rng: Rng): Street {
@@ -78,7 +87,7 @@ class RealLineAirportPartingTest {
             point
         }
         fun edge(from: TrackNodeID, to: TrackNodeID, a: WorldVector, b: WorldVector): TrackEdgeID =
-            GameWorldOperationsEngine.buildTrackEdge(world, from, to, TrackClearanceCurve.Cubic(a.plan, b.plan)).done()
+            GameWorldOperationsEngine.buildTrackEdge(world, from, to, TrackClearanceCurve.Cubic(a.plan, b.plan), structure = TrackProfileStructure.AUTOMATIC).done()
         fun lay(offset: Double): Laid {
             val beside = points.map { Point(it.at + it.way.normal * offset, it.way, it.z) }
             val nodes = ArrayList<TrackNodeID>()
@@ -111,11 +120,13 @@ class RealLineAirportPartingTest {
         val rng = Rng(0x2386_0001uL)
         val rows = ArrayList<String>()
         var found = 0
+        var foundAgain = 0
         for (index in 0 until 48) {
             val street = street(index, rng)
-            val split = RealLineJoiningEngine.partingSplit(
+            fun ask() = RealLineJoiningEngine.partingSplit(
                 street.traced, street.near, street.across, street.track, listOf(WorldVector(5.0, 5.0)), street.world,
             )
+            val split = ask()
             if (split == null) {
                 rows += "$index nil"
                 continue
@@ -124,8 +135,19 @@ class RealLineAirportPartingTest {
             val (along, z) = requireNotNull(split.crossing)
             rows += "$index ${say(split.first.at)} ${say(split.second.at)} ${split.crossed.sorted().map { it.number }} " +
                 "${r(along)} $z ${split.path.points.size} ${r(split.path.length)}"
+            // Bought again, its turnouts and its diamond left as plain nodes: at the same ones, or not where it only
+            // just crossed no flatter than a diamond may be laid.
+            for (point in listOf(WorldVector(split.first.at.plan), WorldVector(split.second.at.plan), split.path.point(along))) cut(street, point)
+            val again = ask()
+            if (again == null) {
+                rows += "$index again nil"
+                continue
+            }
+            foundAgain += 1
+            rows += "$index again ${say(again.first.at)} ${say(again.second.at)} ${again.crossed.sorted().map { it.number }} " +
+                r(requireNotNull(again.crossing).first)
         }
-        assertEquals(rows.joinToString("\n"), PARTINGS, found)
+        assertEquals(rows.joinToString("\n"), PARTINGS, listOf(found, foundAgain))
         assertEquals(rows.joinToString("\n"), PARTING_HASH, hash(rows))
     }
 
@@ -181,8 +203,8 @@ class RealLineAirportPartingTest {
 
     private companion object {
         const val METRE = 64.0
-        const val PARTINGS = 0
-        const val PARTING_HASH = 0uL
-        const val ROUTE_HASH = 0uL
+        val PARTINGS = listOf(43, 38)
+        const val PARTING_HASH = 17_784_261_870_809_295_151uL
+        const val ROUTE_HASH = 13_669_054_209_567_791_864uL
     }
 }

@@ -83,10 +83,14 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
         }
     }
 
+    /// Decision 2386: the Airport Line on the Main Line's track at Izumisano
+    /// goes first: bought again alone it stands on the same platforms, and
+    /// both do bought again together.
     func testRebuyNankaisLines() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.nankai) {
+        try RealLineBoughtAgainTests.boughtAgain(Self.nankai, removing: ["nankai:NKA"]) {
             try KansaiRailwaysTests.kansai(rules: .realistic)
         }
+        try KansaiHanwaKankuTests.allBoughtAgain(Self.nankai)
     }
 
     func testFormationsGaugesAndNames() throws {

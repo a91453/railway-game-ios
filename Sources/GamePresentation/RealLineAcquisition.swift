@@ -989,6 +989,15 @@ public struct RealBranchLine: Hashable, Sendable {
         Self.streetTramStop(system: system) != nil ? 40 * RealLineAcquisition.metre : HighSpeedDemo.rampLength
     }
 
+    /// Decision 2386: how long the crossovers either side of a station its
+    /// trains turn back at are: as its second track's ramp, but the Hanwa
+    /// Line's 125 m, so that the one toward Wakayama past Hineno's loops ends
+    /// where the Kansai Airport Line turns off: shorter, a piece of some 24 m
+    /// is left between the two, which a train of either way holds, and more
+    /// of the Hanwa Line's were late in a day than may be; from 140 m the
+    /// airport line finds no turnout there.
+    var turnbackCrossover: Double { id == "jrwest:R" ? 125 * RealLineAcquisition.metre : secondTrackRamp }
+
     /// Decision 652: the stations between its ends (by their names in the
     /// timetable) whose turn-back crossover on the next stop's side is
     /// laid the other way round, facing the trains coming in: a train in
@@ -1060,7 +1069,10 @@ public struct RealBranchLine: Hashable, Sendable {
     /// Decision 2386: whether it leaves that track where the two lines'
     /// drawings part, past the crossovers its trains turn back over
     /// (``RealLineLaying/partingSplit(traced:near:across:theirs:end:in:)``).
-    var partsFromItsDrawing: Bool { id == "jrwest:S" || id == "nankai:NKA" }
+    var partsFromItsDrawing: Bool { Self.partingLines.contains { $0.line == id } }
+
+    /// Those lines, each with the line whose track it leaves.
+    static let partingLines: [(line: String, host: String)] = [("jrwest:S", "jrwest:R"), ("nankai:NKA", "nankai:NK")]
 
     /// SANYO-HAKATA-SHARED (decision 1032): the lines on sale only once the
     /// line whose track they run onto (``leavesAt``, the line their
@@ -5051,14 +5063,14 @@ extension RealLineLaying {
             }.flatMap { run in
                 [run.calls[0].station, run.calls[run.calls.count - 1].station]
             } + line.othersTurnBackAt).compactMap { runs.stops.firstIndex(of: $0) }.filter { $0 > 0 && $0 < runs.stops.count - 1 }.sorted()
-            let facingStops = Set(line.facingTurnbackStations.compactMap { runs.stops.firstIndex(of: $0) })
+            let facingStops = Set(line.facingTurnbackStations.compactMap { runs.stops.firstIndex(of: $0) }), crossover = line.turnbackCrossover
             for stop in turning {
                 let span = spans[stop]
                 // Decision 652: on the next stop's side, facing the trains
                 // coming in.
                 let sides: [(low: Double, high: Double, facing: Bool)] = [
-                    (span.lowerBound - 2 * gap - ramp, span.lowerBound - 2 * gap, false),
-                    (span.upperBound + 2 * gap, span.upperBound + 2 * gap + ramp, facingStops.contains(stop))
+                    (span.lowerBound - 2 * gap - crossover, span.lowerBound - 2 * gap, false),
+                    (span.upperBound + 2 * gap, span.upperBound + 2 * gap + crossover, facingStops.contains(stop))
                 ]
                 for (low, high, isFacing) in sides {
                     let reach = (low - gap)...(high + gap)

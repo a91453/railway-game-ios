@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("6a6c2f7acad687ee8269df3377ee065f20b34ed35152484229d59aca576d2503" to "491fe478ceaef1fd6cba8f903aed529e407e5315feb5ce69c3bb4c5641212126"),
+            "RealLineJoining.swift" to ("7c5d466fde3c5a41cbdd718ee4fc5de50104f5f32377244509de2b5cf961044e" to "b55bdd4a5d8ee951bd8f74c438ae2eaaab8fe0da4fdba5f4b6a8378477257432"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -148,7 +148,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedStationTracks.swift", "34952985968f6c26a02d30f298fba0c37e496fbe447a5ffaab9ebb92f4abb20a", sha256(bare(swift("HighSpeedStationTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "92bc58ef18a1ebeaa9f2c266cc30d841cda2a3e471899d473eacf2957af0ca16", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "2045e3fd1d69d6621485d5899faa4cfb6f1779f43537c9ff9df2d5464fd63b88", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -874,7 +874,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             ).points
             out += "lane ${moved.size} " + moved.indices.step(16).joinToString(" ") { "${r(moved[it].x)}:${r(moved[it].y)}" }
         }
-        golden("bridge", out, 1_128, "82aa01a070a00579b9801bcc2dfe11cb80805f077f4f4a73e607f38fa491314b")
+        golden("bridge", out, 1_128, "5c6dafac2f972c4c14831be17d555e3e7aecc19a15329ebaad35f1ccde1615f6")
     }
 
     /** The Green Mountain Line, whose Hongshulin the Blue Coast Line's trains run on to. */
