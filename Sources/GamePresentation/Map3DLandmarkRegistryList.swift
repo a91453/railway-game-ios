@@ -422,5 +422,7 @@ extension Map3DLandmarkRegistry {
         Map3DRuisuiTropicMarker.registration,
         Map3DTaichungCityHall.registration,
         Map3DTaichungCityCouncil.registration,
+        Map3DKongobuji.registration,
+        Map3DIshiyamadera.registration,
     ]
 }
