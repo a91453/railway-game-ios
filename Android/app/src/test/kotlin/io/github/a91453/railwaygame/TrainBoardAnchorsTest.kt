@@ -40,32 +40,37 @@ class TrainBoardAnchorsTest {
     fun allThreeKindsHaveTheirSigns() {
         assertEquals(TrainBoardAnchors.DOORS.keys, signs.keys)
         for ((name, found) in signs) {
-            assertEquals(name, if (name.endsWith("_cab")) listOf(Place.FRONT, Place.LEFT, Place.RIGHT) else listOf(Place.LEFT, Place.RIGHT), found.map { it.place })
+            // Decision 2387: the EMU3000's streamlined nose has none in front.
+            val hasFront = name.endsWith("_cab") && !name.startsWith("emu3000")
+            assertEquals(name, if (hasFront) listOf(Place.FRONT, Place.LEFT, Place.RIGHT) else listOf(Place.LEFT, Place.RIGHT), found.map { it.place })
+            println("Decision 2387: $name ${found.joinToString { "${it.place} w${it.width} h${it.height} c(${it.centre.x}, ${it.centre.y}, ${it.centre.z}) n${it.normal.y}" }}")
         }
     }
 
     /**
-     * iOS measured the same trains' near models (`TRAIN_BOARD_SURVEY`, with decision 2375's distance from the lamps)
-     * to the centimetre: x ahead, y up, z right here. One is the APK's own: its airport trains are the far models,
-     * whose windscreen leans 18.1° and not 21.4° (the mean of the glass itself, taken apart from this code).
+     * iOS measured the same trains' near models (decision 2387: side signs in built-in dark panels or over the windows,
+     * EMU3000 with no front sign) to the centimetre: x ahead, y up, z right here. One is the APK's own: its airport
+     * trains are the far models, whose windscreen leans 18.1° and not 21.4° (the mean of the glass itself, taken apart
+     * from this code).
      */
     @Test
     fun theyAreWhereIosPutsThem() {
-        class Told(val name: String, val place: Place, val width: Float, val x: Float, val y: Float, val z: Float, val lean: Double)
+        class Told(val name: String, val place: Place, val width: Float, val height: Float, val x: Float, val y: Float, val z: Float, val lean: Double)
         val told = listOf("tymetro_2000", "tymetro_1000").flatMap {
             listOf(
-                Told("${it}_cab", Place.FRONT, 1.40f, 9.76f, 3.32f, 0f, 18.1),
-                Told("${it}_cab", Place.LEFT, 0.90f, 1.54f, 2.70f, -1.52f, 0.0), Told("${it}_cab", Place.RIGHT, 0.90f, 1.54f, 2.70f, 1.52f, 0.0),
-                Told("${it}_mid", Place.LEFT, 0.90f, 1.54f, 2.70f, -1.52f, 0.0), Told("${it}_mid", Place.RIGHT, 0.90f, 1.54f, 2.70f, 1.52f, 0.0),
+                Told("${it}_cab", Place.FRONT, 1.40f, 0.22f, 9.76f, 3.315f, 0f, 18.1),
+                Told("${it}_cab", Place.LEFT, 0.90f, 0.18f, 1.54f, 2.98f, -1.521f, 0.0), Told("${it}_cab", Place.RIGHT, 0.90f, 0.18f, 1.54f, 2.98f, 1.521f, 0.0),
+                Told("${it}_mid", Place.LEFT, 0.90f, 0.18f, 1.54f, 2.98f, -1.521f, 0.0), Told("${it}_mid", Place.RIGHT, 0.90f, 0.18f, 1.54f, 2.98f, 1.521f, 0.0),
             )
         } + listOf(
-            Told("emu3000_cab", Place.FRONT, 0.86f, 9.04f, 3.32f, 0f, 45.6),
-            Told("emu3000_cab", Place.LEFT, 0.90f, 4.10f, 2.53f, -1.39f, 0.0), Told("emu3000_cab", Place.RIGHT, 0.90f, 4.10f, 2.53f, 1.39f, 0.0),
+            Told("emu3000_cab", Place.LEFT, 0.76f, 0.167f, 2.65f, 2.966f, -1.386f, 0.0), Told("emu3000_cab", Place.RIGHT, 0.76f, 0.167f, 2.65f, 2.966f, 1.386f, 0.0),
+            Told("emu3000_mid", Place.LEFT, 0.76f, 0.167f, -6.65f, 2.966f, -1.386f, 0.0), Told("emu3000_mid", Place.RIGHT, 0.76f, 0.167f, -6.65f, 2.966f, 1.386f, 0.0),
         )
         for (one in told) {
             val sign = signs.getValue(one.name).first { it.place == one.place }
             val what = "${one.name} ${one.place}: $sign"
             assertEquals(what, one.width, sign.width, 0.03f)
+            assertEquals(what, one.height, sign.height, 0.02f)
             assertEquals(what, one.x, sign.centre.x, 0.05f)
             assertEquals(what, one.y, sign.centre.y, 0.05f)
             assertEquals(what, one.z, sign.centre.z, 0.03f)
@@ -131,7 +136,7 @@ class TrainBoardAnchorsTest {
     @Test
     fun aSignCoversNoLamp() {
         for ((name, found) in signs) {
-            if (!name.endsWith("_cab")) continue
+            if (!name.endsWith("_cab") || !TrainBoardAnchors.hasFront(name)) continue
             val sign = found.first { it.place == Place.FRONT }
             val mesh = meshes.getValue(name)
             val vertices = mesh.vertices.slice().order(ByteOrder.nativeOrder())
@@ -183,6 +188,75 @@ class TrainBoardAnchorsTest {
         }
     }
 
+    /**
+     * Decision 2387: no side sign lies over a passenger window, not by a centimetre. Worked out here by itself, in
+     * Double: what of each window's triangles is inside a sign, looked at straight on, has no area.
+     */
+    @Test
+    fun aSideSignCoversNoPassengerWindow() {
+        var near = 0
+        for ((name, found) in signs) for (sign in found) {
+            if (sign.place == Place.FRONT) continue
+            val out = if (sign.place == Place.LEFT) 1 else -1
+            // The sign in iOS's axes, as the windows are: x ahead, y left, z up.
+            fun ios(p: Point) = Point(p.x, -p.z, p.y)
+            val centre = ios(sign.centre)
+            val right = ios(sign.right)
+            val up = ios(sign.up)
+            val w = sign.width / 2.0
+            val h = sign.height / 2.0
+            for (corners in TrainBoardAnchors.passengerWindows(meshes.getValue(name), out)) {
+                var part = corners.map { p -> p.minus(centre).let { doubleArrayOf(it.dot(right).toDouble(), it.dot(up).toDouble()) } }
+                if (part.none { it[0] < w } || part.none { it[0] > -w } || part.none { it[1] < h } || part.none { it[1] > -h }) continue
+                near += 1
+                for (cut in listOf<(DoubleArray) -> Double>({ w - it[0] }, { it[0] + w }, { h - it[1] }, { it[1] + h })) {
+                    val kept = ArrayList<DoubleArray>()
+                    for ((index, a) in part.withIndex()) {
+                        val b = part[(index + 1) % part.size]
+                        val here = cut(a)
+                        val there = cut(b)
+                        if (here >= 0) kept += a
+                        if ((here >= 0) != (there >= 0)) kept += (here / (here - there)).let { t -> doubleArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) }
+                    }
+                    part = kept
+                    if (part.isEmpty()) break
+                }
+                var area = 0.0
+                for ((index, a) in part.withIndex()) part[(index + 1) % part.size].let { b -> area += a[0] * b[1] - b[0] * a[1] }
+                assertTrue("$name ${sign.place}: over a window by ${abs(area) / 2} m²", abs(area) / 2 <= 1e-6)
+            }
+        }
+        println("Decision 2387: $near window triangles near a side sign, none under one")
+    }
+
+    /** Decision 2387: which trains have no sign in front and which show every colour is iOS's, by its own source. */
+    @Test
+    fun theRulesAreWhatIosSays() {
+        val source = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DTrainBoardAnchors.swift").readText()
+        fun list(name: String): Set<String> {
+            val body = Regex("""static let $name = \[([^\]]*)\]""").find(source)!!.groupValues[1]
+            return Regex(""""(\w+)"""").findAll(body).map { it.groupValues[1] }.toSet()
+        }
+        assertEquals(list("noFront") + list("hauled") + setOf("finlandIntercity", "finlandIntercitySr3"), TrainBoardAnchors.NO_FRONT)
+        assertEquals(list("fullColour"), TrainBoardAnchors.FULL_COLOUR)
+        for (key in TrainBoardAnchors.FULL_COLOUR) {
+            assertTrue(key, TrainBoardAnchors.isFullColour("set-$key-head") && TrainBoardAnchors.isFullColour("set-${key}Far-tail"))
+        }
+        assertTrue(TrainBoardAnchors.isFullColour("emu3000_cab") && TrainBoardAnchors.isFullColour("emu3000_mid"))
+        assertFalse(TrainBoardAnchors.isFullColour("tymetro_2000_cab") || TrainBoardAnchors.isFullColour("set-taroko-head") || TrainBoardAnchors.isFullColour("x"))
+        // The APK's EMU3000 is drawn with white letters, its airport trains with amber.
+        for ((name, found) in signs) for (sign in found) assertEquals(name, name.startsWith("emu3000"), sign.isFullColour)
+        assertEquals(0xFFF6E8, TrainBoardMesh.WHITE)
+        assertTrue(Regex("""static let boardWhite = Map3DColor\.rgb\(0xFFF6E8\)""").containsMatchIn(
+            StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DTrainBoards.swift").readText(),
+        ))
+        // White box and white letters carry `0xFFF6E8` (RGB in vertex bytes 20..22).
+        for (mesh in listOf(TrainBoardMesh.box(TrainBoardMesh.WHITE), TrainBoardMesh.letters(TrainBoardGlyphFileTest.glyphs.layout("左營"), TrainBoardMesh.WHITE))) {
+            val vertices = mesh.vertices.slice().order(ByteOrder.nativeOrder())
+            assertEquals(mesh.name, listOf(0xFF, 0xF6, 0xE8), (20..22).map { vertices.get(it).toInt() and 0xFF })
+        }
+    }
+
     @Test
     fun aSignsMatrixKeepsItsHand() {
         val sign = signs.getValue("emu3000_cab").first()
@@ -206,7 +280,10 @@ class TrainBoardAnchorsTest {
         val cab = meshes.getValue("tymetro_2000_cab")
         assertEquals("no doors known", listOf(Place.FRONT), TrainBoardAnchors.of(cab, isCab = true, doors = emptyList()).map { it.place })
         assertEquals(emptyList<TrainBoardSign>(), TrainBoardAnchors.of(cab, isCab = false, doors = emptyList()))
-        for (name in listOf("set-highSpeed-head", "set-STEAMFar-single", "set-finlandIntercityFar-head")) assertFalse(name, TrainBoardAnchors.hasFront(name))
-        for (name in listOf("emu3000_cab", "set-emu3000Far-head", "set-taoyuanAirport2000-head")) assertTrue(name, TrainBoardAnchors.hasFront(name))
+        for (name in listOf("set-highSpeed-head", "set-STEAMFar-single", "set-finlandIntercityFar-head", "emu3000_cab", "set-emu3000Far-head", "set-taroko-head", "set-n700s-head")) {
+            assertFalse(name, TrainBoardAnchors.hasFront(name))
+        }
+        for (name in listOf("tymetro_2000_cab", "set-emu900Far-head", "set-taoyuanAirport2000-head")) assertTrue(name, TrainBoardAnchors.hasFront(name))
+        assertEquals("the EMU3000's cab, as iOS's", listOf(Place.LEFT, Place.RIGHT), signs.getValue("emu3000_cab").map { it.place })
     }
 }

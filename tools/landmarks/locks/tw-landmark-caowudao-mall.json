@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-caowudao-mall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-caowudao-mall" : {
+      "hash" : "cd9337ce2b37685d",
+      "triangles" : 3376
+    },
+    "tw-landmark-caowudao-mall-far" : {
+      "hash" : "ed034c0e8284543a",
+      "triangles" : 1414
+    }
+  }
+}
