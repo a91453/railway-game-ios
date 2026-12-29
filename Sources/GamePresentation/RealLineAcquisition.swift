@@ -602,7 +602,8 @@ public struct RealBranchLine: Hashable, Sendable {
             guard end else {
                 return switch name {
                 case "台中": thsrTaichungLoops
-                case "苗栗": thsrMiaoliLoops
+                case "苗栗": HighSpeedStationTracks.miaoli.loops
+                case "彰化": HighSpeedStationTracks.changhua.loops
                 default: nil
                 }
             }
@@ -866,11 +867,6 @@ public struct RealBranchLine: Hashable, Sendable {
         let inner = RealWorldDemo.groundLoopOffset, outer = inner + RealLineAcquisition.islandSpacing
         return [(inner, 1, false), (-inner, 1, true), (outer, 2, false), (-outer, 2, true)]
     }()
-
-    /// Decision 2290: Miaoli's, a side platform outside each of two loops,
-    /// as the stations of four tracks are laid, each loop as far out as the
-    /// real one (``HighSpeedMiaoliTracks/loopOffset``).
-    static let thsrMiaoliLoops: [(Double, Int, Bool)] = [(HighSpeedMiaoliTracks.loopOffset, 1, false), (-HighSpeedMiaoliTracks.loopOffset, 1, true)]
 
     /// THSR-NANGANG-ISLANDS (decision 993 §11, 2026-11-29): Nangang, under
     /// the ground, three islands and six tracks as the railway's own plan
@@ -3517,9 +3513,9 @@ extension RealLineLaying {
             line.endsAtItsPlatforms(name) || (sanyoAfterTokaido && name == "新大阪") || throats.values.contains { $0.stop == name && $0.scissorsTail == RealLineTerminalThroat.Tail.none }
         }
         var traced = WorldPath(way).smoothed()
-        // Decision 2290: Miaoli's tracks where the real ones are.
+        // Decisions 2290 and 2377: along Miaoli's, Changhua's and Chiayi's platforms.
         if line.id == RealBranchLine.taiwanHighSpeedRail {
-            traced = HighSpeedMiaoliTracks.aligned(traced, frame: frame, track: HighSpeedMiaoliTracks.boughtTrack)
+            for station in HighSpeedStationTracks.all { traced = station.aligned(traced, frame: frame) }
         }
         guard traced.length > 2 * RealLineAcquisition.runOn else {
             return refused("The real line's track could not be followed here.", "這裡沒辦法沿著真實鐵路鋪軌。")

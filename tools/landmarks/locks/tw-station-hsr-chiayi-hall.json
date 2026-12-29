@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-chiayi-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-chiayi-hall" : {
+      "hash" : "4b807c1a4130c1b0",
+      "triangles" : 4356
+    },
+    "tw-station-hsr-chiayi-hall-far" : {
+      "hash" : "20b736013d414c9f",
+      "triangles" : 1816
+    }
+  }
+}

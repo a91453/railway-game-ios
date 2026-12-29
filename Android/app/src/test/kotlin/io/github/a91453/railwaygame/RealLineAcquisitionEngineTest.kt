@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("230b77b9ed41bfd9bd1b26fe2ad2d81643c5b223ae9980fd2123389f249a2175", sha(source.readBytes()))
+        assertEquals("80538bceecf8c130ee5711d67228bb97e89eeb201931c924db7d4b77a14d1fc2", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -339,14 +339,23 @@ class RealLineAcquisitionEngineTest {
      * Decision 2224: the main track, one loop 5 m west and four 11, 17, 23 and 29 m east. The Nippo
      * Line runs south, so its right is west; world y grows southward.
      */
-    /** Decision 2290: Miaoli's loops as far out as the real ones, as Swift's `thsrMiaoliLoops`. */
+    /** Decision 2290: Miaoli's loops as far out as the real ones, as Swift's `HighSpeedStationTracks.miaoli`. */
     @Test
     fun `Miaoli's two loops stand where the real ones do`() {
         val loops = requireNotNull(Engine.realLoops("thsr_sched", "THSR", "苗栗", false))
         assertEquals(listOf(6.5, -6.5), loops.map { it.offset / Engine.METRE })
         assertEquals(listOf(1, 1), loops.map { it.level })
         assertEquals(listOf(false, true), loops.map { it.second })
-        assertNull(Engine.realLoops("thsr_sched", "THSR", "彰化", false))
+        assertNull(Engine.realLoops("thsr_sched", "THSR", "雲林", false))
+    }
+
+    /** Decision 2377: Changhua's, whose two main tracks are not midway between its platforms. */
+    @Test
+    fun `Changhua's two loops stand where the real ones do`() {
+        val loops = requireNotNull(Engine.realLoops("thsr_sched", "THSR", "彰化", false))
+        assertEquals(listOf(8.0, -5.0), loops.map { it.offset / Engine.METRE })
+        assertEquals(listOf(1, 1), loops.map { it.level })
+        assertEquals(listOf(false, true), loops.map { it.second })
     }
 
     @Test fun nobeokaStandsItsLoopsAsTheRealStation() {

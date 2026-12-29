@@ -84,6 +84,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-tainan", "tw-station-shalun",
             // Decision 2290: high-speed Miaoli (Map3DMiaoliHSRStationTests).
             "tw-station-hsr-miaoli",
+            // Decision 2377: high-speed Changhua, Yunlin and Chiayi (Map3DDecision2377StationsTests).
+            "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
             // Decision 2293: TRA Taichung's elevated station (Map3DTaichungTRAStationTests).
             "tw-station-tra-taichung",
         ])
@@ -122,6 +124,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "jp-station-yufuin", "tw-station-hsr-taoyuan",
                         "tw-station-a18-taoyuan-hsr", "fi-station-kemijarvi",
                         "tw-station-hsr-miaoli",
+                        "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
                         "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
                         "tw-station-tra-wuri", "tw-station-tmrt-wuri",
                         "tw-station-tmrt-beitun-main",
@@ -279,6 +282,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",
             "tw-station-hsr-miaoli",
+            "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
             "tw-station-tra-taichung",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {

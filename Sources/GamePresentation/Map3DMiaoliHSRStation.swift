@@ -13,7 +13,7 @@ import Map3DMeshData
 /// 4.1 m under the street.
 ///
 /// The real rails are 12.4 m over the street (decision 2254). The line is
-/// laid over the real tracks here (``HighSpeedMiaoliTracks``).
+/// laid over the real tracks here (``HighSpeedStationTracks``).
 enum Map3DMiaoliHSRStation {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-station-hsr-miaoli", map: "taiwan",
