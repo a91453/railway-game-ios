@@ -427,6 +427,8 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// light rail's two moved with decision 1845: both main tracks run to
     /// the platforms at Kanding and at Fisherman's Wharf (Fisherman's Wharf
     /// restored its two overnight loops on level 2 in decision 1897).
+    /// Decision 2409 moved `ntdlrt:V`'s Hongshulin real platform from the
+    /// Red Line MRT platform back to the light-rail platform.
     func testTaiwansSharedStationsAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "NEIWAN", side: 1 << 21, heights: true),
@@ -438,7 +440,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true),
             [
-                ("ntdlrt:V", "eaa9e7f8d2914a08"),
+                ("ntdlrt:V", "55921c1db3c1afd7"),
                 ("ntdlrt:VB", "fb35a0b8f471a413"),
             ]
         )
@@ -448,14 +450,15 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// Airport Express first: the lanes held to an island.
     /// The Tung Chung Line bought first is as laid since decision 1846,
     /// merged beside this one, which lowered its depot's leads at Siu Ho
-    /// Wan by half a metre.
+    /// Wan by half a metre. Decision 2409 moved Sunny Bay's `hkmtr:DRL`
+    /// real platform from the Tung Chung Line to platform 3.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
                 ("hkmtr:TCL", "d46db7c7b6e2ab11"),
                 ("hkmtr:AEL", "269ce57650b2733"),
-                ("hkmtr:DRL", "d52ca00048114b81"),
+                ("hkmtr:DRL", "668af68cfadf7284"),
             ]
         )
         try laidAsBefore(
@@ -463,7 +466,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
             [
                 ("hkmtr:AEL", "d4922c8798d92e63"),
                 ("hkmtr:TCL", "ad69287e3a9f2c5d"),
-                ("hkmtr:DRL", "9fb545ea8073dafb"),
+                ("hkmtr:DRL", "da239c388b36d0e3"),
             ]
         )
     }
