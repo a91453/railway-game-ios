@@ -15,7 +15,7 @@
 // another maker (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kyoto-2026-12/revision-2`, lessons
 // in `docs/studio/lessons/jp-station-kyoto.md` there). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``): the
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre`: the
 // studio built it on east, north and up round (34.9854853, 135.7585846),
 // its Shinkansen rails 11.50 m over its foot; `--centre` moved its
 // footprint's middle 3.36 m east and 10.45 m south of that.
@@ -55,7 +55,7 @@ enum Map3DKyotoStation {
         latitude: 34.9853914, longitude: 135.7586214,
         palette: palette,
         glass: [12, 13],
-        encoded: encoded,
+        source: .packed(Map3DKyotoStationMesh.self),
         // Its Shinkansen platforms 11 to 14 stand 11.50 m up; the JR
         // Kyoto Line's on the ground stay the game's (it builds 0 and 2
         // to 10, not the San'in Line's or Kintetsu's).
@@ -65,8 +65,4 @@ enum Map3DKyotoStation {
         plinth: Map3DPalette.concrete,
         // 509.63 m east–west by 217.43 m north–south, 67.88 m tall.
         size: (509.63, 217.43, 67.88))
-}
-
-extension Map3DKyotoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoStationMesh.encoded }
 }

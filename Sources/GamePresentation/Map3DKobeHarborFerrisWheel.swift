@@ -23,10 +23,6 @@ enum Map3DKobeHarborFerrisWheel {
                   Map3DPalette.crown, Map3DPalette.paved, Map3DPalette.concrete, Map3DPalette.steel,
                   Map3DPalette.water, Map3DPalette.slateRoofTile],
         glass: [9], glowing: [2, 3, 4],
-        encoded: encoded,
+        source: .packed(Map3DKobeHarborFerrisWheelMesh.self),
         size: (24.50, 45.48, 56.80))
-}
-
-extension Map3DKobeHarborFerrisWheel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKobeHarborFerrisWheelMesh.encoded }
 }

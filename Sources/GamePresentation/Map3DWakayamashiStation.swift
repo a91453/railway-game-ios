@@ -9,8 +9,8 @@ import Map3DMeshData
 /// studio on OpenStreetMap's outlines and tracks (ODbL), the Geospatial
 /// Information Authority of Japan's heights and photographs, its signs plain
 /// panels with no lettering, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`
-/// (``encoded``): its feet reach 3 m under the plaza before it.
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`:
+/// its feet reach 3 m under the plaza before it.
 enum Map3DWakayamashiStation {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-station-wakayamashi", map: "kansai",
@@ -29,7 +29,7 @@ enum Map3DWakayamashiStation {
                   Map3DPalette.trunk],
         // paneSky: upright panes only.
         glass: [6],
-        encoded: encoded,
+        source: .packed(Map3DWakayamashiStationMesh.self),
         // On its plaza, not set on the rails, and not moved off its survey.
         // The game lays five tracks 6 m apart where the real Main Line has
         // three round one platform: that platform makes way for them and
@@ -41,8 +41,4 @@ enum Map3DWakayamashiStation {
         // 475642327), which it does not stand on.
         keeps: [(east: -44.0, north: -77.6)],
         size: (219.95, 156.42, 52.60))
-}
-
-extension Map3DWakayamashiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWakayamashiStationMesh.encoded }
 }

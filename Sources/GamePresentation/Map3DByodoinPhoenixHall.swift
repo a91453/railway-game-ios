@@ -38,10 +38,6 @@ enum Map3DByodoinPhoenixHall {
                   Map3DPalette.paved, Map3DPalette.patinaGreen, Map3DPalette.slatGold, Map3DPalette.terrazzo,
                   Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.shutterGrey, Map3DPalette.arcade],
         floodlit: [0, 6],
-        encoded: encoded,
+        source: .packed(Map3DByodoinPhoenixHallMesh.self),
         size: (47.09, 64.65, 17.06))
-}
-
-extension Map3DByodoinPhoenixHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DByodoinPhoenixHallMesh.encoded }
 }

@@ -26,7 +26,7 @@ enum Map3DTodaijiDaibutsuden {
                   Map3DPalette.signBracket, Map3DPalette.paved, Map3DPalette.ballast, Map3DPalette.signBracket, Map3DPalette.signBracket,
                   Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.steel, Map3DPalette.ballast, Map3DPalette.embankment],
         floodlit: [2, 4, 6],
-        encoded: encoded,
+        source: .packed(Map3DTodaijiDaibutsudenMesh.self),
         // The cloisters that come up to it on either side (ways 591639944
         // and 591639942): their outlines' middles are beside its approach.
         keeps: [(-75, -42.8), (72, -42.8)],
@@ -42,8 +42,4 @@ enum Map3DTodaijiDaibutsuden {
         // The approach, between its hedges.
         .init([(-7.70, -49.80, 1.72), (7.70, -49.80, 1.72), (7.70, -19.22, 1.72), (-7.70, -19.22, 1.72)], open: [0, 1, 3]),
     ]
-}
-
-extension Map3DTodaijiDaibutsuden {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTodaijiDaibutsudenMesh.encoded }
 }

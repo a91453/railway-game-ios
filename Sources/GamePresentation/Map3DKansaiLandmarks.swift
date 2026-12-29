@@ -8,7 +8,7 @@
 // another maker; lessons in `docs/studio/lessons/kansai-landmarks-*.md`
 // there) and written by `tools/landmarks/glb_to_swift.py --centre`, each
 // turned to its OpenStreetMap outline and raised by the depth its studio
-// built below its ground (``encoded``). Every colour is an existing
+// built below its ground. Every colour is an existing
 // ``Map3DPalette`` slot, as the studio's README lists them; no lettering,
 // sign or company mark is drawn. Kiyomizu-dera's was replaced by the whole
 // temple (decision 2069).
@@ -49,7 +49,7 @@ enum Map3DOsakaCastleKeep {
         sink: 4.0,
         palette: palette,
         floodlit: [2, 6],
-        encoded: encoded,
+        source: .packed(Map3DOsakaCastleKeepMesh.self),
         // 37.40 m by 41.50 m turned 5.3°; 52.7 m to the ridge's
         // shachihoko over the 4 m below ground.
         size: (40.71, 44.78, 56.70))
@@ -83,7 +83,7 @@ enum Map3DOsakaTsutenkaku {
         sink: 1.5,
         palette: palette,
         glass: [5], floodlit: [1], glowing: [6, 7],
-        encoded: encoded,
+        source: .packed(Map3DOsakaTsutenkakuMesh.self),
         // 25.6 m by 25.5 m turned 15.6°; 108 m to the rod's tip.
         size: (31.52, 31.44, 109.50))
 }
@@ -116,7 +116,7 @@ enum Map3DKyotoTower {
         sink: 1.5,
         palette: palette,
         glass: [4], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DKyotoTowerMesh.self),
         size: (53.00, 44.00, 132.50))
 }
 
@@ -177,7 +177,7 @@ enum Map3DKyotoKiyomizuDera {
         sink: 17.12,
         palette: palette,
         floodlit: [3, 9, 10, 11],
-        encoded: encoded,
+        source: .packed(Map3DKyotoKiyomizuDeraMesh.self),
         // The wisteria trellis west of Tamura Hall, Jishu Shrine's worship hall
         // behind the main hall, the west-facing Jizo and the hundred Jizo by
         // Shaka-do.
@@ -332,7 +332,7 @@ enum Map3DKyotoFushimiInari {
         sink: 15.26,
         palette: palette,
         floodlit: [0, 14],
-        encoded: encoded,
+        source: .packed(Map3DKyotoFushimiInariMesh.self),
         // A hall of the shrine beside the landing of the steps (way 301527733).
         keeps: [(57.3, 36.8)],
         size: (412.04, 100.53, 38.40),
@@ -461,7 +461,7 @@ enum Map3DKobePortTower {
         sink: 1.5,
         palette: palette,
         glass: [2], floodlit: [5],
-        encoded: encoded,
+        source: .packed(Map3DKobePortTowerMesh.self),
         size: (26.10, 26.10, 109.50))
 }
 
@@ -485,7 +485,7 @@ enum Map3DKyotoTogetsukyo {
         deck: 5.3,
         palette: palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DKyotoTogetsukyoMesh.self),
         size: (27.18, 154.46, 7.25))
 }
 
@@ -512,38 +512,6 @@ enum Map3DKyotoTojiPagoda {
         sink: 0.50,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DKyotoTojiPagodaMesh.self),
         size: (20.40, 20.40, 55.50))
-}
-
-extension Map3DOsakaCastleKeep {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaCastleKeepMesh.encoded }
-}
-
-extension Map3DOsakaTsutenkaku {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaTsutenkakuMesh.encoded }
-}
-
-extension Map3DKyotoTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTowerMesh.encoded }
-}
-
-extension Map3DKyotoKiyomizuDera {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoKiyomizuDeraMesh.encoded }
-}
-
-extension Map3DKyotoFushimiInari {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoFushimiInariMesh.encoded }
-}
-
-extension Map3DKobePortTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKobePortTowerMesh.encoded }
-}
-
-extension Map3DKyotoTogetsukyo {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTogetsukyoMesh.encoded }
-}
-
-extension Map3DKyotoTojiPagoda {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoTojiPagodaMesh.encoded }
 }

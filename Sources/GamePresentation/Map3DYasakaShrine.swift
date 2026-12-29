@@ -25,7 +25,7 @@ enum Map3DYasakaShrine {
                   Map3DPalette.paved, Map3DPalette.plaza, Map3DPalette.terrazzo, Map3DPalette.limestoneWarm,
                   Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.slatGold],
         floodlit: [0, 20],
-        encoded: encoded,
+        source: .packed(Map3DYasakaShrineMesh.self),
         // Four neighbours the precinct bends round, 0.6 m from it at the nearest
         // (ways 328903225, 466400446, 466400427 and 466400419).
         keeps: [(30, -47), (56.2, -43.7), (-76, -19), (-87, -10)],
@@ -60,8 +60,4 @@ enum Map3DYasakaShrine {
         // The south approach.
         .init([(11.44, -43.56, 11.70), (9.08, -72.86, 11.70), (13.66, -73.23, 11.70), (16.02, -43.92, 11.70)]),
     ]
-}
-
-extension Map3DYasakaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYasakaShrineMesh.encoded }
 }

@@ -16,8 +16,6 @@ enum Map3DOsakaUmedaSky {
         Map3DPalette.stone,             // plinthStone
     ]
 
-    static var encoded: [String: String] { Map3DOsakaUmedaSkyMesh.encoded }
-
     static let registration = Map3DLandmarkRegistration(
         id: "kansai-umeda-sky", map: "kansai",
         // OSM relation 3389505, long axis 93.7° from north (--turn -3.7).
@@ -30,6 +28,6 @@ enum Map3DOsakaUmedaSky {
         // Decision 1447: curtainGlass and upperGlass, the towers' walls,
         // drawn with mullions and floors and lit bay by bay at night.
         glass: [0, 1],
-        encoded: encoded,
+        source: .packed(Map3DOsakaUmedaSkyMesh.self),
         size: (112.30, 61.86, 174.50))
 }

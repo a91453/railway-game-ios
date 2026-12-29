@@ -44,7 +44,7 @@ enum Map3DIwashimizuHachimangu {
             Map3DPalette.trunk,
         ],
         floodlit: [13, 17],
-        encoded: encoded,
+        source: .packed(Map3DIwashimizuHachimanguMesh.self),
         size: (103.76, 300.73, 32.20),
         terraces: courts + slopes)
 
@@ -176,8 +176,4 @@ enum Map3DIwashimizuHachimangu {
             Map3DLandmarkTerrace(bankTriangles[at..<(at + 3)].map { (bank[$0 * 3], bank[$0 * 3 + 1], bank[$0 * 3 + 2]) }, surface: at / 3 < bare ? .gravel : .bank)
         }
     }
-}
-
-extension Map3DIwashimizuHachimangu {
-    static var encoded: [String: String] { Map3DMeshData.Map3DIwashimizuHachimanguMesh.encoded }
 }

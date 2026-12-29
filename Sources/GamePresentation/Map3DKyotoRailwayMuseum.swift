@@ -33,7 +33,7 @@ enum Map3DKyotoRailwayMuseum {
         glass: [7],
         // Lit at night (decision 2242): the entrance's white walls.
         floodlit: [0],
-        encoded: Map3DKyotoRailwayMuseumMesh.encoded,
+        source: .packed(Map3DKyotoRailwayMuseumMesh.self),
         // The old Nijo Station (way 191034998) and the shed and the hut east
         // of the hall (ways 555314120 and 561753200).
         keeps: [(92.98, 74.11), (-4.42, -41.69), (59.18, 77.61)],

@@ -63,7 +63,7 @@ enum Map3DNijoCastle {
         // the two turrets with the short walls beside them, and the gilt of
         // the Karamon's and the carriage porch's gables. The palace is dark.
         floodlit: [14, 15],
-        encoded: Map3DNijoCastleMesh.encoded,
+        source: .packed(Map3DNijoCastleMesh.self),
         // Four sheds inside the eastern bank the model leaves out.
         keeps: [(234.5, 114.7), (233.8, 94.7), (234.1, 80.7), (221.6, -150.7)],
         size: (512.46, 386.93, 28.34),

@@ -24,7 +24,7 @@ enum Map3DHepFiveFerrisWheel {
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.terrazzo, Map3DPalette.trunk, Map3DPalette.concrete,
                   Map3DPalette.portal, Map3DPalette.signBracket, Map3DPalette.paneSky],
         glass: [10, 11], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DHepFiveFerrisWheelMesh.self),
         // The building close by its south side, 2.8 m off (way 162157816).
         keeps: [(30.7, -23.6)],
         // Its long north wall runs along the Osaka Loop Line's viaduct, 27°
@@ -35,8 +35,4 @@ enum Map3DHepFiveFerrisWheel {
         // way to any track within 1.9 m of it, more than half a train.
         body: [(-44.45, -60.54), (74.55, 0.74), (51.37, 45.76), (-67.63, -15.53)],
         size: (114.95, 83.98, 108.00))
-}
-
-extension Map3DHepFiveFerrisWheel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHepFiveFerrisWheelMesh.encoded }
 }

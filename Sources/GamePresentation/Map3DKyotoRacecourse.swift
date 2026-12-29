@@ -25,7 +25,7 @@ enum Map3DKyotoRacecourse {
                   Map3DPalette.cityRoof, Map3DPalette.concrete, Map3DPalette.steel, Map3DPalette.patinaGreen,
                   Map3DPalette.rail, Map3DPalette.embankment, Map3DPalette.redBrick, Map3DPalette.roof],
         glass: [7],
-        encoded: encoded,
+        source: .packed(Map3DKyotoRacecourseMesh.self),
         // Turned with the Keihan Main Line, which passes 40 m from the round
         // hall and crosses the corner of the box north and east.
         body: [(-130.13, -145.31), (220.23, -7.30), (144.92, 183.88), (-205.45, 45.87)],
@@ -39,8 +39,4 @@ enum Map3DKyotoRacecourse {
         [(45.9, 80.7), (64.3, 100.3), (45.3, 126.1), (32.7, 126.8), (17.2, 121.3), (-24.8, 91.2), (-31.4, 83.5),
          (-36.1, 74.7), (-35.5, 65.3), (-32.7, 56.6), (-24.8, 50.3), (-15.6, 46.1), (-5.4, 47.2), (4.0, 50.8)].map { ($0.0, $0.1, 2.65) },
         open: Set(0..<14))
-}
-
-extension Map3DKyotoRacecourse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyotoRacecourseMesh.encoded }
 }

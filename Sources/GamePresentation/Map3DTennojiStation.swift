@@ -11,8 +11,8 @@
 // reviewed by another maker twice (the private assets repository's
 // `game-art-previews/docs/art/jp-station-tennoji-2026-12/revision-2`,
 // lessons in `docs/studio/lessons/jp-station-tennoji.md` there). Written
-// here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-// (``encoded``): the studio built it on east, north and up round
+// here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`:
+// the studio built it on east, north and up round
 // (34.64684, 135.51425), the cutting's rails on its foot and the Hanwa
 // Line's 5.00 m over it; `--centre` moved its footprint's middle
 // 90.06 m east and 24.27 m north of that.
@@ -57,7 +57,7 @@ enum Map3DTennojiStation {
         latitude: 34.6470580, longitude: 135.5152334,
         palette: palette,
         glass: [16, 17],
-        encoded: encoded,
+        source: .packed(Map3DTennojiStationMesh.self),
         // Its Hanwa Line rails (5.00 m) on the drawn ones where the game
         // lays them that high, the cutting's platforms (1.10 m) kept as
         // they are; its Hanwa platforms are its own, a station of the
@@ -68,8 +68,4 @@ enum Map3DTennojiStation {
         plinth: Map3DPalette.concrete,
         // 332.26 m east–west by 180.13 m north–south, 70.50 m tall.
         size: (332.26, 180.13, 70.50))
-}
-
-extension Map3DTennojiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTennojiStationMesh.encoded }
 }

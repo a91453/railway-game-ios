@@ -39,7 +39,7 @@ enum Map3DNagaiStadium {
         // Lit at night (decision 2242): its fins and the underside of its
         // eave. Its seats' blue (13) is no glass, and its screens stay dark.
         floodlit: [3],
-        encoded: Map3DNagaiStadiumMesh.encoded,
+        source: .packed(Map3DNagaiStadiumMesh.self),
         body: outline.map { ($0.east, $0.north) },
         size: (219.28, 283.28, 47.00),
         clearsProps: true)

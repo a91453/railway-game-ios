@@ -31,7 +31,7 @@ enum Map3DNishinomiyaShrine {
                   Map3DPalette.terrazzo, Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.water],
         // paneSky: the assembly hall's windows.
         glass: [6], floodlit: [9, 11, 15, 16],
-        encoded: encoded,
+        source: .packed(Map3DNishinomiyaShrineMesh.self),
         // The shrine's own buildings (OpenStreetMap ways) that its far
         // model, which clears the ground, leaves out or stands beside:
         // 521259168, 581411845, 521269803, 521269801, 390762304, 521269761,
@@ -41,8 +41,4 @@ enum Map3DNishinomiyaShrine {
         // The house 4.5 m east of the assembly hall is not the shrine's.
         keeps: [(74.8, 57.0)],
         size: (192.49, 205.13, 14.40))
-}
-
-extension Map3DNishinomiyaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNishinomiyaShrineMesh.encoded }
 }
