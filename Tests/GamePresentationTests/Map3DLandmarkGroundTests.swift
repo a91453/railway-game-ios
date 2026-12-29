@@ -71,6 +71,16 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // and none of it is over its floors
         // (`Map3DDecision2300LandmarksTests`).
         "jp-landmark-nagai-stadium",
+        // Decision 2394, four on slopes (`sink` 3 m, Ginkaku-ji's 7 m),
+        // measured here before their ground is laid at its surveyed corners
+        // and against the ground at their middle, not their floor
+        // (`baseHeight`): the railway museum at Mojiko and Heian Shrine, one
+        // level each on ground that climbs 2 to 3 m; Ginkaku-ji before the
+        // mountain is off its garden; and the aqueduct at Nanzen-ji, whose
+        // eastern end is in the hill as the real one's is. As the map draws
+        // it the ground is over none of their paving or floors
+        // (`Map3DDecision2394LandmarksTests`).
+        "jp-landmark-kyushu-railway-history-museum", "jp-landmark-heian-shrine", "jp-landmark-ginkakuji", "jp-landmark-nanzenji-aqueduct",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over

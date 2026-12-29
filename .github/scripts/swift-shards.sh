@@ -1632,6 +1632,7 @@ CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:45 HongKongHarbourFerryTests:126
   Map3DDecision2385StationsTests:220 Map3DSongzhuStationsTests:119 Map3DDaqingStationsTests:104 Map3DDecision2321LandmarksTests:84
   Map3DDecision2328LandmarksTests:69 Map3DStreetRegionalTrafficTests:68 Map3DLevel1Batch4LandmarksTests:59
   Map3DDecision2317LandmarksTests:56 Map3DDecision2332LandmarksTests:51 Map3DRoadExpansionJointsTests:27
+  Map3DDecision2394LandmarksTests:60
   Map3DGarbageTruckTests:1 Map3DGreenCommuterTests:19 Map3DJapanCarsTests:19 Map3DFiveSectionLRTTests:18
   Map3DCameraGuardTests:11 Map3DSimplifiedCacheTests:10 Map3DBicycleTests:9 Map3DModelPackLockTests:6
   Map3DTrainAutoSmoothTests:3 Map3DTrainRunningGearTests:3 DistrictStationPassportJournalTests:2 Map3DEMU900Tests:2

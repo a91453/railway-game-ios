@@ -422,5 +422,11 @@ extension Map3DLandmarkRegistry {
         Map3DRuisuiTropicMarker.registration,
         Map3DTaichungCityHall.registration,
         Map3DTaichungCityCouncil.registration,
+        Map3DKyushuRailwayMuseum.registration,
+        Map3DKushidaShrine.registration,
+        Map3DKitsukiCastle.registration,
+        Map3DGinkakuji.registration,
+        Map3DHeianShrine.registration,
+        Map3DNanzenjiAqueduct.registration,
     ]
 }

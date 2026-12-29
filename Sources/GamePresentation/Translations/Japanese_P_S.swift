@@ -917,6 +917,7 @@ Sits in a car and looks out of the window.	車内に座って窓の外を眺め�
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
 Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
+Six landmarks in Kyushu and Kyoto now stand as full 3D models: the Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Ginkaku-ji, Heian Shrine and the Nanzen-ji aqueduct.	九州鉄道記念館、櫛田神社、杵築城、京都の銀閣寺と平安神宮、南禅寺水路閣が、境内や敷地ごと3Dモデルになりました。
 Six-line network	6路線の計画
 Sizihwan	西子湾
 Skip	スキップ
