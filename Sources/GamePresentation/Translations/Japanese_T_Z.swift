@@ -153,6 +153,7 @@ Tamsui Old Street	淡水老街
 Tamsui–Bali	淡水〜八里
 Tamsui–Bali ferry	淡水〜八里フェリー
 Tanga Market	旦過市場
+Tanzi Station on Taiwan Railway's Taichung line has its own 3D model with a twin-arched roof, and Taitung Railway Art Village is on the map with its old platforms, turntable and engine shed.	台鉄の潭子駅が、二連アーチの屋根をもつ専用の3Dモデルになりました。台東鉄道芸術村も地図に加わり、昔のホームや転車台、機関庫が見られます。
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
 Taoyuan Airport MRT Type 1000 (commuter)	桃園空港MRT 1000型（普通車）
