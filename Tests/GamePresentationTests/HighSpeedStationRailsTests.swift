@@ -27,13 +27,14 @@ final class HighSpeedStationRailsTests: XCTestCase {
 
     /// Nobody has bought the line: each track of it along the platforms at
     /// the station's height over the ground, and no steeper than its grade
-    /// anywhere round it.
+    /// anywhere round it, before decision 2424 levels those the station
+    /// landmarks stand on (`Map3DStationLevelsTests`).
     func testTheUnboughtTracks() throws {
         let session = try Self.whole(), frame = try XCTUnwrap(RealWorldFrame(world: session.world))
         let tracks = try XCTUnwrap(session.railways?.tracks)
         for station in Heights.stations {
             var builder = try Self.builder(session, station.latitude, station.longitude)
-            let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]))
+            let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]), landmarks: [])
             let segments = try XCTUnwrap(laid.segments[Heights.system]?.values.joined(), station.name)
             var platforms = 0, highest: Float = 0
             for segment in segments where max(hypot(segment.a.x, segment.a.z), hypot(segment.b.x, segment.b.z)) < 650 {
@@ -62,7 +63,7 @@ final class HighSpeedStationRailsTests: XCTestCase {
         // Decisions 2273, 2290 and 2377: the others' are landmarks, set on
         // the rails under them, as high over their foot as their models'.
         let landmarks = ["台南": (Map3DTainanHSRStation.registration, Float(13.7), Float(0.02)),
-                         // On a slope: the rails follow the ground, 6 cm here.
+                         // On a slope: level by its middle (decision 2424).
                          "苗栗": (Map3DMiaoliHSRStation.registration, 16.5, 0.1),
                          "彰化": (Map3DChanghuaHSRStation.registration, 15.1, 0.1),
                          "雲林": (Map3DYunlinHSRStation.registration, 15.3, 0.1),

@@ -95,9 +95,10 @@ final class Map3DSongzhuStationsTests: XCTestCase {
                 let least = feet.map(ground).min()!, covered = floors.map { ground($0) - $0.z }.max()!
                 print("DECISION-2312 beginning \(step) \(landmark.id): feet \(least) m in the ground, the ground \(covered) m over a floor, \(place.share) cut away, rails \(rails)")
                 XCTAssertGreaterThan(least, 0.3, "\(landmark.id) in the air")
-                // Their floors are level and the lines, before they are
-                // bought, are not quite: at some of the 16 up to 0.06%.
-                XCTAssertLessThan(place.share, 0.001, "\(landmark.id) cut away for the trains")
+                // Decision 2424: the lines are level through them; of Taiwan
+                // Railway's, one long face of its deck, 25 cm under the
+                // rails at one end, is all the trains' room reaches (0.20%).
+                XCTAssertLessThan(place.share, 0.0025, "\(landmark.id) cut away for the trains")
             }
             try checkSeam(&builder, snapshot, frame, "beginning \(step)")
         }
