@@ -12,7 +12,7 @@
 // its walls squared to x and y by turning the outline 3.64°, turned back
 // here (its long side 86.3° east of north, its front facing 176.4°) and
 // written by `tools/landmarks/glb_to_swift.py --centre --turn 3.64
-// --raise 2.5` (``encoded``, raised by the 2.5 m its base reaches into the
+// --raise 2.5` (raised by the 2.5 m its base reaches into the
 // ground).
 
 import Map3DMeshData
@@ -47,12 +47,8 @@ enum Map3DMiyazakiKencho {
         sink: 2.5,
         palette: palette,
         glass: [5], floodlit: [2, 3],
-        encoded: encoded,
+        source: .packed(Map3DMiyazakiKenchoMesh.self),
         // 72.8 m by 48.1 m (OSM), the porch and palms reaching 14 m further
         // south; 22.2 m to the tower's pinnacles over the 2.5 m base.
         size: (76.16, 67.10, 24.70))
-}
-
-extension Map3DMiyazakiKencho {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiKenchoMesh.encoded }
 }

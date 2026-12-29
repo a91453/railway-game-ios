@@ -8,7 +8,7 @@
 // #930; lessons in `docs/studio/lessons/nagasaki-landmarks-oura-glover.md`),
 // turned half round (the studio's front, -y, to the north) and written here
 // by `tools/landmarks/glb_to_swift.py --centre --turn 180 --raise 4.2`
-// (``encoded``, raised so the stone base down the hillside is its 0).
+// (raised so the stone base down the hillside is its 0).
 
 import Map3DMeshData
 
@@ -38,11 +38,7 @@ enum Map3DNagasakiOuraChurch {
         sink: 4.2,
         palette: palette,
         glass: [7], floodlit: [1], glowing: [4],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiOuraChurchMesh.self),
         // 22.4 m by 31.8 m, 21.55 m to the belfry's cross over its 4.2 m base.
         size: (22.40, 31.80, 25.75))
-}
-
-extension Map3DNagasakiOuraChurch {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiOuraChurchMesh.encoded }
 }

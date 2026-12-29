@@ -12,7 +12,7 @@
 // OpenStreetMap outlines (ODbL 1.0) and site photographs (the
 // private assets repository's `game-art-previews/docs/art/
 // jp-station-miyazaki-2026-12/revision-1`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (origin
 // 31.916115, 131.431826 shifted -25.09 m east and -65.77 m north in
 // ``RealWorldFrame`` metres). Decision 1227.
 
@@ -51,15 +51,11 @@ enum Map3DMiyazakiStation {
         // `windowPane` faces are strictly vertical (|n.z| = 0.000) and draw
         // as night-lit curtain glazing on the stepped commercial wing.
         glass: [12],
-        encoded: encoded,
+        source: .packed(Map3DMiyazakiStationMesh.self),
         // Decision 1020 & 1200: a fully elevated station whose two built-in
         // island platforms (10.60 m over 9.50 m rails) replace all generic
         // non-tunnel platform slabs (`suppressesPlatforms: .all`).
         station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
         // 134.77 m east–west by 213.95 m north–south, 44.20 m tall.
         size: (134.77, 213.95, 44.20))
-}
-
-extension Map3DMiyazakiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiStationMesh.encoded }
 }

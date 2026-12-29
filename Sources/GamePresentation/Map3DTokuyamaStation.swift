@@ -9,8 +9,8 @@ import Map3DMeshData
 /// outlines and tracks (ODbL), the Geospatial Information Authority of
 /// Japan's heights, Project PLATEAU's city model of Shunan (its floors'
 /// heights) and photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`
-/// (``encoded``): its feet reach 3 m under its lowest ground.
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0 --centre`:
+/// its feet reach 3 m under its lowest ground.
 enum Map3DTokuyamaStation {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-station-tokuyama", map: "fukuoka",
@@ -29,7 +29,7 @@ enum Map3DTokuyamaStation {
                   Map3DPalette.trunk],
         // paneSky: upright panes only.
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DTokuyamaStationMesh.self),
         // The Shinkansen's rails 15.5 m over its lowest ground, on the real
         // tracks: not moved off them, its own platforms kept. The game lays
         // them 3.2 m lower: up to the JR lines' platforms it keeps its
@@ -46,8 +46,4 @@ enum Map3DTokuyamaStation {
             (120.8, -33.6), (114.6, -35.2), (29.5, -126.0),  // 1359243272
         ],
         size: (284.16, 388.43, 31.40))
-}
-
-extension Map3DTokuyamaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTokuyamaStationMesh.encoded }
 }

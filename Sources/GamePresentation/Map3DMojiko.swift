@@ -7,7 +7,7 @@
 // `game-art-previews/docs/art/jp-mojiko-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-mojiko.md`), the studio's +x along each outline's
 // long side, and written here by `tools/landmarks/glb_to_swift.py --centre
-// --turn` (``encoded``).
+// --turn`.
 //
 // Each stands at the middle of its OpenStreetMap outline's box (the
 // studio's origin) moved by the offset the converter printed: the middle of
@@ -33,7 +33,7 @@ enum Map3DMojikoStation {
         latitude: 33.9451280, longitude: 130.9614742,
         palette: palette,
         glass: [6], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DMojikoStationMesh.self),
         // Decision 1020: a station's building, under the one rule of the
         // station landmarks.
         station: Map3DStationLandmark(),
@@ -55,7 +55,7 @@ enum Map3DMojikoCustoms {
         latitude: 33.9477331, longitude: 130.9635841,
         palette: palette,
         glass: [7], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DMojikoCustomsMesh.self),
         size: (38.55, 29.12, 14.00))
 }
 
@@ -75,18 +75,6 @@ enum Map3DMojikoMitsuiClub {
         latitude: 33.9457279, longitude: 130.9625731,
         palette: palette,
         glass: [6], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DMojikoMitsuiClubMesh.self),
         size: (33.60, 35.38, 13.50))
-}
-
-extension Map3DMojikoCustoms {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoCustomsMesh.encoded }
-}
-
-extension Map3DMojikoMitsuiClub {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoMitsuiClubMesh.encoded }
-}
-
-extension Map3DMojikoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoStationMesh.encoded }
 }

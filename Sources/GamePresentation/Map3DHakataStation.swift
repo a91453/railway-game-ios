@@ -10,7 +10,7 @@ import Map3DMeshData
 /// outlines and tracks (ODbL), the Geospatial Information Authority of
 /// Japan's heights, Project PLATEAU's city model of Fukuoka and photographs,
 /// and written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise
-/// 2.50` (``encoded``): its feet reach 2.5 m under its ground. A registered
+/// 2.50`: its feet reach 2.5 m under its ground. A registered
 /// landmark (decision 895) and a station landmark (decision 1020,
 /// ``Map3DStationLandmark``).
 enum Map3DHakataStation {
@@ -26,7 +26,7 @@ enum Map3DHakataStation {
                   Map3DPalette.steel, Map3DPalette.terracottaTile, Map3DPalette.tunnelLining],
         // paneSky: upright panes only.
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DHakataStationMesh.self),
         // The Shinkansen's rails 8.6 m over its ground. Its platforms run
         // on north to the road under the tracks, further than south. Not
         // moved off its surveyed place for the tracks the game lays.
@@ -41,8 +41,4 @@ enum Map3DHakataStation {
             (-70.1, 120.6), (-72.7, 98.8),  // 825778277, 737000018
         ],
         size: (202.20, 467.95, 63.50))
-}
-
-extension Map3DHakataStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHakataStationMesh.encoded }
 }
