@@ -29,6 +29,9 @@ declaration starts in column 0, the style of every Swift file here):
   requests, 2026-11-26). The push run on main after the merge runs the
   broad tier, which catches what this leaves out, and the nightly run runs
   everything.
+- A mesh pack, Sources/Map3DMeshData/Packs/<Enum>.m3mp (decision 2367): what
+  <Enum>.swift beside it reached or would reach, by the enum's name, which
+  the pack's reader names too (`Map3DMeshPack.named("<Enum>")`).
 - A Swift file under Tests/: its own test classes, and what its names reach.
 - A test file reached: its classes run, and the names it declares (helpers,
   a campaign's static generator) reach further test files, until nothing new
@@ -88,6 +91,9 @@ PATH_PREFIX_LITERAL = re.compile(r'"((?:Sources|Tests|RailwayGameApp|GoldenScena
 # The end of a path from its file name on, as a test that reads one file of
 # a folder it already holds spells it: "Map3DShaders.metal".
 TAIL_LITERAL = re.compile(r'"([^"\\\s]*\.[A-Za-z0-9]+)"')
+
+# A pack of the meshes of one Map3DMeshData enum (decision 2367).
+MESH_PACK = re.compile(r"^Sources/Map3DMeshData/Packs/([A-Za-z_]\w*)\.m3mp$")
 
 MODIFIERS = r"(?:(?:public|internal|open|final|nonisolated|private|fileprivate|package|indirect)\s+)*"
 ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
@@ -385,6 +391,13 @@ class Repository:
             raise Unfollowed(f"{f.path}: declares nothing a test can name")
         return names
 
+    def mesh_owners(self, enums):
+        """The names of the GamePresentation files that name one of the mesh
+        enums, and those files as text for the log."""
+        refs = [f for f in self.sources if f.module == "GamePresentation" and (enums & f.words)]
+        names = set().union(*(self.followed_names(f) for f in refs))
+        return names, ", ".join(f.path for f in refs) or "no GamePresentation owner"
+
     def _build_naming_index(self):
         """One-pass index of every path-component token matching ["/]TOKEN["/.]."""
         # Any token without ", /, or \n that matches ["/]TOKEN["/.] starts right
@@ -518,16 +531,27 @@ def plan(paths, repo, log):
                     # GamePresentation. Follow 1 hop to the owner(s) naming
                     # this file's top-level enum(s) so narrowing stays exact.
                     owners = {b.owner for b in f.blocks if b.owner} or found
-                    refs = [
-                        src for src in repo.sources
-                        if src.module == "GamePresentation" and (owners & src.words)
-                    ]
-                    for src in refs:
-                        names |= repo.followed_names(src)
-                    via = ", ".join(s.path for s in refs) if refs else "no GamePresentation owner"
+                    forwarded, via = repo.mesh_owners(owners)
+                    names |= forwarded
                     log(f"  {path}: {len(found)} names (via {via})")
                 else:
                     log(f"  {path}: {len(found)} names")
+            continue
+        pack = MESH_PACK.match(path)
+        if pack:
+            if not os.path.exists(path):
+                raise Unfollowed(f"{path}: deleted or renamed")
+            # Decision 2367: by the enum's name, not by its folder's, which
+            # only the reader (Map3DMeshPack.swift) names.
+            enum = pack.group(1)
+            forwarded, via = repo.mesh_owners({enum})
+            if not forwarded and enum not in repo.index:
+                raise Unfollowed(f"{path}: no Swift file names {enum}")
+            names |= forwarded | {enum}
+            beside = repo.files.get(f"Sources/Map3DMeshData/{enum}.swift")
+            if beside:
+                names |= repo.followed_names(beside)
+            log(f"  {path}: the meshes of {enum} (via {via})")
             continue
         component, hits = repo.reached_by_data(path)
         for f in hits:
