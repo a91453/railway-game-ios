@@ -540,6 +540,7 @@ Following a departing plane in 3D, the camera now stays with it as it climbs awa
 Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.	1倍速で列車を追従するとき、普通の列車の速度でもカメラが近づくようになりました（未購入の時刻表列車も同様）。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
+Following a train from outside, the camera now stays above hills and water, and under the road on the Kansai Airport bridge. On curves, the view from the cab and the windows tilts gently.	列車を車外から追うとき、カメラが山の斜面や水面に入り込まなくなり、関西空港連絡橋では道路の下を通ります。カーブでは、運転台と車窓の眺めがゆるやかに傾きます。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
 Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.	3Dで列車を追うとき後方の見えない景色を解放し、学校や診療所、工場の多い街の近景もメモリを大幅に節約するため、カクつきが減りました。
 Following a train on a sideways phone, the top row is no longer cut off or shifting, places show clearly, and Taiwan High Speed Rail's badge reads HSR.	横向き画面での列車追従時に上部バーが切れたり揺れたりする問題を修正し、現在地表示と台湾高鉄のHSRバッジを整えました。
