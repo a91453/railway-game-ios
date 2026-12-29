@@ -1,0 +1,42 @@
+# The 3D map's mesh packs (decisions 2367 and 2372): the Python writer and
+# reader against the file the Swift reader's tests open, every pack the game
+# carries and the Swift file beside it, every mesh file still in Swift, and
+# how affected-tests.py and lessons-link.yml take a changed pack. Standard
+# library only; no secrets, no macOS.
+name: Mesh pack tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/meshpack/**"
+      - "Sources/Map3DMeshData/**"
+      - ".github/scripts/affected-tests.py"
+      - ".github/workflows/lessons-link.yml"
+      - ".github/workflows/meshpack-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/meshpack/**"
+      - "Sources/Map3DMeshData/**"
+      - ".github/scripts/affected-tests.py"
+      - ".github/workflows/lessons-link.yml"
+      - ".github/workflows/meshpack-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meshpack-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  meshpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Tests
+        run: python3 -I -B -m unittest discover -s tools/meshpack -p 'test_*.py' -v

@@ -9,27 +9,10 @@ swift build --target GamePresentation -Xswiftc -warnings-as-errors
 bin="$(swift build --show-bin-path)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-shopt -s nullglob
-objects=()
-includes=()
-if [[ -d "$bin/GamePresentation.build" ]]; then
-  includes=(-I "$bin/Modules")
-  objects=("$bin"/GamePresentation.build/*.swift.o "$bin"/GameCore.build/*.swift.o)
-else
-  # Swift 6.4 defaults to Swift Build; older native SwiftPM uses the layout above.
-  for component in GameCore GamePresentation; do
-    found=false
-    for target in "$root"/.build/out/Intermediates.noindex/RailwayGame.build/Debug-*/"$component"-t.build/Objects-normal/*; do
-      if [[ -f "$target/Modules/$component.swiftmodule" ]]; then
-        includes+=(-I "$target/Modules")
-        objects+=("$target"/*.o "$target"/Modules/*.o)
-        found=true
-        break
-      fi
-    done
-    "$found" || { echo "Cannot locate native $component module" >&2; exit 1; }
-  done
-fi
-swiftc -swift-version 6 -warnings-as-errors "${includes[@]}" "$export_source" "${objects[@]}" -o "$work/scene-kit-export"
-"$work/scene-kit-export" "$output"
+source "$(dirname "$export_source")/../native-glass/build-inputs.sh"
+native_glass_sdk_flags
+native_glass_build_inputs "$root" "$bin"
+swiftc -swift-version 6 -warnings-as-errors "${sdk_flags[@]}" "${includes[@]}" "$export_source" "${objects[@]}" -o "$work/scene-kit-export"
+# Linked by hand, it has no resource bundle to find the packs in (decision 2372).
+MAP3D_MESHPACK_DIR="$root/Sources/Map3DMeshData/Packs" "$work/scene-kit-export" "$output"
 
