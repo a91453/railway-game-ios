@@ -1280,7 +1280,7 @@ internal object RealLineJoiningEngine {
             val DECLARED: List<SharedCorridorSpec> =
                 listOf(
                     AIRPORT_EXPRESS_ON_TUNG_CHUNG, NAGASAKI_ROUTE_5_ON_ROUTE_3, NAGASAKI_ROUTE_5_ON_ROUTE_1,
-                    HARUKA_ON_HANWA, HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
+                    HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
                 )
 
             /** The stretches [line] runs on another's track, in its order (`declared(of:)`). */
@@ -1831,10 +1831,11 @@ internal object RealLineJoiningEngine {
             val one = start + startWay * reach
             val other = end.point - end.way * reach
             val ownSide = if (isFirst) toFirst else toSecond
-            return (0 until 17).all { step ->
-                val t = 0.05 + step * 0.05
+            // Decision 2386: to where the two are too near their node to be checked against each other.
+            return ((0 until 17).map { 0.05 + it * 0.05 } + (0 until 20).map { 0.9 + it * 0.005 }).all { t ->
                 val u = 1 - t
                 val point = start * (u * u * u) + one * (3 * u * u * t) + other * (3 * u * t * t) + end.point * (t * t * t)
+                if (t >= 0.9 && (end.point - point).length <= RailwayNetworkEngine.JUNCTION_ZONE.toDouble()) return@all true
                 val beside = pair(point) ?: return@all false
                 val away = (end.point - point).length
                 val side = if (isFirst) beside.first.side else beside.second.side

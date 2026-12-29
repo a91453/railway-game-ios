@@ -570,6 +570,7 @@ internal object OverseasMapsEngine {
         "jrwest:HRK" to listOf(
             RealLineLane(beside = "jrwest:A", offset = -20.0),
             RealLineLane(beside = "jrwest:O", offset = 25.0),
+            RealLineLane(beside = "jrwest:R", offset = 35.0, turnCosine = 0.92),
             RealLineLane(beside = "jrwest:S", offset = 30.0, turnCosine = 0.5),
         ),
         "nankai:NKA" to listOf(
@@ -588,8 +589,7 @@ internal object OverseasMapsEngine {
     }
 
     fun lanes(lineID: String) = declaredLanes[lineID].orEmpty()
-    fun sharesALane(id: String) = id in declaredLanes || declaredLanes.values.any { lanes -> lanes.any { it.beside == id } } ||
-        RealLineJoiningEngine.SharedCorridorSpec.DECLARED.any { it.approach != null && it.host == id }
+    fun sharesALane(id: String) = id in declaredLanes || declaredLanes.values.any { lanes -> lanes.any { it.beside == id } }
 
     // JSONSerialization orders numeric portions of line IDs by value (e.g. L2 before L10).
     private fun compareKeys(a: String, b: String): Int {

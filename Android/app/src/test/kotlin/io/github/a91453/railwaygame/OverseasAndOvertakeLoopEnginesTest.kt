@@ -115,10 +115,8 @@ class OverseasAndOvertakeLoopEnginesTest {
             val ground = ground(requireNotNull(Maps.Layout.fromManifest(manifest.encodeToByteArray())))
             for (i in 0..1) appendLine(tiles(requireNotNull(Maps.newOverseasGame(ground, start = i).world.mapExpansion).owned))
         }
-        // Decision 2386: Haruka's lane beside the Hanwa Line went, and Nankai's Airport Line shares the Main Line's Izumisano;
-        // with those two put back, every row is as it was.
+        // Decision 2386: Nankai's Airport Line shares the Main Line's Izumisano; with that put back, every row is as it was.
         val before = text.replace("南海空港線 nankai:NK ", "南海空港線 - ")
-            .replace("jrwest:S 30.0 0.5 false\n", "jrwest:R 35.0 0.92 false\njrwest:S 30.0 0.5 false\n")
         assertEquals("83ea4f58f5e21ec90627de531b3344340253b3e7641c1f6b5932502ca91cbf6b", hash(before.encodeToByteArray()))
     }
 
@@ -131,7 +129,7 @@ class OverseasAndOvertakeLoopEnginesTest {
         assertEquals(City.kansai, City.map("sanyoshinkansen", "新　大阪"))
         assertTrue(Maps.sharesALane("jrwest:R"))
         assertFalse(Maps.sharesALane("jrwest:Z"))
-        assertEquals(3, Maps.lanes("jrwest:HRK").size)
+        assertEquals(4, Maps.lanes("jrwest:HRK").size)
     }
 
     @Test fun joiningPreservesFirstAndOnlyFiltersAgainstOriginalIds() {

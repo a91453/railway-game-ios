@@ -694,10 +694,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
         }
-        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) {
-            // Decision 2386: Haruka runs on two; the one it had is asked as before.
-            say("one", RealLineJoiningEngine.corridorSpecs(line).filter { it != SharedCorridorSpec.HARUKA_ON_HANWA }.singleOrNull()?.host)
-        }
+        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpecs(line).singleOrNull()?.host)
         repeat(300) {
             val host = WorldPath(smooth(rng, 20, 9_000, 12))
             val a = rng.real(10_000, 40_000)
@@ -804,10 +801,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val joined = RealLineJoiningEngine.joinedTracks("ntdlrt:V", LineRuns(ends, overnight, tracks), green(sides, LineRuns(listOf("紅樹林", "Q"), theirs).takeIf { index % 10 != 0 }))
             say("joined", table(joined.tracks))
         }
-        // Decision 2386 declared Haruka on the Hanwa Line, one line more, and decision 2305 Nankai's Airport Line and JR's
-        // on each other's track, two: the rest as it was.
-        assertEquals(1, out.count { it.startsWith("spec jrwest:HRK jrwest:R ") })
-        out.removeAll { it.startsWith("spec jrwest:HRK jrwest:R ") }
+        // Decision 2305 declared Nankai's Airport Line and JR's on each other's track: two lines more, the rest as it was.
         golden("corridors", out.filterNot { it.startsWith("spec ") && "nankai:NKA" in it }, 677, "0e3587aa5b78ef26f40ee36c67e69c8d3344511e8321f0aef1f0be75cf6d9e46")
         golden("corridors with the bridge", out, 679, "9f75ec442ed963b0009d0610ef4ce124ddcee0b7c823342e451d915b06b28b0c")
     }

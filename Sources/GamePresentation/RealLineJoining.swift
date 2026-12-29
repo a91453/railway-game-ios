@@ -442,6 +442,52 @@ extension RealLineLaying {
         return routes
     }
 
+    /// Decision 2386: whether a track may not be cut only because a line's leg
+    /// names the way over it.
+    static func isOnANamedWalk(_ error: GameError) -> Bool {
+        if case .trackEdgeInLineRoute = error { true } else { false }
+    }
+
+    /// Decision 2386: cuts edge `id` as `GameWorld.splitTrackEdge(_:at:)`
+    /// does, where a line's leg names the way over it too
+    /// (``leavingWalk(from:off:to:leg:in:)``: Haruka joins the Kansai Airport
+    /// Line's track, whose trains out of Hineno are told theirs): the leg
+    /// names the two parts in its place.
+    static func splitKeepingWalks(_ id: TrackEdgeID, at distance: Int64, in world: inout GameWorld) throws(GameError) -> TrackNodeID {
+        guard let refusal = world.trackEdgeSplitRefusal(id, at: distance), isOnANamedWalk(refusal), let edge = world.network.edge(id) else {
+            return try world.splitTrackEdge(id, at: distance)
+        }
+        var trial = world
+        var walks: [(line: LineID, pattern: Int?, routes: [LineRoutePreference])] = []
+        func replacing(_ routes: [LineRoutePreference], _ walk: ([TrackTraversal]) -> [TrackTraversal]) -> [LineRoutePreference] {
+            routes.map { route in
+                guard route.tracks.contains(where: { $0.edge == id }) else { return route }
+                return LineRoutePreference(from: route.from, to: route.to, tracks: walk(route.tracks), platform: route.platform, alternates: route.alternates, lane: route.lane)
+            }
+        }
+        for line in world.lines {
+            for (pattern, routes) in [(nil, line.routePreferences)] + line.patterns.indices.map({ ($0, line.patterns[$0].routePreferences) })
+            where routes.contains(where: { $0.tracks.contains { $0.edge == id } }) {
+                walks.append((line.id, pattern, routes))
+                try trial.setLineRoutePreferences(line.id, to: replacing(routes) { _ in [] }, pattern: pattern)
+            }
+        }
+        let node = try trial.splitTrackEdge(id, at: distance)
+        guard let first = trial.network.edges.last(where: { $0.from == edge.from && $0.to == node }),
+              let second = trial.network.edges.last(where: { $0.from == node && $0.to == edge.to }) else { throw refusal }
+        for walk in walks {
+            try trial.setLineRoutePreferences(walk.line, to: replacing(walk.routes) { tracks in
+                tracks.flatMap { track in
+                    guard track.edge == id else { return [track] }
+                    let parts = track.direction == .forward ? [first.id, second.id] : [second.id, first.id]
+                    return parts.map { TrackTraversal(edge: $0, direction: track.direction) }
+                }
+            }, pattern: walk.pattern)
+        }
+        world = trial
+        return node
+    }
+
     /// Decision 2386: the legs of a line calling at `stops` into its stop
     /// `to`, which stands on the platforms of the first of `hosts` that calls
     /// there (``SharedCorridorSpec/calls``): each way at the platform the
@@ -1128,8 +1174,7 @@ extension RealLineLaying {
     static let corridorTries = 36
 
     /// Decision 2386: the stretches of shared track `line` is laid onto, in
-    /// the order it runs over them (``SharedCorridorSpec/declared(of:)``):
-    /// Haruka on the Hanwa Line, then on the Kansai Airport Line. Not one
+    /// the order it runs over them (``SharedCorridorSpec/declared(of:)``). Not one
     /// whose other line is a four-track one (decision 1307,
     /// ``QuadTrackSpec/declared(of:)``), whose lanes and tracks a guest joined
     /// onto its double track would not keep to: there the line lays a way of
@@ -1399,9 +1444,12 @@ extension RealLineLaying {
             let reach = (end.point - start).length / 3
             let one = start + startWay * reach, other = end.point - end.way * reach
             let ownSide = isFirst ? toFirst : toSecond
-            return stride(from: 0.05, to: 0.9, by: 0.05).allSatisfy { t in
+            // Decision 2386: to where the two are too near their node to be
+            // checked against each other.
+            return (Array(stride(from: 0.05, to: 0.9, by: 0.05)) + Array(stride(from: 0.9, to: 1, by: 0.005))).allSatisfy { t in
                 let u = 1 - t
                 let point = start * (u * u * u) + one * (3 * u * u * t) + other * (3 * u * t * t) + end.point * (t * t * t)
+                if t >= 0.9, (end.point - point).length <= Double(RailwayNetwork.junctionZone) { return true }
                 guard let beside = pair(abreastOf: point) else { return false }
                 let away = (end.point - point).length, side = isFirst ? beside.first.side : beside.second.side
                 return side * ownSide > 0 && abs(side) >= away * away / (2 * corridorTurnoutParts)
@@ -1676,14 +1724,14 @@ extension RealLineLaying {
             let cutNear = !nodes.contains(near)
             guard cutNear || !nodes.contains(far) else { return true }
             guard let first = RealLineLaying.edge(under: cutNear ? near : far, in: world, reach: reach),
-                  world.trackEdgeSplitRefusal(first.edge, at: first.distance) == nil else { return false }
+                  [nil, true].contains(world.trackEdgeSplitRefusal(first.edge, at: first.distance).map(RealLineLaying.isOnANamedWalk)) else { return false }
             var trial = funded
-            guard (try? trial.splitTrackEdge(first.edge, at: first.distance)) != nil else { return false }
+            guard (try? RealLineLaying.splitKeepingWalks(first.edge, at: first.distance, in: &trial)) != nil else { return false }
             // The near split may have supplied the node or replaced the
             // edge under the far point. Only this network can decide it.
             if !cutNear || trial.network.nodes.contains(where: { $0.position == far }) { return true }
             guard let second = RealLineLaying.edge(under: far, in: trial, reach: reach) else { return false }
-            return (try? trial.splitTrackEdge(second.edge, at: second.distance)) != nil
+            return (try? RealLineLaying.splitKeepingWalks(second.edge, at: second.distance, in: &trial)) != nil
         }
     }
 

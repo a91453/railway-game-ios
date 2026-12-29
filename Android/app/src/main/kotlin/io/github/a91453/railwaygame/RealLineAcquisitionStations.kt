@@ -272,12 +272,14 @@ internal object RealLineAcquisitionStations {
                 val shift = if (short && i == names.lastIndex) held.lastEndShift(h, line.platformLength(false, names[i]) / 2.0) else 0.0
                 val leaving = joined && i == 0
                 val zone = if (leaving) at..at else (at + shift - h)..(at + shift + h)
-                val open = open(i)
+                // Decision 2386: a station's between the ends that end short, at its platforms.
+                val endsShort = if (between(i) && names[i] != noRoomAt) Engine.loopsEndShort(line.system, line.network, names[i]) else 0
+                val open = if (endsShort != 0) endsShort else open(i)
+                val low = if (endsShort < 0) zone.start - MARGIN else if (open < 0) 0.0 else Double.NEGATIVE_INFINITY
+                val high = if (endsShort > 0) zone.endInclusive + MARGIN else if (open > 0) path.length else Double.POSITIVE_INFINITY
                 val spans = sides[i].map {
                     val reach = held.reach(it.level)
-                    val a = if (open < 0) maxOf(0.0, at - reach) else at - reach
-                    val b = if (open > 0) minOf(path.length, at + reach) else at + reach
-                    Span(it, a..b, held.ramp(it.level), open)
+                    Span(it, maxOf(low, at - reach)..minOf(high, at + reach), held.ramp(it.level), open)
                 }
                 val own = when {
                     spans.isNotEmpty() -> spans.maxBy { it.loop.level }.range
@@ -304,7 +306,9 @@ internal object RealLineAcquisitionStations {
                     return@map Position(at, lengths[i], zone, station, level, marks, spans, true,
                         pathLength = path.length, scissors = Scissors(span, join))
                 }
-                val forced = spans.flatMap { listOf(it.range.start, it.range.endInclusive) } +
+                val forced = spans.flatMap {
+                    if (endsShort < 0) listOf(it.range.endInclusive) else if (endsShort > 0) listOf(it.range.start) else listOf(it.range.start, it.range.endInclusive)
+                } +
                     (throat?.forced ?: listOf(own.start, own.endInclusive))
                 Position(at, lengths[i], zone, throat?.station ?: own, throat?.level ?: own, forced, spans, between(i),
                     throat?.attachedLevel?.let { level ->

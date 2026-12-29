@@ -270,11 +270,12 @@ extension SharedCorridorSpec {
     /// Decision 2386: Limited Express Haruka on the Hanwa Line's track, from
     /// where the two are drawn together past Tennoji through Hineno, whose
     /// platforms it calls at, and on over the junction the Kansai Airport
-    /// Line leaves there. Before, it was laid on two tracks of its own 35 m
-    /// beside the Hanwa Line's for 35 km, which the real line does not have.
-    /// Out of the cutting at Tennoji it comes up from under the Hanwa Line's
-    /// viaduct. Where the Hanwa Line is not the company's, or cannot be
-    /// joined, it keeps to the lane it had (`besideHost`, decision 1781).
+    /// Line leaves there, as the real one runs. Out of the cutting at Tennoji
+    /// it comes up from under the Hanwa Line's viaduct. Not one of
+    /// ``declared``, which the purchase reads: the Hanwa Line's trains all
+    /// call at every station, 7.5 minutes apart, with nowhere for Haruka to
+    /// pass them, and 25 of a day's runs were not sent. Till then it keeps to
+    /// its own two tracks 35 m beside (`besideHost`, decision 1781).
     static let harukaOnHanwa = SharedCorridorSpec(
         line: "jrwest:HRK", host: "jrwest:R", merge: .tracesMeet(after: "天王寺", before: "美章園"), diverge: .past("日根野"),
         calls: ["日根野"], mergesFromBelow: true, besideHost: RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
@@ -311,7 +312,7 @@ extension SharedCorridorSpec {
     )
 
     /// The real stretches of shared track.
-    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnHanwa, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
+    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
 
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {

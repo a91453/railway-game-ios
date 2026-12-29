@@ -83,8 +83,8 @@ final class KansaiHanwaKankuTests: XCTestCase {
     }
 
     /// Removing and rebuying Haruka restores it cleanly. Decision 2386: the
-    /// Hanwa Line cannot be removed while Haruka and the Kansai Airport Line
-    /// run on its track, nor the Kansai Airport Line while Haruka does; the
+    /// Hanwa Line cannot be removed while the Kansai Airport Line runs on its
+    /// track at Hineno, nor that line while Haruka does over the bridge; the
     /// last on the track goes first, and the three are bought again.
     func testBundleBoughtAgain() throws {
         try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:HRK"]) {
@@ -95,15 +95,14 @@ final class KansaiHanwaKankuTests: XCTestCase {
         let stood = RealLineBoughtAgainTests.standing(in: session.world)
         let ids = try Self.bundle.map { try XCTUnwrap(session.world.acquisition(of: $0)?.line, $0) }
         let harukaName = try XCTUnwrap(session.world.line(id: ids[2])?.name), kankuName = try XCTUnwrap(session.world.line(id: ids[1])?.name)
-        for (host, guest) in [(ids[0], harukaName), (ids[1], harukaName)] {
+        for (host, guest) in [(ids[0], kankuName), (ids[1], harukaName)] {
             XCTAssertEqual(session.lineRemovalRefusal(host), "\(guest)的列車行駛在這條線的軌道上，請先刪除\(guest)。")
             session.selectLine(host)
             session.removeSelectedLine()
             XCTAssertNotNil(session.world.line(id: host))
         }
-        for (index, guest) in [(2, nil), (1, nil), (0, nil)] as [(Int, String?)] {
-            if index == 1 { XCTAssertEqual(session.lineRemovalRefusal(ids[0]), "\(kankuName)的列車行駛在這條線的軌道上，請先刪除\(kankuName)。") }
-            XCTAssertEqual(session.lineRemovalRefusal(ids[index]), guest)
+        for index in [2, 1, 0] {
+            XCTAssertNil(session.lineRemovalRefusal(ids[index]), Self.bundle[index])
             session.selectLine(ids[index])
             session.removeSelectedLine()
             XCTAssertNil(session.world.line(id: ids[index]))

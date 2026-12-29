@@ -296,6 +296,13 @@ internal object RealLineAcquisitionEngine {
 
     data class Loop(val offset: Double, val level: Int, val second: Boolean = false)
 
+    /**
+     * Decision 2386: the end of the loops [realLoops] gives a station between the ends that joins no track there: -1 the
+     * side the line comes from, 1 the side it goes on to, 0 neither (`loopsEndShort(system:network:name:)`).
+     */
+    fun loopsEndShort(system: String, network: String, name: String): Int =
+        if (system == "jrwest" && network == "R" && name == "日根野") -1 else 0
+
     fun realLoops(system: String, network: String, name: String, end: Boolean): List<Loop>? {
         val id = "$system:$network"
         val island = 11 * METRE
@@ -327,8 +334,8 @@ internal object RealLineAcquisitionEngine {
             }
             "hanshin:HS" -> if (name == "尼崎" && !end) pair() else null
             // Decision 2386: the airport lines' two tracks beyond an island from the main line's own.
-            "jrwest:R" -> if (name == "日根野" && !end) listOf(Loop(island, 1), Loop(island + between, 2)) else null
-            "nankai:NK" -> if (name == "泉佐野" && !end) listOf(Loop(island, 1), Loop(island + between, 2)) else null
+            "jrwest:R" -> if (name == "日根野" && !end) listOf(Loop(island, 1), Loop(island + between + 2 * METRE, 2)) else null
+            "nankai:NK" -> if (name == "泉佐野" && !end) listOf(Loop(island, 1), Loop(island + between + 2 * METRE, 2)) else null
             "jrwest:HRK" -> if (name == "京都" && end) (1..3).map { Loop(-it * inner, it) } else null
             "sanyoshinkansen:SY" -> if (name != "小倉") null else if (end) terminal() else pair()
             "sanyoshinkansen:SYK", "tokaidoshinkansen:TK" -> when {

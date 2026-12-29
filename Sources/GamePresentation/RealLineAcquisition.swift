@@ -587,6 +587,20 @@ public struct RealBranchLine: Hashable, Sendable {
         }
     }
 
+    /// Decision 2386: the end of the loops ``realLoops(system:network:name:end:)``
+    /// gives a station between the ends that joins no track there: -1 the
+    /// side the line comes from (up the line, as it is laid), 1 the side it
+    /// goes on to, 0 neither. Hineno's two are for the Kansai Airport Line's
+    /// trains, which turn back there: open to the airport and Wakayama only.
+    /// Joined toward Tennoji too, the Hanwa Line's stopping trains were
+    /// planned to overtake each other on them, and at a station with an
+    /// overtake planned the game sends every line's trains to the loops:
+    /// Haruka's from the airport went onto the Hanwa Line's track, behind its
+    /// stopping trains to that line's end.
+    static func loopsEndShort(system: String, network: String, name: String) -> Int {
+        system == "jrwest" && network == "R" && name == "日根野" ? -1 : 0
+    }
+
     /// Decision 995: the loops of each of its stations laid as the real
     /// one's platforms stand, by the station's name in the timetable:
     /// each its offset (positive on the right going up the line), its
@@ -658,10 +672,12 @@ public struct RealBranchLine: Hashable, Sendable {
         // Decision 2386: Izumisano's and Hineno's four tracks: the airport
         // line's two beyond an island from the main line's own track, on the
         // airport's side, where its trains turn back and stand overnight.
+        // The second a little further out than two tracks stand: a loop bows
+        // out some metres between the ends of its platform, the inner more.
         // With no loop free there the airport line was laid platforms of its
         // own beside the station's.
         if !end, system == "nankai" && network == "NK" && name == "泉佐野" || system == "jrwest" && network == "R" && name == "日根野" {
-            return [(island, 1, false), (island + between, 2, false)]
+            return [(island, 1, false), (island + between + 2 * RealLineAcquisition.metre, 2, false)]
         }
         // Decision 1385: the Haruka's bay at Kyoto (track 30) has the
         // station building on its north side (on its right going up the
@@ -4494,14 +4510,17 @@ extension RealLineLaying {
                 let deepest = sides.prefix(loops).map(\.1).max() ?? 1
                 // Decision 1272 / 1301: at an end whose tracks stop at its
                 // platforms, its loops stop where the line does.
-                let open = !endsAtPlatforms(name) ? 0 : index == 0 ? -1 : index == runs.stops.count - 1 ? 1 : 0
-                let low = open < 0 ? 0.0 : -Double.infinity, high = open > 0 ? path.length : .infinity
+                // Decision 2386: a station's between the ends, at its platforms.
+                let short = real == nil ? 0 : RealBranchLine.loopsEndShort(system: line.system, network: line.network, name: name)
+                let open = short != 0 ? short : !endsAtPlatforms(name) ? 0 : index == 0 ? -1 : index == runs.stops.count - 1 ? 1 : 0
+                let low = short < 0 ? zone.lowerBound - RealWorldDemo.platformMargin : open < 0 ? 0.0 : -Double.infinity
+                let high = short > 0 ? zone.upperBound + RealWorldDemo.platformMargin : open > 0 ? path.length : .infinity
                 own = max(low, at - layout.reach(level: deepest))...min(high, at + layout.reach(level: deepest))
                 for (side, level, onSecond) in sides.prefix(loops) {
                     let reach = layout.reach(level: level)
                     let a = max(low, at - reach), b = min(high, at + reach)
                     loopSpans.append((index, a, b, side, layout.ramp(level: level), onSecond, open))
-                    forced += [a, b]
+                    forced += short < 0 ? [b] : short > 0 ? [a] : [a, b]
                 }
             } else if leaving {
                 own = at...max(at + RealLineAcquisition.joinLead, (crossing?.along ?? at) + RealWorldDemo.shortestEdge)
@@ -6827,7 +6846,8 @@ extension RealLineLaying {
                 // Decision 1281: a line joining another's track between
                 // stations has its turnouts' and diamonds' handles moved
                 // with their nodes too (below).
-                let movesHandles = RealBranchLine.leavesToTheRight(realLine: acquisition.realLine) || acquisition.pieces.contains { $0.gaps != nil }
+                let sharesTrack = acquisition.pieces.contains { $0.gaps != nil }
+                let movesHandles = RealBranchLine.leavesToTheRight(realLine: acquisition.realLine) || sharesTrack
                 for (index, position) in piece.nodes.enumerated() {
                     if inGap(index), let before = ids.last {
                         // Decision 1281: a place kept for it, never used.
@@ -6845,7 +6865,10 @@ extension RealLineLaying {
                             continue
                         }
                         guard let under = Self.edge(under: position, in: world) else { throw .invalidTrackGeometry }
-                        let split = try world.splitTrackEdge(under.edge, at: under.distance)
+                        // Decision 2386: a line on another's track cuts it
+                        // where a leg names the way over it too.
+                        let split = try sharesTrack ? Self.splitKeepingWalks(under.edge, at: under.distance, in: &world)
+                            : world.splitTrackEdge(under.edge, at: under.distance)
                         ids.append(split)
                         // Decision 1255: the node lands where the crossed
                         // edge's own curve is cut, some centimetres off the
