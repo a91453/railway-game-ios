@@ -17,6 +17,9 @@ train) gets a mesh file of its own:
 ``Map3DPalette``, so the game, not the GLB, decides each colour), as
 `tools/train-models/glb_to_swift.py` does for a train.
 
+`--pack` (decision 2374) writes the meshes to `Packs/<enum>.m3mp` beside
+`--out`, which then only names them.
+
 The landmarks made before the registry keep their shared files until they
 are made again (the owner, 2026-11-20: the old ones are not moved for the
 sake of it); `--legacy` writes those files as they are:
@@ -64,6 +67,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ground_plate  # noqa: E402
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "meshpack"))
+import meshpack  # noqa: E402
 
 # The legacy files' material tables (their Swift enums' `materialColours`
 # hold the colours in the same order).
@@ -490,6 +496,7 @@ def main():
     parser.add_argument("--far-keeps-tall", dest="tall", type=int, metavar="TRIANGLES",
                         help="the same for the near model's parts that reach over a metre higher than the far model: the "
                              "Umekoji roundhouse's lightning rod (decision 2019)")
+    parser.add_argument("--pack", action="store_true", help=meshpack.PACK_HELP)
     parser.add_argument("glbs", nargs="*")
     a = parser.parse_args()
     if a.legacy:
@@ -508,7 +515,8 @@ def main():
             ground_plate.check(data, name, signed_z=not preset["unsigned_z"], allow=a.allow_ground_plate)
             print(f"{name}: {v} vertices, {t} triangles, {len(data)} bytes")
             entries.append((name, data, v, t, low, high))
-        open(a.out, "w").write(legacy_file(preset, entries))
+        members = f"    public static var {preset['table']}: [String: String] {{ encoded }}"
+        meshpack.write_mesh_source(a.out, legacy_file(preset, entries), a.pack, members)
         return
     if not (a.enum and a.materials and a.source and a.glbs):
         raise SystemExit("a registered landmark needs --enum, --materials, --source and its GLBs")
@@ -543,7 +551,7 @@ def main():
     for height in sorted(set(bases or ()) - found):
         raise SystemExit(f"--deeper-bases: no part of any model stands at {height / 100} m")
     stem = os.path.splitext(os.path.basename(a.out))[0]
-    open(a.out, "w").write(mesh_file(stem, materials, a.source, models))
+    meshpack.write_mesh_source(a.out, mesh_file(stem, materials, a.source, models), a.pack)
 
 
 if __name__ == "__main__":

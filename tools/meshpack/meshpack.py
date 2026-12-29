@@ -4,6 +4,7 @@
 
     python3 -I tools/meshpack/meshpack.py pack --out DIR Map3DBicycleMesh ...
     python3 -I tools/meshpack/meshpack.py list FILE.m3mp
+    python3 -I tools/meshpack/meshpack.py move Sources/Map3DMeshData/Map3DBicycleMesh.swift ...
 
 As a module:
 
@@ -12,6 +13,10 @@ As a module:
     load_mesh_enum(root, enum_name)    name -> bytes, from the enum's pack when
                                        Sources/Map3DMeshData/Packs has one, else
                                        from its Base64 Swift file
+    load_mesh_file(path)               the same, by the path of the Swift file
+    write_mesh_source(path, source)    what a tool that makes meshes writes: the
+                                       Swift file, or its pack and a Swift file
+                                       that names it (decision 2374)
 
 `Sources/Map3DMeshData/Map3DMeshPack.swift` is the game's reader. Both are held
 to the same file, fixtures/interop-v1.m3mp.
@@ -250,22 +255,90 @@ def parse_swift_meshes(source: str) -> dict[str, bytes]:
     return meshes
 
 
-def load_mesh_enum(repo_root: str | os.PathLike, enum_name: str) -> dict[str, bytes]:
-    """The decoded meshes of one `Map3DMeshData` enum, from its pack when there
-    is one, else from its Swift file."""
-    if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", enum_name):
-        raise MeshPackError(f"not an enum's name: {enum_name!r}")
-    folder = os.path.join(os.fspath(repo_root), MESH_DATA)
-    pack = os.path.join(folder, "Packs", enum_name + ".m3mp")
-    if os.path.exists(pack):
-        return read_pack(pack)
-    path = os.path.join(folder, enum_name + ".swift")
+ENUM_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def pack_path(swift_path: str | os.PathLike) -> str:
+    """Where the pack of the enum in the Swift file `swift_path` is."""
+    folder, file = os.path.split(os.fspath(swift_path))
+    return os.path.join(folder, "Packs", os.path.splitext(file)[0] + ".m3mp")
+
+
+def load_mesh_file(swift_path: str | os.PathLike) -> dict[str, bytes]:
+    """The decoded meshes of the enum whose Swift file is `swift_path`, from
+    its pack when there is one, else from the file. A pack has them in its
+    index's order, not the order they were written in."""
+    path = os.fspath(swift_path)
+    stem, extension = os.path.splitext(os.path.basename(path))
+    if extension != ".swift" or not ENUM_NAME.fullmatch(stem):
+        raise MeshPackError(f"not an enum's Swift file: {path!r}")
+    if os.path.exists(pack_path(path)):
+        return read_pack(pack_path(path))
     with open(path, encoding="utf-8") as file:
         source = file.read()
     try:
         return parse_swift_meshes(source)
     except MeshPackError as error:
         raise MeshPackError(f"{path}: {error}") from None
+
+
+def load_mesh_enum(repo_root: str | os.PathLike, enum_name: str) -> dict[str, bytes]:
+    """The decoded meshes of one `Map3DMeshData` enum, from its pack when there
+    is one, else from its Swift file."""
+    if not ENUM_NAME.fullmatch(enum_name):
+        raise MeshPackError(f"not an enum's name: {enum_name!r}")
+    return load_mesh_file(os.path.join(os.fspath(repo_root), MESH_DATA, enum_name + ".swift"))
+
+
+# What the tools that make meshes write ---------------------------------------
+
+PACK_HELP = ("write the meshes to Packs/<enum>.m3mp beside --out, which then only names them (decision 2374); "
+             "done without asking when that pack is already there")
+
+
+def packed_shell(source: str, enum: str, members: str = "") -> str:
+    """The Swift file left beside the pack: the opening comments of the
+    generated `source` and the enum, reading its pack (`Map3DPackedMeshes`,
+    which gives it `encoded`). `members` is Swift for whatever else the enum
+    offers; leaving out a property the game may read is an error."""
+    head, found, _ = source.partition(f"public enum {enum} {{")
+    if not found:
+        raise MeshPackError(f"no `public enum {enum}` in what was to be packed")
+    offered = set(re.findall(r"\bstatic (?:let|var) (\w+)", source)) - {"encoded"}
+    missing = offered - set(re.findall(r"\bstatic (?:let|var) (\w+)", members))
+    if missing:
+        raise MeshPackError(f"{enum}: {', '.join(sorted(missing))} would be lost with the meshes moved to a pack")
+    body = "{\n" + members.strip("\n") + "\n}" if members else "{}"
+    return f"{head.rstrip()}\n// Its meshes are in Packs/{enum}.m3mp (decision 2374).\n\npublic enum {enum}: Map3DPackedMeshes {body}\n"
+
+
+def write_mesh_source(path: str | os.PathLike, source: str, pack: bool = False, members: str = "") -> None:
+    """Writes the generated Swift file `source` to `path`. With `pack`, or when
+    the enum already has a pack (the game would go on drawing the old one),
+    its meshes go to the pack and `path` gets `packed_shell`."""
+    path = os.fspath(path)
+    packed = pack_path(path)
+    if pack or os.path.exists(packed):
+        meshes = parse_swift_meshes(source)
+        source = packed_shell(source, os.path.splitext(os.path.basename(path))[0], members)
+        os.makedirs(os.path.dirname(packed), exist_ok=True)
+        write_pack(packed, meshes)
+        print(f"{packed}: {len(meshes)} meshes, {os.path.getsize(packed)} bytes")
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(source)
+
+
+def constants(*names: str) -> str:
+    """`members` for meshes the enum offers as constants of their own.
+    `#function` is the property's name: a string here would read as a mesh
+    left in the Swift file (`parse_swift_meshes`)."""
+    return "\n".join(f"    public static var {name}: String {{ encoded[#function] ?? String() }}" for name in names)
+
+
+def take_pack_flag(arguments: list[str]) -> tuple[list[str], bool]:
+    """`arguments` without `--pack`, and whether it was there: for the tools
+    that take their arguments by position."""
+    return [argument for argument in arguments if argument != "--pack"], "--pack" in arguments
 
 
 # Command line ----------------------------------------------------------------
@@ -280,6 +353,8 @@ def main(argv: list[str]) -> int:
     pack.add_argument("enums", nargs="+", metavar="ENUM")
     listing = commands.add_parser("list", help="verify a pack and list what it holds")
     listing.add_argument("file")
+    move = commands.add_parser("move", help="move the meshes of generated Swift files into their packs")
+    move.add_argument("files", nargs="+", metavar="FILE.swift")
     arguments = parser.parse_args(argv)
     try:
         if arguments.command == "pack":
@@ -288,6 +363,11 @@ def main(argv: list[str]) -> int:
                 path = os.path.join(arguments.out, name + ".m3mp")
                 write_pack(path, entries)
                 print(f"{path}: {len(entries)} meshes, {os.path.getsize(path)} bytes")
+        elif arguments.command == "move":
+            for path in arguments.files:
+                with open(path, encoding="utf-8") as file:
+                    source = file.read()
+                write_mesh_source(path, source, pack=True)
         else:
             for name, raw in read_pack(arguments.file).items():
                 print(f"{len(raw):>10}  {name}")

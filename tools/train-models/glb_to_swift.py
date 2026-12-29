@@ -24,6 +24,9 @@ degenerate triangles are dropped, with their outline in the game's metres
 whose triangles do not follow one another stops the tool. The Swift file is
 the same, byte for byte, with or without it.
 
+`--pack` (decision 2374) writes the meshes to `Packs/<enum>.m3mp` beside
+`--out`, which then only names them.
+
 The studio builds a car in Blender with one material per palette colour
 (`.claude/skills/model-look/SKILL.md`, the brief's material table) and
 exports a GLB: glTF's axes, +y up, the car along x with its cab at +x, the
@@ -47,6 +50,10 @@ import json
 import os
 import re
 import struct
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "meshpack"))
+import meshpack  # noqa: E402
 
 
 def read_glb(path):
@@ -181,6 +188,7 @@ def main():
                         help="write coordinates in centimetres, not millimetres (models over 32.7 m from the origin)")
     parser.add_argument("--door-ranges", metavar="FILE",
                         help="also write each model's door triangles and outlines to FILE as JSON (decision 1342)")
+    parser.add_argument("--pack", action="store_true", help=meshpack.PACK_HELP)
     parser.add_argument("glbs", nargs="+")
     a = parser.parse_args()
     materials = a.materials.split(",")
@@ -208,7 +216,7 @@ def main():
             lines.append("        " + text[i:i + 120])
         lines.append('        """,')
     lines += ["    ]", "}", ""]
-    open(a.out, "w").write("\n".join(lines))
+    meshpack.write_mesh_source(a.out, "\n".join(lines), a.pack)
     if a.door_ranges:
         with open(a.door_ranges, "w") as out:
             json.dump(ranges, out, indent=1, sort_keys=True)

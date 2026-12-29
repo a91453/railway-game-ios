@@ -18,6 +18,9 @@ turning back as much, so it hangs upright.
         DIR/hk-ocean-park-wheel.glb DIR/hk-ocean-park-wheel-far.glb \
         Sources/Map3DMeshData/Map3DOceanParkWheelRotorMesh.swift
 
+`--pack` writes the meshes to `Packs/<enum>.m3mp` beside the Swift file,
+which keeps where the cabins hang (decision 2374).
+
 Reads the GLBs with `tools/train-models/glb_to_swift.py` (`--node wheel`'s
 `triangles`) and writes its encoding (millimetres, the game's +x east, +y
 north, +z up about each part's point).
@@ -27,6 +30,9 @@ import importlib.util
 import math
 import os
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "meshpack"))
+import meshpack  # noqa: E402
 
 TURN = 19.0
 STEEL, YELLOW, SILVER, DARK, BLUE, TEAL, WHITE = range(7)
@@ -98,7 +104,7 @@ def turned_all(tris):
 
 
 def main():
-    near_glb, far_glb, out = sys.argv[1:4]
+    (near_glb, far_glb, out), pack = meshpack.take_pack_flag(sys.argv[1:])
     t = tool()
     materials = MATERIALS
     near = t.triangles(near_glb, materials, only="wheel")
@@ -130,16 +136,15 @@ def main():
         lines += ["        " + text[i:i + 120] for i in range(0, len(text), 120)]
         lines.append('        """,')
         print(f"{name}: {count} triangles")
-    lines += ["    ]", "",
-              "    /// Each cabin's colour and its middle, metres east, north and",
+    places = ["    /// Each cabin's colour and its middle, metres east, north and",
               "    /// up of the axle, as the wheel stands at the start of a turn.",
               "    public static let cabins: [(colour: String, east: Float, north: Float, up: Float)] = ["]
     for colour, _, hang in cabins:
         e, n, u = turned(hang)
-        lines.append(f'        ("{colour}", {e:.3f}, {n:.3f}, {u:.3f}),')
-    lines += ["    ]", "}", ""]
-    with open(out, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+        places.append(f'        ("{colour}", {e:.3f}, {n:.3f}, {u:.3f}),')
+    places.append("    ]")
+    lines += ["    ]", "", *places, "}", ""]
+    meshpack.write_mesh_source(out, "\n".join(lines), pack, "\n".join(places))
 
 
 if __name__ == "__main__":

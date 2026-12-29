@@ -36,7 +36,8 @@ the castle's middle at the origin). This tool
   printed pivots).
 
 It prints each landmark's latitude, longitude, size and palette for its
-registration.
+registration. `--pack` writes the meshes to `Packs/<enum>.m3mp` beside the
+Swift files, which then only name them (decision 2374).
 """
 
 import argparse
@@ -50,6 +51,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import glb_to_swift  # noqa: E402
 import ground_plate  # noqa: E402
+import meshpack  # noqa: E402  (glb_to_swift puts its folder on the path)
 
 # PARK.md §7: the park's origin (the castle's middle) and its metres.
 ORIGIN = (22.31263, 114.04108)
@@ -328,6 +330,7 @@ def main():
     parser.add_argument("--art", required=True, help="railway-assets-private-2's game-art-previews/docs/art")
     parser.add_argument("--out", required=True, help="Sources/Map3DMeshData")
     parser.add_argument("--report", help="write the registrations' numbers as JSON here")
+    parser.add_argument("--pack", action="store_true", help=meshpack.PACK_HELP)
     a = parser.parse_args()
     layout = json.load(open(os.path.join(a.art, "hk-park-layout-2026-11/revision-1/layout.json")))
     items = layout["items"]
@@ -434,7 +437,7 @@ def main():
              "Map3DHKDreamParkTurning": "Map3DHKDreamParkTurningMesh.swift"}
     for enum, models in files.items():
         stem = os.path.splitext(names[enum])[0]
-        open(os.path.join(a.out, names[enum]), "w").write(swift_file(stem, source, models))
+        meshpack.write_mesh_source(os.path.join(a.out, names[enum]), swift_file(stem, source, models), a.pack)
     if a.report:
         json.dump(report, open(a.report, "w"), ensure_ascii=False, indent=1)
 

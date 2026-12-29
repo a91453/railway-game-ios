@@ -17,6 +17,15 @@ class StationCutawayMeshTest {
 
     @Test fun everyGroupOfTheModelIsThere() {
         val swift = StringsAndWiringTestSources.repositoryFile("Sources/Map3DMeshData/Map3DMinquanWestMesh.swift").readText()
+        // Decision 2374: once the meshes are in a pack, the Swift file keeps `("name", vertices, triangles)`.
+        val places = Regex("""\("([^"]+)", (\d+), (\d+)\)""").findAll(swift).map { it.destructured }.toList()
+        if (places.isNotEmpty()) {
+            assertEquals(
+                places.map { (name, points, triangles) -> Triple(name, points.toInt(), triangles.toInt()) },
+                groups.map { Triple("${it.storey}|${it.part}|${it.material}", it.points.size, it.triangles.size / 3) },
+            )
+            return
+        }
         val names = Regex("""\("([^"]+)", ""\"""").findAll(swift).map { it.groupValues[1] }.toList()
         assertEquals(names, groups.map { "${it.storey}|${it.part}|${it.material}" })
         val counts = Regex("""// (\d+) vertices, (\d+) triangles\.""").findAll(swift).map { it.groupValues[1].toInt() to it.groupValues[2].toInt() }

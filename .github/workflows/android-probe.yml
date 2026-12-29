@@ -37,6 +37,9 @@ on:
       - '!Sources/GamePresentation/Resources/**'
       - 'Sources/Map3DTrackLayout/**'
       - 'Sources/Map3DMeshData/Map3DMinquanWestMesh.swift'
+      - 'Sources/Map3DMeshData/Packs/Map3DMinquanWestMesh.m3mp'
+      # Decision 2374: what the packing scripts of Android/ read the meshes with.
+      - 'tools/meshpack/meshpack.py'
       - 'GoldenScenarios/**'
       - 'SaveFixtures/**'
       - 'ReplayFixtures/**'

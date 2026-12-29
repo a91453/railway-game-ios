@@ -14,14 +14,13 @@ shed may stand at. Red (exit 1) when a triangle stands in a box, or when a
 shed is too low for a metro's depot.
 """
 import argparse
-import base64
 import os
-import re
 import struct
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "train-models"))
 import glb_to_swift  # noqa: E402
+import meshpack  # noqa: E402  (glb_to_swift puts its folder on the path)
 
 HALF, HEIGHT = 2.2, 6.2
 #: `Map3DRealDepotKit.railTop`: the rails' top over the shed's floor.
@@ -31,15 +30,15 @@ SYSTEMS = {"metro": 6.0, "lightRail": 6.3, "taiwanRail": 7.2}
 SLOTS = {"depot-shed-2track": (-2.6, 2.6), "depot-shed-4track": (-7.8, -2.6, 2.6, 7.8)}
 #: Touching a box (the floor's top is its underside) is not standing in it.
 TOUCH = 1e-3
-MESH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Sources", "Map3DMeshData", "Map3DRealDepotKitMesh.swift")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+MESH = "Map3DRealDepotKitMesh"
 
 
-def read_swift(text):
-    """Each shed of the game's mesh file: its triangles, corners (x along,
-    y left, z up) in metres, by its name."""
+def game_sheds():
+    """Each shed the game carries: its triangles, corners (x along, y left,
+    z up) in metres, by its name."""
     sheds = {}
-    for name, body in re.findall(r'"([\w-]+)": """\n(.*?)"""', text, re.S):
-        data = base64.b64decode("".join(body.split()))
+    for name, data in sorted(meshpack.load_mesh_enum(ROOT, MESH).items()):
         count = struct.unpack_from("<H", data)[0]
         points = [tuple(v / 1000 for v in struct.unpack_from("<3h", data, 2 + 6 * i)) for i in range(count)]
         at = 2 + 6 * count
@@ -49,7 +48,7 @@ def read_swift(text):
 
 
 def read_glb(path):
-    """The triangles of a GLB, as `read_swift` gives them."""
+    """The triangles of a GLB, as `game_sheds` gives them."""
     gltf, _ = glb_to_swift.read_glb(path)
     materials = [material.get("name") for material in gltf["materials"]]
     return [tuple(points) for points, _ in glb_to_swift.triangles(path, materials)]
@@ -125,8 +124,7 @@ def main(argv=None):
     if options.glb:
         sheds = {os.path.splitext(os.path.basename(path))[0]: read_glb(path) for path in options.glb}
     else:
-        with open(MESH, encoding="utf-8") as file:
-            sheds = read_swift(file.read())
+        sheds = game_sheds()
     red = not sheds
     for name, triangles in sheds.items():
         faults, clear, systems = check(name, triangles)

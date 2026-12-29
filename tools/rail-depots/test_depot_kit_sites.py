@@ -101,8 +101,7 @@ class SitesTests(unittest.TestCase):
         self.assertTrue(sites.faults(shed, tracks, berths, outline, [shed]))
 
     def test_the_sheds_are_the_meshes_the_game_carries(self):
-        with open(check.MESH, encoding="utf-8") as file:
-            meshes = check.read_swift(file.read())
+        meshes = check.game_sheds()
         for kind, name in (("twoTrack", "depot-shed-2track"), ("fourTrack", "depot-shed-4track")):
             points = [p for t in meshes[name] for p in t]
             for axis, key in ((0, "length"), (1, "width")):
@@ -129,8 +128,7 @@ def box(low, high):
 class CheckTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with open(check.MESH, encoding="utf-8") as file:
-            cls.sheds = check.read_swift(file.read())
+        cls.sheds = check.game_sheds()
 
     def test_both_sheds_are_clear_and_fit_a_metro(self):
         self.assertEqual({name: len(t) for name, t in self.sheds.items()}, {"depot-shed-2track": 872, "depot-shed-4track": 1276})
