@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-airport-rmq: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-airport-rmq" : {
+      "hash" : "2b1469d014fca6be",
+      "triangles" : 6232
+    },
+    "tw-landmark-taichung-airport-rmq-far" : {
+      "hash" : "226e832ff05c26be",
+      "triangles" : 2746
+    }
+  }
+}

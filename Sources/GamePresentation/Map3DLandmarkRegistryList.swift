@@ -422,5 +422,11 @@ extension Map3DLandmarkRegistry {
         Map3DRuisuiTropicMarker.registration,
         Map3DTaichungCityHall.registration,
         Map3DTaichungCityCouncil.registration,
+        Map3DTaichungAirport.registration,
+        Map3DCaowudaoMall.registration,
+        Map3DTaichungEastTwinMall.registration,
+        Map3DWufengLinMansion.registration,
+        Map3DGaomeiWetlands.registration,
+        Map3DHKCentralPlaza.registration,
     ]
 }
