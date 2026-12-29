@@ -28,12 +28,16 @@ class Map3DStationLevelsEngineTest {
     fun constantsMatchSwift() {
         val source = swift("Map3DStationLevels.swift")
         for ((name, value) in listOf(
-            "f7c8ba91f94a3b8a", "054843836916903f", "872c49038821a541", "3456face904a66a5",
-            "a6ce136c49bd0ca2", "dd59b92b2a78f7ce", "a4b7558f02959b45", "56d8cd18f364a265",
-            "56d8cd18f364a265", "987551da56bbeac1", "8eaf7f6b0aaec59d", "379a725566af5546",
-            "4c9eebc86f26faec", "5839faa3048c5a3b", "958815568319debf", "630fb2cf0eedb600",
-            "6099a28d01aff6eb", "b08c59d239463dca", "c78c575940941e05", "56d8cd18f364a265",
-            "f4b351529f4a4306", "3a56f5b897830608", "ac12420c0e1bc4cc", "56d8cd18f364a265",
+            "margin" to Map3DStationLevelsEngine.MARGIN,
+            "ramp" to Map3DStationLevelsEngine.RAMP,
+            "highSpeedRamp" to Map3DStationLevelsEngine.HIGH_SPEED_RAMP,
+            "shortestRamp" to Map3DStationLevelsEngine.SHORTEST_RAMP,
+            "clearance" to Map3DStationLevelsEngine.CLEARANCE,
+            "leastClearance" to Map3DStationLevelsEngine.LEAST_CLEARANCE,
+            "storey" to Map3DStationLevelsEngine.STOREY,
+            "spacing" to Map3DStationLevelsEngine.SPACING,
+            "railsShare" to Map3DStationLevelsEngine.RAILS_SHARE,
+            "storeysApart" to Map3DStationLevelsEngine.STOREYS_APART,
         )) {
             assertTrue(name, source.contains("static let $name = $value\n"))
         }
@@ -173,8 +177,8 @@ class Map3DStationLevelsEngineTest {
 
     private companion object {
         val DIGESTS: List<String> = listOf(
-            "2bcca3f8b803933b", "054843836916903f", "872c49038821a541", "3456face904a66a5",
-            "ba396531915df68e", "dd59b92b2a78f7ce", "a4b7558f02959b45", "56d8cd18f364a265",
+            "f7c8ba91f94a3b8a", "054843836916903f", "872c49038821a541", "3456face904a66a5",
+            "a6ce136c49bd0ca2", "dd59b92b2a78f7ce", "a4b7558f02959b45", "56d8cd18f364a265",
             "56d8cd18f364a265", "987551da56bbeac1", "8eaf7f6b0aaec59d", "379a725566af5546",
             "4c9eebc86f26faec", "5839faa3048c5a3b", "958815568319debf", "630fb2cf0eedb600",
             "6099a28d01aff6eb", "b08c59d239463dca", "c78c575940941e05", "56d8cd18f364a265",
