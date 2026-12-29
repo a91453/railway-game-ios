@@ -1182,6 +1182,7 @@ Two new landmarks on the 3D map: the Torikai Shinkansen depot in Kansai, its lon
 Two new landmarks on the Kansai 3D map, each with its whole grounds: Nijo Castle in Kyoto, with its palaces, moat and garden, and Otori Taisha shrine in its wood beside the JR Hanwa Line in Sakai.	関西の3D地図に、敷地全体を再現した2つのランドマークが加わりました。御殿、内堀、庭園のある京都の二条城と、堺のJR阪和線沿いで森に囲まれた大鳥大社です。
 Two stations. Tap ✕ to stop building.	駅が2つできました。✕をタップして建設を終了してください。
 Two stations: enough for a line.	駅が2つあれば、路線を開業できます。
+Two temples join the Kansai 3D map: Kongobuji on Koyasan, and Ishiyamadera in Otsu with its main hall out over the slope on tall posts.	関西の3Dマップに2つの寺院が加わりました。高野山の金剛峯寺と、斜面に立つ高い柱が本堂を支える大津の石山寺です。
 Two towns, no railway yet. Lay track between them, build a station in each, open a line and watch its first fares come in.	2つの町に、まだ鉄道はありません。町の間に線路を敷き、それぞれに駅を建てて路線を開設し、最初の運賃が入ってくるのを見届けましょう。
 Two tracks and no platform: a train waits there for the one coming the other way.	線路が2本あってホームがない場所です。列車はここで対向列車を待ちます。
 Two tracks of {0} m with a platform on each side, as the real {1}, to extend both ways from here.	{0} mの線路2本と相対式ホーム2面。実際の{1}どおりで、ここから両方向へ延ばせます。

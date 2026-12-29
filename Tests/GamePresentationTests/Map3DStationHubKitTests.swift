@@ -90,15 +90,15 @@ final class Map3DStationHubKitTests: XCTestCase {
         return builder
     }
 
-    /// Hsinchu's: a big station's building from the kit, expanded to a hall.
+    /// Hualien's: a big station's building from the kit, expanded to a hall.
     func testABigStationExpandedToAHallHasOne() throws {
-        var hall = try built(24.8016, 120.9717)
+        var hall = try built(23.9928, 121.6009)
         XCTAssertEqual(hall.state.stations.bigStations.count, 1)
         XCTAssertEqual(hall.hubHouses(hall.world.railwaySnapshot()).count, 1)
         XCTAssertFalse(hall.addStationHubKit(hall.world.railwaySnapshot(), clearOf: []).isEmpty)
 
         for expansion in [StationExpansion.concourse, nil] {
-            var other = try built(24.8016, 120.9717, expansion: expansion)
+            var other = try built(23.9928, 121.6009, expansion: expansion)
             XCTAssertEqual(other.state.stations.bigStations.count, 1)
             XCTAssertTrue(other.addStationHubKit(other.world.railwaySnapshot(), clearOf: []).isEmpty, "\(String(describing: expansion))")
         }
@@ -108,7 +108,7 @@ final class Map3DStationHubKitTests: XCTestCase {
     /// and the expansion's wings from the real building, which stays as it
     /// was; on the cells only that building has, on no other's.
     func testBesideTheRealBuildings() throws {
-        var real = try built(24.8016, 120.9717, studied: true)
+        var real = try built(23.9928, 121.6009, studied: true)
         XCTAssertFalse(real.state.stations.studiedStations.isEmpty)
         XCTAssertTrue(real.state.stations.bigStations.isEmpty)
         let snapshot = real.world.railwaySnapshot(), houses = real.hubHouses(snapshot)
@@ -129,13 +129,33 @@ final class Map3DStationHubKitTests: XCTestCase {
         XCTAssertEqual(real.ownColourNear.mapValues(\.vertices), near)
         XCTAssertEqual(real.ownColourFar.mapValues(\.vertices), far)
         for expansion in [StationExpansion.concourse, nil] {
-            var other = try built(24.8016, 120.9717, expansion: expansion, studied: true)
+            var other = try built(23.9928, 121.6009, expansion: expansion, studied: true)
             XCTAssertTrue(other.addStationHubKit(other.world.railwaySnapshot(), clearOf: []).isEmpty)
         }
     }
 
-    /// None at Minquan West Road (no big station), in Hong Kong or in
-    /// Finland; nor at the two stations that are landmarks: at Taipei the
+    /// Decision 2388: none at a big station drawn as a model of its own:
+    /// Hsinchu's, Chiayi's and Tainan's studio stations, Taichung's old
+    /// station, and the stations under a landmark; with their exterior
+    /// study or without.
+    func testNoneAtAStationWithAModelOfItsOwn() throws {
+        for (name, latitude, longitude) in [("Hsinchu", 24.8016, 120.9717), ("Chiayi", 23.4791, 120.4411), ("Tainan", 22.9971, 120.2126),
+                                            ("Taichung", 24.1373, 120.6867)] {
+            for studied in [false, true] {
+                var own = try built(latitude, longitude, studied: studied)
+                XCTAssertTrue(own.hubHouses(own.world.railwaySnapshot()).isEmpty, "\(name) \(studied)")
+                XCTAssertTrue(own.addStationHubKit(own.world.railwaySnapshot(), clearOf: []).isEmpty, "\(name) \(studied)")
+            }
+        }
+        // And where a landmark stands over a station that had one.
+        var hall = try built(23.9928, 121.6009)
+        XCTAssertEqual(hall.hubHouses(hall.world.railwaySnapshot()).count, 1)
+        hall.state.stations.underStationLandmarks = Set(hall.world.stations.map(\.id))
+        XCTAssertTrue(hall.hubHouses(hall.world.railwaySnapshot()).isEmpty)
+    }
+
+    /// None at Minquan West Road (no big station), in Hong Kong, in
+    /// Japan or in Finland; nor at the two stations that are landmarks: at Taipei the
     /// kit's building stands where the landmark does not, at Kaohsiung the
     /// canopy stands over the platforms and there is none (decision 2003).
     func testNoneAtOtherStations() throws {
@@ -144,7 +164,8 @@ final class Map3DStationHubKitTests: XCTestCase {
             XCTAssertEqual(landmark.state.stations.bigStations.count, kit, name)
             XCTAssertTrue(landmark.hubHouses(landmark.world.railwaySnapshot()).isEmpty, name)
         }
-        for (name, latitude, longitude) in [("Minquan West Road", 25.0626, 121.5193), ("Hong Kong", 22.3030, 114.1810), ("Rovaniemi", 66.4980, 25.7080)] {
+        for (name, latitude, longitude) in [("Minquan West Road", 25.0626, 121.5193), ("Hong Kong", 22.3030, 114.1810), ("Hannan", 34.3580, 135.2390),
+                                            ("Fukuoka", 33.5897, 130.4207), ("Rovaniemi", 66.4980, 25.7080)] {
             var other = try built(latitude, longitude)
             XCTAssertTrue(other.addStationHubKit(other.world.railwaySnapshot(), clearOf: []).isEmpty, name)
             // Nor with a big station's building set there by hand.
@@ -299,13 +320,13 @@ final class Map3DStationHubKitTests: XCTestCase {
     // MARK: In the scene
 
     /// Close up the near models, far off the far ones; within the scene's
-    /// triangles; and the shops across the forecourt still stand, off it.
-    func testDrawnWithTheShopsAcrossTheForecourt() throws {
-        var b = try built(24.8016, 120.9717), without = b
+    /// triangles; a second one off the first.
+    func testDrawnNearAndFar() throws {
+        var b = try built(23.9928, 121.6009)
         func triangles(_ meshes: [Map3DScene.ChunkKey: Map3DMesh]) -> Int { meshes.values.reduce(0) { $0 + $1.triangleCount } }
         let near = triangles(b.nearMeshes), far = triangles(b.farMeshes)
         let house = try XCTUnwrap(b.hubHouses(b.world.railwaySnapshot()).first)
-        let cells = b.addStationHubKit(b.world.railwaySnapshot(), clearOf: [])
+        _ = b.addStationHubKit(b.world.railwaySnapshot(), clearOf: [])
         let own = triangles(b.nearMeshes) - near
         XCTAssertGreaterThanOrEqual(own, 1_328)
         XCTAssertLessThanOrEqual(own, Kit.triangles)
@@ -317,11 +338,6 @@ final class Map3DStationHubKitTests: XCTestCase {
         for ring in second?.outlines ?? [] {
             for other in b.state.stations.houseFootprints.prefix(first) { XCTAssertGreaterThan(Kit.distance(of: ring, to: other), 0) }
         }
-
-        _ = without.addStationCommerce(clearOf: [])
-        _ = b.addStationCommerce(clearOf: cells)
-        XCTAssertGreaterThan(triangles(b.closeMeshes), 0)
-        XCTAssertEqual(triangles(b.closeMeshes), triangles(without.closeMeshes), "as many shops as with no hub")
     }
 
     /// No more in a scene than its triangles allow: of ten buildings, the

@@ -44,21 +44,28 @@ extension Map3DPlacementAuditBaseline {
     /// streets, which decision 611 gives no portal.
     ///
     /// Decision 2288 (2026-12-27), no signals under a viaduct's fork: D7 12 → 8.
+    ///
+    /// Decision 2384 (2026-12-29), a viaduct on a hillside runs level rather than
+    /// with the ground: D1 14 → 13, D4 6 → 3 (Wuri, a second-level road over a
+    /// first-level one) and D11 66 → 69: at 十分望古 one stretch of 84 m rising
+    /// up to 1.32 m in 10 m is now two of 18 and 48 m rising up to 1.03 m; at
+    /// Wuri a minor road climbs 1.56 m in 10 m for 24 m where 1.2 m is its limit; at
+    /// 國姓 a mountain road no longer lifted 6 m off its bed falls as the bed does.
     static let wholeTaiwan = CountryCounts(
         r1: 0,
         r2: 0,
         r3: 0,
         r4: 1,
-        d1: 14,
+        d1: 13,
         d2: 2,
         d3: 0,
-        d4: 6,
+        d4: 3,
         d5: 1,
         d6: 0,
         d7: 8,
         d8: 0,
         d9: 56,
         d10: 110,
-        d11: 66
+        d11: 69
     )
 }

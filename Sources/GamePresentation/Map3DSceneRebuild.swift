@@ -189,6 +189,7 @@ extension Map3DScene {
                 facades: Bool = true, vintageEdges: Set<TrackEdgeID> = []) {
         region = old.region
         footprintTiles = footprints
+        signSheet = old.signSheet
         originX = old.originX
         originY = old.originY
         let snapshot = snapshot ?? world.railwaySnapshot()

@@ -429,6 +429,8 @@ extension Map3DLandmarkRegistry {
         Map3DMiyazakiJingu.registration,
         Map3DKasugaTaisha.registration,
         Map3DKimiidera.registration,
+        Map3DKongobuji.registration,
+        Map3DIshiyamadera.registration,
         Map3DTaichungAirport.registration,
         Map3DCaowudaoMall.registration,
         Map3DTaichungEastTwinMall.registration,

@@ -2294,9 +2294,15 @@ private class FilamentTaipeiController(
         private val matrix = FloatArray(16)
         private var box: GpuMesh? = null
 
+        /** Decision 2387: a full-colour sign's box, its face white. */
+        private var whiteBox: GpuMesh? = null
+
         val triangles: Int get() = slotTriangles.sum()
 
         private fun box(): GpuMesh = box ?: upload(TrainBoardMesh.box()).also { box = it }
+
+        private fun box(isFullColour: Boolean): GpuMesh =
+            if (isFullColour) whiteBox ?: upload(TrainBoardMesh.box(TrainBoardMesh.WHITE)).also { whiteBox = it } else box()
 
         override fun upload(mesh: PackedMesh3D): GpuMesh = uploadPackedMesh(mesh)
 
@@ -2308,6 +2314,7 @@ private class FilamentTaipeiController(
         override fun mount(slot: Int, car: Int, sign: TrainBoardSign) {
             val made = signs[slot] ?: Sign().also { signs[slot] = it }
             sign.write(matrix, sign.width, sign.height, sign.depth + BOARD_SUNK)
+            made.face.draw(box(sign.isFullColour))
             made.face.place()
             made.face.hang(car)
             made.letters.hang(car)
@@ -2354,6 +2361,8 @@ private class FilamentTaipeiController(
             signs.fill(null)
             box?.let(::drop)
             box = null
+            whiteBox?.let(::drop)
+            whiteBox = null
         }
     }
 

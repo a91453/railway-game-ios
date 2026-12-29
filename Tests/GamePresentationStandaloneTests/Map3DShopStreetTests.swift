@@ -2,7 +2,8 @@
 @testable import GamePresentation
 import XCTest
 
-/// ARCHITECTURE decision 322: the station-front shop street.
+/// Decision 2388: no row of made-up shops (decision 322's) stands beside a
+/// station's building any more, and what other layers still ask of its file.
 final class Map3DShopStreetTests: XCTestCase {
     private static let station = StationID(rawValue: 7)
 
@@ -19,101 +20,42 @@ final class Map3DShopStreetTests: XCTestCase {
         return builder
     }
 
-    /// The awnings' cream stripes, one group to a shop.
-    private func cream(_ meshes: [Map3DScene.ChunkKey: Map3DMesh]) -> [Map3DVertex] {
-        meshes.values.flatMap(\.vertices).filter { $0.color == Map3DPalette.awningCream }
+    /// A station's building with the shops asked for lays what it lays
+    /// without: no shop, no sign, no shopper before them.
+    func testNoShopStreetBesideAStation() {
+        var asked = builder(), plain = builder()
+        let snapshot = GameWorld.newGame().railwaySnapshot()
+        XCTAssertEqual(asked.addStations(snapshot, frame: nil), plain.addStations(snapshot, frame: nil, shops: false))
+        XCTAssertEqual(asked.nearMeshes.mapValues(\.vertices), plain.nearMeshes.mapValues(\.vertices))
+        XCTAssertEqual(asked.farMeshes.mapValues(\.vertices), plain.farMeshes.mapValues(\.vertices))
+        XCTAssertFalse(asked.nearMeshes.values.flatMap(\.vertices).contains { $0.color == Map3DPalette.awningCream })
+        XCTAssertTrue(asked.signs.isEmpty)
+        XCTAssertTrue(asked.streetLife.spots.filter { $0.kind == .shops }.isEmpty)
+        XCTAssertFalse(asked.nearMeshes.isEmpty, "the building itself still stands")
     }
 
-    private var creamPerShop: Int {
-        Map3DScene.Builder.shop(seed: 1, index: 0, lane: 0, tall: false).mesh.vertices.filter { $0.color == Map3DPalette.awningCream }.count
-    }
-
-    func testShopsLineTheStationsPlazaOnItsSideOfTheTrack() {
-        var b = builder()
-        let cells = b.addStations(GameWorld.newGame().railwaySnapshot(), frame: nil)
-        let stripes = cream(b.nearMeshes)
-        let shops = stripes.count / creamPerShop
-        XCTAssertGreaterThanOrEqual(shops, 4, "a regional station has a shop street")
-        XCTAssertLessThanOrEqual(shops, 12)
-        // On the building's side, clear of the platform (to 5.1 m), on its
-        // plaza's cells.
-        XCTAssertGreaterThan(stripes.map(\.z).min() ?? 0, 6)
-        XCTAssertTrue(stripes.allSatisfy { cells.contains(b.chunk(of: Map3DPoint($0.x, 0, $0.z))) })
-        // Beside the building, and across its forecourt facing it.
-        let sides = Set(stripes.map { $0.x > 0 })
-        XCTAssertEqual(sides.count, 2)
-        // Far off a box each.
-        XCTAssertFalse(cream(b.farMeshes).contains { _ in true })
-        XCTAssertFalse(b.streetLife.spots.filter { $0.kind == .shops }.isEmpty)
-    }
-
-    func testNoShopStandsOnARoad() {
-        var plain = builder()
-        _ = plain.addStations(GameWorld.newGame().railwaySnapshot(), frame: nil)
-        // A road through the row across the forecourt.
-        let across = cream(plain.nearMeshes).map(\.z).max() ?? 0
-        var b = builder(roads: [across])
-        _ = b.addStations(GameWorld.newGame().railwaySnapshot(), frame: nil)
-        let stripes = cream(b.nearMeshes)
-        XCTAssertFalse(stripes.isEmpty)
-        XCTAssertTrue(stripes.allSatisfy { abs($0.z - across) > 5 }, "the road and its pavement stay clear")
-        // The shops that stood there now stand farther along.
-        XCTAssertNotEqual(Set(stripes.map(\.x)), Set(cream(plain.nearMeshes).map(\.x)))
-    }
-
-    func testTheNearestShopIsTallestWithARooftopSignAndDownlights() {
-        let tall = Map3DScene.Builder.shop(seed: 3, index: 0, lane: 0, tall: true)
-        let lit = tall.mesh.vertices.filter { $0.glows }
-        XCTAssertTrue(lit.contains { $0.color == Map3DProp.lampLight }, "the downlights")
-        XCTAssertGreaterThan(lit.map(\.y).max() ?? 0, tall.height + 1, "the rooftop sign")
-        for index: Int32 in 1...20 {
-            let shop = Map3DScene.Builder.shop(seed: 3, index: index, lane: Int(index), tall: false)
-            XCTAssertLessThan(shop.height, tall.height)
-            XCTAssertFalse(shop.mesh.vertices.contains { $0.glows && $0.color == Map3DProp.lampLight })
-            // The sign is lit at night.
-            XCTAssertTrue(shop.mesh.vertices.contains { $0.glows })
-            XCTAssertLessThan(shop.mesh.indices.count / 3, 700)
+    /// Nor in the whole scene of a made-up map or a real one: neither
+    /// layer is there, whatever the station has built.
+    func testNoneInAWholeScene() throws {
+        for anchor in [nil, GeoAnchor(latitudeDegrees: 25.0141, longitudeDegrees: 121.4637)] {
+            var world = anchor.map { GameWorld.newGame(anchor: $0) } ?? GameWorld.newGame()
+            for index in world.stations.indices where !world.stations[index].isDepot { world.setStationCommerce(.mall, at: index) }
+            let scene = Map3DScene(world: world)
+            XCTAssertFalse(scene.layers.isEmpty)
+            XCTAssertFalse(scene.layers.contains { $0.layer == "station commerce" })
+            XCTAssertFalse(scene.chunks.flatMap(\.mesh.vertices).contains { $0.color == Map3DPalette.awningCream }, "no striped awning")
         }
     }
 
-    func testNeighboursInARowAreNeverAlike() {
-        for seed: Int32 in [0, 1, 7, 12_345] {
-            for lane in -8..<8 {
-                XCTAssertNotEqual(Map3DScene.Builder.shopColour(seed: seed, lane: lane), Map3DScene.Builder.shopColour(seed: seed, lane: lane + 1))
-            }
-        }
-    }
-
-    func testALandmarkKeepsItsOwnForecourt() throws {
-        let landmark = try XCTUnwrap(Map3DStationKit.stations.first { $0.isLandmark })
-        var b = builder()
-        b.addShopStreet(landmark, centre: Map3DPoint(0, 0, 40), forward: Map3DPoint(0, 0, 1), depth: 40, wide: 60,
-                        cells: Set((-4...4).flatMap { c in (-4...4).map { Map3DScene.ChunkKey(column: c, row: $0) } }))
-        XCTAssertTrue(b.nearMeshes.isEmpty)
-        XCTAssertTrue(b.farMeshes.isEmpty)
-    }
-
-    /// Decision 1779: studio stations whose real-side forecourt opens directly
-    /// into mapped residential houses (Neiwan, Ershui) suppress the generic
-    /// shop street, while other non-landmark studio stations keep theirs.
-    func testSuppressedStudioStationsOmitShopStreets() throws {
-        let plazaCells = Set((-4...4).flatMap { c in (-4...4).map { Map3DScene.ChunkKey(column: c, row: $0) } })
-        for suppressed in [Map3DStudioStation.neiwan, .ershui] {
-            let entry = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == suppressed.rawValue }, suppressed.name)
-            XCTAssertFalse(entry.isLandmark)
-            XCTAssertTrue(suppressed.suppressesShopStreet)
-            var b = builder()
-            b.addShopStreet(entry, centre: Map3DPoint(0, 0, 40), forward: Map3DPoint(0, 0, 1), depth: 15, wide: 26,
-                            cells: plazaCells)
-            XCTAssertTrue(b.nearMeshes.isEmpty, suppressed.name)
-            XCTAssertTrue(b.farMeshes.isEmpty, suppressed.name)
-            XCTAssertTrue(b.state.shops.shopFootprints.isEmpty, suppressed.name)
-        }
-        let regular = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.taimali.rawValue })
-        XCTAssertFalse(Map3DStudioStation.taimali.suppressesShopStreet)
-        var b = builder()
-        b.addShopStreet(regular, centre: Map3DPoint(0, 0, 40), forward: Map3DPoint(0, 0, 1), depth: 21, wide: 57,
-                        cells: plazaCells)
-        XCTAssertFalse(b.state.shops.shopFootprints.isEmpty, "non-suppressed studio station keeps its shop street")
+    /// Ground clear of the track, the platforms, the roads.
+    func testWhichGroundIsClear() {
+        let forward = Map3DPoint(0, 0, 1)
+        func ground(_ z: Float) -> [Map3DPoint] { [Map3DPoint(-5, 0, z), Map3DPoint(5, 0, z), Map3DPoint(5, 0, z + 10), Map3DPoint(-5, 0, z + 10)] }
+        let b = builder(roads: [60])
+        XCTAssertTrue(b.isClear(ground(20), facing: forward))
+        XCTAssertFalse(b.isClear(ground(0), facing: forward), "the track")
+        XCTAssertFalse(b.isClear(ground(5), facing: forward), "the platform")
+        XCTAssertFalse(b.isClear(ground(46), facing: forward), "the road's pavement")
+        XCTAssertTrue(b.isClear(ground(43), facing: forward))
     }
 }

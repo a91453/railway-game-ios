@@ -166,8 +166,10 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
             val slot = slots[place[n]]!!
             val page = if (pick.blend.letters > 0) one.script.shown(seconds, reduceMotion) else null
             // One wanted stays among those seen last, so it is never let go while it is drawn.
-            val mesh = page?.let { meshes[it.text] ?: ask(it.text) }
-            val text = page?.text.takeIf { mesh != null }
+            // Decision 2387: a full-colour sign's letters are white, a mesh of their own.
+            val key = page?.let { meshKey(it.text, one.sign.isFullColour) }
+            val mesh = page?.let { meshes[key!!] ?: ask(it.text, one.sign.isFullColour) }
+            val text = key.takeIf { mesh != null }
             if (text != slot.page) {
                 slot.page = text
                 hand.letters(place[n], one.sign, mesh, if (page == null) 0 else Map3DTrainBoardText.shown(page.width, one.sign.width, one.sign.height).count)
@@ -206,11 +208,17 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         hand.clear(slot)
     }
 
-    private fun ask(text: String): M? {
+    private fun ask(text: String, isFullColour: Boolean = false): M? {
         val glyphs = glyphs ?: return null
-        if (asked.add(text)) worker.execute { made += text to TrainBoardMesh.letters(glyphs.layout(text)) }
+        val key = meshKey(text, isFullColour)
+        if (asked.add(key)) {
+            worker.execute { made += key to TrainBoardMesh.letters(glyphs.layout(text), if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER) }
+        }
         return null
     }
+
+    /** Which of [meshes] a text's letters are, in amber or, for a full-colour sign, in white. */
+    private fun meshKey(text: String, isFullColour: Boolean) = if (isFullColour) "$text\u001F" else text
 
     private fun takeMade() {
         while (true) {
