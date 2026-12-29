@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outlines and tracks
 /// (ODbL), the Ministry of the Interior's heights and photographs, its
 /// walls and signs plain, with no painting or lettering, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.0` (``encoded``): its
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.0` (`Map3DYilanStationMesh`): its
 /// feet reach 2 m under the square before the station.
 enum Map3DYilanStation {
     static let registration = Map3DLandmarkRegistration(
@@ -31,7 +31,7 @@ enum Map3DYilanStation {
                   Map3DPalette.signBracket, Map3DPalette.paneSky, Map3DPalette.arcade, Map3DPalette.playerRoof],
         // glass_vert: upright panes only.
         glass: [13], floodlit: [7, 9],
-        encoded: encoded,
+        source: .packed(Map3DYilanStationMesh.self),
         // On its square, not set on the rails, and never moved off its
         // survey: only its footbridge crosses the tracks, over the trains.
         // The game lays the tracks and the platforms, whose middles are
@@ -46,8 +46,4 @@ enum Map3DYilanStation {
         size: (198.18, 68.54, 16.40),
         // The map has a park where the steel trees stand.
         clearsProps: true)
-}
-
-extension Map3DYilanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYilanStationMesh.encoded }
 }

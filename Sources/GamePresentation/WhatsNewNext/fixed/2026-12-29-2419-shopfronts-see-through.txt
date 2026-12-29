@@ -1,0 +1,2 @@
+en: When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.
+zh: 3D 地圖的建築變透明、讓你看見列車時，一樓店面也會一起變透明。

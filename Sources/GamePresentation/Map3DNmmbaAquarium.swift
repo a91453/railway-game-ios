@@ -8,7 +8,7 @@ import Map3DMeshData
 /// whales. Modelled by the local studio inside OpenStreetMap's outlines
 /// (relations 2885539 to 2885541 and way 217847908, ODbL), and written here
 /// by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre
-/// --slope=0.004,0.003 --feet-deeper 4` (``encoded``). A registered landmark
+/// --slope=0.004,0.003 --feet-deeper 4` (`Map3DNmmbaAquariumMesh`). A registered landmark
 /// (decision 895).
 enum Map3DNmmbaAquarium {
     static let registration = Map3DLandmarkRegistration(
@@ -32,14 +32,10 @@ enum Map3DNmmbaAquarium {
                   Map3DPalette.hallWalls[0], Map3DPalette.cityRoof, Map3DPalette.patinaGreen, Map3DPalette.signBracket,
                   Map3DPalette.tankSteel, Map3DPalette.slateRoofTile],
         glass: [13],
-        encoded: encoded,
+        source: .packed(Map3DNmmbaAquariumMesh.self),
         // The offices between the halls (OpenStreetMap way 618469329) and
         // the three small buildings behind them stand inside its box.
         keeps: [(37.9, 46.06), (-85.11, 39.21), (-80.83, 26.82), (-91.13, 22.67)],
         // 17.93 m over its forecourt.
         size: (179.79, 196.62, 22.66))
-}
-
-extension Map3DNmmbaAquarium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNmmbaAquariumMesh.encoded }
 }

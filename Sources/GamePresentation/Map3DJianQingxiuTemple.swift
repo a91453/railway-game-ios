@@ -27,7 +27,7 @@ enum Map3DJianQingxiuTemple {
         // Lit at night (decision 2242): the main hall's timbers and gilding,
         // on every side.
         floodlit: [3, 16],
-        encoded: Map3DJianQingxiuTempleMesh.encoded,
+        source: .packed(Map3DJianQingxiuTempleMesh.self),
         // The houses beside its walls.
         keeps: [
             (-8.5, -33.1), (-32.4, 2.4), (-35.0, -10.9), (10.5, 28.3), (16.7, 32.2), (-20.4, -46.9), (43.5, 2.3),

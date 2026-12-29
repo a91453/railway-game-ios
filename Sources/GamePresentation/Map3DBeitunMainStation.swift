@@ -23,12 +23,8 @@ enum Map3DBeitunMainStation {
                   Map3DPalette.bridge, Map3DPalette.slateRoofTile, Map3DPalette.patinaGreen, Map3DPalette.embankment, Map3DPalette.paneSky,
                   Map3DPalette.platform, Map3DPalette.playerRoof, Map3DPalette.concrete, Map3DPalette.rail, Map3DPalette.park],
         glass: [9], floodlit: [5],
-        encoded: encoded,
+        source: .packed(Map3DBeitunMainStationMesh.self),
         station: Map3DStationLandmark(railHeight: 2.5, suppressesPlatforms: .all, keepsBelow: 1.25, maxShift: 0,
                                       ownsPlatforms: true, middle: (-5.235, 14.855)),
         size: (64.03, 192.07, 19.95))
-}
-
-extension Map3DBeitunMainStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBeitunMainStationMesh.encoded }
 }

@@ -7,7 +7,7 @@ import Map3DMeshData
 /// of warm brick, each with a dark eave and from the third a white balcony,
 /// on three terraces of white stone with 20 steps up from the south, where
 /// its door and the path are. Written here by
-/// `tools/landmarks/glb_to_swift.py --centre --turn 0 --raise 16.00` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py --centre --turn 0 --raise 16.00` (`Map3DCienPagodaMesh`).
 /// Its woods are ``Map3DCienPagodaGrove``.
 enum Map3DCienPagoda {
     static let registration = Map3DLandmarkRegistration(
@@ -27,7 +27,7 @@ enum Map3DCienPagoda {
         // Lit at night (decision 2242): the brick, the white balconies, the
         // brackets under the eaves and the finial; its eaves stay dark.
         floodlit: [0, 4, 9, 11],
-        encoded: encoded,
+        source: .packed(Map3DCienPagodaMesh.self),
         body: [(-22.30, -21.87), (22.30, -21.87), (22.30, 21.87), (-22.30, 21.87)],
         // The lowest terrace 44.4 m by 41.3 m, the finial 46 m over the foot
         // of the steps; 16 m of it in the hill.
@@ -42,8 +42,4 @@ enum Map3DCienPagoda {
     /// steps end in the air.
     static let ground = Map3DSurveyedGround(id: "tw-cien-pagoda", latitude: registration.latitude, longitude: registration.longitude,
                                             corners: [], level: (940.90, [(-24, -30), (24, -30), (24, 23), (-24, 23)]))
-}
-
-extension Map3DCienPagoda {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCienPagodaMesh.encoded }
 }

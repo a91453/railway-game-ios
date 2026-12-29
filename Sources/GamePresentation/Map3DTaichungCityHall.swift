@@ -24,7 +24,7 @@ enum Map3DTaichungCityHall {
         // Its upright windows. Lit at night (decision 2242): the stone of the
         // passage's two walls and its ceiling.
         glass: [6], floodlit: [2],
-        encoded: Map3DTaichungCityHallMesh.encoded,
+        source: .packed(Map3DTaichungCityHallMesh.self),
         body: [(-123.18, 44.1), (95.43, -89.5), (123.18, -44.1), (-95.43, 89.5)],
         size: (243.75, 177.18, 51.30),
         clearsProps: true)

@@ -10,7 +10,7 @@ import Map3DMeshData
 /// south plaza ``Map3DKaohsiungOldStation``. Modelled by the local studio
 /// on OpenStreetMap's outline (way 1298938821, ODbL), its heights read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``; decision 2003 has the command). Decision 895: a registered
+/// (`Map3DKaohsiungNewStationMesh`; decision 2003 has the command). Decision 895: a registered
 /// landmark.
 enum Map3DKaohsiungNewStation {
     static let registration = Map3DLandmarkRegistration(
@@ -29,14 +29,10 @@ enum Map3DKaohsiungNewStation {
                   Map3DPalette.embankment, Map3DPalette.plaza, Map3DPalette.road(.minor), Map3DPalette.tankSteel,
                   Map3DPalette.paneSky, Map3DPalette.arcade, Map3DPalette.concrete],
         glass: [8], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungNewStationMesh.self),
         // The railways' station is underground: it stands over it before and
         // after they are bought, and never slides (a tower is 0.7 m away).
         station: Map3DStationLandmark(maxShift: 0),
         // 13.3 m over its floor, to the top of its green hill.
         size: (653.45, 332.13, 14.80))
-}
-
-extension Map3DKaohsiungNewStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungNewStationMesh.encoded }
 }

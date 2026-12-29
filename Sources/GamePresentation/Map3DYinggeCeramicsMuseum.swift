@@ -29,7 +29,7 @@ enum Map3DYinggeCeramicsMuseum {
         // and the galleries' ground floor. The concrete is not floodlit
         // (decision 2242): most of it is the forecourt's paving.
         glass: [4],
-        encoded: Map3DYinggeCeramicsMuseumMesh.encoded,
+        source: .packed(Map3DYinggeCeramicsMuseumMesh.self),
         size: (120.94, 100.42, 23.04),
         clearsProps: true)
 }

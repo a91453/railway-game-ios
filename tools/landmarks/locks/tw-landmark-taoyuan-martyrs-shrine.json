@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taoyuan-martyrs-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taoyuan-martyrs-shrine" : {
+      "hash" : "702f40645ede953a",
+      "triangles" : 5998
+    },
+    "tw-landmark-taoyuan-martyrs-shrine-far" : {
+      "hash" : "3166303b3c9d37aa",
+      "triangles" : 2636
+    }
+  }
+}

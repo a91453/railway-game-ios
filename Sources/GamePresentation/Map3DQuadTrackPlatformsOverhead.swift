@@ -510,7 +510,7 @@ extension Map3DScene.Builder {
             }
 
             if anyOpen {
-                addPlatformLight(spine, offset: 0)
+                addPlatformLight(spine, shifts: zeroShifts, halves: halves, lift: platformH)
             }
 
             state.quadTrack.builtPlatforms.append(QuadTrackState.BuiltQuadPlatform(
@@ -641,7 +641,7 @@ extension Map3DScene.Builder {
                 mesh.makeNightLit(from: start)
             }
             addStationLife(line: line, offset: offset, width: width, station: island.station, outside: island.structure == .surface)
-            addPlatformLight(line, offset: offset)
+            addPlatformLight(line, shifts: shifts, halves: halves, lift: platformH)
             state.platforms.laidPlatforms.append(LaidPlatform(
                 station: island.station,
                 line: line,

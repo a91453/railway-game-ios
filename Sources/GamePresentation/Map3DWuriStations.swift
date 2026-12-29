@@ -23,7 +23,7 @@ enum Map3DWuriTRAStation {
         // paneSky: upright panes only. Lit at night: the white waves of the
         // eaves and the ribs over them.
         glass: [5], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DWuriTRAStationMesh.self),
         station: Map3DStationLandmark(railHeight: 2.36, suppressesPlatforms: .all, maxRailAboveGround: 4, maxShift: 1.5,
                                       ownsPlatforms: true, middle: (-17.67, -0.125)),
         size: (269.14, 52.07, 8.44))
@@ -49,19 +49,11 @@ enum Map3DWuriMRTStation {
         // bridge, paneSky and patinaGreen: the upright panes of the hall, the
         // lift and the exits.
         glass: [7, 9, 10],
-        encoded: encoded,
+        source: .packed(Map3DWuriMRTStationMesh.self),
         station: Map3DStationLandmark(railHeight: 12.74, suppressesPlatforms: .elevated, keepsBelow: 2, maxShift: 0,
                                       ownsPlatforms: true, middle: (-1.78, -23.095)),
         // The three buildings beside Exit 2's tower and the one beside the
         // bridge, 1.7 m and more clear of it but within the plan's margin.
         keeps: [(-10.9, 45.3), (2.5, 29.4), (5.2, 19.3), (31.6, -53.1)],
         size: (88.52, 139.43, 32.49))
-}
-
-extension Map3DWuriTRAStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWuriTRAStationMesh.encoded }
-}
-
-extension Map3DWuriMRTStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWuriMRTStationMesh.encoded }
 }

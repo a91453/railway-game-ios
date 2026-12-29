@@ -25,7 +25,7 @@ enum Map3DNankeArchaeologyMuseum {
         ],
         // The glass tube; the basalt wings lit at night (decision 2242).
         glass: [5], floodlit: [0, 2],
-        encoded: Map3DNankeArchaeologyMuseumMesh.encoded,
+        source: .packed(Map3DNankeArchaeologyMuseumMesh.self),
         // The two wings, without the ends of the tube over the ground.
         body: [(-34.69, -35.5), (36.31, -35.5), (36.31, 35.5), (-34.69, 35.5)],
         size: (91.42, 71.00, 24.05),

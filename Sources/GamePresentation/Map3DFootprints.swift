@@ -122,7 +122,8 @@ struct Map3DFootprints: Sendable {
                 }
             }
         }
-        self.buildings = buildings
+        // Decision 2395: the one a landmark's model stands in, in its pieces.
+        self.buildings = Map3DNeighbourCuts.applied(to: buildings, frame: frame, region: region)
     }
 
     /// Decision 1785: the Taiwan extra pack's storeys (L1) on a tile's

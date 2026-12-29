@@ -715,6 +715,14 @@ class AnnouncerDiscoveryBusEnginesTest {
         assertNull(planner.nextAnnouncement(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.WINDOW, Language.ENGLISH, drivenProgress = progress))
         planner.reset()
         assertEquals(first.key, planner.nextAnnouncement(baseTrain, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = progress)?.key)
+        // A later run of the train has the same stop and cycle numbers, and speaks again (decision 2412).
+        val nextRun = baseTrain.copy(
+            timetable = baseTrain.timetable.map {
+                it.copy(arrival = GameTime(it.arrival.seconds + 3_600), departure = GameTime(it.departure.seconds + 3_600))
+            },
+        )
+        assertEquals(first.key, planner.nextAnnouncement(nextRun, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = progress)?.key)
+        assertNull(planner.nextAnnouncement(nextRun, baseWorld, CabAnnouncerEngine.FollowView.CAB, Language.ENGLISH, drivenProgress = progress))
         // Switching train clears history; >32 distinct cycles prune old keys
         for (cycle in 1L..34L) {
             val cycled = baseTrain.copy(execution = ServiceDwellExecution.TravellingToStop(1, cycle))
@@ -1502,7 +1510,7 @@ class AnnouncerDiscoveryBusEnginesTest {
     @Test
     fun threeGamePresentationSwiftSourcesMatchTheirLocks() {
         val locks = mapOf(
-            "CabAnnouncer.swift" to "e05049e45f4161656031d3903e9b3864c2f1b91b84efd0a24bc5599da336640b",
+            "CabAnnouncer.swift" to "ed463913c18051604305a6519051ab5d81d92f1dabf6898c2a9530abc2cf97d2",
             "RailDiscovery.swift" to "1b996373d4fdc2b92466461b48bc9b11f5d578393ba1bd54fddcb3cd0cb934e6",
             "BusRouteEditor.swift" to "50642eb3a5a34472de10f67cc72fc80656fc8ee4844c4d199891e7dbf5bb8abf",
         )
