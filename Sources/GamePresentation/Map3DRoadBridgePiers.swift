@@ -112,6 +112,16 @@ struct Map3DRoadBridgePiers: Sendable {
         var deckID: Int = -1
         var nominalValid: Bool = true
         var slides: [Slide] = []
+        /// Decision 2384: whether narrow water alone keeps its nominal foot
+        /// from standing (not the track, a cutting, cables or an arch).
+        var blockedByWaterOnly: Bool = false
+        /// Decision 2384: how far along its road it is, metres, and the
+        /// stretch of deck it holds up, from what stands before its first
+        /// pier to what stands after its last
+        /// (``Map3DScene/Builder/addRoadBridges(_:look:)``); `nil` when
+        /// nothing asks how long the spans are.
+        var station: Double = 0
+        var stretch: ClosedRange<Double>?
     }
 
     /// A pier as it stands: `column` across (a deck's own column, a Decision
@@ -174,6 +184,15 @@ struct Map3DRoadBridgePiers: Sendable {
     /// emit a second central pier beside an already-placed one, metres
     /// (strictly greater than half of the 38 m nominal span).
     static let twinDedupeSpacing: Float = 21
+    /// Decision 2384: the room a pier's column leaves to narrow water
+    /// (``Map3DRoadBridges/narrowWater(_:)``), metres, and the furthest
+    /// from its middle any column asks for it.
+    static let waterClear: Float = 2
+    static let widestReach = (Map3DElevatedLook.roadBridge.column + reach) / 2 + waterClear
+    /// Decision 2384: the longest span narrow water may leave between two
+    /// piers, metres: one pier left out. Where none of a pier's places is
+    /// dry and the span would be longer, it stands in the water.
+    static let maxSpan = 2 * Double(Map3DElevatedLook.roadBridge.pierSpacing)
     /// Decision 1790: clearance margin outside a crossing ground carriageway's
     /// edge, metres (matches ``Map3DPierRoads/clear``).
     static let roadClearance: Double = Map3DPierRoads.clear
@@ -264,8 +283,15 @@ struct Map3DRoadBridgePiers: Sendable {
     ///    corridor dedupe and `±10/±20 m` junction/obstacle slide);
     /// 3. Solo piers, sliding `±10/±20 m` along the deck when blocked by a
     ///    crossing ground road, railway track, or cutting.
+    /// 4. Decision 2384: `ground` is `nil` over narrow water too, so all
+    ///    these slide out of it onto its banks. One with no dry place is
+    ///    left out while the span over the gap is ``maxSpan`` or less;
+    ///    else it stands in the water after all, on `wetGround` (the
+    ///    ground as `ground` gives it but for the water), last of all, once
+    ///    what stands each side is known.
     func standing(look: Map3DElevatedLook,
                   ground: (_ foot: Map3DPoint, _ column: Float) -> Float?,
+                  wetGround: (_ foot: Map3DPoint, _ column: Float) -> Float? = { _, _ in nil },
                   roadClear: (_ foot: Map3DPoint, _ forward: Map3DPoint, _ halfAlong: Float, _ halfAcross: Float) -> Bool = { _, _, _, _ in true })
         -> [Standing] {
         var cells: [Map3DScene.ChunkKey: [Int]] = [:]
@@ -273,14 +299,47 @@ struct Map3DRoadBridgePiers: Sendable {
         var used = [Bool](repeating: false, count: requests.count)
         var stood: [Standing] = []
         var emittedCells: [Map3DScene.ChunkKey: [Int]] = [:]
+        // Decision 2384: how far along each road (by its `deckID`) something
+        // holds it up, and the requests that found no dry place.
+        var held: [Int: [Double]] = [:]
+        var leftOut: [Int] = []
+
+        /// A pier at `foot` holds up the road of `requests[index]` too.
+        func hold(_ index: Int, at foot: Map3DPoint) {
+            let request = requests[index]
+            guard request.stretch != nil, let way = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else { return }
+            held[request.deckID, default: []].append(request.station + Double((foot.x - request.foot.x) * way.x + (foot.z - request.foot.z) * way.z))
+        }
 
         func record(_ pier: Standing) {
             let idx = stood.count
             stood.append(pier)
             emittedCells[Self.key(pier.foot), default: []].append(idx)
+            for index in pier.requests {
+                if index == pier.requests[0], requests[index].stretch != nil {
+                    held[requests[index].deckID, default: []].append(requests[index].station + Double(pier.slideOffset))
+                } else {
+                    hold(index, at: pier.foot)
+                }
+            }
         }
 
-        func twinConsumed(at pos: Map3DPoint, forward: Map3DPoint) -> Bool {
+        /// Decision 2384: whether the span round `station` of
+        /// `requests[index]`'s road, with a pier there or (`nil`) none, is
+        /// longer than ``maxSpan``: to what stands before it, and to the
+        /// next pier asked for (`next`) or what stands after it.
+        func tooLong(_ index: Int, at station: Double?, next: Bool) -> Bool {
+            let request = requests[index]
+            guard let stretch = request.stretch else { return false }
+            let row = held[request.deckID] ?? [], here = station ?? request.station
+            let before = row.filter { $0 < here && $0 >= stretch.lowerBound }.max() ?? stretch.lowerBound
+            var after = row.filter { $0 > here && $0 <= stretch.upperBound }.min() ?? stretch.upperBound
+            if next { after = min(after, request.station + Double(look.pierSpacing)) }
+            guard let station else { return after - before > Self.maxSpan + 0.01 }
+            return max(station - before, after - station) > Self.maxSpan + 0.01
+        }
+
+        func twinConsumed(at pos: Map3DPoint, forward: Map3DPoint) -> Int? {
             let home = Self.key(pos)
             for dc in -1...1 {
                 for dr in -1...1 {
@@ -291,11 +350,11 @@ struct Map3DRoadBridgePiers: Sendable {
                         let ox = pos.x - e.foot.x, oz = pos.z - e.foot.z
                         let alongDist = abs(ox * forward.x + oz * forward.z)
                         let acrossDist = abs(ox * (-forward.z) + oz * forward.x)
-                        if alongDist < Self.twinDedupeSpacing, acrossDist < 4.5 { return true }
+                        if alongDist < Self.twinDedupeSpacing, acrossDist < 4.5 { return idx }
                     }
                 }
             }
-            return false
+            return nil
         }
 
         func tooCloseToEmitted(at pos: Map3DPoint, forward: Map3DPoint) -> Bool {
@@ -316,22 +375,16 @@ struct Map3DRoadBridgePiers: Sendable {
             return false
         }
 
-        for (index, request) in requests.enumerated() where !used[index] {
-            used[index] = true
-            let alone = Standing(foot: request.foot, deckTop: request.deckTop, lowTop: request.deckTop, forward: request.forward, column: look.column,
-                                 cap: request.width * look.capShare, anchor: request.anchor, requests: [index])
-            guard let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else {
-                if request.nominalValid { record(alone) }
-                continue
-            }
-            let across = Map3DPoint(-forward.z, 0, forward.x)
-
-            // Step 1: Decision 1417 close side-by-side wall pier (1.5...7 m, either direction).
+        /// Decision 1417: the request nearest along the deck beside
+        /// `requests[index]`, of those `free`, whose pier is one with it.
+        func closePair(of index: Int, forward: Map3DPoint, across: Map3DPoint, free: (Int) -> Bool)
+            -> (index: Int, lateral: Float, ahead: Float, sameDir: Bool)? {
+            let request = requests[index]
             var closePair: (index: Int, lateral: Float, ahead: Float, sameDir: Bool)?
             let home = Self.key(request.foot)
             for dc in -1...1 {
                 for dr in -1...1 {
-                    for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? [] where !used[other] {
+                    for other in cells[Map3DScene.ChunkKey(column: home.column + dc, row: home.row + dr)] ?? [] where free(other) {
                         let candidate = requests[other]
                         guard abs(candidate.deckTop - request.deckTop) < look.parapet,
                               let way = Map3DPoint(candidate.forward.x, 0, candidate.forward.z).normalized else { continue }
@@ -345,22 +398,44 @@ struct Map3DRoadBridgePiers: Sendable {
                     }
                 }
             }
-            if let pair = closePair {
+            return closePair
+        }
+
+        /// Decision 1417: the wall pier under both decks of a close pair at
+        /// its nominal station, on `floor`; `nil` where it cannot stand.
+        func wallPier(_ index: Int, _ pair: (index: Int, lateral: Float, ahead: Float, sameDir: Bool), forward: Map3DPoint, across: Map3DPoint,
+                      floor: (_ foot: Map3DPoint, _ column: Float) -> Float?) -> Standing? {
+            let request = requests[index], other = requests[pair.index]
+            let low = min(-request.width * look.capShare / 2, pair.lateral - other.width * look.capShare / 2)
+            let high = max(request.width * look.capShare / 2, pair.lateral + other.width * look.capShare / 2)
+            let between = (request.foot + other.foot) * 0.5
+            let middle = between + across * ((low + high) / 2 - pair.lateral / 2)
+            let column = look.column + abs(pair.lateral)
+            let lowTop = min(request.deckTop, other.deckTop)
+            guard let level = floor(middle, column), lowTop - 0.04 - look.girderDepth - look.capHeight - level > 0.3,
+                  roadClear(middle, forward, look.column / 2, column / 2) else { return nil }
+            return Standing(foot: Map3DPoint(middle.x, level, middle.z), deckTop: max(request.deckTop, other.deckTop), lowTop: lowTop,
+                            forward: request.forward, column: column, cap: high - low, anchor: request.anchor, requests: [index, pair.index])
+        }
+
+        for (index, request) in requests.enumerated() where !used[index] {
+            used[index] = true
+            let alone = Standing(foot: request.foot, deckTop: request.deckTop, lowTop: request.deckTop, forward: request.forward, column: look.column,
+                                 cap: request.width * look.capShare, anchor: request.anchor, requests: [index])
+            guard let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized else {
+                if request.nominalValid { record(alone) }
+                continue
+            }
+            let across = Map3DPoint(-forward.z, 0, forward.x)
+
+            // Step 1: Decision 1417 close side-by-side wall pier (1.5...7 m, either direction).
+            let home = Self.key(request.foot)
+            if let pair = closePair(of: index, forward: forward, across: across, free: { !used[$0] }) {
                 let other = requests[pair.index]
-                let low = min(-request.width * look.capShare / 2, pair.lateral - other.width * look.capShare / 2)
-                let high = max(request.width * look.capShare / 2, pair.lateral + other.width * look.capShare / 2)
-                let between = (request.foot + other.foot) * 0.5
-                let middle = between + across * ((low + high) / 2 - pair.lateral / 2)
-                let column = look.column + abs(pair.lateral)
-                let lowTop = min(request.deckTop, other.deckTop)
                 if request.nominalValid && other.nominalValid,
-                   let level = ground(middle, column),
-                   lowTop - 0.04 - look.girderDepth - look.capHeight - level > 0.3,
-                   roadClear(middle, forward, look.column / 2, column / 2) {
+                   let wall = wallPier(index, pair, forward: forward, across: across, floor: ground) {
                     used[pair.index] = true
-                    record(Standing(foot: Map3DPoint(middle.x, level, middle.z), deckTop: max(request.deckTop, other.deckTop), lowTop: lowTop,
-                                    forward: request.forward, column: column, cap: high - low, anchor: request.anchor,
-                                    requests: [index, pair.index]))
+                    record(wall)
                     continue
                 }
                 // Decision 1790: when a close pair is blocked at its nominal station
@@ -382,7 +457,7 @@ struct Map3DRoadBridgePiers: Sendable {
                         let sMid = sBetween + sAcross * ((sLow + sHigh) / 2 - sLat / 2)
                         let sCol = look.column + abs(sLat)
                         let sLowTop = min(sA.deckTop, sB.deckTop)
-                        guard !tooCloseToEmitted(at: sMid, forward: sFwd),
+                        guard !tooCloseToEmitted(at: sMid, forward: sFwd), !(request.blockedByWaterOnly && tooLong(index, at: request.station + Double(ds), next: true)),
                               let level = ground(sMid, sCol),
                               sLowTop - 0.04 - look.girderDepth - level >= Self.minUnderside,
                               roadClear(sMid, sFwd, look.column / 2, sCol / 2) else { continue }
@@ -426,11 +501,13 @@ struct Map3DRoadBridgePiers: Sendable {
                     guard let twin else { continue }
                     let geom = Self.twinGeometry(position: probe.position, across: pAcross, lateral: twin.lateral,
                                                  widthA: request.width, widthB: twin.width, look: look)
-                    if twinConsumed(at: geom.middle, forward: pFwd) {
+                    if let other = twinConsumed(at: geom.middle, forward: pFwd) {
+                        hold(index, at: stood[other].foot)
                         consumedTwin = true
                         break
                     }
                     if tooCloseToEmitted(at: geom.middle, forward: pFwd) { continue }
+                    if probe.offset != 0, request.blockedByWaterOnly, tooLong(index, at: request.station + Double(probe.offset), next: true) { continue }
                     let lowTop = min(probe.deckTop, twin.deckTop)
                     guard let level = ground(geom.middle, geom.column),
                           lowTop - 0.04 - look.girderDepth - level >= Self.minUnderside,
@@ -490,16 +567,101 @@ struct Map3DRoadBridgePiers: Sendable {
                 record(alone)
                 continue
             }
+            var slid = false
             for slide in request.slides {
                 guard let sFwd = Map3DPoint(slide.forward.x, 0, slide.forward.z).normalized else { continue }
                 guard !tooCloseToEmitted(at: slide.position, forward: sFwd),
+                      !(request.blockedByWaterOnly && tooLong(index, at: request.station + Double(slide.offset), next: true)),
                       let level = ground(slide.position, look.column),
                       slide.deckTop - 0.04 - look.girderDepth - level >= Self.minUnderside,
                       roadClear(slide.position, sFwd, look.column / 2, look.column / 2) else { continue }
                 record(Standing(foot: Map3DPoint(slide.position.x, level, slide.position.z), deckTop: slide.deckTop, lowTop: slide.deckTop,
                                 forward: slide.forward, column: look.column, cap: request.width * look.capShare, anchor: slide.anchor,
                                 requests: [index], isTwinMerged: false, slideOffset: slide.offset))
+                slid = true
                 break
+            }
+            if !slid { leftOut.append(index) }
+        }
+
+        // Step 4: Decision 2384: of those left out where the span over the gap
+        // would be too long, the furthest along the road the span before it
+        // still reaches stands in the water, first where it was asked for,
+        // then where it may slide; and, should that one not stand after all,
+        // the others.
+        var waiting = Set(leftOut)
+        /// Whether one further along `index`'s road will do for it.
+        func isSparedByLater(_ index: Int) -> Bool {
+            let request = requests[index]
+            guard let stretch = request.stretch else { return false }
+            let before = (held[request.deckID] ?? []).filter { $0 < request.station && $0 >= stretch.lowerBound }.max() ?? stretch.lowerBound
+            return waiting.contains { later in
+                let other = requests[later]
+                guard other.deckID == request.deckID, other.blockedByWaterOnly, other.station > request.station, stretch.contains(other.station),
+                      other.station - before <= Self.maxSpan + 0.01, let way = Map3DPoint(other.forward.x, 0, other.forward.z).normalized else { return false }
+                return roadClear(other.foot, way, look.column / 2, look.column / 2)
+            }
+        }
+        /// Decision 2384: the pier of `requests[index]`, no place of which is
+        /// dry, in the water: with its neighbour's as one where they would be.
+        func standInWater(_ index: Int) {
+            let request = requests[index]
+            if request.blockedByWaterOnly, let forward = Map3DPoint(request.forward.x, 0, request.forward.z).normalized {
+                let across = Map3DPoint(-forward.z, 0, forward.x)
+                if let pair = closePair(of: index, forward: forward, across: across, free: { waiting.contains($0) && requests[$0].blockedByWaterOnly }),
+                   let wall = wallPier(index, pair, forward: forward, across: across, floor: wetGround) {
+                    waiting.remove(pair.index)
+                    record(wall)
+                    return
+                }
+            }
+            let nominal = Slide(offset: 0, position: Map3DPoint(request.foot.x, 0, request.foot.z), deckTop: request.deckTop,
+                                forward: request.forward, anchor: request.anchor)
+            func twin(of probe: Slide, forward: Map3DPoint, across: Map3DPoint)
+                -> (point: Map3DPoint, deckTop: Float, width: Float, lateral: Float, deckID: Int)? {
+                request.kind.flatMap { projectTwin(from: probe.position, deckTop: probe.deckTop, forward: forward, across: across, kind: $0,
+                                                   isRamp: request.isRamp, deckID: request.deckID) }
+            }
+            let isTwin = Map3DPoint(request.forward.x, 0, request.forward.z).normalized.map {
+                twin(of: nominal, forward: $0, across: Map3DPoint(-$0.z, 0, $0.x)) != nil
+            } ?? false
+            for probe in [nominal] + request.slides {
+                guard let forward = Map3DPoint(probe.forward.x, 0, probe.forward.z).normalized else { continue }
+                // The middle one of two carriageways, as both had it.
+                if isTwin {
+                    let across = Map3DPoint(-forward.z, 0, forward.x)
+                    if let twin = twin(of: probe, forward: forward, across: across) {
+                        let geom = Self.twinGeometry(position: probe.position, across: across, lateral: twin.lateral,
+                                                     widthA: request.width, widthB: twin.width, look: look)
+                        if let other = twinConsumed(at: geom.middle, forward: forward) {
+                            hold(index, at: stood[other].foot)
+                            break
+                        }
+                        let lowTop = min(probe.deckTop, twin.deckTop)
+                        if !tooCloseToEmitted(at: geom.middle, forward: forward), let level = wetGround(geom.middle, geom.column),
+                           lowTop - 0.04 - look.girderDepth - level >= Self.minUnderside,
+                           roadClear(geom.middle, forward, look.column / 2, geom.column / 2) {
+                            record(Standing(foot: Map3DPoint(geom.middle.x, level, geom.middle.z), deckTop: max(probe.deckTop, twin.deckTop),
+                                            lowTop: lowTop, forward: probe.forward, column: geom.column, cap: geom.cap, anchor: probe.anchor,
+                                            requests: [index], isTwinMerged: true, slideOffset: probe.offset))
+                            break
+                        }
+                    }
+                }
+                guard !tooCloseToEmitted(at: probe.position, forward: forward), let level = wetGround(probe.position, look.column),
+                      probe.offset == 0 || probe.deckTop - 0.04 - look.girderDepth - level >= Self.minUnderside,
+                      roadClear(probe.position, forward, look.column / 2, look.column / 2) else { continue }
+                record(Standing(foot: Map3DPoint(probe.position.x, level, probe.position.z), deckTop: probe.deckTop, lowTop: probe.deckTop,
+                                forward: probe.forward, column: look.column, cap: request.width * look.capShare, anchor: probe.anchor,
+                                requests: [index], slideOffset: probe.offset))
+                break
+            }
+        }
+
+        for spares in [true, false] {
+            for index in leftOut where waiting.contains(index) && tooLong(index, at: nil, next: false) && !(spares && isSparedByLater(index)) {
+                waiting.remove(index)
+                standInWater(index)
             }
         }
         return stood
@@ -613,6 +775,29 @@ extension Map3DScene.Builder {
                 }
                 return found
             }
+            // Decision 2384: the stretch of deck round `mark` its piers
+            // hold up: to where it comes down onto its walls or ends on the
+            // ground, and, where it goes on past this road's end (another
+            // road, or this one in the next tile), a pier's spacing past
+            // it, so the span across is two spacings at most whichever of
+            // the two is laid first.
+            func stretch(around mark: Double, clearRange: ClosedRange<Int>) -> ClosedRange<Double> {
+                var low = clearRange.upperBound
+                while low > clearRange.lowerBound, samples[low].travelled > mark { low -= 1 }
+                var high = low
+                while low > clearRange.lowerBound, Map3DRoadMarkings.inside(samples[low - 1].at, road.bounds) { low -= 1 }
+                while high < clearRange.upperBound, Map3DRoadMarkings.inside(samples[high + 1].at, road.bounds) { high += 1 }
+                func goesOn(_ number: Int, past: Int) -> Double {
+                    if samples.indices.contains(past), !samples[past].clear { return 0 }
+                    let at = samples[number].at
+                    let ends = (state.roadBridges.endCells[Map3DRoadBridges.key(at.x, at.z)] ?? []).contains { index in
+                        let end = state.roadBridges.ends[index].point
+                        return (end.x - at.x) * (end.x - at.x) + (end.z - at.z) * (end.z - at.z) <= Map3DRoadBridges.join * Map3DRoadBridges.join
+                    }
+                    return ends ? 0 : Double(look.pierSpacing)
+                }
+                return samples[low].travelled - goesOn(low, past: low - 1)...samples[high].travelled + goesOn(high, past: high + 1)
+            }
             // Runs of the same kind in the same chunk, each step's middle
             // in the road's tile.
             var index = 1
@@ -701,14 +886,17 @@ extension Map3DScene.Builder {
                         // Decision 869: none under a deck its cables carry.
                         // Decision 944: nor under a landmark bridge's deck,
                         // which has its own.
+                        // Decision 2384: nor in narrow water.
                         let ground = roadPierGround(x: top.x, z: top.z, column: look.column)
+                        let blockedByWaterOnly = ground == nil && roadPierGround(x: top.x, z: top.z, column: look.column, inWater: true) != nil
                         let footY = ground ?? openGround(x: top.x, z: top.z)
                         let slides = slideCandidates(around: mark, clearRange: clearStart...clearEnd)
                         piers.ask(Map3DRoadBridgePiers.Request(
                             foot: Map3DPoint(top.x, footY, top.z), deckTop: top.y - lift, forward: d.top - c.top,
                             width: width, anchor: Map3DPoint(Float(middle.x), 0, Float(middle.z)),
                             kind: road.kind, isRamp: road.isRamp, level: deckLevel,
-                            deckID: roadIndex, nominalValid: ground != nil, slides: slides
+                            deckID: roadIndex, nominalValid: ground != nil, slides: slides,
+                            blockedByWaterOnly: blockedByWaterOnly, station: mark, stretch: stretch(around: mark, clearRange: clearStart...clearEnd)
                         ))
                     }
                     mesh(at: Map3DPoint(Float(middle.x), 0, Float(middle.z))) { $0.append(built) }
@@ -739,7 +927,9 @@ extension Map3DScene.Builder {
     /// The open ground under a road bridge's column at (`x`, `z`).
     /// No column stands by the track, in a rail, motorway or surveyed
     /// roadbed cutting, or under a suspension or landmark bridge.
-    mutating func roadPierGround(x: Float, z: Float, column: Float) -> Float? {
+    /// Decision 2384: nor in narrow water, but when asked for (`inWater`).
+    mutating func roadPierGround(x: Float, z: Float, column: Float, inWater: Bool = false) -> Float? {
+        guard inWater || !state.roadBridges.isOverNarrowWater(x: x, z: z, within: column / 2 + Map3DRoadBridgePiers.waterClear) else { return nil }
         guard !nearTrack(x: x, z: z, within: column / 2 + 3),
               cutting(at: Map3DBaseMap.Point(x: Double(x), z: Double(z))) == nil,
               !hangsFromCables(x: x, z: z),
@@ -796,6 +986,8 @@ extension Map3DScene.Builder {
         guard !piers.isEmpty else { return }
         let standing = piers.standing(look: look, ground: { foot, column in
             roadPierGround(x: foot.x, z: foot.z, column: column)
+        }, wetGround: { foot, column in
+            roadPierGround(x: foot.x, z: foot.z, column: column, inWater: true)
         }, roadClear: { foot, forward, halfAlong, halfAcross in
             roadPierClearOfCrossingRoads(x: foot.x, z: foot.z, forward: forward, halfAlong: halfAlong, halfAcross: halfAcross)
         })
