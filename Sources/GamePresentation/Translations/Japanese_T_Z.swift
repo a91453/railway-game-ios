@@ -72,6 +72,7 @@ Taipingshan	太平山
 Taitung Airport	台東空港
 Taitung Depot	台東機務分段
 Taitung Line	台東線
+Taitung Station has a new 3D model with its wave-shaped roof, and Exit 1 of the Kaohsiung Metro's Central Park station now stands as its great steel wing.	台鉄の台東駅が、波打つ屋根まで再現した新しい3Dモデルになりました。高雄MRTの中央公園駅1番出口も、翼を広げたような大きな鉄骨の屋根になりました。
 Taiwan	台湾
 Taiwan Detailed Building Heights	台湾の詳細な建物の高さ
 Taiwan High Speed Rail	台湾高速鉄道

@@ -86,6 +86,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-miaoli",
             // Decision 2293: TRA Taichung's elevated station (Map3DTaichungTRAStationTests).
             "tw-station-tra-taichung",
+            // Decision 2385: TRA's Taitung (Map3DDecision2385StationsTests).
+            "tw-station-tra-taitung",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -129,6 +131,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
                         "tw-station-tmrt-taichung-city-hall",
                         "tw-station-tra-taichung",
+                        "tw-station-tra-taitung",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
@@ -280,6 +283,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-hsr-tainan", "tw-station-shalun",
             "tw-station-hsr-miaoli",
             "tw-station-tra-taichung",
+            "tw-station-tra-taitung",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)

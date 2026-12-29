@@ -173,7 +173,7 @@ def primitives(path, gltf, nodes, only=None):
 
 
 def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 1), unsigned_z=True, centre=False, turn=0.0,
-           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None, found=None):
+           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None, found=None, panes=None):
     """The GLB at `path` encoded; its vertex and triangle counts, and its
     bounds in metres. With `centre`, `mid` (centimetres east and north) is
     the shift to take off rather than this model's own footprint middle.
@@ -196,6 +196,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
         if name not in materials:
             raise SystemExit(f"{path}: material {name} is not in the material list")
         paint = materials.index(name)
+        low_paint, low_rise = (materials.index(panes[name][0]), panes[name][1]) if panes and name in panes else (None, 0)
         pos = accessor(gltf, blob, prim["attributes"]["POSITION"])
         idx = accessor(gltf, blob, prim["indices"]) if "indices" in prim else list(range(len(pos)))
         flipped = False
@@ -223,7 +224,8 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
             if flipped:
                 b, c = c, b
             if a != b and b != c and a != c:
-                triangles.append((a, b, c, paint))
+                is_pane = low_paint is not None and low_pane(points[a], points[b], points[c], low_rise)
+                triangles.append((a, b, c, low_paint if is_pane else paint))
     if south is not None:
         triangles = without_parts_south_of(south, points, norths, triangles)
         used = sorted({i for t in triangles for i in t[:3]})
@@ -276,6 +278,16 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     low = [min(p[k] for p in points) / 100 for k in range(3)]
     high = [max(p[k] for p in points) / 100 for k in range(3)]
     return bytes(out), len(points), len(triangles), low, high
+
+
+def low_pane(a, b, c, rise):
+    """Whether the triangle (centimetres) is upright and rises less than
+    `rise`: a railing's pane, not a window's (decision 2385). Upright: seen
+    from above it is no more than a centimetre wide."""
+    heights = (a[2], b[2], c[2])
+    plan = abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]))
+    length = max(math.dist(p[:2], q[:2]) for p, q in ((a, b), (b, c), (c, a)))
+    return 0 < max(heights) - min(heights) < rise and plan <= length
 
 
 def with_deeper_bases(bases, lift, points, triangles, found=None):
@@ -487,6 +499,10 @@ def main():
     parser.add_argument("--deeper-bases", dest="bases", metavar="HEIGHT:METRES,...",
                         help="the parts whose lowest corners are at HEIGHT (metres, the GLB's own, before --raise) reach METRES "
                              "further down, into ground the game draws lower than the survey (write --deeper-bases=-7.7:4)")
+    parser.add_argument("--low-panes", dest="panes", metavar="NAME:OTHER:METRES",
+                        help="the upright faces of the material NAME that rise less than METRES are of the material OTHER (one of "
+                             "--materials the GLB need not have): a glass railing, which should not be lit after dark as the "
+                             "windows of the same glass are (decision 2385)")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
     parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
                         help="give each later (far) model the first (near) model's parts of this many triangles or more that "
@@ -531,6 +547,13 @@ def main():
     slope = tuple(map(float, a.slope.split(","))) if a.slope else None
     floor = [None]
     bases = {round(float(height) * 100): float(more) for height, more in (item.split(":") for item in a.bases.split(","))} if a.bases else None
+    panes = None
+    if a.panes:
+        name, other, metres = a.panes.split(":")
+        for wanted in (name, other):
+            if wanted not in materials:
+                raise SystemExit(f"--low-panes: {wanted} is not in --materials")
+        panes = {name: (other, round(float(metres) * 100))}
     # Decision 2039: a height only one of the models has a part at (the far
     # corridor's posts, which the near one stands on its base) is enough.
     found = set()
@@ -539,7 +562,7 @@ def main():
             _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south, only=a.only)
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
-                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases, found=found)
+                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases, found=found, panes=panes)
         name = os.path.splitext(os.path.basename(path))[0]
         for least, axes in ((a.outlying, (0, 1)), (a.tall, (2,))):
             if least is not None and models:
