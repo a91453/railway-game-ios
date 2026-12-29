@@ -14,7 +14,7 @@ import kotlin.math.abs
 
 /*
  * Decision 2221 (Android 1:1 pure-rule port of
- * `Sources/GamePresentation/Map3DRealTrains.swift`, 1,394 lines, Swift 6.4.4):
+ * `Sources/GamePresentation/Map3DRealTrains.swift`, Swift 6.4.4):
  *
  * - `Map3DRealTrains` formation resolution (`Formation`, `fixedCars`,
  *   `carLength`, `cars`, `variantKey`, `formation` across Taiwan / Hong Kong /
@@ -72,6 +72,11 @@ internal object Map3DRealTrainsEngine {
     const val LANE_SPREAD: Float = 12f
     const val LANE_ALONG: Float = 0.866f
     const val LANE_STEP: Float = 10f
+
+    /** Two tracks one over the other (`stackAcross`, `stackRise`, `stackAlong`, decision 2418). */
+    const val STACK_ACROSS: Float = 1.5f
+    const val STACK_RISE: Float = 3f
+    const val STACK_ALONG: Float = 0.998f
 
     /** Systems keeping to the right (`Map3DRealTrains.rightHand`). */
     val RIGHT_HAND: Set<String> = linkedSetOf("mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt", "vr")
@@ -1453,6 +1458,46 @@ internal object Map3DRealTrainsEngine {
             }
         }
 
+        /** Exact port of `Map3DRealTrains.Laid.Candidate`. */
+        private data class Candidate(
+            val track: Int,
+            val across: Float,
+            val off: Float,
+            val point: Point,
+            val shown: Boolean,
+            val isTunnel: Boolean,
+            val wayX: Float,
+            val wayZ: Float,
+        )
+
+        /** Exact port of `Map3DRealTrains.Laid.decks(of:tx:tz:after:)` (decision 2418). */
+        private fun decks(found: List<Candidate>, tx: Float, tz: Float, previous: List<Point?>): Pair<Candidate, Candidate>? {
+            val closest = found.firstOrNull() ?: return null
+            fun isAlong(candidate: Candidate): Boolean = candidate.wayX * tx + candidate.wayZ * tz > 0f
+            fun pair(other: Candidate): Pair<Candidate, Candidate> = if (isAlong(closest)) closest to other else other to closest
+            fun runsOn(decks: Pair<Candidate, Candidate>): Boolean {
+                val a = previous[0] ?: return false
+                val b = previous[1] ?: return false
+                return across(a, b) <= STACK_ACROSS && abs(a.y - b.y) > STACK_RISE &&
+                    abs(decks.first.point.y - a.y) < STACK_RISE && abs(decks.second.point.y - b.y) < STACK_RISE
+            }
+            var other: Candidate? = null
+            for (candidate in found) {
+                if (abs(candidate.across - closest.across) > STACK_ACROSS) continue
+                // Beside it, not a way that ended some way back.
+                if (candidate.off - closest.off > STACK_ACROSS) continue
+                val isOther = abs(candidate.point.y - closest.point.y) > STACK_RISE
+                // Each deck is drawn one way.
+                if (isOther != (isAlong(candidate) != isAlong(closest))) return null
+                if (isOther && other == null &&
+                    (abs(candidate.wayX * closest.wayX + candidate.wayZ * closest.wayZ) >= STACK_ALONG || runsOn(pair(candidate)))
+                ) {
+                    other = candidate
+                }
+            }
+            return other?.let { pair(it) }
+        }
+
         /** Exact port of `Map3DRealTrains.Laid.lanes(at:along:system:after:)`. */
         fun lanes(
             at: Point,
@@ -1465,14 +1510,6 @@ internal object Map3DRealTrainsEngine {
             if (length <= 0f) return null
             val tx = along.x / length
             val tz = along.z / length
-            data class Candidate(
-                val track: Int,
-                val across: Float,
-                val off: Float,
-                val point: Point,
-                val shown: Boolean,
-                val isTunnel: Boolean,
-            )
             val nearest = LinkedHashMap<Int, Candidate>()
             val column = index(at.x)
             val row = index(at.z)
@@ -1483,7 +1520,8 @@ internal object Map3DRealTrainsEngine {
                         val dx = segment.b.x - segment.a.x
                         val dz = segment.b.z - segment.a.z
                         val squared = dx * dx + dz * dz
-                        if (squared <= 0f || abs(dx * tx + dz * tz) < LANE_ALONG * sqrtf(squared)) continue
+                        val run = sqrtf(squared)
+                        if (squared <= 0f || abs(dx * tx + dz * tz) < LANE_ALONG * run) continue
                         val t = swiftMax(0f, swiftMin(1f, ((at.x - segment.a.x) * dx + (at.z - segment.a.z) * dz) / squared))
                         val q = segment.a + (segment.b - segment.a) * t
                         val ox = q.x - at.x
@@ -1499,6 +1537,8 @@ internal object Map3DRealTrainsEngine {
                             point = q,
                             shown = segment.shown,
                             isTunnel = segment.isTunnel,
+                            wayX = dx / run,
+                            wayZ = dz / run,
                         )
                     }
                 }
@@ -1511,6 +1551,25 @@ internal object Map3DRealTrainsEngine {
                 }
             }
             val closest = found.firstOrNull() ?: return null
+            // Decision 406: a train stays on the track it was on a sample before while that runs on.
+            fun staying(pick: Candidate, previous: Point?): RouteSample {
+                if (previous != null && across(pick.point, previous) > LANE_STEP) {
+                    var kept = found[0]
+                    var keptDist = across(kept.point, previous)
+                    for (i in 1 until found.size) {
+                        val d = across(found[i].point, previous)
+                        if (d < keptDist) {
+                            kept = found[i]
+                            keptDist = d
+                        }
+                    }
+                    if (keptDist <= LANE_STEP) return RouteSample(kept.point, kept.shown, kept.isTunnel)
+                }
+                return RouteSample(pick.point, pick.shown, pick.isTunnel)
+            }
+            decks(found, tx, tz, after)?.let { (forward, back) ->
+                return listOf(staying(forward, after[0]), staying(back, after[1]))
+            }
             val line = ArrayList<Candidate>()
             for (candidate in found) {
                 if (abs(candidate.across - closest.across) <= LANE_SPREAD) {
@@ -1532,19 +1591,7 @@ internal object Map3DRealTrainsEngine {
                 for (i in 1 until pool.size) {
                     if (abs(pool[i].across - middle) < abs(pick.across - middle)) pick = pool[i]
                 }
-                if (previous != null && across(pick.point, previous) > LANE_STEP) {
-                    var kept = found[0]
-                    var keptDist = across(kept.point, previous)
-                    for (i in 1 until found.size) {
-                        val d = across(found[i].point, previous)
-                        if (d < keptDist) {
-                            kept = found[i]
-                            keptDist = d
-                        }
-                    }
-                    if (keptDist <= LANE_STEP) return RouteSample(kept.point, kept.shown, kept.isTunnel)
-                }
-                return RouteSample(pick.point, pick.shown, pick.isTunnel)
+                return staying(pick, previous)
             }
             return listOf(lane(!keepsRight, after[0]), lane(keepsRight, after[1]))
         }
