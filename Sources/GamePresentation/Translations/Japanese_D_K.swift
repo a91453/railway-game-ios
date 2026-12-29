@@ -103,7 +103,7 @@ Demolished {0}. Too few stops were left on {1}, so the line went too.	{0}を撤�
 Demolition	解体費
 Demolition Preview ({0})	解体プレビュー（{0}棟）
 Departing soon	まもなく発車
-Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, used under the Open Government Data License, version 1.0.	台北市政府民政局「台北市宗教建築3Dモデル」、Open Government Data License, version 1.0 に基づき利用。
+Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, consulted for heights and other measurements, used under the Open Government Data License, version 1.0.	高さなどの寸法は、台北市政府民政局「台北市宗教建築3Dモデル」を参考にしています。Open Government Data License, version 1.0 に基づき利用。
 Department of Environmental Protection, Taipei City Government, 2026: Taipei garbage truck stops and routes. 	台北市政府環境保護局、2026年：「台北市垃圾車点位路線資訊」（ごみ収集車の停車地点と経路）。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan (Copernicus DEM GLO-30 / GLO-90 fallback where the DTM does not reach), along roads from © OpenStreetMap contributors (ODbL 1.0); smoothed along each street. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（未収録の離島は Copernicus DEM GLO-30 / GLO-90 で補完）、© OpenStreetMap contributors（ODbL 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
 Department of Land Administration, Ministry of the Interior, 2026: the 2026 edition of the 20-metre grid digital terrain model (DTM) of the whole of Taiwan. 	台湾内政部地政司、2026年：「2026年版全台湾20公尺網格数値地形模型DTM資料」（台湾全域20mメッシュ数値地形モデル）。
@@ -231,6 +231,7 @@ Driven without ATS-P: no better than A.	ATS-Pなしで走った区間がある�
 Drivers and dispatchers	運転士と指令員
 Drives on to the next stop with the same settings.	同じ設定のまま次の駅まで運転を続けます。
 Driving a train feels truer to its kind: it pulls hard from a stand and eases off near top speed, high-speed trains brake more firmly as they slow for a station, and each kind has its own emergency brake.	列車の運転が車種ごとの特性に近づきました。発進は力強く、最高速度付近では加速が緩やかになり、高速列車は駅に向けて減速するほどブレーキがよく効き、非常ブレーキも車種ごとに異なります。
+Driving by hand in snow or downhill, the Stop ahead cue now comes early enough to stop. A slow frame rate no longer moves where the train stops.	手動運転で雪や下り坂のとき、停止位置の案内が早めに出て、余裕をもって止まれるようになりました。画面が重くても、止まる位置は変わりません。
 Driving by hand, the lever now follows local convention: pull down for power in Taiwan, Japan and Hong Kong, push up in Finland, or pick in Settings.	手動運転のマスコン方向が各地の方式に準拠（台湾・日本・香港は手前で加速、フィンランドは奥で加速）し、設定で変更もできます。
 Drop {0} on a row of another line	{0}を別の路線の行にドロップ
 Drop {0} on the row of the line it should run	{0}を走らせる路線の行にドロップ

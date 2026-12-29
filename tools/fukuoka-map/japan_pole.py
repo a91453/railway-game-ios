@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Japan's utility poles on Fukuoka's 3D map (decision 923): the owner's own
-models from the earlier version (SwiftRailMac, its list's 「電柱」 401–405,
+models from the earlier version (its list's 「電柱」 401–405,
 kept in `a91453/railway-assets-private-2`,
 `game-art-previews/docs/art/jp-street-signals-2026-11/old-version/`), written
 into the game's Swift source in `tools/train-models/glb_to_swift.py`'s

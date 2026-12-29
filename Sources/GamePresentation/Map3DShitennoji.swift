@@ -26,12 +26,8 @@ enum Map3DShitennoji {
                   Map3DPalette.terrazzo, Map3DPalette.limestoneWarm, Map3DPalette.concrete, Map3DPalette.platform,
                   Map3DPalette.ballast, Map3DPalette.arcade],
         floodlit: [6, 7],
-        encoded: encoded,
+        source: .packed(Map3DShitennojiMesh.self),
         // The house beside the south gate (way 258317672).
         keeps: [(east: 90.9, north: -68.4)],
         size: (212.84, 158.50, 42.48))
-}
-
-extension Map3DShitennoji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShitennojiMesh.encoded }
 }

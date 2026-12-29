@@ -27,10 +27,6 @@ enum Map3DOsakaCentralPublicHall {
                   Map3DPalette.concrete, Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.tunnelLining, Map3DPalette.paneSky],
         glass: [8, 9], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DOsakaCentralPublicHallMesh.self),
         size: (69.84, 56.06, 31.90))
-}
-
-extension Map3DOsakaCentralPublicHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaCentralPublicHallMesh.encoded }
 }

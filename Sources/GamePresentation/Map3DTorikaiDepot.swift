@@ -31,7 +31,7 @@ enum Map3DTorikaiDepot {
         // the halls under them, where the trains are looked over after the
         // last run.
         floodlit: [1],
-        encoded: Map3DTorikaiDepotMesh.encoded,
+        source: .packed(Map3DTorikaiDepotMesh.self),
         // The halls, the wings and the offices, whose outlines run on past it.
         replaces: [
             (-34.41, -3.62), (41.24, 74.62), (104.70, 134.15), (-176.94, -30.84), (85.88, 146.93), (100.99, 158.60), (189.19, 179.75),

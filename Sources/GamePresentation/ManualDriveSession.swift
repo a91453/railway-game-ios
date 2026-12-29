@@ -18,8 +18,8 @@ struct ManualDriveRun: Sendable {
     typealias Placement = (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)
     var heldStop: Placement?
     var placement: Placement? {
-        // Decision 1915: a trip is driven in whole steps, and drawn between them.
-        driving.map { ($0.track, $0.drive.distance + $0.drive.speed * (challenge?.pendingSeconds ?? 0), $0.length, $0.drive.course.stop) } ?? heldStop
+        // Decisions 1915 and 2383: driven in whole steps, and drawn between them.
+        driving.map { ($0.track, $0.drive.distance + $0.drive.speed * $0.drive.pendingSeconds, $0.length, $0.drive.course.stop) } ?? heldStop
     }
     /// When the run was last stepped, on the map's clock.
     var stepped: Double?
@@ -160,10 +160,13 @@ extension ManualDriveRun {
                                         rail: timetable.rail)
         var drive = ManualDrive(train: performance, course: course, speed: world.trainSpeedKMH(of: id) / 3.6,
                                 assists: assists, protects: protects)
-        // On a wet rail the timetable's train, which brakes as on a dry
-        // one, may be nearer its stop than this one can still stop from:
-        // then the next run is waited for.
-        if course.rail != .dry, let allowed = drive.pattern(), drive.speed > allowed.speed { return nil }
+        // The timetable's train, which brakes the same on any rail and
+        // any fall, may be nearer its stop than this one can still stop
+        // from: then the next run is waited for. Decision 2383: on a dry
+        // rail too, where a fall, or a limit it is slowing for, puts it
+        // over ATS-P's curve: taken over there, the player was braked at
+        // once, and marked for it.
+        if let allowed = drive.pattern(), drive.speed > allowed.speed { return nil }
         drive.setSignal(track.clearEnd(in: world))
         return (track, drive, Double(train.length))
     }

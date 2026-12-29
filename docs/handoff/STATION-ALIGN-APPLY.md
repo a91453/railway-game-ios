@@ -29,7 +29,7 @@
    待避線會伸出延伸段，要把熊本以南的延伸加長（或等「熊本→新水俣」延伸段上架）才對得上。
 5. **舊版站房導入**（決策 1022 §1 (5)，assets-2 `docs/planning/OLD-3D-COMPAT.md`）：18 棟純站房（方法 A）排在真實足跡之後、
    站型套件之前，`scale = 0.5`，左側月台轉 180°，島式 11 m 不變；方法 B 固定股道模組導入時再處理。先讀 Mac 的
-   `~/AlongTheLine-Studio/reports/agy-audit/station_audit/STATION_IMPORT_GUIDE.md` 與 `station_kit_spec.json`（這個工作串讀不到）。
+   `<工作室資料夾>/reports/agy-audit/station_audit/STATION_IMPORT_GUIDE.md` 與 `station_kit_spec.json`（這個工作串讀不到）。
    月台高度 1.08～1.15 m、月台緣 1.55～1.76 m、跨站淨空 ≥ 6.50 m 由 `RealPlatformEndsTests.testTheOldVersionsPlatformMeasuresHold` 守著。
 
 ## 要注意

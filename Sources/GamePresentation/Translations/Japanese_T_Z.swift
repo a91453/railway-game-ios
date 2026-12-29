@@ -661,6 +661,7 @@ The real railways on the map	地図上の実在の鉄道
 The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, and the six branch lines you can buy on a real-world map.	台鉄の列車の実際の時刻：実在の地図での1週間分の台鉄全列車と駅カードの次発、実地図デモの平渓線、台鉄デモの宜蘭線、実在の地図で購入できる6支線。
 The real times of TRA’s trains: every TRA train of a week on a real-world map and the next trains on its station cards, the Pingxi Line in the Real-World Demo, the Yilan Line in the TRA Demo, the six branch lines you can buy on a real-world map, and the locations and track counts of TRA’s level crossings.	台鉄の列車の実際の時刻：実在の地図での1週間分の台鉄全列車と駅カードの次発、実地図デモの平渓線、台鉄デモの宜蘭線、実在の地図で購入できる6支線、および台鉄の踏切の位置と線路数。
 The real-world data is not ready yet.	実地図データがまだ準備できていません。
+The reference for the heights of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps. The 3D models are this game’s own.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の高さの参考資料。3Dモデルはこのゲームの自作です。
 The results are also sent with Report a Problem.	結果は「問題を報告」でも送信されます。
 The richest picture; the phone may run hot and use more battery.	最も豊かな画面です。端末が熱くなり、電池を多く使うことがあります。
 The riders each tile needs must be at least 1.	各区画に必要な利用者は1以上にしてください。
@@ -682,7 +683,6 @@ The schools, hospitals, department stores, tower hotels and amusement parks you 
 The screen's pace on this device lately:	この端末の最近の画面ペース：
 The second track goes beside the first, as far as the switches at each end.	2本目の線路が今の線路の横に、両端の分岐器まで敷かれます。
 The server is still offering the previous version. The new one may still be processing or in review; please try again later.	サーバーからはまだ旧バージョンが配信されています。新しいバージョンは処理中または審査中の可能性があります。しばらくしてからもう一度お試しください。
-The shape of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps, painted in the game’s colours.	3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の形。ゲームの配色で塗っています。
 The shared melody contains notes outside the workshop's range.	共有コード内の音符が工房の許容範囲を超えています。
 The shared melody has an invalid name.	共有コード内のメロディ名が無効です。
 The shortest gap between trains holds this line to {0}.	列車間の最短運転間隔により、この路線の運行上限は{0}です。

@@ -29,7 +29,7 @@ enum Map3DIkutaShrine {
                   Map3DPalette.trunk, Map3DPalette.water],
         // paneSky: the windows of the offices, the assembly hall and the tea house.
         glass: [7], floodlit: [13, 17],
-        encoded: encoded,
+        source: .packed(Map3DIkutaShrineMesh.self),
         // The two-storey house on the precinct's eastern edge (way
         // 1424613450), of which the studio built the part inside it.
         replaces: [(east: 62.3, north: -41.7)],
@@ -57,8 +57,4 @@ enum Map3DIkutaShrine {
         [(-30.85, 19.24), (-38.68, 26.09), (-37.70, 27.07), (-30.85, 20.71)],
         [(-37.70, 27.07), (-38.68, 26.09), (-42.11, 26.09), (-43.57, 26.09), (-41.62, 27.56)],
     ].map { ring in .init(ring.map { ($0.0, $0.1, water) }, open: Set(ring.indices), surface: .water) }
-}
-
-extension Map3DIkutaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DIkutaShrineMesh.encoded }
 }

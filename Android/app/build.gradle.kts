@@ -22,6 +22,10 @@ val copyGameAssets = tasks.register<Copy>("copyGameAssets") {
     from(repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt")) {
         into("licenses")
     }
+    // Decision 2381: earcut's (ISC), whose Kotlin port is in Map3DRealGroundEngine.kt; the iOS app's own copy too.
+    from(repository.resolve("RailwayGameApp/Resources/Licenses/earcut-ISC.txt")) {
+        into("licenses")
+    }
     // Decision 2291: Taiwan's real railways, the iOS app's own files (RealRailwayData.TAIWAN_FILES,
     // which AndroidRealLineSourceTest holds this list to). The other maps' come in their packs.
     from(repository.resolve("RailwayGameApp/Resources/RealRailways")) {
@@ -635,6 +639,7 @@ tasks.withType<Test>().configureEach {
         // Decision 1762: DataSourceCreditsCatalogTest reads the licence texts.
         fileTree("src/main/assets/licenses"),
         repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"),
+        repository.resolve("RailwayGameApp/Resources/Licenses/earcut-ISC.txt"),
         repository.resolve("RailwayGameApp/Resources/Licenses/MIT-notices.txt"),
         fileTree("src/main/assets/basemap") { include("style-*.json") },
         // Decision 2265: the parity tests read the Swift sources the Kotlin ports follow.

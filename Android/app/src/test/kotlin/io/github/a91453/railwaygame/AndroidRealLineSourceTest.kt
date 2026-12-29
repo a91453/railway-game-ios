@@ -12,6 +12,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.hypot
 
 /**
  * Decision 2291: the real lines Android sells, from the files the app and its packs carry: which are
@@ -217,7 +218,33 @@ class AndroidRealLineSourceTest {
         val bought = buy(wholeTaiwan(), "thsr_sched:THSR")
         assertEquals(12, bought.lines.single().stops.size)
         assertTrue(bought.trains.all { bought.lines.single().assignedTrains.contains(it.id) })
+
+        // Decisions 2290 and 2377: over the real tracks at Miaoli and Changhua, and beside Chiayi's
+        // platforms, metres to the south-east of the station's middle, as iOS's `HighSpeedStationTracks`.
+        val frame = CatalogWorldFrame(CatalogGeoAnchor(236_500_000, 1_209_500_000), CatalogWorldBounds(26_000_000, 26_000_000))
+        val nodes = bought.network.nodes.associate { it.id to it.position }
+        val edges = bought.network.edges.associateBy { it.id }
+        for ((name, middle, across, tracks) in listOf(
+            Tracks("苗栗", 24.605436 to 120.825565, 23.0 to 48.0, listOf(-17.115, -10.615, -5.615, 0.885)),
+            Tracks("彰化", 23.8743 to 120.5747, 2.0 to 3.0, listOf(31.76, 39.76, 44.76, 49.76)),
+            Tracks("嘉義", 23.459199 to 120.323273, 329.55 to 15.28, listOf(46.01, 52.01, 57.01, 63.01)),
+        )) {
+            val origin = frame.worldPosition(middle.first, middle.second)
+            val station = bought.stations.single { it.name == name && !it.isDepot }
+            val found = bought.network.platforms.filter { it.station == station.id.rawValue }.map { platform ->
+                val edge = edges.getValue(platform.edge)
+                val out = listOf(edge.from, edge.to).map { nodes.getValue(it) }.map { at ->
+                    ((at.x - origin.x) * across.first + (at.y - origin.y) * across.second) / hypot(across.first, across.second) / 64
+                }
+                assertEquals("$name: straight along its platform", out.first(), out.last(), 0.5)
+                out.average()
+            }.sorted()
+            assertEquals(name, 4, found.size)
+            for ((at, real) in found.zip(tracks)) assertEquals("$name $found", real, at, 0.6)
+        }
     }
+
+    private data class Tracks(val name: String, val middle: Pair<Double, Double>, val across: Pair<Double, Double>, val tracks: List<Double>)
 
     // The high-speed demo (decision 2354)
 

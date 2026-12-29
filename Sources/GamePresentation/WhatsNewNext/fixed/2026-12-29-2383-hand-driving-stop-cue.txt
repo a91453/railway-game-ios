@@ -1,0 +1,2 @@
+en: Driving by hand in snow or downhill, the Stop ahead cue now comes early enough to stop. A slow frame rate no longer moves where the train stops.
+zh: 手動駕駛在雪地或下坡時，「前方停車」提示會提早出現，來得及煞停。畫面卡頓也不再影響停車位置。

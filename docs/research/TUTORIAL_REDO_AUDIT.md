@@ -186,4 +186,4 @@ The bridges between app and session today are `mapDidMove()` (app to session) an
 - `TutorialSessionTests` assumes 11 steps and pins the goal behaviours.
 - `RealRailwayGameplayTests:194` looks up the step whose goal is `.startService`.
 
-Main files: `/home/user/railway-game-ios/Sources/GamePresentation/Tutorial.swift`, `/home/user/railway-game-ios/Sources/GamePresentation/NetworkSession.swift`, `/home/user/railway-game-ios/RailwayGameApp/Views/MapView.swift` (map tap routing ~340–356, `cameraRequest` ~589), `/home/user/railway-game-ios/RailwayGameApp/Views/ContentView.swift`, `/home/user/railway-game-ios/RailwayGameApp/Views/LinesPanel.swift`. The simulation script is at `/tmp/claude-0/-home-user/a051992b-9649-52c5-aae6-9efdd98b0c53/scratchpad/place/main.swift`.
+Main files: `Sources/GamePresentation/Tutorial.swift`, `Sources/GamePresentation/NetworkSession.swift`, `RailwayGameApp/Views/MapView.swift` (map tap routing ~340–356, `cameraRequest` ~589), `RailwayGameApp/Views/ContentView.swift`, `RailwayGameApp/Views/LinesPanel.swift`. The simulation script is at the session's scratchpad (`place/main.swift`, not kept).

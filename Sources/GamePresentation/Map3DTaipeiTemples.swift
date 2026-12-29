@@ -1,10 +1,11 @@
-// Decisions 725 & 1085: nine of Taipei's temples and a church in their own
-// shape, from the Taipei City Government Department of Civil Affairs'
-// "臺北市宗教建築 3D 模型庫" (data.gov.tw dataset 121136, Open Government Data
-// License version 1.0). Each is registered individually in
-// ``Map3DLandmarkRegistry`` (decision 895) with its own `Map3D<Landmark>.swift`
-// and `Map3D<Landmark>Mesh.swift` (near and far LODs), generated from the
-// original KMZ files by `tools/tpe-temples/build.mjs`.
+// The colours of nine of Taipei's temples and a church. Their meshes are the
+// studio's own models (decisions 1921-1943), written by
+// `tools/landmarks/glb_to_swift.py`; the city government's simplified ones
+// (decisions 725 and 1085) are gone. The Taipei City Government Department of
+// Civil Affairs' "臺北市宗教建築 3D 模型庫" (data.gov.tw dataset 121136, Open
+// Government Data License version 1.0) is only what heights and other
+// measurements were taken from. Each is registered individually in
+// ``Map3DLandmarkRegistry`` (decision 895) in its own `Map3D<Landmark>.swift`.
 
 extension Map3DPalette {
     /// Decisions 725 & 1085: the game colours for Taipei's temples and church,

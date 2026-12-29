@@ -28,7 +28,7 @@
 
 ## 這台 Mac 與手機上留下的東西（不在 repo）
 
-- 手機存檔備份：`~/RailwayGameDeviceBackups/2026-11-13-before-perf-open3d/`（這個 session 一開始）與 `~/RailwayGameDeviceBackups/2026-11-13-before-perf-open3d-device/`（開始在手機上裝東西之前）。
+- 手機存檔備份：`<手機備份資料夾>/2026-11-13-before-perf-open3d/`（這個 session 一開始）與 `<手機備份資料夾>/2026-11-13-before-perf-open3d-device/`（開始在手機上裝東西之前）。
 - 手機上的 App 現在是 main `cfc051d` 的 Release（開發簽章，build 127）。這個 session 來回裝過 main、perf-far `f6d82e3` 與這個分支。存檔清單沒有新增或刪除；「繼續」（自動存檔）被量測時的遊戲覆蓋過，作者的「整個臺灣」仍是清單裡「2026年11月13日 04:39」那一筆（`save-2026-11-12 203909.json`）。
 
 ## UNVERIFIED

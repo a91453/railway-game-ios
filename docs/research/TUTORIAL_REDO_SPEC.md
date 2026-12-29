@@ -345,19 +345,19 @@ Hooks:
   These names come from the designs' reading of the private reference at `1563ad0`. Per CLAUDE.md, re-check them in the reference before writing the PR.
 
 Files:
-- /home/user/railway-game-ios/Sources/GamePresentation/Tutorial.swift
-- /home/user/railway-game-ios/Sources/GamePresentation/TutorialSession.swift
-- /home/user/railway-game-ios/Sources/GamePresentation/GameSession.swift
-- /home/user/railway-game-ios/Sources/GamePresentation/GameFeedback.swift
-- /home/user/railway-game-ios/Sources/GamePresentation/MapCamera.swift
-- /home/user/railway-game-ios/Sources/GamePresentation/GameLauncher.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/TutorialOverlay.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/ContentView.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/LinesPanel.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/MapBuildConfirm.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/InspectorView.swift
-- /home/user/railway-game-ios/RailwayGameApp/Views/MapView.swift
-- /home/user/railway-game-ios/Tests/GamePresentationTests/TutorialSessionTests.swift
-- /home/user/railway-game-ios/Tests/GamePresentationTests/TutorialCardPlacementTests.swift
-- /home/user/railway-game-ios/Tests/GamePresentationTests/MapCameraTests.swift
-- /home/user/railway-game-ios/RailwayGameApp/UITests/TutorialUITests.swift
+- Sources/GamePresentation/Tutorial.swift
+- Sources/GamePresentation/TutorialSession.swift
+- Sources/GamePresentation/GameSession.swift
+- Sources/GamePresentation/GameFeedback.swift
+- Sources/GamePresentation/MapCamera.swift
+- Sources/GamePresentation/GameLauncher.swift
+- RailwayGameApp/Views/TutorialOverlay.swift
+- RailwayGameApp/Views/ContentView.swift
+- RailwayGameApp/Views/LinesPanel.swift
+- RailwayGameApp/Views/MapBuildConfirm.swift
+- RailwayGameApp/Views/InspectorView.swift
+- RailwayGameApp/Views/MapView.swift
+- Tests/GamePresentationTests/TutorialSessionTests.swift
+- Tests/GamePresentationTests/TutorialCardPlacementTests.swift
+- Tests/GamePresentationTests/MapCameraTests.swift
+- RailwayGameApp/UITests/TutorialUITests.swift

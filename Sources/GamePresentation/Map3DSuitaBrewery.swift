@@ -25,7 +25,7 @@ enum Map3DSuitaBrewery {
         ],
         // The upright panes of the visitors' hall and of the halls' fronts.
         glass: [9],
-        encoded: Map3DSuitaBreweryMesh.encoded,
+        source: .packed(Map3DSuitaBreweryMesh.self),
         // The box along its halls, 42 m or more from the line beside it: the
         // one along the map reaches over the tracks, and buying the JR Kyoto
         // Line would have taken the whole of it away.

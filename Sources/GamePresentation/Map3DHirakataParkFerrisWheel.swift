@@ -31,7 +31,7 @@ enum Map3DHirakataParkFerrisWheel {
                   Map3DPalette.paved, Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.steel,
                   Map3DPalette.playerRim, Map3DPalette.paneSky, Map3DPalette.slateRoofTile],
         glass: [16], floodlit: [11], glowing: [0, 2, 3, 4, 6, 7],
-        encoded: encoded,
+        source: .packed(Map3DHirakataParkFerrisWheelMesh.self),
         size: (28.12, 53.36, 58.20),
         terraces: [square])
 }
@@ -44,6 +44,4 @@ extension Map3DHirakataParkFerrisWheel {
         (-14.5, 5, 3.2), (-14.5, -5.5, 3.2), (1, -19.5, 3.2), (8.5, -19.5, 3.2),
         (14.5, -3, 3.2), (14.5, 5.5, 3.2), (0, 15.4, 3.2), (-8, 14, 3.2),
     ])
-
-    static var encoded: [String: String] { Map3DMeshData.Map3DHirakataParkFerrisWheelMesh.encoded }
 }

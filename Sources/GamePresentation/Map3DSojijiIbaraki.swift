@@ -30,7 +30,7 @@ enum Map3DSojijiIbaraki {
         // halls' porches, and the white plaster of their gables. It has no
         // glass.
         floodlit: [3, 4],
-        encoded: Map3DSojijiIbarakiMesh.encoded,
+        source: .packed(Map3DSojijiIbarakiMesh.self),
         // The houses inside the bends of its wall.
         keeps: [
             (41.3, 21.5), (41.5, 34.3), (29.4, 67.5),

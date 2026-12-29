@@ -21,10 +21,6 @@ enum Map3DHikoneCastle {
         palette: [Map3DPalette.paved, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.signBracket,
                   Map3DPalette.shopInterior, Map3DPalette.slatGold, Map3DPalette.ballast, Map3DPalette.limestoneWarm, Map3DPalette.arcade],
         floodlit: [0, 5],
-        encoded: encoded,
+        source: .packed(Map3DHikoneCastleMesh.self),
         size: (43.16, 32.33, 31.44))
-}
-
-extension Map3DHikoneCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHikoneCastleMesh.encoded }
 }
