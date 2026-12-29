@@ -36,7 +36,7 @@ enum Map3DHKBankOfChinaTower {
                   Map3DPalette.tunnelLining, Map3DPalette.steel, Map3DPalette.concrete, Map3DPalette.water, Map3DPalette.patinaGreen,
                   Map3DPalette.embankment, Map3DPalette.paved],
         glass: [0],
-        encoded: encoded,
+        source: .packed(Map3DHKBankOfChinaTowerMesh.self),
         // Its base, the courts beside it and the platform at its south.
         body: [(-32.28, -17.45), (-41.97, -14.53), (-27.08, 37.58), (41.97, 17.85), (27.08, -34.26), (17.31, -31.62),
                (15.61, -37.57), (-33.98, -23.40)],
@@ -52,8 +52,4 @@ enum Map3DHKBankOfChinaTower {
         .init([(-17.57, 34.24, 3.36), (-26.32, 36.74, 3.36), (-37.92, -3.86, 3.36), (-29.17, -6.36, 3.36)]),
         .init([(32.13, 20.04, 3.36), (40.88, 17.54, 3.36), (29.28, -23.06, 3.36), (20.53, -20.56, 3.36)]),
     ]
-}
-
-extension Map3DHKBankOfChinaTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKBankOfChinaTowerMesh.encoded }
 }

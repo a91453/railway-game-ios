@@ -27,7 +27,7 @@ enum Map3DNakatsuCastle {
                   Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.terracottaTile, Map3DPalette.patinaGreen, Map3DPalette.terrazzo,
                   Map3DPalette.plaza, Map3DPalette.roof, Map3DPalette.park, Map3DPalette.crown],
         glass: [13], floodlit: [10, 14],
-        encoded: encoded,
+        source: .packed(Map3DNakatsuCastleMesh.self),
         // The two houses outside its west side.
         keeps: [(-118.7, 4.5), (-120.8, -23.7)],
         size: (237.49, 185.60, 32.95),
@@ -79,8 +79,4 @@ enum Map3DNakatsuCastle {
     private static func level(_ ring: [(x: Float, y: Float)], _ height: Float) -> Map3DLandmarkTerrace {
         .init(ring.map { ($0.x, $0.y, height) }, open: Set(ring.indices), surface: .water)
     }
-}
-
-extension Map3DNakatsuCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNakatsuCastleMesh.encoded }
 }

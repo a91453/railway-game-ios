@@ -15,7 +15,7 @@
 // Shimonoseki anchorage to the middle of the main span, and the game
 // stands it twice: as it is on the Shimonoseki side, its +x along the
 // outline's long side (122.0° east of north), and turned round on the
-// Moji side, each `glb_to_swift.py --centre --raise 8.0` (``encoded``)
+// Moji side, each `glb_to_swift.py --centre --raise 8.0`
 // with `--turn -32.0` and `--turn 148.0`. The road, the studio's
 // `mtrCharcoal`, is drawn in `roofSlate`, the review's lighter grey
 // nearer the photographs (`compose_glb.py --rename mtrCharcoal=roofSlate`).
@@ -63,7 +63,7 @@ enum Map3DYamaguchiKanmonBridge {
         sink: 8.0, deck: deck,
         palette: palette,
         floodlit: [2],
-        encoded: Shimonoseki.encoded,
+        source: .packed(Map3DYamaguchiKanmonBridgeShimonosekiMesh.self),
         size: size)
 
     /// The Moji half: the same, turned round, from the middle of the main
@@ -76,19 +76,6 @@ enum Map3DYamaguchiKanmonBridge {
         sink: 8.0, deck: deck,
         palette: palette,
         floodlit: [2],
-        encoded: Moji.encoded,
+        source: .packed(Map3DYamaguchiKanmonBridgeMojiMesh.self),
         size: size)
-
-    /// The Shimonoseki half's meshes.
-    enum Shimonoseki {}
-    /// The Moji half's meshes.
-    enum Moji {}
-}
-
-extension Map3DYamaguchiKanmonBridge.Moji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeMojiMesh.encoded }
-}
-
-extension Map3DYamaguchiKanmonBridge.Shimonoseki {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeShimonosekiMesh.encoded }
 }

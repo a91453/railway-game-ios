@@ -77,6 +77,11 @@ int32_t rg_world_scene_mesh(
     int32_t *out_vertex_count,
     int32_t *out_index_count
 );
+// Decision 2403: the tunnels within `radius_metres` of (center_x, center_z), which the
+// mesh leaves out: for each, its number of points, which ends open into the daylight
+// (1 its first point, 2 its last, 3 both), then x, y, z of each point at the rails.
+// Writes only when `capacity` (floats) suffices; returns how many floats there are.
+int64_t rg_world_tunnels_3d(void *world, float center_x, float center_z, float radius_metres, float *out, int64_t capacity);
 
 // Decision 2289: the station landmarks standing on the drawn land (Hakata's,
 // Kyoto's: the 3D packs' own buildings), whose stations rg_world_scene_mesh then

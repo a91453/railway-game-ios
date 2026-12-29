@@ -219,11 +219,11 @@
     <string name="station_expansion_none">標準站體</string>
     <string name="station_expansion_concourse">擴建穿堂層</string>
     <string name="station_expansion_hall">大型樞紐大廳</string>
-    <string name="station_commerce_label">附屬商業</string>
+    <string name="station_commerce_label">車站商業</string>
     <string name="station_commerce_none">未設置</string>
     <string name="station_commerce_store">便利商店</string>
-    <string name="station_commerce_arcade">地下街商圈</string>
-    <string name="station_commerce_mall">站前共構商場</string>
+    <string name="station_commerce_arcade">站內商店街</string>
+    <string name="station_commerce_mall">車站商場</string>
     <string name="station_flow_breakdown_fmt">進站上車 %1$d · 下車出站 %2$d · 站內轉乘 %3$d</string>
 
     <string name="tool_build">建設</string>

@@ -10,7 +10,7 @@
 // its approach toward -y, turned here so it faces 145° (south-east), down
 // the approach to the beach as the shrine does (OSM footway 683097485 and
 // the buildings' walls), and written by `tools/landmarks/glb_to_swift.py
-// --centre --turn 35 --raise 4.5` (``encoded``, raised by the 4.5 m its
+// --centre --turn 35 --raise 4.5` (raised by the 4.5 m its
 // ground reaches below its sand).
 
 import Map3DMeshData
@@ -65,12 +65,8 @@ enum Map3DMiyazakiAoshimaShrine {
         sink: 4.5,
         palette: palette,
         floodlit: [0, 1, 2, 8],
-        encoded: encoded,
+        source: .packed(Map3DMiyazakiAoshimaShrineMesh.self),
         // The 60 m by 50 m precinct and forest turned 35°; 11.4 m to the
         // forest's top over the 4.5 m below its sand.
         size: (65.50, 64.03, 15.90))
-}
-
-extension Map3DMiyazakiAoshimaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiAoshimaShrineMesh.encoded }
 }

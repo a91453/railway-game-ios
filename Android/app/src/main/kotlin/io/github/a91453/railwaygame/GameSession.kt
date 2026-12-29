@@ -211,9 +211,17 @@ class Scene3DMeshData internal constructor(
     internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
     /** Decision 2289: by a station landmark's name, the scene height of the drawn rails its own go on; none for one on the ground. */
     internal val stationRails: Map<String, Float> = emptyMap(),
+    /** Decision 2403: the tunnels round there, which the mesh leaves out; `null` with none. */
+    internal val tunnels: Tunnels3D? = null,
 ) {
     /** Decision 2331: how many of the [indices], the last ones, are the roads' ([NightStreets3D.moveRoadsLast]). */
     internal var roadIndexCount: Int = 0
+
+    /** Decision 2403: the roads that run on decks, for their lamps and joints; GameCoreC draws none yet. */
+    internal val elevatedRoads: List<Map3DRoadBedEngine.Road> = emptyList()
+
+    /** Decision 2403: its roads laid in its ground, `null` without any. Takes a while the first time: off the main thread. */
+    internal val roadLand: RoadLand3D? by lazy { RoadLand3D.of(this) }
 }
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
@@ -1421,8 +1429,9 @@ class GameSession internal constructor(
         val vertices = ByteBuffer.allocateDirect(vCount * GameCoreNative.VERTEX_3D_BYTES).order(ByteOrder.nativeOrder())
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
+        val tunnels = Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius))
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world))
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world), tunnels)
             .also { it.roadIndexCount = NightStreets3D.moveRoadsLast(vertices, indices, iCount) }
     }
 

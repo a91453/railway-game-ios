@@ -32,6 +32,8 @@ python3 -I -m unittest discover -s tools/taiwan-map -v
 - `Sources/GamePresentation/Resources/CabStations/taiwan/manifest.json`。
 - Swift：`Sources/GamePresentation/` 的 `RealLineAcquisition.swift`、`RealLineTrackProfile.swift`、`RealLineDepot.swift`、`CabAnnouncerPronunciation.swift`、`RealStationData.swift`、`DemoRealLines.swift`，以及 `Sources/GameCore/Railway/TrainLength.swift`、`Sources/GameCore/Railway/TrainTypeCatalog.swift`、`Sources/GameCore/Geometry/WorldCoordinate.swift`。
 
+決策 2417 起，同一支 workflow 也檢查真實軌道有沒有畫兩次（`tools/real-railways/duplicate_ways.py --check`）並跑 `tools/real-railways` 的測試；改到那個資料夾或 `rail_tracks.json`、`rail_dispatch.json`、`rail_structures.json` 時也會觸發。
+
 工具若改成讀新的檔案，要在同一個 PR 把路徑加進這支 workflow 的 `pull_request` 與 `push` 兩份清單。
 
 ## 檢查項目

@@ -41,7 +41,7 @@ enum Map3DRovaniemiStationWinter {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "station-rovaniemi-winter" + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DRovaniemiStationWinterMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -83,7 +83,7 @@ extension StationKitBuilder {
 /// turned −7.37° to run parallel to Rovaniemi's east car-loading siding
 /// (bearing 97.37°, buffer-stop coupling end towards WNW and sloped car entry
 /// towards ESE) and written with `tools/landmarks/glb_to_swift.py --centre
-/// --turn -7.37` (``encoded``).
+/// --turn -7.37` (M3MP).
 enum Map3DRovaniemiCarLoadingRamp {
     /// concrete, portal, steel, tankSteel, dark, mtrRed, snow — all existing
     /// ``Map3DPalette`` slots.
@@ -101,16 +101,8 @@ enum Map3DRovaniemiCarLoadingRamp {
         // station building and Ratakatu), plus `--centre` shift.
         latitude: 66.4982015, longitude: 25.7082370,
         palette: palette,
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiCarLoadingRampMesh.self),
         // 26.0 × 5.2 m turned −7.37° (parallel to bearing 97.37°).
         body: [(-13.23, -0.91), (12.56, -4.25), (13.23, 0.91), (-12.56, 4.25)],
         size: (26.15, 8.07, 4.60))
-}
-
-extension Map3DRovaniemiCarLoadingRamp {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiCarLoadingRampMesh.encoded }
-}
-
-extension Map3DRovaniemiStationWinter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiStationWinterMesh.encoded }
 }

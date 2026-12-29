@@ -48,7 +48,7 @@ enum Map3DFungYingSeenKoon {
         // guardians' hall and the gate, and the red columns and brackets
         // under them. It has no glass.
         floodlit: [4, 6],
-        encoded: Map3DFungYingSeenKoonMesh.encoded,
+        source: .packed(Map3DFungYingSeenKoonMesh.self),
         // The house between its bank and the drive is not its own.
         keeps: [(68.65, 30.79)],
         size: (140.12, 151.87, 36.81),

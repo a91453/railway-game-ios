@@ -8,7 +8,7 @@
 // `game-art-previews/docs/art/fukuoka-statue-kameyama-2026-12/revision-2`,
 // #1084; lessons in `docs/studio/lessons/fukuoka-statue-kameyama.md`).
 // It faces +x; turned 150.9° anticlockwise (`tools/landmarks/glb_to_swift.py
-// --centre --turn 150.9`, ``encoded``) it faces 299° (west-north-west),
+// --centre --turn 150.9`) it faces 299° (west-north-west),
 // down the steps that climb to it (OSM way 1117398876, 299°) and toward
 // Hakata Bay. Decision 1167.
 
@@ -35,12 +35,8 @@ enum Map3DFukuokaKameyamaStatue {
         latitude: 33.6052984, longitude: 130.4198664,
         palette: palette,
         floodlit: [0, 1],
-        encoded: encoded,
+        source: .packed(Map3DFukuokaKameyamaStatueMesh.self),
         // The base 3.63 m by 3.66 m turned 60.9° from the map's axes;
         // 9.50 m to the crown.
         size: (4.96, 4.96, 9.50))
-}
-
-extension Map3DFukuokaKameyamaStatue {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaKameyamaStatueMesh.encoded }
 }

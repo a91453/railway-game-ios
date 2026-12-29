@@ -28,7 +28,7 @@ enum Map3DPoLinMonastery {
         ],
         // Decision 2242: the roofs' ribs, the terraces' edges and the columns.
         floodlit: [1, 7, 12],
-        encoded: encoded,
+        source: .packed(Map3DPoLinMonasteryMesh.self),
         // The Lands Department's houses beside its walls, which the model
         // does not have: north of the refectory, before the western wall,
         // south of the Grand Hall and south-east of it. (The kiosk at its
@@ -59,8 +59,4 @@ enum Map3DPoLinMonastery {
         // 6 m into the hillside.
         (8.80, [(14.50, -18.50), (56.84, -16.27), (54.32, 31.46), (11.98, 29.23)]),
     ]
-}
-
-extension Map3DPoLinMonastery {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPoLinMonasteryMesh.encoded }
 }

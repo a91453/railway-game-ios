@@ -52,7 +52,7 @@ enum Map3DHKKwaiTsingTerminals {
         ],
         glass: [9],
         floodlit: [0],
-        encoded: Map3DHKKwaiTsingTerminalsMesh.encoded,
+        source: .packed(Map3DHKKwaiTsingTerminalsMesh.self),
         // Turned with the quay, the booms over the water with it.
         body: [(-158.45, -243.78), (269.27, -108.71), (161.47, 232.66), (-266.25, 97.59)],
         size: (501.83, 455.77, 74.00),

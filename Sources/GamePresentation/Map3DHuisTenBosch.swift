@@ -29,7 +29,7 @@ enum Map3DHuisTenBosch {
                   Map3DPalette.portal, Map3DPalette.terracottaTile, Map3DPalette.slateRoofTile, Map3DPalette.arcade,
                   Map3DPalette.cityRoof, Map3DPalette.paved, Map3DPalette.paneSky, Map3DPalette.slatGold],
         glass: [11], floodlit: [4, 5],
-        encoded: Map3DHuisTenBoschMesh.encoded,
+        source: .packed(Map3DHuisTenBoschMesh.self),
         // The block as the map has it, once 30 storeys high and once 6.
         replaces: [(4.6, 6.2)],
         // The shed off its south-western corner.

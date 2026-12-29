@@ -10,7 +10,7 @@ import Map3DMeshData
 /// way 399213988, ODbL), the National Land Survey of Finland's elevation
 /// model, laser scanning and aerial photographs (CC BY 4.0) and photographs,
 /// and written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.0
-/// --centre --slope=0.008,0.004` (``encoded``). A registered landmark
+/// --centre --slope=0.008,0.004` (M3MP). A registered landmark
 /// (decision 895).
 enum Map3DKemijarviChurch {
     static let registration = Map3DLandmarkRegistration(
@@ -28,12 +28,8 @@ enum Map3DKemijarviChurch {
                   Map3DPalette.shutterGrey, Map3DPalette.signBracket, Map3DPalette.slatGold, Map3DPalette.slateRoofTile,
                   Map3DPalette.terracottaTile, Map3DPalette.timber],
         glass: [4], floodlit: [6, 10],
-        encoded: encoded,
+        source: .packed(Map3DKemijarviChurchMesh.self),
         // 54.10 m over the bell tower's ground; the rest is the slope and its
         // bases.
         size: (141.36, 42.86, 57.41))
-}
-
-extension Map3DKemijarviChurch {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKemijarviChurchMesh.encoded }
 }

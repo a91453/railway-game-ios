@@ -19,7 +19,7 @@
 // (the private assets repository's
 // `game-art-previews/docs/art/jp-station-miyazaki-airport-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-miyazaki-airport.md`). Written
-// here by `tools/landmarks/glb_to_swift.py --turn -6.4 --centre` (``encoded``)
+// here by `tools/landmarks/glb_to_swift.py --turn -6.4 --centre`
 // so the model aligns its local `+X` axis (96.4° ESE along the approach) and
 // centres its asymmetric envelope (-35.00 m to +83.00 m along track, -8.50 m
 // to +12.50 m across, shifted +24.06 m east and -3.59 m north in
@@ -60,7 +60,7 @@ enum Map3DMiyazakiAirportStation {
         // Both `paneSky` (8) and `commPanelGlass` (9) are vertical glazing
         // bands lit at night (thin horizontal cap edges remain `plain`).
         glass: [8, 9],
-        encoded: encoded,
+        source: .packed(Map3DMiyazakiAirportStationMesh.self),
         // Decision 1020: elevated stub-end terminus hall (open west, closed
         // east at X = 60.01 m) whose track deck sits at 7.20 m with overhead
         // canopy soffit at 12.96 m; `railHeight: 7.9` is the global minimum
@@ -78,8 +78,4 @@ enum Map3DMiyazakiAirportStation {
         plinth: Map3DPalette.concrete,
         // 119.33 m east–west by 23.86 m north–south (118.00 × 21.00 m rotated to 96.4°), 16.00 m tall.
         size: (119.33, 23.86, 16.00))
-}
-
-extension Map3DMiyazakiAirportStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiAirportStationMesh.encoded }
 }

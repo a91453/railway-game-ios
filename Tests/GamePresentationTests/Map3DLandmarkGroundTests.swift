@@ -57,6 +57,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is cut away by its `terraces`, which this measure does not read
         // (`Map3DDecision2317LandmarksTests`).
         "tw-landmark-houtong-ruisan-coal-plant",
+        // Decision 2399: this measure takes the ground at the middle for
+        // Taitung Railway Art Village's floor (`sink` 4 m), 441 m across; at
+        // its north-west end the ground is up to 1.76 m over that, cut away
+        // over its lawns by its `terraces`, which this measure does not read
+        // (`Map3DDecision2399LandmarksTests`).
+        "tw-landmark-taitung-railway-art-village",
         // Decision 2296: this measure takes the ground at the middle for
         // their floor. The National Taiwan Museum of Fine Arts (`sink`
         // 2.5 m) stands on ground up to 2.03 m over that, cut away along its
@@ -85,6 +91,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // hillside, cut away along its courts and stairs by its `terraces`
         // (`Map3DDecision2395LandmarksTests`).
         "tw-landmark-lin-family-garden", "tw-landmark-pingtung-academy", "tw-landmark-taoyuan-martyrs-shrine",
+        // Decision 2396: the same measure of four more: the Blue House in Wan
+        // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
+        // middle, where the hill begins behind it, inside its walls; Hong
+        // Kong's Heritage Museum (3 m) up to 0.83 m, 2.6 m under every floor;
+        // Miyazaki Shrine (`sink` 3 m) up to 1.00 m, 0.25 m under its paving;
+        // Kasuga Taisha up to 5.46 m, where its courts climb the hill, cut
+        // away along them by its `terraces`
+        // (`Map3DDecision2396LandmarksTests`).
+        "hk-landmark-blue-house-wanchai", "hk-landmark-hk-heritage-museum", "jp-landmark-miyazaki-jingu", "jp-landmark-kasuga-taisha",
         // Decision 2300: measured here before its ground is laid: the map
         // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
         // and none of it is over its floors

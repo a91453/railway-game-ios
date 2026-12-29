@@ -23,7 +23,7 @@
 // `way/1467225624` and neighbouring buildings), and Wikimedia Commons site
 // photographs (`jp-station-shin-suizenji-2026-12/revision-1`, lessons in
 // `docs/studio/lessons/jp-station-shin-suizenji.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 45.3 --centre` (``encoded``) so
+// `tools/landmarks/glb_to_swift.py --turn 45.3 --centre` so
 // the model aligns its local `+X` axis (44.7° NE toward Higo-Ozu) and
 // centres its asymmetric envelope (-55.00 m to +58.00 m along track,
 // -20.00 m to +4.00 m across, shifted +7.27 m east and -0.41 m north in
@@ -67,7 +67,7 @@ enum Map3DShinSuizenjiStation {
         // vertical windows and glass screens (`abs(n.z) < 0.7`); there are
         // no roof skylights, and horizontal edge caps stay plain.
         glass: [9, 10],
-        encoded: encoded,
+        source: .packed(Map3DShinSuizenjiStationMesh.self),
         // Decision 1020, 1200 & 1789: elevated single-track Hohi Main Line
         // through-station whose 6.60 m viaduct track deck sits flush below the
         // 0.30 m under-rail cutout at `railHeight: 6.8` (placing the built-in
@@ -81,8 +81,4 @@ enum Map3DShinSuizenjiStation {
         station: Map3DStationLandmark(railHeight: 6.8, suppressesPlatforms: .elevated, maxShift: 0),
         // 93.75 m east–west by 88.74 m north–south (113.00 × 24.00 m rotated to 44.7° NE), 12.60 m tall.
         size: (93.75, 88.74, 12.60))
-}
-
-extension Map3DShinSuizenjiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShinSuizenjiStationMesh.encoded }
 }

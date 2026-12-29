@@ -74,6 +74,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
             // Decision 2312: TRA's and the Taichung MRT's Songzhu (Map3DSongzhuStationsTests).
             "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            // Decision 2399: TRA's Tanzi (Map3DDecision2399LandmarksTests).
+            "tw-station-tra-tanzi",
             // Decision 2366: the Taichung MRT's Taichung City Hall (Map3DTaichungCityHallMRTStationTests).
             "tw-station-tmrt-taichung-city-hall",
             // Decision 2395: the Taichung MRT's Wenxin Zhongqing and Fengle Park (Map3DDecision2395LandmarksTests).
@@ -135,6 +137,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-tmrt-beitun-main",
                         "tw-station-tra-daqing", "tw-station-tmrt-daqing",
                         "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+                        "tw-station-tra-tanzi",
                         "tw-station-tmrt-taichung-city-hall",
                         "tw-station-tmrt-wenxin-zhongqing",
                         "tw-station-tmrt-fengle-park",
@@ -171,6 +174,10 @@ final class Map3DStationLandmarksTests: XCTestCase {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
             XCTAssertEqual(landmark.station?.maxShift, shift)
         }
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.railHeight, 16.6)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.keepsBelow, 3)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.connection != nil }.map(\.id),
                        ["tw-station-tmrt-daqing", "tw-station-tmrt-songzhu"])
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.railHeight, 2.36)
@@ -285,6 +292,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tmrt-beitun-main",
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
             "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            "tw-station-tra-tanzi",
             "tw-station-tmrt-taichung-city-hall",
             "tw-station-tmrt-wenxin-zhongqing",
             "tw-station-tmrt-fengle-park",

@@ -45,8 +45,8 @@ final class Map3DRovaniemiLandmarksTests: XCTestCase {
         west: -22.99, east: 115.68, south: -21.38, north: 159.22, tip: (-8.41, 19.31, 15.00), reach: 0.16, floor: 4.19,
         slope: (-0.0119, -0.0278), deck: 0...0.6, glass: [Map3DPalette.paneSky, Map3DPalette.bridge], gone: 2)
     private static let aalto = Model(
-        landmark: Map3DRovaniemiAaltoCenter.registration, latitude: 66.4967, longitude: 25.7224, near: 5_534, far: 1_750,
-        west: -128.39, east: 167.57, south: -78.85, north: 82.42, tip: (-73.60, 64.96, 18.97), reach: 0.01, floor: 2.49,
+        landmark: Map3DRovaniemiAaltoCenter.registration, latitude: 66.4967, longitude: 25.7224, near: 2_632, far: 744,
+        west: -73.43, east: 167.57, south: -78.85, north: 52.45, tip: (90.12, -18.00, 16.73), reach: 0.01, floor: 2.21,
         slope: (-0.0005, 0.0177), deck: 0...0.6, glass: [Map3DPalette.paneSky], gone: 3)
     private static let pilke = Model(
         landmark: Map3DRovaniemiPilke.registration, latitude: 66.507450, longitude: 25.725135, near: 4_722, far: 2_148,
