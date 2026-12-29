@@ -1619,10 +1619,10 @@ struct Map3DPreviewScreen: View {
         let language = DisplayLanguage.app
         let eye = cameraLink.view?.camera.eye
         if let scene, let eye, scene.cutawayFacilities.contains(where: { $0.isNear(eye) }) {
-            photoMode.say(language.text("Tap inside an open building for its live figures.", "點掀開的建築內部，看即時營運數字。"),
+            photoMode.say(language.text("Tap inside a depot building for its live figures.", "點機廠建築內部，看即時營運數字。"),
                           symbol: "hand.tap.fill")
         } else {
-            photoMode.say(language.text("No depot buildings near the camera to open.", "鏡頭附近沒有可以掀頂的機廠建築。"),
+            photoMode.say(language.text("Move near a depot to look inside.", "移近機廠即可查看內部。"),
                           symbol: "exclamationmark.circle.fill")
         }
     }

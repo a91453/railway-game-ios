@@ -944,7 +944,6 @@ Civic Building	公共施設
 Civil Aviation Administration	交通部民用航空局
 Class A Simple Station	甲種簡易駅
 Class B Simple Station	乙種簡易駅
-Clay Overview	白模型俯瞰
 Clean View	クリア視界
 Clear	クリア
 Clear Blueprint	計画案を消去
@@ -1097,7 +1096,6 @@ Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
 Cut the Ribbon	出発式のテープカット
 Cut-and-cover tunnel (−2)	開削トンネル（−2）
-Cutaway	断面ビュー
 Cutting (−1)	切り通し（−1）
 a few more riders	やや多い
 a fixed 16 km map	16 km固定の地図

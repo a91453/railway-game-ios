@@ -28,6 +28,7 @@ Taichung Metro riders by station	台中MRTの駅別利用者
 Taichung Station looks new on the 3D map: its sweeping white roof with slanting skylights, branching white columns, the great steps in front and the platforms on the viaduct. The 1917 red-brick station still stands beside it.	3D地図で台中駅が新しいモデルになりました。斜めの天窓が並ぶ弧状の大屋根、枝分かれする白い柱、駅前の大階段、高架ホームを再現しています。1917年の赤れんがの旧駅舎も隣に残っています。
 Taichung Station's elevated building and Nangang Station with its twin towers and C building have new models that match the real ones.	台中駅の高架駅舎と、A・Bツインタワー・C棟を含む南港駅が、実物に合わせた新しいモデルになりました。
 Taichung Station, the Taiwan Provincial City God Temple, the Omura depot office and Fenqihu Station now sit where and how they really do.	台中駅、台湾省城隍廟、大村車両基地の事務所、奮起湖駅の位置と向きを実景に合わせて修正しました。
+Taichung adds its airport's international terminal, the Lin family mansion at Wufeng, the Gaomei Wetlands and two shopping centres in 3D, and Hong Kong's Central Plaza has a finer model.	台中に空港の国際線ターミナル、霧峰林家、高美湿地、2つのショッピングセンターの3Dモデルが加わり、香港のセントラルプラザもより精細なモデルになりました。
 Taichung building map (2022)	台中市建物図（2022年）
 Taichung building map (2024)	台中市建物図（2024年）
 Taichung building map (2025)	台中市建物図（2025年）
@@ -227,7 +228,7 @@ Tap another station	別の駅をタップ
 Tap any stop to fly to it on the map. Walk times are outdoor estimates.	停留所をタップすると地図上の位置へ移動します。徒歩時間は屋外の目安です。
 Tap destination on the 3D map	3D地図で行き先をタップ
 Tap for help	タップでヘルプ
-Tap inside an open building for its live figures.	屋根を外した建物の中をタップすると、リアルタイムの運行状況を表示します。
+Tap inside a depot building for its live figures.	車両基地の建物の中をタップすると、リアルタイムの運行状況を表示します。
 Tap it again to build, or drag it somewhere else.	もう一度タップで建設、またはドラッグで移動。
 Tap one of your buildings first.	先に自分の建物をタップしてください。
 Tap one of your buildings to demolish it.	解体する建物をタップしてください。
@@ -1165,6 +1166,7 @@ Turns the camera slowly round the boats.	カメラが船の周りをゆっくり
 Turns the camera slowly round the cabins.	カメラがゴンドラの周りをゆっくり回ります。
 Turns the camera slowly round the stand.	カメラが駐機スポットの周りをゆっくり回ります。
 Turns the camera slowly round the trains.	カメラが列車の周りをゆっくり回ります。
+Turns the city into a clean miniature backdrop so tracks, trains, stations and water stand out.	街並みを落ち着いた模型風に抑え、線路・列車・駅・水辺を際立たせます。
 Turns the isometric view by 45 degrees.	アイソメ視点を時計回りに45度回転します。
 Turns too sharply	曲がりが急すぎる
 Turns {0}° left	左へ{0}°

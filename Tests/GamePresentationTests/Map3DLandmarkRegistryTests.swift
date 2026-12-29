@@ -225,6 +225,11 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// landmark of a map is laid on one plan (``Plan``). Each had been laid
     /// by its own latitude's metres a degree of longitude, counted from
     /// Greenwich, which leaned the square over (Hong Kong's by 37 degrees, Kansai's by 53).
+    /// Decision 2390: 180,000 for the 8.192 km square (the owner), as much
+    /// more as the 90 MB is than the 60; and a square of half its side,
+    /// 4.096 km, holds 110,000: the camera draws near models within some
+    /// 2.2 km of its target, so what stands in one such square is what one
+    /// screen may draw in full. The fullest is Penny's Bay's 101,131.
     func testTheBudgets() throws {
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
         var bytes: [String: Int] = [:], before: [String: Int] = [:]
@@ -274,19 +279,19 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
             count(near, far, turned: span.turn, sharing: span.isStraight ? span.model : nil, on: "kansai")
         }
         for (map, landmarks) in placed {
-            let most = Self.fullestSquare(landmarks)
-            XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
+            let most = Self.fullestSquare(landmarks), close = Self.fullestSquare(landmarks, side: 4_096)
+            XCTAssertLessThanOrEqual(most, 180_000, "\(map): the near triangles of one 8 km square")
+            XCTAssertLessThanOrEqual(close, 110_000, "\(map): the near triangles of one 4 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 90_000_000, "\(map): every landmark's meshes, near and far")
-            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles")
+            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles, of 4.096 km \(close)")
         }
         XCTAssertEqual(shared.count, Map3DLandmarkPrototypes.all.count, "every shared mesh counted, once")
     }
 
-    /// The most triangles a square of 8.192 km holds, its sides running east
-    /// and north: the fullest has a landmark on its west edge and one on its
+    /// The most triangles a square of `square` metres holds (8.192 km unless
+    /// asked otherwise), its sides running east and north: the fullest has a landmark on its west edge and one on its
     /// south edge.
-    static func fullestSquare(_ landmarks: [(x: Double, y: Double, triangles: Int)]) -> Int {
-        let square = 8_192.0
+    static func fullestSquare(_ landmarks: [(x: Double, y: Double, triangles: Int)], side square: Double = 8_192) -> Int {
         var most = 0
         for west in landmarks {
             for south in landmarks {
@@ -322,6 +327,16 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         func metres(latitude: Double, longitude: Double) -> (east: Double, north: Double) {
             ((longitude - self.longitude) * 111_320 * cos(self.latitude * .pi / 180), (latitude - self.latitude) * 111_320)
         }
+    }
+
+    /// Decision 2390: the smaller square holds what stands within its side
+    /// and no more, edges and all; the larger one all of it.
+    func testTheSmallerSquareCountsOnlyWhatIsClose() {
+        let row: [(x: Double, y: Double, triangles: Int)] = [(0, 0, 1), (4_096, 0, 2), (4_097, 4_096, 4), (8_192, 0, 8)]
+        XCTAssertEqual(Self.fullestSquare(row, side: 4_096), 14)
+        XCTAssertEqual(Self.fullestSquare(Array(row.prefix(2)), side: 4_096), 3)
+        XCTAssertEqual(Self.fullestSquare([row[0], row[2]], side: 4_096), 4)
+        XCTAssertEqual(Self.fullestSquare(row), 15)
     }
 
     /// Decision 2358: two landmarks 8 km apart due north are one above the

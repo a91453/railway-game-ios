@@ -103,8 +103,8 @@
     <string name="setting_low_power_sub">關閉陰影與反鋸齒、降解析度並以 30 fps 省電運行</string>
     <string name="setting_telemetry_title">效能與幀率顯示</string>
     <string name="setting_telemetry_sub">顯示渲染後端、幀率與三角面數統計</string>
-    <string name="setting_clay_overview_title">白模俯瞰</string>
-    <string name="setting_clay_overview_sub">將城市建築與地表轉為柔和暖白模，同時保留路線軌道、列車、車站與水體的鮮明著色。</string>
+    <string name="setting_clay_overview_title">模型視角</string>
+    <string name="setting_clay_overview_sub">將城市建築轉為素雅微縮模型風格，讓軌道、列車、車站與水岸更加醒目。</string>
     <string name="setting_festive_decorations_title">節慶裝飾</string>
     <string name="setting_festive_decorations_sub">3D 地圖上的聖誕雪橇、冬季彩燈與跨年煙火秀。</string>
     <string name="settings_traffic_density_heading">道路車流</string>
@@ -849,7 +849,7 @@
     <string name="opening_fireworks_need_decorations">在設定開啟「節慶裝飾」就能看煙火。</string>
     <string name="opening_fireworks_need_animations">裝置關閉動畫時不施放煙火。</string>
     <string name="opening_fireworks_need_power">省電低畫質 3D 模式不施放煙火。</string>
-    <string name="opening_fireworks_need_colour">關閉「白模俯瞰」就能看煙火。</string>
+    <string name="opening_fireworks_need_colour">關閉「模型視角」就能看煙火。</string>
     <string name="opening_badge_earned_fmt">獲得徽章：%1$s</string>
     <string name="opening_announcement">全線開業了！1 月 31 日前，「目標」裡有三項開業任務，完成就能拿到徽章。</string>
 

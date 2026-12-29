@@ -1131,9 +1131,9 @@ private struct Map3DPhotoSettings: View {
             .accessibilityIdentifier("map3D.photoMode.isoTurn")
         }
 
-        // Decision 1615: the depots' cutaway buildings near the camera,
-        // their roofs lifted off.
-        let cutawayTitle = language.text("Cutaway", "掀頂剖視")
+        // Decision 1615 / 2391: the depots' cutaway buildings near the camera,
+        // presented with plain player-facing copy.
+        let cutawayTitle = language.text("Interior", "透視")
         Button(action: toggleCutaway) {
             Label {
                 Text(verbatim: cutawayTitle)
@@ -1149,8 +1149,8 @@ private struct Map3DPhotoSettings: View {
             .overlay { if showsCutaway { Capsule().strokeBorder(Theme.primary, lineWidth: 2) } }
         }
         .accessibilityLabel(Text(verbatim: cutawayTitle))
-        .accessibilityHint(Text(verbatim: language.text("Lifts the roofs off the depot buildings near the camera. Tap inside one for its live figures.",
-                                                        "掀開鏡頭附近機廠建築的屋頂，點建築內部看即時營運數字。")))
+        .accessibilityHint(Text(verbatim: language.text("Shows the inside of nearby depot buildings. Tap inside one for live figures.",
+                                                        "顯示鏡頭附近機廠的內部構造，點建築內部看即時營運數字。")))
         .accessibilityAddTraits(showsCutaway ? .isSelected : [])
         .accessibilityIdentifier("map3D.photoMode.cutaway")
 
