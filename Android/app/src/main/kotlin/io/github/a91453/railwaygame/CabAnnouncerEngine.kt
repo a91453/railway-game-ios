@@ -40,8 +40,18 @@ internal object CabAnnouncerEngine {
         const val STORAGE_KEY: String = "map.cabAnnouncer"
         const val DEFAULT_ENABLED: Boolean = true
 
-        /** The fastest speed at which speech is still understood. */
+        /** The fastest speed at which speech is still understood (`1×` full, `10×` compact). */
         val MAXIMUM_SPEED: GameSpeed = GameSpeed.X10
+        /** Decision 2393: shortest real-time leg duration (seconds) that still speaks a compact `10×` callout. */
+        const val COMPACT_MINIMUM_REAL_SECONDS: Double = 3.0
+        /** Decision 2393: fallback minimum leg distance (metres) for compact `10×` callouts without a timetable run. */
+        const val COMPACT_MINIMUM_LEG_METRES: Double = 350.0
+        /** Decision 2393: do not start a fresh compact `10×` callout inside the final 30% of the leg. */
+        const val COMPACT_REMAINING_SHARE_FLOOR: Double = 0.30
+
+        /** Decision 2393: whether [speed] uses compact single-language once-per-stop callouts (`10×`). */
+        fun isCompact(speed: GameSpeed): Boolean =
+            speed.tenthsPerTick > GameSpeed.X1.tenthsPerTick && speed.tenthsPerTick <= MAXIMUM_SPEED.tenthsPerTick
 
         fun allows(view: FollowView): Boolean = when (view) {
             FollowView.CAB, FollowView.WINDOW, FollowView.BACK, FollowView.ABOVE_BACK -> true
@@ -378,7 +388,7 @@ internal object CabAnnouncerEngine {
         return (from + 1 until timetable.size).firstOrNull { timetable[it].reverses } ?: (timetable.size - 1)
     }
 
-    /** What a followed train says now, or `null` (`evaluate(following:in:view:language:enabled:drivenProgress:)`). */
+    /** What a followed train says now, or `null` (`evaluate(following:in:view:language:enabled:drivenProgress:compact:)`). */
     fun evaluate(
         train: Train?,
         world: World,
@@ -386,6 +396,7 @@ internal object CabAnnouncerEngine {
         language: Language,
         enabled: Boolean = true,
         drivenProgress: Progress? = null,
+        compact: Boolean? = null,
     ): Announcement? {
         if (!enabled || train == null || view == null || !Mode.allows(view)) return null
         if (!Mode.allows(world.clock.speed, world.clock.isPaused) || train.isDeadheading) return null
@@ -397,50 +408,79 @@ internal object CabAnnouncerEngine {
         val station = world.station(target) ?: return null
         if (station.isSignal || station.isDepot) return null
         val (progress, wholeLeg) = legProgress(train, world, drivenProgress) ?: return null
-        val phase = phase(progress, wholeLeg, train.performance.isHighSpeed) ?: return null
+
+        val isCompact = compact ?: Mode.isCompact(world.clock.speed)
+        val total = maxOf(wholeLeg, progress.coveredMetres + progress.remainingMetres)
+        val phase = if (isCompact) {
+            val speedFactor = maxOf(1.0, world.clock.speed.tenthsPerTick.toDouble() / GameSpeed.X1.tenthsPerTick.toDouble())
+            val run = if (drivenProgress == null) train.times?.run else null
+            if (run != null) {
+                if (run.seconds.toDouble() / speedFactor < Mode.COMPACT_MINIMUM_REAL_SECONDS) return null
+            } else if (total < Mode.COMPACT_MINIMUM_LEG_METRES) {
+                return null
+            }
+            val departureStart = if (total > 0.0) minOf(DEPARTURE_START_METRES, total * 0.10) else DEPARTURE_START_METRES
+            val remainingFloor = maxOf(MINIMUM_REMAINING_METRES, total * Mode.COMPACT_REMAINING_SHARE_FLOOR)
+            if (progress.coveredMetres >= departureStart && progress.remainingMetres > remainingFloor) Phase.DEPARTURE else return null
+        } else {
+            phase(progress, wholeLeg, train.performance.isHighSpeed) ?: return null
+        }
 
         val isTerminus = isTerminus(stopIndex, train, world)
         val destination = if (line?.isRing == true) null else destinationStation(train, stopIndex, world)
         val transfers = transferInfo(world, target, line?.id)
         val region = RailDiscoveryEngine.detect(world.geoAnchor, world.countries)
-        val speechLanguages = SpeechLanguage.pair(region, language)
+        val fullSpeechLanguages = SpeechLanguage.pair(region, language)
+        val speechLanguages = if (isCompact) fullSpeechLanguages.take(1) else fullSpeechLanguages
         val coordinates = LinkedHashMap<String, Coordinate>()
         world.frame?.let { frame ->
             fun put(place: Station) {
                 coordinates[place.name] = frame.coordinate(place.point.x.toDouble(), place.point.y.toDouble())
             }
-            if (destination != null && !SwiftText.same(destination.name, station.name)) put(destination)
+            if (!isCompact && destination != null && !SwiftText.same(destination.name, station.name)) put(destination)
             put(station)
         }
-        // Decision 1698: each language has its own names of the lines.
-        val services = HashMap<SpeechLanguage, String>()
-        val transferLines = HashMap<SpeechLanguage, List<String>>()
-        for (speech in speechLanguages) {
-            val service = if (line == null) {
-                train.type?.let { world.queries.title(it)[displayLanguage(speech)] }
-            } else {
-                serviceLabel(localizedLineName(line, world, speech), train, line, world, speech)
-            }
-            if (service != null) services[speech] = service
-            transferLines[speech] = transferInfo(world, target, line?.id, speech).lines
-        }
-        val serviceName = if (line == null) {
-            train.type?.let { world.queries.title(it)[language] }
+        val text: String
+        val plannedSegments: List<Segment>
+        val announcedTransfers: List<String>
+        if (isCompact) {
+            text = compactScript(station.name, isTerminus, language, world.queries)
+            plannedSegments = speechLanguages.firstOrNull()?.let { compactSegments(station.name, isTerminus, it, world.queries) }.orEmpty()
+            announcedTransfers = emptyList()
         } else {
-            serviceLabel(line.name, train, line, world, SpeechLanguage.of(language))
+            // Decision 1698: each language has its own names of the lines.
+            val services = HashMap<SpeechLanguage, String>()
+            val transferLines = HashMap<SpeechLanguage, List<String>>()
+            for (speech in speechLanguages) {
+                val service = if (line == null) {
+                    train.type?.let { world.queries.title(it)[displayLanguage(speech)] }
+                } else {
+                    serviceLabel(localizedLineName(line, world, speech), train, line, world, speech)
+                }
+                if (service != null) services[speech] = service
+                transferLines[speech] = transferInfo(world, target, line?.id, speech).lines
+            }
+            val serviceName = if (line == null) {
+                train.type?.let { world.queries.title(it)[language] }
+            } else {
+                serviceLabel(line.name, train, line, world, SpeechLanguage.of(language))
+            }
+            text = script(
+                phase, serviceName, destination?.name, station.name, isTerminus, transfers.lines, transfers.hasRealTransfer, language, world.queries,
+            )
+            plannedSegments = segments(
+                phase, services, destination?.name, station.name, isTerminus, transferLines, transfers.hasRealTransfer, speechLanguages, world.queries,
+            )
+            announcedTransfers = transfers.lines
         }
         return Announcement(
             key = Key(train.id, execution.cycle, stopIndex, phase),
-            text = script(
-                phase, serviceName, destination?.name, station.name, isTerminus, transfers.lines, transfers.hasRealTransfer, language, world.queries,
-            ),
+            text = text,
             voiceLanguage = voiceLanguage(language),
             stationName = station.name,
             isTerminus = isTerminus,
-            transferLines = transfers.lines,
-            segments = segments(
-                phase, services, destination?.name, station.name, isTerminus, transferLines, transfers.hasRealTransfer, speechLanguages, world.queries,
-            ),
+            transferLines = announcedTransfers,
+            segments = plannedSegments,
             speechLanguages = speechLanguages,
             stationAudioContext = StationAudioContext(
                 region = region,
@@ -554,6 +594,72 @@ internal object CabAnnouncerEngine {
     // endregion
 
     // region The text
+
+    /** Decision 2393: concise next-stop text spoken in compact `10×` mode (`compactScript(stationName:isTerminus:in:)`). */
+    fun compactScript(
+        stationName: String,
+        isTerminus: Boolean,
+        language: Language,
+        queries: Queries,
+    ): String {
+        val station = queries.spoken(SwiftText.trimmed(stationName), language)
+        return when (language) {
+            Language.TRADITIONAL_CHINESE -> if (isTerminus) "下一站是終點站，$station。" else "下一站，$station。"
+            Language.ENGLISH -> if (isTerminus) "The next stop is $station, the terminal station." else "Next stop, $station."
+            Language.JAPANESE -> if (isTerminus) "次は、終点、${station}です。" else "次は、${station}です。"
+        }
+    }
+
+    /** Decision 2393: concise single-language PA segments for compact `10×` mode (`compactSegments(stationName:isTerminus:language:)`). */
+    fun compactSegments(
+        stationName: String,
+        isTerminus: Boolean,
+        language: SpeechLanguage,
+        queries: Queries,
+    ): List<Segment> {
+        val rawStation = SwiftText.trimmed(stationName)
+        if (rawStation.isEmpty()) return emptyList()
+        val call = Call(null, null, rawStation, Phase.DEPARTURE, isTerminus, emptyList(), false, queries)
+        return when (language) {
+            SpeechLanguage.JA_JP -> listOf(
+                Segment.Phrase(if (isTerminus) Phrase.JA_NEXT_TERMINUS else Phrase.JA_NEXT),
+                PREFIX_PAUSE,
+                call.named(rawStation, SpeechLanguage.JA_JP),
+                PREFIX_PAUSE,
+                Segment.Phrase(Phrase.JA_DESU),
+            )
+            SpeechLanguage.ZH_TW -> listOf(
+                Segment.Phrase(if (isTerminus) Phrase.ZH_TW_NEXT_TERMINUS else Phrase.ZH_TW_NEXT),
+                PREFIX_PAUSE,
+                call.named(rawStation, SpeechLanguage.ZH_TW),
+            )
+            SpeechLanguage.ZH_HK -> listOf(
+                Segment.Phrase(if (isTerminus) Phrase.ZH_HK_NEXT_TERMINUS else Phrase.ZH_HK_NEXT),
+                PREFIX_PAUSE,
+                call.named(rawStation, SpeechLanguage.ZH_HK),
+            )
+            SpeechLanguage.FI_FI -> listOf(
+                Segment.Phrase(if (isTerminus) Phrase.FI_NEXT_TERMINUS else Phrase.FI_NEXT),
+                PREFIX_PAUSE,
+                call.named(rawStation, SpeechLanguage.FI_FI),
+            )
+            SpeechLanguage.EN_US -> if (isTerminus) {
+                listOf(
+                    Segment.Phrase(Phrase.EN_NEXT_IS),
+                    PREFIX_PAUSE,
+                    call.named(rawStation, SpeechLanguage.EN_US),
+                    PREFIX_PAUSE,
+                    Segment.Phrase(Phrase.EN_TERMINAL_STATION),
+                )
+            } else {
+                listOf(
+                    Segment.Phrase(Phrase.EN_NEXT),
+                    PREFIX_PAUSE,
+                    call.named(rawStation, SpeechLanguage.EN_US),
+                )
+            }
+        }
+    }
 
     /** The announcement as text (`script(phase:serviceName:destinationName:stationName:isTerminus:transferLines:hasRealTransfer:in:)`). */
     fun script(
@@ -1189,12 +1295,13 @@ internal object CabAnnouncerEngine {
             language: Language,
             enabled: Boolean = true,
             drivenProgress: Progress? = null,
+            compact: Boolean? = null,
         ): Announcement? {
             if (train?.id != activeTrain) {
                 activeTrain = train?.id
                 announced.clear()
             }
-            val announcement = evaluate(train, world, view, language, enabled, drivenProgress) ?: return null
+            val announcement = evaluate(train, world, view, language, enabled, drivenProgress, compact) ?: return null
             if (!announced.add(announcement.key)) return null
             if (announced.size > MOST_KEPT) {
                 announced.clear()
