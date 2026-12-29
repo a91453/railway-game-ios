@@ -17,9 +17,10 @@ public enum Map3DSkylineBeacons {
     /// How high over its floor a landmark must reach, in metres.
     public static let leastHeight: Float = 120
     /// The most of them, and of their far models' triangles, on one map and
-    /// in one frame.
+    /// in one frame. Decision 2390: 16,000 triangles, from 15,000: Hong
+    /// Kong's eight have 15,462 with the new Central Plaza.
     public static let mostOnAMap = 18
-    public static let mostTriangles = 15_000
+    public static let mostTriangles = 16_000
 
     /// A landmark of the layer: its name (its near model's in Android's
     /// packs), its map's folder, its middle, its top over its floor and,
@@ -55,7 +56,7 @@ public enum Map3DSkylineBeacons {
         Beacon("tw-landmark-chung-tai-chan-monastery", "taiwan", 24.00931769, 120.94442356, height: 137.16, floor: 482),
         Beacon("tw-landmark-heping-power-plant", "taiwan", 24.30619654, 121.7658898, height: 250, floor: 10),
         Beacon("international-commerce-centre", "hongkong", 22.303338, 114.1602056, height: 463.17, floor: 29),
-        Beacon("central-plaza", "hongkong", 22.2801147, 114.1735806, height: 374.5, floor: 5),
+        Beacon("hk-landmark-central-plaza", "hongkong", 22.2801147, 114.1735806, height: 374.5, floor: 5),
         Beacon("cheung-kong-center", "hongkong", 22.279541, 114.1605384, height: 284.94, floor: 15.3),
         Beacon("hsbc-main-building", "hongkong", 22.2802842, 114.1595382, height: 185.09, floor: 10.1),
         Beacon("hk-landmark-two-ifc", "hongkong", 22.2852974845, 114.1592803037, height: 415.55, floor: 4.3),

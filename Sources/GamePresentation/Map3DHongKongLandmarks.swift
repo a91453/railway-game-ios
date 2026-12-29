@@ -17,12 +17,13 @@ import Map3DMeshData
 // 798's later note: the same library,
 // `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision 1339 replaces
 // the other eight's meshes with the studio's repaired round
-// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; five of
+// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; six of
 // them were made again and are registered, the Tsim Sha Tsui Clock Tower
 // (decision 2220, ``Map3DHKTSTClockTower``), the Cultural Centre
-// (decision 2231, ``Map3DHKCulturalCentre``), and Two IFC, The Center and
+// (decision 2231, ``Map3DHKCulturalCentre``), Two IFC, The Center and
 // the Bank of China Tower (decision 2253, ``Map3DHKTwoIFC``,
-// ``Map3DHKTheCenter``, ``Map3DHKBankOfChinaTower``). Decision
+// ``Map3DHKTheCenter``, ``Map3DHKBankOfChinaTower``), and Central Plaza
+// (decision 2390, ``Map3DHKCentralPlaza``). Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
@@ -31,7 +32,6 @@ import Map3DMeshData
 /// z up, the middle of its footprint at the origin), stood where it is.
 enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     case internationalCommerceCentre = "international-commerce-centre"
-    case centralPlaza = "central-plaza"
     case cheungKongCenter = "cheung-kong-center"
     case hsbcMainBuilding = "hsbc-main-building"
     case conventionCentre = "convention-centre"
@@ -41,7 +41,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     var latitude: Double {
         switch self {
         case .internationalCommerceCentre: 22.303338
-        case .centralPlaza: 22.2801147
         case .cheungKongCenter: 22.279541
         case .hsbcMainBuilding: 22.2802842
         case .conventionCentre: 22.2830975
@@ -50,7 +49,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     var longitude: Double {
         switch self {
         case .internationalCommerceCentre: 114.1602056
-        case .centralPlaza: 114.1735806
         case .cheungKongCenter: 114.1605384
         case .hsbcMainBuilding: 114.1595382
         case .conventionCentre: 114.1730512
@@ -63,7 +61,6 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     var baseHeight: Float {
         switch self {
         case .internationalCommerceCentre: 28.98
-        case .centralPlaza: 4.03
         case .cheungKongCenter: 7.32
         case .hsbcMainBuilding: 3.96
         case .conventionCentre: 3.99
@@ -80,7 +77,7 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
         Map3DPalette.dark,                // glassDark
         Map3DPalette.cityOfficeWalls[4],  // mullionWhite
         Map3DPalette.steel,               // steelGrey
-        Map3DPalette.gold,                // goldBand (Central Plaza's gold)
+        Map3DPalette.gold,                // goldBand (Central Plaza's, before decision 2390)
         Map3DPalette.cityOfficeWalls[3],  // podiumStone
         Map3DPalette.cityRoofs[1].color,  // roofGrey
         Map3DPalette.heritageBrick,       // brickRed

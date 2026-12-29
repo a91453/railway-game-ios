@@ -28,7 +28,7 @@ class Map3DSkylineBeaconsEngineTest {
         assertEquals(rows, Beacons.catalog)
         assertTrue(Beacons.catalog.all { it.height >= Beacons.LEAST_HEIGHT })
         for (line in listOf(
-            "leastHeight: Float = 120", "mostOnAMap = 18", "mostTriangles = 15_000", "clearTo: Float = 1_500", "airScale: Float = 7_250",
+            "leastHeight: Float = 120", "mostOnAMap = 18", "mostTriangles = 16_000", "clearTo: Float = 1_500", "airScale: Float = 7_250",
             "fadesFrom: Float = 11_000", "farthest: Float = 12_000", "(1_000, 2_500)", "looksTo: Float = 12_500", "mistSlope: Float = 0.03",
         )) assertTrue(line, line in swift)
         assertEquals(listOf(120f, 1_500f, 7_250f, 11_000f, 12_000f, 1_000f, 2_500f, 12_500f, 0.03f), listOf(
@@ -36,7 +36,7 @@ class Map3DSkylineBeaconsEngineTest {
             Beacons.OWN_AIR_FROM, Beacons.OWN_AIR_WHOLE, Beacons.LOOKS_TO, Beacons.MIST_SLOPE,
         ))
         assertEquals(18, Beacons.MOST_ON_A_MAP)
-        assertEquals(15_000, Beacons.MOST_TRIANGLES)
+        assertEquals(16_000, Beacons.MOST_TRIANGLES)
         assertEquals(null, Beacons.beacon("grandHotel"))
         val packs = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/AndroidScene3DRegionalPacks.swift").readText()
         assertTrue("static let skylinePrefix = \"${Beacons.MESH_PREFIX}\"" in packs)
@@ -210,7 +210,7 @@ class Map3DSkylineBeaconsEngineTest {
         assertEquals(emptyList<Int>(), draw(listOf(tower(-12_501.0))))
         assertEquals(listOf(1, 0), draw(listOf(tower(-8_000.0), tower(-5_000.0, 100.0))))
         assertEquals(Beacons.MOST_ON_A_MAP, draw(List(30) { tower(-4_000.0 - it * 100) }).size)
-        assertEquals(listOf(0, 1, 2), draw(List(6) { tower(-4_000.0 - it * 100, triangles = 4_000) }))
+        assertEquals(listOf(0, 1, 2), draw(List(6) { tower(-4_000.0 - it * 100, triangles = 4_500) }))
     }
 
     // endregion
@@ -270,13 +270,13 @@ class Map3DSkylineBeaconsEngineTest {
     }
 
     private fun packOf(vararg meshes: Pair<String, Int>): RegionalLandmarkPack {
-        val anchors = listOf("central-plaza", "hk-kai-tak-stadium").map { RegionalLandmarkAnchor(it, 22.28, 114.17, 0f) }
+        val anchors = listOf("hk-landmark-central-plaza", "hk-kai-tak-stadium").map { RegionalLandmarkAnchor(it, 22.28, 114.17, 0f) }
         return RegionalLandmarkPack(RegionalM3daPack.HONG_KONG, RegionalPackSource.OnDisk(RegionalM3daPack.HONG_KONG, File("none")), anchors, meshes.toMap())
     }
 
     @Test fun aPackGivesTheFarModelsItHas() {
-        assertEquals(listOf("central-plaza"), packOf("central-plaza" to 3_527, "skyline-central-plaza" to 1_595).skyline.map { it.name })
-        assertEquals("a pack from before", emptyList<String>(), packOf("central-plaza" to 3_527).skyline.map { it.name })
+        assertEquals(listOf("hk-landmark-central-plaza"), packOf("hk-landmark-central-plaza" to 5_794, "skyline-hk-landmark-central-plaza" to 2_474).skyline.map { it.name })
+        assertEquals("a pack from before", emptyList<String>(), packOf("hk-landmark-central-plaza" to 5_794).skyline.map { it.name })
         assertEquals("a map with none", emptyList<String>(), packOf("hk-kai-tak-stadium" to 900).skyline.map { it.name })
     }
 
