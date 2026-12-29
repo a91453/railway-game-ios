@@ -18,7 +18,7 @@
 // bridge (98.00 m west of pier P2), each its +x from the Nobeoka end (A1)
 // toward Takachiho (A2), 330.5° east of north along the outline's long
 // side; each is written by `glb_to_swift.py --centre --turn 119.5 --raise
-// 8.0` (``encoded``), raised by the 8 m its piers reach below the river
+// 8.0`, raised by the 8 m its piers reach below the river
 // bed.
 
 import Map3DMeshData
@@ -67,7 +67,7 @@ enum Map3DMiyazakiTakachihoBridge {
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
         floodlit: [2],
-        encoded: East.encoded,
+        source: .packed(Map3DMiyazakiTakachihoBridgeEastMesh.self),
         size: size)
 
     /// The Takachiho half: from the middle of the main span, over piers
@@ -79,19 +79,6 @@ enum Map3DMiyazakiTakachihoBridge {
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
         floodlit: [2],
-        encoded: West.encoded,
+        source: .packed(Map3DMiyazakiTakachihoBridgeWestMesh.self),
         size: size)
-
-    /// The Nobeoka half's meshes.
-    enum East {}
-    /// The Takachiho half's meshes.
-    enum West {}
-}
-
-extension Map3DMiyazakiTakachihoBridge.East {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeEastMesh.encoded }
-}
-
-extension Map3DMiyazakiTakachihoBridge.West {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeWestMesh.encoded }
 }

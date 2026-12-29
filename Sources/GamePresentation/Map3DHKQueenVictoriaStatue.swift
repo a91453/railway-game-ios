@@ -10,7 +10,7 @@
 // `game-art-previews/docs/art/hk-statue-queen-victoria-2026-12/revision-2`,
 // #1120; lessons in `docs/studio/lessons/hk-statue-queen-victoria.md`).
 // It faces +x; turned 90° clockwise (`tools/landmarks/glb_to_swift.py
-// --centre --turn -90`, ``encoded``) it faces due south (180°), toward
+// --centre --turn -90`, M3MP) it faces due south (180°), toward
 // Causeway Road and Hong Kong Central Library. Decision 1179.
 
 import Map3DMeshData
@@ -37,12 +37,8 @@ enum Map3DHKQueenVictoriaStatue {
         latitude: 22.2811047, longitude: 114.189378,
         palette: palette,
         floodlit: [0, 1, 3],
-        encoded: encoded,
+        source: .packed(Map3DHKQueenVictoriaStatueMesh.self),
         // Pedestal base 2.16 m east–west by 2.04 m north–south after -90° turn;
         // 4.94 m official height (2.49 m bronze + 2.45 m granite pedestal).
         size: (2.16, 2.04, 4.94))
-}
-
-extension Map3DHKQueenVictoriaStatue {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKQueenVictoriaStatueMesh.encoded }
 }

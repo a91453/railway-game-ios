@@ -34,9 +34,13 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
         constructor(mesh: PackedMesh3D) : this(mesh.vertices, mesh.vertexCount, mesh.indices, mesh.indexCount)
     }
 
-    /** A straight road from a to b; [blocked] holds the stretches along it no one can drive. */
+    /**
+     * A straight road from a to b; [blocked] holds the stretches along it no one can drive.
+     * [laid] is its surface where it follows the ground (decision 2403); without it, it rises evenly.
+     */
     private class Road(
         val ax: Float, val ay: Float, val az: Float, val bx: Float, val by: Float, val bz: Float, val half: Float,
+        private val laid: RoadLand3D.Avenue? = null,
     ) {
         val length = hypot(bx - ax, bz - az)
         val dirX = (bx - ax) / length
@@ -55,7 +59,13 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
         fun across(x: Float, z: Float): Float = (z - az) * dirX - (x - ax) * dirZ
         fun x(along: Float, across: Float = 0f): Float = ax + dirX * along - dirZ * across
         fun z(along: Float, across: Float = 0f): Float = az + dirZ * along + dirX * across
-        fun y(along: Float): Float = ay + rise * along
+        fun y(along: Float): Float = laid?.heightAt(along) ?: (ay + rise * along)
+
+        /** Its middle from [from] to [to] metres along it, a point wherever its surface bends. */
+        fun path(from: Float, to: Float): Path {
+            val bends = laid?.along?.filter { it > from + 0.1f && it < to - 0.1f } ?: emptyList()
+            return Path((listOf(from) + bends + to).flatMap { listOf(x(it), y(it) + LIFT, z(it)) }.toFloatArray())
+        }
 
         /** The stretches left between [blocked] and [more], each at least [LEAST_STRETCH]. */
         fun open(more: List<FloatArray>): List<FloatArray> {
@@ -92,7 +102,7 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
             val stops = crossings(index, open, area.region)
             open[index].map { (from, to) ->
                 Lane(
-                    path = Path(floatArrayOf(road.x(from), road.y(from) + LIFT, road.z(from), road.x(to), road.y(to) + LIFT, road.z(to))),
+                    path = road.path(from, to),
                     half = road.half,
                     twoWay = true,
                     speed = Map3DStreetLifeEngine.mainRoadSpeed(LIMIT),
@@ -190,12 +200,15 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
 
         /**
          * The roads of [land], whose terrain is [ground], and what of it and of [others] stands on them. Takes a while:
-         * off the main thread.
+         * off the main thread. With [laid] they are those, and [land] is what is drawn of it round them.
          */
-        fun of(land: Solid, ground: TerrainHeights3D?, others: () -> List<Solid> = { emptyList() }): StreetRoads3D {
-            val roads = read(land)
+        fun of(
+            land: Solid, ground: TerrainHeights3D?, laid: List<RoadLand3D.Avenue>? = null, others: () -> List<Solid> = { emptyList() },
+        ): StreetRoads3D {
+            val roads = laid?.map { Road(it.ax, it.heights.first(), it.az, it.bx, it.heights.last(), it.bz, it.half, it) }
+                ?.filter { it.length >= LEAST_STRETCH && it.inner > 0 } ?: read(land)
             if (roads.isEmpty()) return StreetRoads3D(roads)
-            for (road in roads) if (ground != null) blockUnderGround(road, ground)
+            for (road in roads) if (ground != null) blockUnderGround(road, ground, isCut = laid != null)
             for (solid in listOf(land) + others()) blockUnder(roads, solid)
             return StreetRoads3D(roads)
         }
@@ -222,15 +235,16 @@ internal class StreetRoads3D private constructor(private val roads: List<Road>) 
             return roads
         }
 
-        /** Where the land is over the road, or there is none. */
-        private fun blockUnderGround(road: Road, ground: TerrainHeights3D) {
+        /** Where the land is over the road and not cut away ([isCut]), or there is none. */
+        private fun blockUnderGround(road: Road, ground: TerrainHeights3D, isCut: Boolean) {
             val sides = floatArrayOf(-road.outer, -road.inner, road.inner, road.outer)
             var from = -1f
             var at = 0f
             while (true) {
                 val isOver = at < road.length && sides.any { side ->
                     // Outside the land the height is not a number, and so not under the road.
-                    !(ground.heightAt(road.x(at, side).toDouble(), road.z(at, side).toDouble()) < road.y(at))
+                    val height = ground.heightAt(road.x(at, side).toDouble(), road.z(at, side).toDouble())
+                    if (isCut) height.isNaN() else !(height < road.y(at))
                 }
                 if (isOver && from < 0) from = at
                 if (!isOver && from >= 0) {

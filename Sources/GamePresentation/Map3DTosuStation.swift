@@ -15,8 +15,8 @@
 // を加工して作成`), checked against OpenStreetMap footprints and all 69
 // game + OSM railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-tosu-2026-12/revision-1`).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``,
-// without `--centre`) so the model stays aligned to the PLATEAU origin
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0`
+// (without `--centre`) so the model stays aligned to the PLATEAU origin
 // (33.3738297, 130.5196440). Decision 1213.
 
 import Map3DMeshData
@@ -54,7 +54,7 @@ enum Map3DTosuStation {
         // as night-lit curtain glazing on the main hall, south wing, north
         // corridor, and underpass stair screens.
         glass: [10],
-        encoded: encoded,
+        source: .packed(Map3DTosuStationMesh.self),
         // Decision 1020 & 1200: a ground-level station landmark whose three
         // architectural platforms (0.95 m deck, ≥ 4.59 m canopy clearance)
         // replace the game's generic station house, canopies, and surface
@@ -67,8 +67,4 @@ enum Map3DTosuStation {
         plinth: Map3DPalette.concrete,
         // 124.32 m east–west by 210.70 m north–south, 10.21 m tall.
         size: (124.32, 210.70, 10.21))
-}
-
-extension Map3DTosuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTosuStationMesh.encoded }
 }

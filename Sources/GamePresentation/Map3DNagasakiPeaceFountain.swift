@@ -8,7 +8,7 @@
 // #943; lessons in `docs/studio/lessons/nagasaki-landmarks-peace-inasa.md`),
 // turned onto the park's axis as the statue is (27° clockwise) and written
 // here by `tools/landmarks/glb_to_swift.py --turn -27 --raise 1.0`
-// (``encoded``, raised by the 1 m its basin reaches down).
+// (raised by the 1 m its basin reaches down).
 
 import Map3DMeshData
 
@@ -34,11 +34,7 @@ enum Map3DNagasakiPeaceFountain {
         sink: 1.0,
         palette: palette,
         floodlit: [5],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiPeaceFountainMesh.self),
         // The 18 m pool, the jets 5.2 m over its 1.0 m foot.
         size: (17.96, 17.96, 6.20))
-}
-
-extension Map3DNagasakiPeaceFountain {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiPeaceFountainMesh.encoded }
 }

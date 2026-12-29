@@ -29,7 +29,7 @@ enum Map3DRovaniemiCandleBridge {
         ],
         // Lit at night (decision 2242): the columns, and the lamps in them.
         floodlit: [1], glowing: [9],
-        encoded: Map3DRovaniemiCandleBridgeMesh.encoded,
+        source: .packed(Map3DRovaniemiCandleBridgeMesh.self),
         // 320 m by 25.5 m turned 155.5°, the higher column 56.5 m over the river.
         size: (301.76, 155.90, 58.50))
 }

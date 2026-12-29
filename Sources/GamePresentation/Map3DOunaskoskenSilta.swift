@@ -8,7 +8,7 @@ import Map3DMeshData
 /// lines (way 895030156 and the ways on it, ODbL), the National Land Survey
 /// of Finland's 2 m elevation model (CC BY 4.0) and photographs, and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 4.0`
-/// (``encoded``). A registered landmark (decision 895) the railway runs on
+/// (M3MP). A registered landmark (decision 895) the railway runs on
 /// (``railDeck``): the game lays the track, the masts and the wires, the
 /// model everything under them.
 enum Map3DOunaskoskenSilta {
@@ -35,12 +35,8 @@ enum Map3DOunaskoskenSilta {
         palette: [Map3DPalette.arcade, Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.paved, Map3DPalette.rail,
                   Map3DPalette.shopInterior, Map3DPalette.slateRoofTile, Map3DPalette.steel],
         floodlit: [7],
-        encoded: encoded,
+        source: .packed(Map3DOunaskoskenSiltaMesh.self),
         // 16.00 m over the river to the top of the railings, and its feet.
         size: (398.49, 85.53, 20.00),
         railDeck: railDeck)
-}
-
-extension Map3DOunaskoskenSilta {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOunaskoskenSiltaMesh.encoded }
 }

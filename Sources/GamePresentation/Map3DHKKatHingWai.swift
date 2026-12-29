@@ -28,7 +28,7 @@ enum Map3DHKKatHingWai {
         // the loopholes of the towers and the lattice of the shrine.
         glass: [5],
         floodlit: [11, 17],
-        encoded: Map3DHKKatHingWaiMesh.encoded,
+        source: .packed(Map3DHKKatHingWaiMesh.self),
         size: (84.83, 88.99, 17.17),
         clearsProps: true)
 }

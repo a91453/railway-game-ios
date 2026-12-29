@@ -87,9 +87,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         /// The bytes themselves, as an extra map pack keeps them; `far`
         /// `nil` draws the near model far away too.
         case bytes(near: Data, far: Data?)
-        /// Decision 2372: an enum whose meshes are in a pack, by the same
-        /// names as `encoded`.
-        case packed(any Map3DPackedMeshes.Type)
+        /// Decision 2372: look up the landmark's id in the pack. When
+        /// several landmarks share a model (decision 2397), use its name.
+        case packed(any Map3DPackedMeshes.Type, name: String? = nil)
     }
 
     /// Decision 1785: its near and far models.
@@ -98,9 +98,15 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// empty for one whose models are bytes.
     var encoded: [String: String] {
         switch source {
-        case .encoded(let encoded): encoded
-        case .bytes: [:]
-        case .packed(let meshes): meshes.encoded
+        case .encoded(let encoded): return encoded
+        case .bytes: return [:]
+        case .packed(let meshes, let name):
+            guard let name else { return meshes.encoded }
+            var pair: [String: String] = [:]
+            for suffix in ["", "-far"] {
+                pair[id + suffix] = meshes.bytes(name + suffix)?.base64EncodedString()
+            }
+            return pair
         }
     }
     /// Its size, metres east, north and up, that
@@ -257,8 +263,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         case .bytes(let near, let far):
             // Decision 1785: no base64 round trip; no far model, the near one.
             bytes = Array(full ? near : far ?? near)
-        case .packed(let meshes):
-            guard let data = meshes.bytes(full ? id : id + "-far") else { return LandmarkMesh(full: full) }
+        case .packed(let meshes, let name):
+            let key = name ?? id
+            guard let data = meshes.bytes(full ? key : key + "-far") else { return LandmarkMesh(full: full) }
             bytes = Array(data)
         }
         guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass,

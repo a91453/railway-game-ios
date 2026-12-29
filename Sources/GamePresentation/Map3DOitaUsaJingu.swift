@@ -11,7 +11,7 @@
 // #1025; lessons in `docs/studio/lessons/oita-landmark-usa-jingu.md`),
 // its gate toward -y, turned here so it faces 173.1° as the halls' fronts
 // do in OSM, and written by `tools/landmarks/glb_to_swift.py --centre
-// --turn 6.9 --raise 2.0` (``encoded``, raised by the 2 m its stone base
+// --turn 6.9 --raise 2.0` (raised by the 2 m its stone base
 // reaches into the ground).
 
 import Map3DMeshData
@@ -52,12 +52,8 @@ enum Map3DOitaUsaJingu {
         sink: 2.0,
         palette: palette,
         floodlit: [1, 5],
-        encoded: encoded,
+        source: .packed(Map3DOitaUsaJinguMesh.self),
         // The 35.4 m by 24.2 m halls, gate and cloister turned 6.9°;
         // 12.4 m to the gate's ridge ends over the 2 m below ground.
         size: (37.26, 26.37, 14.44))
-}
-
-extension Map3DOitaUsaJingu {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOitaUsaJinguMesh.encoded }
 }

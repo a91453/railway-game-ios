@@ -13,7 +13,9 @@ final class Map3DMotionBudgetTests: XCTestCase {
         XCTAssertEqual((5...7).map(Map3DDeviceTier.forGPUFamily), [.lower, .lower, .lower], "the A12–A14 and the M1")
         XCTAssertEqual(Map3DDeviceTier.forGPUFamily(8), .standard, "the A15–A16 and the M2")
         XCTAssertEqual(Map3DDeviceTier.forGPUFamily(9), .higher, "the A17 Pro, the M3 and on")
-        XCTAssertEqual(Map3DDeviceTier.forGPUFamily(10), .higher)
+        XCTAssertEqual((10...11).map(Map3DDeviceTier.forGPUFamily), [.higher, .higher], "decision 2403: the A19 and the M5, the M6")
+        XCTAssertEqual(Map3DDeviceTier.forGPU(family: 10, name: "Apple A19 GPU"), .higher)
+        XCTAssertEqual(Map3DDeviceTier.forGPU(family: 11, name: "Apple M6"), .higher, "none is higher")
         // Decision 1208: decorative people and vehicles trimmed across tiers
         // while buses stay untouched (10 / 30 / 45).
         XCTAssertEqual(Map3DDeviceTier.lower.streetLimits, Map3DStreetLimits(people: 300, vehicles: 90, buses: 10), "a third of the buses")

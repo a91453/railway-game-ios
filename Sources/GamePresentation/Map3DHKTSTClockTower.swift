@@ -43,15 +43,11 @@ enum Map3DHKTSTClockTower {
                   Map3DPalette.platform, Map3DPalette.ground, Map3DPalette.signBracket, Map3DPalette.tankSteel,
                   Map3DPalette.water, Map3DPalette.slateRoofTile, Map3DPalette.arcade],
         floodlit: [2, 5],
-        encoded: encoded,
+        source: .packed(Map3DHKTSTClockTowerMesh.self),
         // The strip aslant they stand on: the box round it, east and north,
         // reaches over a corner of the raised walk by the harbour (way 184574181).
         body: [(-18.59, 10.73), (13.26, -17.06), (18.68, -10.85), (-13.17, 16.95)],
         size: (37.16, 33.88, 51.80),
         // The map's street trees keep out of the pool.
         clearsProps: true)
-}
-
-extension Map3DHKTSTClockTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKTSTClockTowerMesh.encoded }
 }

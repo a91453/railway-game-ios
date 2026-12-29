@@ -5,7 +5,7 @@
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 1.3° clockwise (+x along 91.3°, -y facing south toward the garden) and
-// written by `tools/landmarks/glb_to_swift.py --centre --turn -1.3` (``encoded``).
+// written by `tools/landmarks/glb_to_swift.py --centre --turn -1.3`.
 
 import Map3DMeshData
 
@@ -26,10 +26,6 @@ enum Map3DKagoshimaSenganenGoten {
         latitude: 31.6187946, longitude: 130.5801103,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaSenganenGotenMesh.self),
         size: (74.47, 36.23, 6.20))
-}
-
-extension Map3DKagoshimaSenganenGoten {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSenganenGotenMesh.encoded }
 }

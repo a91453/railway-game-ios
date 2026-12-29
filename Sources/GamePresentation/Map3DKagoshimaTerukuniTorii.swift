@@ -6,7 +6,7 @@
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 58.4° anticlockwise (+x along 31.6° perpendicular to the approach, -y facing
 // 121.6° toward the city) and written by
-// `tools/landmarks/glb_to_swift.py --centre --turn 58.4` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn 58.4`.
 
 import Map3DMeshData
 
@@ -24,10 +24,6 @@ enum Map3DKagoshimaTerukuniTorii {
         latitude: 31.5939840, longitude: 130.5517689,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaTerukuniToriiMesh.self),
         size: (19.28, 28.60, 20.00))
-}
-
-extension Map3DKagoshimaTerukuniTorii {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTerukuniToriiMesh.encoded }
 }

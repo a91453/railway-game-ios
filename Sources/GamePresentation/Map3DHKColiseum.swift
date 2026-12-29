@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/hk-landmarks-west-kowloon-coliseum-2026-12/revision-3`,
 // #875; lessons in `docs/studio/lessons/hk-landmarks-west-kowloon-coliseum.md`),
 // turned 5.4° clockwise to match OSM way 33613733 / 1386601348 and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn -5.4` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn -5.4` (M3MP).
 
 import Map3DMeshData
 
@@ -32,11 +32,7 @@ enum Map3DHKColiseum {
         latitude: 22.3014131, longitude: 114.1820504,
         palette: palette,
         floodlit: [1, 3],
-        encoded: encoded,
+        source: .packed(Map3DHKColiseumMesh.self),
         // 94.00 m by 94.00 m turned 5.4° clockwise, 42.00 m to the roof plant room.
         size: (102.42, 102.42, 42.00))
-}
-
-extension Map3DHKColiseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKColiseumMesh.encoded }
 }

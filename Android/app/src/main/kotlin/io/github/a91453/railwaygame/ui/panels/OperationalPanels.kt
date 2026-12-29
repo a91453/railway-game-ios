@@ -93,6 +93,7 @@ import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
+import io.github.a91453.railwaygame.StationCommerceDetail
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationHolidayOpsPresenter
 import io.github.a91453.railwaygame.StationOperationKind
@@ -548,6 +549,7 @@ private object EmptyDispatchFlows {
     val feedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
     val frame: StateFlow<WorldFrame?> = MutableStateFlow(null)
     val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
+    val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
     val followed: StateFlow<TrainFollowState?> = MutableStateFlow(null)
     val lines: StateFlow<List<LineSummary>> = MutableStateFlow(emptyList())
     val lineDetail: StateFlow<LineDetail?> = MutableStateFlow(null)
@@ -1373,8 +1375,11 @@ fun StationPanelLeaf(
     // Decision 1727: the game clock for the departure board's times, and the map's region; none follows Taiwan's.
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     region: AdvisorRailRegion? = null,
+    // Decision 2413: the shops are the management game's; none shows no card of them.
+    economyFlow: StateFlow<WorldEconomySummary?> = EmptyDispatchFlows.economy,
 ) {
     val detail by stationDetailFlow.collectAsStateWithLifecycle()
+    val economy by economyFlow.collectAsStateWithLifecycle()
     val lines by linesFlow.collectAsStateWithLifecycle()
 
     val activeDetail = detail?.takeIf { selectedStationIndex != null && it.stationIndex == selectedStationIndex }
@@ -1391,6 +1396,7 @@ fun StationPanelLeaf(
             onClose = onClose,
             frameFlow = frameFlow,
             region = region,
+            economy = economy,
         )
     } else {
         StationDirectoryList(
@@ -1534,6 +1540,7 @@ private fun StationDetailContent(
     onClose: () -> Unit,
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     region: AdvisorRailRegion? = null,
+    economy: WorldEconomySummary? = null,
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
@@ -1849,6 +1856,10 @@ private fun StationDetailContent(
             }
         }
 
+        // Decision 2413: the shops' own card; where there is none, their level stands among the facilities.
+        val commerce = remember(detail, economy) { StationCommerceDetail.of(detail, economy) }
+        commerce?.let { StationCommerceDetailCard(it, OperationalAdvisorLanguage.of(locale.language)) }
+
         // Facilities & Flow Summary
         Text(
             text = stringResource(R.string.station_facility_heading),
@@ -1881,11 +1892,13 @@ private fun StationDetailContent(
                     value = expLabel,
                     valueColor = c.textPrimary,
                 )
-                FinanceKeyValueRow(
-                    label = stringResource(R.string.station_commerce_label),
-                    value = comLabel,
-                    valueColor = c.textPrimary,
-                )
+                if (commerce == null) {
+                    FinanceKeyValueRow(
+                        label = stringResource(R.string.station_commerce_label),
+                        value = comLabel,
+                        valueColor = c.textPrimary,
+                    )
+                }
                 Text(
                     text = stringResource(
                         R.string.station_flow_breakdown_fmt,

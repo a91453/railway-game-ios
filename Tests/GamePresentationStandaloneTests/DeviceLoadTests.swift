@@ -79,6 +79,7 @@ final class DeviceLoadTests: XCTestCase {
         XCTAssertEqual(DeviceCPUTier.of(gpuFamily: 7, cores: 8), .standard, "the M1 iPad")
         XCTAssertEqual(DeviceCPUTier.of(gpuFamily: 8, cores: 6), .standard)
         XCTAssertEqual(DeviceCPUTier.of(gpuFamily: 9, cores: 6), .higher)
+        XCTAssertEqual((10...11).map { DeviceCPUTier.of(gpuFamily: $0, cores: 6) }, [.higher, .higher])
         XCTAssertEqual(DeviceCPUTier.of(gpuFamily: 10, cores: 10), .higher)
     }
 

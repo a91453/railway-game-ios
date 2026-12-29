@@ -20,7 +20,7 @@
 // photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-tosu-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-shin-tosu.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn -64.1` (``encoded``, without
+// `tools/landmarks/glb_to_swift.py --turn -64.1` (without
 // `--centre`) so the model aligns its local `+X` axis (154.1° SSE along
 // Kyushu Shinkansen) and stays centred on OSM `way/846318340`
 // (33.3703684, 130.4911351). Decision 1774.
@@ -53,7 +53,7 @@ enum Map3DShinTosuStation {
         // `paneSky` vertical curtain walls draw as night-lit glazing;
         // `commPanelGlass` roof skylights stay plain.
         glass: [6],
-        encoded: encoded,
+        source: .packed(Map3DShinTosuStationMesh.self),
         // Decision 1020: elevated Shinkansen through-station hall whose
         // viaduct box-girder soffit sits at 7.50 m, track deck top at 10.50 m
         // (stretched below drawn rail - 0.30 m on Kyushu Shinkansen's ~17 m
@@ -65,8 +65,4 @@ enum Map3DShinTosuStation {
         station: Map3DStationLandmark(railHeight: 10.7),
         // 75.20 m east–west by 99.22 m north–south (91.20 × 39.32 m rotated to 154.1°), 22.50 m tall.
         size: (75.20, 99.22, 22.50))
-}
-
-extension Map3DShinTosuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShinTosuStationMesh.encoded }
 }

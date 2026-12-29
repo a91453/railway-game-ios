@@ -77,7 +77,8 @@ jobs:
           git show "origin/main:$SOURCES/map3d_vertex.mat" > "$gate/map3d_vertex.mat"
           git show "origin/main:$PACKAGES/map3d_vertex.filamat" > "$gate/committed.filamat"
           # MATC_OPTIONS is several words.
-          "$MATC" $MATC_OPTIONS -V "$VARIANTS" -o "$gate/rebuilt.filamat" "$gate/map3d_vertex.mat"
+          read -r -a matc_opts <<< "$MATC_OPTIONS"
+          "$MATC" "${matc_opts[@]}" -V "$VARIANTS" -o "$gate/rebuilt.filamat" "$gate/map3d_vertex.mat"
           shasum -a 256 "$gate/committed.filamat" "$gate/rebuilt.filamat"
           cmp "$gate/committed.filamat" "$gate/rebuilt.filamat" ||
             { echo "::error::main's map3d_vertex.mat does not come out as main's map3d_vertex.filamat: another matc, other options, or a .mat merged without its package"; exit 1; }
@@ -87,12 +88,13 @@ jobs:
         run: |
           out="$RUNNER_TEMP/filamat"
           mkdir "$out"
+          read -r -a matc_opts <<< "$MATC_OPTIONS"
           for material in map3d_vertex map3d_cutaway; do
-            "$MATC" $MATC_OPTIONS -V "$VARIANTS" -o "$out/$material.filamat" "$SOURCES/$material.mat"
+            "$MATC" "${matc_opts[@]}" -V "$VARIANTS" -o "$out/$material.filamat" "$SOURCES/$material.mat"
           done
           # The same source as a package without the view's fog, once the material has that part.
           if grep -q MAP3D_OWN_AIR "$SOURCES/map3d_vertex.mat"; then
-            "$MATC" $MATC_OPTIONS -V "$VARIANTS,fog" -DMAP3D_OWN_AIR -Pname=Map3DVertexAir \
+            "$MATC" "${matc_opts[@]}" -V "$VARIANTS,fog" -DMAP3D_OWN_AIR -Pname=Map3DVertexAir \
               -o "$out/map3d_vertex_air.filamat" "$SOURCES/map3d_vertex.mat"
           else
             echo "map3d_vertex.mat has no MAP3D_OWN_AIR: no map3d_vertex_air.filamat"
