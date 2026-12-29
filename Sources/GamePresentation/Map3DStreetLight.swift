@@ -47,7 +47,7 @@ public enum Map3DStreetLight {
     /// leaves it, not on the asphalt under it, and ``onRoads(_:surface:warmGlow:)``
     /// has brightened the light for that snow already: taken out here, so a
     /// road under snow is as bright as it was, in the snow's own colour, and
-    /// a road under a bridge, where none lies, no brighter than a dry one.
+    /// one under a bridge, where none lies, is nearer a dry one than it was.
     public static func row(_ region: Map3DStreetRegion, surface: Map3DWeather.Surface, warmGlow: Float) -> [Float] {
         let road = onRoads(region, surface: surface, warmGlow: warmGlow), light = road.light / snowBrightens(surface.snowCover)
         return [light.x, light.y, light.z, road.mirror]

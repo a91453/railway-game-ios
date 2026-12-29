@@ -310,7 +310,7 @@ final class Map3DWinterLightsTests: XCTestCase {
             XCTAssertEqual(trees.map(\.decor), [decor], name)
             let tree = try XCTUnwrap(trees.first, name)
             XCTAssertLessThan(Map3DPoint(tree.point.x, 0, tree.point.z).length, 0.1, "\(name): not moved")
-            let height = try XCTUnwrap(XCTUnwrap(decor.model).bounds).max.y * tree.scale
+            let height = try XCTUnwrap(XCTUnwrap(decor.model).vertices.map(\.z).max()) * tree.scale
             XCTAssertEqual(height, metres, accuracy: metres * 0.06, name)
             // No real building within its planter.
             let near = Map3DFootprints(tiles: footprints, frame: frame, region: region).buildings.compactMap { building -> (Float, String)? in

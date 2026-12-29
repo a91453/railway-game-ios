@@ -502,7 +502,9 @@ public enum Map3DNewYearFireworks {
             return
         }
         let count = shell.flower.stars, drag = shell.flower.drag, pull = shell.flower.pull * scale
-        for number in stride(from: 0, to: count, by: (light ? 2 : 1) * thin) {
+        // A far place's on a light look: every fifth, not every fourth,
+        // which would leave one of a ring's two out.
+        for number in stride(from: 0, to: count, by: thin == 1 ? (light ? 2 : 1) : light ? 5 : 2) {
             let way = way(of: number, in: shell)
             let life = Float(shell.flower.burns - towerDelay(shell.flower, of: count - 1))
             let age = Float(seconds - shell.climbs - way.waits)

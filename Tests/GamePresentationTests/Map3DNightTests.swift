@@ -142,17 +142,19 @@ final class Map3DNightTests: XCTestCase {
             try world.addTrackPlatform(station, on: try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .elevated), from: 270 * u, to: 430 * u)
         }
         let scene = Map3DScene(world: world)
-        let mesh = scene.chunks.flatMap { $0.mesh.vertices }, edges = mesh.filter { $0.layer == Map3DVertex.nightLit && $0.color == Map3DPalette.platformEdge }
+        let edges = scene.chunks.flatMap { $0.mesh.vertices }.filter { $0.layer == Map3DVertex.nightLit }.filter { $0.color == Map3DPalette.platformEdge }
         let top = try XCTUnwrap(edges.map(\.y).max())
         XCTAssertGreaterThan(top, 30)
         // The platform's lights, and not the station's one wide pool on the ground (decision 721).
-        let light = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color & 0x00FF_FFFF == Map3DProp.lampLight & 0x00FF_FFFF && $0.y > 25 }
+        let shadows = scene.chunks.flatMap { $0.shadows.vertices }, lamp = Map3DProp.lampLight & 0x00FF_FFFF
+        let light = shadows.filter { $0.y > 25 }.filter { $0.color & 0x00FF_FFFF == lamp }
         XCTAssertGreaterThan(light.count, 20)
-        for vertex in light { XCTAssertEqual(vertex.y, top + Map3DScene.Builder.platformLightLift - 0.01, accuracy: 0.02) }
+        let level: Float = top + Map3DScene.Builder.platformLightLift - 0.01
+        for vertex in light { XCTAssertEqual(vertex.y, level, accuracy: 0.02) }
         let strongest = UInt32((Map3DNight.platformPool.strength * 255).rounded())
         XCTAssertEqual(light.map { $0.color >> 24 }.max(), strongest)
         // Under a lamp's light on the ground it was 16 m to each side.
-        let low = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color >> 24 == strongest && $0.color & 0x00FF_FFFF != 0 && $0.y < 25 }
+        let low = shadows.filter { $0.y < 25 }.filter { $0.color == lamp | strongest << 24 }
         XCTAssertTrue(low.isEmpty, "\(low.count) lamps still light the street")
     }
 

@@ -132,8 +132,7 @@ final class Map3DStreetLightTests: XCTestCase {
 
     /// Decision 2419: the light lies on the road as the snow leaves it: a
     /// main road is as bright under snow as before, in the snow's own
-    /// colour; and under a bridge, where none lies, no brighter than its
-    /// lamps make a bare one.
+    /// colour; and under a bridge, where none lies, nearer a dry one.
     func testUnderSnowTheLightLiesOnTheSnow() {
         func bright(_ colour: SIMD3<Float>) -> Float { 0.2126 * colour.x + 0.7152 * colour.y + 0.0722 * colour.z }
         let bare = Light.channels(Map3DPalette.road(.primary))
@@ -146,8 +145,9 @@ final class Map3DStreetLightTests: XCTestCase {
                 XCTAssertEqual(bright(light) * bright(snowed), bright(whole) * bright(bare), accuracy: 0.002, "\(region) \(cover)")
                 if cover == 0 { XCTAssertEqual(light, whole) }
             }
-            let snow = Light.row(region, surface: Self.snow, warmGlow: 1), dry = Light.row(region, surface: Self.dry, warmGlow: 1)
-            XCTAssertLessThan(snow[1], dry[1] * 1.6, "no brighter by much where no snow lies")
+            let snow = Light.row(region, surface: Self.snow, warmGlow: 1)[1], before = Light.onRoads(region, surface: Self.snow, warmGlow: 1).light.y
+            let dry = Light.row(region, surface: Self.dry, warmGlow: 1)[1]
+            XCTAssertLessThan(snow - dry, (before - dry) * 2 / 3, "nearer a dry road where no snow lies")
         }
         XCTAssertEqual(Light.snowBrightens(0), 1)
         XCTAssertGreaterThan(Light.snowBrightens(1), 1)
