@@ -39,7 +39,7 @@ class QuadTrackRenderAndOverheadEnginesTest {
             val source = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$file.swift")
             assertEquals(file, expected, sha256(source.readBytes()))
         }
-        check("Map3DQuadTrackRender", "4c1cfa6b2ad65835f80022ee426bed9a65f25386efcc186ee25b733327325004")
+        check("Map3DQuadTrackRender", "aafe19da9fa35c1d8c66a80771b967b98e6fa7387f9bf9ac8995acd8b69dcc7a")
         check("Map3DQuadTrackPlatformsOverhead", "528dcc5bf3ae277bda9eb2946f395c7f77258dbd063c079057c7d7905ce0dd06")
     }
 
