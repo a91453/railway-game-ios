@@ -24,6 +24,8 @@ if [ "$previous" = "--assembly-spec" ]; then echo 'missing --assembly-spec file'
 mkdir -p "$out"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
+# Linked by hand, the exporter has no resource bundle to find the mesh packs in (decision 2374).
+export MAP3D_MESHPACK_DIR="$PWD/Sources/Map3DMeshData/Packs"
 if [ -d "$bin/GamePresentation.build" ]; then
   swiftc -swift-version 6 -warnings-as-errors -I "$bin/Modules" tools/train-models/export.swift "$bin"/GamePresentation.build/*.swift.o "$bin"/GameCore.build/*.swift.o "$bin"/Map3DTrackLayout.build/*.swift.o "$bin"/Map3DMeshData.build/*.swift.o -o "$work/export"
 else

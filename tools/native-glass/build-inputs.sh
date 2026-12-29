@@ -15,6 +15,8 @@ native_glass_sdk_flags() {
 native_glass_build_inputs() {
  local build_root="$1" bin_path="$2" component module module_dir target found
  includes=(); objects=()
+ # What is linked by hand has no resource bundle to find the mesh packs in (decision 2374).
+ export MAP3D_MESHPACK_DIR="$build_root/Sources/Map3DMeshData/Packs"
  if [[ -d "$bin_path/GamePresentation.build" ]]; then
   includes=(-I "$bin_path/Modules")
   objects=("$bin_path"/GamePresentation.build/*.swift.o "$bin_path"/GameCore.build/*.swift.o "$bin_path"/Map3DTrackLayout.build/*.swift.o "$bin_path"/Map3DMeshData.build/*.swift.o)

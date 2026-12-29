@@ -50,6 +50,13 @@ val taiwanTiles = tasks.register<Exec>("taiwanTiles") {
     commandLine("python3", "-I", tools.resolve("sea_box.py").path, source.path, target.path)
 }
 
+// Decision 2374: a mesh enum's Swift file, its pack once it has one, and what
+// the tools below read either with. A file that is not there is no input.
+val meshReader = repository.resolve("tools/meshpack/meshpack.py")
+fun meshFiles(name: String) = repository.resolve("Sources/Map3DMeshData").let {
+    listOf(it.resolve("$name.swift"), it.resolve("Packs/$name.m3mp"), meshReader)
+}
+
 // Decision 1853: the station cutaway's model, from the one copy of it in the
 // repository. Needs python3, nothing else.
 val cutawayAssets = layout.buildDirectory.dir("generated/stationCutaway").get().asFile
@@ -57,7 +64,7 @@ val stationCutawayMesh = tasks.register<Exec>("stationCutawayMesh") {
     val tool = rootDir.resolve("cutaway/pack_station_mesh.py")
     val source = repository.resolve("Sources/Map3DMeshData/Map3DMinquanWestMesh.swift")
     val target = cutawayAssets.resolve("cutaway/minquan_west.bin")
-    inputs.files(source, tool)
+    inputs.files(meshFiles("Map3DMinquanWestMesh"), tool)
     outputs.file(target)
     doFirst { target.parentFile.mkdirs() }
     commandLine("python3", "-I", tool.path, source.path, target.path)
@@ -70,7 +77,7 @@ val santaSleighMesh = tasks.register<Exec>("santaSleighMesh") {
     val tool = rootDir.resolve("sleigh/pack_sleigh_mesh.py")
     val source = repository.resolve("Sources/Map3DMeshData/Map3DReindeerMesh.swift")
     val target = sleighAssets.resolve("sleigh/santa_sleigh.bin")
-    inputs.files(source, tool)
+    inputs.files(meshFiles("Map3DReindeerMesh"), tool)
     outputs.file(target)
     doFirst { target.parentFile.mkdirs() }
     commandLine("python3", "-I", tool.path, source.path, target.path)
@@ -85,7 +92,7 @@ val streetVehicleMeshes = tasks.register<Exec>("streetVehicleMeshes") {
     val source = repository.resolve("Sources/Map3DMeshData")
     val target = streetAssets.resolve("street/vehicles.bin")
     inputs.files(tool, buses)
-    inputs.files(listOf("TaiwanCars", "JapanCars", "HongKongVehicles", "Scooter", "StreetVehiclesWaveB1").map { source.resolve("Map3D${it}Mesh.swift") })
+    inputs.files(listOf("TaiwanCars", "JapanCars", "HongKongVehicles", "Scooter", "StreetVehiclesWaveB1").map { meshFiles("Map3D${it}Mesh") })
     outputs.file(target)
     doFirst { target.parentFile.mkdirs() }
     commandLine("python3", "-I", tool.path, source.path, buses.path, target.path)
@@ -621,6 +628,8 @@ tasks.withType<Test>().configureEach {
         fileTree(repository.resolve("Sources/GameCoreC")) { include("**/*.swift", "**/*.h", "**/*.c") },
         fileTree(repository.resolve("Sources/GameCoreJNI")) { include("**/*.h", "**/*.c") },
         fileTree(repository.resolve("Sources/Map3DTrackLayout")) { include("**/*.swift") },
+        // Decision 2374: StationCutawayMeshTest reads the first of these.
+        meshFiles("Map3DMinquanWestMesh"),
         fileTree(repository.resolve("Sources/GamePresentation")) { include("*.swift", "Translations/*.swift") },
         // Decision 1853: FilamentShaderContractTest, StationCutawayMathTest and StationCutawayMeshTest read these.
         fileTree("src/main/assets/materials"),

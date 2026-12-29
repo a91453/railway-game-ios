@@ -19,4 +19,5 @@ else
   includes=(-I "$bin"); objects=("$bin"/{GamePresentation,GameCore,Map3DTrackLayout,Map3DMeshData}.o)
 fi
 swiftc -swift-version 6 -use-ld=lld "${includes[@]}" "tools/model-look/export-winter-$kind.swift" "${objects[@]}" -o "$tmp/export"
-"$tmp/export" "$out" "$@"
+# Linked by hand, it has no resource bundle to find the mesh packs in (decision 2374).
+MAP3D_MESHPACK_DIR="$PWD/Sources/Map3DMeshData/Packs" "$tmp/export" "$out" "$@"

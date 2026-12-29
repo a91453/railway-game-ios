@@ -4,7 +4,7 @@
     python3 -I Android/street/pack_street_vehicles.py MESH_FOLDER BUSES.bin OUT.bin
 
 Reads the encoded meshes in `Sources/Map3DMeshData` (the one copy of them in
-this repository), puts each vehicle together as the iOS app does
+this repository; from a Swift file or its pack, decision 2374), puts each vehicle together as the iOS app does
 (`Map3DTaiwanCars`, `Map3DJapanCars`, `Map3DHongKongVehicles`,
 `Map3DScooterModels`, `Map3DStreetVehiclesWaveB1`) and writes them in one file.
 The Gradle build runs it (`streetVehicleMeshes` in app/build.gradle.kts). The
@@ -17,11 +17,12 @@ u8 length and the name; u8 paints, each u32 ABGR (alpha 0: the vehicle's own
 paint) and u8 1 for a lamp; u16 points, each i16 x, y, z in millimetres (x
 ahead, y left, z up); u16 triangles, each u16 a, b, c and u8 paint.
 """
-import base64
-import re
 import struct
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'tools/meshpack'))
+import meshpack  # noqa: E402
 
 TAIWAN = [0xff342e2b, 0xff4f4641, 0xffa8a09a, 0xff3d3126, 0x00f4f7f7, 0xffd6f4ff, 0xff2f40e0, 0xffe6f1f4]
 JAPAN = [0xff514b46, 0xff60564f, 0xff99908a, 0xffa6937a, 0x00f0efed, 0xffa6e2ff, 0xff4e5cb6, 0xff81c5e5]
@@ -59,16 +60,19 @@ RIDDEN = {
     'electricScooter': ['scooter-electric', 'scooter-rider'],
     'deliveryScooter': ['scooter-delivery', 'scooter-rider'],
 }
+# `StreetVehiclesWaveB1`'s, in the order they are written: a pack keeps none.
+WAVE_B1 = [
+    'veh-fire-truck', 'veh-fire-truck-far', 'veh-ambulance', 'veh-ambulance-far', 'veh-logistics-van', 'veh-logistics-van-far',
+    'veh-box-truck', 'veh-box-truck-far', 'veh-semi-flatbed', 'veh-semi-flatbed-far', 'veh-tow-truck', 'veh-tow-truck-far',
+    'veh-dump-truck', 'veh-dump-truck-far', 'car-sedan-far', 'car-compact-far',
+]
 BUSES = {'bus-low-floor': 'bus', 'bus-coach': 'coachBus', 'bus-midi': 'midiBus'}
 
 
 def encoded(folder, name):
-    """Each mesh of one of the Swift files: its points and its faces."""
-    text = (Path(folder) / f'Map3D{name}Mesh.swift').read_text(encoding='utf-8')
-    found = re.findall(r'"([a-z0-9-]+)": """\n(.*?)"""', text, re.S)
-    if not found:
-        raise SystemExit(f'Map3D{name}Mesh.swift is not in the form this tool reads')
-    return {key: decoded(base64.b64decode(''.join(mesh.split()), validate=True), key) for key, mesh in found}
+    """Each mesh of one of the enums: its points and its faces."""
+    meshes = meshpack.load_mesh_file(Path(folder) / f'Map3D{name}Mesh.swift')
+    return {key: decoded(mesh, key) for key, mesh in meshes.items()}
 
 
 def decoded(data, name):
@@ -188,8 +192,11 @@ def packed(folder, bus_file):
             # The game's own low-floor bus: its stripes in its own colour, not the vehicle's.
             own = [(colour if colour >> 24 else shaded(LOW_FLOOR_ACCENT, (colour & 0xff) / 255), lamp) for colour, lamp in paints]
             out.append(written('lowFloorBus', own, points, faces))
-    for key, mesh in encoded(folder, 'StreetVehiclesWaveB1').items():
-        out.append(written(key, painted(LORRIES, {10, 11, 12}), *mesh))
+    lorries = encoded(folder, 'StreetVehiclesWaveB1')
+    if sorted(lorries) != sorted(WAVE_B1):
+        raise SystemExit('Map3DStreetVehiclesWaveB1Mesh and WAVE_B1 do not have the same vehicles')
+    for key in WAVE_B1:
+        out.append(written(key, painted(LORRIES, {10, 11, 12}), *lorries[key]))
     return b''.join(out)
 
 

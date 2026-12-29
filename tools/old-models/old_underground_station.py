@@ -12,6 +12,7 @@ SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
 REPO_ROOT = SCRIPT_DIR.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "tools" / "train-models"))
 import glb_to_swift  # noqa: E402
+import meshpack  # noqa: E402  (glb_to_swift puts its folder on the path)
 
 MATERIALS = [
     "tunnelWall",    # 0
@@ -57,6 +58,7 @@ def main() -> None:
         default=str(REPO_ROOT / "Sources" / "Map3DMeshData" / "Map3DOldUndergroundStationMesh.swift"),
         help="Output Swift file path.",
     )
+    parser.add_argument("--pack", action="store_true", help=meshpack.PACK_HELP)
     args = parser.parse_args()
 
     assets_dir = pathlib.Path(args.assets_dir)
@@ -122,7 +124,7 @@ def main() -> None:
 
     out_path = pathlib.Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text("\n".join(lines), encoding="utf-8")
+    meshpack.write_mesh_source(out_path, "\n".join(lines), args.pack)
     print(f"Wrote {out_path}: {total_glbs} GLBs, {total_nodes} nodes, {total_tris} triangles (0 dropped).")
 
 

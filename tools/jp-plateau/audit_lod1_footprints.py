@@ -34,7 +34,7 @@ LOD in it: only those squares are read, never a town's whole archive, and
 
 A landmark's place and size are read from its registration
 (`Sources/GamePresentation`), its model from its mesh file
-(`Sources/Map3DMeshData`), as the game reads them.
+(`Sources/Map3DMeshData`) or its pack, as the game reads them.
 
 Licence: PLATEAU's data are under MLIT's terms of use, compatible with
 CC BY 4.0 (https://www.mlit.go.jp/plateau/site-policy/); credit
@@ -43,7 +43,6 @@ writes measurements only; no PLATEAU geometry goes into the game.
 """
 
 import argparse
-import base64
 import gzip
 import json
 import math
@@ -56,6 +55,9 @@ import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'meshpack'))
+import meshpack  # noqa: E402
+
 CITYGML = 'https://api.plateau.reearth.io/datacatalog/citygml/'
 TARGETS = os.path.join(HERE, 'lod1_targets.json')
 
@@ -255,13 +257,24 @@ def registration(text, name):
             'size': tuple(float(size.group(i)) for i in (1, 2, 3)), 'sink': float(sink.group(1)) if sink else 0.0}
 
 
-def encoded_model(text, name):
-    """A landmark's near model in its mesh file: its points (metres east,
-    north and up of its middle) and its triangles (three indices)."""
-    found = re.search(r'"' + re.escape(name) + r'":\s*"""(.*?)"""', text, re.S)
-    if not found:
-        raise KeyError(name)
-    data = base64.b64decode(''.join(found.group(1).split()))
+def _mesh(root, name):
+    """The bytes of the mesh `name`, in whichever enum has it: from a pack
+    (decision 2374), else from a Swift file."""
+    folder = os.path.join(root, 'Sources', 'Map3DMeshData')
+    packs = os.path.join(folder, 'Packs')
+    for file in sorted(os.listdir(packs)) if os.path.isdir(packs) else ():
+        if file.endswith('.m3mp'):
+            if name in meshpack.read_pack(os.path.join(packs, file), verify=False):
+                path = os.path.join(folder, file[:-len('.m3mp')] + '.swift')
+                break
+    else:
+        path, _ = _source_with(folder, f'"{name}": """')
+    return meshpack.load_mesh_file(path)[name]
+
+
+def decoded_model(data):
+    """A landmark's encoded near model: its points (metres east, north and
+    up of its middle) and its triangles (three indices)."""
     count = struct.unpack_from('<H', data, 0)[0]
     points = [tuple(v / 100.0 for v in struct.unpack_from('<hhH', data, 2 + 6 * i)) for i in range(count)]
     at = 2 + 6 * count
@@ -272,8 +285,7 @@ def encoded_model(text, name):
 def landmark(name, root=ROOT):
     """A landmark as the game has it: its registration and its near model."""
     _, source = _source_with(os.path.join(root, 'Sources', 'GamePresentation'), f'id: "{name}"')
-    _, mesh = _source_with(os.path.join(root, 'Sources', 'Map3DMeshData'), f'"{name}": """')
-    points, triangles = encoded_model(mesh, name)
+    points, triangles = decoded_model(_mesh(root, name))
     return dict(registration(source, name), points=points, triangles=triangles)
 
 

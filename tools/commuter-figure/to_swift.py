@@ -29,6 +29,9 @@ What it does (no third-party modules):
   Map3DRedCommuter.decodedMesh's format, with Map3DCommuterFigure's
   palette (0 skin, 1 hair, 2 the shirt, in the instance's colour,
   3 trousers, 4 shoes and backpack).
+
+`--pack` writes both to `Packs/<enum>.m3mp` beside the Swift file, which
+then only names them (decision 2374).
 """
 
 import base64
@@ -38,6 +41,9 @@ import math
 import os
 import struct
 import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "meshpack"))
+import meshpack  # noqa: E402
 
 NAMES = ["skin", "hair", "shirt", "trousers", "shoes_backpack"]
 SKIN, HAIR, SHIRT, TROUSERS, DARK = range(5)
@@ -187,7 +193,7 @@ def wrapped(text, indent="        "):
 
 
 def main():
-    source, target = sys.argv[1], sys.argv[2]
+    (source, target), pack = meshpack.take_pack_flag(sys.argv[1:])
     points, faces, paints, digest = read(source)
     low = min(p[1] for p in points)
     points = [[x, y - low, z] for x, y, z in points]
@@ -223,7 +229,7 @@ public enum {stem} {{
         \"\"\"
 }}
 """
-    open(target, "w").write(text)
+    meshpack.write_mesh_source(target, text, pack, meshpack.constants("encodedStanding", "encodedWalking"))
     print(f"{len(faces)} triangles, {len(points)} corners, {counts}, sha256 {digest}")
 
 

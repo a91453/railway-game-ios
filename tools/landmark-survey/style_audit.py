@@ -7,7 +7,8 @@ Pure stdlib Python CLI (zero external dependencies) that:
 2. Scans `Sources/GamePresentation/Map3D*.swift` (including `Map3DPalette.swift`),
    computes CIELAB L*/C* outliers (`L* < 20` / `L* > 95`, `C* > 45` for buildings;
    `L* < 12` / `L* > 96`, `C* > 78` for trains), counts non-palette custom RGBs
-   per file, and flags very low-poly near-LOD encoded meshes (< 120 triangles).
+   per file, and flags very low-poly near-LOD encoded meshes (< 120 triangles),
+   those of `Sources/Map3DMeshData` and its packs too (decision 2374).
    A train's two standard lamp slots (`TRAIN_LAMPS`) are exempt from the train
    gamut and are not custom colours (decision 1164).
 
@@ -30,6 +31,9 @@ from typing import Any
 
 HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = HERE.parent.parent
+
+sys.path.insert(0, str(HERE.parent / "meshpack"))
+import meshpack  # noqa: E402
 
 GAMUT_LIMITS: dict[str, dict[str, float]] = {
     "building": {"l_min": 20.0, "l_max": 95.0, "c_max": 45.0, "accent_c_max": 60.0},
@@ -324,16 +328,19 @@ def _strip_blocks(text: str, blocks: list[tuple[int, int]]) -> str:
 
 def _decode_triangle_count(b64_text: str) -> int | None:
     try:
-        raw = base64.b64decode("".join(b64_text.split()))
-        if len(raw) < 4:
-            return None
-        vcount = struct.unpack_from("<H", raw, 0)[0]
-        at = 2 + vcount * 6
-        if at + 2 > len(raw):
-            return None
-        return int(struct.unpack_from("<H", raw, at)[0])
+        return _triangle_count(base64.b64decode("".join(b64_text.split())))
     except Exception:
         return None
+
+
+def _triangle_count(raw: bytes) -> int | None:
+    """The triangles of an encoded mesh, or `None` when it is cut short."""
+    if len(raw) < 4:
+        return None
+    at = 2 + struct.unpack_from("<H", raw, 0)[0] * 6
+    if at + 2 > len(raw):
+        return None
+    return int(struct.unpack_from("<H", raw, at)[0])
 
 
 def _is_far_lod(mesh_name: str) -> bool:
@@ -368,6 +375,20 @@ def scan_encoded_meshes(filename: str, text: str) -> list[dict[str, Any]]:
     return meshes
 
 
+def mesh_data_meshes(folder: Path) -> list[dict[str, Any]]:
+    """What `scan_encoded_meshes` gives, for the mesh enums decision 1220 moved
+    to `Sources/Map3DMeshData`: from a Swift file or its pack."""
+    meshes: list[dict[str, Any]] = []
+    for path in sorted(folder.glob("Map3D*.swift")):
+        if path.name == "Map3DMeshPack.swift":  # the reader
+            continue
+        for name, raw in sorted(meshpack.load_mesh_file(path).items()):
+            tris = _triangle_count(raw)
+            if tris is not None:
+                meshes.append({"file": path.name, "mesh": name, "triangles": tris, "far": _is_far_lod(name)})
+    return meshes
+
+
 def audit_repo(root: Path, low_poly_threshold: int = 120) -> dict[str, Any]:
     """Run the full palette, CIELAB gamut, custom-RGB, and near-LOD poly audit."""
     sources_dir = root / "Sources" / "GamePresentation"
@@ -391,6 +412,7 @@ def audit_repo(root: Path, low_poly_threshold: int = 120) -> dict[str, Any]:
     cielab_outliers: list[dict[str, Any]] = []
     custom_rgb_files: list[dict[str, Any]] = []
     low_poly_near_meshes: list[dict[str, Any]] = []
+    encoded_meshes: list[dict[str, Any]] = []
     total_near_meshes = 0
 
     for name, text in map3d_texts:
@@ -470,16 +492,18 @@ def audit_repo(root: Path, low_poly_threshold: int = 120) -> dict[str, Any]:
                     "hexes": sorted(custom_hexes),
                 })
 
-        # 3. Encoded near-LOD meshes
-        for mesh in scan_encoded_meshes(name, text):
-            if not mesh["far"]:
-                total_near_meshes += 1
-                if mesh["triangles"] < low_poly_threshold:
-                    low_poly_near_meshes.append({
-                        "file": mesh["file"],
-                        "mesh": mesh["mesh"],
-                        "triangles": mesh["triangles"],
-                    })
+        encoded_meshes += scan_encoded_meshes(name, text)
+
+    # 3. Encoded near-LOD meshes
+    for mesh in encoded_meshes + mesh_data_meshes(root / "Sources" / "Map3DMeshData"):
+        if not mesh["far"]:
+            total_near_meshes += 1
+            if mesh["triangles"] < low_poly_threshold:
+                low_poly_near_meshes.append({
+                    "file": mesh["file"],
+                    "mesh": mesh["mesh"],
+                    "triangles": mesh["triangles"],
+                })
 
     custom_rgb_files.sort(key=lambda item: (-item["count"], item["file"]))
     cielab_outliers.sort(key=lambda item: (-item["C"], item["file"], item["hex"]))
