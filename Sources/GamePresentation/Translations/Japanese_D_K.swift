@@ -915,6 +915,7 @@ Hong Kong's East Rail line train has a rounder front, with curved silver cheeks 
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong's Hung Hom Station now has its white wave-roof concourse and multi-storey car park north of Hong Kong Coliseum.	香港マップの紅磡駅に、白い波状屋根のコンコースと立体駐車場、高架デッキが香港コロシアム北側に加わりました。
 Hong Kong's Kai Tak Stadium now stands at Kai Tak Sports Park with its blue-to-lilac faceted oval bowl and closed white roof.	香港・啓徳スポーツパークに啓徳スタジアムが登場。青紫の多面体ファサードと白い開閉式屋根を再現しています。
+Hong Kong's Mid-Levels roads no longer sink under buildings or leave gaps between upper and lower roads.	香港・ミッドレベルの道路が建物に埋もれず、上下の道路の間にすき間もできなくなりました。
 Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港ペニーズ・ベイ支線の終着駅が、ヴィクトリア様式の鉄とガラスの駅舎になりました。
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
@@ -1050,6 +1051,7 @@ In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the 
 In Japanese, the lessons, challenge cards, stories and Help are now all in Japanese, starting places such as Osaka and Kobe read in Japanese, and several mistranslated words are fixed.	日本語表示で、レッスン、チャレンジカード、ストーリー、ヘルプがすべて日本語になり、大阪や神戸などの開始地点も日本語で表示され、いくつかの誤訳も直りました。
 In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
+In Photo Mode, Cutaway is now called Interior, and Clay Overview is now Model View.	撮影モードの「断面ビュー」は「内部表示」に、「白模型俯瞰」は「模型ビュー」に名前が変わりました。
 In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
@@ -1068,6 +1070,7 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the Transit tool, switch to Roads and drag across the map where the road goes, then tap the button to lay it. Water and steep slopes can't take a road. To take up one of your roads, tap it in Roads and confirm. Only your own roads can be taken up, and a road a bus route runs on must wait until you change the route.	「交通」ツールで「道路」に切り替え、道路を通したい場所を地図上でドラッグして、ボタンをタップすると敷けます。水の上や急な斜面には道路を敷けません。自分の道路をはがすには、「道路」でその道路をタップして確認します。はがせるのは自分の道路だけで、バス路線が通る道路は路線を変えるまではがせません。
+In the demo city, Taiwan Railway's second track is laid on the same side as the real one.	デモの街で、台鉄の複線の 2 本目が実際と同じ側に敷かれるようになりました。
 In the early 1920s the Taiwan Electric Power Company laid a line from Ershui into the hills to carry materials for the Sun Moon Lake hydroelectric works; the Government-General bought it in 1927 and named it the Jiji Line. Lay it again, Ershui to Checheng, the longest branch of the Taiwan Railway: past Jiji's wooden station, wrecked by the 921 earthquake and rebuilt, to Checheng's timber village at its end, and fill its trains with visitors.	1920年代初め、台湾電力株式会社は日月潭水力発電所の工事資材を運ぶため、二水から山あいへ鉄道を敷きました。1927年に台湾総督府が買い取り、集集線と名付けます。二水から車埕まで、台鉄でいちばん長い支線をもう一度敷きましょう。921地震で壊れて再建された木造の集集駅を過ぎ、終点の木材の集落・車埕まで。列車を観光客でいっぱいにしましょう。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
 In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.	買収できる実在路線の一覧に、信号ルールではエアポート・エクスプレスが青衣より西で東涌線と線路を共用することが表示されるようになりました。

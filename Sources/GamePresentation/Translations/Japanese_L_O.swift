@@ -926,6 +926,8 @@ Old Iron Bridge of Dashu	大樹旧鉄橋
 Old town	古い町並み
 Oldest first	古い順
 On	オン
+On 3D streets, cars queue at red lights and scooters wait in their own box at the front.	3D の街路で、車が赤信号で列を作り、バイクは前方の二段停止枠で待つようになりました。
+On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.	Android の 3D マップで、水面の波紋や街灯の光、マップの端がカメラと一緒に動かなくなりました。
 On Current Map	現在のマップ内
 On Fukuoka and Kyushu’s 3D map, how the roads rise and fall along the hills.	福岡・九州の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。

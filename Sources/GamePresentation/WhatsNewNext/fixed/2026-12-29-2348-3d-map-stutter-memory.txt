@@ -1,0 +1,2 @@
+en: The 3D map stutters less and uses less memory.
+zh: 3D 地圖更少卡頓，也更省記憶體。

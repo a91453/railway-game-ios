@@ -1,0 +1,2 @@
+en: Real mountain ridges now ring the 3D map's horizon, fading into the haze as they get farther away.
+zh: 3D 地圖四周的地平線換上真實的遠山，越遠越淡，融進霧裡。

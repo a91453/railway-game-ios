@@ -1,0 +1,2 @@
+en: In Photo Mode, Cutaway is now called Interior, and Clay Overview is now Model View.
+zh: 拍照模式的「掀頂剖視」改名為「透視」，「白模俯瞰」改名為「模型視角」。
