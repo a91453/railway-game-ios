@@ -28,7 +28,13 @@ class PackedMesh3D(
 object Scene3DAsset {
     const val TAIPEI_PACK_PATH = "scene3d/taipei_pack.m3da"
     const val VERTEX_MATERIAL_PATH = "materials/map3d_vertex.filamat"
+
+    /** Decision 2371: the same material built to work out its own air, for the mountains and the skyline's landmarks. */
+    const val AIR_MATERIAL_PATH = "materials/map3d_vertex_air.filamat"
     internal const val VERTEX_STRIDE_BYTES = 36
+
+    /** Where a packed vertex's alpha is: the last byte of its colour. */
+    internal const val VERTEX_ALPHA_AT = 23
     /** `"M3DA"` read as a little-endian `Int`. */
     internal const val M3DA_MAGIC = 0x4144334D
     internal const val M3DA_VERSION = 2
@@ -42,6 +48,9 @@ object Scene3DAsset {
             flip()
         }
     }
+
+    /** `null` where the app has none at [path]: what needs it is then drawn as before, or not at all. */
+    fun loadMaterialOrNull(assets: AssetManager, path: String): ByteBuffer? = runCatching { loadMaterial(assets, path) }.getOrNull()
 
     fun loadPack(assets: AssetManager, path: String = TAIPEI_PACK_PATH): Map<String, PackedMesh3D> =
         loadPack(assets.open(path).use { it.readBytes() })

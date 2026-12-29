@@ -81,6 +81,8 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.ArrayDeque
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -641,6 +643,12 @@ fun FilamentMap3D(
         }
         if (meshes != null && mayLoad()) controller.standSkyline(landmarkFrame, meshes) else controller.markRegionalLandmarksNeeded()
     }
+    // Decision 2371: the mountains round the map, from its own heights.
+    LaunchedEffect(controller, presetRegion, landmarkFrame?.originKey) {
+        controller.showMountains(null)
+        if (presetRegion == null || landmarkFrame == null || !controller.drawsMountains) return@LaunchedEffect
+        controller.showMountains(withContext(Dispatchers.IO) { Map3DHorizonLand.load(context.assets, presetRegion, landmarkFrame) })
+    }
     // Decision 2335: the streets' traffic. The roads are read back from the land, and who drives where is worked out
     // anew for another land, landmark, region or density, off the main thread; what there was drives on meanwhile.
     LaunchedEffect(controller, sceneMesh) {
@@ -1003,6 +1011,10 @@ private class FilamentTaipeiController(
     private var swapChain: SwapChain? = null
 
     private val material: Material
+    /** Decision 2371: the material that works out its own air, for the mountains and the skyline's landmarks; `null` where it cannot be had. */
+    private val airMaterial: Material?
+    /** Whether [material]'s package knows `ownAir`: setting what one does not know stops the game. */
+    private val landReadsAir: Boolean
     private val matCity: MaterialInstance
     // Decision 2331: the roads of the land, lit by the region's street lights and wet in the rain.
     private val matRoad: MaterialInstance
@@ -1041,6 +1053,19 @@ private class FilamentTaipeiController(
     private class SkylineLandmark(val placed: Map3DSkylineBeaconsEngine.Placed, val entity: Int, val haze: MaterialInstance, val mesh: GpuMesh?) {
         var isDrawn = false
     }
+
+    /** Decision 2371: the mountains round the map ([Map3DHorizonKeeper]), about the eye they were worked out from. */
+    private class Mountains(val entity: Int, val vertices: VertexBuffer, val indices: IndexBuffer, val material: MaterialInstance) {
+        var isDrawn = false
+    }
+
+    private val mountainKeeper = Map3DHorizonKeeper()
+    private var mountains: Mountains? = null
+    /** Whether [mountains] has vertices of what [mountainKeeper] holds. */
+    private var mountainsReady = false
+    /** Made off the main thread, for the next frame to take. */
+    @Volatile private var mountainsMade: Map3DHorizonKeeper.Made? = null
+    private var mountainWork: ExecutorService? = null
 
     /** The bundled pack's, drawn on the land and past it, and a regional pack's far models, drawn past it alone. */
     private val bundledSkyline = ArrayList<SkylineLandmark>()
@@ -1288,6 +1313,7 @@ private class FilamentTaipeiController(
     private var lensDegrees = 0f
     private var appliedLens = Float.NaN
     private var appliedNear = Double.NaN
+    private var appliedFar = Double.NaN
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var attachedDisplayId = Display.INVALID_DISPLAY
@@ -1453,6 +1479,8 @@ private class FilamentTaipeiController(
             // Procedural surface-detail material (Map3DVertex) matching Map3DShaders.metal
             val matBuf = Scene3DAsset.loadMaterial(context.assets)
             material = Material.Builder().payload(matBuf, matBuf.remaining()).build(engine)
+            landReadsAir = material.hasParameter("ownAir")
+            airMaterial = loadAirMaterial(context)
             matCity = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
             matRoad = initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
             matTrain = initMaterialInstance(rough = 0.42f, metal = 0.12f, refl = 0.55f)
@@ -1477,6 +1505,17 @@ private class FilamentTaipeiController(
         if (probeTracker.cancelActiveProbe()) onGraphicsProbeChange(null)
     }
 
+    /** Decision 2371: `null` when it is not in the app or is not one this engine reads; all else is drawn all the same. */
+    private fun loadAirMaterial(context: Context): Material? = try {
+        Scene3DAsset.loadMaterialOrNull(context.assets, Scene3DAsset.AIR_MATERIAL_PATH)?.let { payload ->
+            val made = Material.Builder().payload(payload, payload.remaining()).build(engine)
+            if (Map3DShaderContract.PARAMETERS.all(made::hasParameter)) made else null.also { engine.destroyMaterial(made) }
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "No material with its own air: no mountains, and the skyline's landmarks fade whole", e)
+        null
+    }
+
     private fun loadTaipeiAssetPack(context: Context) {
         val pack = try {
             Scene3DAsset.loadPack(context.assets)
@@ -1488,15 +1527,17 @@ private class FilamentTaipeiController(
         pack["taipei_landmarks"]?.let { lm ->
             // Decision 2357: Taipei 101 and Shin Kong Life Tower are drawn by themselves, each in its own haze.
             val apart = Map3DSkylineBeaconsEngine.bundled(lm)
+            val walls = apart.parts.map { Map3DSkylineBeaconsEngine.wallColour(lm, it.run) }
+            if (airMaterial != null) for (part in apart.parts) Map3DSkylineBeaconsEngine.mark(lm, part.run)
             val gpu = uploadPackedMesh(lm)
             loadedMeshes.add(gpu)
             landmarkTriangles = gpu.triangles
-            for (part in apart.parts) {
+            for ((part, colour) in apart.parts.zip(walls)) {
                 val box = Box(
                     (part.low[0] + part.high[0]) / 2, (part.low[1] + part.high[1]) / 2, (part.low[2] + part.high[2]) / 2,
                     (part.high[0] - part.low[0]) / 2, (part.high[1] - part.low[1]) / 2, (part.high[2] - part.low[2]) / 2,
                 )
-                bundledSkyline += makeSkylineLandmark(part.placed, gpu, part.run, box, isOwnMesh = false)
+                bundledSkyline += makeSkylineLandmark(part.placed.copy(colour = colour), gpu, part.run, box, isOwnMesh = false)
             }
             landmarkEntity = EntityManager.get().create()
             RenderableManager.Builder(apart.rest.size)
@@ -1622,6 +1663,7 @@ private class FilamentTaipeiController(
         }
         destroyRegionalTrainBuffers()
         releaseRegionalLandmarks()
+        letGoOfMountains()
         streetTraffic.release()
         for (kind in trainModelAvailable.indices) {
             trainModelAvailable[kind] = trainModelMeshes[kind] != null
@@ -1707,6 +1749,8 @@ private class FilamentTaipeiController(
     }
 
     private fun makeRegionalLandmark(packed: PackedMesh3D): RegionalLandmark {
+        val beacon = Map3DSkylineBeaconsEngine.beacon(packed.name)
+        if (beacon != null && airMaterial != null) Map3DSkylineBeaconsEngine.mark(packed)
         val mesh = uploadPackedMesh(packed)
         val entity = EntityManager.get().create()
         // Kept before it is built, so whatever fails after this is still destroyed with the rest.
@@ -1714,8 +1758,8 @@ private class FilamentTaipeiController(
         regionalLandmarks[packed.name] = landmark
         regionalLandmarkTriangles += mesh.triangles
         // Decision 2357: one of the skyline's is in the layer's own haze on the land too, as iOS's in its chunk.
-        landmark.beacon = Map3DSkylineBeaconsEngine.beacon(packed.name)
-        landmark.haze = if (landmark.beacon == null) null else cityMaterial()
+        landmark.beacon = beacon
+        landmark.haze = if (beacon == null) null else landmarkMaterial()
         RenderableManager.Builder(1)
             .boundingBox(mesh.bounds)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
@@ -1748,13 +1792,14 @@ private class FilamentTaipeiController(
 
     // Decision 2357: the tallest landmarks past the built land.
 
-    private fun cityMaterial(): MaterialInstance =
-        initMaterialInstance(rough = NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE)
+    /** [matCity]'s, with its own air where that can be had (decision 2371). */
+    private fun landmarkMaterial(): MaterialInstance =
+        initMaterialInstance(NightStreets3D.DRY_ROUGHNESS, metal = 0.0f, refl = NightStreets3D.DRY_REFLECTANCE, of = airMaterial ?: material)
 
     private fun makeSkylineLandmark(
         placed: Map3DSkylineBeaconsEngine.Placed, mesh: GpuMesh, run: Map3DSkylineBeaconsEngine.Run, box: Box, isOwnMesh: Boolean,
     ): SkylineLandmark {
-        val landmark = SkylineLandmark(placed, EntityManager.get().create(), cityMaterial(), mesh.takeIf { isOwnMesh })
+        val landmark = SkylineLandmark(placed, EntityManager.get().create(), landmarkMaterial(), mesh.takeIf { isOwnMesh })
         RenderableManager.Builder(1)
             .boundingBox(box)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer, run.offset, run.count)
@@ -1762,7 +1807,7 @@ private class FilamentTaipeiController(
             .castShadows(!isOwnMesh)
             .receiveShadows(!isOwnMesh)
             .culling(true)
-            // Its haze is all the fog it has.
+            // Its own air, or its haze, is all the fog it has.
             .fog(false)
             .build(engine, landmark.entity)
         return landmark
@@ -1786,10 +1831,12 @@ private class FilamentTaipeiController(
         try {
             for (beacon in Map3DSkylineBeaconsEngine.catalog) {
                 val packed = meshes[Map3DSkylineBeaconsEngine.MESH_PREFIX + beacon.id] ?: continue
+                val colour = Map3DSkylineBeaconsEngine.wallColour(packed)
+                if (airMaterial != null) Map3DSkylineBeaconsEngine.mark(packed)
                 val mesh = uploadPackedMesh(packed)
                 val x = frame.sceneX(beacon.longitude)
                 val z = frame.sceneZ(beacon.latitude)
-                val placed = Map3DSkylineBeaconsEngine.Placed(beacon.id, x, z, beacon.floor, beacon.height, mesh.triangles)
+                val placed = Map3DSkylineBeaconsEngine.Placed(beacon.id, x, z, beacon.floor, beacon.height, mesh.triangles, colour)
                 val landmark = makeSkylineLandmark(placed, mesh, Map3DSkylineBeaconsEngine.Run(0, packed.indexCount), mesh.bounds, isOwnMesh = true)
                 regionalSkyline += landmark
                 val matrix = floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, x.toFloat(), beacon.floor, z.toFloat(), 1f)
@@ -1812,11 +1859,10 @@ private class FilamentTaipeiController(
     private fun showSkyline() {
         val eye = eyeSeen ?: return
         if (bundledSkyline.isEmpty() && regionalSkyline.isEmpty() && regionalLandmarks.isEmpty()) return
-        val land = Map3DSkylineBeaconsEngine.Land(
-            lastCorridorCenterX.toDouble(), lastCorridorCenterZ.toDouble(), landReach(),
-            horizonFrom(), horizonFrom() + HORIZON_FADE_LENGTH, horizonPitchBoost(), fogMaxOpacity,
-        )
+        val land = landInAir()
         fun setHaze(inst: MaterialInstance, placed: Map3DSkylineBeaconsEngine.Placed) {
+            // Decision 2371: the material works it out itself, from the land's own edge and horizon.
+            if (airMaterial != null) return applyHorizonAndClay(inst)
             val haze = Map3DSkylineBeaconsEngine.haze(placed, land, eye.x, eye.y, eye.z, skylineVisibility)
             val edge = Map3DSkylineBeaconsEngine.edge(haze, placed.x, placed.z)
             inst.setParameter("horizonFade", land.horizonFrom, land.horizonTo, 0f, 0f)
@@ -1846,6 +1892,119 @@ private class FilamentTaipeiController(
             landmark.isDrawn = drawn
             if (drawn) scene.addEntity(landmark.entity) else scene.remove(landmark.entity)
         }
+    }
+
+    /** What fades the land this frame. */
+    private fun landInAir() = Map3DSkylineBeaconsEngine.Land(
+        lastCorridorCenterX.toDouble(), lastCorridorCenterZ.toDouble(), landReach(),
+        horizonFrom(), horizonFrom() + HORIZON_FADE_LENGTH, horizonPitchBoost(), fogMaxOpacity,
+    )
+
+    // Decision 2371: the mountains round the map.
+
+    val drawsMountains: Boolean get() = airMaterial != null
+
+    /** [land]'s from now on, `null` for none; the last map's go at once. */
+    fun showMountains(land: Map3DHorizonLand?) {
+        if (destroyed) return
+        mountainKeeper.show(land)
+        dropMountains()
+    }
+
+    /** Memory is short: they go now, and are worked out again for the next frame that sees them. */
+    private fun letGoOfMountains() {
+        mountainKeeper.letGo()
+        dropMountains()
+    }
+
+    /** The mountains of this frame, in its light [l] and [fog], the colour the sky shows at the horizon. */
+    private fun showMountains(l: FloatArray, fog: Map3DHorizonTriple, daylight: Float) {
+        val land = mountainKeeper.land ?: return
+        val eye = eyeSeen ?: return
+        mountainsMade?.let { made ->
+            mountainsMade = null
+            if (mountainKeeper.finished(made)) fillMountains(made)
+        }
+        val view = Map3DHorizonView.of(
+            eye, lensDegrees.toDouble(), aspect(), currentShiftX.toDouble(), currentShiftY.toDouble(),
+            lastCorridorCenterX.toDouble(), lastCorridorCenterZ.toDouble(),
+        )
+        val isSeen = corridorEntity != 0 && view.showsMountains
+        if (isSeen) {
+            val job = mountainKeeper.job(view, System.nanoTime() / 1e9) {
+                val placed = (if (taipeiDecorVisible) bundledSkyline else emptyList()) + regionalSkyline
+                Map3DHorizonLook.of(l, fog, nightStreets.fogFar(daylight), land.region, placed.map { it.placed }, landInAir(), eye)
+            }
+            if (job != null) {
+                val work = mountainWork ?: Executors.newSingleThreadExecutor { Thread(it, "mountains").apply { isDaemon = true } }.also { mountainWork = it }
+                work.execute {
+                    try {
+                        mountainsMade = job.run()
+                    } catch (e: Exception) {
+                        // Not tried again until another map is shown or memory ran short.
+                        Log.w(TAG, "The mountains could not be worked out", e)
+                    }
+                }
+            }
+        }
+        val shown = mountains ?: return
+        val drawn = isSeen && mountainsReady
+        if (drawn) applyHorizonAndClay(shown.material)
+        if (drawn == shown.isDrawn) return
+        shown.isDrawn = drawn
+        if (drawn) scene.addEntity(shown.entity) else scene.remove(shown.entity)
+    }
+
+    private fun fillMountains(made: Map3DHorizonKeeper.Made) {
+        val rings = made.rings
+        val vertices = made.vertices
+        mountainsReady = rings != null && vertices != null
+        if (rings == null || vertices == null) return
+        val shown = mountains ?: makeMountains().also { mountains = it } ?: return
+        shown.vertices.setBufferAt(engine, 0, vertices)
+        val tm = engine.transformManager
+        tm.setTransform(
+            tm.getInstance(shown.entity),
+            floatArrayOf(1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, rings.eyeX.toFloat(), 0f, rings.eyeZ.toFloat(), 1f),
+        )
+    }
+
+    private fun makeMountains(): Mountains? {
+        val air = airMaterial ?: return null
+        val indices = Map3DHorizonMesh.indices()
+        val count = Map3DHorizonRingsEngine.TRIANGLE_COUNT * 3
+        val made = Mountains(
+            EntityManager.get().create(),
+            buildVertexBuffer(Map3DHorizonRingsEngine.VERTEX_COUNT),
+            IndexBuffer.Builder().indexCount(count).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine).apply { setBuffer(engine, indices) },
+            initMaterialInstance(rough = 1f, metal = 0f, refl = 0f, of = air),
+        )
+        val far = Map3DHorizonRingsEngine.FAR_PLANE.toFloat()
+        RenderableManager.Builder(1)
+            .boundingBox(Box(0f, 0f, 0f, far, far, far))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, made.vertices, made.indices, 0, count)
+            .material(0, made.material)
+            .castShadows(false)
+            .receiveShadows(false)
+            // All round the eye, so always partly in view.
+            .culling(false)
+            .fog(false)
+            // After all that may stand before them, so what is hidden of them is never shaded.
+            .priority(7)
+            .build(engine, made.entity)
+        engine.transformManager.create(made.entity)
+        return made
+    }
+
+    /** The entity before what it draws with. */
+    private fun dropMountains() {
+        mountainsReady = false
+        val shown = mountains ?: return
+        mountains = null
+        destroyEntityIfAlive(shown.entity)
+        engine.destroyMaterialInstance(shown.material)
+        engine.destroyVertexBuffer(shown.vertices)
+        engine.destroyIndexBuffer(shown.indices)
     }
 
     fun clearRegionalLandmarks() {
@@ -1881,6 +2040,12 @@ private class FilamentTaipeiController(
         val reach = landReach()
         inst.setParameter("edgeFade", lastCorridorCenterX, lastCorridorCenterZ, reach, skyShown)
         inst.setParameter("clayMode", clayMode)
+        setOwnAir(inst, skylineVisibility, skyShown, fogMaxOpacity, clayMode)
+    }
+
+    /** Decision 2371: the shader's `ownAir`, on a package that has it. */
+    private fun setOwnAir(inst: MaterialInstance, visibility: Float, sky: Float, mostFog: Float, clay: Float) {
+        if (landReadsAir || inst.material === airMaterial) inst.setParameter("ownAir", visibility, sky, mostFog, clay)
     }
 
     private fun horizonFrom(): Float = max(
@@ -1995,8 +2160,8 @@ private class FilamentTaipeiController(
         .normalized(VertexBuffer.VertexAttribute.CUSTOM0)
         .build(engine)
 
-    private fun initMaterialInstance(rough: Float, metal: Float, refl: Float): MaterialInstance =
-        material.createInstance().apply {
+    private fun initMaterialInstance(rough: Float, metal: Float, refl: Float, of: Material = material): MaterialInstance =
+        of.createInstance().apply {
             setParameter("roughness", rough)
             setParameter("metallic", metal)
             setParameter("reflectance", refl)
@@ -2012,6 +2177,7 @@ private class FilamentTaipeiController(
             setParameter("edgeFade", 0f, 0f, 0f, 1f)
             setParameter("clayMode", 0f)
             setParameter("trackSpeed", 0f, 0f, 0f, 0f)
+            setOwnAir(this, 1f, 1f, Map3DShaderContract.FOG_MAX_OPACITY_DAY, 0f)
         }
 
     private fun uploadPackedMesh(mesh: PackedMesh3D): GpuMesh {
@@ -2649,10 +2815,13 @@ private class FilamentTaipeiController(
     /** Decision 1970: gives the camera [lensDegrees] and its view's near plane, only when either changed. */
     private fun applyLens() {
         val near = if (railLevelEye != null) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
-        if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear) return
+        // Decision 2371: out to the mountains while they are drawn. The sun's shadows end at their own distance.
+        val far = if (mountains?.isDrawn == true) Map3DHorizonRingsEngine.FAR_PLANE else Map3DShaderContract.CAMERA_FAR
+        if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear && far == appliedFar) return
         appliedLens = lensDegrees
         appliedNear = near
-        camera.setProjection(lensDegrees.toDouble(), aspect(), near, Map3DShaderContract.CAMERA_FAR, Camera.Fov.VERTICAL)
+        appliedFar = far
+        camera.setProjection(lensDegrees.toDouble(), aspect(), near, far, Camera.Fov.VERTICAL)
     }
 
     /** Decision 1970: sees the followed train's way from low over its rails, or goes back to the camera behind it. */
@@ -3670,6 +3839,7 @@ private class FilamentTaipeiController(
             inst.setParameter("colourGrade", gradeR, gradeG, gradeB, roads.hue)
             applyHorizonAndClay(inst)
         }
+        skylineVisibility = nightStreets.visibility(daylight)
         updateParams(matCity)
         forEachSkylineMaterial(::updateParams)
         updateParams(matRoad)
@@ -3678,8 +3848,16 @@ private class FilamentTaipeiController(
         matRoad.setParameter("roughness", roads.roughness)
         matRoad.setParameter("reflectance", roads.reflectance)
         updateParams(matTrain)
-        skylineVisibility = nightStreets.visibility(daylight)
         showSkyline()
+        showMountains(
+            l,
+            Map3DHorizonTriple(
+                (skyHorizonR * fogGradeR).coerceIn(0f, 1f).toDouble(),
+                (skyHorizonG * fogGradeG).coerceIn(0f, 1f).toDouble(),
+                (skyHorizonB * fogGradeB).coerceIn(0f, 1f).toDouble(),
+            ),
+            daylight,
+        )
     }
 
     /**
@@ -3873,11 +4051,14 @@ private class FilamentTaipeiController(
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
         destroyRegionalLandmarks()
+        mountainWork?.shutdownNow()
+        dropMountains()
         screenDoors.clear()
         engine.destroyMaterialInstance(matCity)
         engine.destroyMaterialInstance(matRoad)
         engine.destroyMaterialInstance(matTrain)
         engine.destroyMaterial(material)
+        airMaterial?.let(engine::destroyMaterial)
         engine.destroySkybox(skybox)
         skyboxTexture?.let { engine.destroyTexture(it) }
         skyboxTexture = null
@@ -3978,7 +4159,8 @@ private class FilamentTaipeiController(
 
 /**
  * Decision 1702: what [FilamentTaipeiController] and
- * `Android/materials/map3d_vertex.mat` (built into `map3d_vertex.filamat`)
+ * `Android/materials/map3d_vertex.mat` (built into `map3d_vertex.filamat`
+ * and, for decision 2371's own air, `map3d_vertex_air.filamat`)
  * agree on. `FilamentShaderContractTest` reads the material's source and
  * checks these against it.
  */
@@ -4041,7 +4223,7 @@ internal object Map3DShaderContract {
     val PARAMETERS = listOf(
         "roughness", "metallic", "reflectance", "time", "lights", "mirrorStrength",
         "skyHorizon", "skyZenith", "sunDir", "sunTint", "colourGrade", "horizonFade", "edgeFade", "clayMode",
-        "trackSpeed",
+        "trackSpeed", "ownAir",
     )
 }
 

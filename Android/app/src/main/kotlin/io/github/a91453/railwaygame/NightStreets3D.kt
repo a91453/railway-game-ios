@@ -78,7 +78,10 @@ internal class NightStreets3D {
 
     /** Decision 2357: how far one sees in the day's weather ([Map3DSkylineBeaconsEngine.visibility]), with [daylight] of the day. */
     fun visibility(daylight: Float): Float =
-        Map3DSkylineBeaconsEngine.visibility(Map3DSkylineBeaconsEngine.fogFar(weatherShare, isUnderSnow, daylight))
+        Map3DSkylineBeaconsEngine.visibility(fogFar(daylight))
+
+    /** Decision 2371: where the fog ends in it, as a share of a clear day's ([Map3DSkylineBeaconsEngine.fogFar]). */
+    fun fogFar(daylight: Float): Float = Map3DSkylineBeaconsEngine.fogFar(weatherShare, isUnderSnow, daylight)
 
     /** The roads' parameters with the city's lights [lights] of the way on, [nightFall] as the shader has it. */
     fun roads(lights: Float, warmGlow: Float, nightFall: Float): Roads {
