@@ -1383,6 +1383,7 @@ Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
+Wenxin Zhongqing and Fengle Park on the Taichung Metro have their own 3D models, and the Lin Family Garden, the Anping Tree House, the Pingtung Academy and the Taoyuan Martyrs' Shrine now stand on the map.	台中MRTの文心中清駅と豊楽公園駅が専用の3Dモデルになりました。地図には林本源園邸、安平樹屋、屏東書院、桃園忠烈祠も加わりました。
 West	西
 West Depot	西車両基地
 Westernmost station	最西端の駅
