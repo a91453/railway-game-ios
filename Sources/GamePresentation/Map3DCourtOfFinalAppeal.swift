@@ -7,7 +7,7 @@
 // `game-art-previews/docs/art/hk-landmarks-peninsula-cfa-2026-12/revision-2`, #865;
 // lessons in `docs/studio/lessons/hk-landmarks-peninsula-cfa.md`), turned 15.7°
 // clockwise to match OSM way 42293414 and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn -15.7` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn -15.7` (M3MP).
 
 import Map3DMeshData
 
@@ -32,11 +32,7 @@ enum Map3DCourtOfFinalAppeal {
         latitude: 22.2809105, longitude: 114.1603630,
         palette: palette,
         glass: [5], floodlit: [0], glowing: [4],
-        encoded: encoded,
+        source: .packed(Map3DCourtOfFinalAppealMesh.self),
         // 38.00 m by 70.00 m turned 15.7° clockwise, 40.00 m to the Tudor crown.
         size: (54.37, 77.35, 40.00))
-}
-
-extension Map3DCourtOfFinalAppeal {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCourtOfFinalAppealMesh.encoded }
 }

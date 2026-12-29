@@ -4,8 +4,8 @@
 // earthquake of 2016. The local studio's models, measured on seven
 // photographs, OpenStreetMap's outlines and the Geospatial Information
 // Authority of Japan's heights; they take the place of decision 1018's.
-// Written by `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``;
-// decision 2118 has the commands). The long wall is ``Map3DKumamotoNagabei``.
+// Written by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
+// (decision 2118 has the commands). The long wall is ``Map3DKumamotoNagabei``.
 //
 // The studio measured each part from its own origin; registered at the
 // middle of its footprint, each stands where it does there.
@@ -39,7 +39,7 @@ enum Map3DKumamotoCastleKeep {
         sink: 6.10,
         palette: palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DKumamotoCastleKeepMesh.self),
         size: (37.24, 64.56, 45.20))
 }
 
@@ -56,14 +56,6 @@ enum Map3DKumamotoCastleUto {
         sink: 6.33,
         palette: Map3DKumamotoCastleKeep.palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DKumamotoCastleUtoMesh.self),
         size: (23.89, 52.49, 32.36))
-}
-
-extension Map3DKumamotoCastleKeep {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCastleKeepMesh.encoded }
-}
-
-extension Map3DKumamotoCastleUto {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoCastleUtoMesh.encoded }
 }

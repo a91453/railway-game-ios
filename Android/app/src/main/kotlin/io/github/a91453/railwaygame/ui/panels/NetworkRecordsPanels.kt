@@ -26,7 +26,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,6 +58,7 @@ import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.NetworkRecords
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
+import io.github.a91453.railwaygame.PostcardMapStyle
 import io.github.a91453.railwaygame.PostcardPicture
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
@@ -84,6 +84,9 @@ class NetworkRecordsProps(
     /** The card the player chose, light or dark; `null` for the app's own. */
     val cardDark: Boolean? = null,
     val onCardDarkChange: (Boolean) -> Unit = {},
+    /** Decision 2413: the route map, or the lines where they run. */
+    val mapStyle: PostcardMapStyle = PostcardMapStyle.STANDARD,
+    val onMapStyleChange: (PostcardMapStyle) -> Unit = {},
     /** While the player writes, the keyboard's letters are not the map's shortcuts. */
     val onWritingChange: (Boolean) -> Unit = {},
     val onOpenRecords: () -> Unit = {},
@@ -122,15 +125,13 @@ internal fun NetworkPostcardPanelLeaf(props: NetworkRecordsProps) {
     val mapName = region?.regionId?.let { stringResource(regionNameRes(it)) }.orEmpty()
     val gameName = stringResource(R.string.app_name)
     val creditLanguage = rememberCreditLanguage()
-    val model = remember(records, props.companyName, language, mapName, gameName, creditLanguage) {
-        // The stations, the track and their names are the real ones: the credit the network overview owes.
-        val credit = if (region == null) "" else DataSourceCreditsCatalog.map3DCorner(region.regionId, creditLanguage)
-        buildNetworkPostcardModel(records.postcardInput(props.companyName, mapName, gameName, credit), language)
-    }
-    // Decision 2353: kept by the records, so coming back from them does not work it out again.
-    val poster by produceState(initialValue = records.posterOrNull, records) {
-        value = records.posterOrNull
-        if (value == null) value = withContext(Dispatchers.Default) { records.workOutPoster() }
+    val poster = rememberPostcardMap(records, props.mapStyle)
+    val model = remember(records, props.companyName, language, mapName, gameName, creditLanguage, props.mapStyle) {
+        // The stations, the track and their names are the real ones: the credit the network overview owes,
+        // with its water's too where the sea is drawn.
+        val hasSea = props.mapStyle == PostcardMapStyle.GEOGRAPHIC
+        val credit = if (region == null) "" else DataSourceCreditsCatalog.networkOverviewCorner(region.regionId, creditLanguage, hasBaseMap = hasSea)
+        buildNetworkPostcardModel(records.postcardInput(props.companyName, mapName, gameName, credit), language, props.mapStyle)
     }
     val dark = props.cardDark ?: AlongTheme.colors.isDark
     val context = LocalContext.current
@@ -165,6 +166,7 @@ internal fun NetworkPostcardPanelLeaf(props: NetworkRecordsProps) {
             poster = poster,
         ) {
             CompanyNameField(props.companyName, props.onCompanyNameChange, props.onWritingChange)
+            PostcardModeToggle(props.mapStyle, language, props.onMapStyleChange)
             PostcardLook(dark, props.onCardDarkChange)
             if (hasFailed) {
                 Text(

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-kaohsiung-sanfong-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-kaohsiung-sanfong-temple" : {
+      "hash" : "a8cde63a48796a2f",
+      "triangles" : 5482
+    },
+    "tw-landmark-kaohsiung-sanfong-temple-far" : {
+      "hash" : "cf8a78893b4e1363",
+      "triangles" : 2350
+    }
+  }
+}

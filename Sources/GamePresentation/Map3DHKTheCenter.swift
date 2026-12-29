@@ -24,7 +24,7 @@ enum Map3DHKTheCenter {
         palette: [Map3DPalette.paneSky, Map3DPalette.tankSteel, Map3DPalette.bridge, Map3DPalette.slateRoofTile, Map3DPalette.rail,
                   Map3DPalette.ground, Map3DPalette.tunnelLining, Map3DPalette.limestoneWarm, Map3DPalette.steel],
         glass: [0],
-        encoded: encoded,
+        source: .packed(Map3DHKTheCenterMesh.self),
         // The eight buildings that share its block, half a metre to 3 m from
         // its podium.
         keeps: [(0.2, 52.9), (-23.5, 47.6), (13.6, 40.0), (39.3, 32.9), (53.2, -0.9), (43.3, 12.1), (55.4, -27.9), (48.8, -37.7)],
@@ -36,8 +36,4 @@ enum Map3DHKTheCenter {
                (7.96, -37.75), (-2.98, -30.58), (-16.02, -33.25), (-18.49, -20.40), (-23.94, -26.43), (-36.25, -17.68),
                (-39.30, -13.83), (-42.57, -3.37)],
         size: (103.45, 89.20, 348.00))
-}
-
-extension Map3DHKTheCenter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKTheCenterMesh.encoded }
 }

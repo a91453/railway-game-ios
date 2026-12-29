@@ -1,0 +1,2 @@
+en: Following a train from outside, the camera now stays above hills and water, and under the road on the Kansai Airport bridge. On curves, the view from the cab and the windows tilts gently.
+zh: 從車外跟著列車看時，鏡頭不會再穿進山坡和水面，過關西機場連絡橋會走在公路下方。過彎時，駕駛室和車窗的視野會微微傾斜。

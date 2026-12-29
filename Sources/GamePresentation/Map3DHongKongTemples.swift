@@ -3,7 +3,7 @@
 // Nunnery (志蓮淨苑) and Che Kung Temple (車公廟) at Tai Wai. Modelled by
 // the local studio from photographs with their fronts to the south, and
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn`
-// (``encoded``), each turned to face the way OpenStreetMap's outlines
+// (M3MP), each turned to face the way OpenStreetMap's outlines
 // show its entrance. Each model's middle is set from its main hall's
 // OpenStreetMap outline and where that hall stands in the model. Decision
 // 2243: Wong Tai Sin Temple and its arch from newer models of their own,
@@ -63,7 +63,7 @@ enum Map3DWongTaiSin {
             Map3DPalette.crown, Map3DPalette.embankment, Map3DPalette.trunk, Map3DPalette.arcade,
         ],
         floodlit: [0, 3],
-        encoded: encoded,
+        source: .packed(Map3DWongTaiSinMesh.self),
         // The thin canopy along the arcade south-west of it: a crescent,
         // whose roof's edge the map draws as a square frame, through the
         // forecourt.
@@ -108,7 +108,7 @@ enum Map3DWongTaiSinGate {
             Map3DPalette.bridge, Map3DPalette.arcade,
         ],
         floodlit: [0, 3],
-        encoded: encoded,
+        source: .packed(Map3DWongTaiSinGateMesh.self),
         size: (13.35, 4.91, 12.26),
         clearsProps: true)
 }
@@ -153,7 +153,7 @@ enum Map3DChiLinNunnery {
         // Decision 2242: the halls' walls, columns and brackets, and the gold
         // of the garden's pavilion.
         floodlit: [5, 6, 7, 9],
-        encoded: encoded,
+        source: .packed(Map3DChiLinNunneryMesh.self),
         // The home beside its eastern wall, the house behind it and the
         // kiosk by the garden's gate are not of it.
         keeps: [(east: 79.3, north: 79.2), (east: 27.0, north: 109.1), (east: -39.0, north: -25.1)],
@@ -210,7 +210,7 @@ enum Map3DCheKungTemple {
         // ones, the stone generals, and the gold of the ridge. Its roofs stay
         // dark, so that their outline shows.
         floodlit: [0, 6, 10, 11],
-        encoded: encoded,
+        source: .packed(Map3DCheKungTempleMesh.self),
         // Turned with its walls: the square round it on the map would reach
         // the Tuen Ma Line's viaduct.
         body: [(-48.63, 2.93), (-8.19, -50.99), (52.29, -5.63), (11.85, 48.29)],
@@ -253,22 +253,6 @@ enum Map3DCheKungTemple {
     private static func level(_ height: Float, _ ring: [(x: Float, y: Float)], _ surface: Map3DLandmarkTerrace.Surface? = nil) -> Map3DLandmarkTerrace {
         Map3DLandmarkTerrace(ring.map { ($0.x, $0.y, height) }, surface: surface)
     }
-}
-
-extension Map3DCheKungTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCheKungTempleMesh.encoded }
-}
-
-extension Map3DChiLinNunnery {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChiLinNunneryMesh.encoded }
-}
-
-extension Map3DWongTaiSin {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWongTaiSinMesh.encoded }
-}
-
-extension Map3DWongTaiSinGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWongTaiSinGateMesh.encoded }
 }
 
 extension Map3DWongTaiSin {

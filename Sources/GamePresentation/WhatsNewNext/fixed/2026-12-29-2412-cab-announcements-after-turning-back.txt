@@ -1,0 +1,2 @@
+en: Cab announcements now keep playing after your train turns back and starts another trip.
+zh: 跟車時，列車折返再出發後，車內廣播會繼續照常播報。

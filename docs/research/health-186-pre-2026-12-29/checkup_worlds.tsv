@@ -1,0 +1,140 @@
+689	TimetableCheckupFullTests/testTaiwanBranchLines	tra:宜蘭線 simple
+567	TimetableCheckupFullTests/testTaiwanMetroLines	thsr_sched:THSR realistic
+526	TimetableCheckupFullTests/testTaiwanBranchLines	tra:屏東線 simple
+426	TimetableCheckupFullTests/testTaiwanMetroLines	tymc:A simple
+294	TimetableCheckupFullTests/testTaiwanBranchLines	tra:北迴線 simple
+266	TimetableCheckupFullTests/testTaiwanBranchLines	tra:臺東線 simple
+263	TimetableCheckupFullTests/testTaiwanBranchLines	tra:屏東線 realistic
+251	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:BR simple
+244	TimetableCheckupAllBoughtTests/testKansaiLines	kansai jrwest:R+jrwest:S+jrwest:HRK realistic
+231	TimetableCheckupAllBoughtTests/testKansaiLines	kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic
+201	TimetableCheckupAllBoughtTests/testSanyoShinkansen	fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic
+199	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:K+fksubway:H+fksubway:N simple
+197	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:N+fksubway:K+fksubway:H simple
+197	TimetableCheckupFullTests/testTaiwanBranchLines	tra:宜蘭線 realistic
+182	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:K+fksubway:H+fksubway:N realistic
+181	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:N+fksubway:K+fksubway:H realistic
+179	TimetableCheckupAllBoughtTests/testKansaiLines	kansai hanshin:HS+hanshin:HSN+kintetsu:A simple
+160	TimetableCheckupFullTests/testTaiwanMetroLines	tymc:A realistic
+156	TimetableCheckupAllBoughtTests/testKansaiLines	kansai hanshin:HS+hanshin:HSN+kintetsu:A realistic
+155	TimetableCheckupAllBoughtTests/testKansaiLines	kansai jrwest:R+jrwest:S simple
+134	TimetableCheckupFullTests/testTaiwanBranchLines	tra:臺東線 realistic
+134	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:BR realistic
+133	TimetableCheckupFullTests/testTaiwanBranchLines	tra:北迴線 realistic
+121	TimetableCheckupFullTests/testHongKongLines	hk DRL+TCL+AEL simple
+121	TimetableCheckupFullTests/testHongKongLines	hk TCL+AEL+DRL simple
+111	TimetableCheckupFullTests/testHongKongLines	hk TCL+AEL+DRL realistic
+110	TimetableCheckupAllBoughtTests/testKansaiLines	kansai keihan:KH+keihan:KHN simple
+109	TimetableCheckupFullTests/testHongKongLines	hk TCL+AEL simple
+108	TimetableCheckupFullTests/testHongKongLines	hk DRL+TCL+AEL realistic
+103	TimetableCheckupAllBoughtTests/testFukuokaShinkansen	fukuoka kyushushinkansen:KS simple
+101	TimetableCheckupFullTests/testHongKongLines	hk TCL+AEL realistic
+93	TimetableCheckupAllBoughtTests/testKansaiLines	kansai nankai:NK+nankai:NKA simple
+91	TimetableCheckupAllBoughtTests/testKansaiLines	kansai keihan:KH+keihan:KHN realistic
+79	TimetableCheckupAllBoughtTests/testKansaiLines	kansai jrwest:A simple
+78	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:K+fksubway:H simple
+72	TimetableCheckupAllBoughtTests/testFukuokaShinkansen	fukuoka kyushushinkansen:KS realistic
+69	TimetableCheckupAllBoughtTests/testKansaiLines	kansai nankai:NK+nankai:NKA realistic
+68	TimetableCheckupAllBoughtTests/testKansaiLines	kansai jrwest:A realistic
+68	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:KR simple
+67	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:K+fksubway:H realistic
+66	TimetableCheckupAllBoughtTests/testKagoshimaTram	fukuoka kagoshimatram:1+2 realistic
+58	TimetableCheckupFullTests/testTaiwanMetroLines	hanshin:HS simple
+58	TimetableCheckupAllBoughtTests/testKansaiLines	kansai hankyu:HK realistic
+57	TimetableCheckupFullTests/testHongKongLines	hk TCL+AEL apart realistic
+57	TimetableCheckupAllBoughtTests/testKansaiLines	kansai hankyu:HK simple
+55	TimetableCheckupFullTests/testHongKongLines	hk TCL simple
+52	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:KR realistic
+45	TimetableCheckupFullTests/testTaiwanMetroLines	jrwest:O simple
+44	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:N realistic
+43	TimetableCheckupAllBoughtTests/testNippoLine	fukuoka jrkyushu:NP+NS realistic
+43	TimetableCheckupAllBoughtTests/testKumamotoTram	fukuoka kumamotocity:A+B simple
+42	TimetableCheckupAllBoughtTests/testKagoshimaTram	fukuoka kagoshimatram:1+2 simple
+42	TimetableCheckupAllBoughtTests/testKumamotoTram	fukuoka kumamotocity:A+B realistic
+42	TimetableCheckupAllBoughtTests/testFukuokaLines	fukuoka fksubway:N simple
+40	TimetableCheckupAllBoughtTests/testNippoLine	fukuoka jrkyushu:NP+NS simple
+40	TimetableCheckupFullTests/testTaiwanMetroLines	jrwest:O realistic
+40	TimetableCheckupFullTests/testTaiwanMetroLines	osakametro:M simple
+36	TimetableCheckupFullTests/testTaiwanMetroLines	hanshin:HS realistic
+31	TimetableCheckupFullTests/testTaiwanBranchLines	tra:南迴線 simple
+30	TimetableCheckupFullTests/testTaiwanBranchLines	tra:南迴線 realistic
+30	TimetableCheckupFullTests/testTaiwanMetroLines	osakametro:M realistic
+24	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:C simple
+24	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:Y simple
+23	TimetableCheckupFullTests/testHongKongLines	hk TCL realistic
+23	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:Y realistic
+22	TimetableCheckupFullTests/testTaiwanMetroLines	tmrt:TG simple
+22	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:C realistic
+17	TimetableCheckupFullTests/testHongKongLines	hk SIL simple
+17	TimetableCheckupAllBoughtTests/testNagasakiTram	fukuoka nagasakitram:1+3 simple
+15	TimetableCheckupFullTests/testHongKongLines	hk AEL simple
+15	TimetableCheckupFullTests/testTaiwanMetroLines	sanying:LB simple
+15	TimetableCheckupAllBoughtTests/testNagasakiTram	fukuoka nagasakitram:1+3 realistic
+14	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan ntdlrt:V+ntdlrt:VB simple
+13	TimetableCheckupFullTests/testHongKongLines	hk AEL realistic
+13	TimetableCheckupFullTests/testTaiwanMetroLines	sanyoshinkansen:SYK realistic
+13	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:KO realistic
+13	TimetableCheckupFullTests/testTaiwanMetroLines	krtc:KO simple
+12	TimetableCheckupFullTests/testTaiwanMetroLines	tmrt:TG realistic
+12	TimetableCheckupFullTests/testHongKongLines	hk SIL realistic
+12	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan ntdlrt:VB+ntdlrt:V simple
+11	TimetableCheckupFullTests/testTaiwanMetroLines	sanying:LB realistic
+10	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan ntdlrt:V+ntdlrt:VB realistic
+9	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan ntdlrt:VB+ntdlrt:V realistic
+7	TimetableCheckupFullTests/testTaiwanMetroLines	ntdlrt:V simple
+5	TimetableCheckupFullTests/testTaiwanMetroLines	ntalrt:K simple
+5	TimetableCheckupFullTests/testHongKongLines	hk EAL_LMC simple
+5	TimetableCheckupFullTests/testHongKongLines	hk EAL_LMC realistic
+5	TimetableCheckupAllBoughtTests/testRelayKamome	fukuoka jrkyushu:RK simple
+5	TimetableCheckupFullTests/testTaiwanMetroLines	hanshin:HSN simple
+4	TimetableCheckupAllBoughtTests/testRelayKamome	fukuoka jrkyushu:RK realistic
+4	TimetableCheckupFullTests/testTaiwanMetroLines	hanshin:HSN realistic
+4	TimetableCheckupFullTests/testTaiwanMetroLines	ntdlrt:V realistic
+4	TimetableCheckupAllBoughtTests/testHohiLine	fukuoka jrkyushu:HH realistic
+3	TimetableCheckupFullTests/testTaiwanMetroLines	ntalrt:K realistic
+3	TimetableCheckupFullTests/testTaiwanMetroLines	nankai:NKA simple
+2	TimetableCheckupFullTests/testTaiwanMetroLines	nankai:NKA realistic
+2	TimetableCheckupFullTests/testHongKongLines	hk TKL_LHP realistic
+2	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:KJA+vr:MUL realistic
+2	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:MUL+vr:KJA realistic
+2	TimetableCheckupFullTests/testHongKongLines	hk TKL_LHP simple
+2	TimetableCheckupFullTests/testTaiwanMetroLines	ntdlrt:VB simple
+2	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:KJA+vr:MUL simple
+2	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:MUL+vr:KJA simple
+2	TimetableCheckupFullTests/testHongKongLines	hk DRL simple
+2	TimetableCheckupFullTests/testTaiwanMetroLines	jrwest:S simple
+2	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan tra:LIUJIA+tra:NEIWAN simple
+2	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan tra:LIUJIA+tra:NEIWAN realistic
+2	TimetableCheckupFullTests/testRovaniemiLines	rovaniemi
+2	TimetableCheckupFullTests/testHongKongLines	hk DRL realistic
+2	TimetableCheckupAllBoughtTests/testNishiKyushuShinkansen	fukuoka kyushushinkansen:NK realistic
+2	TimetableCheckupFullTests/testTaiwanMetroLines	afr:AFR_ALISHAN simple
+2	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan tra:NEIWAN+tra:LIUJIA simple
+2	TimetableCheckupAllBoughtTests/testTaiwanLinesSharingAStation	taiwan tra:NEIWAN+tra:LIUJIA realistic
+2	TimetableCheckupAllBoughtTests/testHohiLine	fukuoka jrkyushu:HH simple
+2	TimetableCheckupAllBoughtTests/testNishiKyushuShinkansen	fukuoka kyushushinkansen:NK simple
+2	TimetableCheckupFullTests/testTaiwanMetroLines	ntdlrt:VB realistic
+2	TimetableCheckupFullTests/testTaiwanMetroLines	afr:AFR_ALISHAN realistic
+2	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:R_XBT realistic
+1	TimetableCheckupFullTests/testTaiwanMetroLines	jrwest:S realistic
+1	TimetableCheckupFullTests/testTaiwanMetroLines	keihan:KHN simple
+1	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:R_XBT simple
+1	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:MUL simple
+1	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:KJA realistic
+1	TimetableCheckupFullTests/testTaiwanMetroLines	keihan:KHN realistic
+1	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:MUL realistic
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:SHALUN simple
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:SHALUN realistic
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:LIUJIA simple
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:LIUJIA realistic
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:NEIWAN realistic
+1	TimetableCheckupAllBoughtTests/testRovaniemiEachLineAndBoth	rovaniemi vr:KJA simple
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:JIJI realistic
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:NEIWAN simple
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:PINGXI realistic
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:JIJI simple
+1	TimetableCheckupFullTests/testTaiwanBranchLines	tra:PINGXI simple
+0	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:G_XBT simple
+0	TimetableCheckupFullTests/testTaiwanMetroLines	trtc:G_XBT realistic
+0	TimetableCheckupFullTests/testTaiwanBranchLines	tra:SHENAO simple
+0	TimetableCheckupFullTests/testTaiwanBranchLines	tra:SHENAO realistic

@@ -213,6 +213,102 @@ final class Map3DNewYearFireworksTests: XCTestCase {
         }
     }
 
+    // MARK: - Midnight (decision 2419)
+
+    /// 23:59:45 as any evening, 23:59:55 an empty sky, 00:00:15 the finale,
+    /// 00:01:30 as any evening again, at every place.
+    func testAHushBeforeMidnightThenTheFinaleThenAsBefore() throws {
+        let midnight = date(1, 1, 0)
+        func stars(_ name: String, from: Double, until: Double) throws -> [Int] {
+            try stride(from: from, to: until, by: 0.25).map { try self.stars(name, at: midnight.addingTimeInterval($0)).count }
+        }
+        for site in Fireworks.sites {
+            XCTAssertGreaterThan(try stars(site.name, from: -40, until: -10).max() ?? 0, 50, site.name)
+            XCTAssertEqual(try stars(site.name, from: -10, until: 0).max(), 0, "\(site.name): the hush")
+            let finale = try stars(site.name, from: 0, until: 60), after = try stars(site.name, from: 60, until: 120)
+            XCTAssertGreaterThan(try stars(site.name, from: 14, until: 16).min() ?? 0, 0, site.name)
+            XCTAssertGreaterThan(finale.reduce(0, +), after.reduce(0, +) * 2, "\(site.name): denser")
+            XCTAssertLessThanOrEqual(finale.max() ?? 0, 768, site.name)
+            // Its last flowers are out as it ends, and the evening's come back.
+            XCTAssertEqual(try stars(site.name, from: 59.75, until: 60).max(), 0, site.name)
+            XCTAssertGreaterThan(try stars(site.name, from: 80, until: 100).max() ?? 0, 50, site.name)
+        }
+        // From a minute and a half on, exactly what the evening's salvos are.
+        let place = Fireworks.Place(site: try site("kobe-port"), x: 0, z: 0), late = midnight.addingTimeInterval(90)
+        let salvo = Fireworks.salvo(of: place.site.salvo, .show, at: late.timeIntervalSinceReferenceDate)
+        let shells = Fireworks.shells(at: place.site, .show, number: salvo.number).filter { salvo.seconds >= $0.waits && salvo.seconds < $0.ends }
+        XCTAssertEqual(try self.stars("kobe-port", at: late).isEmpty, shells.isEmpty)
+    }
+
+    /// The seconds since the new year, by the clock of the calendar alone.
+    func testTheNewYearIsTheCalendarsOwnMidnight() throws {
+        XCTAssertEqual(Fireworks.sinceNewYear(date(12, 31, 23, 59, 55), calendar: taipei), -5)
+        XCTAssertEqual(Fireworks.sinceNewYear(date(1, 1, 0), calendar: taipei), 0)
+        XCTAssertEqual(try XCTUnwrap(Fireworks.sinceNewYear(date(1, 1, 0, 0, 15).addingTimeInterval(0.5), calendar: taipei)), 15.5, accuracy: 1e-5)
+        XCTAssertNil(Fireworks.sinceNewYear(date(1, 2, 0), calendar: taipei))
+        XCTAssertNil(Fireworks.sinceNewYear(date(12, 30, 23, 59, 59), calendar: taipei))
+        // An hour later in Tokyo's: the same moment is an hour into its year.
+        let tokyo = WinterEvent.calendar(in: TimeZone(identifier: "Asia/Tokyo")!)
+        XCTAssertEqual(Fireworks.sinceNewYear(date(1, 1, 0), calendar: tokyo), 3_600)
+        // The game's own New Year has no count: its night at noon in
+        // December is a show like any other.
+        let game = GameCalendar.day(year: 3, month: 12, day: 31) * GameTime.secondsPerDay + 86_395
+        XCTAssertGreaterThan(try most({ try stars("kobe-port", at: $0, game: game) }, from: date(12, 10, 12)), 50)
+    }
+
+    /// The finale's rounds: a great one high over the others four times,
+    /// the first at the stroke; every one up within the minute; Taipei
+    /// 101's own among its.
+    func testTheFinalesGreatOnesStandHighOverTheOthers() {
+        for site in Fireworks.sites {
+            let partners = Fireworks.sites.filter { $0.salvo == site.salvo }.map(\.name).sorted()
+            let place = partners.firstIndex(of: site.name)!
+            var shells: [Fireworks.Shell] = []
+            for second in 0..<60 {
+                for shell in Fireworks.finaleShells(at: site, place: place, of: partners.count, around: Double(second)) where !shells.contains(shell) { shells.append(shell) }
+            }
+            let crowns = shells.filter { $0.flower == .crown }, others = shells.filter { $0.flower != .crown && $0.flower != .towerCascade }
+            XCTAssertGreaterThanOrEqual(shells.count * partners.count, 80, site.name)
+            if partners.count == 1 {
+                XCTAssertEqual(crowns.count, 4, site.name)
+                XCTAssertEqual(crowns.map(\.waits).min(), 0, site.name)
+            }
+            for crown in crowns { XCTAssertGreaterThan(crown.height, (others.map(\.height).max() ?? 0) + 20, site.name) }
+            XCTAssertTrue(shells.allSatisfy { $0.waits >= 0 && $0.ends <= Fireworks.finale }, site.name)
+            XCTAssertEqual(shells.contains { $0.flower == .towerCascade }, site.isTower, site.name)
+        }
+    }
+
+    /// The finale's stars at every fifth of a second, wherever two or three
+    /// shows are within sight of one another: never cut short by the most
+    /// there may be, so none goes out as another opens; half on a light look.
+    func testTheFinaleKeepsToTheBudget() throws {
+        func places(_ names: [String]) throws -> [Fireworks.Place] {
+            let sites = try names.map(site), first = sites[0], metres = 111_320.0
+            return sites.map { site in
+                Fireworks.Place(site: site, x: Float((site.longitude - first.longitude) * metres * cos(first.latitude * .pi / 180)),
+                                z: Float((first.latitude - site.latitude) * metres))
+            }
+        }
+        let shows = [["victoria-harbour-west", "victoria-harbour-east", "lantau-pennys-bay"], ["osaka-tempozan", "osaka-sakurajima"],
+                     ["taipei-101", "dadaocheng"], ["dadaocheng", "taipei-101"], ["kaohsiung-harbour", "kaohsiung-dream-mall"],
+                     ["taichung-opera", "taichung-central-park"], ["sun-moon-lake-shuishe", "sun-moon-lake-ita-thao"]]
+        for names in shows {
+            let places = try places(names)
+            for away: Float in [800, 5_000, 8_000] {
+                for light in [false, true] {
+                    let most = most({ at in
+                        Fireworks.stars(at: at, still: false, night: 1, light: light, eye: Map3DPoint(0, 300, away), places: { places },
+                                        calendar: self.taipei) { _, _ in 0 }
+                    }, from: date(1, 1, 0))
+                    // Under it, not at it: a frame at the most was cut short.
+                    XCTAssertLessThan(most, Fireworks.mostStars(light: light), "\(names) from \(away) m, light \(light)")
+                    XCTAssertGreaterThan(most, light ? 90 : 180, "\(names) from \(away) m, light \(light)")
+                }
+            }
+        }
+    }
+
     // MARK: - How many
 
     func testNoneBeyondTheReach() throws {
@@ -220,15 +316,15 @@ final class Map3DNewYearFireworksTests: XCTestCase {
         func seen(_ away: Float, _ date: Date) throws -> Int {
             try most({ try stars("kobe-port", at: $0, eye: Map3DPoint(0, 270, away)) }, from: date, for: 120)
         }
-        XCTAssertGreaterThan(try seen(5_600, eve), 0)
-        XCTAssertEqual(try seen(6_001, eve), 0)
+        XCTAssertGreaterThan(try seen(11_600, eve), 0)
+        XCTAssertEqual(try seen(12_001, eve), 0)
         XCTAssertGreaterThan(try seen(4_100, quiet), 0)
         XCTAssertEqual(try seen(4_501, quiet), 0)
         // From straight above, too.
-        XCTAssertEqual(try most({ try stars("kobe-port", at: $0, eye: Map3DPoint(0, 7_000, 0)) }, from: eve), 0)
+        XCTAssertEqual(try most({ try stars("kobe-port", at: $0, eye: Map3DPoint(0, 13_000, 0)) }, from: eve), 0)
         // They fade in at the edge.
         let near = try XCTUnwrap(stride(from: 0.0, to: 12, by: 0.25).lazy.map { eve.addingTimeInterval($0) }.first { try !self.stars("kobe-port", at: $0).isEmpty })
-        let whole = try stars("kobe-port", at: near), edge = try stars("kobe-port", at: near, eye: Map3DPoint(0, 270, 5_850))
+        let whole = try stars("kobe-port", at: near), edge = try stars("kobe-port", at: near, eye: Map3DPoint(0, 270, 11_850))
         XCTAssertLessThan(try XCTUnwrap(edge.map(\.light).max()), try XCTUnwrap(whole.map(\.light).max()) * 0.6)
     }
 

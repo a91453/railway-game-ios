@@ -23,7 +23,7 @@ enum Map3DPoLinPaifang {
         ],
         // Decision 2242: the arch, and the altar's edges.
         floodlit: [1, 3, 5],
-        encoded: encoded,
+        source: .packed(Map3DPoLinPaifangMesh.self),
         body: [(-4.91, -28.58), (21.35, -15.53), (-0.14, 27.70), (-26.39, 14.65)],
         size: (42.50, 45.27, 16.15),
         terraces: terraces,
@@ -38,8 +38,4 @@ enum Map3DPoLinPaifang {
             (-3.31, -6.18), (1.90, -3.78),
         ].map { ($0.0, $0.1, 3.38) }),
     ]
-}
-
-extension Map3DPoLinPaifang {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPoLinPaifangMesh.encoded }
 }

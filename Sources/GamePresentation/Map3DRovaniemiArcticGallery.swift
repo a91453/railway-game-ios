@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Finland's Buildings 3D (2022, CC BY 4.0) and OpenStreetMap's outlines
 /// (ways 200188742, 200188743 and 1486452140, ODbL), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre
-/// --slope=-0.0119,-0.0278 --feet-deeper 0.8` (``encoded``). A registered
+/// --slope=-0.0119,-0.0278 --feet-deeper 0.8` (M3MP). A registered
 /// landmark (decision 895).
 enum Map3DRovaniemiArcticGallery {
     static let registration = Map3DLandmarkRegistration(
@@ -25,11 +25,7 @@ enum Map3DRovaniemiArcticGallery {
                   Map3DPalette.ballast, Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.paneSky,
                   Map3DPalette.bridge],
         glass: [7, 8],
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiArcticGalleryMesh.self),
         // 15 m over its forecourt; the rest is the slope and its feet.
         size: (138.67, 180.60, 21.62))
-}
-
-extension Map3DRovaniemiArcticGallery {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiArcticGalleryMesh.encoded }
 }

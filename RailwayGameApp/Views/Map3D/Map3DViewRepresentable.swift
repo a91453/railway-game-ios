@@ -186,7 +186,7 @@ struct Map3DView: UIViewRepresentable {
         context.coordinator.streamer.view = view
         view.onCamera = { [weak coordinator = context.coordinator] camera, time in
             // Decision 1923: first, so the frame and all below see it held.
-            let camera = coordinator?.heldOverGround(camera) ?? camera
+            let camera = coordinator?.heldOverGround(camera, at: time) ?? camera
             coordinator?.streamer.step(camera, at: time)
             coordinator?.updateCurrentPlace(camera: camera, at: time)
             coordinator?.updateCompassEdgeLabels(camera: camera, at: time)
@@ -428,11 +428,14 @@ struct Map3DView: UIViewRepresentable {
             transit.place(seenBy: camera)
         }
         view.streetLife = { camera, lights, budget in feed.streetLife(in: scene, camera: camera, lights: lights, budget: budget) }
-        view.busPose = { id in feed.busPose(id, in: scene) }
-        view.cabinPose = { id in feed.cabinPose(id, in: scene) }
-        view.ferryPose = { id in feed.ferryPose(id, in: scene) }
-        view.aircraftPose = { id in feed.aircraftPose(id, in: scene) }
-        view.realTrainPose = { id in feed.realTrainPose(id, in: scene) }
+        // Decision 2421: each frame's pose noted for ``Coordinator/heldOverGround(_:at:)``.
+        let coordinator = context.coordinator
+        view.busPose = { [weak coordinator] id in Self.noted(feed.busPose(id, in: scene), by: coordinator) }
+        view.cabinPose = { [weak coordinator] id in Self.noted(feed.cabinPose(id, in: scene), by: coordinator) }
+        view.ferryPose = { [weak coordinator] id in Self.noted(feed.ferryPose(id, in: scene), by: coordinator) }
+        view.aircraftPose = { [weak coordinator] id in Self.noted(feed.aircraftPose(id, in: scene), by: coordinator) }
+        view.realTrainPose = { [weak coordinator] id in Self.noted(feed.realTrainPose(id, in: scene), by: coordinator) }
+        coordinator.upperDecks = scene.upperDecks(in: world)
         // Decision 583: the strip built ahead lies the way the followed
         // cabin runs; decision 585 PR-4: or boat.
         context.coordinator.streamer.ahead = { [weak view] in
@@ -511,6 +514,12 @@ struct Map3DView: UIViewRepresentable {
     }
     #endif
 
+    /// `pose`, noted as the followed vehicle's in the frame being drawn.
+    @MainActor private static func noted(_ pose: Map3DFollow.Pose?, by coordinator: Coordinator?) -> Map3DFollow.Pose? {
+        coordinator?.followedPose = pose
+        return pose
+    }
+
     /// Draws `scene`'s trains on `view`: with the models once they are
     /// made (decision 546), boxes before.
     private func showTrains(in scene: Map3DScene, on view: Map3DMetalView, context: Context) {
@@ -524,11 +533,15 @@ struct Map3DView: UIViewRepresentable {
             pack.locked = TrainPack.locked(unlocked: unlocked, pushPullE1000: pushPullE1000)
             return pack
         } : nil
-        view.trains = { [weak view] eye, reach in feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
-                                                                 reach: reach, lit: view?.lampsLit ?? true,
-                                                                 microAnim: view?.microAnimBudget ?? .off,
-                                                                 streamedPlatforms: view?.streamedPlatforms ?? .init(),
-                                                                 markerPosts: view?.wantsMarkerPosts ?? false) }
+        view.trains = { [weak view, weak coordinator = context.coordinator] eye, reach in
+            let frame = feed.frame(in: scene, models: models, eye: eye, target: view?.camera.target, ringed: view?.ringed,
+                                   reach: reach, lit: view?.lampsLit ?? true,
+                                   microAnim: view?.microAnimBudget ?? .off,
+                                   streamedPlatforms: view?.streamedPlatforms ?? .init(),
+                                   markerPosts: view?.wantsMarkerPosts ?? false)
+            coordinator?.noteTrain(in: frame.heads)
+            return frame
+        }
         view.trainBoards = { [railways] frame in feed.trainBoards(of: frame, in: scene, models: models, railways: railways) }
         view.fireworks = { camera, lighting, light in feed.fireworks(in: scene, camera: camera, night: lighting.night, light: light) }
     }
@@ -589,6 +602,13 @@ struct Map3DView: UIViewRepresentable {
         private var tiltDropped: Float = 0
         /// Decision 1923: the lean held back over the hills.
         private var leanHold = Map3DLeanHold()
+        /// Decision 2421: the following camera held over the ground, the
+        /// followed vehicle's pose in the frame being drawn (noted as the
+        /// view asks for it, before it moves the camera) and the bridges
+        /// whose road the camera goes under.
+        private var followHold = Map3DFollowGroundHold()
+        var followedPose: Map3DFollow.Pose?
+        var upperDecks: [Map3DUpperDeck] = []
         /// Whether two fingers are leaning the map: the pinch and the turn wait.
         private var leaning: Bool { tiltDrag?.verdict == .leans }
         /// Decision 1859: what one finger draws; the last one kept, for a
@@ -683,14 +703,34 @@ struct Map3DView: UIViewRepresentable {
 
         /// Decision 1923: this frame's free camera, leaned no lower than the
         /// ground under its eye allows (``Map3DLeanHold``), set on the view
-        /// before the frame is drawn. A followed camera is left as it is,
-        /// and so is any before there is a scene.
-        func heldOverGround(_ camera: Map3DCamera) -> Map3DCamera {
-            guard let view, view.following == nil, let placeContext else { return camera }
-            let grid = placeContext.scene.drawnGround, world = placeContext.world
-            let held = leanHold.held(camera, over: { x, z in grid.height(x: x, z: z, world: world) })
+        /// before the frame is drawn. Decision 2421: a camera that follows
+        /// is held over it by its eye's height instead
+        /// (``Map3DFollowGroundHold``). As it is before there is a scene.
+        func heldOverGround(_ camera: Map3DCamera, at time: Double) -> Map3DCamera {
+            let pose = followedPose
+            followedPose = nil
+            guard let view, let placeContext else { return camera }
+            let scene = placeContext.scene, world = placeContext.world, following = view.following
+            let held: Map3DCamera
+            if following == nil {
+                followHold = Map3DFollowGroundHold()
+                let grid = scene.drawnGround
+                held = leanHold.held(camera, over: { x, z in grid.height(x: x, z: z, world: world) })
+            } else {
+                held = followHold.held(camera, following: following, pose: pose, at: time, in: scene, of: world, decks: upperDecks,
+                                       reduceMotion: view.reduceMotion || UIAccessibility.isReduceMotionEnabled)
+            }
             if held != camera { view.camera = held }
             return held
+        }
+
+        /// Notes the followed train's pose among this frame's `heads`.
+        func noteTrain(in heads: [Map3DTrains.Head]) {
+            // A local copy of the subject: see ``Map3DMetalView``'s note on
+            // Xcode 26.6's Release optimizer.
+            let subject = view?.following?.subject
+            guard case .train(let id)? = subject else { return }
+            followedPose = heads.first { $0.train == id }?.pose
         }
 
         /// Tells the compass the way the camera faces now.

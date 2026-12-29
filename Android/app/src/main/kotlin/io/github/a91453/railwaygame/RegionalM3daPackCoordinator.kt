@@ -360,15 +360,15 @@ internal class RegionalM3daPackCoordinator(
     /**
      * Why there is too little room for [entry]: its bytes, what the other
      * downloads have still to write, and [headroomBytes]. A size the manifest
-     * does not tell counts as none: [HEADROOM_BYTES] is more than the largest
-     * pack. `null` when there is room, which is then set aside for [run], and
+     * does not tell counts as the largest there may be (decision 2406): a pack
+     * can be more than [HEADROOM_BYTES]. `null` when there is room, which is then set aside for [run], and
      * when the device would not say: a full disk then ends it as
      * [RegionalPackInstallProblem.STORAGE].
      */
     private fun shortOfSpace(entry: RegionalM3daPackEntry, run: Run): RegionalPackState.Failed? {
         // Past its limit a size is the installer's to refuse, whatever the space.
-        val needed = (entry.file.byteCount ?: 0L).coerceAtMost(RegionalM3daPackInstaller.MAX_PACK_BYTES) +
-            (entry.anchors?.byteCount ?: 0L).coerceAtMost(MAX_ANCHORS_FILE_BYTES)
+        val needed = (entry.file.byteCount ?: Long.MAX_VALUE).coerceAtMost(RegionalM3daPackInstaller.MAX_PACK_BYTES) +
+            (entry.anchors?.let { it.byteCount ?: Long.MAX_VALUE } ?: 0L).coerceAtMost(MAX_ANCHORS_FILE_BYTES)
         val short = run.share.setAside(needed, headroomBytes, space) ?: return null
         return RegionalPackState.Failed(
             RegionalPackInstallProblem.INSUFFICIENT_SPACE,

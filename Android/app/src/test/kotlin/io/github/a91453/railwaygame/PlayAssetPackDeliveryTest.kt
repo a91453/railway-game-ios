@@ -83,9 +83,8 @@ class PlayAssetPackDeliveryTest {
             states.getValue(pack).asStateFlow()
 
         override fun fetch(pack: PlayRegionalAssetPack): Boolean {
-            fetchedPacks += pack
-            if (!isAvailable) return false
-            return onFetch(this, pack)
+            // Told of last: a test that waits for it sets the next status, which `Pending` must not come after.
+            return (isAvailable && onFetch(this, pack)).also { fetchedPacks += pack }
         }
 
         override fun cancel(pack: PlayRegionalAssetPack): Boolean {

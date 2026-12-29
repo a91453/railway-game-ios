@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taitung-railway-art-village: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taitung-railway-art-village" : {
+      "hash" : "42210e94a6b731ab",
+      "triangles" : 5472
+    },
+    "tw-landmark-taitung-railway-art-village-far" : {
+      "hash" : "231623381fbf728f",
+      "triangles" : 2390
+    }
+  }
+}

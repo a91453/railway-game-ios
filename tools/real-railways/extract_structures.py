@@ -34,9 +34,12 @@ decimals (about 0.1 m). Heights are left out: the site's are estimates
 
 import hashlib
 import json
+import os
 import sys
 
-import osm_corrections
+# `-I` leaves the script's own folder out.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import osm_corrections  # noqa: E402
 
 # The systems the game builds on real alignments, as the site and the game
 # both name them: the TRA, the High Speed Rail and the Alishan Forest Railway

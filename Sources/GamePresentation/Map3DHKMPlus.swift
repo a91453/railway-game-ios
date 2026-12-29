@@ -10,7 +10,7 @@ import Map3DMeshData
 /// slab 110.6 m by 12 m across the podium's middle as the Lands Department
 /// measured it, its lit windows to the harbour, turned 4° anticlockwise as
 /// that outline lies, and written here by `tools/landmarks/glb_to_swift.py`
-/// (``encoded``, `--centre --turn 4`).
+/// (M3MP, `--centre --turn 4`).
 enum Map3DHKMPlus {
     static let registration = Map3DLandmarkRegistration(
         id: "hk-m-plus", map: "hongkong",
@@ -25,12 +25,8 @@ enum Map3DHKMPlus {
         palette: [Map3DPalette.dark, Map3DPalette.mtrCharcoal, Map3DPalette.paneSky, Map3DDepotFacilities.glass,
                   Map3DPalette.portal, Map3DPalette.tunnelLamp],
         glass: [2, 3], glowing: [5],
-        encoded: encoded,
+        source: .packed(Map3DHKMPlusMesh.self),
         // The podium's outline, 121.3 m east to west by 132.3 m north to
         // south, turned 4°; the slab's top 66 m up.
         size: (130.24, 140.44, 66.0))
-}
-
-extension Map3DHKMPlus {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKMPlusMesh.encoded }
 }

@@ -46,7 +46,7 @@ class DataSourceCreditsCatalogTest {
         val ids = catalog.sections.flatMap { it.credits }.map { it.id }
         assertEquals("an id twice", ids.size, ids.toSet().size)
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
-        assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy"), global)
+        assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "kenney", "platformNameBoards"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
         assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
         assertTrue(catalog.section(CreditSectionId.OPEN_SOURCE).credits.all { it.licenses.isNotEmpty() })
@@ -56,8 +56,8 @@ class DataSourceCreditsCatalogTest {
     @Test
     fun everySection_hasAllItsCredits_andEveryLinkIsWhole() {
         val counts = mapOf(
-            CreditSectionId.GLOBAL to 7,
-            CreditSectionId.TAIWAN to 10,
+            CreditSectionId.GLOBAL to 9,
+            CreditSectionId.TAIWAN to 21,
             CreditSectionId.HONG_KONG to 12,
             CreditSectionId.KYUSHU to 20,
             CreditSectionId.KANSAI to 12,
@@ -283,8 +283,8 @@ class DataSourceCreditsCatalogTest {
             val zh = text.zh.removeSuffix(statutory.zh)
             assertNotEquals("$what falls back to English in Japanese", text.en, text.ja)
             assertNotEquals("$what falls back to English in Chinese", text.en, text.zh)
-            // Decision 1973: iOS's line of nouns, Japanese with no kana in it.
-            if (what != "taoyuanMetro.notice") assertTrue("$what has no Japanese: $ja", kana.containsMatchIn(ja))
+            // Decisions 1973 and 2406: iOS's lines of nouns, Japanese with no kana in them.
+            if (what !in listOf("taoyuanMetro.notice", "nlsc.notice")) assertTrue("$what has no Japanese: $ja", kana.containsMatchIn(ja))
             assertTrue("$what has no Chinese: $zh", han.containsMatchIn(zh))
         }
         for (section in catalog.sections) {
@@ -301,6 +301,7 @@ class DataSourceCreditsCatalogTest {
         val properNames = setOf(
             "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "hongKongMTR",
             "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices", "earcut",
+            "kenney", "platformNameBoards",
         )
         val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
         assertEquals(properNames, english.map { it.id }.toSet())
@@ -355,7 +356,7 @@ class DataSourceCreditsCatalogTest {
             catalog.map3DCorner("taiwan", en),
         )
         assertEquals(catalog.map3DCorner("taiwan", en), catalog.map3DCorner(null, en))
-        assertEquals("© OpenStreetMap · Overture Maps · LandsD / CSDI", catalog.map3DCorner("hongKong", en))
+        assertEquals("© OpenStreetMap · LandsD / CSDI", catalog.map3DCorner("hongKong", en))
         assertEquals("© OpenStreetMap · GSI · PLATEAU · Overture Maps", catalog.map3DCorner("fukuoka", en))
         assertEquals("© OpenStreetMap · GSI · PLATEAU · Overture Maps", catalog.map3DCorner("jp-kansai", en))
         assertEquals("© OpenStreetMap · MML · Fintraffic", catalog.map3DCorner("rovaniemi", en))

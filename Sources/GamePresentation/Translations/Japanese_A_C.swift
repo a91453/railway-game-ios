@@ -439,6 +439,7 @@ Assign to a Line	路線に配属
 Assign to line…	路線に割り当て…
 Assist	アシスト中
 Assistant Stationmaster	助役
+At 10× speed, on-board announcements switch to one short line per station, so they no longer cut each other off.	10 倍速では車内放送が駅ごとに短い一言になり、途中で途切れなくなりました。
 At 60× and faster, the high-speed guardrail automatically steps the clock down to 10× without pausing when a train gets stuck, a station fills up or cash enters insolvency. Tap the banner at the top to jump straight to the problem or return to your previous speed. You can toggle the guardrail or each alert category in Settings → Secretary.	60×以上の高速運転中、列車の立ち往生・駅の満員・資金危機が起きると、高倍速ガードレールが一時停止せず自動で10×へ減速します。上部のバナーから問題箇所へ移動したり、元の速度に戻したりできます。オン／オフや対象カテゴリは「設定 → 秘書」で変更できます。
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
 At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.	新大阪駅で新幹線の6線が島式ホームの間に収まり、新幹線を買収しても駅舎が上に引き伸ばされなくなりました。関西のいくつかの主要駅でもホームが実際の位置に合います。
@@ -451,7 +452,9 @@ At its busiest a train was {0}% full yesterday. Fewer or shorter trains would ca
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
 At least {0} min from landing to pushback (based on {1})	着陸からプッシュバックまで最短{0}分（{1}を参考）
+At midnight on New Year's Eve the 3D map's fireworks fall silent for ten seconds, then burst into a one-minute finale. You can now see them from 12 km away.	大みそかの深夜0時、3D地図の花火は10秒間静まったあと、1分間のフィナーレを打ち上げます。12 km先からも見えるようになりました。
 At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
+At night on the 3D map, platform lights now fall on the platform itself, not on the street under an elevated station.	3D地図の夜、ホームの照明が高架駅の下の道路ではなく、ホームそのものを照らすようになりました。
 At right angles to the track	線路と直角
 At {0}	{0}に停車中
 At {0} m the adjacent stand is unrestricted.	間隔が{0} mなら、隣のスポットに制限はありません。
@@ -746,6 +749,7 @@ Cab Announcements	車内放送
 Cab Chime	車内チャイム
 Cab Visible	運転台を表示
 Cab announcements are muted. Tap to turn on.	車内放送はミュート中です。タップしてオンにします。
+Cab announcements now keep playing after your train turns back and starts another trip.	列車が折り返して次の運行に入ったあとも、車内放送が続けて流れるようになりました。
 Cab announcements now play pre-synthesized local and English station names across Taiwan, Kyushu, Hong Kong and Rovaniemi, avoiding robotic voices.	車内放送で台湾・九州・香港・ロヴァニエミの全実在駅名を自然な二言語音声で再生し、機械音声を避けて割り込み後も自動復帰します。
 Cab chime (1 bar)	車内チャイム（1小節）
 Cab chime: {0}	車内チャイム: {0}
@@ -904,6 +908,7 @@ Chooses where to watch the train from; the horn and the photo are here too.	列�
 Chosen when you start a new game.	ニューゲーム開始時に選びます。
 Christmas	クリスマス
 Christmas livery	クリスマス塗装
+Christmas trees now stand on the 3D map by Osaka's Umeda Sky Building, in front of Kyoto Station and in Fukuoka's Tenjin Central Park, through January 6.	3D地図の大阪・梅田スカイビル、京都駅前、福岡・天神中央公園にクリスマスツリーが立ちました。1月6日まで飾られます。
 Chu-Kuang coaches	莒光号客車
 Chu-Kuang coaches, the E500, the push-pull Tze-Chiang, EMU500 and EMU3000 now wear their real colours; the old colours can be chosen on a line's page.	莒光号客車、E500、プッシュプル自強号、EMU500、EMU3000が実車の塗装になりました。これまでの塗装は路線ページで選べます。
 Chu-Kuang, E200 locomotive	莒光号（E200電気機関車）
@@ -1088,6 +1093,7 @@ Current passengers {0} · Rated capacity {1}	現在の乗客 {0} · 定員 {1}
 Curve ahead: {0} km/h	前方カーブ：{0} km/h
 Curve limit {0} km/h	曲線制限 {0} km/h
 Curve too sharp: lay it longer	カーブが急すぎます：長く敷いてください
+Curves on all five maps are banked like the real track, and trains lean into them.	5 つのマップのカーブに本物どおりのカントが付き、列車が傾いて曲がるようになりました。
 Custom	カスタム
 Custom 1-bar chime	カスタム1小節チャイム
 Custom 3D stations debut at Pingtung, Chaozhou, Fangliao, Taimali, Dawu, Fenglin, and Zhiben; Kansai adds Kyoto's Togetsukyo Bridge and Toji Pagoda, and JR Central 313, Nagoya 2000, and Osaka Metro 22 receive bogie upgrades.	3Dに屏東・潮州・枋寮・太麻里・大武・鳳林・知本の専用駅舎が登場。関西に京都の渡月橋と東寺五重塔を加え、JR東海313系・名古屋市営2000形・Osaka Metro 22系の台車も精密化しました。

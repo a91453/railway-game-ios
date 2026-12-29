@@ -211,9 +211,17 @@ class Scene3DMeshData internal constructor(
     internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
     /** Decision 2289: by a station landmark's name, the scene height of the drawn rails its own go on; none for one on the ground. */
     internal val stationRails: Map<String, Float> = emptyMap(),
+    /** Decision 2403: the tunnels round there, which the mesh leaves out; `null` with none. */
+    internal val tunnels: Tunnels3D? = null,
 ) {
     /** Decision 2331: how many of the [indices], the last ones, are the roads' ([NightStreets3D.moveRoadsLast]). */
     internal var roadIndexCount: Int = 0
+
+    /** Decision 2403: the roads that run on decks, for their lamps and joints; GameCoreC draws none yet. */
+    internal val elevatedRoads: List<Map3DRoadBedEngine.Road> = emptyList()
+
+    /** Decision 2403: its roads laid in its ground, `null` without any. Takes a while the first time: off the main thread. */
+    internal val roadLand: RoadLand3D? by lazy { RoadLand3D.of(this) }
 }
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
@@ -620,6 +628,41 @@ class GameSession internal constructor(
         realLineDesk.worldChanged()
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
         readScreenDoors(ctx.world)
+    }
+
+    /**
+     * Decision 2405: the game as it is now and where it draws train [trainId], both of one tick, for a
+     * train taken over by hand; `null` for one off the track, or when the game closes first.
+     */
+    internal suspend fun manualDriveSnapshot(trainId: Long): ManualDriveSnapshot? = askGameCore { ctx ->
+        val fields = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
+        TrainFollowState.fromFields(fields, GameCoreNative.trainFollow(ctx.world, trainId, fields))?.let { train ->
+            saveBridge.saveWorld(ctx.world)?.let { ManualDriveSnapshot(it, train.sceneX, train.sceneZ) }
+        }
+    }
+
+    /**
+     * Decision 2405: counts a run driven by hand, the way a train's cars are changed ([RealLineHandover]);
+     * `null` when the game does not take it, and it goes on as it was.
+     */
+    internal suspend fun settleDrivenRun(run: DrivenRun): DrivenRunSettlement? = askGameCore { ctx ->
+        try {
+            val (world, settlement) = RealLineHandover.exchange(ctx.world, saveBridge) { ManualDriveSettlement.settle(it, run) }
+            goOnIn(ctx, world)
+            realLineDesk.worldChanged()
+            refreshOperationalTelemetry(ctx.world, ctx.stations)
+            settlement
+        } catch (_: RealLineHandover.Refused) {
+            null
+        }
+    }
+
+    /** What [ask] answers on the GameCore thread; `null` when the game closes first or is too long about it. */
+    private suspend fun <T : Any> askGameCore(ask: (LoopContext) -> T?): T? {
+        if (closed) return null
+        val answer = CompletableDeferred<T?>()
+        enqueueCommand { ctx -> answer.complete(ask(ctx)) }
+        return withTimeoutOrNull(ASK_MILLIS) { answer.await() }
     }
 
     internal fun openPassport() = enqueueCommand(::readPassport)
@@ -1421,8 +1464,9 @@ class GameSession internal constructor(
         val vertices = ByteBuffer.allocateDirect(vCount * GameCoreNative.VERTEX_3D_BYTES).order(ByteOrder.nativeOrder())
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
+        val tunnels = Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius))
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world))
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world), tunnels)
             .also { it.roadIndexCount = NightStreets3D.moveRoadsLast(vertices, indices, iCount) }
     }
 
@@ -1750,5 +1794,7 @@ class GameSession internal constructor(
         const val MOST_ARRIVALS = 64
         /** Decision 2325: how long the photo mode waits to hear of the postcards it handed over. */
         const val KEEP_POSTCARDS_MILLIS = 10_000L
+        /** Decision 2405: how long the driving screen waits for the GameCore thread. */
+        const val ASK_MILLIS = 20_000L
     }
 }

@@ -1343,9 +1343,9 @@ jobs:
     needs: [changes, ui-full-lane]
     if: ${{ !cancelled() && needs.changes.outputs.ipad == 'true' && needs.changes.outputs.passed != 'true' }}
     runs-on: xcode-27
-    # Room for the step limits below (build 30, boot 14, tests 30) and the
-    # rest (decision 658).
-    timeout-minutes: 80
+    # Room for the step limits below (build 40, boot 14, tests 40) and the
+    # rest (decisions 658 and 2401).
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
 
@@ -1389,8 +1389,12 @@ jobs:
           key: ${{ steps.cas.outputs.prefix }}${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: ${{ steps.cas.outputs.prefix }}
 
+      # 40 since decision 2401: with the cache of the same run the build takes
+      # 2 to 3 minutes, but Build 185's full lane (run 52348613744, attempts 4
+      # and 5) got only another commit's cache, missed 115 of its 339
+      # lookups (attempt 4) and ran into the 30 minutes while linking.
       - name: Build for iOS Simulator
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           xcodebuild build-for-testing \
             -project RailwayGameApp/RailwayGame.xcodeproj \

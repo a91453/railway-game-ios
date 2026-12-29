@@ -580,7 +580,7 @@ class CarPose3DPlacementTest {
         fun source(name: String) = File(main, "kotlin/io/github/a91453/railwaygame/$name").readText()
         val map = source("FilamentMap3D.kt")
         assertTrue(map.contains("frame.carPoses?.posesFor(trainIdAt(frame.trains3d, row))"))
-        assertTrue(map.contains("placeConsistFromPoses(tm, consist, poses)"))
+        assertTrue(map.contains("placeConsistFromPoses(tm, consist, poses, isInBore)"))
         assertTrue("the straight placement stays the fallback", map.contains("placeConsist(tm, consist, tx, ty, tz, yaw, pitch)"))
         assertTrue(map.contains("isCarPoseDrawn(pose)"))
         assertTrue(map.contains("latestOnCarPoseTrains?.invoke(IntArray(0))"))

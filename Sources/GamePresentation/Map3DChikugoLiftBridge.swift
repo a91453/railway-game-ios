@@ -9,7 +9,7 @@
 // `game-art-previews/docs/art/jp-chikugo-lift-bridge-2026-11/revision-2`;
 // lessons in `docs/studio/lessons/jp-chikugo-lift-bridge.md`), its +x
 // toward the Saga (north-west) end, and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn 146.85` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn 146.85`.
 
 import Map3DMeshData
 
@@ -29,11 +29,7 @@ enum Map3DChikugoLiftBridge {
         // concrete (piers and the walkway).
         palette: [Map3DPalette.mtrRed, Map3DPalette.mtrCharcoal, Map3DPalette.timberSiding, Map3DPalette.concrete],
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DChikugoLiftBridgeMesh.self),
         // 507.2 m by 9.6 m turned 146.85°, the towers 30 m up.
         size: (429.02, 284.06, 30.00))
-}
-
-extension Map3DChikugoLiftBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChikugoLiftBridgeMesh.encoded }
 }
