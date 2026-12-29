@@ -102,6 +102,14 @@ struct Map3DRoadBed: Sendable {
     static let maxSurveyFill: Float = 8
     /// Maximum vertical gap between parallel carriageways treated as a shared dual roadway.
     static let parallelSyncLimit: Float = 2.5
+    /// Decision 2378: how far under a lower road's bed the wall of a road over it reaches, and
+    /// how high that wall's coping stands, metres.
+    static let dropFoot: Float = 0.03
+    static let dropCoping: Float = 0.15
+    /// Decision 2360 / 2378: the room a cutting keeps from a building; how near its middle line a
+    /// building's corner or side leaves that much of it on that side.
+    static let setback: Double = 0.20
+    static let tight: Double = 0.6
 
     var pieces: [Piece] = []
     /// The segments whose beds reach each `cell` m square.
@@ -198,46 +206,55 @@ struct Map3DRoadBed: Sendable {
         }
 
         /// Returns building vertices/edges near `(p, along)` within `half` across and `alongMargin` along.
+        /// Decision 2378: one that all but reaches the middle line narrows its own side to the
+        /// ``setback``; only a middle line inside a building, or no room left, blocks the cut. `tight`
+        /// tells of one, beside which the road's slope still keeps its height (`levelSteepRoads`).
         func clampReaches(at p: Point, along: (x: Double, z: Double), half: Double, minusReach: Double, plusReach: Double)
-            -> (blocked: Bool, minus: Double, plus: Double) {
-            guard !entries.isEmpty else { return (false, minusReach, plusReach) }
+            -> (blocked: Bool, minus: Double, plus: Double, tight: Bool) {
+            guard !entries.isEmpty else { return (false, minusReach, plusReach, false) }
             let across = (x: -along.z, z: along.x)
             let pad = half + 1.5
             let lo = Map3DRoadBed.key(p.x - pad, p.z - pad), hi = Map3DRoadBed.key(p.x + pad, p.z + pad)
-            var minReach = minusReach, maxReach = plusReach
+            var minReach = minusReach, maxReach = plusReach, isTight = false
             var seen: Set<Int> = []
             for row in lo.row...hi.row {
                 for col in lo.column...hi.column {
                     for idx in cells[Map3DScene.ChunkKey(column: col, row: row)] ?? [] where seen.insert(idx).inserted {
                         let e = entries[idx]
                         guard e.maxX >= p.x - pad, e.minX <= p.x + pad, e.maxZ >= p.z - pad, e.minZ <= p.z + pad else { continue }
-                        if Self.pointInPolygon(p, e.ring) { return (true, 0, 0) }
+                        if Self.pointInPolygon(p, e.ring) { return (true, 0, 0, true) }
                         for v in e.ring {
                             let dx = v.x - p.x, dz = v.z - p.z
                             let al = dx * along.x + dz * along.z
                             guard abs(al) <= 2.2 else { continue }
                             let u = dx * across.x + dz * across.z
-                            if abs(u) <= 0.6 { return (true, 0, 0) }
-                            if u < -0.6, -u <= half + 0.35 {
-                                minReach = min(minReach, max(-half, (-u) - 0.20))
-                            } else if u > 0.6, u <= half + 0.35 {
-                                maxReach = min(maxReach, max(-half, u - 0.20))
+                            if abs(u) <= Map3DRoadBed.tight {
+                                isTight = true
+                                if u < 0 { minReach = min(minReach, Map3DRoadBed.setback) } else { maxReach = min(maxReach, Map3DRoadBed.setback) }
+                            } else if u < 0, -u <= half + 0.35 {
+                                minReach = min(minReach, (-u) - Map3DRoadBed.setback)
+                            } else if u > 0, u <= half + 0.35 {
+                                maxReach = min(maxReach, u - Map3DRoadBed.setback)
                             }
                         }
                         for (va, vb) in zip(e.ring, e.ring.dropFirst() + e.ring.prefix(1)) {
                             let near = Map3DRoadBridges.nearest(p, va, vb)
-                            if near.distance <= 0.6 { return (true, 0, 0) }
-                            if near.distance <= half + 0.35 {
-                                let u = (near.point.x - p.x) * across.x + (near.point.z - p.z) * across.z
-                                if u < -0.6 { minReach = min(minReach, (-u) - 0.20) }
-                                else if u > 0.6 { maxReach = min(maxReach, u - 0.20) }
+                            guard near.distance <= half + 0.35 else { continue }
+                            let u = (near.point.x - p.x) * across.x + (near.point.z - p.z) * across.z
+                            if near.distance <= Map3DRoadBed.tight {
+                                isTight = true
+                                if u < 0 { minReach = min(minReach, Map3DRoadBed.setback) } else { maxReach = min(maxReach, Map3DRoadBed.setback) }
+                            } else if u < -Map3DRoadBed.tight {
+                                minReach = min(minReach, (-u) - Map3DRoadBed.setback)
+                            } else if u > Map3DRoadBed.tight {
+                                maxReach = min(maxReach, u - Map3DRoadBed.setback)
                             }
                         }
                     }
                 }
             }
-            if minReach + maxReach < 0.4 { return (true, 0, 0) }
-            return (false, minReach, maxReach)
+            if minReach + maxReach < 0.4 { return (true, 0, 0, isTight) }
+            return (false, minReach, maxReach, isTight)
         }
 
         private static func pointInPolygon(_ p: Point, _ ring: [Point]) -> Bool {
@@ -334,6 +351,25 @@ struct Map3DRoadBed: Sendable {
             best = (near.distance, Self.level(along: piece.along, levels: piece.levels, at: travelled), number, index, travelled)
         }
         return best.map { ($0.piece, $0.index, $0.travelled, $0.level) }
+    }
+
+    /// Decision 2378: the lowest other road's bed within ``join`` of `edge`, a road's edge at
+    /// `bed`, that lies more than ``parallelSyncLimit`` under it.
+    func lowerBed(beside edge: Point, under bed: Float) -> Float? {
+        var lowest: Float?
+        for (number, index) in cells[Self.key(edge.x, edge.z)] ?? [] {
+            let piece = pieces[number]
+            guard !piece.onBridge else { continue }
+            let a = piece.points[index - 1], b = piece.points[index]
+            let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot()
+            guard length > 0.01 else { continue }
+            let near = Map3DRoadBridges.nearest(edge, a, b)
+            guard near.distance <= piece.half + Self.join else { continue }
+            let travelled = piece.distances[index - 1] + ((near.point.x - a.x) * dx + (near.point.z - a.z) * dz) / length
+            let level = Self.level(along: piece.along, levels: piece.levels, at: travelled)
+            if bed - level > Self.parallelSyncLimit { lowest = min(lowest ?? level, level) }
+        }
+        return lowest
     }
 
     struct Top: Sendable {
@@ -1268,7 +1304,8 @@ extension Map3DScene.Builder {
                         node.high = max(h, (surveyHits[r][i] ? min(ground, h) : ground) + Slope.tallestFill)
                         // Neither under the water's edge nor through a building.
                         let bank = bankGround(x: Float(p.x), z: Float(p.z)) - ground > 0.3
-                        if !bank && !result.buildingGuard.clampReaches(at: p, along: ways[r][i], half: piece.half, minusReach: piece.half, plusReach: piece.half).blocked {
+                        let beside = result.buildingGuard.clampReaches(at: p, along: ways[r][i], half: piece.half, minusReach: piece.half, plusReach: piece.half)
+                        if !bank && !beside.blocked && !beside.tight {
                             node.low = min(ground - Slope.deepestCut, h - Slope.surveyedCut)
                         }
                     }
@@ -1379,7 +1416,9 @@ extension Map3DScene.Builder {
                 var currentRun: [Map3DTrenches.Section] = []
                 let cutOffsets: [Double] = [-piece.half, -piece.lanes, 0, piece.lanes, piece.half]
                 let cutLimits: [Float] = [edgeLift + 0.05, piece.lift + 0.02, piece.lift + 0.02, piece.lift + 0.02, edgeLift + 0.05]
-                func cutSpan(_ idx: Int) -> (cut: Bool, minus: Float, plus: Float) {
+                /// Whether the road is cut there; how far to each side beside its buildings, and
+                /// how far the ground asks for.
+                func cutSpan(_ idx: Int) -> (cut: Bool, minus: Float, plus: Float, wanted: (minus: Float, plus: Float)) {
                     let p = places[r][idx], w = ways[r][idx], h = level[idx]
                     let across = (x: -w.z, z: w.x)
                     var gaps: [Float] = []
@@ -1392,7 +1431,7 @@ extension Map3DScene.Builder {
                         if gap > 0 { anyCut = true }
                         gaps.append(gap)
                     }
-                    guard anyCut else { return (false, -widthF, -widthF) }
+                    guard anyCut else { return (false, -widthF, -widthF, (-widthF, -widthF)) }
                     var minU = Double.infinity, maxU = -Double.infinity
                     for k in 0..<5 where gaps[k] > 0 {
                         minU = min(minU, cutOffsets[k])
@@ -1416,8 +1455,8 @@ extension Map3DScene.Builder {
                     }
                     let guarded = result.buildingGuard.clampReaches(at: p, along: w, half: piece.half,
                                                                     minusReach: -minU, plusReach: maxU)
-                    if guarded.blocked { return (false, -widthF, -widthF) }
-                    return (true, Float(guarded.minus), Float(guarded.plus))
+                    if guarded.blocked { return (false, -widthF, -widthF, (-widthF, -widthF)) }
+                    return (true, Float(guarded.minus), Float(guarded.plus), (Float(-minU), Float(maxU)))
                 }
                 let cutInfo = places[r].indices.map(cutSpan)
                 var runStart = 0
@@ -1444,6 +1483,12 @@ extension Map3DScene.Builder {
                         if indices.first != runStart { indices.insert(runStart, at: 0) }
                         if indices.last != runEnd { indices.append(runEnd) }
                     }
+                    // Decision 2378: the room its buildings leave at each sample, `nil` inside one.
+                    let room: [(minus: Float, plus: Float)?] = !useDense ? [] : (runStart...runEnd).map { k in
+                        let left = result.buildingGuard.clampReaches(at: places[r][k], along: ways[r][k], half: piece.half,
+                                                                     minusReach: piece.half, plusReach: piece.half)
+                        return left.blocked ? nil : (Float(left.minus), Float(left.plus))
+                    }
                     currentRun.removeAll(keepingCapacity: true)
                     for pos in indices.indices {
                         let idx = indices[pos]
@@ -1451,17 +1496,20 @@ extension Map3DScene.Builder {
                         let across = Map3DPoint(Float(-w.z), 0, Float(w.x))
                         let winLo = pos > 0 ? indices[pos - 1] : idx
                         let winHi = pos + 1 < indices.count ? indices[pos + 1] : idx
-                        var bestMinus: Float = useDense ? (cutInfo[idx].cut ? cutInfo[idx].minus : widthF) : -widthF
-                        var bestPlus: Float = useDense ? (cutInfo[idx].cut ? cutInfo[idx].plus : widthF) : -widthF
+                        // As wide as the ground asks for anywhere up to the sections beside, and no
+                        // wider than the buildings there leave. (Decision 2378: the narrowest asked
+                        // for left a road covered where one side's ground came down and the
+                        // other's went up.)
+                        var bestMinus = -widthF, bestPlus = -widthF
+                        for k in winLo...winHi where cutInfo[k].cut {
+                            bestMinus = max(bestMinus, cutInfo[k].wanted.minus)
+                            bestPlus = max(bestPlus, cutInfo[k].wanted.plus)
+                        }
                         if useDense {
-                            for k in winLo...winHi where cutInfo[k].cut {
-                                bestMinus = min(bestMinus, cutInfo[k].minus)
-                                bestPlus = min(bestPlus, cutInfo[k].plus)
-                            }
-                        } else {
-                            for k in winLo...winHi where cutInfo[k].cut {
-                                bestMinus = max(bestMinus, cutInfo[k].minus)
-                                bestPlus = max(bestPlus, cutInfo[k].plus)
+                            for k in winLo...winHi {
+                                guard let left = room[k - runStart] else { continue }
+                                bestMinus = min(bestMinus, left.minus)
+                                bestPlus = min(bestPlus, left.plus)
                             }
                         }
                         if bestMinus + bestPlus <= 0.2 {
@@ -1605,6 +1653,9 @@ extension Map3DScene.Builder {
             let under: Float
             let low: Bool
             let rise: Float
+            /// How far down its fill wall goes, and that wall's coping.
+            let foot: Float
+            let coping: Float
 
             var drop: Float { low ? over + rise : 0 }
         }
@@ -1631,7 +1682,7 @@ extension Map3DScene.Builder {
         func layFill(_ first: Edge, _ firstFoot: Float, _ last: Edge, _ lastFoot: Float, side: Int) {
             func section(_ edge: Edge, _ foot: Float) -> RoadWallSection {
                 RoadWallSection(top: edge.top, foot: min(foot, edge.top.y - 0.01),
-                                back: -edge.outward * Map3DRoadBed.wallThickness, drop: edge.drop)
+                                back: -edge.outward * Map3DRoadBed.wallThickness, drop: edge.drop, coping: edge.coping)
             }
             layWall(section(first, firstFoot), section(last, lastFoot), reversed: side == 0, colour: look.colour)
         }
@@ -1710,10 +1761,18 @@ extension Map3DScene.Builder {
                         let beside = max(ground, otherBed ?? ground)
                         let inBldg = buildings.contains(edge, margin: 0.25) || buildings.contains(probe, margin: 0.25)
                         let cutDepth = (allowsCutWall && otherBed == nil && !inBldg) ? (ground - (top + 0.02)) : 0
+                        // Decision 2378: over a lower road, whose cutting took the ground away
+                        // down to its bed (ground still standing over this road is its own cut's).
+                        var lower = state.roadBed.lowerBed(beside: edge, under: bed)
+                        if lower != nil, ground > top, state.roadBed.cuts.piece(at: edge) == nil, state.roadBed.cuts.piece(at: probe) == nil {
+                            lower = nil
+                        }
                         return Edge(top: Map3DPoint(Float(edge.x), top, Float(edge.z)),
                                     outward: Map3DPoint(Float(out.x), 0, Float(out.z)), ground: ground,
-                                    over: bed + lift - beside, under: cutDepth,
-                                    low: raised.rise < look.parapet && !raised.onBridge, rise: raised.rise)
+                                    over: lower.map { bed - $0 } ?? (bed + lift - beside), under: lower == nil ? cutDepth : 0,
+                                    low: raised.rise < look.parapet && !raised.onBridge, rise: raised.rise,
+                                    foot: min(ground - Self.wallFoot, lower.map { $0 - Map3DRoadBed.dropFoot } ?? .infinity),
+                                    coping: lower == nil ? Map3DRoadBed.coping : Map3DRoadBed.dropCoping)
                     })
                 }
                 if let ended, let before, Map3DRoadMarkings.inside(a, road.bounds) {
@@ -1721,7 +1780,7 @@ extension Map3DScene.Builder {
                         guard outside(before: before, after: along, side: sign), corner(before: before, after: along, side: sign) == nil,
                               let first = ended[side], let last = edges[0][side] else { continue }
                         if needsFill(first) || needsFill(last) {
-                            layFill(first, first.ground - Self.wallFoot, last, last.ground - Self.wallFoot, side: side)
+                            layFill(first, first.foot, last, last.foot, side: side)
                         } else if needsCut(first) || needsCut(last) {
                             layCut(first, first.ground + 0.08, last, last.ground + 0.08, side: side)
                         }
@@ -1738,7 +1797,7 @@ extension Map3DScene.Builder {
                     let back = Map3DPoint(Float(along.x), 0, Float(along.z)) * (-sign * Map3DRoadBed.wallThickness)
                     func section(_ edge: Edge) -> RoadWallSection {
                         let top = edge.top - Map3DPoint.up * Self.wallFoot
-                        return RoadWallSection(top: top, foot: min(edge.ground - Self.wallFoot, top.y - 0.01), back: back, drop: 0)
+                        return RoadWallSection(top: top, foot: min(edge.foot, top.y - 0.01), back: back, drop: 0)
                     }
                     layWall(section(other), section(one), reversed: sign < 0, colour: look.colour)
                 }
@@ -1769,13 +1828,13 @@ extension Map3DScene.Builder {
                                                              z: a.z + along.z * (stations[from].travelled + stations[to].travelled) / 2), road.bounds)
                         else { continue }
                         if needsFill(first) || needsFill(last) {
-                            var firstFoot = first.ground - Self.wallFoot, lastFoot = last.ground - Self.wallFoot
+                            var firstFoot = first.foot, lastFoot = last.foot
                             let span = stations[to].travelled - stations[from].travelled
                             var proud: Float = 0
                             for place in (from + 1)..<to {
                                 guard let between = edges[place][side] else { continue }
                                 let share = span > 0 ? Float((stations[place].travelled - stations[from].travelled) / span) : 0
-                                proud = max(proud, firstFoot + (lastFoot - firstFoot) * share - (between.ground - Self.wallFoot))
+                                proud = max(proud, firstFoot + (lastFoot - firstFoot) * share - between.foot)
                             }
                             firstFoot -= proud; lastFoot -= proud
                             layFill(first, firstFoot, last, lastFoot, side: side)
@@ -1807,11 +1866,12 @@ private struct RoadWallSection: Sendable {
     let foot: Float
     let back: Map3DPoint
     let drop: Float
+    var coping = Map3DRoadBed.coping
 
     var bottom: Map3DPoint { Map3DPoint(top.x, foot, top.z) }
     /// From its foot to its coping, with the railing a high fill carries.
     var height: Float { cap.y - foot + (drop >= Map3DRoadBed.railDrop ? Map3DRoadBed.railHeight : 0) }
-    var cap: Map3DPoint { top + Map3DPoint.up * Map3DRoadBed.coping }
+    var cap: Map3DPoint { top + Map3DPoint.up * coping }
     var centre: Map3DPoint { top + back * 0.5 }
 }
 
@@ -1828,7 +1888,7 @@ private extension Map3DMesh {
             // original mesh owner, bisecting only the affected stretch.
             guard span > Float(Map3DRoadBed.step) else { return }
             let mid = RoadWallSection(top: (a.top + b.top) * 0.5, foot: (a.foot + b.foot) * 0.5,
-                                      back: (a.back + b.back) * 0.5, drop: (a.drop + b.drop) * 0.5)
+                                      back: (a.back + b.back) * 0.5, drop: (a.drop + b.drop) * 0.5, coping: (a.coping + b.coping) * 0.5)
             addRoadWall(a, mid, colour: colour, paint: paint, buildings: buildings)
             addRoadWall(mid, b, colour: colour, paint: paint, buildings: buildings)
             return

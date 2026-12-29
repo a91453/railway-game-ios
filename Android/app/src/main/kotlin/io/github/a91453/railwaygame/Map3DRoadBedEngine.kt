@@ -41,6 +41,10 @@ internal object Map3DRoadBedEngine {
     const val MAX_SURVEY_CUT: Float = 10f
     const val MAX_SURVEY_FILL: Float = 8f
     const val PARALLEL_SYNC_LIMIT: Float = 2.5f
+    const val DROP_FOOT: Float = 0.03f
+    const val DROP_COPING: Float = 0.15f
+    const val SETBACK: Double = 0.20
+    const val TIGHT: Double = 0.6
     const val CELL: Double = 32.0
 
     // Builder / Scene shared constants
@@ -1034,7 +1038,7 @@ internal object Map3DRoadBedEngine {
         }
     }
 
-    data class ClampResult(val blocked: Boolean, val minus: Double, val plus: Double)
+    data class ClampResult(val blocked: Boolean, val minus: Double, val plus: Double, val tight: Boolean = false)
 
     class BuildingGuard {
         data class Entry(
@@ -1146,6 +1150,11 @@ internal object Map3DRoadBedEngine {
             return false
         }
 
+        /**
+         * Decision 2378: a corner or side that all but reaches the middle line narrows its own side to
+         * [SETBACK]; only a middle line inside a building, or no room left, blocks the cut. `tight`
+         * tells of one, beside which the road's slope still keeps its height.
+         */
         fun clampReaches(
             at: Point,
             along: Dir,
@@ -1161,6 +1170,7 @@ internal object Map3DRoadBedEngine {
             val hi = key(at.x + pad, at.z + pad)
             var minReach = minusReach
             var maxReach = plusReach
+            var isTight = false
             val seen = LinkedHashSet<Int>()
             for (row in lo.row..hi.row) {
                 for (col in lo.column..hi.column) {
@@ -1168,39 +1178,42 @@ internal object Map3DRoadBedEngine {
                         if (!seen.add(idx)) continue
                         val e = entries[idx]
                         if (e.maxX < at.x - pad || e.minX > at.x + pad || e.maxZ < at.z - pad || e.minZ > at.z + pad) continue
-                        if (pointInPolygon(at, e.ring)) return ClampResult(true, 0.0, 0.0)
+                        if (pointInPolygon(at, e.ring)) return ClampResult(true, 0.0, 0.0, true)
                         for (v in e.ring) {
                             val dx = v.x - at.x
                             val dz = v.z - at.z
                             val al = dx * along.x + dz * along.z
                             if (abs(al) > 2.2) continue
                             val u = dx * acrossX + dz * acrossZ
-                            if (abs(u) <= 0.6) return ClampResult(true, 0.0, 0.0)
-                            if (u < -0.6 && -u <= half + 0.35) {
-                                minReach = SwiftMath.min(minReach, SwiftMath.max(-half, (-u) - 0.20))
-                            } else if (u > 0.6 && u <= half + 0.35) {
-                                maxReach = SwiftMath.min(maxReach, SwiftMath.max(-half, u - 0.20))
+                            if (abs(u) <= TIGHT) {
+                                isTight = true
+                                if (u < 0.0) minReach = SwiftMath.min(minReach, SETBACK) else maxReach = SwiftMath.min(maxReach, SETBACK)
+                            } else if (u < 0.0 && -u <= half + 0.35) {
+                                minReach = SwiftMath.min(minReach, (-u) - SETBACK)
+                            } else if (u > 0.0 && u <= half + 0.35) {
+                                maxReach = SwiftMath.min(maxReach, u - SETBACK)
                             }
                         }
                         for (i in e.ring.indices) {
                             val va = e.ring[i]
                             val vb = e.ring[(i + 1) % e.ring.size]
                             val near = SwiftMath.nearest(at, va, vb)
-                            if (near.distance <= 0.6) return ClampResult(true, 0.0, 0.0)
-                            if (near.distance <= half + 0.35) {
-                                val u = (near.point.x - at.x) * acrossX + (near.point.z - at.z) * acrossZ
-                                if (u < -0.6) {
-                                    minReach = SwiftMath.min(minReach, (-u) - 0.20)
-                                } else if (u > 0.6) {
-                                    maxReach = SwiftMath.min(maxReach, u - 0.20)
-                                }
+                            if (!(near.distance <= half + 0.35)) continue
+                            val u = (near.point.x - at.x) * acrossX + (near.point.z - at.z) * acrossZ
+                            if (near.distance <= TIGHT) {
+                                isTight = true
+                                if (u < 0.0) minReach = SwiftMath.min(minReach, SETBACK) else maxReach = SwiftMath.min(maxReach, SETBACK)
+                            } else if (u < -TIGHT) {
+                                minReach = SwiftMath.min(minReach, (-u) - SETBACK)
+                            } else if (u > TIGHT) {
+                                maxReach = SwiftMath.min(maxReach, u - SETBACK)
                             }
                         }
                     }
                 }
             }
-            if (minReach + maxReach < 0.4) return ClampResult(true, 0.0, 0.0)
-            return ClampResult(false, minReach, maxReach)
+            if (minReach + maxReach < 0.4) return ClampResult(true, 0.0, 0.0, isTight)
+            return ClampResult(false, minReach, maxReach, isTight)
         }
 
         private fun pointInPolygon(p: Point, ring: List<Point>): Boolean {
@@ -1266,6 +1279,30 @@ internal object Map3DRoadBedEngine {
                 best = Found(ref.piece, ref.index, travelled, level(piece.along, piece.levels, travelled))
             }
             return best
+        }
+
+        /**
+         * Decision 2378: the lowest other road's bed within [JOIN] of [edge], a road's edge at [bed],
+         * that lies more than [PARALLEL_SYNC_LIMIT] under it.
+         */
+        fun lowerBed(edge: Point, bed: Float): Float? {
+            var lowest: Float? = null
+            for (ref in cells[key(edge.x, edge.z)].orEmpty()) {
+                val piece = pieces[ref.piece]
+                if (piece.onBridge) continue
+                val a = piece.points[ref.index - 1]
+                val b = piece.points[ref.index]
+                val dx = b.x - a.x
+                val dz = b.z - a.z
+                val length = sqrt(dx * dx + dz * dz)
+                if (!(length > 0.01)) continue
+                val near = SwiftMath.nearest(edge, a, b)
+                if (!(near.distance <= piece.half + JOIN)) continue
+                val travelled = piece.distances[ref.index - 1] + ((near.point.x - a.x) * dx + (near.point.z - a.z) * dz) / length
+                val there = level(piece.along, piece.levels, travelled)
+                if (bed - there > PARALLEL_SYNC_LIMIT) lowest = SwiftMath.min(lowest ?: there, there)
+            }
+            return lowest
         }
 
         fun tops(at: Point, onDeck: Boolean): List<Top> {
@@ -2472,7 +2509,8 @@ internal object Map3DRoadBedEngine {
                         highest = SwiftMath.max(h, base + Map3DRoadSlopeEngine.TALLEST_FILL)
                         // Neither under the water's edge nor through a building.
                         val bank = bankGround(p.x.toFloat(), p.z.toFloat()) - ground > 0.3f
-                        if (!bank && !result.buildingGuard.clampReaches(p, ways[r][i], piece.half, piece.half, piece.half).blocked) {
+                        val beside = result.buildingGuard.clampReaches(p, ways[r][i], piece.half, piece.half, piece.half)
+                        if (!bank && !beside.blocked && !beside.tight) {
                             lowest = SwiftMath.min(ground - Map3DRoadSlopeEngine.DEEPEST_CUT, h - Map3DRoadSlopeEngine.SURVEYED_CUT)
                         }
                     }
@@ -2603,7 +2641,15 @@ internal object Map3DRoadBedEngine {
                     val cutOffsets = doubleArrayOf(-piece.half, -piece.lanes, 0.0, piece.lanes, piece.half)
                     val cutLimits = floatArrayOf(edgeLift + 0.05f, piece.lift + 0.02f, piece.lift + 0.02f, piece.lift + 0.02f, edgeLift + 0.05f)
 
-                    data class CutSpan(val cut: Boolean, val minus: Float, val plus: Float)
+                    // Whether the road is cut there; how far to each side beside its buildings, and
+                    // how far the ground asks for.
+                    data class CutSpan(
+                        val cut: Boolean,
+                        val minus: Float,
+                        val plus: Float,
+                        val wantedMinus: Float = minus,
+                        val wantedPlus: Float = plus,
+                    )
                     fun cutSpan(idx: Int): CutSpan {
                         val p = places[r][idx]
                         val w = ways[r][idx]
@@ -2656,7 +2702,7 @@ internal object Map3DRoadBedEngine {
                         }
                         val guarded = result.buildingGuard.clampReaches(p, w, piece.half, -minU, maxU)
                         if (guarded.blocked) return CutSpan(false, -widthF, -widthF)
-                        return CutSpan(true, guarded.minus.toFloat(), guarded.plus.toFloat())
+                        return CutSpan(true, guarded.minus.toFloat(), guarded.plus.toFloat(), (-minU).toFloat(), maxU.toFloat())
                     }
 
                     val cutInfo = places[r].indices.map(::cutSpan)
@@ -2690,6 +2736,14 @@ internal object Map3DRoadBedEngine {
                             if (indices.isEmpty() || indices[0] != runStart) indices.add(0, runStart)
                             if (indices[indices.size - 1] != runEnd) indices.add(runEnd)
                         }
+                        // Decision 2378: the room its buildings leave at each sample, blocked inside one.
+                        val room = if (!useDense) {
+                            emptyList()
+                        } else {
+                            (runStart..runEnd).map { k ->
+                                result.buildingGuard.clampReaches(places[r][k], ways[r][k], piece.half, piece.half, piece.half)
+                            }
+                        }
                         var currentRun = mutableListOf<Trenches.Section>()
                         for (pos in indices.indices) {
                             val idx = indices[pos]
@@ -2699,21 +2753,22 @@ internal object Map3DRoadBedEngine {
                             val across = Vec3((-w.z).toFloat(), 0f, w.x.toFloat())
                             val winLo = if (pos > 0) indices[pos - 1] else idx
                             val winHi = if (pos + 1 < indices.size) indices[pos + 1] else idx
-                            var bestMinus = if (useDense) (if (cutInfo[idx].cut) cutInfo[idx].minus else widthF) else -widthF
-                            var bestPlus = if (useDense) (if (cutInfo[idx].cut) cutInfo[idx].plus else widthF) else -widthF
+                            // As wide as the ground asks for anywhere up to the sections beside, and no
+                            // wider than the buildings there leave.
+                            var bestMinus = -widthF
+                            var bestPlus = -widthF
+                            for (k in winLo..winHi) {
+                                if (cutInfo[k].cut) {
+                                    bestMinus = SwiftMath.max(bestMinus, cutInfo[k].wantedMinus)
+                                    bestPlus = SwiftMath.max(bestPlus, cutInfo[k].wantedPlus)
+                                }
+                            }
                             if (useDense) {
                                 for (k in winLo..winHi) {
-                                    if (cutInfo[k].cut) {
-                                        bestMinus = SwiftMath.min(bestMinus, cutInfo[k].minus)
-                                        bestPlus = SwiftMath.min(bestPlus, cutInfo[k].plus)
-                                    }
-                                }
-                            } else {
-                                for (k in winLo..winHi) {
-                                    if (cutInfo[k].cut) {
-                                        bestMinus = SwiftMath.max(bestMinus, cutInfo[k].minus)
-                                        bestPlus = SwiftMath.max(bestPlus, cutInfo[k].plus)
-                                    }
+                                    val left = room[k - runStart]
+                                    if (left.blocked) continue
+                                    bestMinus = SwiftMath.min(bestMinus, left.minus.toFloat())
+                                    bestPlus = SwiftMath.min(bestPlus, left.plus.toFloat())
                                 }
                             }
                             if (bestMinus + bestPlus <= 0.2f) {
@@ -2900,6 +2955,9 @@ internal object Map3DRoadBedEngine {
                 val under: Float,
                 val low: Boolean,
                 val rise: Float,
+                /** How far down its fill wall goes, and that wall's coping. */
+                val foot: Float,
+                val coping: Float,
             ) {
                 val drop: Float get() = if (low) over + rise else 0f
             }
@@ -2928,6 +2986,7 @@ internal object Map3DRoadBedEngine {
                     foot = SwiftMath.min(foot, edge.top.y - 0.01f),
                     back = -edge.outward * WALL_THICKNESS,
                     drop = edge.drop,
+                    coping = edge.coping,
                 )
                 layWall(section(first, firstFoot), section(last, lastFoot), reversed = side == 0, colour = look.colour)
             }
@@ -3036,14 +3095,22 @@ internal object Map3DRoadBedEngine {
                             val beside = SwiftMath.max(ground, otherBed ?: ground)
                             val inBldg = buildings.contains(edgePt, margin = 0.25) || buildings.contains(probe, margin = 0.25)
                             val cutDepth = if (allowsCutWall && otherBed == null && !inBldg) ground - (top + 0.02f) else 0f
+                            // Decision 2378: over a lower road, whose cutting took the ground away down to
+                            // its bed (ground still standing over this road is its own cut's).
+                            var lower = roadBed.lowerBed(edgePt, bed)
+                            if (lower != null && ground > top && roadBed.cuts.piece(edgePt) == null && roadBed.cuts.piece(probe) == null) {
+                                lower = null
+                            }
                             pair[sideIdx] = Edge(
                                 top = Vec3(edgePt.x.toFloat(), top, edgePt.z.toFloat()),
                                 outward = Vec3(out.x.toFloat(), 0f, out.z.toFloat()),
                                 ground = ground,
-                                over = bed + lift - beside,
-                                under = cutDepth,
+                                over = if (lower != null) bed - lower else bed + lift - beside,
+                                under = if (lower == null) cutDepth else 0f,
                                 low = raised.rise < look.parapet && !raised.onBridge,
                                 rise = raised.rise,
+                                foot = SwiftMath.min(ground - WALL_FOOT, if (lower != null) lower - DROP_FOOT else Float.POSITIVE_INFINITY),
+                                coping = if (lower == null) COPING else DROP_COPING,
                             )
                         }
                         edges.add(pair)
@@ -3054,7 +3121,7 @@ internal object Map3DRoadBedEngine {
                             val first = ended[side] ?: continue
                             val last = edges[0][side] ?: continue
                             if (needsFill(first) || needsFill(last)) {
-                                layFill(first, first.ground - WALL_FOOT, last, last.ground - WALL_FOOT, side)
+                                layFill(first, first.foot, last, last.foot, side)
                             } else if (needsCut(first) || needsCut(last)) {
                                 layCut(first, first.ground + 0.08f, last, last.ground + 0.08f, side)
                             }
@@ -3092,14 +3159,14 @@ internal object Map3DRoadBedEngine {
                             val midDist = (stations[from].travelled + stations[to].travelled) / 2.0
                             if (!SwiftMath.inside(Point(a.x + along.x * midDist, a.z + along.z * midDist), road.bounds)) continue
                             if (needsFill(first) || needsFill(last)) {
-                                var firstFoot = first.ground - WALL_FOOT
-                                var lastFoot = last.ground - WALL_FOOT
+                                var firstFoot = first.foot
+                                var lastFoot = last.foot
                                 val span = stations[to].travelled - stations[from].travelled
                                 var proud = 0f
                                 for (place in (from + 1) until to) {
                                     val between = edges[place][side] ?: continue
                                     val share = if (span > 0.0) ((stations[place].travelled - stations[from].travelled) / span).toFloat() else 0f
-                                    proud = SwiftMath.max(proud, firstFoot + (lastFoot - firstFoot) * share - (between.ground - WALL_FOOT))
+                                    proud = SwiftMath.max(proud, firstFoot + (lastFoot - firstFoot) * share - between.foot)
                                 }
                                 firstFoot -= proud
                                 lastFoot -= proud
@@ -3130,9 +3197,10 @@ internal object Map3DRoadBedEngine {
         val foot: Float,
         val back: Vec3,
         val drop: Float,
+        val coping: Float = COPING,
     ) {
         val bottom: Vec3 get() = Vec3(top.x, foot, top.z)
-        val cap: Vec3 get() = top + Vec3.UP * COPING
+        val cap: Vec3 get() = top + Vec3.UP * coping
         val centre: Vec3 get() = top + back * 0.5f
     }
 
@@ -3153,6 +3221,7 @@ internal object Map3DRoadBedEngine {
                 foot = (a.foot + b.foot) * 0.5f,
                 back = (a.back + b.back) * 0.5f,
                 drop = (a.drop + b.drop) * 0.5f,
+                coping = (a.coping + b.coping) * 0.5f,
             )
             addRoadWall(mesh, a, mid, colour, paint, buildings)
             addRoadWall(mesh, mid, b, colour, paint, buildings)

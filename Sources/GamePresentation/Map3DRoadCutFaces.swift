@@ -13,6 +13,9 @@ import GameCore
 // each piece's sides, where the ground (or a higher road's own cutting) goes on over the road and
 // no wall stands, a face goes down to the road's bed. A face has no thickness, only a coping
 // narrower than the room the cutting leaves beside a building, so it touches none.
+//
+// Decision 2378: a road that goes in under a building is cut open up to it, and a face across the
+// whole of its bed closes the ground there, just outside the building.
 
 enum Map3DRoadCutFaces {
     /// How finely a side is looked along, metres.
@@ -30,6 +33,10 @@ enum Map3DRoadCutFaces {
     /// wall there, inside it.
     static let behind: Float = 0.03
 
+    /// Decision 2378: how far outside a building's outline the face stands across a road that goes
+    /// in under it, metres.
+    static let portal: Double = 0.2
+
     /// Whether a road's own wall stands along a side: yes, no, or perhaps, near where it stops.
     enum Wall { case stands, mayStand, none }
 }
@@ -43,6 +50,7 @@ extension Map3DScene.Builder {
         let colour = self.look.streets == .hongKong ? Map3DPalette.paved : look.colour
         let outerSizing = sizing
         defer { sizing = outerSizing }
+        addRoadPortalFaces(colour: colour, look: look)
         for index in cuts.pieces.indices {
             let ring = cuts.pieces[index].ring, along = cuts.pieces[index].along, floor = cuts.floors[index]
             for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
@@ -85,6 +93,9 @@ extension Map3DScene.Builder {
                         state.roadBed.level(at: by(along, 0.6), along: nil, onDeck: false, beyond: 0) != nil
                             || buildings.contains(by(along, 0), margin: 0.25) || buildings.contains(by(along, 0.6), margin: 0.25)
                     }
+                    // (Decision 2378: along a road far over this one its wall stands, perhaps on this side.)
+                    if let other = state.roadBed.level(at: by(0, 0.6), along: nil, onDeck: false, beyond: 0),
+                       other - road.level > Map3DRoadBed.parallelSyncLimit { return .mayStand }
                     if isOpen(0) { return .none }
                     // It is looked at every two metres and left out by lengths of up to two.
                     let reach = Map3DRoadBed.step
@@ -144,5 +155,81 @@ extension Map3DScene.Builder {
                 }
             }
         }
+    }
+
+    /// Decision 2378: where a road's middle line goes in under a building from its cutting, a face
+    /// across its whole bed, from under the bed up to the ground.
+    private mutating func addRoadPortalFaces(colour: UInt32, look: Map3DElevatedLook) {
+        typealias Faces = Map3DRoadCutFaces
+        typealias Point = Map3DBaseMap.Point
+        /// Where one stands, in centimetres (a road may lie in two tiles of the base map).
+        struct Place: Hashable { let x: Int, z: Int }
+        let buildings = state.roadBed.buildingGuard, cuts = state.roadBed.cuts
+        guard !buildings.isEmpty else { return }
+        var closed = Set<Place>()
+        for piece in state.roadBed.pieces where !piece.onBridge && piece.kind != .motorway && !piece.along.isEmpty {
+            for index in 1..<piece.points.count {
+                let a = piece.points[index - 1], b = piece.points[index]
+                let dx = b.x - a.x, dz = b.z - a.z, length = (dx * dx + dz * dz).squareRoot(), pad = piece.half + Faces.portal
+                guard length > 0.01,
+                      originX + (max(a.x, b.x) + pad) * Self.metre >= region.minX, originX + (min(a.x, b.x) - pad) * Self.metre <= region.maxX,
+                      originY + (max(a.z, b.z) + pad) * Self.metre >= region.minY, originY + (min(a.z, b.z) - pad) * Self.metre <= region.maxY
+                else { continue }
+                for travelled in buildings.crossings(from: a, to: b).map({ $0 * length }) {
+                    for sign in [1.0, -1.0] {
+                        // Into the building.
+                        let way = (x: dx / length * sign, z: dz / length * sign)
+                        func on(_ metres: Double) -> Point {
+                            Point(x: a.x + dx / length * travelled + way.x * metres, z: a.z + dz / length * travelled + way.z * metres)
+                        }
+                        let p = on(-Faces.portal)
+                        guard buildings.contains(on(Faces.portal), margin: 0), !buildings.contains(p, margin: 0) else { continue }
+                        let bed = Map3DRoadBed.level(along: piece.along, levels: piece.levels,
+                                                     at: piece.distances[index - 1] + travelled - Faces.portal * sign)
+                        // Only where this road's own cutting comes up to it.
+                        guard let open = cuts.piece(at: p), abs(cuts.floors[open].height(x: Float(p.x), z: Float(p.z)) - bed) < Map3DRoadBed.wall,
+                              closed.insert(Place(x: Int((p.x * 100).rounded()), z: Int((p.z * 100).rounded()))).inserted else { continue }
+                        // Seen from the road; the ground is flat between the lines of its grid.
+                        let left = Point(x: p.x + way.z * piece.half, z: p.z - way.x * piece.half)
+                        let right = Point(x: p.x - way.z * piece.half, z: p.z + way.x * piece.half)
+                        let set = Map3DPoint(Float(way.x), 0, Float(way.z)) * Faces.behind, foot = bed - Self.bedDrop
+                        let lines = splits(from: left, to: right)
+                        for (from, to) in zip(lines, lines.dropFirst()) {
+                            func at(_ share: Double) -> (low: Map3DPoint, top: Map3DPoint) {
+                                let x = Float(left.x + (right.x - left.x) * share), z = Float(left.z + (right.z - left.z) * share)
+                                return (set + Map3DPoint(x, foot, z), set + Map3DPoint(x, max(drawnGround(x: x, z: z), foot), z))
+                            }
+                            let first = at(from), last = at(to), middle = (from + to) / 2
+                            guard max(first.top.y, last.top.y) - bed - Self.sidewalkLift > Map3DRoadBed.cutWall,
+                                  contains(x: originX + (left.x + (right.x - left.x) * middle) * Self.metre,
+                                           y: originY + (left.z + (right.z - left.z) * middle) * Self.metre) else { continue }
+                            if target == .base { sizing = (max(first.top.y, last.top.y) - foot) * Map3DFarDetail.heightSeen }
+                            mesh(at: (first.top + last.top) * 0.5) {
+                                $0.addQuad(first.low, last.low, last.top, first.top, color: colour, paint: look.paint)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension Map3DRoadBed.BuildingGuard {
+    /// Decision 2378: where the way from `a` to `b` crosses a building's outline, as shares of it.
+    func crossings(from a: Map3DBaseMap.Point, to b: Map3DBaseMap.Point) -> [Double] {
+        let low = Map3DRoadBed.key(min(a.x, b.x), min(a.z, b.z)), high = Map3DRoadBed.key(max(a.x, b.x), max(a.z, b.z))
+        var seen = Set<Int>(), found: [Double] = []
+        for row in low.row...high.row {
+            for column in low.column...high.column {
+                for index in cells[Map3DScene.ChunkKey(column: column, row: row)] ?? [] where seen.insert(index).inserted {
+                    let ring = entries[index].ring
+                    for (c, d) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
+                        if let share = Map3DRoadBridges.crossing(a, b, c, d) { found.append(share) }
+                    }
+                }
+            }
+        }
+        return found.sorted()
     }
 }
