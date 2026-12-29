@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-fengle-park: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-station-tmrt-fengle-park" : {
-      "hash" : "52a8957b47252be2",
+      "hash" : "7b67b937c3adef85",
       "triangles" : 8476
     },
     "tw-station-tmrt-fengle-park-far" : {
-      "hash" : "432fe913b44a2a5d",
+      "hash" : "539a4a2e7dd564d4",
       "triangles" : 3724
     }
   }

@@ -22,7 +22,7 @@ enum Map3DWenxinZhongqingStation {
             Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terrazzo,
         ],
         // At night the soffit over the entrance is lit, not the roofs.
-        glass: [3], floodlit: [5],
+        glass: [0, 3], floodlit: [5],
         source: .packed(Map3DWenxinZhongqingStationMesh.self),
         station: Map3DStationLandmark(railHeight: 17.75, suppressesPlatforms: .all, keepsBelow: 6, maxShift: 0, ownsPlatforms: true),
         // The two ends left of the building its tower stands in (``cut``).

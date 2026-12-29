@@ -24,7 +24,7 @@ enum Map3DFengleParkStation {
             Map3DPalette.portal, Map3DPalette.railTop, Map3DPalette.roof, Map3DPalette.slateRoofTile, Map3DPalette.steel,
             Map3DPalette.tankSteel, Map3DPalette.terrazzo, Map3DPalette.trunk, Map3DPalette.tunnelWall,
         ],
-        glass: [6], floodlit: [3],
+        glass: [1, 6], floodlit: [3],
         source: .packed(Map3DFengleParkStationMesh.self),
         station: Map3DStationLandmark(railHeight: 19.06, suppressesPlatforms: .all, keepsBelow: 5, maxShift: 0.5, ownsPlatforms: true),
         size: (56.08, 92.72, 29.33),
