@@ -397,6 +397,11 @@ struct Map3DView: UIViewRepresentable {
         // Decision 2357: the tallest landmarks past what is built; the same
         // ones stand after a part of the scene was built again.
         if !inPart { view.showSkyline(of: world, scene: scene) }
+        // Decision 2365: and the real mountains past them, from the heights
+        // the scene was built on; the same land's stay as they are.
+        view.showMountains(of: built.flatMap {
+            Map3DHorizonLand(world: $0.source.world, heights: $0.source.heights, originX: scene.originX, originY: scene.originY)
+        })
         context.coordinator.shownBuild = built?.buildNumber
         context.coordinator.shownWorld = built?.source.world
         Map3DSceneCache.shared.lastShownBuild = built?.buildNumber

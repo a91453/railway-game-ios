@@ -61,6 +61,10 @@ public struct Map3DCamera: Hashable, Sendable {
     /// default) everywhere else. Only the frame's picture is drawn by it:
     /// the fog and what is in view stay ``depthRange``'s without it.
     public var skylineReach: Float = 0
+    /// Decision 2365: the same for the mountains round the map
+    /// (``Map3DHorizonRings/farPlane``), in a frame that draws them. 0 (the
+    /// default) in every other, looking down or on a map without heights.
+    public var ringReach: Float = 0
 
     public static let nearest: Float = 60
     public static let farthest: Float = 12_000
@@ -103,7 +107,7 @@ public struct Map3DCamera: Hashable, Sendable {
     public static func == (a: Map3DCamera, b: Map3DCamera) -> Bool {
         a.target == b.target && a.distance == b.distance && a.heading == b.heading && a.tiltsFrom == b.tiltsFrom && a.pitch == b.pitch
             && a.lens == b.lens && a.lean == b.lean && a.roll == b.roll && a.framingShift == b.framingShift && a.skyReach == b.skyReach
-            && a.skylineReach == b.skylineReach
+            && a.skylineReach == b.skylineReach && a.ringReach == b.ringReach
             && a.viewport.width == b.viewport.width && a.viewport.height == b.viewport.height
     }
 
@@ -119,6 +123,7 @@ public struct Map3DCamera: Hashable, Sendable {
         hasher.combine(framingShift)
         hasher.combine(skyReach)
         hasher.combine(skylineReach)
+        hasher.combine(ringReach)
     }
 
     /// The tilt from straight down at `distance`, in radians: 0 from
@@ -260,6 +265,23 @@ public struct Map3DCamera: Hashable, Sendable {
         }
     }
 
+    /// Decision 2365: how far over the horizon the highest of the picture
+    /// looks, in degrees: the greatest of its corners', its sides' middles'
+    /// and its own middle's rays, whichever way it is rolled.
+    public var topRayElevation: Double {
+        let (_, side, up, back) = basis()
+        let tall = tanf(fieldOfViewTall / 2), wide = tall * max(viewport.width, 1) / max(viewport.height, 1)
+        var highest = -Float.infinity
+        for row in -1...1 {
+            for column in -1...1 {
+                // Decision 1263: before the picture moved aside, as ``groundCorners``.
+                let ray = side * ((Float(column) - Float(framingShift.x)) * wide) + up * ((Float(row) - Float(framingShift.y)) * tall) - back
+                highest = max(highest, ray.y / max(ray.length, 1e-6))
+            }
+        }
+        return asin(Double(min(max(highest, -1), 1))) * 180 / .pi
+    }
+
     /// The view's height as an angle: ``lens``, or ``fieldOfView``.
     public var fieldOfViewTall: Float { lens ?? Self.fieldOfView }
 
@@ -311,7 +333,7 @@ public struct Map3DCamera: Hashable, Sendable {
 
     /// The nearest and farthest the view draws, in metres from the eye.
     public var depthRange: (near: Float, far: Float) {
-        (max(1, distance * 0.02), max(distance * 6 + 4_000 + skyReach, skylineReach))
+        (max(1, distance * 0.02), max(distance * 6 + 4_000 + skyReach, skylineReach, ringReach))
     }
 
     /// Decision 342: the depth runs the other way, 1 at the near plane

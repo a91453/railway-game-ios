@@ -12,7 +12,10 @@ name: Lessons link
 #
 # A model is brought in when the pull request adds or changes a file under
 # RailwayGameApp/Resources/Models/ or adds a Map3D*.swift under
-# Sources/GamePresentation/ or Sources/Map3DMeshData/. It reads the pull request through the API and
+# Sources/GamePresentation/ or Sources/Map3DMeshData/, or a mesh pack
+# Sources/Map3DMeshData/Packs/<Enum>.m3mp (decision 2367). A pack that takes
+# over the meshes of an <Enum>.swift the same pull request changes or removes
+# brings no new model. It reads the pull request through the API and
 # writes nothing; editing the description runs it again.
 
 on:
@@ -46,8 +49,10 @@ jobs:
           python3 -I - "$RUNNER_TEMP/files.tsv" <<'PY'
           import os, re, sys
           models = []
-          for line in open(sys.argv[1], encoding="utf-8"):
-              status, path = line.rstrip("\n").split("\t", 1)
+          files = [line.rstrip("\n").split("\t", 1) for line in open(sys.argv[1], encoding="utf-8")]
+          converted = {path for status, path in files if status != "added"}
+          for status, path in files:
+              pack = re.fullmatch(r"Sources/Map3DMeshData/Packs/(Map3D\w*)\.m3mp", path)
               if status == "removed":
                   continue
               if path.startswith("RailwayGameApp/Resources/Models/"):
@@ -55,6 +60,9 @@ jobs:
               elif (status == "added"
                     and path.startswith(("Sources/GamePresentation/", "Sources/Map3DMeshData/"))
                     and re.match(r"Map3D\w*\.swift$", os.path.basename(path))):
+                  models.append(path)
+              elif (status == "added" and pack
+                    and f"Sources/Map3DMeshData/{pack.group(1)}.swift" not in converted):
                   models.append(path)
           if not models:
               print("這個 PR 沒有接回模型，不用寫經驗。")

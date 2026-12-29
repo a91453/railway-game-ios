@@ -303,6 +303,30 @@ final class SingleTrackEndTests: XCTestCase {
         }
     }
 
+    /// Decision 2360: the look back to the day before yesterday is the simple
+    /// rules' alone: with block sections, or with traffic control off, the
+    /// same run keeps nothing waiting. The look goes ahead over midnight too.
+    func testTheDaysLookedAtAreTheSimpleRulesAlone() throws {
+        // (the run's minute of its day, the minute it is now)
+        for (start, now) in [(Int64(2_878), Int64(2 * 1_440 + 2)), (5, 2 * 1_440 + 1_438)] {
+            var scene = try makeScene(ends: 2, blockSections: false) { end in
+                [LineRun(from: 1, to: end, times: [self.at(start), self.at(start + 1)])]
+            }
+            try scene.world.setLineDepots(scene.line, to: [scene.depot])
+            let home = try scene.stand("Home", on: scene.tracksE[0], offset: 40_960, back: true)
+            let (leaving, line) = try emptyRun(scene, home)
+            scene.world.clock = GameClock(now: GameTime(minutes: now), speed: .normal)
+            var memo = GameWorld.DirectionMemo()
+            XCTAssertTrue(scene.world.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo), "a run at \(start), at \(now)")
+            var blocks = scene.world
+            blocks.setBlockSections(true)
+            XCTAssertFalse(blocks.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo), "with block sections, a run at \(start)")
+            var free = scene.world
+            try free.setTrafficControl(false)
+            XCTAssertFalse(free.emptyRunWaits(leaving, of: line, lead: 20, memo: &memo), "without traffic control, a run at \(start)")
+        }
+    }
+
     /// Decision 2183: where another station's platform meets the line's, the
     /// train stands at both, and the one its line calls at counts, though the
     /// other has the lower number.

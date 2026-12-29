@@ -177,6 +177,9 @@ public enum Map3DSkylineBeacons {
         public let floor: Float
         public let minimum: Map3DPoint
         public let maximum: Map3DPoint
+        /// Decision 2365: the colour of its walls, 0–1, each as much as it
+        /// is large: the mountains behind it stand off from it.
+        public let colour: SIMD3<Float>
 
         /// The same with its mesh let go.
         public var withoutMesh: Placed {
@@ -201,6 +204,24 @@ public enum Map3DSkylineBeacons {
             self.floor = floor
             minimum = Map3DPoint(low.x, low.y, low.z)
             maximum = Map3DPoint(high.x, high.y, high.z)
+            colour = Self.wallColour(of: mesh)
+        }
+
+        /// Seen from the side, a face counts as large as it is upright.
+        static func wallColour(of mesh: Map3DMesh) -> SIMD3<Float> {
+            var sum = SIMD3<Float>.zero, whole: Float = 0
+            for first in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
+                let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[first + $0])] }
+                let a = SIMD3(corners[0].x, corners[0].y, corners[0].z)
+                let u = SIMD3(corners[1].x, corners[1].y, corners[1].z) - a, v = SIMD3(corners[2].x, corners[2].y, corners[2].z) - a
+                let east = u.y * v.z - u.z * v.y, south = u.x * v.y - u.y * v.x
+                let size = (east * east + south * south).squareRoot()
+                guard size.isFinite else { continue }
+                let c = corners[0].color
+                sum += SIMD3(Float(c & 0xFF), Float(c >> 8 & 0xFF), Float(c >> 16 & 0xFF)) * (size / 255)
+                whole += size
+            }
+            return whole > 0 ? sum / whole : SIMD3(repeating: 0.5)
         }
     }
 
