@@ -105,23 +105,33 @@ public struct Map3DTrainDestination: Hashable, Sendable {
     public let texts: [String]
     /// How wide each is, in dots.
     let widths: [Int]
+    /// The kind of service it names, if any, and how many dots from each
+    /// text's start its word takes (decision 2375: drawn on a colour of its
+    /// own).
+    public let service: Service?
+    let wordWidths: [Int]
 
     /// `service` to the station `names` on `region`'s map; either may be
     /// left out.
     public init(service: Service?, names: Names?, region: RailDiscoveryRegion?) {
         let languages = Self.languages(of: region)
-        var said: [String] = []
+        self.service = service
+        var said: [String] = [], words: [String] = []
         for language in languages.isEmpty ? [nil] : languages.map(Optional.some) {
             let word = language.flatMap { service?.word(in: $0) }
             let name = names.map { names in language.map { names.name(in: $0) } ?? names.own }
             // As the platforms' boards write it: 臺 as 台.
             let text = [word, name].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
                 .joined(separator: " ").replacingOccurrences(of: "臺", with: "台")
-            if !said.contains(text) { said.append(text) }
+            if !said.contains(text) {
+                said.append(text)
+                words.append(word ?? "")
+            }
         }
-        let lit = said.map { ($0, Map3DTrainBoardText.width(of: $0)) }.filter { $0.1 > 0 }
+        let lit = zip(said, words).map { ($0, Map3DTrainBoardText.width(of: $0), Map3DTrainBoardText.width(of: $1)) }.filter { $0.1 > 0 }
         texts = lit.map(\.0)
         widths = lit.map(\.1)
+        wordWidths = lit.map(\.2)
     }
 
     /// Which text shows `seconds` on (any clock that runs on), and how long

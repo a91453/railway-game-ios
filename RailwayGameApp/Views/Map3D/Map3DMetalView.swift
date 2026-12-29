@@ -202,6 +202,14 @@ final class Map3DMetalView: MTKView {
     /// light given, fewer with `true`.
     private var fireworkDrawing: (pipeline: MTLRenderPipelineState, depth: MTLDepthStencilState)?
     var fireworks: (@MainActor (Map3DCamera, Map3DLighting, Bool) -> [Float])?
+    /// Decision 2375: the trains' lit destination signs: their pipeline (laid
+    /// over what is there, tested against the depth, writing none), the one
+    /// picture their dots are on, made when the first sign shows, which text
+    /// is where on it, and the signs that may show in a frame of trains.
+    private var trainBoardPipeline: MTLRenderPipelineState?
+    private var trainBoardDots: MTLTexture?
+    private var trainBoardDrawing = Map3DTrainBoardDrawing()
+    var trainBoards: (@MainActor (Map3DTrains.Frame) -> [Map3DTrainBoard])?
     /// This frame's light: the hour's, under the weather as far as it has
     /// turned.
     private var shown = Map3DLighting(minute: 12 * 60)
@@ -1372,6 +1380,25 @@ final class Map3DMetalView: MTKView {
                 view.fireworkDrawing = (starPipeline, depth)
             }
         }
+        // Decision 2375: the trains' destination signs, their colour already
+        // times how much of them shows.
+        if let boardVertex = library.makeFunction(name: "map3dTrainBoardVertex"),
+           let boardFragment = library.makeFunction(name: "map3dTrainBoardFragment") {
+            let boards = MTLRenderPipelineDescriptor()
+            boards.vertexFunction = boardVertex
+            boards.fragmentFunction = boardFragment
+            boards.colorAttachments[0].pixelFormat = .bgra8Unorm
+            boards.colorAttachments[0].isBlendingEnabled = true
+            boards.colorAttachments[0].rgbBlendOperation = .add
+            boards.colorAttachments[0].alphaBlendOperation = .add
+            boards.colorAttachments[0].sourceRGBBlendFactor = .one
+            boards.colorAttachments[0].destinationRGBBlendFactor = .oneMinusSourceAlpha
+            boards.colorAttachments[0].sourceAlphaBlendFactor = .zero
+            boards.colorAttachments[0].destinationAlphaBlendFactor = .one
+            boards.depthAttachmentPixelFormat = .depth32Float
+            boards.rasterSampleCount = samples
+            view.trainBoardPipeline = try? device.makeRenderPipelineState(descriptor: boards)
+        }
         return view
     }
 
@@ -1831,9 +1858,38 @@ final class Map3DMetalView: MTKView {
         // Decision 2365: and the mountains, with the heights read for them.
         mountains.letGo()
         letGoOfMountains()
+        // Decision 2375: and the signs' picture, written anew when one shows.
+        letGoOfTrainBoards()
         // Decision 711: and the chunks out of the camera's reach.
         Map3DSceneCache.shared.memoryRunsShort()
         onMemoryShort?()
+    }
+
+    private func letGoOfTrainBoards() {
+        trainBoardDots = nil
+        trainBoardDrawing = Map3DTrainBoardDrawing()
+    }
+
+    /// Decision 2375: the signs' picture with `uploads` written on it: the
+    /// texts new to it, each its own place alone; `nil` where it cannot be
+    /// made. A place given up is the one unseen longest, out of more than a
+    /// frame's signs take, so no frame the GPU still draws reads it.
+    private func trainBoardPicture(writing uploads: [Map3DTrainBoardDrawing.Upload]) -> MTLTexture? {
+        if trainBoardDots == nil, let device {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: Map3DTrainBoardSlots.width,
+                                                                      height: Map3DTrainBoardSlots.height, mipmapped: false)
+            descriptor.usage = .shaderRead
+            trainBoardDots = device.makeTexture(descriptor: descriptor)
+        }
+        guard let trainBoardDots else {
+            letGoOfTrainBoards()
+            return nil
+        }
+        for upload in uploads {
+            trainBoardDots.replace(region: MTLRegionMake2D(upload.x, upload.y, Map3DTrainBoardText.columns, Map3DTrainBoardText.rows), mipmapLevel: 0,
+                                   withBytes: upload.bytes, bytesPerRow: Map3DTrainBoardText.columns)
+        }
+        return trainBoardDots
     }
 
     /// Decision 610: lets go of every chunk's street fronts' buffers, or
@@ -3141,6 +3197,15 @@ final class Map3DMetalView: MTKView {
         // ten seconds of them by day too.
         let fireworkFloats = !below && !stillTrees && !showsClayOverview && fireworkDrawing != nil
             ? (fireworks?(camera, shown, Map3DNewYearFireworks.isLight(ride: ride.tier, tier: level?.tier, fewerPixels: drawsFewerPixels)) ?? []) : []
+        // Decision 2375: the trains' signs nearest the camera as it now stands,
+        // but for the ends of the train whose cab this is.
+        // Their new dots are written at once: a frame may yet end undrawn.
+        var boards = Map3DTrainBoardDrawing.Frame(), boardDots: MTLTexture?
+        if trainBoardPipeline != nil, let frame, !frame.boardCars.isEmpty, let near = trainBoards?(frame) {
+            boards = trainBoardDrawing.frame(near, eye: camera.eye, view: following?.view, following: followedSubject, seconds: start,
+                                             lights: shown.lights, reduceMotion: stillTrees)
+            if !boards.signs.isEmpty { boardDots = trainBoardPicture(writing: boards.uploads) }
+        }
         // Decision 672: seeing underground, over the map only; the cars in
         // the tunnels this frame.
         let drawsXRay = xrayDrawing != nil && Map3DXRay.draws(switchOn: xray != nil, following: following != nil)
@@ -3965,6 +4030,27 @@ final class Map3DMetalView: MTKView {
             encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: glassBuffer.vertices)
             drawCalls += 1
             triangles += glassBuffer.vertices / 3
+        }
+        // Decision 2375: the trains' lit destination signs, one draw for all of
+        // them and none with none near, after all that is solid and what the
+        // ink look draws round it, so none is outlined. Their depth is brought
+        // a little nearer, more the farther a windscreen leans back, and is
+        // not written. The instances go with the commands: 24 of 64 bytes.
+        if let trainBoardPipeline, let boardDots, !boards.signs.isEmpty {
+            encoder.setRenderPipelineState(trainBoardPipeline)
+            encoder.setDepthStencilState(shadowDepthState)
+            encoder.setCullMode(.none)
+            let bias = Map3DTrainBoardDrawing.depthBias
+            encoder.setDepthBias(bias.constant, slopeScale: bias.slope, clamp: bias.clamp)
+            encoder.setFragmentTexture(boardDots, index: 2)
+            boards.signs.withUnsafeBytes { bytes in
+                guard let base = bytes.baseAddress else { return }
+                encoder.setVertexBytes(base, length: bytes.count, index: 2)
+            }
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: boards.signs.count)
+            encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
+            drawCalls += 1
+            triangles += 2 * boards.signs.count
         }
         // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): crisp 3D wireframe around
         // the tapped building, landmark, station or track-laying demolition

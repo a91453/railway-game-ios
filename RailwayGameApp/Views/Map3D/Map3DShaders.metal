@@ -2449,6 +2449,127 @@ fragment half4 map3dSignGlowFragment(Map3DSignGlowOut in [[stage_in]]) {
     return half4(in.colour * half(glow), 0.0h);
 }
 
+// Decision 2375: the trains' lit destination signs, each an instance as
+// Map3DTrainBoardInstance lays it out (64 bytes): its middle, half its width
+// toward the reader's right and half its height up, metres; the places of
+// its text on the picture of dots (a byte each, 256 by 16 dots a place, four
+// places a row); the letters' colour and the one behind the kind of service;
+// which columns show; how far a text that runs along has run and how many
+// columns it is round (0: it stands still); the columns the service's colour
+// is behind; and out of 255 how strongly its letters and its plain face
+// show, how many of its dots are lit and how bright it is.
+struct Map3DTrainBoardIn {
+    packed_float3 middle;
+    uint slots;
+    packed_float3 right;
+    uint letters;
+    packed_float3 up;
+    uint service;
+    ushort first;
+    ushort count;
+    ushort scroll;
+    ushort round;
+    ushort wordFrom;
+    ushort wordTo;
+    packed_uchar4 shares;
+};
+
+struct Map3DTrainBoardOut {
+    float4 position [[position]];
+    // In dots from the sign's top left as read.
+    float2 at;
+    half3 letters [[flat]];
+    half3 service [[flat]];
+    half3 fogTint [[flat]];
+    half fog [[flat]];
+    // As Map3DTrainBoardIn's shares, 0 to 1.
+    half4 shares [[flat]];
+    uint slots [[flat]];
+    // first, count, scroll, round; then wordFrom, wordTo.
+    uint4 columns [[flat]];
+    uint2 word [[flat]];
+};
+
+// The board between its dots, a dot that is not lit (some 6 %), and how much
+// of a dot's square its lamp covers.
+constant half3 boardPanel = {0.012h, 0.012h, 0.014h};
+constant half3 boardUnlit = {0.060h, 0.058h, 0.055h};
+constant float boardLamp = 0.67;
+// From how many dots a pixel the letters give way to the plain face, whatever
+// the distance: a sign seen along its train.
+constant float2 boardCrowded = {3.0, 6.0};
+constant float boardRows = 16.0;
+
+vertex Map3DTrainBoardOut map3dTrainBoardVertex(uint corner [[vertex_id]], uint instance [[instance_id]],
+                                                constant Map3DUniforms &uniforms [[buffer(1)]],
+                                                constant Map3DTrainBoardIn *boards [[buffer(2)]]) {
+    Map3DTrainBoardIn board = boards[instance];
+    // A strip: bottom left, bottom right, top left, top right as read.
+    float2 at = float2((corner & 1u) ? 1.0 : 0.0, (corner & 2u) ? 1.0 : 0.0);
+    float3 middle = float3(board.middle);
+    float3 world = middle + float3(board.right) * (at.x * 2.0 - 1.0) + float3(board.up) * (at.y * 2.0 - 1.0);
+    Map3DTrainBoardOut out;
+    out.position = map3dClip(uniforms, world);
+    out.at = float2(at.x * float(board.count), (1.0 - at.y) * boardRows);
+    out.letters = half3(unpack_unorm4x8_to_float(board.letters).rgb);
+    out.service = half3(unpack_unorm4x8_to_float(board.service).rgb);
+    // Its light comes through the fog better than what the sun lights does.
+    float3 way = middle - uniforms.eye.xyz;
+    float far = length(way);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way / max(far, 1e-3), far, uniforms.fog.z, uniforms.fog.w));
+    out.fog = half(fog * 0.7);
+    out.fogTint = half3(uniforms.fogColor.rgb);
+    out.shares = half4(float4(uchar4(board.shares)) / 255.0);
+    out.slots = board.slots;
+    out.columns = uint4(board.first, board.count, board.scroll, board.round);
+    out.word = uint2(board.wordFrom, board.wordTo);
+    return out;
+}
+
+// One place of the sign, `at` in dots: its lamp's colour or the board's
+// between them.
+static half3 map3dBoardLamp(float2 at, Map3DTrainBoardOut in, texture2d<half> dots) {
+    float2 inside = abs(fract(at) - 0.5);
+    half lamp = half(1.0 - smoothstep(0.16, 0.24, length(max(inside - 0.22, 0.0))));
+    uint column = in.columns.x + uint(at.x);
+    if (in.columns.w > 0u) { column = (column + in.columns.z) % in.columns.w; }
+    uint place = (in.slots >> (8u * min(column >> 8u, 3u))) & 0xFFu;
+    half lit = dots.read(uint2((place % 4u) * 256u + (column & 255u), (place / 4u) * 16u + uint(at.y))).r;
+    bool named = column >= in.word.x && column < in.word.y;
+    half3 off = named ? in.service : boardUnlit;
+    half3 on = named ? half3(1.0h) : in.letters;
+    return mix(boardPanel, mix(off, on, lit), lamp);
+}
+
+// Neither the sun's light nor the shadows, the ink look's lines nor the clay
+// look's grey: a sign is its own light in all of them.
+fragment half4 map3dTrainBoardFragment(Map3DTrainBoardOut in [[stage_in]], texture2d<half> dots [[texture(2)]]) {
+    float2 across = dfdx(in.at), down = dfdy(in.at);
+    float count = float(in.columns.y);
+    // From farther off: as bright as its dots are on average.
+    half named = half(float(in.word.y - in.word.x) / max(in.columns.w > 0u ? float(in.columns.w) : count, 1.0));
+    half3 plain = mix(mix(boardUnlit, in.letters, in.shares.z), mix(in.service, half3(1.0h), in.shares.z), saturate(named));
+    plain = mix(boardPanel, plain, half(boardLamp));
+    half crowded = half(smoothstep(boardCrowded.x, boardCrowded.y, max(length(across), length(down))));
+    half letters = in.shares.x * (1.0h - crowded);
+    half face = in.shares.y + in.shares.x * crowded;
+    half3 colour = plain * face;
+    if (letters > 0.0h) {
+        // Sixteen places over the pixel, so dots smaller than it do not flicker.
+        half3 sum = half3(0.0h);
+        float2 end = float2(count, boardRows) - 1e-3;
+        for (int i = 0; i < 16; i++) {
+            float2 step = (float2(float(i & 3), float(i >> 2)) + 0.5) / 4.0 - 0.5;
+            sum += map3dBoardLamp(clamp(in.at + across * step.x + down * step.y, float2(0.0), end), in, dots);
+        }
+        colour += sum / 16.0h * letters;
+    }
+    half shown = letters + face;
+    colour = mix(colour * in.shares.w, in.fogTint * shown, in.fog);
+    return half4(map3dFinish(colour / max(shown, 0.004h)) * shown, shown);
+}
+
 
 // PERF_3D_RAIN (2026-10-30): decision 320's rain streaks, drawn last over
 // the frame instead of by a SwiftUI Canvas on the main thread. Each streak

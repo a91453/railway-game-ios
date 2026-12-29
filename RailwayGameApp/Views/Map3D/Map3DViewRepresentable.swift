@@ -529,6 +529,7 @@ struct Map3DView: UIViewRepresentable {
                                                                  microAnim: view?.microAnimBudget ?? .off,
                                                                  streamedPlatforms: view?.streamedPlatforms ?? .init(),
                                                                  markerPosts: view?.wantsMarkerPosts ?? false) }
+        view.trainBoards = { [railways] frame in feed.trainBoards(of: frame, in: scene, models: models, railways: railways) }
         view.fireworks = { camera, lighting, light in feed.fireworks(in: scene, camera: camera, night: lighting.night, light: light) }
     }
 

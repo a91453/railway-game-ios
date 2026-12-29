@@ -4,7 +4,7 @@ import Foundation
 // car's own model: across the top of its windscreen, lying back as far as the
 // glass does, and at the top of a side window by a door. No sign hangs on a
 // plane all trains share (decision 2352 took that one away), and no model
-// changes: the signs are laid over them. Nothing draws them yet.
+// changes: the signs are laid over them (``Map3DTrainBoardDrawing``).
 
 /// A sign on a car, in the car's own metres: x its front, y its left, z up,
 /// the rail at 0.
@@ -100,6 +100,8 @@ public enum Map3DTrainBoardAnchors {
     /// glass, up to ``lowest`` down, then made narrower.
     static let uneven: Float = 0.08
     static let lowest: Float = 0.65
+    /// Nor does it cover a lamp: it keeps this far from each.
+    static let fromLamp: Float = 0.03
     /// A front sign is not made narrower than this, or narrower than
     /// ``roomy`` while lower down there is more room.
     static let narrowest: Float = 0.60
@@ -170,12 +172,14 @@ public enum Map3DTrainBoardAnchors {
         /// Or a pane of the same colour: a cab's glass that stays dark at
         /// night is not always marked as glass (``Map3DVertex/trainGlass``).
         let isGlass: Bool
+        /// A head or tail lamp's (``Map3DTrainLights/isLamp(_:ownLamps:)``).
+        let isLamp: Bool
     }
 
     /// Every triangle of `model` with an area, turned half round for
     /// `turned`: a tail's cab is then ahead too.
     private static func faces(of model: Map3DModelPack.Model, turned: Bool) -> [Face] {
-        let vertices = model.vertices, way: Float = turned ? -1 : 1
+        let vertices = model.vertices, way: Float = turned ? -1 : 1, ownLamps = Map3DTrainLights.marksOwnLamps(model.name)
         func isWindow(_ v: Map3DVertex) -> Bool { v.layer == Map3DVertex.trainGlass || v.layer == Map3DVertex.trainGlassLit }
         let glass = Set(vertices.lazy.filter(isWindow).map(\.color))
         func point(_ v: Map3DVertex) -> Map3DPoint { Map3DPoint(v.x * way, v.y * way, v.z) }
@@ -187,7 +191,7 @@ public enum Map3DTrainBoardAnchors {
             // the way it faces is its normal's.
             let own = Map3DTrainNormals.faceNormal(vertices, first), facing = Map3DPoint(own.x * way, own.y * way, own.z)
             return Face(a: a, b: b, c: c, weight: across.dot(facing) < 0 ? -across : across, isWindow: isWindow(vertices[first]),
-                        isGlass: glass.contains(vertices[first].color))
+                        isGlass: glass.contains(vertices[first].color), isLamp: Map3DTrainLights.isLamp(vertices[first], ownLamps: ownLamps))
         }
     }
 
@@ -265,6 +269,16 @@ public enum Map3DTrainBoardAnchors {
         return (most, found[found.count / 2])
     }
 
+    /// Whether a sign over `middle` would lie over one of `lamps`, or nearer
+    /// one than ``fromLamp`` (decision 2375).
+    private static func covers(_ lamps: [Face], middle: Map3DPoint, right: Map3DPoint, up: Map3DPoint, width: Float, height: Float) -> Bool {
+        let across = width / 2 + fromLamp, rise = height / 2 + fromLamp
+        return lamps.contains { lamp in
+            let own = [lamp.a, lamp.b, lamp.c].map { Map3DPoint(($0 - middle).dot(right), ($0 - middle).dot(up), 0) }
+            return clipped(clipped(clipped(clipped(own) { across - $0.x }) { $0.x + across }) { rise - $0.y }) { $0.y + rise }.count >= 3
+        }
+    }
+
     /// The sign over the windscreen at `model`'s front (or, for `.back`, its
     /// tail's): the glass within ``cab`` of the nose that faces ahead, the
     /// strip along its top, and lower where that is too narrow or not clear.
@@ -283,13 +297,15 @@ public enum Map3DTrainBoardAnchors {
             strips.append((Map3DPoint(plane.middle.x, 0, plane.middle.z), normal, min(frontWidth, frontShare * (plane.across.upperBound - plane.across.lowerBound))))
         }
         let ahead = all.filter { max($0.a.x, $0.b.x, $0.c.x) > nose - cab - 2.5 }, right = Map3DPoint(0, 1, 0)
+        let lamps = ahead.filter { $0.isLamp && $0.weight.x > 0 }
         for share: Float in [1, 0.75, 0.5] {
             for strip in strips {
                 let width = strip.width * share
                 guard width >= (share == 1 ? roomy : narrowest) else { continue }
                 let up = strip.normal.cross(right)
                 guard let skin = skin(of: ahead, middle: strip.middle, right: right, up: up, normal: strip.normal, width: width, height: frontHeight),
-                      skin.most - skin.usual <= uneven, skin.most <= deepest else { continue }
+                      skin.most - skin.usual <= uneven, skin.most <= deepest,
+                      !covers(lamps, middle: strip.middle, right: right, up: up, width: width, height: frontHeight) else { continue }
                 let centre = strip.middle + strip.normal * (skin.most + standOff), way: Float = turned ? -1 : 1
                 // Nor before the nose, where decision 2352's plane was, but
                 // for the little that lets it lie over a flat one.
