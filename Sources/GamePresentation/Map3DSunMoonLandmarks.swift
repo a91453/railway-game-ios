@@ -28,8 +28,8 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
 
         /// The model in full close by, or its far model (none: empty).
         func mesh(full: Bool) -> LandmarkMesh {
-            guard full || hasFar, let text = Map3DSunMoonLandmark.encodedMeshes[rawValue + (full ? "" : "-lod1")],
-                  let data = Data(base64Encoded: text), let mesh = Map3DSunMoonLandmark.decoded(Array(data), full: full)
+            guard full || hasFar, let data = Map3DSunMoonLandmarkMeshes.bytes(rawValue + (full ? "" : "-lod1")),
+                  let mesh = Map3DSunMoonLandmark.decoded(Array(data), full: full)
             else { return LandmarkMesh(full: full) }
             return mesh
         }
@@ -395,5 +395,5 @@ extension Map3DScene.Builder {
 }
 
 extension Map3DSunMoonLandmark {
-    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DSunMoonLandmarkMeshes.encodedMeshes }
+    static var encodedMeshes: [String: String] { Map3DSunMoonLandmarkMeshes.encodedMeshes }
 }

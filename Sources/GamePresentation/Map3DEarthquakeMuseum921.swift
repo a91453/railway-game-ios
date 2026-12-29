@@ -28,7 +28,7 @@ enum Map3DEarthquakeMuseum921 {
         // Lit at night (decision 2242): the white roofs over the classrooms
         // and along the fault.
         floodlit: [5],
-        encoded: Map3DEarthquakeMuseum921Mesh.encoded,
+        source: .packed(Map3DEarthquakeMuseum921Mesh.self),
         // The houses beside its edge.
         keeps: [(194.7, 5.0), (-8.8, -39.2), (-15.8, -57.5), (-217.0, 46.3), (-207.7, 40.0)],
         // The line round its ground: the box round that holds the streets

@@ -99,7 +99,7 @@ enum Map3DTaipeiMRTStation: String, CaseIterable, Sendable {
     /// The model of `kind` in its own metres (+x along, +y up, +z across),
     /// close by or from afar.
     static func model(_ kind: Kind, near: Bool) -> [(Map3DPoint, Map3DPoint, Map3DPoint, UInt32)] {
-        guard let text = encodedMeshes[kind.rawValue + (near ? "" : "-far")], let data = Data(base64Encoded: text),
+        guard let data = Map3DTaipeiMRTStationMeshes.bytes(kind.rawValue + (near ? "" : "-far")),
               let triangles = decoded(Array(data)) else { return [] }
         return triangles
     }
@@ -249,8 +249,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(footprint)
         return cells(under: footprint)
     }
-}
-
-extension Map3DTaipeiMRTStation {
-    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DTaipeiMRTStationMeshes.encodedMeshes }
 }

@@ -28,7 +28,7 @@ enum Map3DCijinFerry {
                   Map3DPalette.limestoneWarm, Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.patinaGreen,
                   Map3DPalette.slatGold, Map3DPalette.playerRim, Map3DPalette.steel, Map3DPalette.redBrick],
         glass: [6], floodlit: [3],
-        encoded: Map3DCijinFerryMesh.encoded,
+        source: .packed(Map3DCijinFerryMesh.self),
         // Way 255744758, the terminal itself.
         replaces: [(-5.91, 4.42)],
         // It lies across the map (its long side bears 146.3°): the box

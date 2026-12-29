@@ -9,7 +9,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outlines (ways 203342621
 /// and 435657348, ODbL), its heights solved from photographs, and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 3.00 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DOldTakaoStationMesh`). Decision 895: a registered landmark.
 enum Map3DOldTakaoStation {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-old-takao-station", map: "taiwan",
@@ -30,15 +30,11 @@ enum Map3DOldTakaoStation {
                   Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.paved, Map3DPalette.tunnelLining,
                   Map3DPalette.slateRoofTile],
         glass: [12], floodlit: [7, 9, 10],
-        encoded: encoded,
+        source: .packed(Map3DOldTakaoStationMesh.self),
         // Along the platform, 21.4° east of north: the box east and north
         // would reach over the light rail beside it, and the station would
         // go once that line is bought.
         body: [(-28.17, -24.96), (-3.13, -34.77), (22.61, 30.91), (-2.42, 40.73)],
         // 7.34 m over the ground in front of it.
         size: (45.14, 68.91, 10.34))
-}
-
-extension Map3DOldTakaoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldTakaoStationMesh.encoded }
 }

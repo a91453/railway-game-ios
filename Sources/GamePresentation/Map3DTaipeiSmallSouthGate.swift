@@ -9,7 +9,7 @@ import Map3DMeshData
 /// takes the place of decision 457's (``Map3DTaipeiLandmark``). Modelled by
 /// the local studio on OpenStreetMap's outline (way 246651384, ODbL), its
 /// heights read from photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.00` (``encoded``). A
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.00` (`Map3DTaipeiSmallSouthGateMesh`). A
 /// registered landmark (decision 895).
 enum Map3DTaipeiSmallSouthGate {
     static let registration = Map3DLandmarkRegistration(
@@ -26,14 +26,10 @@ enum Map3DTaipeiSmallSouthGate {
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.concrete, Map3DPalette.platform, Map3DPalette.tunnelLining,
                   Map3DPalette.park, Map3DPalette.slateRoofTile],
         floodlit: [1, 2, 7],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiSmallSouthGateMesh.self),
         // 14.22 m over the studio's street, to the tails of the ridge's dragons.
         size: (20.74, 20.74, 16.22),
         // The base map has the roundabout as a wood, and a street's
         // pavement, with its trees, reaches across the island's edge.
         clearsProps: true)
-}
-
-extension Map3DTaipeiSmallSouthGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiSmallSouthGateMesh.encoded }
 }

@@ -44,7 +44,7 @@ enum Map3DNMNSMainHall {
         // The cream slats: the sunburst paving and the ring round it, lit at
         // night (decision 2242).
         floodlit: [2],
-        encoded: Map3DNMNSMainHallMesh.encoded,
+        source: .packed(Map3DNMNSMainHallMesh.self),
         body: outline.map { (x: $0.0, y: $0.1) },
         size: (207.88, 263.85, 37.60),
         terraces: plan.map { ring in Map3DLandmarkTerrace(ring.map { ($0.0, $0.1, 0.26) }, open: Set(ring.indices)) } + [garden],

@@ -26,12 +26,8 @@ enum Map3DDuoliangStation {
         palette: [Map3DPalette.templeRidge, Map3DPalette.dark, Map3DPalette.cityConcreteWalls[4], Map3DPalette.gold,
                   Map3DPalette.platform, Map3DPalette.platformEdge, Map3DPalette.cityConcreteWalls[3], Map3DPalette.glazing],
         glass: [7], floodlit: [0, 2],
-        encoded: encoded,
+        source: .packed(Map3DDuoliangStationMesh.self),
         // Its rails 2.5 m over its foot (the retaining walls' foot).
         station: Map3DStationLandmark(railHeight: 2.5),
         size: (48.99, 103.70, 8.55))
-}
-
-extension Map3DDuoliangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDuoliangStationMesh.encoded }
 }

@@ -95,7 +95,7 @@ enum Map3DCienPagodaGrove {
         // below the hilltop at the pagoda's middle.
         sink: 19.18,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DCienPagodaGroveMesh.self),
         // 87.5 m by 85.7 m; 15.1 m to the tallest crown over the 19.18 m
         // below.
         size: (87.50, 85.70, 34.27),
@@ -115,7 +115,7 @@ enum Map3DZhinanTempleGrove {
         // below the ground at the temple's middle.
         sink: 15.78,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DZhinanTempleGroveMesh.self),
         // 112.6 m by 112.0 m; 39.9 m to the tallest crown over the 15.78 m
         // below.
         size: (112.59, 112.00, 55.66),
@@ -137,7 +137,7 @@ enum Map3DWenwuMainHallGrove {
         // below the ground at the middle hall.
         sink: 15.88,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DWenwuMainHallGroveMesh.self),
         // 136.5 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
         // below.
         size: (136.54, 92.48, 46.85),

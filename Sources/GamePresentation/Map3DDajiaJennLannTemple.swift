@@ -7,7 +7,7 @@ import Map3DMeshData
 /// OpenStreetMap's outlines (way 1386956855 and those round it, ODbL), its
 /// heights read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre --slope 0,0
-/// --feet-deeper 0.5` (``encoded``). A registered landmark (decision 895).
+/// --feet-deeper 0.5` (`Map3DDajiaJennLannTempleMesh`). A registered landmark (decision 895).
 enum Map3DDajiaJennLannTemple {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-dajia-jenn-lann-temple", map: "taiwan",
@@ -28,11 +28,7 @@ enum Map3DDajiaJennLannTemple {
                   Map3DPalette.canopy, Map3DPalette.trainRed, Map3DPalette.gold, Map3DPalette.signBracket,
                   Map3DPalette.signBracket],
         glass: [15], floodlit: [1, 4, 13, 14],
-        encoded: encoded,
+        source: .packed(Map3DDajiaJennLannTempleMesh.self),
         // 16.95 m over the street.
         size: (45.72, 41.26, 17.70))
-}
-
-extension Map3DDajiaJennLannTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDajiaJennLannTempleMesh.encoded }
 }

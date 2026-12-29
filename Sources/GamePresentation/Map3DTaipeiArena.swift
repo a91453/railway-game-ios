@@ -8,7 +8,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 244001544, ODbL), its shape read from
 /// photographs (the height is the studio's estimate: none is published),
 /// and written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise
-/// 0.25 --centre` (``encoded``). Decision 895: a registered landmark.
+/// 0.25 --centre` (`Map3DTaipeiArenaMesh`). Decision 895: a registered landmark.
 enum Map3DTaipeiArena {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-arena", map: "taiwan",
@@ -23,15 +23,11 @@ enum Map3DTaipeiArena {
                   Map3DPalette.cityConcreteWalls[3], Map3DPalette.tankSteel, Map3DPalette.bridge, Map3DPalette.roof,
                   Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.steel, Map3DPalette.paneSky],
         glass: [4],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiArenaMesh.self),
         // The map's ground falls 1.25 m across it, highest at its middle:
         // it stands on a base of its podium's concrete, or its edge would
         // be a metre in the air.
         plinth: Map3DPalette.concrete,
         // 44 m over its ground floor, its podium 0.25 m under it.
         size: (158.51, 160.18, 44.25))
-}
-
-extension Map3DTaipeiArena {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiArenaMesh.encoded }
 }

@@ -10,7 +10,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/tw-landmark-guandu-bridge-2026-11/revision-2`,
 /// #299; lessons in `docs/studio/lessons/tw-guandu-bridge.md`) and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 32.2 --raise 1`
-/// (``encoded``): turned onto OpenStreetMap's way, and raised by the metre
+/// (`Map3DGuanduBridgeMesh`): turned onto OpenStreetMap's way, and raised by the metre
 /// its pier footings reach under the water, which ``registration``'s
 /// `sink` lowers again, so the water at its middle is the river's.
 ///
@@ -28,7 +28,7 @@ enum Map3DGuanduBridge {
         // archRed, hanger, deck, pier.
         palette: [Map3DPalette.mtrRed, Map3DPalette.tankSteel, Map3DPalette.portal, Map3DPalette.concrete],
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DGuanduBridgeMesh.self),
         // 539 m by 20.6 m turned 32.2°: its footprint's box east and
         // north; the arches' crown 36.1 m over the water, with the footing
         // a metre under it.
@@ -143,8 +143,4 @@ extension Map3DScene.Builder {
     mutating func standsOnArchBridge(x: Float, z: Float) -> Bool {
         archBridges().contains { $0.covers(x: x, z: z) }
     }
-}
-
-extension Map3DGuanduBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuanduBridgeMesh.encoded }
 }
