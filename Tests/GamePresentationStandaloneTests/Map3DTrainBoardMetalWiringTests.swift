@@ -289,15 +289,16 @@ final class Map3DTrainBoardMetalWiringTests: XCTestCase {
         return sets
     }
 
-    /// The EMU3000, the TEMU1000 and the 700T close by: their signs on them
-    /// where they are measured to be, the first two's in front clear of
-    /// their lamps, the 700T's by its doors alone.
+    /// The EMU3000, the TEMU1000, the 700T and the EMU900 close by: their
+    /// signs on them where they are measured to be; the EMU900's in front
+    /// clear of its lamps, and the other three's by their doors alone
+    /// (decision 2387).
     func testTheTrainsSigns() throws {
-        let world = try world([.emu3000, .taroko, .highSpeed, .highSpeed])
+        let world = try world([.emu3000, .taroko, .highSpeed, .highSpeed, .emu800])
         let pack = Map3DModelPack.standard, scene = Map3DScene(world: world), motion = TrainMotion(world: world, time: 0), heights = Map3DTrains.Heights(world: world)
         let plain = Map3DTrains.frame(motion, progress: 1, heights: heights, in: scene, models: nil, eye: nil)
         XCTAssertEqual(plain.boardCars, [], "boxes have none")
-        XCTAssertEqual(plain.heads.count, 4)
+        XCTAssertEqual(plain.heads.count, 5)
         var keeper = Map3DTrainBoardKeeper(), fronts: [String: Int] = [:], sides: [String: Int] = [:]
         // Before the nose, and beside the train further back.
         let eyes = try plain.heads.flatMap { head -> [Map3DPoint] in
@@ -342,12 +343,16 @@ final class Map3DTrainBoardMetalWiringTests: XCTestCase {
                 }
             }
         }
-        XCTAssertEqual(Set(fronts.keys), ["emu3000", "taroko"], "neither High Speed Rail train")
+        // Decision 2387: the streamlined expresses and the High Speed Rail's
+        // trains have none in front; the local train has.
+        let local = Set(fronts.keys)
+        XCTAssertEqual(local.count, 1)
+        XCTAssertTrue(local.isSubset(of: ["emu900", "emu800", "emu700", "emu500"]), "\(local)")
         // Every other High Speed Rail train is the N700ST.
-        XCTAssertEqual(Set(sides.keys), ["emu3000", "taroko", "highSpeed", "n700st"])
+        XCTAssertEqual(Set(sides.keys), Set(["emu3000", "taroko", "highSpeed", "n700st"]).union(local))
         XCTAssertEqual(Set(fronts.values), [1], "the end that faces the eye")
         // Clear of the lamps, as seen from straight ahead.
-        for set in ["emu3000", "taroko"] {
+        for set in local {
             for unit in ["head", "tail"] {
                 let name = "set-\(set)-\(unit)", index = try XCTUnwrap(pack.models.firstIndex { $0.name == name }), lamps = try XCTUnwrap(pack.lights[index])
                 let sign = try XCTUnwrap(Map3DTrainBoardAnchors.anchors(ofSet: set)[name]?.first { $0.place == .front || $0.place == .back }, name)
@@ -378,7 +383,7 @@ final class Map3DTrainBoardMetalWiringTests: XCTestCase {
         XCTAssertEqual(boards().count, 0)
         XCTAssertEqual(measure(&keeper), ["puyuma"])
         let count = boards().count
-        XCTAssertEqual(count, 18, "eight cars, two a side and one each end")
+        XCTAssertEqual(count, 16, "eight cars, two a side, none in front (decision 2387)")
         world.enableFreight()
         world.lines[0].isFreight = true
         XCTAssertEqual(boards().count, count, "as at the last tick")
