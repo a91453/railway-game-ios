@@ -599,41 +599,14 @@ internal object Map3DRealGroundEngine {
         return JapanPoleKind.POLE_LAMP
     }
 
-    /** Exact port of `Map3DNatureTrees.streetSpecies(region:snow:random:)`. */
-    fun streetTreeSpecies(region: StreetRegion, snow: Boolean, random: Float): NatureTreeSpecies? {
-        if (snow) return null
-        return when (region) {
-            StreetRegion.JAPAN -> when {
-                random < 0.26f -> NatureTreeSpecies.BROADLEAF
-                random < 0.48f -> NatureTreeSpecies.SAKURA
-                random < 0.66f -> NatureTreeSpecies.ICHO
-                random < 0.78f -> NatureTreeSpecies.CYPRESS
-                random < 0.85f -> NatureTreeSpecies.PALM
-                random < 0.92f -> NatureTreeSpecies.SPRUCE
-                else -> null
-            }
-            StreetRegion.TAIWAN -> when {
-                random < 0.48f -> null
-                random < 0.70f -> NatureTreeSpecies.BROADLEAF
-                random < 0.82f -> NatureTreeSpecies.PALM
-                random < 0.90f -> NatureTreeSpecies.SAKURA
-                random < 0.96f -> NatureTreeSpecies.CYPRESS
-                else -> NatureTreeSpecies.ICHO
-            }
-            StreetRegion.HONG_KONG -> when {
-                random < 0.45f -> null
-                random < 0.72f -> NatureTreeSpecies.BROADLEAF
-                random < 0.92f -> NatureTreeSpecies.PALM
-                else -> NatureTreeSpecies.CYPRESS
-            }
-            StreetRegion.FINLAND -> when {
-                random < 0.45f -> null
-                random < 0.75f -> NatureTreeSpecies.SPRUCE
-                random < 0.90f -> NatureTreeSpecies.BROADLEAF
-                else -> NatureTreeSpecies.CYPRESS
-            }
-        }
-    }
+    /** `Map3DBiomeTrees.streetSpecies(region:latitude:elevation:snow:random:)` (decision 2429), the region's lowland unless told where. */
+    fun streetTreeSpecies(
+        region: StreetRegion,
+        snow: Boolean,
+        random: Float,
+        latitude: Double = Map3DBiomeTreesEngine.defaultLatitude(region),
+        elevation: Float = 0f,
+    ): NatureTreeSpecies? = Map3DBiomeTreesEngine.streetSpecies(region, latitude, elevation, snow, random)
 
     /** Exact port of `Map3DNatureTrees.treeScale(_:sized:times:else:)` (decision 2000). */
     fun treeScale(share: Float, sized: Boolean, times: Float = 1f, otherwise: Float): Float {
@@ -1456,6 +1429,9 @@ internal object Map3DRealGroundEngine {
         val propFreePlans: List<PropFreePlan> get() = emptyList()
 
         fun drawnGround(x: Float, z: Float): Float = 0f
+
+        /** `Map3DScene.Builder.sceneLatitude(atZ:)` (decision 2429); `null` on a blank map, for the region's usual latitude. */
+        fun latitudeAtZ(z: Float): Double? = null
         fun groundNormal(x: Float, z: Float): Point = Point(0f, 1f, 0f)
         fun roadBedLevel(at: Point2D, alongX: Double, alongZ: Double, onDeck: Boolean): Float? = null
         fun roadBedTops(at: Point2D, onDeck: Boolean): List<RoadBedTop> = emptyList()
@@ -2526,7 +2502,8 @@ internal object Map3DRealGroundEngine {
             val east = originX / METRE
             val south = originY / METRE
             val doubleLamp = hooks.finlandDoubleLampModel
-            val divided = if (streets.hasFinnishFurniture && doubleLamp != null) doubleLamp to carriageways(roads) else null
+            val ways = carriageways(roads)
+            val divided = if (streets.hasFinnishFurniture && doubleLamp != null) doubleLamp to ways else null
             val inner = streets.trafficSide.toDouble()
             for (road in roads) {
                 if (road.isRamp || road.points.size < 2) continue
@@ -2568,6 +2545,25 @@ internal object Map3DRealGroundEngine {
                                 continue
                             }
                             val number = swiftRoundedLong(currentPlace / rule.spacing).toInt()
+                            // Decision 2429: one species for a whole stretch of avenue, drawn at the middle of the
+                            // road, or of the median, so both its sides draw the same.
+                            var avenue = 0f
+                            if (rule.prop == PropKind.TREE) {
+                                var middleX = cx
+                                var middleZ = cz
+                                val gap = if (road.oneway) {
+                                    ways.gap(Point2D(cx, cz), Point2D(alongX, alongZ), Point2D(leftX * inner, leftZ * inner), 0.0)
+                                } else {
+                                    null
+                                }
+                                if (gap != null) {
+                                    middleX = cx + leftX * inner * gap / 2.0
+                                    middleZ = cz + leftZ * inner * gap / 2.0
+                                }
+                                avenue = Map3DBiomeTreesEngine.streetAvenueRandom(
+                                    middleX + east, middleZ + south, alongX, alongZ, road.kind.rawValue, road.name,
+                                )
+                            }
                             val sides = if (rule.bothSides) doubleArrayOf(1.0, -1.0) else doubleArrayOf(if (number % 2 == 0) 1.0 else -1.0)
                             for (side in sides) {
                                 if (rule.prop == PropKind.LAMP && road.oneway && side == inner && divided != null) {
@@ -2631,7 +2627,8 @@ internal object Map3DRealGroundEngine {
                                 if (rule.prop == PropKind.TREE) {
                                     val sizeRandom = map3DRandom(seedX, seedZ, salt = 72)
                                     val sized = streets == StreetRegion.TAIWAN && !snow
-                                    val species = streetTreeSpecies(streets, snow, map3DRandom(seedX, seedZ, salt = 75))
+                                    val latitude = hooks.latitudeAtZ(foot.z) ?: Map3DBiomeTreesEngine.defaultLatitude(streets)
+                                    val species = streetTreeSpecies(streets, snow, avenue, latitude, foot.y)
                                     val speciesModel = if (species != null) hooks.natureTreeModels[species] else null
                                     if (speciesModel != null) {
                                         drawnModel = speciesModel
