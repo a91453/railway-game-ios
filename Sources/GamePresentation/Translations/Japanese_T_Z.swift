@@ -410,6 +410,7 @@ The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
+The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
 The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
 The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.	3D地図を開くときや作り直すときのメモリ使用量を減らし、ゲームが予期せず終了しにくくなりました。
