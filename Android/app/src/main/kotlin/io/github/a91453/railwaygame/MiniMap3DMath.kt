@@ -527,9 +527,11 @@ val FOLLOW_CARD_MAX_WIDTH_DP: Dp = 304.dp
 
 /**
  * How tall the followed train's card may be: its padding, gap and 48 dp button
- * row, and up to three lines of text, which grow with the font scale.
+ * row, and up to three lines of text, which grow with the font scale. Decision
+ * 2405: with large text the driving button has a row of its own.
  */
-fun followCardReserve(fontScale: Float): Dp = 74.dp + 46.dp * plannedFontScale(fontScale)
+fun followCardReserve(fontScale: Float): Dp =
+    74.dp + 46.dp * plannedFontScale(fontScale) + if (isLargeFontScale(fontScale)) 54.dp else 0.dp
 
 /**
  * Decision 1838: whether the small map is open. While a train is
