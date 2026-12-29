@@ -1005,11 +1005,13 @@ internal object RealLineAcquisitionGeometry {
     ): Pair<Path, RealLineAcquisitionStations.LayoutInput> {
         val line = input.line
         val data = input.stations.toMutableList()
-        // Decision 2290: Miaoli's tracks where the real ones are.
-        var traced = if (line.id != "thsr_sched:THSR") trace else {
-            HighSpeedMiaoliTracks.aligned(
-                trace.distances, frame, HighSpeedMiaoliTracks.BOUGHT_TRACK, { at -> trace.nearest(at).let { it.along to it.away } }, trace::point,
-            )?.let(::Path) ?: trace
+        // Decisions 2290 and 2377: along Miaoli's, Changhua's and Chiayi's platforms.
+        var traced = trace
+        if (line.id == "thsr_sched:THSR") {
+            for (station in HighSpeedStationTracks.ALL) {
+                val way = traced
+                traced = station.aligned(way.distances, frame, { way.nearest(it).along }, way::point)?.let(::Path) ?: way
+            }
         }
         fun inside(v: Vector) = WorldBoundsEngine.contains(world.bounds, v.plan)
         val buffers = mutableMapOf<Int, Vector>()
