@@ -46,6 +46,10 @@ import io.github.a91453.railwaygame.Map3DStreamingEngine as Streaming
  * where that shows are named ([APART_MATH], [APART_FOLLOW], [APART_FLIGHT]) and
  * left out of the exact lock; all lines, those too, are held by a second one to
  * a thousandth (a metre from ten metres on).
+ *
+ * Decision 2421's lines (`math`, `follow`, `cant`) were written by the Swift
+ * sources on Linux with those functions rounded to the nearest `Float`: every
+ * line then is this engine's to the bit, the named ones too.
  */
 class FollowStreamingInspectionEnginesTest {
     // region What the sweeps are made of
@@ -207,7 +211,7 @@ class FollowStreamingInspectionEnginesTest {
     // region Locks and guards
 
     private val sources = listOf(
-        "Map3DFollow" to "a98125f959f21ca581bb7d36b279b7605acb868825a4123e04600dce50a5cc4c",
+        "Map3DFollow" to "6a94e92a5116cec96f2656b07247d1d93a8f03a96a919fb950238a67a35cc85b",
         "Map3DStreaming" to "6c0713173d4b9676fc626982bdc2d18fb92a73857356a1dedb38e0145e56c795",
         "Map3DBuildingInspection" to "6824718a7176932526122080f43ec7160e157336221f7ce847fdaa63322171d2",
     )
@@ -215,7 +219,7 @@ class FollowStreamingInspectionEnginesTest {
     @Test
     fun swiftSourcesAreTheOnesPorted() {
         val bare = mapOf(
-            "Map3DFollow" to "b66ab383ab3b619e1cc2357a4446d7ea6d41a26fc50d5b5504f464b171d9147c",
+            "Map3DFollow" to "66b7406b2c3c555444dd8f87ba8a968b569f3dd3d950c9a24bfb1a0f2bad24e3",
             "Map3DStreaming" to "7ea944742b401f3df305890ad11e3b1e5d9c1e82e920e8792c6ac6c5f0757283",
             "Map3DBuildingInspection" to "9fc55c8963078e36cb4d936846b6a1ddd1c3931b13bf0ad9c8a68ec85d9ff1df",
             "Map3DBuildingWireframe" to "86a763b966b3fb9a3673f0637b962873d10a7b0ae923540876209c782fcca347",
@@ -298,7 +302,7 @@ class FollowStreamingInspectionEnginesTest {
 
     @Test
     fun goldenFollowNumbersAndText() {
-        assertGolden("math", ::followNumbersAndText, 1_449, "c4fa234b055581fa1da8d9ba6aa6084adaf79d3a8eed509e158032997977f373", "aa747299c2a2fb87d29a8d68b4c8820d6fdabb901cf6b96e07cc769fec31d727", APART_MATH, 1)
+        assertGolden("math", ::followNumbersAndText, 1_449, "e60d10dcad3769596a602ba91f9bce78c53be98f1ef39e4e75854611d69f9861", "350931edf7e4e1b18b44cce5b2ffa719c36c109494a859b4d9604343e5a40479", APART_MATH, 1)
     }
 
     private fun followNumbersAndText(): List<String> {
@@ -363,7 +367,7 @@ class FollowStreamingInspectionEnginesTest {
 
     @Test
     fun goldenFollowingCamera() {
-        assertGolden("follow", ::followingCamera, 3_666, "4b4b87a1f482c9e1a01d90d426a50f5bc652e91be9e68e77fc24f8986c303260", "41fdde7e316c5e41a320096efaf39c0eb5bb11a4754210321c563c926f9176a5", APART_FOLLOW, 6)
+        assertGolden("follow", ::followingCamera, 3_666, "b61de2c7cf3ee879ff2e6371030e558762236912ef58eba4e1d87b3d83f072f3", "808b1b258a0cb24691ac8ceb58e6fb59d068f93597e8d69676d4c3220d8e6e16", APART_FOLLOW, 6)
     }
 
     private fun followingCamera(): List<String> {
@@ -386,6 +390,35 @@ class FollowStreamingInspectionEnginesTest {
                 p = p.copy(nose = p.nose + run, rail = p.rail + run)
             }
             out += c.viewProjection.columns.joinToString(",") { h(it) }
+        }
+        return out
+    }
+
+    /** Decision 2421: half the track's lean in the cab and out of the windows. */
+    @Test
+    fun goldenCantViews() {
+        assertGolden("cant", cantViews(), 1_200, "d643141350be815117e0e9d7f6866488cf3465e25f78be3726f7fb714e1adfea")
+    }
+
+    private fun cantViews(): List<String> {
+        val out = ArrayList<String>()
+        val r = Mix(2_421uL)
+        val profiles = listOf(
+            Map3DTrackCantEngine.CantProfile.tra, Map3DTrackCantEngine.CantProfile.thsr, Map3DTrackCantEngine.CantProfile.metro,
+        )
+        for (k in 0 until 600) {
+            val cant = r.f(-180f, 180f).toDouble()
+            val profile = profiles[r.i(3)]
+            val lean = if (r.i(6) == 0) null else Map3DTrackCantEngine.pose(cant, profile)
+            val still = k % 7 == 0
+            out += "${h(Rules.cabLean(r.f(-0.035f, 0.035f), lean))} ${h(Rules.cantLookDown(lean, r.b(), still))}"
+            var p = pose(r)
+            p = p.copy(cars = listOf(Pose.Car(p.nose, p.nose - p.forward * 20f, lean = lean)))
+            val f = Follow.train(TrainID(7L), if (k % 2 == 0) View.CAB else View.WINDOW)
+                .with(windowSide = if (r.b()) WindowSide.RIGHT else WindowSide.LEFT)
+            val from = camera(r)
+            val elapsed = r.f(0f, 0.1f).toDouble()
+            out += h(f.camera(p, from, elapsed, r.b(), still, null))
         }
         return out
     }

@@ -314,8 +314,28 @@ class NetworkRecordsTest {
         val poster = fresh.workOutPoster()
         assertTrue(poster === fresh.posterOrNull && poster === fresh.workOutPoster())
         val panel = StringsAndWiringTestSources.source("ui/panels/NetworkRecordsPanels.kt")
-        assertTrue("withContext(Dispatchers.Default) { records.workOutPoster() }" in panel)
+        val chosen = StringsAndWiringTestSources.source("ui/panels/PostcardModeToggle.kt")
+        assertTrue("withContext(Dispatchers.Default) {" in chosen && "records.workOutPoster()" in chosen)
         assertTrue("no picture is sent without its map", "canShare = !isSharing && poster != null," in panel)
+    }
+
+    @Test
+    fun theOtherMapIsWorkedOutOnceAndNotBeforeItIsAsked() {
+        // Decision 2413: the track of a trunk with a bend, on the Earth.
+        val geo = SceneGeoFrame.of(taiwan, stations)!!
+        val bend = listOf(0.0 to -9_000.0, 500.0 to 0.0, 0.0 to 5_000.0)
+        val tracks = listOf(bend.size.toDouble()) + bend.flatMap { (x, z) -> listOf(geo.longitude(x), geo.latitude(z)) }
+        val fresh = NetworkRecords.of(snapshot(lines = listOf(trunk), tracks = tracks.toDoubleArray(), region = taiwan))
+        var reads = 0
+        val map = fresh.also { assertNull(it.mapOrNull(PostcardMapStyle.GEOGRAPHIC)) }.workOutGeographic { reads += 1; null }
+        assertTrue(map === fresh.mapOrNull(PostcardMapStyle.GEOGRAPHIC) && map === fresh.workOutGeographic { reads += 1; null })
+        assertEquals("the water is read once", 1, reads)
+        assertNull("the one is not worked out for the other", fresh.mapOrNull(PostcardMapStyle.SCHEMATIC))
+        val network = map.network!!
+        assertEquals(listOf("North", "Middle", "South", "East"), network.labels.map { it.name })
+        assertEquals("along the track", 3, network.strokes.single().points.size)
+        assertNull(map.sea)
+        assertTrue(NetworkRecords.of(snapshot(emptyList(), emptyList())).workOutGeographic { null }.isEmpty)
     }
 
     @Test

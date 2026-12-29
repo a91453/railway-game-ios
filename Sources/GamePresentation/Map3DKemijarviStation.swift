@@ -27,7 +27,7 @@ enum Map3DKemijarviStation {
         ],
         // paneSky: the windows and the doors' panes.
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DKemijarviStationMesh.self),
         // Beside its platform, not over the rails, and never moved off its
         // survey. The game's platforms' middles are up to 14 m past it: its
         // own station building is left out, its platforms stay.
@@ -35,8 +35,4 @@ enum Map3DKemijarviStation {
                                       platformReach: 16),
         // 10.56 m over the ground, to the top of the chimney.
         size: (18.03, 41.85, 12.76))
-}
-
-extension Map3DKemijarviStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKemijarviStationMesh.encoded }
 }

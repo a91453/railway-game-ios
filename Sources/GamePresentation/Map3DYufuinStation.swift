@@ -9,7 +9,7 @@ import Map3DMeshData
 /// the local studio on OpenStreetMap's outlines and tracks (ODbL), the
 /// Geospatial Information Authority of Japan's maps and heights and
 /// photographs, with no lettering, and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.0` (``encoded``):
+/// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.0`:
 /// its feet reach 2 m under the forecourt, which stands 0.25 m over the
 /// ground at its middle: the game's ground rises 0.2 m to its east corner.
 enum Map3DYufuinStation {
@@ -24,15 +24,11 @@ enum Map3DYufuinStation {
                   Map3DPalette.arcade],
         // paneSky: upright panes only.
         glass: [4],
-        encoded: encoded,
+        source: .packed(Map3DYufuinStationMesh.self),
         // On its forecourt, not set on the rails, and not moved off its
         // survey: the Kyudai Main Line's first track runs 3.3 m clear of it.
         // Platform 1 with the foot bath is the model's own: a player's stop
         // there uses it, and only the trains' room is cut out of it.
         station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true),
         size: (54.15, 71.33, 14.00))
-}
-
-extension Map3DYufuinStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYufuinStationMesh.encoded }
 }

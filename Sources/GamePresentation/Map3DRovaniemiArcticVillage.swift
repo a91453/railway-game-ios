@@ -11,7 +11,7 @@ import Map3DMeshData
 /// 3D buildings and elevation model (CC BY 4.0), OpenStreetMap's outlines
 /// (ODbL) and photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 4.0 --centre`
-/// (``encoded``), in place of decision 907's red house and two log houses.
+/// (M3MP), in place of decision 907's red house and two log houses.
 /// A registered landmark (decision 895).
 enum Map3DRovaniemiArcticVillage {
     // The studio's origin is the plaza's middle, 66.543660, 25.846980; the
@@ -42,13 +42,9 @@ enum Map3DRovaniemiArcticVillage {
                   Map3DPalette.ballast, Map3DPalette.concrete, Map3DPalette.arcade, Map3DPalette.terracottaTile,
                   Map3DPalette.heritageBrick, Map3DPalette.paneSky, Map3DPalette.signBracket, Map3DPalette.patinaGreen],
         glass: [9],
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiArcticVillageMesh.self),
         // The neighbour 2 m off the gift house's east end.
         keeps: [(85.7, 54.8)],
         // 29 m over the plaza; the rest its bases in the ground.
         size: (164.29, 108.83, 33))
-}
-
-extension Map3DRovaniemiArcticVillage {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiArcticVillageMesh.encoded }
 }

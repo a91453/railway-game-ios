@@ -33,7 +33,7 @@ enum Map3DSendaiKyushuStation {
                   Map3DPalette.arcade],
         // paneSky: upright panes only.
         glass: [11],
-        encoded: encoded,
+        source: .packed(Map3DSendaiKyushuStationMesh.self),
         station: Map3DStationLandmark(railHeight: 5.30, suppressesPlatforms: .all, keepsBelow: 2.65, maxShift: 0, ownsPlatforms: true,
                                       middle: (17.55, -5.46)),
         // The house north of it and the one across the western forecourt,
@@ -53,14 +53,9 @@ enum Map3DSendaiKyushuStation {
                   Map3DPalette.canopy, Map3DPalette.embankment, Map3DPalette.arcade],
         // Floodlit forecourt walls and covered platform canopies at night.
         floodlit: [4, 12],
-        encoded: groundsEncoded,
+        source: .packed(Map3DSendaiKyushuStationGroundsMesh.self),
         // A player's own stop on the JR tracks uses these platforms.
         station: Map3DStationLandmark(suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true, middle: (-0.01, 4.44)),
         keeps: [(27.6, 94.4), (-81.7, 75.5)],
         size: (171.64, 209.31, 13.80))
-}
-
-extension Map3DSendaiKyushuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSendaiKyushuStationMesh.encoded }
-    static var groundsEncoded: [String: String] { Map3DMeshData.Map3DSendaiKyushuStationGroundsMesh.encoded }
 }

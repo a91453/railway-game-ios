@@ -12,10 +12,20 @@ import kotlin.math.floor
  * to east in rows from north to south, four corners each.
  */
 internal class TerrainHeights3D private constructor(
-    private val minX: Float,
-    private val minZ: Float,
+    val minX: Float,
+    val minZ: Float,
     private val heights: FloatArray,
 ) {
+    val maxX: Double get() = minX + CELLS * CELL_METRES.toDouble()
+    val maxZ: Double get() = minZ + CELLS * CELL_METRES.toDouble()
+
+    /** Decision 2403: the first vertex, in the mesh, of the square that ([x], [z]) is in, or of the nearest. */
+    fun cellVertex(x: Float, z: Float): Int {
+        val column = floor((x - minX) / CELL_METRES).toInt().coerceIn(0, CELLS - 1)
+        val row = floor((z - minZ) / CELL_METRES).toInt().coerceIn(0, CELLS - 1)
+        return (row * CELLS + column) * 4
+    }
+
     /** The ground's height at scene ([x], [z]), in metres; not a number outside the built land. */
     fun heightAt(x: Double, z: Double): Double {
         val column = (x - minX) / CELL_METRES
@@ -48,12 +58,15 @@ internal class TerrainHeights3D private constructor(
         private const val CORNERS = CELLS + 1
         private const val VERTEX_BYTES = 36
 
+        /** How many of the mesh's first vertices are that terrain's. */
+        const val VERTEX_COUNT = CELLS * CELLS * 4
+
         /**
          * The heights in the mesh of [vertexCount] packed vertices; `null` when it
          * does not start with that terrain, and the camera is then held off no ground.
          */
         fun of(vertices: ByteBuffer, vertexCount: Int): TerrainHeights3D? {
-            val needed = CELLS * CELLS * 4
+            val needed = VERTEX_COUNT
             val data = vertices.duplicate().order(ByteOrder.nativeOrder())
             if (vertexCount < needed || data.limit() < needed * VERTEX_BYTES) return null
             val minX = data.getFloat(0)

@@ -84,6 +84,10 @@ enum Map3DSurveyedGrounds {
         Map3DKoxingaShrine.ground,
         Map3DKongobuji.ground,
         Map3DIshiyamadera.ground,
+        Map3DHKBlueHouse.ground,
+        Map3DHKHeritageMuseum.ground,
+        Map3DKasugaTaisha.ground,
+        Map3DKimiidera.ground,
     ]
 }
 

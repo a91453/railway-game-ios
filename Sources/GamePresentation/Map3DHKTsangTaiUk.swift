@@ -41,7 +41,7 @@ enum Map3DHKTsangTaiUk {
             Map3DPalette.trunk, Map3DPalette.playerRim, Map3DPalette.heritageBrick, Map3DPalette.terracottaTile, Map3DPalette.limestoneWarm,
         ],
         floodlit: [6, 13, 14],
-        encoded: Map3DHKTsangTaiUkMesh.encoded,
+        source: .packed(Map3DHKTsangTaiUkMesh.self),
         // The houses beside its walls, some of them 10 cm off.
         keeps: [
             (-47.9, 17.8), (-58.9, 8.5), (45.3, 37.2), (44.7, 27.1), (47.2, 24.1), (48.4, 20.7), (49.6, 17.4),

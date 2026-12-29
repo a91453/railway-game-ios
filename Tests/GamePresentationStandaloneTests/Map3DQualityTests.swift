@@ -65,6 +65,7 @@ final class Map3DQualityTests: XCTestCase {
         XCTAssertEqual(Map3DQuality.startingChoice(gpuFamily: 6), .off)
         XCTAssertEqual(Map3DQuality.startingChoice(gpuFamily: 7), .automatic)
         XCTAssertEqual(Map3DQuality.startingChoice(gpuFamily: 9), .automatic)
+        XCTAssertEqual((10...11).map(Map3DQuality.startingChoice(gpuFamily:)), [.automatic, .automatic])
     }
 
     func testOffPutsAway3DAndDrawsTheLightestLookIfOpened() {

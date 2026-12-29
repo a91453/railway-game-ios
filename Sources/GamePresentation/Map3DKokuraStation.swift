@@ -21,7 +21,7 @@
 // OSM railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kokura-2026-12/revision-1`, lessons
 // in `docs/studio/lessons/jp-station-kokura.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (without `--centre`)
 // so the model stays aligned to the PLATEAU origin (33.8869182, 130.8832203).
 // Decision 1200.
 
@@ -57,7 +57,7 @@ enum Map3DKokuraStation {
         // Only `windowPane` (9) and `curtainPane` (10) are vertical glass lit
         // at night; ground-floor shadowed portal/colonnade plinths use `arcadeShadow`.
         glass: [9, 10],
-        encoded: encoded,
+        source: .packed(Map3DKokuraStationMesh.self),
         // Decision 1020 & 1200: an elevated station landmark whose built-in
         // Shinkansen island platforms sit at 13.25 m and monorail portal
         // clears 18.60 m over 12.00 m beam tops, while conventional platforms
@@ -72,8 +72,4 @@ enum Map3DKokuraStation {
                                       guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70)),
         // 401.63 m east–west by 197.60 m north–south, 58.46 m tall.
         size: (401.63, 197.60, 58.46))
-}
-
-extension Map3DKokuraStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKokuraStationMesh.encoded }
 }

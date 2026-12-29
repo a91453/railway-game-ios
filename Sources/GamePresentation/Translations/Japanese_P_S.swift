@@ -321,6 +321,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real mountain ridges now ring the 3D map's horizon, fading into the haze as they get farther away.	3D マップの地平線に本物の山並みが重なって見えるようになりました。遠くの山ほど霞んで見えます。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}

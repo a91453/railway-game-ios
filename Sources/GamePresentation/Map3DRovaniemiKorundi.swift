@@ -6,7 +6,7 @@ import Map3DMeshData
 /// National Land Survey of Finland's Buildings 3D (2022, CC BY 4.0),
 /// photographs and OpenStreetMap's outline (way 154893241, ODbL), and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre
-/// --slope=-0.0143,0.0109 --feet-deeper 0.25` (``encoded``). A registered
+/// --slope=-0.0143,0.0109 --feet-deeper 0.25` (M3MP). A registered
 /// landmark (decision 895).
 enum Map3DRovaniemiKorundi {
     static let registration = Map3DLandmarkRegistration(
@@ -23,11 +23,7 @@ enum Map3DRovaniemiKorundi {
                   Map3DPalette.terracottaTile, Map3DPalette.tankSteel, Map3DPalette.arcade, Map3DPalette.ground,
                   Map3DPalette.paneSky],
         glass: [12],
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiKorundiMesh.self),
         // 14.10 m over its ground floor; the rest is the slope and its feet.
         size: (76.94, 122.02, 14.85))
-}
-
-extension Map3DRovaniemiKorundi {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiKorundiMesh.encoded }
 }

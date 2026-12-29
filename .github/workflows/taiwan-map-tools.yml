@@ -4,6 +4,8 @@
 # against the bundled railway files, the Taiwan cab station manifest and
 # the Swift source they parse. The paths below are every file the three
 # tools and their tests read; a tool that reads a new file adds it here.
+# Decision 2417 added tools/real-railways' own tests and its check of the real
+# tracks: none drawn twice, no new tunnels crossing at one height.
 # Reads files of this repository alone; standard library only, nothing is
 # fetched. No secrets, no macOS.
 name: Taiwan map tools
@@ -12,6 +14,10 @@ on:
   pull_request:
     paths:
       - "tools/taiwan-map/**"
+      - "tools/real-railways/**"
+      - "RailwayGameApp/Resources/RealRailways/rail_dispatch.json"
+      - "RailwayGameApp/Resources/RealRailways/rail_structures.json"
+      - "RailwayGameApp/Resources/RealRailways/rail_tracks.json"
       - "RailwayGameApp/Resources/RealRailways/tra.json"
       - "RailwayGameApp/Resources/RealRailways/tra-schedule.json"
       - "RailwayGameApp/Resources/RealRailways/tra-*-schedule.json"
@@ -37,6 +43,10 @@ on:
     branches: [main]
     paths:
       - "tools/taiwan-map/**"
+      - "tools/real-railways/**"
+      - "RailwayGameApp/Resources/RealRailways/rail_dispatch.json"
+      - "RailwayGameApp/Resources/RealRailways/rail_structures.json"
+      - "RailwayGameApp/Resources/RealRailways/rail_tracks.json"
       - "RailwayGameApp/Resources/RealRailways/tra.json"
       - "RailwayGameApp/Resources/RealRailways/tra-schedule.json"
       - "RailwayGameApp/Resources/RealRailways/tra-*-schedule.json"
@@ -83,3 +93,7 @@ jobs:
         run: python3 -I tools/taiwan-map/taiwan_east_south_corridor_contracts.py
       - name: Tests
         run: python3 -B -m unittest discover -s tools/taiwan-map
+      - name: No real track is drawn twice (decision 2417)
+        run: python3 -I tools/real-railways/duplicate_ways.py --check RailwayGameApp/Resources/RealRailways
+      - name: Tests of the real tracks' tools
+        run: python3 -I -B -m unittest discover -s tools/real-railways -p 'test_*.py'

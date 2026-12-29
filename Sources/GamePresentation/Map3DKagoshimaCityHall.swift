@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 27.6° clockwise (+x along 117.6° facing the tramway) and written by
-// `tools/landmarks/glb_to_swift.py --centre --turn -27.6` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn -27.6`.
 
 import Map3DMeshData
 
@@ -32,10 +32,6 @@ enum Map3DKagoshimaCityHall {
         latitude: 31.5967691, longitude: 130.5572390,
         palette: palette,
         glass: [7], floodlit: [3],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaCityHallMesh.self),
         size: (74.32, 79.55, 28.50))
-}
-
-extension Map3DKagoshimaCityHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaCityHallMesh.encoded }
 }

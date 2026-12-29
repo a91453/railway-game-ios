@@ -36,7 +36,7 @@ enum Map3DIsahayaMeganebashi {
                   Map3DPalette.limestoneWarm, Map3DPalette.park, Map3DPalette.platform, Map3DPalette.shopInterior,
                   Map3DPalette.trunk, Map3DPalette.water],
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DIsahayaMeganebashiMesh.self),
         size: (57.73, 48.58, 13.70),
         terraces: bed + pond + slopes,
         // The park is mapped as one lawn with trees: none on the bridge.
@@ -233,8 +233,4 @@ enum Map3DIsahayaMeganebashi {
         [(-22.83, 19.71, 3.02), (-25.83, 24.84, 5.07), (-21.09, 21.06, 3.04)], [(-34.70, 16.24, 5.23), (-28.63, 13.76, 2.98), (-35.20, 13.73, 5.23)],
         [(-25.83, 24.84, 5.07), (-22.83, 19.71, 3.02), (-28.31, 23.17, 5.07)], [(-24.57, 18.35, 3.00), (-28.31, 23.17, 5.07), (-22.83, 19.71, 3.02)],
     ].map { ring in .init(ring.map { (x: $0.0, y: $0.1, z: $0.2) }, surface: .lawn) }
-}
-
-extension Map3DIsahayaMeganebashi {
-    static var encoded: [String: String] { Map3DMeshData.Map3DIsahayaMeganebashiMesh.encoded }
 }

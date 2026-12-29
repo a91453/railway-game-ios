@@ -1,4 +1,6 @@
 import Foundation
+import GameCore
+@testable import GamePresentation
 import XCTest
 #if canImport(CoreFoundation)
 import CoreFoundation
@@ -16,6 +18,10 @@ import CoreFoundation
 /// 4. `Info.plist`, `project.yml`, `InfoPlist.strings`, and `Localizable.xcstrings`
 ///    hygiene: no placeholder tokens, no private local paths, and complete
 ///    non-empty display name and permission usage descriptions.
+///
+/// Decision 2408 adds: no on-demand resources; the privacy manifest names
+/// every required-reason API the shipped code uses; no private path in any
+/// shipped file; and Taiwan's 3D buildings credited to no government.
 final class AppStoreSubmissionGuardTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent()
@@ -1282,6 +1288,7 @@ final class AppStoreSubmissionGuardTests: XCTestCase {
     private static let privatePathSubstrings: [String] = [
         "/" + "Users/",
         "/" + "home/",
+        "/" + "Volumes/",
         "C:\\" + "Users\\",
     ]
 
@@ -1736,6 +1743,242 @@ final class AppStoreSubmissionGuardTests: XCTestCase {
         let parsed = try Self.parseStringsFile(validStrings, file: "valid.strings")
         XCTAssertEqual(parsed["CFBundleDisplayName"], "Railway \"Express\"")
         XCTAssertEqual(parsed["NSPhotoLibraryAddUsageDescription"], "Saves your railway photo to Photos.")
+    }
+
+    // MARK: - 5. Decision 2408: What the App Must Not Carry
+
+    /// Every shipped file under `folders` whose extension is one of
+    /// `extensions`, sorted; the UI tests are no part of the app.
+    private func shippedFiles(in folders: [String], extensions: Set<String>) throws -> [URL] {
+        var files: [URL] = []
+        for folder in folders {
+            let base = Self.root.appendingPathComponent(folder)
+            let enumerator = try XCTUnwrap(
+                FileManager.default.enumerator(at: base, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+            )
+            for case let url as URL in enumerator where extensions.contains(url.pathExtension) {
+                if !relativePath(url).hasPrefix("RailwayGameApp/UITests/") { files.append(url) }
+            }
+        }
+        return files.sorted { $0.path < $1.path }
+    }
+
+    /// Those of `tokens` that `data` holds, looked for as bytes: the app's
+    /// text files are some 170 MB.
+    private static func tokens(_ tokens: [String], in data: Data) -> [String] {
+        tokens.filter { data.range(of: Data($0.utf8)) != nil }
+    }
+
+    /// On-demand resources, which iOS 27 no longer serves: the maps come by
+    /// Background Assets (decision 1118).
+    private static let onDemandResourceTokens = [
+        "NSBundleResourceRequest", "ON_DEMAND_RESOURCES", "onDemandResources", "on-demand-resource-tags",
+        "beginAccessingResources", "KnownAssetTags", "ASSET_TAGS", "assetTags",
+        "ON_DEMAND_INSTALL_TAGS", "EMBED_ASSET_PACKS_IN_PRODUCT_BUNDLE",
+    ]
+
+    private static func findOnDemandResources(in data: Data, context: String) -> [String] {
+        var found = tokens(onDemandResourceTokens, in: data)
+        // A comment that says why there are none is no use of them.
+        if !found.isEmpty, context.hasSuffix(".swift"), let text = String(data: data, encoding: .utf8) {
+            found = tokens(found, in: Data(stripCommentsAndDebugBranches(text).utf8))
+        }
+        return found.map { "\(context): uses on-demand resources ('\($0)')" }
+    }
+
+    func testNothingUsesOnDemandResources() throws {
+        var files = try shippedFiles(in: ["RailwayGameApp", "Sources"], extensions: ["swift", "plist", "yml", "pbxproj"])
+        // Asset catalogs name their tags in `Contents.json`.
+        files += try shippedFiles(in: ["RailwayGameApp"], extensions: ["json"]).filter { $0.lastPathComponent == "Contents.json" }
+        XCTAssertGreaterThan(files.count, 500)
+        let found = try files.flatMap { Self.findOnDemandResources(in: try Data(contentsOf: $0, options: .mappedIfSafe), context: relativePath($0)) }
+        XCTAssertEqual(found, [], "On-demand resources:\n\(found.joined(separator: "\n"))")
+        XCTAssertTrue(
+            try readText("RailwayGameApp/App/MapPackDownloader.swift").contains("import BackgroundAssets"),
+            "the maps come by Background Assets"
+        )
+    }
+
+    /// The required-reason API categories and what in the source uses each.
+    private static let requiredReasonAPIUses: [(category: String, tokens: [String])] = [
+        ("NSPrivacyAccessedAPICategoryFileTimestamp", [
+            "creationDate", "modificationDate", "ModificationDate", "getattrlist", "fstatat", "lstat(", "fstat(",
+        ]),
+        ("NSPrivacyAccessedAPICategorySystemBootTime", ["systemUptime", "mach_absolute_time", "CACurrentMediaTime"]),
+        ("NSPrivacyAccessedAPICategoryDiskSpace", [
+            "volumeAvailableCapacity", "volumeTotalCapacity", "systemFreeSize", ".systemSize", "statfs(", "statvfs(",
+        ]),
+        ("NSPrivacyAccessedAPICategoryActiveKeyboards", ["activeInputModes"]),
+        ("NSPrivacyAccessedAPICategoryUserDefaults", ["UserDefaults", "@AppStorage"]),
+    ]
+
+    /// The categories `source` uses, its comments and debug branches aside.
+    private static func requiredReasonCategories(in source: String) -> Set<String> {
+        let shipped = Data(stripCommentsAndDebugBranches(source).utf8)
+        return Set(requiredReasonAPIUses.filter { !tokens($0.tokens, in: shipped).isEmpty }.map(\.category))
+    }
+
+    /// What is wrong between the categories the app `uses` and those its
+    /// manifest declares.
+    private static func privacyManifestGaps(manifest data: Data, uses: Set<String>) throws -> [String] {
+        let declared = Set(try PropertyListDecoder().decode(PrivacyManifestSchema.self, from: data).accessedAPITypes.map(\.type))
+        return uses.subtracting(declared).sorted().map { "used but not declared: \($0)" }
+            + declared.subtracting(uses).sorted().map { "declared but not used: \($0)" }
+    }
+
+    /// The manifest names each category the shipped code uses, and no other:
+    /// four, each for the reasons its comment gives.
+    func testThePrivacyManifestNamesEveryRequiredReasonAPITheAppUses() throws {
+        let all = Self.requiredReasonAPIUses.flatMap(\.tokens)
+        var uses: Set<String> = []
+        for url in try shippedFiles(in: ["RailwayGameApp/App", "RailwayGameApp/Views", "Sources"], extensions: ["swift", "c", "h", "m", "mm"]) {
+            let data = try Data(contentsOf: url, options: .mappedIfSafe), found = Self.tokens(all, in: data)
+            // One use of each is enough to look for: the source is parsed
+            // only where it may tell of another.
+            guard Self.requiredReasonAPIUses.contains(where: { !uses.contains($0.category) && !Set($0.tokens).isDisjoint(with: found) }) else { continue }
+            uses.formUnion(Self.requiredReasonCategories(in: String(decoding: data, as: UTF8.self)))
+        }
+        let manifest = try Data(contentsOf: Self.appRoot.appendingPathComponent("Resources/PrivacyInfo.xcprivacy"))
+        XCTAssertEqual(try Self.privacyManifestGaps(manifest: manifest, uses: uses), [])
+        let reasons = Dictionary(uniqueKeysWithValues: try PropertyListDecoder().decode(PrivacyManifestSchema.self, from: manifest)
+            .accessedAPITypes.map { ($0.type, Set($0.reasons)) })
+        XCTAssertEqual(reasons, [
+            "NSPrivacyAccessedAPICategoryDiskSpace": ["85F4.1"],
+            "NSPrivacyAccessedAPICategoryUserDefaults": ["CA92.1"],
+            "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+            "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1", "3D61.1"],
+        ])
+    }
+
+    /// Paths of someone's own computer in `data`, not a part of a web
+    /// address (`example.org/home/`).
+    private static func findPrivatePaths(in data: Data, context: String) -> [String] {
+        privatePathSubstrings.filter { marker in
+            var from = data.startIndex
+            while let hit = data.range(of: Data(marker.utf8), in: from..<data.endIndex) {
+                let before = hit.lowerBound == data.startIndex ? nil : data[hit.lowerBound - 1]
+                let isPartOfAnAddress = before.map { byte in
+                    (0x30...0x39).contains(byte) || (0x41...0x5A).contains(byte) || (0x61...0x7A).contains(byte) || byte == 0x2D || byte == 0x2E
+                } ?? false
+                if !isPartOfAnAddress { return true }
+                from = hit.upperBound
+            }
+            return false
+        }.map { "\(context): contains private local machine path '\($0)'" }
+    }
+
+    func testNoShippedFileNamesAPathOnSomeonesComputer() throws {
+        let files = try shippedFiles(in: ["RailwayGameApp", "Sources"], extensions: [
+            "swift", "c", "h", "metal", "json", "geojson", "plist", "strings", "xcstrings", "xcprivacy", "storekit", "yml", "txt", "md", "pbxproj",
+        ])
+        XCTAssertGreaterThan(files.count, 1_000)
+        let found = try files.flatMap { Self.findPrivatePaths(in: try Data(contentsOf: $0, options: .mappedIfSafe), context: relativePath($0)) }
+        XCTAssertEqual(found, [], "Private paths:\n\(found.joined(separator: "\n"))")
+    }
+
+    // MARK: - 6. Decision 2408: Whose Taiwan's 3D Buildings Are
+
+    /// Taiwan's 3D buildings are the game's own models. Japan's 3D city
+    /// models (Project PLATEAU) are of Japan's maps alone, whose credits
+    /// must name them; the National Land Surveying and Mapping Center is
+    /// credited for railway lines alone, never for a building.
+    ///
+    /// `ofTaiwan`: `text` is about Taiwan whether it says so or not.
+    private static func findTaiwanSourceClaims(in text: String, ofTaiwan: Bool, context: String) -> [String] {
+        func names(_ words: [String]) -> Bool { words.contains { text.range(of: $0, options: .caseInsensitive) != nil } }
+        var found: [String] = []
+        let isOfTaiwan = ofTaiwan || names(["Taiwan", "Taipei", "Taichung", "Tainan", "Kaohsiung", "台灣", "臺灣", "台湾", "台北", "臺北", "台中", "臺中", "台南", "臺南", "高雄"])
+        // The project's name, not a plateau of land.
+        if isOfTaiwan, text.contains("PLATEAU") {
+            found.append("\(context): says Taiwan's are PLATEAU's: \(text.prefix(120))")
+        }
+        if names(["NLSC", "National Land Surveying and Mapping", "國土測繪", "国土測絵"]),
+           names(["building", "3D", "white model", "landmark", "建物", "建築", "白模", "模型", "地標", "モデル", "ランドマーク"]) {
+            found.append("\(context): says a building is the National Land Surveying and Mapping Center's: \(text.prefix(120))")
+        }
+        return found
+    }
+
+    func testTaiwansBuildingsAreCreditedToNoGovernment() throws {
+        var found: [String] = [], plateau: Set<String> = []
+        let taiwan = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.04, longitudeDegrees: 121.51))
+        let japan = try XCTUnwrap(GeoAnchor(latitudeDegrees: 33.59, longitudeDegrees: 130.42))
+        for language in DisplayLanguage.allCases {
+            let own = Set(DataSourceCredits.taiwanSections(in: language).map(\.id))
+            for section in DataSourceCredits.sections(in: language) {
+                for credit in section.credits {
+                    for text in [credit.title, credit.detail, credit.notice] + credit.links.map(\.title) {
+                        if text.contains("PLATEAU") { plateau.insert(section.id) }
+                        found += Self.findTaiwanSourceClaims(in: text, ofTaiwan: own.contains(section.id), context: "\(section.id)/\(credit.id) \(language)")
+                    }
+                }
+            }
+            found += Self.findTaiwanSourceClaims(in: DataSourceCredits.map3DPhoto(at: taiwan, in: language), ofTaiwan: true, context: "map3DPhoto \(language)")
+            // Where the name belongs it stays.
+            XCTAssertTrue(DataSourceCredits.map3DPhoto(at: japan, in: language).contains("PLATEAU"))
+        }
+        XCTAssertEqual(plateau.count, 2, "Japan's two maps credit PLATEAU: \(plateau.sorted())")
+
+        // And whatever else the app says: every line of code that names
+        // either, comments aside.
+        for url in try shippedFiles(in: ["RailwayGameApp", "Sources/GamePresentation", "Sources/GameCore"], extensions: ["swift", "xcstrings", "strings"]) {
+            let data = try Data(contentsOf: url, options: .mappedIfSafe)
+            guard !Self.tokens(["PLATEAU", "NLSC", "National Land Surveying", "國土測繪", "国土測絵"], in: data).isEmpty else { continue }
+            for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+                let line = line.trimmingCharacters(in: .whitespaces)
+                if !line.hasPrefix("//") { found += Self.findTaiwanSourceClaims(in: line, ofTaiwan: false, context: relativePath(url)) }
+            }
+        }
+        XCTAssertEqual(found, [], "Taiwan's 3D buildings credited to a government:\n\(found.joined(separator: "\n"))")
+    }
+
+    // MARK: - 7. Decision 2408: Each Guard Stops a Breach
+
+    func testTheGuardsOfDecision2408StopABreach() throws {
+        func bytes(_ text: String) -> Data { Data(text.utf8) }
+        XCTAssertEqual(Self.findOnDemandResources(in: bytes("let request = NSBundleResourceRequest(tags: [\"kansai\"])"), context: "Bad.swift").count, 1)
+        XCTAssertEqual(Self.findOnDemandResources(in: bytes("ENABLE_ON_DEMAND_RESOURCES = YES;"), context: "project.pbxproj").count, 1)
+        XCTAssertEqual(Self.findOnDemandResources(in: bytes("// NSBundleResourceRequest is gone.\nlet x = 1"), context: "Good.swift"), [])
+
+        for (use, category) in [
+            ("let at = attributes[.modificationDate]", "FileTimestamp"), ("let now = ProcessInfo.processInfo.systemUptime", "SystemBootTime"),
+            ("let left = attributes[.systemFreeSize]", "DiskSpace"), ("let modes = UITextInputMode.activeInputModes", "ActiveKeyboards"),
+            ("@AppStorage(\"sound\") var sound = true", "UserDefaults"),
+        ] {
+            XCTAssertEqual(Self.requiredReasonCategories(in: use), ["NSPrivacyAccessedAPICategory" + category])
+            XCTAssertEqual(Self.requiredReasonCategories(in: "// " + use), [])
+        }
+        let manifest = bytes("""
+        <?xml version="1.0" encoding="UTF-8"?>
+        <plist version="1.0"><dict>
+            <key>NSPrivacyTracking</key><false/>
+            <key>NSPrivacyTrackingDomains</key><array/>
+            <key>NSPrivacyCollectedDataTypes</key><array/>
+            <key>NSPrivacyAccessedAPITypes</key>
+            <array><dict>
+                <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+                <key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array>
+            </dict></array>
+        </dict></plist>
+        """)
+        let defaults = "NSPrivacyAccessedAPICategoryUserDefaults", disk = "NSPrivacyAccessedAPICategoryDiskSpace"
+        XCTAssertEqual(try Self.privacyManifestGaps(manifest: manifest, uses: [defaults]), [])
+        XCTAssertEqual(try Self.privacyManifestGaps(manifest: manifest, uses: [defaults, disk]), ["used but not declared: \(disk)"])
+        XCTAssertEqual(try Self.privacyManifestGaps(manifest: manifest, uses: []), ["declared but not used: \(defaults)"])
+
+        for path in ["/" + "Users/someone/model.glb", "file:///" + "home/someone/x", "\"/" + "Volumes/Disk/x\""] {
+            XCTAssertEqual(Self.findPrivatePaths(in: bytes(path), context: "bad").count, 1, path)
+        }
+        XCTAssertEqual(Self.findPrivatePaths(in: bytes("https://example.org/" + "home/page"), context: "good"), [])
+
+        for claim in ["Taiwan's buildings: Project PLATEAU", "臺北的白模取自 PLATEAU", "Buildings by the National Land Surveying and Mapping Center",
+                      "台灣 3D 建物白模：內政部國土測繪中心", "NLSC 3D building models"] {
+            XCTAssertEqual(Self.findTaiwanSourceClaims(in: claim, ofTaiwan: false, context: "bad").count, 1, claim)
+        }
+        XCTAssertEqual(Self.findTaiwanSourceClaims(in: "© OpenStreetMap · PLATEAU", ofTaiwan: true, context: "bad").count, 1)
+        for fair in ["Project PLATEAU: Osaka City (2025)", "Taiwan's Linkou plateau", "內政部國土測繪中心 2026 年臺灣鐵路、高速鐵路、捷運"] {
+            XCTAssertEqual(Self.findTaiwanSourceClaims(in: fair, ofTaiwan: false, context: "good"), [], fair)
+        }
     }
 
     // MARK: - Helpers
