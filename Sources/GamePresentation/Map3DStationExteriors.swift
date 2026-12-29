@@ -23,13 +23,13 @@ extension Map3DStationExteriorBatch1 {
     /// Decisions 2235, 2244, 2248 and 2273: the high-speed Zuoying, Taichung,
     /// Taoyuan and Tainan have none; they are landmarks (``Map3DZuoyingStation``,
     /// ``Map3DTaichungHSRStation``, ``Map3DTaoyuanHSRStation``,
-    /// ``Map3DTainanHSRStation``).
+    /// ``Map3DTainanHSRStation``); so is Taitung since decision 2385
+    /// (``Map3DTaitungTRAStation``).
     static func study(for profile: Map3DStationKit.Profile) -> Station? {
         switch profile {
         case .taichung: .taichungTRA
         case .hsinchu: .hsinchuTRA
         case .hualien: .hualienTRA
-        case .taitung: .taitungTRA
         case .banqiao: .banqiaoTRA
         case .nangang: .nangangTRA
         case .hsrHsinchu: .hsinchuHSR
@@ -44,7 +44,6 @@ extension Map3DStationExteriorBatch1 {
         case .taichungTRA: (24.13732601, 120.68671829)
         case .hsinchuTRA: (24.80160443, 120.97165154)
         case .hualienTRA: (23.992764, 121.60093265)
-        case .taitungTRA: (22.79349185, 121.12276045)
         case .banqiaoTRA: (25.0144511, 121.4640451)
         case .nangangTRA: (25.0528905, 121.60664345)
         case .hsinchuHSR: (24.8083231, 121.04001555)
@@ -59,8 +58,6 @@ extension Map3DStationExteriorBatch1 {
         case .hsinchuTRA: [hsinchuFootprint]
         case .hualienTRA: [frontHallFootprint, rearHallFootprint, ticketHallFootprint, crossHallFootprint, welcomeUmbrellaFootprint,
                            platformNorthFootprint, platformMiddleFootprint, platformSouthFootprint]
-        case .taitungTRA: [taitungHallFootprint, taitungPlatformAFootprint, taitungPlatformBFootprint, taitungPlatformCFootprint,
-                           taitungPorticoFootprint]
         case .banqiaoTRA: [banqiaoMainFootprint, banqiaoCircularLineFootprint, banqiaoTowerSouthFootprint, banqiaoTowerNorthFootprint]
         case .nangangTRA: [nangangMainFootprint, nangangBlockCFootprint, nangangBlockBFootprint, nangangEastFootprint, nangangBlockAFootprint]
         case .hsinchuHSR: [hsinchuHSRFootprint, liujiaFootprint]
@@ -115,7 +112,7 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     }
 
     /// The study for a station of the kit's `profile`: the first batch's
-    /// seven, and the second batch's Keelung, Chiayi and Tainan (the kit
+    /// six, and the second batch's Keelung, Chiayi and Tainan (the kit
     /// gives them a profile of their own). The forest and sugar railways'
     /// stations share the kit's timber and halt profiles with many
     /// others, so they stand for a station only whose platforms lie

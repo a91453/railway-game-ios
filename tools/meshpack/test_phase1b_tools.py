@@ -124,6 +124,31 @@ class WriterTests(Case):
                 shutil.rmtree(self.path("packed"))
                 shutil.rmtree(self.path("plain"))
 
+    def test_a_railings_glass_is_no_window(self):
+        """Decision 2385: `--low-panes` gives the upright faces of a material
+        that rise less than so much another material, and nothing else
+        changes."""
+        glb = self.path("exit.glb")
+        write_glb(glb, [("wall", "wall", box((0, 0, 0), (4, 5, 3))), ("window", "roof", box((6, 0, 0), (9, 2, 0.1))),
+                        ("railing", "roof", box((12, 0, 0), (15, 1, 0.1)))])
+        meshes = {}
+        for name, more in (("as-is", []), ("split", ["--low-panes", "roof:railing:1.2"])):
+            out = self.path(f"Map3D{name[:2]}Mesh.swift")
+            self.run_tool("tools/landmarks/glb_to_swift.py", "--enum", "Map3DExit", "--source", "a test",
+                          "--materials", ",".join(MATERIALS + ["railing"]), *more, "--out", out, glb)
+            data = meshpack.load_mesh_file(out)["exit"]
+            points = struct.unpack_from("<H", data)[0]
+            heights = [struct.unpack_from("<hhH", data, 2 + 6 * k)[2] for k in range(points)]
+            faces = [struct.unpack_from("<HHHB", data, 4 + 6 * points + 7 * k) for k in range(struct.unpack_from("<H", data, 2 + 6 * points)[0])]
+            meshes[name] = data[:4 + 6 * points], [(face[:3], face[3], max(heights[k] for k in face[:3])) for face in faces]
+        self.assertEqual(meshes["split"][0], meshes["as-is"][0])
+        self.assertEqual([face[0] for face in meshes["split"][1]], [face[0] for face in meshes["as-is"][1]])
+        self.assertEqual({paint for _, paint, _ in meshes["as-is"][1]}, {0, 1})
+        # The railing's four sides; its top and bottom, level, stay.
+        moved = [face for face in meshes["split"][1] if face[1] == 2]
+        self.assertEqual((len(moved), {top for _, _, top in moved}), (8, {100}))
+        self.assertEqual(len([face for face in meshes["split"][1] if face[1] == 1]), 16)
+
     def test_an_enum_with_a_pack_stays_in_it(self):
         """Made again without `--pack`: the Swift file must not get meshes
         the pack would hide."""

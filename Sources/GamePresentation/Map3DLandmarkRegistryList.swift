@@ -382,6 +382,8 @@ extension Map3DLandmarkRegistry {
         Map3DSongzhuMRTStation.registration,
         Map3DTaichungCityHallMRTStation.registration,
         Map3DTaichungTRAStation.registration,
+        Map3DTaitungTRAStation.registration,
+        Map3DCentralParkEntrance.registration,
         Map3DZuoyingStation.registration,
         Map3DGushanFerry.registration,
         Map3DCijinFerry.registration,

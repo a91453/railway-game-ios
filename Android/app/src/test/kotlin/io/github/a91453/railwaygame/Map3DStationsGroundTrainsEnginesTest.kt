@@ -179,8 +179,8 @@ class Map3DStationsGroundTrainsEnginesTest {
         val locks = listOf(
             Lock(
                 file = "Map3DStations.swift",
-                raw = "3c5ffdfc0975006ae98e07565ddcc0243f6d2d8667ec11e09199069703f0f8ce",
-                bare = "12829d27a0897503804e6587865779efb4902408f5f40a37d25e9b24331fd6a3",
+                raw = "35cd60d89e801df1a319194b2bcc080786823f3e36de03eab0d536592eb40913",
+                bare = "0ab6b3bd3f8ec3fa593859d2d331d4a2d1412c49b07258865972805aa4a77ef7",
             ),
             Lock(
                 file = "Map3DRealGround.swift",
