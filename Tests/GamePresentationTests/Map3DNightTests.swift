@@ -22,6 +22,7 @@ final class Map3DNightTests: XCTestCase {
         let pool = Map3DNight.roadPool
         let held: [(String, String, [Float])] = [
             ("constant float nightDim =", "const float NIGHT_DIM =", [Map3DNight.dim]),
+            ("constant float nightDimSnow =", "const float NIGHT_DIM_SNOW =", [Map3DNight.snowDim]),
             ("constant float trackLit =", "const float TRACK_LIT =", [Map3DNight.trackLit]),
             ("constant float stockLit =", "const float STOCK_LIT =", [Map3DNight.stockLit]),
             ("constant float3 roadPool =", "const vec3 ROAD_POOL = vec", [pool.between, pool.middle, pool.spread]),
@@ -56,6 +57,32 @@ final class Map3DNightTests: XCTestCase {
         }
     }
 
+    /// Decision 2419: on Rovaniemi's map the snow is lighter by night than
+    /// bare ground is anywhere, brightened no farther than the track still
+    /// stands off it as it does elsewhere, and only what faces the sky.
+    func testSnowIsLighterThanBareGroundAndTheTrackLighterStill() throws {
+        func value(_ colour: UInt32) -> Float { Float((colour & 0xFF) + ((colour >> 8) & 0xFF) + ((colour >> 16) & 0xFF)) / 765 }
+        XCTAssertTrue((0.50...0.55).contains(Map3DNight.snowDim))
+        for light in stride(from: Float(0.05), through: 0.3, by: 0.05) {
+            let snow = value(Map3DSnowGround.field) * Map3DNight.dim(up: 1, onSnow: true) * light
+            let bare = value(Map3DPalette.ground) * Map3DNight.dim(up: 1, onSnow: false) * light
+            XCTAssertGreaterThan(snow, bare * 1.2, "the night's light \(light)")
+            XCTAssertGreaterThan(value(Map3DPalette.ballast) * (light + Map3DNight.trackLit), snow * 1.8, "the night's light \(light)")
+        }
+        for up: Float in [-1, 0, 0.35] { XCTAssertEqual(Map3DNight.dim(up: up, onSnow: true), Map3DNight.dim, "a wall as everywhere") }
+        XCTAssertEqual(Map3DNight.dim(up: 0.9, onSnow: true), Map3DNight.snowDim)
+        // The shader's sum, and the row that turns it on, on Finland's map alone.
+        let views = Self.root.appendingPathComponent("RailwayGameApp/Views/Map3D")
+        let metal = try String(contentsOf: views.appendingPathComponent("Map3DShaders.metal"), encoding: .utf8)
+        let view = try String(contentsOf: views.appendingPathComponent("Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertTrue(metal.contains("mix(nightDim, nightDimSnow, uniforms.surface.w * smoothstep(0.35, 0.8, normal.y))"))
+        XCTAssertTrue(view.contains("surfaceWeather.liesUnderSnow = signalClock?.region == .finland"))
+        var weather = Map3DSurfaceWeather()
+        XCTAssertEqual(weather.rows(mapDrawn: true)[3], 0)
+        weather.liesUnderSnow = true
+        XCTAssertEqual(weather.rows(mapDrawn: true)[3], 1)
+    }
+
     /// Night falls on the map within ten minutes of dusk, and has fallen
     /// before the lights are fully on.
     func testNightFallsFast() {
@@ -85,20 +112,84 @@ final class Map3DNightTests: XCTestCase {
     }
 
     /// A station on the ground: its platform's edge line is lit after dark
-    /// (``Map3DVertex/nightLit``) and lamps' pools lie round the platform.
+    /// (``Map3DVertex/nightLit``) and its lamps' light lies on it.
     func testAPlatformIsLitAfterDark() throws {
         let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
         let scene = Map3DScene(world: try newGameLine(through: [towns[0], towns[1]]))
         let lit = scene.chunks.flatMap { $0.mesh.vertices }.filter { $0.layer == Map3DVertex.nightLit }
         XCTAssertTrue(lit.contains { $0.color == Map3DPalette.platformEdge }, "no platform edge lit")
-        // A pool's middle carries its strength in its alpha.
+        // Its lamps carry their strength in the alpha of the light under them.
         let strength = UInt32((Map3DNight.platformPool.strength * 255).rounded())
-        let pools = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color == (Map3DProp.lampLight & 0x00FF_FFFF) | strength << 24 }
-        XCTAssertGreaterThanOrEqual(pools.count, 2, "no lamps' pools round the platforms")
+        let lamps = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color == (Map3DProp.lampLight & 0x00FF_FFFF) | strength << 24 }
+        XCTAssertGreaterThanOrEqual(lamps.count, 2, "no lamps' light on the platforms")
         // The shader tells the layer.
         let metal = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DShaders.metal"), encoding: .utf8)
         XCTAssertEqual(Map3DVertex.nightLit, -20)
         XCTAssertTrue(metal.contains("if (in.layer < -19.5 && in.layer > -20.5) { kept = 1.0;"))
+    }
+
+    /// Decision 2419: a viaduct's platforms are lit on their own tops, 10 m
+    /// over the street, from edge to edge and no wider; none of it lies on
+    /// the ground under them.
+    func testAViaductsPlatformLightLiesOnThePlatform() throws {
+        let u = WorldCoordinate.unitsPerMetre, side = GroundBlock.side
+        var world = try GameWorld(bounds: WorldBounds(width: 65_536, height: 65_536),
+                                  economy: GameEconomy(balance: 100_000_000, costs: testCosts), clock: GameClock(speed: .normal))
+        try world.setGround([XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: [Int16](repeating: 20, count: side * side)))])
+        let station = try world.buildStation(named: "高架", at: PlanPoint(x: 500 * u, y: 512 * u)).id
+        for y in [Int64(510), 514] {
+            let nodes = try [Int64(150), 850].map { try world.buildTrackNode(at: WorldCoordinate(x: $0 * u, y: y * u, z: 30 * u)) }
+            try world.addTrackPlatform(station, on: try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .elevated), from: 270 * u, to: 430 * u)
+        }
+        let scene = Map3DScene(world: world)
+        let mesh = scene.chunks.flatMap { $0.mesh.vertices }, edges = mesh.filter { $0.layer == Map3DVertex.nightLit && $0.color == Map3DPalette.platformEdge }
+        let top = try XCTUnwrap(edges.map(\.y).max())
+        XCTAssertGreaterThan(top, 30)
+        // The platform's lights, and not the station's one wide pool on the ground (decision 721).
+        let light = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color & 0x00FF_FFFF == Map3DProp.lampLight & 0x00FF_FFFF && $0.y > 25 }
+        XCTAssertGreaterThan(light.count, 20)
+        for vertex in light { XCTAssertEqual(vertex.y, top + Map3DScene.Builder.platformLightLift - 0.01, accuracy: 0.02) }
+        let strongest = UInt32((Map3DNight.platformPool.strength * 255).rounded())
+        XCTAssertEqual(light.map { $0.color >> 24 }.max(), strongest)
+        // Under a lamp's light on the ground it was 16 m to each side.
+        let low = scene.chunks.flatMap { $0.shadows.vertices }.filter { $0.color >> 24 == strongest && $0.color & 0x00FF_FFFF != 0 && $0.y < 25 }
+        XCTAssertTrue(low.isEmpty, "\(low.count) lamps still light the street")
+    }
+
+    /// The band itself: from the platform's one end to its other, as wide
+    /// as its slab at every row, bright under each lamp, dimmer between.
+    func testThePlatformsLightIsAsWideAsItsSlab() throws {
+        let line = (0...8).map { Map3DPoint(Float($0) * 20, 30, 0) }
+        let shifts = line.indices.map { Float($0) * 0.1 + 3 }, halves = line.indices.map { $0 < 4 ? Float(1.6) : 1.2 }
+        let rows = Map3DScene.Builder.platformLightRows(line, shifts: shifts, halves: halves, lift: 1.13)
+        XCTAssertEqual(rows.first?.left.x, 0)
+        XCTAssertEqual(rows.last?.left.x ?? 0, 160, accuracy: 0.01)
+        for row in rows {
+            XCTAssertEqual(row.left.y, 31.13, accuracy: 0.001)
+            XCTAssertEqual(row.right.y, 31.13, accuracy: 0.001)
+            let width = (row.right - row.left).length
+            XCTAssertTrue((2.39...3.21).contains(width), "\(width)")
+        }
+        let pool = Map3DNight.platformPool, lamps = rows.filter { $0.strength == pool.strength }
+        XCTAssertEqual(lamps.count, Int((160 / pool.every).rounded()))
+        XCTAssertTrue(rows.allSatisfy { $0.strength > 0 && $0.strength <= pool.strength })
+        XCTAssertTrue(zip(rows, rows.dropFirst()).allSatisfy { $0.left.x < $1.left.x })
+        // Nothing to light: no line, or one of no length.
+        XCTAssertTrue(Map3DScene.Builder.platformLightRows([line[0]], shifts: [3], halves: [1], lift: 1).isEmpty)
+        XCTAssertTrue(Map3DScene.Builder.platformLightRows([line[0], line[0]], shifts: [3, 3], halves: [1, 1], lift: 1).isEmpty)
+    }
+
+    /// Decision 2419: a chunk a cone crosses draws its shopfronts seen
+    /// through with its buildings, under the one change of pipeline; any
+    /// other draws them solid; the overhead line's detail stays solid.
+    func testShopfrontsAreSeenThroughWithTheirBuildings() throws {
+        let view = try String(contentsOf: Self.root.appendingPathComponent("RailwayGameApp/Views/Map3D/Map3DMetalView.swift"), encoding: .utf8)
+        XCTAssertEqual(view.components(separatedBy: "drawFacade(chunk)").count - 1, 2)
+        XCTAssertTrue(view.contains("if !seen { drawFacade(chunk) }"))
+        let start = try XCTUnwrap(view.range(of: "encoder.setRenderPipelineState(seeThroughPipeline)"))
+        let pass = view[start.upperBound...].components(separatedBy: "encoder.setRenderPipelineState(activeChunkPipeline)")[0]
+        XCTAssertTrue(pass.contains("drawFacade(chunk)"))
+        XCTAssertFalse(pass.contains(".close"))
     }
 
     /// A road between two pools keeps a little light and a pool's middle

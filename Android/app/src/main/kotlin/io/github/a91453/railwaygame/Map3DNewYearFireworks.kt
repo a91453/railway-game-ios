@@ -364,7 +364,12 @@ internal object Map3DNewYearFireworks {
      * the world's goes by in moments, so its New Year has no count.
      */
     fun newYear(epochMillis: Long, zone: ZoneId): Long? {
-        val year = Instant.ofEpochMilli(epochMillis + NEAR_NEW_YEAR).atZone(zone).year
+        val day = Instant.ofEpochMilli(epochMillis).atZone(zone).toLocalDate()
+        val year = when {
+            day.monthValue == 12 && day.dayOfMonth == 31 -> day.year + 1
+            day.dayOfYear == 1 -> day.year
+            else -> return null
+        }
         val begins = LocalDate.of(year, 1, 1).atStartOfDay(zone).toInstant().toEpochMilli()
         return begins.takeIf { epochMillis - it in -NEAR_NEW_YEAR..FINALE_MILLIS + NEAR_NEW_YEAR }
     }
