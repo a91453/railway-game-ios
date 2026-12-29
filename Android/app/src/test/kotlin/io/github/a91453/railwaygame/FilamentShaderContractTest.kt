@@ -43,15 +43,50 @@ class FilamentShaderContractTest {
     }
 
     @Test fun patternWrapHorizonFadeAndClayAreDeclared() {
-        assertTrue(materialSource.contains("const float PATTERN_WRAP = 7488.0;"))
+        assertTrue(materialSource.contains("const highp float PATTERN_WRAP = 7488.0;"))
         assertEquals(7488f, Map3DShaderContract.PATTERN_WRAP)
-        assertTrue(materialSource.contains("mod(wp.xz, PATTERN_WRAP)"))
+        assertTrue(materialSource.contains("mod(userAt.xz, PATTERN_WRAP)"))
         assertTrue(materialSource.contains("rippleSlope(wrappedXZ"))
         assertTrue(materialSource.contains("roadPoolAt(wrappedXZ)"))
         assertTrue(materialSource.contains("{ type : float4, name : horizonFade }"))
         assertTrue(materialSource.contains("{ type : float,  name : clayMode }"))
         assertTrue(Map3DShaderContract.HORIZON_FADE_INNER < Map3DShaderContract.HORIZON_FADE_OUTER)
         assertTrue(Map3DShaderContract.FOG_MAX_OPACITY_DAY <= Map3DShaderContract.FOG_MAX_OPACITY_NIGHT)
+    }
+
+    // Decision 2380: Filament's world stands on the eye, so a place on the map is getUserWorldPosition(), in 32 bits.
+    @Test fun placesOnTheMapAreNeverMeasuredFromTheEye() {
+        val code = materialSource.replace(Regex("//[^\n]*"), "")
+        for (old in listOf("""mod\(\s*wp\b""", """abs\(\s*wp\.xz""", """roadPoolAt\(\s*wp\b""", """rippleSlope\(\s*wp\b""")) {
+            assertFalse(old, Regex(old).containsMatchIn(code))
+        }
+        for (line in listOf(
+            "highp vec3 userAt = getUserWorldPosition();",
+            "highp vec2 wrappedXZ = mod(userAt.xz, PATTERN_WRAP);",
+            "highp vec4 builtLand = materialParams.edgeFade;",
+            "highp vec2 fromMiddle = abs(userAt.xz - builtLand.xy);",
+        )) assertEquals(line, 1, code.split(line).size - 1)
+        // The same line in both packages: asked for once, outside every #if.
+        assertEquals(1, Regex("""getUserWorldPosition\(\)""").findAll(code).count())
+        assertTrue("abs(userAt.xz - builtLand.xy)" in withoutOwnAir(code.substringAfter("fragment {")))
+        // What is measured from the eye, or from one pixel to the next, still is.
+        for (line in listOf("fwidth(wp.xz)", "dFdx(wp.xz)", "dFdy(wp.xz)", "normalize(getWorldCameraPosition() - wp)")) {
+            assertTrue(line, line in code)
+        }
+    }
+
+    /** A parameter or a variable without a precision is 16 bits in a phone's fragment shader: 4 m steps from 4 km on. */
+    @Test fun thePatternsReadPlacesIn32Bits() {
+        for (head in listOf("vec2 rippleWave(highp vec2 bent,", "vec2 rippleSlope(highp vec2 p,", "float roadPoolAt(highp vec2 at) {")) {
+            assertTrue(head, head in materialSource)
+        }
+        fun body(head: String) = materialSource.substringAfter(head).substringBefore("\n    }")
+        val declared = mapOf(
+            "vec2 rippleWave(" to listOf("vec2 runs"),
+            "vec2 rippleSlope(" to listOf("float rippleStep", "float bend", "vec2 bent"),
+            "float roadPoolAt(" to listOf("float cellsARepeat", "vec2 g", "vec2 cell", "float nearest", "vec2 c", "vec2 own", "vec2 off"),
+        )
+        for ((head, names) in declared) for (name in names) assertTrue("$head $name", "highp $name = " in body(head))
     }
 
     @Test fun controllerParametersAreAllDeclaredInTheMaterial() {
@@ -155,6 +190,7 @@ class FilamentShaderContractTest {
         assertEquals("Map3DVertexAir", materialName(air))
         assertEquals("Map3DVertex", materialName(filamat))
         // One controller sets both, so what one declares the other does.
+        assertEquals(16, Map3DShaderContract.PARAMETERS.toSet().size)
         for ((name, compiled) in listOf("map3d_vertex" to filamat, "map3d_vertex_air" to air)) {
             val text = String(compiled, Charsets.ISO_8859_1)
             for (parameter in Map3DShaderContract.PARAMETERS) assertTrue("$name lacks $parameter; rebuild it with matc", parameter in text)
@@ -169,7 +205,7 @@ class FilamentShaderContractTest {
         assertFalse("1.81.1" in materialSource)
         // Without the define nothing reads the parameter or writes what the light has no part in.
         val land = withoutOwnAir(materialSource.substringAfter("fragment {"))
-        for (word in listOf("ownAir", "postLighting", "skyline", "MARK_MOUNTAIN", "MARK_SKYLINE", "viewFog", "getUserWorld")) assertFalse(word, word in land)
+        for (word in listOf("ownAir", "postLighting", "skyline", "MARK_MOUNTAIN", "MARK_SKYLINE", "viewFog", "getUserWorldFromWorldMatrix")) assertFalse(word, word in land)
         val air = materialSource.substringAfter("void material(inout MaterialInputs material) {")
         val prepared = air.indexOf("prepareMaterial(material);")
         assertTrue(prepared in 1 until air.indexOf("if (mark == MARK_MOUNTAIN) {"))

@@ -61,7 +61,7 @@ class Map3DOwnAirShaderTest {
             .replace("map3dWrappedCell(c,patternWrap/roadPoolCell)", "c-cellsARepeat*floor(c/cellsARepeat)")
             .replace("(roadPoolCell*roadPoolCell)", "576.0").replace("roadPoolCut", "ROAD_POOL_CUT")
             .replace("roadPool.x", "0.08").replace("roadPool.y", "1.6").replace("roadPool.z", "28.0")
-        val android = body(material, "float roadPoolAt(vec2 at) {")
+        val android = body(material, "float roadPoolAt(highp vec2 at) {")
         assertEquals("constfloatcellsARepeat=PATTERN_WRAP/24.0;$ios", android)
         assertTrue("for(inti=0;i<=1;i++){for(intj=0;j<=1;j++){" in android)
     }
