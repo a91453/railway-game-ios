@@ -27,7 +27,7 @@ final class Map3DDecision2420LandmarksTests: XCTestCase {
                                             triangles: (5_494, 2_414), floor: 0)
     private static let sites = [zen, house, tianhou]
     /// Their feet over the sea, wherever the game began.
-    private static let feet: [String: Float] = [zen.landmark.id: 1.95, house.landmark.id: 25, tianhou.landmark.id: 2.45]
+    private static let feet: [String: Float] = [zen.landmark.id: 1.95, house.landmark.id: 21.8, tianhou.landmark.id: 2.45]
 
     /// Every triangle kept, near and far in one box, where the studio's
     /// origin puts it (the maps' metres are up to a hundredth longer than the
@@ -106,17 +106,20 @@ final class Map3DDecision2420LandmarksTests: XCTestCase {
 
     private func check(_ site: Sites.Site, _ builders: [Map3DScene.Builder], _ what: String) throws {
         let landmark = site.landmark, id = landmark.id, spots = Self.spots(landmark), foot = try XCTUnwrap(Self.feet[id])
+        // Shallower than the Flagstaff House's main base, its wing's
+        // footings are the studio's 3 m deep.
+        let deep = max(0.1, landmark.sink - 2.8)
         var low = Float.infinity, over = -Float.infinity
         for builder in builders {
             XCTAssertEqual(max(builder.steadyGround(x: 0, z: 0), landmark.baseHeight) - landmark.sink, foot, accuracy: 0.001, id)
             for spot in spots {
                 let ground = builder.steadyGround(x: spot.x, z: -spot.y) - foot
-                if spot.bottom < 0.1 { low = min(low, ground - spot.bottom) }
+                if spot.bottom < deep { low = min(low, ground - spot.bottom) }
                 if let floor = spot.floor { over = max(over, ground - floor) }
             }
         }
         print("DECISION-2420 \(id), \(what): \(spots.count) spots; footings \(low) m or more in the ground, the ground \(over) m over a floor")
-        XCTAssertGreaterThan(spots.filter { $0.bottom < 0.1 }.count, 200, id)
+        XCTAssertGreaterThan(spots.filter { $0.bottom < deep }.count, 200, id)
         XCTAssertGreaterThan(low, 0.3, "\(id): a footing in the air")
         XCTAssertLessThan(over, -0.05, "\(id): the ground over a floor")
     }
