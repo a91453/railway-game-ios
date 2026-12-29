@@ -65,7 +65,8 @@ extension Map3DScene.Builder {
     /// ``parkChunkTriangles`` a chunk. Returns the cells the scenes stand
     /// on, so no city lot goes there however little of a cell the park
     /// covers (review D, #990). Decision 2160: none on the grounds a
-    /// landmark models itself.
+    /// landmark models itself; decision 2414: nor in a park that is one's
+    /// own precinct.
     @discardableResult
     mutating func addParks(_ map: Map3DBaseMap, clearOf cleared: Set<Map3DScene.ChunkKey>) -> Set<Map3DScene.ChunkKey> {
         let middle = point(x: (region.minX + region.maxX) / 2, y: (region.minY + region.maxY) / 2, height: 0)
@@ -90,6 +91,8 @@ extension Map3DScene.Builder {
         var placed: [Map3DPoint] = [], triangles = 0, chunkTriangles: [Map3DScene.ChunkKey: Int] = [:]
         var standing = Set<Map3DScene.ChunkKey>()
         for park in parks {
+            // Decision 2414: nor in the park that is a landmark's precinct.
+            guard !state.landmarks.parkOwners.contains(where: { Self.inside($0, park.rings) }) else { continue }
             guard !placed.contains(where: { ($0 - park.centre).length < Self.parkSpacing }) else { continue }
             // Seeded from where the park is on the map, not in the scene:
             // the scene's origin moves with the camera, and the park's

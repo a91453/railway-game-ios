@@ -132,6 +132,9 @@ extension Map3DScene.Builder {
         /// Decision 2033: of those, the ones no tree or street furniture of
         /// the map's stands on (``Map3DLandmarkRegistration/clearsProps``).
         var propFreePlans: [LandmarkPlan] = []
+        /// Decision 2414: the middles of those whose park is their own
+        /// (``Map3DLandmarkRegistration/ownsPark``), in the region or not.
+        var parkOwners: [Map3DPoint] = []
         /// Decision 2079: the ground the landmarks take from the houses
         /// along the roads.
         var cover = LandmarkCover()
@@ -215,6 +218,7 @@ extension Map3DScene.Builder {
         }
         for landmark in landmarks {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            if landmark.registration?.ownsPark == true { state.landmarks.parkOwners.append(point(x: place.x, y: place.y, height: 0)) }
             guard contains(x: place.x, y: place.y) else {
                 // Decision 2079: drawn by another block, but its ground may
                 // reach into this one.

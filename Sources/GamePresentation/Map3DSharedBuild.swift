@@ -58,12 +58,14 @@ struct Map3DTrackSamples: Sendable {
     /// The 64 m cells the track runs through, by column and row: those
     /// whose ground stays the world's (``Map3DLevelledGround``).
     let cells: Set<Map3DScene.ChunkKey>
+    /// Decision 2414: of those, the ones with a track out of a tunnel.
+    let openCells: Set<Map3DScene.ChunkKey>
     /// What tells the snapshot these are of (``mark(of:)``).
     let mark: Int
 
     init(_ snapshot: RailwaySnapshot) {
         let cell = Double(Land.cellLength)
-        var cells = Set<Map3DScene.ChunkKey>()
+        var cells = Set<Map3DScene.ChunkKey>(), openCells = Set<Map3DScene.ChunkKey>()
         let drawn = Self.drawnStretches(snapshot)
         portals = drawn.portals
         edges = zip(snapshot.edges, drawn.edges).map { alignment, stretches in
@@ -71,13 +73,16 @@ struct Map3DTrackSamples: Sendable {
                 guard span.end > span.start else { return Span(span, line: []) }
                 let line = Map3DScene.Builder.sample(alignment.geometry, from: span.start, to: span.end)
                 for coordinate in line {
-                    cells.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)),
-                                                     row: Int((Double(coordinate.y) / cell).rounded(.down))))
+                    let key = Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)),
+                                                  row: Int((Double(coordinate.y) / cell).rounded(.down)))
+                    cells.insert(key)
+                    if span.kind != .tunnel { openCells.insert(key) }
                 }
                 return Span(span, line: line)
             }
         }
         self.cells = cells
+        self.openCells = openCells
         mark = Self.mark(of: snapshot)
     }
 

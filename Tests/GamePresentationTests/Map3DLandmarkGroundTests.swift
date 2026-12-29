@@ -453,6 +453,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // every floor of theirs wherever the game begins
         // (`Map3DDecision2366LandmarksTests`).
         "tw-landmark-taichung-city-hall", "tw-landmark-taichung-city-council",
+        // Decision 2414: Hong Kong's Western Market (`sink` 1.8 m): this
+        // measure reads the ground before it is levelled, 6 m higher at one
+        // end of the block than at the other. As the map draws it, level,
+        // the ground is over none of it, the Island Line laid or not
+        // (`Map3DDecision2414LandmarksTests`).
+        "hk-landmark-western-market",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

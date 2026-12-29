@@ -180,6 +180,11 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// for one on ground the map plants: Taipei's Small South Gate, on a
     /// roundabout mapped as a wood, the pavement of a street over its edge.
     let clearsProps: Bool
+    /// Decision 2414: whether the park the map draws round it is its own
+    /// precinct (Kofukuji's lawns, Nara Park on the map), where none of the
+    /// park kit's scenes goes (``Map3DScene/Builder/addParks(_:clearOf:)``):
+    /// no basketball court between its halls.
+    let ownsPark: Bool
     /// Decision 2162: the deck a real line's track runs on, for a railway's
     /// bridge (``Map3DLandmarkRailDeck``); `nil` for every other landmark,
     /// which keeps clear of the track.
@@ -193,12 +198,12 @@ public final class Map3DLandmarkRegistration: Sendable {
                      replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
                      body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
                      turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-                     sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
+                     sharedMesh: String? = nil, clearsProps: Bool = false, ownsPark: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck, deckEnds: deckEnds,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
                   source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
-                  terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps, railDeck: railDeck)
+                  terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps, ownsPark: ownsPark, railDeck: railDeck)
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
@@ -210,12 +215,13 @@ public final class Map3DLandmarkRegistration: Sendable {
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-         sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
+         sharedMesh: String? = nil, clearsProps: Bool = false, ownsPark: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.turning = turning
         self.drapes = drapes
         self.terraces = terraces
         self.sharedMesh = sharedMesh
         self.clearsProps = clearsProps
+        self.ownsPark = ownsPark
         self.railDeck = railDeck
         self.replaces = replaces
         self.keeps = keeps
