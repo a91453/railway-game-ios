@@ -37,6 +37,7 @@ import io.github.a91453.railwaygame.Map3DRealTrainsEngine.RailTrackKind
 import io.github.a91453.railwaygame.Map3DRealTrainsEngine.RealTrackHooks
 import io.github.a91453.railwaygame.Map3DRealTrainsEngine.RealTrains
 import io.github.a91453.railwaygame.Map3DRealTrainsEngine.Route
+import io.github.a91453.railwaygame.Map3DRealTrainsEngine.RouteSample
 import io.github.a91453.railwaygame.Map3DRealTrainsEngine.Sight
 import io.github.a91453.railwaygame.Map3DRealTrainsEngine.Track
 import io.github.a91453.railwaygame.Map3DStationsEngine.BuildingsLook
@@ -189,8 +190,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
-                raw = "a815f7482c69002ad5b86518254668ea0ab09f160e5cd40c20be93f0d2838dfd",
-                bare = "730513f0f7571f561d330f42a7ece6d57aca9a538e3bde049bcac368fc5d6f52",
+                raw = "769d69dd1de21853f4d958f33677e0d03f62a38b3995909bdd51829e1811fedf",
+                bare = "20e072ccecbbf468c69202bdb5ec0a6fc3b85e806587eaad496af7dfda14cd7a",
             ),
         )
         for (lock in locks) {
@@ -276,6 +277,9 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertTrue(rt.contains("static let laneSpread: Float = 12"))
         assertTrue(rt.contains("static let laneAlong: Float = 0.866"))
         assertTrue(rt.contains("static let laneStep: Float = 10"))
+        assertTrue(rt.contains("static let stackAcross: Float = 1.5"))
+        assertTrue(rt.contains("static let stackRise: Float = 3"))
+        assertTrue(rt.contains("static let stackAlong: Float = 0.998"))
         assertTrue(rt.contains("static let tunnelDepth: Float = 3"))
         assertTrue(rt.contains("static let viaductHeight: Float = 4"))
         assertTrue(rt.contains("static let embankmentHeight: Float = 1.2"))
@@ -296,6 +300,9 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertEquals(12f, Map3DRealTrainsEngine.LANE_SPREAD, 0f)
         assertEquals(0.866f, Map3DRealTrainsEngine.LANE_ALONG, 0f)
         assertEquals(10f, Map3DRealTrainsEngine.LANE_STEP, 0f)
+        assertEquals(1.5f, Map3DRealTrainsEngine.STACK_ACROSS, 0f)
+        assertEquals(3f, Map3DRealTrainsEngine.STACK_RISE, 0f)
+        assertEquals(0.998f, Map3DRealTrainsEngine.STACK_ALONG, 0f)
         assertEquals(setOf("mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt", "vr"), Map3DRealTrainsEngine.RIGHT_HAND)
         assertEquals(3f, Map3DRealTrainsEngine.TUNNEL_DEPTH, 0f)
         assertEquals(4f, Map3DRealTrainsEngine.VIADUCT_HEIGHT, 0f)
@@ -941,6 +948,157 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertEquals("G3 line count", G3_EXPECTED_COUNT, lines.size)
         assertEquals("G3 SHA-256", G3_EXPECTED_SHA, sha256(lines.joinToString("\n")))
     }
+
+    // region Decision 2418: a line's two tracks one over the other
+    //
+    // The same tracks, cases and golden lines as Swift's `Map3DRealTrainsStackedTests`.
+
+    /** Tracks numbered from 1, each a line of points the way it is drawn. */
+    private fun stackLaid(tracks: List<List<Point>>, system: String = "mrt", tunnel: Boolean = false): Laid {
+        val laid = Laid()
+        tracks.forEachIndexed { index, track ->
+            for (i in 1 until track.size) {
+                laid.add(Laid.Segment(track[i - 1], track[i], shown = !tunnel, track = index + 1, isTunnel = tunnel), system)
+            }
+        }
+        return laid
+    }
+
+    /** The rails each way at every `xs` along the x axis, one after another. */
+    private fun stackWalk(laid: Laid, xs: List<Float>, system: String = "mrt", way: Float = 1f): List<List<RouteSample>?> {
+        var previous: List<Point?> = listOf(null, null)
+        return xs.map { x ->
+            val lanes = laid.lanes(Point(x, 0f, 0f), Point(way, 0f, 0f), system, previous)
+            previous = listOf(lanes?.get(0)?.point, lanes?.get(1)?.point)
+            lanes
+        }
+    }
+
+    /** The same, each on its own. */
+    private fun stackAlone(laid: Laid, xs: List<Float>): List<List<RouteSample>?> = xs.flatMap { stackWalk(laid, listOf(it)) }
+
+    private fun heights(lanes: List<RouteSample>?): List<Float>? = lanes?.map { it.point.y }
+
+    private val every8: List<Float> = List(26) { it * 8f }
+
+    private val decks = listOf(
+        listOf(Point(0f, 8f, -0.3f), Point(96f, 8f, -0.3f)), listOf(Point(96f, 8f, -0.3f), Point(200f, 8f, -0.3f)),
+        listOf(Point(200f, 15f, 0.5f), Point(100f, 15f, 0.5f)), listOf(Point(100f, 15f, 0.5f), Point(0f, 15f, 0.5f)),
+    )
+    private val bend = listOf(
+        listOf(Point(0f, 8f, 0f), Point(200f, 8f, 0f)),
+        listOf(Point(200f, 15f, 0.5f), Point(104f, 15f, 0.5f), Point(96f, 15f, -0.6f), Point(0f, 15f, -0.6f)),
+    )
+    private val crossing = listOf(
+        listOf(Point(0f, 8f, 0.2f), Point(200f, 8f, 0.2f)), listOf(Point(200f, 15f, -36.4f), Point(0f, 15f, 36.4f)),
+    )
+
+    @Test
+    fun stackedDecksKeepEachWayToItsOwnAcrossJointsAndBends() {
+        for (system in listOf("mrt", "tra_sched")) {
+            val laid = stackLaid(decks, system)
+            for (lanes in stackWalk(laid, every8, system)) assertEquals(system, listOf(8f, 15f), heights(lanes))
+            for (lanes in stackWalk(laid, every8.reversed(), system, way = -1f)) assertEquals(system, listOf(15f, 8f), heights(lanes))
+        }
+        for (step in 0..80) {
+            val x = 80f + step * 0.5f
+            assertEquals("$x", listOf(8f, 15f), heights(stackAlone(stackLaid(decks), listOf(x))[0]))
+        }
+        for (lanes in stackWalk(stackLaid(bend), every8.map { it + 4f }.filter { it < 200f })) assertEquals(listOf(8f, 15f), heights(lanes))
+        assertEquals(listOf(8f, 8f), heights(stackAlone(stackLaid(bend), listOf(100f))[0]))
+        val tunnels = listOf(listOf(Point(0f, -16f, 0f), Point(200f, -16f, 0f)), listOf(Point(200f, -19.1f, 1.3f), Point(0f, -19.1f, 1.3f)))
+        for (lanes in stackWalk(stackLaid(tunnels, tunnel = true), every8)) {
+            assertEquals(listOf(-16f, -19.1f), heights(lanes))
+            assertEquals(listOf(false, false), lanes?.map { it.shown })
+            assertEquals(listOf(true, true), lanes?.map { it.isTunnel })
+        }
+    }
+
+    @Test
+    fun whatIsNoStackRunsAsItDid() {
+        val lower = listOf(Point(0f, 8f, 0.2f), Point(200f, 8f, 0.2f))
+        fun over(rise: Float, across: Float = 0.8f, from: Float = 200f, to: Float = 0f): List<Point> =
+            listOf(Point(from, 8f + rise, across), Point(to, 8f + rise, across))
+        for ((name, other) in listOf("drawn the same way" to over(7f, from = 0f, to = 200f), "3 m over" to over(3f), "level" to over(0f))) {
+            for (lanes in stackWalk(stackLaid(listOf(lower, other)), every8)) assertEquals(name, listOf(8f, 8f), heights(lanes))
+        }
+        val ended = stackWalk(stackLaid(listOf(lower, over(7f, from = 200f, to = 100f))), every8.reversed())
+        assertEquals(every8.reversed().map { if (it >= 100f - 1.5f) 15f else 8f }, ended.map { it?.get(1)?.point?.y })
+        val flipped = stackLaid(
+            listOf(
+                listOf(Point(100f, 8f, 0f), Point(0f, 8f, 0f)), listOf(Point(100f, 15f, 0.6f), Point(0f, 15f, 0.6f)),
+                listOf(Point(100f, 8f, 0f), Point(200f, 8f, 0f)), listOf(Point(100f, 15f, 0.6f), Point(200f, 15f, 0.6f)),
+            ),
+        )
+        for (lanes in stackAlone(flipped, listOf(96f, 99.5f, 100f, 100.5f, 104f))) assertEquals(listOf(8f, 8f), heights(lanes))
+        for (lanes in stackAlone(stackLaid(crossing), listOf(97f, 100f, 103f))) assertEquals(lanes?.get(0)?.point, lanes?.get(1)?.point)
+        val crossed = stackLaid(crossing).lanes(Point(100f, 0f, 0f), Point(1f, 0f, 0f), "mrt", listOf(Point(98f, 15f, 0.7f), Point(98f, 8f, 0.2f)))
+        assertNotNull(crossed)
+        assertEquals(crossed?.get(0)?.point, crossed?.get(1)?.point)
+        for (rise in listOf(0f, 7f)) {
+            for (reversed in listOf(false, true)) {
+                val left = listOf(Point(0f, 8f, -2f), Point(200f, 8f, -2f))
+                val right = over(rise, across = 2f)
+                val tracks = listOf(if (reversed) left.reversed() else left, if (reversed) right.reversed() else right)
+                for ((system, sides) in listOf("mrt" to listOf(2f, -2f), "tra_sched" to listOf(-2f, 2f))) {
+                    for (lanes in stackWalk(stackLaid(tracks, system), every8, system)) {
+                        assertEquals("$system $rise $reversed", sides, lanes?.map { it.point.z })
+                    }
+                }
+            }
+        }
+        assertEquals(listOf(8f, 8f), heights(stackWalk(stackLaid(listOf(lower)), listOf(40f))[0]))
+        assertNull(stackWalk(stackLaid(listOf(lower)), listOf(600f))[0])
+        assertNull(stackWalk(stackLaid(emptyList()), listOf(40f))[0])
+        assertNull(stackLaid(listOf(lower)).lanes(Point(40f, 0f, 0f), Point(0f, 0f, 0f), "mrt"))
+    }
+
+    @Test
+    fun stackedTracksGoldenLinesMatchSwift() {
+        val lines = ArrayList<String>()
+        fun add(name: String, samples: List<List<RouteSample>?>) {
+            samples.forEachIndexed { index, lanes ->
+                val text = lanes?.joinToString("|") { "${hp(it.point)}:${tf(it.shown)}${tf(it.isTunnel)}" } ?: "nil"
+                lines += "$name|$index|$text"
+            }
+        }
+        add("decks", stackWalk(stackLaid(decks), listOf(80f, 88f, 96f, 104f, 112f)))
+        add("back", stackWalk(stackLaid(decks), listOf(104f, 96f, 88f), way = -1f))
+        add("joint", stackAlone(stackLaid(decks), listOf(95.5f, 96f, 96.5f, 99.5f, 100f, 100.5f)))
+        add("bend", stackWalk(stackLaid(bend), listOf(92f, 100f, 108f)))
+        add("bendAlone", stackAlone(stackLaid(bend), listOf(100f)))
+        add("crossing", stackWalk(stackLaid(crossing), listOf(84f, 92f, 100f, 108f)))
+        add("none", stackWalk(stackLaid(decks), listOf(600f)))
+        assertEquals(STACK_GOLDEN.joinToString("\n"), lines.joinToString("\n"))
+    }
+
+    private val STACK_GOLDEN = listOf(
+        "decks|0|42a00000,41000000,be99999a:TF|42a00000,41700000,3f000000:TF",
+        "decks|1|42b00000,41000000,be99999a:TF|42b00000,41700000,3f000000:TF",
+        "decks|2|42c00000,41000000,be99999a:TF|42c00000,41700000,3f000000:TF",
+        "decks|3|42d00000,41000000,be99999a:TF|42d00000,41700000,3f000000:TF",
+        "decks|4|42e00000,41000000,be99999a:TF|42e00000,41700000,3f000000:TF",
+        "back|0|42d00000,41700000,3f000000:TF|42d00000,41000000,be99999a:TF",
+        "back|1|42c00000,41700000,3f000000:TF|42c00000,41000000,be99999a:TF",
+        "back|2|42b00000,41700000,3f000000:TF|42b00000,41000000,be99999a:TF",
+        "joint|0|42bf0000,41000000,be99999a:TF|42bf0000,41700000,3f000000:TF",
+        "joint|1|42c00000,41000000,be99999a:TF|42c00000,41700000,3f000000:TF",
+        "joint|2|42c10000,41000000,be99999a:TF|42c10000,41700000,3f000000:TF",
+        "joint|3|42c70000,41000000,be99999a:TF|42c70000,41700000,3f000000:TF",
+        "joint|4|42c80000,41000000,be99999a:TF|42c80000,41700000,3f000000:TF",
+        "joint|5|42c90000,41000000,be99999a:TF|42c90000,41700000,3f000000:TF",
+        "bend|0|42b80000,41000000,0:TF|42b80000,41700000,bf19999a:TF",
+        "bend|1|42c80000,41000000,0:TF|42c80374,41700000,bd48fff0:TF",
+        "bend|2|42d80001,41000000,0:TF|42d80000,41700000,3f000000:TF",
+        "bendAlone|0|42c80000,41000000,0:TF|42c80000,41000000,0:TF",
+        "crossing|0|42abbe6b,41700000,40a49060:TF|42a80000,41000000,3e4ccccd:TF",
+        "crossing|1|42b9df36,41700000,40249060:TF|42b80000,41000000,3e4ccccd:TF",
+        "crossing|2|42c80000,41700000,0:TF|42c80000,41700000,0:TF",
+        "crossing|3|42d80001,41000000,3e4ccccd:TF|42d620ca,41700000,c0249060:TF",
+        "none|0|nil",
+    )
+
+    // endregion
 
     // endregion
 

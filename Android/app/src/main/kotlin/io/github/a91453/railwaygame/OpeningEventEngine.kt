@@ -49,7 +49,7 @@ internal object OpeningEventEngine {
 
 /** Something the player just did that a mission waits for. */
 internal enum class OpeningDeed {
-    /** Took a train's handle. Android has no screen for it yet, so nothing gives it. */
+    /** Took a train's handle (decision 2405). */
     DROVE,
 
     /** Followed a train on the 3D map. */
