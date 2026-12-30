@@ -12,7 +12,7 @@ import Map3DMeshData
 /// #301; since decision 936's later note of 2026-11-29 `revision-5`, #730,
 /// whose Fukuoka parts are redrawn and the rest byte for byte the same;
 /// lessons in `docs/studio/lessons/station-footbridge.md`), written in
-/// with `tools/train-models/glb_to_swift.py` (``encoded``).
+/// with `tools/train-models/glb_to_swift.py` (``Map3DStationFootbridgeMesh``).
 ///
 /// The models' own space: metres, +x along the platform (a tower's stairs
 /// climb that way), +y across the tracks, +z up. A tower's origin is its
@@ -78,8 +78,8 @@ enum Map3DStationFootbridge {
 
     static let models: [String: Map3DModelPack.Model] = {
         var models: [String: Map3DModelPack.Model] = [:]
-        for (name, text) in encoded {
-            guard let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { continue }
+        for name in Map3DMeshPack.named("Map3DStationFootbridgeMesh")?.names ?? [] {
+            guard let data = Map3DStationFootbridgeMesh.bytes(name) else { continue }
             models[name] = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
         }
         return models

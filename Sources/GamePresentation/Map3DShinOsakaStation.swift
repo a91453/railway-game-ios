@@ -64,7 +64,7 @@ enum Map3DShinOsakaStation {
         // Shinkansen's (the game lays their viaduct 18 m over it, the
         // Midosuji Line's 10 m) and are not the ones its 5.90 m rails
         // are put on: with them bought it stays on the Midosuji Line's.
-        station: Map3DStationLandmark(railHeight: 5.9, suppressesPlatforms: .elevated, keepsBelow: 1.2, maxRailAboveGround: 15),
+        station: Map3DStationLandmark(railHeight: 5.9, suppressesPlatforms: .elevated, keepsBelow: 1.2, maxRailAboveGround: 15, ownsPlatforms: true, clearsGroundPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest (the drawn ground rises 2.0 m across it).
         plinth: Map3DPalette.concrete,

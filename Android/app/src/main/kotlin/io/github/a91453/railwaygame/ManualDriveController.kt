@@ -4,6 +4,7 @@ import io.github.a91453.railwaygame.ManualDriveEngine.Notch
 import io.github.a91453.railwaygame.ManualDriveEngine.Outcome
 import io.github.a91453.railwaygame.ManualDriveEngine.Reading
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,10 @@ internal interface ManualDrivePort {
     val speed: StateFlow<Speed>
     fun setSpeed(speed: Speed)
 
-    /** The game as it is now, for a look at train [trainId]; `null` when there is none. */
+    /** Goes over to train [trainId]: it is the one [followedTrain] tells of a moment later. */
+    fun follow(trainId: Long)
+
+    /** The game as it is now, for a look at train [trainId]; `null` when there is none, or no answer in time. */
     suspend fun snapshot(trainId: Long): ManualDriveSnapshot?
 
     /** Counts [run] in the game; `null` when the game does not take it. */
@@ -31,16 +35,30 @@ internal interface ManualDrivePort {
     suspend fun <T> away(work: () -> T): T
 }
 
+/** Where the trip challenge's best results are kept: on the device, never in a save. */
+internal interface ManualDriveChallengeStore {
+    fun read(): String?
+    fun write(text: String)
+}
+
 /**
  * Decision 2405: the followed train driven by hand on Android (`ManualDriveSession.swift`): waiting
  * for it to leave its stop, driving it to the next, and its marks there. The world's own train runs
  * on by its timetable and is not touched; the 3D map is shown [frames] and [followed], the world's
  * own with this one train stood where the player has driven it.
  *
+ * Decision 2440: and several stops in a row for one grade, as iOS's `GameSession` leads through it
+ * (`ManualDriveChallengeUIState.swift`): [challenge] is the screen it is on, [challengeHud] the figures
+ * on the way.
+ *
  * Everything here runs on the screen's thread. [step] is told every drawn frame, [scope] is the
  * screen's.
  */
-internal class ManualDriveController(private val port: ManualDrivePort, private val scope: CoroutineScope) {
+internal class ManualDriveController(
+    private val port: ManualDrivePort,
+    private val scope: CoroutineScope,
+    private val store: ManualDriveChallengeStore? = null,
+) {
     /** The doors at a stop the player stopped at. */
     enum class Doors { NONE, CLOSED, OPEN }
 
@@ -50,7 +68,7 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         /** The line driven, by its index, and the station driven to; -1 for none. */
         val lineIndex: Int,
         val stationIndex: Int,
-        val shift: ManualDriveShift,
+        val shift: DriveShiftSummary,
         val settlement: DrivenRunSettlement?,
         /** The run has ended and the game is still counting it. */
         val isSettling: Boolean,
@@ -70,8 +88,20 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
     /** Which run of the world's train it is on, as the screen can tell: another next station, or a stop between, is another. */
     private data class Sign(val lineIndex: Int, val nextStation: Int)
 
-    private class Run(val trainId: Long, val lineIndex: Int, var assists: Boolean) {
-        var shift = ManualDriveShift()
+    /** [lineIndex]: `null` until the game follows the train. */
+    private class Run(val trainId: Long, var lineIndex: Int?, var assists: Boolean) {
+        var shift = DriveShiftSummary()
+
+        /** The trip this run is a leg of; `null` for a stop at a time. */
+        var challenge: RunChallengeSession? = null
+
+        /** On a trip: the station the world's train was last seen standing at, and the game second it is to leave there. */
+        var stoodAt: Int? = null
+        var leavesAt: Long? = null
+
+        /** How long the game has been asked to follow the train, seconds, and how often it did not say what the train is doing. */
+        var awaited = 0.0
+        var unanswered = 0
         var driving: Driving? = null
 
         /** Where an early arrival stands until the world's train leaves too. */
@@ -110,6 +140,14 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
     private val _followed = MutableStateFlow(port.followedTrain.value)
     val followed: StateFlow<TrainFollowState?> = _followed
 
+    private val _challenge = MutableStateFlow<ManualDriveChallengeUIState?>(null)
+
+    /** `null` while there is no trip challenge. */
+    val challenge: StateFlow<ManualDriveChallengeUIState?> = _challenge
+    private val _challengeHud = MutableStateFlow<ManualDriveChallengeHud?>(null)
+    val challengeHud: StateFlow<ManualDriveChallengeHud?> = _challengeHud
+    private var offersJob: Job? = null
+
     /** Whether the followed train runs to a timetable, so that there is a stop to drive to. */
     fun canDrive(followed: TrainFollowState?): Boolean =
         followed != null && followed.latenessSeconds >= 0
@@ -133,8 +171,18 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         step(null)
     }
 
-    /** Gives the handle back: the map shows the world's own train again. */
+    /** Gives the handle back: the map shows the world's own train again. A trip challenge goes with it. */
     fun end() {
+        dropChallenge()
+        letGo()
+    }
+
+    /** The player goes over to train [trainId]: another one's handle is given back. */
+    fun goingOver(trainId: Long?) {
+        if (run != null && run?.trainId != trainId) end()
+    }
+
+    private fun letGo() {
         run?.job?.cancel()
         run = null
         stepped = null
@@ -145,8 +193,11 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
 
     /** On to the next stop with the same settings; the doors shut first. */
     fun goOn() {
+        if (_state.value?.canContinue == true && _challenge.value == null) driveOn()
+    }
+
+    private fun driveOn() {
         val before = run ?: return
-        if (_state.value?.canContinue != true) return
         before.job?.cancel()
         begin(before.next().apply { shift = before.shift })
     }
@@ -162,7 +213,7 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
     /** A new shift, from this train's next departure. */
     fun driveAgain() {
         val before = run ?: return
-        if (before.driving?.drive?.isOver != true || before.isSettling || !before.hasMoreStops) return
+        if (before.driving?.drive?.isOver != true || before.isSettling || !before.hasMoreStops || _challenge.value != null) return
         before.job?.cancel()
         begin(before.next())
     }
@@ -205,31 +256,54 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
     fun step(nanos: Long?) {
         val run = run ?: return
         val followed = port.followedTrain.value
-        // Gone from the track, another line's, or no longer the one followed: the handle goes back.
-        if (followed == null || followed.trainId != run.trainId || followed.lineIndex != run.lineIndex) return end()
-        if (port.speed.value.tenthsPerTick > Speed.X1.tenthsPerTick) port.setSpeed(Speed.X1)
         val passed = if (nanos == null) 0.0 else stepped?.let { ((nanos - it) / 1e9).coerceIn(0.0, LONGEST_STEP) } ?: 0.0
         if (nanos != null) stepped = nanos
+        if (run.lineIndex == null) {
+            if (followed?.trainId != run.trainId) {
+                // The game goes over to the trip's train.
+                run.awaited += passed
+                return if (run.awaited > FOLLOW_SECONDS) handBack() else publish()
+            }
+            join(run, followed)
+        }
+        // Gone from the track, another line's, or no longer the one followed: the handle goes back.
+        if (followed == null || followed.trainId != run.trainId || followed.lineIndex != run.lineIndex) return handBack()
+        if (port.speed.value.tenthsPerTick > Speed.X1.tenthsPerTick) port.setSpeed(Speed.X1)
         val driving = run.driving
         if (driving == null) {
             waitFor(run, followed)
         } else if (port.speed.value != Speed.PAUSED && !driving.drive.isOver) {
             readSignal(run, driving)
-            driving.drive.advance(passed)
+            run.challenge?.advance(passed) ?: driving.drive.advance(passed)
             driving.drive.result?.let { arrived(run, driving, it) }
         }
         if (this.run === run) publish()
     }
 
+    private fun join(run: Run, followed: TrainFollowState) {
+        run.lineIndex = followed.lineIndex
+        // What the trip was offered with is still so: the game stood still meanwhile.
+        if (isRunning(followed)) run.leg?.let { run.read = Sign(followed.lineIndex, followed.nextStationIndex) }
+        else if (run.leavesAt != null) run.stoodAt = followed.currentStationIndex
+    }
+
+    private fun isRunning(followed: TrainFollowState): Boolean = followed.isTravelling && !followed.isWaitingAtStation
+
     private fun waitFor(run: Run, followed: TrainFollowState) {
+        // Nothing goes on under a trip's card.
+        if (_challenge.value?.card != null) return
         val now = port.frame.value?.seconds ?: return
-        val isRunning = followed.isTravelling && !followed.isWaitingAtStation
-        if (!isRunning) {
+        if (!isRunning(followed)) {
             // Standing at a stop: whatever it runs next is new.
             run.held = null
             run.leg = null
             run.read = null
-            if (!run.hasMoreStops) end()
+            if (run.challenge != null) {
+                // Another stop than the one driven to last: one was missed, or the trip is over.
+                if (run.stoodAt != followed.currentStationIndex) look(run, followed.currentStationIndex, now)
+            } else if (!run.hasMoreStops) {
+                end()
+            }
             return
         }
         val sign = Sign(followed.lineIndex, followed.nextStationIndex)
@@ -253,9 +327,13 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
             is ManualDriveLeg.TakeOver.Taken -> {
                 run.leg = null
                 run.held = null
+                run.challenge?.depart(taken.drive)
                 run.driving = Driving(leg, taken.drive, taken.origin)
                 run.driven = leg.departure
                 run.stationIndex = followed.nextStationIndex
+                // Where the world's train stands next, and when it is to leave again.
+                run.stoodAt = followed.nextStationIndex
+                run.leavesAt = leavesAt(leg.train)
                 run.signalAt = now
                 relayNow()
             }
@@ -278,17 +356,60 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         if (run.job?.isActive == true) return
         run.readAt = now
         run.job = scope.launch {
-            val shot = port.snapshot(run.trainId)
-            val reading = shot?.let { port.away { ManualDriveReading.of(it.save, run.trainId, it.sceneX, it.sceneZ) } }
+            val shot = snapshot(run) ?: return@launch
+            val reading = port.away { ManualDriveReading.of(shot.save, run.trainId, shot.sceneX, shot.sceneZ) }
             if (this@ManualDriveController.run !== run) return@launch
-            if (reading == null) return@launch end()
+            val trip = run.challenge
+            if (reading == null) return@launch if (trip != null) takenBack(run, trip, shot) else end()
             run.hasMoreStops = reading.hasMoreStops
             val leg = reading.leg ?: return@launch
             run.read = sign
             run.triedAt = null
-            // The run driven last, still on: the next is waited for.
-            if (leg.departure != run.driven) run.leg = leg
+            // The run driven last, still on: the next is waited for. On a trip, it is to be the next call's too.
+            if ((trip == null || trip.catchUp(reading.train)) && leg.departure != run.driven) run.leg = leg
+            if (trip?.end != null) finishChallenge(run, trip)
         }
+    }
+
+    /** The game as it is now. No answer is asked for again a little later, and in the end the handle goes back. */
+    private suspend fun snapshot(run: Run): ManualDriveSnapshot? {
+        val shot = port.snapshot(run.trainId)
+        if (this.run !== run) return null
+        run.unanswered = if (shot == null) run.unanswered + 1 else 0
+        if (run.unanswered >= MOST_UNANSWERED) handBack()
+        return shot
+    }
+
+    /** On a trip, the world's train stands at station [stationIndex]: which calls that has missed, and when it leaves. */
+    private fun look(run: Run, stationIndex: Int, now: Long) {
+        val last = run.readAt
+        if (run.job?.isActive == true || (last != null && now - last in 0 until READ_SECONDS)) return
+        run.readAt = now
+        run.leavesAt = null
+        run.job = scope.launch {
+            val shot = snapshot(run) ?: return@launch
+            val train = port.away { ManualDriveReading.trainOf(shot.save, run.trainId) }
+            val trip = run.challenge
+            if (this@ManualDriveController.run !== run || trip == null) return@launch
+            run.stoodAt = stationIndex
+            run.leavesAt = train?.let(::leavesAt)
+            trip.catchUp(train, hasLine = (run.lineIndex ?: -1) >= 0)
+            if (trip.end != null) finishChallenge(run, trip) else publish()
+        }
+    }
+
+    /** The world's train runs to no stop any more: its calls left are missed, or it is no longer there to drive. */
+    private suspend fun takenBack(run: Run, trip: RunChallengeSession, shot: ManualDriveSnapshot) {
+        val train = port.away { ManualDriveReading.trainOf(shot.save, run.trainId) }
+        if (this.run !== run || run.challenge !== trip) return
+        trip.catchUp(train, hasLine = (run.lineIndex ?: -1) >= 0)
+        if (trip.end == RunChallengeSession.End.COMPLETED) finishChallenge(run, trip) else handBack()
+    }
+
+    /** The game second [train] is to leave the stop it stands at, or runs to; `null` when it does not. */
+    private fun leavesAt(train: Train): Long? {
+        val execution = train.execution ?: return null
+        return train.timetable[execution.stop].departure.seconds + execution.cycle * (train.timetablePeriod ?: 0L)
     }
 
     /** A signal ahead at danger is looked at again every few seconds, until the way is clear to the stop. */
@@ -310,10 +431,15 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         run.isSettling = true
         if (result.outcome == Outcome.STOPPED) run.doors = Doors.CLOSED
         val driven = result.run(run.trainId)
-        run.shift = run.shift.recording(driven, driving.leg.departure)
+        run.shift = run.shift.recording(driven, DriveShiftSummaryEngine.LegKey(run.trainId, run.shift.legCount + 1, driving.leg.departure))
         run.job?.cancel()
-        // Told once: a run the game refuses keeps its marks and earns nothing.
-        run.job = scope.launch {
+        val trip = run.challenge
+        if (trip != null) {
+            // On to the next stop by itself; after the last, the card.
+            if (trip.end == null) begin(run.next().apply { goesOnFrom(run, trip) }) else finishChallenge(run, trip)
+        }
+        // Told once, and whatever the player does next: a run the game refuses keeps its marks and earns nothing.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val settlement = port.settle(driven)
             if (this@ManualDriveController.run !== run) return@launch
             run.settlement = settlement
@@ -323,12 +449,212 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
         relayNow()
     }
 
+    private fun Run.goesOnFrom(before: Run, trip: RunChallengeSession) {
+        shift = before.shift
+        challenge = trip
+        stoodAt = before.stoodAt
+        leavesAt = before.leavesAt
+    }
+
+    // The trip challenge
+
+    /** Opens the list of trips, the game waiting meanwhile. Nothing while there is a challenge already. */
+    fun openChallenges() {
+        val followed = port.followedTrain.value ?: return
+        if (_challenge.value != null || !canDrive(followed)) return
+        val state = ManualDriveChallengeUIState(ManualDriveChallengeUIState.Stage.Choosing(emptyMap()), pausedFrom = pauseForChallenge(), isReading = true)
+        _challenge.value = state
+        readOffers(followed.trainId) { offers ->
+            _challenge.value = _challenge.value?.copy(stage = ManualDriveChallengeUIState.Stage.Choosing(offers), isReading = false)
+        }
+    }
+
+    private fun readOffers(trainId: Long, then: (Map<ManualDriveChallengeLength, List<ManualDriveChallengeOffer>>) -> Unit) {
+        offersJob?.cancel()
+        offersJob = scope.launch {
+            val shot = port.snapshot(trainId)
+            val records = ManualDriveChallengeRecords.read(store?.read())
+            then(shot?.let { port.away { ManualDriveChallengeOffers.read(it.save, trainId, it.sceneX, it.sceneZ, records) } }.orEmpty())
+        }
+    }
+
+    fun setChallengeLength(length: ManualDriveChallengeLength) {
+        val state = _challenge.value ?: return
+        if (state.stage is ManualDriveChallengeUIState.Stage.Choosing) _challenge.value = state.copy(length = length)
+    }
+
+    /** Closes the list with nothing chosen. */
+    fun closeChallenges() {
+        if (_challenge.value?.stage is ManualDriveChallengeUIState.Stage.Choosing) dropChallenge()
+    }
+
+    /** Starts [offer]'s trip, going over to its train. */
+    fun startChallenge(offer: ManualDriveChallengeOffer, assists: Boolean) {
+        val state = _challenge.value ?: return
+        if (state.stage is ManualDriveChallengeUIState.Stage.Choosing) startChallenge(offer, state.length, assists)
+    }
+
+    private fun startChallenge(offer: ManualDriveChallengeOffer, length: ManualDriveChallengeLength, assists: Boolean) {
+        val trip = RunChallengeSession.of(offer.train, offer.start.calls, offer.start.begins) ?: return
+        letGo()
+        if (port.followedTrain.value?.trainId != offer.train) port.follow(offer.train)
+        _challenge.value = ManualDriveChallengeUIState(
+            ManualDriveChallengeUIState.Stage.Running, length,
+            trip = ManualDriveChallengeUIState.Trip(offer.trip, offer.line, offer.routeText, offer.stops),
+        )
+        begin(
+            Run(offer.train, lineIndex = null, assists).apply {
+                challenge = trip
+                leg = offer.start.leg
+                leavesAt = offer.start.leavesAt
+            },
+        )
+    }
+
+    /** The same train's next trip, as long as the one just driven; the list of trips when it has none. */
+    fun repeatChallenge(assists: Boolean) {
+        val state = _challenge.value ?: return
+        if (state.card == null || state.isReading) return
+        _challenge.value = state.copy(isReading = true)
+        val show: (Map<ManualDriveChallengeLength, List<ManualDriveChallengeOffer>>) -> Unit = { offers ->
+            val own = offers[state.length]?.firstOrNull { it.isFollowed }
+            if (own != null) {
+                startChallenge(own, state.length, assists)
+            } else {
+                _challenge.value = ManualDriveChallengeUIState(
+                    ManualDriveChallengeUIState.Stage.Choosing(offers), state.length, pausedFrom = _challenge.value?.pausedFrom,
+                )
+            }
+        }
+        // A train taken off the track has no trip.
+        val followed = port.followedTrain.value ?: return show(emptyMap())
+        readOffers(followed.trainId, show)
+    }
+
+    /** The heading's button and the back key: gives the handle back, or, on a trip, asks first, and at its end brings the card up at once. */
+    fun leave() {
+        val state = _challenge.value
+        when {
+            state?.card != null -> showChallengeCard()
+            state?.isRunning == true -> _challenge.value = state.copy(asksToGiveUp = true, pausedFrom = pauseForChallenge() ?: state.pausedFrom)
+            else -> end()
+        }
+    }
+
+    fun keepChallenge() {
+        val state = _challenge.value ?: return
+        if (!state.asksToGiveUp) return
+        _challenge.value = state.copy(asksToGiveUp = false, pausedFrom = null)
+        goOnAfter(state)
+        publish()
+    }
+
+    /** The trip is given up; the train stays in the player's hands. The stops already made are shown. */
+    fun giveUpChallenge() {
+        val run = run ?: return
+        val trip = run.challenge ?: return
+        if (_challenge.value?.isRunning != true) return
+        trip.abandon()
+        finishChallenge(run, trip)
+    }
+
+    fun showChallengeCard() {
+        val state = _challenge.value ?: return
+        if (state.card == null || state.showsCard) return
+        _challenge.value = state.copy(showsCard = true, pausedFrom = pauseForChallenge() ?: state.pausedFrom)
+        publish()
+    }
+
+    /** From the card back to driving freely: on to the next stop, or on from where the trip was given up; the handle goes back when there is nowhere to go on to. */
+    fun leaveChallengeCard() {
+        if (_challenge.value?.card == null) return
+        dropChallenge()
+        val run = run ?: return
+        val result = run.driving?.drive?.result ?: return publish()
+        if (result.outcome == Outcome.STOPPED && run.hasMoreStops) driveOn() else end()
+    }
+
+    /** The timetable takes the train back: with stops made, their card. */
+    private fun handBack() {
+        val state = _challenge.value
+        val trip = run?.challenge
+        if (state?.card != null) {
+            letGo()
+            return showChallengeCard()
+        }
+        if (state?.isRunning != true || trip == null || trip.stops.isEmpty()) return end()
+        trip.handBack()
+        letGo()
+        _challengeHud.value = null
+        _challenge.value = finished(trip, state).copy(showsCard = true, pausedFrom = pauseForChallenge() ?: state.pausedFrom)
+    }
+
+    private fun finishChallenge(run: Run, trip: RunChallengeSession) {
+        val state = _challenge.value ?: return
+        if (!state.isRunning) return
+        // Nothing driven, nothing to show.
+        if (trip.stops.isEmpty()) {
+            dropChallenge()
+            return if (trip.end == RunChallengeSession.End.HANDED_BACK) end() else publish()
+        }
+        run.challenge = null
+        _challengeHud.value = null
+        _challenge.value = finished(trip, state)
+        // Standing at the last stop, the train is looked at first.
+        if (run.driving?.drive?.isOver != true) showChallengeCard()
+        publish()
+    }
+
+    private fun finished(trip: RunChallengeSession, state: ManualDriveChallengeUIState): ManualDriveChallengeUIState {
+        val scorecard = trip.scorecard
+        val about = state.trip ?: ManualDriveChallengeUIState.Trip("", null, "", emptyList())
+        val better = scorecard.grade?.let {
+            ManualDriveChallengeRecords.read(store?.read()).noting(ManualDriveChallengeRecords.Best(it, scorecard.score), about.key)
+        }
+        if (better != null) store?.write(better.write())
+        val card = ManualDriveChallengeCard.of(scorecard, about, trip.end ?: RunChallengeSession.End.HANDED_BACK, isBest = better != null)
+        return state.copy(stage = ManualDriveChallengeUIState.Stage.Finished(card), asksToGiveUp = false, isReading = false)
+    }
+
+    /** Puts the challenge away; the drive itself goes on. */
+    private fun dropChallenge() {
+        val state = _challenge.value ?: return
+        offersJob?.cancel()
+        _challenge.value = null
+        _challengeHud.value = null
+        run?.challenge = null
+        goOnAfter(state)
+    }
+
+    /** Pauses a running game for a sheet, and gives the speed it ran at; `null` when it stood already. */
+    private fun pauseForChallenge(): Speed? {
+        val speed = port.speed.value
+        if (speed == Speed.PAUSED) return null
+        port.setSpeed(Speed.PAUSED)
+        return speed
+    }
+
+    private fun goOnAfter(state: ManualDriveChallengeUIState) {
+        val speed = state.pausedFrom ?: return
+        if (port.speed.value == Speed.PAUSED) port.setSpeed(speed)
+    }
+
+    private fun publishChallenge(run: Run) {
+        val trip = run.challenge ?: return
+        val state = _challenge.value ?: return
+        val stands = run.driving == null && port.followedTrain.value?.let { it.trainId == run.trainId && !isRunning(it) } == true
+        val now = port.frame.value?.seconds
+        val leavesIn = run.leavesAt?.takeIf { stands && now != null }?.let { it - (now ?: 0L) }
+        _challengeHud.value = ManualDriveChallengeHud.of(trip, state.trip?.stations.orEmpty(), leavesIn)
+    }
+
     private fun publish() {
         val run = run ?: return
+        publishChallenge(run)
         val result = run.driving?.drive?.result
         _state.value = State(
             reading = run.driving?.drive?.reading ?: Reading.WAITING,
-            lineIndex = run.lineIndex,
+            lineIndex = run.lineIndex ?: -1,
             stationIndex = run.stationIndex,
             shift = run.shift,
             settlement = run.settlement,
@@ -394,6 +720,10 @@ internal class ManualDriveController(private val port: ManualDrivePort, private 
 
         /** And between two readings of the train waited for. */
         const val READ_SECONDS = 2L
+
+        /** The longest the game takes to go over to another train, seconds, and how often it may leave a reading unanswered. */
+        const val FOLLOW_SECONDS = 5.0
+        const val MOST_UNANSWERED = 3
     }
 }
 
@@ -414,11 +744,12 @@ internal fun WorldFrame.with(trains3d: FloatArray, carPoses: CarPoseFrame?): Wor
 )
 
 /** The running game, for [ManualDriveController]. */
-internal class SessionManualDrivePort(private val session: GameSession) : ManualDrivePort {
+internal class SessionManualDrivePort(private val session: GameSession, private val onFollow: (Long) -> Unit) : ManualDrivePort {
     override val frame: StateFlow<WorldFrame?> get() = session.frame
     override val followedTrain: StateFlow<TrainFollowState?> get() = session.followedTrain
     override val speed: StateFlow<Speed> get() = session.speed
     override fun setSpeed(speed: Speed) = session.setSpeed(speed)
+    override fun follow(trainId: Long) = onFollow(trainId)
     override suspend fun snapshot(trainId: Long): ManualDriveSnapshot? = session.manualDriveSnapshot(trainId)
     override suspend fun settle(run: DrivenRun): DrivenRunSettlement? = session.settleDrivenRun(run)
     override suspend fun <T> away(work: () -> T): T = withContext(Dispatchers.Default) { work() }

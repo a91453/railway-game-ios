@@ -56,7 +56,7 @@ enum Map3DSagaStation {
         // Decision 1020 & 1200: a fully elevated station whose two built-in
         // island platforms (10.60 m over 9.50 m rails) replace all generic
         // non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all, ownsPlatforms: true),
         // 333.70 m east–west by 99.62 m north–south, 16.90 m tall.
         size: (333.70, 99.62, 16.90))
 }

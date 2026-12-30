@@ -53,7 +53,7 @@ public enum Map3DKagoshimaTram9500 {
 
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let modelName = name + (far ? "-far" : "")
-        guard let text = encoded[modelName], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKagoshimaTram9500Mesh.bytes(modelName) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: modelName, palette: meshPalette, glass: glassIndex)
     }
 

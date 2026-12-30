@@ -203,7 +203,8 @@ extension Map3DScene.Builder {
     /// `across`) clear of every carriageway and of the track on the
     /// ground, as far out from `top`, metres; `nil` when either side has
     /// none within ``Map3DPierRoads/portalReach``.
-    func portalLegs(under top: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, roads: Map3DPierRoads) -> (left: Float, right: Float)? {
+    /// Decision 2407: clear of a lower line's deck too, `offTrack`.
+    func portalLegs(under top: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, roads: Map3DPierRoads, offTrack: Bool) -> (left: Float, right: Float)? {
         func clear(_ p: Map3DPoint) -> Bool {
             guard roads.depth(of: p, forward: forward, halfAlong: Map3DPierRoads.leg, halfAcross: Map3DPierRoads.leg) == nil else { return false }
             // Not on the track on the ground beside the viaduct.
@@ -215,7 +216,8 @@ extension Map3DScene.Builder {
                                                   Map3DBaseMap.Point(x: Double(piece.b.x), z: Double(piece.b.z)))
                 if on.distance < Double(Self.bedBottom / 2 + Map3DPierRoads.leg) { return false }
             }
-            return true
+            // Decision 2407: nor through a lower line's deck.
+            return !offTrack || !trackCover.standsOnTrack(p, forward: forward, halfAlong: Map3DPierRoads.leg, halfAcross: Map3DPierRoads.leg)
         }
         var found: [Float] = []
         for sign in [Float(-1), 1] {

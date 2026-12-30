@@ -10,7 +10,7 @@ import Map3DMeshData
 /// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
 /// exhaust behind the cab, solid pilots, its black parts all `dark`;
 /// lessons in `docs/studio/lessons/tra-e1000-r100.md`),
-/// written in with `tools/train-models/glb_to_swift.py` (``encoded``), in
+/// written in with `tools/train-models/glb_to_swift.py` (``Map3DR100Mesh``), in
 /// place of the drawn recipe: the cab at x 4.42–6.36, the short hood's
 /// visible 1.00 m, the long hood's top at 3.70 m, from `r100-side.jpg`.
 /// One mesh for both liveries: its body and roof slots take each
@@ -47,7 +47,7 @@ public enum Map3DR100 {
     /// The locomotive in `livery`, near or `far` (from 500 m out).
     public static func model(livery: Livery = .orange, far: Bool = false) -> Map3DModelPack.Model {
         let file = "tra-r100-locomotive" + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DR100Mesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: livery.identifier + (far ? "-far" : ""),
                                                        palette: meshPalette(livery), glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
@@ -64,8 +64,4 @@ extension Map3DPalette {
     /// recipe the studio matched.
     public static let r100BreezyNavy = Map3DColor.rgb(0x243E59)
     public static let r100BreezyRoof = Map3DColor.rgb(0x30475C)
-}
-
-extension Map3DR100 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DR100Mesh.encoded }
 }

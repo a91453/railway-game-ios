@@ -8,7 +8,7 @@ import Map3DMeshData
 /// reviewed three rounds; decision 1302: its `revision-2`, #1339, the
 /// round nose's lamp recesses, two separate windscreens on a silver
 /// pillar, the bogies redrawn; lessons in `docs/studio/lessons/tra-e1000-r100.md`),
-/// written in with `tools/train-models/glb_to_swift.py` (``encoded``), in
+/// written in with `tools/train-models/glb_to_swift.py` (``Map3DE1000Mesh``), in
 /// place of the drawn recipe of `docs/art/e1000-pp-2026-10-26`. Metres,
 /// +Y left, +Z up, the rail at z 0; 17.211 m between the couplers, its
 /// rear pantograph raised.
@@ -32,7 +32,7 @@ public enum Map3DE1000 {
     /// The power car, near or `far` (from 500 m out).
     public static func model(far: Bool = false) -> Map3DModelPack.Model {
         let file = "tra-e1000-power-car" + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DE1000Mesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: far ? "e1000-far" : "e1000",
                                                        palette: meshPalette, glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
@@ -50,8 +50,4 @@ extension Map3DPalette {
     /// pilot stripes (the studio's, from the photographs' #FFB002 in
     /// shade).
     public static let warningYellow = Map3DColor.rgb(0xE8BC35)
-}
-
-extension Map3DE1000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DE1000Mesh.encoded }
 }

@@ -8,7 +8,7 @@ import Map3DMeshData
 /// (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-kiha185-2026-12/revision-1/`,
 /// #1047, its `tools/build.py`; reviewed twice) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DKyushuKiha185Mesh``, millimetres).
 /// Decision 1328: the studio's second round (`revision-2`, reviewed) in
 /// its place: each side window split in two by a thin dark mullion, the
 /// far folding doors with two windows each, and the windscreen, its
@@ -49,7 +49,7 @@ public enum Map3DKyushuKiha185 {
     ]
 
     /// The palette index of the door panels: the body's red again, kept
-    /// as its own index in ``encoded`` so that a door's faces can be told
+    /// as its own index in ``Map3DKyushuKiha185Mesh`` so that a door's faces can be told
     /// from the wall's.
     static let doorIndex = 6
 
@@ -88,7 +88,7 @@ public enum Map3DKyushuKiha185 {
     /// out (decision 420). `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = cab + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuKiha185Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -122,8 +122,4 @@ extension Map3DTrainSet {
             return Cars(head: litEnd(car, leading: true), middle: nil, tail: litEnd(car.turned, leading: false), single: nil)
         }
     }
-}
-
-extension Map3DKyushuKiha185 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuKiha185Mesh.encoded }
 }

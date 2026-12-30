@@ -110,13 +110,13 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
 
     /// Decision 1289: the track still standing that removed lines left
     /// which were laid onto another line's track between their stations
-    /// (decision 1281; ``SharedCorridorSpec/declared``, those calling
-    /// nowhere on it: Hong Kong's Airport Express). Only theirs: every
+    /// (decision 1281; ``SharedCorridorSpec/declared``: Hong Kong's Airport
+    /// Express, and Haruka, which calls on it). Only theirs: every
     /// other line's track, and a save's of before the decision, is of
     /// one piece with what it joins, as before.
     static func corridorTrackLeft(in world: GameWorld) -> Set<TrackEdgeID> {
         var left: Set<TrackEdgeID> = []
-        for spec in SharedCorridorSpec.declared where spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
+        for spec in SharedCorridorSpec.declared where world.acquisition(of: spec.line) == nil {
             left.formUnion(world.trackLeft(by: spec.line))
         }
         return left
@@ -229,16 +229,27 @@ public struct RealLineClearing: Hashable, Sendable, Codable {
     /// junctions end on track that is taken up, and laid again the line
     /// runs through where they ended (it was refused there), so all of it
     /// goes with `line`'s, and those lines are laid whole when bought.
+    /// Decision 2386: and that of an airport line that leaves `line`'s track
+    /// where their drawings part (``RealBranchLine/partingLines``): the Kansai
+    /// Airport Line's turnouts, left on the Hanwa Line's way past Hineno, had
+    /// the whole Hanwa Line laid again 5 to 18 m higher, over them.
     static func left(in world: GameWorld, for line: RealBranchLine) -> (own: [TrackEdgeID], shared: [TrackEdgeID], hung: [TrackEdgeID])? {
         let used = edgesInUse(in: world)
         let own = world.trackLeft(by: line.id).filter { !used.contains($0) }
         var hung: [TrackEdgeID] = []
-        if !own.isEmpty {
-            let ends = Set(own.compactMap { world.network.edge($0) }.flatMap { [$0.from, $0.to] })
-            for spec in SharedCorridorSpec.declared where spec.host == line.id && spec.calls.isEmpty && world.acquisition(of: spec.line) == nil {
-                let theirs = world.trackLeft(by: spec.line).filter { !used.contains($0) && !own.contains($0) && !hung.contains($0) }
-                let joined = theirs.contains { id in world.network.edge(id).map { ends.contains($0.from) || ends.contains($0.to) } == true }
-                if joined { hung += theirs }
+        // Decision 2386: and what was joined to that in turn (Haruka's track,
+        // on the Kansai Airport Line's, on the Hanwa Line's).
+        var ends = Set(own.compactMap { world.network.edge($0) }.flatMap { [$0.from, $0.to] })
+        var hosts = own.isEmpty ? [] : [line.id]
+        while let host = hosts.popLast() {
+            let guests = SharedCorridorSpec.declared.filter { $0.host == host }.map(\.line) + RealBranchLine.partingLines.filter { $0.host == host }.map(\.line)
+            for guest in guests where world.acquisition(of: guest) == nil {
+                let theirs = world.trackLeft(by: guest).filter { !used.contains($0) && !own.contains($0) && !hung.contains($0) }
+                let found = theirs.compactMap { world.network.edge($0) }.flatMap { [$0.from, $0.to] }
+                guard found.contains(where: ends.contains) else { continue }
+                hung += theirs
+                ends.formUnion(found)
+                hosts.append(guest)
             }
         }
         var shared: [TrackEdgeID] = []

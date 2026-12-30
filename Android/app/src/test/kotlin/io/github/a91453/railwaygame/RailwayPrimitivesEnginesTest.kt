@@ -71,7 +71,7 @@ class RailwayPrimitivesEnginesTest {
         val locks = mapOf(
             "EmptyRunWaits.swift" to "5a68c4bb8160b32d45166923f6baba60579708582f65d91c8422af7a1a056d39",
             "TrainLength.swift" to "80e328e25cc567d8ecdc95cdda657a33a8699e38d89a855533ae9c129105130c",
-            "CurveSpeedRuns.swift" to "b75edfddceb8d6877fa02524188c4a37951e29383e141e4bdc42bc75acba0cea",
+            "CurveSpeedRuns.swift" to "25ce3c9f55953f3688f1ea566089d83caf5c89c702fd128f10b7149a6c8ef82c",
             "TrainLineIndex.swift" to "40dea4c2aad7401bb02c0ccf1a06f368d8ec8d34caa71dd02c3a22171c9a9659",
             "TrainPerformanceCatalog.swift" to "c50e82748f0cf4b4360a3e01e87d9ea6bfd2d7f8eef2ef5fa18c9fb1af04c9f3",
             "StationStop.swift" to "d4828882434a42b14ac891a1e9713530844ef299cb745786cc5dd02c60cdafe9",

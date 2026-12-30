@@ -8,7 +8,7 @@ import Map3DMeshData
 /// local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-815-2026-12/revision-1/`, #1044, its
 /// `tools/build.py`; reviewed twice) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DKyushu815Mesh``, millimetres).
 /// Decision 1328: the studio's second round (`revision-2`, reviewed) in
 /// its place: each wide side window split three by two by thin dark
 /// bars, each end window in two, and the cab's glass a material of its
@@ -55,7 +55,7 @@ public enum Map3DKyushu815 {
     ]
 
     /// The palette index of the door panels: the front's red again, kept
-    /// as its own index in ``encoded`` so that a door's faces can be told
+    /// as its own index in ``Map3DKyushu815Mesh`` so that a door's faces can be told
     /// from the frame's.
     static let doorIndex = 3
 
@@ -101,7 +101,7 @@ public enum Map3DKyushu815 {
     /// 500 m out (decision 420). `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushu815Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -139,8 +139,4 @@ extension Map3DTrainSet {
                         tail: litEnd(model(.trailer).turned, leading: false), single: nil)
         }
     }
-}
-
-extension Map3DKyushu815 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu815Mesh.encoded }
 }

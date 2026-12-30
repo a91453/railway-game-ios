@@ -53,6 +53,11 @@ name: CI
 # 2026-11-17 decision 826's file with three `### N.` headings reached main
 # because nothing ran the check.
 #
+# A draft pull request (decision 2433, .github/scripts/draft-ci-guard.py) runs
+# a light set of shards, or nothing when its title or a label says it is put
+# aside, and its gate is always red. Marking it ready, or the label full-ci
+# and a re-run, runs what is described above.
+#
 # The workflow always starts, so the "Swift CI (gate)" check always reports
 # (but on a cancelled push run of main, see the gate job):
 # on a pull request or a push to main that changes nothing the package builds
@@ -77,7 +82,8 @@ on:
     # Not on labeled (until 2026-10-12 it was): adding any label started a
     # new run and cancelled the one in progress. To run a pull request in
     # full, add full-ci and re-run its run (decision 187).
-    types: [opened, synchronize, reopened]
+    # ready_for_review: a draft ran only a part (decision 2433).
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   # The nightly full run of main (decision 413), at 01:37 Taiwan time.
   schedule:
@@ -133,10 +139,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      swift: ${{ steps.detect.outputs.swift }}
-      tier: ${{ steps.detect.outputs.tier }}
-      matrix: ${{ steps.detect.outputs.matrix }}
-      docs: ${{ steps.detect.outputs.docs }}
+      # The draft step prints one of these only when it changes it for a
+      # draft (decision 2433).
+      swift: ${{ steps.draft.outputs.swift || steps.detect.outputs.swift }}
+      tier: ${{ steps.draft.outputs.tier || steps.detect.outputs.tier }}
+      matrix: ${{ steps.draft.outputs.matrix || steps.detect.outputs.matrix }}
+      docs: ${{ steps.draft.outputs.docs || steps.detect.outputs.docs }}
+      # full, draft_fast or wip_skip; empty when not a pull request.
+      draft-mode: ${{ steps.draft.outputs.mode }}
     steps:
       # On a pull request depth 2 is enough: the checkout is the pull request
       # merged into its base, whose two parents are both fetched. A push to
@@ -219,6 +229,27 @@ jobs:
           else
             echo "Number check (doc_numbers.py --check): skipped, no changed file is one it reads." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+
+      # Decision 2433: what a draft runs of that. A failing step changes
+      # nothing, and the run is then a full one.
+      - name: Is it a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          SHARD_TIER: ${{ steps.detect.outputs.tier }}
+          SHARD_MATRIX_JSON: ${{ steps.detect.outputs.matrix }}
+        run: |
+          decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
+          echo "$decision" | tee -a "$GITHUB_OUTPUT"
+          mode="$(sed -n 's/^mode=//p' <<<"$decision")"
+          [[ "$mode" == full ]] || echo "Draft pull request: $mode, the gate stays red (decision 2433)." >>"$GITHUB_STEP_SUMMARY"
 
   # Decision 830: the numbers docs/OVERVIEW.md §2 states, one decision per
   # docs/decisions/<N>.md file, and the decision headings
@@ -765,9 +796,10 @@ jobs:
     name: Stack frames over 32 KB (reminder)
     needs: changes
     # Not for the release notes alone (decision 1017): string literals add
-    # no frames.
+    # no frames. Not for a draft (decision 2433).
     if: >-
       needs.changes.outputs.swift == 'true' && needs.changes.outputs.tier != 'notes' &&
+      needs.changes.outputs.draft-mode != 'draft_fast' &&
       (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -967,6 +999,16 @@ jobs:
           DOCS_NEEDED: ${{ needs.changes.outputs.docs }}
           DOCS: ${{ needs.doc-numbers.result }}
         run: .github/scripts/swift-shards.sh gate
+
+      # Decision 2433: a draft did not run everything, so its gate is red,
+      # here, before the wait below: ios-build.yml holds its macOS jobs back
+      # for a draft and there is no run to wait for.
+      - name: A draft is never green
+        if: needs.changes.outputs.draft-mode == 'draft_fast' || needs.changes.outputs.draft-mode == 'wip_skip'
+        env:
+          DRAFT_MODE: ${{ needs.changes.outputs.draft-mode }}
+          TIER: ${{ needs.changes.outputs.tier }}
+        run: python3 -I .github/scripts/draft-ci-guard.py --gate
 
       # On a pull request the gate is also red until ios-build.yml's run of
       # the same commit has passed (decision 265): main's branch rule

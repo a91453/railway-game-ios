@@ -353,6 +353,12 @@ internal object WorldDispatchEngine {
         fun routeStretches(world: DispatchWorld, train: WorldDepartureEngine.SimTrain): WorldDepartureEngine.RouteStretches
         fun travellingOneUnit(world: DispatchWorld, train: WorldDepartureEngine.SimTrain): TravelStep
 
+        /** Whether [end], a route's last stretch, ends at other stations than [station] only ([CurveSpeedRunsEngine.endsElsewhere]). */
+        fun endsElsewhere(world: DispatchWorld, end: TrackStretch, station: StationID): Boolean
+
+        /** The whole leg [train] is on since timetable entry [since] ([CurveSpeedRunsEngine.wholeLeg]). */
+        fun wholeLeg(world: DispatchWorld, train: WorldDepartureEngine.SimTrain, since: Int, left: Long): CurveSpeedRunLeg?
+
         fun recordTrafficDeparture(world: DispatchWorld, index: Int): DispatchWorld
         fun runAfterThrowingSwitches(world: DispatchWorld, train: WorldDepartureEngine.SimTrain): ServiceRun?
         fun logArrival(world: DispatchWorld, index: Int): DispatchWorld
@@ -1318,6 +1324,55 @@ internal object WorldDispatchEngine {
     }
 
     /**
+     * The run [train], a service's held up on its way, sets off again on over
+     * [route], what is left of its route (`GameWorld.resumedRun(of:over:)` in
+     * `CurveSpeedRuns.swift`, decisions 207, 2205 and 2439).
+     *
+     * Under the curve limits exactly when its leg set off under them: the
+     * timetable's own time for the leg is asked against the whole of it, not
+     * against what is left. On its way to a passing place it goes as fast as
+     * it can.
+     */
+    fun <Plan, PathMemo, DirMemo, HolderStore> resumedRun(
+        world: DispatchWorld,
+        train: WorldDepartureEngine.SimTrain,
+        route: List<TrackStretch>,
+        ops: DispatchOps<Plan, PathMemo, DirMemo, HolderStore>,
+    ): ServiceRun? {
+        val execution = train.execution as? ServiceDwellExecution.TravellingToStop ?: return null
+        val end = route.lastOrNull() ?: return null
+        var left = 0L
+        for (stretch in route) {
+            left = LineRunsEngine.addReportingOverflow(left, stretch.to - stretch.from) ?: Long.MAX_VALUE
+        }
+        val there = world.toDepartureWorld()
+        if (ops.endsElsewhere(world, end, train.timetable[execution.stop].station)) {
+            return WorldDepartureEngine.run(world = there, train = train, length = left, ops = ops.departureOps())
+        }
+        val scheduled = if (world.realisticOperation) {
+            WorldDepartureEngine.secondsToScheduledArrival(world.now, train, execution.stop, execution.cycle)
+        } else {
+            null
+        }
+        val call = train.callBefore(execution.stop, execution.cycle)
+        if (call == null || !ops.departureOps().followsRealTimetable(there, train)) {
+            return WorldDepartureEngine.run(world = there, train = train, length = left, scheduled = scheduled, ops = ops.departureOps())
+        }
+        return WorldDepartureEngine.run(
+            world = there,
+            train = train,
+            length = left,
+            scheduled = scheduled,
+            timetabled = Math.subtractExact(
+                train.scheduledArrival(execution.stop, execution.cycle).seconds,
+                train.scheduledDeparture(call.stop, call.cycle).seconds,
+            ),
+            leg = ops.wholeLeg(world, train, since = call.stop, left = left),
+            ops = ops.departureOps(),
+        )
+    }
+
+    /**
      * Resumes a held-up travelling train [index] on a new run from a stand
      * (`GameWorld.resumeRun(_:at:)`).
      */
@@ -1342,34 +1397,7 @@ internal object WorldDispatchEngine {
         if (train.movement.rate > 0L && route.moves) {
             val step = ops.travellingOneUnit(world, train)
             if (step.position != train.position || step.cursor != train.movement.cursor) {
-                var left = 0L
-                for (stretch in route.stretches) {
-                    left = LineRunsEngine.addReportingOverflow(left, stretch.to - stretch.from) ?: Long.MAX_VALUE
-                }
-                val scheduled = if (world.realisticOperation) {
-                    WorldDepartureEngine.secondsToScheduledArrival(world.now, train, execution.stop, execution.cycle)
-                } else {
-                    null
-                }
-                // Decision 2205: the timetable's own time for the leg too, so being late never drops the curve limits.
-                val timetabled = if (world.realisticOperation) {
-                    train.callBefore(execution.stop, execution.cycle)?.let {
-                        Math.subtractExact(
-                            train.scheduledArrival(execution.stop, execution.cycle).seconds,
-                            train.scheduledDeparture(it.stop, it.cycle).seconds,
-                        )
-                    }
-                } else {
-                    null
-                }
-                val newRun = WorldDepartureEngine.run(
-                    world = world.toDepartureWorld(),
-                    train = train,
-                    length = left,
-                    scheduled = scheduled,
-                    timetabled = timetabled,
-                    ops = ops.departureOps(),
-                )
+                val newRun = resumedRun(world, train, route.stretches, ops)
                 if (newRun != null) {
                     times = times.copy(run = newRun)
                     changed = true

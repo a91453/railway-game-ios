@@ -164,10 +164,11 @@ final class Map3DTrainOcclusionTests: XCTestCase {
             let shade = Map3DTrainOcclusion.shades(of: cab), front = cab.maximum.x - 6
             func shades(_ keep: (Map3DVertex) -> Bool) -> [Float] { zip(cab.vertices, shade).filter { keep($0.0) }.map(\.1) }
             // The body's own white, orange, grey and blue: not glass, the
-            // black hollow, a wiper or the red lamps' sunken case.
+            // black hollow, a wiper, the red lamps' sunken case or the light
+            // grey walls of the 700T's sunken lamp wells (decision 2453).
             func isBody(_ v: Map3DVertex) -> Bool {
                 let red = v.color & 0xFF, green = (v.color >> 8) & 0xFF, blue = (v.color >> 16) & 0xFF
-                return !v.glows && !v.isTrainMaterial && max(red, green, blue) > 0xC0 && green > 0x60
+                return !v.glows && !v.isTrainMaterial && v.color != Map3DPalette.concrete && max(red, green, blue) > 0xC0 && green > 0x60
             }
             let nose = shades { isBody($0) && $0.x > front && $0.z > 1.1 && $0.nz > 0.15 && Map3DTrainOcclusion.sway($0.nx, $0.ny, $0.nz) > 1.15 }
             XCTAssertGreaterThan(nose.count, 2_000, name)
