@@ -29,7 +29,7 @@ class RegionalM3daExternalRootTest {
     )
 
     private fun put(dir: File, pack: RegionalM3daPack, bytes: ByteArray): File =
-        File(dir, pack.fileName).apply { parentFile.mkdirs(); writeBytes(bytes) }
+        File(dir, pack.fileName).apply { parentFile?.mkdirs(); writeBytes(bytes) }
 
     @Test
     fun externalCandidates_areTheThreeLayouts_inOrder() {

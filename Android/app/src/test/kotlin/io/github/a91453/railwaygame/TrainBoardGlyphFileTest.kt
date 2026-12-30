@@ -90,7 +90,7 @@ class TrainBoardGlyphFileTest {
         val folder = File.createTempFile("glyphs", "").also { it.delete() }.apply { mkdirs() }
         try {
             fun pack(source: File): Int = ProcessBuilder("python3", "-I", tool.path, source.path, folder.resolve("out.bin").path)
-                .redirectErrorStream(true).start().run { inputStream.readBytes(); waitFor() }
+                .redirectErrorStream(true).start().run { inputStream.bufferedReader().use { reader -> reader.forEachLine { } }; waitFor() }
             val good = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DBoardGlyphsData.swift")
             assertEquals(0, pack(good))
             assertArrayEquals(packed, folder.resolve("out.bin").readBytes())

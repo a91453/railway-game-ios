@@ -224,7 +224,7 @@ class DataSourceCreditsCatalogTest {
         assertTrue(mapLibre.contains("Redistributions in binary form must reproduce the above copyright"))
         assertFalse("iOS-only Metal notice", mapLibre.contains("Metal-cpp"))
 
-        val gradle = File(main.parentFile.parentFile, "build.gradle.kts").readText()
+        val gradle = File(requireNotNull(main.absoluteFile.parentFile?.parentFile), "build.gradle.kts").readText()
         assertTrue(gradle.contains("""from(repository.resolve("RailwayGameApp/Resources/Licenses/NotoSans-OFL.txt"))"""))
         val viewer = StringsAndWiringTestSources.source("ui/panels/DataSourceCreditSections.kt")
         assertTrue(viewer.contains("context.assets.open(license.assetPath)"))
@@ -239,7 +239,7 @@ class DataSourceCreditsCatalogTest {
         val main = StringsAndWiringTestSources.mainDir()
         val original = StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/Licenses/earcut-ISC.txt").readText()
         // copyGameAssets runs before every build (preBuild), so its copy is there when this test runs.
-        val packed = File(main.parentFile!!.parentFile, "build/generated/gameAssets/${license.assetPath}")
+        val packed = File(requireNotNull(main.absoluteFile.parentFile?.parentFile), "build/generated/gameAssets/${license.assetPath}")
         assertTrue("${packed.path} is not in the app's assets", packed.isFile)
         assertEquals(original, packed.readText())
         val words = original.split(Regex("\\s+")).joinToString(" ")
