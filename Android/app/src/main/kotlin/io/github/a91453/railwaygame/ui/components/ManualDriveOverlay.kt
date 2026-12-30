@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -696,7 +697,7 @@ private fun Track(
         }
         Row(
             Modifier
-                .offset(x = 24.dp, y = centre - handleHeight / 2)
+                .offset { IntOffset(24.dp.roundToPx(), (centre - handleHeight / 2).roundToPx()) }
                 .size(36.dp, handleHeight)
                 .background(if (notch.isEmergency) c.statusRed else c.textPrimary, CircleShape),
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),

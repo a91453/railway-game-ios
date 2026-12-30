@@ -8,9 +8,36 @@ import XCTest
 /// passengers and towns say.
 final class Map3DStreetLifeTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let tiles: Result<BaseMapTiles, Error> = Result {
-        try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+
+    // MARK: - Built once for the class, released on tearDown (decision 2467)
+
+    /// Read-only shared fixtures across the class; value types, never mutated
+    /// by any test, and cleared in ``tearDown()`` to keep memory bounded.
+    nonisolated(unsafe) private static var cachedTiles: BaseMapTiles?
+    nonisolated(unsafe) private static var cachedTwoTowns: (world: GameWorld, scene: Map3DScene)?
+
+    override class func tearDown() {
+        cachedTwoTowns = nil
+        cachedTiles = nil
+        super.tearDown()
     }
+
+    private static func baseMapTiles() throws -> BaseMapTiles {
+        if let cachedTiles { return cachedTiles }
+        let loaded = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+        cachedTiles = loaded
+        return loaded
+    }
+
+    private static func twoTowns() throws -> (world: GameWorld, scene: Map3DScene) {
+        if let cachedTwoTowns { return cachedTwoTowns }
+        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+        let world = try newGameLine(through: [towns[0], towns[1]])
+        let built = (world: world, scene: Map3DScene(world: world))
+        cachedTwoTowns = built
+        return built
+    }
+
     private var pack: Map3DModelPack { .standard }
 
     private func model(_ kind: Map3DStreetModel) throws -> Map3DModelPack.Model {
@@ -66,8 +93,7 @@ final class Map3DStreetLifeTests: XCTestCase {
     /// Decision 787: the commuter near the eye, at most a quarter of the
     /// people; the block figure far.
     func testTheCommuterIsDrawnCloseUpAndTheBlockFar() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let life = try Self.twoTowns().scene.streetLife
         let (id, middle) = try station(in: life)
         var busy = Map3DStreetLife.Activity()
         busy.platform[id] = Map3DStreetLife.platformCrowd(waiting: 600, platforms: 1)
@@ -150,11 +176,6 @@ final class Map3DStreetLifeTests: XCTestCase {
 
     // MARK: - Two towns and a line
 
-    private func lineBetweenTwoTowns() throws -> GameWorld {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        return try newGameLine(through: [towns[0], towns[1]])
-    }
-
     /// The middle of the first station's platform spot.
     private func station(in life: Map3DStreetLife) throws -> (StationID, Map3DPoint) {
         let spot = try XCTUnwrap(life.spots.first { $0.kind == .platform })
@@ -162,8 +183,8 @@ final class Map3DStreetLifeTests: XCTestCase {
     }
 
     func testATownHasStreetsShopsAndStationsCrowds() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let (world, scene) = try Self.twoTowns()
+        let life = scene.streetLife
         XCTAssertGreaterThan(life.lanes.count, 10, "streets between the lots")
         XCTAssertTrue(life.lanes.allSatisfy { $0.twoWay && $0.scooters && $0.path.length >= 1 })
         let kinds = Set(life.spots.map { "\($0.kind)" })
@@ -173,7 +194,6 @@ final class Map3DStreetLifeTests: XCTestCase {
         XCTAssertEqual(Set(life.spots.filter { $0.kind == .platform }.compactMap(\.station)), stations)
         // Decision 263: the streets are drawn, in their kinds' navy, under
         // their traffic.
-        let scene = Map3DScene(world: world)
         let navy = Set([Map3DBaseMap.RoadKind.primary, .tertiary, .minor].map(Map3DPalette.road))
         let roads = scene.chunks.flatMap(\.mesh.vertices).filter { navy.contains($0.color) }
         XCTAssertGreaterThan(roads.count, 100)
@@ -207,8 +227,8 @@ final class Map3DStreetLifeTests: XCTestCase {
     }
 
     func testCloseUpTheStreetsAreAliveAndFromAfarEmpty() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let (world, scene) = try Self.twoTowns()
+        let life = scene.streetLife
         let (_, middle) = try station(in: life)
         let activity = Map3DStreetLife.Activity(world: world)
         let near = life.frame(target: middle, distance: 300, time: 1_000, detail: .full, activity: activity)
@@ -234,8 +254,7 @@ final class Map3DStreetLifeTests: XCTestCase {
     }
 
     func testAtNightTheStreetsThinButNotTheStations() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let life = try Self.twoTowns().scene.streetLife
         let (id, middle) = try station(in: life)
         var activity = Map3DStreetLife.Activity()
         activity.platform[id] = 20
@@ -255,8 +274,8 @@ final class Map3DStreetLifeTests: XCTestCase {
     }
 
     func testWithReduceMotionNobodyMovesOrStrides() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let (world, scene) = try Self.twoTowns()
+        let life = scene.streetLife
         let (_, middle) = try station(in: life)
         let activity = Map3DStreetLife.Activity(world: world)
         let a = life.frame(target: middle, distance: 300, time: 1_000, still: true, detail: .full, activity: activity)
@@ -267,8 +286,7 @@ final class Map3DStreetLifeTests: XCTestCase {
     }
 
     func testABusierStationDrawsMorePeopleOnItsPlatforms() throws {
-        let world = try lineBetweenTwoTowns()
-        let life = Map3DScene(world: world).streetLife
+        let life = try Self.twoTowns().scene.streetLife
         let (id, middle) = try station(in: life)
         var quiet = Map3DStreetLife.Activity(), busy = Map3DStreetLife.Activity()
         quiet.platform[id] = Map3DStreetLife.platformCrowd(waiting: 5, platforms: 1)
@@ -331,7 +349,7 @@ final class Map3DStreetLifeTests: XCTestCase {
     // MARK: - A real map
 
     func testTaipeiHasTrafficOnItsRoadsAndScootersOffTheMotorway() throws {
-        let tiles = try Self.tiles.get()
+        let tiles = try Self.baseMapTiles()
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
         let life = Map3DScene(world: world, baseMap: tiles).streetLife
         XCTAssertGreaterThan(life.lanes.count, 500)

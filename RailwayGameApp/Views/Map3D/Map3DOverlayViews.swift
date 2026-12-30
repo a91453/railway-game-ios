@@ -889,11 +889,12 @@ final class Map3DTrainLabelState {
 /// 1890: and the tag's Cab end (`onTapCab`) follows it from the driver's cab.
 struct Map3DTrainLabelsView: View {
     let state: Map3DTrainLabelState
-    let world: GameWorld
+    let session: GameSession
     var onTap: ((TrainID) -> Void)? = nil
     var onTapCab: ((TrainID) -> Void)? = nil
 
     var body: some View {
+        let lines = serviceLines()
         // CRASHSWEEP-3: each tag's foot placed by a Layout of the app's own,
         // which SwiftUI calls as plain (not main-actor) code, rather than
         // by alignment guides, whose closures are main-actor code that its
@@ -905,7 +906,7 @@ struct Map3DTrainLabelsView: View {
                         Button {
                             onTap(label.train)
                         } label: {
-                            tag(label.info)
+                            tag(label.info, lines: lines)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text(verbatim: DisplayLanguage.app.text("Follows this train in 3D.", "在 3D 中跟隨這班列車。")))
@@ -924,13 +925,19 @@ struct Map3DTrainLabelsView: View {
                     }
                     .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
                 } else {
-                    tag(label.info)
+                    tag(label.info, lines: lines)
                         .layoutValue(key: Map3DTrainLabelFoot.self, value: CGPoint(x: CGFloat(label.x), y: CGFloat(label.y)))
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .allowsHitTesting(onTap != nil)
+    }
+
+    /// Decision 2466: read only the service lines so `GameWorld` stays off
+    /// the overlay stack's and view body's stack frames.
+    @inline(never) private func serviceLines() -> [ServiceLine] {
+        session.map3DWorld.lines
     }
 
     /// Decision 1890: the Cab end of a tag, as small as the tag; the finger
@@ -951,9 +958,9 @@ struct Map3DTrainLabelsView: View {
             .padding(.vertical, -11)
     }
 
-    private func tag(_ info: Map3DTrainLabels.Info) -> some View {
+    private func tag(_ info: Map3DTrainLabels.Info, lines: [ServiceLine]) -> some View {
         HStack(spacing: 4) {
-            LineCodeBadge(code: info.code, color: Palette.lineColor(info.line, custom: world.line(id: info.line)?.color, among: world.lines), size: .small)
+            LineCodeBadge(code: info.code, color: Palette.lineColor(info.line, custom: lines.first { $0.id == info.line }?.color, among: lines), size: .small)
             Text(verbatim: DisplayLanguage.app.text("\(info.riders)/\(info.capacity)", "\(info.riders)／\(info.capacity)"))
                 .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
                 .foregroundStyle(Palette.ink)
@@ -3414,7 +3421,7 @@ private final class Map3DPinSizes {
 /// strict on-screen performance cap (≤ 16 simultaneous pins).
 struct Map3DTransitMarksView: View {
     let state: Map3DTransitMarkState
-    let world: GameWorld
+    let session: GameSession
     let language: DisplayLanguage
     let onSelect: (Map3DTransitMarks.Anchor) -> Void
     /// Not read in the body, so a pin measured redraws nothing.
@@ -3423,10 +3430,11 @@ struct Map3DTransitMarksView: View {
     private static let space = "map3D.transitPins"
 
     var body: some View {
+        let lines = serviceLines()
         ZStack {
             Map3DTrainLabelsLayout {
                 ForEach(state.marks) { placed in
-                    let tint = tintColor(for: placed.anchor)
+                    let tint = tintColor(for: placed.anchor, lines: lines)
                     let icon = symbolName(for: placed.anchor.target)
                     Button {
                         onSelect(placed.anchor)
@@ -3497,16 +3505,22 @@ struct Map3DTransitMarksView: View {
         }
     }
 
-    private func tintColor(for anchor: Map3DTransitMarks.Anchor) -> Color {
+    /// Decision 2466: read only the service lines so `GameWorld` stays off
+    /// the overlay stack's and view body's stack frames.
+    @inline(never) private func serviceLines() -> [ServiceLine] {
+        session.map3DWorld.lines
+    }
+
+    private func tintColor(for anchor: Map3DTransitMarks.Anchor, lines: [ServiceLine]) -> Color {
         switch anchor.target {
         case .railStation:
             if let lineID = anchor.lineID {
-                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color, among: world.lines)
+                return Palette.lineColor(lineID, custom: lines.first { $0.id == lineID }?.color, among: lines)
             }
             return Theme.primary
         case .busStop:
             if let lineID = anchor.lineID {
-                return Palette.lineColor(lineID, custom: world.line(id: lineID)?.color, among: world.lines)
+                return Palette.lineColor(lineID, custom: lines.first { $0.id == lineID }?.color, among: lines)
             }
             return Theme.accent
         case .ferryPier:

@@ -3088,7 +3088,7 @@ private struct Map3DOverlaysStack: View {
             if !photoModeOpen {
                 Map3DTrainLabelsView(
                     state: trainLabels,
-                    world: session.map3DWorld,
+                    session: session,
                     onTap: (!ambientActive && canManageIn3D && !isQuickBuilding && !picksStations && !session.isFollowingVehicle && !driving)
                         ? onTapTrain
                         : nil,
@@ -3107,7 +3107,7 @@ private struct Map3DOverlaysStack: View {
                canManageIn3D, !isQuickBuilding || picksStations, !session.isFollowingVehicle, !driving, session.tutorial == nil {
                 Map3DTransitMarksView(
                     state: transitMarks,
-                    world: session.map3DWorld,
+                    session: session,
                     language: language,
                     onSelect: onSelectTransitMark
                 )

@@ -12,6 +12,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 AFFECTED = os.path.join(ROOT, ".github", "scripts", "affected-tests.py")
 LESSONS = os.path.join(ROOT, ".github", "workflows", "lessons-link.yml")
+WORKFLOW = os.path.join(ROOT, ".github", "workflows", "meshpack-tools.yml")
 
 MESH = "Sources/Map3DMeshData/Map3DTowerMesh.swift"
 PACK = "Sources/Map3DMeshData/Packs/Map3DTowerMesh.m3mp"
@@ -91,6 +92,57 @@ class LessonsLinkTests(unittest.TestCase):
         for status in ("modified", "removed"):
             self.assertTrue(self.passes((status, MESH), ("added", PACK)), status)
         self.assertFalse(self.passes(("removed", MESH), ("added", PACK.replace("Tower", "Fort"))))
+
+
+class MeshpackWorkflowTests(unittest.TestCase):
+    """Decision 2465 (P3-3): meshpack-tools.yml watches every tool and input
+    exercised by tools/meshpack tests, identically on pull_request and push."""
+
+    def workflow_paths(self):
+        with open(WORKFLOW, encoding="utf-8") as file:
+            text = file.read()
+        pr = re.search(r"pull_request:\n    paths:\n((?:      - [^\n]+\n)+)", text)
+        push = re.search(r"push:\n    branches: \[main\]\n    paths:\n((?:      - [^\n]+\n)+)", text)
+        self.assertIsNotNone(pr)
+        self.assertIsNotNone(push)
+        return (
+            re.findall(r'      - "([^"]+)"', pr.group(1)),
+            re.findall(r'      - "([^"]+)"', push.group(1)),
+        )
+
+    def test_pull_request_and_push_paths_match_and_exist(self):
+        pr_paths, push_paths = self.workflow_paths()
+        self.assertEqual(pr_paths, push_paths)
+        self.assertEqual(len(pr_paths), len(set(pr_paths)), "duplicate path in meshpack-tools.yml")
+        for path in pr_paths:
+            if not path.endswith("/**"):
+                self.assertTrue(os.path.isfile(os.path.join(ROOT, path)), f"missing file in meshpack-tools.yml: {path}")
+
+    def test_every_tool_tested_under_meshpack_triggers_workflow(self):
+        pr_paths, _ = self.workflow_paths()
+        covered = set(pr_paths)
+        required = {
+            "tools/meshpack/**",
+            "Sources/Map3DMeshData/**",
+            "Sources/GamePresentation/Map3DFukuokaTower.swift",
+            "tools/train-models/glb_to_swift.py",
+            "tools/landmarks/glb_to_swift.py",
+            "tools/landmarks/ground_plate.py",
+            "tools/landmarks/storey_glb_to_swift.py",
+            "tools/landmarks/drop_parts.py",
+            "tools/landmarks/ocean_park_wheel_far.py",
+            "tools/rail-depots/depot_kit_check.py",
+            "tools/jp-plateau/audit_lod1_footprints.py",
+            "tools/landmark-survey/style_audit.py",
+            "Android/cutaway/pack_station_mesh.py",
+            "Android/sleigh/pack_sleigh_mesh.py",
+            "Android/street/pack_street_vehicles.py",
+            "Android/street/buses.bin",
+            ".github/scripts/affected-tests.py",
+            ".github/workflows/lessons-link.yml",
+            ".github/workflows/meshpack-tools.yml",
+        }
+        self.assertEqual(required - covered, set())
 
 
 if __name__ == "__main__":

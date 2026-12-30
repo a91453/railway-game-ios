@@ -207,6 +207,68 @@ final class Map3DViaductTests: XCTestCase {
         }
     }
 
+    /// Decision 2466 (review L-187 P3-1): a real track is laid in pieces cut
+    /// every 256 m along it. Where it stands taller than 15 m (the High Speed
+    /// Rail's 17.55 m round an unbought Taichung station) its spans widen,
+    /// and each piece used to start its piers from its own first span, so
+    /// they bunched up or spread out at every cut. Counted from the track's
+    /// own start, the pieces stand the piers the whole track stands, each gap
+    /// the span its height asks for.
+    func testTallRealTracksPiersRunOnEvenlyOverItsCutsEvery256Metres() throws {
+        let base = Map3DViaduct.highSpeed.look().span
+        let along = stride(from: 0.0, through: 1_600, by: 10).map { $0 }
+        // 12 m, up to 17.55 m, on up to 26 m, and down to 12 m again.
+        func height(_ at: Double) -> Float {
+            switch at {
+            case ..<300: 12
+            case ..<500: 12 + Float((at - 300) / 200) * 5.55
+            case ..<700: 17.55
+            case ..<1_000: 17.55 + Float((at - 700) / 300) * 8.45
+            default: max(12, 26 - Float((at - 1_000) / 400) * 14)
+            }
+        }
+        let heights = along.map(height)
+        let line = zip(along, heights).map { Map3DPoint(Float($0), $1, 40) }
+        let grounds = [Float](repeating: 0, count: line.count)
+        let spans = try XCTUnwrap(Map3DPierCount.spans(along: along, railHeights: heights, base: base))
+        var whole = Map3DViaducts()
+        whole.add(line, grounds: grounds, kind: .viaduct, viaduct: .highSpeed, from: 0, spans: spans)
+        var cut = Map3DViaducts()
+        let pieces = Map3DScene.Builder.pieces(of: Array(along.indices), along: along)
+        XCTAssertGreaterThanOrEqual(pieces.count, 6)
+        for piece in pieces {
+            cut.add(piece.map { line[$0] }, grounds: piece.map { grounds[$0] }, kind: .viaduct, viaduct: .highSpeed,
+                    from: Float(along[piece[0]]), spans: piece.map { spans[$0] })
+        }
+        let wholeAt = whole.piers.map(\.top.x), cutAt = cut.piers.map(\.top.x)
+        XCTAssertEqual(cutAt.count, wholeAt.count, "\(cutAt) against \(wholeAt)")
+        for (a, b) in zip(cutAt, wholeAt) { XCTAssertEqual(a, b, accuracy: 0.01) }
+        // The first half a span on; then every gap the span of its height,
+        // over a cut as anywhere else.
+        XCTAssertEqual(try XCTUnwrap(cutAt.first), base / 2, accuracy: 0.01)
+        for (a, b) in zip(cutAt, cutAt.dropFirst()) {
+            let between = stride(from: Double(a), through: Double(b), by: 1).map(height)
+            let low = Map3DViaduct.effectiveSpan(base: base, railHeight: between.min() ?? 0)
+            let high = Map3DViaduct.effectiveSpan(base: base, railHeight: between.max() ?? 0)
+            XCTAssertGreaterThanOrEqual(b - a, low - 0.5, "gap \(a)–\(b)")
+            XCTAssertLessThanOrEqual(b - a, high + 0.5, "gap \(a)–\(b)")
+        }
+        // Each pier keeps the span it stands in, for decision 2392's merging
+        // and decision 1052's sliding off a road.
+        for pier in cut.piers {
+            XCTAssertEqual(pier.span, Map3DViaduct.effectiveSpan(base: base, railHeight: height(Double(pier.top.x))), accuracy: 0.6)
+        }
+        // A piece cut short at a landmark's deck reads the count where it
+        // starts and ends.
+        let part = Array(line[23...40]).map { $0 + Map3DPoint(0.5, 0, 0) }
+        let partSpans = Map3DPierCount.spans(spans, along: line, of: part, from: 230.5)
+        XCTAssertEqual(partSpans.first ?? 0, spans[23] + 0.5 / Double(base), accuracy: 1e-4)
+        XCTAssertEqual(partSpans.count, part.count)
+        // A track nowhere taller than 15 m keeps decision 2392's urban
+        // piers, every base span from where the piece says it starts.
+        XCTAssertNil(Map3DPierCount.spans(along: [0, 100, 200], railHeights: [12, 15, 9], base: base))
+    }
+
     /// Decision 2392: Wenhu Line (.rubber) and MRT/HSR (.slab/.thirdRail/.wiredMetro)
     /// viaducts must NOT emit the legacy coplanar −0.20 m dark ballast strip on
     /// top of their own trackSlab, preventing Z-fighting down the track centre.

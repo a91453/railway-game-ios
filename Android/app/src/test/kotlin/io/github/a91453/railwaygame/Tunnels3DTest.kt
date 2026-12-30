@@ -45,8 +45,8 @@ class Tunnels3DTest {
         }.chunked(4)
     }
 
-    private fun swift(name: String): String =
-        StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name").readText()
+    private fun swift(name: String, module: String = "GamePresentation"): String =
+        StringsAndWiringTestSources.repositoryFile("Sources/$module/$name").readText()
 
     @Test
     fun readsWhatGameCoreTells() {
@@ -68,6 +68,29 @@ class Tunnels3DTest {
         assertNull(Tunnels3D.of(floatArrayOf(1f, 0f, 1f, 2f, 3f)))
         assertNull(Tunnels3D.of(numbers(0 to line(0f, 24f)) + floatArrayOf(2f)))
         assertNull(Tunnels3D.of(numbers(0 to line(0f, 24f, y = Float.NaN))))
+    }
+
+    @Test
+    fun theWorldsOpeningsAreReadThreeNumbersEach() {
+        assertEquals(listOf(Point(1f, 2f, 3f), Point(-4f, 5f, -6f)), Tunnels3D.openings(floatArrayOf(1f, 2f, 3f, -4f, 5f, -6f)))
+        assertEquals(emptyList<Point>(), Tunnels3D.openings(FloatArray(0)))
+        for (bad in listOf(null, floatArrayOf(1f, 2f), floatArrayOf(1f, Float.NaN, 3f))) assertNull(Tunnels3D.openings(bad))
+        val runs = numbers(1 to line(0f, 120f))
+        // The whole world's, not only those of the land that is drawn.
+        assertEquals(listOf(Point(0f, 10f, 0f), Point(9_000f, 4f, 7f)), Tunnels3D.of(runs, floatArrayOf(0f, 10f, 0f, 9_000f, 4f, 7f))!!.openings)
+        assertEquals(emptyList<Point>(), Tunnels3D.of(runs, FloatArray(0))!!.openings)
+        // Those that cannot be read: the drawn land's own.
+        assertEquals(listOf(Point(0f, 10f, 0f)), Tunnels3D.of(runs, floatArrayOf(1f))!!.openings)
+        assertNull(Tunnels3D.of(FloatArray(0), floatArrayOf(1f, 2f, 3f)))
+    }
+
+    @Test
+    fun theBoreBehindThePortalInSightIsTheNearest() {
+        val tunnels = Tunnels3D.of(numbers(3 to line(0f, 600f)))!!
+        assertEquals(Point(0f, 10f, 0f), tunnels.openingInSight(-200.0, 50.0))
+        assertEquals(Point(600f, 10f, 0f), tunnels.openingInSight(400.0, 0.0))
+        assertNull(tunnels.openingInSight(-Tunnels3D.SIGHT - 1, 0.0))
+        assertNull(Tunnels3D.of(numbers(0 to line(0f, 600f)))!!.openingInSight(0.0, 0.0))
     }
 
     @Test
@@ -135,8 +158,9 @@ class Tunnels3DTest {
 
     @Test
     fun theNumbersAreIOSs() {
-        val bore = swift("Map3DTunnels.swift")
-        fun number(name: String) = Regex("""static let $name: Float = ([\d.]+)""").find(bore)!!.groupValues[1].toFloat()
+        // Decision 2461: the sizes both platforms' Swift reads, and the bore's own.
+        val bore = swift("Map3DTunnelLayout.swift", "Map3DTrackLayout") + swift("Map3DTunnels.swift")
+        fun number(name: String) = Regex("""static let $name: Float = ([\d.]+)""").findAll(bore).single().groupValues[1].toFloat()
         assertEquals(number("boreHalfWidth"), Tunnels3D.HALF_WIDTH, 0f)
         assertEquals(number("boreSpring"), Tunnels3D.SPRING, 0f)
         assertEquals(number("boreCrown"), Tunnels3D.CROWN, 0f)
@@ -207,6 +231,91 @@ class Tunnels3DTest {
     }
 
     @Test
+    fun theEyeMovesInAndOutOverASecondsPartAndALongFrameIsNoCut() {
+        val drive = Drive(Tunnels3D.of(numbers(3 to line(0f, 600f))))
+        assertNull(drive.guard.share)
+        val shares = ArrayList<Float>()
+        for (frame in 0 until 45 * 60) {
+            drive.frame(7, -200.0 + (frame / 6) * 2.0, frame % 6 == 0, 20f)
+            shares += drive.guard.share!!
+        }
+        val most = Drive.FRAME / Map3DFollowEngine.ENCLOSURE_SECONDS
+        assertTrue(shares.zipWithNext { a, b -> abs(b - a) }.max() <= most + 1e-5f)
+        assertEquals(0f, shares.first(), 0f)
+        assertEquals(1f, shares.max(), 0f)
+        assertEquals(0f, shares.last(), 0f)
+        // A frame that took a second counts as a tenth of one.
+        val guard = FollowTunnelGuard3D().also { it.tunnels = drive.tunnels }
+        val ride = RailLevelRide()
+        fun step(x: Double, elapsed: Float) {
+            ride.advance(7, x, 10.0, 0.0, 0.0, true, elapsed)
+            guard.step(7, ride, 20f, 60.0, drive.open(Drive.YAW, 27.0, 160.0), 160.0, Drive.YAW, 27.0, elapsed, isGuarded = true)
+        }
+        step(-300.0, Drive.FRAME)
+        step(300.0, 1f)
+        assertEquals(0.1f / Map3DFollowEngine.ENCLOSURE_SECONDS, guard.share!!, 1e-5f)
+    }
+
+    @Test
+    fun aTrainLetGoOrChangedStartsAnew() {
+        val drive = Drive(Tunnels3D.of(numbers(0 to line(0f, 600f))))
+        drive.frame(7, 300.0, true, 20f)
+        assertEquals(1f, drive.guard.share!!, 0f)
+        drive.guard.reset()
+        assertNull(drive.guard.share)
+        assertFalse(drive.guard.isInside)
+        drive.frame(7, 300.0, true, 20f)
+        // The rail-level view lets it go too, and the orbit is there at once after it.
+        drive.frame(7, 300.0, true, 20f, isGuarded = false)
+        assertNull(drive.guard.share)
+        drive.frame(7, 300.0, true, 20f)
+        assertEquals(1f, drive.guard.share!!, 0f)
+        drive.frame(8, -400.0, true, 20f)
+        assertEquals(0f, drive.guard.share!!, 0f)
+    }
+
+    @Test
+    fun theOpenCameraIsNeverTheOneDrawnIn() {
+        // The eye drawn in is given back, never kept: out of the tunnel it is the open one itself.
+        val drive = Drive(Tunnels3D.of(numbers(3 to line(0f, 300f))))
+        drive.run(from = -100.0, seconds = 40.0, speed = 20f)
+        assertTrue(drive.eyes.any { inBore(it.second) })
+        val open = drive.open(Drive.YAW, 27.0, 160.0)
+        assertSame(open, drive.guard.step(7, drive.ride, 20f, 60.0, open, 160.0, Drive.YAW, 27.0, Drive.FRAME, isGuarded = true))
+    }
+
+    @Test
+    fun tunnelsWithNoOpeningsAreGuardedInsideOnly() {
+        val drive = Drive(Tunnels3D.of(numbers(0 to line(0f, 600f)), FloatArray(0)))
+        // Up to 20 m before it: beside an opening the eye would be on its way in by now.
+        drive.run(from = -100.0, seconds = 4.0, speed = 20f)
+        assertEquals(0f, drive.guard.wanted, 0f)
+        assertEquals(0f, drive.guard.share!!, 0f)
+        assertTrue(inBore(drive.frame(8, 300.0, true, 20f)))
+    }
+
+    @Test
+    fun onACurveTheEyeStaysInTheBore() {
+        // Round 300 m to the right and to the left, a point every 12 m as GameCoreC tells them.
+        for (side in listOf(1.0, -1.0)) {
+            val radius = 300.0
+            fun x(metres: Double) = radius * kotlin.math.sin(metres / radius)
+            fun z(metres: Double) = side * radius * (1 - kotlin.math.cos(metres / radius))
+            val drive = Drive(Tunnels3D.of(numbers(0 to List(61) { Point(x(it * 12.0).toFloat(), 10f, z(it * 12.0).toFloat()) })))
+            for (frame in 0 until 25 * 60) {
+                val metres = 60 + (frame / 6) * 2.0
+                drive.ride.advance(7, x(metres), 10.0, z(metres), side * metres / radius, frame % 6 == 0, Drive.FRAME)
+                val open = drive.open(Drive.YAW, 27.0, 160.0)
+                val eye = drive.guard.step(7, drive.ride, 20f, 60.0, open, 160.0, Drive.YAW, 27.0, Drive.FRAME, isGuarded = true)
+                // Before the turn is known the eye stands on the straight line behind the nose, still between the walls.
+                val off = abs(hypot(eye.x, eye.z - side * radius) - radius)
+                assertTrue("$off m off at $metres m", off < Tunnels3D.HALF_WIDTH - 1)
+                assertTrue(eye.y > 10.0 && eye.y < 10.0 + Tunnels3D.CROWN)
+            }
+        }
+    }
+
+    @Test
     fun theCameraInTheOpenIsLeftAsItIs() {
         for (tunnels in listOf(null, Tunnels3D.of(numbers(3 to line(2_000f, 2_600f))))) {
             val drive = Drive(tunnels)
@@ -262,6 +371,16 @@ class Tunnels3DTest {
         assertTrue("tunnelGuard.tunnels = data.tunnels" in map)
         assertTrue("SpeedSense3D.sensed(railLevelEye ?: guarded, speedSense.motion, ride.yaw)" in map)
         assertNotNull(Regex("""placeConsistFromPoses\(tm, consist, poses, isInBore\)""").find(map))
-        assertTrue("GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius)" in StringsAndWiringTestSources.source("GameSession.kt"))
+        assertTrue(
+            "Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius), GameCoreNative.tunnelOpenings(world))" in
+                StringsAndWiringTestSources.source("GameSession.kt"),
+        )
+        // Decision 2461: the rail-level view and the photo mode are not guarded; with no train followed the guard is let go.
+        assertTrue("isGuarded = railLevelEye == null && !photoOn" in map)
+        assertTrue("tunnelGuard.reset()" in map)
+        // A bore made for another place is not stood where the camera is now.
+        assertTrue("made.tunnels === tunnels && made.center === boreCenter" in map)
+        // Nor is one far away taken for the one round the camera, which is then made at once.
+        assertTrue("if (tunnelGuard.isInside && !isRound) {" in map)
     }
 }

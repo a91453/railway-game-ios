@@ -735,7 +735,149 @@ final class Map3DMetalView: MTKView {
             sunLandmarks.letGo()
         }
     }
+    /// Decision 2466: per-frame working state shared across `draw(_:)`'s
+    /// `@inline(never)` phases, allocated once on the view and cleared in
+    /// `defer` so each phase keeps a small stack frame with zero per-frame
+    /// heap allocation and no GPU resources retained between frames.
+    private final class DrawFrame {
+        var waited = 0.0
+        var drawCalls = 0
+        var triangles = 0
+        var sceneTriangles = 0
+        var sunMapNow = 0
+        var sunShadowBegan = 0.0
+        var sunShadowDrawCalls = 0
+        var opaqueSceneBegan = 0.0
+        var opaqueSceneDrawCalls = 0
+        var movingItemsBegan = 0.0
+        var movingItemsDrawCalls = 0
+        var translucentAndLateBegan = 0.0
+        var framePassEnded = 0.0
+        var redrawsSunMap = false
+        var stillTrees = false
+        var frame: Map3DTrains.Frame?
+        var doorBuffers: [Int: MTLBuffer] = [:]
+        var followedSubject: Map3DFollow.Subject?
+        var below = false
+        var camera = Map3DCamera()
+        var cabVariant: Map3DCabVariant?
+        var matrix = Map3DMatrix.identity
+        var sunRegion: (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) = (nil, nil)
+        var skylineCamera: Map3DCamera?
+        var mountainsDrawn: MountainBuffer?
+        var uniforms: [Float] = []
+        var skyline: [Int] = []
+        var seeThrough: Map3DSeeThrough?
+        var lifePeople = 0
+        var lifeVehicles = 0
+        var glassVertices: [Map3DVertex] = []
+        var boxMesh: Map3DMesh?
+        var shadowMesh: Map3DMesh?
+        var glows = false
+        var trainGlowFloats: [Float] = []
+        var steamPuffFloats: [Float] = []
+        var fireworkFloats: [Float] = []
+        var boards = Map3DTrainBoardDrawing.Frame()
+        var boardDots: MTLTexture?
+        var drawsXRay = false
+        var xrayCarMesh: Map3DMesh?
+        var farBoxPlan: Map3DFarBoxBatch.MainPlan?
+        var landmarkPlan: Map3DLandmarkBatch?
+        var signPlan: Map3DSignBatch.Plan?
+        var hasDarkShadowsActive = false
+        var hasLightPoolsActive = false
+        var drawsDynamicShadows = false
+        var fills = false
+        var trainBoxes: (mesh: IndexedMesh, triangles: Int)?
+        var trainShadows: (mesh: IndexedMesh, triangles: Int)?
+        var farBoxSolidBuffer: MTLBuffer?
+        var farBoxSeeThroughBuffer: MTLBuffer?
+        var signBatchBuffer: MTLBuffer?
+        var activePropBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
+        var activeKitBatch: (batch: Map3DPropBatch, buffer: MTLBuffer)?
+        var landmarkInstances: MTLBuffer?
+        var xrayCars: (vertices: MTLBuffer, indices: MTLBuffer, indexCount: Int)?
+        var cars: MTLBuffer?
+        var lifeDraw: MTLBuffer?
+        var waveB1Draw: MTLBuffer?
+        var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
+        var trainGlows: MTLBuffer?
+        var steamPuffsBuffer: MTLBuffer?
+        var fireworksBuffer: MTLBuffer?
+        var activeChunkPipeline: MTLRenderPipelineState?
+        var activeLandmarkPipeline: MTLRenderPipelineState?
+        var activeBoxPipeline: MTLRenderPipelineState?
+
+        func letGo() {
+            waited = 0
+            drawCalls = 0
+            triangles = 0
+            sceneTriangles = 0
+            sunMapNow = 0
+            sunShadowBegan = 0
+            sunShadowDrawCalls = 0
+            opaqueSceneBegan = 0
+            opaqueSceneDrawCalls = 0
+            movingItemsBegan = 0
+            movingItemsDrawCalls = 0
+            translucentAndLateBegan = 0
+            framePassEnded = 0
+            redrawsSunMap = false
+            stillTrees = false
+            frame = nil
+            doorBuffers.removeAll(keepingCapacity: true)
+            followedSubject = nil
+            below = false
+            cabVariant = nil
+            sunRegion = (nil, nil)
+            skylineCamera = nil
+            mountainsDrawn = nil
+            uniforms = []
+            skyline = []
+            seeThrough = nil
+            lifePeople = 0
+            lifeVehicles = 0
+            glassVertices = []
+            boxMesh = nil
+            shadowMesh = nil
+            glows = false
+            trainGlowFloats = []
+            steamPuffFloats = []
+            fireworkFloats = []
+            boards = Map3DTrainBoardDrawing.Frame()
+            boardDots = nil
+            drawsXRay = false
+            xrayCarMesh = nil
+            farBoxPlan = nil
+            landmarkPlan = nil
+            signPlan = nil
+            hasDarkShadowsActive = false
+            hasLightPoolsActive = false
+            drawsDynamicShadows = false
+            fills = false
+            trainBoxes = nil
+            trainShadows = nil
+            farBoxSolidBuffer = nil
+            farBoxSeeThroughBuffer = nil
+            signBatchBuffer = nil
+            activePropBatch = nil
+            activeKitBatch = nil
+            landmarkInstances = nil
+            xrayCars = nil
+            cars = nil
+            lifeDraw = nil
+            waveB1Draw = nil
+            glassBuffer = nil
+            trainGlows = nil
+            steamPuffsBuffer = nil
+            fireworksBuffer = nil
+            activeChunkPipeline = nil
+            activeLandmarkPipeline = nil
+            activeBoxPipeline = nil
+        }
+    }
     private var scratch = FrameScratch()
+    private let drawFrame = DrawFrame()
     /// The chunks this frame draws, the nearest first, and their far boxes.
     private var visibleNearest: [DrawnChunk] { scratch.visibleNearest }
     private var farBoxes: [Map3DFarBoxBatch.Entry] { scratch.farBoxes }
@@ -1863,6 +2005,7 @@ final class Map3DMetalView: MTKView {
         waveB1VehiclePrototypes = [:]
         cabDrawing?.release(keeping: following?.view == .cab ? followedCabVariant : nil)
         scratch = FrameScratch()
+        drawFrame.letGo()
         // Decision 2365: and the mountains, with the heights read for them.
         mountains.letGo()
         letGoOfMountains()
@@ -2979,94 +3122,107 @@ final class Map3DMetalView: MTKView {
     override func draw(_ rect: CGRect) {
         guard bounds.width >= 1, bounds.height >= 1, drawableSize.width >= 1, drawableSize.height >= 1 else { return }
         let start = CACurrentMediaTime()
-        var waited = 0.0
         // Decision 2364: whichever way the frame ends, its lists hold no
         // buffer after it.
         defer { scratch.letGo() }
-        shown = lighting
-        shown.weather = weatherChange?.weather(at: start) ?? .clear
-        // Decision 1285: the ground wets and dries, the snow settles and
-        // melts, the depth map changes hands and the trees' sway eases, by
-        // the frame's clock and the game's (still while it is paused).
-        let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
-        // Decision 1400: on a clear night only with a raised deck where the map would look.
-        let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown)) { raisedDeckInShelterView() }
-        // Decision 2419: Rovaniemi's map, under snow all winter, is not dimmed as far by night.
-        surfaceWeather.liesUnderSnow = signalClock?.region == .finland
-        surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
-                               reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
-        Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
-                                 season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
-                                 region: signalClock?.region ?? .taiwan, snow: rain.snow)
-        let sky = shown.background
-        clearColor = MTLClearColor(red: Double(sky.x), green: Double(sky.y), blue: Double(sky.z), alpha: 1)
-        // Decision 333: the trains first, so the camera following one
-        // looks at where it is this frame.
-        var frame = trains?(camera.eye, level?.reach ?? .standard)
-        // Resolve once per opening model, before night panes are split.
-        // On allocation failure the closed model keeps its ordinary panes.
-        var doorBuffers: [Int: MTLBuffer] = [:]
-        if let models, frame?.hasOpenDoors == true {
-            for i in frame!.instances.indices where frame!.instances[i].doorOpening > 0.001 {
-                let index = frame!.instances[i].model
-                if doorBuffers[index] == nil {
-                    doorBuffers[index] = models.buffers.doorBuffer(index)
-                    if doorBuffers[index] == nil {
-                        frame!.instances[i].doorOpening = 0
-                        frame!.instances[i].doorSides = []
+        defer { drawFrame.letGo() }
+
+        @inline(never) func prepareFrame(at start: CFTimeInterval) {
+            shown = lighting
+            shown.weather = weatherChange?.weather(at: start) ?? .clear
+            // Decision 1285: the ground wets and dries, the snow settles and
+            // melts, the depth map changes hands and the trees' sway eases, by
+            // the frame's clock and the game's (still while it is paused).
+            let stillTrees = reduceMotion || UIAccessibility.isReduceMotionEnabled
+            // Decision 1400: on a clear night only with a raised deck where the map would look.
+            let nightOverhead = Map3DRoadPresentation.wantsNightOverhead(lights: shown.lights, sunStrength: Map3DSunShadow.strength(shown)) { raisedDeckInShelterView() }
+            // Decision 2419: Rovaniemi's map, under snow all winter, is not dimmed as far by night.
+            surfaceWeather.liesUnderSnow = signalClock?.region == .finland
+            surfaceWeather.advance(to: start, rain: rain, gameSecond: signalClock?.second, paused: signalClock?.paused ?? framePacingPaused,
+                                   reduceMotion: stillTrees, drawnLooksDown: sunDrawn.map { Map3DShelter.looksDown($0) }, nightOverhead: nightOverhead)
+            Map3DFoliage.updateTable(&foliageRows, wind: surfaceWeather.wind.shown * rain.wind, seconds: start,
+                                     season: Map3DSeason(gameSecond: signalClock?.second ?? 0),
+                                     region: signalClock?.region ?? .taiwan, snow: rain.snow)
+            let sky = shown.background
+            clearColor = MTLClearColor(red: Double(sky.x), green: Double(sky.y), blue: Double(sky.z), alpha: 1)
+            // Decision 333: the trains first, so the camera following one
+            // looks at where it is this frame.
+            var frame = trains?(camera.eye, level?.reach ?? .standard)
+            // Resolve once per opening model, before night panes are split.
+            // On allocation failure the closed model keeps its ordinary panes.
+            if let models, frame?.hasOpenDoors == true {
+                for i in frame!.instances.indices where frame!.instances[i].doorOpening > 0.001 {
+                    let index = frame!.instances[i].model
+                    if drawFrame.doorBuffers[index] == nil {
+                        drawFrame.doorBuffers[index] = models.buffers.doorBuffer(index)
+                        if drawFrame.doorBuffers[index] == nil {
+                            frame!.instances[i].doorOpening = 0
+                            frame!.instances[i].doorSides = []
+                        }
                     }
                 }
             }
+            // Decision 449: their lamps and windows as the city's lights come on.
+            if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
+            moveCamera(heads: frame?.heads ?? [], at: start)
+            // Decision 1340: the trackside camera, from its spot by the track.
+            if following == nil, let steerCamera, let drawn = frame {
+                flying = nil
+                camera = steerCamera(drawn, camera, start)
+            }
+            easeFramingShift(at: start)
+            updateIdleFramePacing(at: start)
+            onCamera?(camera, start)
+            // Decision 394: deep in a tunnel, the cab sees nothing on the
+            // ground, so none of it is drawn (nor let go: it is all there the
+            // frame it is seen again).
+            // A local copy of the subject, not `following?.train` in the
+            // closure (Xcode 26.6 Release optimizer crash, see moveCamera).
+            let followedSubject = following?.subject
+            let followedTrain: TrainID? = if case .train(let id)? = followedSubject { id } else { nil }
+            underground.update(view: following?.view, head: frame?.heads.first(where: { $0.train == followedTrain }), flying: flying != nil,
+                               camera: camera, openings: openings)
+            let below = underground.isUnderground
+            let camera = camera
+            // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
+            // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
+            // dedicated to the close-range cab, windshield glass and animated wipers.
+            // Decision 1966: not round an eye low over the rails, which would
+            // look out from inside the desk.
+            let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && following?.standsLow != true && (flying == nil || camera.tilt > 1.35))
+                ? followedCabVariant : nil
+            let matrix = cabVariant != nil
+                ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
+                : camera.viewProjection
+            // Decision 357: the sun's shadow map, drawn again when it is out
+            // of date (before the frame's own pass, in the same command buffer).
+            let sunRegion: (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) = below ? (nil, nil) : wantedSunRegion(at: start)
+            // Decision 1233: drawn counted from the eye; `matrix` above stays
+            // the scene's own, for what this frame works out here (what is in
+            // view, what is seen through).
+            // Decision 2357: the far plane out to the skyline's landmarks while
+            // one may be in view; `camera`'s own stays for all else.
+            let skylineCamera = below ? nil : skylineCamera(camera)
+            // Decision 2365: and to the mountains, in a frame that draws them.
+            let mountainsDrawn = below ? nil : mountainsDrawn(by: camera, at: start)
+            var reaching = skylineCamera ?? camera
+            if mountainsDrawn != nil { reaching.ringReach = Float(Map3DHorizonRings.farPlane) }
+            let relative = reaching.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
+            let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)
+            drawFrame.stillTrees = stillTrees
+            drawFrame.frame = frame
+            drawFrame.followedSubject = followedSubject
+            drawFrame.below = below
+            drawFrame.camera = camera
+            drawFrame.cabVariant = cabVariant
+            drawFrame.matrix = matrix
+            drawFrame.sunRegion = sunRegion
+            drawFrame.skylineCamera = skylineCamera
+            drawFrame.mountainsDrawn = mountainsDrawn
+            drawFrame.uniforms = uniforms
         }
-        // Decision 449: their lamps and windows as the city's lights come on.
-        if let pack = models?.pack, frame != nil { Map3DTrainLights.add(to: &frame!, pack: pack, lights: shown.lights) }
-        moveCamera(heads: frame?.heads ?? [], at: start)
-        // Decision 1340: the trackside camera, from its spot by the track.
-        if following == nil, let steerCamera, let drawn = frame {
-            flying = nil
-            camera = steerCamera(drawn, camera, start)
-        }
-        easeFramingShift(at: start)
-        updateIdleFramePacing(at: start)
-        onCamera?(camera, start)
-        // Decision 394: deep in a tunnel, the cab sees nothing on the
-        // ground, so none of it is drawn (nor let go: it is all there the
-        // frame it is seen again).
-        // A local copy of the subject, not `following?.train` in the
-        // closure (Xcode 26.6 Release optimizer crash, see moveCamera).
-        let followedSubject = following?.subject
-        let followedTrain: TrainID? = if case .train(let id)? = followedSubject { id } else { nil }
-        underground.update(view: following?.view, head: frame?.heads.first(where: { $0.train == followedTrain }), flying: flying != nil,
-                           camera: camera, openings: openings)
-        let below = underground.isUnderground
-        let camera = camera
-        // Decision 1186 (`TRAIN-SIM-3D-CAB`): when the cab interior is active in `.cab` mode,
-        // keep world geometry and rain streaks inside `[0.0, 0.990]` so `[0.991, 1.0]` remains
-        // dedicated to the close-range cab, windshield glass and animated wipers.
-        // Decision 1966: not round an eye low over the rails, which would
-        // look out from inside the desk.
-        let cabVariant: Map3DCabVariant? = (showsCabInterior && following?.view == .cab && following?.standsLow != true && (flying == nil || camera.tilt > 1.35))
-            ? followedCabVariant : nil
-        let matrix = cabVariant != nil
-            ? camera.scaledProjection(depthScale: Map3DCabViewMode.worldDepthScale) * camera.view
-            : camera.viewProjection
-        // Decision 357: the sun's shadow map, drawn again when it is out
-        // of date (before the frame's own pass, in the same command buffer).
-        let sunRegion: (drawn: Map3DSunShadow.Region?, redraw: Map3DSunShadow.Region?) = below ? (nil, nil) : wantedSunRegion(at: start)
-        // Decision 1233: drawn counted from the eye; `matrix` above stays
-        // the scene's own, for what this frame works out here (what is in
-        // view, what is seen through).
-        // Decision 2357: the far plane out to the skyline's landmarks while
-        // one may be in view; `camera`'s own stays for all else.
-        let skylineCamera = below ? nil : skylineCamera(camera)
-        // Decision 2365: and to the mountains, in a frame that draws them.
-        let mountainsDrawn = below ? nil : mountainsDrawn(by: camera, at: start)
-        var reaching = skylineCamera ?? camera
-        if mountainsDrawn != nil { reaching.ringReach = Float(Map3DHorizonRings.farPlane) }
-        let relative = reaching.relative(depthScale: cabVariant != nil ? Map3DCabViewMode.worldDepthScale : nil)
-        let uniforms = uniformValues(relative, seconds: start, sun: sunRegion.drawn, skyline: below ? 0 : skylineVisibility)
-        var facadeUploads = 0
-        for index in chunks.indices {
+
+        @inline(never) func updateChunkDetail(_ index: Int, camera: Map3DCamera) -> Map3DSceneBudget.Share? {
             let shareWas = chunks[index].shareWas
             chunks[index].shareWas = nil
             chunks[index].share = .whole
@@ -3082,6 +3238,10 @@ final class Map3DMetalView: MTKView {
                                      coarse: chunks[index].coarse, wasClose: chunks[index].closeUp)
             chunks[index].walksClose = camera.drawsClose(minimum: chunks[index].minimum, maximum: chunks[index].maximum,
                                                          detailed: chunks[index].detailed, coarse: false, wasClose: chunks[index].walksClose)
+            return shareWas
+        }
+
+        @inline(never) func updateChunkFacades(_ index: Int, camera: Map3DCamera, at start: CFTimeInterval, facadeUploads: inout Int) {
             // Decision 610: and the real buildings' street fronts, made into
             // buffers the first time.
             let frontsWereUp = chunks[index].frontsUp
@@ -3113,6 +3273,9 @@ final class Map3DMetalView: MTKView {
                 chunks[index].facade = facade
                 facadeUploads += 1
             }
+        }
+
+        @inline(never) func recordVisibleChunk(_ index: Int, camera: Map3DCamera, matrix: Map3DMatrix, shareWas: Map3DSceneBudget.Share?) {
             if Map3DCamera.sees(minimum: chunks[index].minimum, maximum: chunks[index].maximum, through: matrix) {
                 // Decisions 709 and 1244: what it draws from afar, by how
                 // small this camera shows it, held at a step. A chunk out
@@ -3127,7 +3290,17 @@ final class Map3DMetalView: MTKView {
                     detailed: chunks[index].detailed, closeUp: chunks[index].closeUp, frontsUp: chunks[index].frontsUp))
             }
         }
-        // Decision 711: the still scene within its budget, shared out from
+
+        @inline(never) func cullAndBudgetChunks(at start: CFTimeInterval) {
+            let camera = drawFrame.camera
+            let matrix = drawFrame.matrix
+            var facadeUploads = 0
+            for index in chunks.indices {
+                let shareWas = updateChunkDetail(index, camera: camera)
+                updateChunkFacades(index, camera: camera, at: start, facadeUploads: &facadeUploads)
+                recordVisibleChunk(index, camera: camera, matrix: matrix, shareWas: shareWas)
+            }
+            // Decision 711: the still scene within its budget, shared out from
         // the chunk nearest what the camera looks at: past it, a chunk is
         // drawn simplified, then as its ground alone, then not at all. The
         // sun's map draws them the same.
@@ -3164,13 +3337,22 @@ final class Map3DMetalView: MTKView {
         }
         if shares.contains(.nothing) { scratch.visible.removeAll { $0.share == .nothing } }
         // Decision 2357: the skyline's landmarks no chunk of this frame draws.
-        let skyline = skylineCamera.map { skylineDrawn(by: $0, beside: visibleNearest) } ?? []
-        trainHeads?(frame?.heads ?? [], camera)
+        drawFrame.sceneTriangles = sceneTriangles
+        drawFrame.skyline = drawFrame.skylineCamera.map { skylineDrawn(by: $0, beside: visibleNearest) } ?? []
+        trainHeads?(drawFrame.frame?.heads ?? [], camera)
         // Decision 342: the cars the city in front of is seen through.
         // Supplement: and the cabin followed, as one point. 續 2: following,
         // only the followed train's cars.
-        let seeThrough = Map3DSeeThrough(eye: camera.eye, cars: frame?.carsSeenThrough(following: following?.subject) ?? [], matrix: matrix,
-                                         followed: followedSeeThrough)
+        drawFrame.seeThrough = Map3DSeeThrough(eye: camera.eye, cars: drawFrame.frame?.carsSeenThrough(following: following?.subject) ?? [], matrix: matrix,
+                                               followed: followedSeeThrough)
+        }
+
+        @inline(never) func gatherMovingAndEffects(at start: CFTimeInterval) -> Bool {
+            let camera = drawFrame.camera
+            let below = drawFrame.below
+            let stillTrees = drawFrame.stillTrees
+            let frame = drawFrame.frame
+            let followedSubject = drawFrame.followedSubject
         // Decision 230: the cars near the eye, one draw call a model, every
         // car of it an instance.
         if let instances = frame?.instances, !instances.isEmpty, models != nil {
@@ -3202,6 +3384,8 @@ final class Map3DMetalView: MTKView {
             }
         }
         let life = below ? nil : streetLife?(camera, shown.lights, budget)
+        drawFrame.lifePeople = life?.people ?? 0
+        drawFrame.lifeVehicles = life?.vehicles ?? 0
         if let instances = life?.instances, !instances.isEmpty, models != nil {
             scratch.life.append(contentsOf: instances)
             scratch.life.sort { $0.model < $1.model }
@@ -3256,6 +3440,25 @@ final class Map3DMetalView: MTKView {
             Map3DXRay.addCars(buried, to: &mesh)
             xrayCarMesh = mesh.isEmpty ? nil : mesh
         }
+        drawFrame.glassVertices = glassVertices
+        drawFrame.boxMesh = boxMesh
+        drawFrame.shadowMesh = shadowMesh
+        drawFrame.glows = glows
+        drawFrame.trainGlowFloats = trainGlowFloats
+        drawFrame.steamPuffFloats = steamPuffFloats
+        drawFrame.fireworkFloats = fireworkFloats
+        drawFrame.boards = boards
+        drawFrame.boardDots = boardDots
+        drawFrame.drawsXRay = drawsXRay
+        drawFrame.xrayCarMesh = xrayCarMesh
+        return drawsWalks
+        }
+
+        @inline(never) func gatherChunkBatches(at start: CFTimeInterval, drawsWalks: Bool) {
+            let camera = drawFrame.camera
+            let below = drawFrame.below
+            let sunRegion = drawFrame.sunRegion
+            guard let seeThrough = drawFrame.seeThrough else { return }
         // Decision 1212: pre-plan cross-chunk batches (farBoxes, propBatch, signs)
         // and dynamic shadow visibility before taking a ring slot so `fills`
         // guarantees `frameBuffers.advance()` whenever any slot buffer is used.
@@ -3351,19 +3554,35 @@ final class Map3DMetalView: MTKView {
 
         let hasDarkShadowsActive = Map3DSunShadow.blobStrength(shown, drawn: sunRegion.drawn != nil) > 0
         let hasLightPoolsActive = shown.lights > 0
-        let drawsDynamicShadows = shadowMesh.map {
+        let drawsDynamicShadows = drawFrame.shadowMesh.map {
             Map3DShadowKinds(mesh: $0).draws(darkShadowsActive: hasDarkShadowsActive, lightPoolsActive: hasLightPoolsActive)
         } ?? false
 
         let hasMainFarBoxBatch = !farBoxPlan.solid.isEmpty || !farBoxPlan.seeThrough.isEmpty
-        let fills = boxMesh != nil || drawsDynamicShadows || !scratch.cars.isEmpty || !scratch.life.isEmpty || !glassVertices.isEmpty
-            || !trainGlowFloats.isEmpty || !steamPuffFloats.isEmpty || !fireworkFloats.isEmpty || xrayCarMesh != nil
+        let fills = drawFrame.boxMesh != nil || drawsDynamicShadows || !scratch.cars.isEmpty || !scratch.life.isEmpty || !drawFrame.glassVertices.isEmpty
+            || !drawFrame.trainGlowFloats.isEmpty || !drawFrame.steamPuffFloats.isEmpty || !drawFrame.fireworkFloats.isEmpty || drawFrame.xrayCarMesh != nil
             || sunRegion.redraw != nil || !scratch.propRuns.isEmpty || hasMainFarBoxBatch || !signPlan.isEmpty || !scratch.kitRuns.isEmpty
             || !landmarkPlan.draws.isEmpty
+        drawFrame.farBoxPlan = farBoxPlan
+        drawFrame.landmarkPlan = landmarkPlan
+        drawFrame.signPlan = signPlan
+        drawFrame.hasDarkShadowsActive = hasDarkShadowsActive
+        drawFrame.hasLightPoolsActive = hasLightPoolsActive
+        drawFrame.drawsDynamicShadows = drawsDynamicShadows
+        drawFrame.fills = fills
+        }
+
+        @inline(never) func fillFrameBuffers() {
+            let fills = drawFrame.fills
+            let boxMesh = drawFrame.boxMesh
+            let drawsDynamicShadows = drawFrame.drawsDynamicShadows
+            let shadowMesh = drawFrame.shadowMesh
+            let xrayCarMesh = drawFrame.xrayCarMesh
+            guard let farBoxPlan = drawFrame.farBoxPlan, let landmarkPlan = drawFrame.landmarkPlan, let signPlan = drawFrame.signPlan else { return }
         if fills {
             let waiting = CACurrentMediaTime()
             frameInFlight.wait()
-            waited += CACurrentMediaTime() - waiting
+            drawFrame.waited += CACurrentMediaTime() - waiting
             frameBuffers.advance()
         }
         var trainBoxes: (mesh: IndexedMesh, triangles: Int)?
@@ -3461,48 +3680,37 @@ final class Map3DMetalView: MTKView {
         let lifeDraw = fill(.life, Map3DPackedInstance.pack(scratch.life, paintLUT: paintLUT, in: models?.pack))
         let waveB1Draw = fill(.waveB1Vehicles, Map3DPackedInstance.pack(scratch.waveB1))
         var glassBuffer: (buffer: MTLBuffer, vertices: Int)?
-        if let buffer = fill(.glass, glassVertices) { glassBuffer = (buffer, glassVertices.count) }
-        let trainGlows = fill(.glows, trainGlowFloats)
-        let steamPuffsBuffer = fill(.steamPuffs, steamPuffFloats)
-        let fireworksBuffer = fill(.fireworks, fireworkFloats)
-        // Decision 617: the runs of instances whose models glow, as they
-        // are drawn: the instances' buffer and offset, the model, how many.
-        func glowRun(_ instances: MTLBuffer, offset: Int, model: Int, count: Int) {
-            if glows, let glowSpots, glowSpots.table.spots(of: model) > 0 { scratch.glowRuns.append((instances, offset, model, count)) }
+        if let buffer = fill(.glass, drawFrame.glassVertices) { glassBuffer = (buffer, drawFrame.glassVertices.count) }
+        let trainGlows = fill(.glows, drawFrame.trainGlowFloats)
+        let steamPuffsBuffer = fill(.steamPuffs, drawFrame.steamPuffFloats)
+        let fireworksBuffer = fill(.fireworks, drawFrame.fireworkFloats)
+        drawFrame.trainBoxes = trainBoxes
+        drawFrame.trainShadows = trainShadows
+        drawFrame.farBoxSolidBuffer = farBoxSolidBuffer
+        drawFrame.farBoxSeeThroughBuffer = farBoxSeeThroughBuffer
+        drawFrame.signBatchBuffer = signBatchBuffer
+        drawFrame.activePropBatch = activePropBatch
+        drawFrame.activeKitBatch = activeKitBatch
+        drawFrame.landmarkInstances = landmarkInstances
+        drawFrame.xrayCars = xrayCars
+        drawFrame.cars = cars
+        drawFrame.lifeDraw = lifeDraw
+        drawFrame.waveB1Draw = waveB1Draw
+        drawFrame.glassBuffer = glassBuffer
+        drawFrame.trainGlows = trainGlows
+        drawFrame.steamPuffsBuffer = steamPuffsBuffer
+        drawFrame.fireworksBuffer = fireworksBuffer
         }
-        let waiting = CACurrentMediaTime()
-        guard let pass = currentRenderPassDescriptor, let drawable = currentDrawable, let commands = queue.makeCommandBuffer()
-        else {
-            // The frame's set taken goes back unused.
-            if fills { frameInFlight.signal() }
-            return
-        }
-        waited += CACurrentMediaTime() - waiting
-        var drawCalls = 0, triangles = 0
-        // Decision 1432 (MEAS-0): the frame's drawing in four stages, each
-        // its CPU encode time and its draw calls: the clock read where one
-        // ends and the next begins, and the one count of draw calls read
-        // there too, so the four add up to it. The waits (for a set of
-        // buffers, for the drawable) are all before the first.
-        let sunShadowBegan = CACurrentMediaTime()
-        let redrawsSunMap = sunRegion.redraw != nil
-        if let redraw = sunRegion.redraw {
-            drawSunMap(redraw, commands: commands, drawCalls: &drawCalls, triangles: &triangles)
-            sunMapTriangles = triangles
-        }
-        // Decision 1244: what the sun's map took of this frame's triangles.
-        let sunMapNow = triangles
-        // Stage 1, the sun's shadow map (its own pass), ends; stage 2, the
-        // still scene, begins with the frame's pass.
-        let sunShadowDrawCalls = drawCalls
-        let opaqueSceneBegan = CACurrentMediaTime()
-        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else {
-            // The frame's set taken goes back unused, and the sun's map is
-            // drawn again next frame.
-            if fills { frameInFlight.signal() }
-            if sunRegion.redraw != nil { sunDrawn = nil }
-            return
-        }
+
+        @inline(never) func encodeChunksAndLandmarks(_ encoder: MTLRenderCommandEncoder) {
+            let sunRegion = drawFrame.sunRegion
+            let uniforms = drawFrame.uniforms
+            let below = drawFrame.below
+            let camera = drawFrame.camera
+            let skyline = drawFrame.skyline
+            let landmarkInstances = drawFrame.landmarkInstances
+            guard let seeThrough = drawFrame.seeThrough, let landmarkPlan = drawFrame.landmarkPlan else { return }
+            var drawCalls = 0, triangles = 0
         let activeChunkPipeline: MTLRenderPipelineState
         // Decision 1989: and the same fragment stage behind the instanced
         // vertex stage, for the landmarks drawn as instances.
@@ -3518,6 +3726,9 @@ final class Map3DMetalView: MTKView {
             activeLandmarkPipeline = specialized.trainHero
         }
         let activeBoxPipeline = sunRegion.drawn != nil ? specialized.farBoxShadow : specialized.farBoxNoShadow
+        drawFrame.activeChunkPipeline = activeChunkPipeline
+        drawFrame.activeLandmarkPipeline = activeLandmarkPipeline
+        drawFrame.activeBoxPipeline = activeBoxPipeline
         encoder.setRenderPipelineState(activeChunkPipeline)
         encoder.setDepthStencilState(depthState)
         // Phase 2b: Metal defaults to .clockwise; Map3D geometry (including all
@@ -3753,6 +3964,18 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += mesh.indexCount / 3
         }
+        drawFrame.drawCalls += drawCalls
+        drawFrame.triangles += triangles
+        }
+
+        @inline(never) func encodeFarBoxesAndKits(_ encoder: MTLRenderCommandEncoder) {
+            guard let activeChunkPipeline = drawFrame.activeChunkPipeline, let activeBoxPipeline = drawFrame.activeBoxPipeline,
+                  let farBoxPlan = drawFrame.farBoxPlan else { return }
+            let farBoxSolidBuffer = drawFrame.farBoxSolidBuffer
+            let farBoxSeeThroughBuffer = drawFrame.farBoxSeeThroughBuffer
+            let activeKitBatch = drawFrame.activeKitBatch
+            let sunRegion = drawFrame.sunRegion
+            var drawCalls = 0, triangles = 0
         // Decision 455 + Phase 2b + Decision 1212: merge distant city boxes
         // across chunks into `.farBoxSolid` (1 DC) and `.farBoxSeeThrough` (1 DC)
         // with outward CCW backface culling, keeping transient revealing chunks
@@ -3826,11 +4049,30 @@ final class Map3DMetalView: MTKView {
             }
             encoder.setRenderPipelineState(activeChunkPipeline)
         }
-        // Decision 1432: stage 2 (the chunks, far city's boxes and close
-        // kit instances) ends; stage 3 begins: the trains, the people
-        // and vehicles, the street furniture and the signs.
-        let opaqueSceneDrawCalls = drawCalls - sunShadowDrawCalls
-        let movingItemsBegan = CACurrentMediaTime()
+        drawFrame.drawCalls += drawCalls
+        drawFrame.triangles += triangles
+        }
+
+        @inline(never) func encodeMovingItems(_ encoder: MTLRenderCommandEncoder, at start: CFTimeInterval) {
+            let sunRegion = drawFrame.sunRegion
+            let stillTrees = drawFrame.stillTrees
+            let frame = drawFrame.frame
+            let uniforms = drawFrame.uniforms
+            let glows = drawFrame.glows
+            let doorBuffers = drawFrame.doorBuffers
+            let trainBoxes = drawFrame.trainBoxes
+            let cars = drawFrame.cars
+            let lifeDraw = drawFrame.lifeDraw
+            let waveB1Draw = drawFrame.waveB1Draw
+            let activePropBatch = drawFrame.activePropBatch
+            let signBatchBuffer = drawFrame.signBatchBuffer
+            guard let signPlan = drawFrame.signPlan else { return }
+            var drawCalls = 0, triangles = 0
+            // Decision 617: the runs of instances whose models glow, as they
+            // are drawn: the instances' buffer and offset, the model, how many.
+            func glowRun(_ instances: MTLBuffer, offset: Int, model: Int, count: Int) {
+                if glows, let glowSpots, glowSpots.table.spots(of: model) > 0 { scratch.glowRuns.append((instances, offset, model, count)) }
+            }
         if let boxes = trainBoxes {
             Self.bindVertices(boxes.mesh.vertices, placesOffset: boxes.mesh.placesOffset, to: encoder)
             encoder.drawIndexedPrimitives(type: .triangle, indexCount: boxes.mesh.indexCount, indexType: boxes.mesh.indexType,
@@ -3981,10 +4223,25 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += signPlan.triangleCount
         }
-        // Decision 1432: stage 3 ends; stage 4 is the rest of the frame's
-        // pass, from the sky to the cab.
-        let movingItemsDrawCalls = drawCalls - sunShadowDrawCalls - opaqueSceneDrawCalls
-        let translucentAndLateBegan = CACurrentMediaTime()
+        drawFrame.drawCalls += drawCalls
+        drawFrame.triangles += triangles
+        }
+
+        @inline(never) func encodeTranslucentAndSky(_ encoder: MTLRenderCommandEncoder, commands: MTLCommandBuffer, at start: CFTimeInterval) {
+            guard let activeChunkPipeline = drawFrame.activeChunkPipeline else { return }
+            let below = drawFrame.below
+            let camera = drawFrame.camera
+            let sunRegion = drawFrame.sunRegion
+            let mountainsDrawn = drawFrame.mountainsDrawn
+            let hasDarkShadowsActive = drawFrame.hasDarkShadowsActive
+            let hasLightPoolsActive = drawFrame.hasLightPoolsActive
+            let trainShadows = drawFrame.trainShadows
+            let drawsXRay = drawFrame.drawsXRay
+            let xrayCars = drawFrame.xrayCars
+            let glassBuffer = drawFrame.glassBuffer
+            let boardDots = drawFrame.boardDots
+            let boards = drawFrame.boards
+            var drawCalls = 0, triangles = 0
         // Decision 2365: the mountains round the map, after all that may
         // stand before them, so what is hidden of them is never shaded, and
         // before the sky, which then only fills what they leave.
@@ -4101,6 +4358,27 @@ final class Map3DMetalView: MTKView {
             drawCalls += 1
             triangles += 2 * boards.signs.count
         }
+        drawFrame.drawCalls += drawCalls
+        drawFrame.triangles += triangles
+        }
+
+        @inline(never) func encodeOverlaysAndEffects(_ encoder: MTLRenderCommandEncoder, at start: CFTimeInterval) {
+            let camera = drawFrame.camera
+            let below = drawFrame.below
+            let stillTrees = drawFrame.stillTrees
+            let sunRegion = drawFrame.sunRegion
+            let uniforms = drawFrame.uniforms
+            let glows = drawFrame.glows
+            let trainGlows = drawFrame.trainGlows
+            let trainGlowFloats = drawFrame.trainGlowFloats
+            let signBatchBuffer = drawFrame.signBatchBuffer
+            let signPlan = drawFrame.signPlan
+            let steamPuffsBuffer = drawFrame.steamPuffsBuffer
+            let steamPuffFloats = drawFrame.steamPuffFloats
+            let fireworksBuffer = drawFrame.fireworksBuffer
+            let fireworkFloats = drawFrame.fireworkFloats
+            let cabVariant = drawFrame.cabVariant
+            var drawCalls = 0, triangles = 0
         // Decision 1080 (SMALLSF-BUILDING-WIREFRAME): crisp 3D wireframe around
         // the tapped building, landmark, station or track-laying demolition
         // preview: first a faint see-through pass for back/occluded edges, then
@@ -4181,7 +4459,7 @@ final class Map3DMetalView: MTKView {
                 drawCalls += 1
                 triangles += 2 * spots
             }
-            if let signs = glowDrawing.signs, let signDrawing, let signBatchBuffer, !signPlan.isEmpty {
+            if let signs = glowDrawing.signs, let signDrawing, let signBatchBuffer, let signPlan, !signPlan.isEmpty {
                 encoder.setRenderPipelineState(signs)
                 encoder.setVertexTexture(signDrawing.atlas, index: 0)
                 Map3DSign.clock(seconds: start, hour: shown.hour, quality: quality, reduceMotion: reduceMotion).withUnsafeBytes { bytes in
@@ -4284,9 +4562,27 @@ final class Map3DMetalView: MTKView {
             drawCalls += drawnCab.drawCalls
             triangles += drawnCab.triangles
         }
-        encoder.endEncoding()
-        // Decision 1432: stage 4 ends with the frame's pass.
-        let framePassEnded = CACurrentMediaTime()
+        drawFrame.drawCalls += drawCalls
+        drawFrame.triangles += triangles
+        }
+
+        @inline(never) func finishFrame(commands: MTLCommandBuffer, drawable: CAMetalDrawable, at start: CFTimeInterval) {
+            let fills = drawFrame.fills
+            let waited = drawFrame.waited
+            let drawCalls = drawFrame.drawCalls
+            let triangles = drawFrame.triangles
+            let sceneTriangles = drawFrame.sceneTriangles
+            let sunMapNow = drawFrame.sunMapNow
+            let redrawsSunMap = drawFrame.redrawsSunMap
+            let sunShadowBegan = drawFrame.sunShadowBegan
+            let sunShadowDrawCalls = drawFrame.sunShadowDrawCalls
+            let opaqueSceneBegan = drawFrame.opaqueSceneBegan
+            let opaqueSceneDrawCalls = drawFrame.opaqueSceneDrawCalls
+            let movingItemsBegan = drawFrame.movingItemsBegan
+            let movingItemsDrawCalls = drawFrame.movingItemsDrawCalls
+            let translucentAndLateBegan = drawFrame.translucentAndLateBegan
+            let framePassEnded = drawFrame.framePassEnded
+            let camera = drawFrame.camera
         let isCapturing = !captures.isEmpty
         if !captures.isEmpty, !drawable.texture.isFramebufferOnly {
             copyForCapture(drawable.texture, commands: commands)
@@ -4327,7 +4623,7 @@ final class Map3DMetalView: MTKView {
         // Decision 1759: past the device's budget, the models' buffers least
         // recently drawn go (the frame just committed keeps its own).
         models?.buffers.finishFrame(byteLimit: modelBufferLimit)
-        lastLife = (life?.people ?? 0, life?.vehicles ?? 0)
+        lastLife = (drawFrame.lifePeople, drawFrame.lifeVehicles)
         let cpu = CACurrentMediaTime() - start - waited
         // Decision 1893: not while the scene is still being built, slow for
         // the build and not for what is drawn.
@@ -4366,6 +4662,63 @@ final class Map3DMetalView: MTKView {
                                         peak: FrameTimePeak(scene: sceneTriangles, sunMap: sunMapNow, level: level?.summary,
                                                             camera: camera.distance.isFinite ? Int(camera.distance) : nil,
                                                             passes: passes))
+        }
+
+        prepareFrame(at: start)
+        cullAndBudgetChunks(at: start)
+        let drawsWalks = gatherMovingAndEffects(at: start)
+        gatherChunkBatches(at: start, drawsWalks: drawsWalks)
+        fillFrameBuffers()
+        let waiting = CACurrentMediaTime()
+        guard let pass = currentRenderPassDescriptor, let drawable = currentDrawable, let commands = queue.makeCommandBuffer()
+        else {
+            // The frame's set taken goes back unused.
+            if drawFrame.fills { frameInFlight.signal() }
+            return
+        }
+        drawFrame.waited += CACurrentMediaTime() - waiting
+        // Decision 1432 (MEAS-0): the frame's drawing in four stages, each
+        // its CPU encode time and its draw calls: the clock read where one
+        // ends and the next begins, and the one count of draw calls read
+        // there too, so the four add up to it. The waits (for a set of
+        // buffers, for the drawable) are all before the first.
+        drawFrame.sunShadowBegan = CACurrentMediaTime()
+        drawFrame.redrawsSunMap = drawFrame.sunRegion.redraw != nil
+        if let redraw = drawFrame.sunRegion.redraw {
+            drawSunMap(redraw, commands: commands, drawCalls: &drawFrame.drawCalls, triangles: &drawFrame.triangles)
+            sunMapTriangles = drawFrame.triangles
+        }
+        // Decision 1244: what the sun's map took of this frame's triangles.
+        drawFrame.sunMapNow = drawFrame.triangles
+        // Stage 1, the sun's shadow map (its own pass), ends; stage 2, the
+        // still scene, begins with the frame's pass.
+        drawFrame.sunShadowDrawCalls = drawFrame.drawCalls
+        drawFrame.opaqueSceneBegan = CACurrentMediaTime()
+        guard let encoder = commands.makeRenderCommandEncoder(descriptor: pass) else {
+            // The frame's set taken goes back unused, and the sun's map is
+            // drawn again next frame.
+            if drawFrame.fills { frameInFlight.signal() }
+            if drawFrame.sunRegion.redraw != nil { sunDrawn = nil }
+            return
+        }
+        encodeChunksAndLandmarks(encoder)
+        encodeFarBoxesAndKits(encoder)
+        // Decision 1432: stage 2 (the chunks, far city's boxes and close
+        // kit instances) ends; stage 3 begins: the trains, the people
+        // and vehicles, the street furniture and the signs.
+        drawFrame.opaqueSceneDrawCalls = drawFrame.drawCalls - drawFrame.sunShadowDrawCalls
+        drawFrame.movingItemsBegan = CACurrentMediaTime()
+        encodeMovingItems(encoder, at: start)
+        // Decision 1432: stage 3 ends; stage 4 is the rest of the frame's
+        // pass, from the sky to the cab.
+        drawFrame.movingItemsDrawCalls = drawFrame.drawCalls - drawFrame.sunShadowDrawCalls - drawFrame.opaqueSceneDrawCalls
+        drawFrame.translucentAndLateBegan = CACurrentMediaTime()
+        encodeTranslucentAndSky(encoder, commands: commands, at: start)
+        encodeOverlaysAndEffects(encoder, at: start)
+        encoder.endEncoding()
+        // Decision 1432: stage 4 ends with the frame's pass.
+        drawFrame.framePassEnded = CACurrentMediaTime()
+        finishFrame(commands: commands, drawable: drawable, at: start)
     }
 
     /// Decision 403 (續二): the next frame drawn, as a picture the size of

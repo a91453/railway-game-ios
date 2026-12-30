@@ -221,6 +221,14 @@ final class RealLineGround: Sendable {
     init(_ world: GameWorld) {
         self.world = world
     }
+
+    var isMapped: Bool { world.ground.isMapped }
+
+    func height(at point: PlanPoint) -> Int64? { world.groundHeight(at: point) }
+
+    func isWater(at point: PlanPoint) -> Bool {
+        world.terrain.isWater(row: Int(point.y / Land.cellLength), column: Int(point.x / Land.cellLength))
+    }
 }
 
 /// The ground and the water under one way of a line, as far as they were

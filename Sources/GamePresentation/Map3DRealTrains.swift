@@ -1406,6 +1406,19 @@ extension Map3DScene.Builder {
             let embedded = Self.embeddedRealSystems.contains(track.system)
             // Decision 984: at the real line's gauge.
             let gauges = Map3DTrackGauge.drawn(realLine: track.system, map: look.gauge)
+            // Decision 2466: how high the whole track is by the map alone, not
+            // by the ground drawn or the levels asked round this region, so
+            // blocks of chunks built apart count the same spans.
+            let spans = track.kind == .tunnel ? nil : Map3DPierCount.spans(
+                along: samples.map(\.along),
+                railHeights: samples.map { sample in
+                    let height = stations.isEmpty || sample.height <= 0 ? sample.height : HighSpeedStationHeights.raised(sample.height, near: stations.map {
+                        ((WorldVector(x: sample.x, y: sample.y) - $0.place).length / Self.metre, $0.track)
+                    })
+                    return Float(max(height, 0)) + Self.lifted.y
+                },
+                base: viaduct.look().span
+            )
             var points: [Map3DPoint?] = Array(repeating: nil, count: samples.count)
             var kinds: [TrackSectionKind] = Array(repeating: .tunnel, count: samples.count)
             var shown: [Bool] = Array(repeating: false, count: samples.count)
@@ -1464,7 +1477,7 @@ extension Map3DScene.Builder {
                                    isService: track.isService, isTunnel: kinds[index - 1] == .tunnel || kinds[index] == .tunnel), system: track.system)
                 }
                 layRealRun(range, points: points, kinds: kinds, shown: shown, cells: samples.map { ($0.x, $0.y) },
-                           along: samples.map(\.along), viaduct: viaduct, gauges: gauges, embedded: embedded, isService: track.isService)
+                           along: samples.map(\.along), spans: spans, viaduct: viaduct, gauges: gauges, embedded: embedded, isService: track.isService)
             }
         }
         return laid
@@ -1488,7 +1501,7 @@ extension Map3DScene.Builder {
     /// of it, which stand within ``Map3DSceneRebuild/reach`` of the change:
     /// the rest of the track, kilometres on, is laid as before.
     private mutating func layRealRun(_ range: ClosedRange<Int>, points: [Map3DPoint?], kinds: [TrackSectionKind], shown: [Bool],
-                                     cells: [(x: Double, y: Double)], along: [Double], viaduct: Map3DViaduct, gauges: [Float],
+                                     cells: [(x: Double, y: Double)], along: [Double], spans: [Double]?, viaduct: Map3DViaduct, gauges: [Float],
                                      embedded: Bool = false, isService: Bool = false) {
         var run: [Int] = []
         func lay() {
@@ -1511,7 +1524,7 @@ extension Map3DScene.Builder {
                     let kept = run.filter { $0 == first || $0 == last || $0 % 2 == 0 }.filter { points[$0] != nil }
                     for piece in Self.pieces(of: kept, along: along) {
                         addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
-                                      track: .embedded, gauges: gauges)
+                                      spans: spans.map { spans in piece.map { spans[$0] } }, track: .embedded, gauges: gauges)
                     }
                 }
             } else {
@@ -1521,7 +1534,7 @@ extension Map3DScene.Builder {
                 // Decision 600: the rails near only.
                 for piece in Self.pieces(of: kept, along: along) {
                     addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
-                                  track: track, gauges: gauges)
+                                  spans: spans.map { spans in piece.map { spans[$0] } }, track: track, gauges: gauges)
                 }
             }
             // Decision 941 (later): where a road may cross it on the level.

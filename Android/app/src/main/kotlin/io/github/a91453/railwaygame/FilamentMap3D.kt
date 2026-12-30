@@ -1189,8 +1189,14 @@ private class FilamentTaipeiController(
     @Volatile private var boreMade: BoreMade? = null
     private var isBoreShown = false
 
-    /** A bore of [tunnels], or `null` with none there. */
-    private class BoreMade(val tunnels: Tunnels3D, val mesh: PackedMesh3D?)
+    /** Decision 2461: what the bore last asked for is made round. */
+    private var boreCenter: Map3DFollowEngine.Point? = null
+
+    /** What the bore that stands was made round. */
+    private var boreStandsAt: Map3DFollowEngine.Point? = null
+
+    /** A bore of [tunnels] round [center], or `null` with none there. */
+    private class BoreMade(val tunnels: Tunnels3D, val center: Map3DFollowEngine.Point, val mesh: PackedMesh3D?)
 
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
@@ -2662,22 +2668,38 @@ private class FilamentTaipeiController(
     /**
      * Decision 2403: draws the bore round the followed train while it is in a tunnel or by its
      * mouth, made anew as it runs on. The last one stays until the next is there.
+     * Decision 2461: else the bore behind the portal nearest where the camera looks, so none is
+     * seen through into nothing; and one the camera is already in is made at once.
      */
-    private fun showBore(isWanted: Boolean) {
+    private fun showBore() {
         val tunnels = tunnelGuard.tunnels
         boreMade?.let { made ->
             boreMade = null
-            if (made.tunnels === tunnels) {
+            // Not one asked for before the camera went elsewhere.
+            if (made.tunnels === tunnels && made.center === boreCenter) {
                 dropBore()
                 made.mesh?.let(::standBore)
+                boreStandsAt = made.center
             }
         }
-        if (isWanted && tunnels != null && boreKeeper.needs(tunnels, ride.x, ride.z)) {
-            val center = Map3DFollowEngine.Point(ride.x.toFloat(), ride.y.toFloat(), ride.z.toFloat())
-            val work = boreWork ?: Executors.newSingleThreadExecutor { Thread(it, "tunnel bore").apply { isDaemon = true } }.also { boreWork = it }
-            work.execute { boreMade = BoreMade(tunnels, tunnels.boreAround(center)) }
+        val center = if (tunnelGuard.wanted > 0f || tunnelGuard.isInside) {
+            Map3DFollowEngine.Point(ride.x.toFloat(), ride.y.toFloat(), ride.z.toFloat())
+        } else {
+            tunnels?.openingInSight(targetX, targetZ)
         }
-        val isShown = isWanted && boreEntity != 0
+        if (center != null && tunnels != null && boreKeeper.needs(tunnels, center.x.toDouble(), center.z.toDouble())) {
+            boreCenter = center
+            val isRound = isBoreShown && boreStandsAt?.let { hypot(it.x - center.x, it.z - center.z) < Tunnels3D.REACH } == true
+            if (tunnelGuard.isInside && !isRound) {
+                dropBore()
+                tunnels.boreAround(center)?.let(::standBore)
+                boreStandsAt = center
+            } else {
+                val work = boreWork ?: Executors.newSingleThreadExecutor { Thread(it, "tunnel bore").apply { isDaemon = true } }.also { boreWork = it }
+                work.execute { boreMade = BoreMade(tunnels, center, tunnels.boreAround(center)) }
+            }
+        }
+        val isShown = center != null && boreEntity != 0
         if (isShown == isBoreShown) return
         isBoreShown = isShown
         if (boreEntity != 0) if (isShown) scene.addEntity(boreEntity) else scene.remove(boreEntity)
@@ -4057,8 +4079,8 @@ private class FilamentTaipeiController(
                 consist.headZ = tz
                 consist.length = max(consist.entities.size.toFloat(), frame.trains3d[base + 6]) * max(consist.carPitch, frame.trains3d[base + 7])
                 if (!poses.isNullOrEmpty()) {
-                    // Decision 2403: seen in the bore drawn round the followed train.
-                    val isInBore = isBoreShown && hypot(tx - targetX, tz - targetZ) < Tunnels3D.REACH
+                    // Decision 2403: seen in the bore that is drawn.
+                    val isInBore = isBoreShown && boreStandsAt?.let { hypot(tx - it.x, tz - it.z) < Tunnels3D.REACH } == true
                     placeConsistFromPoses(tm, consist, poses, isInBore)
                 } else {
                     val yaw = frame.trains3d[base + 4]
@@ -4131,7 +4153,7 @@ private class FilamentTaipeiController(
             open
         }
         showCutGrounds()
-        showBore(isWanted = tunnelGuard.wanted > 0f || tunnelGuard.isInside)
+        showBore()
         // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
         val seen = SpeedSense3D.sensed(railLevelEye ?: guarded, speedSense.motion, ride.yaw)
         eyeSeen = seen

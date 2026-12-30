@@ -113,7 +113,7 @@ class NewYearFireworkWiringTest {
             val before = map.booms.map { it.triggerTimeSec }.toSet()
             val asked = map.zonesAsked
             map.frame(midnight + 20_040)
-            map.off(midnight + 20_050)
+            assertNull(map.off(midnight + 20_050))
             map.frame(midnight + 20_060)
             assertEquals("looked at again at once", asked + 2, map.zonesAsked)
             assertTrue(map.play(midnight + 20_100, 20) > 0)
