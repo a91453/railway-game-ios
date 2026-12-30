@@ -32,6 +32,9 @@ extension Map3DScene.Builder {
         /// the conifers and the bushes beside the line.
         var woodCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         var grassCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
+        /// Decision 2428: and its parks (no nature reserve's), which the
+        /// game's own city keeps off (``reachesPark(_:)``).
+        var parkCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         /// Decision 941 (later, LEVEL-CROSSING-REAL-MAP): the roads laid on
         /// the ground (no bridge, link road or motorway), for where the real
         /// lines' track crosses them on the level
@@ -506,6 +509,10 @@ extension Map3DScene.Builder {
                 }
                 if area.cover == .grass && covered > 0 {
                     state.baseMap.grassCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
+                }
+                // Decision 2428: where none of the game's own houses may.
+                if area.cover == .park && !area.isReserve && covered > 0 {
+                    state.baseMap.parkCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
                 }
             }
         }
@@ -1560,7 +1567,7 @@ extension Map3DScene.Builder {
     }
 
     /// Decision 458: whether scene point `p` is inside one of `cells`'
-    /// areas (``waterCells``, ``woodCells``, ``grassCells``).
+    /// areas (``waterCells``, ``woodCells``, ``grassCells``, ``parkCells``).
     func isInside(_ p: Map3DPoint, _ cells: [Map3DScene.ChunkKey: [[[Map3DBaseMap.Point]]]]) -> Bool {
         guard let areas = cells[Map3DScene.ChunkKey(column: gridCell(Double(p.x), origin: originX), row: gridCell(Double(p.z), origin: originY))]
         else { return false }

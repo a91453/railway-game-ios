@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1393: the commercial kit's station-front pilot, three buildings
 /// the local studio made anew (#1435, revision 1), each near and `-far`,
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``):
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DCommercialPilotMesh``):
 ///
 /// - `commercial-corner-office`: a five-storey corner office, arcades on
 ///   two sides (+x and +y), a gold sign over the front and a terracotta one
@@ -49,7 +49,7 @@ enum Map3DCommercialPilot {
         Map3DPalette.shopAwnings[0],              // teal: the entrance's band #3E8C8C
     ]
 
-    /// The studio's model of `part` in ``encoded``, or `nil` for a part the
+    /// The studio's model of `part` in ``Map3DCommercialPilotMesh``, or `nil` for a part the
     /// procedural recipe still draws.
     static func meshName(_ part: Map3DCommercialKit.Part, far: Bool) -> String? {
         let name: String
@@ -66,12 +66,7 @@ enum Map3DCommercialPilot {
     /// part (`-far` added for the far one); `nil` for the other parts or
     /// if it does not decode.
     static func model(_ part: Map3DCommercialKit.Part, far: Bool) -> Map3DModelPack.Model? {
-        guard let name = meshName(part, far: far), let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let name = meshName(part, far: far), let data = Map3DCommercialPilotMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: far ? part.id + "-far" : part.id, palette: meshPalette)
     }
-}
-
-extension Map3DCommercialPilot {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCommercialPilotMesh.encoded }
 }

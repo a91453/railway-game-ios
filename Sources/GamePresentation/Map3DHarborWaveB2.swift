@@ -22,7 +22,7 @@ import Map3DMeshData
 ///   vertices (unlit firewood in `coastal-camp-firepit`), and
 ///   `coastal-camp-table-set` preserves its `(0, 0, 0.70)` tabletop.
 public enum Map3DHarborWaveB2 {
-    /// Model keys in ``encoded``; far variants append ``farSuffix``.
+    /// Model keys in ``Map3DHarborWaveB2Mesh``; far variants append ``farSuffix``.
     public static let motorDinghyName = "coastal-motor-dinghy"
     public static let offshoreTrawlerName = "coastal-offshore-trawler"
     public static let workboatName = "coastal-workboat"
@@ -87,7 +87,7 @@ public enum Map3DHarborWaveB2 {
     /// Decodes the encoded mesh `name` in ``meshPalette`` (`perMetre = 1000`,
     /// all vertices ``Map3DVertex/plain``); returns `nil` if decoding fails.
     public static func model(_ name: String, named id: String? = nil) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHarborWaveB2Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? name, palette: meshPalette)
     }
 

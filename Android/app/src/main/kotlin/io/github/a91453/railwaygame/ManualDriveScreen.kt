@@ -76,6 +76,10 @@ internal enum class ManualDriveFeel {
                 }
             }
         }
+
+        /** A stop of a trip just made, as any result is felt: the trip goes on without one (decision 2440). */
+        fun ofStop(from: RunChallengeStop?, to: RunChallengeStop?): ManualDriveFeel? =
+            if (to == null || to == from) null else if (to.isMissed) MISSED else ARRIVED
     }
 }
 
@@ -96,7 +100,7 @@ internal data class ManualDriveCard(
             val result = state.reading.result ?: return null
             // Told before the game has counted the run, so that no button comes in under a finger.
             val goesOn = state.canContinue || (state.isSettling && result.outcome == Outcome.STOPPED && state.hasMoreStops)
-            val isShift = state.shift.stops > 1
+            val isShift = state.shift.legCount > 1
             val showsReport = isShift && !goesOn
             return ManualDriveCard(
                 offersNext = goesOn, isNextReady = state.canContinue, offersDoors = state.doors != Doors.NONE,

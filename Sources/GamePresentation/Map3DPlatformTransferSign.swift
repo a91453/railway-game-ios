@@ -9,7 +9,7 @@ import Map3DMeshData
 /// (the private assets repository's
 /// `game-art-previews/docs/art/platform-transfer-sign-2026-11/revision-2`,
 /// #269; lessons in `docs/studio/lessons/platform-transfer-sign.md`),
-/// written in with `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written in with `tools/train-models/glb_to_swift.py` (``Map3DPlatformTransferSignMesh``).
 /// No words on it: the blocks' colours say which line.
 ///
 /// The models' own space: metres, +x across the island from one track to
@@ -25,7 +25,7 @@ enum Map3DPlatformTransferSign {
     static let placeholder = Map3DPalette.canopy
 
     static func model(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DPlatformTransferSignMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -109,8 +109,4 @@ enum Map3DPlatformTransferSign {
         }
         return true
     }
-}
-
-extension Map3DPlatformTransferSign {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPlatformTransferSignMesh.encoded }
 }

@@ -1,0 +1,2 @@
+en: Drive several stops in a row and get a grade for the whole trip.
+zh: Android 手動駕駛也能連跑挑戰：連續開好幾站，整趟給一個評級。

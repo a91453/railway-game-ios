@@ -1,0 +1,2 @@
+en: Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.
+zh: 臺東、高鐵彰化等幾座專屬 3D 車站，列車現在會開靠月台那一側的車門。

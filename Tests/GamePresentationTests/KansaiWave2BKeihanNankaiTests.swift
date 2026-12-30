@@ -38,8 +38,10 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
             let offer = session.realLineBundleOffer(for: listed)
             XCTAssertNil(offer.problem, "\(offer.offers.last?.line.id ?? "")")
             let plans = try XCTUnwrap(offer.acquisitions, bundle.ids[0])
-            // Each on a way of its own: they meet at the station they share.
-            XCTAssertTrue(plans.allSatisfy { $0.joins == nil }, bundle.ids[0])
+            // Keihan's each on a way of its own, meeting at the station they
+            // share; Nankai's Airport Line leaves the Main Line's own track
+            // at Izumisano (decision 2386).
+            XCTAssertEqual(plans.map { $0.joins?.line }, [nil, bundle.ids == Self.nankai ? "nankai:NK" : nil], bundle.ids[0])
             XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
             let world = session.world
             let lines = try bundle.ids.map { id in
@@ -81,10 +83,14 @@ final class KansaiWave2BKeihanNankaiTests: XCTestCase {
         }
     }
 
+    /// Decision 2386: the Airport Line on the Main Line's track at Izumisano
+    /// goes first: bought again alone it stands on the same platforms, and
+    /// both do bought again together.
     func testRebuyNankaisLines() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.nankai) {
+        try RealLineBoughtAgainTests.boughtAgain(Self.nankai, removing: ["nankai:NKA"]) {
             try KansaiRailwaysTests.kansai(rules: .realistic)
         }
+        try KansaiHanwaKankuTests.allBoughtAgain(Self.nankai)
     }
 
     func testFormationsGaugesAndNames() throws {
