@@ -12,17 +12,23 @@ final class Map3DParksTests: XCTestCase {
 
     private static let root = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let tiles: Result<BaseMapTiles, Error> = Result {
-        try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
-    }
+    nonisolated(unsafe) private static var cachedTiles: BaseMapTiles?
 
     private static let taipei = GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)!
+    private static let kaohsiung = GeoAnchor(latitudeDegrees: 22.6394, longitudeDegrees: 120.3025)!
+
+    private static func baseMapTiles() throws -> BaseMapTiles {
+        if let cachedTiles { return cachedTiles }
+        let loaded = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+        cachedTiles = loaded
+        return loaded
+    }
 
     // MARK: - The real map
 
     /// One of the base map's parks, as read: its outline and holes, and the
     /// box round what of it its tile holds.
-    private struct Park {
+    private struct Park: Sendable {
         let rings: [[Map3DPoint]]
         let x: ClosedRange<Float>, z: ClosedRange<Float>
 
@@ -45,24 +51,50 @@ final class Map3DParksTests: XCTestCase {
         }
     }
 
+    /// Decision 2469: 128 m spatial index over parks' AABBs; `Park.holds` checks
+    /// the park's AABB first, so testing only the parks overlapping `point`'s
+    /// cell produces the exact same match set.
+    private struct ParkGrid: Sendable {
+        private struct Cell: Hashable { let x: Int, z: Int }
+        private static let step: Float = 128
+        private let cells: [Cell: [Park]]
+
+        init(_ parks: [Park]) {
+            var cells: [Cell: [Park]] = [:]
+            for park in parks {
+                let minX = Int(floor(park.x.lowerBound / Self.step)), maxX = Int(floor(park.x.upperBound / Self.step))
+                let minZ = Int(floor(park.z.lowerBound / Self.step)), maxZ = Int(floor(park.z.upperBound / Self.step))
+                for x in minX...maxX {
+                    for z in minZ...maxZ { cells[Cell(x: x, z: z), default: []].append(park) }
+                }
+            }
+            self.cells = cells
+        }
+
+        func holds(_ point: Map3DPoint, depth: Float) -> Bool {
+            let cell = Cell(x: Int(floor(point.x / Self.step)), z: Int(floor(point.z / Self.step)))
+            return cells[cell]?.contains { $0.holds(point, depth: depth) } == true
+        }
+    }
+
     private static func parks(_ map: Map3DBaseMap) -> [Park] { map.areas.compactMap(Park.init) }
 
     private struct Foot: Hashable { let x: Float, z: Float }
 
     /// `points`, each once, that lie in one of `parks`, `depth` metres or
     /// more from its edge.
-    private static func inside(_ points: some Sequence<Map3DPoint>, _ parks: [Park], depth: Float) -> [Map3DPoint] {
+    private static func inside(_ points: some Sequence<Map3DPoint>, _ grid: ParkGrid, depth: Float) -> [Map3DPoint] {
         let feet = Set(points.map { Foot(x: $0.x, z: $0.z) })
-        return feet.map { Map3DPoint($0.x, 0, $0.z) }.filter { foot in parks.contains { $0.holds(foot, depth: depth) } }
+        return feet.map { Map3DPoint($0.x, 0, $0.z) }.filter { grid.holds($0, depth: depth) }
     }
 
     /// A new game at `anchor`, its base map laid, and what that took from the
     /// city's lots.
-    private static func laid(_ anchor: GeoAnchor) throws -> (builder: Builder, map: Map3DBaseMap, taken: Builder.TakenGround) {
+    private static func laid(_ anchor: GeoAnchor, tiles: BaseMapTiles) throws -> (builder: Builder, map: Map3DBaseMap, taken: Builder.TakenGround) {
         let world = GameWorld.newGame(anchor: anchor)
         let (region, originX, originY) = Map3DScene.frame(world: world, focus: nil)
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: nil)
-        let map = Map3DBaseMap(tiles: try tiles.get(), frame: try XCTUnwrap(RealWorldFrame(world: world)), region: region, originX: originX, originY: originY)
+        let map = Map3DBaseMap(tiles: tiles, frame: try XCTUnwrap(RealWorldFrame(world: world)), region: region, originX: originX, originY: originY)
         builder.state.roadside.streetFrontage = true
         let taken = builder.addBaseMap(map)
         return (builder, map, taken)
@@ -72,6 +104,7 @@ final class Map3DParksTests: XCTestCase {
     /// buildings (not of its open ground, which lies flat).
     private static func city(_ builder: Builder, _ taken: Builder.TakenGround) -> (builder: Builder, walls: [Map3DPoint]) {
         var builder = builder
+        builder.shared = Map3DSharedBuild()
         // Not the base map's own: the expressways on their piers over the
         // riverside parks.
         builder.nearMeshes = [:]
@@ -80,61 +113,233 @@ final class Map3DParksTests: XCTestCase {
         return (builder, builder.nearMeshes.values.flatMap { $0.vertices.filter { abs($0.ny) < 0.5 }.map(\.position) })
     }
 
+    // MARK: - Read-only shared real-map builds (decision 2469)
+
+    private struct ValueBox<Value>: @unchecked Sendable { let value: Value }
+
+    private struct TaipeiLaidInfo: Sendable {
+        let originX: Double, originY: Double
+        let parkCount: Int
+        let grid: ParkGrid
+    }
+
+    private struct KeepsOffReport: Sendable {
+        let hasParkCells: Bool
+        let grown: Int
+        let standing: [Map3DPoint]
+        let anyReachesPark: Bool
+        let beforeHouses: Int, afterHouses: Int
+    }
+
+    private final class Pending<Value: Sendable>: @unchecked Sendable {
+        private let state = NSCondition()
+        private var value: Value?, failure: (any Error)?, ended = false, unwanted = false
+
+        init(_ work: @escaping @Sendable (_ isCancelled: @escaping @Sendable () -> Bool) throws -> Value) {
+            let thread = Thread { [self] in
+                do {
+                    let made = try work { [self] in state.withLock { unwanted } }
+                    state.withLock { value = made; ended = true; state.broadcast() }
+                } catch {
+                    state.withLock { failure = error; ended = true; state.broadcast() }
+                }
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+
+        func take() throws -> Value {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                defer { value = nil }
+                return value!
+            }
+        }
+
+        func cancel() { state.withLock { unwanted = true } }
+
+        func waitAndClear() {
+            state.withLock {
+                unwanted = true
+                while !ended { state.wait() }
+                value = nil
+                failure = nil
+            }
+        }
+    }
+
+    /// Decision 2469: runs the three real-map tests' independent heavy work
+    /// across four bounded 16 MiB stack threads, sharing Taipei's `laid()`
+    /// result read-only between `testNoSceneIsLaidInTheRealParks` and
+    /// `testTaipeisCityKeepsOffItsParks`.
+    private final class LaidHandoff: @unchecked Sendable {
+        typealias Payload = (info: TaipeiLaidInfo, unaware: ValueBox<Builder>, taken: ValueBox<Builder.TakenGround>)
+        private let condition = NSCondition()
+        private var result: Result<Payload, Error>?
+
+        func fulfill(_ value: Result<Payload, Error>) {
+            condition.withLock {
+                result = value
+                condition.broadcast()
+            }
+        }
+
+        func get() throws -> Payload {
+            try condition.withLock {
+                while result == nil { condition.wait() }
+                return try result!.get()
+            }
+        }
+
+        func clear() { condition.withLock { result = nil } }
+    }
+
+    private final class RealCache: @unchecked Sendable {
+        private let taipeiLaid = LaidHandoff()
+        let taipeiScene: Pending<Map3DScene>
+        let taipeiAfter: Pending<(hasParkCells: Bool, standing: [Map3DPoint], anyReachesPark: Bool, afterHouses: Int)>
+        let taipeiBefore: Pending<(grown: Int, beforeHouses: Int)>
+        let kaohsiung: Pending<KeepsOffReport>
+
+        init(tiles: BaseMapTiles) {
+            let handoff = taipeiLaid
+            taipeiScene = Pending { isCancelled in
+                try Map3DScene(world: GameWorld.newGame(anchor: Map3DParksTests.taipei), baseMap: tiles, isCancelled: isCancelled)
+            }
+            // Thread 2: lays Taipei's base map once, publishes it for both
+            // Thread 3 and `testNoSceneIsLaidInTheRealParks`, then runs
+            // Taipei's "with park outlines" city pass.
+            taipeiAfter = Pending { isCancelled in
+                let laid: (builder: Builder, map: Map3DBaseMap, taken: Builder.TakenGround)
+                do {
+                    laid = try Map3DParksTests.laid(Map3DParksTests.taipei, tiles: tiles)
+                } catch {
+                    handoff.fulfill(.failure(error))
+                    throw error
+                }
+                let parks = Map3DParksTests.parks(laid.map), grid = ParkGrid(parks)
+                let info = TaipeiLaidInfo(originX: laid.builder.originX, originY: laid.builder.originY, parkCount: parks.count, grid: grid)
+                var unaware = laid.builder
+                unaware.shared = Map3DSharedBuild()
+                unaware.state.baseMap.parkCells = [:]
+                handoff.fulfill(.success((info, ValueBox(value: unaware), ValueBox(value: laid.taken))))
+                if isCancelled() { throw Map3DSceneCancelled() }
+                let after = Map3DParksTests.city(laid.builder, laid.taken)
+                let standing = Map3DParksTests.inside(after.walls, grid, depth: 2)
+                let afterHouses = after.builder.state.roadside.frontage.houses.values.flatMap { $0 }
+                return (!laid.builder.state.baseMap.parkCells.isEmpty, standing,
+                        afterHouses.contains { laid.builder.reachesPark($0) }, afterHouses.count)
+            }
+            // Thread 3: waits for Taipei's shared `laid()` then runs the
+            // "without park outlines" city pass concurrently with Thread 2.
+            taipeiBefore = Pending { isCancelled in
+                let snapshot = try handoff.get()
+                if isCancelled() { throw Map3DSceneCancelled() }
+                let before = Map3DParksTests.city(snapshot.unaware.value, snapshot.taken.value)
+                let grown = Map3DParksTests.inside(before.walls, snapshot.info.grid, depth: 2).count
+                let beforeHouses = before.builder.state.roadside.frontage.houses.values.reduce(0) { $0 + $1.count }
+                return (grown, beforeHouses)
+            }
+            // Thread 4: Kaohsiung's `laid()` + both city passes.
+            kaohsiung = Pending { isCancelled in
+                let (builder, map, taken) = try Map3DParksTests.laid(Map3DParksTests.kaohsiung, tiles: tiles)
+                if isCancelled() { throw Map3DSceneCancelled() }
+                let grid = ParkGrid(Map3DParksTests.parks(map))
+                var unaware = builder
+                unaware.state.baseMap.parkCells = [:]
+                let before = Map3DParksTests.city(unaware, taken)
+                if isCancelled() { throw Map3DSceneCancelled() }
+                let after = Map3DParksTests.city(builder, taken)
+                let grown = Map3DParksTests.inside(before.walls, grid, depth: 2).count
+                let standing = Map3DParksTests.inside(after.walls, grid, depth: 2)
+                let beforeHouses = before.builder.state.roadside.frontage.houses.values.reduce(0) { $0 + $1.count }
+                let afterHouses = after.builder.state.roadside.frontage.houses.values.flatMap { $0 }
+                return KeepsOffReport(hasParkCells: !builder.state.baseMap.parkCells.isEmpty, grown: grown, standing: standing,
+                                      anyReachesPark: afterHouses.contains { builder.reachesPark($0) },
+                                      beforeHouses: beforeHouses, afterHouses: afterHouses.count)
+            }
+        }
+
+        func taipeiInfo() throws -> TaipeiLaidInfo { try taipeiLaid.get().info }
+
+        func taipeiReport() throws -> KeepsOffReport {
+            let after = try taipeiAfter.take(), before = try taipeiBefore.take()
+            return KeepsOffReport(hasParkCells: after.hasParkCells, grown: before.grown, standing: after.standing,
+                                  anyReachesPark: after.anyReachesPark, beforeHouses: before.beforeHouses, afterHouses: after.afterHouses)
+        }
+
+        func cancelAndWait() {
+            taipeiScene.cancel(); taipeiAfter.cancel(); taipeiBefore.cancel(); kaohsiung.cancel()
+            taipeiScene.waitAndClear(); taipeiAfter.waitAndClear(); taipeiBefore.waitAndClear(); kaohsiung.waitAndClear()
+            taipeiLaid.clear()
+        }
+    }
+
+    nonisolated(unsafe) private static var realCache: RealCache?
+
+    private static func sharedReal() throws -> RealCache {
+        if let realCache { return realCache }
+        let made = RealCache(tiles: try baseMapTiles())
+        realCache = made
+        return made
+    }
+
+    override class func tearDown() {
+        realCache?.cancelAndWait()
+        realCache = nil
+        cachedTiles = nil
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
+    }
+
     /// Round Taipei Main Station a scene has nothing of the park kit's in a
     /// real park: nothing drawn close up only stands in one, where the kit's
     /// scenes were over ten thousand triangles; and its ground is as green
     /// as it was, its trees on it.
     func testNoSceneIsLaidInTheRealParks() throws {
-        let world = GameWorld.newGame(anchor: Self.taipei)
-        let scene = Map3DScene(world: world, baseMap: try Self.tiles.get())
-        let (builder, map, _) = try Self.laid(Self.taipei)
-        XCTAssertEqual(builder.originX, scene.originX)
-        XCTAssertEqual(builder.originY, scene.originY)
-        let parks = Self.parks(map)
-        XCTAssertGreaterThan(parks.count, 50, "the parks round it")
+        let cache = try Self.sharedReal()
+        let info = try cache.taipeiInfo()
+        let scene = try cache.taipeiScene.take()
+        XCTAssertEqual(info.originX, scene.originX)
+        XCTAssertEqual(info.originY, scene.originY)
+        XCTAssertGreaterThan(info.parkCount, 50, "the parks round it")
 
-        let close = Self.inside(scene.chunks.lazy.flatMap { $0.close.vertices }.map(\.position), parks, depth: 3)
+        let close = Self.inside(scene.chunks.lazy.flatMap { $0.close.vertices }.map(\.position), info.grid, depth: 3)
         XCTAssertEqual(close.count, 0, "at \(close.prefix(3))")
 
         let green = Map3DPalette.cover(.park)
         var lawn: Float = 0
-        for mesh in scene.chunks.map(\.mesh) {
-            for start in stride(from: 0, to: mesh.indices.count - 2, by: 3) {
-                guard mesh.vertices[Int(mesh.indices[start])].color == green else { continue }
-                let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[start + $0])] }
-                guard corners.allSatisfy({ $0.color == green && $0.ny > 0.5 }) else { continue }
-                lawn += abs((corners[1].position - corners[0].position).cross(corners[2].position - corners[0].position).y) / 2
+        for chunk in scene.chunks {
+            let vertices = chunk.mesh.vertices, indices = chunk.mesh.indices
+            for start in stride(from: 0, to: indices.count - 2, by: 3) {
+                let v0 = vertices[Int(indices[start])]
+                guard v0.color == green, v0.ny > 0.5 else { continue }
+                let v1 = vertices[Int(indices[start + 1])], v2 = vertices[Int(indices[start + 2])]
+                guard v1.color == green, v1.ny > 0.5, v2.color == green, v2.ny > 0.5 else { continue }
+                lawn += abs((v1.position - v0.position).cross(v2.position - v0.position).y) / 2
             }
         }
         XCTAssertGreaterThan(lawn, 500_000, "the parks' green ground, square metres")
-        let trees = Self.inside(scene.chunks.lazy.flatMap(\.props).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }, parks, depth: 0)
+        let trees = Self.inside(scene.chunks.lazy.flatMap(\.props).map { Map3DPoint($0.transform[12], 0, $0.transform[14]) }, info.grid, depth: 0)
         XCTAssertGreaterThan(trees.count, 100, "the trees and lamps along the parks' streets")
     }
 
     /// None of the game's own city stands in a park, though it leaves the
     /// lots at the parks' edges and round the small ones, which the kit's
     /// scenes held the cells of; without the parks' outlines, some do.
-    func testTaipeisCityKeepsOffItsParks() throws { try keepsOff("Taipei", Self.taipei) }
+    func testTaipeisCityKeepsOffItsParks() throws { assertKeepsOff("Taipei", try Self.sharedReal().taipeiReport()) }
 
-    func testKaohsiungsCityKeepsOffItsParks() throws { try keepsOff("Kaohsiung", GeoAnchor(latitudeDegrees: 22.6394, longitudeDegrees: 120.3025)!) }
+    func testKaohsiungsCityKeepsOffItsParks() throws { assertKeepsOff("Kaohsiung", try Self.sharedReal().kaohsiung.take()) }
 
-    private func keepsOff(_ name: String, _ anchor: GeoAnchor) throws {
-        let (builder, map, taken) = try Self.laid(anchor)
-        let parks = Self.parks(map)
-        XCTAssertFalse(builder.state.baseMap.parkCells.isEmpty)
-        var unaware = builder
-        unaware.state.baseMap.parkCells = [:]
-        // 2 m for what overhangs a house's outline: a canopy, a sign.
-        let before = Self.city(unaware, taken), after = Self.city(builder, taken)
-        let grown = Self.inside(before.walls, parks, depth: 2).count
-        let standing = Self.inside(after.walls, parks, depth: 2)
-        func houses(_ builder: Builder) -> [Builder.StreetHouse] { builder.state.roadside.frontage.houses.values.flatMap { $0 } }
-        print("DECISION-2428 \(name): \(grown) wall corners in a park without the parks' outlines, \(standing.count) with; "
-              + "\(houses(before.builder).count) houses, \(houses(after.builder).count) after")
-        XCTAssertGreaterThan(grown, 100, "nothing to keep off, \(name)")
-        XCTAssertEqual(standing.count, 0, "\(name): at \(standing.prefix(3))")
-        XCTAssertFalse(houses(after.builder).contains { builder.reachesPark($0) }, name)
-        XCTAssertGreaterThan(houses(after.builder).count, houses(before.builder).count * 9 / 10, "the streets keep theirs, \(name)")
+    private func assertKeepsOff(_ name: String, _ report: KeepsOffReport) {
+        XCTAssertTrue(report.hasParkCells)
+        print("DECISION-2428 \(name): \(report.grown) wall corners in a park without the parks' outlines, \(report.standing.count) with; "
+              + "\(report.beforeHouses) houses, \(report.afterHouses) after")
+        XCTAssertGreaterThan(report.grown, 100, "nothing to keep off, \(name)")
+        XCTAssertEqual(report.standing.count, 0, "\(name): at \(report.standing.prefix(3))")
+        XCTAssertFalse(report.anyReachesPark, name)
+        XCTAssertGreaterThan(report.afterHouses, report.beforeHouses * 9 / 10, "the streets keep theirs, \(name)")
     }
 
     // MARK: - A made-up park
