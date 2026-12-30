@@ -48,7 +48,7 @@ extension GameSession {
         var ended = false
         Task(priority: .background) { ended = true }
         let latest = Date(timeIntervalSinceNow: 10)
-        while !ended, Date() < latest { RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01)) }
+        while !ended, Date() < latest { _ = RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01)) }
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
     }
 }
