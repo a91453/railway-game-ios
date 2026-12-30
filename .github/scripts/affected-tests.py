@@ -50,6 +50,18 @@ declaration starts in column 0, the style of every Swift file here):
   of an interpolated one, `"RailwayGameApp/AssetPacks/\\(part).json"`), or
   the end of its path, from the file name on (`"Map3DShaders.metal"`,
   `"App/CabAnnouncerSpeaker.swift"`). Nothing reads it: nothing runs for it.
+- A list of landmarks to which the pull request only adds landmarks of its own
+  (ADDED_LISTS; decision 2434): the tests that read the whole list, those
+  that look up a landmark within NEAR_METRES of a new one, and those whose
+  landmark cannot be told; not the ones that only look up a landmark of their
+  own elsewhere, which a new line cannot change. A test file whose only
+  change is lines added to its tests or its lists of names: its classes and
+  what the changed members reach, not its other helpers' users. Both need
+  the diff against the base (AFFECTED_BASE, or HEAD^1 of a merge commit); when
+  there is none, or a line that was there is changed, removed or moved, the
+  file is followed whole as above.
+- A Japanese table, Translations/Japanese_*.swift: also the tests that read
+  the whole table through TranslationTable (decision 2434).
 - Package.swift, Package.resolved, the CI scripts, ci.yml, a deleted Swift
   file, a file whose declarations cannot be followed by name (a top-level
   operator, statements at the top level): the broad tier.
@@ -62,8 +74,10 @@ timetable checkup: whether the change broke the main body of the game.
 A narrowed selection is used only when it is at most NARROW_SHARE of what the
 broad tier runs; otherwise the broad tier's even shards are no slower.
 """
+import math
 import os
 import re
+import subprocess
 import sys
 
 SMOKE = [
@@ -94,6 +108,44 @@ TAIL_LITERAL = re.compile(r'"([^"\\\s]*\.[A-Za-z0-9]+)"')
 
 # A pack of the meshes of one Map3DMeshData enum (decision 2367).
 MESH_PACK = re.compile(r"^Sources/Map3DMeshData/Packs/([A-Za-z_]\w*)\.m3mp$")
+
+# A test that spells a folder of tools/ (decision 2434): "tools/landmarks/locks".
+TOOLS_LITERAL = re.compile(r'"(tools/[^"\\\s]*)"')
+
+
+class AddedList:
+    """A list a new landmark adds its line to (decision 2434)."""
+
+    def __init__(self, opening, whole, guards=()):
+        self.opening = opening          # the line the list starts at
+        self.whole = re.compile(whole)  # what a test reading more than one landmark of its own spells
+        self.guards = guards            # the classes that run whatever the reading finds
+
+
+ADDED_LISTS = {
+    "Sources/GamePresentation/Map3DLandmarkRegistryList.swift": AddedList(
+        "    static let landmarks: [Map3DLandmarkRegistration] = [",
+        # Anything but Map3DLandmarkRegistry.registration(id), or the same by
+        # hand: .landmarks.filter { $0.id == id }.
+        r"\bMap3DLandmarkRegistry\b(?!\.registration\(|\.landmarks\.filter \{ \$0\.id == [\w.]+ \})",
+        ("Map3DLandmarkRegistryTests", "Map3DStationLandmarksTests", "Map3DLandmarkGroundTests",
+         "AndroidScene3DRegionalPacksTests")),
+    "Sources/GamePresentation/Map3DSurveyedGround.swift": AddedList(
+        "    static let grounds: [Map3DSurveyedGround] = [", r"\bMap3DSurveyedGrounds\b", ("Map3DLandmarkGroundTests",)),
+    "Sources/GamePresentation/Map3DNeighbourCuts.swift": AddedList(
+        "    static let cuts: [Map3DNeighbourCut] = [", r"\bMap3DNeighbourCuts\.(?:cuts|applied)\b", ("Map3DLandmarkGroundTests",)),
+}
+LIST_ENTRY = re.compile(r"^        ([A-Z]\w*)\.[a-z]\w*,\s*(?://.*)?$")
+# A new landmark can change what a scene draws round another one near it: the
+# tests of the landmarks this close (edge to edge) stay. The tests that look a
+# landmark up build 500 m to 2.5 km round it, in chunks of 512 m.
+NEAR_METRES = 5000
+REGISTRATION = re.compile(r"(?<![\w`/])Map3DLandmarkRegistration\(")
+NUMBER = r"(-?[0-9][0-9_]*(?:\.[0-9_]+)?)"
+# The tests that read the whole Japanese table, by its files, its rows or its
+# lookups (swift-shards-selftest.sh finds the notes tier's the same way).
+JAPANESE_TABLE = re.compile(r"^Sources/GamePresentation/Translations/Japanese\w*\.swift$")
+TABLE_READERS = re.compile(r"GamePresentation/Translations|japaneseSource|(?:japanese|table)\.entries|\bTranslationTable\.japanese\b")
 
 MODIFIERS = r"(?:(?:public|internal|open|final|nonisolated|private|fileprivate|package|indirect)\s+)*"
 ATTRIBUTES = r"(?:@\w+(?:\([^)]*\))?\s+)*"
@@ -189,7 +241,8 @@ class SwiftFile:
         with open(path, encoding="utf-8", errors="replace") as handle:
             self.text = handle.read()
         lines = code_lines(self.text)
-        self.words = set(WORD.findall("\n".join(lines)))
+        self.code = "\n".join(lines)
+        self.words = set(WORD.findall(self.code))
         self.opaque = None      # why the declarations cannot be followed
         self.classes = {}       # class name -> superclass (first inherited name)
         self.members = set()    # members of the file's own types
@@ -287,6 +340,131 @@ class SwiftFile:
         self.names = set().union(*(b.exported for b in self.blocks)) if self.blocks else set()
 
 
+def git(*arguments):
+    """What a git command prints, or None when it fails."""
+    try:
+        result = subprocess.run(["git", "-c", "core.quotePath=false", *arguments],
+                                capture_output=True, timeout=60, check=True)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return result.stdout.decode("utf-8", errors="replace")
+
+
+class Change:
+    """What the change does to a file, read against its base (decision 2434).
+
+    `base` is None, and nothing is known, when there is no base to read: no
+    git, a checkout that is not a merge commit and no AFFECTED_BASE (HEAD^1 of
+    a plain commit is only the last of a branch's changes), or a changed file
+    the comparison with the base does not show."""
+
+    def __init__(self, paths):
+        self.base = os.environ.get("AFFECTED_BASE") or None
+        if self.base is None:
+            parents = (git("rev-list", "--parents", "-n", "1", "HEAD") or "").split()
+            if len(parents) >= 3:
+                self.base = parents[1]
+        if self.base is not None:
+            shown = git("diff", "--name-only", "--no-renames", "--no-ext-diff", "-z", "--end-of-options", self.base)
+            if shown is None or not set(paths) <= set(shown.split("\0")):
+                self.base = None
+
+    def before(self, path):
+        """The file's text at the base, or None."""
+        return git("show", "--end-of-options", f"{self.base}:{path}") if self.base else None
+
+    def added_lines(self, path):
+        """The numbers of the lines added to a file (from 1), when lines were
+        added and no line that was there is changed or removed; else None."""
+        if not self.base or self.before(path) is None:
+            return None
+        diff = git("diff", "-U0", "--no-color", "--no-renames", "--no-ext-diff", "--no-textconv",
+                   "--end-of-options", self.base, "--", path)
+        added = []
+        for old, first, count in re.findall(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", diff or "", re.M):
+            if old != "0":
+                return None
+            added.extend(range(int(first), int(first) + int(count or 1)))
+        return added or None
+
+
+def split_list(text, opening):
+    """The lines before a list's elements, the elements and the lines after,
+    or None when the list does not read as one element a line."""
+    lines = text.split("\n")
+    if lines.count(opening) != 1:
+        return None
+    start = lines.index(opening) + 1
+    end = next((i for i in range(start, len(lines)) if lines[i] == "    ]"), None)
+    return None if end is None else (lines[:start], lines[start:end], lines[end:])
+
+
+def listed_types_added(before, after, opening):
+    """The types whose members were added to a list as whole lines (comments
+    and blank lines may be too), when that is all that changed between two
+    texts of its file: the lines outside the list are the same, and the old
+    ones inside are all there in their order. None otherwise."""
+    old, new = split_list(before, opening), split_list(after, opening)
+    if old is None or new is None or old[0] != new[0] or old[2] != new[2]:
+        return None
+    waiting = iter(old[1])
+    expected = next(waiting, None)
+    types = set()
+    for line in new[1]:
+        if line == expected:
+            expected = next(waiting, None)
+            continue
+        entry = LIST_ENTRY.match(line)
+        if entry:
+            types.add(entry.group(1))
+        elif line.strip() and not line.strip().startswith("//"):
+            return None
+    return types if expected is None and types else None
+
+
+class Place:
+    """Where a registered landmark stands, and how far it reaches."""
+
+    def __init__(self, name, latitude, longitude, reach):
+        self.name = name
+        self.latitude, self.longitude, self.reach = latitude, longitude, reach
+
+    def near(self, other):
+        north = math.radians(self.latitude - other.latitude)
+        east = math.radians(self.longitude - other.longitude) * math.cos(math.radians((self.latitude + other.latitude) / 2))
+        return math.hypot(north, east) * 6_371_000 <= NEAR_METRES + self.reach + other.reach
+
+
+def registered_place(text, start, constants):
+    """(id, Place) of the registration whose arguments start at `start`; the
+    place is None when its numbers are not written out, there or in the
+    `latitude` and `longitude` its type declares once (`constants`, the
+    type's text), and the id too when it is not."""
+    arguments = re.sub(r"//[^\n]*", "", text[start:start + 100_000])
+    depth, end = 1, 0
+    for end, character in enumerate(arguments):
+        depth += (character == "(") - (character == ")")
+        if depth == 0:
+            break
+    arguments = arguments[:end]
+    name = re.match(r'\s*id: "([^"\\]+)"', arguments)
+    at = []
+    for axis in ("latitude", "longitude"):
+        value = re.search(rf"\b{axis}: (?:{NUMBER}|{axis})\s*,", arguments)
+        numbers = [value.group(1)] if value and value.group(1) else re.findall(
+            rf"^    (?:private )?static let (?:latitude = [^,\n]+, )?{axis}(?:: Double)? = {NUMBER}\s*(?:,|$|//)", constants, re.M)
+        if value and len(numbers) == 1:
+            at.append(float(numbers[0]))
+    size = re.search(r"\bsize: \(" + NUMBER + r",\s*" + NUMBER + r",\s*" + NUMBER + r"\)", arguments)
+    if not name:
+        return None, None
+    if len(at) != 2 or not size:
+        return name.group(1), None
+    # Half its diagonal: however it is turned, no part lies further out.
+    reach = math.hypot(float(size.group(1)), float(size.group(2))) / 2
+    return name.group(1), Place(name.group(1), *at, reach)
+
+
 class Repository:
     def __init__(self):
         self.files = {}
@@ -298,6 +476,7 @@ class Repository:
                         self.files[path] = SwiftFile(path)
         self.literals = None
         self._naming_index = None
+        self._places = None
         self.sources = [f for p, f in sorted(self.files.items()) if p.startswith("Sources/")]
         self.tests = [f for p, f in sorted(self.files.items()) if p.startswith("Tests/")]
         member_files = {}
@@ -398,6 +577,112 @@ class Repository:
         names = set().union(*(self.followed_names(f) for f in refs))
         return names, ", ".join(f.path for f in refs) or "no GamePresentation owner"
 
+    def places(self):
+        """The registered landmarks' places, by the type that registers them
+        and by id; a landmark whose place cannot be read is None there."""
+        if self._places is None:
+            by_type, by_id = {}, {}
+            for f in self.sources:
+                if f.module != "GamePresentation" or "Map3DLandmarkRegistration(" not in f.text:
+                    continue
+                owners = [(m.start(), m.group(2)) for m in
+                          re.finditer(r"^(?:public )?(?:final )?(enum|struct|class|extension) (\w+)", f.text, re.M)]
+                for found in REGISTRATION.finditer(f.text):
+                    begin, owner = next(((at, name) for at, name in reversed(owners) if at < found.start()), (0, None))
+                    end = next((at for at, _ in owners if at > found.start()), len(f.text))
+                    name, place = registered_place(f.text, found.end(), f.text[begin:end])
+                    by_type.setdefault(owner, []).append(place)
+                    if name:
+                        by_id[name] = place
+            self._places = by_type, by_id
+        return self._places
+
+    def spelled_places(self, f):
+        """The places of the registered landmarks a test file spells, by type
+        or by id (None for one whose place cannot be read)."""
+        by_type, by_id = self.places()
+        spelled = [place for name in f.words & by_type.keys() for place in by_type[name]]
+        return spelled + [by_id[name] for name in re.findall(r'"([^"\\\s]+)"', f.code) if name in by_id]
+
+    def added_to_list(self, path, paths, change):
+        """The places of the landmarks a pull request adds to one of
+        ADDED_LISTS, or None unless adding them is all it does to the file:
+        each is a type one of the changed files declares, at a place that
+        can be read."""
+        before = change.before(path)
+        if before is None:
+            return None
+        types = listed_types_added(before, self.files[path].text, ADDED_LISTS[path].opening)
+        if types is None:
+            return None
+        declared = set().union(*(b.declared for p in paths if p.startswith("Sources/GamePresentation/") and p in self.files
+                                 for b in self.files[p].blocks))
+        by_type, _ = self.places()
+        places = [place for name in types for place in by_type.get(name) or [None]]
+        return places if types <= declared and None not in places else None
+
+    def users_of_added(self, path, new):
+        """The test files that name what a list's file declares, those a
+        landmark added at `new` can reach and how many it cannot: a file is
+        left out only when it never reads the whole list and every landmark
+        it spells, one at least, stands further than NEAR_METRES away."""
+        names, whole = self.followed_names(self.files[path]), ADDED_LISTS[path].whole
+        _, by_id = self.places()
+        reached, left = [], 0
+        for f in self.tests:
+            if not f.words & names:
+                continue
+            spelled = self.spelled_places(f)
+            looked_up = re.findall(r'\bMap3DLandmarkRegistry\.registration\(\s*"([^"]*)"', f.code)
+            if (whole.search(f.code) or not spelled or None in spelled or any(name not in by_id for name in looked_up)
+                    or any(place.near(other) for place in spelled for other in new)):
+                reached.append(f)
+            else:
+                left += 1
+        return names, reached, left
+
+    def member_at(self, f, number):
+        """The blocks of the member of a test file's type that line `number`
+        is inside, or None: read back to the nearest line indented like a
+        member, which must open one."""
+        lines = f.text.split("\n")
+        at = number - 1
+        while at >= 0 and (not lines[at].strip() or lines[at].startswith("     ")
+                           or re.match(r"\s*(//|/\*|\*)", lines[at])):
+            at -= 1
+        opened = MEMBER.match(lines[at]) if at >= 0 else None
+        if at == number - 1 or not opened or not opened.group(2):
+            return None
+        return opened.group(2), [b for b in f.blocks if opened.group(2) in b.declared]
+
+    def changed_members(self, path, change):
+        """The names that reach the users of the members a test file's change
+        adds lines to, as (the names others use, the names used in the file),
+        or None when the file must be followed whole. In a test any added line
+        will do, for nothing calls a test; in anything else (a list of ids)
+        only lines of plain strings and comments."""
+        added = change.added_lines(path)
+        f = self.files[path]
+        if not added or f.opaque:
+            return None
+        # A class of another file that inherits one of these runs its tests.
+        if any(parent in f.classes for other in self.tests if other is not f for parent in other.classes.values()):
+            return None
+        lines = f.text.split("\n")
+        exported, inside = set(), set()
+        for number in added:
+            member = self.member_at(f, number)
+            if member is None or not member[1]:
+                return None
+            name, blocks = member
+            if not TEST_METHOD.match(name):
+                if name in self.common or not re.match(r'^\s*(?:"[^"\\]*",?\s*)*(?://.*)?$', lines[number - 1]):
+                    return None
+            for block in blocks:
+                exported |= block.exported
+                inside |= block.declared - block.exported
+        return exported, inside
+
     def _build_naming_index(self):
         """One-pass index of every path-component token matching ["/]TOKEN["/.]."""
         # Any token without ", /, or \n that matches ["/]TOKEN["/.] starts right
@@ -489,6 +774,9 @@ def plan(paths, repo, log):
     classes = set()
     test_files = set()
     readers_of = {}
+    change = Change(paths)
+    # Names followed only inside one test file (decision 2434).
+    within = []
     for path in paths:
         if FULL_PATHS.match(path):
             raise Unfollowed(f"{path}: the package or the CI scripts")
@@ -497,6 +785,22 @@ def plan(paths, repo, log):
             if hits:
                 test_files.update(f.path for f in hits)
                 log(f"  {path}: read by {', '.join(f.path for f in hits)}")
+            # Decision 2434: a test that reads a folder it is in (the lock
+            # files, "tools/landmarks/locks"), through the member that
+            # spells the folder.
+            for f in repo.tests:
+                if f in hits or '"tools/' not in f.code:
+                    continue
+                for number, line in enumerate(f.text.split("\n"), 1):
+                    if not any(path.startswith(lit.rstrip("/") + "/") for lit in TOOLS_LITERAL.findall(line)):
+                        continue
+                    for c in f.test_classes:
+                        readers_of.setdefault(c, path)
+                    opened = MEMBER.match(line)
+                    member = [b for b in f.blocks if opened and opened.group(2) in b.declared]
+                    for block in member or f.blocks:
+                        names |= block.exported
+                    log(f"  {path}: its folder is read by {f.path}")
             continue
         if APP_PATHS.match(path):
             # Decision 1269: the tests that read it as text, and what their
@@ -519,10 +823,34 @@ def plan(paths, repo, log):
                 raise Unfollowed(f"{path}: deleted or renamed")
             if path.startswith("Sources/") and f.module not in ("GameCore", "GamePresentation", "Map3DMeshData"):
                 raise Unfollowed(f"{path}: module {f.module}")
+            added = repo.added_to_list(path, paths, change) if path in ADDED_LISTS else None
             if path.startswith("Tests/"):
-                test_files.add(path)
-                log(f"  {path}: its own classes and what its names reach")
+                members = repo.changed_members(path, change)
+                if members is None:
+                    test_files.add(path)
+                    log(f"  {path}: its own classes and what its names reach")
+                else:
+                    for c in f.test_classes:
+                        readers_of.setdefault(c, path)
+                    names |= members[0]
+                    within += [(name, f) for name in members[1] - repo.common]
+                    log(f"  {path}: its own classes and what the members with added lines reach")
+            elif added is not None:
+                found, reached, left = repo.users_of_added(path, added)
+                within += [(name, user) for name in found for user in reached]
+                for user in repo.tests:
+                    if any(place and place.near(other) for place in repo.spelled_places(user) for other in added):
+                        for c in user.test_classes:
+                            readers_of.setdefault(c, f"{path} (a landmark near a new one)")
+                for guard in ADDED_LISTS[path].guards:
+                    if guard in repo.all_classes:
+                        readers_of.setdefault(guard, path)
+                log(f"  {path}: only adds {', '.join(sorted(place.name for place in added))}; "
+                    f"{len(reached)} test files read the whole list or a landmark near them, "
+                    f"{left} look up only landmarks elsewhere")
             else:
+                if path in ADDED_LISTS:
+                    log(f"  {path}: not only landmarks of this change added (or no base to tell by); followed whole")
                 found = repo.followed_names(f)
                 names |= found
                 if f.module == "Map3DMeshData":
@@ -536,6 +864,11 @@ def plan(paths, repo, log):
                     log(f"  {path}: {len(found)} names (via {via})")
                 else:
                     log(f"  {path}: {len(found)} names")
+                if JAPANESE_TABLE.match(path):
+                    for reader in repo.tests:
+                        if TABLE_READERS.search(reader.code):
+                            for c in reader.test_classes:
+                                readers_of.setdefault(c, path)
             continue
         pack = MESH_PACK.match(path)
         if pack:
@@ -570,7 +903,7 @@ def plan(paths, repo, log):
         classes |= f.test_classes
         names |= f.names
     reason = {}
-    queue = [(name, None, "changed") for name in sorted(names)]
+    queue = [(name, f, "changed") for name, f in within] + [(name, None, "changed") for name in sorted(names)]
     seen = set()
     hit = set()
     while queue:
