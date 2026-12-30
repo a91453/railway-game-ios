@@ -499,6 +499,16 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // the ground is over none of it, the Island Line laid or not
         // (`Map3DDecision2414LandmarksTests`).
         "hk-landmark-western-market",
+        // Decision 2473: this measure takes the ground at the middle for their
+        // floor. The National Museum of Taiwan Literature (`sink` 1.95 m)
+        // stands on a street sloping a metre; as the map draws it the ground
+        // is 0.1 m or more under its forecourt wherever the game begins. The
+        // Main Building of the University of Hong Kong is built up a
+        // hillside, its two southern courts cut out of it by its `terraces`,
+        // which this measure does not read; as the map draws it the ground is
+        // over the lowest steps of its northern stairs only
+        // (`Map3DDecision2473LandmarksTests`).
+        "tw-landmark-national-museum-taiwan-literature", "hk-landmark-hku-main-building",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
