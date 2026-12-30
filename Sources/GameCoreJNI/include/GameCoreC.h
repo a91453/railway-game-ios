@@ -385,6 +385,29 @@ int32_t rg_world_build_station_commerce(void *world, int64_t station_id, int64_t
 int32_t rg_world_upgrade_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
 int32_t rg_world_demolish_station_commerce(void *world, int64_t station_id);
 
+// Decision 2451: driving a train by hand (Sources/GameCoreC/ManualDriveBridge.swift).
+// `train_id` is the train's own number. The JSON is of whole numbers (schema 1):
+// lengths in micrometres, speeds in micrometres a second.
+// 1 when the train is on the track and runs to a timetable, 0 otherwise.
+int32_t rg_can_manual_drive(void *world, int64_t train_id);
+// The run to the train's next stop, taken over now, under decision 1736's buffer
+// convention above; -1 while it stands at a stop, is under 300 m from its next
+// one, or is no train of this world.
+int32_t rg_manual_drive_take_over(void *world, int64_t train_id, int32_t assists, int32_t protects, char *out, int32_t capacity);
+// Metres from the take-over to where the track kept clear for the run last taken
+// over ends; NaN when it is clear to the stop, or that run was not this train's to
+// stop `stop` of trip `cycle`.
+double rg_manual_drive_clear_end(void *world, int64_t train_id, int32_t stop, int64_t cycle);
+// Settles a run driven by hand, `run_json` as a save writes one, and writes what
+// came of it. It may change the world, so it is called once, never first for the
+// length: `capacity` is at least RG_DRIVEN_RUN_SETTLEMENT_CAPACITY, or it gives -1
+// and does nothing. Gives the answer's length.
+#define RG_DRIVEN_RUN_SETTLEMENT_CAPACITY 1024
+int32_t rg_settle_driven_run(void *world, const uint8_t *run_json, int64_t length, char *out, int32_t capacity);
+// The driving display's figures, under decision 1736's buffer convention; -1 for
+// no such train. `language` is told back.
+int32_t rg_driver_hud(void *world, int64_t train_id, const char *language, char *out, int32_t capacity);
+
 #ifdef __cplusplus
 }
 #endif

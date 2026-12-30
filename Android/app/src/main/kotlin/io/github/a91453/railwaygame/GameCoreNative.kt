@@ -341,4 +341,30 @@ object GameCoreNative {
 
     /** Demolishes its shops; nothing comes back. Returns status code. */
     @JvmStatic external fun demolishStationCommerce(world: Long, stationId: Long): Int
+
+    // Decision 2451: driving a train by hand, by the train's own number. [ManualDriveBridge] reads the JSON.
+
+    /** Whether the train is on the track and runs to a timetable (`rg_can_manual_drive`). */
+    @JvmStatic external fun canManualDrive(world: Long, trainId: Long): Boolean
+
+    /**
+     * The run to the train's next stop, taken over now ([ManualDriveTakeOver]); `null` while it stands at a
+     * stop, is under 300 m from its next one, or is no train of this world.
+     */
+    @JvmStatic external fun manualDriveTakeOverJson(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ByteArray?
+
+    /**
+     * Metres from the take-over to where the track kept clear for the run last taken over ends; NaN when it is
+     * clear to the stop, or that run was not this train's to stop [stop] of trip [cycle].
+     */
+    @JvmStatic external fun manualDriveClearEnd(world: Long, trainId: Long, stop: Int, cycle: Long): Double
+
+    /**
+     * Settles a run driven by hand, [DrivenRun.toJson]'s bytes, and tells what came of it
+     * ([ManualDriveSettleAnswer]). A refusal is final: never asked again.
+     */
+    @JvmStatic external fun settleDrivenRunJson(world: Long, runJson: ByteArray): ByteArray?
+
+    /** The figures of the driving display ([DriverHudFacts]); `null` for no such train. */
+    @JvmStatic external fun driverHudJson(world: Long, trainId: Long, language: String): ByteArray?
 }

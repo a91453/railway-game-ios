@@ -851,6 +851,58 @@ static jint demolish_station_commerce(JNIEnv *env, jclass type, jlong world, jlo
     return rg_world_demolish_station_commerce(world_of(world), station_id);
 }
 
+// Decision 2451: driving a train by hand.
+static jboolean can_manual_drive(JNIEnv *env, jclass type, jlong world, jlong train_id) {
+    (void)env; (void)type;
+    return rg_can_manual_drive(world_of(world), train_id) != 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+static jbyteArray manual_drive_take_over_json(JNIEnv *env, jclass type, jlong world, jlong train_id, jboolean assists, jboolean protects) {
+    (void)type;
+    int32_t needed = rg_manual_drive_take_over(world_of(world), train_id, assists ? 1 : 0, protects ? 1 : 0, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_manual_drive_take_over(world_of(world), train_id, assists ? 1 : 0, protects ? 1 : 0, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jdouble manual_drive_clear_end(JNIEnv *env, jclass type, jlong world, jlong train_id, jint stop, jlong cycle) {
+    (void)env; (void)type;
+    return rg_manual_drive_clear_end(world_of(world), train_id, stop, cycle);
+}
+
+// Called once: it changes the world, so its length is never asked first.
+static jbyteArray settle_driven_run_json(JNIEnv *env, jclass type, jlong world, jbyteArray run_json) {
+    (void)type;
+    if (run_json == NULL) return NULL;
+    jsize length = (*env)->GetArrayLength(env, run_json);
+    jbyte *bytes = (*env)->GetByteArrayElements(env, run_json, NULL);
+    if (bytes == NULL) return NULL;
+    char buf[RG_DRIVEN_RUN_SETTLEMENT_CAPACITY];
+    int32_t written = rg_settle_driven_run(world_of(world), (const uint8_t *)bytes, length, buf, sizeof buf);
+    (*env)->ReleaseByteArrayElements(env, run_json, bytes, JNI_ABORT);
+    return json_bytes(env, buf, written, sizeof buf);
+}
+
+static jbyteArray driver_hud_json(JNIEnv *env, jclass type, jlong world, jlong train_id, jstring language) {
+    (void)type;
+    if (language == NULL) return NULL;
+    const char *name = (*env)->GetStringUTFChars(env, language, NULL);
+    if (name == NULL) return NULL;
+    jbyteArray result = NULL;
+    int32_t needed = rg_driver_hud(world_of(world), train_id, name, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf != NULL) {
+        int32_t written = rg_driver_hud(world_of(world), train_id, name, buf, needed + 1);
+        result = json_bytes(env, buf, written, needed + 1);
+        free(buf);
+    }
+    (*env)->ReleaseStringUTFChars(env, language, name);
+    return result;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -908,6 +960,11 @@ static const JNINativeMethod methods[] = {
     {"buildStationCommerce", "(JJ)[J", (void *)build_station_commerce},
     {"upgradeStationCommerce", "(JJ)[J", (void *)upgrade_station_commerce},
     {"demolishStationCommerce", "(JJ)I", (void *)demolish_station_commerce},
+    {"canManualDrive", "(JJ)Z", (void *)can_manual_drive},
+    {"manualDriveTakeOverJson", "(JJZZ)[B", (void *)manual_drive_take_over_json},
+    {"manualDriveClearEnd", "(JJIJ)D", (void *)manual_drive_clear_end},
+    {"settleDrivenRunJson", "(J[B)[B", (void *)settle_driven_run_json},
+    {"driverHudJson", "(JJLjava/lang/String;)[B", (void *)driver_hud_json},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {
