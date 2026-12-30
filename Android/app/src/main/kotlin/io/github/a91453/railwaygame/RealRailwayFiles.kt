@@ -405,8 +405,10 @@ internal class RealRailwayData(
             json(STATIONS, own) {
                 features { sys, name, key, points ->
                     val (english, japanese) = names[sys]?.get(name) ?: (null to null)
-                    stations.getOrPut("$sys|$name") { Station(sys, name, english, japanese, points.first()) }
-                    stops.getOrPut(key) { LinkedHashMap() }.getOrPut(name) { points.first() }
+                    val stationKey = "$sys|$name"
+                    if (stationKey !in stations) stations[stationKey] = Station(sys, name, english, japanese, points.first())
+                    val lineStops = stops.getOrPut(key) { LinkedHashMap() }
+                    if (name !in lineStops) lineStops[name] = points.first()
                 }
             }
             if (lines.isEmpty() || stations.isEmpty() || lines.any { it.points.size < 2 }) throw RealRailwayFileException("The map has no lines or no stations")
@@ -524,7 +526,8 @@ internal class RealRailwayData(
             RealRailwayJson.read(file(STATIONS)) {
                 features { sys, name, _, points ->
                     val (english, japanese) = names[sys]?.get(name) ?: (null to null)
-                    stations.getOrPut("$sys|$name") { Station(sys, name, english, japanese, points.first()) }
+                    val stationKey = "$sys|$name"
+                    if (stationKey !in stations) stations[stationKey] = Station(sys, name, english, japanese, points.first())
                 }
             }
             return stations.values.toList()

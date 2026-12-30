@@ -628,7 +628,9 @@ class Map3DWeatherAtmosphereEngineTest {
     @Test fun aFrameLoopAllocatesNothing() {
         val threads = Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
         val measure = Class.forName("com.sun.management.ThreadMXBean").getMethod("getThreadAllocatedBytes", Long::class.javaPrimitiveType)
-        val thread = Thread.currentThread().id
+        val currentThread = Thread.currentThread()
+        val thread = (Thread::class.java.methods.firstOrNull { it.name == "threadId" && it.parameterCount == 0 }
+            ?: Thread::class.java.getMethod("getId")).invoke(currentThread) as Long
         val weathers = Weather.entries.toTypedArray()
         val seasons = Season.entries.toTypedArray()
         val tiers = Tier.entries.toTypedArray()

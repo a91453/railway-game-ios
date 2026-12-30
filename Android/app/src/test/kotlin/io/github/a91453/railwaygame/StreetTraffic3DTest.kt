@@ -309,7 +309,7 @@ class StreetTraffic3DTest {
                 now += speed / 60.0
                 clock.step(now.toLong(), speed, 1f / 60)
                 val signals = clock.signals
-                if (signals != null && last != null) assertTrue("never back", signals >= last!!)
+                if (signals != null && last != null) assertTrue("never back", signals >= last)
                 if (signals != null) assertEquals(now, signals, 1.6)
                 last = signals
             }

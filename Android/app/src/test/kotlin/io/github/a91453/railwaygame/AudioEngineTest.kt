@@ -239,7 +239,7 @@ class AudioEngineTest {
 
     // region The build's file
 
-    private val appDir: File get() = StringsAndWiringTestSources.mainDir().absoluteFile.parentFile.parentFile
+    private val appDir: File get() = requireNotNull(StringsAndWiringTestSources.mainDir().absoluteFile.parentFile?.parentFile)
 
     /** A number of music-loop.caf's entry in the music tools' own manifest. */
     private fun measured(key: String): Double {

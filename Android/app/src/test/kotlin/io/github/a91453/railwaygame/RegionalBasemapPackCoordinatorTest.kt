@@ -836,8 +836,9 @@ class RegionalBasemapPackCoordinatorTest {
         installOld()
         val (kansaiWaiting, kansaiHold) = serveHeld("cdn.example/slow1", basemapBytes)
         val (hongKongWaiting, hongKongHold) = serveHeld("cdn.example/slow2", basemapBytes)
+        val hongKongMain = checkNotNull(hongKong.main)
         val coordinator = coordinator()
-            .offering(record(main, remote("cdn.example/slow1", basemapBytes)), record(hongKong.main!!, remote("cdn.example/slow2", basemapBytes)))
+            .offering(record(main, remote("cdn.example/slow1", basemapBytes)), record(hongKongMain, remote("cdn.example/slow2", basemapBytes)))
         assertFalse(coordinator.cancel(kansai))
         assertTrue(coordinator.startInstall(kansai, listOf(main)))
         assertTrue(coordinator.startInstall(hongKong))
@@ -857,7 +858,7 @@ class RegionalBasemapPackCoordinatorTest {
 
         hongKongHold.countDown()
         assertTrue(coordinator.await(hongKong) is RegionalBasemapDownloadState.Installed)
-        assertArrayEquals(basemapBytes, basemapOf(hongKong.main!!).readBytes())
+        assertArrayEquals(basemapBytes, basemapOf(hongKongMain).readBytes())
         // And the one cancelled may be begun again.
         assertTrue(coordinator.installAndAwait(listOf(main)) is RegionalBasemapDownloadState.Installed)
         assertArrayEquals(basemapBytes, basemapOf(main).readBytes())
