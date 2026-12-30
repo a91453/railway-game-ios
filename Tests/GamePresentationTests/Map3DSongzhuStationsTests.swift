@@ -199,7 +199,9 @@ final class Map3DSongzhuStationsTests: XCTestCase {
             // is one track, laid 8 m west of the real ones, along the edge
             // of the roof.
             let low = traOnTheGround && landmark.id == Self.tra.id, aside = bought && landmark.id == Self.mrt.id && !tra && world.acquisition(of: "tmrt:TG") == nil
-            XCTAssertLessThan(place.share, low ? 0.12 : aside ? 0.05 : 0.001, "\(what): cut away for the trains")
+            // Decision 2424: not bought, one long face of TRA's deck (0.20%).
+            let face = !tra && landmark.id == Self.tra.id
+            XCTAssertLessThan(place.share, low ? 0.12 : aside ? 0.05 : face ? 0.0025 : 0.001, "\(what): cut away for the trains")
             XCTAssertEqual(place.rails == nil, low, what)
             for full in [true, false] {
                 XCTAssertEqual(place.room.intrusion(of: place.mesh(landmark.model(full: full))), 0, accuracy: 0.05, "\(what): in the trains' room")
