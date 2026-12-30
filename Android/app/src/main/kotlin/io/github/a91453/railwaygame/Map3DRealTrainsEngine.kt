@@ -2386,6 +2386,7 @@ internal object Map3DRealTrainsEngine {
             playerEdges: List<List<Point>> = emptyList(),
             playerPlatforms: List<List<Point>> = emptyList(),
             boxes: List<SharedBox>? = null,
+            stationLandmarks: List<Map3DStationLevelsEngine.Station> = emptyList(),
         ): RealTrains {
             val player = PlayerTrack.of(playerEdges)
             val platforms = PlayerTrack.of(playerPlatforms)
@@ -2408,7 +2409,7 @@ internal object Map3DRealTrainsEngine {
                 boughtTrack.getOrPut(site(system)) { PlayerTrack.of(emptyList()) }.add(pts)
             }
             val systems = traffic.lines.mapTo(LinkedHashSet()) { site(it.system) }
-            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes)
+            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes, stationLandmarks = stationLandmarks)
             val allLegs = traffic.lines.map { line ->
                 if (dispatch != null && operations != null) legs(line, dispatch, operations) else emptyMap()
             }

@@ -85,16 +85,8 @@ class Map3DStationLevelsEngineTest {
     /** The laid track itself, on ground that climbs 1.2%: level through the station, untouched without one. */
     @Test
     fun theLaidTrackIsLevelThroughAStation() {
-        val frame = RealTrainMotionEngine.WorldFrame(GeoAnchor.create(240_000_000, 1_200_000_000)!!, 0.0, 0.0)
-        val metre = Map3DRealTrainsEngine.METRE
-        val reach = 1_500 * metre
-        val builder = Map3DRealTrainsEngine.Builder(
-            0.0, 0.0, RealTrainMotionEngine.WorldRegion(-reach, -reach, reach, reach),
-            object : Map3DRealTrainsEngine.RealTrackHooks {
-                override fun ground(x: Double, y: Double): Float = (0.012 * x / metre).toFloat()
-                override fun drawnGround(x: Float, z: Float): Float = 0.012f * x
-            },
-        )
+        val frame = slopeFrame()
+        val builder = slopeBuilder()
         val track = Map3DRealTrainsEngine.RailTrackEntry(
             "tra_sched", Map3DRealTrainsEngine.RailTrackKind.BRIDGE,
             listOf(RealTrainMotionEngine.Coordinate(24.0, 119.985), RealTrainMotionEngine.Coordinate(24.0, 120.015)), listOf(8.0, 8.0),
@@ -109,6 +101,64 @@ class Map3DStationLevelsEngineTest {
         assertEquals(2.5f, spread(emptyList()), 0.15f)
         assertEquals(0f, spread(listOf(station)), 0.001f)
         assertEquals("rails under half its own are not its", 2.5f, spread(listOf(station.copy(railHeight = 30f))), 0.15f)
+    }
+
+    /**
+     * The trains nobody has bought run on that track (`Map3DRealTrains.init`): every place a train is put at along
+     * the platforms is as level, and at the height over the ground the track has by the station's middle.
+     */
+    @Test
+    fun theTrainsRunLevelThroughAStation() {
+        val shape = List(16) { RealTrainMotionEngine.Coordinate(24.0, 119.985 + it * 0.002) }
+        val laidShape = RealTrainMotionEngine.RealLineShape.of(shape)!!
+        val run = RealTrainMotionEngine.RealTrainRun.of(
+            listOf(RealTrainMotionEngine.RealTrainRun.Stop(0.0, 3600, 3600), RealTrainMotionEngine.RealTrainRun.Stop(laidShape.lengthKm, 4200, 4200)),
+        )!!
+        val line = RealTrainMotionEngine.OperationLine(
+            id = "BL", name = "BL", peakHeadwaySec = 300, offpeakHeadwaySec = 300,
+            stations = listOf(RealTrainMotionEngine.OperationStation("A", 24.0, 119.985), RealTrainMotionEngine.OperationStation("B", 24.0, 120.015)),
+            segmentRunSec = listOf(600), shape = shape,
+        )
+        val traffic = RealTrainMotionEngine.RealTrainTraffic(
+            listOf(
+                RealTrainMotionEngine.RealTrainTraffic.Line(
+                    system = "trtc", line = line, color = RealTrainMotionEngine.RGB(0, 0x70, 0xBD), shape = laidShape,
+                    stationKm = listOf(0.0, laidShape.lengthKm), ringKm = null,
+                    schedule = RealTrainMotionEngine.RealTrainTraffic.Schedule.Daily(
+                        RealTrainMotionEngine.RealTrainTraffic.Runs.numbered(listOf(run), listOf("201")),
+                    ),
+                ),
+            ),
+        )
+        val track = Map3DRealTrainsEngine.RailTrackEntry("mrt", Map3DRealTrainsEngine.RailTrackKind.BRIDGE, shape, List(shape.size) { 8.0 })
+        val station = Map3DStationLevelsEngine.Station("station", 24.0, 120.0, 215f, 24f, railHeight = 8.85f)
+        fun heights(stations: List<Map3DStationLevelsEngine.Station>): List<Float> {
+            val trains = slopeBuilder().buildRealTrains(traffic, listOf(track), frame = slopeFrame(), stationLandmarks = stations)
+            val places = trains.tracks.single().flatMap { it.lanes.zip(it.shown) }.flatMap { (lane, shown) -> lane.zip(shown) }
+                .filter { (at, isShown) -> isShown && Math.abs(at.x) <= 107.5f }.map { (at, _) -> at.y }
+            assertTrue(places.size > 20)
+            return places
+        }
+        val sloping = heights(emptyList())
+        assertEquals(2.5f, sloping.max() - sloping.min(), 0.25f)
+        val level = heights(listOf(station))
+        assertEquals(0f, level.max() - level.min(), 0.001f)
+        assertEquals(8f + Map3DRealTrainsEngine.RAIL_LIFT, level.first(), 0.05f)
+    }
+
+    private fun slopeFrame() = RealTrainMotionEngine.WorldFrame(GeoAnchor.create(240_000_000, 1_200_000_000)!!, 0.0, 0.0)
+
+    /** Ground that climbs 1.2% eastwards, round the station's middle. */
+    private fun slopeBuilder(): Map3DRealTrainsEngine.Builder {
+        val metre = Map3DRealTrainsEngine.METRE
+        val reach = 1_500 * metre
+        return Map3DRealTrainsEngine.Builder(
+            0.0, 0.0, RealTrainMotionEngine.WorldRegion(-reach, -reach, reach, reach),
+            object : Map3DRealTrainsEngine.RealTrackHooks {
+                override fun ground(x: Double, y: Double): Float = (0.012 * x / metre).toFloat()
+                override fun drawnGround(x: Float, z: Float): Float = 0.012f * x
+            },
+        )
     }
 
     private fun digest(seed: Long): String {
