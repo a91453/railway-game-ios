@@ -69,7 +69,8 @@ enum Map3DKokuraStation {
         // line 10.70 m over the foot (beam tops 12.00 m, less the running
         // surface's 1.3 m; decision 1259 §4).
         station: Map3DStationLandmark(railHeight: 12.3, suppressesPlatforms: .elevated,
-                                      guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70)),
+                                      guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70),
+                                      ownsPlatforms: true, clearsGroundPlatforms: true),
         // 401.63 m east–west by 197.60 m north–south, 58.46 m tall.
         size: (401.63, 197.60, 58.46))
 }

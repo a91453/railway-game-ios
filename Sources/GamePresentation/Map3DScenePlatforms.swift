@@ -124,7 +124,8 @@ extension Map3DScene.Builder {
             // Decision 1200: a station landmark that models its own platforms
             // omits the game's generic slabs and props while keeping
             // `platformLines` (street exclusion) and `stationRoom` clearance.
-            // Decision 2438: its waiting crowd is laid after them all.
+            // Decision 2438: its waiting crowd is laid after them all;
+            // decision 2442: and the strip from the trains to its edge.
             if suppressed[platform.platform.station]?.suppresses(platform.structure) == true { continue }
             // An island's `width` is its half on this track's side: the
             // whole of it is held to the narrowest, as its partner was
@@ -200,7 +201,7 @@ extension Map3DScene.Builder {
                                               edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
         // Decision 2438: the people waiting on the station landmarks' own,
-        // the four-track stations' too.
+        // the four-track stations' too; decision 2442: and their strips.
         addStationDeckLife(snapshot, frame: frame, suppressed: suppressed)
         // Decision 1434 (height plan, phase B7): the roads beside those
         // laid on the ground, registered (nothing drawn changes).
@@ -443,10 +444,11 @@ extension Map3DScene.Builder {
     /// platform was open at both ends, which a wall some metres high
     /// would show.
     static func addPlatformEnds(along line: [Map3DPoint], shifts: [Float], halves: [Float], depth: Float,
-                                drops: (left: [Float], right: [Float])?, into mesh: inout Map3DMesh) {
+                                drops: (left: [Float], right: [Float])?, color: UInt32 = Map3DPalette.platform, paint: Map3DPaint? = Self.concrete,
+                                into mesh: inout Map3DMesh) {
         guard line.count > 1 else { return }
         let across = Map3DMesh.acrossDirections(line)
-        let color = Map3DColor.shaded(Map3DPalette.platform, 0.78)
+        let color = Map3DColor.shaded(color, 0.78)
         for (index, start) in [(0, true), (line.count - 1, false)] {
             let top = line[index] + Map3DPoint(0, platformHeight, 0)
             let left = top + across[index] * (shifts[index] - halves[index]), right = top + across[index] * (shifts[index] + halves[index])
@@ -454,9 +456,9 @@ extension Map3DScene.Builder {
             // Counter-clockwise seen from outside, looking along the
             // line at its start and back along it at its end.
             if start {
-                mesh.addQuad(leftFoot, rightFoot, right, left, color: color, paint: concrete)
+                mesh.addQuad(leftFoot, rightFoot, right, left, color: color, paint: paint)
             } else {
-                mesh.addQuad(rightFoot, leftFoot, left, right, color: color, paint: concrete)
+                mesh.addQuad(rightFoot, leftFoot, left, right, color: color, paint: paint)
             }
         }
     }
