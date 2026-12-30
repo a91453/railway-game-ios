@@ -133,23 +133,43 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         XCTAssertEqual(try laid { box(&$0, $1, Map3DPoint(0, 0, 8.5), 300, 5, 1.5) }.count, 2, "a platform of its model's, a little nearer")
     }
 
-    /// Two metres to three over the deck in three parts, its foot in the
-    /// deck; each face looks out, and an edge only one face has is in the
-    /// deck, a post or another part.
+    /// Hsinchu's and Taichung's are concrete, the other stations' light
+    /// panels, by the place and not by the model that stands there.
+    func testEachStationsKind() {
+        let concrete = Self.stations.filter { $0.platformBarrier == .concrete }.map(\.name)
+        XCTAssertEqual(concrete, ["新竹", "台中"])
+        XCTAssertEqual(Self.stations.filter { $0.platformBarrier == .panels }.map(\.name), ["苗栗", "彰化", "雲林", "嘉義", "台南"])
+    }
+
+    /// The concrete one is in three parts; the light one has a low kerb and
+    /// no beam.
+    func testTheirMeasures() {
+        XCTAssertTrue((0.9...1.1).contains(Barrier.wallTop))
+        XCTAssertTrue((1.1...1.4).contains(Barrier.beamFoot - Barrier.wallTop))
+        XCTAssertTrue((0.6...0.9).contains(Barrier.top - Barrier.beamFoot))
+        XCTAssertTrue((0.4...0.5).contains(Barrier.kerbTop))
+        for style in Barrier.Style.allCases { XCTAssertTrue((2.8...3.2).contains(style.top), "\(style)") }
+        func thickness(_ section: Barrier.Section) -> Float { section.map(\.out).max()! - section.map(\.out).min()! }
+        for part in Barrier.Style.panels.parts.dropFirst() { XCTAssertLessThan(thickness(part.section), thickness(Barrier.beam)) }
+    }
+
+    /// Its foot in the deck; each face looks out, and an edge only one face
+    /// has is in the deck, a post or another part.
     func testItsShape() throws {
+        for style in Barrier.Style.allCases { try checkShape(style) }
+    }
+
+    private func checkShape(_ style: Barrier.Style) throws {
         let points = (0...10).map { Map3DPoint(Float($0) * Barrier.bay, 0, 0) }
-        let run = Barrier.Run(station: "", line: points, out: points.map { _ in Map3DPoint(0, 0, 1) })
+        let run = Barrier.Run(station: "", style: style, line: points, out: points.map { _ in Map3DPoint(0, 0, 1) })
         var mesh = Map3DMesh()
         mesh.addHighSpeedPlatformBarrier(run, bays: 0...10)
         let up = mesh.vertices.map(\.y), across = mesh.vertices.map(\.z)
         XCTAssertEqual(up.min(), -Barrier.sink)
-        XCTAssertEqual(try XCTUnwrap(up.max()), Barrier.top + Barrier.endCap, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(up.max()), style.top + Barrier.endCap, accuracy: 0.001)
         XCTAssertLessThanOrEqual(try XCTUnwrap(across.map(abs).max()), Barrier.halfWidth + 0.001)
-        XCTAssertTrue((0.9...1.1).contains(Barrier.wallTop))
-        XCTAssertTrue((1.1...1.4).contains(Barrier.beamFoot - Barrier.wallTop))
-        XCTAssertTrue((0.6...0.9).contains(Barrier.top - Barrier.beamFoot))
-        XCTAssertEqual(Set(mesh.vertices.map(\.layer)), [Map3DVertex.plain], "colours alone")
-        XCTAssertLessThan(mesh.triangleCount, 170)
+        XCTAssertEqual(Set(mesh.vertices.map(\.layer)), [Map3DVertex.plain], "\(style): colours alone")
+        XCTAssertLessThan(mesh.triangleCount, 170, "\(style)")
         struct Edge: Hashable { let from: SIMD3<Int32>, to: SIMD3<Int32> }
         func rounded(_ p: Map3DPoint) -> SIMD3<Int32> { SIMD3(Int32((p.x * 1000).rounded()), Int32((p.y * 1000).rounded()), Int32((p.z * 1000).rounded())) }
         var edges: [Edge: Int] = [:]
@@ -163,11 +183,17 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
         for edge in open {
             let ends = [edge.from, edge.to]
             let inDeck = ends.allSatisfy { $0.y < 0 }, inEndPost = ends.allSatisfy { $0.x == 0 || $0.x == 40_000 }
-            let inWallOrBeam = ends.allSatisfy { ($0.y > 0 && $0.y < 1_000) || ($0.y > 2_250 && $0.y < 2_800) }
-            XCTAssertTrue(inDeck || inEndPost || inWallOrBeam, "open to be seen: \(edge)")
+            // Within one of the parts, as high and as far across.
+            let inPart = ends.allSatisfy { end in
+                style.parts.contains { part in
+                    let up = part.section.map { $0.up * 1_000 }, out = part.section.map { $0.out * 1_000 }
+                    return Float(end.y) > up.min()! && Float(end.y) < up.max()! && Float(end.z) > out.min()! && Float(end.z) < out.max()!
+                }
+            }
+            XCTAssertTrue(inDeck || inEndPost || inPart, "\(style): open to be seen: \(edge)")
         }
         // Each part's faces look away from its own middle.
-        for section in [Barrier.wall, Barrier.beam] + Barrier.louvres {
+        for section in style.parts.map(\.section) {
             let area = section.indices.reduce(Float(0)) { sum, i in
                 let a = section[i], b = section[(i + 1) % section.count]
                 return sum + a.out * b.up - b.out * a.up
@@ -197,6 +223,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
 
         let segments = laid.pieces.flatMap { piece in zip(piece.line, piece.line.dropFirst()).map { ($0, $1) } }
         for run in runs {
+            XCTAssertEqual(run.style, station.platformBarrier, name)
             let length = Float(run.line.count - 1) * Barrier.bay
             var least = Float.infinity, sides: Set<Int> = []
             for (point, out) in zip(run.line, run.out) {
@@ -212,7 +239,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
                     return s * e <= 0 && from > 0 && to > 0 && min(from, to) < 7
                 }) { sides.insert(index) }
             }
-            print("DECISION-2444 \(name): \(length) m of wall, \(least) m from the nearest track, \(drawn.triangleCount) triangles in all")
+            print("DECISION-2444 \(name), \(run.style): \(length) m of wall, \(least) m from the nearest track, \(drawn.triangleCount) triangles in all")
             XCTAssertGreaterThanOrEqual(least, 1.9 - 0.01, name)
             XCTAssertGreaterThanOrEqual(length, 100, name)
             XCTAssertLessThanOrEqual(length, 296, name)

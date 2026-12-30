@@ -2,9 +2,10 @@ import GameCore
 
 // Decision 2444: the walls between the through tracks and the platform tracks
 // of the Taiwan High Speed Rail's stations on viaducts, which keep the wind
-// and the noise of a train passing at 300 km/h off the platforms: a low
-// concrete wall, louvres one can see a train through, posts, and a concrete
-// beam on top.
+// and the noise of a train passing at 300 km/h off the platforms. Hsinchu's
+// and Taichung's are thick concrete: a low wall, louvres one can see a train
+// through, posts, and a concrete beam on top. The others' are light: panels
+// between steel posts on a low kerb.
 //
 // ``Map3DViaductBarrier`` lays the line's outer barriers and leaves them out
 // round a station; these stand inside it. They are laid along the track as it
@@ -18,6 +19,7 @@ import GameCore
 // Whether it has walls, and where, is told by the tracks and by what a
 // station's model has between them already, never by its name, so a station
 // that gets a model of its own, or one with walls, needs nothing changed here.
+// Its name tells only which of the two kinds stands there.
 
 /// Decision 2444: the walls' measures, metres.
 enum Map3DHighSpeedPlatformBarrier {
@@ -99,6 +101,50 @@ enum Map3DHighSpeedPlatformBarrier {
     static let concrete = Map3DPalette.concrete
     static let slat = Map3DPalette.steel
 
+    /// The two kinds that stand at the real stations.
+    enum Style: CaseIterable, Sendable {
+        /// The wall, the louvres and the beam above.
+        case concrete
+        /// A kerb, sound panels between steel posts, a rail on top.
+        case panels
+
+        /// Over the deck, without its end posts' caps.
+        var top: Float { self == .concrete ? Map3DHighSpeedPlatformBarrier.top : Map3DHighSpeedPlatformBarrier.railTop }
+
+        /// What runs along it, from the deck up.
+        var parts: [(section: Section, colour: UInt32)] {
+            switch self {
+            case .concrete: [(wall, Map3DHighSpeedPlatformBarrier.concrete), (beam, Map3DHighSpeedPlatformBarrier.concrete)] + louvres.map { ($0, slat) }
+            case .panels: [(kerb, Map3DHighSpeedPlatformBarrier.concrete), (panel, slat), (pane, Map3DPalette.paneSky), (rail, Map3DPalette.tankSteel)]
+            }
+        }
+
+        /// Its posts: from in the part under them to in the part over them.
+        var posts: (foot: Float, head: Float, along: Float, across: Float, colour: UInt32) {
+            switch self {
+            case .concrete: (wallTop - 0.02, beamFoot + 0.02, post.along, post.across, Map3DHighSpeedPlatformBarrier.concrete)
+            case .panels: (kerbTop - 0.02, railTop - 0.04, 0.14, 0.14, Map3DPalette.tankSteel)
+            }
+        }
+
+        var endPosts: (along: Float, across: Float, colour: UInt32) {
+            switch self {
+            case .concrete: (endPost.along, endPost.across, Map3DHighSpeedPlatformBarrier.concrete)
+            case .panels: (0.2, 2 * halfWidth, Map3DPalette.tankSteel)
+            }
+        }
+    }
+
+    /// The light ones' kerb, the metal panel on it, the clear one over that
+    /// and the rail that holds them, metres over the deck.
+    static let kerbTop: Float = 0.45
+    static let panelTop: Float = 1.45
+    static let railTop: Float = 2.8
+    static let kerb: Section = [(-0.11, -sink), (0.11, -sink), (0.11, kerbTop), (-0.11, kerbTop)]
+    static let panel: Section = [(-0.04, kerbTop - 0.02), (0.04, kerbTop - 0.02), (0.04, panelTop), (-0.04, panelTop)]
+    static let pane: Section = [(-0.02, panelTop - 0.02), (0.02, panelTop - 0.02), (0.02, railTop - 0.04), (-0.02, railTop - 0.04)]
+    static let rail: Section = [(-0.08, railTop - 0.08), (0.08, railTop - 0.08), (0.08, railTop), (-0.08, railTop)]
+
     /// A face already built: each corner along the tracks, across them and up.
     typealias Face = [[Float]]
 
@@ -134,6 +180,7 @@ enum Map3DHighSpeedPlatformBarrier {
     struct Run: Sendable {
         /// The station's name in ``HighSpeedStationHeights``.
         let station: String
+        let style: Style
         /// On the deck's top under its middle; and the way across, away from
         /// the through track.
         let line: [Map3DPoint]
@@ -232,6 +279,12 @@ enum Map3DHighSpeedPlatformBarrier {
     }
 }
 
+extension HighSpeedStationHeights.Station {
+    /// Decision 2444: the kind of wall beside its through tracks, by the
+    /// place, whichever model stands there.
+    var platformBarrier: Map3DHighSpeedPlatformBarrier.Style { ["新竹", "台中"].contains(name) ? .concrete : .panels }
+}
+
 extension Map3DScene.Builder {
     /// Decision 2444: the walls beside the through tracks of the High Speed
     /// Rail's stations on viaducts, along the track `laid`.
@@ -275,7 +328,7 @@ extension Map3DScene.Builder {
                         let at = tracks.origin + tracks.forward * wall.along + tracks.across * wall.across
                         return Map3DPoint(at.x, wall.deck, at.z)
                     }
-                    runs.append(.init(station: station.name, line: line, out: Map3DMesh.acrossDirections(line).map { $0 * Float(side) }))
+                    runs.append(.init(station: station.name, style: station.platformBarrier, line: line, out: Map3DMesh.acrossDirections(line).map { $0 * Float(side) }))
                 }
                 return runs
             }
@@ -373,19 +426,16 @@ extension Map3DMesh {
             if strays { points.append(index) }
         }
         points.append(bays.upperBound)
-        addSweep(Barrier.wall, along: run, at: points, color: Barrier.concrete)
-        addSweep(Barrier.beam, along: run, at: points, color: Barrier.concrete)
-        for louvre in Barrier.louvres { addSweep(louvre, along: run, at: points, color: Barrier.slat) }
+        for part in run.style.parts { addSweep(part.section, along: run, at: points, color: part.colour) }
+        let posts = run.style.posts, ends = run.style.endPosts
         func forward(_ index: Int) -> Map3DPoint { Map3DPoint(run.out[index].z, 0, -run.out[index].x) }
         for index in bays {
             if index == 0 || index == run.line.count - 1 {
-                addBox(base: run.line[index] + Map3DPoint(0, -Barrier.sink, 0), forward: forward(index), length: Barrier.endPost.along, width: Barrier.endPost.across,
-                       height: Barrier.sink + Barrier.top + Barrier.endCap, top: Barrier.concrete, side: Barrier.concrete)
+                addBox(base: run.line[index] + Map3DPoint(0, -Barrier.sink, 0), forward: forward(index), length: ends.along, width: ends.across,
+                       height: Barrier.sink + run.style.top + Barrier.endCap, top: ends.colour, side: ends.colour)
             } else if index < bays.upperBound {
-                // Its foot in the wall and its head in the beam.
-                let foot = Barrier.wallTop - 0.02
-                addBox(base: run.line[index] + Map3DPoint(0, foot, 0), forward: forward(index), length: Barrier.post.along, width: Barrier.post.across,
-                       height: Barrier.beamFoot + 0.02 - foot, top: Barrier.concrete, side: Barrier.concrete, capped: false)
+                addBox(base: run.line[index] + Map3DPoint(0, posts.foot, 0), forward: forward(index), length: posts.along, width: posts.across,
+                       height: posts.head - posts.foot, top: posts.colour, side: posts.colour, capped: false)
             }
         }
     }
