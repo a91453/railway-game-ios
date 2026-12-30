@@ -83,8 +83,8 @@ class GameCoreFinalThreeEngineTest {
             ),
             Lock(
                 path = "Railway/WorldAdvance.swift",
-                raw = "79384dd03ead9207747cc84104ac9d42852c0cb7a4df0716180c805031e6a3c5",
-                bare = "ad993070997aeb829398b925d0215be4a0ef3d67b4397702265e2a001beded8c",
+                raw = "f2c93c62847e45b90cf05d447cf1898000743f0599480199d48819a4ac6a08dc",
+                bare = "81d8d69b935ee148f59bfcc7ea324dfa07e1ca6b003d86f5cddc34f9c3db8640",
             ),
         )
         for (lock in locks) {
