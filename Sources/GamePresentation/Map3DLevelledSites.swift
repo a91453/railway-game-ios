@@ -99,7 +99,7 @@ extension Map3DScene.Builder {
     /// Called with the airfields', before anything is laid on the ground.
     mutating func fixLevelledSites(frame: RealWorldFrame, under snapshot: RailwaySnapshot) {
         let world = world, file = fileGround
-        let held = shared.samples(of: snapshot).cells
+        let samples = shared.samples(of: snapshot), held = samples.cells
         var levels: [Map3DFixedLevels.Level] = []
         for site in Map3DLevelledSites.sites {
             guard let box = worldBox(of: site, frame: frame) else { continue }
@@ -112,7 +112,7 @@ extension Map3DScene.Builder {
                                                               maxX: max(low.x, high.x), maxZ: max(low.z, high.z)))
         }
         fix(levels)
-        fixSurveyedGrounds(frame: frame, held: held)
+        fixSurveyedGrounds(frame: frame, held: held, open: samples.openCells)
     }
 
     /// Decision 1110 (continued): the sites' rectangles in the scene

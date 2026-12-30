@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-western-market: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-western-market" : {
+      "hash" : "7178f229ca6a36c6",
+      "triangles" : 4486
+    },
+    "hk-landmark-western-market-far" : {
+      "hash" : "586180bbdf3e77f5",
+      "triangles" : 1972
+    }
+  }
+}
