@@ -884,13 +884,14 @@ internal object ManualDriveEngine {
                 return if (notch.step < 0 || isAssisting) TrainDrive.BRAKING else TrainDrive.COASTING
             }
 
-        /** Runs on for [seconds] (at most 5) in whole steps of [STEP_SECONDS]; what is left of one is kept (decision 2383). */
-        fun advance(seconds: Double) {
+        /** Runs on for [seconds] (at most 5) in whole steps of [STEP_SECONDS]; what is left of one is kept (decision 2383). [eachStep] is told after every one. */
+        fun advance(seconds: Double, eachStep: (Drive) -> Unit = {}) {
             if (isOver || !(seconds > 0.0)) return
             untold += swiftMin(seconds, 5.0)
             while (!isOver && untold >= STEP_SECONDS - STEP_SLACK) {
                 untold -= STEP_SECONDS
                 step(STEP_SECONDS)
+                eachStep(this)
             }
             if (isOver) untold = 0.0
         }

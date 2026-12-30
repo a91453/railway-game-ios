@@ -86,16 +86,21 @@ extension TimetableCheckupBudgets {
         // - `TCL+AEL` realistic: tightened 0 / 1 / 0 / +4 → 0 / 1 / 0 / +2
         //   (TCL 1 late, worst 5.1 min, peak gap +2.0 min at 東涌 08:25; AEL
         //   0 late, peak gap +0.7 min).
-        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 5),
+        // Decision 2439: 3 → 7 late, 0 → 2 of them out of a depot, +5 → +6:
+        // late trains keep the curve limits when they set off again on their
+        // way (decision 2205), where the leg set off under them.
+        "hk TCL+AEL+DRL realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 2, peakGapMinutes: 6),
         // Decision 1058 (BUNDLE-SHARED-TRACK): the Disneyland Resort Line
         // is sold by itself, so the two it meets without it, and with it
         // bought first (2026-11-29, `main` `92f626b`). Under a new game's
         // rules both are the three's numbers. Under the realistic rules
         // decision 1064 lowered both to 5 late, 1 late out of a depot and +4.
         "hk TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 2439: 0 → 1 late out of a depot (decision 2205).
+        "hk TCL+AEL realistic": .init(notSent: 0, late: 1, lateOutOfDepot: 1, peakGapMinutes: 2),
         "hk DRL+TCL+AEL simple": .init(notSent: 1, late: 67, lateOutOfDepot: 8, peakGapMinutes: 19),
-        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 3, lateOutOfDepot: 0, peakGapMinutes: 5),
+        // Decision 2439: as the three above.
+        "hk DRL+TCL+AEL realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 2, peakGapMinutes: 6),
         // Decisions 1286 and 1289 (AEL-CORRIDOR-ON): the three realistic
         // rows above with the Tung Chung Line and the Airport Express are
         // now played with the Airport Express on the Tung Chung Line's

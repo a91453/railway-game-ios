@@ -73,7 +73,7 @@ enum Map3DFlatironBuildings {
     /// Decodes `variant` (near or `far`); `nil` if the mesh fails to decode.
     static func model(_ variant: Variant, far: Bool = false) -> Map3DModelPack.Model? {
         let name = variant.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFlatironBuildingsMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -246,8 +246,4 @@ enum Map3DFlatironBuildings {
             mesh.appendTriangle(tri)
         }
     }
-}
-
-extension Map3DFlatironBuildings {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFlatironBuildingsMesh.encoded }
 }

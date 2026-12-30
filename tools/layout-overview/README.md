@@ -17,9 +17,6 @@ python3 -I tools/layout-overview/render.py OUT.jpg 3 /tmp/layouts/school-0@200 /
 地標周邊樹林（決策 1165）：`LANDMARK_GROVES_DIR=/tmp/groves swift test --skip-build --filter LayoutOverviewDumpTests/testWriteGrovesOnTheirGround`
 寫出每座 `drapes` 的樹林和它的建築，連同四周 20 m 的地面，`<樹林 id>-before.bin`（只有建築）與 `<樹林 id>-after.bin`（加上照遊戲方式鋪的樹林）。
 
-公園組景（決策 1171）：`PARK_GROUND_DIR=/tmp/parks PARK_GROUND_AT=<緯度>,<經度> swift test --skip-build --filter LayoutOverviewDumpTests/testWriteParksOnTheirGround`
-寫出台灣地圖那個位置四周 600 m 每個 512 m 區塊的公園組景，連同四周 5 m 的地面，`park-<n>.bin`（離中心近的在前），並印出每個腳下地面的高低。
-
 碼頭與遊艇港（決策 1172）：`SHORE_GROUND_DIR=/tmp/shore SHORE_GROUND_AT=<緯度>,<經度> swift test --skip-build --filter LayoutOverviewDumpTests/testWriteShoresOnTheirGround`
 在台灣地圖那個位置 600 m 內最近的岸邊擺玩家的碼頭與遊艇港（正好跨在岸線上、與退岸 6 m），連同四周 12 m 的地面，`<wharf|marina>-<0|6>.bin`，並印出腳下地面的高低。
 

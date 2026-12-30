@@ -90,6 +90,10 @@ object GameCoreNative {
     const val STATUS_INVALID_TARGET = 3
     const val STATUS_FAILED = 4
     const val STATUS_LOCKED = 5
+    /** Decision 2441: the station's shops are at their top level, or stand already where new ones were asked for. */
+    const val STATUS_COMMERCE_MAXED_OUT = 6
+    /** Decision 2441: the station has no shops to upgrade or demolish. */
+    const val STATUS_NO_COMMERCE = 7
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -320,4 +324,47 @@ object GameCoreNative {
      * timetable or a paused one.
      */
     @JvmStatic external fun lineSetPeriodHeadways(world: Long, lineIndex: Int, peak: Int, offPeak: Int, low: Int): Int
+
+    // Decision 2441: a station's shops, by the station's own number ([StationDetail.stationId]), not its index.
+
+    /** How many longs [stationCommerceOffer] gives: `RG_STATION_COMMERCE_OFFER_STRIDE`. */
+    const val STATION_COMMERCE_OFFER_STRIDE = 4
+
+    /** `[level, nextLevel, nextPriceCents, affordable]` ([StationCommerceOffer.from]); `null` for no such station, a depot or a signal. */
+    @JvmStatic external fun stationCommerceOffer(world: Long, stationId: Long): LongArray?
+
+    /** Builds a convenience store there. Returns `[statusCode, priceCents]`. */
+    @JvmStatic external fun buildStationCommerce(world: Long, stationId: Long): LongArray?
+
+    /** Builds its shops up a level. Returns `[statusCode, priceCents]`. */
+    @JvmStatic external fun upgradeStationCommerce(world: Long, stationId: Long): LongArray?
+
+    /** Demolishes its shops; nothing comes back. Returns status code. */
+    @JvmStatic external fun demolishStationCommerce(world: Long, stationId: Long): Int
+
+    // Decision 2451: driving a train by hand, by the train's own number. [ManualDriveBridge] reads the JSON.
+
+    /** Whether the train is on the track and runs to a timetable (`rg_can_manual_drive`). */
+    @JvmStatic external fun canManualDrive(world: Long, trainId: Long): Boolean
+
+    /**
+     * The run to the train's next stop, taken over now ([ManualDriveTakeOver]); `null` while it stands at a
+     * stop, is under 300 m from its next one, or is no train of this world.
+     */
+    @JvmStatic external fun manualDriveTakeOverJson(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ByteArray?
+
+    /**
+     * Metres from the take-over to where the track kept clear for the run last taken over ends; NaN when it is
+     * clear to the stop, or that run was not this train's to stop [stop] of trip [cycle].
+     */
+    @JvmStatic external fun manualDriveClearEnd(world: Long, trainId: Long, stop: Int, cycle: Long): Double
+
+    /**
+     * Settles a run driven by hand, [DrivenRun.toJson]'s bytes, and tells what came of it
+     * ([ManualDriveSettleAnswer]). A refusal is final: never asked again.
+     */
+    @JvmStatic external fun settleDrivenRunJson(world: Long, runJson: ByteArray): ByteArray?
+
+    /** The figures of the driving display ([DriverHudFacts]); `null` for no such train. */
+    @JvmStatic external fun driverHudJson(world: Long, trainId: Long, language: String): ByteArray?
 }

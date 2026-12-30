@@ -62,7 +62,7 @@ enum Map3DHankyuOsakaUmedaStation {
         source: .packed(Map3DHankyuOsakaUmedaStationMesh.self),
         // All ten of its platforms are its own, on its 9.00 m deck: every
         // generic platform slab of the game's Osaka-umeda is left out.
-        station: Map3DStationLandmark(railHeight: 9.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // 144.33 m east–west by 275.26 m north–south, 76.95 m tall.
         size: (144.33, 275.26, 76.95))
 }

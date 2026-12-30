@@ -149,24 +149,39 @@ struct Map3DRoadSlope: Sendable {
     /// `levels` (each `along` metres along a road) without the peaks and pits narrower than
     /// ``spikeWidth``: a steady slope, however steep, keeps its heights.
     static func withoutSpikes(_ levels: [Float], along: [Double]) -> [Float] {
-        /// The highest that each height's surroundings hold up for ``spikeWidth`` metres.
+        // The first and the last sample within ``spikeWidth`` of each.
+        var from = [Int](), to = [Int](), first = 0, last = 0
+        for index in along.indices {
+            while along[index] - along[first] > spikeWidth { first += 1 }
+            while last + 1 < along.count, along[last + 1] - along[index] <= spikeWidth { last += 1 }
+            from.append(first)
+            to.append(last)
+        }
+        let own = Array(along.indices)
+        /// The highest that each height's surroundings hold up for ``spikeWidth`` metres: the
+        /// lowest of each stretch that starts or ends somewhere there, the highest such stretch.
         func opened(_ levels: [Float]) -> [Float] {
-            var out = [Float](repeating: -.infinity, count: levels.count)
-            for start in levels.indices {
-                // From `start` on, and back from it: each stretch's lowest, for all in it.
-                for step in [1, -1] {
-                    var end = start, lowest = levels[start]
-                    while levels.indices.contains(end + step), abs(along[end + step] - along[start]) <= spikeWidth {
-                        end += step
-                        lowest = min(lowest, levels[end])
-                    }
-                    for index in min(start, end)...max(start, end) { out[index] = max(out[index], lowest) }
-                }
-            }
-            return out
+            let ahead = least(levels, from: own, to: to), behind = least(levels, from: from, to: own)
+            return zip(least(ahead.map { -$0 }, from: from, to: own), least(behind.map { -$0 }, from: own, to: to)).map { max(-$0, -$1) }
         }
         let flat = zip(levels, opened(levels)).map { min($0, $1 + spikeKept) }
         return zip(flat, opened(flat.map { -$0 })).map { max($0, -$1 - spikeKept) }
+    }
+
+    /// The least of `values` over each window `from[i]...to[i]`; neither end ever goes back, so
+    /// each value is looked at once, however wide the windows.
+    private static func least(_ values: [Float], from: [Int], to: [Int]) -> [Float] {
+        // What may still be the least of a window to come, rising.
+        var waiting = [Int](), head = 0, next = 0
+        return values.indices.map { index in
+            while next <= to[index] {
+                while waiting.count > head, values[waiting[waiting.count - 1]] > values[next] { waiting.removeLast() }
+                waiting.append(next)
+                next += 1
+            }
+            while waiting[head] < from[index] { head += 1 }
+            return values[waiting[head]]
+        }
     }
 
     /// One class's nodes in a square, each with the nodes it is joined to.

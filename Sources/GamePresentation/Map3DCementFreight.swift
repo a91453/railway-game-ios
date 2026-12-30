@@ -15,7 +15,7 @@ import Map3DMeshData
 /// The wagon is the silver arched covered hopper of the P35CH kind, 11.6 m
 /// over its couplers, the last one with the red tail lamp; no logos,
 /// lettering or numbers. Written here by `tools/train-models/glb_to_swift.py`
-/// (``encoded``, +x the front, +y left, +z up, the rail at 0).
+/// (``Map3DCementWagonMesh``, +x the front, +y left, +z up, the rail at 0).
 enum Map3DCementWagon {
     /// The colours of the mesh's palette indices, in `--materials` order:
     /// body, trimSteel, frame, bogie, metal, handwheel, taillamp.
@@ -28,7 +28,7 @@ enum Map3DCementWagon {
     /// not decode, the stone hopper in its place.
     static func model(tail: Bool, far: Bool) -> Map3DModelPack.Model {
         let name = (tail ? "freight-cement-car-tail" : "freight-cement-car") + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DCementWagonMesh.bytes(name),
               let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
         else { return Map3DFreightWagons.model(tail ? .stoneTail : .stone, far: far) }
         return Map3DTrainSet.litLenses(mesh, front: false)
@@ -84,8 +84,4 @@ extension Map3DTrainSet {
 
 extension Map3DCementSilo {
     static var encoded: [String: String] { Map3DMeshData.Map3DCementSiloMesh.encoded }
-}
-
-extension Map3DCementWagon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCementWagonMesh.encoded }
 }

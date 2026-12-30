@@ -9,7 +9,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/jp-train-hanshin-1000-2026-12/revision-3`,
 /// its `tools/build.py`; reviewed twice after the owner sent the second
 /// round back, decision 1282) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DHanshin1000Mesh``, millimetres).
 ///
 /// The real cars' size: the cab cars 18.98 m and the others 18.88 m over
 /// their couplers, 2.80 m wide, on the 1,435 mm gauge, single-arm
@@ -76,7 +76,7 @@ public enum Map3DHanshin1000 {
     /// if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHanshin1000Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, lamps: lampIndices)
     }
 
@@ -117,8 +117,4 @@ extension Map3DTrainSet {
                         pantograph: model(.middlePantograph), centre: model(.cabPantograph).turned, fourth: model(.cab))
         }
     }
-}
-
-extension Map3DHanshin1000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHanshin1000Mesh.encoded }
 }

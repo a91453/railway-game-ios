@@ -81,8 +81,7 @@ public enum Map3DMarketParkWorksWaveA2 {
     /// for a single-LOD unit or if decoding fails.
     public static func model(_ unit: Unit, far: Bool = false, facingPlusX: Bool = false, named id: String? = nil) -> Map3DModelPack.Model? {
         guard let key = unit.meshKey(far: far),
-              let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let data = Map3DMarketParkWorksWaveA2Mesh.bytes(key),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? key, palette: meshPalette)
         else { return nil }
         return facingPlusX ? Map3DStreetFurnitureWaveA1.rotatedFrontToPlusX(decoded) : decoded

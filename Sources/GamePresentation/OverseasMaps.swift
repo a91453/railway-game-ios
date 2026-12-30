@@ -1254,7 +1254,7 @@ extension RealBranchLine {
         ("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", nil, .metro, false),
         ("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", nil, .metro, false),
         ("nankai", "NK", "Nankai Main Line", "南海本線", nil, .metro, false),
-        ("nankai", "NKA", "Nankai Airport Line", "南海空港線", nil, .metro, true),
+        ("nankai", "NKA", "Nankai Airport Line", "南海空港線", "nankai:NK", .metro, true),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along

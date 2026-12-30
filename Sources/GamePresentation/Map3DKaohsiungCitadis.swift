@@ -7,7 +7,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/klrt-caf-citadis-2026-12/revision-3`, whose
 /// far version is cut down so each half train's far is under half its near
 /// one; see ``Map3DKaohsiungCAF``), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). It takes the place of
+/// `tools/train-models/glb_to_swift.py` (``Map3DKaohsiungCitadisMesh``). It takes the place of
 /// decision 496's drawn modules (#1506's, some 15,300 to 15,700 triangles a
 /// half train).
 ///
@@ -28,12 +28,8 @@ public enum Map3DKaohsiungCitadis {
     /// nine materials in the same order.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = far ? "klrt-alstom-citadis305-far" : "klrt-alstom-citadis305"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKaohsiungCitadisMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: Map3DKaohsiungCAF.meshPalette,
                                             glass: Map3DKaohsiungCAF.glassIndex)
     }
-}
-
-extension Map3DKaohsiungCitadis {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungCitadisMesh.encoded }
 }

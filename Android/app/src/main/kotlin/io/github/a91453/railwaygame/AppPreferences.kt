@@ -222,6 +222,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit { putBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, enabled) }
     }
 
+    /** Decision 2440: the best result of each manual driving trip, as iOS keeps them (`manualDriveChallenge.best.v1`). */
+    internal val manualDriveChallenge: ManualDriveChallengeStore = object : ManualDriveChallengeStore {
+        override fun read(): String? = prefs.getString(ManualDriveChallengeRecords.KEY, null)
+
+        override fun write(text: String) = prefs.edit { putString(ManualDriveChallengeRecords.KEY, text) }
+    }
+
     /** Decision 2223: the opening festival's badges, and the year it was last told of; every game's, and never in a save. */
     internal val openingEvent: OpeningEventStore = object : OpeningEventStore {
         override fun readRecords(): String? = prefs.getString(KEY_OPENING_EVENT, null)

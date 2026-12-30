@@ -258,6 +258,58 @@ final class NightSkipTests: XCTestCase {
         XCTAssertEqual(skip.stop.seconds / day, 0, "the same morning")
     }
 
+    // MARK: - The stack it takes
+
+    /// Decision 2427: the look ahead runs on a task's thread, whose stack
+    /// is 544 KB on Apple's systems. Unoptimised, as this package's tests
+    /// are on a Mac, the look ahead over this night took 581 KB, 204 KB of
+    /// it `GameWorld.advance(ticks:)` alone, and ended in signal 10; now
+    /// 296 KB (16 KB of it the probe's own margin). The limit leaves 160 KB
+    /// for a deeper night and the callers. Here on a thread with room to
+    /// spare, so that too deep a call fails this test and not the whole run.
+    func testTheLookAheadFitsATasksStack() throws {
+        var controlled = try world()
+        try controlled.setTrafficControl(true)
+        let night = controlled
+        let expected = try XCTUnwrap(NightSkip.firstMove(after: night))
+        let measured = Measured()
+        let thread = Thread {
+            measured.stack = Self.deepest { measured.firstMove = NightSkip.firstMove(after: night) }
+            measured.done.signal()
+        }
+        thread.stackSize = 4 << 20
+        thread.start()
+        measured.done.wait()
+        XCTAssertEqual(measured.firstMove, expected)
+        print("[NightSkipTests] look ahead stack: \(measured.stack / 1_024) KB")
+        XCTAssertGreaterThan(measured.stack, 16 << 10, "the probe sees the call")
+        XCTAssertLessThan(measured.stack, 384 << 10)
+    }
+
+    private final class Measured: @unchecked Sendable {
+        let done = DispatchSemaphore(value: 0)
+        var stack = 0
+        var firstMove: GameTime?
+    }
+
+    /// How deep `call` goes into this thread's stack, which has more than
+    /// 2 MB left: the stack below is filled with a pattern first (but the
+    /// 16 KB right below, for the filling itself), and the lowest word the
+    /// call changed is its deepest point.
+    @inline(never)
+    private nonisolated static func deepest(_ call: () -> Void) -> Int {
+        let pattern: UInt64 = 0x5EED_F00D_CAFE_D00D, filled = 2 << 20
+        var anchor = 0
+        let top = withUnsafeMutablePointer(to: &anchor) { UInt(bitPattern: $0) } & ~UInt(7)
+        let words = (filled - (16 << 10)) / 8
+        let start = UnsafeMutablePointer<UInt64>(bitPattern: top - UInt(filled))!
+        start.initialize(repeating: pattern, count: words)
+        call()
+        var index = 0
+        while index < words, start[index] == pattern { index += 1 }
+        return filled - index * 8
+    }
+
     // MARK: - Bit for bit
 
     /// The skip and a minute a tick reach the same moment with the same

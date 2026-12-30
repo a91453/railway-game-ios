@@ -77,7 +77,7 @@ extension Map3DScene.Builder {
 
     /// Decision 1173: whether a kit layout may stand on the lot `lot`
     /// metres across at `base`: the drawn ground under its paving falls no
-    /// more than ``parkFall`` (decision 1171's, for a park's scene). On a
+    /// more than ``parkFall`` (decision 1171's). On a
     /// steeper lot decision 235's building stands, as before decision 1134.
     mutating func cityKitLotHolds(base: Map3DPoint, lot: Float) -> Bool {
         let ground = parkGround(Self.cityKitFootprint(base: base, lot: lot))
@@ -92,7 +92,7 @@ extension Map3DScene.Builder {
     /// middle, which the ground rose over on the lot's higher side: a
     /// door's step and the paving went under it. Where the ground falls
     /// under the lot, a wall round the paving down to under the lowest
-    /// (decision 1162's standing, as decision 1171's parks). A layout with
+    /// (decision 1162's standing). A layout with
     /// no paving of its own (the factory's yard, laid by the factory at
     /// `base`) stands at `base` as before.
     mutating func addCityKitLayout(_ layout: CityKitLayout, base middle: Map3DPoint, lot: Float, forward: Map3DPoint) {

@@ -444,6 +444,7 @@ At 60× and faster, the high-speed guardrail automatically steps the clock down 
 At Kumamoto Station, the Kyushu Shinkansen's passing tracks are straightened so buying lines there succeeds regardless of order.	熊本駅の九州新幹線待避線を直線化し、どの路線から買収しても問題なく購入できるようになりました。
 At Shin-Osaka, the Shinkansen's six tracks now lie between the station's island platforms, and the station no longer stretches upward once the Shinkansen is bought; several Kansai hubs also put their platforms where the real ones are.	新大阪駅で新幹線の6線が島式ホームの間に収まり、新幹線を買収しても駅舎が上に引き伸ばされなくなりました。関西のいくつかの主要駅でもホームが実際の位置に合います。
 At Stand	駐機中
+At Tanzi, Taichung, Miaoli High Speed Rail and other elevated stations in Taiwan, tracks you have not bought are now level and no longer cut through platforms and roofs.	台湾の潭子、台中、高鉄苗栗などの高架駅で、まだ買っていない路線の線路も駅の中では水平になり、ホームや屋根を突き抜けなくなりました。
 At airports, a plane waiting at a taxiway crossing now holds clear of the other plane's wingtips.	空港の誘導路の交差点で待つ飛行機が、ほかの機体の翼端にかからない位置で止まるようになりました。
 At busy hours it crowds to {0} of its room, at the ordinary fare.	混雑時は定員の{0}まで乗車できます。運賃は通常どおりです。
 At dawn, a metro or city line's depot now sends trains to the same end of the line one after another instead of waiting for each to arrive, so fewer early Hanwa Line trains are missing.	早朝の都市路線で、車両基地が同じ終着駅行き列車を前車の到着を待たずに連続出庫できるようになり、阪和線などの早朝運休が減りました。
@@ -452,6 +453,7 @@ At its busiest a train was {0}% full yesterday. Fewer or shorter trains would ca
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
 At least {0} min from landing to pushback (based on {1})	着陸からプッシュバックまで最短{0}分（{1}を参考）
+At many stations with their own 3D models, such as Osaka, Kokura and HSR Changhua, platforms now reach the trains, and people wait on more of them.	大阪、小倉、高鉄彰化など、専用の3Dモデルがある多くの駅で、ホームが列車のすぐそばまで届くようになり、乗客が待つホームも増えました。
 At midnight on New Year's Eve the 3D map's fireworks fall silent for ten seconds, then burst into a one-minute finale. You can now see them from 12 km away.	大みそかの深夜0時、3D地図の花火は10秒間静まったあと、1分間のフィナーレを打ち上げます。12 km先からも見えるようになりました。
 At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At night on the 3D map, platform lights now fall on the platform itself, not on the street under an elevated station.	3D地図の夜、ホームの照明が高架駅の下の道路ではなく、ホームそのものを照らすようになりました。

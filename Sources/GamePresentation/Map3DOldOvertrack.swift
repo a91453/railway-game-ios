@@ -49,8 +49,8 @@ enum Map3DOldOvertrack {
 
     static let models: [String: Map3DModelPack.Model] = {
         var models: [String: Map3DModelPack.Model] = [:]
-        for (name, text) in encoded {
-            guard let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { continue }
+        for name in Map3DMeshPack.named("Map3DOldOvertrackMesh")?.names ?? [] {
+            guard let data = Map3DOldOvertrackMesh.bytes(name) else { continue }
             models[name] = Map3DRedCommuter.decodedMesh([UInt8](data), named: "old-port-station-ground-" + name,
                                                         palette: meshPalette)
         }
@@ -345,8 +345,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
-}
-
-extension Map3DOldOvertrack {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldOvertrackMesh.encoded }
 }

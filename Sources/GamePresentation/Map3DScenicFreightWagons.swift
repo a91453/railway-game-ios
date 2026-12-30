@@ -10,7 +10,7 @@ import Map3DMeshData
 /// - dark-grey low-sided gondola carrying timber (`freight-gondola`, 13.20 m).
 ///
 /// One palette colour a triangle, written by `tools/train-models/glb_to_swift.py`
-/// (``encoded``, +x the front, +y left, +z up, the rail at 0, 1,067 mm gauge).
+/// (``Map3DScenicFreightWagonMesh``, +x the front, +y left, +z up, the rail at 0, 1,067 mm gauge).
 /// None has glass or lamps, so they run as middle wagons behind the R200
 /// locomotive while the tail wagon carries the red tail marker lamp. No logos,
 /// lettering, car numbers or hazard placards.
@@ -44,7 +44,7 @@ enum Map3DScenicFreightWagons {
     /// falls back to the bare flat wagon if its mesh does not decode.
     static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model {
         let name = file(kind) + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DScenicFreightWagonMesh.bytes(name),
               let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
         else { return Map3DFreightWagons.model(.empty, far: far) }
         return mesh
@@ -68,8 +68,4 @@ extension Map3DTrainSet {
                  fourth: Map3DScenicFreightWagons.model(.gondola, far: far))
         }
     }
-}
-
-extension Map3DScenicFreightWagons {
-    static var encoded: [String: String] { Map3DMeshData.Map3DScenicFreightWagonMesh.encoded }
 }

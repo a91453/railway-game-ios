@@ -2241,12 +2241,25 @@ struct Map3DPreviewScreen: View {
             session.tapMap3D(at: hit, reach: Map3DTap.reach(at: hit.point, camera: camera))
             return
         }
+        if followVehicle(camera, at: point, in: scene) { return }
+        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
+        if showAircraft(camera, at: point, hit: hit, in: scene) { return }
+        showPlace(camera, hit: hit, in: scene)
+    }
+
+    /// Follows the train, bus, cabin or boat under the finger. Returns
+    /// whether there was one.
+    ///
+    /// Decision 2427: this and the two below are the steps of
+    /// ``tapped(_:at:)``, each with a stack frame of its own (decision 590).
+    @inline(never)
+    private func followVehicle(_ camera: Map3DCamera, at point: CGPoint, in scene: Map3DScene) -> Bool {
         // Playable 3D (Step 1): a player train under the finger is followed
         // directly in 3D, matching buses, cable cars and ferries.
         if session.tool == .select, session.tutorial == nil,
            let train = feed.train(atX: Float(point.x), y: Float(point.y), camera: camera, showsUnderground: showsUnderground) {
             followTappedTrain(train)
-            return
+            return true
         }
         // Decision 400 (FOLLOWBUS): a bus under the finger is followed.
         if session.tool == .select, session.tutorial == nil,
@@ -2254,7 +2267,7 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followBus(bus)
-            return
+            return true
         }
         // Decision 583 (CABLEFOLLOW): and a cable car cabin.
         if session.tool == .select, session.tutorial == nil,
@@ -2262,7 +2275,7 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followCabin(cabin)
-            return
+            return true
         }
         // Decision 585 PR-4 (FERRYFOLLOW): and a ferry boat.
         if session.tool == .select, session.tutorial == nil,
@@ -2270,9 +2283,15 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followFerryBoat(boat)
-            return
+            return true
         }
-        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
+        return false
+    }
+
+    /// Shows the card of the aircraft under the finger. Returns whether
+    /// there was one.
+    @inline(never)
+    private func showAircraft(_ camera: Map3DCamera, at point: CGPoint, hit: Map3DPick.Hit?, in scene: Map3DScene) -> Bool {
         // Decision 702 (FOLLOW-AIR) & AIRPORT-TV-SPOTTER: tapping an aircraft
         // records its original livery sighting and pops up the compact flight
         // card with a one-tap Follow button. Review L19, P3-16: with a station
@@ -2290,8 +2309,14 @@ struct Map3DPreviewScreen: View {
                 isNewSighting: result.isNew,
                 spottedCount: result.collection.count
             )
-            return
+            return true
         }
+        return false
+    }
+
+    /// Opens the station or the building at `hit`, or closes what was open.
+    @inline(never)
+    private func showPlace(_ camera: Map3DCamera, hit: Map3DPick.Hit?, in scene: Map3DScene) {
         tappedAircraftCard = nil
         guard let hit else {
             buildingCard = nil

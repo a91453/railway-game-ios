@@ -506,32 +506,8 @@ extension GameWorld {
             if departService(index, at: now, unroutable: &unroutable, held: &held, memo: &memo) {
                 changed = true
             }
-            // Decision 228: to a free platform, when a train stands on its
-            // own (decision 283: or comes out along its track towards it).
-            // Its run is kept: a longer way ends with a short run from a
-            // stand.
-            // Decision 379: the train as a local, not `trains[index]` as an
-            // argument, which copied the whole world for each call.
-            let train = trains[index]
-            if let path = freePlatformOnTheWay(of: train, standing: standing, moving: moving, memo: &memo.directions.paths) {
-                follow(path, &trains[index])
+            if turnOnTheWay(index, standing: standing, moving: moving, turningAside: &turningAside, memo: &memo) {
                 changed = true
-            }
-            // Decision 542: into a siding of a station ahead, for an
-            // overtake planned after it set off; or, past a train standing
-            // aside for it there, onto the straight track. Its run is kept,
-            // as above. The train as it is now, on the way it may just
-            // have been given.
-            let plan = trafficPlan(memo: &memo.directions)
-            let current = trains[index]
-            switch standingAsideOnTheWay(current, plan: plan, memo: &memo.directions) ?? keepingStraightOnTheWay(current, plan: plan, memo: &memo.directions) {
-            case .granted(let turned)?:
-                trains[index] = turned
-                changed = true
-            case .held?:
-                turningAside = true
-            case nil:
-                break
             }
             if resumeRun(index, at: now) {
                 changed = true
@@ -539,6 +515,45 @@ extension GameWorld {
             if goOn(index, held: &held, memo: &memo) {
                 changed = true
             }
+        }
+        return changed
+    }
+
+    /// Gives train `index`, on its way, another way to its call where one
+    /// is better now. Returns whether it did; `turningAside` is set when
+    /// the track it needs is held. On its own rather than in
+    /// ``runServices(at:unroutable:held:turningAside:memo:)``, whose stack
+    /// frame lies under every departure (decision 2427).
+    @inline(never)
+    private mutating func turnOnTheWay(_ index: Int, standing: Set<TrackEdgeID>, moving: Set<TrackEdgeID>, turningAside: inout Bool,
+                                       memo: inout DispatchMemo) -> Bool {
+        var changed = false
+        // Decision 228: to a free platform, when a train stands on its
+        // own (decision 283: or comes out along its track towards it).
+        // Its run is kept: a longer way ends with a short run from a
+        // stand.
+        // Decision 379: the train as a local, not `trains[index]` as an
+        // argument, which copied the whole world for each call.
+        let train = trains[index]
+        if let path = freePlatformOnTheWay(of: train, standing: standing, moving: moving, memo: &memo.directions.paths) {
+            follow(path, &trains[index])
+            changed = true
+        }
+        // Decision 542: into a siding of a station ahead, for an
+        // overtake planned after it set off; or, past a train standing
+        // aside for it there, onto the straight track. Its run is kept,
+        // as above. The train as it is now, on the way it may just
+        // have been given.
+        let plan = trafficPlan(memo: &memo.directions)
+        let current = trains[index]
+        switch standingAsideOnTheWay(current, plan: plan, memo: &memo.directions) ?? keepingStraightOnTheWay(current, plan: plan, memo: &memo.directions) {
+        case .granted(let turned)?:
+            trains[index] = turned
+            changed = true
+        case .held?:
+            turningAside = true
+        case nil:
+            break
         }
         return changed
     }
@@ -556,13 +571,23 @@ extension GameWorld {
     /// whose scheduled way on (see ``scheduledPath(for:from:to:plan:memo:)``)
     /// it can take whole now takes it, on the scheduled run. Otherwise it
     /// goes on exactly as above.
+    @inline(never)
     private mutating func goOn(_ index: Int, held: inout [HeldRoute], memo: inout DispatchMemo) -> Bool {
-        let plan = trafficPlan(memo: &memo.directions)
         // Decision 379: the train as a local, not `trains[index]` as an
         // argument, which copied the whole world for each call.
         let train = trains[index]
+        guard let granted = grantedGoingOn(train, held: &held, memo: &memo) else { return false }
+        setOff(index, as: granted)
+        return true
+    }
+
+    /// `train` as ``goOn(_:held:memo:)`` sets it off again; `nil` when it
+    /// stays. Not `mutating`: see ``departure(of:stop:cycle:unroutable:held:memo:)``
+    /// (decision 2427).
+    private func grantedGoingOn(_ train: Train, held: inout [HeldRoute], memo: inout DispatchMemo) -> Train? {
+        let plan = trafficPlan(memo: &memo.directions)
         guard currentTrafficWait(train, plan: plan, memo: &memo.directions) == nil,
-              let going = goingOn(train) else { return false }
+              let going = goingOn(train) else { return nil }
         // The whole routes tried before the default one and held: a step
         // ends when one frees, as for the default one (decision 55).
         var whole: [Train] = []
@@ -571,28 +596,21 @@ extension GameWorld {
             follow(chosen.path, &scheduled)
             let plannedRun = run(of: scheduled, length: chosen.path.distance, scheduled: chosen.seconds)
             scheduled.times?.run = plannedRun
-            if case .granted(let granted) = reserving(scheduled, following: blockSections, memo: &memo.directions) {
-                setOff(index, as: granted)
-                return true
-            }
+            if case .granted(let granted) = reserving(scheduled, following: blockSections, memo: &memo.directions) { return granted }
             whole.append(scheduled)
         }
         if let preferred = preferredGoingOn(train) {
-            if case .granted(let granted) = reserving(preferred, following: blockSections, memo: &memo.directions) {
-                setOff(index, as: granted)
-                return true
-            }
+            if case .granted(let granted) = reserving(preferred, following: blockSections, memo: &memo.directions) { return granted }
             whole.append(preferred)
         }
         switch reservingDeparture(going, memo: &memo.directions) {
         case .granted(var granted):
             let fastest = run(of: granted, length: routeLength(of: granted))
             granted.times?.run = fastest
-            setOff(index, as: granted)
-            return true
+            return granted
         case .held:
             held.append(HeldRoute(candidate: going, whole: whole))
-            return false
+            return nil
         }
     }
 
@@ -772,16 +790,14 @@ extension GameWorld {
 
     /// Train `index`'s service, travelling to a stop, after it was held up
     /// on its run (Stage W2c; see ``dropRunsHeldUp(endingAt:memo:)``): a train
-    /// without a run sets off on a new one (see
-    /// ``run(of:length:scheduled:)``), in the least whole second its
-    /// performance builds a curve for, over the way left to the end of its
-    /// route, when all of these hold:
+    /// without a run sets off on a new one (see ``resumedRun(of:over:)``)
+    /// over the way left to the end of its route, when all of these hold:
     ///
     /// - its rate is above 0 (a rate of 0 holds it);
     /// - it has way left (see ``routeStretches(of:)``); and
     /// - it can move now: the track lets it go on at least one unit.
     ///
-    /// It was stopped, so it starts again from a stand, as fast as it can
+    /// It was stopped, so it starts again from a stand
     /// (the references only sample timetables and have no rule for this).
     /// A run that is over before the train arrived (which only a train held
     /// up has, and it drops it at once) is dropped first. Returns whether
@@ -799,24 +815,7 @@ extension GameWorld {
         if train.movement.rate > 0, route.moves {
             let step = travelling(train, distance: 1)
             if step.position != train.position || step.cursor != train.movement.cursor {
-                var left: Int64 = 0
-                for stretch in route.stretches {
-                    let (sum, overflow) = left.addingReportingOverflow(stretch.to - stretch.from)
-                    left = overflow ? .max : sum
-                }
-                // Decision 207: with realistic operation, fitted to the time
-                // left to its scheduled arrival; otherwise as fast as it can.
-                // Decision 2205: and with the timetable's own time for the
-                // leg, as when it set off, so that being late never drops
-                // the curve limits (decision 306).
-                var scheduled: Int64?, timetabled: Int64?
-                if realisticOperation, case .travellingToStop(let stop, let cycle)? = train.execution {
-                    scheduled = secondsToScheduledArrival(of: train, stop: stop, cycle: cycle)
-                    timetabled = train.call(before: stop, cycle: cycle).map {
-                        train.scheduledArrival(of: stop, cycle: cycle).seconds - train.scheduledDeparture(of: $0.stop, cycle: $0.cycle).seconds
-                    }
-                }
-                if let run = run(of: train, length: left, scheduled: scheduled, timetabled: timetabled) {
+                if let run = resumedRun(of: train, over: route.stretches) {
                     times.run = run
                     changed = true
                 }

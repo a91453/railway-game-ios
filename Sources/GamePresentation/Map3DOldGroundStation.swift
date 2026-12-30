@@ -133,7 +133,7 @@ enum Map3DOldGroundStation {
     /// have far versions); `nil` if its mesh does not decode.
     static func model(_ name: String, far: Bool = false) -> Map3DModelPack.Model? {
         let key = name + (far && Building(rawValue: name) != nil ? "-far" : "")
-        guard let text = encoded[key], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DOldGroundStationMesh.bytes(key) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: "old-port-station-ground-" + key, palette: meshPalette)
     }
 
@@ -159,8 +159,4 @@ extension StationKitBuilder {
         guard let model = Map3DOldGroundStation.model(building.rawValue, far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DOldGroundStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldGroundStationMesh.encoded }
 }

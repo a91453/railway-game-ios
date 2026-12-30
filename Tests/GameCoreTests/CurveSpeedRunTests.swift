@@ -12,8 +12,9 @@ final class CurveSpeedRunTests: XCTestCase {
 
     /// Station A on a 64 m platform, 1 km east, a quarter circle of 300 m
     /// turning north (limit 75 km/h), 1 km north, station B on a 64 m
-    /// platform; the line Main A–B all day, with one standard train.
-    private func build(limits: Bool, realistic: Bool = true) throws -> (GameWorld, TrainID) {
+    /// platform; the line Main A–B all day, with one standard train of
+    /// `cars`.
+    private func build(limits: Bool, realistic: Bool = true, cars: Int = 1) throws -> (GameWorld, TrainID) {
         var world = try GameWorld(
             bounds: WorldBounds(width: 262_144, height: 262_144),
             economy: fixtureEconomy(balance: 1_000_000_000, costs: ConstructionCosts(track: 100, station: 1_000, train: 500))
@@ -42,6 +43,7 @@ final class CurveSpeedRunTests: XCTestCase {
         world.setRealisticOperation(realistic)
         world.setCurveSpeedLimits(limits)
         let train = try world.purchaseTrain(named: "Blue").id
+        if cars > 1 { try world.setTrainCars(train, to: cars) }
         try world.placeTrain(train, at: .onEdge(TrackTraversal(edge: first, direction: .forward), offset: 4_096))
         try world.setTrainMovementRate(train, to: 1024)
         try world.assignTrain(train, to: main)
@@ -218,6 +220,94 @@ final class CurveSpeedRunTests: XCTestCase {
         let resumed = try XCTUnwrap(moving.times?.run)
         XCTAssertFalse(resumed.limits.isEmpty, "it keeps to the curve")
         XCTAssertEqual(resumed.seconds, RunCurve.leastSeconds(length: resumed.length, performance: moving.performance, limits: resumed.limits))
+    }
+
+    /// Decision 2439: a train held up on its way sets off again under the
+    /// curve's limits exactly when it set off under them: the timetable's
+    /// time for A–B is asked against the whole of A–B, not what is left of
+    /// it. One second short of what the whole leg takes under the limits it
+    /// runs without them all the way; what is left after 500 m would have
+    /// fitted, and put it under them half way.
+    func testATrainHeldUpKeepsWhatItsLegSetOffWith() throws {
+        for realistic in [true, false] {
+            let (probe, id) = try build(limits: true, realistic: realistic)
+            var standing = try XCTUnwrap(probe.train(id: id))
+            let path = try XCTUnwrap(probe.path(from: XCTUnwrap(standing.position), toStation: StationID(rawValue: 2)))
+            probe.follow(path, &standing)
+            let limits = probe.speedLimitsAhead(of: standing, distance: path.distance)
+            let least = try XCTUnwrap(RunCurve.leastSeconds(length: path.distance, performance: standing.performance, limits: limits))
+            for (time, keeps) in [(least - 1, false), (least, true)] {
+                let context = "\(time) s, realistic \(realistic)"
+                var (world, train) = try build(limits: true, realistic: realistic)
+                try world.setLineRuns(main, to: [LineRun(from: 0, to: 1, times: [
+                    LineRunTime(arrival: 600, departure: 600), LineRunTime(arrival: 600 + time, departure: 600 + time),
+                ])])
+                try world.setTrafficControl(true)
+                world.setSpeed(.x10)
+                while world.train(id: train)?.times?.run == nil { try world.advance(ticks: 1) }
+                let first = try XCTUnwrap(world.train(id: train)?.times?.run)
+                XCTAssertEqual(!first.limits.isEmpty, keeps, "as it sets off, \(context)")
+                var left = first.length
+                while left > first.length - 32_000 {
+                    try world.advance(ticks: 1)
+                    left = world.routeLength(of: try XCTUnwrap(world.train(id: train)))
+                }
+                try world.setTrainMovementRate(train, to: 0)
+                try world.advance(ticks: 10)
+                XCTAssertNil(world.train(id: train)?.times?.run, "held, it has no run, \(context)")
+                let held = try XCTUnwrap(world.train(id: train))
+                XCTAssertTrue(RunCurve.fits(length: left, duration: time * 1_000, performance: held.performance,
+                                            limits: world.speedLimitsAhead(of: held, distance: left)), "what is left fits either way, \(context)")
+                try world.setTrainMovementRate(train, to: 1_024)
+                try world.advance(ticks: 1)
+                let resumed = try XCTUnwrap(world.train(id: train)?.times?.run)
+                XCTAssertLessThan(resumed.length, first.length - 32_000 + 1)
+                XCTAssertEqual(!resumed.limits.isEmpty, keeps, "as it sets off again, \(context)")
+            }
+        }
+    }
+
+    /// Decision 2439: the whole leg is found again wherever the train is on
+    /// it, both ways, turned round at the ends: on its first edge, with
+    /// edges entered, on the last (when the entered ones are forgotten),
+    /// and after it was given its way anew.
+    func testTheWholeLegIsFoundFromAnywhereOnIt() throws {
+        for cars in [1, 3] {
+            // The platforms are longer than the train: turned round, its
+            // head is short of their end.
+            var (world, train) = try build(limits: true, cars: cars)
+            try world.setLineRuns(main, to: [
+                LineRun(from: 0, to: 1, times: [LineRunTime(arrival: 600, departure: 600), LineRunTime(arrival: 900, departure: 900)]),
+                LineRun(from: 1, to: 0, times: [LineRunTime(arrival: 1_200, departure: 1_200), LineRunTime(arrival: 1_500, departure: 1_500)]),
+            ])
+            world.setSpeed(.x10)
+            var asked: [StationID: Set<String>] = [:]
+            var leg: (stop: Int, length: Int64, limits: [TrackSpeedLimit])?
+            while world.clock.now.seconds < 1_600 {
+                try world.advance(ticks: 1)
+                let moving = try XCTUnwrap(world.train(id: train))
+                guard case .travellingToStop(let stop, let cycle)? = moving.execution, let run = moving.times?.run,
+                      let call = moving.call(before: stop, cycle: cycle) else { leg = nil; continue }
+                if leg == nil { leg = (call.stop, run.length, run.limits) }
+                let set = try XCTUnwrap(leg)
+                let left = world.routeLength(of: moving)
+                guard left > 0 else { continue }
+                let movement = moving.movement
+                let place = movement.edges.isEmpty ? "last edge" : movement.cursor == 0 ? "first edge" : "between"
+                var turned = moving
+                let anew = try XCTUnwrap(world.path(from: XCTUnwrap(moving.position), toStation: moving.timetable[stop].station, length: moving.length))
+                world.follow(anew, &turned)
+                for (train, how) in [(moving, "as it went"), (turned, "given its way anew")] {
+                    let whole = try XCTUnwrap(world.wholeLeg(of: train, since: call.stop, left: left), "\(place), \(how), stop \(stop)")
+                    XCTAssertEqual(whole.length, set.length, "\(place), \(how), stop \(stop), \(cars) cars")
+                    XCTAssertEqual(whole.limits, set.limits, "\(place), \(how), stop \(stop), \(cars) cars")
+                }
+                asked[moving.timetable[call.stop].station, default: []].insert(place)
+            }
+            // A's platform ends with its edge, so the train is off it at once.
+            XCTAssertEqual(asked[StationID(rawValue: 1)], ["between", "last edge"])
+            XCTAssertEqual(asked[StationID(rawValue: 2)], ["first edge", "between", "last edge"])
+        }
     }
 
     func testWithTheSwitchOffARunMeetsNoLimit() throws {

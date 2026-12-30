@@ -482,6 +482,11 @@ public struct Map3DScene: Sendable {
             return best?.water ?? false
         }
 
+        /// Decision 2445: whether any ground was read over (`x`, `z`).
+        func isGround(x: Float, z: Float) -> Bool {
+            squares[Self.key(x: x, z: z)]?.contains { $0.outline.covers(x: x, z: z) } ?? false
+        }
+
         /// Whether a building of the city stands over (`x`, `z`).
         func isBuilt(x: Float, z: Float) -> Bool {
             buildings[Self.key(x: x, z: z)]?.contains { $0.outline.covers(x: x, z: z) } ?? false

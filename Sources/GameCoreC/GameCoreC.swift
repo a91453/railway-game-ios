@@ -62,6 +62,9 @@ final class WorldBox {
     /// Decision 1980: how many turnouts the followed train has crossed; the
     /// bridge's own, never saved.
     var followedTurnouts = FollowedTurnoutCounter()
+    /// Decision 2451: the track of the run last taken over by hand, for
+    /// ``rg_manual_drive_clear_end``; the bridge's own, never saved.
+    var drivenRunTrack: DrivenRunTrack?
 
     init(world: GameWorld) {
         self.world = world

@@ -15,14 +15,8 @@ import GameCore
 
 /// The weather the map shows today (decision 182).
 public struct MapWeather: Hashable, Sendable {
-    /// What the sky does.
-    public enum Sky: Hashable, Sendable {
-        case clear
-        case rain
-        case thunderstorm
-        /// A typhoon blows over the map, whatever the day's weather.
-        case typhoon
-    }
+    /// What the sky does (decision 2451: GameCore's ``WorldSky``).
+    public typealias Sky = WorldSky
 
     public let sky: Sky
     /// The stations a typhoon blows over today.
@@ -39,22 +33,14 @@ public struct MapWeather: Hashable, Sendable {
     /// Today's weather of `world`: a typhoon blowing today first, else the
     /// day's weather; clear for a world without weather.
     public init(world: GameWorld) {
-        guard world.disruptions != nil else {
-            self = .clear
+        let sky = world.skyToday
+        guard sky == .typhoon else {
+            self.init(sky: sky)
             return
         }
-        let today = world.clock.now.seconds / GameTime.secondsPerDay
-        let blowing = world.typhoons(onDay: today).filter { $0.isActive(onDay: today) }
-        if !blowing.isEmpty {
-            let stations = world.stations.filter { station in blowing.contains { $0.covers(station.point) } }
-            self.init(sky: .typhoon, typhoonStations: Set(stations.map(\.id)))
-            return
-        }
-        switch world.weather(onDay: today) {
-        case .clear: self = .clear
-        case .rain: self.init(sky: .rain)
-        case .thunderstorm: self.init(sky: .thunderstorm)
-        }
+        let blowing = world.typhoonsToday
+        let stations = world.stations.filter { station in blowing.contains { $0.covers(station.point) } }
+        self.init(sky: sky, typhoonStations: Set(stations.map(\.id)))
     }
 
     /// How many streaks of rain fall across the screen: a fixed number for

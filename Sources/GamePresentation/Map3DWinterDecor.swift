@@ -64,8 +64,7 @@ public enum Map3DWinterDecor: String, CaseIterable, Sendable {
 
     /// The model, its bulbs lit; `nil` if its mesh does not decode.
     public var model: Map3DModelPack.Model? {
-        guard let text = Self.encoded[rawValue],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DWinterDecorMesh.bytes(rawValue),
               let plain = Map3DRedCommuter.decodedMesh([UInt8](data), named: modelName, palette: Self.palette)
         else { return nil }
         let lit = Set(Material.allCases.filter(\.isBulb).map { Self.palette[$0.rawValue] })
@@ -77,8 +76,4 @@ public enum Map3DWinterDecor: String, CaseIterable, Sendable {
         }
         return Map3DModelPack.Model(name: modelName, vertices: vertices, minimum: plain.minimum, maximum: plain.maximum)
     }
-}
-
-extension Map3DWinterDecor {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWinterDecorMesh.encoded }
 }

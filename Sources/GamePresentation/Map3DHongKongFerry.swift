@@ -34,12 +34,7 @@ enum Map3DHongKongFerry {
     /// `model` near or `far`, named `name`; `nil` if its mesh does not
     /// decode.
     static func model(_ model: Model, far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[model.rawValue + (far ? "-far" : "")],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHongKongFerryMesh.bytes(model.rawValue + (far ? "-far" : "")) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps, perMetre: 100)
     }
-}
-
-extension Map3DHongKongFerry {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongFerryMesh.encoded }
 }
