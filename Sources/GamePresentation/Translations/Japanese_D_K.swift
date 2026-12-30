@@ -441,6 +441,7 @@ Fengyuan Miaodong Night Market	豊原廟東夜市
 Fenqihu	奮起湖
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
+Ferries at Gushan and Cijin in Kaohsiung now berth right at the front of each terminal's boarding pier.	高雄の鼓山と旗津で、フェリーが乗り場の正面の桟橋に着くようになりました。
 Ferries up close	フェリーを間近で
 Ferry Pier	フェリー乗り場
 Ferry fares	フェリー運賃

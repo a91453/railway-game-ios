@@ -671,6 +671,10 @@ extension Map3DScene.Builder {
         /// The feet of the viaducts' piers stood: a street passes under a
         /// viaduct only where no pier stands in it.
         var piers: [Map3DPoint] = []
+        /// Decision 2407: the top of each of `piers` (its deck's
+        /// underside), in the same order, recorded for the tests: a pier
+        /// between two lines' tracks belongs to one of them.
+        var pierTops: [Float] = []
         /// Decision 1439: road supports recorded for D13 only. Streets
         /// and D3 use the railway piers above.
         var roadBridgePiers: [Map3DPoint] = []
@@ -896,6 +900,7 @@ extension Map3DScene.Builder {
             state.elevated.barriers += barriers
         }
         addPiers(laid.piers, of: laid.pieces)
+        addHighSpeedPlatformBarriers(along: laid) // Decision 2444.
     }
 
     /// `line`'s stretches whose segments `keep` (one for each), each of
@@ -1062,13 +1067,24 @@ extension Map3DScene.Builder {
             foot = min(openGround(x: top.x, z: top.z), trackFoot)
             // Decision 869: none under a deck a suspension bridge's cables carry.
             guard top.y - foot > 0.5, !hangsFromCables(x: top.x, z: top.z) else { continue }
-            // Decision 1052: off the roads.
+            // Decision 1052: off the roads. Decision 2407: and off the track
+            // under it.
             let initialColumnHeight = max(top.y - look.capDepth - drawnGround(x: top.x, z: top.z), 0.1)
             let size = look.pier.foot(spread: spread, tracks: group.count, columnHeight: initialColumnHeight)
             let localSpan = max(request.span, others.map(\.span).max() ?? request.span)
             var aside: Float = 0
             var portal: (left: Float, right: Float)?
-            if !roads.isEmpty, roads.depth(of: top, forward: forward, halfAlong: size.along, halfAcross: size.across) != nil {
+            let onRoad = !roads.isEmpty && roads.depth(of: top, forward: forward, halfAlong: size.along, halfAcross: size.across) != nil
+            // Decision 2407: whether a pier may stand there: off the roads
+            // and, `offTrack`, off the track under its deck.
+            func isClear(_ top: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, aside: Float = 0, spread: Float,
+                         size: (along: Float, across: Float), offTrack: Bool) -> Bool {
+                guard roads.depth(of: top + across * aside, forward: forward, halfAlong: size.along, halfAcross: size.across) == nil else { return false }
+                return !offTrack || !pierStandsOnTrack(top, forward: forward, across: across, aside: aside, foot: size,
+                                                       cap: look.pier.cap(along: look.capAlong, spread: spread, tracks: group.count, foot: size),
+                                                       capDepth: look.capDepth)
+            }
+            if onRoad || !isClear(top, forward: forward, across: across, spread: spread, size: size, offTrack: true) {
                 let asked = top
                 var gives = Map3DCrossings.Gives.neither
                 // The request `distance` further along its own continuous line, on
@@ -1101,77 +1117,86 @@ extension Map3DScene.Builder {
                     let slidColumnHeight = max(place.top.y - look.capDepth - drawnGround(x: place.top.x, z: place.top.z), 0.1)
                     return (place.top, low, place.spread, along, side, look.pier.foot(spread: place.spread, tracks: group.count, columnHeight: slidColumnHeight))
                 }
-                func clearAside(at center: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, size: (along: Float, across: Float)) -> Float? {
+                func clearAside(at center: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, spread: Float,
+                                size: (along: Float, across: Float), offTrack: Bool) -> Float? {
                     var out: Float = 0.5
                     while out <= Map3DViaduct.asideReach {
                         defer { out += 0.5 }
                         for sign in [Float(1), -1]
-                            where roads.depth(of: center + across * (sign * out), forward: forward, halfAlong: size.along, halfAcross: size.across) == nil {
+                            where isClear(center, forward: forward, across: across, aside: sign * out, spread: spread, size: size, offTrack: offTrack) {
                             return sign * out
                         }
                     }
                     return nil
                 }
-                var distance = Map3DPierRoads.slideStep
-                search: while distance <= localSpan * Map3DPierRoads.slide {
-                    defer { distance += Map3DPierRoads.slideStep }
-                    for way in [Float(1), -1] {
-                        guard let candidate = slid(distance, way: way),
-                              roads.depth(of: candidate.top, forward: candidate.forward,
-                                          halfAlong: candidate.size.along, halfAcross: candidate.size.across) == nil else { continue }
-                        (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
-                        (forward, across) = (candidate.forward, candidate.across)
+                // Decision 2407: off the roads and the track under it; where
+                // no place is, off the roads alone, as before.
+                for offTrack in onRoad ? [true, false] : [true] where gives == .neither {
+                    var distance = Map3DPierRoads.slideStep
+                    search: while distance <= localSpan * Map3DPierRoads.slide {
+                        defer { distance += Map3DPierRoads.slideStep }
+                        for way in [Float(1), -1] {
+                            guard let candidate = slid(distance, way: way),
+                                  isClear(candidate.top, forward: candidate.forward, across: candidate.across, spread: candidate.spread,
+                                          size: candidate.size, offTrack: offTrack) else { continue }
+                            (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                            (forward, across) = (candidate.forward, candidate.across)
+                            gives = .rail
+                            break search
+                        }
+                    }
+                    if gives == .neither, let shift = clearAside(at: top, forward: forward, across: across, spread: spread, size: size, offTrack: offTrack) {
+                        // Beside the road, under a cap that still reaches the girders.
+                        aside = shift
                         gives = .rail
-                        break search
                     }
-                }
-                if gives == .neither, let shift = clearAside(at: top, forward: forward, across: across, size: size) {
-                    // Beside the road, under a cap that still reaches the girders.
-                    aside = shift
-                    gives = .rail
-                }
-                if gives == .neither, top.y - foot >= Map3DPierRoads.shortestLeg,
-                   let legs = portalLegs(under: top, forward: forward, across: across, roads: roads) {
-                    portal = legs
-                    gives = .rail
-                }
-                if gives == .neither {
-                    // Decision 1247: where a road intersection pins both slide
-                    // and aside/portal at the requested station (for instance
-                    // an E-W crossing road paired with a parallel N-S lane),
-                    // slide clear of the crossing road and take aside/portal.
-                    var d = Map3DPierRoads.slideStep
-                    slidAside: while d <= localSpan * Map3DPierRoads.slide {
-                        defer { d += Map3DPierRoads.slideStep }
-                        for way in [Float(1), -1] {
-                            guard let candidate = slid(d, way: way),
-                                  let shift = clearAside(at: candidate.top, forward: candidate.forward, across: candidate.across, size: candidate.size) else { continue }
-                            (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
-                            (forward, across) = (candidate.forward, candidate.across)
-                            aside = shift
-                            gives = .rail
-                            break slidAside
+                    if gives == .neither, top.y - foot >= Map3DPierRoads.shortestLeg,
+                       let legs = portalLegs(under: top, forward: forward, across: across, roads: roads, offTrack: offTrack) {
+                        portal = legs
+                        gives = .rail
+                    }
+                    if gives == .neither {
+                        // Decision 1247: where a road intersection pins both slide
+                        // and aside/portal at the requested station (for instance
+                        // an E-W crossing road paired with a parallel N-S lane),
+                        // slide clear of the crossing road and take aside/portal.
+                        var d = Map3DPierRoads.slideStep
+                        slidAside: while d <= localSpan * Map3DPierRoads.slide {
+                            defer { d += Map3DPierRoads.slideStep }
+                            for way in [Float(1), -1] {
+                                guard let candidate = slid(d, way: way),
+                                      let shift = clearAside(at: candidate.top, forward: candidate.forward, across: candidate.across, spread: candidate.spread,
+                                                                   size: candidate.size, offTrack: offTrack) else { continue }
+                                (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                                (forward, across) = (candidate.forward, candidate.across)
+                                aside = shift
+                                gives = .rail
+                                break slidAside
+                            }
+                        }
+                    }
+                    if gives == .neither {
+                        var d = Map3DPierRoads.slideStep
+                        slidPortal: while d <= localSpan * Map3DPierRoads.slide {
+                            defer { d += Map3DPierRoads.slideStep }
+                            for way in [Float(1), -1] {
+                                guard let candidate = slid(d, way: way),
+                                      candidate.top.y - candidate.foot >= Map3DPierRoads.shortestLeg,
+                                      let legs = portalLegs(under: candidate.top, forward: candidate.forward, across: candidate.across, roads: roads,
+                                                            offTrack: offTrack) else { continue }
+                                (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
+                                (forward, across) = (candidate.forward, candidate.across)
+                                portal = legs
+                                gives = .rail
+                                break slidPortal
+                            }
                         }
                     }
                 }
-                if gives == .neither {
-                    var d = Map3DPierRoads.slideStep
-                    slidPortal: while d <= localSpan * Map3DPierRoads.slide {
-                        defer { d += Map3DPierRoads.slideStep }
-                        for way in [Float(1), -1] {
-                            guard let candidate = slid(d, way: way),
-                                  candidate.top.y - candidate.foot >= Map3DPierRoads.shortestLeg,
-                                  let legs = portalLegs(under: candidate.top, forward: candidate.forward, across: candidate.across, roads: roads) else { continue }
-                            (top, foot, spread) = (candidate.top, candidate.foot, candidate.spread)
-                            (forward, across) = (candidate.forward, candidate.across)
-                            portal = legs
-                            gives = .rail
-                            break slidPortal
-                        }
-                    }
+                if onRoad {
+                    state.crossings.register(Map3DCrossings.Crossing(kind: .pierOnRoad, point: Map3DBaseMap.Point(x: Double(asked.x), z: Double(asked.z)),
+                                                                     rail: asked.y + look.girderDepth + Self.bedDrop, ground: foot, gives: gives, how: nil))
                 }
-                state.crossings.register(Map3DCrossings.Crossing(kind: .pierOnRoad, point: Map3DBaseMap.Point(x: Double(asked.x), z: Double(asked.z)),
-                                                                 rail: asked.y + look.girderDepth + Self.bedDrop, ground: foot, gives: gives, how: nil))
             }
             let capFoot = top.y - look.capDepth
             if request.owned {
@@ -1187,6 +1212,7 @@ extension Map3DScene.Builder {
                     Map3DPoint($0.x, min(foot, openGround(x: $0.x, z: $0.z)), $0.z)
                 }
                 state.elevated.piers += feet
+                state.elevated.pierTops += [top.y, top.y]
                 state.elevated.portals.append((feet[0], feet[1]))
                 var middle = (feet[0] + feet[1]) * 0.5
                 var wide = portal.left + portal.right + leg * 2
@@ -1225,6 +1251,7 @@ extension Map3DScene.Builder {
             let terrainColumnHeight = max(capFoot - drawnGround(x: basePos.x, z: basePos.z), 0.1)
             let tallScale = Map3DViaduct.tallPierScale(columnHeight: terrainColumnHeight)
             state.elevated.piers.append(base)
+            state.elevated.pierTops.append(top.y)
             mesh(at: base) { mesh in
                 switch look.pier {
                 case let .wall(along, wide, cap):

@@ -1438,6 +1438,7 @@ Where are the track numbers, and which track does a route take?	線路番号は�
 Where do I send a problem or an idea?	不具合やアイデアはどこに送る？
 Where do roads come from, and how do I run buses?	道路はどこから来る？バスを走らせるには？
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
+Where one line passes over another, the piers of the upper line no longer stand on the tracks below.	2つの路線が立体交差する場所で、上の路線の橋脚が下の線路に立たなくなりました。
 Where people are	人の多い場所
 Where people live and where they work on Fukuoka’s map, for how many ride from each station and where they go.	福岡の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
 Where people live and where they work on Kansai’s map, for how many ride from each station and where they go.	京阪神の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。

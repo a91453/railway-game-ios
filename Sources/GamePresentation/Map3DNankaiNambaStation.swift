@@ -50,7 +50,7 @@ enum Map3DNankaiNambaStation {
         // Its rails 10.00 m up on the terminus's viaduct; its elevated
         // platforms are its own, a station of the game's on the ground or
         // under it (the Midosuji Line's Namba) keeps its own.
-        station: Map3DStationLandmark(railHeight: 10.0, suppressesPlatforms: .elevated),
+        station: Map3DStationLandmark(railHeight: 10.0, suppressesPlatforms: .elevated, ownsPlatforms: true, clearsGroundPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest.
         plinth: Map3DPalette.concrete,

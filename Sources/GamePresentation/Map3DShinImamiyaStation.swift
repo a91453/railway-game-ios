@@ -60,7 +60,7 @@ enum Map3DShinImamiyaStation {
         // ones, Nankai's deck raised as much; its elevated platforms are
         // its own, a station of the game's on the ground or under it
         // (the Hankai tram, the subway) keeps its own.
-        station: Map3DStationLandmark(railHeight: 6.0, suppressesPlatforms: .elevated),
+        station: Map3DStationLandmark(railHeight: 6.0, suppressesPlatforms: .elevated, ownsPlatforms: true, clearsGroundPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest.
         plinth: Map3DPalette.concrete,

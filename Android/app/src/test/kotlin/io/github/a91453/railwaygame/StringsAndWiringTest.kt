@@ -248,11 +248,12 @@ class StringsAndWiringTest {
         // decision 2314 the cars of a line's trains (9), and the sights and the local food (15);
         // decision 2323 the railway passport's page (4);
         // decision 2325 the photo mode (19);
-        // decision 2330 the 3D map's street traffic (6).
-        assertEquals(788, english.size)
+        // decision 2330 the 3D map's street traffic (6);
+        // decision 2441 building, upgrading and demolishing a station's shops (10).
+        assertEquals(798, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 788, table.size)
+            assertEquals("$folder: how many strings", 798, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -638,15 +639,18 @@ class StringsAndWiringTest {
         val job = text.substring(start, next)
         // On Linux with the runner's JDK 17, waiting for no Swift build, and not left to pass when it fails.
         assertTrue(job.contains("runs-on: ubuntu-24.04"))
-        assertFalse(job.contains("needs:"))
+        // Decision 2433: only waits for `changes` to skip `[未完成，交接]` WIP drafts, never a Swift build.
+        assertTrue(job.contains("needs: changes"))
         assertFalse(job.contains("continue-on-error"))
         assertTrue(job.contains("JAVA_HOME_17_X64"))
         assertTrue(job.contains("./gradlew --no-daemon :app:testDebugUnitTest -x checkJniLibs"))
         // No test was skipped or filtered out, and the count is checked against the reports.
         assertFalse(job.contains("--tests"))
         assertTrue(job.contains("app/build/test-results/testDebugUnitTest"))
-        // Nor is it left out for some changes: whatever starts the workflow runs it.
-        assertFalse(Regex("""\n    if:""").containsMatchIn(job))
+        // Nor is it left out for some changes: whatever starts the workflow (except WIP-skipped drafts) runs it.
+        assertTrue(job.contains("needs.changes.outputs.wip_skip != 'true'"))
+        assertFalse(job.contains("swift_probe"))
+        assertFalse(job.contains("app_build"))
     }
 
     @Test

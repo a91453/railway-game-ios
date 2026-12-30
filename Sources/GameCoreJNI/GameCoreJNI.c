@@ -811,6 +811,46 @@ static jint line_set_period_headways(JNIEnv *env, jclass type, jlong world, jint
     return rg_world_line_set_period_headways(world_of(world), line_index, peak, off_peak, low);
 }
 
+// Decision 2441: a station's shops.
+static jlongArray station_commerce_offer(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t raw[RG_STATION_COMMERCE_OFFER_STRIDE] = {0};
+    int32_t n = rg_world_station_commerce_offer(world_of(world), station_id, raw, RG_STATION_COMMERCE_OFFER_STRIDE);
+    if (n != RG_STATION_COMMERCE_OFFER_STRIDE) return NULL;
+    jlong vals[RG_STATION_COMMERCE_OFFER_STRIDE];
+    for (int32_t i = 0; i < n; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)n);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, (jsize)n, vals);
+    return result;
+}
+
+// [status, price paid].
+static jlongArray commerce_result(JNIEnv *env, int32_t status, int64_t price) {
+    jlong out[2] = {(jlong)status, (jlong)price};
+    jlongArray result = (*env)->NewLongArray(env, 2);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 2, out);
+    return result;
+}
+
+static jlongArray build_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t price = 0;
+    int32_t status = rg_world_build_station_commerce(world_of(world), station_id, &price);
+    return commerce_result(env, status, price);
+}
+
+static jlongArray upgrade_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t price = 0;
+    int32_t status = rg_world_upgrade_station_commerce(world_of(world), station_id, &price);
+    return commerce_result(env, status, price);
+}
+
+static jint demolish_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env; (void)type;
+    return rg_world_demolish_station_commerce(world_of(world), station_id);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -864,6 +904,10 @@ static const JNINativeMethod methods[] = {
     {"supportedRegionsJson", "()[B", (void *)supported_regions_json},
     {"lineTimetableJson", "(JI)[B", (void *)line_timetable_json},
     {"lineSetPeriodHeadways", "(JIIII)I", (void *)line_set_period_headways},
+    {"stationCommerceOffer", "(JJ)[J", (void *)station_commerce_offer},
+    {"buildStationCommerce", "(JJ)[J", (void *)build_station_commerce},
+    {"upgradeStationCommerce", "(JJ)[J", (void *)upgrade_station_commerce},
+    {"demolishStationCommerce", "(JJ)I", (void *)demolish_station_commerce},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

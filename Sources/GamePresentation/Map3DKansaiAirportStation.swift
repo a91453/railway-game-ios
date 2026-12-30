@@ -54,7 +54,7 @@ enum Map3DKansaiAirportStation {
         // island platforms are its own, so the game's station there (JR's
         // and Nankai's, the only lines under it) leaves its slabs out.
         // The airside shuttle is no station of the game's.
-        station: Map3DStationLandmark(suppressesPlatforms: .all),
+        station: Map3DStationLandmark(suppressesPlatforms: .all, ownsPlatforms: true, hasSheetPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest.
         plinth: Map3DPalette.concrete,

@@ -67,7 +67,7 @@ python3 tools/real-railways/extract_structures.py "$R/network.json" "$R/metro-ne
 - 快照之後 OpenStreetMap 才更正的地方寫在 `osm_corrections.py`，`extract_structures.py` 與 `extract_tracks.py` 寫檔前都會套用；對現有的兩個檔單獨跑一次：`python3 -I tools/real-railways/osm_corrections.py RailwayGameApp/Resources/RealRailways`，重跑不會再改。決策 2298：臺中捷運綠線在北屯總站前的最後 576 m 不再是高架（中捷橋 16 → 15，共 2,429 段）。決策 2398 只動 `rail_tracks.json` 的高度，不增減頂點（`rail_dispatch.json` 用頂點編號指軌道）：環狀線中原—橋和—中和的上下兩層，與 5 條短隧道的洞口。整條離地 3 m 以上的 `t` 是山岳隧道（平坦地圖沒有山），不是高架，不要改成 `b`。
 - 授權：OSM 的部分依 ODbL 1.0，國土測繪中心的部分（「臺灣鐵路」73220、「高速鐵路」73221、「捷運」73222）依政府資料開放授權第 1 版；遊戲的資料來源畫面都有標示（`DataSourceCredits` 的 `openStreetMap`、`nlsc`）。
 
-## 同一股軌道畫了兩次（決策 2417）
+## 同一股軌道畫了兩次（決策 2417、2443）
 
 `duplicate_ways.py` 分辨「同一股畫了兩次」和「真的雙線，只是畫得太近」。`extract_tracks.py` 寫檔前會套用；也可以對現有的檔單獨跑：
 
@@ -79,6 +79,7 @@ $T --write  RailwayGameApp/Resources/RealRailways   # 拿掉重複的，班次�
 ```
 
 - 先找同系統、2 m 內連續 200 m 以上的兩條 way。這只是候選：OSM 常把雙線畫成相距 2–3 m，疊式的捷運隧道更是上下重疊。
+- 每一段都是另一條的同一段（點對點相同）的 way，不論多短也是候選（決策 2443：三貂嶺 144 m、二水 38 m 就是這樣，已拿掉）。
 - 整條都貼著、同類、同高、沒有接到自己的軌道、不是會車線、兩條上的車不是一來一往、班次也搬得過去，**全部成立**才刪。
 - `rail_dispatch.json` 用 way 編號加點的序號記班次，刪 way 時一起改；`rail_structures.json` 的同一條也拿掉。重抽 `rail_structures.json` 之後要再跑一次 `--write`。
 - 一長串接續的 way 整段被重畫時不會自動刪（和雙線的接法一樣），要看 `--report` 判斷。

@@ -390,6 +390,24 @@ public struct Map3DStationLandmark: Sendable {
     /// Yilan's footbridge away where no platform is.
     public let ownsPlatforms: Bool
 
+    /// Decision 2442: with ``ownsPlatforms`` on a model that leaves out only
+    /// the raised platforms (``PlatformSuppression/elevated``), whether the
+    /// people's room over the game's platforms on the ground, which stay, is
+    /// still cut out of it: Shin-Osaka's own ground platforms would stand
+    /// through the game's JR Kyoto Line ones.
+    public let clearsGroundPlatforms: Bool
+
+    /// Decision 2442: points, metres east and north of the model's registered
+    /// place, on the tracks whose platforms get no strip to the model's
+    /// (``Map3DPlatformGapFill``) though it has one beside them: those the
+    /// model had none for where it stood before (decision 2426).
+    public let unfilled: [(x: Float, y: Float)]
+
+    /// Decision 2442: whether its platforms are sheets with an upper and an
+    /// under side at one height, which would flicker through one another, so
+    /// only the upper is drawn (Kansai Airport's).
+    public let hasSheetPlatforms: Bool
+
     /// Decision 2179: where the middle of the model's footprint is, metres
     /// east and north of its origin: 0 for one centred on it, as every
     /// other landmark is. Hakata's platforms run on further north than
@@ -498,7 +516,8 @@ public struct Map3DStationLandmark: Sendable {
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
-                ownsPlatforms: Bool = false,
+                ownsPlatforms: Bool = false, clearsGroundPlatforms: Bool = false, unfilled: [(x: Float, y: Float)] = [],
+                hasSheetPlatforms: Bool = false,
                 middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0,
                 connection: Connection? = nil) {
         self.railHeight = railHeight
@@ -509,6 +528,9 @@ public struct Map3DStationLandmark: Sendable {
         self.minRailHeight = minRailHeight
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
+        self.clearsGroundPlatforms = clearsGroundPlatforms
+        self.unfilled = unfilled
+        self.hasSheetPlatforms = hasSheetPlatforms
         self.middle = middle
         self.clearsBetweenTracks = clearsBetweenTracks
         self.platformReach = platformReach

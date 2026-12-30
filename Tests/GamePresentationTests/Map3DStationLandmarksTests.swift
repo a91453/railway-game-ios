@@ -122,30 +122,27 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.railHeight, 6.4)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
-        // Its own platforms stay; every other station's are cut for the game's.
+        // Its own platforms stay (decision 2442: 17 more); every other station's are cut for the game's.
         // Yilan's and Kemijärvi's have none, and are clear of the game's as they are laid (decisions 2222 and 2247).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["jp-station-maibara", "jp-station-tokuyama",
-                        "jp-station-nobeoka-encross", "jp-station-izumi", "jp-station-izumi-grounds",
-                        "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai", "jp-station-sendai-grounds",
-                        "tw-station-yilan",
-                        "tw-station-hsr-tainan", "tw-station-shalun",
-                        "jp-station-yufuin", "tw-station-hsr-taoyuan",
+                       ["jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
+                        "jp-station-nagasaki", "jp-station-oita", "jp-station-saga",
+                        "jp-station-miyazaki", "jp-station-sasebo", "jp-station-osaka",
+                        "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
+                        "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya",
+                        "jp-station-hyugashi", "jp-station-aso", "jp-station-maibara",
+                        "jp-station-tokuyama", "jp-station-nobeoka-encross", "jp-station-izumi",
+                        "jp-station-izumi-grounds", "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai",
+                        "jp-station-sendai-grounds", "tw-station-yilan", "tw-station-hsr-tainan",
+                        "tw-station-shalun", "jp-station-yufuin", "tw-station-hsr-taoyuan",
                         "tw-station-a18-taoyuan-hsr", "fi-station-kemijarvi",
-                        "tw-station-hsr-hsinchu", "tw-station-tra-liujia",
-                        "tw-station-hsr-miaoli",
+                        "tw-station-hsr-hsinchu", "tw-station-tra-liujia", "tw-station-hsr-miaoli",
                         "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
-                        "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
-                        "tw-station-tra-wuri", "tw-station-tmrt-wuri",
-                        "tw-station-tmrt-beitun-main",
-                        "tw-station-tra-daqing", "tw-station-tmrt-daqing",
-                        "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
-                        "tw-station-tra-tanzi",
-                        "tw-station-tmrt-taichung-city-hall",
-                        "tw-station-tmrt-wenxin-zhongqing",
-                        "tw-station-tmrt-fengle-park",
-                        "tw-station-tra-taichung",
-                        "tw-station-tra-taitung",
+                        "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds", "tw-station-tra-wuri",
+                        "tw-station-tmrt-wuri", "tw-station-tmrt-beitun-main", "tw-station-tra-daqing",
+                        "tw-station-tmrt-daqing", "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+                        "tw-station-tra-tanzi", "tw-station-tmrt-taichung-city-hall", "tw-station-tmrt-wenxin-zhongqing",
+                        "tw-station-tmrt-fengle-park", "tw-station-tra-taichung", "tw-station-tra-taitung",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)

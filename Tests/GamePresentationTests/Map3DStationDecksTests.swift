@@ -7,7 +7,8 @@ import XCTest
 /// game's track, and where people can stand on it
 /// (``Map3DStationDecks``): on platforms made up for it, and on every
 /// station landmark that leaves the game's platforms out, printed a line a
-/// station. Nothing drawn reads it yet.
+/// station. The waiting crowds stand by it (decision 2438), and the strips to
+/// the trains end at it (decision 2442).
 @MainActor
 final class Map3DStationDecksTests: XCTestCase {
     private typealias Decks = Map3DStationDecks
@@ -244,7 +245,8 @@ final class Map3DStationDecksTests: XCTestCase {
     ///
     ///     STATION_DECKS_REPORT=1 swift test --skip-build --filter Map3DStationDecksTests/testReport
     ///
-    /// Decision 2438: and the people waiting on each.
+    /// Decision 2438: and the people waiting on each; decision 2442: and the
+    /// strips to the trains.
     private func report(_ ids: [String], alone: [(system: String, name: String)] = [], lines: [String] = [], in open: () throws -> GameSession) throws {
         guard ProcessInfo.processInfo.environment["STATION_DECKS_REPORT"] != nil else { throw XCTSkip("Set STATION_DECKS_REPORT=1.") }
         let session = try open()
@@ -296,6 +298,15 @@ final class Map3DStationDecksTests: XCTestCase {
             print(String(format: "DECISION-2438 %@｜half %.2f｜%.0f m｜top %.2f｜track %.2f｜thing %.2f｜floor %.3f｜touching %d", id, half, long, deck.top,
                          met.track, met.thing, met.floor, met.touching))
         }
+        guard landmark.station?.ownsPlatforms == true else { return }
+        let strips = try Map3DStationPlatformGapFillTests.check(builder, landmark, snapshot: snapshot, frame: frame)
+        for met in strips where met.strips > 0 {
+            print(String(format: "DECISION-2442 %@｜%d strips｜%.0f m｜out to %.2f｜track %.2f｜doors over it %.3f m2", id, met.strips, met.long, met.outer, met.track, met.under))
+        }
+        let filled = strips.filter { $0.strips > 0 }.count, expected = Map3DStationPlatformGapFillTests.filled[id]
+        print("DECISION-2442 \(id)｜\(filled) filled, \(strips.count - filled) not")
+        XCTAssertEqual(filled, expected?.strips, id)
+        XCTAssertEqual(strips.count - filled, expected?.none, id)
     }
 
     static func buyAlone(_ name: String, _ system: String, in session: GameSession) throws {
@@ -366,8 +377,12 @@ final class Map3DStationDecksTests: XCTestCase {
     /// No line on sale stops at either: a track laid where the real one is
     /// (metres east and south of the model), its platform 120 m at most.
     func testReportSaseboAndYufuin() throws {
-        try report(["jp-station-sasebo"]) { try Self.laid(round: Map3DSaseboStation.registration, from: (-54.20, -32.55), to: (99.09, 96.38), up: 9) }
+        try report(["jp-station-sasebo"], in: Self.sasebo)
         try report(["jp-station-yufuin"]) { try Self.laid(round: Map3DYufuinStation.registration, from: (-35.4, -37.9), to: (21.5, 48.8), up: 0) }
+    }
+
+    static func sasebo() throws -> GameSession {
+        try laid(round: Map3DSaseboStation.registration, from: (-54.20, -32.55), to: (99.09, 96.38), up: 9)
     }
 
     private static func laid(round landmark: Map3DLandmarkRegistration, from: (x: Double, y: Double), to: (x: Double, y: Double), up: Int64) throws -> GameSession {

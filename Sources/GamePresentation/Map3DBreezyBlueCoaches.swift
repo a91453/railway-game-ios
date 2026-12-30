@@ -11,7 +11,7 @@ import Map3DMeshData
 /// #985, reviewed twice; decision 1302: its `revision-2`, #1349, the end
 /// markers a red reflector ring round a raised dark lamp; lessons in
 /// `docs/studio/lessons/tra-breezy-blue-r200.md`), written in with
-/// `tools/train-models/glb_to_swift.py` (``encoded``), in place of #1671's
+/// `tools/train-models/glb_to_swift.py` (``Map3DBreezyBlueCoachesMesh``), in place of #1671's
 /// drawn recipe. Native metres: +X one end (which end is the lavatory end
 /// and which way each coach faces in the dated fleet stay unverified), +Y
 /// left looking toward +X, +Z up, rail Z=0, the coupling faces at +/-10 m.
@@ -58,7 +58,7 @@ public enum Map3DBreezyBlueCoaches {
     /// unlit.
     public static func model(_ role: Role, far: Bool = false) -> Map3DModelPack.Model {
         let name = role.identifier + (far ? "-far" : ""), file = role.meshName + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DBreezyBlueCoachesMesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         return model
@@ -92,8 +92,4 @@ extension Map3DPalette {
     /// the studio from photographs of the restored train (#045F85) and
     /// the classic blue (#2B6EA8), between the two.
     public static let breezyBlue = Map3DColor.rgb(0x265E86)
-}
-
-extension Map3DBreezyBlueCoaches {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBreezyBlueCoachesMesh.encoded }
 }

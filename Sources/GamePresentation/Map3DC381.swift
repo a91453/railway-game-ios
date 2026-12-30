@@ -72,8 +72,7 @@ public enum Map3DC381 {
         case .t: "c381-car" + suffix
         case .m: "c381-centre" + suffix
         }
-        guard let text = encoded[source],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DC381Mesh.bytes(source),
               let body = Map3DRedCommuter.decodedMesh([UInt8](data), named: "c381-" + unit.rawValue + suffix, palette: palette,
                                                       glass: glassIndex, cabGlass: cabGlassIndex, lamps: lamps)
         else { preconditionFailure("Missing C381 mesh " + source) }

@@ -72,7 +72,7 @@ enum Map3DAsoStation {
         // 7.50 m double-track pass-through (Y in [-3.10, +4.40 m]) and replace
         // the game's generic station house, canopies, and surface platform
         // slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .all, maxShift: 0),
+        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .all, maxShift: 0, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162 & 1227): Aso caldera's terrain slopes
         // ~1.33 m across the 107.49 m station footprint (519.98 m to 521.30 m).
         // Stand the grounded station hall, wings, and platforms on the high

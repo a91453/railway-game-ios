@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 import XCTest
 @testable import GamePresentation
 
@@ -19,7 +20,7 @@ final class Map3DGuidedMonorailTests: XCTestCase {
     ]
 
     private func decoded(_ name: String, palette: [UInt32] = Map3DGuidedMonorail.meshPalette) throws -> Map3DModelPack.Model {
-        try XCTUnwrap(Map3DGuidedTrains.model(name, in: Map3DGuidedMonorail.encoded, palette: palette, lift: Map3DGuidedMonorail.lift), name)
+        try XCTUnwrap(Map3DGuidedTrains.model(name, in: Map3DGuidedMonorailMesh.self, palette: palette, lift: Map3DGuidedMonorail.lift), name)
     }
 
     /// Each palette index its own colour, to find a material's faces.
@@ -28,7 +29,7 @@ final class Map3DGuidedMonorailTests: XCTestCase {
     }
 
     func testEveryMeshDecodesWholeAndTheFarCarsAreLight() throws {
-        XCTAssertEqual(Set(Map3DGuidedMonorail.encoded.keys), Set(Self.triangles.keys))
+        XCTAssertEqual(Set(Map3DGuidedMonorailMesh.encoded.keys), Set(Self.triangles.keys))
         for (name, count) in Self.triangles {
             // No face lost to the millimetre grid.
             XCTAssertEqual(try decoded(name).vertices.count / 3, count, name)

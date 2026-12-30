@@ -23,15 +23,15 @@ enum Map3DGuidedTrains {
     /// The palette index of the studio's glass material.
     static let glassIndex = 5
 
-    /// The mesh `name` of `encoded`, raised `lift` metres: the studio's
+    /// The mesh `name` of `meshes`, raised `lift` metres: the studio's
     /// models have z 0 at their guideway's running surface and reach under
     /// it (a straddling car's skirts beside its beam, a suspended car its
     /// whole body). Raised so each stands with its lowest point on the
     /// rail, where the track is ordinary; decision 947 draws a guideway's
     /// running surface `lift` over the rails, so on its own beam the car
     /// rides it. `nil` if it does not decode.
-    static func model(_ name: String, in encoded: [String: String], palette: [UInt32], lift: Float) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+    static func model(_ name: String, in meshes: any Map3DPackedMeshes.Type, palette: [UInt32], lift: Float) -> Map3DModelPack.Model? {
+        guard let data = meshes.bytes(name),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette, glass: glassIndex) else { return nil }
         let vertices = model.vertices.map { v in
             Map3DVertex(Map3DPoint(v.x, v.y, v.z + lift), normal: Map3DPoint(v.nx, v.ny, v.nz), color: v.color, layer: v.layer)
@@ -63,7 +63,7 @@ enum Map3DGuidedTrains {
 /// monorails (each car 15.00 m, 3.03 m wide, the 15 m the type's cars
 /// are): a white body with a blue band and a thin red line, its skirts
 /// reaching down beside the beam, one palette colour a triangle, written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``). A generic
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DGuidedMonorailMesh``). A generic
 /// train: no operator's livery, mark or lettering. Decision 1321: the
 /// studio's second round, its body, roof pods, wheel housings and doors
 /// remade from photographs; its cab's windscreen and side windows its own
@@ -100,7 +100,7 @@ public enum Map3DGuidedMonorail {
     /// The cab car (its cab at +x) or the middle car; `far`, the light
     /// version drawn from 500 m out.
     public static func model(cab: Bool, far: Bool = false) -> Map3DModelPack.Model? {
-        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: encoded, palette: meshPalette, lift: lift)
+        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: Map3DGuidedMonorailMesh.self, palette: meshPalette, lift: lift)
     }
 
     /// Decision 782: its set, near and far, its showcase row and its
@@ -121,7 +121,7 @@ public enum Map3DGuidedMonorail {
 /// orange line, one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/guided-maglev-2026-11/revision-3`), written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``). A generic
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DGuidedMaglevMesh``). A generic
 /// train: no operator's livery, mark or lettering.
 public enum Map3DGuidedMaglev {
     public static let key = "MAGLEV"
@@ -140,7 +140,7 @@ public enum Map3DGuidedMaglev {
     /// The cab car (its cab at +x) or the middle car; `far`, the light
     /// version drawn from 500 m out.
     public static func model(cab: Bool, far: Bool = false) -> Map3DModelPack.Model? {
-        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: encoded, palette: meshPalette, lift: lift)
+        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: Map3DGuidedMaglevMesh.self, palette: meshPalette, lift: lift)
     }
 
     /// Decision 782: its set, near and far, its showcase row and its
@@ -161,7 +161,7 @@ public enum Map3DGuidedMaglev {
 /// bogies' housing on its roof where it hangs from its beam, one palette
 /// colour a triangle (the private assets repository,
 /// `game-art-previews/docs/art/guided-skyrail-2026-11/revision-3`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). A
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DGuidedSkyrailMesh``). A
 /// generic train: no operator's livery, mark or lettering.
 public enum Map3DGuidedSkyrail {
     public static let key = "SKYRAIL"
@@ -180,7 +180,7 @@ public enum Map3DGuidedSkyrail {
     /// The cab car (its cab at +x) or the middle car; `far`, the light
     /// version drawn from 500 m out.
     public static func model(cab: Bool, far: Bool = false) -> Map3DModelPack.Model? {
-        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: encoded, palette: meshPalette, lift: lift)
+        Map3DGuidedTrains.model((cab ? Self.cab : middle) + (far ? "-far" : ""), in: Map3DGuidedSkyrailMesh.self, palette: meshPalette, lift: lift)
     }
 
     /// Decision 782: its set, near and far, its showcase row and its
@@ -192,16 +192,4 @@ public enum Map3DGuidedSkyrail {
                Map3DGuidedTrains.set(key, far: true, cab: { _ in model(cab: true, far: true) }, middle: { _ in model(cab: false, far: true) })],
         showcase: [Map3DShowcase.Entry(key, "Light monorail", "輕型單軌", .other, cars: 3, most: 6, gauge: 1.435)],
         triangles: 890...2_850, length: 11.95...12.05)
-}
-
-extension Map3DGuidedMaglev {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedMaglevMesh.encoded }
-}
-
-extension Map3DGuidedMonorail {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedMonorailMesh.encoded }
-}
-
-extension Map3DGuidedSkyrail {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuidedSkyrailMesh.encoded }
 }
