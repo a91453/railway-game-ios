@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-flagstaff-house: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-flagstaff-house" : {
+      "hash" : "86741a48e023ee0c",
+      "triangles" : 3932
+    },
+    "hk-landmark-flagstaff-house-far" : {
+      "hash" : "eef1533407ff9973",
+      "triangles" : 1712
+    }
+  }
+}
