@@ -7,9 +7,10 @@ package io.github.a91453.railwaygame
 // GameCore's C interface gives yesterday's riders on and off but not how many
 // of them only changed trains, whom the shops count once, so yesterday's
 // people are at most those two together, and so is what is worked out from
-// them; today's are known. It gives neither a game's own money rules (the
-// standard ones are taken) nor a way to build, upgrade or demolish shops: this
-// only tells. Pure Kotlin, JVM-testable.
+// them; today's are known. What is worked out goes by the standard money rules.
+// Decision 2441: the next level's price and whether the company can pay it are
+// GameCore's own, and the card asks for shops to be built, upgraded or
+// demolished ([StationCommerceDesk]). Pure Kotlin, JVM-testable.
 
 /** The name of a level, in iOS's words. */
 internal fun StationCommerceLevel.title(language: AdvisorLanguage): String = when (this) {
@@ -18,7 +19,12 @@ internal fun StationCommerceLevel.title(language: AdvisorLanguage): String = whe
     StationCommerceLevel.MALL -> language.pick("Station mall", "車站商場", "駅ビル")
 }
 
+/** The name within a sentence, as iOS writes it: "a station arcade". */
+internal fun StationCommerceLevel.nameInSentence(language: AdvisorLanguage): String = title(language).lowercase()
+
 internal data class StationCommerceDetail(
+    val stationId: Long,
+    val stationName: String,
     /** `null` with no shops yet. */
     val level: StationCommerceLevel?,
     /** The people through the station today, so far. */
@@ -32,6 +38,7 @@ internal data class StationCommerceDetail(
     data class Offer(
         val level: StationCommerceLevel,
         val price: Money,
+        val isAffordable: Boolean,
         /** How much more a day at the most; `null` without a yesterday to go by. */
         val extraPerDay: Money?,
         /** In how many years at the least it pays back, in tenths; `null` when it would not. */
@@ -56,16 +63,28 @@ internal data class StationCommerceDetail(
         add(Row(language.pick("Made yesterday", "昨天淨賺", "昨日の利益"), atMost(signed(day.net), language), isLoss = day.net < Money.ZERO))
     }
 
-    /** "Next: Station mall · NT$ 37,500,000". */
+    /** The button that builds the next level: iOS's words, then the price. */
     fun offerTitle(language: AdvisorLanguage): String? {
         val offer = offer ?: return null
-        val what = "${offer.level.title(language)} · ${AdvisorText.moneyText(offer.price.amount)}"
-        return if (level == null) {
-            language.pick("First: $what", "第一級：$what", "最初の段階：$what")
+        val what = offer.level.nameInSentence(language)
+        val action = if (level == null) {
+            language.pick("Build a $what", "蓋$what", "${what}を建てる")
         } else {
-            language.pick("Next: $what", "下一級：$what", "次の段階：$what")
+            language.pick("Upgrade to a $what", "升級成$what", "${what}にアップグレード")
         }
+        return "$action · ${AdvisorText.moneyText(offer.price.amount)}"
     }
+
+    /** What the button asks for; `null` at the top, and while the company cannot pay. */
+    fun buildRequest(): StationCommerceRequest? =
+        if (offer?.isAffordable == true) request(StationCommerceRequest.Action.BUILD_NEXT) else null
+
+    /** What the player confirms; `null` with no shops to demolish. */
+    fun demolishRequest(): StationCommerceRequest? =
+        if (level != null) request(StationCommerceRequest.Action.DEMOLISH) else null
+
+    private fun request(action: StationCommerceRequest.Action) =
+        StationCommerceRequest(stationId, stationName, level?.rawValue ?: 0, action)
 
     /** How much more a day the next level makes, and when it pays back. */
     fun offerText(language: AdvisorLanguage): String? {
@@ -85,7 +104,7 @@ internal data class StationCommerceDetail(
         )
     }
 
-    /** Under it all: why "up to", what shops are for, and that this only tells. */
+    /** Under it all: what shops are for, and why "up to". */
     fun notes(language: AdvisorLanguage): List<String> = buildList {
         if (level == null) {
             add(
@@ -105,13 +124,6 @@ internal data class StationCommerceDetail(
                 ),
             )
         }
-        add(
-            language.pick(
-                "Shops can't be built or upgraded on Android yet.",
-                "Android 版還不能在這裡開店或升級。",
-                "Android版では、まだ出店やアップグレードはできません。",
-            ),
-        )
     }
 
     companion object {
@@ -144,16 +156,18 @@ internal data class StationCommerceDetail(
             )
             val yesterday = StationCommerceEngine.stationCommerceDay(world, id, onDay = YESTERDAY)
                 .copy(people = StationCommerceEngine.stationCommercePeople(world, id, YESTERDAY)).takeIf { it.people > 0 }
-            val next = if (level == null) StationCommerceLevel.CONVENIENCE_STORE else level.next
+            val next = station.commerceOffer?.let { StationCommerceLevel.fromRawValue(it.nextLevel) }
             return StationCommerceDetail(
+                stationId = id,
+                stationName = station.name,
                 level = level,
                 peopleToday = StationCommerceEngine.stationCommercePeople(world, id, TODAY),
                 yesterday = yesterday,
                 offer = next?.let {
-                    val price = world.ruleModifiers.constructionCost(it.price)
+                    val price = Money(station.commerceOffer.priceCents)
                     // The more people, the more a higher level has over a lower: at the most people, the most.
                     val extra = yesterday?.let { now -> StationCommerceEngine.stationCommerceDay(world, id, it, YESTERDAY).net - now.net }
-                    Offer(it, price, extra, extra?.let { perDay -> paybackTenths(price, perDay) })
+                    Offer(it, price, station.commerceOffer.isAffordable, extra, extra?.let { perDay -> paybackTenths(price, perDay) })
                 },
             )
         }

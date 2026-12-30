@@ -73,8 +73,7 @@ enum Map3DWaveB3Residential {
         var result: [SuburbanUnit: Map3DModelPack.Model] = [:]
         for unit in SuburbanUnit.allCases {
             let key = far ? unit.farKey : unit.rawValue
-            guard let text = suburbanEncoded[key],
-                  let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+            guard let data = Map3DWaveB3ResidentialMesh.bytes(key),
                   let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: key, palette: suburbanPalette)
             else { continue }
             result[unit] = model
@@ -105,16 +104,9 @@ enum Map3DWaveB3Residential {
     static func recolouredNordicModel(_ unit: Map3DNordicHouses.Unit, far: Bool = false,
                                       wall: UInt32, roof: UInt32) -> Map3DModelPack.Model? {
         let key = far ? unit.rawValue + farSuffix : unit.rawValue
-        guard let text = nordicEncoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+        guard let data = Map3DWaveB3ResidentialMesh.bytes(key)
         else { return nil }
         let colours = Map3DNordicHouses.colours(wall: wall, roof: roof)
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: key, palette: colours)
     }
-}
-
-extension Map3DWaveB3Residential {
-    static var suburbanEncoded: [String: String] { Map3DMeshData.Map3DWaveB3ResidentialMesh.suburbanEncoded }
-    static var nordicEncoded: [String: String] { Map3DMeshData.Map3DWaveB3ResidentialMesh.nordicEncoded }
-    static var encoded: [String: String] { Map3DMeshData.Map3DWaveB3ResidentialMesh.encoded }
 }

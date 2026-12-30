@@ -79,8 +79,7 @@ public enum Map3DWaterfowl {
     /// Decodes `unit`'s mesh in its ``Map3DPalette`` colours (`+x` beak,
     /// `+y` left, `+z` up, belly flat at `z = 0`).
     public static func model(_ unit: Unit) -> Map3DModelPack.Model {
-        guard let text = encoded[unit.modelName],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DWaterfowlMesh.bytes(unit.modelName),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.modelName, palette: meshPalette)
         else { preconditionFailure("Map3DWaterfowl: missing encoded mesh for \(unit.modelName)") }
         return decoded
@@ -491,8 +490,4 @@ extension Map3DScene.Builder {
 
         return result
     }
-}
-
-extension Map3DWaterfowl {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWaterfowlMesh.encoded }
 }

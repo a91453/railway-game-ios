@@ -73,10 +73,10 @@ enum Map3DStationHubKit {
     /// on the map, solid.
     static func model(_ piece: Piece, far: Bool = false) -> Map3DKitRoofSplit? { models[piece.rawValue + (far ? "-far" : "")] }
 
-    private static let models: [String: Map3DKitRoofSplit] = Map3DMeshData.Map3DStationHubKitMesh.encoded.reduce(into: [:]) { models, entry in
-        guard let data = Data(base64Encoded: entry.value, options: .ignoreUnknownCharacters),
-              let whole = Map3DRedCommuter.decodedMesh([UInt8](data), named: entry.key, palette: palette, lamps: [shopSlot]) else { return }
-        models[entry.key] = Map3DKitRoofSplit(whole, roofSlot: roofSlot, palette: palette)
+    private static let models: [String: Map3DKitRoofSplit] = (Map3DMeshPack.named("Map3DStationHubKitMesh")?.names ?? []).reduce(into: [:]) { models, name in
+        guard let data = Map3DStationHubKitMesh.bytes(name),
+              let whole = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette, lamps: [shopSlot]) else { return }
+        models[name] = Map3DKitRoofSplit(whole, roofSlot: roofSlot, palette: palette)
     }
 
     static func triangleCount(_ piece: Piece) -> Int {

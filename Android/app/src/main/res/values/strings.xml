@@ -236,6 +236,10 @@
     <string name="station_commerce_store">Convenience store</string>
     <string name="station_commerce_arcade">Station arcade</string>
     <string name="station_commerce_mall">Station mall</string>
+    <string name="station_commerce_demolish">Demolish the Shops…</string>
+    <string name="station_commerce_demolish_question">Demolish the shops? Nothing comes back.</string>
+    <string name="station_commerce_demolish_confirm">Demolish</string>
+    <string name="station_commerce_short_of_money">The company can\'t pay for this yet.</string>
     <string name="station_flow_breakdown_fmt">Boarded %1$d · Alighted %2$d · Transfer %3$d</string>
 
     <string name="tool_build">Build</string>
@@ -295,6 +299,12 @@
     <string name="feedback_headway_updated_fmt">%1$s headway set to %2$d min</string>
     <string name="feedback_dispatch_insufficient_fmt">Not enough funds to add a train to %1$s</string>
     <string name="feedback_dispatch_failed_fmt">Dispatch update unavailable for %1$s</string>
+    <string name="feedback_commerce_built_fmt">%1$s has a %2$s for %3$s.</string>
+    <string name="feedback_commerce_demolished_fmt">%1$s\'s shops are gone.</string>
+    <string name="feedback_commerce_insufficient_fmt">Not enough funds for shops at %1$s</string>
+    <string name="feedback_commerce_maxed_out">The station\'s shops are at their top level.</string>
+    <string name="feedback_commerce_none">This station has no shops.</string>
+    <string name="feedback_commerce_failed_fmt">Could not change the shops at %1$s</string>
     <string name="feedback_save_created_fmt">Saved \"%1$s\"</string>
     <string name="feedback_save_loaded_fmt">Loaded \"%1$s\"</string>
     <string name="feedback_save_loaded_paused_lines_fmt">Loaded \"%1$s\", but its suspended lines were not fully restored. When you resume one, check its trains and hours.</string>

@@ -7,8 +7,9 @@ import GameCore
 /// (``Map3DStationLandmark/suppressesPlatforms``) leaves the game's slabs
 /// out, and with them the waiting crowd and the edge at the train. This
 /// reads the model as it stands, cut for the trains, for where its platform
-/// is. Nothing is drawn from it yet: the crowds and the strip that closes
-/// the gap to the train are to come from the same reading.
+/// is. The waiting crowds stand by it (decision 2438,
+/// ``Map3DScene/Builder/addStationDeckLife(_:frame:suppressed:)``); the strip
+/// that closes the gap to the train is to come from the same reading.
 struct StationDeck: Equatable, Sendable {
     /// Why nobody is to stand on it.
     enum Refusal: String, Sendable {
@@ -131,9 +132,8 @@ struct Map3DDeckSurfaces: Sendable {
 }
 
 /// Decision 2426: the reading itself, and what of it is kept while a scene
-/// is built, for whoever asks to hold beside
-/// ``Map3DScene/Builder/LandmarkState/stationPlaces``: a model is read once
-/// and each platform's deck found once.
+/// is built (``Map3DScene/Builder/PlatformState/decks``): a model is read
+/// once and each platform's deck found once.
 struct Map3DStationDecks {
     /// How far apart along the platform it is looked at, metres.
     static let step: Float = 2
@@ -192,16 +192,22 @@ struct Map3DStationDecks {
         return made
     }
 
-    private mutating func made(for platform: RailwaySnapshot.Platform, line: [Map3DPoint], side: Float, whole: Bool) -> StationDeck? {
-        guard let path = Map3DStreetLife.Path(line) else { return nil }
-        let middle = path.at(path.length / 2).point
-        // Of two models over one platform (a hall and its platforms, two
-        // railways' stations), the one whose rails are nearest its height.
+    /// Of ``standing``, the one whose platform is beside `platform`, whose
+    /// middle is `middle`: of two models over it (a hall and its platforms,
+    /// two railways' stations), the one whose rails are nearest its height.
+    fileprivate func standing(at middle: Map3DPoint, of platform: RailwaySnapshot.Platform)
+        -> (landmark: Map3DLandmarkRegistration, place: Map3DScene.Builder.StationLandmarkPlace)? {
         let over = (standing ?? []).filter { $0.landmark.station?.suppressesPlatforms.suppresses(platform.structure) == true && $0.place.plan.covers(middle) }
         func off(_ item: (landmark: Map3DLandmarkRegistration, place: Map3DScene.Builder.StationLandmarkPlace)) -> Float {
             abs(item.place.height(of: item.landmark.station?.railHeight ?? 0) - middle.y)
         }
-        guard let item = over.min(by: { off($0) < off($1) }) else { return nil }
+        return over.min { off($0) < off($1) }
+    }
+
+    private mutating func made(for platform: RailwaySnapshot.Platform, line: [Map3DPoint], side: Float, whole: Bool) -> StationDeck? {
+        guard let path = Map3DStreetLife.Path(line) else { return nil }
+        let middle = path.at(path.length / 2).point
+        guard let item = standing(at: middle, of: platform) else { return nil }
         let tracks = item.place.room.stretches.filter { $0.half == Map3DScene.Builder.stationCarHalf }
         let key = SurfacesKey(landmark: item.landmark.id, whole: whole)
         if surfaces[key] == nil {
@@ -423,8 +429,11 @@ extension Map3DScene.Builder {
     /// platform there. `whole` reads the model before it is cut for the
     /// trains. The answer is the platform's alone, whichever block of
     /// chunks asks.
+    /// Decision 2438: with `owned`, only of a model that keeps its own
+    /// platforms (``Map3DStationLandmark/ownsPlatforms``); another's is not
+    /// read at all.
     mutating func stationDeck(for platform: RailwaySnapshot.Platform, line: [Map3DPoint], side: Float, snapshot: RailwaySnapshot,
-                              frame: RealWorldFrame, decks: inout Map3DStationDecks, whole: Bool = false) -> StationDeck? {
+                              frame: RealWorldFrame, decks: inout Map3DStationDecks, whole: Bool = false, owned: Bool = false) -> StationDeck? {
         guard platform.structure != .tunnel else { return nil }
         if decks.standing == nil {
             // Those that leave the game's platforms out
@@ -440,27 +449,85 @@ extension Map3DScene.Builder {
                 return place.stands && (station.railHeight == nil || place.rails != nil) ? (landmark, place) : nil
             }
         }
+        if owned {
+            guard let path = Map3DStreetLife.Path(line),
+                  decks.standing(at: path.at(path.length / 2).point, of: platform)?.landmark.station?.ownsPlatforms == true else { return nil }
+        }
         return decks.deck(for: platform, line: line, side: side, whole: whole)
     }
 
     /// Decision 2426: every platform laid so far (``PlatformState/guides``)
     /// that a station landmark's own takes the place of, in the network's
-    /// order, with the model's; `nil` for one with none.
-    mutating func stationDecks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame,
-                               decks: inout Map3DStationDecks, whole: Bool = false) -> [(platform: RailwaySnapshot.Platform, deck: StationDeck?)] {
-        let suppressed = stationLandmarkSuppressions(snapshot, frame: frame, anchors: stationPlatformAnchors(of: snapshot).middles, onlySuppressing: true)
+    /// order, with its rails as laid and the model's; `nil` for one with
+    /// none. `suppressed` as ``addPlatforms(_:frame:suppressed:)`` has it,
+    /// asked here without.
+    mutating func stationDecks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame, decks: inout Map3DStationDecks, whole: Bool = false,
+                               owned: Bool = false, suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]? = nil)
+        -> [(platform: RailwaySnapshot.Platform, line: [Map3DPoint], deck: StationDeck?)] {
+        let suppressed = suppressed
+            ?? stationLandmarkSuppressions(snapshot, frame: frame, anchors: stationPlatformAnchors(of: snapshot).middles, onlySuppressing: true)
         guard !suppressed.isEmpty else { return [] }
         let guides = Dictionary(grouping: state.platforms.guides, by: \.edge)
+        // Decision 1352: a four-track station's islands are laid in
+        // stretches of their own, not from the platform's start.
+        let quad = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
         return snapshot.platforms.compactMap { platform in
-            guard platform.points.count > 1, suppressed[platform.platform.station]?.suppresses(platform.structure) == true else { return nil }
+            let station = platform.platform.station, edge = platform.platform.edge
+            guard platform.points.count > 1, suppressed[station]?.suppresses(platform.structure) == true,
+                  let laid = guides[edge]?.filter({ $0.station == station }) else { return nil }
+            func length(_ guide: Map3DScene.PlatformGuide) -> Float { Map3DStreetLife.Path(guide.line)?.length ?? 0 }
             let first = point(platform.points[0]) + Self.lifted
-            guard let guide = guides[platform.platform.edge]?.first(where: {
-                $0.station == platform.platform.station && hypotenuse($0.line[0], first) < 0.5
-            }) else { return nil }
-            return (platform, stationDeck(for: platform, line: guide.line, side: guide.offset >= 0 ? 1 : -1, snapshot: snapshot, frame: frame,
-                                          decks: &decks, whole: whole))
+            guard let guide = quad?.covers(station: station, edge: edge) == true
+                ? laid.max(by: { length($0) < length($1) })
+                : laid.first(where: { hypotenuse($0.line[0], first) < 0.5 }) else { return nil }
+            return (platform, guide.line, stationDeck(for: platform, line: guide.line, side: guide.offset >= 0 ? 1 : -1, snapshot: snapshot,
+                                                      frame: frame, decks: &decks, whole: whole, owned: owned))
         }
     }
 
     private func hypotenuse(_ a: Map3DPoint, _ b: Map3DPoint) -> Float { Map3DPoint(a.x - b.x, 0, a.z - b.z).length }
+
+    // MARK: - Decision 2438: the people waiting on them
+
+    /// Decision 2438: the waiting crowd of each platform laid so far that a
+    /// station landmark's own takes the place of, standing on the model's
+    /// (``StationDeck/crowd``): one for a platform, as on the game's own, so
+    /// the station's people are as many. Only on the models that keep their
+    /// own platforms (``Map3DStationLandmark/ownsPlatforms``): the others'
+    /// are cut away 5.5 m from the rails. Nothing is laid: they are none of
+    /// ``PlatformState/laidPlatforms``. The trains' doors open on the crowd's
+    /// side (``PlatformState/guides``).
+    mutating func addStationDeckLife(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
+                                     suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]) {
+        guard !suppressed.isEmpty, let frame = frame ?? RealWorldFrame(world: world) else { return }
+        var decks = state.platforms.decks
+        defer { state.platforms.decks = decks }
+        for (_, line, deck) in stationDecks(snapshot, frame: frame, decks: &decks, owned: true, suppressed: suppressed) {
+            guard let deck, let spot = deckLife(deck, line: line) else { continue }
+            streetLife.spots.append(spot)
+            // The model's platform is across the rails from where the
+            // game's would be: its trains open their doors to the people.
+            for index in state.platforms.guides.indices {
+                let guide = state.platforms.guides[index]
+                guard guide.station == deck.station, guide.edge == deck.edge, guide.line == line, guide.offset * deck.side < 0 else { continue }
+                state.platforms.guides[index] = .init(station: guide.station, edge: guide.edge, line: guide.line, offset: -guide.offset)
+            }
+        }
+    }
+
+    /// The crowd on `deck`, beside the rails `line`; `nil` where nobody is
+    /// to stand on it.
+    func deckLife(_ deck: StationDeck, line: [Map3DPoint]) -> Map3DStreetLife.Spot? {
+        guard let crowd = deck.crowd, let rails = Map3DStreetLife.Path(line),
+              let path = Map3DStreetLife.Path(rails.stretch(deck.run).map { $0 + Map3DPoint(0, deck.top + 0.01, 0) })?.shifted(crowd.offset) else { return nil }
+        return Map3DStreetLife.Spot(kind: .platform, path: path, width: crowd.half, people: 0, station: deck.station,
+                                    seed: lifeSeed(path.points[0], salt: 262))
+    }
+}
+
+extension Map3DStreetLife.Path {
+    /// Its points from `range`'s start to its end, metres along it.
+    func stretch(_ range: ClosedRange<Float>) -> [Map3DPoint] {
+        [at(range.lowerBound).point] + zip(points, distances).filter { $1 > range.lowerBound && $1 < range.upperBound }.map(\.0) + [at(range.upperBound).point]
+    }
 }

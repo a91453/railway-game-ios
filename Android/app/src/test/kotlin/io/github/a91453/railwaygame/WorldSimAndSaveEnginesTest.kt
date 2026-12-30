@@ -76,8 +76,8 @@ class WorldSimAndSaveEnginesTest {
     @Test
     fun swiftSourcesMatchLockedSha256() {
         val locks = linkedMapOf(
-            "Railway/WorldDeparture.swift" to "bf730f49c4934537e6249818a97d1e8362e1db27198b361854fbb56548be4e67",
-            "Railway/WorldDispatch.swift" to "5992085bdfed50f3a5ff32382ab6abdb24676a8cc6feb69e458f5ab0a952f3cf",
+            "Railway/WorldDeparture.swift" to "ffda9f7dc7db77531561349b3f593e60132180b411d7fb1d6a656bf37138221e",
+            "Railway/WorldDispatch.swift" to "8f6ae983e074a204efc3d5a6f28a300144036be8b314d9852b8be70d127f279f",
             "Railway/WorldMovement.swift" to "9ec776e108a776b808a358e3e340048224baa58b93425678127e522afe8447b8",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",

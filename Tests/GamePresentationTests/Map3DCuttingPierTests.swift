@@ -212,7 +212,8 @@ final class Map3DCuttingPierTests: XCTestCase {
         part.shared = whole.trackCover.shared
         part.trackCover = whole.trackCover
         // The rail at z = 511 lies outside the chunk. Its trench still
-        // reaches the first pier inside, at z = 513.
+        // reaches the first pier inside, asked for at z = 513 and moved 1 m
+        // along its line, off that rail's trains (decision 2407).
         let end = Map3DPoint(300, 32, 547)
         whole.addTrackPiece([Map3DPoint(300, 32, 465), end], kind: .viaduct, from: 0)
         part.addTrackPiece([Map3DPoint(300, 32, 512), end], kind: .viaduct, from: 47)
@@ -223,7 +224,7 @@ final class Map3DCuttingPierTests: XCTestCase {
         XCTAssertEqual(part.openGround(x: 300, z: 513), floor)
         XCTAssertEqual(part.state.elevated.piers, whole.state.elevated.piers.filter { $0.z >= 512 })
         let foot = try XCTUnwrap(part.state.elevated.piers.first)
-        XCTAssertEqual(foot.z, 513, accuracy: 0.01)
+        XCTAssertEqual(foot.z, 514, accuracy: 0.01)
         XCTAssertEqual(foot.y, floor, accuracy: 0.01)
         XCTAssertEqual(Map3DPlacementAuditTests.floatingFeet(&part), 0)
     }
