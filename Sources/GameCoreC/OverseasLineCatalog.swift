@@ -74,10 +74,10 @@ let hongKongLineCatalog: [CatalogLineSpec] = [
         isElevated: false, isLightRail: false, elevationMetres: -24,
         trainType: .b, carsPerTrain: 2, initialTrains: 4, defaultHeadwayMinutes: 3,
         stops: [
-            CatalogStopSpec(name: "金鐘", latitude: 22.27836, longitude: 114.166098, demandKind: .office, dailyTrips: 57_166),
-            CatalogStopSpec(name: "海洋公園", latitude: 22.248658, longitude: 114.174374, demandKind: .residential, dailyTrips: 3_838, headingDegrees: 215),
-            CatalogStopSpec(name: "黃竹坑", latitude: 22.247823, longitude: 114.167527, demandKind: .office, dailyTrips: 5_147),
-            CatalogStopSpec(name: "利東", latitude: 22.241871, longitude: 114.156105, demandKind: .residential, dailyTrips: 24_096),
+            CatalogStopSpec(name: "金鐘", latitude: 22.27836, longitude: 114.166098, demandKind: .office, dailyTrips: 57_197),
+            CatalogStopSpec(name: "海洋公園", latitude: 22.248658, longitude: 114.174374, demandKind: .residential, dailyTrips: 3_836, headingDegrees: 215),
+            CatalogStopSpec(name: "黃竹坑", latitude: 22.247823, longitude: 114.167527, demandKind: .office, dailyTrips: 5_154),
+            CatalogStopSpec(name: "利東", latitude: 22.241871, longitude: 114.156105, demandKind: .residential, dailyTrips: 24_095),
             CatalogStopSpec(name: "海怡半島", latitude: 22.242347, longitude: 114.149089, demandKind: .residential, dailyTrips: 20_058),
         ],
         keepsRight: false, hasTwoPlatformEnds: true, longestCurveReachMetres: 1_500
@@ -88,7 +88,7 @@ let hongKongLineCatalog: [CatalogLineSpec] = [
         trainType: .b, carsPerTrain: 2, initialTrains: 2, defaultHeadwayMinutes: 10,
         stops: [
             CatalogStopSpec(name: "迪士尼", latitude: 22.315538, longitude: 114.045142, demandKind: .scenic, dailyTrips: 1_033),
-            CatalogStopSpec(name: "欣澳", latitude: 22.331704, longitude: 114.029038, demandKind: .office, dailyTrips: 44),
+            CatalogStopSpec(name: "欣澳", latitude: 22.331704, longitude: 114.029038, demandKind: .residential, dailyTrips: 50),
         ],
         isAtGrade: true, keepsRight: false, hasTwoPlatformEnds: true, longestCurveReachMetres: 1_500
     ),

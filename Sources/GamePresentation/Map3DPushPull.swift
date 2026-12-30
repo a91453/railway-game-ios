@@ -36,8 +36,14 @@ enum Map3DPushPull {
         func locomotiveLeads(from: Int, to: Int) -> Bool? {
             guard from != to else { return nil }
             let leg = zigzags.count(where: { $0 <= min(from, to) })
-            return (leg % 2 == 1) == (to > from)
+            return Map3DPushPull.locomotiveLeads(leg: leg, up: to > from)
         }
+    }
+
+    /// Whether the locomotive leads a train on leg `leg` (after as many
+    /// turnbacks from the foot), going up the line or down it.
+    static func locomotiveLeads(leg: Int, up: Bool) -> Bool {
+        (leg % 2 == 1) == up
     }
 
     /// The line `acquisition` bought, if its trains keep their locomotive

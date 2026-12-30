@@ -76,6 +76,8 @@ enum Map3DSurveyedGrounds {
         Map3DHepingPowerPlant.ground,
         Map3DTamsuiLoversBridge.ground,
         Map3DNijoCastle.ground,
+        Map3DShimabaraCastle.ground,
+        Map3DKoxingaShrine.ground,
         Map3DOtoriTaisha.ground,
         Map3DTsunoShrine.ground,
         Map3DFungYingSeenKoon.ground,
