@@ -37,6 +37,7 @@ on:
       - 'Sources/GameCoreJNI/**'
       - 'Android/**'
       - 'Sources/GamePresentation/**'
+      - '!Sources/GamePresentation/WhatsNew.swift'
       - '!Sources/GamePresentation/WhatsNewNext/**'
       - '!Sources/GamePresentation/Resources/**'
       - 'Sources/Map3DTrackLayout/**'
