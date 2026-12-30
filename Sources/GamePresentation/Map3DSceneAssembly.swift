@@ -104,6 +104,7 @@ extension Map3DScene {
         builder.state.water.grid = water
         // Decision 1095 (FUSE-LINE-ERA): vintage-styled track edges.
         builder.state.track.vintageEdges = vintageEdges
+        builder.state.platforms.lineColours = lineBands?.colours ?? [:]
         builder.studyRegion = studies
         builder.state.facades.buildsFacades = facades
         // Decision 876: a part of a scene, built with the scene's track

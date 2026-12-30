@@ -172,52 +172,30 @@ enum Palette {
     /// it draws under a followed train's route.
     static let followCase = dynamic(light: (1.00, 0.992, 0.965), dark: (0.063, 0.078, 0.110))
 
-    /// The colour a line is drawn with in the lines panel and the follow
-    /// bar's dot: the one the player chose (`custom`, the line's
-    /// ``LineColor``), or else one picked from the line's ID, as the lines
-    /// panel always has.
+    /// The colour a line is drawn in: the one the player chose (`custom`,
+    /// the line's ``LineColor``), or else one picked from the line's ID.
     ///
     /// Decision 216: with the colour-blind-safe palette on (the settings'
-    /// ``LinePalette``, on the device), the safe colour nearest it
-    /// (``LinePalette/safeColor(for:)``), the same in light and dark.
-    static func lineColor(_ id: LineID, custom: LineColor? = nil) -> Color {
-        if LinePalette.current == .colourBlindSafe {
-            return rgb(LinePalette.safeColor(for: custom?.rgb ?? LineBadge.automaticColor(of: id)))
-        }
-        if let custom {
-            return color(custom)
-        }
-        let colors: [Color] = [metroBlue, metroGreen, metroAmber, metroPurple, metroCyan, metroRed]
-        return colors[abs(Int(id.rawValue)) % colors.count]
+    /// ``LinePalette``, on the device), a safe colour, the same in light and
+    /// dark. Decision 1751: the one the map draws it in among `lines` (its
+    /// world's), no two of them in one safe colour while eight are free.
+    /// Decision 2452: without `lines`, as it was last drawn among them, so
+    /// that a view that has the line alone draws no other colour
+    /// (``LinePalette/drawnColor(of:custom:among:)``).
+    static func lineColor(_ id: LineID, custom: LineColor? = nil, among lines: [ServiceLine]? = nil) -> Color {
+        let palette = LinePalette.current
+        guard palette == .standard else { return rgb(palette.drawnColor(of: id, custom: custom, among: lines)) }
+        return custom.map(color) ?? automaticColors[abs(Int(id.rawValue)) % automaticColors.count]
     }
 
-    /// What a mark on a line's colour (``lineColor(_:custom:)``) is drawn
-    /// in: navy on the light colours, else white (decision 216's badges do
-    /// the same).
-    static func lineMark(_ id: LineID, custom: LineColor? = nil) -> Color {
-        let line = LinePalette.current == .colourBlindSafe
-            ? LinePalette.safeColor(for: custom?.rgb ?? LineBadge.automaticColor(of: id))
-            : custom?.rgb ?? LineBadge.automaticColor(of: id)
-        return LineBadge.wantsDarkMark(on: line) ? rgb(0x262C57) : .white
-    }
+    /// ``LineBadge/automaticColors``, each lighter on the dark map.
+    private static let automaticColors = [metroBlue, metroGreen, metroAmber, metroPurple, metroCyan, metroRed]
 
-    /// Decision 1751: ``lineColor(_:custom:)`` of a line among `lines`
-    /// (the world's): with the colour-blind-safe palette on, the colour the
-    /// map draws it in, no two of `lines` in one safe colour while eight
-    /// are free (``LinePalette/distinctSafeColors(for:automaticColor:)``).
-    static func lineColor(_ id: LineID, custom: LineColor? = nil, among lines: [ServiceLine]) -> Color {
-        guard LinePalette.current == .colourBlindSafe, let safe = SafeLineColours.shared.colours(of: lines)[id] else {
-            return lineColor(id, custom: custom)
-        }
-        return rgb(safe)
-    }
-
-    /// Decision 1751: ``lineMark(_:custom:)`` on ``lineColor(_:custom:among:)``.
-    static func lineMark(_ id: LineID, custom: LineColor? = nil, among lines: [ServiceLine]) -> Color {
-        guard LinePalette.current == .colourBlindSafe, let safe = SafeLineColours.shared.colours(of: lines)[id] else {
-            return lineMark(id, custom: custom)
-        }
-        return LineBadge.wantsDarkMark(on: safe) ? rgb(0x262C57) : .white
+    /// What a mark on a line's colour (``lineColor(_:custom:among:)``) is
+    /// drawn in: navy on the light colours, else white (decision 216's
+    /// badges do the same).
+    static func lineMark(_ id: LineID, custom: LineColor? = nil, among lines: [ServiceLine]? = nil) -> Color {
+        LineBadge.wantsDarkMark(on: LinePalette.current.drawnColor(of: id, custom: custom, among: lines)) ? rgb(0x262C57) : .white
     }
 
     /// Decision 182: what a train is drawn in. A line's train in its line's
@@ -248,9 +226,10 @@ enum Palette {
         return Color(red: multiplier.red, green: multiplier.green, blue: multiplier.blue)
     }
 
-    /// A ``LineColor`` as a SwiftUI colour.
+    /// A ``LineColor`` as a SwiftUI colour. Decision 2452: one of the app's
+    /// own (a copied line's) is lighter on the dark map, as its line's is.
     static func color(_ line: LineColor) -> Color {
-        rgb(line.rgb)
+        LineBadge.automaticColors.firstIndex(of: line.rgb).map { automaticColors[$0] } ?? rgb(line.rgb)
     }
 
     /// A packed `0xRRGGBB` as a SwiftUI colour.
@@ -382,30 +361,12 @@ extension LinePalette {
     /// it with `@AppStorage(LinePalette.key)`.
     /// Decision 1166: kept until a setting changes (``SettingsCache``),
     /// not read again for every line colour.
+    /// Decision 2452: the safe one when the system's Differentiate Without
+    /// Colour is on, as the maps draw (``effective(differentiateWithoutColor:)``);
+    /// a view that asks is drawn again when that changes
+    /// (``LineColourVision``).
     static var current: LinePalette {
-        SettingsCache.shared.string(forKey: key).flatMap(LinePalette.init(rawValue:)) ?? .standard
-    }
-}
-
-/// Decision 1751: the colour-blind-safe colours of the last lines asked
-/// for, kept while their colours stay the same, so a panel's many rows
-/// share one assignment rather than each working it out again.
-private final class SafeLineColours: @unchecked Sendable {
-    static let shared = SafeLineColours()
-
-    private let lock = NSLock()
-    private var own: [LineID: Int] = [:]
-    private var safe: [LineID: Int] = [:]
-
-    func colours(of lines: [ServiceLine]) -> [LineID: Int] {
-        var own: [LineID: Int] = [:]
-        for line in lines where own[line.id] == nil { own[line.id] = line.color?.rgb ?? LineBadge.automaticColor(of: line.id) }
-        lock.lock()
-        defer { lock.unlock() }
-        if own != self.own {
-            self.own = own
-            safe = LinePalette.colourBlindSafe.distinctSafeColors(byLine: own)
-        }
-        return safe
+        (SettingsCache.shared.string(forKey: key).flatMap(LinePalette.init(rawValue:)) ?? .standard)
+            .effective(differentiateWithoutColor: LineColourVision.shared.differentiatesWithoutColor)
     }
 }

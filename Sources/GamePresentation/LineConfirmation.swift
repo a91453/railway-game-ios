@@ -61,7 +61,7 @@ public struct LineConfirmation: Equatable, Sendable {
     }
 
     public var name: String
-    /// The colour chosen, or `nil` for the app's own pick (``LineBadge/automaticColor(of:)``).
+    /// The colour chosen, or `nil` for the app's own pick (``LineBadge/nextAutomaticColor(in:)``).
     public var color: LineColor?
     /// When the line starts and stops running, minutes of the day; `close`
     /// may run into the next morning (``ServiceWindow/hours(open:close:)``).
@@ -282,6 +282,17 @@ extension GameSession {
     /// Puts the card away; the draft stays, to change or confirm again.
     public func cancelLineConfirmation() {
         lineConfirmation = nil
+    }
+
+    /// Decision 2452: the colour the line opens in when the player picks
+    /// none, as `palette` draws it among the lines there are, for the card's
+    /// Automatic.
+    public func automaticLineConfirmationColor(palette: LinePalette) -> LineColor? {
+        let id = world.nextLineIDPreview, next = LineBadge.nextAutomaticColor(in: world)
+        guard palette == .colourBlindSafe else { return LineColor(rgb: next) }
+        var own = Dictionary(world.lines.map { ($0.id, LineBadge.ownColor(of: $0)) }, uniquingKeysWith: { first, _ in first })
+        own[id] = next
+        return LineColor(rgb: palette.mapColours(byLine: own)[id] ?? next)
     }
 
     /// The card's settings changed (its name, colour, hours or trains).

@@ -12,6 +12,10 @@ extension Map3DScene.Builder {
         var guides: [Map3DScene.PlatformGuide] = []
         /// Decision 321: the platforms as laid, for the station kit.
         var laidPlatforms: [LaidPlatform] = []
+        /// Decision 2452: the colour each line is drawn in where the palette
+        /// gives it another than its own (``Map3DLineBands/colours``), for
+        /// the transfer signs.
+        var lineColours: [LineID: Int] = [:]
         /// Decision 1905: where a viaduct's parapet gives way to a low
         /// platform (``Map3DLightRailStation/Opening``).
         var openings: [Map3DLightRailStation.Opening] = []
