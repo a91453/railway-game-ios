@@ -17,7 +17,7 @@ final class Map3DHighSpeedPlatformBarriersTests: XCTestCase {
     private static let stations = HighSpeedStationHeights.stations
 
     /// Nothing bought: the real tracks, whose spaces are each station's own.
-    /// Yunlin's west one, 3.7 to 4.1 m, has no room for a wall.
+    /// Yunlin's east one, 3.7 to 4.1 m, has no room for a wall.
     func testBeforeAnythingIsBought() throws {
         let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
         for station in Self.stations {
