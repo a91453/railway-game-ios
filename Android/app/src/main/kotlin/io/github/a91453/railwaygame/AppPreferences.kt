@@ -133,6 +133,13 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.edit { putString(KEY_STARTER_FREE_MAP, region.rawValue) }
     }
 
+    /** Decision 2464: whether the line page's tip about bought trains' looks was seen (iOS `hints.trainAppearance.seen`). */
+    fun loadTrainAppearanceTipSeen(): Boolean = prefs.getBoolean(KEY_TRAIN_APPEARANCE_TIP_SEEN, false)
+
+    fun saveTrainAppearanceTipSeen() {
+        prefs.edit { putBoolean(KEY_TRAIN_APPEARANCE_TIP_SEEN, true) }
+    }
+
     /** Decision 1748: the first five minutes' coach steps already done or dismissed. */
     fun loadCoachStepsDone(): Set<CoachStep> = FirstFiveMinCoach.parse(prefs.getString(KEY_COACH_STEPS_DONE, null))
 
@@ -254,6 +261,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_TRAFFIC_DENSITY = "traffic_density_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
+        const val KEY_TRAIN_APPEARANCE_TIP_SEEN = "hints_train_appearance_seen"
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
         const val KEY_START_IN_2D_AFTER_CRASH = "start_in_2d_after_3d_crash"
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"

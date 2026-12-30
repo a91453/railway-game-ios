@@ -705,9 +705,12 @@ internal object KansaiWiringSources {
         return code.substring(from + 1, code.indexOf("\n}", from) + 2) + "\n"
     }
 
-    /** How near a line's first stop takes a station as its own, in metres (`RealLineAcquisition.junctionReach`). */
+    /**
+     * How near a line's first stop takes a station as its own, in metres: iOS's `RealLineAcquisition.junctionReach`,
+     * which `KansaiWave3BWiringTests` holds this one to.
+     */
     val junctionReachMetres: Int by lazy {
-        Regex("""static let junctionReach = (\d+) \* metre\b""").find(text("Sources/GamePresentation/RealLineAcquisition.swift"))!!.groupValues[1].toInt()
+        Regex("""static let junctionReachMetres = (\d+)\b""").find(text("Sources/GamePresentation/KansaiWave3BWiringSpec.swift"))!!.groupValues[1].toInt()
     }
 
     /** `Map3DHankyu1000.key` or `.cars`, from the train's own file. */

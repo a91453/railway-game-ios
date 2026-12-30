@@ -1,0 +1,8 @@
+項目	結果
+exit	0
+secs	1637
+tests	1
+skipped	0
+processes	1
+報告	tra, without, day 1: trips 454269, fares NT$ 6,814,035, airports that fly to Hong Kong: Taoyuan Airport Terminal 1 0; Taoyuan Airport Terminal 2 0; Taichung International Airport 0; Kaohsiung International Airport 0; Hualien Airport 0, 918 s
+報告	tra, with, day 1: trips 467498, fares NT$ 7,012,470, airports that fly to Hong Kong: Taoyuan Airport Terminal 1 0; Taoyuan Airport Terminal 2 0; Taichung International Airport 0; Kaohsiung International Airport 0; Hualien Airport 0, 1628 s

@@ -889,6 +889,8 @@ extension RealRailways {
             timetables: timetables,
             schedules: [
                 "thsr": { try file("thsr-schedule", "json") },
+                // Decision 2463: the Alishan Forest Railway's.
+                RealForestRailway.system: { try file("\(RealForestRailway.system)-schedule", "json") },
                 // Decision 240: a weekday of the Yilan Line, Toucheng to
                 // Su'aoxin, for the TRA demo.
                 TRADemo.schedule: { try file("\(TRADemo.schedule)-schedule", "json") },

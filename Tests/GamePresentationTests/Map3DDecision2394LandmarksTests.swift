@@ -180,6 +180,8 @@ final class Map3DDecision2394LandmarksTests: XCTestCase {
             // Shrine's box; `testTheLaidGround` measures under its floors.
             let (moved, beside) = (Self.moved(after, before, round: site, by: 0), Self.moved(after, before, round: site, by: 30))
             XCTAssertLessThan(beside, 1, "\(landmark.id): the ground beside it moved")
+            // The scene has no track to keep clear of until it is told.
+            after.populateTrackLinesForClearance(world.railwaySnapshot())
             XCTAssertTrue(after.addHongKongLandmarks(frame: frame).contains(landmark.id), "\(landmark.id): gone with the line bought")
             let near = world.railwaySnapshot().edges.flatMap { $0.geometry.points(from: 0, to: $0.edge.length).map { after.point($0) } }.map { hypot($0.x, $0.z) }.min()
             print("DECISION-2394 \(landmark.id) bought: the ground moved \(moved) m, \(beside) m within 30 m of it, the nearest track \(near ?? .infinity) m from its middle")
