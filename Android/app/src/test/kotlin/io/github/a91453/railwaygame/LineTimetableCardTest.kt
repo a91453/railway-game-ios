@@ -256,7 +256,7 @@ class LineTimetableCardTest {
         val registered = Regex("""(?m)^ {4}\{"(\w+)", """).findAll(table).map { it.groupValues[1] }.toSet()
         val externals = Regex("""@JvmStatic external fun (\w+)\(""").findAll(native).map { it.groupValues[1] }.toSet()
         assertEquals(56, declared.size)
-        assertEquals(56, registered.size)
+        assertEquals(61, registered.size)
         assertEquals(registered, externals)
         assertTrue(declared.containsAll(listOf("rg_world_line_timetable_json", "rg_world_line_set_period_headways")))
         assertTrue(registered.containsAll(listOf("lineTimetableJson", "lineSetPeriodHeadways")))

@@ -93,9 +93,15 @@ internal class ManualDriveTrack(
         val grades = List(count) { index ->
             val head = min(from + index * step, length)
             val tail = max(0.0, head - body)
-            if (head > tail) (at(head).z - at(tail).z) / (head - tail) else 0.0
+            if (head > tail) (height(head) - height(tail)) / (head - tail) else 0.0
         }
         return if (grades.any { it != 0.0 }) grades else emptyList()
+    }
+
+    /** The rail's height there in whole world units, as the world keeps it (`DrivenRunTrack.coordinate(at:)`). */
+    private fun height(distance: Double): Double {
+        val index = segment(distance)
+        return points[index].z + DisplayTextEngine.swiftRounded(at(distance).z - points[index].z)
     }
 
     companion object {
