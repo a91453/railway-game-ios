@@ -78,7 +78,7 @@ public struct PostcardSchematicInput: Hashable, Sendable {
             },
             lines: world.lines.map {
                 Line(
-                    id: $0.id.rawValue, code: codes[$0.id] ?? "", rgb: $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id),
+                    id: $0.id.rawValue, code: codes[$0.id] ?? "", rgb: LineBadge.ownColor(of: $0),
                     isRing: $0.isRing, stops: $0.stops.map(\.rawValue)
                 )
             }

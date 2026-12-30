@@ -69,6 +69,7 @@ data class LineSummary(
     val id: Long,
     val name: String,
     val code: String,
+    /** The player's colour, or the app's own for the line's ID ([LineBadge.colorOf]). */
     val colorRgb: Int,
     val isRing: Boolean,
     val isFreight: Boolean,
@@ -1694,7 +1695,9 @@ class GameSession internal constructor(
                 id = metrics[0],
                 name = name,
                 code = code,
-                colorRgb = metrics[1].toInt(),
+                // Decision 2452: the app's own for a line the player gave
+                // none, as iOS, so every screen draws the line in one colour.
+                colorRgb = LineBadge.colorOf(metrics[0], metrics[1].toInt()),
                 isRing = (flags and 1L) != 0L,
                 isFreight = (flags and 2L) != 0L,
                 isHighSpeed = (flags and 4L) != 0L,

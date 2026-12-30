@@ -3189,6 +3189,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     @ViewBuilder let companyBar: () -> CompanyBar
     let takePhoto: () -> Void
     let onClockDepth: (CGFloat) -> Void
+    /// Decision 2452: the settings' Show Frame Rate, as the 2D map's readout
+    /// (``MapView``) follows it.
+    @AppStorage(MapAmbienceSettings.frameRateKey) private var showsFrameRate = false
 
     /// The row's middle on a phone on its side is the driving strip's, or a
     /// flight's card's, while there is one.
@@ -3279,13 +3282,13 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 } action: { onClockDepth($0) }
                 // Under the corner, not in the row's height or its width.
                 .overlay(alignment: .bottomTrailing) {
-                    if !screenshotClean, joinsClockToSpeed, !foldsClock {
+                    if !screenshotClean, showsFrameRate, joinsClockToSpeed, !foldsClock {
                         Map3DHangsBelow(gap: 4) {
                             Map3DStatsButton(state: stats, isSmall: true)
                         }
                     }
                 }
-                if !screenshotClean, !joinsClockToSpeed {
+                if !screenshotClean, showsFrameRate, !joinsClockToSpeed {
                     Map3DStatsButton(state: stats)
                 }
             }

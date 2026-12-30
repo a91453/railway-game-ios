@@ -331,7 +331,7 @@ struct Map3DFollowBar: View {
     @ViewBuilder private var title: some View {
         if let line = session.map3DWorld.followBarInfo(of: train.id, in: session.language)?.line {
             LineCodeBadge(code: LineBadge.codes(for: session.map3DWorld.lines)[line] ?? "",
-                          color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color), size: .small)
+                          color: Palette.lineColor(line, custom: session.map3DWorld.line(id: line)?.color, among: session.map3DWorld.lines), size: .small)
         }
         Text(verbatim: train.name)
             .font(.subheadline.weight(.bold))

@@ -309,7 +309,9 @@ extension GameSession {
     public func duplicateSelectedLine() {
         guard let line = requireSelectedLine() else { return }
         let name = language.text("\(line.name) - Fork", "\(line.name) - 分支")
-        let copy = perform(.duplicateLine(line.id, name: name)) { _, _, _ in
+        // Decision 2452: a line in the app's own colour is copied in it.
+        let color = line.color == nil ? LineColor(rgb: LineBadge.ownColor(of: line)) : nil
+        let copy = perform(.duplicateLine(line.id, name: name, color: color)) { _, _, _ in
             language.text(
                 "Copied \(line.name) as \(name). Assign trains to run it.",
                 "已複製 \(line.name) 為 \(name)。請指派列車來營運。"

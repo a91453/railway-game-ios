@@ -26,7 +26,7 @@ import GameCore
 /// The buses of the player's bus routes, laid in a scene.
 public struct Map3DBuses: Sendable {
     /// What a scene's buses are made from: each route with its station's
-    /// place and its colour; the same, the same buses.
+    /// place and the colour it is drawn in; the same, the same buses.
     public struct Signature: Hashable, Sendable {
         struct Route: Hashable, Sendable {
             let route: BusRoute.Shape
@@ -46,18 +46,36 @@ public struct Map3DBuses: Sendable {
         let palette: LinePalette
 
         public init(world: GameWorld, palette: LinePalette, roads onRoads: BusRoads? = nil) {
+            let colours = LineColours(world: world, palette: palette)
             routes = world.busRoutes.compactMap { route in
                 // Decision 438: a city route has no station.
                 guard let id = route.station else { return Route(route: BusRoute.Shape(route), station: nil, colour: nil) }
                 return world.station(id: id).map { station in
                     Route(route: BusRoute.Shape(route), station: station.location,
-                          colour: world.lines(callingAt: station.id).first?.color?.rgb)
+                          colour: colours.of(station.id))
                 }
             }
             roads = world.roads?.roadCellCount ?? 0
             ownRoads = world.roads?.built ?? []
             self.onRoads = onRoads != nil
             self.palette = palette
+        }
+    }
+
+    /// Decision 2452: the colour of the buses to a station, its first
+    /// line's as the map draws it, the app's own for a line the player gave
+    /// none; `nil` at a station no line calls at.
+    private struct LineColours {
+        let world: GameWorld
+        let colours: [LineID: Int]
+
+        init(world: GameWorld, palette: LinePalette) {
+            self.world = world
+            colours = world.busRoutes.isEmpty ? [:] : palette.mapColours(for: world.lines)
+        }
+
+        func of(_ station: StationID) -> Int? {
+            world.lines(callingAt: station).first.map { colours[$0.id] ?? LineBadge.ownColor(of: $0) }
         }
     }
 
@@ -110,6 +128,7 @@ public struct Map3DBuses: Sendable {
             return
         }
         var laid: [(BusMotion, Plan, Plan?, PlanPoint?, UInt32, BusVehicleKind)] = []
+        let colours = LineColours(world: world, palette: palette)
         for route in world.busRoutes {
             let station = route.station.flatMap { world.station(id: $0) }
             guard let motion = BusMotion(route), route.station == nil || station != nil, let last = route.stops.last else { continue }
@@ -135,8 +154,7 @@ public struct Map3DBuses: Sendable {
                 // station would be.
                 way = Plan(Self.way(stops: Array(route.stops.dropLast()), station: last.middle, roads: roads.allCells, alongEdges: world.geoAnchor == nil))
             }
-            let colour = station.flatMap { world.lines(callingAt: $0.id).first?.color }
-            let tint = colour.map { Map3DColor.rgb(UInt32(palette.color(for: $0.rgb))) } ?? Map3DLowFloorBus.accentColor
+            let tint = station.flatMap { colours.of($0.id) }.map { Map3DColor.rgb(UInt32($0)) } ?? Map3DLowFloorBus.accentColor
             laid.append((motion, way, back, station?.location, tint, route.vehicle))
         }
         let roadIndex = RoadIndex(lanes: scene.streetLife.lanes,

@@ -93,6 +93,39 @@ class TrainLineBadgeTest {
         assertEquals(0xDB5009, LineBadge.TAIWAN_HIGH_SPEED_RGB)
     }
 
+    /** Decision 2452: a line with no colour is the app's own on every screen, the same as on iOS. */
+    @Test
+    fun aLineWithNoColour_isTheAppsOwnEverywhere() {
+        for (id in 0L..13L) {
+            assertEquals(LineBadge.AUTOMATIC_COLORS[(id % 6).toInt()], LineBadge.colorOf(id, -1))
+            assertEquals("the player's stays", 0x123456, LineBadge.colorOf(id, 0x123456))
+        }
+        assertEquals("black is a colour", 0, LineBadge.colorOf(3L, 0))
+        // As iOS picks it: the same table, by the ID's remainder.
+        val ios = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/LineBadge.swift").readText()
+        assertTrue("automaticColors[abs(Int(id.rawValue)) % automaticColors.count]" in ios)
+        assertTrue(LineBadge.AUTOMATIC_COLORS.joinToString(", ", "automaticColors = [", "]") { "0x%06X".format(it) } in ios)
+        // Given where the lines are read, before the badges, the small map, the fleet and the postcard take them.
+        val session = StringsAndWiringTestSources.source("GameSession.kt")
+        assertTrue(session.contains("colorRgb = LineBadge.colorOf(metrics[0], metrics[1].toInt()),"))
+        assertEquals(1, Regex("""\bLineSummary\($""", RegexOption.MULTILINE).findAll(session.replace("data class LineSummary(", "")).count())
+        val own = LineBadge.colorOf(7L, -1)
+        val lines = listOf(line(0, "", id = 7L, colorRgb = own))
+        assertEquals(TrainBadge.OnLine(0, "L7", own), TrainLineBadgeResolver.resolve(1L, 0, lines))
+        assertEquals(own, FleetOverviewMath.summarize(lines, emptyList()).lines.single().colorRgb)
+    }
+
+    /** Decision 2452: the frame rate shows only once its switch is on, as iOS's Show Frame Rate. */
+    @Test
+    fun theFrameRate_isHiddenUntilItsSwitchIsOn() {
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        val calls = Regex("""(?<!fun )DevTelemetryLeaf\(""").findAll(screen).toList()
+        assertTrue(calls.isNotEmpty())
+        for (call in calls) {
+            assertTrue(screen.substring(0, call.range.first).trimEnd().endsWith("if (showDevTelemetry) {"))
+        }
+    }
+
     @Test
     fun theBadgeDoesNotDependOnTheTrainsNumber() {
         // The placeholder it replaces made "EXP" of every third number and "MRT" of the rest.

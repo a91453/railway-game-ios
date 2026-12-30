@@ -267,6 +267,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
+Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.	路線の自動配色が地図・一覧・列車・バスで同じになり、途中で変わらなくなりました。新しい路線の色は開業前に確認できます。フレームレートをオフにすると、3Dマップにも表示されません。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。

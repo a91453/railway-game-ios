@@ -1,3 +1,4 @@
+import GameCore
 import GamePresentation
 import SwiftUI
 
@@ -129,6 +130,8 @@ private nonisolated struct ArrivalScene: View, Animatable {
 /// bugle call with it (the session does, when the ceremony starts).
 struct LineOpeningBanner: View {
     let opening: LineOpening
+    /// The world's lines, which the ribbon's colour is taken among.
+    let lines: [ServiceLine]
     let language: DisplayLanguage
     let go: () -> Void
     let close: () -> Void
@@ -137,7 +140,7 @@ struct LineOpeningBanner: View {
     var view3D: (() -> Void)?
 
     var body: some View {
-        let ribbon = Palette.lineColor(opening.line, custom: opening.color)
+        let ribbon = Palette.lineColor(opening.line, custom: opening.color, among: lines)
         HStack(spacing: 12) {
             Image(systemName: "flag.2.crossed.fill")
                 .font(.title2)
