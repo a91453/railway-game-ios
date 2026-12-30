@@ -185,8 +185,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealGround.swift",
-                raw = "aa2bfb9fba09a73a84d11b5d73a18f207d4dd5e06ae9041d61573cc81510e3de",
-                bare = "e5126eca482d02edaf4bcfbbba5aabb8fe60e5a518680b083dbd8f4d04a53c4b",
+                raw = "e9dbd35d12c9e71c4d268fad90eeb3fd4770b4477f5efc3967025fbab2d75eea",
+                bare = "5f5642edc0d972a6d51a6e67d4e7e32daa5e791f23fc0c694707f58d5837feac",
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
@@ -1640,7 +1640,8 @@ class Map3DStationsGroundTrainsEnginesTest {
         private val JAPAN_POLE_LENS = LampLens(-0.134f, 0.331f, 0.134f, 0.869f, 6.3599997f)
 
         private const val G2_EXPECTED_COUNT = 161
-        private const val G2_EXPECTED_SHA = "a4eba126ee6866f0d89e3ecac184d334d9f81753dacfc9aa71646ebfe31cc6dd"
+        // Decision 2429 moved the NAT lines' street species alone: with the old three tables put back the hash is a4eba126….
+        private const val G2_EXPECTED_SHA = "240e2c550d8f5c81e044de3c3805ccacd823039b03267b101e2b0dba71bfd6c2"
         private const val G3_EXPECTED_COUNT = 958
         private const val G3_EXPECTED_SHA = "c8131a5dda02476bb84b28b233a46e45e09a24c58e26317a41dabd8aca8cea85"
     }

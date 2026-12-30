@@ -18,7 +18,7 @@ final class Map3DSceneLayerRegistryTests: XCTestCase {
         "originX", "originY", "region", "world", "meshes", "shadows", "sizing", "sizesFar", "farSizing", "baseParts", "farParts", "shadowParts",
         "layers", "marked", "steps", "stepEnded", "workedBefore", "target", "state", "facadeMeshes", "props", "signs", "streetLife", "studyRegion",
         "nearMeshes", "keptColours", "farMeshes", "instancingBoxes", "closeMeshes", "standInMeshes", "ownColourNear", "ownColourFar",
-        "corners", "levelling", "trackCover", "shared", "detail", "detailAhead", "fileGround", "placedGround", "look",
+        "corners", "levelling", "trackCover", "shared", "detail", "detailAhead", "fileGround", "placedGround", "look", "realWorldFrame",
     ]
 
     private func builder() -> Map3DScene.Builder {
