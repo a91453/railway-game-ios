@@ -1,2 +1,0 @@
-en: At many stations with their own 3D models, such as Osaka, Kokura and HSR Changhua, platforms now reach the trains, and people wait on more of them.
-zh: 大阪、小倉、高鐵彰化等許多專屬 3D 車站，月台現在貼近列車，也有更多月台有人候車。

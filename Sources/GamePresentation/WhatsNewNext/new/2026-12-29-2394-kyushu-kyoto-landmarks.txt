@@ -1,2 +1,0 @@
-en: Six landmarks in Kyushu and Kyoto now stand as full 3D models: the Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Ginkaku-ji, Heian Shrine and the Nanzen-ji aqueduct.
-zh: 九州鐵道紀念館、櫛田神社、杵築城、京都銀閣寺、平安神宮與南禪寺水路閣，都有完整的 3D 模型了。

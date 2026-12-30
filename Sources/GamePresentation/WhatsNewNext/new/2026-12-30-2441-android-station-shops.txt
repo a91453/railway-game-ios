@@ -1,2 +1,0 @@
-en: On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.
-zh: Android 版可以在車站面板開店了：先蓋便利商店，再升級成站內商店街和車站商場，也可以拆除。

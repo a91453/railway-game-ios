@@ -1,2 +1,0 @@
-en: At night on the 3D map, platform lights now fall on the platform itself, not on the street under an elevated station.
-zh: 3D 地圖夜裡的月台燈會照在月台上，不再照到高架車站底下的街道。

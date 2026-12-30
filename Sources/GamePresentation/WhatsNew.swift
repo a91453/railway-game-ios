@@ -39,6 +39,122 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 187 (0.8.0 Long-Line OOM Fix, Consistent Auto Line Colours, 3D FPS Toggle, THSR 700T Cab Front & Barriers, Station Crowds/Gaps, New Year Finale, 28 Five-Region Landmarks & Android Challenges/Shops): decisions 2386, 2394-2396, 2399, 2404, 2407, 2412, 2419-2421, 2424, 2438, 2440-2442, 2444-2445, 2452-2454.
+        Entry(
+            id: "2026-12-30-187",
+            items: [
+                Line(
+                    english: "Six landmarks in Kyushu and Kyoto now stand as full 3D models: the Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Ginkaku-ji, Heian Shrine and the Nanzen-ji aqueduct.",
+                    chinese: "九州鐵道紀念館、櫛田神社、杵築城、京都銀閣寺、平安神宮與南禪寺水路閣，都有完整的 3D 模型了。"
+                ),
+                Line(
+                    english: "Wenxin Zhongqing and Fengle Park on the Taichung Metro have their own 3D models, and the Lin Family Garden, the Anping Tree House, the Pingtung Academy and the Taoyuan Martyrs' Shrine now stand on the map.",
+                    chinese: "臺中捷運文心中清、豐樂公園兩站換上專屬 3D 模型，地圖上也多了林本源園邸、安平樹屋、屏東書院與桃園忠烈祠。"
+                ),
+                Line(
+                    english: "The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.",
+                    chinese: "3D 地圖新增香港灣仔藍屋、文化博物館與將軍澳跨灣大橋，日本春日大社、紀三井寺、宮崎神宮，以及羅瓦涅米市立圖書館。"
+                ),
+                Line(
+                    english: "Tanzi Station on Taiwan Railway's Taichung line has its own 3D model with a twin-arched roof, and Taitung Railway Art Village is on the map with its old platforms, turntable and engine shed.",
+                    chinese: "臺鐵潭子站換上雙拱屋頂的專屬 3D 高架站體，臺東鐵道藝術村也放上地圖，看得到舊月台、轉車盤和車庫。"
+                ),
+                Line(
+                    english: "The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.",
+                    chinese: "3D 地圖新增奈良藥師寺與唐招提寺、高雄三鳳宮、香港甘棠第，羅瓦涅米的拉普蘭廳也換上更細緻的模型。"
+                ),
+                Line(
+                    english: "Christmas trees now stand on the 3D map by Osaka's Umeda Sky Building, in front of Kyoto Station and in Fukuoka's Tenjin Central Park, through January 6.",
+                    chinese: "大阪梅田藍天大廈、京都車站前和福岡天神中央公園，在 3D 地圖上立起耶誕樹，展到 1 月 6 日。"
+                ),
+                Line(
+                    english: "At midnight on New Year's Eve the 3D map's fireworks fall silent for ten seconds, then burst into a one-minute finale. You can now see them from 12 km away.",
+                    chinese: "跨年零點前，3D 地圖的煙火會先靜場 10 秒，再連放一分鐘壓軸；12 公里外也看得到。"
+                ),
+                Line(
+                    english: "Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.",
+                    chinese: "地圖新增三座古蹟的 3D 模型：福岡聖福寺、香港旗桿屋（茶具文物館）與彰化鹿港天后宮。"
+                ),
+                Line(
+                    english: "Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.",
+                    chinese: "臺中、高鐵左營、米原等 22 座有專屬 3D 模型的車站，月台上現在有旅客候車。"
+                ),
+                Line(
+                    english: "Drive several stops in a row and get a grade for the whole trip.",
+                    chinese: "Android 手動駕駛也能連跑挑戰：連續開好幾站，整趟給一個評級。"
+                ),
+                Line(
+                    english: "On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.",
+                    chinese: "Android 版可以在車站面板開店了：先蓋便利商店，再升級成站內商店街和車站商場，也可以拆除。"
+                ),
+                Line(
+                    english: "On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.",
+                    chinese: "3D 地圖的台灣高鐵高架車站，直通股道和月台股道之間多了一道隔音牆。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "On the Kansai map, the Kansai Airport Line you buy now uses the Hanwa Line's platforms at Hineno, and the Nankai Airport Line uses the Nankai Main Line's at Izumisano.",
+                    chinese: "京阪神地圖新買的關西機場線在日根野改用阪和線的月台，南海空港線在泉佐野改用南海本線的月台，不再各蓋一座。"
+                ),
+                Line(
+                    english: "Where one line passes over another, the piers of the upper line no longer stand on the tracks below.",
+                    chinese: "兩條路線上下交叉的地方，上層的橋墩不再立在下層的軌道上。"
+                ),
+                Line(
+                    english: "Cab announcements now keep playing after your train turns back and starts another trip.",
+                    chinese: "跟車時，列車折返再出發後，車內廣播會繼續照常播報。"
+                ),
+                Line(
+                    english: "At night on the 3D map, platform lights now fall on the platform itself, not on the street under an elevated station.",
+                    chinese: "3D 地圖夜裡的月台燈會照在月台上，不再照到高架車站底下的街道。"
+                ),
+                Line(
+                    english: "Snow on Rovaniemi's 3D map is brighter at night, no longer as dark as bare ground.",
+                    chinese: "羅瓦涅米的 3D 地圖，夜裡的雪地變亮了，不再和沒有雪的地面一樣暗。"
+                ),
+                Line(
+                    english: "When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.",
+                    chinese: "3D 地圖的建築變透明、讓你看見列車時，一樓店面也會一起變透明。"
+                ),
+                Line(
+                    english: "Following a train from outside, the camera now stays above hills and water, and under the road on the Kansai Airport bridge. On curves, the view from the cab and the windows tilts gently.",
+                    chinese: "從車外跟著列車看時，鏡頭不會再穿進山坡和水面，過關西機場連絡橋會走在公路下方。過彎時，駕駛室和車窗的視野會微微傾斜。"
+                ),
+                Line(
+                    english: "At Tanzi, Taichung, Miaoli High Speed Rail and other elevated stations in Taiwan, tracks you have not bought are now level and no longer cut through platforms and roofs.",
+                    chinese: "台灣的潭子、台中、高鐵苗栗等高架站，沒買線時站內的軌道也是平的，不會再切掉月台和屋頂。"
+                ),
+                Line(
+                    english: "Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.",
+                    chinese: "臺東、高鐵彰化等幾座專屬 3D 車站，列車現在會開靠月台那一側的車門。"
+                ),
+                Line(
+                    english: "At many stations with their own 3D models, such as Osaka, Kokura and HSR Changhua, platforms now reach the trains, and people wait on more of them.",
+                    chinese: "大阪、小倉、高鐵彰化等許多專屬 3D 車站，月台現在貼近列車，也有更多月台有人候車。"
+                ),
+                Line(
+                    english: "On High Speed Rail viaducts, station crossovers and sidings now sit on the same pale concrete as the main tracks, with no dark blocks.",
+                    chinese: "高鐵高架站的渡線與側線，現在和正線一樣是淺色混凝土道床，不再冒出深灰方塊。"
+                ),
+                Line(
+                    english: "Ferries at Gushan and Cijin in Kaohsiung now berth right at the front of each terminal's boarding pier.",
+                    chinese: "高雄鼓山與旗津的渡輪，現在會正對輪渡站的登船碼頭靠泊，不再停到旁邊。"
+                ),
+                Line(
+                    english: "Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.",
+                    chinese: "路線的自動顏色在地圖、清單、列車和公車上都一樣，不再亂跳；開線前就看得到顏色。關掉幀率後，3D 地圖不再顯示。"
+                ),
+                Line(
+                    english: "From above, the Taiwan High Speed Rail 700T's windscreen, black mask and headlights now stand out clearly on the 3D map.",
+                    chinese: "3D 地圖上的高鐵 700T 車頭層次更清楚，從上方看也分得出前擋玻璃、黑色面罩與頭燈。"
+                ),
+                Line(
+                    english: "Buying a long real line no longer freezes the 3D map or closes the app.",
+                    chinese: "在 3D 地圖收購很長的真實路線，不會再卡住或閃退。"
+                ),
+            ]
+        ),
         // 186 (0.8.0 Banked Curves, Train LED Boards, Horizon Ridges, 12 km Skyline, Red-Light Queues, Schematic Postcard, HSR & Taichung/Taitung/Kansai 2.0): banked curves & leaning trains (2344/2349); red-light queues & Taiwan scooter box (2345/2351); schematic/geographic network postcard (2350/2353/2413); 12 km skyline landmarks (2357); horizon mountain ridges (2363/2365); Taichung City Hall station/hall/council (2366); train LED destination boards (2368/2375/2376/2387); Taroko 2.0 (2370); HSR Changhua/Yunlin/Chiayi (2377); Taitung & Kaohsiung Central Park Exit 1 (2385); Taichung airport/Wufeng/Gaomei/malls & HK Central Plaza (2390); Koyasan Kongobuji & Ishiyamadera (2400); Photo Mode copy (2391); 10x short announcements (2393); THSR demo & evening queue (2354); fixes (2348/2361/2364 stutter/memory, 2352 floating bars, 2360/2378 HK Mid-Levels, 2371/2380 Android world-pos, 2379 demo TRA track, 2383 manual-drive stop cue, 2384/2392 viaduct/bridge piers, 2388 retire fake shops, 2389 noise walls).
         Entry(
             id: "2026-12-29-186",
