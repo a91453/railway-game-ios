@@ -1,2 +1,0 @@
-en: Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.
-zh: 路線的自動顏色在地圖、清單、列車和公車上都一樣，不再亂跳；開線前就看得到顏色。關掉幀率後，3D 地圖不再顯示。

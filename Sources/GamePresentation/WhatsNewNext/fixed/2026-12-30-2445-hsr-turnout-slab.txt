@@ -1,2 +1,0 @@
-en: On High Speed Rail viaducts, station crossovers and sidings now sit on the same pale concrete as the main tracks, with no dark blocks.
-zh: 高鐵高架站的渡線與側線，現在和正線一樣是淺色混凝土道床，不再冒出深灰方塊。

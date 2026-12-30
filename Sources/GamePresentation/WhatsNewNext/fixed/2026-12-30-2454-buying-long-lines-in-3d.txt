@@ -1,2 +1,0 @@
-en: Buying a long real line no longer freezes the 3D map or closes the app.
-zh: 在 3D 地圖收購很長的真實路線，不會再卡住或閃退。

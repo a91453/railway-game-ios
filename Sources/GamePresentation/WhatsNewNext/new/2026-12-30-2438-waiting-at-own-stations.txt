@@ -1,2 +1,0 @@
-en: Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.
-zh: 臺中、高鐵左營、米原等 22 座有專屬 3D 模型的車站，月台上現在有旅客候車。

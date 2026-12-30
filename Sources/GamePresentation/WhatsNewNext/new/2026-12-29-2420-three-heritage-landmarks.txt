@@ -1,2 +1,0 @@
-en: Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.
-zh: 地圖新增三座古蹟的 3D 模型：福岡聖福寺、香港旗桿屋（茶具文物館）與彰化鹿港天后宮。
