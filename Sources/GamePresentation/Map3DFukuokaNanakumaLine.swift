@@ -8,7 +8,7 @@ import Map3DMeshData
 /// gauge), one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-nanakuma-line-2026-11/revision-4`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFukuokaNanakumaLineMesh``).
 ///
 /// A white body with a green window band and the doors' upper halves
 /// green, a lime line along the band's top and a pale blue band at the
@@ -55,7 +55,7 @@ public enum Map3DFukuokaNanakumaLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFukuokaNanakumaLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -103,8 +103,4 @@ extension Map3DTrainSet {
                         single: nil, middleBack: model(.middle).turned)
         }
     }
-}
-
-extension Map3DFukuokaNanakumaLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaNanakumaLineMesh.encoded }
 }

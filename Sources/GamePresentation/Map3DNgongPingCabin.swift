@@ -29,7 +29,7 @@ public enum Map3DNgongPingCabin {
     /// (decision 897). `nil` if its mesh does not decode.
     public static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model? {
         let name = "cablecar-cabin-ngongping-" + kind.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DNgongPingCabinMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette) else { return nil }
         // Every glass face is glass, the crystal floor's underside too (as
         // the Maokong crystal floor); the glass, benches and lamp lit.
@@ -50,8 +50,4 @@ public enum Map3DNgongPingCabin {
     /// The kind of Ngong Ping cabin `number`: crystal as the other lines'
     /// rule picks (``CablewayCabins/isCrystal(_:)``), standard otherwise.
     public static func kind(_ number: Int) -> Kind { CablewayCabins.isCrystal(number) ? .crystal : .standard }
-}
-
-extension Map3DNgongPingCabin {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNgongPingCabinMesh.encoded }
 }

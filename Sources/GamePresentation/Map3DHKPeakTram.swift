@@ -9,7 +9,7 @@ import Map3DMeshData
 /// cars' floors do on the slope, one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/hk-peak-tram-car-2026-11/revision-2`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DHKPeakTramMesh``). No
 /// company mark, lettering or number is drawn.
 ///
 /// Decision 1040: the same car runs on the Peak Tram line and appears
@@ -41,7 +41,7 @@ public enum Map3DHKPeakTram {
     /// `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHKPeakTramMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -80,8 +80,4 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
-}
-
-extension Map3DHKPeakTram {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKPeakTramMesh.encoded }
 }

@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 2276: the Kyushu Shinkansen's N700 series 7000 and 8000 (the
 /// through trains "Mizuho" and "Sakura"), the author's studio's cars,
 /// shaped after photographs of the real train and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
+/// `tools/train-models/glb_to_swift.py` (``Map3DKyushuN700Mesh``). They take the place
 /// of the owner's old cars (decision 977) and keep their measures: the cab
 /// car 27.35 m and the others 25 m from joint to joint, 3.36 m wide, 3.60 m
 /// to the roof, on the 1,435 mm gauge; fourteen windows a side on the cab
@@ -84,7 +84,7 @@ public enum Map3DKyushuN700 {
     /// model. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuN700Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }
@@ -135,8 +135,4 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DKyushuN700 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuN700Mesh.encoded }
 }

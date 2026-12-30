@@ -6,7 +6,7 @@ import Map3DMeshData
 /// railcar, built by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tra-diesel-dr3100-dr1000-2026-12/revision-1/`,
 /// its `tools/build.py`) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
+/// `tools/train-models/glb_to_swift.py` (``Map3DTRADieselMesh``). They take the place
 /// of #1530's drawn 45DR1000 and of decision 511's DR3100 painted on that
 /// shape. Decision 1328: the studio's second round (`revision-2`,
 /// reviewed) in its place: each wide side window split in two by a thin
@@ -76,7 +76,7 @@ public enum Map3DTRADiesel {
     /// decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.meshName(far: far)
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DTRADieselMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -134,8 +134,4 @@ extension Map3DTrainSet {
                         single: Diesel.litEnds(car, front: true, back: true))
         }
     }
-}
-
-extension Map3DTRADiesel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTRADieselMesh.encoded }
 }

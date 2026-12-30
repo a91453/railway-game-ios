@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 2269: the Kyushu Shinkansen's 800 series (the "Tsubame", the
 /// first six trains of 2004), the author's studio's cars, shaped after
 /// photographs of the real train and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). They take the place
+/// `tools/train-models/glb_to_swift.py` (``Map3DKyushu800Mesh``). They take the place
 /// of the owner's old cars (decision 978) and keep their measures: the cab
 /// car 27.35 m and the others 25 m from joint to joint, 3.38 m wide, 3.65 m
 /// to the roof, on the 1,435 mm gauge; the doors where they were
@@ -58,7 +58,7 @@ public enum Map3DKyushu800 {
     ]
 
     /// The palette index of the door panels: the body's white again, kept
-    /// as its own index in ``encoded`` so that the faces of a door can be
+    /// as its own index in ``Map3DKyushu800Mesh`` so that the faces of a door can be
     /// told from the wall's (to open the doors at a station one day). A
     /// door's window is the glass's faces, inside the panel's frame.
     static let doorIndex = 7
@@ -114,7 +114,7 @@ public enum Map3DKyushu800 {
     /// model. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushu800Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }
@@ -155,8 +155,4 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DKyushu800 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu800Mesh.encoded }
 }
