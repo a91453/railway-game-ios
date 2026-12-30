@@ -51,7 +51,8 @@ final class Map3DRealTracksTests: XCTestCase {
         let tracks = try XCTUnwrap(Self.tracks)
         // Decision 600: and the 441 sidings, crossovers and yard tracks
         // the dispatched trains run on.
-        XCTAssertEqual(tracks.tracks.count, 4_670)
+        // Decision 2443: less two short ways that were drawn twice.
+        XCTAssertEqual(tracks.tracks.count, 4_668)
         XCTAssertEqual(tracks.tracks.filter(\.isService).count, 441)
         XCTAssertEqual(tracks.systems, ["tra_sched", "thsr_sched", "afr_sched", "mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt"])
         XCTAssertTrue(tracks.tracks.allSatisfy { $0.points.count >= 2 && $0.points.count == $0.heights.count })
@@ -571,7 +572,100 @@ final class Map3DRealTracksTests: XCTestCase {
             }
         }
         XCTAssertEqual(runs, 20_258)
-        XCTAssertEqual(ways.values.reduce(0) { $0 + $1.points.count }, 43_864)
+        XCTAssertEqual(ways.values.reduce(0) { $0 + $1.points.count }, 43_855)
+    }
+
+    /// Decision 2443: no way is drawn from point to point of another of its
+    /// system, as 144 m at Sandiaoling and 38 m at Ershui were; and on the
+    /// ground only four pairs lie within 2 m of each other, at one height,
+    /// for 200 m on end. Those are two tracks each, the double line at
+    /// Tongluo, Houbi and Miaoli and tracks 1 and 2 of Shifen Station
+    /// (decision 2417): each way of a pair leaves the other further on.
+    func testNoRealTrackIsDrawnTwice() throws {
+        struct Side: Hashable { let system: String, a: RealRailways.Coordinate, b: RealRailways.Coordinate }
+        struct Square: Hashable { let x: Int, y: Int }
+        struct Place { let x: Double, y: Double, height: Double }
+        let tracks = try XCTUnwrap(Self.tracks).tracks
+
+        // Point to point.
+        var drawn: [Side: Set<Int>] = [:]
+        func sides(_ track: RealRailTracks.Track) -> [Side] {
+            zip(track.points, track.points.dropFirst()).filter { $0 != $1 }.map { a, b in
+                (a.longitude, a.latitude) < (b.longitude, b.latitude) ? Side(system: track.system, a: a, b: b) : Side(system: track.system, a: b, b: a)
+            }
+        }
+        for (number, track) in tracks.enumerated() { for side in sides(track) { drawn[side, default: []].insert(number) } }
+        for (number, track) in tracks.enumerated() {
+            var over: Set<Int>?
+            for side in sides(track) { over = over?.intersection(drawn[side] ?? []) ?? drawn[side] }
+            XCTAssertEqual(over ?? [number], [number], "\(track.way ?? "") is drawn twice")
+        }
+
+        // Beside each other on the ground, in metres as
+        // `tools/real-railways/duplicate_ways.py` has them.
+        let degree = 6_371_000 * Double.pi / 180, east = degree * cos(23.7 * .pi / 180), square = 25.0
+        let ground = tracks.filter { $0.kind == .surface }
+        let ways = ground.map { track in zip(track.points, track.heights).map { Place(x: $0.longitude * east, y: $0.latitude * degree, height: $1) } }
+        func length(_ way: [Place]) -> Double { zip(way, way.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) } }
+        /// Places at most `step` apart all along `way`, and the metres each stands for.
+        func samples(_ way: [Place], _ step: Double, _ each: (Double, Place) -> Void) {
+            for (a, b) in zip(way, way.dropFirst()) {
+                let long = hypot(b.x - a.x, b.y - a.y), count = max(1, Int((long / step).rounded(.up)))
+                for index in 0..<count {
+                    let t = (Double(index) + 0.5) / Double(count)
+                    each(long / Double(count), Place(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, height: a.height + (b.height - a.height) * t))
+                }
+            }
+        }
+        /// Whether `place` is within 2 m of the side from `a` to `b`, at its height.
+        func close(_ place: Place, _ a: Place, _ b: Place) -> Bool {
+            let dx = b.x - a.x, dy = b.y - a.y, squared = dx * dx + dy * dy
+            let t = squared > 0 ? max(0, min(1, ((place.x - a.x) * dx + (place.y - a.y) * dy) / squared)) : 0
+            return hypot(place.x - a.x - dx * t, place.y - a.y - dy * t) <= 2 && abs(place.height - a.height - (b.height - a.height) * t) <= 1
+        }
+        var grid: [Square: [(way: Int, side: Int)]] = [:]
+        for (number, way) in ways.enumerated() {
+            for side in way.indices.dropLast() {
+                var last: Square?
+                samples([way[side], way[side + 1]], square / 2) { _, at in
+                    let here = Square(x: Int(at.x / square), y: Int(at.y / square))
+                    if here != last { grid[here, default: []].append((number, side)) }
+                    last = here
+                }
+            }
+        }
+        var found: Set<[String]> = []
+        for (number, way) in ways.enumerated() where length(way) >= 200 {
+            var run: [Int: Double] = [:], near: Set<Int> = []
+            samples(way, 20) { metres, at in
+                var beside: Set<Int> = []
+                let x = Int(at.x / square), y = Int(at.y / square)
+                for column in x - 1...x + 1 {
+                    for row in y - 1...y + 1 {
+                        for (other, side) in grid[Square(x: column, y: row)] ?? []
+                        where other != number && ground[other].system == ground[number].system && close(at, ways[other][side], ways[other][side + 1]) {
+                            beside.insert(other)
+                        }
+                    }
+                }
+                run = Dictionary(uniqueKeysWithValues: beside.map { ($0, (run[$0] ?? 0) + metres) })
+                near.formUnion(run.filter { $0.value >= 160 }.keys)
+            }
+            // Measured closely.
+            for other in near {
+                let sides = Array(zip(ways[other], ways[other].dropFirst()))
+                var on = 0.0, longest = 0.0, all = 0.0
+                samples(way, 2) { metres, at in
+                    on = sides.contains { close(at, $0.0, $0.1) } ? on + metres : 0
+                    longest = max(longest, on)
+                    all += on > 0 ? metres : 0
+                }
+                guard longest >= 200 else { continue }
+                found.insert([ground[number].way ?? "", ground[other].way ?? ""].sorted())
+                XCTAssertLessThan(all, length(way) - 50, "\(ground[number].way ?? "") never leaves \(ground[other].way ?? "")")
+            }
+        }
+        XCTAssertEqual(found, [["479986816", "808484288"], ["197761739", "461912852"], ["746106071", "976013552"], ["1075249287", "1075249288"]])
     }
 
     #if os(macOS) || os(Linux)
