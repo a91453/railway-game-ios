@@ -164,6 +164,8 @@ data class StationDetail(
     val sceneX: Float,
     val sceneY: Float,
     val sceneZ: Float,
+    /** Decision 2441: the shops' next level; `null` where there can be none. */
+    val commerceOffer: StationCommerceOffer? = null,
 )
 
 /** What stays steady between builds/loads: map anchor, track polylines, and stations. */
@@ -367,6 +369,7 @@ class GameSession internal constructor(
     val advisorTelemetry: StateFlow<LiveAdvisorTelemetry?> = _advisorTelemetry
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
     private val headwayDesk = LineHeadwayDesk()
+    private val commerceDesk = StationCommerceDesk()
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
@@ -898,6 +901,24 @@ class GameSession internal constructor(
             unsaved.markPlayerChange()
             headwayDesk.apply(ctx.world, change)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
+        }
+    }
+
+    /**
+     * Decision 2441: builds, upgrades or demolishes a station's shops, and says what became of it.
+     * The 3D map draws no shops, so the land is not built anew.
+     */
+    fun changeStationCommerce(request: StationCommerceRequest) {
+        enqueueCommand { ctx ->
+            val outcome = commerceDesk.apply(ctx.world, request)
+            if (outcome?.isDone == true) unsaved.markPlayerChange()
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (outcome != null) {
+                emitFeedback(
+                    outcome.kind, outcome.tone, subject = request.stationName,
+                    amountCents = outcome.priceCents, numericValue = outcome.level,
+                )
+            }
         }
     }
 
@@ -1784,6 +1805,7 @@ class GameSession internal constructor(
             sceneX = xyz[0],
             sceneY = xyz[1],
             sceneZ = xyz[2],
+            commerceOffer = commerceDesk.offer(world, metrics[0]),
         )
     }
 
