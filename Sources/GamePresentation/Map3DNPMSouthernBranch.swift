@@ -6,7 +6,7 @@ import Map3DMeshData
 /// rising where the other falls, round a lawn. Modelled by the local
 /// studio on OpenStreetMap's outline (relation 20372537, ODbL), and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre --slope 0,0 --feet-deeper 2` (``encoded``). Decision 895: a
+/// --centre --slope 0,0 --feet-deeper 2` (`Map3DNPMSouthernBranchMesh`). Decision 895: a
 /// registered landmark.
 enum Map3DNPMSouthernBranch {
     static let registration = Map3DLandmarkRegistration(
@@ -24,11 +24,7 @@ enum Map3DNPMSouthernBranch {
         palette: [Map3DPalette.tymetroDark, Map3DPalette.tymetroHardware, Map3DPalette.tankWhite, Map3DPalette.tymetroRoof,
                   Map3DPalette.paneSky, Map3DPalette.concrete, Map3DPalette.park],
         glass: [4],
-        encoded: encoded,
+        source: .packed(Map3DNPMSouthernBranchMesh.self),
         // 29.3 m over its floor.
         size: (157.70, 247.22, 31.55))
-}
-
-extension Map3DNPMSouthernBranch {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNPMSouthernBranchMesh.encoded }
 }

@@ -12,7 +12,7 @@ import Map3DMeshData
 /// 3D 模型庫" (https://data.gov.tw/dataset/121136, Open Government Data
 /// License v1.0; 116001.kmz; no mesh of theirs in it), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 10 --centre --slope 0,0
-/// --feet-deeper 9.5` (``encoded``). A registered landmark (decision 895);
+/// --feet-deeper 9.5` (`Map3DZhinanTempleMesh`). A registered landmark (decision 895);
 /// its woods are ``Map3DZhinanTempleGrove``.
 enum Map3DZhinanTemple {
     /// ridgeGold, roofTerracotta, ridgeRed, ridgeGreen, wallPale,
@@ -39,11 +39,7 @@ enum Map3DZhinanTemple {
         sink: 14.5,
         palette: palette,
         floodlit: [0, 2, 7],
-        encoded: encoded,
+        source: .packed(Map3DZhinanTempleMesh.self),
         // 28.50 m over its court.
         size: (54.99, 59.68, 48.00))
-}
-
-extension Map3DZhinanTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DZhinanTempleMesh.encoded }
 }

@@ -120,6 +120,8 @@ extension Map3DScene.Builder {
             let centre = point(x: x, y: y, height: 0)
             // Decision 2293: nor a tower up through a landmark's roof.
             if !lot.isOpenGround, reachesLandmark(squareRound: centre, side: side) { continue }
+            // Decision 2428: nor one on a park of the base map's.
+            if !lot.isOpenGround, reachesPark(squareRound: centre, side: side) { continue }
             let base = Map3DPoint(centre.x, ground(x: x, y: y), centre.z)
             let seed = (Int32(truncatingIfNeeded: lot.column), Int32(truncatingIfNeeded: lot.row))
             if lot.isOpenGround {

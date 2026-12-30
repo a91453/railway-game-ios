@@ -8,7 +8,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 205030322, ODbL), its shape read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py`
 /// with its feet 1.25 m deeper (decision 1926 has the command)
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DDreamMallKaohsiungMesh`). Decision 895: a registered landmark.
 enum Map3DDreamMallKaohsiung {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-dream-mall-kaohsiung", map: "taiwan",
@@ -28,11 +28,7 @@ enum Map3DDreamMallKaohsiung {
                   Map3DPalette.cityRoof, Map3DPalette.officeWalls[0], Map3DPalette.park, Map3DPalette.tankSteel,
                   Map3DPalette.hallWalls[3], Map3DPalette.hallWalls[4], Map3DPalette.hallRoofs[1], Map3DPalette.tunnelLamp],
         glass: [4, 5], floodlit: [7], glowing: [15],
-        encoded: encoded,
+        source: .packed(Map3DDreamMallKaohsiungMesh.self),
         // 102.5 m over its floor.
         size: (310.38, 180.66, 104.00))
-}
-
-extension Map3DDreamMallKaohsiung {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDreamMallKaohsiungMesh.encoded }
 }

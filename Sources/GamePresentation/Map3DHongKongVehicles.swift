@@ -17,7 +17,7 @@ public enum Map3DHongKongVehicles {
     /// before the route bus).
     public static let models: [Map3DStreetModel] = [.doubleDecker, .minibus, .taxi]
 
-    /// Their keys in ``encoded``.
+    /// Their keys in ``Map3DHongKongVehiclesMesh``.
     static let meshNames: [Map3DStreetModel: String] = [.doubleDecker: "hk-double-decker", .minibus: "hk-minibus", .taxi: "hk-taxi"]
 
     /// The cream of the minibus's body (and roof before the roof is tinted
@@ -55,14 +55,13 @@ public enum Map3DHongKongVehicles {
     /// The raw decoded mesh of `model`, before fitting and roof sign
     /// (for geometry verification tests).
     static func rawMesh(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
-        guard let name = meshNames[model], let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let name = meshNames[model], let data = Map3DHongKongVehiclesMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: meshPalette, lamps: lampIndices)
         else { preconditionFailure("Map3DHongKongVehicles: missing encoded mesh for \(model)") }
         return decoded
     }
 
-    /// Decision 1084: `model` decoded from ``encoded`` and fitted to its
+    /// Decision 1084: `model` decoded from ``Map3DHongKongVehiclesMesh`` and fitted to its
     /// ``size(_:)``, its middle at the origin and its wheels on the ground,
     /// named as `model`. The double-decker's and the taxi's body takes the
     /// instance's colour; the minibus's roof is (its red or green), its
@@ -135,8 +134,4 @@ public enum Map3DHongKongVehicles {
         default: return nil
         }
     }
-}
-
-extension Map3DHongKongVehicles {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongVehiclesMesh.encoded }
 }

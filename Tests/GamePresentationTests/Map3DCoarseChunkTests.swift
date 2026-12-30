@@ -57,7 +57,9 @@ final class Map3DCoarseChunkTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(coarse, 0)
-        XCTAssertGreaterThan(saved, 100_000, "a city's worth less")
+        // Decision 2428: 77,310 with no scenes of the park kit's in the parks,
+        // which were part of the 100,000 and more there were.
+        XCTAssertGreaterThan(saved, 60_000, "a city's worth less")
     }
 
     /// The public scene of a real-world map is built in full round its

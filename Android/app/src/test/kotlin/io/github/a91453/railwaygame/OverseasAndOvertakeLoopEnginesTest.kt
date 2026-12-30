@@ -23,7 +23,7 @@ class OverseasAndOvertakeLoopEnginesTest {
 
     @Test fun swiftSources() {
         fun source(name: String) = hash(StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name.swift").readBytes())
-        assertEquals("0ff63cd88ba4ca0abbeb7bdfc7565ba7e430a63727e5541b865e641f8cd12482", source("OverseasMaps"))
+        assertEquals("856c789461c90d6d8cba4a797552e30823c4991a12746faaa435dc90110b305d", source("OverseasMaps"))
         assertEquals("8dedec1b4518777730ad8129c6adcffd0642fb6fe096f3976aa41b17249dffa1", source("OvertakeLoopPrioritySpec"))
     }
 
@@ -115,7 +115,9 @@ class OverseasAndOvertakeLoopEnginesTest {
             val ground = ground(requireNotNull(Maps.Layout.fromManifest(manifest.encodeToByteArray())))
             for (i in 0..1) appendLine(tiles(requireNotNull(Maps.newOverseasGame(ground, start = i).world.mapExpansion).owned))
         }
-        assertEquals("83ea4f58f5e21ec90627de531b3344340253b3e7641c1f6b5932502ca91cbf6b", hash(text.encodeToByteArray()))
+        // Decision 2386: Nankai's Airport Line shares the Main Line's Izumisano; with that put back, every row is as it was.
+        val before = text.replace("南海空港線 nankai:NK ", "南海空港線 - ")
+        assertEquals("83ea4f58f5e21ec90627de531b3344340253b3e7641c1f6b5932502ca91cbf6b", hash(before.encodeToByteArray()))
     }
 
     @Test fun sharedSystemAndLanes() {

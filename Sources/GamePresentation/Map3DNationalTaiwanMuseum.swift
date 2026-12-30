@@ -7,7 +7,7 @@ import Map3DMeshData
 /// the portico, and the two bronze oxen on the forecourt. Modelled by the
 /// local studio on OpenStreetMap's outlines (way 1050624691 and the two on
 /// it, ODbL), its heights read from photographs, and written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``; decision 1961 has the
+/// `tools/landmarks/glb_to_swift.py` (`Map3DNationalTaiwanMuseumMesh`; decision 1961 has the
 /// command). Decision 895: a registered landmark.
 enum Map3DNationalTaiwanMuseum {
     static let registration = Map3DLandmarkRegistration(
@@ -27,11 +27,7 @@ enum Map3DNationalTaiwanMuseum {
                   Map3DPalette.paneSky, Map3DPalette.steel, Map3DPalette.signBracket, Map3DPalette.timber,
                   Map3DPalette.ground],
         glass: [7, 8], floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DNationalTaiwanMuseumMesh.self),
         // 31.5 m over the street, to its lightning rod.
         size: (91.01, 68.94, 32.50))
-}
-
-extension Map3DNationalTaiwanMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNationalTaiwanMuseumMesh.encoded }
 }

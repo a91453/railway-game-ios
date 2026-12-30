@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Modelled by the local studio on aerial photographs, in the place of
 /// OpenStreetMap's gate and wall (ways 203964308 and 203964309, ODbL), and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre --slope=0.0064,-0.0072 --feet-deeper 1.25` (``encoded``). A registered landmark (decision 895).
+/// --centre --slope=0.0064,-0.0072 --feet-deeper 1.25` (`Map3DTainanSouthGateMesh`). A registered landmark (decision 895).
 enum Map3DTainanSouthGate {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-tainan-south-gate", map: "taiwan",
@@ -25,10 +25,6 @@ enum Map3DTainanSouthGate {
                   Map3DPalette.slateRoofTile, Map3DPalette.arcade, Map3DPalette.signBracket, Map3DPalette.park,
                   Map3DPalette.crown, Map3DPalette.trunk],
         floodlit: [0, 3],
-        encoded: encoded,
+        source: .packed(Map3DTainanSouthGateMesh.self),
         size: (90.50, 78.50, 16.50))
-}
-
-extension Map3DTainanSouthGate {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanSouthGateMesh.encoded }
 }

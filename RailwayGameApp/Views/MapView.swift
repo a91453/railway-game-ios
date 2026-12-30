@@ -3222,52 +3222,105 @@ private struct MapCanvas: View, Equatable {
         if let stands = lhs.sleep.stands(for: rhs.sleep) { return stands }
         guard lhs.part == rhs.part, lhs.drawsLabels == rhs.drawsLabels, lhs.camera == rhs.camera, lhs.layers == rhs.layers,
               lhs.linePalette == rhs.linePalette, lhs.differentiateWithoutColor == rhs.differentiateWithoutColor else { return false }
-        // Decision 377: the first input found different, for the frame
-        // readout to say why the railway was drawn again.
-        func railwayChange() -> MapRedrawReason? {
-            if !MapRedraw.sameRailway(lhs.world, rhs.world) { return .railway }
-            if lhs.network != rhs.network { return .networkTool }
-            if lhs.expansion != rhs.expansion || lhs.expansionClear != rhs.expansionClear { return .expansion }
-            if lhs.edges != rhs.edges { return .edges }
-            if lhs.lines != rhs.lines { return .lines }
-            if lhs.routePreview != rhs.routePreview { return .routePreview }
-            if lhs.flowVersion != rhs.flowVersion { return .flow }
-            if lhs.lineCodes != rhs.lineCodes { return .lineCodes }
-            if lhs.journey != rhs.journey || lhs.journeyProgress != rhs.journeyProgress { return .journey }
-            if lhs.buses != rhs.buses || lhs.roads != rhs.roads || lhs.cableways != rhs.cableways || lhs.ferries != rhs.ferries || lhs.airRoutes != rhs.airRoutes { return .buses }
-            return nil
-        }
         if lhs.part == .railway, rhs.part == .railway, lhs.drawsLabels == rhs.drawsLabels {
             let change: MapRedrawReason? = lhs.camera != rhs.camera ? .camera
                 : lhs.layers != rhs.layers ? .layers
                 : lhs.linePalette != rhs.linePalette ? .palette
-                : railwayChange()
+                : railwayChange(lhs, rhs)
             if let change { FrameCostMeter.shared.noteRedraw(.railway, because: change) }
             return change == nil
         }
-        let railway = { railwayChange() == nil }
-        let stations = {
-            // Drawn only with the names (``MapLabelCanvas`` otherwise).
-            let labelsMatch = !lhs.drawsLabels || (lhs.waitingCounts == rhs.waitingCounts && lhs.labels == rhs.labels)
-            return MapRedraw.sameStations(lhs.world, rhs.world, comparesLand: lhs.building != nil)
-                && lhs.selectedTrainID == rhs.selectedTrainID
-                && lhs.highlightedTrainID == rhs.highlightedTrainID
-                && lhs.selectedStationID == rhs.selectedStationID
-                && lhs.network == rhs.network
-                && lhs.building == rhs.building
-                && lhs.traffic == rhs.traffic
-                && lhs.edges == rhs.edges
-                && lhs.lines == rhs.lines
-                && lhs.routePreview == rhs.routePreview
-                && lhs.lights == rhs.lights
-                && lhs.lineCodes == rhs.lineCodes
-                && labelsMatch
-        }
         switch lhs.part {
-        case .railway: return railway()
-        case .trafficAndStations: return stations()
-        case .all: return railway() && stations()
+        case .railway: return railwayChange(lhs, rhs) == nil
+        case .trafficAndStations: return sameStations(lhs, rhs)
+        case .all:
+            guard railwayChange(lhs, rhs) == nil else { return false }
+            return sameStations(lhs, rhs)
         }
+    }
+
+    // Decision 2432: the comparison is in steps of their own, never inlined,
+    // and with commas and `if`s, not `&&` and `||`: what is right of those is
+    // a closure, which in a Debug build keeps the whole canvas's inputs on
+    // the stack once more (it took 121 KB of the main thread's 1 MB).
+
+    /// Decision 377: the first input found different, for the frame
+    /// readout to say why the railway was drawn again.
+    @inline(never)
+    nonisolated private static func railwayChange(_ lhs: MapCanvas, _ rhs: MapCanvas) -> MapRedrawReason? {
+        if let change = trackChange(lhs, rhs) { return change }
+        if let change = lineChange(lhs, rhs) { return change }
+        return routesChange(lhs, rhs)
+    }
+
+    @inline(never)
+    nonisolated private static func trackChange(_ lhs: MapCanvas, _ rhs: MapCanvas) -> MapRedrawReason? {
+        if !MapRedraw.sameRailway(lhs.world, rhs.world) { return .railway }
+        if lhs.network != rhs.network { return .networkTool }
+        if lhs.expansion != rhs.expansion { return .expansion }
+        if lhs.expansionClear != rhs.expansionClear { return .expansion }
+        if lhs.edges != rhs.edges { return .edges }
+        return nil
+    }
+
+    @inline(never)
+    nonisolated private static func lineChange(_ lhs: MapCanvas, _ rhs: MapCanvas) -> MapRedrawReason? {
+        if lhs.lines != rhs.lines { return .lines }
+        if lhs.routePreview != rhs.routePreview { return .routePreview }
+        if lhs.flowVersion != rhs.flowVersion { return .flow }
+        if lhs.lineCodes != rhs.lineCodes { return .lineCodes }
+        if lhs.journey != rhs.journey { return .journey }
+        if lhs.journeyProgress != rhs.journeyProgress { return .journey }
+        return nil
+    }
+
+    /// The buses', roads', cable cars', ferries' and air routes' overlays.
+    @inline(never)
+    nonisolated private static func routesChange(_ lhs: MapCanvas, _ rhs: MapCanvas) -> MapRedrawReason? {
+        if lhs.buses != rhs.buses { return .buses }
+        if lhs.roads != rhs.roads { return .buses }
+        if lhs.cableways != rhs.cableways { return .buses }
+        if lhs.ferries != rhs.ferries { return .buses }
+        if lhs.airRoutes != rhs.airRoutes { return .buses }
+        return nil
+    }
+
+    /// Traffic control and the stations.
+    @inline(never)
+    nonisolated private static func sameStations(_ lhs: MapCanvas, _ rhs: MapCanvas) -> Bool {
+        let labelsMatch = sameLabels(lhs, rhs)
+        guard sameMarks(lhs, rhs), sameStationLines(lhs, rhs) else { return false }
+        return labelsMatch
+    }
+
+    /// Drawn only with the names (``MapLabelCanvas`` otherwise).
+    @inline(never)
+    nonisolated private static func sameLabels(_ lhs: MapCanvas, _ rhs: MapCanvas) -> Bool {
+        guard lhs.drawsLabels else { return true }
+        guard lhs.waitingCounts == rhs.waitingCounts, lhs.labels == rhs.labels else { return false }
+        return true
+    }
+
+    @inline(never)
+    nonisolated private static func sameMarks(_ lhs: MapCanvas, _ rhs: MapCanvas) -> Bool {
+        guard MapRedraw.sameStations(lhs.world, rhs.world, comparesLand: lhs.building != nil),
+              lhs.selectedTrainID == rhs.selectedTrainID,
+              lhs.highlightedTrainID == rhs.highlightedTrainID,
+              lhs.selectedStationID == rhs.selectedStationID,
+              lhs.network == rhs.network,
+              lhs.building == rhs.building,
+              lhs.traffic == rhs.traffic else { return false }
+        return true
+    }
+
+    @inline(never)
+    nonisolated private static func sameStationLines(_ lhs: MapCanvas, _ rhs: MapCanvas) -> Bool {
+        guard lhs.edges == rhs.edges,
+              lhs.lines == rhs.lines,
+              lhs.routePreview == rhs.routePreview,
+              lhs.lights == rhs.lights,
+              lhs.lineCodes == rhs.lineCodes else { return false }
+        return true
     }
 
     var body: some View {
@@ -3359,22 +3412,39 @@ private struct MapLabelCanvas: View, Equatable {
 
     nonisolated static func == (lhs: MapLabelCanvas, rhs: MapLabelCanvas) -> Bool {
         if let stands = lhs.sleep.stands(for: rhs.sleep) { return stands }
-        guard lhs.part == rhs.part, lhs.camera == rhs.camera, lhs.layers == rhs.layers,
-              lhs.part != .names || lhs.clearBottom == rhs.clearBottom else { return false }
+        guard lhs.part == rhs.part, lhs.camera == rhs.camera, lhs.layers == rhs.layers else { return false }
+        if lhs.part == .names, lhs.clearBottom != rhs.clearBottom { return false }
         switch lhs.part {
-        case .names:
-            return MapRedraw.sameNames(lhs.world, rhs.world)
-                && lhs.labels == rhs.labels
-                && lhs.lineCodes == rhs.lineCodes
-                && lhs.linePalette == rhs.linePalette
-        case .counts:
-            return lhs.world.stations == rhs.world.stations && lhs.waitingCounts == rhs.waitingCounts
-        case .marks:
-            return MapRedraw.sameNames(lhs.world, rhs.world)
-                && lhs.network == rhs.network
-                && lhs.routePreview == rhs.routePreview
-                && lhs.edges == rhs.edges
+        case .names: return sameNames(lhs, rhs)
+        case .counts: return sameCounts(lhs, rhs)
+        case .marks: return sameMarks(lhs, rhs)
         }
+    }
+
+    // Decision 2432: in steps and with commas, as ``MapCanvas``'s.
+
+    @inline(never)
+    nonisolated private static func sameNames(_ lhs: MapLabelCanvas, _ rhs: MapLabelCanvas) -> Bool {
+        guard MapRedraw.sameNames(lhs.world, rhs.world),
+              lhs.labels == rhs.labels,
+              lhs.lineCodes == rhs.lineCodes,
+              lhs.linePalette == rhs.linePalette else { return false }
+        return true
+    }
+
+    @inline(never)
+    nonisolated private static func sameCounts(_ lhs: MapLabelCanvas, _ rhs: MapLabelCanvas) -> Bool {
+        guard lhs.world.stations == rhs.world.stations, lhs.waitingCounts == rhs.waitingCounts else { return false }
+        return true
+    }
+
+    @inline(never)
+    nonisolated private static func sameMarks(_ lhs: MapLabelCanvas, _ rhs: MapLabelCanvas) -> Bool {
+        guard MapRedraw.sameNames(lhs.world, rhs.world),
+              lhs.network == rhs.network,
+              lhs.routePreview == rhs.routePreview,
+              lhs.edges == rhs.edges else { return false }
+        return true
     }
 
     var body: some View {

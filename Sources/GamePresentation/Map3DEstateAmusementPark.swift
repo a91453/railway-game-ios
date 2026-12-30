@@ -5,7 +5,7 @@ import Map3DMeshData
 /// local studio's (the private assets repository,
 /// `game-art-previews/docs/art/estate-amusement-park-2026-11/revision-4`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
-/// (``encoded``): a red-and-white arch gate on the south side, a 50 m
+/// (``Map3DEstateAmusementParkMesh``): a red-and-white arch gate on the south side, a 50 m
 /// Ferris wheel of twenty cabins in the north-west corner, a roller coaster
 /// on a long loop, a drop tower, a pirate ship, a carousel, a swing ride, a
 /// circus tent, a domed hall, booths and sixteen trees on its plaza
@@ -16,7 +16,7 @@ import Map3DMeshData
 /// drawn close up, and from farther as its far version, as decision 902's
 /// shop. Its two colour groups (``groups``) go by the building's number.
 enum Map3DEstateAmusementPark {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DEstateAmusementParkMesh``.
     static let name = "estate-amusement-park"
     static let farName = "estate-amusement-park-far"
 
@@ -48,11 +48,7 @@ enum Map3DEstateAmusementPark {
     /// The model called `name` in colour group `group`; `nil` if it does
     /// not decode.
     static func model(_ name: String, group: Int) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEstateAmusementParkMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette(group: group), perMetre: 100)
     }
-}
-
-extension Map3DEstateAmusementPark {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEstateAmusementParkMesh.encoded }
 }

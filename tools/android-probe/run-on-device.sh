@@ -51,6 +51,23 @@ bindir="$root/${hostbin#"$checkout"/}"
 adb shell mkdir -p "$chroot_root$bindir"
 adb push "$binary" "$hostbin"/*.so "$libdir"/*.so "$chroot_root$bindir/" >/dev/null
 
+# Decision 2436: SwiftPM target resource bundles (e.g.
+# RailwayGame_Map3DMeshData.bundle on Android / *.resources on Linux for M3MP
+# packs read via Bundle.module) sit beside the test runner. Send them as one
+# tarball rather than hundreds of individual `adb push` calls.
+shopt -s nullglob
+resource_bundles=("$hostbin"/*.bundle "$hostbin"/*.resources)
+shopt -u nullglob
+if (( ${#resource_bundles[@]} > 0 )); then
+  resource_names=()
+  for bundle in "${resource_bundles[@]}"; do
+    resource_names+=("$(basename "$bundle")")
+  done
+  COPYFILE_DISABLE=1 tar -C "$hostbin" -cf "$work/resources.tar" "${resource_names[@]}"
+  adb push "$work/resources.tar" /data/local/tmp/resources.tar >/dev/null
+  adb shell "cd $chroot_root$bindir && tar -xf /data/local/tmp/resources.tar && rm /data/local/tmp/resources.tar"
+fi
+
 name="$(basename "$binary")"
 status=0
 for filter in "$@"; do

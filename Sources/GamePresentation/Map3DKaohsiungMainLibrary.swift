@@ -9,7 +9,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 239754110, ODbL), its shape read from
 /// photographs, its height the published one, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.08 --centre
-/// --slope 0,0 --feet-deeper 1.25` (``encoded``). Decision 895: a registered landmark.
+/// --slope 0,0 --feet-deeper 1.25` (`Map3DKaohsiungMainLibraryMesh`). Decision 895: a registered landmark.
 enum Map3DKaohsiungMainLibrary {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-kaohsiung-main-library", map: "taiwan",
@@ -27,11 +27,7 @@ enum Map3DKaohsiungMainLibrary {
                   Map3DPalette.park, Map3DPalette.embankment, Map3DPalette.taipeiTempleRoofGreen, Map3DPalette.stone,
                   Map3DPalette.arcade, Map3DPalette.tymetroHardware, Map3DPalette.timber],
         glass: [3, 4, 5, 6],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungMainLibraryMesh.self),
         // 48.3 m over its square, its foot 1.5 m under it.
         size: (89.58, 89.26, 49.80))
-}
-
-extension Map3DKaohsiungMainLibrary {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungMainLibraryMesh.encoded }
 }

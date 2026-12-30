@@ -8,7 +8,7 @@ import Map3DMeshData
 /// west side. Modelled by the local studio on OpenStreetMap's outline
 /// (way 442195153, ODbL), its shape read from photographs, and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre` (``encoded``). Decision 895: a registered landmark.
+/// --centre` (`Map3DTaipeiDomeMesh`). Decision 895: a registered landmark.
 enum Map3DTaipeiDome {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taipei-dome", map: "taiwan",
@@ -20,7 +20,7 @@ enum Map3DTaipeiDome {
         palette: [Map3DPalette.hallWalls[0], Map3DPalette.tankSteel, Map3DPalette.shutterGrey, Map3DPalette.hallWalls[2],
                   Map3DPalette.steel, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.paneSky],
         glass: [7], floodlit: [4],
-        encoded: encoded,
+        source: .packed(Map3DTaipeiDomeMesh.self),
         // The shopping centre (OpenStreetMap way 442195152) is wrapped
         // round the west of it, 0.2 m from its wall: the middle of its
         // corners is in the dome, so it is kept by a point inside it.
@@ -30,8 +30,4 @@ enum Map3DTaipeiDome {
         plinth: Map3DPalette.slateRoofTile,
         // 64 m over its ground, its foot 0.25 m under it.
         size: (225.71, 168.00, 64.25))
-}
-
-extension Map3DTaipeiDome {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaipeiDomeMesh.encoded }
 }
