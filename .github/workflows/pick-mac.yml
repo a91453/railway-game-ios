@@ -75,7 +75,7 @@ jobs:
       # another Xcode, or the Mac's Xcode is updated and its label changed,
       # pull requests go to hosted runners until the two agree again, rather
       # than every iOS build failing on the Mac.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: .github/actions/select-xcode
           sparse-checkout-cone-mode: false
