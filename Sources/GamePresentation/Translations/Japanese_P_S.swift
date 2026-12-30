@@ -32,6 +32,7 @@ Passengers chart	旅客数のグラフ
 Passengers enter, change trains and arrive.	乗客は入場、乗り換え、到着ができます。
 Passengers now plan journeys across the network and change trains.	乗客が路線網全体で経路を考え、乗り換えるようになりました。
 Passengers now take only a line that serves both their stations.	乗客は両方の駅に停まる路線にだけ乗るようになりました。
+Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.	台中、高鉄左営、米原など、専用の3Dモデルがある22駅のホームで、乗客が列車を待つようになりました。
 Passengers of 2025 and flights of the year to March 2026: Fukuoka City, from the Ministry of Land, Infrastructure, Transport and Tourism’s airport figures. Flights to Taiwan: Civil Aviation Administration, Ministry of Transportation and Communications (Taiwan), Civil Aviation Statistics annual report 2025. Position: OpenStreetMap contributors. The game is not affiliated with Fukuoka International Airport.	2025年の旅客数と2025年度（2026年3月まで）の便数：国土交通省の空港統計を福岡市がまとめたもの。台湾行きの路線：台湾交通部民用航空局『民航統計年報』2025年。位置：OpenStreetMap contributors。本ゲームは福岡国際空港株式会社とは関係ありません。
 Passengers waiting for a train there leave.	そこで列車を待っている乗客は去ります。
 Passers-by change with the place and the hour, and there are as many scooters as each place has: many in Taiwan, few in Japan and Hong Kong, none in Finland.	通行人は場所と時間帯で変わり、バイクの数も土地ごとです。台湾は多く、日本と香港は少なく、フィンランドにはいません。

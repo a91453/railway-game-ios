@@ -194,8 +194,8 @@ final class Map3DStationDecksTests: XCTestCase {
 
     /// The track and platforms round `landmark`, as the scene lays them;
     /// `region`: of the chunks' block, in metres from it.
-    private static func built(_ landmark: Map3DLandmarkRegistration, in session: GameSession,
-                              region: (west: Double, north: Double, east: Double, south: Double) = (-500, -500, 500, 500)) throws -> (Builder, RailwaySnapshot, RealWorldFrame) {
+    static func built(_ landmark: Map3DLandmarkRegistration, in session: GameSession,
+                              region: (west: Double, north: Double, east: Double, south: Double) = (-500, -500, 500, 500)) throws -> (Map3DScene.Builder, RailwaySnapshot, RealWorldFrame) {
         let world = session.world, frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
         let at = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude), metre = Double(WorldCoordinate.unitsPerMetre)
         var builder = Builder(originX: at.x.rounded(), originY: at.y.rounded(),
@@ -243,6 +243,8 @@ final class Map3DStationDecksTests: XCTestCase {
     /// the lines takes minutes:
     ///
     ///     STATION_DECKS_REPORT=1 swift test --skip-build --filter Map3DStationDecksTests/testReport
+    ///
+    /// Decision 2438: and the people waiting on each.
     private func report(_ ids: [String], alone: [(system: String, name: String)] = [], lines: [String] = [], in open: () throws -> GameSession) throws {
         guard ProcessInfo.processInfo.environment["STATION_DECKS_REPORT"] != nil else { throw XCTSkip("Set STATION_DECKS_REPORT=1.") }
         let session = try open()
@@ -278,7 +280,7 @@ final class Map3DStationDecksTests: XCTestCase {
             return String(format: "%.2f｜%@ (%d/%d)｜%@｜%.0f m｜%@", deck.top, Self.text(deck.edges), deck.modelEdge.compactMap { $0 }.count, deck.modelEdge.count,
                           Self.text(deck.clear), deck.run.upperBound - deck.run.lowerBound, deck.refusal?.rawValue ?? "people")
         }
-        for ((platform, deck), (_, uncut)) in rows {
+        for ((platform, _, deck), (_, _, uncut)) in rows {
             let name = session.world.station(id: platform.platform.station)?.name ?? ""
             let path = Map3DStreetLife.Path(platform.points.map { builder.point($0) }), length = path?.length ?? 0
             let over = path.map { place.plan.covers($0.at(length / 2).point) } ?? false
@@ -289,9 +291,14 @@ final class Map3DStationDecksTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(clear.lowerBound, Decks.trackClear, id)
             XCTAssertGreaterThanOrEqual(deck.run.upperBound - deck.run.lowerBound, Decks.shortestRun, id)
         }
+        for (deck, met) in try Map3DStationWaitingCrowdsTests.check(builder, found: found, snapshot: snapshot, frame: frame, id) where deck.landmark == id {
+            let half = deck.crowd?.half ?? 0, long = deck.run.upperBound - deck.run.lowerBound
+            print(String(format: "DECISION-2438 %@｜half %.2f｜%.0f m｜top %.2f｜track %.2f｜thing %.2f｜floor %.3f｜touching %d", id, half, long, deck.top,
+                         met.track, met.thing, met.floor, met.touching))
+        }
     }
 
-    private static func buyAlone(_ name: String, _ system: String, in session: GameSession) throws {
+    static func buyAlone(_ name: String, _ system: String, in session: GameSession) throws {
         session.selectTool(.network)
         session.setNetworkMode(.platform)
         let real = try XCTUnwrap(session.railways?.stations.first { $0.system.id == system && $0.name(in: .traditionalChinese) == name }, name)
@@ -299,7 +306,7 @@ final class Map3DStationDecksTests: XCTestCase {
         XCTAssertTrue(session.buyRealStation(session.realStationOffer(for: pin, system: system)), "\(name): \(session.message?.text ?? "")")
     }
 
-    private static func taiwan() throws -> GameSession { try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic) }
+    static func taiwan() throws -> GameSession { try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic) }
 
     private static func kyushu(_ start: Int, round landmark: Map3DLandmarkRegistration) throws -> GameSession {
         try Map3DStationLandmarksTests.fukuokaSessionBuying(start: start, round: landmark, coverTiles: true, bundles: [])
@@ -321,7 +328,7 @@ final class Map3DStationDecksTests: XCTestCase {
 
     func testReportTaichungsMetro() throws {
         try report(["tw-station-tmrt-daqing", "tw-station-tmrt-songzhu", "tw-station-tmrt-taichung-city-hall", "tw-station-tmrt-wuri",
-                    "tw-station-tmrt-beitun-main"], lines: ["tmrt:TG"], in: Self.taiwan)
+                    "tw-station-tmrt-beitun-main", "tw-station-tmrt-wenxin-zhongqing", "tw-station-tmrt-fengle-park"], lines: ["tmrt:TG"], in: Self.taiwan)
     }
 
     func testReportTaiwansOthers() throws {
