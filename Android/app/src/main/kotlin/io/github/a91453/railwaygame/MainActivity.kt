@@ -193,6 +193,7 @@ class MainActivity : ComponentActivity() {
                 background = { work -> thread(name = "RealStations", isDaemon = true) { work() } },
                 problem = { Log.w(TAG, "No real stations for the passport: $it") },
             ),
+            trainAppearanceStore = SharedPreferencesTrainAppearancePreferenceStore(applicationContext),
             // Read when an autosave is written: the language may change while the game runs.
             autosaveName = { getString(R.string.saves_autosave_label) },
             realLineSource = AndroidRealLineSource(
