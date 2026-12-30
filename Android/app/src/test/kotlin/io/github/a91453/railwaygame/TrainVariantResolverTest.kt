@@ -185,8 +185,10 @@ class TrainVariantResolverTest {
         assertTrue(map.contains("trainModelMeshes[TrainModelVariant.INTERCITY.ordinal] = TrainModelMeshes(cEmu, mEmu)"))
         assertTrue(map.contains("trainModelAvailable[kind] = trainModelMeshes[kind] != null"))
         for (sized in listOf("livePools", "liveNeeded", "liveUsed", "livePlaced", "trainModelMeshes")) {
-            assertTrue(sized, Regex("""private val $sized = [\w<>]+\(TrainModelVariant\.entries\.size""").containsMatchIn(map))
+            assertTrue(sized, Regex("""private val $sized = [\w<>]+\(WornTrainModels\.KINDS""").containsMatchIn(map))
         }
+        // Decision 2464: the ordinary kinds first, then one for each train a line can wear.
+        assertTrue(WornTrainModels.KINDS > TrainModelVariant.entries.size)
         assertTrue(map.contains("linesFlow.collect { controller.updateLines(it) }"))
         assertTrue(map.contains("trainLinesFlow.collect { controller.updateTrainLines(it) }"))
         assertFalse(map.contains("% 2"))

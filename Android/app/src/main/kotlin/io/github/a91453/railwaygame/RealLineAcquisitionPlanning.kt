@@ -286,11 +286,14 @@ internal object RealLineAcquisitionPlanning {
         override fun allowsDeepNode(at: Double) = value.allowsDeepNode(at)
     }
 
-    private fun Geography.profile(line: Engine.RealBranchLine, request: ProfileRequest, seamEnd: Long? = null): Geometry.Rise? {
+    private fun Geography.profile(
+        line: Engine.RealBranchLine, request: ProfileRequest, seamEnd: Long? = null, holds: (Geometry.Path) -> List<Ground.Level> = { emptyList() },
+    ): Geometry.Rise? {
         val path = request.path
         val levels = request.positions.zip(request.heights).map { (p, h) ->
             Ground.Level(p.level.start..p.level.endInclusive, h.low, h.high, h.staysUnder)
         }.toMutableList()
+        levels += holds(path)
         for (crossing in request.crossings) {
             val low = maxOf(0.0, crossing.along - 9 * Engine.METRE)
             val high = minOf(path.length, crossing.along + 9 * Engine.METRE)
@@ -541,8 +544,11 @@ internal object RealLineAcquisitionPlanning {
             val height = platforms.firstOrNull()?.let { world.network.edge(it.edge) }?.let { world.network.node(it.from) }?.position?.z
             Stations.HeightData(geo.ground(s.point), stops[i].existing != null, height?.toDouble())
         }
+        val holds = RealLineCrossingHold.of(line.id, world.acquisitions.map { it.realLine }.toSet())
         val drawing = Drawing(layout, path, timetable, heights, geo.carried(path), Laying.Connections(sections = sections), stops,
-            geo.name, geo.color, geo.trainName, geo.rise ?: { geo.profile(service, it) }, geo.wet, geo.ground,
+            geo.name, geo.color, geo.trainName, geo.rise ?: { request ->
+                geo.profile(service, request, holds = { way -> holds.map { it.level(way, geo.ground, frame) } })
+            }, geo.wet, geo.ground,
             surveyed = surveyed, text = geo.text, ring = ring, seamRise = geo.seamRise ?: { seam, a, b ->
                 geo.profile(service, ProfileRequest(seam, emptyList(), emptyList(), line.rulingGrade, emptyList(), emptyList(), a), b)
             },

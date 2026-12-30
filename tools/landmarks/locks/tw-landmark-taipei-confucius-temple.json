@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taipei-confucius-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taipei-confucius-temple" : {
+      "hash" : "dba06e7a7d492c9a",
+      "triangles" : 5984
+    },
+    "tw-landmark-taipei-confucius-temple-far" : {
+      "hash" : "162da3c470f715c6",
+      "triangles" : 2632
+    }
+  }
+}

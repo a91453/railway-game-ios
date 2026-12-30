@@ -155,12 +155,14 @@ import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.LocalTrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
 import io.github.a91453.railwaygame.ui.panels.PassportTab
 import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.SightsHudTile
+import io.github.a91453.railwaygame.ui.panels.TrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.TrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
@@ -762,6 +764,30 @@ fun GameScreen(
         )
     }
 
+    // Decision 2464: the line page's train appearance, and what the player's maps let it wear.
+    val appearanceAccess = remember(regionEntitlement) { TrainAppearanceAccess.of(regionEntitlement) }
+    LaunchedEffect(session, appearanceAccess) { session.setTrainAppearanceAccess(appearanceAccess) }
+    val trainAppearance by session.trainAppearance.collectAsStateWithLifecycle()
+    val trainAppearanceEditing = remember(session, miniMapPrefs, regionalPackRoot, playAssetDelivery, regionalPackReloadToken) {
+        TrainAppearanceEditing(
+            state = session.trainAppearance,
+            watch = session::watchTrainAppearance,
+            choose = session::chooseTrainAppearance,
+            drawableSets = {
+                withContext(Dispatchers.IO) {
+                    WornTrainModels.drawable(
+                        RegionalM3daRuntimeResolver.wornTrainSources(
+                            session.region.value, regionalPackRoot, AndroidInstalledSceneAssets(context.applicationContext.assets),
+                            playAssetDelivery::externalRootFor,
+                        ),
+                    )
+                }
+            },
+            tipSeen = { miniMapPrefs?.loadTrainAppearanceTipSeen() ?: true },
+            rememberTipSeen = { miniMapPrefs?.saveTrainAppearanceTipSeen() },
+        )
+    }
+
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
     val isRunning = state is SessionState.Running
@@ -1223,6 +1249,7 @@ fun GameScreen(
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         // Decision 2335: the setting of decision 2330, at work on the map.
                         trafficDensity = trafficDensity,
+                        trainAppearances = trainAppearance.setKeysByLineIndex,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     // Decision 2325: this map gone, its photo mode is too.
@@ -1319,6 +1346,7 @@ fun GameScreen(
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
+                    LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
                     LocalManualDriveEntry provides manualDriveEntry,

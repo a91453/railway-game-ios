@@ -1,5 +1,8 @@
 package io.github.a91453.railwaygame
 
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.math.BigDecimal
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
@@ -24,11 +27,14 @@ import java.nio.charset.StandardCharsets
  * - A payload of a newer schema is read-only: never overwritten or cleared.
  * - The game's rules and save format are never touched.
  *
- * Not ported, as Android has nothing they stand on: the device-defaults store
- * (iOS `UserDefaults`), the save-library and map-keyed store overloads, the
- * readers of a live game world (`acquiredRealLineIDs(in:)`, `lineTargets(in:)`
- * and the world forms of `resolvedTrainSetKey` and `lineSetKeys`, given here
- * the targets and bought lines instead), and the 3D model pack's worn layout.
+ * Decision 2464: [SharedPreferencesTrainAppearancePreferenceStore] is iOS's
+ * `UserDefaults` store, and [TrainAppearanceDesk] reads the live world's lines
+ * (iOS `acquiredRealLineIDs(in:)` and `lineTargets(in:)`).
+ *
+ * Not ported, as Android has nothing they stand on: the save-library and
+ * map-keyed store overloads, the world forms of `resolvedTrainSetKey` and
+ * `lineSetKeys` (given here the targets and bought lines instead), and the 3D
+ * model pack's worn layout.
  * [TrainAppearanceOverrideEngine.catalogIntegrityIssues] checks the 3D sets and
  * the real lines' stock only when given them, as Android has neither table.
  */
@@ -473,13 +479,16 @@ internal interface TrainAppearancePreferenceStore {
     }
 }
 
-/** A thread-safe in-memory store of encoded payloads, for deterministic side-effect-free tests. */
-internal class InMemoryTrainAppearancePreferenceStore : TrainAppearancePreferenceStore {
-    private val payloads = HashMap<String, ByteArray>()
+/** Encoded payloads kept by [TrainAppearanceOverrideRegistry.userDefaultsKey], wherever they lie; an implementation only reads and writes them. */
+internal abstract class PayloadTrainAppearancePreferenceStore : TrainAppearancePreferenceStore {
+    protected abstract fun read(key: String): ByteArray?
+
+    /** `null` takes the payload away. */
+    protected abstract fun write(key: String, payload: ByteArray?)
 
     @Synchronized
     override fun load(storageKey: String): TrainAppearancePreferenceLoadResult {
-        val data = payloads[TrainAppearanceOverrideRegistry.userDefaultsKey(storageKey)]
+        val data = read(TrainAppearanceOverrideRegistry.userDefaultsKey(storageKey))
             ?: return TrainAppearancePreferenceLoadResult(TrainAppearancePreferenceSnapshot.EMPTY, TrainAppearancePreferenceLoadStatus.Empty)
         return TrainAppearancePreferenceCodec.decode(data)
     }
@@ -497,14 +506,23 @@ internal class InMemoryTrainAppearancePreferenceStore : TrainAppearancePreferenc
                 return
             }
         }
-        val existing = payloads[key]
+        val existing = read(key)
         if (existing != null && TrainAppearancePreferenceCodec.isFutureSchemaPayload(existing)) return
-        if (encoded != null) payloads[key] = encoded else payloads.remove(key)
+        write(key, encoded)
     }
 
     @Synchronized
-    override fun clear(storageKey: String) {
-        payloads.remove(TrainAppearanceOverrideRegistry.userDefaultsKey(storageKey))
+    override fun clear(storageKey: String) = write(TrainAppearanceOverrideRegistry.userDefaultsKey(storageKey), null)
+}
+
+/** A thread-safe in-memory store of encoded payloads, for deterministic side-effect-free tests. */
+internal class InMemoryTrainAppearancePreferenceStore : PayloadTrainAppearancePreferenceStore() {
+    private val payloads = HashMap<String, ByteArray>()
+
+    override fun read(key: String): ByteArray? = payloads[key]
+
+    override fun write(key: String, payload: ByteArray?) {
+        if (payload != null) payloads[key] = payload else payloads.remove(key)
     }
 
     /** The raw serialized bytes, for tests. */
@@ -517,6 +535,32 @@ internal class InMemoryTrainAppearancePreferenceStore : TrainAppearancePreferenc
     fun setRawPayload(data: ByteArray?, storageKey: String = TrainAppearanceOverrideRegistry.DEFAULT_STORAGE_KEY) {
         val key = TrainAppearanceOverrideRegistry.userDefaultsKey(storageKey)
         if (data != null) payloads[key] = data.copyOf() else payloads.remove(key)
+    }
+}
+
+/**
+ * Decision 2464: the device's own record, iOS's `UserDefaults` store: the same
+ * JSON under the same keys, in a preference file of its own. Nothing of it is
+ * in a save.
+ */
+internal class SharedPreferencesTrainAppearancePreferenceStore(
+    private val prefs: SharedPreferences,
+) : PayloadTrainAppearancePreferenceStore() {
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE))
+
+    override fun read(key: String): ByteArray? = try {
+        prefs.getString(key, null)?.encodeToByteArray()
+    } catch (_: ClassCastException) {
+        // Not a text: nothing this class wrote.
+        null
+    }
+
+    override fun write(key: String, payload: ByteArray?) = prefs.edit {
+        if (payload != null) putString(key, payload.decodeToString()) else remove(key)
+    }
+
+    companion object {
+        const val PREFS_NAME = "along_the_line_train_appearance"
     }
 }
 

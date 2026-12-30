@@ -230,9 +230,9 @@ final class Map3DDaqingStationsTests: XCTestCase {
     }
 
     /// Of the map's buildings within 200 m only its own are not drawn, and
-    /// none of the others is under anything of it.
+    /// none of the others, more than `least` of them, is under anything of it.
     static func checkBuildings(_ landmark: Map3DLandmarkRegistration, _ builder: inout Map3DScene.Builder, _ place: Map3DScene.Builder.StationLandmarkPlace,
-                               _ frame: RealWorldFrame, _ name: String) throws {
+                               _ frame: RealWorldFrame, _ name: String, drawing least: Int = 20) throws {
         let spot = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
         let origin = builder.point(x: spot.x, y: spot.y, height: 0)
         func local(_ p: Map3DPoint) -> SIMD2<Float> { SIMD2(p.x - origin.x, origin.z - p.z) }
@@ -256,7 +256,7 @@ final class Map3DDaqingStationsTests: XCTestCase {
             }
         }
         print("\(name): \(landmark.id): buildings gone \(gone), drawn \(drawn)")
-        XCTAssertGreaterThan(drawn, 20, landmark.id)
+        XCTAssertGreaterThan(drawn, least, landmark.id)
     }
 
     // MARK: -

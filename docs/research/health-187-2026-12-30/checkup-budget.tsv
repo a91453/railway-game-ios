@@ -1,0 +1,141 @@
+世界	現行預算	實測	結果	超過的項目
+afr:AFR_ALISHAN realistic	0/0/0/0	0/0/0/0	在預算內	無
+afr:AFR_ALISHAN simple	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka fksubway:K+fksubway:H realistic	0/0/0/3	0/0/0/3	在預算內	無
+fukuoka fksubway:K+fksubway:H simple	0/0/0/4	0/0/0/4	在預算內	無
+fukuoka fksubway:K+fksubway:H+fksubway:N realistic	0/0/0/4	0/0/0/4	在預算內	無
+fukuoka fksubway:K+fksubway:H+fksubway:N simple	0/0/0/3	0/0/0/3	在預算內	無
+fukuoka fksubway:N realistic	0/0/0/2	0/0/0/2	在預算內	無
+fukuoka fksubway:N simple	0/0/0/3	0/0/0/2	在預算內（數字不同）	無
+fukuoka fksubway:N+fksubway:K+fksubway:H realistic	0/0/0/2	0/0/0/2	在預算內	無
+fukuoka fksubway:N+fksubway:K+fksubway:H simple	0/0/0/4	0/0/0/4	在預算內	無
+fukuoka jrkyushu:HH realistic	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka jrkyushu:HH simple	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka jrkyushu:NP+NS realistic	0/0/0/5	0/0/0/5	在預算內	無
+fukuoka jrkyushu:NP+NS simple	0/3/0/9	0/2/0/5	在預算內（數字不同）	無
+fukuoka jrkyushu:RK realistic	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka jrkyushu:RK simple	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka kagoshimatram:1+2 realistic	0/2/2/0	0/2/2/0	在預算內	無
+fukuoka kagoshimatram:1+2 simple	0/5/2/1	0/5/2/1	在預算內	無
+fukuoka kumamotocity:A+B realistic	0/6/3/1	0/6/3/1	在預算內	無
+fukuoka kumamotocity:A+B simple	0/7/3/1	0/7/3/1	在預算內	無
+fukuoka kyushushinkansen:KS realistic	0/2/1/1	0/3/1/1	在預算內（數字不同）	無
+fukuoka kyushushinkansen:KS simple	1/9/6/0	1/9/6/0	在預算內	無
+fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic	0/4/4/5	0/5/4/4	在預算內（數字不同）	無
+fukuoka kyushushinkansen:NK realistic	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka kyushushinkansen:NK simple	0/0/0/0	0/0/0/0	在預算內	無
+fukuoka nagasakitram:1+3 realistic	0/3/1/2	0/3/1/2	在預算內	無
+fukuoka nagasakitram:1+3 simple	0/13/2/8	0/14/2/8	在預算內（數字不同）	無
+hanshin:HS realistic	0/0/0/3	0/0/0/3	在預算內	無
+hanshin:HS simple	0/14/0/11	0/14/0/11	在預算內	無
+hanshin:HSN realistic	0/0/0/0	0/0/0/0	在預算內	無
+hanshin:HSN simple	0/0/0/0	0/0/0/0	在預算內	無
+hk AEL realistic	0/0/0/0	0/0/0/0	在預算內	無
+hk AEL simple	0/0/0/0	0/0/0/0	在預算內	無
+hk DRL realistic	0/0/0/0	0/0/0/0	在預算內	無
+hk DRL simple	0/0/0/0	0/0/0/0	在預算內	無
+hk DRL+TCL+AEL realistic	0/7/2/6	0/7/2/6	在預算內	無
+hk DRL+TCL+AEL simple	1/67/8/19	1/67/8/19	在預算內	無
+hk EAL_LMC realistic	0/3/0/1	0/3/0/1	在預算內	無
+hk EAL_LMC simple	0/21/0/8	0/21/0/8	在預算內	無
+hk SIL realistic	0/0/0/2	0/1/0/2	在預算內（數字不同）	無
+hk SIL simple	0/68/1/4	0/68/1/4	在預算內	無
+hk TCL realistic	0/1/1/0	0/1/1/0	在預算內	無
+hk TCL simple	1/67/8/19	1/67/8/19	在預算內	無
+hk TCL+AEL apart realistic	0/1/1/0	0/2/1/0	在預算內（數字不同）	無
+hk TCL+AEL realistic	0/1/1/2	0/3/1/2	在預算內（數字不同）	無
+hk TCL+AEL simple	1/67/8/19	1/67/8/19	在預算內	無
+hk TCL+AEL+DRL realistic	0/7/2/6	0/7/2/6	在預算內	無
+hk TCL+AEL+DRL simple	1/67/8/19	1/67/8/19	在預算內	無
+hk TKL_LHP realistic	0/0/0/0	0/0/0/0	在預算內	無
+hk TKL_LHP simple	0/0/0/0	0/0/0/0	在預算內	無
+jrwest:O realistic	0/0/0/0	0/0/0/0	在預算內	無
+jrwest:O simple	0/0/0/0	0/0/0/0	在預算內	無
+jrwest:S realistic	0/0/0/0	0/0/0/0	在預算內	無
+jrwest:S simple	0/0/0/0	0/0/0/0	在預算內	無
+kansai hankyu:HK realistic	0/0/0/0	0/0/0/0	在預算內	無
+kansai hankyu:HK simple	0/0/0/0	0/0/0/0	在預算內	無
+kansai hanshin:HS+hanshin:HSN+kintetsu:A realistic	0/88/5/5	0/88/5/5	在預算內	無
+kansai hanshin:HS+hanshin:HSN+kintetsu:A simple	3/91/0/35	3/89/0/35	在預算內（數字不同）	無
+kansai jrwest:A realistic	0/0/0/0	0/0/0/0	在預算內	無
+kansai jrwest:A simple	0/0/0/0	0/0/0/0	在預算內	無
+kansai jrwest:R+jrwest:S simple	13/60/17/18	13/57/16/18	在預算內（數字不同）	無
+kansai jrwest:R+jrwest:S+jrwest:HRK realistic	1/35/13/19	1/29/10/18	在預算內（數字不同）	無
+kansai keihan:KH+keihan:KHN realistic	0/0/0/0	0/0/0/0	在預算內	無
+kansai keihan:KH+keihan:KHN simple	0/0/0/0	0/0/0/0	在預算內	無
+kansai nankai:NK+nankai:NKA realistic	0/0/0/0	0/0/0/0	在預算內	無
+kansai nankai:NK+nankai:NKA simple	0/0/0/0	0/0/0/0	在預算內	無
+kansai sanyoshinkansen:SYK+tokaidoshinkansen:TK realistic	0/1/1/4	0/1/1/4	在預算內	無
+keihan:KHN realistic	0/0/0/0	0/0/0/0	在預算內	無
+keihan:KHN simple	0/0/0/0	0/0/0/0	在預算內	無
+krtc:C realistic	0/0/0/0	0/0/0/0	在預算內	無
+krtc:C simple	0/0/0/0	0/0/0/0	在預算內	無
+krtc:KO realistic	0/5/0/0	0/6/0/0	在預算內（數字不同）	無
+krtc:KO simple	0/2/0/2	0/2/0/2	在預算內	無
+krtc:KR realistic	0/0/0/0	0/0/0/0	在預算內	無
+krtc:KR simple	0/0/0/0	0/0/0/0	在預算內	無
+nankai:NKA realistic	0/0/0/0	0/0/0/0	在預算內	無
+nankai:NKA simple	0/0/0/0	0/0/0/0	在預算內	無
+ntalrt:K realistic	0/1/0/0	0/1/0/0	在預算內	無
+ntalrt:K simple	0/1/0/0	0/1/0/0	在預算內	無
+ntdlrt:V realistic	0/0/0/0	0/0/0/0	在預算內	無
+ntdlrt:V simple	0/0/0/0	0/0/0/0	在預算內	無
+ntdlrt:VB realistic	0/0/0/0	0/0/0/0	在預算內	無
+ntdlrt:VB simple	0/0/0/0	0/0/0/0	在預算內	無
+osakametro:M realistic	0/0/0/1	0/0/0/1	在預算內	無
+osakametro:M simple	0/0/0/1	0/0/0/1	在預算內	無
+rovaniemi	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:KJA realistic	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:KJA simple	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:KJA+vr:MUL realistic	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:KJA+vr:MUL simple	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:MUL realistic	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:MUL simple	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:MUL+vr:KJA realistic	0/0/0/0	0/0/0/0	在預算內	無
+rovaniemi vr:MUL+vr:KJA simple	0/0/0/0	0/0/0/0	在預算內	無
+sanying:LB realistic	0/0/0/0	0/0/0/0	在預算內	無
+sanying:LB simple	0/7/0/5	0/7/0/5	在預算內	無
+sanyoshinkansen:SYK realistic	0/0/0/0	0/0/0/0	在預算內	無
+taiwan ntdlrt:V+ntdlrt:VB realistic	0/0/0/0	0/0/0/0	在預算內	無
+taiwan ntdlrt:V+ntdlrt:VB simple	0/1/0/7	0/1/0/7	在預算內	無
+taiwan ntdlrt:VB+ntdlrt:V realistic	0/0/0/0	0/0/0/0	在預算內	無
+taiwan ntdlrt:VB+ntdlrt:V simple	0/0/0/0	0/0/0/0	在預算內	無
+taiwan tra:LIUJIA+tra:NEIWAN realistic	0/0/0/0	0/0/0/0	在預算內	無
+taiwan tra:LIUJIA+tra:NEIWAN simple	0/0/0/0	0/0/0/0	在預算內	無
+taiwan tra:NEIWAN+tra:LIUJIA realistic	0/0/0/0	0/0/0/0	在預算內	無
+taiwan tra:NEIWAN+tra:LIUJIA simple	0/0/0/0	0/0/0/0	在預算內	無
+thsr_sched:THSR realistic	0/32/2/11	0/23/1/4	在預算內（數字不同）	無
+tmrt:TG realistic	0/0/0/0	0/0/0/0	在預算內	無
+tmrt:TG simple	0/18/1/3	0/18/1/3	在預算內	無
+tra:JIJI realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:JIJI simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:LIUJIA realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:LIUJIA simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:NEIWAN realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:NEIWAN simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:PINGXI realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:PINGXI simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:SHALUN realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:SHALUN simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:SHENAO realistic	0/0/0/0	0/0/0/0	在預算內	無
+tra:SHENAO simple	0/0/0/0	0/0/0/0	在預算內	無
+tra:北迴線 realistic	3/16/6/8	0/6/3/0	在預算內（數字不同）	無
+tra:北迴線 simple	38/22/8/44	10/18/6/18	在預算內（數字不同）	無
+tra:南迴線 realistic	2/1/1/1	2/2/1/1	在預算內（數字不同）	無
+tra:南迴線 simple	10/8/3/58	2/6/2/4	在預算內（數字不同）	無
+tra:宜蘭線 realistic	0/12/6/2	0/14/6/2	在預算內（數字不同）	無
+tra:宜蘭線 simple	39/43/16/29	2/12/7/7	在預算內（數字不同）	無
+tra:屏東線 realistic	3/32/11/14	3/32/11/14	在預算內	無
+tra:屏東線 simple	26/93/15/34	25/78/13/18	在預算內（數字不同）	無
+tra:臺東線 realistic	3/5/2/0	3/3/1/0	在預算內（數字不同）	無
+tra:臺東線 simple	10/13/2/29	8/11/2/0	在預算內（數字不同）	無
+trtc:BR realistic	0/84/0/6	0/84/0/5	在預算內（數字不同）	無
+trtc:BR simple	6/179/21/10	6/183/21/8	在預算內（數字不同）	無
+trtc:G_XBT realistic	0/0/0/0	0/0/0/0	在預算內	無
+trtc:G_XBT simple	0/0/0/0	0/0/0/0	在預算內	無
+trtc:R_XBT realistic	0/0/0/0	0/0/0/0	在預算內	無
+trtc:R_XBT simple	0/0/0/0	0/0/0/0	在預算內	無
+trtc:Y realistic	0/21/6/7	0/13/6/7	在預算內（數字不同）	無
+trtc:Y simple	0/16/3/4	0/16/3/4	在預算內	無
+tymc:A realistic	0/7/5/4	0/8/5/4	在預算內（數字不同）	無
+tymc:A simple	5/107/8/14	5/107/8/14	在預算內	無

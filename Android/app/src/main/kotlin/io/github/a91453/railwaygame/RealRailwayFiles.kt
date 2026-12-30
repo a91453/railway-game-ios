@@ -578,6 +578,159 @@ internal class RealRailwayData(
     }
 }
 
+/** The real lines and trains the 2D and 3D maps run (`RealRailwayOperations.system(_:from:)`, `RealDailySchedule(data:)`). */
+internal object RealOperationFiles {
+    /** A system's lines, as `<key>.json` has them; a shape with a point that is no place drops the shape, not the line. */
+    fun system(key: String, bytes: ByteArray): RealTrainMotionEngine.OperationSystem = RealRailwayJson.read(bytes) {
+        var name: String? = null
+        var lines: List<RealTrainMotionEngine.OperationLine>? = null
+        members {
+            when (it) {
+                "system" -> name = textOrNull()
+                "lines" -> lines = list { line() }
+                else -> skip()
+            }
+        }
+        RealTrainMotionEngine.OperationSystem(key, name ?: key.uppercase(), lines ?: throw RealRailwayFileException("$key.json has no lines"))
+    }
+
+    /** A scheduled system's day of trains (`afr-schedule.json`, decision 2463; `thsr-schedule.json`). */
+    fun schedule(bytes: ByteArray): RealTrainMotionEngine.DailySchedule = RealRailwayJson.read(bytes) {
+        var system: String? = null
+        var trains: List<RealTrainMotionEngine.DailySchedule.Train>? = null
+        members {
+            when (it) {
+                "system" -> system = text()
+                "trains" -> trains = list { train() }
+                else -> skip()
+            }
+        }
+        RealTrainMotionEngine.DailySchedule(
+            system ?: throw RealRailwayFileException("The schedule names no system"),
+            trains ?: throw RealRailwayFileException("The schedule has no trains"),
+        )
+    }
+
+    private fun <T> RealRailwayJson.orNull(read: () -> T): T? = if (isNull()) null.also { skip() } else read()
+
+    private fun RealRailwayJson.line(): RealTrainMotionEngine.OperationLine {
+        var id: String? = null
+        var name: String? = null
+        var color: String? = null
+        var peak: Int? = null
+        var offPeak: Int? = null
+        var estimated = false
+        var stations: List<RealTrainMotionEngine.OperationStation>? = null
+        var dwell: List<Int>? = null
+        var runs: List<Int?>? = null
+        var loop = false
+        var shape: List<List<Double>> = emptyList()
+        members { member ->
+            when (member) {
+                "id" -> id = text()
+                "name" -> name = text()
+                "color" -> color = textOrNull()
+                "peakHeadwaySec" -> peak = orNull(::int)
+                "offpeakHeadwaySec" -> offPeak = orNull(::int)
+                "headway_estimated" -> estimated = orNull(::boolean) ?: false
+                "stations" -> stations = list { station() }
+                "dwellSec" -> dwell = orNull { list(::int) }
+                "segs" -> runs = orNull {
+                    list {
+                        var run: Int? = null
+                        members { if (it == "run") run = orNull(::int) else skip() }
+                        run
+                    }
+                }
+                "loop" -> loop = orNull(::boolean) ?: false
+                "shape" -> shape = orNull { list { list(::double) } }.orEmpty()
+                else -> skip()
+            }
+        }
+        return RealTrainMotionEngine.OperationLine(
+            id = id ?: throw RealRailwayFileException("A line has no id"),
+            name = name ?: throw RealRailwayFileException("A line has no name"),
+            color = color,
+            peakHeadwaySec = peak,
+            offpeakHeadwaySec = offPeak,
+            isHeadwayEstimated = estimated,
+            stations = stations ?: throw RealRailwayFileException("A line has no stations"),
+            dwellSec = dwell,
+            segmentRunSec = runs,
+            isLoop = loop,
+            shape = if (shape.all { it.size >= 2 }) shape.map { RealTrainMotionEngine.Coordinate(it[0], it[1]) } else emptyList(),
+        )
+    }
+
+    private fun RealRailwayJson.station(): RealTrainMotionEngine.OperationStation {
+        var name: String? = null
+        var latitude: Double? = null
+        var longitude: Double? = null
+        var km: Double? = null
+        var dwell: Int? = null
+        members {
+            when (it) {
+                "name" -> name = text()
+                "lat" -> latitude = double()
+                "lon" -> longitude = double()
+                "d" -> km = orNull(::double)
+                "dwell" -> dwell = orNull(::int)
+                else -> skip()
+            }
+        }
+        return RealTrainMotionEngine.OperationStation(
+            name ?: throw RealRailwayFileException("A station has no name"),
+            latitude ?: throw RealRailwayFileException("A station has no place"),
+            longitude ?: throw RealRailwayFileException("A station has no place"), km, dwell,
+        )
+    }
+
+    private fun RealRailwayJson.train(): RealTrainMotionEngine.DailySchedule.Train {
+        var number: String? = null
+        var model: String? = null
+        var stops: List<RealTrainMotionEngine.DailySchedule.Stop>? = null
+        members {
+            when (it) {
+                "train" -> number = text()
+                "carName" -> model = textOrNull()
+                "stops" -> stops = list { stop() }
+                else -> skip()
+            }
+        }
+        return RealTrainMotionEngine.DailySchedule.Train(
+            number ?: throw RealRailwayFileException("A train has no number"),
+            stops ?: throw RealRailwayFileException("A train has no stops"), model,
+        )
+    }
+
+    private fun RealRailwayJson.stop(): RealTrainMotionEngine.DailySchedule.Stop {
+        var name: String? = null
+        var latitude: Double? = null
+        var longitude: Double? = null
+        var arrival: Int? = null
+        var departure: Int? = null
+        var stops = true
+        members {
+            when (it) {
+                "name" -> name = text()
+                "lat" -> latitude = double()
+                "lon" -> longitude = double()
+                "arrSec" -> arrival = int()
+                "depSec" -> departure = int()
+                "stop" -> stops = orNull(::boolean) ?: true
+                else -> skip()
+            }
+        }
+        return RealTrainMotionEngine.DailySchedule.Stop(
+            name ?: throw RealRailwayFileException("A stop has no name"),
+            RealTrainMotionEngine.Coordinate(
+                latitude ?: throw RealRailwayFileException("A stop has no place"), longitude ?: throw RealRailwayFileException("A stop has no place"),
+            ),
+            arrival ?: throw RealRailwayFileException("A stop has no time"), departure ?: throw RealRailwayFileException("A stop has no time"), stops,
+        )
+    }
+}
+
 /** The operators' own colours (`RealRailways.System.all`, `everyOverseas`); none is made up. */
 internal object RealRailwayColours {
     val systems = mapOf("tra_sched" to 0x005792, "thsr_sched" to 0xDB5009, "afr_sched" to 0xC41229)

@@ -134,6 +134,7 @@ class SaveSlotRepository(
                 fileSizeBytes = saveFile.length(),
                 isPreviousAutosave = id == AUTOSAVE_PREVIOUS_ID,
                 writeOrder = props.getProperty("writeOrder")?.toLongOrNull() ?: 0L,
+                gameRow = props.getProperty(GAME_ROW)?.takeIf { it.isNotBlank() } ?: id.takeIf { !isAuto },
             )
         }
         return sortSaveSlots(summaries)
@@ -157,6 +158,8 @@ class SaveSlotRepository(
         stationCount: Int,
         trainCount: Int,
         suspendedLines: ByteArray? = null,
+        /** Decision 2464: [SaveSlotSummary.gameRow]; a save by hand is its own when none is given. */
+        gameRow: String? = null,
     ): SaveSlotSummary {
         savesDir.mkdirs()
         recoverInterruptedWrites()
@@ -164,6 +167,7 @@ class SaveSlotRepository(
         val now = clock()
         val id = if (isAutosave) AUTOSAVE_ID else freshSlotId(now)
         val files = SlotFiles(id)
+        val row = gameRow ?: id.takeIf { !isAutosave }
         val sidecar = suspendedLines?.takeIf(::hasSuspendedLines)
         // One more than every save on the disk: the order they were written in,
         // which a clock set back or forward cannot change.
@@ -179,6 +183,7 @@ class SaveSlotRepository(
             setProperty("stationCount", stationCount.toString())
             setProperty("trainCount", trainCount.toString())
             setProperty("writeOrder", writeOrder.toString())
+            if (row != null) setProperty(GAME_ROW, row)
             setProperty(SEAL_SAVE_BYTES, bytes.size.toString())
             setProperty(SEAL_SAVE_CRC, crc32(bytes).toString())
             if (sidecar != null) {
@@ -221,6 +226,7 @@ class SaveSlotRepository(
             trainCount = trainCount,
             fileSizeBytes = files.save.length(),
             writeOrder = writeOrder,
+            gameRow = row,
         )
     }
 
@@ -627,6 +633,7 @@ class SaveSlotRepository(
         internal const val LAUNCH_MARK_NAME = "loading_slot.sentinel"
         private const val MAX_LAUNCH_SUSPECTS = 32
         private val SLOT_EXTS = listOf(SAVE_EXT, SUSPENDED_EXT, META_EXT)
+        private const val GAME_ROW = "gameRow"
         internal const val SEAL_SAVE_BYTES = "saveBytes"
         internal const val SEAL_SAVE_CRC = "saveCrc32"
         internal const val SEAL_SUSPENDED_BYTES = "suspendedBytes"

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-liu-man-shek-tong: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-liu-man-shek-tong" : {
+      "hash" : "4b9b21294e35851f",
+      "triangles" : 3982
+    },
+    "hk-landmark-liu-man-shek-tong-far" : {
+      "hash" : "20dcafea7b6382c3",
+      "triangles" : 1740
+    }
+  }
+}

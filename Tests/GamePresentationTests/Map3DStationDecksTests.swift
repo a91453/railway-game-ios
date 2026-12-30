@@ -326,7 +326,7 @@ final class Map3DStationDecksTests: XCTestCase {
     private static func kansai() throws -> GameSession { try KansaiRailwaysTests.kansai(balance: Money(4_000_000_000_000)) }
 
     func testReportTaiwanHighSpeed() throws {
-        try report(["tw-station-hsr-miaoli", "tw-station-hsr-taichung", "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
+        try report(["tw-station-hsr-hsinchu", "tw-station-hsr-miaoli", "tw-station-hsr-taichung", "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
                     "tw-station-hsr-tainan", "tw-station-hsr-zuoying"], lines: [RealBranchLine.taiwanHighSpeedRail], in: Self.taiwan)
     }
 
@@ -335,6 +335,12 @@ final class Map3DStationDecksTests: XCTestCase {
     func testReportTaichungsTRA() throws {
         try report(["tw-station-tra-daqing", "tw-station-tra-songzhu", "tw-station-tra-tanzi", "tw-station-tra-taichung", "tw-station-tra-wuri"],
                    alone: ["大慶", "松竹", "潭子", "臺中", "烏日"].map { ("tra_sched", $0) }, in: Self.taiwan)
+    }
+
+    /// Decision 2446: Liujia by itself, and with its line.
+    func testReportLiujia() throws {
+        try report(["tw-station-tra-liujia"], alone: [("tra_sched", "六家")], in: Self.taiwan)
+        try report(["tw-station-tra-liujia"], lines: ["tra:LIUJIA"], in: Self.taiwan)
     }
 
     func testReportTaichungsMetro() throws {

@@ -354,6 +354,25 @@ class AndroidRealLineSourceTest {
         buy(world, "hanshin:HS", source)
     }
 
+    /** Decision 2459: whichever is bought first, Hankyu's tunnel is under the JR Kyoto Line at Oyamazaki. */
+    @Test fun hankyuPassesUnderTheKyotoLineAtOyamazaki() {
+        for (order in listOf(listOf("jrwest:A", "hankyu:HK"), listOf("hankyu:HK", "jrwest:A"))) {
+            val world = order.fold(kansai()) { world, id -> buy(world, id) }
+            val anchor = requireNotNull(world.geoAnchor)
+            val place = CatalogWorldFrame(CatalogGeoAnchor(anchor.latitude, anchor.longitude), world.geoAnchorBounds ?: world.bounds)
+                .worldPosition(34.89438, 135.68294)
+            fun heights(id: String) = world.acquisitions.single { it.realLine == id }.track.orEmpty().flatMap { track ->
+                val edge = requireNotNull(world.network.edge(track))
+                val (from, to) = listOf(edge.from, edge.to).map { requireNotNull(world.network.node(it)).position }
+                val geometry = requireNotNull(TrackGeometry.of(from, to, edge.curve, edge.profile))
+                (0L..geometry.length step 256L).map { geometry.location(it).position }
+                    .filter { hypot(it.x - place.x, it.y - place.y) < 40 * 64 }.map { it.z }
+            }
+            val over = (heights("jrwest:A").min() - heights("hankyu:HK").max()) / 64.0
+            assertTrue("$order: $over m", over >= 7.9)
+        }
+    }
+
     @Test fun rovaniemiSellsBothItsLinesTogether() {
         val world = rovaniemi()
         val source = opened(world)
