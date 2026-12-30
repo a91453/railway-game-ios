@@ -58,7 +58,9 @@ internal object MultiRegionTestKit {
     }
 
     fun refusesJson(why: String, text: String, fromJson: (Any?) -> Any?) {
-        assertThrows(why, IllegalArgumentException::class.java) { fromJson(MultiRegionLedgerJson.parse(text)) }
+        assertThrows(why, IllegalArgumentException::class.java) {
+            org.junit.Assert.fail("expected IllegalArgumentException ($why), got ${fromJson(MultiRegionLedgerJson.parse(text))}")
+        }
     }
 
     /** The numbers both sides make their cases from. */
@@ -166,7 +168,12 @@ class MultiRegionLedgerEngineTest {
     private val kit = MultiRegionTestKit
 
     private fun refuses(expected: Failure, body: () -> Any?) {
-        assertEquals(expected, assertThrows(Ledger.RefusedException::class.java) { body() }.failure)
+        assertEquals(
+            expected,
+            assertThrows(Ledger.RefusedException::class.java) {
+                org.junit.Assert.fail("expected $expected, got ${body()}")
+            }.failure,
+        )
     }
 
     /**

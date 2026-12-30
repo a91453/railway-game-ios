@@ -10,6 +10,9 @@ Copyright (c) 2025-2026 Artem Bobkin
 Slop New York, https://github.com/mrdoob/slop-newyork
 Copyright (c) 2026 Mr.doob
 
+Hash without Sine (hash12), https://www.shadertoy.com/view/4djSRW
+Copyright (c) 2014 David Hoskins (Dave Hoskins)
+
 MIT License
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

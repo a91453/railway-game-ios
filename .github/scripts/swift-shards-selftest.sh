@@ -1145,11 +1145,13 @@ else
   echo "FAIL prefix default weight parts: $prefix_parts"
   failures=$((failures + 1))
 fi
-# Decision 2355 (CIOPT-50): so does a Map3DDecision* landmark class (60), under
-# an explicit weight (Map3DDecision2324LandmarksTests) and over the default.
-printf 'M.Map3DDecision2324LandmarksTests/t\nM.Map3DDecisionFooTests/t\nM.AirportLineWholeIslandTests/t\nM.Z/t\n' >"$work/landmark-weights.txt"
+# Decision 2355 (CIOPT-50) & 2465 (CIOPT-53): so does a Map3DDecision*
+# landmark class (130), under an explicit weight
+# (Map3DDecision2324LandmarksTests, 272) and over a mid-weight class
+# (Map3DBeitunMainStationTests, 94) and the default.
+printf 'M.Map3DDecision2324LandmarksTests/t\nM.Map3DDecisionFooTests/t\nM.Map3DBeitunMainStationTests/t\nM.Z/t\n' >"$work/landmark-weights.txt"
 landmark_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/landmark-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
-if [[ "$landmark_parts" == $'M.Map3DDecision2324LandmarksTests/t \nM.Map3DDecisionFooTests/t \nM.AirportLineWholeIslandTests/t M.Z/t ' ]]; then
+if [[ "$landmark_parts" == $'M.Map3DDecision2324LandmarksTests/t \nM.Map3DDecisionFooTests/t \nM.Map3DBeitunMainStationTests/t M.Z/t ' ]]; then
   echo "ok   pass  prefix default weight covers a landmark class no weight names yet"
 else
   echo "FAIL landmark prefix weight parts: $landmark_parts"

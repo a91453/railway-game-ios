@@ -26,7 +26,7 @@ class CombinedMapPackStorageTest {
     private fun basemapRoot(): File = RegionalBasemapPackLocator.packRoot(filesDir()).apply { mkdirs() }
 
     private fun pmtiles(file: File, size: Int = 127, version: Int = 3, magic: String = "PMTiles"): File {
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         val bytes = ByteArray(size)
         val head = magic.toByteArray(Charsets.US_ASCII)
         head.copyInto(bytes, 0, 0, minOf(head.size, size))
@@ -36,7 +36,7 @@ class CombinedMapPackStorageTest {
     }
 
     private fun write(file: File, bytes: ByteArray): File = file.apply {
-        parentFile.mkdirs()
+        parentFile?.mkdirs()
         writeBytes(bytes)
     }
 
@@ -122,7 +122,7 @@ class CombinedMapPackStorageTest {
             assertEquals(RegionalPackStatus.INSTALLED, it.status)
             assertEquals(2_000L + 300L + 200L, it.bytes)
             assertEquals(55L + 90L, it.remnantBytes)
-            assertEquals(listOf("fukuoka-nagasaki/basemap.pmtiles", "fukuoka-oita/basemap.pmtiles.part"), it.remnantFiles.map { f -> f.parentFile.name + "/" + f.name })
+            assertEquals(listOf("fukuoka-nagasaki/basemap.pmtiles", "fukuoka-oita/basemap.pmtiles.part"), it.remnantFiles.map { f -> requireNotNull(f.parentFile).name + "/" + f.name })
             assertEquals(8, it.folders.size)
         }
         byMap.getValue(RegionalBasemapMap.KANSAI).let {
@@ -300,7 +300,7 @@ class CombinedMapPackStorageTest {
         val removal = MapPackStorageAdvisor.planCombinedCleanup(
             scene, basemap, removeRegions = setOf(LaunchStorageRegion.TAIWAN, LaunchStorageRegion.KANSAI),
         )
-        val names = removal.localFilesToDelete.map { it.parentFile.name + "/" + it.name }
+        val names = removal.localFilesToDelete.map { requireNotNull(it.parentFile).name + "/" + it.name }
         assertTrue(names.containsAll(listOf("kansai/basemap.pmtiles", "kansai/terrain.pmtiles", "kansai-nara/basemap.pmtiles", "scene3d/kansai_pack.m3da")))
         assertFalse(names.any { it.contains("taipei") || it.contains("taiwan") })
         assertEquals(emptyList<String>(), removal.padPacksToRemove)

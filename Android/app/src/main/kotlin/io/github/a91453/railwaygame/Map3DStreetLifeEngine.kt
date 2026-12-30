@@ -121,18 +121,18 @@ internal object Map3DStreetLifeEngine {
 
     // region Paints
 
-    private fun paints(vararg colours: UInt): IntArray = IntArray(colours.size) { rgb(colours[it]).toInt() }
+    private fun paints(vararg colours: Int): IntArray = IntArray(colours.size) { rgb(colours[it].toUInt()).toInt() }
 
     /** White and silver most, then red, dark, blue; the last is Taiwan's taxis' yellow. */
-    val CAR_PAINTS = paints(0xF2F3F1u, 0xF2F3F1u, 0xC3C8CFu, 0xC3C8CFu, 0xD9473Fu, 0x3A4150u, 0x3B6FB6u, 0xF2C230u)
-    val BUS_PAINTS = paints(0x3E8C8Cu, 0x4E78A8u, 0xF2F2F0u, 0x5E9A78u)
-    private val SCOOTER_COLOURS = paints(0xF2F3F1u, 0xC3C8CFu, 0x3A4150u, 0xD9473Fu, 0x3B7DD8u, 0x8FD3C4u, 0xF2C230u)
+    val CAR_PAINTS = paints(0xF2F3F1, 0xF2F3F1, 0xC3C8CF, 0xC3C8CF, 0xD9473F, 0x3A4150, 0x3B6FB6, 0xF2C230)
+    val BUS_PAINTS = paints(0x3E8C8C, 0x4E78A8, 0xF2F2F0, 0x5E9A78)
+    private val SCOOTER_COLOURS = paints(0xF2F3F1, 0xC3C8CF, 0x3A4150, 0xD9473F, 0x3B7DD8, 0x8FD3C4, 0xF2C230)
     val SCOOTER_PAINTS = intArrayOf(0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4, 4, 5, 6, 0).map { SCOOTER_COLOURS[it] }.toIntArray()
-    val JAPAN_TAXI_PAINTS = paints(0x23262Du, 0x23262Du, 0x26355Cu, 0x26355Cu, 0xF2F3F1u, 0x2F7D5Bu)
-    val FINLAND_TAXI_PAINTS = paints(0x23262Du, 0x3A4150u, 0xC3C8CFu, 0xF2F3F1u)
-    private val HONG_KONG_TAXI_PAINTS = paints(0xC8302Cu, 0x3E9A4Au, 0x3B7CC4u)
-    private val MINIBUS_ROOFS = paints(0xC8302Cu, 0x2E8B57u)
-    private val DOUBLE_DECKER_PAINTS = paints(0xD7D9DCu, 0xC63A33u, 0xF2B230u)
+    val JAPAN_TAXI_PAINTS = paints(0x23262D, 0x23262D, 0x26355C, 0x26355C, 0xF2F3F1, 0x2F7D5B)
+    val FINLAND_TAXI_PAINTS = paints(0x23262D, 0x3A4150, 0xC3C8CF, 0xF2F3F1)
+    private val HONG_KONG_TAXI_PAINTS = paints(0xC8302C, 0x3E9A4A, 0x3B7CC4)
+    private val MINIBUS_ROOFS = paints(0xC8302C, 0x2E8B57)
+    private val DOUBLE_DECKER_PAINTS = paints(0xD7D9DC, 0xC63A33, 0xF2B230)
     private val TILE_WHITE = rgb(0xEDEFF0u).toInt()
 
     /** The one of the first [count] of [paints] a draw [pick] from 0 to 1 gives. */

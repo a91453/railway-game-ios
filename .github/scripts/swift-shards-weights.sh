@@ -92,10 +92,11 @@ FairSingleTrackTests:4
 FerryCijinShoreTests:14
 FerryFollowTests:15
 FerryPierSnapTests:7
+FiveMaps3DInvariantsTests:46
 FlatTraceBridgeTests:3
 FlexDispatchPropertyTests:6
-FollowBusTests:30
-FollowBusVisibleTests:24
+FollowBusTests:71
+FollowBusVisibleTests:69
 FrameTimeBenchTests:10
 FrameTimeMemoryLimitSourceTests:1
 FukuokaBuildingsTests:9
@@ -116,6 +117,7 @@ HeightGridZeroCopyTests:1
 HeldDepartureMemoTests:11
 HighSpeedDemoBatchTests:15
 HighSpeedDemoDayTests:29
+HighSpeedDemoIsTheBoughtLineTests:66
 HighSpeedDemoTests:169
 HighSpeedStationRailsTests:32
 HohiLineTests:21
@@ -142,6 +144,7 @@ JapanCorridorAnnouncementTests:2
 JourneyTraceReuseTests:3
 KagoshimaTramTests:36
 KansaiAirportsTests:8
+KansaiCorridorChainTests:115
 KansaiEveryLineFlatPart2Tests:305
 KansaiEveryLineFlatTests:109
 KansaiEveryLinePart2Tests:317
@@ -220,7 +223,7 @@ Map3DBikeParkingTests:7
 Map3DBlockMemoTests:4
 Map3DBoxInstanceTests:32
 Map3DBreezyBlueIntegrationTests:4
-Map3DBuildReturnTests:29
+Map3DBuildReturnTests:85
 Map3DBuildingsTests:27
 Map3DBusLayerTests:125
 Map3DBusRegistryTests:1
@@ -244,7 +247,7 @@ Map3DChuKuangIntegrationTests:5
 Map3DChuKuangPassengerTests:21
 Map3DCityBusTests:1
 Map3DCityGodAndJinanTests:6
-Map3DCityPaletteTests:20
+Map3DCityPaletteTests:65
 Map3DClassicStationsTests:17
 Map3DClosedMeshCCWTests:13
 Map3DCoachLiveryTests:20
@@ -266,14 +269,19 @@ Map3DDecision2324LandmarksTests:272
 Map3DDecision2328LandmarksTests:69
 Map3DDecision2332LandmarksTests:51
 Map3DDecision2340LandmarksTests:233
-Map3DDecision2385StationsTests:220
+Map3DDecision2366LandmarksTests:80
+Map3DDecision2377StationsTests:195
+Map3DDecision2385StationsTests:115
 Map3DDecision2390LandmarksTests:140
+Map3DDecision2394LandmarksTests:130
 Map3DDecision2395LandmarksTests:260
 Map3DDecision2396LandmarksTests:120
+Map3DDecision2399LandmarksTests:65
+Map3DDecision2400LandmarksTests:150
 Map3DDecision2404LandmarksTests:90
 Map3DDecision2420LandmarksTests:60
 Map3DDepotShedHeightTests:2
-Map3DDetailTests:19
+Map3DDetailTests:62
 Map3DDragonTigerPagodasTests:5
 Map3DDuplexSteamTests:1
 Map3DE500Tests:4
@@ -289,7 +297,7 @@ Map3DEternalGoldenCastleTests:6
 Map3DFarGroundTests:51
 Map3DFarSets420Tests:4
 Map3DFarSightTests:4
-Map3DFarViewTests:1083
+Map3DFarViewTests:720
 Map3DFerriesTests:12
 Map3DFerryTerminalsAndHuisTenBoschTests:10
 Map3DFieldEdgesSceneWiringTests:72
@@ -333,6 +341,7 @@ Map3DHanshinKoshienStadiumTests:38
 Map3DHeijoDaigokudenTests:5
 Map3DHeijoSuzakumonTests:11
 Map3DHepFiveFerrisWheelTests:42
+Map3DHighSpeedPlatformBarriersTests:260
 Map3DHighSpeedSetsTests:9
 Map3DHirakataParkFerrisWheelTests:13
 Map3DHongKongCableStayedBridgeTests:47
@@ -355,7 +364,7 @@ Map3DJREastE235Tests:1
 Map3DJapanCarsTests:19
 Map3DJapanRoadsideRestaurantTests:2
 Map3DKansaiModelsTests:2
-Map3DKansaiStationsTests:478
+Map3DKansaiStationsTests:260
 Map3DKaohsiungArenaTests:3
 Map3DKaohsiungCruiseTerminalTests:2
 Map3DKaohsiungExhibitionCenterTests:3
@@ -418,7 +427,7 @@ Map3DNakatsuCastleTests:9
 Map3DNankai12000Tests:1
 Map3DNatureTreesTests:18
 Map3DNearestTrackTests:13
-Map3DNextDepartureTests:24
+Map3DNextDepartureTests:100
 Map3DNightAndGroundTests:102
 Map3DNightTests:7
 Map3DNishinomiyaShrineTests:19
@@ -445,7 +454,7 @@ Map3DPlacementAuditLandmarksTests:59
 Map3DPlacementAuditOverheadLineTests:167
 Map3DPlacementAuditTests:111
 Map3DPlacementAuditWaterTests:4
-Map3DPlatformClearanceTests:24
+Map3DPlatformClearanceTests:105
 Map3DPlatformFootTests:5
 Map3DPlayableStep1Tests:8
 Map3DPlayerScreenDoorsTests:2
@@ -495,7 +504,7 @@ Map3DScreenDoorsTests:90
 Map3DSeeThroughTests:7
 Map3DSendaiKyushuStationTests:53
 Map3DShadowProxySubgridTests:5
-Map3DShadowTests:27
+Map3DShadowTests:70
 Map3DShinShimonosekiStationTests:47
 Map3DShinSuizenjiStationTests:25
 Map3DShinTosuStationTests:82
@@ -505,7 +514,8 @@ Map3DSkyGateBridgeTests:100
 Map3DSkylineBeaconsGroundTests:3
 Map3DSkylineBeaconsTests:5
 Map3DSnowSceneTests:8
-Map3DSongzhuStationsTests:119
+Map3DSongzhuStationsTests:220
+Map3DStationDecksTests:90
 Map3DStationExteriorBatch1Tests:4
 Map3DStationExteriorBatch2MapTests:6
 Map3DStationExteriorFootprintsTests:4
@@ -518,22 +528,22 @@ Map3DStreamingMemoryGuardTests:6
 Map3DStreamingMemoryThresholdTests:1
 Map3DStreamingPaceTests:33
 Map3DStreamingTests:67
-Map3DStreetLifeTests:104
+Map3DStreetLifeTests:240
 Map3DStreetQueueTests:47
 Map3DStreetRegionalTrafficTests:68
 Map3DStreetScootersTests:50
-Map3DStreetsTests:41
+Map3DStreetsTests:130
 Map3DStudioStationPlacementTests:293
 Map3DStudioStationsTests:3
 Map3DSuizenjiGardenTests:14
 Map3DSumiyoshiTaishaTests:3
 Map3DSunMoonCabinTests:2
 Map3DSunMoonLandmarksTests:25
-Map3DSurfaceTests:35
+Map3DSurfaceTests:140
 Map3DSuspensionBridgeTests:22
 Map3DTEMU2000Tests:6
 Map3DTaichungGreenTests:25
-Map3DTaichungHSRStationTests:123
+Map3DTaichungHSRStationTests:230
 Map3DTaichungMuseumStadiumHuashanTests:113
 Map3DTaichungPrefecturalHallTests:3
 Map3DTaichungTRAStationTests:89
@@ -550,7 +560,7 @@ Map3DTaipeiSouthGateTests:4
 Map3DTaipeiStudioTemplesTests:4
 Map3DTaoyuanHSRStationTests:97
 Map3DTaoyuanMainLibraryTests:4
-Map3DTests:42
+Map3DTests:135
 Map3DTianTanBuddhaTests:19
 Map3DTofukujiTests:4
 Map3DTokuyamaStationTests:24
@@ -561,6 +571,7 @@ Map3DTourismEMU500Tests:8
 Map3DTrackCantWiringTests:4
 Map3DTrackKindsTests:25
 Map3DTrainAutoSmoothTests:3
+Map3DTrainBoardAnchorsTests:52
 Map3DTrainDoorsTests:3
 Map3DTrainLabelsTests:7
 Map3DTrainMaterialTests:6
@@ -577,7 +588,7 @@ Map3DTunnelTests:3
 Map3DViaductBarriersTests:8
 Map3DWakayamashiStationTests:44
 Map3DWenwuTempleTests:88
-Map3DWinterLightsTests:20
+Map3DWinterLightsTests:85
 Map3DWongTaiSinTests:24
 Map3DWuriStationsTests:104
 Map3DXRayRealTests:11
@@ -644,7 +655,7 @@ PassengerRouteSearchTests:15
 PerFrameMemoTests:4
 Phase5ABridgeTests:14
 PhotoSpotsTests:6
-PingtungLineSaleTests:562
+PingtungLineSaleTests:380
 PlaceNamingTests:2
 PlatformNameBoardLongNamesTests:2
 PlatformNameBoardStylesTests:54
@@ -661,7 +672,7 @@ RailNoiseTests:1
 RealBusesTests:6
 RealCoachesTests:3
 RealDepotKitPlacementTests:12
-RealDepotOSMAlignmentTests:327
+RealDepotOSMAlignmentTests:277
 RealDepotPhase2g2iAlignmentTests:143
 RealDepotPhase2gAlignmentTests:3
 RealDepotPhase2hAlignmentTests:44
@@ -735,7 +746,7 @@ SaveMutationSecondHalfTests:98
 SaveMutationTests:80
 SaveSyncTests:2
 SavedGameTests:22
-Scene3DStationSuppressionTests:14
+Scene3DStationSuppressionTests:110
 ScheduledOvertakeTrackFinalPropertyTests:14
 ScheduledOvertakeTrackLastPropertyTests:12
 ScheduledOvertakeTrackMiddlePropertyTests:16
@@ -748,7 +759,7 @@ ScreenDoorAlignmentTests:5
 ScreenshotLandmarkTests:5
 ScreenshotSceneTests:72
 ScreenshotStreetFrontsTests:45
-SeededStreetPlanTests:19
+SeededStreetPlanTests:83
 ServiceLinePropertyTests:57
 ServicePropertyTests:48
 ServiceRepeatingPropertyTests:47
@@ -846,7 +857,9 @@ CLASS_WEIGHT_DEFAULT=1
 # Decision 2355 (CIOPT-50): so do the landmark classes named after their
 # decision (Map3DDecision2324LandmarksTests): the eight so far take 46-272 s,
 # the middle two 57 and 69, and six of them reached main with no weight.
-CLASS_WEIGHT_PREFIXES="RealDepot:200 Map3DDecision:60"
+# Decision 2465 (CIOPT-53): raised Map3DDecision prefix default 60 -> 130 to
+# match the recent landmark and station decision suites.
+CLASS_WEIGHT_PREFIXES="RealDepot:200 Map3DDecision:130"
 
 # Where the weights come from, oldest first. "The last line" in a note before
 # decision 2449 is the last line of the table as it was then, not sorted.
@@ -1038,3 +1051,14 @@ CLASS_WEIGHT_PREFIXES="RealDepot:200 Map3DDecision:60"
 # they take 193, 83, 33 and 96 s, and their 462, 206, 121 and 189 s in the log of
 # rest-6 on run 52324543916 are its runner's, 2.8 times slower than the median.
 # The table: docs/decisions/2360.md.
+# Decision 2465 (CIOPT-53, 2026-12-31): added 11 unweighted heavy classes
+# (46-260 s each), raised 17 underestimated classes (notably
+# Map3DStreetLifeTests 104->240, Map3DTaichungHSRStationTests 123->230,
+# Map3DSongzhuStationsTests 119->220, Map3DSurfaceTests 35->140,
+# Map3DTests 42->135, Map3DStreetsTests 41->130,
+# Scene3DStationSuppressionTests 14->110, Map3DPlatformClearanceTests 24->105,
+# Map3DNextDepartureTests 24->100), lowered 5 classes sped up since #4540
+# (Map3DFarViewTests 1083->720, PingtungLineSaleTests 562->380,
+# Map3DKansaiStationsTests 478->260, RealDepotOSMAlignmentTests 327->277,
+# Map3DDecision2385StationsTests 220->115), and raised CLASS_WEIGHT_PREFIXES
+# Map3DDecision 60->130. The table: docs/decisions/2465.md.

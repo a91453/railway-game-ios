@@ -109,6 +109,9 @@ object GameCoreNative {
     /** Decision 2403: the tunnels round there, which the mesh leaves out, as [Tunnels3D.of] reads them. */
     @JvmStatic external fun tunnels3D(world: Long, centerX: Float, centerZ: Float, radius: Float): FloatArray?
 
+    /** Decision 2461: where every tunnel opens: x, y, z of the rails there, metres from the origin of [sceneMeshCopy]; empty with none. */
+    @JvmStatic external fun tunnelOpenings(world: Long): FloatArray?
+
     /**
      * Decision 2289: the station landmarks standing on the drawn land ([StationLandmark.pack]),
      * in place of those told before: [sceneMeshCounts] then leaves out what they take the place
