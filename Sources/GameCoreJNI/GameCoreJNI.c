@@ -916,6 +916,71 @@ static jbyteArray driver_hud_json(JNIEnv *env, jclass type, jlong world, jlong t
     return result;
 }
 
+// Decision 2475: the economy panel.
+static jbyteArray economy_detail_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_economy_detail_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_economy_detail_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jbyteArray term_loan_quotes_json(JNIEnv *env, jclass type, jlong world, jlong principal) {
+    (void)type;
+    int32_t needed = rg_world_term_loan_quotes_json(world_of(world), principal, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_term_loan_quotes_json(world_of(world), principal, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jint set_flat_fare(JNIEnv *env, jclass type, jlong world, jlong fare) {
+    (void)env; (void)type;
+    return rg_world_set_flat_fare(world_of(world), fare);
+}
+
+static jint set_distance_fares(JNIEnv *env, jclass type, jlong world, jlongArray bands) {
+    (void)type;
+    if (bands == NULL) return RG_STATUS_INVALID_AMOUNT;
+    jsize length = (*env)->GetArrayLength(env, bands);
+    if (length % RG_FARE_BAND_STRIDE != 0) return RG_STATUS_INVALID_AMOUNT;
+    jlong *values = (*env)->GetLongArrayElements(env, bands, NULL);
+    if (values == NULL) return RG_STATUS_FAILED;
+    int32_t status = rg_world_set_distance_fares(world_of(world), (const int64_t *)values, length / RG_FARE_BAND_STRIDE);
+    (*env)->ReleaseLongArrayElements(env, bands, values, JNI_ABORT);
+    return status;
+}
+
+static jint set_day_pass(JNIEnv *env, jclass type, jlong world, jboolean on_sale, jlong price) {
+    (void)env; (void)type;
+    return rg_world_set_day_pass(world_of(world), on_sale ? 1 : 0, price);
+}
+
+static jint borrow_loan(JNIEnv *env, jclass type, jlong world, jlong amount, jlong shown_owed, jlong shown_interest) {
+    (void)env; (void)type;
+    return rg_world_borrow(world_of(world), amount, shown_owed, shown_interest);
+}
+
+static jint repay_loan(JNIEnv *env, jclass type, jlong world, jlong amount, jlong shown_owed) {
+    (void)env; (void)type;
+    return rg_world_repay_loan(world_of(world), amount, shown_owed);
+}
+
+static jint take_term_loan(JNIEnv *env, jclass type, jlong world, jlong principal, jlong years, jlong shown_id, jlong shown_rate, jlong shown_interest, jlong shown_due_day) {
+    (void)env; (void)type;
+    return rg_world_take_term_loan(world_of(world), principal, years, shown_id, shown_rate, shown_interest, shown_due_day);
+}
+
+static jint repay_term_loan(JNIEnv *env, jclass type, jlong world, jlong id, jlong shown_elapsed_days, jlong shown_interest) {
+    (void)env; (void)type;
+    return rg_world_repay_term_loan(world_of(world), id, shown_elapsed_days, shown_interest);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -979,6 +1044,15 @@ static const JNINativeMethod methods[] = {
     {"manualDriveClearEnd", "(JJIJ)D", (void *)manual_drive_clear_end},
     {"settleDrivenRunJson", "(J[B)[B", (void *)settle_driven_run_json},
     {"driverHudJson", "(JJLjava/lang/String;)[B", (void *)driver_hud_json},
+    {"economyDetailJson", "(J)[B", (void *)economy_detail_json},
+    {"termLoanQuotesJson", "(JJ)[B", (void *)term_loan_quotes_json},
+    {"setFlatFare", "(JJ)I", (void *)set_flat_fare},
+    {"setDistanceFares", "(J[J)I", (void *)set_distance_fares},
+    {"setDayPass", "(JZJ)I", (void *)set_day_pass},
+    {"borrowLoan", "(JJJJ)I", (void *)borrow_loan},
+    {"repayLoan", "(JJJ)I", (void *)repay_loan},
+    {"takeTermLoan", "(JJJJJJJ)I", (void *)take_term_loan},
+    {"repayTermLoan", "(JJJJ)I", (void *)repay_term_loan},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

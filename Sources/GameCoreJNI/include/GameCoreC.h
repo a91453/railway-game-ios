@@ -168,6 +168,11 @@ int32_t rg_world_station_arrivals(
 // Decision 2441: only from the station commerce functions below.
 #define RG_STATUS_COMMERCE_MAXED_OUT 6
 #define RG_STATUS_NO_COMMERCE 7
+// Decision 2475: only from the economy functions below.
+#define RG_STATUS_STALE_QUOTE 8
+#define RG_STATUS_INVALID_AMOUNT 9
+#define RG_STATUS_NEEDS_MANAGEMENT 10
+#define RG_STATUS_NEEDS_LIMITED_FUNDS 11
 
 int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
 void *rg_world_create_taiwan_new(int32_t management_mode);
@@ -411,6 +416,34 @@ int32_t rg_settle_driven_run(void *world, const uint8_t *run_json, int64_t lengt
 // The driving display's figures, under decision 1736's buffer convention; -1 for
 // no such train. `language` is told back.
 int32_t rg_driver_hud(void *world, int64_t train_id, const char *language, char *out, int32_t capacity);
+
+// Decision 2475: the economy panel (Sources/GameCoreC/EconomyWriteBridge.swift).
+// Every amount is whole cents, as a save has it. The two snapshots are UTF-8 JSON
+// (schema 1) under decision 1736's buffer convention above.
+// The books: cash, loans, fares, day pass, reports and ledger. -1 for no world.
+int32_t rg_world_economy_detail_json(void *world, char *out, int32_t capacity);
+// What a term loan of `principal` would be if signed now, for each term of 1 to
+// 10 years the bank offers it for; no quote for an amount it does not lend.
+int32_t rg_world_term_loan_quotes_json(void *world, int64_t principal, char *out, int32_t capacity);
+// Each command below gives RG_STATUS_OK, or why the world is as it was:
+// RG_STATUS_INVALID_TARGET (no world), RG_STATUS_INVALID_AMOUNT (GameCore does not
+// take it, or the bank does not lend it), RG_STATUS_INSUFFICIENT_FUNDS,
+// RG_STATUS_NEEDS_MANAGEMENT, RG_STATUS_NEEDS_LIMITED_FUNDS, or
+// RG_STATUS_STALE_QUOTE when only the `shown_` terms are no longer so.
+int32_t rg_world_set_flat_fare(void *world, int64_t fare);
+// `count` steps of [from metres, to metres, fare], the last to RG_FARE_BAND_OPEN_END.
+#define RG_FARE_BAND_STRIDE 3
+#define RG_FARE_BAND_OPEN_END (-1)
+int32_t rg_world_set_distance_fares(void *world, const int64_t *bands, int32_t count);
+// None is sold with `on_sale` 0, whatever the price.
+int32_t rg_world_set_day_pass(void *world, int32_t on_sale, int64_t price);
+// The loan: what was owed when the player was asked, and the interest a day it was to add.
+int32_t rg_world_borrow(void *world, int64_t amount, int64_t shown_owed, int64_t shown_interest);
+int32_t rg_world_repay_loan(void *world, int64_t amount, int64_t shown_owed);
+// Term loans: the contract's number is the books' next, so a second tap signs no second one.
+int32_t rg_world_take_term_loan(void *world, int64_t principal, int64_t years, int64_t shown_id, int64_t shown_rate, int64_t shown_interest, int64_t shown_due_day);
+// RG_STATUS_INVALID_TARGET also when term loan `id` is no longer owed.
+int32_t rg_world_repay_term_loan(void *world, int64_t id, int64_t shown_elapsed_days, int64_t shown_interest);
 
 #ifdef __cplusplus
 }
