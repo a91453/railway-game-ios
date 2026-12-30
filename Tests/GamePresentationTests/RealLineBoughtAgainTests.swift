@@ -12,7 +12,7 @@ import XCTest
 final class RealLineBoughtAgainTests: XCTestCase {
     /// Where the platforms of `world` stand: each its station and its
     /// middle. By name: a depot taken up with its track is built again.
-    private static func standing(in world: GameWorld) -> [(station: String, middle: WorldCoordinate)] {
+    static func standing(in world: GameWorld) -> [(station: String, middle: WorldCoordinate)] {
         world.network.platforms.compactMap { platform in
             guard let geometry = world.trackGeometry(of: platform.edge), let station = world.station(id: platform.station) else { return nil }
             return (station.name, geometry.location(at: (platform.start + platform.end) / 2).position)
@@ -23,7 +23,7 @@ final class RealLineBoughtAgainTests: XCTestCase {
     /// plan or in height, from every platform their station had in
     /// `before`: each its station, where it stands and how far (plan,
     /// height) from the nearest it had, in metres.
-    private static func moved(
+    static func moved(
         _ after: [(station: String, middle: WorldCoordinate)], from before: [(station: String, middle: WorldCoordinate)]
     ) -> [String] {
         let metre = Double(WorldCoordinate.unitsPerMetre), reach = 4 * metre

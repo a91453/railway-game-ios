@@ -928,6 +928,7 @@ Oldest first	古い順
 On	オン
 On 3D streets, cars queue at red lights, and in Taiwan scooters wait in their own box at the front.	3D の街路で車が赤信号で列を作り、台湾ではバイクが前方の二段停止枠で待つようになりました。
 On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.	Android の 3D マップで、水面の波紋や街灯の光、マップの端がカメラと一緒に動かなくなりました。
+On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.	Android版で駅に店舗を出せるようになりました。駅のパネルでコンビニを建て、駅ナカ商店街、駅ビルへとアップグレードでき、解体もできます。
 On Current Map	現在のマップ内
 On Fukuoka and Kyushu’s 3D map, how the roads rise and fall along the hills.	福岡・九州の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。
@@ -1011,6 +1012,7 @@ On the Kansai map, JR's Hanwa Line and Kansai Airport Line are on sale with Hine
 On the Kansai map, buy Keihan's Main, Oto and Nakanoshima Lines and Nankai's Main and Airport Lines, and change at Kyobashi, Yodoyabashi, Namba, Shin-Imamiya and Kansai Airport.	京阪神の地図で京阪本線・鴨東線・中之島線と南海本線・空港線を買収でき、京橋、淀屋橋、難波、新今宮、関西空港で乗り換えられます。
 On the Kansai map, buy the Hanshin Main Line, the Hanshin Namba Line and the Kintetsu Namba and Nara Lines together, and change at Amagasaki and Osaka-Namba.	京阪神の地図で阪神本線・阪神なんば線・近鉄難波線・奈良線をまとめて買収でき、尼崎と大阪難波で乗り換えられます。
 On the Kansai map, the Haruka now ends at its bay platform beside Kyoto Station instead of running through the building, and the Osaka Loop Line stops at platforms 1 and 2 at Osaka Station.	京阪神の地図で特急「はるか」が京都駅の駅舎を突き抜けず、駅舎横の頭端式ホームに止まるようになりました。大阪環状線は大阪駅の1・2番線に止まります。
+On the Kansai map, the Kansai Airport Line you buy now uses the Hanwa Line's platforms at Hineno, and the Nankai Airport Line uses the Nankai Main Line's at Izumisano.	京阪神マップで購入した関西空港線は日根野駅で阪和線の、南海空港線は泉佐野駅で南海本線のホームを使うようになりました。
 On the Kansai map, the Nankai Airport Line you buy now stands beside the JR line at Rinku Town, across one shared platform.	京阪神マップで購入した南海空港線が、りんくうタウン駅でJR関西空港線と隣り合い、同じホームを共用するよう修正しました。
 On the Kyushu 3D map: Nagasaki's Sofukuji Temple, with its red gates, and Suwa Shrine at the top of its long stone stairs, each on the terraces of its real hillside.	九州の3Dマップに長崎の崇福寺と諏訪神社が登場。朱塗りの門や長い石段が、実際の山の斜面に沿って段々に並びます。
 On the Kyushu map, Munakata Taisha's Hetsumiya stands in its real place and Fukuoka Tower has its true width.	九州の地図で宗像大社辺津宮が正しい位置に立ち、福岡タワーの幅も実測どおりになりました。

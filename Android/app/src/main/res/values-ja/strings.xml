@@ -224,6 +224,10 @@
     <string name="station_commerce_store">コンビニ</string>
     <string name="station_commerce_arcade">駅ナカ商店街</string>
     <string name="station_commerce_mall">駅ビル</string>
+    <string name="station_commerce_demolish">店舗を解体…</string>
+    <string name="station_commerce_demolish_question">店舗を解体しますか？費用は戻りません。</string>
+    <string name="station_commerce_demolish_confirm">解体</string>
+    <string name="station_commerce_short_of_money">まだ資金が足りません。</string>
     <string name="station_flow_breakdown_fmt">乗車 %1$d · 降車 %2$d · 乗換 %3$d</string>
 
     <string name="tool_build">建設</string>
@@ -282,6 +286,12 @@
     <string name="feedback_headway_updated_fmt">%1$s の運転間隔を %2$d分に設定</string>
     <string name="feedback_dispatch_insufficient_fmt">%1$s の車両購入資金が不足しています</string>
     <string name="feedback_dispatch_failed_fmt">%1$s の運行操作を実行できません</string>
+    <string name="feedback_commerce_built_fmt">%1$sに%2$sができました（%3$s）。</string>
+    <string name="feedback_commerce_demolished_fmt">%1$sの店舗を撤去しました。</string>
+    <string name="feedback_commerce_insufficient_fmt">資金不足のため、%1$s で出店・アップグレードできません</string>
+    <string name="feedback_commerce_maxed_out">この駅の店舗は最高レベルです。</string>
+    <string name="feedback_commerce_none">この駅には店舗がありません。</string>
+    <string name="feedback_commerce_failed_fmt">%1$s の店舗を変更できませんでした</string>
     <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
     <string name="feedback_save_loaded_fmt">「%1$s」を読み込みました</string>
     <string name="feedback_save_loaded_paused_lines_fmt">「%1$s」を読み込みましたが、運休中の路線を完全には復元できませんでした。運行再開時に列車数と運行時間を確認してください。</string>

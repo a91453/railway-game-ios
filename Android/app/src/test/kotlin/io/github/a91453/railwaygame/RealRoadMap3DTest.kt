@@ -626,6 +626,30 @@ class RealRoadMap3DTest {
         }
     }
 
+    /** Decision 2447: twice the most any place has (the Saga plain, 16,271), and past 32,768: none is left out or moved. */
+    @Test
+    fun corridors_ofMoreThan32768Stretches_areAllThere() {
+        val tile = Layer("transportation", 4_096)
+        val lines = List(40) { row -> List(1_001) { 100 + it * 3 to 100 + row * 90 + it % 2 } }
+        for (line in lines) {
+            tile.add(2, listOf("class" to "secondary", "brunnel" to "bridge"), listOf(line))
+            // 100 units, 59.7 m, on from its east end.
+            tile.add(2, listOf("class" to "secondary"), listOf(listOf(line.last(), line.last().first + 100 to line.last().second)))
+        }
+        val map = atZero(listOf(archive(mapOf((8_192 to 8_192) to tile.toByteArray()))), region(100.0, 100.0, 2_000.0, 2_000.0))
+        val unit = 2_445.984905125641 / 4_096
+        val found = corridors(map)
+        val stretches = lines.flatMap { it.zipWithNext() }
+        assertEquals(40_000, stretches.size)
+        assertEquals(40_040, found.size)
+        for ((number, one) in found.withIndex()) {
+            val (a, b) = if (number < 40_000) stretches[number] else lines[number - 40_000].last().let { it to (it.first + 100 to it.second) }
+            val wanted = listOf(a.first, a.second, b.first, b.second).map { (it * unit).toFloat() }
+            for ((want, got) in wanted.zip(one)) assertEquals("$number", want, got, 0.001f)
+            assertTrue(one[4] in 0.5f..30f)
+        }
+    }
+
     // The Swift this is a port of.
 
     @Test

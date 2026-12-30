@@ -224,6 +224,10 @@
     <string name="station_commerce_store">便利商店</string>
     <string name="station_commerce_arcade">站內商店街</string>
     <string name="station_commerce_mall">車站商場</string>
+    <string name="station_commerce_demolish">拆除商店…</string>
+    <string name="station_commerce_demolish_question">拆除商店？花的錢不會退回。</string>
+    <string name="station_commerce_demolish_confirm">拆除</string>
+    <string name="station_commerce_short_of_money">公司的錢還不夠。</string>
     <string name="station_flow_breakdown_fmt">進站上車 %1$d · 下車出站 %2$d · 站內轉乘 %3$d</string>
 
     <string name="tool_build">建設</string>
@@ -282,6 +286,12 @@
     <string name="feedback_headway_updated_fmt">%1$s 班距已調整為 %2$d 分</string>
     <string name="feedback_dispatch_insufficient_fmt">資金不足，無法為 %1$s 增購列車</string>
     <string name="feedback_dispatch_failed_fmt">無法更新 %1$s 調度狀態</string>
+    <string name="feedback_commerce_built_fmt">%1$s開了%2$s，花費 %3$s。</string>
+    <string name="feedback_commerce_demolished_fmt">%1$s的商店已經拆除。</string>
+    <string name="feedback_commerce_insufficient_fmt">資金不足，無法在 %1$s 開店或升級</string>
+    <string name="feedback_commerce_maxed_out">這一站的商業已經是最高等級。</string>
+    <string name="feedback_commerce_none">這個車站沒有商業。</string>
+    <string name="feedback_commerce_failed_fmt">無法更動 %1$s 的商店</string>
     <string name="feedback_save_created_fmt">已儲存「%1$s」</string>
     <string name="feedback_save_loaded_fmt">已載入「%1$s」</string>
     <string name="feedback_save_loaded_paused_lines_fmt">已載入「%1$s」，但暫停營運的路線沒有完整復原。恢復營運時，請檢查列車數與營運時段。</string>

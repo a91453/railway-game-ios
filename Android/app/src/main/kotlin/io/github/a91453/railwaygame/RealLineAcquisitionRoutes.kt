@@ -169,6 +169,8 @@ internal object RealLineAcquisitionRoutes {
     fun forLine(
         id: String, platforms: Map<Int, List<TrackPlatform>>, stops: Int, ring: Boolean, runs: List<LineRun>,
         joined: List<Preference>, kokura: Int?, hostPlatforms: List<TrackPlatform>,
+        /** Decision 2386: the legs into a stop between the ends that stands on another line's platforms. */
+        onHosts: (Int) -> List<Preference> = { emptyList() },
     ): List<Preference> {
         val own = platforms.toMutableMap()
         var onTrack = joined
@@ -218,6 +220,9 @@ internal object RealLineAcquisitionRoutes {
                 platform = primary, alternates = others,
                 tracks = if (pref.tracks.lastOrNull()?.edge == primary.edge) pref.tracks else emptyList(),
             )
+        }
+        for (to in 1 until stops - 1) {
+            if (platforms[to] == null && routes.none { it.to == to }) routes = routes + onHosts(to)
         }
         if (hostPlatforms.isNotEmpty() && stops > 1 && routes.none { it.to == 0 }) {
             val sorted = hostPlatforms.sortedWith(compareBy({ it.edge }, { it.start }))

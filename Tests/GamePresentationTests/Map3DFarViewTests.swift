@@ -9,7 +9,7 @@ final class Map3DFarViewTests: XCTestCase {
 
     /// What the app builds a whole-Taiwan game's 3D map from: every file
     /// it passes (``Map3DChunkSource`` in the app).
-    struct Source {
+    struct Source: Sendable {
         let world: GameWorld
         let snapshot: RailwaySnapshot
         let skyline: CitySkyline
@@ -63,6 +63,86 @@ final class Map3DFarViewTests: XCTestCase {
         }
     }
 
+    // MARK: - Made once for the class (decision 2435)
+
+    /// The cities whose farthest view is held to the budget.
+    enum City: CaseIterable {
+        case taipei, taichung
+
+        var place: (latitude: Double, longitude: Double) {
+            switch self {
+            case .taipei: (25.0478, 121.5170)
+            case .taichung: (24.1372, 120.6869)
+            }
+        }
+    }
+
+    /// A scene being built on a thread of its own, which has the stack a
+    /// debug build's steps take (a queue's threads have half a megabyte).
+    private final class Build: @unchecked Sendable {
+        private let state = NSCondition()
+        private var scene: Map3DScene?, ended = false, unwanted = false
+
+        init(_ source: Source, _ city: City) {
+            let thread = Thread { [self] in
+                let place = city.place
+                let made = try? Map3DFarViewTests.farthest(source, latitude: place.latitude, longitude: place.longitude, isCancelled: { state.withLock { unwanted } }).scene
+                state.withLock {
+                    scene = made
+                    ended = true
+                    state.broadcast()
+                }
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+
+        /// The scene, waited for, and let go of here.
+        func end() -> Map3DScene? {
+            state.withLock {
+                while !ended { state.wait() }
+                defer { scene = nil }
+                return scene
+            }
+        }
+
+        /// Its building stops at its next layer, not waited for: one layer
+        /// can take minutes.
+        func giveUp() { state.withLock { unwanted = true } }
+    }
+
+    /// The whole-Taiwan game every test here looks at: its ground and
+    /// files, opened once and only read.
+    nonisolated(unsafe) private static var opened: Source?
+    /// The cities' scenes not yet asked for: each is some minutes of one
+    /// core in a debug build, so they are built side by side.
+    nonisolated(unsafe) private static var builds: [City: Build]?
+
+    private static func source() throws -> Source {
+        if let opened { return opened }
+        let source = try Source()
+        opened = source
+        return source
+    }
+
+    /// Everything the farthest view can hold round `city`
+    /// (``farthest(_:latitude:longitude:isCancelled:)``).
+    private static func scene(of city: City) throws -> Map3DScene {
+        let source = try Self.source()
+        if builds == nil { builds = Dictionary(uniqueKeysWithValues: City.allCases.map { ($0, Build(source, $0)) }) }
+        let build = builds?.removeValue(forKey: city) ?? Build(source, city)
+        return try XCTUnwrap(build.end(), "\(city) is built")
+    }
+
+    /// Nothing of it stays for the classes after this one: a scene no
+    /// test asked for (one test run alone) stops being built.
+    override class func tearDown() {
+        builds?.values.forEach { $0.giveUp() }
+        builds = nil
+        opened = nil
+        super.tearDown()
+    }
+
     /// The chunks the app holds (``Map3DChunkStreamer`` in the app): the
     /// scene's, and those its window (decision 358) builds and lets go as
     /// the camera's target moves.
@@ -109,17 +189,19 @@ final class Map3DFarViewTests: XCTestCase {
     /// any game holds at once (the window keeps some 4 km round the
     /// camera and the strip ahead of its motion, the scene up to 12 km
     /// across), so no game draws more from there.
-    static func farthest(_ source: Source, latitude: Double, longitude: Double) -> (scene: Map3DScene, camera: Map3DCamera) {
+    /// Given up on between its layers once `isCancelled` (``Map3DSceneCancelled``).
+    static func farthest(_ source: Source, latitude: Double, longitude: Double, isCancelled: () -> Bool = { false }) throws -> (scene: Map3DScene, camera: Map3DCamera) {
         let camera = Map3DCamera(target: .zero, distance: Map3DCamera.farthest, viewport: (874, 402))
         let wide = Double(camera.metresPerPoint * 874 / 2 + Map3DScene.chunkSize), tall = Double(camera.metresPerPoint * 402 / 2 + Map3DScene.chunkSize)
         let metre = Double(WorldCoordinate.unitsPerMetre)
         let at = source.frame.worldPosition(latitude: latitude, longitude: longitude)
         let origin = (x: at.x.rounded(), y: at.y.rounded())
         let region = WorldRegion(minX: origin.x - wide * metre, minY: origin.y - tall * metre, maxX: origin.x + wide * metre, maxY: origin.y + tall * metre)
-        let scene = Map3DScene(world: source.world, snapshot: source.snapshot, skyline: source.skyline, frame: (region, origin.x, origin.y),
+        let scene = try Map3DScene(world: source.world, snapshot: source.snapshot, skyline: source.skyline, frame: (region, origin.x, origin.y),
                                baseMap: source.tiles, cityTiles: source.city, footprints: source.footprints, heights: source.heights,
                                landCover: source.landCover, lineBands: source.bands, railways: Map3DRealTrainsTests.railways,
-                               temples: source.temples, noBuild: source.noBuild, water: source.water, detail: Map3DPoint(1e7, 0, 1e7))
+                               temples: source.temples, noBuild: source.noBuild, water: source.water, detail: Map3DPoint(1e7, 0, 1e7),
+                               isCancelled: isCancelled)
         return (scene, camera)
     }
 
@@ -174,8 +256,7 @@ final class Map3DFarViewTests: XCTestCase {
     /// from every distance. Before, the same scene drew 4.16 million
     /// triangles from 12 km.
     func testTheFarthestViewOfTaipeiIsWithinBudget() throws {
-        let source = try Source()
-        let scene = Self.farthest(source, latitude: 25.0478, longitude: 121.5170).scene
+        let scene = try Self.scene(of: .taipei)
         XCTAssertGreaterThan(Self.frame(scene, distance: Map3DCamera.farthest, level: 0).triangles, 3_000_000, "the scene is Taipei's, whole")
         for distance in Self.distances {
             let frame = Self.frame(scene, distance: distance)
@@ -193,8 +274,8 @@ final class Map3DFarViewTests: XCTestCase {
     /// the buildings Overture had there; its farthest views stay within
     /// the same budget as Taipei's.
     func testTheFarthestViewOfTaichungIsWithinBudget() throws {
-        let source = try Source()
-        let scene = Self.farthest(source, latitude: 24.1372, longitude: 120.6869).scene
+        let source = try Self.source()
+        let scene = try Self.scene(of: .taichung)
         // And the farthest each of its two busiest levels is drawn from:
         // the same buildings, more of the city seen.
         for distance in Self.distances + [4_450, 5_500] {
@@ -354,12 +435,12 @@ final class Map3DFarViewTests: XCTestCase {
 
     func testTheFarthestViewsLayers() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
-        let source = try Source()
+        let source = try Self.source()
         for (name, latitude, longitude) in [("Taipei Station", 25.0478, 121.5170), ("Nangang", 25.0522, 121.6067),
                                             ("Taoyuan Airport", 25.0777, 121.2328), ("Kaohsiung Station", 22.6394, 120.3021),
                                             ("Taichung Station", 24.1372, 120.6869)] {
             let start = Date()
-            let scene = Self.farthest(source, latitude: latitude, longitude: longitude).scene
+            let scene = try Self.farthest(source, latitude: latitude, longitude: longitude).scene
             print("\(name): \(scene.chunks.count) chunks, built in \(Int(Date().timeIntervalSince(start))) s")
             for distance in (Self.distances + [4_450, 5_500]).sorted() {
                 let before = Self.frame(scene, distance: distance, level: 0), after = Self.frame(scene, distance: distance)
@@ -378,7 +459,7 @@ final class Map3DFarViewTests: XCTestCase {
 
     func testTheFarthestViewReport() throws {
         guard ProcessInfo.processInfo.environment["MAP3D_FRAME_REPORT"] != nil else { throw XCTSkip("Set MAP3D_FRAME_REPORT=1.") }
-        let source = try Source()
+        let source = try Self.source()
         for (name, latitude, longitude) in [("Nangang", 25.0522, 121.6067), ("Taipei Station", 25.0478, 121.5170)] {
             var held = Held(source, latitude: latitude, longitude: longitude)
             print("\(name): the scene \(held.chunks.count) chunks")

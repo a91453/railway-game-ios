@@ -388,6 +388,7 @@ internal class ManualDriveLeg(
 
 /** What a save says of a train a player wants to drive. */
 internal class ManualDriveReading(
+    val train: Train,
     /** Its run to its next stop; `null` while it stands at one. */
     val leg: ManualDriveLeg?,
     /** Whether it leaves again after the stop it is at or runs to. */
@@ -435,26 +436,50 @@ internal class ManualDriveReading(
             val execution = train.execution ?: return null
             if (train.position == null) return null
             val hasMoreStops = execution.stop + 1 < train.timetable.size || train.timetablePeriod != null
-            val run = train.times?.run
-            if (execution !is ServiceDwellExecution.TravellingToStop || run == null) return ManualDriveReading(null, hasMoreStops)
+            if (execution !is ServiceDwellExecution.TravellingToStop || train.times?.run == null) return ManualDriveReading(train, null, hasMoreStops)
             val network = RailwayNetworkEngine.RailwayNetwork.fromJson(world.members["network"] ?: return null)
-            val head = QuadVehiclePoseEngine.World(network).location(train.position)?.position ?: return null
+            val scene = sceneOf(train, network, sceneX, sceneZ) ?: return null
+            val leg = leg(train, network, now, scene, rail(world, now), isTrafficControlled = world.bool("trafficControl") == true) ?: return null
+            return ManualDriveReading(train, leg, hasMoreStops)
+        }
+
+        /** The scene of a [world] whose train [trainId] GameCore drew at ([sceneX], [sceneZ]); every train of it is in the same one. */
+        fun sceneOf(world: GameWorldEngine.GameWorld, trainId: Long, sceneX: Double, sceneZ: Double): ManualDriveScene? =
+            GameWorldEngine.train(world, TrainID(trainId))?.let { sceneOf(it, world.network, sceneX, sceneZ) }
+
+        private fun sceneOf(train: Train, network: RailwayNetworkEngine.RailwayNetwork, sceneX: Double, sceneZ: Double): ManualDriveScene? =
+            train.position?.let { QuadVehiclePoseEngine.World(network).location(it) }?.let { ManualDriveScene.of(it.position, sceneX, sceneZ) }
+
+        /** The run [train] of [world] is on; `null` while it stands at a stop. */
+        fun legOf(train: Train, world: GameWorldEngine.GameWorld, scene: ManualDriveScene): ManualDriveLeg? {
+            val now = world.clock.now.seconds
+            return leg(train, world.network, now, scene, rail(world.disruptions, world.geoAnchor, now), world.isTrafficControlEnabled)
+        }
+
+        private fun leg(
+            train: Train, network: RailwayNetworkEngine.RailwayNetwork, now: Long, scene: ManualDriveScene, rail: ManualDriveEngine.Rail,
+            isTrafficControlled: Boolean,
+        ): ManualDriveLeg? {
+            val run = train.times?.run
+            if (train.execution !is ServiceDwellExecution.TravellingToStop || run == null) return null
             val service = ServiceRun(run.start, run.length, run.seconds, run.limits)
             val curve = service.curve(train.performance.toRollingStockPerformance()) ?: return null
             val covered = min(run.length, curve.distance(max(0L, now - run.start.seconds) * 1_000))
             val (track, stop) = ManualDriveTrack.read(train, network, run.length - covered) ?: return null
-            val leg = ManualDriveLeg(
-                train = train, readAt = now, run = service, curve = curve, track = track, stop = stop,
-                scene = ManualDriveScene.of(head, sceneX, sceneZ),
-                rail = rail(world, now), network = network, isTrafficControlled = world.bool("trafficControl") == true,
+            return ManualDriveLeg(
+                train = train, readAt = now, run = service, curve = curve, track = track, stop = stop, scene = scene, rail = rail,
+                network = network, isTrafficControlled = isTrafficControlled,
             )
-            return ManualDriveReading(leg, hasMoreStops)
         }
 
         /** The rail's grip under the world's weather today (`ManualDrive.Rail.init(world:)`). */
         private fun rail(world: JsonValue.Object, now: Long): ManualDriveEngine.Rail {
-            val disruptions = world.obj("disruptions")?.let(HolidayDisruptions::fromJson) ?: return ManualDriveEngine.Rail.DRY
-            val anchor = world.obj("geoAnchor")?.let(GeoAnchorEngine::fromJson)
+            val disruptions = world.obj("disruptions")?.let(HolidayDisruptions::fromJson)
+            return rail(disruptions, world.obj("geoAnchor")?.let(GeoAnchorEngine::fromJson), now)
+        }
+
+        private fun rail(disruptions: HolidayDisruptions?, anchor: GeoAnchor?, now: Long): ManualDriveEngine.Rail {
+            if (disruptions == null) return ManualDriveEngine.Rail.DRY
             val sky = WeatherEngine.World(disruptions = disruptions, geoAnchor = anchor)
             val today = now.floorDiv(GameTime.SECONDS_PER_DAY)
             val isTyphoon = WeatherEngine.typhoons(sky, today).any { it.isActive(today) }
