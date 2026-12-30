@@ -159,24 +159,30 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         for (slot in slots.indices) if (slots[slot] != null && slot !in place) clear(slot)
         for ((n, pick) in picks.withIndex()) {
             val one = stood[pick.index]
-            if (place[n] < 0) {
-                place[n] = slots.indexOfFirst { it == null }
-                slots[place[n]] = Slot(one.car, one.sign)
-                hand.mount(place[n], one.car, one.sign)
+            var slotIndex = place[n]
+            val slot = if (slotIndex < 0) {
+                slotIndex = slots.indexOfFirst { it == null }
+                if (slotIndex < 0) continue
+                place[n] = slotIndex
+                Slot(one.car, one.sign).also {
+                    slots[slotIndex] = it
+                    hand.mount(slotIndex, one.car, one.sign)
+                }
+            } else {
+                slots[slotIndex] ?: continue
             }
-            val slot = slots[place[n]]!!
             val page = if (pick.blend.letters > 0) one.script.shown(seconds, reduceMotion) else null
             // One wanted stays among those seen last, so it is never let go while it is drawn.
             // Decision 2387: a full-colour sign's letters are white, a mesh of their own.
             val key = page?.let { meshKey(it.text, one.sign.isFullColour) }
-            val mesh = page?.let { meshes[key!!] ?: ask(it.text, one.sign.isFullColour) }
+            val mesh = if (page != null && key != null) meshes[key] ?: ask(page.text, one.sign.isFullColour) else null
             val text = key.takeIf { mesh != null }
             if (text != slot.page) {
                 slot.page = text
-                hand.letters(place[n], one.sign, mesh, if (page == null) 0 else Map3DTrainBoardText.shown(page.width, one.sign.width, one.sign.height).count)
+                hand.letters(slotIndex, one.sign, mesh, if (page == null) 0 else Map3DTrainBoardText.shown(page.width, one.sign.width, one.sign.height).count)
             }
             val glow = TrainBoardGlow.of(pick.blend, one.script.litShare, lights, hasLetters = mesh != null)
-            hand.light(place[n], glow.letters, glow.face)
+            hand.light(slotIndex, glow.letters, glow.face)
         }
         stood.clear()
         candidates.clear()
