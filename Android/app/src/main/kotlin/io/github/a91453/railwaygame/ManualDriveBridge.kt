@@ -2,6 +2,7 @@ package io.github.a91453.railwaygame
 
 import io.github.a91453.railwaygame.ManualDriveEngine.Drive
 import io.github.a91453.railwaygame.QuadVehiclePoseEngine.Point3D
+import kotlin.math.min
 
 /*
  * Decision 2451: what GameCore says of a run driven by hand, through `Sources/GameCoreC/ManualDriveBridge.swift`,
@@ -84,16 +85,56 @@ internal class ManualDriveTakeOver private constructor(
         return timetable.copy(scheduled = timetable.scheduled + ManualDriveEngine.allowance(train, timetable, timetableSpeeds))
     }
 
-    /** The run to drive; [ManualDriveLeg.TakeOver.TooFast] when it could not be stopped from its speed any more. */
-    fun takeOver(): ManualDriveLeg.TakeOver {
+    /** What the driving rules, which are not GameCore's, make of it. */
+    sealed interface Start {
+        class Taken(val drive: Drive) : Start
+
+        /** Faster than it could still be stopped from by hand; it may not be a moment later. */
+        data object TooFast : Start
+    }
+
+    fun start(): Start {
         val drive = Drive(train = train, course = course(), speed = speed, assists = assists, protects = protects)
         val allowed = drive.pattern()
-        if (allowed != null && drive.speed > allowed.speed) return ManualDriveLeg.TakeOver.TooFast
+        if (allowed != null && drive.speed > allowed.speed) return Start.TooFast
         drive.setSignal(clearEndMetres)
-        return ManualDriveLeg.TakeOver.Taken(drive, originMetres * ManualDriveTrack.UNITS)
+        return Start.Taken(drive)
+    }
+
+    /**
+     * [cars], as GameCore stands them now, stood along [track] instead with the head at [head]: each its
+     * pitch long less half a gap at either end, the first half a car ahead of the head. A car's lean is left
+     * out: it is the track's where the world's own train is.
+     */
+    fun stand(cars: List<CarPose3DV1>, head: Double): List<CarPose3DV1> {
+        val pitch = carPitchMetres * ManualDriveTrack.UNITS
+        val trim = min(CAR_GAP, pitch / 2) / 2
+        return cars.map { car ->
+            val front = head + pitch / 2 - car.carIndex * pitch - trim
+            val back = front + 2 * trim - pitch
+            val a = track.at(front)
+            val b = track.at(back)
+            val hidden = listOf(front, back).count(track::isInTunnel)
+            car.copy(
+                tunnelVisibilityRaw = when (hidden) {
+                    0 -> TunnelVisibility.VISIBLE
+                    1 -> TunnelVisibility.PARTIAL
+                    else -> TunnelVisibility.HIDDEN
+                }.rawValue,
+                flags = car.flags and (1 shl CarPose3DV1.CANT_SPAN_SHIFT) - 1,
+                frontX = scene.x(a).toFloat(), frontY = scene.y(a).toFloat(), frontZ = scene.z(a).toFloat(),
+                backX = scene.x(b).toFloat(), backY = scene.y(b).toFloat(), backZ = scene.z(b).toFloat(),
+            )
+        }
     }
 
     companion object {
+        /** GameCore's `DrivenRunTakeOver.shortestMetres`: with less of it left a run is not taken over. */
+        const val SHORTEST_METRES: Int = 300
+
+        /** `QuadCarPoseStream.defaultGap`, world units. */
+        private const val CAR_GAP = 0.6 * ManualDriveTrack.UNITS
+
         fun parse(json: ByteArray?): ManualDriveTakeOver? = reading(json) { it.read() }
 
         private fun MultiRegionJsonObject.metresList(key: String): List<Double> = longs(key).map { it / MILLION }
@@ -113,7 +154,7 @@ internal class ManualDriveTakeOver private constructor(
             demand(numbers.size >= 6 && numbers.size % 3 == 0) { "points" }
             val points = numbers.chunked(3) { (x, y, z) -> WorldCoordinate(x, y, z) }
             val distances = metresList("distanceMicrometres")
-            demand(distances.size == points.size && distances.zipWithNext().all { (a, b) -> a <= b }) { "distanceMicrometres" }
+            demand(distances.size == points.size && distances.zipWithNext().all { (a, b) -> a < b }) { "distanceMicrometres" }
             demand(long("gradeStepMicrometres") == (ManualDriveEngine.GRADE_STEP_METRES * MILLION).toLong()) { "gradeStepMicrometres" }
             val scene = longs("sceneOriginMicrometres")
             demand(scene.size == 2) { "sceneOriginMicrometres" }
@@ -256,22 +297,35 @@ internal data class DriverHudFacts(
     }
 }
 
-/** The five functions on a world's handle; only on the thread that keeps the world. */
-internal object ManualDriveBridge {
-    fun canDrive(world: Long, trainId: Long): Boolean = GameCoreNative.canManualDrive(world, trainId)
+/** What GameCore is asked of a run driven by hand, on a world's handle and only on the thread that keeps the world. */
+internal interface ManualDriveCore {
+    fun canDrive(world: Long, trainId: Long): Boolean
 
     /** `null` while the train stands at a stop or is too near its next one: asked again a second later. */
-    fun takeOver(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ManualDriveTakeOver? =
-        ManualDriveTakeOver.parse(GameCoreNative.manualDriveTakeOverJson(world, trainId, assists, protects))
+    fun takeOver(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ManualDriveTakeOver?
 
-    /** For [Drive.setSignal], once the world has gone on; `null` when it is clear to the stop. */
-    fun clearEnd(world: Long, run: ManualDriveTakeOver): Double? =
-        GameCoreNative.manualDriveClearEnd(world, run.trainId, run.stop, run.cycle).takeUnless(Double::isNaN)
+    /** For [Drive.setSignal], once the world has gone on; `null` when it is clear to the stop. Of the run taken over last alone. */
+    fun clearEnd(world: Long, run: ManualDriveTakeOver): Double?
 
     /** Tells the world of a run once it has ended; once only, whatever the answer. */
-    fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer? =
+    fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer?
+
+    fun hud(world: Long, trainId: Long): DriverHudFacts?
+}
+
+/** The five functions themselves. */
+internal object ManualDriveBridge : ManualDriveCore {
+    override fun canDrive(world: Long, trainId: Long): Boolean = GameCoreNative.canManualDrive(world, trainId)
+
+    override fun takeOver(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ManualDriveTakeOver? =
+        ManualDriveTakeOver.parse(GameCoreNative.manualDriveTakeOverJson(world, trainId, assists, protects))
+
+    override fun clearEnd(world: Long, run: ManualDriveTakeOver): Double? =
+        GameCoreNative.manualDriveClearEnd(world, run.trainId, run.stop, run.cycle).takeUnless(Double::isNaN)
+
+    override fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer? =
         ManualDriveSettleAnswer.parse(GameCoreNative.settleDrivenRunJson(world, MultiRegionJson.encode(run).encodeToByteArray()))
 
-    fun hud(world: Long, trainId: Long, language: AdvisorLanguage): DriverHudFacts? =
-        DriverHudFacts.parse(GameCoreNative.driverHudJson(world, trainId, language.pick("en", "zh-Hant", "ja")))
+    /** The names and figures are the same in every language; [DriverHudFacts] puts the words to them. */
+    override fun hud(world: Long, trainId: Long): DriverHudFacts? = DriverHudFacts.parse(GameCoreNative.driverHudJson(world, trainId, "en"))
 }

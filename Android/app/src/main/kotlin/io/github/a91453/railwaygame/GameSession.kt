@@ -370,6 +370,9 @@ class GameSession internal constructor(
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
     private val headwayDesk = LineHeadwayDesk()
     private val commerceDesk = StationCommerceDesk()
+
+    /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
+    private val manualDriveDesk = ManualDriveDesk()
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
@@ -647,30 +650,22 @@ class GameSession internal constructor(
         readScreenDoors(ctx.world)
     }
 
-    /**
-     * Decision 2405: the game as it is now and where it draws train [trainId], both of one tick, for a
-     * train taken over by hand; `null` for one off the track, or when the game closes first.
-     */
-    internal suspend fun manualDriveSnapshot(trainId: Long): ManualDriveSnapshot? = askGameCore { ctx ->
-        val fields = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
-        TrainFollowState.fromFields(fields, GameCoreNative.trainFollow(ctx.world, trainId, fields))?.let { train ->
-            saveBridge.saveWorld(ctx.world)?.let { ManualDriveSnapshot(it, train.sceneX, train.sceneZ) }
-        }
-    }
+    internal suspend fun lookAtDrivenTrain(trainId: Long, assists: Boolean, wantsRun: Boolean): ManualDriveLook? =
+        askGameCore { ctx -> manualDriveDesk.look(ctx.world, trainId, assists, wantsRun) }
 
-    /**
-     * Decision 2405: counts a run driven by hand, the way a train's cars are changed ([RealLineHandover]);
-     * `null` when the game does not take it, and it goes on as it was.
-     */
-    internal suspend fun settleDrivenRun(run: DrivenRun): DrivenRunSettlement? = askGameCore { ctx ->
-        try {
-            val (world, settlement) = RealLineHandover.exchange(ctx.world, saveBridge) { ManualDriveSettlement.settle(it, run) }
-            goOnIn(ctx, world)
-            realLineDesk.worldChanged()
-            refreshOperationalTelemetry(ctx.world, ctx.stations)
-            settlement
-        } catch (_: RealLineHandover.Refused) {
-            null
+    internal suspend fun signalAhead(run: ManualDriveTakeOver): ManualDriveSignal? = askGameCore { ctx -> manualDriveDesk.signal(ctx.world, run) }
+
+    /** The game written out, for what of a timetable only a save tells. */
+    internal suspend fun saveForTimetables(): ByteArray? = askGameCore { ctx -> saveBridge.saveWorld(ctx.world) }
+
+    /** Decision 2405: counts a run driven by hand, in the world as it stands. Told once, whether or not the answer is still waited for. */
+    internal suspend fun settleDrivenRun(run: DrivenRun): ManualDriveSettleAnswer? = askGameCore { ctx ->
+        manualDriveDesk.settle(ctx.world, run).also { answer ->
+            if (answer is ManualDriveSettleAnswer.Settled) {
+                unsaved.markPlayerChange()
+                realLineDesk.worldChanged()
+                refreshOperationalTelemetry(ctx.world, ctx.stations)
+            }
         }
     }
 
@@ -1405,6 +1400,7 @@ class GameSession internal constructor(
                     countsTurnouts = true
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
                     val snapshot = TrainFollowState.fromFields(followBuf, written)
+                        ?.copy(canDriveByHand = manualDriveDesk.canDrive(ctx.world, id))
                     followTracker.publishIfMatching(id, snapshot)
                     ridden = snapshot
                 }
