@@ -772,16 +772,14 @@ extension GameWorld {
 
     /// Train `index`'s service, travelling to a stop, after it was held up
     /// on its run (Stage W2c; see ``dropRunsHeldUp(endingAt:memo:)``): a train
-    /// without a run sets off on a new one (see
-    /// ``run(of:length:scheduled:)``), in the least whole second its
-    /// performance builds a curve for, over the way left to the end of its
-    /// route, when all of these hold:
+    /// without a run sets off on a new one (see ``resumedRun(of:over:)``)
+    /// over the way left to the end of its route, when all of these hold:
     ///
     /// - its rate is above 0 (a rate of 0 holds it);
     /// - it has way left (see ``routeStretches(of:)``); and
     /// - it can move now: the track lets it go on at least one unit.
     ///
-    /// It was stopped, so it starts again from a stand, as fast as it can
+    /// It was stopped, so it starts again from a stand
     /// (the references only sample timetables and have no rule for this).
     /// A run that is over before the train arrived (which only a train held
     /// up has, and it drops it at once) is dropped first. Returns whether
@@ -799,24 +797,7 @@ extension GameWorld {
         if train.movement.rate > 0, route.moves {
             let step = travelling(train, distance: 1)
             if step.position != train.position || step.cursor != train.movement.cursor {
-                var left: Int64 = 0
-                for stretch in route.stretches {
-                    let (sum, overflow) = left.addingReportingOverflow(stretch.to - stretch.from)
-                    left = overflow ? .max : sum
-                }
-                // Decision 207: with realistic operation, fitted to the time
-                // left to its scheduled arrival; otherwise as fast as it can.
-                // Decision 2205: and with the timetable's own time for the
-                // leg, as when it set off, so that being late never drops
-                // the curve limits (decision 306).
-                var scheduled: Int64?, timetabled: Int64?
-                if realisticOperation, case .travellingToStop(let stop, let cycle)? = train.execution {
-                    scheduled = secondsToScheduledArrival(of: train, stop: stop, cycle: cycle)
-                    timetabled = train.call(before: stop, cycle: cycle).map {
-                        train.scheduledArrival(of: stop, cycle: cycle).seconds - train.scheduledDeparture(of: $0.stop, cycle: $0.cycle).seconds
-                    }
-                }
-                if let run = run(of: train, length: left, scheduled: scheduled, timetabled: timetabled) {
+                if let run = resumedRun(of: train, over: route.stretches) {
                     times.run = run
                     changed = true
                 }

@@ -76,8 +76,8 @@ class WorldSimAndSaveEnginesTest {
     @Test
     fun swiftSourcesMatchLockedSha256() {
         val locks = linkedMapOf(
-            "Railway/WorldDeparture.swift" to "c2a496da90bba0cc5f3919179b0020431e3bb61e58dde72cd7d7c3c84162a84e",
-            "Railway/WorldDispatch.swift" to "12bf7d8a2b1e3588c6a9a2adec9595a39e101373af297a4bb58670171d94dc18",
+            "Railway/WorldDeparture.swift" to "bf730f49c4934537e6249818a97d1e8362e1db27198b361854fbb56548be4e67",
+            "Railway/WorldDispatch.swift" to "5992085bdfed50f3a5ff32382ab6abdb24676a8cc6feb69e458f5ab0a952f3cf",
             "Railway/WorldMovement.swift" to "9ec776e108a776b808a358e3e340048224baa58b93425678127e522afe8447b8",
             "World/LegacyGrid.swift" to "3f9ea3aa5f1ceb03fab3dc87a1e0e6ca2c4e7e39e40f8220a9fbfe512bd769bd",
             "World/MultiRegionContracts.swift" to "4769edef2f7aba42a0c3335d11ffaef0e4415c76156fd5aec955d18a7d7ecdf3",
@@ -2061,6 +2061,166 @@ class WorldSimAndSaveEnginesTest {
         assertEquals(listOf(TrackResource.Node(TrackNodeID.node(2L))), extWithBlocks.world.trains[0].reservation)
     }
 
+    /**
+     * Decision 2439: the world of `CurveSpeedRunTests.testATrainHeldUpKeepsWhatItsLegSetOffWith`, and what
+     * GameCore answered in it: A and B on 64 m platforms, 1 km each side of a quarter circle limited to 75 km/h.
+     */
+    private val quarter = CurveSpeedRunState(
+        curveSpeedLimits = true,
+        network = CurveSpeedRunNetwork(
+            edges = listOf(4_096L, 64_000L, 30_144L, 64_000L, 4_096L).mapIndexed { index, length ->
+                CurveSpeedRunEdge(
+                    id = TrackEdgeID.edge(index + 1),
+                    from = TrackNodeID.node(index + 1),
+                    to = TrackNodeID.node(index + 2),
+                    length = length,
+                    speedLimits = if (index == 2) listOf(TrackSpeedLimit(0L, 30_144L, 75L)) else emptyList(),
+                )
+            },
+            platforms = listOf(
+                TrackPlatform(station = 1L, edge = TrackEdgeID.edge(1), start = 0L, end = 4_096L),
+                TrackPlatform(station = 2L, edge = TrackEdgeID.edge(5), start = 0L, end = 4_096L),
+            ),
+        ),
+    )
+
+    private fun traversal(name: String) = TrackTraversal(
+        TrackEdgeID.edge(name.dropLast(1).toInt()),
+        if (name.endsWith("F")) TrackEdgeDirection.FORWARD else TrackEdgeDirection.BACKWARD,
+    )
+
+    @Test
+    fun theWholeLegIsFoundFromAnywhereOnItAsInGameCore() {
+        class Place(
+            val head: String,
+            val offset: Long,
+            val cursor: Int,
+            val trail: List<Int>,
+            val left: Long,
+            val from: String,
+            val back: List<String>,
+        )
+        // The head, its offset, the edges entered, the body's, what is left, and the way back GameCore found and from where.
+        val out = listOf(
+            Place("2F", 13L, 1, listOf(1), 162_227L, "1F", emptyList()),
+            Place("2F", 2_253L, 1, emptyList(), 159_987L, "2F", listOf("1B")),
+            Place("3F", 402L, 2, listOf(2), 97_838L, "2F", listOf("1B")),
+            Place("4F", 2_390L, 3, emptyList(), 65_706L, "2F", listOf("1B")),
+            Place("5F", 359L, 0, listOf(4), 3_737L, "4F", listOf("3B", "2B", "1B")),
+            Place("5F", 2_308L, 0, emptyList(), 1_788L, "5F", listOf("4B", "3B", "2B", "1B")),
+        )
+        val home = listOf(
+            Place("5B", 2_061L, 0, emptyList(), 164_275L, "5B", emptyList()),
+            Place("4B", 205L, 1, listOf(5), 162_035L, "5B", emptyList()),
+            Place("4B", 2_272L, 1, emptyList(), 159_968L, "4B", listOf("5F")),
+            Place("3B", 2_623L, 2, emptyList(), 95_617L, "4B", listOf("5F")),
+            Place("2B", 2_135L, 3, emptyList(), 65_961L, "4B", listOf("5F")),
+            Place("1B", 354L, 0, listOf(2), 3_742L, "2B", listOf("3F", "4F", "5F")),
+            Place("1B", 2_305L, 0, emptyList(), 1_791L, "1B", listOf("2F", "3F", "4F", "5F")),
+        )
+        fun check(places: List<Place>, edges: List<Int>, station: Long, reverses: Boolean, whole: CurveSpeedRunLeg) {
+            for (place in places) {
+                val onLast = place.head.dropLast(1).toInt() == edges.last()
+                val train = CurveSpeedRunTrain(
+                    id = 1L,
+                    position = CurveSpeedRunPosition(traversal(place.head), place.offset),
+                    movement = CurveSpeedRunMovement(if (onLast) emptyList() else edges.map { TrackEdgeID.edge(it) }, place.cursor),
+                    length = 2_048L,
+                    topSpeed = 110L,
+                    trailEdges = place.trail.map { TrackEdgeID.edge(it) },
+                )
+                val found = CurveSpeedRunsEngine.wholeLeg(quarter, train, StationID(station), reverses, place.left) { from, offset ->
+                    assertEquals(place.head, traversal(place.from).reversed, from)
+                    assertEquals(quarter.network.edge(from.edge)!!.length, offset)
+                    place.back.map { traversal(it) }
+                }
+                assertEquals("${place.head} ${place.offset}", whole, found)
+                assertNull(
+                    CurveSpeedRunsEngine.wholeLeg(quarter.copy(curveSpeedLimits = false), train, StationID(station), reverses, place.left) { _, _ -> null },
+                )
+            }
+        }
+        check(out, listOf(2, 3, 4, 5), station = 1L, reverses = false, CurveSpeedRunLeg(162_240L, listOf(TrackSpeedLimit(64_000L, 96_192L, 75L))))
+        check(home, listOf(4, 3, 2, 1), station = 2L, reverses = true, CurveSpeedRunLeg(164_288L, listOf(TrackSpeedLimit(66_048L, 98_240L, 75L))))
+        // Its track behind is gone, or there is no way back: not found.
+        val held = CurveSpeedRunTrain(id = 1L, position = CurveSpeedRunPosition(traversal("4F"), 2_390L), length = 2_048L, topSpeed = 110L)
+        assertNull(CurveSpeedRunsEngine.wholeLeg(quarter, held, StationID(1L), false, 65_706L) { _, _ -> null })
+        assertNull(CurveSpeedRunsEngine.wholeLeg(quarter, held.copy(trailEdges = listOf(TrackEdgeID.edge(9))), StationID(1L), false, 65_706L) { _, _ -> null })
+    }
+
+    @Test
+    fun aTrainHeldUpKeepsWhatItsLegSetOffWithAsInGameCore() {
+        fun simTrain(time: Long) = WorldDepartureEngine.SimTrain(
+            id = TrainID(1L),
+            position = TrainCorePosition(traversal("2F"), 32_013L),
+            movement = TrainCoreMovement(rate = 1_024L, cursor = 1, edges = listOf(2, 3, 4, 5).map { TrackEdgeID.edge(it) }),
+            timetable = listOf(
+                ScheduledStop(StationID(1L), GameTime(300L), GameTime(600L)),
+                ScheduledStop(StationID(2L), GameTime(600L + time), GameTime(600L + time)),
+            ),
+            execution = ServiceDwellExecution.TravellingToStop(1, 0L),
+            times = WorldDepartureEngine.SimTimes(GameTime(300L), departure = GameTime(600L)),
+        )
+        fun asCurveTrain(train: WorldDepartureEngine.SimTrain) = CurveSpeedRunTrain(
+            id = train.id.rawValue,
+            position = train.position?.let { CurveSpeedRunPosition(it.traversal, it.offset) },
+            movement = CurveSpeedRunMovement(train.movement.edges, train.movement.cursor),
+            length = train.length,
+            topSpeed = train.performance.topSpeed,
+            trailEdges = train.trailEdges,
+        )
+        val left = listOf(
+            TrackStretch(traversal("2F").toInterlocking(), 32_013L, 64_000L),
+            TrackStretch(traversal("3F").toInterlocking(), 0L, 30_144L),
+            TrackStretch(traversal("4F").toInterlocking(), 0L, 64_000L),
+            TrackStretch(traversal("5F").toInterlocking(), 0L, 4_096L),
+        )
+        val ops = object : BaseDispatchOps() {
+            override fun departureOps() = object :
+                WorldDepartureEngine.DepartureOps<Unit, TrainLineIndex, TrainLineIndex, WorldDispatchEngine.DispatchMemo<TrainLineIndex>>
+                by super.departureOps() {
+                override fun followsRealTimetable(world: WorldDepartureEngine.DepartureWorld, train: WorldDepartureEngine.SimTrain) = true
+                override fun speedLimitsAhead(world: WorldDepartureEngine.DepartureWorld, train: WorldDepartureEngine.SimTrain, distance: Long) =
+                    CurveSpeedRunsEngine.speedLimitsAhead(quarter, asCurveTrain(train), distance)
+            }
+
+            override fun routeStretches(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain) =
+                WorldDepartureEngine.RouteStretches(left, moves = true)
+
+            override fun travellingOneUnit(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain) =
+                WorldDispatchEngine.TravelStep(TrainCorePosition(traversal("2F"), 32_014L), 1)
+
+            override fun endsElsewhere(world: WorldDispatchEngine.DispatchWorld, end: TrackStretch, station: StationID) =
+                CurveSpeedRunsEngine.endsElsewhere(quarter.network, TrackTraversal.fromInterlocking(end.traversal), end.to, station)
+
+            override fun wholeLeg(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain, since: Int, left: Long) =
+                train.timetable[since].let { call ->
+                    CurveSpeedRunsEngine.wholeLeg(quarter, asCurveTrain(train), call.station, call.reverses, left) { from, _ ->
+                        assertEquals(traversal("2B"), from)
+                        listOf(traversal("1B"))
+                    }
+                }
+        }
+        fun again(train: WorldDepartureEngine.SimTrain, realistic: Boolean): ServiceRun {
+            val world = WorldDispatchEngine.DispatchWorld(now = GameTime(659L), trains = listOf(train), lines = emptyList(), realisticOperation = realistic)
+            return WorldDispatchEngine.resumeRun(world, 0, GameTime(659L), ops).world.trains[0].times!!.run!!
+        }
+        for (realistic in listOf(true, false)) {
+            // 153 s is a second short of the whole leg under the limits: it set off without them, and stays so.
+            assertEquals(ServiceRun(GameTime(659L), 130_227L, 126L, emptyList()), again(simTrain(153L), realistic))
+            assertEquals(ServiceRun(GameTime(659L), 130_227L, 132L, listOf(TrackSpeedLimit(31_987L, 62_131L, 75L))), again(simTrain(154L), realistic))
+            // Bound for a passing place (B is not its call): as fast as it can, not in the time left to its call.
+            val passing = simTrain(1_000L).let { it.copy(timetable = listOf(it.timetable[0], it.timetable[1].copy(station = StationID(3L)))) }
+            assertEquals(132L, again(passing, realistic).seconds)
+        }
+        assertEquals(941L, again(simTrain(1_000L), realistic = true).seconds)
+        // The end of the way: B's platform, either way along it, and track with no platform.
+        assertTrue(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("5F"), 4_096L, StationID(1L)))
+        assertTrue(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("5B"), 4_096L, StationID(1L)))
+        assertFalse(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("5F"), 4_096L, StationID(2L)))
+        assertFalse(CurveSpeedRunsEngine.endsElsewhere(quarter.network, traversal("3F"), 30_144L, StationID(1L)))
+    }
+
     // endregion
 
     // region Test adapters matching single-edge & two-edge GameWorld setups
@@ -2267,6 +2427,8 @@ class WorldSimAndSaveEnginesTest {
             WorldDepartureEngine.RouteStretches(emptyList(), false)
         override fun travellingOneUnit(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain): WorldDispatchEngine.TravelStep =
             WorldDispatchEngine.TravelStep(train.position!!, train.movement.cursor)
+        override fun endsElsewhere(world: WorldDispatchEngine.DispatchWorld, end: TrackStretch, station: StationID): Boolean = false
+        override fun wholeLeg(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain, since: Int, left: Long): CurveSpeedRunLeg? = null
         override fun recordTrafficDeparture(world: WorldDispatchEngine.DispatchWorld, index: Int) = world
         override fun runAfterThrowingSwitches(world: WorldDispatchEngine.DispatchWorld, train: WorldDepartureEngine.SimTrain): ServiceRun? = null
         override fun logArrival(world: WorldDispatchEngine.DispatchWorld, index: Int) = world
