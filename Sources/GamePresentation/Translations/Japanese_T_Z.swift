@@ -1081,6 +1081,7 @@ Trains and cars	車両
 Trains and passengers move only while time runs.	列車と乗客は、時間が進んでいるときだけ動きます。
 Trains are too few; more trains bring them back	本数が少なすぎます。増発すれば戻ってきます
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
+Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.	台東、高鉄彰化など、専用の3Dモデルがある一部の駅で、列車がホーム側のドアを開くようになりました。
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
 Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
