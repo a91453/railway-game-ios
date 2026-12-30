@@ -895,6 +895,7 @@ This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
+Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.	3つの歴史的建造物が3Dモデルで地図に登場しました。福岡の聖福寺、香港のフラッグスタッフ・ハウス（茶具文物館）、彰化の鹿港天后宮です。
 Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.	台湾の3D地図に3つのランドマークが加わりました。台中の国立自然科学博物館と霧峰の921地震教育園区、花蓮県瑞穂の白い北回帰線標誌です。
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.	3D地図に3つのランドマークが加わりました。関西では梅小路の扇形車庫に隣接する京都鉄道博物館の本館、九州ではJR鹿児島本線が貫く水城跡と、宮崎の都農神社です。
