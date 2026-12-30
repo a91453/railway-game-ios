@@ -636,6 +636,7 @@ The map picker now names Japan's two maps Japan · Kyushu and Japan · Kansai.	�
 The more people in the ring, the more riders.	円の中に住む人が多いほど、利用者も増えます。
 The morning and evening peaks run the same trains.	朝夕のラッシュは同じ本数の列車を運行します。
 The motors of an electric train you follow, pulling away and braking, which the game makes to sound like these recordings of a 313 series train in Japan.	追従中の電車のモーター音（発進とブレーキ）で、ゲームが日本の313系電車の次の録音に似せて作っています。
+The new Evi (Senli) train joins the classic DL-38 on the Alishan Forest Railway; buy the line and choose either one.	阿里山森林鉄道に新しい列車「森里号（Evi）」が登場し、DL-38と交互に走ります。路線を買うと、どちらの車両にするか選べます。
 The newest save could not be loaded. Continued from the save of {0}.	最新のセーブを読み込めませんでした。{0}のセーブから続けます。
 The next stop is too far.	次の停車駅が遠すぎます。
 The only track between {0} and {1} is closed: select it and open it again.	{0}と{1}の間は閉鎖中の線路でしかつながっていません：その線路を選んで再開してください。

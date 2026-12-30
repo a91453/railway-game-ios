@@ -165,6 +165,7 @@ enum Map3DTrainOwnGlassList {
         "set-kyushu305", // Decision 1843: JR Kyushu 305 series, near and far.
         "set-metroC381", // Decision 2245.
         "c381-", // Decision 2245.
+        "set-alishanEvi", // Decision 2450: Evi, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -280,6 +281,7 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DNagasakiTram300.model(far: far)] }, // Decision 1843.
         { far in Map3DKyushu305.Unit.allCases.map { Map3DKyushu305.model($0, far: far) } }, // Decision 1843.
         { far in Map3DC381.Unit.allCases.map { Map3DC381.model($0, far: far) } }, // Decision 2245.
+        { far in [Map3DAlishanEvi.model(.middle, far: far), Map3DAlishanEvi.model(.tail, far: far)] }, // Decision 2450: the locomotive has no window lit.
     ]
 
     /// Decision 1550: use exact names here because the 315's mid-panto
@@ -309,6 +311,7 @@ enum Map3DTrainOwnGlassList {
     /// bogies, its windows' frames steel; the PPT1000's (decision 1131)
     /// its underframe, bogies and gangways.
     static let darkNeverGlass: [String] = [
+        "evi-", // Decision 2450: Evi's blacks and greys are no shade of glass, its cab glass at the lamps' end.
         "mtr-tuen-ma",
         "keikyu-new1000",
         "kyushu-n700",

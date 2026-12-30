@@ -629,6 +629,9 @@ public enum Map3DTrainDoors {
             meshes: ["head": "jrkyushu-305-cab", "car": "jrkyushu-305-mid",
                      "panto": "jrkyushu-305-panto", "tail": "jrkyushu-305-cab"],
             turning: back)
+        // Decision 2450: Evi's coaches and its driving trailer, whose cab is
+        // its own back end: no car turned round, none for the locomotive.
+        add(Map3DAlishanEvi.key, meshes: ["car": "evi-middle", "tail": "evi-tail"], turning: [])
         return table
     }()
 

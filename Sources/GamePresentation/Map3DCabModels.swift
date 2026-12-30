@@ -581,7 +581,8 @@ public enum Map3DCabModels {
              "dieselloco", "dieselelectricset", "dieselexpress", "dieselrailcar",
              "freight", "bulk", "cement", "empty",
              "kyushu783", "kyushu787", "kyushu883", "kyushukiha185", "kyushukiha200", "kyushukiha220",
-             "finlandintercity", "finlandintercitysr3", "finlandnight":
+             "finlandintercity", "finlandintercitysr3", "finlandnight",
+             "alishanevi": // Decision 2450.
             return .standard
         default:
             break

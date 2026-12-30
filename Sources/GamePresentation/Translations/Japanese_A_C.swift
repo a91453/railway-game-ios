@@ -335,6 +335,7 @@ Alert	警告
 Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
 Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.	台湾13駅の実景駅舎を実在側へ統一し、データ出典に独立開発免責と完全なオフラインライセンス表記を追加しました。
 Alishan	阿里山
+Alishan Evi (Senli)	森里号（Evi）
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて

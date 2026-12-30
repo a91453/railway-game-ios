@@ -194,7 +194,7 @@ internal object RegionalM3daRuntimeResolver {
             TrainModelVariant.EXPRESS to listOf("emu900", "puyuma", "emu3000", "taroko", "dieselExpress"),
             TrainModelVariant.COMMUTER to listOf(
                 "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "emu900", "emu800", "emu700", "emu500",
-                "dieselRailcar", "ALISHAN",
+                "dieselRailcar", "ALISHAN", "alishanEvi",
             ),
         ),
         RegionalM3daPack.KANSAI to mapOf(
