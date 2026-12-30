@@ -16,7 +16,7 @@ public enum Map3DJapanCars {
     /// after ``Map3DWaterfowl/drawn`` and before ``Map3DBusRegistry/drawn``.
     public static let models: [Map3DStreetModel] = [.keiWagon, .keiTruck]
 
-    /// Their keys in ``encoded``.
+    /// Their keys in ``Map3DJapanCarsMesh``.
     static let meshNames: [Map3DStreetModel: String] = [
         .keiWagon: "jp-kei-wagon",
         .keiTruck: "jp-kei-truck",
@@ -51,11 +51,10 @@ public enum Map3DJapanCars {
     /// The models for ``Map3DModelPack/standard``.
     static var drawn: [Map3DModelPack.Model] { models.map { model($0) } }
 
-    /// Decodes `model` from ``encoded`` (+x front, +y left, +z up, wheels on z = 0),
+    /// Decodes `model` from ``Map3DJapanCarsMesh`` (+x front, +y left, +z up, wheels on z = 0),
     /// with instance-tinted body paint and night-glowing head/tail lamps.
     public static func model(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
-        guard let name = meshNames[model], let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let name = meshNames[model], let data = Map3DJapanCarsMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName,
                                                           palette: meshPalette, lamps: lampIndices)
         else { preconditionFailure("Map3DJapanCars: missing encoded mesh for \(model)") }
@@ -70,8 +69,4 @@ public enum Map3DJapanCars {
         guard model == .keiTruck else { return nil }
         return pick < 0.80 ? Map3DStreetLife.carPaints[0] : Map3DStreetLife.carPaints[2]
     }
-}
-
-extension Map3DJapanCars {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJapanCarsMesh.encoded }
 }
