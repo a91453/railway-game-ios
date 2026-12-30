@@ -235,30 +235,6 @@ struct FollowedTurnoutCounter {
     }
 }
 
-/// A train's speed in km/h: GamePresentation's `trainSpeedKMH(of:)` again
-/// (this target has GameCore only; `GameCoreCTests` holds the two equal).
-/// From the running curve of the run it is on, over the second round now;
-/// a waiting, held or unplaced train is at rest; a train with no service
-/// runs at its movement's rate.
-func trainSpeedKMH(_ train: Train, in world: GameWorld) -> Double {
-    guard train.movement.rate > 0,
-          case .onEdge(let traversal, let offset)? = train.position,
-          let edge = world.network.edge(traversal.edge) else { return 0 }
-    if train.movement.remainingEdges.isEmpty, offset >= (train.movement.end ?? edge.length) { return 0 }
-    if let execution = train.execution {
-        let now = world.clock.now
-        guard case .travellingToStop = execution,
-              let run = train.times?.run, now > run.start, now < run.end,
-              let curve = world.runCurve(of: run, for: train.performance) else { return 0 }
-        let elapsed = (now.seconds - run.start.seconds) * 1000
-        let first = max(0, elapsed - 500), last = min(curve.duration, elapsed + 500)
-        guard last > first else { return 0 }
-        return Double(curve.distance(at: last) - curve.distance(at: first)) * 3600
-            / Double(WorldCoordinate.unitsPerMetre * (last - first))
-    }
-    return Double(train.movement.rate) * 60 / Double(WorldCoordinate.unitsPerMetre * 1000)
-}
-
 /// The timetable calls of `train`'s service round where it is: the station
 /// it waits at or last left, the one it runs to and when it is due there
 /// (game seconds, its lateness counted). Each `nil` when there is none: no
@@ -344,7 +320,7 @@ public func worldTrainFollow(
         (Double(location.position.y) - box.sceneOrigin.y) / upm,
         atan2(Double(location.direction.dy), Double(location.direction.dx)),
         WorldFrame.bearing(of: location.direction),
-        trainSpeedKMH(train, in: world),
+        world.trainSpeedKMH(of: train.id),
         trainState(train),
         lineIndex.map(Double.init) ?? -1,
         stationIndex(calls.current),

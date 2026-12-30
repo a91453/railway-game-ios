@@ -94,6 +94,7 @@ import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationCommerceDetail
+import io.github.a91453.railwaygame.StationCommerceRequest
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationHolidayOpsPresenter
 import io.github.a91453.railwaygame.StationOperationKind
@@ -962,6 +963,9 @@ private fun LineDetailContent(
             // Decision 2314: how many cars its trains have, once the game provides LocalTrainCarsEditing.
             TrainCarsLeaf(line = line)
 
+            // Decision 2464: which train its trains look like, once the game provides LocalTrainAppearanceEditing.
+            TrainAppearanceLeaf(line = line)
+
             // Decision 1862: what those controls give now, before anything else on the page.
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
             val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }
@@ -971,7 +975,7 @@ private fun LineDetailContent(
 
             // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
             val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }
-            if (livery != null) {
+            if (livery != null && !wearsAnotherTrain(line)) {
                 LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })
             }
 
@@ -1377,6 +1381,10 @@ fun StationPanelLeaf(
     region: AdvisorRailRegion? = null,
     // Decision 2413: the shops are the management game's; none shows no card of them.
     economyFlow: StateFlow<WorldEconomySummary?> = EmptyDispatchFlows.economy,
+    // Decision 2441: building, upgrading and demolishing them, and what became of it.
+    feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
 ) {
     val detail by stationDetailFlow.collectAsStateWithLifecycle()
     val economy by economyFlow.collectAsStateWithLifecycle()
@@ -1397,6 +1405,9 @@ fun StationPanelLeaf(
             frameFlow = frameFlow,
             region = region,
             economy = economy,
+            feedbackFlow = feedbackFlow,
+            onStationCommerce = onStationCommerce,
+            onDismissFeedback = onDismissFeedback,
         )
     } else {
         StationDirectoryList(
@@ -1541,10 +1552,14 @@ private fun StationDetailContent(
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     region: AdvisorRailRegion? = null,
     economy: WorldEconomySummary? = null,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val policy = rememberPanelLayoutPolicy()
+    val feedback by feedbackFlow.collectAsStateWithLifecycle()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Back + Close bar
@@ -1858,7 +1873,11 @@ private fun StationDetailContent(
 
         // Decision 2413: the shops' own card; where there is none, their level stands among the facilities.
         val commerce = remember(detail, economy) { StationCommerceDetail.of(detail, economy) }
-        commerce?.let { StationCommerceDetailCard(it, OperationalAdvisorLanguage.of(locale.language)) }
+        commerce?.let {
+            StationCommerceDetailCard(it, OperationalAdvisorLanguage.of(locale.language), onRequest = onStationCommerce) {
+                ActionFeedbackBanner(feedback = feedback, allowedKinds = COMMERCE_FEEDBACK_KINDS, onDismiss = onDismissFeedback)
+            }
+        }
 
         // Facilities & Flow Summary
         Text(

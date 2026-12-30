@@ -109,5 +109,6 @@ extension Map3DTrainRegistry {
         Map3DKumamotoTram1200.registration,
         Map3DNagasakiTram300.registration,
         Map3DKyushu305.registration,
+        Map3DAlishanEvi.registration,
     ]
 }

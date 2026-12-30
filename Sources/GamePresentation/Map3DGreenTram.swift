@@ -12,7 +12,7 @@ import Map3DMeshData
 /// the raised pantograph 4.25 m. Two single doors a side on the head and
 /// tail sections, one wide double door a side on the middle section. One
 /// palette colour a triangle, written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``); no company mark,
+/// `tools/train-models/glb_to_swift.py` (``Map3DGreenTramMesh``); no company mark,
 /// number or lettering is drawn.
 ///
 /// The sections are laid 11.04 m apart (``pitch``), none turned round:
@@ -31,7 +31,7 @@ public enum Map3DGreenTram {
     public enum Section: String, CaseIterable, Sendable {
         case head, middle, tail
 
-        /// Decision 1347: its studio mesh's name (``encoded``), and its
+        /// Decision 1347: its studio mesh's name (``Map3DGreenTramMesh``), and its
         /// model's in the pack.
         public var meshName: String { "green-tram-\(rawValue)" }
     }
@@ -63,7 +63,7 @@ public enum Map3DGreenTram {
     /// nothing.
     public static func model(_ section: Section, far: Bool = false) -> Map3DModelPack.Model {
         let name = section.meshName + (far ? "-far" : "")
-        if let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        if let data = Map3DGreenTramMesh.bytes(name),
            let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex) {
             return model
         }
@@ -124,8 +124,4 @@ public enum Map3DGreenTram {
         }
         return moved(front, by: pitch / 2, after: 0) + moved(back, by: -pitch / 2, after: model(front).triangleCount)
     }
-}
-
-extension Map3DGreenTram {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGreenTramMesh.encoded }
 }

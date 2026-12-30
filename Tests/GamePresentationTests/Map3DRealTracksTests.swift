@@ -51,7 +51,8 @@ final class Map3DRealTracksTests: XCTestCase {
         let tracks = try XCTUnwrap(Self.tracks)
         // Decision 600: and the 441 sidings, crossovers and yard tracks
         // the dispatched trains run on.
-        XCTAssertEqual(tracks.tracks.count, 4_670)
+        // Decision 2443: less two short ways that were drawn twice.
+        XCTAssertEqual(tracks.tracks.count, 4_668)
         XCTAssertEqual(tracks.tracks.filter(\.isService).count, 441)
         XCTAssertEqual(tracks.systems, ["tra_sched", "thsr_sched", "afr_sched", "mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt"])
         XCTAssertTrue(tracks.tracks.allSatisfy { $0.points.count >= 2 && $0.points.count == $0.heights.count })
@@ -571,7 +572,196 @@ final class Map3DRealTracksTests: XCTestCase {
             }
         }
         XCTAssertEqual(runs, 20_258)
-        XCTAssertEqual(ways.values.reduce(0) { $0 + $1.points.count }, 43_864)
+        XCTAssertEqual(ways.values.reduce(0) { $0 + $1.points.count }, 43_855)
+    }
+
+    /// Decision 2443: no way is drawn from point to point of another of its
+    /// system, as 144 m at Sandiaoling and 38 m at Ershui were; and on the
+    /// ground only four pairs lie within 2 m of each other, at one height,
+    /// for 200 m on end. Those are two tracks each, the double line at
+    /// Tongluo, Houbi and Miaoli and tracks 1 and 2 of Shifen Station
+    /// (decision 2417): each way of a pair leaves the other further on.
+    func testNoRealTrackIsDrawnTwice() throws {
+        struct Side: Hashable { let system: String, a: RealRailways.Coordinate, b: RealRailways.Coordinate }
+        struct Square: Hashable { let x: Int, y: Int }
+        struct Place { let x: Double, y: Double, height: Double }
+        let tracks = try XCTUnwrap(Self.tracks).tracks
+
+        // Point to point.
+        var drawn: [Side: Set<Int>] = [:]
+        func sides(_ track: RealRailTracks.Track) -> [Side] {
+            zip(track.points, track.points.dropFirst()).filter { $0 != $1 }.map { a, b in
+                (a.longitude, a.latitude) < (b.longitude, b.latitude) ? Side(system: track.system, a: a, b: b) : Side(system: track.system, a: b, b: a)
+            }
+        }
+        for (number, track) in tracks.enumerated() { for side in sides(track) { drawn[side, default: []].insert(number) } }
+        for (number, track) in tracks.enumerated() {
+            var over: Set<Int>?
+            for side in sides(track) { over = over?.intersection(drawn[side] ?? []) ?? drawn[side] }
+            XCTAssertEqual(over ?? [number], [number], "\(track.way ?? "") is drawn twice")
+        }
+
+        // Beside each other on the ground, in metres as
+        // `tools/real-railways/duplicate_ways.py` has them.
+        let degree = 6_371_000 * Double.pi / 180, east = degree * cos(23.7 * .pi / 180), square = 25.0
+        let ground = tracks.filter { $0.kind == .surface }
+        let ways = ground.map { track in zip(track.points, track.heights).map { Place(x: $0.longitude * east, y: $0.latitude * degree, height: $1) } }
+        func length(_ way: [Place]) -> Double { zip(way, way.dropFirst()).reduce(0) { $0 + hypot($1.1.x - $1.0.x, $1.1.y - $1.0.y) } }
+        /// Places at most `step` apart all along `way`, and the metres each stands for.
+        func samples(_ way: [Place], _ step: Double, _ each: (Double, Place) -> Void) {
+            for (a, b) in zip(way, way.dropFirst()) {
+                let long = hypot(b.x - a.x, b.y - a.y), count = max(1, Int((long / step).rounded(.up)))
+                for index in 0..<count {
+                    let t = (Double(index) + 0.5) / Double(count)
+                    each(long / Double(count), Place(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, height: a.height + (b.height - a.height) * t))
+                }
+            }
+        }
+        /// Whether `place` is within 2 m of the side from `a` to `b`, at its height.
+        func close(_ place: Place, _ a: Place, _ b: Place) -> Bool {
+            let dx = b.x - a.x, dy = b.y - a.y, squared = dx * dx + dy * dy
+            let t = squared > 0 ? max(0, min(1, ((place.x - a.x) * dx + (place.y - a.y) * dy) / squared)) : 0
+            return hypot(place.x - a.x - dx * t, place.y - a.y - dy * t) <= 2 && abs(place.height - a.height - (b.height - a.height) * t) <= 1
+        }
+        var grid: [Square: [(way: Int, side: Int)]] = [:]
+        for (number, way) in ways.enumerated() {
+            for side in way.indices.dropLast() {
+                var last: Square?
+                samples([way[side], way[side + 1]], square / 2) { _, at in
+                    let here = Square(x: Int(at.x / square), y: Int(at.y / square))
+                    if here != last { grid[here, default: []].append((number, side)) }
+                    last = here
+                }
+            }
+        }
+        var found: Set<[String]> = []
+        for (number, way) in ways.enumerated() where length(way) >= 200 {
+            var run: [Int: Double] = [:], near: Set<Int> = []
+            samples(way, 20) { metres, at in
+                var beside: Set<Int> = []
+                let x = Int(at.x / square), y = Int(at.y / square)
+                for column in x - 1...x + 1 {
+                    for row in y - 1...y + 1 {
+                        for (other, side) in grid[Square(x: column, y: row)] ?? []
+                        where other != number && ground[other].system == ground[number].system && close(at, ways[other][side], ways[other][side + 1]) {
+                            beside.insert(other)
+                        }
+                    }
+                }
+                run = Dictionary(uniqueKeysWithValues: beside.map { ($0, (run[$0] ?? 0) + metres) })
+                near.formUnion(run.filter { $0.value >= 160 }.keys)
+            }
+            // Measured closely.
+            for other in near {
+                let sides = Array(zip(ways[other], ways[other].dropFirst()))
+                var on = 0.0, longest = 0.0, all = 0.0
+                samples(way, 2) { metres, at in
+                    on = sides.contains { close(at, $0.0, $0.1) } ? on + metres : 0
+                    longest = max(longest, on)
+                    all += on > 0 ? metres : 0
+                }
+                guard longest >= 200 else { continue }
+                found.insert([ground[number].way ?? "", ground[other].way ?? ""].sorted())
+                XCTAssertLessThan(all, length(way) - 50, "\(ground[number].way ?? "") never leaves \(ground[other].way ?? "")")
+            }
+        }
+        XCTAssertEqual(found, [["479986816", "808484288"], ["197761739", "461912852"], ["746106071", "976013552"], ["1075249287", "1075249288"]])
+    }
+
+    /// Decision 2460: every one of the five named stacked way pairs along the
+    /// Circular Line (Zhonghe–Qiaohe–Zhongyuan) keeps at least 5.5 m vertical
+    /// clearance wherever the two tracks lie within 2 m in plan, ramps over
+    /// at least 150 m at both ends, and neither deck exceeds a 5% grade or
+    /// 3 m height jump over any 20 m sliding window (or 8 m engine step).
+    func testTheCircularLineStackedPairsAnd20mGradesStayWithinLimits() throws {
+        let ways = try ways()
+        let stackedPairs: [(name: String, upper: String, lower: String)] = [
+            ("中和站一帶", "198159369", "741259907"),
+            ("中和站南", "741259906", "665151385"),
+            ("橋和—中和", "741259909", "741259908"),
+            ("中原—橋和", "767908307", "492239306"),
+            ("中原站一帶", "492239307", "767908306"),
+        ]
+        for pair in stackedPairs {
+            let upper = Self.places(try XCTUnwrap(ways[pair.upper], pair.upper))
+            let lower = Self.places(try XCTUnwrap(ways[pair.lower], pair.lower))
+            var overlapMetres = 0.0
+            for (a, b) in zip(upper, upper.dropFirst()) {
+                let segLength = a.away(from: b)
+                let steps = max(1, Int((segLength / 2).rounded(.up)))
+                for step in 0..<steps {
+                    let share = (Double(step) + 0.5) / Double(steps)
+                    let p = Place(x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, height: a.height + (b.height - a.height) * share)
+                    var nearestHeight = 0.0, best = Double.infinity
+                    for (c, d) in zip(lower, lower.dropFirst()) {
+                        let dx = d.x - c.x, dy = d.y - c.y, squared = dx * dx + dy * dy
+                        let t = squared > 0 ? max(0, min(1, ((p.x - c.x) * dx + (p.y - c.y) * dy) / squared)) : 0
+                        let q = Place(x: c.x + dx * t, y: c.y + dy * t, height: c.height + (d.height - c.height) * t)
+                        let dist = q.away(from: p)
+                        if dist < best { (nearestHeight, best) = (q.height, dist) }
+                    }
+                    guard best <= 2.0 else { continue }
+                    overlapMetres += segLength / Double(steps)
+                    XCTAssertGreaterThanOrEqual(p.height - nearestHeight, 5.5, "\(pair.name): \(p.height) over \(nearestHeight)")
+                }
+            }
+            XCTAssertGreaterThan(overlapMetres, 60, "\(pair.name) overlap length")
+        }
+
+        for (label, ids) in [("upper", Self.towardsDapinglin), ("lower", Self.towardsIndustrialPark)] {
+            let chain = try line(ids)
+            let stats20 = Self.slidingElevationStats(along: chain, window: 20, step: 1)
+            let stats8 = Self.slidingElevationStats(along: chain, window: 8, step: 1)
+            XCTAssertLessThanOrEqual(stats20.maxGrade, 0.05, "\(label) 20 m grade \(stats20.maxGrade)")
+            XCTAssertLessThanOrEqual(stats20.maxDelta, 3.0, "\(label) 20 m delta \(stats20.maxDelta)")
+            XCTAssertLessThanOrEqual(stats8.maxDelta, 3.0, "\(label) 8 m delta \(stats8.maxDelta)")
+        }
+    }
+
+    /// Decision 2460: across all Taiwan viaduct ways (`kind == .bridge`), no
+    /// 20 m sliding window exceeds 6% grade or jumps more than 3 m in height.
+    func testTaiwanViaductsHaveNoSteep20mGradesOrHeightJumps() throws {
+        let viaducts = try XCTUnwrap(Self.tracks).tracks.filter { $0.kind == .bridge }
+        XCTAssertGreaterThan(viaducts.count, 1_800)
+        for track in viaducts {
+            let pts = Self.places(track)
+            for (a, b) in zip(pts, pts.dropFirst()) {
+                let ds = a.away(from: b)
+                if ds > 0.5 {
+                    XCTAssertLessThanOrEqual(abs(b.height - a.height) / ds, 0.06, "\(track.system):\(track.way ?? "") segment grade")
+                }
+            }
+            let stats20 = Self.slidingElevationStats(along: pts, window: 20, step: 2)
+            XCTAssertLessThanOrEqual(stats20.maxGrade, 0.06, "\(track.system):\(track.way ?? "") 20 m grade \(stats20.maxGrade)")
+            XCTAssertLessThanOrEqual(stats20.maxDelta, 3.0, "\(track.system):\(track.way ?? "") 20 m delta \(stats20.maxDelta)")
+        }
+    }
+
+    /// Maximum grade and height change over a sliding `window` (metres) along `pts`.
+    private static func slidingElevationStats(along pts: [Place], window: Double, step: Double) -> (maxGrade: Double, maxDelta: Double) {
+        guard pts.count >= 2 else { return (0, 0) }
+        var cum = [0.0]
+        cum.reserveCapacity(pts.count)
+        for (a, b) in zip(pts, pts.dropFirst()) { cum.append(cum[cum.count - 1] + a.away(from: b)) }
+        let total = cum[cum.count - 1]
+        guard total >= window else { return (0, 0) }
+        func height(at distance: Double) -> Double {
+            var lo = 0, hi = cum.count - 1
+            while hi - lo > 1 {
+                let mid = (lo + hi) / 2
+                if cum[mid] <= distance { lo = mid } else { hi = mid }
+            }
+            let span = cum[lo + 1] - cum[lo]
+            let f = span > 0 ? (distance - cum[lo]) / span : 0
+            return pts[lo].height + (pts[lo + 1].height - pts[lo].height) * f
+        }
+        var maxDelta = 0.0
+        var d = 0.0
+        while d + window <= total {
+            maxDelta = max(maxDelta, abs(height(at: d + window) - height(at: d)))
+            d += step
+        }
+        return (maxDelta / window, maxDelta)
     }
 
     #if os(macOS) || os(Linux)

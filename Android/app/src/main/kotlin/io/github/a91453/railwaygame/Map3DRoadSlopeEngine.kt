@@ -130,25 +130,50 @@ internal object Map3DRoadSlopeEngine {
 
     /** `levels` without the peaks and pits narrower than [SPIKE_WIDTH]: a steady slope keeps its heights. */
     fun withoutSpikes(levels: List<Float>, along: List<Double>): List<Float> {
-        fun opened(levels: List<Float>): FloatArray {
-            val out = FloatArray(levels.size) { Float.NEGATIVE_INFINITY }
-            for (start in levels.indices) {
-                for (step in intArrayOf(1, -1)) {
-                    var end = start
-                    var lowest = levels[start]
-                    while (end + step in levels.indices && abs(along[end + step] - along[start]) <= SPIKE_WIDTH) {
-                        end += step
-                        lowest = SwiftMath.min(lowest, levels[end])
-                    }
-                    for (index in minOf(start, end)..maxOf(start, end)) out[index] = SwiftMath.max(out[index], lowest)
-                }
-            }
-            return out
+        // The first and the last sample within SPIKE_WIDTH of each.
+        val from = IntArray(along.size)
+        val to = IntArray(along.size)
+        var first = 0
+        var last = 0
+        for (index in along.indices) {
+            while (along[index] - along[first] > SPIKE_WIDTH) first += 1
+            while (last + 1 < along.size && along[last + 1] - along[index] <= SPIKE_WIDTH) last += 1
+            from[index] = first
+            to[index] = last
         }
-        val held = opened(levels)
-        val flat = levels.indices.map { SwiftMath.min(levels[it], held[it] + SPIKE_KEPT) }
-        val under = opened(flat.map { -it })
-        return flat.indices.map { SwiftMath.max(flat[it], -under[it] - SPIKE_KEPT) }
+        val own = IntArray(along.size) { it }
+        fun opened(values: FloatArray): FloatArray {
+            val ahead = least(values, from = own, to = to)
+            val behind = least(values, from = from, to = own)
+            val negAhead = FloatArray(ahead.size) { -ahead[it] }
+            val negBehind = FloatArray(behind.size) { -behind[it] }
+            val left = least(negAhead, from = from, to = own)
+            val right = least(negBehind, from = own, to = to)
+            return FloatArray(values.size) { SwiftMath.max(-left[it], -right[it]) }
+        }
+        val input = FloatArray(levels.size) { levels[it] }
+        val held = opened(input)
+        val flat = FloatArray(levels.size) { SwiftMath.min(input[it], held[it] + SPIKE_KEPT) }
+        val negFlat = FloatArray(flat.size) { -flat[it] }
+        val under = opened(negFlat)
+        return List(flat.size) { SwiftMath.max(flat[it], -under[it] - SPIKE_KEPT) }
+    }
+
+    /** The least of [values] over each window `from[i]..to[i]` in linear time (monotonic deque). */
+    private fun least(values: FloatArray, from: IntArray, to: IntArray): FloatArray {
+        val waiting = IntArray(values.size)
+        var head = 0
+        var tail = 0
+        var next = 0
+        return FloatArray(values.size) { index ->
+            while (next <= to[index]) {
+                while (tail > head && values[waiting[tail - 1]] > values[next]) tail -= 1
+                waiting[tail++] = next
+                next += 1
+            }
+            while (waiting[head] < from[index]) head += 1
+            values[waiting[head]]
+        }
     }
 
     /** One class's nodes in a square, each with the nodes it is joined to. */

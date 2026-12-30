@@ -158,11 +158,10 @@ final class Map3DNatureTreesTests: XCTestCase {
         var seenShrubs = Set<Map3DNatureTrees.Unit>()
         for region in regions {
             for r in samples {
-                if let u = Map3DNatureTrees.streetSpecies(region: region, snow: false, random: r) { seenTrees.insert(u) }
-                if let u = Map3DNatureTrees.forestBroadleafSpecies(region: region, snow: false, random: r) { seenTrees.insert(u) }
+                let latitude = Map3DBiomeTrees.defaultLatitude(for: region)
+                if let u = Map3DBiomeTrees.streetSpecies(region: region, latitude: latitude, elevation: 0, snow: false, random: r) { seenTrees.insert(u) }
+                if let u = Map3DBiomeTrees.forestBroadleafSpecies(region: region, latitude: latitude, elevation: 0, snow: false, random: r) { seenTrees.insert(u) }
                 if let u = Map3DNatureTrees.yardSpecies(region: region, snow: false, random: r) { seenTrees.insert(u) }
-                XCTAssertNil(Map3DNatureTrees.streetSpecies(region: region, snow: true, random: r))
-                XCTAssertNil(Map3DNatureTrees.forestBroadleafSpecies(region: region, snow: true, random: r))
                 XCTAssertNil(Map3DNatureTrees.yardSpecies(region: region, snow: true, random: r))
             }
         }

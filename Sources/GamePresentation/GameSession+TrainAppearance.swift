@@ -30,11 +30,14 @@ extension GameSession {
     private typealias Engine = TrainAppearanceOverrideEngine
 
     /// Whether the line page offers `line` another appearance: a passenger
-    /// line the company laid itself (a real line it bought keeps its own
-    /// trains), and a record on the device this build can write.
+    /// line the company laid itself, or a real line it bought that has a
+    /// look of its own to choose (decision 2450: the forest railway's two;
+    /// any other keeps its own trains), and a record on the device this
+    /// build can write.
     public func offersTrainAppearance(on line: LineID) -> Bool {
         guard canChangeTrainAppearance, let target = appearanceTarget(of: line) else { return false }
-        return target.isCustomLine && !target.isFreightLine
+        if target.isCustomLine { return !target.isFreightLine }
+        return TrainAppearanceOverrideRegistry.catalog.contains { $0.compatibility.isCompatible(with: target) }
     }
 
     /// `false` while the device's record is one a newer build wrote, which

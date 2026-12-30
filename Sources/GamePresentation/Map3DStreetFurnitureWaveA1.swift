@@ -67,8 +67,7 @@ public enum Map3DStreetFurnitureWaveA1 {
     /// Decodes `unit` in its game colours, optionally rotating its +Y front to
     /// +X (exact quarter turn `(x, y, z) -> (y, -x, z)` for +X-front kits).
     public static func model(_ unit: Unit, facingPlusX: Bool = false, named id: String? = nil) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DStreetFurnitureWaveA1Mesh.bytes(unit.rawValue),
               let decoded = Map3DRedCommuter.decodedMesh(
                   [UInt8](data),
                   named: id ?? unit.rawValue,

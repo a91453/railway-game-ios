@@ -46,7 +46,7 @@ public struct Map3DRegionLook: Sendable, Equatable {
         let japan = 240_000_000...460_000_000 ~= anchor.latitude && 1_225_000_000...1_460_000_000 ~= anchor.longitude
         self.init(streets: hongKong ? .hongKong : finland ? .finland : japan ? .japan : .taiwan,
                   buildings: hongKong ? .hongKong : finland ? .nordic : japan ? .japan : .taiwan,
-                  snow: anchor.latitude >= 600_000_000, gauge: finland ? Map3DTrackGauge.finnish : Map3DTrackGauge.cape)
+                  snow: anchor.isUnderSnow, gauge: finland ? Map3DTrackGauge.finnish : Map3DTrackGauge.cape)
     }
 
     init(streets: Map3DStreetRegion, buildings: Buildings, snow: Bool, gauge: Float) {

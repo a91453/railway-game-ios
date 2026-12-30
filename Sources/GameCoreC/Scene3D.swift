@@ -845,6 +845,9 @@ public enum Scene3DBuilder {
         var quadSpans: [QuadSceneSpan] = []
         var lowerTracks: [[QuadSceneVec3]] = []
 
+        // Decision 2407: read once a viaduct asks for a pier.
+        lazy var pierTracks = pierTracks(world: world, origin: origin, centerX: centerX, centerZ: centerZ, reach: rLimit + 600)
+
         for edge in world.network.edges {
             guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
             // Quick bounding check against first & last points.
@@ -973,13 +976,18 @@ public enum Scene3DBuilder {
                         pierAccum += len
                         if pierAccum >= 38.0 {
                             pierAccum = 0
-                            let px = 0.5 * (ax + bx), pz = 0.5 * (az + bz)
-                            let pyTop = 0.5 * (ay + by) - 1.90
+                            // Decision 2407: off the track under it.
+                            let midX = 0.5 * (ax + bx), midZ = 0.5 * (az + bz), midTop = 0.5 * (ay + by) - 1.90
+                            let place = pierTracks.place(x: midX, z: midZ, top: midTop, forward: (dx / len, dz / len), room: len / 2)
+                            let px = midX + dx / len * place.moved, pz = midZ + dz / len * place.moved
+                            let pyTop = midTop + (by - ay) / len * place.moved
                             let pyBot = min(gA, gB) - 2.0
-                            if pyTop > pyBot + 1.0 {
-                                let yaw = atan2(dz, dx)
+                            let yaw = atan2(dz, dx)
+                            if pyTop > pyBot + 1.0, let legs = place.legs {
+                                mesh.addPierPortal(x: px, z: pz, top: pyTop, bottom: pyBot, forward: (dx / len, dz / len), yaw: yaw, legs: legs)
+                            } else if pyTop > pyBot + 1.0 {
                                 mesh.addBox(
-                                    cx: px, cz: pz, halfW: 0.9, halfD: 1.5,
+                                    cx: px, cz: pz, halfW: Scene3DPierTracks.pier.along, halfD: Scene3DPierTracks.pier.across,
                                     y0: pyBot, y1: pyTop, yaw: yaw,
                                     wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete,
                                     wallSurface: .concrete, roofSurface: .concrete

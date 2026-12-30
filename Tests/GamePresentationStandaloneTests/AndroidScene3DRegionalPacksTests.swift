@@ -160,7 +160,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
                     "metroC341", "metroC371", "metroC381", "danhaiLRT", "ankengLRT", Map3DTrainSet.sanyingKey] {
             XCTAssertTrue(northTrainKeys.contains(key), "taipeiNorth lacks \(key)")
         }
-        for southOnly in ["kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", "BLUE"] {
+        for southOnly in ["kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", Map3DAlishanEvi.key, "BLUE"] {
             XCTAssertFalse(northTrainKeys.contains(southOnly), "taipeiNorth should not include southern-only \(southOnly)")
         }
         XCTAssertLessThan(north.byteCount, Self.budgetBytes)
@@ -189,7 +189,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             .taiwanSouth: [
                 Map3DTHSR700T.key, "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
                 "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
-                "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN",
+                "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", Map3DAlishanEvi.key,
             ],
             .kansai: [
                 Map3DJRWest323.key, Map3DOsakaMetro30000.key, Map3DN700S.key, Map3DHankyu2300.key,

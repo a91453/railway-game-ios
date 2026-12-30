@@ -59,7 +59,7 @@ enum Map3DNagasakiStation {
         // Decision 1020 & 1200: a fully elevated terminal station whose four
         // built-in island platforms (10.60 m over 9.50 m rails) replace all
         // generic non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all, ownsPlatforms: true),
         // 219.14 m east–west by 255.04 m north–south, 60.00 m tall.
         size: (219.14, 255.04, 60.00))
 }

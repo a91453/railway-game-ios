@@ -69,3 +69,20 @@ STATION_ALIGN_ONLY=taiwan-stations ...   # 只量一部分：taiwan-stations（�
   （`docs/decisions/1395.md` 的後續條件）。
 - `REPORT-2026-11-27-AFTER.tsv`：同一張表，月台照 OSM 對齊之後（決策 1022 §2 有改前改後的對照）。
 - 常駐測試 `testPlatformsLieAlongTheRealOnes` 用同一套量法量台灣（不含高鐵、機捷），上限 20 m。
+
+## 決策 2409：月台離自己的軌道多遠
+
+`audit_platforms.py` 逐筆量 `real_platforms.json` 的月台中點離**自己那條線**的軌道多遠（台灣取該系統的 `rail_tracks.json` 與該線的
+`track_lines.geojson` 較近的，海外取該線的 `track_lines.geojson`）。只讀軌道檔，不改。
+
+```sh
+python3 -I tools/station-alignment/audit_platforms.py           # 出表，離最遠的在前
+python3 -I tools/station-alignment/audit_platforms.py --check   # 有差異時 exit 1
+python3 -I tools/station-alignment/audit_platforms.py --apply   # 把 reviewed_platforms.json 的更正寫進 real_platforms.json
+```
+
+- 超過 15 m 的站都要在 `reviewed_platforms.json` 裡：`corrected`（配到別條線的月台，改用列出的 OSM 月台）、`removed`（自己的月台 OSM
+  沒畫完整，不寫）、`kept`（是自己的月台，離得遠另有原因）。`RealPlatformTrackDistanceTests` 用同一份清單守住。
+- `from_track_m` 量到畫出來的軌道為止；終點站的月台伸出畫線端點外時會很大，`across_line_m` 把線往外延長再量，才是橫向偏差。
+- 「怎麼配對」的 30 m 分組在兩條線並排的站會混到別條線的月台。`StationAlignmentReportTests` 量 `corrected` 的站時只認清單裡的月台。
+- 重新產生 `real_platforms.json` 之後要再跑一次 `--apply`，再跑 `--check`。

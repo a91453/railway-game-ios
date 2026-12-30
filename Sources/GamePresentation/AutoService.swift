@@ -75,6 +75,19 @@ public struct AutoService: Hashable, Sendable, Codable {
         self.service = service
     }
 
+    /// This plan with its new line in `color` (decision 2452); this one
+    /// where it makes no line, or `color` is its line's already.
+    func opening(in color: LineColor?) -> AutoService {
+        guard let newLine, newLine.color != color else { return self }
+        return AutoService(
+            newLine: NewLine(
+                name: newLine.name, stops: newLine.stops, targets: newLine.targets, color: color, window: newLine.window,
+                isFreight: newLine.isFreight
+            ),
+            line: line, loops: loops, trains: trains, cars: cars, language: self.language, service: service
+        )
+    }
+
     /// The most cars a train it buys has: four, the first line's in the
     /// balance tests (decision 137), when the platforms are long enough.
     public static let maximumCars = 4

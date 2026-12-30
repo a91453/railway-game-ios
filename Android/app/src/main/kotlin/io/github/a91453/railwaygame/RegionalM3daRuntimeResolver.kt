@@ -194,7 +194,7 @@ internal object RegionalM3daRuntimeResolver {
             TrainModelVariant.EXPRESS to listOf("emu900", "puyuma", "emu3000", "taroko", "dieselExpress"),
             TrainModelVariant.COMMUTER to listOf(
                 "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "emu900", "emu800", "emu700", "emu500",
-                "dieselRailcar", "ALISHAN",
+                "dieselRailcar", "ALISHAN", "alishanEvi",
             ),
         ),
         RegionalM3daPack.KANSAI to mapOf(
@@ -276,6 +276,32 @@ internal object RegionalM3daRuntimeResolver {
         val names = meshNames as? Set<String> ?: meshNames.toHashSet()
         return pairOf(setKey + "Far", names) ?: pairOf(setKey, names)
     }
+
+    /**
+     * Decision 2464: the meshes a line wearing [setKey] is drawn with, far before near as
+     * [trainMeshPair]; the tail only where the set has a head too, as iOS turns the head round without one.
+     */
+    fun wornTrainMeshes(setKey: String, meshNames: Collection<String>): WornTrainModels.Names? {
+        if (setKey.isEmpty()) return null
+        val names = meshNames as? Set<String> ?: meshNames.toHashSet()
+        val key = listOf(setKey + "Far", setKey).firstOrNull { pairOf(it, names) != null } ?: return null
+        val pair = pairOf(key, names) ?: return null
+        val tail = "set-$key-tail".takeIf { it in names && it != pair.cab }
+        return WornTrainModels.Names(pair.cab, pair.mid.takeIf { it != pair.cab }, tail)
+    }
+
+    /**
+     * Decision 2464: every pack to look in for a chosen appearance, [region]'s own and its supplement
+     * first: a line may wear another region's train.
+     */
+    fun wornTrainSources(
+        region: WorldRegionInfo?,
+        packRoot: File?,
+        installed: InstalledSceneAssets? = null,
+        externalRootFor: (RegionalM3daPack) -> File? = { null },
+    ): List<RegionalPackSource?> =
+        (listOfNotNull(packFor(region), supplementaryPackFor(region)) + RegionalM3daPack.entries).distinct()
+            .map { sourceFor(it, packRoot, installed, externalRootFor) }
 
     /**
      * Decision 2227: every base `Map3DTrainSet` key present in [meshNames]

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-old-district-office-north: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-old-district-office-north" : {
+      "hash" : "e759d0758a318da5",
+      "triangles" : 4492
+    },
+    "hk-landmark-old-district-office-north-far" : {
+      "hash" : "5e90d7cb4649d720",
+      "triangles" : 1968
+    }
+  }
+}

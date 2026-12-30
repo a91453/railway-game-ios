@@ -171,7 +171,8 @@ final class ColorBlindRouteContrastTests: XCTestCase {
         let art = try source("RailwayGameApp/Views/MapArt.swift")
         // Decision 1751: the track check is now part of the light map's casing.
         XCTAssertTrue(art.contains("LineBadge.needsLightMapContrastCasing(rgb:"))
-        XCTAssertTrue(art.contains("distinctSafeColors(for: world.lines)"))
+        // Decision 2452: and the lines' colours are the shared ones.
+        XCTAssertTrue(art.contains("palette.mapColours(for: world.lines)"))
     }
 
     func testTheBuildBarsRoundButtonsTakeAFinger() throws {

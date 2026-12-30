@@ -1,2 +1,0 @@
-en: The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.
-zh: 3D 地圖新增奈良藥師寺與唐招提寺、高雄三鳳宮、香港甘棠第，羅瓦涅米的拉普蘭廳也換上更細緻的模型。

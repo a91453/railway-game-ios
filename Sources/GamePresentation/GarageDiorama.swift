@@ -138,7 +138,7 @@ public enum GarageDiorama {
     /// Recommends the signature diorama for a single train `key`.
     public static func recommended(forKey key: String) -> Theme {
         switch key {
-        case "ALISHAN", "STEAM", "SUMMER":
+        case "ALISHAN", Map3DAlishanEvi.key, "STEAM", "SUMMER":
             return .alishanForest
         case "dieselRailcar", "dieselExpress", "BLUE":
             return .shifenOldStreet

@@ -705,7 +705,7 @@ final class WebsiteScreenshotTests: XCTestCase {
         for (shot, view) in [("game", "800,0,40"), ("high", "2600,0,25")] {
             for (name, extra) in [("with", [String]()), ("without", ["-map3D.noAirfields"])] {
                 let app = launch(extra: ["-screenshot-scene", "airportTaoyuan", "-screenshot-3d-view", view, "-screenshot-3d-at", "25.0790,121.2360",
-                                         "-map3D.quality", "high"] + extra)
+                                         "-map3D.quality", "high", "-map.showsFrameRate", "YES"] + extra)
                 XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
                 let open3D = app.buttons["map.open3D"]
                 XCTAssertTrue(open3D.appears(within: 10))
@@ -1101,7 +1101,8 @@ final class WebsiteScreenshotTests: XCTestCase {
         executionTimeAllowance = 1_500
         for (name, extra) in [("following", ["-screenshot-3d-follow-aircraft"]), ("free", [String]())] {
             let app = launch(extra: ["-screenshot-scene", "airportSongshanLanding", "-screenshot-3d-view", "600,0,45", "-screenshot-3d-at",
-                                     "25.0701,121.5386", "-map3D.quality", "high", "-map3DFollowView", "back"] + extra)
+                                     "25.0701,121.5386", "-map3D.quality", "high", "-map3DFollowView", "back",
+                                     "-map.showsFrameRate", "YES"] + extra)
             XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
             let open3D = app.buttons["map.open3D"]
             XCTAssertTrue(open3D.appears(within: 10))

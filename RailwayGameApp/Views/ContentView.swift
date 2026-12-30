@@ -2389,7 +2389,7 @@ struct GameSessionBanners: ViewModifier {
                 ZStack {
                     if ownsOverlays, let opening = session.lineOpening {
                         LineOpeningBanner(
-                            opening: opening, language: session.language,
+                            opening: opening, lines: session.world.lines, language: session.language,
                             go: {
                                 session.goToLineOpening()
                                 openLines()

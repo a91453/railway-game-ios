@@ -177,26 +177,6 @@ public func durationText(seconds: Int64, in language: DisplayLanguage) -> String
 }
 
 extension GameWorld {
-    /// Speed derived from the authoritative running curve, sampled over
-    /// the surrounding second. A waiting, held or unplaced train is at rest.
-    /// Manual movements convert the kernel's integer distance rate to km/h.
-    public func trainSpeedKMH(of id: TrainID) -> Double {
-        guard let train = train(id: id), train.movement.rate > 0,
-              case .onEdge(let traversal, let offset)? = train.position,
-              let edge = network.edge(traversal.edge) else { return 0 }
-        if train.movement.remainingEdges.isEmpty, offset >= (train.movement.end ?? edge.length) { return 0 }
-        if let execution = train.execution {
-            guard case .travellingToStop = execution,
-                  let run = train.times?.run, clock.now > run.start, clock.now < run.end,
-                  let curve = runCurve(of: run, for: train.performance) else { return 0 }
-            let elapsed = (clock.now.seconds - run.start.seconds) * 1000
-            let first = max(0, elapsed - 500), last = min(curve.duration, elapsed + 500)
-            return Double(curve.distance(at: last) - curve.distance(at: first)) * 3600
-                / Double(WorldCoordinate.unitsPerMetre * (last - first))
-        }
-        return Double(train.movement.rate) * 60 / Double(WorldCoordinate.unitsPerMetre * 1000)
-    }
-
     public func trainSpeedText(of id: TrainID) -> String {
         let tenths = Int64((trainSpeedKMH(of: id) * 10).rounded())
         return "\(tenths / 10).\(tenths % 10) km/h"

@@ -110,13 +110,15 @@ class ManualDriveScreenTest {
         phase = Reading.Phase.OVER, result = ManualDriveEngine.Result.create(outcome, 0.2, 3.0, 0.0, usedEmergency = false),
     )
 
-    private fun shift(stops: Int): ManualDriveShift = (1..stops).fold(ManualDriveShift()) { shift, at ->
-        shift.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, at * 10L, at * 1_000L, 0, usedEmergency = false, assisted = false), at.toLong())
+    private fun key(at: Int) = DriveShiftSummaryEngine.LegKey(1, at, at.toLong())
+
+    private fun shift(stops: Int): DriveShiftSummary = (1..stops).fold(DriveShiftSummary()) { shift, at ->
+        shift.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, at * 10L, at * 1_000L, 0, usedEmergency = false, assisted = false), key(at))
     }
 
     private fun state(outcome: Outcome = Outcome.STOPPED, stops: Int = 1, settling: Boolean = false, goesOn: Boolean = true, doors: Doors = Doors.CLOSED) =
         ManualDriveController.State(
-            over(outcome), 0, 0, shift(stops), null, settling,
+            over(outcome), 0, "B", null, ManualDriveEngine.Rail.DRY, shift(stops), null, settling,
             canContinue = outcome == Outcome.STOPPED && !settling && goesOn, hasMoreStops = goesOn, doors = doors, assists = true, isPaused = false,
         )
 
@@ -135,13 +137,13 @@ class ManualDriveScreenTest {
 
     @Test fun aLegIsToldOnce_andTheShiftAddsUp() {
         val one = shift(1)
-        val again = one.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, 0, 0, 0, usedEmergency = false, assisted = false), 1)
+        val again = one.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, 0, 0, 0, usedEmergency = false, assisted = false), key(1))
         assertEquals(one, again)
-        assertNull(ManualDriveShift().stopNumberText(AdvisorLanguage.ENGLISH))
-        assertEquals("本班第 3 站", shift(2).stopNumberText(AdvisorLanguage.TRADITIONAL_CHINESE))
+        assertNull(DriveShiftSummaryEngine.stopNumberText(0, AdvisorLanguage.ENGLISH))
+        assertEquals("本班第 3 站", DriveShiftSummaryEngine.stopNumberText(shift(2).legCount, AdvisorLanguage.TRADITIONAL_CHINESE))
         val report = shift(3).report(AdvisorLanguage.TRADITIONAL_CHINESE)
         assertTrue("$report", report.summary.startsWith("3 站 · ") && report.stopping != null && report.timing != null && report.grade != null)
-        val missed = ManualDriveShift().recording(DrivenRun(1, DrivenRun.Outcome.PASSED, 4_000, 0, 0, usedEmergency = false, assisted = false), 9)
+        val missed = DriveShiftSummary().recording(DrivenRun(1, DrivenRun.Outcome.PASSED, 4_000, 0, 0, usedEmergency = false, assisted = false), key(9))
         assertNull("nothing to say of a stop not made", missed.report(AdvisorLanguage.ENGLISH).stopping)
     }
 
@@ -159,7 +161,51 @@ class ManualDriveScreenTest {
         assertEquals("40 km/h，限速 35 km/h，已超速", ManualDriveWords.speedValue(driving.copy(limit = 35, isOverspeed = true), AdvisorLanguage.TRADITIONAL_CHINESE))
     }
 
+    // Decision 2455: the world's train while it is waited for, and the weather
+
+    /** What `Map3DDriverHUD` says of the same figures: its Swift source is locked, but for spacing and comments. */
+    @Test fun theWaitedForTrainIsSaidAsOniOS() {
+        assertSwiftSource("Sources/GamePresentation/Map3DDriverHUD.swift", "42223105fae2625a61f9e2d9fb451dbbbf238bac3e6e420a5b745fe578c582d0")
+        val (english, chinese) = AdvisorLanguage.ENGLISH to AdvisorLanguage.TRADITIONAL_CHINESE
+        val hud = DriverHudFacts.parse(ManualDriveSamples.bytes("hud-${ManualDriveSamples.ISLAND}"))!!
+        assertEquals("下一站 黃竹坑 1.3 km 晚 36 秒", listOf(hud.placeLabel(chinese), hud.placeName, hud.distanceText, hud.latenessText(chinese)).joinToString(" "))
+        assertEquals("29 km/h, 70 km/h in 180 m", hud.speedLabel(english))
+        assertEquals("29 km/h，限速 75 km/h，180 m 後限 70 km/h", hud.copy(limitHereKmh = 75).speedLabel(chinese))
+        assertNull(hud.promptText(english))
+        val near = hud.copy(prompt = DriverHudFacts.Prompt.Approaching(640))
+        assertEquals("Next stop 黃竹坑, 640 m", near.promptText(english))
+        assertEquals("下一站 黃竹坑，剩 640 m", near.promptText(chinese))
+        assertNull("no name, no prompt", near.copy(stationName = "").promptText(english))
+        fun arrived(lateness: Long) = hud.copy(place = DriverHudFacts.Place.AT, metresToNext = null, prompt = DriverHudFacts.Prompt.Arrived(lateness))
+        assertEquals(listOf("On time", "On time", "3 min late", "2 min early"), listOf(59L, -59L, 185L, -125L).map { arrived(it).promptText(english) })
+        assertEquals("停靠", arrived(0).placeLabel(chinese))
+        assertNull(arrived(0).distanceText)
+        assertEquals("停靠 黃竹坑，晚 36 秒，離站後由你駕駛。", arrived(0).waitingLabel(chinese))
+        assertEquals("nothing to say but that it is waited for", ManualDriveEngine.waitingText(english), hud.copy(place = null, stationName = null, metresToNext = null, latenessSeconds = null).waitingLabel(english))
+    }
+
+    @Test fun aSlipperyRailIsSaid_andADryOneIsNot() {
+        for (rail in ManualDriveEngine.Rail.entries) {
+            val said = languages.mapNotNull(rail::text)
+            assertEquals("$rail: $said", if (rail == ManualDriveEngine.Rail.DRY) 0 else 3, said.toSet().size)
+            assertEquals("it is said where the grip is less", rail.brakeShare != null, said.isNotEmpty())
+        }
+        assertTrue(overlay.contains("state.rail.text(language)"))
+        for (part in listOf("state.waitedFor?.promptText(language)", "waitedFor.limitHereKmh else reading.limit", "waitedFor?.speedKmh ?: reading.speed")) assertTrue(part, overlay.contains(part))
+    }
+
     // Wiring
+
+    /** Decision 2455: GameCore is asked in the world as it stands, and the desk is there before the thread that looks at it. */
+    @Test fun theGameAsksGameCoreItself() {
+        val session = source("GameSession.kt")
+        val settle = session.substringAfter("suspend fun settleDrivenRun(").substringBefore("private suspend fun <T : Any> askGameCore")
+        assertTrue(settle.contains("manualDriveDesk.settle(ctx.world, run)"))
+        for (word in listOf("saveBridge", "RealLineHandover", "goOnIn")) assertFalse(word, settle.contains(word))
+        assertTrue(session.indexOf("private val manualDriveDesk = ManualDriveDesk()") in 1 until session.indexOf("private var loop = gameCoreThread"))
+        assertTrue(session.contains("canDriveByHand = manualDriveDesk.canDrive(ctx.world, id)"))
+    }
+
 
     private val screen = source("GameScreen.kt")
     private val overlay = source("ui/components/ManualDriveOverlay.kt")
@@ -169,7 +215,7 @@ class ManualDriveScreenTest {
         assertEquals(BackAction.STOP_DRIVING, resolveBackAction(driven))
         assertEquals(BackAction.STOP_FOLLOW, resolveBackAction(driven.copy(drivingByHand = false)))
         assertNull(resolveBackAction(driven.copy(windowFocused = false)))
-        assertTrue(screen.contains("BackAction.STOP_DRIVING -> manualDrive.end()"))
+        assertTrue(screen.contains("BackAction.STOP_DRIVING -> manualDrive.leave()"))
         assertTrue(screen.contains("drivingByHand = isDriving,"))
     }
 
@@ -186,6 +232,13 @@ class ManualDriveScreenTest {
         assertTrue(source("OpeningFestival.kt").contains("deed = OpeningDeed.DROVE"))
         // The drawing of the map is not this decision's to change.
         assertFalse(source("FilamentMap3D.kt").contains("ManualDrive"))
+    }
+
+    /** Decision 2440: a station with no name is said as no station, not as a blank one. */
+    @Test fun aStationWithNoNameIsNotReadOutAsABlank() {
+        assertNull(DriverHudFacts.parse(ManualDriveSamples.bytes("hud-${ManualDriveSamples.CURVES}"))!!.copy(stationName = " ").placeName)
+        val said = driving.label(AdvisorLanguage.ENGLISH, null)
+        assertFalse(said, said.contains(", ,") || said.startsWith(",") || said.endsWith(": "))
     }
 
     @Test fun theAssistIsRemembered() {

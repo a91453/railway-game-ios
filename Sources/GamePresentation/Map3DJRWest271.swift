@@ -8,7 +8,7 @@ import Map3DMeshData
 /// (the private assets repository's
 /// `game-art-previews/docs/art/jp-train-jr-west-271-2026-12/revision-5`,
 /// its `tools/build.py`; reviewed three rounds) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DJRWest271Mesh``, millimetres).
 ///
 /// The real cars' size: the cab cars 20.85 m and the middle car 20.00 m
 /// (61.70 m the three), 2.92 m wide, on the 1,067 mm gauge, a WPS28E
@@ -57,7 +57,7 @@ public enum Map3DJRWest271 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DJRWest271Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -94,8 +94,4 @@ extension Map3DTrainSet {
                         tail: litEnd(model(.cabToilet).turned, leading: false), single: nil)
         }
     }
-}
-
-extension Map3DJRWest271 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJRWest271Mesh.encoded }
 }

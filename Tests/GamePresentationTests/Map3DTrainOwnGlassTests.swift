@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 import XCTest
 @testable import GamePresentation
 
@@ -249,6 +250,10 @@ final class Map3DTrainOwnGlassTests: XCTestCase {
             // Decision 1843: JR Kyushu 305 cab_glass (slot 9) stays dark; only glass (slot 10) lights.
             text = mesh
             slot = UInt8(Map3DKyushu305.glassIndex)
+        } else if let mesh = Map3DAlishanEviMesh.encoded[model.name] {
+            // Decision 2450: Evi's cabGlass (slot 12) shares the colour and stays dark.
+            text = mesh
+            slot = UInt8(Map3DAlishanEvi.glassIndex)
         } else {
             return nil
         }

@@ -8,7 +8,7 @@ import Map3DMeshData
 /// the local studio (the private assets repository's
 /// `game-art-previews/docs/art/jp-train-keihan-8000-2026-12/revision-4`,
 /// its `tools/build.py`; reviewed twice) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DKeihan8000Mesh``, millimetres).
 ///
 /// The real cars' size: the cab cars 18.90 m and the others 18.70 m over
 /// their couplers (150.00 m the eight), 2.78 m wide, on the 1,435 mm
@@ -69,7 +69,7 @@ public enum Map3DKeihan8000 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKeihan8000Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -108,8 +108,4 @@ extension Map3DTrainSet {
                         pantograph: model(.middlePantograph), centre: model(.doubleDeck), fourth: model(.premium))
         }
     }
-}
-
-extension Map3DKeihan8000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKeihan8000Mesh.encoded }
 }

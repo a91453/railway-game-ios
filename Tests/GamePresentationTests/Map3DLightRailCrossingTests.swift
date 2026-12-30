@@ -215,7 +215,7 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         func lightRail(_ world: GameWorld) -> Set<TrackEdgeID> {
             Map3DTrackKind.lightRailEdges(in: world, kinds: Map3DTrackKind.edges(in: world))
         }
-        XCTAssertNil(Map3DTrackKind.edges(in: world)[lead], "drawn on ballast")
+        XCTAssertEqual(Map3DTrackKind.edges(in: world)[lead], .embedded, "drawn as the tram's own: decision 2445")
         XCTAssertEqual(lightRail(world), [line.id, lead])
         XCTAssertEqual(lightRail(try flatWorld(.emu3000)), [])
         XCTAssertEqual(lightRail(try flatWorld(.a)), [])
@@ -231,6 +231,7 @@ final class Map3DLightRailCrossingTests: XCTestCase {
         XCTAssertEqual(lightRail(world), [line.id, lead], "a railway apart from it")
         _ = try world.buildTrackEdge(from: end, to: far)
         XCTAssertEqual(lightRail(world), [line.id], "joined to a railway's")
+        XCTAssertEqual(Map3DTrackKind.edges(in: world), [line.id: .embedded], "and drawn on ballast")
     }
 
     // MARK: A map with no base map

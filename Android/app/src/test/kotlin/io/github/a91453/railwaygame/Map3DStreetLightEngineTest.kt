@@ -22,6 +22,9 @@ import org.junit.Test
  */
 class Map3DStreetLightEngineTest {
     private fun swift(name: String) = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$name.swift").readText()
+
+    /** GameCore's own weather and snow, which the presentation asks (decision 2451). */
+    private val worldSky by lazy { StringsAndWiringTestSources.repositoryFile("Sources/GameCore/Passenger/WorldSky.swift").readText() }
     private val streetLight = swift("Map3DStreetLight")
     private val wetSurface = swift("Map3DSurfaceWeather")
     private val nightGlow = swift("Map3DNightGlow")
@@ -258,8 +261,9 @@ class Map3DStreetLightEngineTest {
             "221_000_000...226_000_000 ~= anchor.latitude && 1_138_000_000...1_145_000_000 ~= anchor.longitude",
             "595_000_000...702_000_000 ~= anchor.latitude && 190_000_000...316_000_000 ~= anchor.longitude",
             "240_000_000...460_000_000 ~= anchor.latitude && 1_225_000_000...1_460_000_000 ~= anchor.longitude",
-            "hongKong ? .hongKong : finland ? .finland : japan ? .japan : .taiwan", "snow: anchor.latitude >= 600_000_000",
+            "hongKong ? .hongKong : finland ? .finland : japan ? .japan : .taiwan", "snow: anchor.isUnderSnow",
         )) assertTrue(line, line in look)
+        assertTrue("public var isUnderSnow: Bool { latitude >= 600_000_000 }" in worldSky)
         fun of(latitude: Double, longitude: Double) = Map3DStreetLightEngine.region((latitude * 1e7).toLong(), (longitude * 1e7).toLong())
         assertEquals(StreetRegion.TAIWAN, of(25.04, 121.51))
         assertEquals(StreetRegion.HONG_KONG, of(22.3, 114.17))
@@ -423,9 +427,9 @@ class Map3DStreetLightEngineTest {
         for (save in listOf(null, ByteArray(0), "{".toByteArray(), save(""), save(""""disruptions":{"country":"??","level":"light","seed":1},"""))) {
             assertFalse((0L..400L).any { MapRain.of(save).falls(it * 86_400L) })
         }
-        val sky = swift("MapWeather")
-        assertTrue("let blowing = world.typhoons(onDay: today).filter { \$0.isActive(onDay: today) }" in sky)
-        assertTrue("let today = world.clock.now.seconds / GameTime.secondsPerDay" in sky)
+        assertTrue("let sky = world.skyToday" in swift("MapWeather"))
+        assertTrue("return typhoons(onDay: today).filter { \$0.isActive(onDay: today) }" in worldSky)
+        assertTrue("let today = clock.now.seconds / GameTime.secondsPerDay" in worldSky)
     }
 
     @Test fun theMapAndTheSessionAreWired() {

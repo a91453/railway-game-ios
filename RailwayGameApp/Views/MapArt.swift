@@ -1147,7 +1147,7 @@ enum MapArt {
             let points = drawing.points(from: stretch.start, to: end, tolerance: tolerance).map { cgPoint(projection.screenPoint(of: $0)) }
             let path = offsetPolyline(points, by: stretch.offset * width)
             let color = lineColor(stretch.line, custom: stretch.color, colours: colours)
-            let rgb = colours[stretch.line] ?? stretch.color?.rgb ?? LineBadge.automaticColor(of: stretch.line)
+            let rgb = colours[stretch.line] ?? LineBadge.ownColor(of: stretch.line, custom: stretch.color)
             let outlined = outlines || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))
             // Decision 124: in an automatic edge's tunnel too.
             let middle = (stretch.start + end) / 2
@@ -1253,7 +1253,7 @@ enum MapArt {
             path.move(to: cgPoint(first))
             for point in piece.points.dropFirst() { path.addLine(to: cgPoint(point)) }
         }
-        let color = Palette.lineColor(preview.request.line, custom: preview.color)
+        let color = Palette.lineColor(preview.request.line, custom: preview.color, among: world.lines)
         context.stroke(path, with: .color(Palette.followCase), style: StrokeStyle(lineWidth: width * 8.5 / 4.4, lineCap: .round, lineJoin: .round))
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
         let view = context.clipBoundingRect.insetBy(dx: -width * 2, dy: -width * 2)
@@ -2711,7 +2711,7 @@ enum MapArt {
     /// in one safe colour while eight are free; none in the standard one,
     /// whose lines keep ``Palette/lineColor(_:custom:)``'s light and dark.
     static func lineColours(_ world: GameWorld, palette: LinePalette) -> [LineID: Int] {
-        palette == .colourBlindSafe ? palette.distinctSafeColors(for: world.lines) : [:]
+        palette.mapColours(for: world.lines)
     }
 
     /// A line's colour: from `colours` (``lineColours(_:palette:)``), or

@@ -12,9 +12,16 @@ extension Map3DScene.Builder {
         var guides: [Map3DScene.PlatformGuide] = []
         /// Decision 321: the platforms as laid, for the station kit.
         var laidPlatforms: [LaidPlatform] = []
+        /// Decision 2452: the colour each line is drawn in where the palette
+        /// gives it another than its own (``Map3DLineBands/colours``), for
+        /// the transfer signs.
+        var lineColours: [LineID: Int] = [:]
         /// Decision 1905: where a viaduct's parapet gives way to a low
         /// platform (``Map3DLightRailStation/Opening``).
         var openings: [Map3DLightRailStation.Opening] = []
+        /// Decision 2438: the station landmarks' own platforms, as read
+        /// (``stationDeck(for:line:side:snapshot:frame:decks:whole:owned:)``).
+        var decks = Map3DStationDecks()
     }
 
     // MARK: Platforms
@@ -121,6 +128,8 @@ extension Map3DScene.Builder {
             // Decision 1200: a station landmark that models its own platforms
             // omits the game's generic slabs and props while keeping
             // `platformLines` (street exclusion) and `stationRoom` clearance.
+            // Decision 2438: its waiting crowd is laid after them all;
+            // decision 2442: and the strip from the trains to its edge.
             if suppressed[platform.platform.station]?.suppresses(platform.structure) == true { continue }
             // An island's `width` is its half on this track's side: the
             // whole of it is held to the narrowest, as its partner was
@@ -195,6 +204,9 @@ extension Map3DScene.Builder {
                                               structure: platform.structure, island: island,
                                               edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
+        // Decision 2438: the people waiting on the station landmarks' own,
+        // the four-track stations' too; decision 2442: and their strips.
+        addStationDeckLife(snapshot, frame: frame, suppressed: suppressed)
         // Decision 1434 (height plan, phase B7): the roads beside those
         // laid on the ground, registered (nothing drawn changes).
         let laidHere = state.platforms.laidPlatforms[firstLaid...]
@@ -436,10 +448,11 @@ extension Map3DScene.Builder {
     /// platform was open at both ends, which a wall some metres high
     /// would show.
     static func addPlatformEnds(along line: [Map3DPoint], shifts: [Float], halves: [Float], depth: Float,
-                                drops: (left: [Float], right: [Float])?, into mesh: inout Map3DMesh) {
+                                drops: (left: [Float], right: [Float])?, color: UInt32 = Map3DPalette.platform, paint: Map3DPaint? = Self.concrete,
+                                into mesh: inout Map3DMesh) {
         guard line.count > 1 else { return }
         let across = Map3DMesh.acrossDirections(line)
-        let color = Map3DColor.shaded(Map3DPalette.platform, 0.78)
+        let color = Map3DColor.shaded(color, 0.78)
         for (index, start) in [(0, true), (line.count - 1, false)] {
             let top = line[index] + Map3DPoint(0, platformHeight, 0)
             let left = top + across[index] * (shifts[index] - halves[index]), right = top + across[index] * (shifts[index] + halves[index])
@@ -447,9 +460,9 @@ extension Map3DScene.Builder {
             // Counter-clockwise seen from outside, looking along the
             // line at its start and back along it at its end.
             if start {
-                mesh.addQuad(leftFoot, rightFoot, right, left, color: color, paint: concrete)
+                mesh.addQuad(leftFoot, rightFoot, right, left, color: color, paint: paint)
             } else {
-                mesh.addQuad(rightFoot, leftFoot, left, right, color: color, paint: concrete)
+                mesh.addQuad(rightFoot, leftFoot, left, right, color: color, paint: paint)
             }
         }
     }

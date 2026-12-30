@@ -236,6 +236,10 @@
     <string name="station_commerce_store">Convenience store</string>
     <string name="station_commerce_arcade">Station arcade</string>
     <string name="station_commerce_mall">Station mall</string>
+    <string name="station_commerce_demolish">Demolish the Shops…</string>
+    <string name="station_commerce_demolish_question">Demolish the shops? Nothing comes back.</string>
+    <string name="station_commerce_demolish_confirm">Demolish</string>
+    <string name="station_commerce_short_of_money">The company can\'t pay for this yet.</string>
     <string name="station_flow_breakdown_fmt">Boarded %1$d · Alighted %2$d · Transfer %3$d</string>
 
     <string name="tool_build">Build</string>
@@ -295,6 +299,12 @@
     <string name="feedback_headway_updated_fmt">%1$s headway set to %2$d min</string>
     <string name="feedback_dispatch_insufficient_fmt">Not enough funds to add a train to %1$s</string>
     <string name="feedback_dispatch_failed_fmt">Dispatch update unavailable for %1$s</string>
+    <string name="feedback_commerce_built_fmt">%1$s has a %2$s for %3$s.</string>
+    <string name="feedback_commerce_demolished_fmt">%1$s\'s shops are gone.</string>
+    <string name="feedback_commerce_insufficient_fmt">Not enough funds for shops at %1$s</string>
+    <string name="feedback_commerce_maxed_out">The station\'s shops are at their top level.</string>
+    <string name="feedback_commerce_none">This station has no shops.</string>
+    <string name="feedback_commerce_failed_fmt">Could not change the shops at %1$s</string>
     <string name="feedback_save_created_fmt">Saved \"%1$s\"</string>
     <string name="feedback_save_loaded_fmt">Loaded \"%1$s\"</string>
     <string name="feedback_save_loaded_paused_lines_fmt">Loaded \"%1$s\", but its suspended lines were not fully restored. When you resume one, check its trains and hours.</string>
@@ -892,6 +902,14 @@
     <string name="train_cars_reading">Looking at the trains…</string>
     <string name="a11y_train_cars_fewer">One car fewer</string>
     <string name="a11y_train_cars_more">One car more</string>
+    <string name="train_appearance_change">Change appearance</string>
+    <string name="train_appearance_note">Changes how this line\'s trains look in 3D. Their speed and capacity stay the same.</string>
+    <string name="train_appearance_tip">Tip: this line\'s trains can look like those of a real line you bought.</string>
+    <string name="train_appearance_none">No other appearance suits this line\'s trains.</string>
+    <string name="train_appearance_listed">Only appearances that suit this line\'s trains are listed. Your choice is kept on this device.</string>
+    <string name="train_appearance_locked">Locked</string>
+    <string name="train_appearance_needs_map">Shown in 3D once you download the 3D map of this train\'s region.</string>
+    <string name="train_appearance_done">Done</string>
     <string name="tool_sights">Sights</string>
     <string name="passport_title">Station passport and local food</string>
     <string name="passport_subtitle">Sights and food along your lines</string>

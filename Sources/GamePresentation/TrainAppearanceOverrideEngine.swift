@@ -605,7 +605,8 @@ public enum TrainAppearanceOverrideEngine {
     /// Precedence (Decision 1796):
     /// 0–1. Structural custom/freight/train-class compatibility (never surfaces
     ///      an IAP upsell for incompatible train classes, freight lines, or
-    ///      acquired real lines).
+    ///      acquired real lines). Decision 2450: an acquired real line passes
+    ///      where the option's rule allows it (the forest railway's).
     /// 2. All-regions unlock (`allRegionsBundleActive`, including paid bundle,
     ///    active Family Sharing, verified legacy access, or inactive paywall):
     ///    skips per-world `acquiredRealLineIDs` checks; returns
@@ -623,7 +624,7 @@ public enum TrainAppearanceOverrideEngine {
         entitlement: TrainAppearanceEntitlementContext,
         acquiredRealLineIDs: Set<String>
     ) -> TrainAppearanceGateVerdict {
-        guard target.isCustomLine, !target.isFreightLine else {
+        guard !target.isFreightLine else {
             return .lockedIncompatibleLineOrTrainType
         }
         guard option.compatibility.isCompatible(with: target) else {

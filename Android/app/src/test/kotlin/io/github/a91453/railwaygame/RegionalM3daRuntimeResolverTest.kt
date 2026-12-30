@@ -242,7 +242,7 @@ class RegionalM3daRuntimeResolverTest {
             RegionalM3daPack.TAIWAN_SOUTH to setOf(
                 "highSpeed", "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
                 "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
-                "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "ALISHAN",
+                "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "ALISHAN", "alishanEvi",
             ),
             RegionalM3daPack.KANSAI to setOf(
                 "jrWest323", "osakaMetro30000", "n700s", "hankyu2300",

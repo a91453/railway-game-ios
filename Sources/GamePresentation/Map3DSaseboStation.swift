@@ -67,7 +67,7 @@ enum Map3DSaseboStation {
         // Decision 1020 & 1200: a fully elevated terminal station whose four
         // built-in island platforms (JR 8.08 m, MR 8.05 m over 7.00 m rails)
         // replace all generic non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162 & 1227): Sasebo's harbour-side coastal
         // terrain slopes ~1.00 m across the station (3.00 m harbour side to
         // 4.00 m inland side). Stand the 1F concourse and east portico on the

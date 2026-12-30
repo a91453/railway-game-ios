@@ -46,13 +46,13 @@ final class Map3DSceneryPropsTests: XCTestCase {
         }
     }
 
-    /// No conifer below 400 m, a growing share above it, most from 1,400 m.
+    /// Decision 2429: in the middle of Taiwan few conifers low down, a growing
+    /// share higher up (``Map3DBiomeTreesTests`` has the other latitudes).
     func testConifersGrowHigherUp() {
-        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 0), 0)
-        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 400), 0)
-        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 900), 0.425, accuracy: 0.0001)
-        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 1400), 0.85, accuracy: 0.0001)
-        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 3000), 0.85, accuracy: 0.0001)
+        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 0), 0.05, accuracy: 0.0001)
+        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 1160), 0.30, accuracy: 0.0001)
+        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 2610), 0.78, accuracy: 0.0001)
+        XCTAssertEqual(Map3DScene.Builder.coniferShare(atHeight: 1000), Map3DBiomeTrees.coniferShare(latitude: 24, elevation: 1000))
     }
 
     /// The saving quality leaves the bush clumps, post boxes and stop poles
@@ -78,8 +78,9 @@ final class Map3DSceneryPropsTests: XCTestCase {
 
     /// In the mountains (Alishan, about 2,200 m) the base map's woods hold
     /// conifers, all of them above 400 m; round Taipei Main Station (a few
-    /// metres up) there are none. The same every time.
-    func testAMountainSceneHasConifersAndTheCityHasNone() throws {
+    /// metres up) there are few (decision 2429: some 7% of a wood's spots,
+    /// none before). The same every time.
+    func testAMountainSceneHasConifersAndTheCityHasFew() throws {
         let tiles = try Self.tiles.get()
         let mountain = try XCTUnwrap(GeoAnchor(latitudeDegrees: 23.5106, longitudeDegrees: 120.8045))
         let heights = try HeightGrid(data: RealWorldDataLoadTests.file("taiwan_heights", "dat"))
@@ -99,7 +100,9 @@ final class Map3DSceneryPropsTests: XCTestCase {
 
         let taipei = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
         let city = Map3DScene(world: try world(taipei), baseMap: tiles, heights: heights)
-        XCTAssertTrue(Self.instances(city, of: Map3DSceneryProp.conifers).isEmpty)
+        let few = Self.instances(city, of: Map3DSceneryProp.conifers).count
+        print("DECISION-2429 conifers: Alishan \(conifers.count), Taipei \(few)")
+        XCTAssertLessThan(few * 20, conifers.count)
         // A blank map has none of them.
         XCTAssertTrue(Self.instances(Map3DScene(world: GameWorld.newGame()), of: Map3DSceneryProp.conifers + Map3DSceneryProp.bushClumps).isEmpty)
     }

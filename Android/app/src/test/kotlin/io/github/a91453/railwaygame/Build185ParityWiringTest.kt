@@ -44,7 +44,7 @@ class Build185ParityWiringTest {
         val pressed = session.substringAfter("internal fun pressTrainCars(").substringBefore("\n    }\n")
         assertTrue("realLineDesk.worldChanged()" in pressed)
         // The loop starts as the session is made: what it reads stands before it.
-        assertTrue(session.indexOf("private val passportDesk") < session.indexOf("private var loop = thread"))
+        assertTrue(session.indexOf("private val passportDesk") < session.indexOf("private var loop = gameCoreThread {"))
         for (file in listOf("TrainCarsPlanEngine.kt", "SightsPassportEngine.kt", "KansaiSightsCatalog.kt", "PassportRideLegTracker.kt", "PassportDesk.kt")) {
             assertFalse(file, "import android" in source(file))
         }

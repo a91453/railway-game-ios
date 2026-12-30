@@ -267,6 +267,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
+Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.	路線の自動配色が地図・一覧・列車・バスで同じになり、途中で変わらなくなりました。新しい路線の色は開業前に確認できます。フレームレートをオフにすると、3Dマップにも表示されません。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
@@ -441,6 +442,7 @@ Fengyuan Miaodong Night Market	豊原廟東夜市
 Fenqihu	奮起湖
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
+Ferries at Gushan and Cijin in Kaohsiung now berth right at the front of each terminal's boarding pier.	高雄の鼓山と旗津で、フェリーが乗り場の正面の桟橋に着くようになりました。
 Ferries up close	フェリーを間近で
 Ferry Pier	フェリー乗り場
 Ferry fares	フェリー運賃
@@ -568,6 +570,7 @@ Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk 
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
+Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
@@ -597,6 +600,7 @@ Friend's Network	友だちの路線網
 From	出発
 From Rovaniemi Airport	ロヴァニエミ空港発
 From a soy-sauce-factory town to home of a railway giant. It took you a while, but you made it.	醤油工場の町から、鉄道の巨人の本拠地へ。時間はかかったが、君はやり遂げたよ。
+From above, the Taiwan High Speed Rail 700T's windscreen, black mask and headlights now stand out clearly on the 3D map.	3Dマップの台湾高鉄700Tは先頭部がより見分けやすくなり、上から見てもフロントガラス、黒い前面、ヘッドライトがはっきり分かります。
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。

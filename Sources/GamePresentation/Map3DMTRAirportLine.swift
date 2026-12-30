@@ -6,7 +6,7 @@ import Map3DMeshData
 /// Blender from photographs and the published dimensions (cab cars 24.6 m,
 /// the others 22.5 m, 3.096 m wide, 3.7 m tall), one palette colour a
 /// triangle, the windows, doors and bands faces of their own, and
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DMTRAirportLineMesh``).
 /// Decision 2292: every car made again, near and far, with a rounded nose,
 /// windows set into the sides, whole bogies and a real pantograph.
 ///
@@ -74,7 +74,7 @@ public enum Map3DMTRAirportLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DMTRAirportLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }
@@ -143,8 +143,4 @@ extension Map3DTrainSet {
         mtrAirportLine(Map3DMTRAirportLine.tungChungKey, far: far, head: .localCab, tail: .localCab,
                        car: .localCar, pantograph: .localPantograph)
     }
-}
-
-extension Map3DMTRAirportLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMTRAirportLineMesh.encoded }
 }
