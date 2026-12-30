@@ -117,23 +117,47 @@ final class Map3DDecision2473LandmarksTests: XCTestCase {
                 let laid = Tops(builder.nearMeshes.values.flatMap(Self.corners)
                     .filter { $0.contains { abs($0.x) < half.x / 2 + 80 && abs($0.z) < half.y / 2 + 80 } })
                 for (body, level) in zip(bodies, ["near", "far"]) {
-                    var spots = 0, covered = 0, over = -Float.infinity, worst: (Float, Float) = (0, 0), holes: [(Float, Float)] = []
+                    var spots = 0, covered: [(x: Float, y: Float)] = [], over = -Float.infinity, worst: (Float, Float) = (0, 0), holes: [(Float, Float)] = []
                     for x in stride(from: -half.x / 2 - 1.77, to: half.x / 2 + 2, by: 0.9) {
                         for y in stride(from: -half.y / 2 - 1.77, to: half.y / 2 + 2, by: 0.9) {
                             let ground = laid.heights(x, -y).max().map { $0 - foot }
                             if let highest = body.crossings(x, y).map(\.height).max() {
                                 spots += 1
-                                if let ground, ground - highest > -0.05 { covered += 1 }
+                                if let ground, ground - highest > -0.05 { covered.append((x, y)) }
                                 if let ground, ground - highest > over { (over, worst) = (ground - highest, (x, y)) }
                             } else if ground == nil {
                                 holes.append((x, y))
                             }
                         }
                     }
-                    print("DECISION-2473 \(landmark.id) \(name) \(level): \(spots) spots, the laid ground \(over) m over their floors at \(worst), \(covered) spots covered; \(holes.count) holes \(holes.prefix(4))")
+                    // Under the racecourse's canopy its parade ring is open:
+                    // none of the ground over the sand and grass there.
+                    if landmark.id == Self.racecourse.landmark.id, let ring = landmark.terraces.first?.ring.map({ Map3DPoint($0.x, 0, -$0.y) }) {
+                        // Drawn in a little from the walls round it.
+                        let middle = ring.reduce(.zero, +) * (1 / Float(ring.count)), inner = ring.map { middle + ($0 - middle) * 0.96 }
+                        var open = 0, shut: [(Float, Float)] = []
+                        for x in stride(from: Float(0), through: 130, by: 0.9) {
+                            for y in stride(from: Float(65), through: 200, by: 0.9) where Map3DScene.Builder.comes(Map3DPoint(x, 0, -y), within: 0.01, of: inner) {
+                                guard let floor = body.crossings(x, y).map(\.height).filter({ $0 < 6 }).max() else { continue }
+                                open += 1
+                                if let ground = laid.heights(x, -y).max(), ground - foot > floor - 0.05 { shut.append((x, y)) }
+                            }
+                        }
+                        print("DECISION-2473 \(landmark.id) \(name) \(level): \(open) spots of its parade ring, \(shut.count) under the ground \(shut.prefix(4))")
+                        XCTAssertGreaterThan(open, 5_000)
+                        XCTAssertTrue(shut.isEmpty, "\(name) \(level): \(shut.prefix(5))")
+                    }
+                    print("DECISION-2473 \(landmark.id) \(name) \(level): \(spots) spots, the laid ground \(over) m over their floors at \(worst), \(covered.count) spots covered; \(holes.count) holes \(holes.prefix(4))")
                     XCTAssertGreaterThan(spots, 700, landmark.id)
-                    XCTAssertEqual(covered, 0, "\(landmark.id) \(name) \(level): the laid ground at \(worst)")
-                    XCTAssertLessThan(over, 0.1, "\(landmark.id) \(name) \(level): the laid ground at \(worst)")
+                    if landmark.id == Self.university.landmark.id {
+                        // The hillside closes over the lowest steps of the
+                        // forecourt's two flights, north of the fronts, and
+                        // over nothing else.
+                        XCTAssertLessThanOrEqual(covered.count, 40, "\(landmark.id) \(name) \(level)")
+                        XCTAssertTrue(covered.allSatisfy { $0.y > 33 && abs($0.x) < 20 }, "\(landmark.id) \(name) \(level): \(covered)")
+                    } else {
+                        XCTAssertTrue(covered.isEmpty, "\(landmark.id) \(name) \(level): the laid ground at \(worst)")
+                    }
                     XCTAssertEqual(holes.count, 0, "\(landmark.id) \(name) \(level): no ground")
                 }
             }
@@ -163,7 +187,9 @@ final class Map3DDecision2473LandmarksTests: XCTestCase {
                 before.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                 // One the map leaves out of itself is none of its doing.
                 guard Sites.triangles(before) > empty else { continue }
-                if Sites.triangles(alone) > placed { stays.append(ring) } else { gone.append("(\(middle.x), \(-middle.z))") }
+                // Of those further off than its box another landmark's are not
+                // drawn: the Confucius Temple south of the museum.
+                if Sites.triangles(alone) > placed { stays.append(ring) } else if abs(middle.x) < landmark.size.x / 2, abs(middle.z) < landmark.size.y / 2 { gone.append("(\(middle.x), \(-middle.z))") }
             }
             let within = stays.filter { $0.contains { !body.crossings($0.x, -$0.z).isEmpty } }
             let lost = landmark.keeps.filter { spot in !stays.contains { Map3DScene.Builder.comes(Map3DPoint(spot.east, 0, -spot.north), within: 0.05, of: $0) } }
@@ -314,7 +340,7 @@ final class Map3DDecision2473LandmarksTests: XCTestCase {
         return try FootprintTiles(data: try XCTUnwrap(files.first), cities: Array(files.dropFirst()))
     }
 
-    /// Hong Kong with the real lines within 1 km of the racecourse laid,
+    /// Hong Kong with the real lines within 2.5 km of the racecourse laid,
     /// once for the tests that ask.
     private static var laid: Task<GameWorld, Error>?
 
@@ -330,7 +356,7 @@ final class Map3DDecision2473LandmarksTests: XCTestCase {
             session.population = ground.population
             session.water = ground.water
             session.heights = ground.heights
-            let frame = try XCTUnwrap(RealWorldFrame(world: session.world)), reach = 1_000 * Double(WorldCoordinate.unitsPerMetre)
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world)), reach = 2_500 * Double(WorldCoordinate.unitsPerMetre)
             let at = frame.worldPosition(latitude: racecourse.landmark.latitude, longitude: racecourse.landmark.longitude)
             let view = WorldRegion(minX: at.x - reach, minY: at.y - reach, maxX: at.x + reach, maxY: at.y + reach)
             let outcome = await session.layDemoRealLines(in: view, routes: .max, anyWidth: true, only: nil)
