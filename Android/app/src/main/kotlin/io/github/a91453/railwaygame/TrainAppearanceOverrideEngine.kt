@@ -551,7 +551,8 @@ internal object TrainAppearanceOverrideEngine {
     /**
      * Whether [option] can go on [target] (decision 1796, in this order):
      * structural compatibility first (never an upsell for an incompatible
-     * class, a freight line or a bought real line); with the unlock, allowed
+     * class, a freight line or a bought real line, unless the option's rule
+     * allows one, decision 2450); with the unlock, allowed
      * with no purchase check, same region or mixed (also on maps of no region);
      * without it, a map of no region, another region or an unentitled one needs
      * the unlock; the same entitled region needs the real line (or one of its
@@ -563,7 +564,7 @@ internal object TrainAppearanceOverrideEngine {
         entitlement: TrainAppearanceEntitlementContext,
         acquiredRealLineIDs: Set<String>,
     ): TrainAppearanceGateVerdict {
-        if (!target.isCustomLine || target.isFreightLine) return TrainAppearanceGateVerdict.LOCKED_INCOMPATIBLE_LINE_OR_TRAIN_TYPE
+        if (target.isFreightLine) return TrainAppearanceGateVerdict.LOCKED_INCOMPATIBLE_LINE_OR_TRAIN_TYPE
         if (!option.compatibility.isCompatible(target)) return TrainAppearanceGateVerdict.LOCKED_INCOMPATIBLE_LINE_OR_TRAIN_TYPE
 
         val isSameRegion = target.region == option.region

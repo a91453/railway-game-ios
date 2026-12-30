@@ -66,9 +66,11 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(try formation("ntdlrt", "V"), .init(key: "danhaiLRT", cars: 2))
         XCTAssertEqual(try formation("ntalrt", "K"), .init(key: "ankengLRT", cars: 2))
         XCTAssertEqual(try formation("krtc", "C"), .init(key: "klrtCitadis", cars: 2))
-        // Decision 531: the forest railway its DL-38 and five coaches.
+        // Decision 531: the forest railway its DL-38 and five coaches;
+        // decision 2450: and Evi, the main line's odd-numbered trains.
         for line in try XCTUnwrap(Self.railways?.operations?.system(id: "afr")).lines {
-            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line), .init(key: "ALISHAN", cars: 6), line.id)
+            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line),
+                           .init(key: "ALISHAN", cars: 6, alternate: line.id == "AFR_MAIN" ? Map3DAlishanEvi.key : nil), line.id)
         }
         // Every set is one the game has.
         for system in try XCTUnwrap(Self.railways?.operations).orderedSystems {

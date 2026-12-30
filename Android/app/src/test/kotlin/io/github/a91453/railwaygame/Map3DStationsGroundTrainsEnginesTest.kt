@@ -769,6 +769,23 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertEquals("G4 SHA-256", "94d9047c157c9f984fa3b8bbaa56cbbecab17848ba11ffcd5b7dcdf38a4fea1f", sha256(lines.joinToString("\n")))
     }
 
+    /** Decision 2450: the forest railway's main line runs the DL-38 and, odd-numbered, Evi; its short lines the DL-38 alone. */
+    @Test
+    fun theForestRailwaysMainLineRunsBothItsTrains() {
+        val source = swift("Map3DRealTrainsTaiwan.swift")
+        assertTrue(source.contains("let main = id == \"AFR_MAIN\" || id == \"AFR_ALISHAN\""))
+        assertTrue(source.contains("return Formation(key: \"ALISHAN\", cars: 6, alternate: main ? Map3DAlishanEvi.key : nil)"))
+        assertTrue(swift("Map3DAlishanEvi.swift").contains("public static let key = \"alishanEvi\""))
+        for ((id, odd) in listOf("AFR_MAIN" to "alishanEvi", "AFR_ALISHAN" to "alishanEvi", "AFR_SHENMU" to "ALISHAN", "AFR_ZHUSHAN" to "ALISHAN")) {
+            val line = Map3DRealTrainsEngine.formation("afr", id, "")
+            for (number in 0..7) {
+                val train = Map3DRealTrainsEngine.formation(line, "afr", number)
+                assertEquals("$id $number", if (number % 2 == 0) "ALISHAN" else odd, train.key)
+                assertEquals("$id $number", 6, train.cars)
+            }
+        }
+    }
+
     @Test
     fun goldenSweepG3Map3DRealTrainsMatchesSwift644() {
         val lines = ArrayList<String>()

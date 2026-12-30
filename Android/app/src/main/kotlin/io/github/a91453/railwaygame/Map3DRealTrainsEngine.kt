@@ -462,7 +462,8 @@ internal object Map3DRealTrainsEngine {
         "sanying" -> Formation(SANYING_KEY, 2)
         "ntdlrt" -> Formation("danhaiLRT", 2)
         "ntalrt" -> Formation("ankengLRT", 2)
-        "afr" -> Formation("ALISHAN", 6)
+        // Decision 2450: the main line's (and the bought line's) odd-numbered trains are the new Evi.
+        "afr" -> Formation("ALISHAN", 6, alternate = if (id == "AFR_MAIN" || id == "AFR_ALISHAN") "alishanEvi" else null)
         else -> null
     }
 
