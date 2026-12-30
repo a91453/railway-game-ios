@@ -99,10 +99,11 @@ public struct RealFerry: Hashable, Sendable {
     /// 388956320 is 709 m). Cijin's pier is OpenStreetMap's, as
     /// Tamsui–Bali's: that way's south end, at the terminal 旗津輪渡站 (way
     /// 255744758). Gushan's stays some 90 m west of the way's north end
-    /// (node 3921289758): the real boats berth against the terminal
-    /// building, which the 3D map draws standing on the water, so a pier
-    /// there would put the boat inside it
-    /// (``ScreenshotSceneTests/testTheRealFerryPiersStandAtTheDrawnShore``).
+    /// (node 3921289758). These say which cells the piers take, and which
+    /// real crossing a route in an old save is (``matching(_:in:)``), so
+    /// they stay as they are: decision 2445 has the 3D map's boats berth at
+    /// the two terminals' own boarding faces (``Map3DFerryTerminal``),
+    /// wherever by them the cell is.
     public static let gushanCijin = RealFerry(
         name: "鼓山—旗津", englishName: "Gushan–Cijin",
         piers: [

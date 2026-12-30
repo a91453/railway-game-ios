@@ -934,6 +934,7 @@ On Fukuoka’s map, how many passengers and flights each of these airports has i
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
 On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place names, on the flat map and the 3D map.	福岡の地図の海と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
+On High Speed Rail viaducts, station crossovers and sidings now sit on the same pale concrete as the main tracks, with no dark blocks.	高速鉄道の高架駅で、渡り線と側線も本線と同じ明るいコンクリート道床になり、濃い灰色の塊が出なくなりました。
 On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.	香港の3D地図で、中国銀行タワー、ICC、時計塔など8つのランドマークがより精細になり、ちらつかなくなりました。
 On Hong Kong's 3D map: all of Che Kung Temple at Sha Tin, with its gate and stone lions, red walls, bell and drum towers, eight stone generals and the old temple behind.	香港の3D地図で、沙田の車公廟全体を再現しました。門と石獅子、赤い壁、鐘楼と鼓楼、8体の石の武将像、奥に残る古い廟があります。
 On Hong Kong's 3D map: the Observation Wheel in Central with its 42 cabins, boarding deck, stairs and white tents, lit up after dark.	香港の3D地図で、中環の香港観覧車を一新しました。42台のゴンドラ、乗り場、階段、白いテントがそろい、夜はライトアップされます。
