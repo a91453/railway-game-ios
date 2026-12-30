@@ -110,6 +110,7 @@ object DataSourceCreditsCatalog {
     const val MINI_TOKYO_3D_URL = "https://github.com/nagix/mini-tokyo-3d"
     const val IMMERSIVE_MAP_URL = "https://github.com/artembobkin/ImmersiveMap"
     const val SLOP_NEW_YORK_URL = "https://github.com/mrdoob/slop-newyork"
+    const val HASH_WITHOUT_SINE_URL = "https://www.shadertoy.com/view/4djSRW"
 
     /** The sentence the Open Government Data License, version 1.0, asks to follow the provider, year and dataset (its annex). */
     val TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION = CreditText(
@@ -158,15 +159,15 @@ object DataSourceCreditsCatalog {
     val SWIFT_RUNTIME_EXCEPTION = BundledLicense("swiftRuntime", "Apache License 2.0 with Runtime Library Exception (Swift)", "licenses/Swift-Runtime-Exception.txt")
     val LLVM_EXCEPTION = BundledLicense("llvmException", "Apache License 2.0 with LLVM Exceptions (libc++)", "licenses/LLVM-Exception.txt")
 
-    /** Decision 1957: the three MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
-    val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York", "licenses/MIT-notices.txt")
+    /** Decision 1957 & 2465: the MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
+    val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York, Hash without Sine", "licenses/MIT-notices.txt")
 
     /** Decision 2381: Map3DRealGroundEngine's Earcut is a port of it; the iOS app's file (decision 1799), copied in by the build. */
     val EARCUT_ISC = BundledLicense("earcutIsc", "ISC License (earcut)", "licenses/earcut-ISC.txt")
 
     /** The copyright lines of [MIT_NOTICES], word for word. */
     private const val MIT_COPYRIGHTS =
-        "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob"
+        "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob; Hash without Sine (hash12): Copyright (c) 2014 David Hoskins (Dave Hoskins)"
 
     /** Every licence text the app carries, each once. */
     val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION, MIT_NOTICES, EARCUT_ISC)
@@ -829,10 +830,10 @@ object DataSourceCreditsCatalog {
                 listOf(CreditLink(CreditText("LLVM"), LLVM_URL)),
                 listOf(LLVM_EXCEPTION),
             ),
-            // Decision 1957: as iOS's bundledLicences lists them, one row and one text for the three.
+            // Decision 1957 & 2465: as iOS's bundledLicences lists them, one row and one text for the MIT ports.
             DataSourceCreditEntry(
                 "mitNotices",
-                CreditText("Mini Tokyo 3D, ImmersiveMap, Slop New York"),
+                CreditText("Mini Tokyo 3D, ImmersiveMap, Slop New York, Hash without Sine"),
                 CreditText(
                     "Parts of the game's 3D maps, train movement and stations are based on these projects.",
                     "遊戲的 3D 地圖、列車行駛與車站，有一部分以這些專案為基礎。",
@@ -847,6 +848,7 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("Mini Tokyo 3D"), MINI_TOKYO_3D_URL),
                     CreditLink(CreditText("ImmersiveMap"), IMMERSIVE_MAP_URL),
                     CreditLink(CreditText("Slop New York"), SLOP_NEW_YORK_URL),
+                    CreditLink(CreditText("Hash without Sine"), HASH_WITHOUT_SINE_URL),
                 ),
                 listOf(MIT_NOTICES),
             ),
