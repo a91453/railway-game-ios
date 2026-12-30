@@ -450,5 +450,8 @@ extension Map3DLandmarkRegistry {
         Map3DWufengLinMansion.registration,
         Map3DGaomeiWetlands.registration,
         Map3DHKCentralPlaza.registration,
+        Map3DHakataShofukuji.registration,
+        Map3DHKFlagstaffHouse.registration,
+        Map3DLukangTianhouTemple.registration,
     ]
 }

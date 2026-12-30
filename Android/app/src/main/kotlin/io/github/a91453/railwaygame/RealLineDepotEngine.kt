@@ -507,6 +507,39 @@ internal object RealLineDepotEngine {
         bezier(point, point+way*armHandle, foot-lead*armHandle, foot, it/16.0)
     }).last()
     fun marks(j: Double, ramp: Double = 100*metre) = listOf(j-gap-ramp, j-gap, j, j+2*armReach, j+2*armReach+gap, j+2*armReach+gap+ramp)
+
+    /** Decision 2386: a loop of a station, from where it leaves the line to where it rejoins it. */
+    data class ThroatLoop(val a: Double, val b: Double, val offset: Double, val onSecond: Boolean)
+
+    /** Decision 2386: a station by a depot's turnouts, along the line: its whole stretch, its platforms' and its loops. */
+    data class Throat(val span: ClosedRange<Double>, val platforms: ClosedRange<Double>, val loops: List<ThroatLoop>)
+
+    /**
+     * Decision 2386: those marks for a lead leaving the line at [j] on its [side] (above 0 the first track's), clear of
+     * [stations]; null where they are not. At a station whose loops all lie on the other side of the line only the
+     * platforms are kept clear, with a whole edge between the marks and where a loop joins the line; an end of a
+     * crossover nearer than that is moved onto the loop's own, away from the switch (`marks(at:ramp:side:clearOf:)`).
+     */
+    fun marks(j: Double, ramp: Double, side: Double, stations: List<Throat>): List<Double>? {
+        val marks = marks(j, ramp).toMutableList()
+        fun meets(range: ClosedRange<Double>) = range.start <= marks.last() && marks.first() <= range.endInclusive
+        for (station in stations) {
+            if (!meets(station.span)) continue
+            if (station.loops.isEmpty() || station.loops.any { it.onSecond != side > 0 || it.offset * side >= 0 }) return null
+            val joins = station.loops.flatMap { listOf(it.a, it.b) }
+            for (index in marks.indices) {
+                if (index == 2 || index == 3) continue
+                val mark = marks[index]
+                marks[index] = joins.filter { abs(it - mark) < gap && abs(it - j) >= abs(mark - j) }.minByOrNull { abs(it - mark) } ?: mark
+            }
+            val margin = 16 * metre
+            if (meets(station.platforms.start - margin..station.platforms.endInclusive + margin) ||
+                marks.zipWithNext().any { (a, b) -> b - a < gap } ||
+                marks.any { mark -> joins.any { it != mark && abs(it - mark) < gap } }
+            ) return null
+        }
+        return marks
+    }
     data class Ladder(val reach: Double, val straight: Double, val bothSides: Boolean) {
         fun offset(k: Int) = if (!bothSides) k else if (k%2 == 1) (k+1)/2 else -(k/2)
         fun parent(k: Int) = if (!bothSides) k-1 else if (k <= 2) 0 else k-2

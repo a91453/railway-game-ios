@@ -15,6 +15,9 @@ extension Map3DScene.Builder {
         /// Decision 1905: where a viaduct's parapet gives way to a low
         /// platform (``Map3DLightRailStation/Opening``).
         var openings: [Map3DLightRailStation.Opening] = []
+        /// Decision 2438: the station landmarks' own platforms, as read
+        /// (``stationDeck(for:line:side:snapshot:frame:decks:whole:owned:)``).
+        var decks = Map3DStationDecks()
     }
 
     // MARK: Platforms
@@ -121,6 +124,7 @@ extension Map3DScene.Builder {
             // Decision 1200: a station landmark that models its own platforms
             // omits the game's generic slabs and props while keeping
             // `platformLines` (street exclusion) and `stationRoom` clearance.
+            // Decision 2438: its waiting crowd is laid after them all.
             if suppressed[platform.platform.station]?.suppresses(platform.structure) == true { continue }
             // An island's `width` is its half on this track's side: the
             // whole of it is held to the narrowest, as its partner was
@@ -195,6 +199,9 @@ extension Map3DScene.Builder {
                                               structure: platform.structure, island: island,
                                               edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
+        // Decision 2438: the people waiting on the station landmarks' own,
+        // the four-track stations' too.
+        addStationDeckLife(snapshot, frame: frame, suppressed: suppressed)
         // Decision 1434 (height plan, phase B7): the roads beside those
         // laid on the ground, registered (nothing drawn changes).
         let laidHere = state.platforms.laidPlatforms[firstLaid...]

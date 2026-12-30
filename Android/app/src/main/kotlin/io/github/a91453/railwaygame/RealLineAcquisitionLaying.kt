@@ -224,23 +224,28 @@ internal object RealLineAcquisitionLaying {
 
     fun turnouts(
         sites: Sites, seconds: List<Second>, spans: List<ClosedRange<Double>>, ramp: Double, platform: Double,
-        taken: MutableList<ClosedRange<Double>>, forced: MutableList<Double>,
+        taken: MutableList<ClosedRange<Double>>, forced: MutableList<Double>, throats: List<RealLineDepotEngine.Throat> = emptyList(),
     ): List<Turnout> {
         val result = mutableListOf<Turnout>()
         for (site in sites.list.sortedBy { it.tracedWay != null }) {
             if (site.tracedWay == null && site.side >= 0 && !site.mayLeaveFirst) continue
             val j = site.root
-            val end = j + 140 * METRE
-            val reach = (j - GAP - site.ramp)..(end + GAP + site.ramp)
+            // Decision 2386: a crossover may stand in a station's throat among loops on the other side of the line from the
+            // lead (iOS `RealLineDepotLayout.marks(at:ramp:side:clearOf:)`).
+            val stations = throats.ifEmpty { spans.map { RealLineDepotEngine.Throat(it, it, emptyList()) } }
+            val marks = if (site.tracedWay == null) RealLineDepotEngine.marks(j, site.ramp)
+            else RealLineDepotEngine.marks(j, site.ramp, site.side, stations) ?: continue
+            val reach = marks.first()..marks.last()
             val second = seconds.firstOrNull { reach.start > it.a + ramp + GAP && reach.endInclusive < it.b - ramp - GAP } ?: continue
-            if ((spans + taken).any { it.start <= reach.endInclusive && reach.start <= it.endInclusive }) continue
-            forced.addAll(listOf(reach.start, j - GAP, j, end, end + GAP, reach.endInclusive))
+            val busy = if (site.tracedWay == null) spans + taken else taken
+            if (busy.any { it.start <= reach.endInclusive && reach.start <= it.endInclusive }) continue
+            forced.addAll(marks)
             if (site.tracedWay == null && site.clearAtFirst != null) {
                 val clear = platform + 16 * METRE + GAP
                 val at = if (site.clearAtFirst) reach.start - clear else reach.endInclusive + clear
                 if (at > second.a + ramp + GAP && at < second.b - ramp - GAP && spans.none { at in it }) forced.add(at)
             }
-            result.add(Turnout(site, j, if (site.tracedWay == null) site.side >= 0 else site.side > 0, Exit.DOUBLE))
+            result.add(Turnout(site, j, if (site.tracedWay == null) site.side >= 0 else site.side > 0, Exit.DOUBLE, marks))
             taken.add(reach)
         }
         for (throat in listOf(true, false)) for (site in sites.list) {
@@ -293,16 +298,23 @@ internal object RealLineAcquisitionLaying {
         }
         val line = input.line
         val yards = connections.sites?.let {
-            turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced)
+            val throats = positions.map { p ->
+                RealLineDepotEngine.Throat(p.station, p.zone, p.loops.map { l ->
+                    RealLineDepotEngine.ThroatLoop(l.range.start, l.range.endInclusive, l.loop.offset, l.loop.second)
+                })
+            }
+            turnouts(it, seconds, spans, ramp, line.platformLength(input.real).toDouble(), taken, forced, throats)
         }.orEmpty()
-        if (line.turnsBackBetween && seconds.isNotEmpty()) {
+        if (input.turnsBackBetween && seconds.isNotEmpty()) {
+            // Decision 2386: the Hanwa Line's are longer (iOS `turnbackCrossover`).
+            val crossover = if (line.id == "jrwest:R") 125 * METRE else ramp
             val stops = (turning + line.othersTurnBackAt).map { line.stops.indexOf(it) }.filter { it in 1 until spans.lastIndex }.sorted()
             for (i in stops) {
                 val span = spans[i]
                 val facing = line.isTaoyuanAirport && line.stops[i] == "機場第一航廈站"
                 val before = span.start - 2 * GAP
                 val after = span.endInclusive + 2 * GAP
-                for (c in listOf(Crossover(before - ramp, before, false), Crossover(after, after + ramp, facing))) {
+                for (c in listOf(Crossover(before - crossover, before, false), Crossover(after, after + crossover, facing))) {
                     val low = c.low - GAP
                     val high = c.high + GAP
                     if (seconds.none { it.contains(c.low, c.high) } || !free(low, high)) {
@@ -586,7 +598,8 @@ internal object RealLineAcquisitionLaying {
         val forced = listOf(0.0, path.length) + positions.flatMap { it.forced } + junctions.forced + extra
         val close = positions.flatMap { p -> p.loops.map { it.range } } + details.besideFolds
         val marks = forced + details.folds.flatMap { listOf(it.turnout, it.tail, it.onward) } +
-            listOfNotNull(details.crossing?.first, details.corridor?.from, details.corridor?.to)
+            listOfNotNull(details.crossing?.first, details.corridor?.from, details.corridor?.to) +
+            details.parting?.let { listOf(it.first, it.first + PARTING_LEVEL) }.orEmpty()
         fun mainPlan(profile: Geometry.Rise) = Geometry.trackPlan(path, marks, positions.map { it.zone }, close, profile, details.join, folds = details.folds)
         fun parallel(main: Geometry.TrackPlan) = junctions.seconds.mapIndexed { i, second ->
             secondPlan(main, second, junctions.islands, i == 0 && leavesThrough)
@@ -725,10 +738,15 @@ internal object RealLineAcquisitionLaying {
         return Tracks(pieces, platforms)
     }
 
+    /** Decision 2386: how far on it is held at that height, till its second track lies beside its first. */
+    const val PARTING_LEVEL = 30 * METRE
+
     data class Details(
         val folds: List<Geometry.Fold> = emptyList(), val besideFolds: List<ClosedRange<Double>> = emptyList(),
         val join: Geometry.Node? = null, val inbound: WorldCoordinate? = null, val split: Boolean = false,
         val crossing: Pair<Double, WorldCoordinate>? = null,
+        /** Decision 2386: where its second track crosses the other line's near one on the way out, and the height there. */
+        val parting: Pair<Double, Long>? = null,
         val fromAcross: ((Build.Piece) -> Pair<Build.Piece, Int>?)? = null,
         val extras: List<Build.Piece> = emptyList(), val corridor: Corridor? = null,
     ) {

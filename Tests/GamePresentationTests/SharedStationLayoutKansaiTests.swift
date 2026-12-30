@@ -98,7 +98,8 @@ final class SharedStationLayoutKansaiTests: XCTestCase {
             if order.contains("jrwest:A") && order.contains("tokaidoshinkansen:TK") { multiLevel.append("京都") }
             if order.contains("jrwest:HRK") && (order.contains("jrwest:A") || order.contains("jrwest:O")) { multiLevel.append("大阪") }
             if hasTennojiMultiLevel { multiLevel.append("天王寺") }
-            if order.contains("jrwest:R") && order.contains("jrwest:HRK") { multiLevel.append("日根野") }
+            // Decision 2386: Hineno is on one, the Kansai Airport Line on the
+            // Hanwa Line's platforms and no longer on its own 12 m over them.
             if order.contains("osakametro:M") && order.contains("jrwest:R") { multiLevel.append("長居") }
             XCTAssertEqual(SharedStationLayoutTests.uneven(laid, in: world), multiLevel.sorted(), "\(order)")
             for (name, ids) in interchanges where ids.contains(where: order.contains) {

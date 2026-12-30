@@ -1262,14 +1262,18 @@ extension Map3DScene.Builder {
     /// a platform of the player's (`platforms`) within
     /// ``Map3DRealTrains/stationCorridor``, nor within
     /// ``Map3DRealTrains/playerClearance`` of a line of its system the
-    /// player bought (`bought`). Returns where they are laid, for the
-    /// trains.
+    /// player bought (`bought`). Decision 2424: level through the stations
+    /// of `landmarks` its viaducts carry (``Map3DStationLevels``). Returns
+    /// where they are laid, for the trains.
     mutating func realTracks(_ tracks: RealRailTracks, systems: Set<String>, frame: RealWorldFrame,
                              clearOf player: Map3DRealTrains.PlayerTrack,
                              platforms: Map3DRealTrains.PlayerTrack = .init([]),
                              bought: [String: Map3DRealTrains.PlayerTrack] = [:],
-                             boxes: [Map3DSharedBuild.Box]? = nil) -> Map3DRealTrains.Laid {
+                             boxes: [Map3DSharedBuild.Box]? = nil,
+                             landmarks: [Map3DLandmarkRegistration] = Map3DLandmarkRegistry.landmarks) -> Map3DRealTrains.Laid {
         var laid = Map3DRealTrains.Laid()
+        // Decision 2424: level through the stations on viaducts.
+        let levels = stationLevels(of: tracks, frame: frame, boxes: boxes, landmarks: landmarks)
         let margin = Map3DRealTrains.margin * Self.metre
         let near = (minX: region.minX - margin, minY: region.minY - margin, maxX: region.maxX + margin, maxY: region.maxY + margin)
         let windowLength = Map3DRealTrains.window * 1_000
@@ -1332,6 +1336,7 @@ extension Map3DScene.Builder {
             let siteBought = bought[track.system]
             // Decision 2254: the high-speed stations' own heights.
             let stations = HighSpeedStationHeights.placed(in: frame, system: track.system)
+            let isLevelled = track.kind != .tunnel && levels.holds(number)
             let viaduct = Map3DViaduct(system: track.system)
             let embedded = Self.embeddedRealSystems.contains(track.system)
             // Decision 984: at the real line's gauge.
@@ -1355,6 +1360,9 @@ extension Map3DScene.Builder {
                         height = Float(HighSpeedStationHeights.raised(sample.height, near: stations.map {
                             ((WorldVector(x: sample.x, y: sample.y) - $0.place).length / Self.metre, $0.track)
                         }))
+                    }
+                    if isLevelled, height > 0 {
+                        height = Float(levels.raised(Double(height), track: number, at: sample.along, ground: Double(drawn)))
                     }
                     let inTunnel: Bool
                     if let bore {

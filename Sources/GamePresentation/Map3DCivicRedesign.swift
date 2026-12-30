@@ -5,7 +5,7 @@ import Map3DMeshData
 /// local studio's (the private assets repository,
 /// `game-art-previews/docs/art/civic-clinic-community-2026-12/revision-1`,
 /// #1106; lessons in `docs/studio/lessons/civic-clinic-community.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``):
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DCivicRedesignMesh``):
 ///
 /// - `civic-clinic`: a two-storey cream neighbourhood clinic, a teal belt
 ///   between its floors and round its parapet, a teal canopy over its
@@ -20,7 +20,7 @@ import Map3DMeshData
 /// Each stands on z 0, its middle at its own origin, its doors at +x, as
 /// the kit's other buildings; neither has a plinth or anything beside it.
 enum Map3DCivicRedesign {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DCivicRedesignMesh``.
     static let clinicName = "civic-clinic"
     static let communityHallName = "civic-community-hall"
 
@@ -42,11 +42,7 @@ enum Map3DCivicRedesign {
     /// The model called `name` in its colours, named `id` (its own name
     /// when `nil`); `nil` if it does not decode.
     static func model(_ name: String, named id: String? = nil) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DCivicRedesignMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? name, palette: meshPalette)
     }
-}
-
-extension Map3DCivicRedesign {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCivicRedesignMesh.encoded }
 }

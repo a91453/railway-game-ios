@@ -271,6 +271,20 @@ internal class FollowedTrainTracker {
 }
 
 /**
+ * Decision 2437: the stack of the thread that runs GameCore. A thread made without a size gets
+ * about 1 MiB on 64-bit Android, the main thread some 8 MiB. Swift keeps large values in its stack
+ * frames, and advancing a world has run out of the 512 KiB of a Mac's worker threads in debug
+ * builds (decisions 1210 and 1641), so 1 MiB leaves a large network little room. Running out is a
+ * crash in native code: no `catch` sees it, and the game ends without its last save. Memory is
+ * only taken for the pages that are used, so the larger size costs address space alone.
+ */
+internal const val GAMECORE_THREAD_STACK_BYTES = 4L * 1024 * 1024
+
+/** Decision 2437: starts the thread every call of a world goes through, as `kotlin.concurrent.thread` would but for its stack. */
+internal fun gameCoreThread(work: () -> Unit): Thread =
+    Thread(null, work, "GameCore", GAMECORE_THREAD_STACK_BYTES).apply { start() }
+
+/**
  * A game: GameCore's world on a thread of its own, a tick every tenth of a
  * second as on iOS. The world never leaves that thread; the screen reads
  * [state], [frame] and [scene3d].
@@ -475,7 +489,7 @@ class GameSession internal constructor(
     /** Decision 2314: the player looks from the followed train, not at it. */
     @Volatile var isRidingAtRailLevel: Boolean = false
 
-    @Volatile private var loop = thread(name = "GameCore") { run() }
+    @Volatile private var loop = gameCoreThread { run() }
 
     private fun wakeLoop() {
         wakeLock.withLock { wakeCondition.signalAll() }
@@ -542,7 +556,7 @@ class GameSession internal constructor(
         if (closed || _state.value !is SessionState.Failed) return
         val ended = loop
         _state.value = SessionState.Loading
-        loop = thread(name = "GameCore") {
+        loop = gameCoreThread {
             ended.join()
             run()
         }
