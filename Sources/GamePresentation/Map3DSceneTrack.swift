@@ -335,12 +335,15 @@ extension Map3DScene.Builder {
     /// (a real track's, review L11-1), so a viaduct's piers stand where
     /// the whole track puts them, wherever the piece starts.
     ///
+    /// Decision 2466: `spans`, how many of its viaduct's spans the whole
+    /// track has had by each of its points (``Map3DPierCount``).
+    ///
     /// Decision 984: `gauges`, the gauges its rails are laid at, metres,
     /// widest first (``Map3DTrackGauge/drawn(_:map:)``); the map's
     /// without. The widest's rails are the track's (its diamonds, its
     /// kind's small parts); each narrower gauge's two lie inside them.
     mutating func addTrackPiece(_ line: [Map3DPoint], kind: TrackSectionKind, viaduct: Map3DViaduct = .railway, railsNear: Bool = false,
-                                from along: Float? = nil, guideway: Map3DGuideway.Kind? = nil, track: Map3DTrackKind = .ballast,
+                                from along: Float? = nil, spans: [Double]? = nil, guideway: Map3DGuideway.Kind? = nil, track: Map3DTrackKind = .ballast,
                                 gauges: [Float]? = nil, flushInStreet: Bool = false) {
         let middle = line[line.count / 2]
         // Decision 2349: where the track leans on a curve, its points with
@@ -365,7 +368,8 @@ extension Map3DScene.Builder {
         if kind != .tunnel, let parts = cutAtRailDecks(line) {
             guard parts.count == 1 else {
                 for part in parts {
-                    addTrackPiece(part.line, kind: kind, viaduct: viaduct, railsNear: railsNear, from: along.map { $0 + part.start }, track: track, gauges: gauges,
+                    addTrackPiece(part.line, kind: kind, viaduct: viaduct, railsNear: railsNear, from: along.map { $0 + part.start },
+                                  spans: spans.map { Map3DPierCount.spans($0, along: line, of: part.line, from: part.start) }, track: track, gauges: gauges,
                                   flushInStreet: flushInStreet)
                 }
                 return
@@ -413,7 +417,7 @@ extension Map3DScene.Builder {
             let grounds = line.map { openGround(x: $0.x, z: $0.z) }
             let terrainGrounds = line.map { drawnGround(x: $0.x, z: $0.z) }
             addDeckShadow(line, grounds: grounds, width: viaduct.look(over: kind).deckWidth)
-            state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along, hasTrackSlab: track != .ballast,
+            state.elevated.viaducts.add(line, grounds: grounds, kind: kind, viaduct: viaduct, from: along, spans: spans, hasTrackSlab: track != .ballast,
                                         terrainGrounds: terrainGrounds)
             // Decision 1400: a clear night lends the overhead map only near one.
             markRaisedDeck(along: line)

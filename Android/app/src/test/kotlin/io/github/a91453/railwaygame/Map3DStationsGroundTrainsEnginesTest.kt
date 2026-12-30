@@ -190,8 +190,8 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
-                raw = "7d628dcc3b564a2563a8f2b4b70e8bfc119e4b06fde0ab69fd07a6660355bdb8",
-                bare = "a6fad7e7a61a735427d4349ff8852190a38339c313c71daab99c65dff3f06d93",
+                raw = "88e52d1c53e92b0a231cc7cb2fee8dbcf19334d6c63cdfcdc3fc29e1a3b287df",
+                bare = "698a390e1ee64d19fe06f6d56aa2bfb5d480350e70c16fbcb89dc67460452681",
             ),
         )
         for (lock in locks) {
@@ -1645,6 +1645,41 @@ class Map3DStationsGroundTrainsEnginesTest {
         assertEquals(1, kept { a, b ->
             Map3DRealGroundEngine.clipSegment(Point2D(a.longitude, a.latitude), Point2D(b.longitude, b.latitude), box) != null
         })
+    }
+
+    @Test
+    fun tallRealTracksEmitContinuousPierSpanCountsAcross256MetreCuts() {
+        val base = Map3DRealTrainsEngine.ViaductKind.HIGH_SPEED.baseSpan
+        assertNull(Map3DRealTrainsEngine.pierCountSpans(listOf(0.0, 100.0, 200.0), listOf(12f, 15f, 9f), base))
+
+        // Unbought THSR track passing Taichung station (raised to 17.55 m + 0.85 m lift > 15 m):
+        // emitted 256 m pieces share exact cumulative span counts across each cut.
+        val anchor = requireNotNull(GeoAnchor.create(latitude = 241_124_840L, longitude = 1_206_159_670L))
+        val frame = WorldFrame.of(anchor, CatalogWorldBounds(262_144L, 262_144L))
+        val coords = List(41) { i -> Coordinate(24.104 + i * 0.0004, 120.615967) }
+        val heights = List(coords.size) { 8.0 }
+        val track = RailTrackEntry("thsr_sched", RailTrackKind.BRIDGE, coords, heights)
+        val center = frame.worldPosition(24.112484, 120.615967)
+        val half = 1_200.0 * Map3DRealTrainsEngine.METRE
+        val builder = Map3DRealTrainsEngine.Builder(
+            originX = center.x,
+            originY = center.y,
+            region = WorldRegion(center.x - half, center.y - half, center.x + half, center.y + half),
+        )
+        builder.realTracks(listOf(track), setOf("thsr_sched"), frame, PlayerTrack.of(emptyList()))
+        val pieces = builder.emittedTrackPieces.filter { it.viaduct == Map3DRealTrainsEngine.ViaductKind.HIGH_SPEED }
+        assertTrue("Expected multiple 256 m pieces, got ${pieces.size}", pieces.size >= 4)
+        for (piece in pieces) {
+            val sp = requireNotNull(piece.spans)
+            assertEquals(piece.points.size, sp.size)
+            for (i in 1 until sp.size) assertTrue(sp[i] > sp[i - 1])
+        }
+        // Adjacent pieces share the exact boundary span count with zero jump.
+        for (i in 1 until pieces.size) {
+            val prevSpans = requireNotNull(pieces[i - 1].spans)
+            val nextSpans = requireNotNull(pieces[i].spans)
+            assertEquals(prevSpans.last(), nextSpans.first(), 1e-12)
+        }
     }
 
     // endregion
