@@ -10,4 +10,7 @@
     <string name="audio_trains_title">列車の音</string>
     <string name="audio_trains_sub">列車を追いかけている間、モーターやレール、風の音が聞こえます。</string>
     <string name="audio_trains_volume">列車の音の音量</string>
+    <string name="audio_sfx_title">効果音</string>
+    <string name="audio_sfx_sub">到着チャイム、警笛、建設や手動運転の操作音です。</string>
+    <string name="audio_sfx_volume">効果音の音量</string>
 </resources>
