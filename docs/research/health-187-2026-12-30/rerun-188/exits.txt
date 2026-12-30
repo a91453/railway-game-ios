@@ -1,0 +1,9 @@
+ctl.log:exit=0 secs=386 tests=8 skipped=2 processes=8
+ctl-fast.log:exit=0 secs=351 tests=8 skipped=2 processes=8
+plain.log:exit=0 secs=1392 tests=8 skipped=1 processes=8
+plain-fast.log:exit=0 secs=1274 tests=8 skipped=1 processes=8
+sanyo-ctl.log:exit=0 secs=548 tests=1 skipped=0 processes=1
+sanyo-plain.log:exit=0 secs=514 tests=1 skipped=0 processes=1
+sanyo-simple.log:exit=0 secs=86 tests=1 skipped=0 processes=1
+simple.log:exit=0 secs=138 tests=8 skipped=2 processes=8
+simple-fast.log:exit=0 secs=134 tests=8 skipped=2 processes=8
