@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 import kotlin.math.abs
 import io.github.a91453.railwaygame.Map3DRoadBedEngine as Bed
 import io.github.a91453.railwaygame.Map3DRoadBridgeBuilderEngine as Bridge
@@ -158,5 +159,134 @@ class Map3DRoadBridgeParapetLampsTest {
             }
         }
         assertEquals(laid.parapetLights.lamps.size, laid.parapetLights.pools.size)
+    }
+
+    /**
+     * Decision 2458: Swift 6.4.4 cross-language bit-exact golden sweep of `bridgeDecks(of:frame:)`
+     * calling `addRoadParapetLamps(_:)` across flat + sloped terrain × all four street regions
+     * (Taiwan, Hong Kong, Finland, Japan), viaduct track clearance, parallel link road, upper-level
+     * crossing, segmented viaduct cuts, short overpass (< 120 m), and secondary road exclusion:
+     * 85,076 lines of IEEE-754 decimal bit patterns (`lamps`, `meshes`, and `pools` chunk counts),
+     * UTF-8 + LF SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepBridgeDecksParapetLights() {
+        fun fBits(v: Float): UInt = v.toRawBits().toUInt()
+        fun sha256(text: String): String = MessageDigest.getInstance("SHA-256")
+            .digest(text.encodeToByteArray())
+            .joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+        fun makeDrawnGround(height: (col: Int, row: Int) -> Int): (Float, Float) -> Float {
+            val side = 17
+            val heights = IntArray(side * side) { idx -> height(idx % side, idx / side) }
+            fun corner(row: Int, col: Int): Float = heights[row.coerceIn(0, side - 1) * side + col.coerceIn(0, side - 1)].toFloat()
+            return { x, z ->
+                val cell = Bed.LAND_CELL_LENGTH
+                val wx = x.toDouble() * Bed.METRE
+                val wy = z.toDouble() * Bed.METRE
+                val col = Bed.SwiftMath.floorInt(wx / cell)
+                val row = Bed.SwiftMath.floorInt(wy / cell)
+                val fx = (wx / cell - col.toDouble()).toFloat()
+                val fy = (wy / cell - row.toDouble()).toFloat()
+                val a = corner(row, col)
+                val b = corner(row + 1, col)
+                val c = corner(row + 1, col + 1)
+                val d = corner(row, col + 1)
+                if (fy >= fx) a + fx * (c - b) + fy * (b - a) else a + fx * (d - a) + fy * (c - d)
+            }
+        }
+
+        val regions = listOf(
+            "tw" to Bed.StreetRegion.TAIWAN,
+            "hk" to Bed.StreetRegion.HONG_KONG,
+            "fi" to Bed.StreetRegion.FINLAND,
+            "jp" to Bed.StreetRegion.JAPAN,
+        )
+        val grounds = listOf(
+            "flat" to { _: Int, _: Int -> 20 },
+            "slope" to { col: Int, _: Int -> 20 + col },
+        )
+        val roads = streets + listOf(
+            ElevatedRoadScenes.road(listOf(60.0 to 260.0, 960.0 to 260.0), level = 1, kind = Bed.RoadKind.MOTORWAY, oneway = true),
+            ElevatedRoadScenes.road(listOf(60.0 to 420.0, 480.0 to 420.0, 940.0 to 520.0), level = 2, kind = Bed.RoadKind.TRUNK, oneway = false),
+            ElevatedRoadScenes.road(listOf(60.0 to 680.0, 960.0 to 680.0), level = 1, kind = Bed.RoadKind.PRIMARY, oneway = true),
+            ElevatedRoadScenes.road(listOf(380.0 to 690.0, 620.0 to 690.0), level = 1, kind = Bed.RoadKind.PRIMARY, link = true, oneway = false),
+            ElevatedRoadScenes.road(listOf(300.0 to 100.0, 300.0 to 900.0), level = 2, kind = Bed.RoadKind.MOTORWAY, oneway = false),
+            ElevatedRoadScenes.road(listOf(60.0 to 820.0, 415.0 to 820.0), level = 1, kind = Bed.RoadKind.TRUNK, oneway = true),
+            ElevatedRoadScenes.road(listOf(415.0 to 820.0, 960.0 to 820.0), level = 1, kind = Bed.RoadKind.TRUNK, oneway = true),
+            ElevatedRoadScenes.road(listOf(700.0 to 140.0, 800.0 to 140.0), level = 1, kind = Bed.RoadKind.MOTORWAY, oneway = true),
+            ElevatedRoadScenes.road(listOf(60.0 to 920.0, 960.0 to 920.0), level = 1, kind = Bed.RoadKind.SECONDARY, oneway = true),
+        )
+
+        val lines = ArrayList<String>(86_000)
+        for ((gTag, gFn) in grounds) {
+            val drawnGround = makeDrawnGround(gFn)
+            val trackPieces = (0 until 8).map { k ->
+                val z0 = (200 + k * 16).toFloat()
+                val z1 = (200 + (k + 1) * 16).toFloat()
+                Bed.TrackPiece(
+                    a = Bed.Vec3(500f, 38f, z0),
+                    b = Bed.Vec3(500f, 38f, z1),
+                    groundA = drawnGround(500f, z0),
+                    groundB = drawnGround(500f, z1),
+                    opensBefore = k == 0,
+                    opensAfter = k == 7,
+                    isTunnel = false,
+                    isViaduct = true,
+                    girderDepth = 1.8f,
+                    isEmbedded = false,
+                )
+            }
+            val trackCover = Bed.TrackCover.fromPieces(trackPieces)
+            for ((rTag, region) in regions) {
+                val builder = Bridge.Builder(
+                    originX = 0.0,
+                    originY = 0.0,
+                    drawnGround = drawnGround,
+                    trackCover = trackCover,
+                    streetsRegion = region,
+                )
+                val laid = builder.bridgeDecks(map(roads))
+                val lights = laid.parapetLights
+                val poolsByChunk = lights.pools.groupBy { Bed.ChunkKey(it.key.column, it.key.row) }
+                assertEquals("$gTag $rTag pool count", lights.lamps.size, lights.pools.size)
+                for ((lamp, pool) in lights.lamps.zip(lights.pools)) {
+                    assertEquals(4f * Map3DRealGroundEngine.LAMP_POOL_RADIUS, pool.size, 0f)
+                    assertEquals(Map3DRealGroundEngine.LAMP_POOL_STRENGTH, pool.strength, 0f)
+                    assertEquals(lamp.light.colour, pool.colour)
+                    assertEquals(lamp.pool, Bed.Vec3(pool.centre.x, pool.centre.y, pool.centre.z))
+                    assertEquals(lamp.ring.map { Map3DFollowEngine.Point(it.x, it.y, it.z) }, pool.ring)
+                }
+                lines.add("PL|META $gTag $rTag ${lights.lamps.size} ${lights.meshes.size} ${poolsByChunk.size}")
+                for ((i, lamp) in lights.lamps.withIndex()) {
+                    val ringStr = lamp.ring.joinToString(",") { "${fBits(it.x)}:${fBits(it.y)}:${fBits(it.z)}" }
+                    lines.add(
+                        "PL|L $gTag $rTag $i ${fBits(lamp.foot.x)} ${fBits(lamp.foot.y)} ${fBits(lamp.foot.z)} " +
+                            "${fBits(lamp.along.x)} ${fBits(lamp.along.z)} ${fBits(lamp.inward.x)} ${fBits(lamp.inward.z)} " +
+                            "${fBits(lamp.pool.x)} ${fBits(lamp.pool.y)} ${fBits(lamp.pool.z)} $ringStr " +
+                            "${lamp.light.colour} ${lamp.light.head} ${lamp.level} ${lamp.place.x} ${lamp.place.z}",
+                    )
+                }
+                for (key in lights.meshes.keys.sorted()) {
+                    val mesh = lights.meshes.getValue(key)
+                    lines.add("PL|M $gTag $rTag ${key.column} ${key.row} ${mesh.vertices.size} ${mesh.indices.size}")
+                    for (v in mesh.vertices) {
+                        lines.add(
+                            "PL|V ${fBits(v.x)} ${fBits(v.y)} ${fBits(v.z)} ${fBits(v.nx)} ${fBits(v.ny)} ${fBits(v.nz)} " +
+                                "${v.color} ${fBits(v.u)} ${fBits(v.v)} ${fBits(v.layer)}",
+                        )
+                    }
+                    lines.add("PL|I ${mesh.indices.joinToString(",")}")
+                }
+                for (key in poolsByChunk.keys.sorted()) {
+                    val chunkPools = poolsByChunk.getValue(key)
+                    val vCount = chunkPools.sumOf { 1 + it.ring.size }
+                    val iCount = chunkPools.sumOf { it.ring.size * 3 }
+                    lines.add("PL|S $gTag $rTag ${key.column} ${key.row} $vCount $iCount")
+                }
+            }
+        }
+        assertEquals("ParapetLights sweep lines", 85_076, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("32f9d857abd91295b330f669fc3128c101d8e89070b5c9581ce38246f926e1d6", sha256(payload))
     }
 }

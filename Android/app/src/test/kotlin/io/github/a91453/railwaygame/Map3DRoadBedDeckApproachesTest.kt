@@ -5,7 +5,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.security.MessageDigest
 import kotlin.math.abs
+import kotlin.math.sqrt
 import io.github.a91453.railwaygame.Map3DRoadBedEngine as Bed
 
 /**
@@ -240,5 +242,292 @@ class Map3DRoadBedDeckApproachesTest {
         val end = Bed.BridgeDeckEnd(Bed.Point(740.0, 200.0), 23f, Bed.Dir(0.0, 1.0), -8.0, 8.0)
         val tile = listOf(roads[0].copy(bounds = Bed.Bounds(0.0, 300.0, 1_024.0, 1_024.0)))
         assertTrue(endWall(laid(tile, listOf(end)), tile).isEmpty())
+    }
+
+    /**
+     * Decision 2458: z runs south in scene coordinates — verify `BridgeDeckEnd.takes` across all four
+     * cardinal directions plus a SE diagonal, as well as inverted `left > right` and zero `out` guards.
+     */
+    @Test
+    fun anEndTakesAllFourDirectionsAndDiagonalWithSouthPositiveZ() {
+        val invSqrt2 = 1.0 / sqrt(2.0)
+        data class DirCase(val name: String, val out: Bed.Dir, val leftVec: Pair<Double, Double>, val rightVec: Pair<Double, Double>)
+        // Across = dz * out.x - dx * out.z: left (-1) has (dx, dz) = (out.z, -out.x); right (+1) has (-out.z, out.x).
+        val cases = listOf(
+            DirCase("south", Bed.Dir(0.0, 1.0), 1.0 to 0.0, -1.0 to 0.0),
+            DirCase("north", Bed.Dir(0.0, -1.0), -1.0 to 0.0, 1.0 to 0.0),
+            DirCase("east", Bed.Dir(1.0, 0.0), 0.0 to -1.0, 0.0 to 1.0),
+            DirCase("west", Bed.Dir(-1.0, 0.0), 0.0 to 1.0, 0.0 to -1.0),
+            DirCase("south-east", Bed.Dir(invSqrt2, invSqrt2), invSqrt2 to -invSqrt2, -invSqrt2 to invSqrt2),
+        )
+        val anchor = Bed.Point(512.0, 500.0)
+        for (c in cases) {
+            val end = Bed.BridgeDeckEnd(anchor, 23f, c.out, left = -6.0, right = 2.0)
+            // Cardinal vectors are exact; diagonal `invSqrt2^2` rounds +1 ULP above 0.5, so allow 1e-3 margin on diagonal.
+            val eps = if (c.name == "south-east") 1e-3 else 0.0
+            // Left limit (-6 m) accepted, past left (-6.1 m) rejected.
+            assertTrue(c.name, end.takes(Bed.Point(anchor.x + c.leftVec.first * (6.0 - eps), anchor.z + c.leftVec.second * (6.0 - eps)), c.out))
+            assertFalse(c.name, end.takes(Bed.Point(anchor.x + c.leftVec.first * 6.1, anchor.z + c.leftVec.second * 6.1), c.out))
+            // Right limit (+2 m) accepted, past right (+2.1 m) rejected.
+            assertTrue(c.name, end.takes(Bed.Point(anchor.x + c.rightVec.first * (2.0 - eps), anchor.z + c.rightVec.second * (2.0 - eps)), c.out))
+            assertFalse(c.name, end.takes(Bed.Point(anchor.x + c.rightVec.first * 2.1, anchor.z + c.rightVec.second * 2.1), c.out))
+            // Opposite heading rejected.
+            assertFalse(c.name, end.takes(anchor, Bed.Dir(-c.out.x, -c.out.z)))
+        }
+        // Inverted range and zero-direction boundary: never accepts anything.
+        val inverted = Bed.BridgeDeckEnd(anchor, 23f, Bed.Dir(0.0, 1.0), left = 4.0, right = -4.0)
+        assertFalse(inverted.takes(anchor, Bed.Dir(0.0, 1.0)))
+        val zeroOut = Bed.BridgeDeckEnd(anchor, 23f, Bed.Dir(0.0, 0.0), left = -8.0, right = 8.0)
+        assertFalse(zeroOut.takes(anchor, Bed.Dir(0.0, 1.0)))
+    }
+
+    /**
+     * Decision 2458: asymmetric end-wall height boundary on a cross-sloped hillside — the downhill side is
+     * filled (`edge.foot < top.y`) while the uphill side rises above the road surface, clamping `foot` to
+     * `min(top.y - 0.01f, ground - WALL_FOOT)` without inverting faces or skipping the wall.
+     */
+    @Test
+    fun aSlopedHillsideEndWallClampsUphillSideCleanly() {
+        val slopeGround: (Float, Float) -> Float = { x, _ -> 20f + (x - 740f) * 0.55f }
+        val roads = listOf(road(740.0 to 200.0, 740.0 to 500.0))
+        val end = Bed.BridgeDeckEnd(Bed.Point(740.0, 200.0), 21.5f, Bed.Dir(0.0, 1.0), -8.0, 8.0)
+        val builder = Bed.Builder(drawnGround = slopeGround, bridgeDeckEnds = { listOf(end) })
+        builder.roadBed = builder.buildRoadBed(
+            Bed.BaseMapInput(
+                roads = roads,
+                groundRoads = roads.map { Bed.GroundRoad(it.kind, it.points, it.isRamp) },
+                bridges = emptyList(),
+            ),
+        )
+        val piece = builder.roadBed.pieces[0]
+        // At x = 740 - 7 = 733: ground = 16.15 (downhill, > 5 m fill); at x = 740 + 7 = 747: ground = 23.85 (uphill, cut).
+        assertTrue(slopeGround(740f - piece.half.toFloat(), 200f) < 17f)
+        assertTrue(slopeGround(740f + piece.half.toFloat(), 200f) > 23f)
+        val wall = endWall(builder, roads)
+        assertTrue("asymmetric hillside still closes the downhill fill", wall.isNotEmpty())
+        val surface = 21.5f - Bed.UNDER_DECK - piece.lift + Bed.SIDEWALK_LIFT - 0.02f
+        val topY = surface - Bed.WALL_FOOT
+        assertEquals(topY + Bed.COPING, wall.maxOf { it.y }, 0.002f)
+        assertEquals(slopeGround(740f - piece.half.toFloat(), 200f) - Bed.WALL_FOOT, wall.minOf { it.y }, 0.01f)
+        // Front face vertices on the uphill corner must clamp foot <= top.y - 0.01f so no quad folds upside down.
+        val front = wall.chunked(3).filter { face -> face.all { abs(it.z - 200f) < 0.001f } }
+        assertTrue(front.isNotEmpty())
+        for ((a, b, c) in front) {
+            val normal = (b.position - a.position).cross(c.position - a.position)
+            assertTrue("front face winding stays outward north: $normal", normal.z < 0f && a.nz < -0.99f)
+        }
+    }
+
+    /**
+     * Decision 2458: cross-block / shifted-region boundary clamp parity — a road approach laid inside a
+     * side block shifted east/south (within `REACH = 250 m`) matches the whole-scene profile at the deck
+     * and across the block boundary.
+     */
+    @Test
+    fun aShiftedRegionBesideADeckLaysItsApproachAlike() {
+        val slopeGround: (Float, Float) -> Float = { x, z -> 20f + (x - 512f) * 0.01f + (z - 500f) * 0.005f }
+        val roads = listOf(
+            road(512.0 to 500.0, 512.0 to 650.0),
+            road(512.0 to 650.0, 512.0 to 900.0),
+        )
+        val end = Bed.BridgeDeckEnd(Bed.Point(512.0, 500.0), 23.5f, Bed.Dir(0.0, 1.0), -8.0, 8.0)
+        val map = Bed.BaseMapInput(
+            roads = roads,
+            groundRoads = roads.map { Bed.GroundRoad(it.kind, it.points, it.isRamp) },
+            bridges = emptyList(),
+        )
+        val whole = Bed.Builder(
+            originX = 0.0,
+            originY = 0.0,
+            region = Bed.WorldRegion(0.0, 0.0, 65_536.0, 65_536.0),
+            drawnGround = slopeGround,
+            bridgeDeckEnds = { listOf(end) },
+        )
+        whole.roadBed = whole.buildRoadBed(map)
+
+        // Side block whose north edge sits at z = 620 m (120 m south of the deck, well inside REACH = 250 m).
+        val block = Bed.Builder(
+            originX = 0.0,
+            originY = 0.0,
+            region = Bed.WorldRegion(0.0, 620.0 * Bed.METRE, 65_536.0, 65_536.0),
+            drawnGround = slopeGround,
+            bridgeDeckEnds = { listOf(end) },
+        )
+        block.roadBed = block.buildRoadBed(map)
+        assertEquals(whole.roadBed.deckEnds, block.roadBed.deckEnds)
+        assertEquals(whole.roadBed.pieces.size, block.roadBed.pieces.size)
+        for (i in whole.roadBed.pieces.indices) {
+            val w = whole.roadBed.pieces[i]
+            val b = block.roadBed.pieces[i]
+            for (sample in listOf(0.0, 30.0, 80.0, 140.0)) {
+                if (sample <= w.distances.last()) {
+                    assertEquals("piece $i at $sample", Bed.level(w.along, w.levels, sample), Bed.level(b.along, b.levels, sample), 0.002f)
+                }
+            }
+        }
+    }
+
+    /**
+     * Decision 2458: a short connector road meeting decks at BOTH ends, plus degenerate road inputs
+     * (empty, single point, zero-length segment) with non-empty deck ends.
+     */
+    @Test
+    fun aShortConnectorBetweenTwoDecksAndDegenerateInputs() {
+        val northDeck = Bed.BridgeDeckEnd(Bed.Point(512.0, 500.0), 23f, Bed.Dir(0.0, 1.0), -8.0, 8.0)
+        val southDeck = Bed.BridgeDeckEnd(Bed.Point(512.0, 560.0), 21.5f, Bed.Dir(0.0, -1.0), -8.0, 8.0)
+        val connector = laid(listOf(road(512.0 to 500.0, 512.0 to 560.0)), listOf(northDeck, southDeck))
+        assertEquals(2, connector.roadBed.deckEnds.size)
+        assertEquals(23f - Bed.UNDER_DECK, connector.surface(0, 0.0), 0.001f)
+        assertEquals(21.5f - Bed.UNDER_DECK, connector.surface(0, 60.0), 0.001f)
+
+        val degenerate = listOf(
+            ElevatedRoadScenes.road(emptyList(), level = 0, kind = Bed.RoadKind.SECONDARY),
+            ElevatedRoadScenes.road(listOf(512.0 to 500.0), level = 0, kind = Bed.RoadKind.SECONDARY),
+            road(512.0 to 500.0, 512.0 to 500.0),
+        )
+        val emptyBuilder = laid(degenerate, listOf(northDeck, southDeck))
+        assertTrue(emptyBuilder.roadBed.deckEnds.isEmpty())
+        emptyBuilder.addRoadBedWalls(degenerate)
+        assertTrue(emptyBuilder.meshes.isEmpty())
+    }
+
+    /**
+     * Decision 2458: Swift 6.4.4 cross-language bit-exact golden sweep of `bringRoadsToDecks()` and
+     * `addRoadBedWalls()` end walls using Kyoto Togetsukyo's exact `BridgeDeckEnd` geometry on flat,
+     * sloped, and hilly ground (oblique azimuth, collinear continuation, T-junction, reversed road,
+     * parallel carriageway, motorway exclusion, out-of-reach road, and surface rail crossing):
+     * 9,361 lines of IEEE-754 decimal bit patterns, UTF-8 + LF SHA-256.
+     */
+    @Test
+    fun swiftGoldenSweepBringRoadsToDecksAndEndWalls() {
+        fun fBits(v: Float): UInt = v.toRawBits().toUInt()
+        fun dBits(v: Double): ULong = v.toRawBits().toULong()
+        fun sha256(text: String): String = MessageDigest.getInstance("SHA-256")
+            .digest(text.encodeToByteArray())
+            .joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
+
+        val originX = Double.fromBits(4692187861766635520L)
+        val originY = Double.fromBits(4692187861766635520L)
+        val baseCol = 120
+        val baseRow = 120
+        fun makeDrawnGround(gFn: (col: Int, row: Int) -> Int): (Float, Float) -> Float {
+            fun corner(row: Int, col: Int): Float = gFn(col.coerceIn(0, 16), row.coerceIn(0, 16)).toFloat()
+            return { x, z ->
+                val cell = Bed.LAND_CELL_LENGTH
+                val wx = originX + x.toDouble() * Bed.METRE
+                val wy = originY + z.toDouble() * Bed.METRE
+                val col = Bed.SwiftMath.floorInt(wx / cell)
+                val row = Bed.SwiftMath.floorInt(wy / cell)
+                val fx = (wx / cell - col.toDouble()).toFloat()
+                val fy = (wy / cell - row.toDouble()).toFloat()
+                val a = corner(row - baseRow, col - baseCol)
+                val b = corner(row + 1 - baseRow, col - baseCol)
+                val c = corner(row + 1 - baseRow, col + 1 - baseCol)
+                val d = corner(row - baseRow, col + 1 - baseCol)
+                if (fy >= fx) a + fx * (c - b) + fy * (b - a) else a + fx * (d - a) + fy * (c - d)
+            }
+        }
+
+        val pt0 = Bed.Point(Double.fromBits(4647834266539917312L), Double.fromBits(4646378513144741888L))
+        val out0 = Bed.Dir(Double.fromBits(4595508655853762129L), Double.fromBits(13830413874115139711UL.toLong()))
+        val pt1 = Bed.Point(Double.fromBits(4647475913796091904L), Double.fromBits(4648382966865592320L))
+        val out1 = Bed.Dir(Double.fromBits(13818880692708537937UL.toLong()), Double.fromBits(4607041837260363903L))
+        val acrossLeft = Double.fromBits(13846524734815565632UL.toLong())
+        val acrossRight = Double.fromBits(4623152697960789823L)
+
+        fun pt(base: Bed.Point, out: Bed.Dir, along: Double, across: Double = 0.0): Pair<Double, Double> =
+            (base.x + out.x * along - out.z * across) to (base.z + out.z * along + out.x * across)
+
+        data class SweepCase(val tag: String, val deckLevelBits: Int, val gFn: (Int, Int) -> Int)
+        val cases = listOf(
+            SweepCase("flat", 1101004800) { _, _ -> 20 },
+            SweepCase("slope", 1110441984) { col, row -> 20 + 2 * col + row },
+            SweepCase("hilly", 1109272248) { col, row -> 20 + ((abs(col * 5 + row * 3) % 7) * 3) + col },
+        )
+
+        val lines = ArrayList<String>(10_000)
+        val region = Bed.WorldRegion(originX, originY, originX + 65_536.0, originY + 65_536.0)
+        for (c in cases) {
+            val drawnGround = makeDrawnGround(c.gFn)
+            val level = Float.fromBits(c.deckLevelBits)
+            val d0 = Bed.BridgeDeckEnd(pt0, level, out0, acrossLeft, acrossRight)
+            val d1 = Bed.BridgeDeckEnd(pt1, level, out1, acrossLeft, acrossRight)
+            val roads = listOf(
+                road(pt(d0.point, d0.out, 0.0), pt(d0.point, d0.out, 120.0), kind = Bed.RoadKind.SECONDARY),
+                road(pt(d0.point, d0.out, 120.0), pt(d0.point, d0.out, 300.0), kind = Bed.RoadKind.SECONDARY),
+                road(pt(d0.point, d0.out, 40.0), pt(d0.point, d0.out, 40.0, 180.0), kind = Bed.RoadKind.MINOR),
+                road(pt(d1.point, d1.out, 260.0), pt(d1.point, d1.out, 0.0), kind = Bed.RoadKind.SECONDARY),
+                road(pt(d1.point, d1.out, 0.0, 3.0), pt(d1.point, d1.out, 260.0, 3.0), kind = Bed.RoadKind.PRIMARY),
+                road(pt(d0.point, d0.out, 0.0, -2.0), pt(d0.point, d0.out, 200.0, -2.0), kind = Bed.RoadKind.MOTORWAY),
+                road(pt(d0.point, d0.out, 10.0, 30.0), pt(d0.point, d0.out, 200.0, 30.0), kind = Bed.RoadKind.SECONDARY),
+            )
+            val ta = pt(d0.point, d0.out, 35.0, -40.0)
+            val tb = pt(d0.point, d0.out, 35.0, 40.0)
+            val railSteps = 5
+            val trackPieces = (0 until railSteps).map { k ->
+                val t0 = k.toDouble() / railSteps
+                val t1 = (k + 1).toDouble() / railSteps
+                val ax = (ta.first + (tb.first - ta.first) * t0).toFloat()
+                val az = (ta.second + (tb.second - ta.second) * t0).toFloat()
+                val bx = (ta.first + (tb.first - ta.first) * t1).toFloat()
+                val bz = (ta.second + (tb.second - ta.second) * t1).toFloat()
+                val ga = drawnGround(ax, az)
+                val gb = drawnGround(bx, bz)
+                Bed.TrackPiece(
+                    a = Bed.Vec3(ax, ga + 0.85f, az),
+                    b = Bed.Vec3(bx, gb + 0.85f, bz),
+                    groundA = ga,
+                    groundB = gb,
+                    opensBefore = k == 0,
+                    opensAfter = k == railSteps - 1,
+                    isTunnel = false,
+                    isViaduct = false,
+                    girderDepth = 1.8f,
+                    isEmbedded = false,
+                )
+            }
+            val builder = Bed.Builder(
+                originX = originX,
+                originY = originY,
+                region = region,
+                streetsRegion = Bed.StreetRegion.JAPAN,
+                drawnGround = drawnGround,
+                trackCover = Bed.TrackCover.fromPieces(trackPieces),
+                bridgeDeckEnds = { listOf(d0, d1) },
+            )
+            val map = Bed.BaseMapInput(
+                roads = roads,
+                groundRoads = roads.map { Bed.GroundRoad(it.kind, it.points, it.isRamp) },
+                bridges = emptyList(),
+            )
+            val bed = builder.buildRoadBed(map)
+            builder.roadBed = bed
+            builder.addRoadBedWalls(roads)
+
+            lines.add("DB|META ${c.tag} ${bed.pieces.size} ${bed.deckEnds.size} ${builder.meshes.size}")
+            for (e in bed.deckEnds) {
+                lines.add("DB|DE ${c.tag} ${dBits(e.x)} ${dBits(e.z)}")
+            }
+            for ((pi, p) in bed.pieces.withIndex()) {
+                val alongStr = p.along.joinToString(",") { dBits(it).toString() }
+                val levelStr = p.levels.joinToString(",") { fBits(it).toString() }
+                val bentStr = p.bent.joinToString("") { if (it) "1" else "0" }
+                lines.add("DB|P ${c.tag} $pi $alongStr $levelStr $bentStr")
+            }
+            for (key in builder.meshes.keys.sorted()) {
+                val m = builder.meshes.getValue(key)
+                lines.add("DB|M ${c.tag} ${key.column} ${key.row} ${m.vertices.size} ${m.indices.size}")
+                for (v in m.vertices) {
+                    lines.add(
+                        "DB|V ${fBits(v.x)} ${fBits(v.y)} ${fBits(v.z)} ${fBits(v.nx)} ${fBits(v.ny)} ${fBits(v.nz)} " +
+                            "${v.color} ${fBits(v.u)} ${fBits(v.v)} ${fBits(v.layer)}",
+                    )
+                }
+                lines.add("DB|I ${m.indices.joinToString(",")}")
+            }
+        }
+        assertEquals("DeckBed sweep lines", 9_361, lines.size)
+        val payload = lines.joinToString("\n") + "\n"
+        assertEquals("e97f7a2e78d56c9a593da43da6086622b852ab5b64bd2124769f285e055cf0ec", sha256(payload))
     }
 }
