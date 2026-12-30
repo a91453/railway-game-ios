@@ -93,6 +93,8 @@ enum Map3DSurveyedGrounds {
         Map3DYakushiji.ground,
         Map3DToshodaiji.ground,
         Map3DHKKomTongHall.ground,
+        Map3DHakataShofukuji.ground,
+        Map3DHKFlagstaffHouse.ground,
     ]
 }
 

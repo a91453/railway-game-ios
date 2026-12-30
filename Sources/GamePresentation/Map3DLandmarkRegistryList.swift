@@ -454,5 +454,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaipeiConfuciusTemple.registration,
         Map3DHKOldDistrictOfficeNorth.registration,
         Map3DHKSamTungUk.registration,
+        Map3DHakataShofukuji.registration,
+        Map3DHKFlagstaffHouse.registration,
+        Map3DLukangTianhouTemple.registration,
     ]
 }
