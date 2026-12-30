@@ -458,6 +458,8 @@ extension Map3DLandmarkRegistry {
         Map3DWufengLinMansion.registration,
         Map3DGaomeiWetlands.registration,
         Map3DHKCentralPlaza.registration,
+        Map3DShimabaraCastle.registration,
+        Map3DKoxingaShrine.registration,
         Map3DHKLiuManShekTong.registration,
         Map3DTaipeiConfuciusTemple.registration,
         Map3DHKOldDistrictOfficeNorth.registration,

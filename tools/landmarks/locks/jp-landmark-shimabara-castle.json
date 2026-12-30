@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-shimabara-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-shimabara-castle" : {
+      "hash" : "fd733733d3f3dfe8",
+      "triangles" : 4982
+    },
+    "jp-landmark-shimabara-castle-far" : {
+      "hash" : "40478d5f552032c1",
+      "triangles" : 2156
+    }
+  }
+}

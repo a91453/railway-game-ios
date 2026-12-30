@@ -790,6 +790,7 @@ Shigang Dam	石岡ダム
 Shikaumi Shrine	志賀海神社
 Shilin Night Market	士林夜市
 Shimabara Castle	島原城
+Shimabara Castle in Nagasaki and Koxinga's Shrine in Tainan now stand on the map as full 3D models, the shrine with its halls, gates and garden.	長崎の島原城と台南の延平郡王祠が、地図に3Dモデルで登場しました。延平郡王祠は社殿や門、庭園まで見られます。
 Shimen Reservoir	石門ダム
 Shimogamo Shrine	下鴨神社
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
