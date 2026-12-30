@@ -155,13 +155,17 @@ public struct RealTrainPerformance: Hashable, Sendable {
     /// The site's 區間車 (`PERF_BY_TYPE`): Taiwan Railway's headway lines
     /// run as local trains (decision 304).
     public static let local = Self(acceleration: 2.5, braking: 3.0, topSpeed: 120, coast: nil, spare: nil)
+    /// Decision 2463: the site's `PERF_RULES` for the forest railway
+    /// (`afr-timing.js` the same).
+    public static let forest = Self(acceleration: 0.7, braking: 1.1, topSpeed: 45, coast: nil, spare: nil)
 
     /// Each system's trains: the High Speed Rail's, Taiwan Railway's local
-    /// trains, a metro's for any other.
+    /// trains, the forest railway's, a metro's for any other.
     public static func of(system: String) -> Self {
         switch system {
         case "thsr": .highSpeed
         case "tra": .local
+        case RealForestRailway.system: .forest
         default: .metro
         }
     }
@@ -295,12 +299,20 @@ public struct RealTrainRun: Hashable, Sendable {
     public let stops: [Stop]
     /// How it speeds up and brakes between stops; `nil`: at one speed.
     public let performance: RealTrainPerformance?
+    /// Decision 2463: whether another train stands in its place from the very
+    /// second it ends.
+    let yieldsAtEnd: Bool
 
     /// `nil` for fewer than two stops.
     public init?(stops: [Stop], performance: RealTrainPerformance? = nil) {
+        self.init(stops: stops, performance: performance, yieldsAtEnd: false)
+    }
+
+    init?(stops: [Stop], performance: RealTrainPerformance?, yieldsAtEnd: Bool) {
         guard stops.count >= 2 else { return nil }
         self.stops = stops
         self.performance = performance
+        self.yieldsAtEnd = yieldsAtEnd
     }
 
     public var start: Int { stops[0].arrival }
@@ -312,7 +324,7 @@ public struct RealTrainRun: Hashable, Sendable {
     /// the stop before). `ringKm`: a ring's length, so a train takes the
     /// shorter way round between two stops (`posBetweenStations`).
     public func place(at second: Double, ringKm: Double? = nil) -> (km: Double, towardKm: Double)? {
-        guard second >= Double(start), second <= Double(end) else { return nil }
+        guard second >= Double(start), second <= Double(end), !(yieldsAtEnd && second == Double(end)) else { return nil }
         var lo = 0, hi = stops.count - 1
         // The last stop that has arrived.
         while lo < hi {
@@ -481,7 +493,8 @@ public struct RealTrainTraffic: Sendable {
     enum Schedule: Sendable {
         /// Each set's runs, by name (a metro timetable).
         case sets(RealLineTimetable, [String: Runs])
-        /// The same runs every day (the High Speed Rail's day of trains).
+        /// The same runs every day (the High Speed Rail's day of trains, and
+        /// the forest railway's, decision 2463).
         case daily(Runs)
         /// One train's round trip, repeated as the headway gives
         /// (`posPeriodic`).
@@ -550,9 +563,10 @@ public struct RealTrainTraffic: Sendable {
     init(operations: RealRailwayOperations, bought: Set<String>, mayBeNear: (RealOperationLine, String) -> Bool,
          made: (RealOperationLine, String) -> Line?, isNear: (RealRailways.Coordinate) -> Bool,
          crossesNear: ((RealRailways.Coordinate, RealRailways.Coordinate) -> Bool)? = nil) {
+        let bought = Self.realLines(ofBought: bought)
         var lines: [Line] = []
         for system in operations.orderedSystems {
-            for line in system.lines where !bought.contains("\(system.id):\(line.id)") && mayBeNear(line, system.id) {
+            for line in operations.runningLines(inSystem: system.id) where !bought.contains("\(system.id):\(line.id)") && mayBeNear(line, system.id) {
                 let stationPoints = line.stations.map { RealRailways.Coordinate(latitude: $0.latitude, longitude: $0.longitude) }
                 func crosses() -> Bool {
                     guard let crossesNear else { return false }
@@ -564,6 +578,17 @@ public struct RealTrainTraffic: Sendable {
             }
         }
         self.lines = lines
+    }
+
+    /// Decision 2463: the real lines `bought` covers, by the operations'
+    /// keys: each itself, or the lines it is laid along (the forest railway
+    /// as it is sold, `afr:AFR_ALISHAN`, along the main line and the Shenmu
+    /// Line, ``RealBranchLine/zigzags``).
+    static func realLines(ofBought bought: Set<String>) -> Set<String> {
+        bought.reduce(into: bought) { lines, id in
+            guard let laid = RealBranchLine.zigzags[id]?.lines, let system = id.split(separator: ":").first else { return }
+            lines.formUnion(laid.map { "\(system):\($0)" })
+        }
     }
 
     static func line(_ line: RealOperationLine, of system: String, in operations: RealRailwayOperations) -> Line? {
@@ -604,12 +629,17 @@ public struct RealTrainTraffic: Sendable {
                 }
             }
             schedule = .sets(timetable, sets)
-        } else if let day = operations.schedule(forSystem: system), operations.lines(inSystem: system).count == 1 {
+        } else if system == RealForestRailway.system {
+            // Decision 2463: the forest railway's, each line its own.
+            guard let day = operations.schedule(forSystem: system), let trains = operations.dayTrains(of: line, inSystem: system),
+                  let runs = RealForestRailway.runs(of: trains, among: day.trains, on: line, stationKm: stationKm, lengthKm: shape.lengthKm) else { return nil }
+            schedule = .daily(runs)
+        } else if let trains = operations.dayTrains(of: line, inSystem: system) {
             // The High Speed Rail: each stop by its station's name.
             var kmByName: [String: Double] = [:]
             for (station, km) in zip(line.stations, stationKm) where kmByName[station.name] == nil { kmByName[station.name] = km }
             // Decision 600: each with its number, for its track assignment.
-            let made = day.trains.compactMap { train in
+            let made = trains.compactMap { train in
                 RealTrainRun(stops: train.stops.compactMap { stop in
                     kmByName[stop.name].map { RealTrainRun.Stop(km: $0, arrival: stop.arrivalSecond, departure: stop.departureSecond) }
                 }, performance: .of(system: system)).map { (run: $0, number: train.number) }
@@ -843,7 +873,8 @@ extension RealRailwayOperations {
     /// (``RealRailways/System/id``) named `name` runs after second `second`
     /// of game day `day`: the next train each way of a metro's timetable
     /// (the day before's set for the trips after midnight) or the High
-    /// Speed Rail's day of trains, those that leave from the station, not
+    /// Speed Rail's (or, decision 2463, the forest railway's) day of
+    /// trains, those that leave from the station, not
     /// end there; or a headway line's headway at that hour, while its
     /// trains run (``RealTrainTraffic/headwayHours``). Lines in the site's
     /// order, each way by the time it leaves. Decision 354: each way's
@@ -889,7 +920,7 @@ extension RealRailwayOperations {
                 next(times, system: system.id, line: line.id, lineName: Self.traName)
                 continue
             }
-            for line in system.lines {
+            for line in runningLines(inSystem: system.id) {
                 guard let index = line.stations.firstIndex(where: { RealRailways.stationKey($0.name) == key }) else { continue }
                 let lineName = Self.shortName(line.name)
                 var times: [String: Set<Int>] = [:]
@@ -907,9 +938,9 @@ extension RealRailwayOperations {
                             }
                         }
                     }
-                } else if let schedule = schedule(forSystem: system.id), system.lines.count == 1 {
+                } else if let trains = dayTrains(of: line, inSystem: system.id) {
                     let station = line.stations[index].name
-                    for train in schedule.trains {
+                    for train in trains {
                         guard let last = train.stops.last else { continue }
                         for stop in train.stops.dropLast() where stop.stops && stop.name == station {
                             consider(last.name, stop.departureSecond)
