@@ -118,6 +118,7 @@ final class Map3DPlayableStep3Tests: XCTestCase {
         let pending = Map3DBuildPreview.pendingBuilt(
             in: world,
             comparedTo: before,
+            around: site,
             space: flatSpace(),
             ground: flatGround()
         )
@@ -128,6 +129,7 @@ final class Map3DPlayableStep3Tests: XCTestCase {
         let caughtUp = Map3DBuildPreview.pendingBuilt(
             in: world,
             comparedTo: world,
+            around: site,
             space: flatSpace(),
             ground: flatGround()
         )

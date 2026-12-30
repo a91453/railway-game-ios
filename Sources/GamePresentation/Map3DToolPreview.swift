@@ -325,6 +325,12 @@ public struct Map3DToolBackdrop: Hashable, Sendable {
         return CellPosition(row: floored(cell.row), column: floored(cell.column))
     }
 
+    /// The point in the middle of `square`.
+    public static func middle(of square: CellPosition) -> PlanPoint {
+        func middle(_ value: Int) -> Int64 { (Int64(value) * Int64(squareLength) + Int64(squareLength) / 2) * Land.cellLength }
+        return PlanPoint(x: middle(square.column), y: middle(square.row))
+    }
+
     /// The square `camera` looks at in `scene`.
     public static func square(at camera: Map3DCamera, in scene: Map3DScene) -> CellPosition {
         let looked = scene.worldPosition(of: camera.target)
