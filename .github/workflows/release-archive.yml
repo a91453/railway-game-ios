@@ -110,6 +110,8 @@ jobs:
     timeout-minutes: 130
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
