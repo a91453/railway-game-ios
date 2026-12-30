@@ -175,7 +175,12 @@ extension TimetableCheckupBudgets {
         // - realistic: 1 not sent (was 1), 35 late (was 39), 13 late out of
         //   a depot (was 14), peak gap +30.7 min (121.7 vs 91.0 at 屏東 19:49).
         "tra:屏東線 simple": .init(notSent: 26, late: 93, lateOutOfDepot: 15, peakGapMinutes: 34),
-        "tra:屏東線 realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 31),
+        // Decision 2439, realistic: 1 → 3 not sent, 35 → 32 late, 13 → 11 of
+        // them out of a depot, +31 → +14. A train that stops on its way keeps
+        // the curve limits its leg set off with, so the trains meet in another
+        // order; the 09:57 (25 minutes late before) and the 16:42 now pass
+        // the 30 minutes after which a run is not sent.
+        "tra:屏東線 realistic": .init(notSent: 3, late: 32, lateOutOfDepot: 11, peakGapMinutes: 14),
         // Decision 1646: first budgets for the four Taiwan metro lines opened
         // in decisions 1607 (`tmrt:TG`), 1617 (`krtc:KO`) and 1640 (`krtc:KR`,
         // `trtc:Y`), measured on nightlies 49932453291–50390229847 and `main`
