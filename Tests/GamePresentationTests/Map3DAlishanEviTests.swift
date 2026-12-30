@@ -12,9 +12,13 @@ final class Map3DAlishanEviTests: XCTestCase {
     private typealias Lights = Map3DTrainLights
     private var pack: Map3DModelPack { .standard }
 
+    /// Evi's own cars, near and far, decoded once for every test.
+    private static let cars: [String: Map3DModelPack.Model] = Dictionary(
+        uniqueKeysWithValues: [Evi.key, Evi.key + "Far"].flatMap { Map3DTrainSet.byKey[$0]?.models() ?? [] }.map { ($0.name, $0) })
+
     private func car(_ role: String, far: Bool = false) throws -> Map3DModelPack.Model {
         let name = "set-\(Evi.key)\(far ? "Far" : "")-\(role)"
-        return try XCTUnwrap(Map3DTrainSet.byKey[Evi.key + (far ? "Far" : "")]?.models().first { $0.name == name }, name)
+        return try XCTUnwrap(Self.cars[name], name)
     }
 
     // MARK: The cars
@@ -28,12 +32,10 @@ final class Map3DAlishanEviTests: XCTestCase {
                 let model = try XCTUnwrap(Evi.model(unit, far: distant))
                 XCTAssertEqual(model.triangleCount, triangles, model.name)
                 XCTAssertEqual(model.length, length, accuracy: 0.002, model.name)
-                XCTAssertEqual(model.length, unit.pitch, accuracy: 0.002, model.name)
                 XCTAssertEqual(model.minimum.x, -length / 2, accuracy: 0.002, model.name)
                 XCTAssertEqual(model.maximum.y - model.minimum.y, width, accuracy: 0.002, model.name)
                 XCTAssertEqual(model.minimum.z, 0, accuracy: 0.005, model.name)
                 XCTAssertEqual(model.maximum.z, height, accuracy: 0.002, model.name)
-                XCTAssertEqual(unit.height, height)
                 XCTAssertTrue(Set(model.vertices.map(\.color)).isSubset(of: Set(Evi.meshPalette)), model.name)
             }
         }
@@ -103,8 +105,8 @@ final class Map3DAlishanEviTests: XCTestCase {
         }
         for far in [false, true] {
             XCTAssertNil(Lights.windowModel(of: try car("head", far: far)), "the locomotive")
-            // The side area the studio measured, both sides: 6.89 and 6.18 m² each.
-            for (role, side) in [("car", Float(6.88)), ("tail", 6.18)] {
+            // Every saloon pane of the mesh, the door's with them: m² a side.
+            for (role, side) in [("car", Float(7.46)), ("tail", 6.75)] {
                 let model = try car(role, far: far)
                 let panes = try XCTUnwrap(Lights.windowModel(of: model), role)
                 var area: Float = 0
@@ -112,7 +114,7 @@ final class Map3DAlishanEviTests: XCTestCase {
                     let at = panes.vertices[start ..< start + 3].map { Map3DPoint($0.x, $0.y, $0.z) }
                     area += (at[1] - at[0]).cross(at[2] - at[0]).length / 2
                 }
-                XCTAssertEqual(area, side * 2, accuracy: side * 0.05, "\(role) far \(far)")
+                XCTAssertEqual(area, side * 2, accuracy: 0.05, "\(role) far \(far)")
                 if role == "tail" {
                     XCTAssertGreaterThan(try XCTUnwrap(panes.vertices.map(\.x).min()), -6.5 + Lights.cabReach, "the cab stays dark")
                 }
@@ -194,32 +196,22 @@ final class Map3DAlishanEviTests: XCTestCase {
 
     // MARK: Where it runs
 
-    /// The real line before anyone buys it: on the main line the DL-38 and
-    /// Evi take turns by the train's number, both on any day; the short
-    /// lines on the mountain keep the DL-38.
-    func testTheMainLineShowsBothTrains() throws {
-        let operations = try XCTUnwrap(Map3DRealTrainsTests.railways?.operations)
-        let traffic = RealTrainTraffic(operations: operations) { _ in true }
-        let lines = traffic.lines.filter { $0.system == "afr" }
-        XCTAssertGreaterThan(lines.count, 1)
-        for line in lines {
-            let formation = Map3DRealTrains.formation(system: "afr", line: line.line)
-            var keys: Set<String> = []
-            for weekday in 1...7 {
-                var today: Set<String> = []
-                for minute in stride(from: 0, to: 24 * 60, by: 5) {
-                    let day = RealServiceDay(weekday: weekday), before = RealServiceDay(weekday: weekday - 1)
-                    for place in traffic.places(of: line, at: Double(minute * 60), on: day, dayBefore: before) {
-                        let drawn = Map3DRealTrains.formation(of: formation, system: "afr", place: place.key)
-                        XCTAssertEqual(drawn.key, line.line.id == "AFR_MAIN" && Map3DTrainSet.number(ofRealTrain: place.key) % 2 != 0 ? Evi.key : "ALISHAN")
-                        XCTAssertEqual(drawn.cars, 6)
-                        today.insert(drawn.key)
-                    }
-                }
-                if line.line.id == "AFR_MAIN" { XCTAssertEqual(today, ["ALISHAN", Evi.key], "weekday \(weekday)") }
-                keys.formUnion(today)
+    /// The formation table: on the main line, and on the line as bought, the
+    /// DL-38 and Evi take turns by the train's number; the short lines on
+    /// the mountain keep the DL-38. The railway's own trains are not drawn
+    /// before it is bought (decision 600: the game has no times for them),
+    /// so what a player sees is the bought line's
+    /// (``testTheBoughtLinesPlayerPicksEitherTrain()``).
+    func testTheMainLinesTrainsTakeTurns() throws {
+        let lines = try XCTUnwrap(Map3DRealTrainsTests.railways?.operations?.system(id: "afr")).lines.map { ($0.id, $0.name) }
+        XCTAssertTrue(lines.contains { $0.0 == "AFR_MAIN" } && lines.contains { $0.0 == "AFR_ZHUSHAN" })
+        for (id, name) in lines + [("AFR_ALISHAN", "阿里山林鐵")] {
+            let formation = Map3DRealTrains.formation(system: "afr", id: id, name: name)
+            let both = id == "AFR_MAIN" || id == "AFR_ALISHAN"
+            for number in 0..<8 {
+                let drawn = Map3DRealTrains.formation(of: formation, system: "afr", number: number)
+                XCTAssertEqual(drawn, .init(key: both && number % 2 != 0 ? Evi.key : "ALISHAN", cars: 6), "\(id) \(number)")
             }
-            if line.line.id != "AFR_MAIN" { XCTAssertEqual(keys, ["ALISHAN"], line.line.id) }
         }
     }
 

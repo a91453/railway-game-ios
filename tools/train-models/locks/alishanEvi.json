@@ -1,0 +1,47 @@
+{
+  "comment" : "Decision 782: the models of the registered train alishanEvi: FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
+  "lampCount" : 6,
+  "lamps" : "96ad364ce119332",
+  "models" : {
+    "light-set-alishanEvi-car" : {
+      "hash" : "22a7629972e9f5f0",
+      "triangles" : 224
+    },
+    "light-set-alishanEvi-tail" : {
+      "hash" : "42ae414c75216ba4",
+      "triangles" : 224
+    },
+    "light-set-alishanEviFar-car" : {
+      "hash" : "cc8b7d2dda4c8f81",
+      "triangles" : 80
+    },
+    "light-set-alishanEviFar-tail" : {
+      "hash" : "1a3340a806d1cfa0",
+      "triangles" : 80
+    },
+    "set-alishanEvi-car" : {
+      "hash" : "2be4843c78a008e8",
+      "triangles" : 3446
+    },
+    "set-alishanEvi-head" : {
+      "hash" : "9bd1c293bf675605",
+      "triangles" : 6934
+    },
+    "set-alishanEvi-tail" : {
+      "hash" : "32c0828d664f3c3e",
+      "triangles" : 4856
+    },
+    "set-alishanEviFar-car" : {
+      "hash" : "25fa340564543c0",
+      "triangles" : 1058
+    },
+    "set-alishanEviFar-head" : {
+      "hash" : "a936569c4b5bc815",
+      "triangles" : 2674
+    },
+    "set-alishanEviFar-tail" : {
+      "hash" : "5ffb2a4efa2210a3",
+      "triangles" : 1470
+    }
+  }
+}

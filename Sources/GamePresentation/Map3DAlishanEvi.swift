@@ -25,11 +25,6 @@ public enum Map3DAlishanEvi {
         case middle = "evi-middle"
         /// The driving trailer, its cab at the back end.
         case tail = "evi-tail"
-
-        /// Over its couplers, metres.
-        public var pitch: Float { self == .head ? 10.4 : 13 }
-        /// Its roof above the rail, metres.
-        public var height: Float { self == .head ? 3.18 : 3.13 }
     }
 
     public static let key = "alishanEvi"
@@ -58,7 +53,7 @@ public enum Map3DAlishanEvi {
     }
 
     static let registration = Map3DTrainRegistration(
-        id: key,
+        id: "alishanEvi",
         sets: [Map3DTrainSet.alishanEvi(), .alishanEvi(far: true)],
         showcase: [Map3DShowcase.Entry(key, "Alishan Evi (Senli)", "森里號（Evi）", .other, cars: cars, most: 8, gauge: 0.762)],
         triangles: 1_000...7_000, length: 10.39...13.01)
