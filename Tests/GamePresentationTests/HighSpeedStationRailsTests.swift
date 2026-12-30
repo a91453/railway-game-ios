@@ -59,10 +59,11 @@ final class HighSpeedStationRailsTests: XCTestCase {
     /// kilometres either side; the station's building stands over them.
     func testTheUnboughtTrainsRunThroughTheStations() throws {
         let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
-        let studies: [String: Map3DExteriorStudy] = ["新竹": .batch1(.hsinchuHSR)]
-        // Decisions 2273, 2290 and 2377: the others' are landmarks, set on
-        // the rails under them, as high over their foot as their models'.
-        let landmarks = ["台南": (Map3DTainanHSRStation.registration, Float(13.7), Float(0.02)),
+        // Decisions 2273, 2290, 2377 and 2446: their buildings are landmarks,
+        // set on the rails under them, as high over their foot as their models'.
+        // On a slope: 13.60 to 13.78 m, by where the game began.
+        let landmarks = ["新竹": (Map3DHsinchuHSRStation.registration, Float(13.6), Float(0.2)),
+                         "台南": (Map3DTainanHSRStation.registration, 13.7, 0.02),
                          // On a slope: level by its middle (decision 2424).
                          "苗栗": (Map3DMiaoliHSRStation.registration, 16.5, 0.1),
                          "彰化": (Map3DChanghuaHSRStation.registration, 15.1, 0.1),
@@ -70,8 +71,7 @@ final class HighSpeedStationRailsTests: XCTestCase {
                          // Its foot at one height, 14 m, over ground 13 to 14 m high.
                          "嘉義": (Map3DChiayiHSRStation.registration, 14, 0.5)]
         for station in Heights.stations {
-            let study = studies[station.name], landmark = landmarks[station.name]
-            guard study != nil || landmark != nil else { continue }
+            guard let (landmark, height, accuracy) = landmarks[station.name] else { continue }
             var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: station.latitude, longitudeDegrees: station.longitude)), land: [])
             try world.mapGround()
             let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
@@ -85,19 +85,10 @@ final class HighSpeedStationRailsTests: XCTestCase {
             let index = try XCTUnwrap(trains?.traffic.lines.firstIndex { $0.system == "thsr" }, station.name)
             let over = (trains?.tracks[index] ?? []).flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }
                 .filter { $1 && hypot($0.x, $0.z) < 200 }.map { Double($0.0.y - builder.drawnGround(x: $0.0.x, z: $0.0.z)) }
-            if let (landmark, height, accuracy) = landmark {
-                let rails = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
-                XCTAssertEqual(try XCTUnwrap(rails, station.name).drawn, height, accuracy: accuracy, "\(station.name): its landmark on the high-speed rails")
-            }
-            let exterior = study.flatMap { builder.addStationExterior($0, snapshot: snapshot, frame: frame) }
-            print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground,",
-                  "building kept near \(exterior?.kept.near ?? 0) far \(exterior?.kept.far ?? 0)")
-            if study != nil { XCTAssertNotNil(exterior, "\(station.name): its building") }
+            let stood = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
+            XCTAssertEqual(try XCTUnwrap(stood, station.name).drawn, height, accuracy: accuracy, "\(station.name): its landmark on the high-speed rails")
+            print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground")
             XCTAssertFalse(over.isEmpty, "\(station.name): no high-speed track")
-            guard let landmark = landmark?.0 else {
-                for height in over { XCTAssertEqual(height, station.track + Double(Map3DScene.railLift), accuracy: 0.05, station.name) }
-                continue
-            }
             // Decision 2424: along its landmark's platforms they are level
             // instead, over ground that is not (19 to 21 m by Miaoli's): at
             // the station's height over the ground by its middle.

@@ -754,6 +754,7 @@ Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀
 Hagi Castle Ruins	萩城跡
 Hagi Castle Town	萩城下町

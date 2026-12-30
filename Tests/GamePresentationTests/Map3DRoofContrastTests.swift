@@ -46,7 +46,7 @@ final class Map3DRoofContrastTests: XCTestCase {
         "station-kit/halt-v6", "station-kit/regional-v0-t3", "station-kit/regional-v1-t3", "station-kit/regional-v2-t3",
         "station-kit/regional-v4-t3", "station-kit/regional-v5-t3", "station-kit/regional-v6-t3",
         "station-kit/zuoying-v1", "station-kit/zuoying-v4",
-        "station-study/b2-tainan", "station-study/hsr-hsinchu",
+        "station-study/b2-tainan",
         "station-study/tra-banqiao", "station-study/tra-hualien",
         "landmark/chiangKaiShekMemorialHall",
         "landmark/kaohsiungMainStation", "landmark/kaohsiungMusicCenter",
