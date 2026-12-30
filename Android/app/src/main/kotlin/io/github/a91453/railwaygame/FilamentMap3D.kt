@@ -879,7 +879,7 @@ internal class NewYearFireworkMapShow(
             hush()
             // Decision 2223: as on iOS, one asked for meanwhile is not kept for later.
             celebration = null
-            takeCelebration()
+            if (takeCelebration()) Unit
             return null
         }
         celebrationAt(epochMillis, camera)?.let { now ->
@@ -1052,6 +1052,8 @@ private class FilamentTaipeiController(
         var headX = 0f
         var headZ = 0f
         var length = 0f
+        /** Decision 2474: whether this consist's entities currently hold non-hidden world transforms. */
+        var isPlaced = false
     }
 
     /** The cars of one kind of train model; without a [tail] of its own it ends in its cab turned round (decision 2464). */
@@ -1228,6 +1230,9 @@ private class FilamentTaipeiController(
     private val trainVariants = TrainVariantTable()
     private val trainModelAvailable = BooleanArray(TrainModelVariant.entries.size)
     private val drawnKinds = IntArray(trainBudget.maxDrawn)
+    private val drawnTrainIds = LongArray(trainBudget.maxDrawn)
+    private val drawnCars = IntArray(trainBudget.maxDrawn)
+    private val livePoolCoordinator = DynamicConsistPoolCoordinator(WornTrainModels.KINDS)
     // Decision 1712: the drawn trains' numbers (told when they change) and one car's matrix.
     private val carPoseTrainScratch = IntArray(MAX_DRAWN_TRAINS)
     private val carPoseTrainRequest = CarPoseTrainRequest()
@@ -1782,6 +1787,7 @@ private class FilamentTaipeiController(
         val pool = livePools[kind]
         for (consist in pool) destroyConsist(consist)
         pool.clear()
+        liveUsed[kind] = 0
         livePlaced[kind] = 0
     }
 
@@ -2229,31 +2235,67 @@ private class FilamentTaipeiController(
         }
     }
 
+    private fun createCarEntity(mesh: GpuMesh, attach: Boolean): Int {
+        val tm = engine.transformManager
+        val e = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matTrain)
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, e)
+        tm.create(e)
+        // Start parked far below ground until positioned
+        tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
+        if (attach) scene.addEntity(e)
+        return e
+    }
+
     private fun createConsist(
         model: TrainModelMeshes, cars: Int, carPitch: Float, attach: Boolean = true,
     ): ConsistEntities {
-        val tm = engine.transformManager
         var triangles = 0
         val entities = IntArray(cars) { idx ->
             val mesh = model.carAt(idx, cars)
-            val e = EntityManager.get().create()
-            RenderableManager.Builder(1)
-                .boundingBox(mesh.bounds)
-                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
-                .material(0, matTrain)
-                .castShadows(true)
-                .receiveShadows(true)
-                .culling(true)
-                .build(engine, e)
-            tm.create(e)
-            // Start parked far below ground until positioned
-            tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
-            if (attach) scene.addEntity(e)
             triangles += mesh.triangles
-            e
+            createCarEntity(mesh, attach)
         }
         if (attach) trainTriangles += triangles
         return ConsistEntities(entities, carPitch, triangles, model)
+    }
+
+    /**
+     * Decision 2474: resizes an attached live [consist] to [newCars] in place, reusing existing
+     * car entities whose [WornTrainModels.Car] role still appears, destroying surplus entities
+     * after unmounting boards, and updating [trainTriangles] by the exact delta.
+     */
+    private fun resizeConsist(consist: ConsistEntities, newCars: Int): ConsistEntities {
+        if (consist.entities.size == newCars) return consist
+        val plan = DynamicConsistSizing.planEntityResize(
+            oldEntities = consist.entities,
+            newCars = newCars,
+            hasMiddle = consist.model.mid != null,
+            hasTail = consist.model.tail != null,
+        )
+        if (plan.destroy.isNotEmpty()) {
+            // Its signs before the cars they hang on; the next frame hangs up the others' again.
+            trainBoards.unmount()
+            for (e in plan.destroy) destroyEntityIfAlive(e)
+        }
+        var triangles = 0
+        val entities = IntArray(newCars) { idx ->
+            val mesh = consist.model.carAt(idx, newCars)
+            triangles += mesh.triangles
+            val existing = plan.slots[idx]
+            if (existing != EntityResizePlan.NEW_ENTITY) existing else createCarEntity(mesh, attach = true)
+        }
+        trainTriangles += triangles - consist.triangles
+        return ConsistEntities(entities, consist.carPitch, triangles, consist.model).also {
+            it.trainId = consist.trainId
+            it.isPlaced = consist.isPlaced
+        }
     }
 
     private fun destroyConsist(consist: ConsistEntities) {
@@ -2272,28 +2314,39 @@ private class FilamentTaipeiController(
     }
 
     /**
-     * Decision 1421: makes the models this frame's trains need and no more
-     * ([liveNeeded] of each kind), a few a frame, and gives back unused ones
-     * only past the cap of [pooledModelTargets]. A kind whose meshes did not
-     * load has none.
+     * Decision 1421 + Decision 2474: keeps pooled live consists within [pooledModelTargets],
+     * matches this frame's [drawn] trains by affinity and car count (1–16 cars), resizes or
+     * creates consists dynamically, and caps new Filament car entities per frame to
+     * [MAX_TRAIN_CAR_ENTITIES_MADE_PER_FRAME]. A kind whose meshes did not load has none.
      */
-    private fun resizeLivePools() {
-        var grows = false
+    private fun resizeLivePools(drawn: Int) {
         for (kind in livePools.indices) {
             if (trainModelMeshes[kind] == null) liveNeeded[kind] = 0
-            if (liveNeeded[kind] > livePools[kind].size) grows = true
         }
-        if (!grows) return
         val pooled = IntArray(livePools.size) { livePools[it].size }
         val targets = pooledModelTargets(pooled, liveNeeded, maxNew = TRAIN_MODELS_MADE_PER_FRAME)
+        livePoolCoordinator.reconcile(
+            pools = livePools,
+            targets = targets,
+            drawnCount = drawn,
+            drawnKinds = drawnKinds,
+            drawnTrainIds = drawnTrainIds,
+            drawnCars = drawnCars,
+            kindAvailable = { kind -> trainModelMeshes[kind] != null },
+            hasMiddle = { kind -> trainModelMeshes[kind]?.mid != null },
+            hasTail = { kind -> trainModelMeshes[kind]?.tail != null },
+            carsOf = { consist -> consist.entities.size },
+            trainIdOf = { consist -> consist.trainId },
+            create = { kind, cars ->
+                val meshes = requireNotNull(trainModelMeshes[kind]) { "kind $kind meshes missing" }
+                createConsist(meshes, cars = cars, carPitch = DEFAULT_LIVE_CAR_PITCH_METRES)
+            },
+            resize = { _, consist, newCars -> resizeConsist(consist, newCars) },
+            destroy = { _, consist -> destroyConsist(consist) },
+            maxNewCarEntities = MAX_TRAIN_CAR_ENTITIES_MADE_PER_FRAME,
+        )
         for (kind in livePools.indices) {
-            val pool = livePools[kind]
-            while (pool.size > targets[kind]) destroyConsist(pool.removeAt(pool.size - 1))
-            livePlaced[kind] = minOf(livePlaced[kind], pool.size)
-            val meshes = trainModelMeshes[kind] ?: continue
-            while (pool.size < targets[kind]) {
-                pool.add(createConsist(meshes, cars = 4, carPitch = 20.5f))
-            }
+            livePlaced[kind] = minOf(livePlaced[kind], livePools[kind].size)
         }
     }
 
@@ -2326,7 +2379,7 @@ private class FilamentTaipeiController(
                 val reach = Map3DTrainBoardLOD.REACH + consist.length
                 val x = eye.x - consist.headX
                 val z = eye.z - consist.headZ
-                if (x * x + z * z > reach * reach) continue
+                if (!(x * x + z * z <= reach * reach)) continue
                 val last = consist.entities.size - 1
                 for ((car, entity) in consist.entities.withIndex()) {
                     val isEnd = car == 0 || car == last
@@ -3321,7 +3374,7 @@ private class FilamentTaipeiController(
             showTrackBeat(null, 0f)
             return
         }
-        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else state!!.yawRadians
+        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else (state ?: return).yawRadians
         // The front car's own way is smoother than the piece of track under its nose; not when it is no car of a train ahead.
         val car = frame.carPoses?.posesFor(id)?.firstOrNull()?.yawRadians?.takeIf { cos(it - heading) > 0.9 }
         ride.advance(
@@ -3922,7 +3975,9 @@ private class FilamentTaipeiController(
         }
         syncDisplayIfChanged()
 
-        while (retiredIndirectLights.isNotEmpty() && retiredIndirectLights.peekFirst()!!.first <= renderedFrames) {
+        while (true) {
+            val retired = retiredIndirectLights.peekFirst() ?: break
+            if (retired.first > renderedFrames) break
             engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
         }
 
@@ -4042,6 +4097,8 @@ private class FilamentTaipeiController(
                     liveryOverrides,
                 ).ordinal
                 drawnKinds[place] = kind
+                drawnTrainIds[place] = id
+                drawnCars[place] = DynamicConsistSizing.desiredCars(frame.carPoses?.posesFor(id)?.size ?: 0, cars)
                 liveNeeded[kind] += 1
                 if (id in 0L..Int.MAX_VALUE.toLong() && poseTrains < carPoseTrainScratch.size) {
                     carPoseTrainScratch[poseTrains++] = id.toInt()
@@ -4049,7 +4106,7 @@ private class FilamentTaipeiController(
             }
         }
         carPoseTrainRequest.update(carPoseTrainScratch, poseTrains)?.let(onCarPoseTrains)
-        resizeLivePools()
+        resizeLivePools(drawn)
         liveUsed.fill(0)
         if (frame != null) {
             for (place in 0 until drawn) {
@@ -4077,14 +4134,20 @@ private class FilamentTaipeiController(
                 consist.trainId = trainIdAt(frame.trains3d, row)
                 consist.headX = tx
                 consist.headZ = tz
-                consist.length = max(consist.entities.size.toFloat(), frame.trains3d[base + 6]) * max(consist.carPitch, frame.trains3d[base + 7])
+                consist.isPlaced = true
+                consist.length = DynamicConsistSizing.consistReachLengthMetres(
+                    drawnCars = consist.entities.size,
+                    frameCars = frame.trains3d[base + 6],
+                    fallbackPitch = consist.carPitch,
+                    framePitch = frame.trains3d[base + 7],
+                )
                 if (!poses.isNullOrEmpty()) {
                     // Decision 2403: seen in the bore that is drawn.
                     val isInBore = isBoreShown && boreStandsAt?.let { hypot(tx - it.x, tz - it.z) < Tunnels3D.REACH } == true
                     placeConsistFromPoses(tm, consist, poses, isInBore)
                 } else {
                     val yaw = frame.trains3d[base + 4]
-                    val pitch = max(18f, frame.trains3d[base + 7])
+                    val pitch = DynamicConsistSizing.safeStraightCarPitch(frame.trains3d[base + 7], consist.carPitch)
                     placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
                 }
             }
@@ -4092,10 +4155,14 @@ private class FilamentTaipeiController(
         // Only the models that drew a train last frame and draw none now are put away.
         for (kind in livePools.indices) {
             val pool = livePools[kind]
-            for (i in liveUsed[kind] until minOf(livePlaced[kind], pool.size)) {
-                for (e in pool[i].entities) {
+            for (i in liveUsed[kind] until pool.size) {
+                val idle = pool[i]
+                if (!idle.isPlaced) continue
+                for (e in idle.entities) {
                     tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
                 }
+                idle.isPlaced = false
+                idle.trainId = -1L
             }
             livePlaced[kind] = liveUsed[kind]
         }
@@ -4461,25 +4528,42 @@ private class FilamentTaipeiController(
         headX: Float, y: Float, headZ: Float,
         yaw: Float, carPitch: Float,
     ) {
+        val cars = consist.entities.size
+        if (!headX.isFinite() || !y.isFinite() || !headZ.isFinite() || !yaw.isFinite() || !carPitch.isFinite()) {
+            for (cIdx in 0 until cars) {
+                tm.setTransform(tm.getInstance(consist.entities[cIdx]), HIDDEN_MATRIX)
+            }
+            return
+        }
         val fwdX = cos(yaw)
         val fwdZ = sin(yaw)
-        val cars = consist.entities.size
+        val hasOwnTail = consist.model.tail != null
         for (cIdx in 0 until cars) {
             val offset = -cIdx * carPitch
             val cx = headX + fwdX * offset
             val cz = headZ + fwdZ * offset
-            // Flip the rear cab car 180° so tail lamps face backward; a tail of the set's own does already
-            val carYaw = if (cIdx == cars - 1 && consist.model.tail == null) yaw + PI.toFloat() else yaw
+            // Flip the rear cab car 180° so tail lamps face backward; single-car trains and sets with their own tail stay forward.
+            val carYaw = if (DynamicConsistSizing.straightCarFlipped(cIdx, cars, hasOwnTail)) yaw + PI.toFloat() else yaw
             val cy = cos(carYaw)
             val sy = sin(carYaw)
             // Column-major 4x4: col0 = (cos,0,sin,0), col1 = (0,1,0,0), col2 = (-sin,0,cos,0), col3 = (cx,y,cz,1)
-            val mat = floatArrayOf(
-                cy, 0f, sy, 0f,
-                0f, 1f, 0f, 0f,
-                -sy, 0f, cy, 0f,
-                cx, y, cz, 1f,
-            )
-            tm.setTransform(tm.getInstance(consist.entities[cIdx]), mat)
+            carPoseMatrix[0] = cy
+            carPoseMatrix[1] = 0f
+            carPoseMatrix[2] = sy
+            carPoseMatrix[3] = 0f
+            carPoseMatrix[4] = 0f
+            carPoseMatrix[5] = 1f
+            carPoseMatrix[6] = 0f
+            carPoseMatrix[7] = 0f
+            carPoseMatrix[8] = -sy
+            carPoseMatrix[9] = 0f
+            carPoseMatrix[10] = cy
+            carPoseMatrix[11] = 0f
+            carPoseMatrix[12] = cx
+            carPoseMatrix[13] = y
+            carPoseMatrix[14] = cz
+            carPoseMatrix[15] = 1f
+            tm.setTransform(tm.getInstance(consist.entities[cIdx]), carPoseMatrix)
         }
     }
 
@@ -4495,6 +4579,7 @@ private class FilamentTaipeiController(
         isInBore: Boolean,
     ) {
         val models = consist.entities.size
+        val hasOwnTail = consist.model.tail != null
         for (entity in 0 until models) {
             val instance = tm.getInstance(consist.entities[entity])
             val slot = carPoseSlotFor(entity, models, poses.size)
@@ -4503,8 +4588,8 @@ private class FilamentTaipeiController(
                 tm.setTransform(instance, HIDDEN_MATRIX)
                 continue
             }
-            val isOwnTail = entity == models - 1 && consist.model.tail != null
-            writeCarPoseTransform(pose, !isOwnTail && carPoseFlippedFor(entity, models, poses.size, pose), carPoseMatrix)
+            val flipped = DynamicConsistSizing.poseCarFlipped(entity, models, poses.size, pose, hasOwnTail)
+            writeCarPoseTransform(pose, flipped, carPoseMatrix)
             tm.setTransform(instance, carPoseMatrix)
         }
     }
@@ -4537,6 +4622,7 @@ private class FilamentTaipeiController(
         for (consist in showcaseConsists) {
             for (e in consist.entities) destroyEntityIfAlive(e)
         }
+        trainTriangles = 0
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
         destroyEntityIfAlive(fireworkEntity)
