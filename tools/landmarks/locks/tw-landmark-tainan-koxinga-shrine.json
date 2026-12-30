@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-tainan-koxinga-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-tainan-koxinga-shrine" : {
+      "hash" : "0189a3eaeaf03e2e",
+      "triangles" : 5496
+    },
+    "tw-landmark-tainan-koxinga-shrine-far" : {
+      "hash" : "5d435e08295798f8",
+      "triangles" : 2414
+    }
+  }
+}
