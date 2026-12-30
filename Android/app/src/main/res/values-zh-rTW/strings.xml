@@ -873,6 +873,14 @@
     <string name="train_cars_reading">正在看列車的編組…</string>
     <string name="a11y_train_cars_fewer">少一節</string>
     <string name="a11y_train_cars_more">多一節</string>
+    <string name="train_appearance_change">更換外觀</string>
+    <string name="train_appearance_note">換這條路線列車在 3D 裡的樣子，速度與載客量不變。</string>
+    <string name="train_appearance_tip">提示：這條線的列車可以換成你收購的真實路線的外觀。</string>
+    <string name="train_appearance_none">沒有其他外觀適合這條路線的車種。</string>
+    <string name="train_appearance_listed">只列出適合這條路線車種的外觀，選擇記在這台裝置。</string>
+    <string name="train_appearance_locked">未解鎖</string>
+    <string name="train_appearance_needs_map">下載這款列車所在地區的 3D 地圖後，就會在 3D 裡顯示。</string>
+    <string name="train_appearance_done">完成</string>
     <string name="tool_sights">觀光景點</string>
     <string name="passport_title">車站護照與街區美食</string>
     <string name="passport_subtitle">沿線的景點與在地美食</string>

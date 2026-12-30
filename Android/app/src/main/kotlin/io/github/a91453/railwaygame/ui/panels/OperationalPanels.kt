@@ -963,6 +963,9 @@ private fun LineDetailContent(
             // Decision 2314: how many cars its trains have, once the game provides LocalTrainCarsEditing.
             TrainCarsLeaf(line = line)
 
+            // Decision 2464: which train its trains look like, once the game provides LocalTrainAppearanceEditing.
+            TrainAppearanceLeaf(line = line)
+
             // Decision 1862: what those controls give now, before anything else on the page.
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
             val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }
@@ -972,7 +975,7 @@ private fun LineDetailContent(
 
             // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
             val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }
-            if (livery != null) {
+            if (livery != null && !wearsAnotherTrain(line)) {
                 LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })
             }
 
