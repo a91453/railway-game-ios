@@ -978,6 +978,7 @@ On show	展示中
 On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
 On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.	3Dマップ上でバスやフェリー路線、道路、ロープウェイ、待避線、車両基地の建設から、区画設定・建物売却・土地購入まで行えます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
+On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.	3D地図で、台湾高速鉄道の高架駅の通過線とホーム側の線路の間に、防音壁ができました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
 On the 3D map, roads up close no longer dip and jump over uneven ground, and hillside roads climb more smoothly.	3D地図で近くの道路が上下に跳ねる現象を抑え、坂道も滑らかになりました。

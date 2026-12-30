@@ -896,6 +896,7 @@ extension Map3DScene.Builder {
             state.elevated.barriers += barriers
         }
         addPiers(laid.piers, of: laid.pieces)
+        addHighSpeedPlatformBarriers(along: laid) // Decision 2444.
     }
 
     /// `line`'s stretches whose segments `keep` (one for each), each of
