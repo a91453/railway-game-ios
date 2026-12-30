@@ -22,7 +22,10 @@ class TrainBoardLayerTest {
         var changes = 0
         var mounts = 0
 
-        override fun upload(mesh: PackedMesh3D): String = "mesh ${uploads++}".also(live::add)
+        override fun upload(mesh: PackedMesh3D): String {
+            assertTrue("a board mesh must not be empty", mesh.vertexCount > 0 && mesh.indexCount > 0)
+            return "mesh ${uploads++}".also(live::add)
+        }
         override fun drop(mesh: String) {
             assertTrue("a mesh still drawn is let go", mesh !in lettered.values)
             assertTrue(live.remove(mesh))
@@ -222,6 +225,42 @@ class TrainBoardLayerTest {
         assertEquals(0, layer.shown)
         // A letter that is not there is left out of the rest.
         assertEquals(1, TrainBoardScript(says("台\uE000中"), glyphs).pages.size)
+    }
+
+    /** Decision 2465 (P3-2): missing glyphs separated by spaces have positive width but zero rectangles, and must never produce a 0-vertex mesh. */
+    @Test
+    fun glyphlessTextWithSpacesProducesNoPagesAndNoZeroVertexMesh() {
+        val glyphless = "\uE000 \uE001"
+        val layout = glyphs.layout(glyphless)
+        assertTrue("space gives positive width", layout.width > 0)
+        assertTrue("no glyph rectangles", layout.rectangles.isEmpty())
+
+        val script = TrainBoardScript(says(glyphless), glyphs)
+        assertTrue(script.pages.isEmpty())
+        assertEquals(0f, script.litShare, 0f)
+        assertNull(script.shown(0.0, reduceMotion = false))
+        assertNull(script.shown(0.0, reduceMotion = true))
+
+        offer(1, 5f, says(glyphless))
+        step()
+        work()
+        step()
+        assertEquals(0, layer.shown)
+        assertEquals(0, hand.uploads)
+        assertTrue(waiting.isEmpty())
+
+        // When the first language has no drawable glyphs, the next language still shows safely under Reduce Motion.
+        val fallback = TrainBoardSays(null, Names(glyphless, chinese = glyphless, latin = "Taipei"), RegionalBasemapMap.TAIWAN)
+        val fallbackScript = TrainBoardScript(fallback, glyphs)
+        assertEquals(listOf("Taipei"), fallbackScript.pages.map { it.text })
+        assertEquals("Taipei", fallbackScript.shown(1.0, reduceMotion = true)?.text)
+        offer(2, 5f, fallback)
+        step()
+        work()
+        offer(2, 5f, fallback)
+        step()
+        assertEquals(1, layer.shown)
+        assertEquals(1, hand.uploads)
     }
 
     @Test

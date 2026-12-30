@@ -29,7 +29,7 @@ internal class TrainBoardScript(says: TrainBoardSays, private val glyphs: Map3DB
     init {
         val texts = Map3DTrainDestination(says.service, says.names, says.region, Map3DTrainBoardText(glyphs)).texts
         val shares = ArrayList<Float>()
-        val byText = texts.map(::parts)
+        val byText = texts.map(::parts).filter { it.isNotEmpty() }
         firstPages = byText.firstOrNull()?.size ?: 0
         pages = byText.flatten().map { text ->
             val line = glyphs.layout(text)
@@ -44,16 +44,17 @@ internal class TrainBoardScript(says: TrainBoardSays, private val glyphs: Map3DB
     fun shown(seconds: Double, reduceMotion: Boolean): Page? {
         if (pages.isEmpty()) return null
         val turning = if (reduceMotion) firstPages else pages.size
-        if (turning == 1 || !seconds.isFinite()) return pages[0]
+        if (turning <= 1 || !seconds.isFinite()) return pages[0]
         return pages[(seconds.mod(turning * Map3DTrainDestination.TURN) / Map3DTrainDestination.TURN).toInt().coerceIn(0, turning - 1)]
     }
 
     private fun fits(text: String): Boolean {
         val line = glyphs.layout(text)
-        return line.rectangles.size <= TrainBoardMesh.MOST_RECTANGLES && line.width <= Map3DTrainBoardText.COLUMNS
+        return line.rectangles.isNotEmpty() && line.rectangles.size <= TrainBoardMesh.MOST_RECTANGLES && line.width <= Map3DTrainBoardText.COLUMNS
     }
 
     private fun parts(text: String): List<String> {
+        if (glyphs.layout(text).rectangles.isEmpty()) return emptyList()
         if (fits(text)) return listOf(text)
         val parts = ArrayList<String>()
         fun add(part: String) {
@@ -212,7 +213,12 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         val glyphs = glyphs ?: return null
         val key = meshKey(text, isFullColour)
         if (asked.add(key)) {
-            worker.execute { made += key to TrainBoardMesh.letters(glyphs.layout(text), if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER) }
+            worker.execute {
+                val line = glyphs.layout(text)
+                if (line.rectangles.isNotEmpty()) {
+                    made += key to TrainBoardMesh.letters(line, if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER)
+                }
+            }
         }
         return null
     }
