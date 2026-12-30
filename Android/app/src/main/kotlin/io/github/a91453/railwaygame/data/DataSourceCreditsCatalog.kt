@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame.data
 
 import io.github.a91453.railwaygame.RegionalBasemapMap
+import io.github.a91453.railwaygame.ui.panels.SUPPORT_EMAIL
 
 /**
  * Decision 1762: where the game's real-world data comes from, the licences it
@@ -101,6 +102,8 @@ object DataSourceCreditsCatalog {
     const val FILAMENT_URL = "https://github.com/google/filament"
     const val NOTO_SANS_URL = "https://notofonts.github.io"
     const val EARCUT_URL = "https://github.com/mapbox/earcut"
+    const val PLAY_CORE_TERMS_URL = "https://developer.android.com/guide/playcore/license"
+    const val ANDROID_SDK_TERMS_URL = "https://developer.android.com/studio/terms.html"
     const val ANDROIDX_URL = "https://developer.android.com/jetpack/androidx"
     const val SWIFT_URL = "https://www.swift.org"
     const val LLVM_URL = "https://llvm.org"
@@ -178,6 +181,7 @@ object DataSourceCreditsCatalog {
         CreditSectionId.GLOBAL,
         CreditText("Map and terrain (every map)", "地圖與地形（所有地圖）", "地図と地形（すべての地図）"),
         listOf(
+            // Decision 2448: whom the ODbL's written offer is taken up with, as iOS names its mailbox (decision 503).
             DataSourceCreditEntry(
                 "openStreetMap",
                 CreditText("OpenStreetMap contributors", "OpenStreetMap 貢獻者", "OpenStreetMap 寄稿者"),
@@ -187,9 +191,9 @@ object DataSourceCreditsCatalog {
                     "すべての地図の線路、駅、ホーム、橋梁、トンネル、道路、水域と地名。",
                 ),
                 CreditText(
-                    "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to the developer.",
-                    "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。遊戲據此整理的資料檔隨 App 提供，也可來信開發者索取以相同授權提供的完整機器可讀檔案。",
-                    "© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは the developer 宛てにご連絡いただければ提供します。",
+                    "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to $SUPPORT_EMAIL.",
+                    "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。遊戲據此整理的資料檔隨 App 提供，也可來信 $SUPPORT_EMAIL 索取以相同授權提供的完整機器可讀檔案。",
+                    "© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは $SUPPORT_EMAIL 宛てにご連絡いただければ提供します。",
                 ),
                 listOf(osmCopyright, CreditLink(CreditText("ODbL 1.0"), ODBL_URL)),
             ),
@@ -212,9 +216,9 @@ object DataSourceCreditsCatalog {
                 "overture",
                 CreditText("Overture Maps buildings", "Overture Maps 建物", "Overture Maps の建物"),
                 CreditText(
-                    "The outlines of the buildings on the 3D maps where OpenStreetMap has none.",
-                    "3D 地圖上 OpenStreetMap 沒有的建物外形。",
-                    "3D 地図で OpenStreetMap にない建物の形。",
+                    "The outlines of the buildings on the 3D maps of Taiwan and Kyushu where OpenStreetMap has none.",
+                    "台灣與九州的 3D 地圖上，OpenStreetMap 沒有的建物外形。",
+                    "台湾と九州の 3D 地図で、OpenStreetMap にない建物の形。",
                 ),
                 CreditText(
                     "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $OVERTURE_BUILDINGS_RELEASE, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
@@ -225,6 +229,7 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("Overture Maps"), OVERTURE_URL),
                     link("Overture attribution", "Overture 標示方式", "Overture の帰属表示", OVERTURE_ATTRIBUTION_URL),
                     link("East Asian buildings", "東亞建物資料", "東アジアの建物データ", EAST_ASIAN_BUILDINGS_URL),
+                    CreditLink(CreditText("ODbL 1.0"), ODBL_URL),
                     ccBy,
                 ),
             ),
@@ -731,7 +736,7 @@ object DataSourceCreditsCatalog {
 
     private val openSource = DataSourceCreditSection(
         CreditSectionId.OPEN_SOURCE,
-        CreditText("Open-source software", "開放原始碼軟體", "オープンソースソフトウェア"),
+        CreditText("Open-source and third-party software", "開放原始碼與第三方軟體", "オープンソース・第三者のソフトウェア"),
         listOf(
             DataSourceCreditEntry(
                 "maplibre",
@@ -780,6 +785,25 @@ object DataSourceCreditsCatalog {
                 ),
                 listOf(CreditLink(CreditText("AndroidX"), ANDROIDX_URL)),
                 listOf(APACHE_2),
+            ),
+            // Decision 2448: not open source, so no licence text beside it: both terms are Google's own pages, as the libraries' POMs name them.
+            DataSourceCreditEntry(
+                "playAssetDelivery",
+                CreditText("Google Play Asset Delivery"),
+                CreditText(
+                    "Downloads the maps you choose from Google Play.",
+                    "從 Google Play 下載你選的地圖。",
+                    "選んだ地図を Google Play からダウンロードします。",
+                ),
+                CreditText(
+                    "© Google LLC, under the Play Core Software Development Kit Terms of Service; the Google Play services libraries it uses are under the Android Software Development Kit License.",
+                    "© Google LLC，依 Play Core Software Development Kit Terms of Service 使用；它用到的 Google Play 服務程式庫依 Android Software Development Kit License 使用。",
+                    "© Google LLC、Play Core Software Development Kit Terms of Service に基づき利用。これが使う Google Play 開発者サービスのライブラリは Android Software Development Kit License に基づき利用。",
+                ),
+                listOf(
+                    link("Play Core SDK terms", "Play Core SDK 條款", "Play Core SDK の利用規約", PLAY_CORE_TERMS_URL),
+                    link("Android SDK licence", "Android SDK 授權條款", "Android SDK のライセンス", ANDROID_SDK_TERMS_URL),
+                ),
             ),
             DataSourceCreditEntry(
                 "swiftRuntime",
@@ -883,14 +907,23 @@ object DataSourceCreditsCatalog {
     fun networkOverviewCorner(regionId: String?, language: CreditLanguage, hasBaseMap: Boolean): String =
         map3DCorner(regionId, language).let { if (hasBaseMap) "© OpenMapTiles $it" else it }
 
-    /** iOS's `map3DPhoto`, per region: the short credit in the 3D map's corner. Decision 2406: Hong Kong's map has nothing of Overture Maps (decision 2065). */
+    /**
+     * iOS's `map3DPhoto`, per region: the short credit in the 3D map's corner.
+     * Overture Maps is named where a map has something of it (decision 2065):
+     * not on Hong Kong's (decision 2406) nor Kansai's (decision 2448).
+     */
     fun map3DCorner(regionId: String?, language: CreditLanguage): String = when (regionSectionId(regionId)) {
         CreditSectionId.HONG_KONG -> CreditText(
             "© OpenStreetMap · LandsD / CSDI",
             "© OpenStreetMap · 地政總署 / CSDI",
             "© OpenStreetMap · 地政総署 / CSDI",
         )
-        CreditSectionId.KYUSHU, CreditSectionId.KANSAI -> CreditText(
+        CreditSectionId.KANSAI -> CreditText(
+            "© OpenStreetMap · GSI · PLATEAU",
+            "© OpenStreetMap · 國土地理院 · PLATEAU",
+            "© OpenStreetMap · 国土地理院 · PLATEAU",
+        )
+        CreditSectionId.KYUSHU -> CreditText(
             "© OpenStreetMap · GSI · PLATEAU · Overture Maps",
             "© OpenStreetMap · 國土地理院 · PLATEAU · Overture Maps",
             "© OpenStreetMap · 国土地理院 · PLATEAU · Overture Maps",
