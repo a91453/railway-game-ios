@@ -69,6 +69,7 @@ data class LineSummary(
     val id: Long,
     val name: String,
     val code: String,
+    /** The player's colour, or the app's own for the line's ID ([LineBadge.colorOf]). */
     val colorRgb: Int,
     val isRing: Boolean,
     val isFreight: Boolean,
@@ -313,6 +314,8 @@ class GameSession internal constructor(
     /** Decision 2323: the railway passport's file, and the real stations it counts; `null` collects nothing. */
     railPassportFile: File? = null,
     private val realStations: RealStationReader? = null,
+    /** Decision 2464: the device's record of the trains' appearances; without one a choice lasts as long as the app. */
+    trainAppearanceStore: TrainAppearancePreferenceStore = InMemoryTrainAppearancePreferenceStore(),
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -370,6 +373,9 @@ class GameSession internal constructor(
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
     private val headwayDesk = LineHeadwayDesk()
     private val commerceDesk = StationCommerceDesk()
+
+    /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
+    private val manualDriveDesk = ManualDriveDesk()
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
@@ -621,6 +627,7 @@ class GameSession internal constructor(
         GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))
         ctx.appliedSpeed = null
         unsaved.markPlayerChange()
+        trainAppearanceDesk.readAgain()
         ctx.analysis.clear()
         trainLinesDue = true
     }
@@ -647,30 +654,42 @@ class GameSession internal constructor(
         readScreenDoors(ctx.world)
     }
 
-    /**
-     * Decision 2405: the game as it is now and where it draws train [trainId], both of one tick, for a
-     * train taken over by hand; `null` for one off the track, or when the game closes first.
-     */
-    internal suspend fun manualDriveSnapshot(trainId: Long): ManualDriveSnapshot? = askGameCore { ctx ->
-        val fields = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
-        TrainFollowState.fromFields(fields, GameCoreNative.trainFollow(ctx.world, trainId, fields))?.let { train ->
-            saveBridge.saveWorld(ctx.world)?.let { ManualDriveSnapshot(it, train.sceneX, train.sceneZ) }
-        }
+    /** Decision 2464: how each line's trains are drawn; kept on the device, by game. */
+    private val trainAppearanceDesk = TrainAppearanceDesk(
+        saveBridge, trainAppearanceStore,
+        background = { work -> thread(name = "TrainAppearance", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val trainAppearance: StateFlow<TrainAppearanceDesk.State> = trainAppearanceDesk.state
+
+    internal fun watchTrainAppearance(isOpen: Boolean) = enqueueCommand { ctx -> trainAppearanceDesk.watch(ctx.world, isOpen) }
+
+    /** What the player's maps let the trains be drawn as; the game itself and its saves never ask. */
+    internal fun setTrainAppearanceAccess(access: TrainAppearanceAccess) = enqueueCommand { trainAppearanceDesk.setAccess(access) }
+
+    /** Draws the trains of the line [lineId] as the appearance [id], or as their own again with `null`. */
+    internal fun chooseTrainAppearance(lineId: Long, id: String?) = enqueueCommand {
+        if (id == null) trainAppearanceDesk.restoreDefault(lineId)
+        // The save says which record is this game's: one just begun is worth saving since.
+        else if (trainAppearanceDesk.choose(id, lineId)?.madeRow == true) unsaved.markPlayerChange()
     }
 
-    /**
-     * Decision 2405: counts a run driven by hand, the way a train's cars are changed ([RealLineHandover]);
-     * `null` when the game does not take it, and it goes on as it was.
-     */
-    internal suspend fun settleDrivenRun(run: DrivenRun): DrivenRunSettlement? = askGameCore { ctx ->
-        try {
-            val (world, settlement) = RealLineHandover.exchange(ctx.world, saveBridge) { ManualDriveSettlement.settle(it, run) }
-            goOnIn(ctx, world)
-            realLineDesk.worldChanged()
-            refreshOperationalTelemetry(ctx.world, ctx.stations)
-            settlement
-        } catch (_: RealLineHandover.Refused) {
-            null
+    internal suspend fun lookAtDrivenTrain(trainId: Long, assists: Boolean, wantsRun: Boolean): ManualDriveLook? =
+        askGameCore { ctx -> manualDriveDesk.look(ctx.world, trainId, assists, wantsRun) }
+
+    internal suspend fun signalAhead(run: ManualDriveTakeOver): ManualDriveSignal? = askGameCore { ctx -> manualDriveDesk.signal(ctx.world, run) }
+
+    /** The game written out, for what of a timetable only a save tells. */
+    internal suspend fun saveForTimetables(): ByteArray? = askGameCore { ctx -> saveBridge.saveWorld(ctx.world) }
+
+    /** Decision 2405: counts a run driven by hand, in the world as it stands. Told once, whether or not the answer is still waited for. */
+    internal suspend fun settleDrivenRun(run: DrivenRun): ManualDriveSettleAnswer? = askGameCore { ctx ->
+        manualDriveDesk.settle(ctx.world, run).also { answer ->
+            if (answer is ManualDriveSettleAnswer.Settled) {
+                unsaved.markPlayerChange()
+                realLineDesk.worldChanged()
+                refreshOperationalTelemetry(ctx.world, ctx.stations)
+            }
         }
     }
 
@@ -953,7 +972,9 @@ class GameSession internal constructor(
             trainCount = eco?.trainCount ?: 0,
         )
         // Decision 1283: the paused lines' file names this very save; writeSlot reads it before the world changes.
-        return writeSlot(repo, saveBridge, ctx.world, slotName, isAutosave, stats)
+        val gameRow = if (isAutosave) trainAppearanceDesk.row else trainAppearanceDesk.rowForSaveByHand()
+        return writeSlot(repo, saveBridge, ctx.world, slotName, isAutosave, stats, gameRow)
+            ?.also { if (!isAutosave) trainAppearanceDesk.savedByHand(it.gameRow) }
     }
 
     /**
@@ -1035,7 +1056,7 @@ class GameSession internal constructor(
                 open = { openSlot(repo, slot, saveBridge) },
                 swap = { save ->
                     opened = save
-                    swapActiveWorld(ctx, save.world, fresh = false)
+                    swapActiveWorld(ctx, save.world, fresh = false, gameRow = save.slot.gameRow)
                 },
             )
             val loaded = opened
@@ -1064,6 +1085,7 @@ class GameSession internal constructor(
         enqueueCommand { _ ->
             if (repo.deleteSlot(slot.id)) {
                 _saveSlots.value = repo.listSlots()
+                trainAppearanceDesk.deleted(slot.id, _saveSlots.value)
                 emitFeedback(FeedbackKind.SAVE_DELETED, FeedbackTone.WARNING, subject = slot.name)
             } else {
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
@@ -1201,13 +1223,14 @@ class GameSession internal constructor(
         buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
     }
 
-    private fun swapActiveWorld(ctx: LoopContext, newWorld: Long, fresh: Boolean) {
+    private fun swapActiveWorld(ctx: LoopContext, newWorld: Long, fresh: Boolean, gameRow: String? = null) {
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
         stationLandmarks = emptyList()
         ctx.appliedSpeed = null
         realLineDesk.worldChanged()
         trainCarsDesk.close()
+        trainAppearanceDesk.opened(gameRow)
         selectedLineIndex = null
         selectedStationIndex = null
         followTracker.followTrain(null)
@@ -1278,6 +1301,7 @@ class GameSession internal constructor(
             // else on the screen (an earlier save, the bundled game) is not.
             if (opened.isNewestSaveAsWritten) unsaved.markSaved() else unsaved.mark()
             unsaved.worldOpened(fresh = opened.slot == null)
+            trainAppearanceDesk.opened(opened.slot?.gameRow)
             opened.notice?.let { _notice.value = it }
             running = true
             _region.value = readRegion(ctx.world)
@@ -1405,6 +1429,7 @@ class GameSession internal constructor(
                     countsTurnouts = true
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
                     val snapshot = TrainFollowState.fromFields(followBuf, written)
+                        ?.copy(canDriveByHand = manualDriveDesk.canDrive(ctx.world, id))
                     followTracker.publishIfMatching(id, snapshot)
                     ridden = snapshot
                 }
@@ -1555,6 +1580,7 @@ class GameSession internal constructor(
         readEconomySummary(world)?.let { _economy.value = it }
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
+        trainAppearanceDesk.lines(world, linesSnapshot, _region.value?.regionId)
 
         val lineIdx = selectedLineIndex
         if (lineIdx != null && lineIdx in linesSnapshot.indices) {
@@ -1698,7 +1724,9 @@ class GameSession internal constructor(
                 id = metrics[0],
                 name = name,
                 code = code,
-                colorRgb = metrics[1].toInt(),
+                // Decision 2452: the app's own for a line the player gave
+                // none, as iOS, so every screen draws the line in one colour.
+                colorRgb = LineBadge.colorOf(metrics[0], metrics[1].toInt()),
                 isRing = (flags and 1L) != 0L,
                 isFreight = (flags and 2L) != 0L,
                 isHighSpeed = (flags and 4L) != 0L,

@@ -1,11 +1,15 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.QuadVehiclePoseEngine.Point3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
 
 /**
  * Decision 2451: the JSON of `Sources/GameCoreC/ManualDriveBridge.swift` read into Kotlin. The samples under
@@ -13,14 +17,14 @@ import kotlin.math.abs
  * byte for byte, so a field renamed on either side fails one of the two.
  */
 class ManualDriveBridgeJsonTest {
-    private val curves = "v58-curve-speed-limits"
-    private val island = "v107-full-end-south-island"
+    private val curves = ManualDriveSamples.CURVES
+    private val island = ManualDriveSamples.ISLAND
 
-    private fun sample(name: String): ByteArray = requireNotNull(javaClass.getResourceAsStream("/manual-drive/$name.json")) { name }.use { it.readBytes() }
+    private fun sample(name: String): ByteArray = ManualDriveSamples.bytes(name)
 
-    private fun save(name: String): ByteArray = StringsAndWiringTestSources.repositoryFile("SaveFixtures/$name.json").readBytes()
+    private fun worldOf(name: String) = MiniJson.parseObject(StringsAndWiringTestSources.repositoryFile("SaveFixtures/$name.json").readBytes())!!.obj("world")!!
 
-    private fun runOf(name: String): ManualDriveTakeOver = requireNotNull(ManualDriveTakeOver.parse(sample("take-over-$name"))) { name }
+    private fun runOf(name: String): ManualDriveTakeOver = ManualDriveSamples.run(name)
 
     /** [sample] with [from], which it must have, changed to [to]. */
     private fun changed(sample: String, from: String, to: String): ByteArray {
@@ -31,46 +35,119 @@ class ManualDriveBridgeJsonTest {
 
     // Taking over
 
-    /** GameCore's own reading beside the one Android makes of the same save (decision 2405). */
-    @Test fun aRunToldByGameCore_isTheOneReadOutOfTheSave() {
+    /**
+     * GameCore's reading beside the save it was made of: the track is the one the map draws the train on
+     * ([QuadVehiclePoseEngine], which reads the network by itself), and the rest is the timetable's.
+     */
+    @Test fun aRunToldByGameCore_isTheSavesOwn() {
         for (name in listOf(curves, island)) {
             val told = runOf(name)
-            val leg = requireNotNull(ManualDriveReading.of(save(name), 1, 0.0, 0.0)?.leg)
-            val mine = told.takeOver() as ManualDriveLeg.TakeOver.Taken
-            val read = leg.takeOver(told.atSecond, assists = true, protects = true) as ManualDriveLeg.TakeOver.Taken
-            assertEquals(1L, told.trainId)
-            assertEquals(told.departureSecond, leg.departure)
-            assertTrue(told.assists && told.protects && mine.drive.assists && mine.drive.protects)
-            assertEquals(read.drive.train, mine.drive.train)
-            assertEquals("$name: stop", read.drive.course.stop, mine.drive.course.stop, 1e-5)
-            assertEquals("$name: scheduled", read.drive.course.scheduled, mine.drive.course.scheduled, 1e-3)
-            assertEquals(read.drive.speed, mine.drive.speed, 1e-5)
-            assertEquals(read.drive.course.rail, mine.drive.course.rail)
-            assertEquals(read.drive.course.limits, mine.drive.course.limits)
-            assertEquals("$name: grades", read.drive.course.grades.size, mine.drive.course.grades.size)
-            for ((a, b) in read.drive.course.grades.zip(mine.drive.course.grades)) assertEquals("$name: grade", a, b, 1e-9)
-            assertEquals(read.drive.signal ?: -1.0, mine.drive.signal ?: -1.0, 1e-5)
-
-            // The same track, point for point, with the head at the same place on it.
-            assertEquals(read.origin, mine.origin, 1e-3)
-            assertEquals(leg.track.length, told.track.length, 1e-6)
-            assertEquals(told.distances.last() * ManualDriveTrack.UNITS, told.track.length, 1e-3)
-            for (metres in -60..700 step 20) {
-                val a = leg.track.at(read.origin + metres * ManualDriveTrack.UNITS)
-                val b = told.track.at(mine.origin + metres * ManualDriveTrack.UNITS)
-                assertTrue("$name at $metres m: $a, $b", abs(a.x - b.x) < 0.01 && abs(a.y - b.y) < 0.01 && abs(a.z - b.z) < 0.01)
-                assertEquals(leg.track.isInTunnel(read.origin + metres * 64.0), told.track.isInTunnel(mine.origin + metres * 64.0))
+            val world = worldOf(name)
+            val train = Train.fromJson(world.objects("trains")!!.first { it.long("id") == 1L })
+            val network = RailwayNetworkEngine.RailwayNetwork.fromJson(world.members.getValue("network"))
+            val path = QuadVehiclePoseEngine.worldPath(train, QuadVehiclePoseEngine.World(network, listOf(train)), 60_000, 5_000)!!
+            for (metres in listOf(-50, -20, 0, 25, 100, 300, 600)) {
+                val here = told.track.at(told.track.origin + metres * ManualDriveTrack.UNITS)
+                val there = if (metres < 0) along(path.behind, -metres * ManualDriveTrack.UNITS) else along(path.ahead, metres * ManualDriveTrack.UNITS)
+                assertTrue("$name at $metres m: $here, $there", hypot(here.x - there.x, here.y - there.y) < 2 && abs(here.z - there.z) < 2)
             }
-            assertEquals(leg.train.cars, told.cars)
-            assertEquals(leg.train.carPitch / ManualDriveTrack.UNITS, told.carPitchMetres, 0.0)
-            assertEquals(leg.train.length / ManualDriveTrack.UNITS, told.lengthMetres, 0.0)
-            assertEquals(leg.train.type, told.trainType)
+            assertEquals(told.distances.last() * ManualDriveTrack.UNITS, told.track.length, 1e-3)
+            assertEquals(train.cars, told.cars)
+            assertEquals(train.carPitch / ManualDriveTrack.UNITS, told.carPitchMetres, 0.0)
+            assertEquals(train.length / ManualDriveTrack.UNITS, told.lengthMetres, 0.0)
+            assertEquals(train.type, told.trainType)
+            assertEquals(ServiceDwellExecution.TravellingToStop(told.stop, told.cycle), train.execution)
+            assertEquals(train.times!!.departure!!.seconds, told.departureSecond)
+
+            // The run's own figures, from where the train is on it.
+            val run = train.times.run!!
+            assertEquals(world.obj("clock")!!.long("now"), told.atSecond)
+            assertEquals(run.start.seconds + run.seconds - told.atSecond, told.scheduledSeconds)
+            val covered = run.length / ManualDriveTrack.UNITS - told.stopMetres
+            assertTrue("$name: $covered m", covered in 20.0..400.0)
+            val ahead = run.limits.filter { it.end / ManualDriveTrack.UNITS > covered + 1 }
+            assertEquals(ahead.map { it.speed }, told.limits.map { Math.round(it.speed * 3.6) })
+            // The stop is measured on the plan, the limits along the rails: up to 5 m apart, as GameCore allows, and by as much for each.
+            val apart = ahead.zip(told.limits).map { (saved, limit) -> saved.start / ManualDriveTrack.UNITS - covered - limit.start }
+            for (each in apart) {
+                assertEquals("$name: a limit", 0.0, each, 5.0)
+                assertEquals("$name: a limit", apart.first(), each, 1e-5)
+            }
+
+            // The climb under the whole train, as the heights have it; and a run that can be driven.
+            val body = maxOf(told.lengthMetres, 1.0) * ManualDriveTrack.UNITS
+            told.grades.forEachIndexed { index, grade ->
+                val head = minOf(told.track.origin + index * ManualDriveEngine.GRADE_STEP_METRES * ManualDriveTrack.UNITS, told.track.length)
+                assertEquals("$name: grade $index", (told.track.at(head).z - told.track.at(head - body).z) / body, grade, 2e-3)
+            }
+            val drive = (told.start() as ManualDriveTakeOver.Start.Taken).drive
+            assertTrue(drive.assists && drive.protects)
+            assertEquals(told.speed, drive.speed, 1e-9)
+            assertTrue("the timetable's arrival is put back, never on", drive.course.scheduled >= told.scheduledSeconds)
         }
+    }
+
+    /** The place [distance] along [points], walked piece by piece. */
+    private fun along(points: List<Point3D>, distance: Double): Point3D {
+        var left = distance
+        for ((a, b) in points.zipWithNext()) {
+            val length = a.horizontalDistance(b)
+            if (left <= length) return Point3D(a.x + (b.x - a.x) * left / length, a.y + (b.y - a.y) * left / length, a.z + (b.z - a.z) * left / length)
+            left -= length
+        }
+        error("the path is shorter than $distance")
+    }
+
+    /** The world's y goes south, as the scene's z does: neither is turned over. */
+    @Test fun southIsTheScenesZ_andTheYawGoesWithIt() {
+        val run = runOf(island)
+        for (metres in listOf(0, 200, 700, 1_300)) {
+            val at = run.track.origin + metres * ManualDriveTrack.UNITS
+            val a = run.track.at(at)
+            val b = run.track.at(at + 1)
+            val yaw = run.track.yaw(at)
+            assertEquals((b.y - a.y) / ManualDriveTrack.UNITS, run.scene.z(b) - run.scene.z(a), 1e-6)
+            assertEquals((b.x - a.x) / ManualDriveTrack.UNITS, run.scene.x(b) - run.scene.x(a), 1e-6)
+            assertTrue("$metres m", (b.x - a.x) * cos(yaw) + (b.y - a.y) * sin(yaw) > 0)
+        }
+    }
+
+    // The cars
+
+    private val car = CarPose3DV1(
+        trainId = 1, carIndex = 0, carRoleRaw = 0, tunnelVisibilityRaw = TunnelVisibility.VISIBLE.rawValue, modelClass = 0, flags = 0,
+        frontX = 0f, frontY = 0f, frontZ = 0f, backX = 0f, backY = 0f, backZ = 0f,
+    )
+
+    @Test fun everyCarStandsAlongTheTrack_itsPitchBehindTheOneAhead() {
+        val run = runOf(island)
+        val cars = run.stand(List(3) { car.copy(carIndex = it) }, run.track.origin + 200 * ManualDriveTrack.UNITS)
+        for ((ahead, behind) in cars.zipWithNext()) {
+            val gap = hypot((ahead.backX - behind.frontX).toDouble(), (ahead.backZ - behind.frontZ).toDouble())
+            assertEquals("the gap between two cars", 0.6, gap, 0.05)
+        }
+        for (each in cars) assertEquals(run.carPitchMetres - 0.6, hypot((each.frontX - each.backX).toDouble(), (each.frontZ - each.backZ).toDouble()), 0.2)
+    }
+
+    /** `tunnelsBehind`: the head is out, the last cars are not. GameCore's `tunnels` alone would show them inside the hill. */
+    @Test fun theTailStillInTheTunnelIsNotShown() {
+        val text = sample("take-over-$island").decodeToString()
+        fun shown(behind: String, ahead: String = "[]", headMetres: Double = 0.0): List<Int> {
+            val json = text.replace(Regex("\"tunnelsBehind\":\\[\\[[^]]*]]"), "\"tunnelsBehind\":$behind").replace("\"tunnels\":[]", "\"tunnels\":$ahead")
+            val run = requireNotNull(ManualDriveTakeOver.parse(json.encodeToByteArray()))
+            return run.stand(List(4) { car.copy(carIndex = it) }, run.track.origin + headMetres * ManualDriveTrack.UNITS).map { it.tunnelVisibilityRaw }
+        }
+        val (visible, partial, hidden) = listOf(TunnelVisibility.VISIBLE, TunnelVisibility.PARTIAL, TunnelVisibility.HIDDEN).map { it.rawValue }
+        // Cars of 19.5 m, the first half a car ahead of the head: the second reaches from -10 to -29 m.
+        assertEquals(listOf(visible, partial, hidden, hidden), shown("[[-69500000,-20000000]]"))
+        assertEquals("20 m on, the second is out and the third on its way", listOf(visible, visible, partial, hidden), shown("[[-69500000,-20000000]]", headMetres = 20.0))
+        assertEquals("a tunnel round the head is one, not two", listOf(hidden, hidden, hidden, hidden), shown("[[-69500000,0]]", "[[0,40000000]]"))
+        assertEquals("the sample's own, 59 m back", listOf(visible, visible, visible, partial), shown("[[-69500000,-59218750]]"))
     }
 
     @Test fun aRunToldByGameCore_isDrivenToItsStop() {
         val run = runOf(curves)
-        val drive = (run.takeOver() as ManualDriveLeg.TakeOver.Taken).drive
+        val drive = (run.start() as ManualDriveTakeOver.Start.Taken).drive
         assertEquals("the curve's limit, in m/s", 75 / 3.6, drive.course.limits.single().speed, 1e-9)
         var steps = 0
         while (!drive.isOver) {
@@ -102,7 +179,7 @@ class ManualDriveBridgeJsonTest {
                     .replace(speed, "\"speedMicrometresPerSecond\":20000000").encodeToByteArray(),
             ),
         )
-        assertEquals(ManualDriveLeg.TakeOver.TooFast, near.takeOver())
+        assertEquals(ManualDriveTakeOver.Start.TooFast, near.start())
         assertEquals("never over the train's own top speed", fast.train.topSpeed, ManualDriveEngine.Drive(fast.train, fast.course(), fast.speed).speed, 0.0)
     }
 
@@ -119,6 +196,8 @@ class ManualDriveBridgeJsonTest {
         assertNull("another step", ManualDriveTakeOver.parse(changed(name, "\"gradeStepMicrometres\":25000000", "\"gradeStepMicrometres\":20000000")))
         assertNull("a point short of a number", ManualDriveTakeOver.parse(changed(name, "\"points\":[", "\"points\":[0,")))
         assertNull("no points", ManualDriveTakeOver.parse(sample(name).decodeToString().replace(Regex("\"points\":\\[[^]]*]"), "\"points\":[]").encodeToByteArray()))
+        val twice = sample(name).decodeToString().replace(Regex("\"distanceMicrometres\":\\[0,\\d+"), "\"distanceMicrometres\":[0,0")
+        assertNull("two points at one place have no way between them", ManualDriveTakeOver.parse(twice.encodeToByteArray()))
         assertNull("a number too large", ManualDriveTakeOver.parse(changed(name, "\"cars\":", "\"cars\":99999999999")))
         assertNull("a fraction", ManualDriveTakeOver.parse(changed(name, "\"trainId\":1", "\"trainId\":1.5")))
     }

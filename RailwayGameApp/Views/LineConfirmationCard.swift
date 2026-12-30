@@ -138,12 +138,15 @@ struct LineConfirmationCard: View {
             session.updateLineConfirmation { var card = $0; card.color = color; return card }
         } label: {
             ZStack {
+                // Decision 2452: the automatic one in the colour the line
+                // will open in, not grey.
+                let automatic = color == nil ? session.automaticLineConfirmationColor(palette: .current) : nil
                 Circle()
-                    .fill(color.map(Palette.color) ?? Theme.textSecondary.opacity(0.25))
-                if color == nil {
+                    .fill((color ?? automatic).map(Palette.color) ?? Theme.textSecondary.opacity(0.25))
+                if let automatic {
                     Text(verbatim: language.text("A", "自"))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(LineBadge.wantsDarkMark(on: automatic.rgb) ? Palette.rgb(0x262C57) : .white)
                 }
                 if chosen {
                     Circle()
@@ -155,8 +158,16 @@ struct LineConfirmationCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: color.map { $0.nameText(in: language) } ?? language.text("Automatic colour", "自動顏色")))
+        .accessibilityLabel(Text(verbatim: swatchName(color, in: language)))
         .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+
+    /// A colour's name; the automatic one's with the colour it is now.
+    private func swatchName(_ color: LineColor?, in language: DisplayLanguage) -> String {
+        if let color { return color.nameText(in: language) }
+        let name = language.text("Automatic colour", "自動顏色")
+        guard let automatic = session.automaticLineConfirmationColor(palette: .current) else { return name }
+        return name + language.text(", ", "，") + automatic.nameText(in: language)
     }
 
     private func hoursSection(_ card: LineConfirmation, preview: LineConfirmationPreview?, in language: DisplayLanguage) -> some View {

@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 625: the exterior studies of #1904 (six since decision 2385) stood on the 3D map
+/// Decision 625: the exterior studies of #1904 (five since decision 2446) stood on the 3D map
 /// where OpenStreetMap has the real stations, as the landmarks are
 /// (decision 370), in the demo's real lines laid round each (decision
 /// 351) or the high-speed demo's line, cut clear of the track and the
@@ -14,12 +14,10 @@ final class Map3DStationExteriorsTests: XCTestCase {
     typealias Study = Map3DStationExteriorBatch1.Station
 
     /// The real station each study's demo is laid round: its system and
-    /// name in the bundled data. The high-speed ones are on the
-    /// high-speed demo's map.
+    /// name in the bundled data.
     static let laidAt: [Study: (system: String, name: String)] = [
         .taichungTRA: ("tra_sched", "臺中"), .hsinchuTRA: ("tra_sched", "新竹"), .hualienTRA: ("tra_sched", "花蓮"),
         .banqiaoTRA: ("tra_sched", "板橋"), .nangangTRA: ("tra_sched", "南港"),
-        .hsinchuHSR: ("thsr_sched", "新竹"),
     ]
 
     /// Building gauge the tests hold the studies to, smaller than the room
@@ -31,12 +29,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
     static let gaugeHalf: Float = 2.2, gaugeAbove: Float = 5.5, platformAbove: Float = 2.4
 
     /// The world each study is tried in: the demo's real lines laid 4 km
-    /// each way round the TRA ones, the high-speed demo for the others.
+    /// each way round it.
     static func world(round study: Study) async throws -> (world: GameWorld, heights: HeightGrid?, railways: RealRailways?) {
         let at = try XCTUnwrap(laidAt[study])
-        if at.system == "thsr_sched" {
-            return (try HighSpeedDemoTests.opened.get(), HighSpeedDemoTests.heights, try HighSpeedDemoTests.railways())
-        }
         let (session, view) = try DemoRealLinesTrackReportTests.game(at: at.name, in: at.system, half: 4_000)
         _ = await session.layDemoRealLines(in: view)
         return (session.world, session.heights, session.railways)
@@ -106,7 +101,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     func testEachRecipeHasItsStudy() {
         let expected: [Map3DStationKit.Profile: Study] = [
             .taichung: .taichungTRA, .hsinchu: .hsinchuTRA, .hualien: .hualienTRA,
-            .banqiao: .banqiaoTRA, .nangang: .nangangTRA, .hsrHsinchu: .hsinchuHSR,
+            .banqiao: .banqiaoTRA, .nangang: .nangangTRA,
         ]
         for profile in Map3DStationKit.Profile.allCases {
             XCTAssertEqual(Map3DStationExteriorBatch1.study(for: profile), expected[profile], "\(profile)")
@@ -243,7 +238,7 @@ final class Map3DStationExteriorsTests: XCTestCase {
     }
 
     /// Decision 1060: no study, near or far, keeps a floor on a roof once
-    /// it is cut; Hsinchu's high-speed station's does as modelled.
+    /// it is cut; Banqiao's does as modelled.
     func testNoStudyCutKeepsAFloorOnARoof() {
         for study in Map3DExteriorStudy.allCases {
             for detail in [Map3DExteriorStudy.LevelOfDetail.near, .far] {
@@ -254,9 +249,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
                 XCTAssertTrue(left.isEmpty, "\(study.rawValue) \(detail): \(left.count) floors on roofs, the first at \(left.first.map { "\($0)" } ?? "")")
             }
         }
-        var hsinchu = Map3DMesh()
-        hsinchu.append(Map3DExteriorStudy.batch1(.hsinchuHSR).sceneMesh(detail: .near), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
-        XCTAssertFalse(Self.floorsOnRoofs(hsinchu).isEmpty, "as modelled: the glass storey's floor on the walls' roof")
+        var banqiao = Map3DMesh()
+        banqiao.append(Map3DExteriorStudy.batch1(.banqiaoTRA).sceneMesh(detail: .near), at: Map3DPoint(0, 0, 0), forward: Map3DPoint(1, 0, 0))
+        XCTAssertFalse(Self.floorsOnRoofs(banqiao).isEmpty, "as modelled: storeys' floors on the roofs under them")
     }
 
     /// Decision 625 續: a roof mostly over the track stands as its frame,
@@ -469,9 +464,9 @@ final class Map3DStationExteriorsTests: XCTestCase {
     /// their size; before, any level past 0 (from some 2.3 km out) drew
     /// none of it.
     func testDrawnFromTheFarthestAmongThinnedBuildings() async throws {
-        let (_, built) = try await Self.built(round: .hsinchuHSR)
+        let (_, built) = try await Self.built(round: .hsinchuTRA)
         var builder = built.builder
-        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.hsinchuHSR) })
+        let exterior = try XCTUnwrap(builder.state.exteriors.stationExteriors.first { $0.station == .batch1(.hsinchuTRA) })
         let key = builder.key(of: exterior.origin)
         // A small building beside it, as the base map's footprints are
         // kept: a part of the far mesh, of a class the far view leaves out.

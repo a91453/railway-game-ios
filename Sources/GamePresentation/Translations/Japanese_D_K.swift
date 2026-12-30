@@ -267,6 +267,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
+Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.	路線の自動配色が地図・一覧・列車・バスで同じになり、途中で変わらなくなりました。新しい路線の色は開業前に確認できます。フレームレートをオフにすると、3Dマップにも表示されません。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
@@ -569,6 +570,7 @@ Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk 
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
+Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
@@ -756,6 +758,7 @@ Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀
 Hagi Castle Ruins	萩城跡
 Hagi Castle Town	萩城下町
@@ -912,6 +915,7 @@ Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.	香港3D地図で天壇大仏と宝蓮禅寺、車公廟、香港観覧車、中環の高層ビル3棟を刷新しました。
 Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
+Hong Kong's Airport Express and Tung Chung Line no longer weave across each other, and on the Kansai map Haruka passes over the JR Kyoto Line and the Hankyu Kyoto Line under it, as they really do.	香港のエアポート・エクスプレスと東涌線が互いに交差して描かれなくなり、京阪神の地図では実際どおり「はるか」がJR京都線の上を、阪急京都線が下を通ります。
 Hong Kong's Airport Express and Tung Chung line trains have new 3D models, with rounder noses, recessed windows and doors that open at stations.	香港のエアポート・エクスプレスと東涌線の列車の3Dモデルを一新しました。前面が丸みを帯び、窓に奥行きが付き、駅ではドアが開きます。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's East Rail line train has a rounder front, with curved silver cheeks and a curved coupler cover.	香港の東鉄線の列車が、より丸みのある前面になりました。両脇の銀色の部分と連結器カバーがなめらかな曲面です。

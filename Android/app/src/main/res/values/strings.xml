@@ -902,6 +902,14 @@
     <string name="train_cars_reading">Looking at the trains…</string>
     <string name="a11y_train_cars_fewer">One car fewer</string>
     <string name="a11y_train_cars_more">One car more</string>
+    <string name="train_appearance_change">Change appearance</string>
+    <string name="train_appearance_note">Changes how this line\'s trains look in 3D. Their speed and capacity stay the same.</string>
+    <string name="train_appearance_tip">Tip: this line\'s trains can look like those of a real line you bought.</string>
+    <string name="train_appearance_none">No other appearance suits this line\'s trains.</string>
+    <string name="train_appearance_listed">Only appearances that suit this line\'s trains are listed. Your choice is kept on this device.</string>
+    <string name="train_appearance_locked">Locked</string>
+    <string name="train_appearance_needs_map">Shown in 3D once you download the 3D map of this train\'s region.</string>
+    <string name="train_appearance_done">Done</string>
     <string name="tool_sights">Sights</string>
     <string name="passport_title">Station passport and local food</string>
     <string name="passport_subtitle">Sights and food along your lines</string>

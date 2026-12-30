@@ -1403,7 +1403,8 @@ extension Map3DScene.Builder {
         // Decision 846's fourth later note: on a divided road in Finland,
         // the double street light in the middle, not a light on each
         // carriageway's inner kerb.
-        let divided = look.streets.hasFinnishFurniture ? Self.finlandModels[.lampDouble].map { ($0, Self.carriageways(roads)) } : nil
+        let ways = Self.carriageways(roads)
+        let divided = look.streets.hasFinnishFurniture ? Self.finlandModels[.lampDouble].map { ($0, ways) } : nil
         let inner = Double(look.streets.trafficSide)
         for road in roads where !road.isRamp && road.points.count >= 2 {
             let rules = Self.propRules(road.kind)
@@ -1436,6 +1437,19 @@ extension Map3DScene.Builder {
                         guard centre.x >= road.bounds.minX, centre.x < road.bounds.maxX, centre.z >= road.bounds.minZ, centre.z < road.bounds.maxZ
                         else { continue }
                         let number = Int((place / rule.spacing).rounded())
+                        // Decision 2429: one species for a whole stretch of
+                        // avenue, drawn at the middle of the road, or of the
+                        // median, so both its sides draw the same.
+                        var avenue: Float = 0
+                        if rule.prop == .tree {
+                            var middle = centre
+                            if road.oneway, let gap = ways.gap(from: Map3DBaseMap.Point(x: centre.x, z: centre.z), along: Map3DBaseMap.Point(x: along.x, z: along.z),
+                                                               toward: Map3DBaseMap.Point(x: left.x * inner, z: left.z * inner), half: 0) {
+                                middle = (x: centre.x + left.x * inner * gap / 2, z: centre.z + left.z * inner * gap / 2)
+                            }
+                            avenue = Map3DBiomeTrees.streetAvenueRandom(worldX: middle.x + east, worldZ: middle.z + south, alongX: along.x, alongZ: along.z,
+                                                                        kindRaw: road.kind.rawValue, roadName: road.name)
+                        }
                         for side: Double in rule.bothSides ? [1, -1] : [number % 2 == 0 ? 1 : -1] {
                             // Decision 846's fourth later note: a light on a
                             // one-way carriageway's inner side with the
@@ -1488,8 +1502,8 @@ extension Map3DScene.Builder {
                             if rule.prop == .lamp || japanese != nil { tint = look.streets.lampLight(road.kind, at: seed).head }
                             if rule.prop == .tree {
                                 let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72), sized = Map3DNatureTrees.sizesTrees(look)
-                                if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,
-                                                                                random: map3DRandom(seed.0, seed.1, salt: 75)),
+                                if let species = Map3DBiomeTrees.streetSpecies(region: look.streets, latitude: sceneLatitude(atZ: foot.z), elevation: foot.y,
+                                                                               snow: look.snow, random: avenue),
                                    let speciesModel = Self.natureTreeModels[species] {
                                     drawnModel = speciesModel
                                     scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.85 + 0.30 * sizeRandom)

@@ -105,8 +105,8 @@ internal data class ManualDriveChallengeOffer(
     /** What it is driven as. */
     val start: Start,
 ) {
-    /** The trip's [calls] out of a timetable that [begins] then, and the run it is taken over on, or the game second it is to leave at. */
-    class Start(val calls: List<RunChallengeSession.Call>, val begins: Long?, val leg: ManualDriveLeg?, val leavesAt: Long?) {
+    /** The trip's [calls] out of a timetable that [begins] then, and the game second it is to leave at; `null` for one on its way. */
+    class Start(val calls: List<RunChallengeSession.Call>, val begins: Long?, val leavesAt: Long?) {
         /** Two readings of one game are the same trip. */
         override fun equals(other: Any?): Boolean = other is Start && calls == other.calls && begins == other.begins
         override fun hashCode(): Int = calls.hashCode()
@@ -152,7 +152,7 @@ internal data class ManualDriveChallengeOffer(
 
     companion object {
         /** A leg this short may leave too little of it to be taken over, which would miss its stop: a trip on offer ends before one. */
-        const val SHORTEST_LEG: Int = ManualDriveLeg.SHORTEST_METRES.toInt() + 20
+        const val SHORTEST_LEG: Int = ManualDriveTakeOver.SHORTEST_METRES + 20
 
         /** The most other trains of the line offered. */
         const val MOST_OTHERS: Int = 5
@@ -162,18 +162,18 @@ internal data class ManualDriveChallengeOffer(
 /** The trips that can be driven by hand in one game as a save has it (`GameWorld.manualDriveChallengeOffers`). */
 internal class ManualDriveChallengeOffers(
     private val world: GameWorldEngine.GameWorld,
-    /** The run a train is on, for taking it over; `null` for one standing at a stop. */
-    private val legOf: (Train) -> ManualDriveLeg?,
+    /** Whether the run a train is on can be taken over now: GameCore's to say. */
+    private val takesOver: suspend (train: Long) -> Boolean,
 ) {
     private val legs = ChallengeLegs(world)
     private val now = world.clock.now.seconds
-    private val runs = HashMap<Long, ManualDriveLeg?>()
+    private val taken = HashMap<Long, Boolean>()
 
     /** Those on the line of [followed]: its own first, then those of other trains that go elsewhere, the ones standing at a stop first. */
-    fun of(followed: Long, length: ManualDriveChallengeLength, records: ManualDriveChallengeRecords): List<ManualDriveChallengeOffer> {
+    suspend fun of(followed: Long, length: ManualDriveChallengeLength, records: ManualDriveChallengeRecords): List<ManualDriveChallengeOffer> {
         val offers = ArrayList<ManualDriveChallengeOffer>()
         val trips = HashSet<String>()
-        fun add(id: TrainID) {
+        suspend fun add(id: TrainID) {
             val offer = offer(id, followed, length, records) ?: return
             if (trips.add(offer.trip)) offers += offer
         }
@@ -188,12 +188,11 @@ internal class ManualDriveChallengeOffers(
         return offers
     }
 
-    private fun offer(id: TrainID, followed: Long, length: ManualDriveChallengeLength, records: ManualDriveChallengeRecords): ManualDriveChallengeOffer? {
+    private suspend fun offer(id: TrainID, followed: Long, length: ManualDriveChallengeLength, records: ManualDriveChallengeRecords): ManualDriveChallengeOffer? {
         val train = GameWorldEngine.train(world, id) ?: return null
         val execution = train.execution ?: return null
-        val run = if (execution is ServiceDwellExecution.TravellingToStop) runs.getOrPut(id.rawValue) { legOf(train) } else null
-        val takesOver = run?.takeOver(now, assists = false, protects = true) is ManualDriveLeg.TakeOver.Taken
-        val trip = RunChallengeSession.of(train, takesOver, length.most) ?: return null
+        val isRunning = execution is ServiceDwellExecution.TravellingToStop
+        val trip = RunChallengeSession.of(train, isRunning && taken.getOrPut(id.rawValue) { takesOver(id.rawValue) }, length.most) ?: return null
         val isUnderWay = trip.calls.first().let { execution == ServiceDwellExecution.TravellingToStop(it.stop, it.cycle) }
         // The call it left, or stands at.
         val count = train.timetable.size
@@ -220,8 +219,8 @@ internal class ManualDriveChallengeOffers(
             train = id.rawValue, trainName = train.name, line = line?.rawValue, trip = key, origin = origin, stops = stops, metres = metres,
             arrival = arrival, seconds = maxOf(0L, arrival - now), isUnderWay = isUnderWay, isFollowed = id.rawValue == followed, best = records[key],
             start = ManualDriveChallengeOffer.Start(
-                calls, train.timetable.first().arrival.seconds, leg = if (isUnderWay) run else null,
-                leavesAt = if (run != null) null else train.timetable[execution.stop].departure.seconds + execution.cycle * (train.timetablePeriod ?: 0L),
+                calls, train.timetable.first().arrival.seconds,
+                leavesAt = if (isRunning) null else train.timetable[execution.stop].departure.seconds + execution.cycle * (train.timetablePeriod ?: 0L),
             ),
         )
     }
@@ -239,15 +238,13 @@ internal class ManualDriveChallengeOffers(
         )
 
         /**
-         * The trips on the line of train [followed] in [save], for every length; GameCore drew that train at
-         * ([sceneX], [sceneZ]) at that moment. None when the save does not read.
+         * The trips on the line of train [followed] in [save], for every length, [takesOver] telling of a
+         * running train whether it can be taken over. None when the save does not read.
          */
-        fun read(
-            save: ByteArray, followed: Long, sceneX: Double, sceneZ: Double, records: ManualDriveChallengeRecords,
+        suspend fun read(
+            save: ByteArray, followed: Long, records: ManualDriveChallengeRecords, takesOver: suspend (train: Long) -> Boolean,
         ): Map<ManualDriveChallengeLength, List<ManualDriveChallengeOffer>> = try {
-            val world = partOf(save)
-            val scene = ManualDriveReading.sceneOf(world, followed, sceneX, sceneZ)
-            val offers = ManualDriveChallengeOffers(world) { train -> scene?.let { ManualDriveReading.legOf(train, world, it) } }
+            val offers = ManualDriveChallengeOffers(partOf(save), takesOver)
             ManualDriveChallengeLength.entries.associateWith { offers.of(followed, it, records) }
         } catch (_: MultiRegionDecodingException) {
             emptyMap()

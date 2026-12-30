@@ -550,6 +550,67 @@ for case in "none:no job of ci.yml runs" "pr:never on a pull request" "map:leave
   fi
 done
 
+# Decision 2456: the number check is a step of ci.yml's changes job that
+# continues on error, so the gate only sees it through the job's doc-numbers
+# output, and the stack-frames job runs on a pull request only when the frames
+# output says so. A slip in either would lose a check without a red run.
+changes_wiring() {
+  python3 -I - "$1" <<'PY'
+import re, sys
+
+jobs = {}
+for part in re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", open(sys.argv[1], encoding="utf-8").read()):
+    jobs[part.split(":", 1)[0].strip()] = part
+changes, gate, frames = (jobs.get(name, "") for name in ("changes", "gate", "stack-frames"))
+steps = {}
+for step in re.split(r"\n(?=      - )", changes):
+    found = re.search(r"^        id: (\S+)$", step, re.M)
+    if found:
+        steps[found.group(1)] = step
+numbers = steps.get("doc-numbers", "")
+wanted = [
+    ("the changes job has no doc-numbers step", numbers),
+    ("the doc-numbers step does not run --selftest", "doc_numbers.py --selftest\n" in numbers),
+    ("the doc-numbers step does not run --check", "doc_numbers.py --check |" in numbers and "exit 1\n" in numbers),
+    ("the doc-numbers step does not run when docs is true",
+     "\n        if: (steps.draft.outputs.docs || steps.detect.outputs.docs) == 'true'\n" in numbers),
+    ("the doc-numbers step would hold back the build and the shards", "\n        continue-on-error: true\n" in numbers),
+    ("the doc-numbers output is not the step's outcome", "\n      doc-numbers: ${{ steps.doc-numbers.outcome }}\n" in changes),
+    ("the gate does not read the doc-numbers output", "\n          DOCS: ${{ needs.changes.outputs.doc-numbers }}\n" in gate),
+    ("the frames output is not the frames step's answer",
+     "frames" in steps and "\n      frames: ${{ steps.frames.outputs.changed }}\n" in changes),
+    ("the stack-frames job does not read the frames output", "needs.changes.outputs.frames == 'true'" in frames),
+]
+errors = [what for what, holds in wanted if not holds]
+if errors:
+    print("FAIL ci.yml's changes job: " + "; ".join(errors))
+    sys.exit(1)
+print("ok   says  the number check in ci.yml's changes job reaches the gate, and its frames output the stack-frames job")
+PY
+}
+changes_wiring "$ci_yml" || failures=$((failures + 1))
+# And the check can fail: ci.yml with one slip each.
+while IFS= read -r line; do
+  slip="${line%% => *}" want="${line#* => }"
+  sed "$slip" "$ci_yml" >"$work/changes-wiring.yml"
+  if out="$(changes_wiring "$work/changes-wiring.yml")"; then
+    echo "FAIL ci.yml changed by '$slip' must fail the check: $out"
+    failures=$((failures + 1))
+  elif [[ "$out" == "FAIL ci.yml's changes job: $want" ]]; then
+    echo "ok   says  $want"
+  else
+    echo "FAIL ci.yml changed by '$slip' must say only '$want': $out"
+    failures=$((failures + 1))
+  fi
+done <<'SLIPS'
+s/steps\.doc-numbers\.outcome/steps.doc-numbers.conclusion/ => the doc-numbers output is not the step's outcome
+s/DOCS: .*outputs\.doc-numbers.*/DOCS: skipped/ => the gate does not read the doc-numbers output
+s/doc_numbers\.py --check |/true |/ => the doc-numbers step does not run --check
+s/doc_numbers\.py --selftest/doc_numbers.py/ => the doc-numbers step does not run --selftest
+s/if: (steps\.draft\.outputs\.docs.*/if: false/ => the doc-numbers step does not run when docs is true
+s/needs\.changes\.outputs\.frames == 'true'/false/ => the stack-frames job does not read the frames output
+SLIPS
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"

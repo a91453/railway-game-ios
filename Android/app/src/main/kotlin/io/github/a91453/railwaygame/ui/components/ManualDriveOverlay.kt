@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.DriveShiftSummaryEngine
+import io.github.a91453.railwaygame.DriverHudFacts
 import io.github.a91453.railwaygame.LineBadge
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
@@ -98,10 +99,17 @@ import io.github.a91453.railwaygame.ManualDriveStopBar.Prediction
 import io.github.a91453.railwaygame.ManualDriveWords
 import io.github.a91453.railwaygame.OSM_ATTRIBUTION_HEIGHT_DP
 import io.github.a91453.railwaygame.R
-import io.github.a91453.railwaygame.StationPlace
+import io.github.a91453.railwaygame.distanceText
+import io.github.a91453.railwaygame.latenessText
 import io.github.a91453.railwaygame.lineCodeLabel
+import io.github.a91453.railwaygame.placeLabel
+import io.github.a91453.railwaygame.placeName
+import io.github.a91453.railwaygame.promptText
+import io.github.a91453.railwaygame.speedLabel
+import io.github.a91453.railwaygame.text
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import io.github.a91453.railwaygame.ui.theme.inkOn
+import io.github.a91453.railwaygame.waitingLabel
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.abs
 
@@ -138,7 +146,6 @@ private const val HANDLE_FONT_SCALE = 1.3f
 internal fun ManualDriveOverlay(
     controller: ManualDriveController,
     linesFlow: StateFlow<List<LineSummary>>,
-    stations: List<StationPlace>,
     direction: LeverDirection,
     language: AdvisorLanguage,
     railLevelView: Boolean,
@@ -170,7 +177,6 @@ internal fun ManualDriveOverlay(
                     trip = hud,
                     onChallenge = if (challenge == null) controller::openChallenges else null,
                     line = lines.firstOrNull { it.index == state.lineIndex },
-                    stop = stations.firstOrNull { it.index == state.stationIndex }?.name?.takeIf { it.isNotBlank() },
                     language = language,
                     railLevelView = railLevelView,
                     onRailLevelViewChange = onRailLevelViewChange,
@@ -182,7 +188,7 @@ internal fun ManualDriveOverlay(
             }
             if (isLow) {
                 heading(Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 8.dp).widthIn(max = maxWidth * 0.62f))
-                Alerts(reading, language, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = underCredit).widthIn(max = maxWidth * 0.34f))
+                Alerts(state, language, Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = underCredit).widthIn(max = maxWidth * 0.34f))
             } else {
                 Column(
                     Modifier.align(Alignment.TopCenter).padding(start = 12.dp, end = 12.dp, top = underCredit).widthIn(max = HEADING_WIDTH),
@@ -190,10 +196,10 @@ internal fun ManualDriveOverlay(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     heading(Modifier)
-                    Alerts(reading, language, Modifier.widthIn(max = 420.dp))
+                    Alerts(state, language, Modifier.widthIn(max = 420.dp))
                 }
             }
-            HandlePanel(reading, direction, language, if (isLow) 12.dp else 18.dp, controller, Modifier.align(Alignment.BottomEnd).padding(12.dp))
+            HandlePanel(state, direction, language, if (isLow) 12.dp else 18.dp, controller, Modifier.align(Alignment.BottomEnd).padding(12.dp))
         }
     }
 }
@@ -264,7 +270,6 @@ private fun Heading(
     /** Opens the list of trips; `null` while there is a challenge. */
     onChallenge: (() -> Unit)?,
     line: LineSummary?,
-    stop: String?,
     language: AdvisorLanguage,
     railLevelView: Boolean,
     onRailLevelViewChange: (Boolean) -> Unit,
@@ -303,7 +308,7 @@ private fun Heading(
                         modifier = Modifier.testTag("manualDriveEnd"),
                     )
                     val place = Modifier.weight(1f).padding(horizontal = 4.dp)
-                    if (trip != null) ManualDriveChallengeFigures(trip, language, place) else Figures(state, line, stop, language, place)
+                    if (trip != null) ManualDriveChallengeFigures(trip, language, place) else Figures(state, line, language, place)
                     if (isOneRow) buttons()
                     AlongHudIconTile(
                         glyph = if (state.isPaused) AlongGlyph.Play else AlongGlyph.Pause,
@@ -311,6 +316,13 @@ private fun Heading(
                         circular = true, elevated = false, tileSize = 32.dp,
                         onClick = onPause,
                         modifier = Modifier.testTag("manualDrivePause"),
+                    )
+                }
+                // Decision 2455: what the weather makes of the rail, on this run.
+                state.rail.text(language)?.let {
+                    Text(
+                        it, color = AlongTheme.colors.statusOrange, style = AlongTheme.typography.chipLabel, maxLines = 2,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).testTag("manualDriveRail"),
                     )
                 }
                 if (!isOneRow) {
@@ -327,12 +339,15 @@ private fun Heading(
 
 /** The line, the shift's stop and how late it is, over the stop driven to and how far it is. */
 @Composable
-private fun Figures(state: ManualDriveController.State, line: LineSummary?, stop: String?, language: AdvisorLanguage, modifier: Modifier) {
+private fun Figures(state: ManualDriveController.State, line: LineSummary?, language: AdvisorLanguage, modifier: Modifier) {
     val c = AlongTheme.colors
     val reading = state.reading
     val isWaiting = reading.phase == Reading.Phase.WAITING
     val number = DriveShiftSummaryEngine.stopNumberText(state.shift.legCount, language)
-    val said = listOfNotNull(line?.name, number, if (isWaiting) ManualDriveEngine.waitingText(language) else reading.label(language, stop))
+    val stop = state.stop
+    val waitedFor = state.waitedFor
+    val waiting = waitedFor?.waitingLabel(language) ?: ManualDriveEngine.waitingText(language)
+    val said = listOfNotNull(line?.name, number, if (isWaiting) waiting else reading.label(language, stop))
         .joinToString(language.pick(", ", "，", "、"))
     Column(modifier.testTag("manualDriveFigures").clearAndSetSemantics { contentDescription = said }) {
         Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -347,27 +362,38 @@ private fun Figures(state: ManualDriveController.State, line: LineSummary?, stop
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (!isWaiting) {
+            val lateness = if (isWaiting) waitedFor?.latenessText(language) else reading.latenessText(language)
+            if (lateness != null) {
                 Text(
-                    reading.latenessText(language),
-                    color = if (reading.lateness > 0) c.statusOrange else c.statusGreen,
+                    lateness,
+                    color = if ((if (isWaiting) waitedFor?.latenessSeconds ?: 0L else reading.lateness.toLong()) > 0) c.statusOrange else c.statusGreen,
                     style = AlongTheme.typography.chipLabel,
                     maxLines = 1,
                 )
             }
         }
         if (isWaiting) {
+            waitedFor?.placeName?.let { name ->
+                StopRow(waitedFor.placeLabel(language).orEmpty(), name, waitedFor.distanceText.orEmpty())
+            }
             Text(ManualDriveEngine.waitingText(language), color = c.textPrimary, style = AlongTheme.typography.cardTitle, maxLines = 2)
             return@Column
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (stop == null) ManualDriveEngine.stopLabel(language) else ManualDriveEngine.nextLabel(language),
-                color = c.textSecondary, style = AlongTheme.typography.chipLabel, maxLines = 1,
-            )
-            Text(stop.orEmpty(), color = c.textPrimary, style = AlongTheme.typography.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(reading.distanceText(language).orEmpty(), color = c.textPrimary, style = AlongTheme.typography.metricValue, maxLines = 1)
-        }
+        StopRow(
+            if (stop == null) ManualDriveEngine.stopLabel(language) else ManualDriveEngine.nextLabel(language),
+            stop.orEmpty(), reading.distanceText(language).orEmpty(),
+        )
+    }
+}
+
+/** A stop, in a word what it is to the train, and how far it is. */
+@Composable
+private fun StopRow(label: String, stop: String, distance: String) {
+    val c = AlongTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = c.textSecondary, style = AlongTheme.typography.chipLabel, maxLines = 1)
+        Text(stop, color = c.textPrimary, style = AlongTheme.typography.cardTitle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(distance, color = c.textPrimary, style = AlongTheme.typography.metricValue, maxLines = 1)
     }
 }
 
@@ -404,9 +430,12 @@ internal fun TogglePill(text: String, label: String, on: Boolean, onChange: (Boo
 
 /** The stopping bar over the last 200 m, else that the brake is due; under it ATS-P's word and the wheels'. */
 @Composable
-private fun Alerts(reading: Reading, language: AdvisorLanguage, modifier: Modifier) {
+private fun Alerts(state: ManualDriveController.State, language: AdvisorLanguage, modifier: Modifier) {
     val c = AlongTheme.colors
+    val reading = state.reading
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // The heading says it to a screen reader.
+        state.waitedFor?.promptText(language)?.let { Notice(it, c.textPrimary, c.surfaceInset, Modifier.testTag("manualDrivePrompt").clearAndSetSemantics {}) }
         val bar = ManualDriveStopBar.of(reading)
         if (bar != null) {
             StopBar(bar, reading.isAssisting, reading.isTooFastForAssist, language)
@@ -504,13 +533,14 @@ private fun StopTrack(marker: Double, prediction: Prediction?, modifier: Modifie
 // The speed and the handle
 
 @Composable
-private fun HandlePanel(reading: Reading, direction: LeverDirection, language: AdvisorLanguage, pitch: Dp, controller: ManualDriveController, modifier: Modifier) {
+private fun HandlePanel(state: ManualDriveController.State, direction: LeverDirection, language: AdvisorLanguage, pitch: Dp, controller: ManualDriveController, modifier: Modifier) {
     val density = LocalDensity.current
+    val reading = state.reading
     val isReady = reading.phase == Reading.Phase.DRIVING
     CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, HANDLE_FONT_SCALE))) {
         AlongFloatingCard(modifier.alpha(if (isReady) 1f else 0.6f).testTag("manualDriveHandle"), contentPadding = PaddingValues(8.dp)) {
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpeedFigures(reading, language)
+                SpeedFigures(reading, state.waitedFor, language)
                 Column(Modifier.fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     // The emergency brake is at the track's brake end.
                     val isBrakeOnTop = direction == LeverDirection.PULL_FOR_POWER
@@ -524,26 +554,26 @@ private fun HandlePanel(reading: Reading, direction: LeverDirection, language: A
     }
 }
 
-/** The speed, the largest figure on the screen, over the way's limit when it has one. */
+/** The speed, the largest figure on the screen, over the way's limit when it has one: the world's train's while it is [waitedFor]. */
 @Composable
-private fun SpeedFigures(reading: Reading, language: AdvisorLanguage) {
+private fun SpeedFigures(reading: Reading, waitedFor: DriverHudFacts?, language: AdvisorLanguage) {
     val c = AlongTheme.colors
     Column(
         Modifier.fillMaxHeight().widthIn(min = 64.dp).testTag("manualDriveSpeed").clearAndSetSemantics {
             contentDescription = ManualDriveWords.speed(language)
-            stateDescription = ManualDriveWords.speedValue(reading, language)
+            stateDescription = waitedFor?.speedLabel(language) ?: ManualDriveWords.speedValue(reading, language)
         },
         horizontalAlignment = Alignment.End,
     ) {
         Text(
-            "${reading.speed}",
+            "${waitedFor?.speedKmh ?: reading.speed}",
             color = if (reading.isOverspeed) c.statusRed else c.textPrimary,
             style = AlongTheme.typography.metricValueLarge.copy(fontSize = 34.sp, lineHeight = 38.sp),
             maxLines = 1,
         )
         Text("km/h", color = c.textSecondary, style = AlongTheme.typography.chipLabel, maxLines = 1)
         Spacer(Modifier.weight(1f))
-        reading.limit?.let { limit ->
+        (if (waitedFor != null) waitedFor.limitHereKmh else reading.limit)?.let { limit ->
             Box(Modifier.size(46.dp).background(c.surfaceInset, CircleShape).border(5.dp, c.statusRed, CircleShape), contentAlignment = Alignment.Center) {
                 Text("$limit", color = c.textPrimary, style = AlongTheme.typography.metricValue, maxLines = 1, softWrap = false)
             }

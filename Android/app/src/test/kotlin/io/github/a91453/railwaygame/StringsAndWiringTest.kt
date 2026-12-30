@@ -249,11 +249,12 @@ class StringsAndWiringTest {
         // decision 2323 the railway passport's page (4);
         // decision 2325 the photo mode (19);
         // decision 2330 the 3D map's street traffic (6);
-        // decision 2441 building, upgrading and demolishing a station's shops (10).
-        assertEquals(798, english.size)
+        // decision 2441 building, upgrading and demolishing a station's shops (10);
+        // decision 2464 the trains' appearance on a line's page (8).
+        assertEquals(806, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 798, table.size)
+            assertEquals("$folder: how many strings", 806, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -661,8 +662,12 @@ class StringsAndWiringTest {
         for (folder in listOf("GameCore", "GameCoreC", "GameCoreJNI", "GamePresentation", "Map3DTrackLayout")) {
             assertTrue("Sources/$folder/** does not start the workflow", "Sources/$folder/**" in paths)
         }
-        // The only folders left out are the two no test reads; the order matters, the last match wins.
-        val leftOut = listOf("!Sources/GamePresentation/WhatsNewNext/**", "!Sources/GamePresentation/Resources/**")
+        // The only paths left out are the three no Android test reads; the order matters, the last match wins.
+        val leftOut = listOf(
+            "!Sources/GamePresentation/WhatsNew.swift",
+            "!Sources/GamePresentation/WhatsNewNext/**",
+            "!Sources/GamePresentation/Resources/**",
+        )
         assertEquals(leftOut, paths.filter { it.startsWith("!") })
         assertTrue(leftOut.all { paths.indexOf(it) > paths.indexOf("Sources/GamePresentation/**") })
     }
@@ -1864,5 +1869,45 @@ class StringsAndWiringTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun decision2464_theTrainAppearanceRow_isSaidInThreeLanguages_andReachesTheMap() {
+        val names = listOf("change", "note", "tip", "none", "listed", "locked", "needs_map", "done").map { "train_appearance_$it" }
+        for (folder in languages) {
+            val said = strings(folder).filterKeys { it.startsWith("train_appearance_") }
+            assertEquals(folder, names.toSet(), said.keys)
+            assertTrue(folder, said.values.none { it.isBlank() || it.contains('%') })
+        }
+        assertEquals(listOf("Change appearance", "更換外觀", "外観を変更"), languages.map { strings(it).getValue("train_appearance_change") })
+
+        val sheet = source("ui/panels/TrainAppearanceSheet.kt")
+        for (name in names) assertTrue(name, sheet.contains("R.string.$name"))
+        // A line with nothing to choose has no row, and a locked train takes no tap.
+        assertTrue(sheet.contains("if (!state.offers(line.id)) return"))
+        assertTrue(sheet.contains("enabled = !isLocked, role = Role.RadioButton"))
+        assertTrue(sheet.contains(".heightIn(min = MIN_TOUCH_TARGET_DP)"))
+
+        val page = source("ui/panels/OperationalPanels.kt")
+        assertTrue(page.contains("TrainAppearanceLeaf(line = line)"))
+        assertTrue("one of the two chooses the looks at a time", page.contains("if (livery != null && !wearsAnotherTrain(line))"))
+
+        val screen = source("GameScreen.kt")
+        assertTrue(screen.contains("LocalTrainAppearanceEditing provides trainAppearanceEditing,"))
+        assertTrue(screen.contains("session.setTrainAppearanceAccess(appearanceAccess)"))
+        val filament = screen.indexOf("FilamentMap3D(")
+        assertTrue(
+            screen.substring(filament, screen.indexOf("LeaderPins3DHudSlot(", filament))
+                .contains("trainAppearances = trainAppearance.setKeysByLineIndex,"),
+        )
+        assertTrue(source("MainActivity.kt").contains("SharedPreferencesTrainAppearancePreferenceStore("))
+
+        // The tip is said once on a device.
+        val kept = mutableMapOf<String, Boolean>()
+        val files = mutableSetOf<String>()
+        fun opened() = AppPreferencesStore(device(kept, files))
+        assertFalse(opened().loadTrainAppearanceTipSeen())
+        opened().saveTrainAppearanceTipSeen()
+        assertTrue(opened().loadTrainAppearanceTipSeen())
     }
 }

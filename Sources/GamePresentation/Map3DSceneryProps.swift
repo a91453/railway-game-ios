@@ -182,13 +182,12 @@ extension Map3DScene.Builder {
         Map3DModelCatalog.standard.index(of: prop.modelName).map { (prop, $0) }
     })
 
-    /// Decision 458: how many of the base map's woods' spots have a
-    /// conifer at ground `height` metres: none up to 400 m (the broadleaf
-    /// and bamboo of Taiwan's foothills), more higher up, most from
-    /// 1,400 m (the cedar plantations and the pines of the high
-    /// mountains).
+    /// Decision 458: how many of the woods' trees are conifers at ground
+    /// `height` metres in the middle of Taiwan (24° N). Decision 2429: the
+    /// scene asks ``Map3DBiomeTrees/coniferShare(latitude:elevation:)`` with
+    /// the spot's own latitude; this is that rule at Taiwan's.
     static func coniferShare(atHeight height: Float) -> Float {
-        min(max((height - 400) / 1000, 0), 1) * 0.85
+        Map3DBiomeTrees.coniferShare(latitude: Map3DBiomeTrees.defaultLatitude(for: .taiwan), elevation: height)
     }
 
     /// Whether scene point (`x`, `z`) is within `margin` metres of a road's
@@ -205,7 +204,7 @@ extension Map3DScene.Builder {
     /// Decision 458: conifers in the base map's woods, two by two on each
     /// 64 m cell (a hashed spot in each quarter: about 220 on a wooded
     /// 512 m chunk high up, some 25,000 triangles), more of them the
-    /// higher the ground (``coniferShare(atHeight:)``); none on water,
+    /// higher and further north (``Map3DBiomeTrees``); none on water,
     /// within 2 m of a road or on the cells in `cleared`. The same every
     /// time, seeded by the world's cells. Decision 811: the spots below
     /// the conifers' share a broadleaf tree, so the woods of the foothills

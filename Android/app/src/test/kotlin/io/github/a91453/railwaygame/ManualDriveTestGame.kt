@@ -6,24 +6,102 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 
+/** What GameCore says of a run, out of the samples under `manual-drive/` that it wrote itself (decision 2451). */
+internal object ManualDriveSamples {
+    const val ISLAND = "v107-full-end-south-island"
+    const val CURVES = "v58-curve-speed-limits"
+
+    fun bytes(name: String): ByteArray = requireNotNull(javaClass.getResourceAsStream("/manual-drive/$name.json")) { name }.use { it.readBytes() }
+
+    /** Sample [name] with the numbers of [fields] changed; each is in it once. */
+    fun with(name: String, vararg fields: Pair<String, Long>): ByteArray = fields.fold(bytes(name).decodeToString()) { text, (key, value) ->
+        val member = Regex("\"$key\":-?\\d+")
+        check(member.findAll(text).count() == 1) { "$name: $key" }
+        text.replace(member, "\"$key\":$value")
+    }.encodeToByteArray()
+
+    fun run(name: String, vararg fields: Pair<String, Long>): ManualDriveTakeOver = requireNotNull(ManualDriveTakeOver.parse(with("take-over-$name", *fields))) { name }
+}
+
+/** GameCore without its library: the samples' answers, for the trains as [game]'s save has them. */
+internal class ManualDriveTestCore(private val game: ManualDriveTestGame) : ManualDriveCore {
+    val settled = ArrayList<DrivenRun>()
+    var answer = ManualDriveSamples.bytes("refused")
+
+    /** What is said of the way kept clear: GameCore's NaN is `null`. */
+    var clearEnd: Double? = null
+    var signals = 0
+    var takeOvers = 0
+
+    /** The sample's fields to change, as in another weather or nearer the stop. */
+    var changes: (String) -> String = { it }
+
+    override fun canDrive(world: Long, trainId: Long): Boolean = game.trainOf(trainId)?.position != null
+
+    override fun takeOver(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ManualDriveTakeOver? {
+        val train = game.trainOf(trainId) ?: return null
+        val execution = train.execution as? ServiceDwellExecution.TravellingToStop ?: return null
+        takeOvers += 1
+        val json = ManualDriveSamples.with(
+            "take-over-${ManualDriveSamples.ISLAND}", "trainId" to trainId, "atSecond" to game.seconds, "stop" to execution.stop.toLong(),
+            "cycle" to execution.cycle, "departureSecond" to requireNotNull(train.times?.departure).seconds,
+        ).decodeToString().replace("\"assists\":true", "\"assists\":$assists").replace("\"protects\":true", "\"protects\":$protects")
+        return ManualDriveTakeOver.parse(changes(json).encodeToByteArray())
+    }
+
+    override fun clearEnd(world: Long, run: ManualDriveTakeOver): Double? {
+        signals += 1
+        return clearEnd
+    }
+
+    override fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer? {
+        settled += run
+        return ManualDriveSettleAnswer.parse(answer)
+    }
+
+    override fun hud(world: Long, trainId: Long): DriverHudFacts? {
+        val train = game.trainOf(trainId) ?: return null
+        val execution = train.execution ?: return null
+        val station = train.timetable[execution.stop].station.rawValue
+        val place = if (execution is ServiceDwellExecution.WaitingAtStop) "at" else "next"
+        val json = ManualDriveSamples.with("hud-${ManualDriveSamples.ISLAND}", "trainId" to trainId, "stationId" to station).decodeToString()
+        return DriverHudFacts.parse(json.replace("\"place\":\"next\"", "\"place\":\"$place\"").replace("黃竹坑", game.stationName(station)).encodeToByteArray())
+    }
+}
+
 /** A game standing at one save: its train is drawn at the scene's origin, and time passes as it is told to. */
-internal class ManualDriveTestGame(var save: ByteArray, private val train: Long) : ManualDrivePort {
-    private var seconds = MiniJson.parseObject(save)!!.obj("world")!!.obj("clock")!!.long("now")!!
+internal class ManualDriveTestGame(save: ByteArray, private val train: Long) : ManualDrivePort {
+    var save: ByteArray = save
+        set(value) {
+            field = value
+            trains.clear()
+        }
+    private val trains = HashMap<Long, Train?>()
+    private val world = MiniJson.parseObject(save)!!.obj("world")!!
+    private val names = world.objects("stations")!!.associate { it.long("id")!! to it.string("name")!! }
+    var seconds = world.obj("clock")!!.long("now")!!
+        private set
+    val core = ManualDriveTestCore(this)
+    private val desk = ManualDriveDesk(core)
     override val frame = MutableStateFlow<WorldFrame?>(null)
     override val followedTrain = MutableStateFlow<TrainFollowState?>(null)
     override val speed = MutableStateFlow(Speed.X10)
-    val counted = ArrayList<DrivenRun>()
-    var answer: DrivenRunSettlement? = null
+    val counted get() = core.settled
     var counting: CompletableDeferred<Unit>? = null
-    var snapshots = 0
+    var looks = 0
+    var saves = 0
 
-    /** How many of the next snapshots get no answer. */
+    /** How many of the next questions get no answer. */
     var silent = 0
     val asked = ArrayList<Long>()
 
     init {
         tell()
     }
+
+    fun trainOf(id: Long): Train? = trains.getOrPut(id) { ManualDriveTimetable.trainOf(save, id) }
+
+    fun stationName(id: Long): String = names.getValue(id)
 
     fun tell(seconds: Long = this.seconds, state: Int = 1, next: Int = 7, waits: Boolean = false, id: Long = train, line: Int = 0, at: Int = -1) {
         this.seconds = seconds
@@ -32,7 +110,7 @@ internal class ManualDriveTestGame(var save: ByteArray, private val train: Long)
         row[GameCoreNative.TRAIN_3D_STRIDE] = id.toFloat()
         row[GameCoreNative.TRAIN_3D_STRIDE + 5] = state.toFloat()
         frame.value = WorldFrame(seconds, 0.0, FloatArray(0), 1, 2, DoubleArray(0), 2, row, 0, 0)
-        followedTrain.value = TrainFollowState(id, 0.0, 0.0, 0.0, 0.0, 90.0, 40.0, state, line, at, next, seconds + 60, 0, 3, 20.0, waits)
+        followedTrain.value = TrainFollowState(id, 0.0, 0.0, 0.0, 0.0, 90.0, 40.0, state, line, at, next, seconds + 60, 0, 3, 20.0, waits, canDriveByHand = true)
     }
 
     /** The game a little later, seconds after the last, so that it is worth another look. */
@@ -46,22 +124,34 @@ internal class ManualDriveTestGame(var save: ByteArray, private val train: Long)
         asked += trainId
     }
 
-    override suspend fun snapshot(trainId: Long): ManualDriveSnapshot? {
-        snapshots += 1
-        if (silent > 0) {
-            silent -= 1
-            return null
-        }
-        return ManualDriveSnapshot(save, 0.0, 0.0)
+    private fun <T> answer(ask: () -> T): T? {
+        if (silent <= 0) return ask()
+        silent -= 1
+        return null
     }
 
-    override suspend fun settle(run: DrivenRun): DrivenRunSettlement? {
+    override suspend fun look(trainId: Long, assists: Boolean, wantsRun: Boolean): ManualDriveLook? {
+        looks += 1
+        return answer { desk.look(WORLD, trainId, assists, wantsRun) }
+    }
+
+    override suspend fun signal(run: ManualDriveTakeOver): ManualDriveSignal? = answer { desk.signal(WORLD, run) }
+
+    override suspend fun save(): ByteArray? {
+        saves += 1
+        return answer { save }
+    }
+
+    override suspend fun settle(run: DrivenRun): ManualDriveSettleAnswer? {
         counting?.await()
-        counted += run
-        return answer
+        return desk.settle(WORLD, run)
     }
 
-    override suspend fun <T> away(work: () -> T): T = work()
+    override suspend fun <T> away(work: suspend () -> T): T = work()
+
+    private companion object {
+        const val WORLD = 1L
+    }
 }
 
 /** The screen's clock, and a driver who reads the figures. */

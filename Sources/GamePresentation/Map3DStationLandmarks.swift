@@ -131,7 +131,9 @@ extension Map3DScene.Builder {
                         // Decision 2312: from floor to roof as at the other's.
                         vertices[i].y = at.y + (vertex.z - part.seam.z) * (roof - at.y) / (own - part.seam.z)
                     } else {
-                        vertices[i].y = vertex.z + move.y
+                        // Decision 2446: or as much of the way up or down as across.
+                        let floor = vertex.z + move.y
+                        vertices[i].y = part.climbs ? vertices[i].y + (floor - vertices[i].y) * share : floor
                     }
                 }
             }

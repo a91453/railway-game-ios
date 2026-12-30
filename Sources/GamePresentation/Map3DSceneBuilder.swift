@@ -329,16 +329,29 @@ extension Map3DScene {
         let placedGround: [PlacedSquare]
         /// Decision 802: the look of the place the map is of.
         let look: Map3DRegionLook
+        /// Decision 2429: how the world lies over the Earth, worked out once
+        /// (a scene asks it for every tree); `nil` for a blank map.
+        let realWorldFrame: RealWorldFrame?
 
         init(originX: Double, originY: Double, region: WorldRegion, world: GameWorld, heights: HeightGrid? = nil) {
             look = Map3DRegionLook(world: world)
+            let frame = RealWorldFrame(world: world)
+            realWorldFrame = frame
             self.originX = originX
             self.originY = originY
             self.region = region
             self.world = world
             placedGround = Self.placedSquares(world, region: region, originX: originX, originY: originY)
-            fileGround = heights.flatMap { grid in RealWorldFrame(world: world).map { FileGround(grid, frame: $0, region: region) } }
+            fileGround = heights.flatMap { grid in frame.map { FileGround(grid, frame: $0, region: region) } }
             corners = CornerHeights(region: region)
+        }
+
+        /// Decision 2429: the latitude, in degrees, at scene `z` metres south
+        /// of the origin (it does not change with x on a Mercator map); the
+        /// region's usual one on a blank map.
+        func sceneLatitude(atZ z: Float) -> Double {
+            guard let frame = realWorldFrame else { return Map3DBiomeTrees.defaultLatitude(for: look.streets) }
+            return frame.coordinate(worldX: frame.middleX, worldY: originY + Double(z) * Self.metre).latitude
         }
 
         func point(x: Double, y: Double, height: Double) -> Map3DPoint {

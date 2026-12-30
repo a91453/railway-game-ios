@@ -295,6 +295,11 @@ internal fun FilamentMap3D(
      */
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     /**
+     * Decision 2464: the train set each line of this index is drawn as
+     * ([TrainAppearanceDesk.State.setKeysByLineIndex]), before any look of [trainLiveryChoices].
+     */
+    trainAppearances: Map<Int, String> = emptyMap(),
+    /**
      * Decision 1769: shared memory/thermal/4 GB device guard driving effective
      * render tier, shadow cascades, cache trim, and telemetry sampling.
      */
@@ -459,6 +464,25 @@ internal fun FilamentMap3D(
                     controller.applyRegionalTrains(trains)
                 }
             }
+    }
+    // Decision 2464: the trains the lines wear, from whichever pack on the device has them; those drawn stay until these are read.
+    val wornSets = remember(trainAppearances) { trainAppearances.values.toSet() }
+    LaunchedEffect(controller, trainAppearances) { controller.updateWornTrains(trainAppearances) }
+    LaunchedEffect(controller, wornSets, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
+        if (wornSets.isEmpty() || regionFlow == null) {
+            controller.applyWornTrains(emptyMap())
+            return@LaunchedEffect
+        }
+        regionFlow.distinctUntilChangedBy { RegionalM3daRuntimeResolver.packFor(it) }.collectLatest { region ->
+            val mayLoad = { runtimeGuard?.state?.value?.memoryDegraded != true && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+            val worn = if (!mayLoad()) null else withContext(Dispatchers.IO) {
+                WornTrainModels.load(
+                    wornSets,
+                    RegionalM3daRuntimeResolver.wornTrainSources(region, regionalPackRoot, installedScenes, latestRegionalExternalRootFor),
+                )
+            }
+            if (worn != null && mayLoad()) controller.applyWornTrains(worn) else controller.markRegionalReloadNeeded()
+        }
     }
     // Decision 1979: which landmarks that pack has; the land drawn chooses among them below.
     LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
@@ -1021,8 +1045,7 @@ private class FilamentTaipeiController(
         val entities: IntArray,
         val carPitch: Float,
         val triangles: Int,
-        val cab: GpuMesh,
-        val mid: GpuMesh,
+        val model: TrainModelMeshes,
     ) {
         /** Decision 2376: the train it draws this frame, and how far from its head its cars reach, metres. */
         var trainId = -1L
@@ -1031,8 +1054,14 @@ private class FilamentTaipeiController(
         var length = 0f
     }
 
-    /** The cab and middle car of one kind of train model. */
-    private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh)
+    /** The cars of one kind of train model; without a [tail] of its own it ends in its cab turned round (decision 2464). */
+    private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh?, val tail: GpuMesh? = null) {
+        fun carAt(place: Int, cars: Int): GpuMesh = when (WornTrainModels.carAt(place, cars, mid != null, tail != null)) {
+            WornTrainModels.Car.CAB -> cab
+            WornTrainModels.Car.MIDDLE -> mid ?: cab
+            WornTrainModels.Car.TAIL -> tail ?: cab
+        }
+    }
 
     val surfaceView: MapTextureView = MapTextureView(context)
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
@@ -1181,16 +1210,18 @@ private class FilamentTaipeiController(
     // Decision 1421: the live trains' models are made as trains come to need
     // them ([pooledModelTargets]), a pool for each kind, and the trains drawn
     // in a frame are chosen by [trainBudget].
-    private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    // Decision 2464: after the ordinary kinds, one for each train a line can wear.
+    private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(WornTrainModels.KINDS)
+    private val wornTrainGpuMeshes = ArrayList<GpuMesh>()
     // Decision 1721: the APK's models of each kind, and a regional pack's that stand
     // in for them ([applyRegionalTrains]), whose buffers go with the region.
-    private val bundledTrainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    private val bundledTrainModelMeshes = arrayOfNulls<TrainModelMeshes>(WornTrainModels.KINDS)
     private val regionalTrainGpuMeshes = ArrayList<GpuMesh>()
     private var regionalTrainsPack: RegionalM3daPack? = null
-    private val livePools = Array(TrainModelVariant.entries.size) { ArrayList<ConsistEntities>() }
-    private val liveNeeded = IntArray(TrainModelVariant.entries.size)
-    private val liveUsed = IntArray(TrainModelVariant.entries.size)
-    private val livePlaced = IntArray(TrainModelVariant.entries.size)
+    private val livePools = Array(WornTrainModels.KINDS) { ArrayList<ConsistEntities>() }
+    private val liveNeeded = IntArray(WornTrainModels.KINDS)
+    private val liveUsed = IntArray(WornTrainModels.KINDS)
+    private val livePlaced = IntArray(WornTrainModels.KINDS)
     private val trainBudget = TrainRenderBudget()
     // Decision 1719: each live train's model by its line (TrainVariantResolver),
     // which models loaded, and the model of each train drawn this frame.
@@ -1657,12 +1688,13 @@ private class FilamentTaipeiController(
         }
         for (kind in trainModelMeshes.indices) bundledTrainModelMeshes[kind] = trainModelMeshes[kind]
         for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
+        wearBundledTrains()
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
-            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f, attach = false))
+            showcaseConsists.add(createConsist(TrainModelMeshes(cEmu, mEmu), cars = 6, carPitch = 20.6f, attach = false))
         }
         if (c2000 != null && m2000 != null) {
-            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f, attach = false))
+            showcaseConsists.add(createConsist(TrainModelMeshes(c2000, m2000), cars = 4, carPitch = 20.5f, attach = false))
         }
     }
 
@@ -1676,7 +1708,7 @@ private class FilamentTaipeiController(
     fun applyRegionalTrains(trains: RegionalTrainMeshes?) {
         if (destroyed) return
         if (trains == null && regionalTrainsPack == null) return
-        for (kind in livePools.indices) {
+        for (kind in trainModelAvailable.indices) {
             val incoming = trains?.byVariant?.containsKey(TrainModelVariant.entries[kind]) == true
             if (incoming || trainModelMeshes[kind] !== bundledTrainModelMeshes[kind]) dropLivePool(kind)
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
@@ -1695,11 +1727,55 @@ private class FilamentTaipeiController(
                 regionalReloadNeeded = false
             } catch (e: Exception) {
                 Log.w(TAG, "Regional train meshes of ${trains.pack.regionKey} could not be uploaded; bundled trains kept", e)
-                for (kind in trainModelMeshes.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
+                for (kind in trainModelAvailable.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
                 destroyRegionalTrainBuffers()
             }
         }
         for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
+    }
+
+    /** Decision 2464: which line wears which train; one whose model is not here is drawn as if it had no choice. */
+    fun updateWornTrains(setKeysByLineIndex: Map<Int, String>) {
+        trainVariants.setWornKinds(WornTrainModels.kindsByLine(setKeysByLineIndex))
+    }
+
+    /** Decision 2464: draws the worn trains with [worn]'s meshes; the last ones' models go before their buffers. */
+    fun applyWornTrains(worn: Map<String, WornTrainModels.Meshes>) {
+        if (destroyed) return
+        dropWornTrains()
+        for ((key, set) in worn) {
+            val kind = WornTrainModels.kindOf(key) ?: continue
+            try {
+                fun upload(mesh: PackedMesh3D, isCab: Boolean) =
+                    uploadPackedMesh(mesh).also(wornTrainGpuMeshes::add).also { measureSigns(it, mesh, isCab) }
+                trainModelMeshes[kind] = TrainModelMeshes(
+                    // A tail is as it stands at the end of a train: the end the signs are looked for on is the coupled one.
+                    upload(set.cab, isCab = true), set.middle?.let { upload(it, isCab = false) }, set.tail?.let { upload(it, isCab = false) },
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "The train $key could not be uploaded; its lines keep their ordinary model", e)
+            }
+        }
+    }
+
+    private fun dropWornTrains() {
+        for (kind in trainModelAvailable.size until livePools.size) {
+            dropLivePool(kind)
+            trainModelMeshes[kind] = null
+        }
+        for (m in wornTrainGpuMeshes) {
+            engine.destroyVertexBuffer(m.vertexBuffer)
+            engine.destroyIndexBuffer(m.indexBuffer)
+        }
+        wornTrainGpuMeshes.clear()
+        wearBundledTrains()
+    }
+
+    /** The trains the game itself brings are worn without any region's pack. */
+    private fun wearBundledTrains() {
+        for ((key, variant) in WornTrainModels.BUNDLED) {
+            WornTrainModels.kindOf(key)?.let { trainModelMeshes[it] = bundledTrainModelMeshes[variant.ordinal] }
+        }
     }
 
     private fun dropLivePool(kind: Int) {
@@ -1726,11 +1802,12 @@ private class FilamentTaipeiController(
      */
     fun trimRebuildableCaches() {
         if (destroyed) return
-        val hadRegional = regionalTrainsPack != null || regionalTrainGpuMeshes.isNotEmpty()
+        val hadRegional = regionalTrainsPack != null || regionalTrainGpuMeshes.isNotEmpty() || wornTrainGpuMeshes.isNotEmpty()
         for (kind in livePools.indices) {
             dropLivePool(kind)
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
         }
+        dropWornTrains()
         trainBoards.clear()
         destroyRegionalTrainBuffers()
         releaseRegionalLandmarks()
@@ -2153,12 +2230,12 @@ private class FilamentTaipeiController(
     }
 
     private fun createConsist(
-        cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float, attach: Boolean = true,
+        model: TrainModelMeshes, cars: Int, carPitch: Float, attach: Boolean = true,
     ): ConsistEntities {
         val tm = engine.transformManager
         var triangles = 0
         val entities = IntArray(cars) { idx ->
-            val mesh = if (idx == 0 || idx == cars - 1) cab else mid
+            val mesh = model.carAt(idx, cars)
             val e = EntityManager.get().create()
             RenderableManager.Builder(1)
                 .boundingBox(mesh.bounds)
@@ -2176,7 +2253,7 @@ private class FilamentTaipeiController(
             e
         }
         if (attach) trainTriangles += triangles
-        return ConsistEntities(entities, carPitch, triangles, cab, mid)
+        return ConsistEntities(entities, carPitch, triangles, model)
     }
 
     private fun destroyConsist(consist: ConsistEntities) {
@@ -2215,7 +2292,7 @@ private class FilamentTaipeiController(
             livePlaced[kind] = minOf(livePlaced[kind], pool.size)
             val meshes = trainModelMeshes[kind] ?: continue
             while (pool.size < targets[kind]) {
-                pool.add(createConsist(meshes.cab, meshes.mid, cars = 4, carPitch = 20.5f))
+                pool.add(createConsist(meshes, cars = 4, carPitch = 20.5f))
             }
         }
     }
@@ -2253,7 +2330,7 @@ private class FilamentTaipeiController(
                 val last = consist.entities.size - 1
                 for ((car, entity) in consist.entities.withIndex()) {
                     val isEnd = car == 0 || car == last
-                    val signs = (if (isEnd) consist.cab else consist.mid).signs
+                    val signs = consist.model.carAt(car, consist.entities.size).signs
                     if (signs.isEmpty()) continue
                     tm.getTransform(tm.getInstance(entity), boardCarMatrix)
                     for (sign in signs) {
@@ -3955,7 +4032,9 @@ private class FilamentTaipeiController(
                 val id = trainIdAt(frame.trains3d, row)
                 // Decision 1719: by the train's line and length, never its number.
                 val cars = frame.trains3d[row * GameCoreNative.TRAIN_3D_STRIDE + 6]
-                val kind = trainVariants.variantOf(
+                // Decision 2464: the train its line wears first, once that is here.
+                val worn = trainVariants.wornKindOf(id, followedState)
+                val kind = if (worn >= 0 && trainModelMeshes[worn] != null) worn else trainVariants.variantOf(
                     id,
                     if (cars.isFinite()) cars.toInt() else 0,
                     followedState,
@@ -4389,8 +4468,8 @@ private class FilamentTaipeiController(
             val offset = -cIdx * carPitch
             val cx = headX + fwdX * offset
             val cz = headZ + fwdZ * offset
-            // Flip the rear cab car 180° so tail lamps face backward
-            val carYaw = if (cIdx == cars - 1) yaw + PI.toFloat() else yaw
+            // Flip the rear cab car 180° so tail lamps face backward; a tail of the set's own does already
+            val carYaw = if (cIdx == cars - 1 && consist.model.tail == null) yaw + PI.toFloat() else yaw
             val cy = cos(carYaw)
             val sy = sin(carYaw)
             // Column-major 4x4: col0 = (cos,0,sin,0), col1 = (0,1,0,0), col2 = (-sin,0,cos,0), col3 = (cx,y,cz,1)
@@ -4424,7 +4503,8 @@ private class FilamentTaipeiController(
                 tm.setTransform(instance, HIDDEN_MATRIX)
                 continue
             }
-            writeCarPoseTransform(pose, carPoseFlippedFor(entity, models, poses.size, pose), carPoseMatrix)
+            val isOwnTail = entity == models - 1 && consist.model.tail != null
+            writeCarPoseTransform(pose, !isOwnTail && carPoseFlippedFor(entity, models, poses.size, pose), carPoseMatrix)
             tm.setTransform(instance, carPoseMatrix)
         }
     }
@@ -4473,6 +4553,7 @@ private class FilamentTaipeiController(
         }
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
+        dropWornTrains()
         destroyRegionalLandmarks()
         mountainWork?.shutdownNow()
         dropMountains()

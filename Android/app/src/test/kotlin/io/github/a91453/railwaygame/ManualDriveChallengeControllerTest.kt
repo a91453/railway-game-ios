@@ -46,7 +46,13 @@ class ManualDriveChallengeControllerTest {
             val times = train.obj("times")!!
             val run = times.obj("run")!!
             val phase = JsonValue.Text(if (stands) "waiting" else "travelling")
-            train.with("execution", JsonValue.Object(mapOf("phase" to phase, "stop" to JsonValue.Number(stop.toLong())))).with(
+            val execution = train.with("execution", JsonValue.Object(mapOf("phase" to phase, "stop" to JsonValue.Number(stop.toLong()))))
+            // One that stands has arrived: no run, and no way left to go.
+            if (stands) {
+                val arrived = JsonValue.Object(mapOf("arrival" to JsonValue.Number(now + later)))
+                return@map JsonValue.Object(execution.members - "movement").with("times", arrived)
+            }
+            execution.with(
                 "times",
                 times.with("run", run.with("start", JsonValue.Number(run.long("start")!! + later)))
                     .with("departure", JsonValue.Number((times.long("departure") ?: run.long("start")!!) + later)),
@@ -377,10 +383,10 @@ class ManualDriveChallengeControllerTest {
         // Its next trip, the same way again.
         game.save = save(2)
         game.tell(seconds = now, next = 12)
-        val before = game.snapshots
+        val before = game.saves
         drive.repeatChallenge(assists = false)
         drive.repeatChallenge(assists = true)
-        assertEquals("read once", before + 1, game.snapshots)
+        assertEquals("the trips read once, and the timetable of the run begun", before + 2, game.saves)
         drive.pass()
         assertTrue(drive.challenge.value!!.isRunning)
         assertEquals("1/3", drive.challengeHud.value!!.numberText)
@@ -458,7 +464,7 @@ class ManualDriveChallengeControllerTest {
             deaf.later(next = 12)
         }
         assertNull(never.state.value)
-        assertEquals("asked three times", 3, deaf.snapshots)
+        assertEquals("asked three times", 3, deaf.looks)
     }
 
     @Test fun goingOverToAnotherTrainGivesTheHandleBackAtOnce() {

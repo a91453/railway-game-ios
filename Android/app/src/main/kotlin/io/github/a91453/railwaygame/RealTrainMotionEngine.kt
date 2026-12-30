@@ -136,9 +136,9 @@ internal object RealTrainMotionEngine {
 
     // region Swift-exact numeric helpers
 
-    private fun swiftMin(x: Double, y: Double): Double = if (y < x) y else x
+    internal fun swiftMin(x: Double, y: Double): Double = if (y < x) y else x
 
-    private fun swiftMax(x: Double, y: Double): Double = if (y >= x) y else x
+    internal fun swiftMax(x: Double, y: Double): Double = if (y >= x) y else x
 
     private fun swiftRounded(value: Double): Double {
         if (!value.isFinite()) return value
@@ -313,6 +313,8 @@ internal object RealTrainMotionEngine {
         val segmentRunSec: List<Int?>? = null,
         val isLoop: Boolean = false,
         val shape: List<Coordinate> = emptyList(),
+        /** How far along the shape its trains turn back in a dead end (`turnsBackAt`, decision 2463). */
+        val turnsBackAt: List<Double> = emptyList(),
     ) {
         /** `RealOperationLine.runSeconds(from:to:)`. */
         fun runSeconds(from: Int, to: Int): Int? {
@@ -451,6 +453,23 @@ internal object RealTrainMotionEngine {
 
         fun lines(inSystem: String): List<OperationLine> = systems[inSystem]?.lines.orEmpty()
 
+        /** The forest railway's lines as its trains run them (decision 2463). */
+        private val forestLines: List<OperationLine> by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            RealForestRailwayEngine.runningLines(lines(RealForestRailwayEngine.SYSTEM))
+        }
+
+        /** `RealRailwayOperations.runningLines(inSystem:)`. */
+        fun runningLines(inSystem: String): List<OperationLine> =
+            if (inSystem == RealForestRailwayEngine.SYSTEM) forestLines else lines(inSystem)
+
+        /** `RealRailwayOperations.dayTrains(of:inSystem:)`. */
+        fun dayTrains(line: OperationLine, inSystem: String): List<DailySchedule.Train>? {
+            val isForest = inSystem == RealForestRailwayEngine.SYSTEM
+            if (lines(inSystem).size != 1 && !isForest) return null
+            val day = schedule(inSystem) ?: return null
+            return if (isForest) RealForestRailwayEngine.trains(line, forestLines, day.trains) else day.trains
+        }
+
         fun timetable(forSystem: String): SystemTimetable? = timetables[forSystem]
 
         fun schedule(forSystem: String): DailySchedule? = schedules[forSystem]
@@ -520,7 +539,7 @@ internal object RealTrainMotionEngine {
                         continue
                     }
                 }
-                for (line in system.lines) {
+                for (line in runningLines(system.id)) {
                     val index = line.stations.indexOfFirst { stationKey(it.name) == key }
                     if (index < 0) continue
                     val lineName = shortName(line.name)
@@ -530,7 +549,7 @@ internal object RealTrainMotionEngine {
                         times.getOrPut(destination) { LinkedHashSet() }.add(time)
                     }
                     val lineTimetable = timetable(system.id)?.lines?.get(line.id)
-                    val daily = schedule(system.id)
+                    val daily = if (lineTimetable == null) dayTrains(line, system.id) else null
                     if (lineTimetable != null) {
                         for ((setName, offset) in listOf(lineTimetable.setName(on) to 0, lineTimetable.setName(dayBefore) to -86_400)) {
                             val trips = if (setName != null) lineTimetable.sets[setName] else null
@@ -546,9 +565,9 @@ internal object RealTrainMotionEngine {
                                 }
                             }
                         }
-                    } else if (daily != null && system.lines.size == 1) {
+                    } else if (daily != null) {
                         val station = line.stations[index].name
-                        for (train in daily.trains) {
+                        for (train in daily) {
                             val last = train.stops.lastOrNull() ?: continue
                             for (i in 0 until train.stops.size - 1) {
                                 val stop = train.stops[i]
@@ -669,9 +688,19 @@ internal object RealTrainMotionEngine {
                 spare = null,
             )
 
+            /** The forest railway's (decision 2463). */
+            val FOREST: RealTrainPerformance = RealTrainPerformance(
+                acceleration = 0.7,
+                braking = 1.1,
+                topSpeed = 45.0,
+                coast = null,
+                spare = null,
+            )
+
             fun of(system: String): RealTrainPerformance = when (system) {
                 "thsr" -> HIGH_SPEED
                 "tra" -> LOCAL
+                RealForestRailwayEngine.SYSTEM -> FOREST
                 else -> METRO
             }
         }
@@ -850,6 +879,8 @@ internal object RealTrainMotionEngine {
     data class RealTrainRun internal constructor(
         val stops: List<Stop>,
         val performance: RealTrainPerformance? = null,
+        /** Whether another train stands in its place from the very second it ends (decision 2463). */
+        val yieldsAtEnd: Boolean = false,
     ) {
         data class Stop(
             val km: Double,
@@ -861,7 +892,7 @@ internal object RealTrainMotionEngine {
         val end: Int get() = stops[stops.size - 1].departure
 
         fun place(atSecond: Double, ringKm: Double? = null): Place? {
-            if (!(atSecond >= start.toDouble()) || !(atSecond <= end.toDouble())) return null
+            if (!(atSecond >= start.toDouble()) || !(atSecond <= end.toDouble()) || (yieldsAtEnd && atSecond == end.toDouble())) return null
             var lo = 0
             var hi = stops.size - 1
             while (lo < hi) {
@@ -891,8 +922,8 @@ internal object RealTrainMotionEngine {
         }
 
         companion object {
-            fun of(stops: List<Stop>, performance: RealTrainPerformance? = null): RealTrainRun? =
-                if (stops.size >= 2) RealTrainRun(stops = stops, performance = performance) else null
+            fun of(stops: List<Stop>, performance: RealTrainPerformance? = null, yieldsAtEnd: Boolean = false): RealTrainRun? =
+                if (stops.size >= 2) RealTrainRun(stops = stops, performance = performance, yieldsAtEnd = yieldsAtEnd) else null
 
             fun way(from: Double, to: Double, ringKm: Double?): Double {
                 if (ringKm == null || !(ringKm > 0.0)) return to - from
@@ -1199,9 +1230,10 @@ internal object RealTrainMotionEngine {
                 crossesNear: ((Coordinate, Coordinate) -> Boolean)? = null,
             ): RealTrainTraffic {
                 val built = mutableListOf<Line>()
+                val taken = RealForestRailwayEngine.realLines(bought)
                 for (system in operations.orderedSystems) {
-                    for (line in system.lines) {
-                        if ("${system.id}:${line.id}" in bought || !mayBeNear(line, system.id)) continue
+                    for (line in operations.runningLines(system.id)) {
+                        if ("${system.id}:${line.id}" in taken || !mayBeNear(line, system.id)) continue
                         val stationPoints = line.stations.map { Coordinate(it.latitude, it.longitude) }
                         // Decision 2275: or a straight stretch between two of its points crosses near.
                         fun crosses(): Boolean {
@@ -1236,7 +1268,7 @@ internal object RealTrainMotionEngine {
 
                 val traWeekSchedule = if (system == "tra") traWeek(line, stationKm, operations) else null
                 val timetable = operations.timetable(system)?.lines?.get(line.id)
-                val daily = operations.schedule(system)
+                val daily = if (timetable == null) operations.dayTrains(line, system) else null
                 val schedule: Schedule = when {
                     traWeekSchedule != null -> traWeekSchedule
                     timetable != null -> {
@@ -1258,7 +1290,11 @@ internal object RealTrainMotionEngine {
                         }
                         Schedule.Sets(timetable, sets)
                     }
-                    daily != null && operations.lines(system).size == 1 -> {
+                    system == RealForestRailwayEngine.SYSTEM -> {
+                        val day = operations.schedule(system) ?: return null
+                        Schedule.Daily(RealForestRailwayEngine.runs(daily.orEmpty(), day.trains, line, stationKm, shape.lengthKm) ?: return null)
+                    }
+                    daily != null -> {
                         val kmByName = HashMap<String, Double>()
                         for (i in line.stations.indices) {
                             kmByName.putIfAbsent(line.stations[i].name, stationKm[i])
@@ -1266,7 +1302,7 @@ internal object RealTrainMotionEngine {
                         val perf = RealTrainPerformance.of(system)
                         val runsList = mutableListOf<RealTrainRun>()
                         val numbersList = mutableListOf<String>()
-                        for (train in daily.trains) {
+                        for (train in daily) {
                             val stops = train.stops.mapNotNull { stop ->
                                 kmByName[stop.name]?.let {
                                     RealTrainRun.Stop(km = it, arrival = stop.arrivalSecond, departure = stop.departureSecond)

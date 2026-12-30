@@ -220,7 +220,7 @@ internal class TrainAppearanceCompatibilityRule(
     allowedTrainTypeCodes: List<String> = emptyList(),
     /** Passenger train appearances never apply to freight lines. */
     val allowsFreightLine: Boolean = false,
-    /** Picker applies to custom lines; bought real lines keep their own stock. */
+    /** Picker applies to custom lines; bought real lines keep their own stock, but the forest railway's (decision 2450). */
     val allowsAcquiredRealLineOverride: Boolean = false,
 ) {
     /** Allowed train classes in canonical order. */
@@ -264,8 +264,10 @@ internal class TrainAppearanceCompatibilityRule(
         val MONORAIL_ONLY = TrainAppearanceCompatibilityRule(
             listOf(TrainAppearanceTrainClass.SPECIAL), listOf(TrainAppearanceTrainType.MONORAIL.code),
         )
+        /** Decision 2450: the forest railway's two trains, on a line laid by hand or on the railway itself once bought. */
         val MOUNTAIN_NARROW_GAUGE_ONLY = TrainAppearanceCompatibilityRule(
             listOf(TrainAppearanceTrainClass.RAILWAY), listOf(TrainAppearanceTrainType.ALISHAN.code),
+            allowsAcquiredRealLineOverride = true,
         )
     }
 }
@@ -821,7 +823,12 @@ internal object TrainAppearanceOverrideRegistry {
             cars = 2, minCars = 1, maxCars = 2, gauge = 1435, propulsion = TRAM,
             compatibility = TrainAppearanceCompatibilityRule.METRO_AND_LIGHT_RAIL),
         option("tw.mountain.narrow762", TW, "afr:AFR_ALISHAN", key = "ALISHAN",
-            title = t("762 mm Forest Mountain Train", "762 毫米森林登山列車", "762mm 森林登山列車"),
+            title = t("Classic Alishan (DL-38)", "經典阿里山號（DL-38）", "クラシック阿里山号（DL-38）"),
+            cars = 6, minCars = 2, maxCars = 8, gauge = 762, propulsion = TrainAppearancePropulsion.MOUNTAIN_NARROW_GAUGE,
+            compatibility = TrainAppearanceCompatibilityRule.MOUNTAIN_NARROW_GAUGE_ONLY),
+        // Decision 2450.
+        option("tw.mountain.evi762", TW, "afr:AFR_ALISHAN", key = "alishanEvi",
+            title = t("Alishan Evi (Senli)", "森里號（Evi）", "森里号（Evi）"),
             cars = 6, minCars = 2, maxCars = 8, gauge = 762, propulsion = TrainAppearancePropulsion.MOUNTAIN_NARROW_GAUGE,
             compatibility = TrainAppearanceCompatibilityRule.MOUNTAIN_NARROW_GAUGE_ONLY),
 

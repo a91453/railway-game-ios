@@ -425,16 +425,25 @@ class RoadLand3DTest {
         assertEquals(one.heightAt(560f + 900f), other.heightAt(215f + 1_100f), 0.15f)
     }
 
-    /** GameCoreC draws no road on a deck yet; given one, its parapets have the engine's lamps, and it its joints. */
+    /** GameCoreC draws no road on a deck yet; given one, its parapets have the engine's lamps, night pools, and joints. */
     @Test
     fun aRoadOnADeckHasItsLampsAndJoints() {
         val roads = ElevatedRoadScenes.streets + ElevatedRoadScenes.road(listOf(60.0 to 500.0, 960.0 to 500.0), level = 1)
         val land = Land(emptyList()) { _, _ -> ElevatedRoadScenes.GROUND }
         val laid = land.laid(roads)!!
         val bridges = ElevatedRoadScenes.builder(roads)
-        assertEquals(Map3DRoadParapetLampsEngine.Builder(bridges).lamps(roads).size, laid.lampCount)
+        val expectedLights = bridges.roadBridges.parapetLights
+        assertEquals(expectedLights.lamps.size, laid.lampCount)
+        assertEquals(expectedLights.pools, laid.lampPools)
+        assertEquals(laid.lampCount, laid.lampPools.size)
         assertEquals(bridges.expansionJoints(roads).size, laid.jointCount)
         assertTrue("${laid.lampCount} ${laid.jointCount}", laid.lampCount > 10 && laid.jointCount > 3)
+        assertTrue(laid.lampPools.all { it.centre.y > ElevatedRoadScenes.GROUND + Map3DRoadParapetLampsEngine.LOWEST })
+        assertTrue(laid.lampPools.all { it.strength == Map3DRealGroundEngine.LAMP_POOL_STRENGTH })
+        assertTrue(laid.lampPools.all { it.size == 4f * Map3DRealGroundEngine.LAMP_POOL_RADIUS })
+        // Cache hit keeps lampPools intact too.
+        val rebuilt = Land(emptyList(), houses = 3) { _, _ -> ElevatedRoadScenes.GROUND }.laid(roads)!!
+        assertSame(laid.lampPools, rebuilt.lampPools)
         val probe = SceneMeshProbe().apply { add("solids", laid.solids) }
         val glowing = probe.triangles.filter { it.surface == Map3DShaderContract.SURF_GLOWING }
         assertTrue(glowing.isNotEmpty() && glowing.size % laid.lampCount == 0)
@@ -447,12 +456,23 @@ class RoadLand3DTest {
     @Test
     fun noDeckHasNoLampsAndTheGameHasNoDecksYet() {
         assertEquals(0, laid.lampCount)
+        assertTrue(laid.lampPools.isEmpty())
         assertEquals(0, laid.jointCount)
         assertTrue(probe.triangles.none { it.surface == Map3DShaderContract.SURF_GLOWING })
         val data = Scene3DMeshData(hilly.vertexCount, hilly.indexCount, hilly.vertices, hilly.indices, 0f, 0f, 0L).also { it.roadIndexCount = hilly.roadIndexCount }
         assertTrue(data.elevatedRoads.isEmpty())
         assertSame("worked out once", data.roadLand, data.roadLand)
         assertEquals(avenues.size, data.roadLand!!.avenues.size)
+    }
+
+    /** Decision 2458: RoadLand3D reads parapet lamps and pools from bridgeDecks directly without recomputing them. */
+    @Test
+    fun roadLandReadsParapetLightsFromBridgeDecksDirectly() {
+        val source = StringsAndWiringTestSources.source("RoadLand3D.kt")
+        assertTrue("bridges.bridgeDecks(map).parapetLights" in source)
+        assertFalse("RoadLand3D must not re-run Map3DRoadParapetLampsEngine.Builder", "Map3DRoadParapetLampsEngine.Builder(" in source)
+        assertFalse("RoadLand3D must not re-run Map3DRoadParapetLampsEngine.meshes", "Map3DRoadParapetLampsEngine.meshes(" in source)
+        assertFalse("RoadLand3D must not use unordered HashSet", Regex("""(?<!Linked)\bHashSet\b""").containsMatchIn(source))
     }
 
     // endregion

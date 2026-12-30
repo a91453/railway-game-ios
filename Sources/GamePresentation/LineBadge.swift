@@ -224,14 +224,14 @@ extension LinePalette {
     }
 
     /// The colour each of `lines` (in this order) is drawn in on one map.
-    /// ``standard``: each line's own. ``colourBlindSafe``: first each line
-    /// whose nearest safe colour (``safeColor(for:)``) no line before it
-    /// took keeps it; then each of the rest takes the safe colour no line
-    /// has yet that is nearest its own (CIEDE2000), so up to eight lines
-    /// are eight colours (Kaohsiung's red line and the Western Line's
-    /// south, both vermillion before); past eight, the safe colour fewest
-    /// lines have, the nearest of those. The same lines in the same order
-    /// always give the same colours.
+    /// ``standard``: each line's own. ``colourBlindSafe``: each line in turn
+    /// its nearest safe colour (``safeColor(for:)``) when no line before it
+    /// has it, else the one no line before it has that is nearest its own
+    /// (CIEDE2000), so up to eight lines are eight colours (Kaohsiung's red
+    /// line and the Western Line's south, both vermillion before); past
+    /// eight, the safe colour fewest lines have, the nearest of those. The
+    /// same lines in the same order always give the same colours, and a line
+    /// more at the end changes none (decision 2452).
     public func distinctSafeColors(for lines: [(id: String, rgb: Int)]) -> [Int] {
         switch self {
         case .standard: lines.map(\.rgb)
@@ -266,28 +266,25 @@ extension LinePalette {
         return Dictionary(uniqueKeysWithValues: zip(ordered.map(\.key), colours))
     }
 
-    static func allocateSafeColors(_ rgbs: [Int]) -> [Int] {
-        var assigned = [Int?](repeating: nil, count: rgbs.count)
+    /// Decision 2452: `keeping` has the safe colour a line already has, by
+    /// place, which stays its own; the others are given theirs one after
+    /// another, so a line added after them changes none before it.
+    static func allocateSafeColors(_ rgbs: [Int], keeping: [Int?] = []) -> [Int] {
+        var assigned = keeping.isEmpty ? [Int?](repeating: nil, count: rgbs.count) : keeping
         var uses = [Int: Int]()
-        // Each line keeps its nearest safe colour when no line before it
-        // took it.
-        for (index, rgb) in rgbs.enumerated() {
-            let preferred = safeColor(for: rgb)
-            if uses[preferred, default: 0] == 0 {
-                assigned[index] = preferred
-                uses[preferred] = 1
-            }
-        }
-        // The rest take the nearest of the colours fewest lines have.
+        for case let colour? in assigned { uses[colour, default: 0] += 1 }
         for (index, rgb) in rgbs.enumerated() where assigned[index] == nil {
-            let fewest = safeColors.map { uses[$0, default: 0] }.min() ?? 0
-            let candidates = safeColors.filter { uses[$0, default: 0] == fewest }
-            var best = candidates[0], bestDistance = Double.infinity
-            for candidate in candidates {
-                let distance = ciede2000(rgbA: rgb, rgbB: candidate)
-                if distance < bestDistance {
-                    best = candidate
-                    bestDistance = distance
+            var best = safeColor(for: rgb)
+            if uses[best, default: 0] > 0 {
+                // The nearest of the colours fewest lines have.
+                let fewest = safeColors.map { uses[$0, default: 0] }.min() ?? 0
+                var bestDistance = Double.infinity
+                for candidate in safeColors where uses[candidate, default: 0] == fewest {
+                    let distance = ciede2000(rgbA: rgb, rgbB: candidate)
+                    if distance < bestDistance {
+                        best = candidate
+                        bestDistance = distance
+                    }
                 }
             }
             assigned[index] = best

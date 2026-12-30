@@ -11,6 +11,9 @@ final class Map3DTrainFeed {
     private var motion = TrainMotion()
     private var heights = Map3DTrains.Heights()
     private var palette: LinePalette = .standard
+    /// Decision 2452: the colour each line is drawn in where the palette
+    /// gives it another than its own, as the 2D map draws it.
+    private var lineColours: [LineID: Int] = [:]
     /// Decision 259: the stations' crowds, as the world's passengers say.
     private var activity = Map3DStreetLife.Activity()
     /// Decision 2330: the streets with the traffic the player chose.
@@ -197,6 +200,7 @@ final class Map3DTrainFeed {
         heights = session.map3DTrainHeights()
         wearAppearances(of: session)
         self.palette = palette
+        lineColours = palette.mapColours(for: world.lines)
         christmas = session.christmasLiveryLines
         opening = session.openingLiveryLines
         paints = session.trainPaints
@@ -383,7 +387,7 @@ final class Map3DTrainFeed {
         // the same.
         let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
         return Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
-                                 ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
+                                 lineColours: lineColours, ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
                                  opening: opening, paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
                                  streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
     }

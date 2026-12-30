@@ -2347,15 +2347,23 @@ struct LinesPanel: View {
                 .accessibilityIdentifier("line.code")
                 Spacer()
                 // Decision 184, later: a menu the ticks leave alone.
+                // Decision 2452: kept by the colour the line is drawn in, so
+                // that the palette, the system's setting and the other
+                // lines' colours show in it at once.
                 let language = session.language
-                TickStable(StableKey(line.id, line.color, language, linePalette)) {
+                let drawn = LinePalette.current.drawnColor(of: line.id, custom: line.color, among: session.world.lines)
+                TickStable(StableKey(line.id, line.color, language, drawn)) {
                     Menu {
                         Button {
                             session.setSelectedLineColor(nil)
                         } label: {
-                            Text(verbatim: language.text("Automatic", "自動"))
+                            Label {
+                                Text(verbatim: language.text("Automatic", "自動"))
+                            } icon: {
+                                Image(systemName: line.color == nil ? "checkmark.circle.fill" : "circle")
+                            }
                         }
-                        ForEach(LineColor.presets, id: \.self) { color in
+                        ForEach(LineBadge.menuColors(current: line.color), id: \.self) { color in
                             Button {
                                 session.setSelectedLineColor(color)
                             } label: {
@@ -5498,7 +5506,7 @@ private struct LineProfileSheet: View {
     private func content(_ chart: LineProfileChart, language: DisplayLanguage) -> some View {
         let readout = chart.readout(at: queried, name: { session.world.station(id: $0)?.name ?? "#\($0.rawValue)" }, in: language)
         let serviceLine = session.world.line(id: line)
-        let lineColor = serviceLine.map { Palette.lineColor($0.id, custom: $0.color) } ?? Theme.chartBlue
+        let lineColor = serviceLine.map { Palette.lineColor($0.id, custom: $0.color, among: session.world.lines) } ?? Theme.chartBlue
         Text(verbatim: chart.summary(in: language))
             .font(.footnote.monospacedDigit())
             .foregroundStyle(Theme.textSecondary)

@@ -2588,7 +2588,9 @@ head_full_run() {
 #   CURRENT       the test jobs' combined result (failure if any job failed,
 #                 cancelled if any was cancelled, skipped if none ran)
 #   DOCS_NEEDED   the detection's docs output (decision 830)
-#   DOCS          the number check's result (doc_numbers.py --check)
+#   DOCS          the number check's result (doc_numbers.py --check): the
+#                 outcome of the changes job's doc-numbers step, which is not
+#                 in CHANGES (decision 2456)
 # Passes only when the detection succeeded, the number check passed when it
 # was needed (and skipped when not), and either the build and every test job
 # of the tier succeeded or none was needed and none ran. The number check
@@ -2598,7 +2600,7 @@ ci_gate() {
   echo "changes: ${CHANGES:-}; Swift needed: ${SWIFT_NEEDED:-}; tier: ${TIER:-}; self-test: ${SELFTEST:-}; build: ${BUILD:-}; Swift 6.4: ${CURRENT:-}; numbers needed: ${DOCS_NEEDED:-}; numbers: ${DOCS:-}"
   [[ "${CHANGES:-}" == success ]] || die "The change detection did not succeed (${CHANGES:-no result})."
   if [[ "${DOCS_NEEDED:-}" == true ]]; then
-    [[ "${DOCS:-}" == success ]] || die "The number check (doc_numbers.py --check) did not succeed (${DOCS:-no result}): see its job's log."
+    [[ "${DOCS:-}" == success ]] || die "The number check (doc_numbers.py --check) did not succeed (${DOCS:-no result}): see the Changes job's log and summary."
     echo "The number check (doc_numbers.py --check) passed."
   elif [[ "${DOCS_NEEDED:-}" == false ]]; then
     [[ "${DOCS:-}" == skipped ]] || die "The number check was not needed but did not skip (${DOCS:-no result})."

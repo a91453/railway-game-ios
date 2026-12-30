@@ -228,6 +228,8 @@ internal fun writeSlot(
     name: String,
     isAutosave: Boolean,
     stats: SlotStats,
+    /** Decision 2464: [SaveSlotSummary.gameRow]. */
+    gameRow: String? = null,
 ): SaveSlotSummary? {
     val bytes = bridge.saveWorld(world)?.takeIf { it.isNotEmpty() } ?: return null
     val suspendedLines = bridge.suspendedExport(world)
@@ -242,6 +244,7 @@ internal fun writeSlot(
             stationCount = stats.stationCount,
             trainCount = stats.trainCount,
             suspendedLines = suspendedLines,
+            gameRow = gameRow,
         )
     }.getOrNull()
 }

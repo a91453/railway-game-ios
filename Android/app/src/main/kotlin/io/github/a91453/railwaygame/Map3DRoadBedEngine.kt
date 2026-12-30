@@ -33,6 +33,7 @@ internal object Map3DRoadBedEngine {
     const val WALL_THICKNESS: Float = 0.30f
     const val COPING: Float = 0.08f
     const val RAIL_DROP: Float = 2f
+    const val RAIL_HEIGHT: Float = 1f
     const val SMOOTH_RADIUS: Double = 36.0
     const val SMOOTH_SIGMA: Double = 16.0
     const val SURVEY_RADIUS: Double = 32.0
@@ -3407,7 +3408,7 @@ internal object Map3DRoadBedEngine {
     private fun addRoadWallRail(mesh: Mesh, a: Vec3, b: Vec3) {
         val run = Vec3(b.x - a.x, 0f, b.z - a.z)
         val along = run.normalized ?: return
-        val height = 1f
+        val height = RAIL_HEIGHT
         val width = 0.08f
         val colour = Color.RAIL
         mesh.addRibbon(along = listOf(a, b), width = width, lift = height, depth = width, top = colour, side = colour)

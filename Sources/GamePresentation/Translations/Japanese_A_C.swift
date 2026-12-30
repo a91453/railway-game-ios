@@ -335,6 +335,7 @@ Alert	警告
 Aligned Fukuoka Subway Nanakuma Line's Hashimoto Depot with the surveyed west track so buying the line with its depot connects cleanly.	福岡市地下鉄七隈線の橋本車両基地を実測の西端線路に合わせ、基地付き購入時の接続を改善しました。
 Aligned all 13 Taiwan stations to their true trackside, and added independent credits disclaimers and full offline licences.	台湾13駅の実景駅舎を実在側へ統一し、データ出典に独立開発免責と完全なオフラインライセンス表記を追加しました。
 Alishan	阿里山
+Alishan Evi (Senli)	森里号（Evi）
 Alishan Forest Railway	阿里山森林鉄道
 Alishan Forest Railway mountain train	阿里山森林鉄道の登山列車
 All	すべて
@@ -718,6 +719,7 @@ Buy a train for {0}	{0}で列車を購入
 Buy a type you have never owned and it goes on show the next day, raising the museum's stars.	まだ保有したことのない種類を買うと翌日から展示され、博物館の星が増えます。
 Buy for {0}	{0}で買収
 Buy one	1本購入
+Buy the Alishan Forest Railway and the new Evi (Senli) runs beside the classic DL-38; or pick one of them for every train.	阿里山森林鉄道を買うと、新しい列車「森里号（Evi）」がDL-38と交互に走ります。全列車をどちらか一方にそろえることもできます。
 Buy the land beside yours to make the map larger.	隣の土地を買って地図を広げます。
 Buy the {0}…	{0}を買収…
 Buy tile	区画を購入

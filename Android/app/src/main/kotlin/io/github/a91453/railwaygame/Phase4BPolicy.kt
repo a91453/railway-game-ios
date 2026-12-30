@@ -55,6 +55,8 @@ data class SaveSlotSummary(
     val isPreviousAutosave: Boolean = false,
     /** Decision 1419: counts up with every save written; 0 for a save from before it. */
     val writeOrder: Long = 0L,
+    /** Decision 2464: the row its game keeps its trains' appearances under; `null` for a game with none. */
+    val gameRow: String? = null,
 )
 
 enum class FeedbackKind {

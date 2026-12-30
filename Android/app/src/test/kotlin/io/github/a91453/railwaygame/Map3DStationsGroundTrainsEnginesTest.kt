@@ -185,13 +185,13 @@ class Map3DStationsGroundTrainsEnginesTest {
             ),
             Lock(
                 file = "Map3DRealGround.swift",
-                raw = "aa2bfb9fba09a73a84d11b5d73a18f207d4dd5e06ae9041d61573cc81510e3de",
-                bare = "e5126eca482d02edaf4bcfbbba5aabb8fe60e5a518680b083dbd8f4d04a53c4b",
+                raw = "e9dbd35d12c9e71c4d268fad90eeb3fd4770b4477f5efc3967025fbab2d75eea",
+                bare = "5f5642edc0d972a6d51a6e67d4e7e32daa5e791f23fc0c694707f58d5837feac",
             ),
             Lock(
                 file = "Map3DRealTrains.swift",
-                raw = "71ff965914adfd878be28d25970cae107d72d1a038f31760ca5d276f236071f4",
-                bare = "7df6633a107220cc9110f64826a0b53900c77a2613550c8b0fe16e70110e87c7",
+                raw = "7d628dcc3b564a2563a8f2b4b70e8bfc119e4b06fde0ab69fd07a6660355bdb8",
+                bare = "a6fad7e7a61a735427d4349ff8852190a38339c313c71daab99c65dff3f06d93",
             ),
         )
         for (lock in locks) {
@@ -767,6 +767,23 @@ class Map3DStationsGroundTrainsEnginesTest {
         }
         assertEquals("G4 line count", 37, lines.size)
         assertEquals("G4 SHA-256", "94d9047c157c9f984fa3b8bbaa56cbbecab17848ba11ffcd5b7dcdf38a4fea1f", sha256(lines.joinToString("\n")))
+    }
+
+    /** Decision 2450: the forest railway's main line runs the DL-38 and, odd-numbered, Evi; its short lines the DL-38 alone. */
+    @Test
+    fun theForestRailwaysMainLineRunsBothItsTrains() {
+        val source = swift("Map3DRealTrainsTaiwan.swift")
+        assertTrue(source.contains("let main = id == \"AFR_MAIN\" || id == \"AFR_ALISHAN\""))
+        assertTrue(source.contains("return Formation(key: \"ALISHAN\", cars: 6, alternate: main ? Map3DAlishanEvi.key : nil)"))
+        assertTrue(swift("Map3DAlishanEvi.swift").contains("public static let key = \"alishanEvi\""))
+        for ((id, odd) in listOf("AFR_MAIN" to "alishanEvi", "AFR_ALISHAN" to "alishanEvi", "AFR_SHENMU" to "ALISHAN", "AFR_ZHUSHAN" to "ALISHAN")) {
+            val line = Map3DRealTrainsEngine.formation("afr", id, "")
+            for (number in 0..7) {
+                val train = Map3DRealTrainsEngine.formation(line, "afr", number)
+                assertEquals("$id $number", if (number % 2 == 0) "ALISHAN" else odd, train.key)
+                assertEquals("$id $number", 6, train.cars)
+            }
+        }
     }
 
     @Test
@@ -1640,7 +1657,8 @@ class Map3DStationsGroundTrainsEnginesTest {
         private val JAPAN_POLE_LENS = LampLens(-0.134f, 0.331f, 0.134f, 0.869f, 6.3599997f)
 
         private const val G2_EXPECTED_COUNT = 161
-        private const val G2_EXPECTED_SHA = "a4eba126ee6866f0d89e3ecac184d334d9f81753dacfc9aa71646ebfe31cc6dd"
+        // Decision 2429 moved the NAT lines' street species alone: with the old three tables put back the hash is a4eba126….
+        private const val G2_EXPECTED_SHA = "240e2c550d8f5c81e044de3c3805ccacd823039b03267b101e2b0dba71bfd6c2"
         private const val G3_EXPECTED_COUNT = 958
         private const val G3_EXPECTED_SHA = "c8131a5dda02476bb84b28b233a46e45e09a24c58e26317a41dabd8aca8cea85"
     }

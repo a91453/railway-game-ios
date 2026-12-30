@@ -873,6 +873,14 @@
     <string name="train_cars_reading">列車の編成を確認中…</string>
     <string name="a11y_train_cars_fewer">1両減らす</string>
     <string name="a11y_train_cars_more">1両増やす</string>
+    <string name="train_appearance_change">外観を変更</string>
+    <string name="train_appearance_note">この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。</string>
+    <string name="train_appearance_tip">ヒント：この路線の列車は、買収した実在路線の車両外観に変えられます。</string>
+    <string name="train_appearance_none">この路線の車種に合う外観は、ほかにありません。</string>
+    <string name="train_appearance_listed">この路線の車種に合う外観だけを表示しています。選んだ外観はこの端末に保存されます。</string>
+    <string name="train_appearance_locked">ロック中</string>
+    <string name="train_appearance_needs_map">この車両の地域の3D地図をダウンロードすると、3Dで表示されます。</string>
+    <string name="train_appearance_done">完了</string>
     <string name="tool_sights">観光地</string>
     <string name="passport_title">駅スタンプ帳と沿線グルメ</string>
     <string name="passport_subtitle">沿線の観光地とご当地グルメ</string>

@@ -77,6 +77,10 @@
 /// a side, in the same order. Decision 2370: their triangles, head height and
 /// wall again, for its reshaped body; `wall` is 10 mm inside the leaves'
 /// innermost point (1.289 m), since a leaf counts only outside it.
+///
+/// Decision 2450: Evi's near coach and driving trailer too, one single door
+/// a side, right side first then left, `wall` 10 mm inside the leaves as
+/// above; the locomotive's crew doors stay shut and are left out.
 enum Map3DTrainDoorTable {
     typealias Door = Map3DCarDoor
 
@@ -2351,6 +2355,14 @@ enum Map3DTrainDoorTable {
             Door(x: 5.999...6.89, z: 1.15...3.0, side: 1, wall: 1.17, left: 1832..<1936),
             Door(x: -9.804 ... -8.929, z: 1.15...3.0, side: -1, wall: 1.17, right: 1936..<2040),
             Door(x: 5.999...6.89, z: 1.15...3.0, side: -1, wall: 1.17, right: 2040..<2144),
+        ],
+        "evi-middle": [
+            Door(x: -6.05 ... -5.11, z: 0.79...2.65, side: -1, wall: 1.08, right: 2350..<2458),
+            Door(x: -6.05 ... -5.11, z: 0.79...2.65, side: 1, wall: 1.08, left: 2242..<2350),
+        ],
+        "evi-tail": [
+            Door(x: -2.8 ... -1.84, z: 0.79...2.65, side: -1, wall: 1.08, right: 3642..<3750),
+            Door(x: -2.8 ... -1.84, z: 0.79...2.65, side: 1, wall: 1.08, left: 3534..<3642),
         ],
     ]
 }
