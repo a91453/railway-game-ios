@@ -127,6 +127,7 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
+import io.github.a91453.railwaygame.ui.components.ManualDriveChallengeSheets
 import io.github.a91453.railwaygame.ui.components.ManualDriveOverlay
 import io.github.a91453.railwaygame.ui.components.ManualDriveStartButton
 import io.github.a91453.railwaygame.ui.components.Map3DCompassOverlay
@@ -417,7 +418,16 @@ fun GameScreen(
     val photoMode = remember { PhotoMode() }
     // Decision 2405: the followed train driven by hand. The 3D map is shown the game through it, driving or not.
     val manualDriveScope = rememberCoroutineScope()
-    val manualDrive = remember(session) { ManualDriveController(SessionManualDrivePort(session), manualDriveScope) }
+    val drivingContext = LocalContext.current
+    val drivingPreview = LocalInspectionMode.current
+    val manualDrive = remember(session) {
+        // Decision 2440: a trip challenge may go over to another train of the line.
+        val port = SessionManualDrivePort(session) { trainId ->
+            followedTrainId = trainId
+            session.followTrain(trainId)
+        }
+        ManualDriveController(port, manualDriveScope, if (drivingPreview) null else AppPreferencesStore(drivingContext).manualDriveChallenge)
+    }
     val isDriving by remember(manualDrive) { manualDrive.state.map { it != null }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(manualDrive) { manualDrive.relayFrames() }
@@ -484,6 +494,8 @@ fun GameScreen(
         overviewLineId = null
         airRoutesOpen = false
         selectedStationIndex = null
+        // Decision 2440: another world's train is not the one driven, and no trip's card comes up over it.
+        manualDrive.end()
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
@@ -851,6 +863,7 @@ fun GameScreen(
         mode = ViewMode.MAP_3D
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
+            manualDrive.end()
             setFollowedTrain(null)
         }
         focusNonce += 1L
@@ -868,11 +881,13 @@ fun GameScreen(
         railLevelView = false
         preset = chosen
         if (chosen != CameraPreset3D.LIVE_TRAIN) {
+            manualDrive.end()
             setFollowedTrain(null)
         }
     }
     val followTrainById: (Long?) -> Unit = { trainId ->
         mode = ViewMode.MAP_3D
+        manualDrive.goingOver(trainId)
         setFollowedTrain(trainId)
         preset = CameraPreset3D.LIVE_TRAIN
     }
@@ -888,6 +903,7 @@ fun GameScreen(
     LaunchedEffect(manualDrive, canGoOnDriving) { if (!canGoOnDriving) manualDrive.end() }
     val stopFollow: () -> Unit = {
         preset = CameraPreset3D.TAIPEI
+        manualDrive.end()
         setFollowedTrain(null)
     }
     // Decision 1970: the overview, a line alone on it, and that line's page ([NetworkLineBridge]).
@@ -994,7 +1010,7 @@ fun GameScreen(
             BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
             BackAction.SHOW_PHOTO_CONTROLS -> photoMode.showControls()
             BackAction.CLOSE_PHOTO_MODE -> closePhotoMode()
-            BackAction.STOP_DRIVING -> manualDrive.end()
+            BackAction.STOP_DRIVING -> manualDrive.leave()
             BackAction.SHOW_HUD -> hudHidden = false
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
@@ -1452,6 +1468,15 @@ fun GameScreen(
                     railLevelView = railLevelView,
                     onRailLevelViewChange = { railLevelView = it },
                     onAssistChange = setStopAssist,
+                )
+                // Decision 2440: not in the driving screen, so that a trip's card stays when the train is taken back.
+                ManualDriveChallengeSheets(
+                    controller = manualDrive,
+                    linesFlow = session.lines,
+                    language = rememberPassportLanguage(),
+                    assists = stopAssist,
+                    onAssistChange = setStopAssist,
+                    onStart = { lastActiveSpeed = Speed.X1 },
                 )
 
                 if (mode == ViewMode.MAP_3D) PhotoModeHost(

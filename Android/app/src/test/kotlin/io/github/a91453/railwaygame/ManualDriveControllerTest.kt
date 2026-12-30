@@ -100,88 +100,24 @@ class ManualDriveControllerTest {
 
     // Driving
 
-    /** A game standing at one save: its train is drawn at the scene's origin, and time passes as it is told to. */
-    private inner class Game(private val save: String, private val train: Long) : ManualDrivePort {
-        private var seconds = nowOf(save)
-        override val frame = MutableStateFlow<WorldFrame?>(null)
-        override val followedTrain = MutableStateFlow<TrainFollowState?>(null)
-        override val speed = MutableStateFlow(Speed.X10)
-        var counted = ArrayList<DrivenRun>()
-        var answer: DrivenRunSettlement? = null
-        var counting: CompletableDeferred<Unit>? = null
-        var snapshots = 0
+    private val clock = ManualDriveTestClock()
 
-        init {
-            tell()
-        }
+    private fun ManualDriveController.pass(seconds: Double) = clock.pass(this, seconds)
 
-        fun tell(seconds: Long = this.seconds, state: Int = 1, next: Int = 7, waits: Boolean = false, id: Long = train, line: Int = 0) {
-            this.seconds = seconds
-            val row = FloatArray(GameCoreNative.TRAIN_3D_STRIDE * 2)
-            row[0] = 4_000f
-            row[GameCoreNative.TRAIN_3D_STRIDE] = id.toFloat()
-            row[GameCoreNative.TRAIN_3D_STRIDE + 5] = state.toFloat()
-            frame.value = WorldFrame(seconds, 0.0, FloatArray(0), 1, 2, DoubleArray(0), 2, row, 0, 0)
-            followedTrain.value = TrainFollowState(id, 0.0, 0.0, 0.0, 0.0, 90.0, 40.0, state, line, -1, next, seconds + 60, 0, 3, 20.0, waits)
-        }
+    private fun ManualDriveController.driveToTheStop() = clock.driveToTheStop(this)
 
-        override fun setSpeed(speed: Speed) {
-            this.speed.value = speed
-        }
+    private fun Game(save: String, train: Long) = ManualDriveTestGame(fixture(save), train)
 
-        override suspend fun snapshot(trainId: Long): ManualDriveSnapshot {
-            snapshots += 1
-            return ManualDriveSnapshot(fixture(save), 0.0, 0.0)
-        }
-
-        override suspend fun settle(run: DrivenRun): DrivenRunSettlement? {
-            counting?.await()
-            counted += run
-            return answer
-        }
-
-        override suspend fun <T> away(work: () -> T): T = work()
-    }
-
-    private var clock = 1_000_000_000L
-
-    private fun ManualDriveController.pass(seconds: Double) {
-        clock += (seconds * 1e9).toLong()
-        step(clock)
-    }
-
-    private fun controllerOf(game: Game) = ManualDriveController(game, CoroutineScope(Dispatchers.Unconfined))
+    private fun controllerOf(game: ManualDriveTestGame) = ManualDriveController(game, CoroutineScope(Dispatchers.Unconfined))
 
     private val ManualDriveController.reading: Reading get() = requireNotNull(state.value).reading
 
     /** Taken over: the first steps read the save and take the handle. */
-    private fun ManualDriveController.takeHandle(game: Game) {
+    private fun ManualDriveController.takeHandle(game: ManualDriveTestGame) {
         start(assists = true)
         repeat(3) { pass(0.02) }
         assertEquals(Reading.Phase.DRIVING, reading.phase)
         assertEquals(1, game.snapshots)
-    }
-
-    /** Drives to the stop, by the figures the player reads. */
-    private fun ManualDriveController.driveToTheStop() {
-        var steps = 0
-        while (reading.phase == Reading.Phase.DRIVING) {
-            val metres = (reading.remainingTenths ?: 0) / 10.0
-            val speed = reading.speed / 3.6
-            val limit = reading.limit ?: 90
-            setNotch(
-                when {
-                    // The assist brings it in from where it can.
-                    speed > 0.5 && speed * speed / (2 * 0.55) > metres -> Notch(-4)
-                    reading.protection != null || reading.speed > limit - 4 -> Notch(-1)
-                    reading.speed < limit - 12 -> Notch.FULL_POWER
-                    else -> Notch.NEUTRAL
-                },
-            )
-            pass(0.1)
-            steps += 1
-            assertTrue("no end to it: $reading", steps < 20_000)
-        }
     }
 
     @Test fun aRunIsDrivenToItsStop_countedOnce_andGoesOn() {
@@ -209,7 +145,7 @@ class ManualDriveControllerTest {
         repeat(5) { drive.pass(0.1) }
         assertEquals(1, game.counted.size)
         assertEquals(1L, game.counted.single().train)
-        assertEquals(1, drive.state.value!!.shift.stops)
+        assertEquals(1, drive.state.value!!.shift.legCount)
         assertTrue(drive.state.value!!.canContinue)
 
         // On to the next: it stands where the player stopped while the game's own train is still on its way there.
@@ -217,7 +153,7 @@ class ManualDriveControllerTest {
         drive.goOn()
         repeat(5) { drive.pass(0.1) }
         assertEquals(Reading.Phase.WAITING, drive.reading.phase)
-        assertEquals(1, drive.state.value!!.shift.stops)
+        assertEquals(1, drive.state.value!!.shift.legCount)
         assertEquals(Doors.NONE, drive.state.value!!.doors)
         assertEquals(stood.sceneX, drive.followed.value!!.sceneX, 1e-9)
         assertEquals(stood.sceneZ, drive.followed.value!!.sceneZ, 1e-9)
@@ -258,7 +194,7 @@ class ManualDriveControllerTest {
     }
 
     @Test fun theHandleIsGivenBack_whenItIsNoLongerThatTrain() {
-        val changes = listOf<(Game) -> Unit>({ it.followedTrain.value = null }, { it.tell(id = 3) }, { it.tell(line = 2) })
+        val changes = listOf<(ManualDriveTestGame) -> Unit>({ it.followedTrain.value = null }, { it.tell(id = 3) }, { it.tell(line = 2) })
         for (change in changes) {
             val game = Game(island, 1)
             val drive = controllerOf(game)
@@ -332,9 +268,9 @@ class ManualDriveControllerTest {
         assertFalse(state.isSettling || state.canContinue)
         assertNull(state.settlement)
         assertEquals(Doors.NONE, state.doors)
-        assertEquals(1, state.shift.stops)
+        assertEquals(1, state.shift.legCount)
         drive.driveAgain()
-        assertEquals("a new shift", 0, drive.state.value!!.shift.stops)
+        assertEquals("a new shift", 0, drive.state.value!!.shift.legCount)
         assertNotEquals(Reading.Phase.OVER, drive.reading.phase)
     }
 
