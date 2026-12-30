@@ -16,6 +16,8 @@ final class HongKongSharedTrackShapeTests: XCTestCase {
 
     private struct Tracks: Decodable { var features: [Track] }
 
+    private static let pack = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("RailwayGameApp/Resources/MapPacks/hongkong")
     private static let sunnyBay = flat(longitude: 114.028894, latitude: 22.33182)
     private static let expo = flat(longitude: 113.942219, latitude: 22.321997)
 
@@ -25,9 +27,7 @@ final class HongKongSharedTrackShapeTests: XCTestCase {
     }
 
     private func shapes() throws -> (express: [Point], local: [Point]) {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let file = root.appendingPathComponent("RailwayGameApp/Resources/MapPacks/hongkong/track_lines.geojson")
-        let tracks = try JSONDecoder().decode(Tracks.self, from: Data(contentsOf: file)).features
+        let tracks = try JSONDecoder().decode(Tracks.self, from: Data(contentsOf: Self.pack.appendingPathComponent("track_lines.geojson"))).features
         func shape(_ id: String) throws -> [Point] {
             try XCTUnwrap(tracks.first { $0.properties.id == id }).geometry.coordinates.map { Self.flat(longitude: $0[0], latitude: $0[1]) }
         }
@@ -79,6 +79,36 @@ final class HongKongSharedTrackShapeTests: XCTestCase {
         let found = meetings(express, local).filter { $0 >= bay.along && $0 <= expo.along }
         XCTAssertEqual(found.count, 2, "\(found)")
         XCTAssertGreaterThan(try XCTUnwrap(found.last) - XCTUnwrap(found.first), 2_000)
+    }
+
+    /// Decision 2443: from end to end, not only on the shared tracks, the two
+    /// meet nowhere on the ground: at each place one of them is in a tunnel
+    /// or on a bridge. Under the harbour they are in one tunnel, on one line.
+    func testTheyMeetNowhereOnTheGround() throws {
+        struct Structures: Decodable {
+            struct Structure: Decodable {
+                var kind: String
+                var points: [[Double]]
+            }
+
+            var structures: [Structure]
+        }
+        let (express, local) = try shapes()
+        let structures = try JSONDecoder().decode(Structures.self, from: Data(contentsOf: Self.pack.appendingPathComponent("rail_structures.json"))).structures
+            .filter { $0.kind == "bridge" || $0.kind == "tunnel" }
+            .map { $0.points.map { Self.flat(longitude: $0[0], latitude: $0[1]) } }
+        XCTAssertFalse(structures.isEmpty)
+        let found = meetings(express, local)
+        XCTAssertFalse(found.isEmpty)
+        var along = 0.0
+        for (a, b) in zip(express, express.dropFirst()) {
+            let length = hypot(b.x - a.x, b.y - a.y)
+            for place in found where place >= along && place < along + length {
+                let share = (place - along) / length, at = Point(x: a.x + share * (b.x - a.x), y: a.y + share * (b.y - a.y))
+                XCTAssertTrue(structures.contains { abs(beside(at, $0).right) < 1.5 }, "on the ground \(place) m along")
+            }
+            along += length
+        }
     }
 
     /// Every ten metres of the shared tracks, from past Tsing Yi to where

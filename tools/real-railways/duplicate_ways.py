@@ -7,8 +7,9 @@ double line drawn too close together (decision 2417).
     python3 -I tools/real-railways/duplicate_ways.py --write  RailwayGameApp/Resources/RealRailways
 
 `--report` lists every two ways of one system that lie within `BESIDE` of
-each other for `LONG` or more, and why each is or is not one track drawn
-twice; and every place two tunnels cross less than `CLEARANCE` apart in
+each other for `LONG` or more, or of which one runs from point to point of
+the other however short it is (decision 2443), and why each is or is not one
+track drawn twice; and every place two tunnels cross less than `CLEARANCE` apart in
 height. `--check` fails for a track drawn twice, or a tunnel crossing not in
 `CROSSINGS`. `--write` takes the second drawings out of `rail_tracks.json`
 and `rail_structures.json`, and puts the trains of `rail_dispatch.json` that
@@ -109,9 +110,27 @@ def to_segment(x, y, a, b):
     return math.hypot(x - a[0] - t * dx, y - a[1] - t * dy), a[2] + (b[2] - a[2]) * t
 
 
+def retraced(ways):
+    """Every two ways of one system, by their numbers, of which one is drawn
+    from point to point of the other all along, however short it is: what is
+    left where OpenStreetMap split a way between two readings of it (decision
+    2443). Two tracks have points of their own."""
+    sides = [{frozenset(side) for side in zip(way.nodes, way.nodes[1:]) if side[0] != side[1]} for way in ways]
+    drawn = defaultdict(set)
+    for number, way in enumerate(ways):
+        for side in sides[number]:
+            drawn[way.system, side].add(number)
+    found = set()
+    for number, way in enumerate(ways):
+        if sides[number]:
+            for other in set.intersection(*(drawn[way.system, side] for side in sides[number])) - {number}:
+                found.add((min(number, other), max(number, other)))
+    return found
+
+
 def close_pairs(ways):
     """Every two ways of one system with `LONG` or more of one, without a
-    break, within `BESIDE` of the other."""
+    break, within `BESIDE` of the other, and those `retraced`."""
     side = SQUARE / 1e6 * DEGREE_M
     grid = defaultdict(set)
     for number, way in enumerate(ways):
@@ -144,8 +163,9 @@ def close_pairs(ways):
                 # A little short: `overlap` measures it.
                 if run[other] >= LONG - 2 * COARSE:
                     found.add((min(number, other), max(number, other)))
-    pairs = [(ways[a], ways[b]) for a, b in sorted(found)]
-    return [(a, b) for a, b in pairs if max(overlap(a, b)[0], overlap(b, a)[0]) >= LONG]
+    again = retraced(ways)
+    return [(ways[a], ways[b]) for a, b in sorted(found | again)
+            if (a, b) in again or max(overlap(ways[a], ways[b])[0], overlap(ways[b], ways[a])[0]) >= LONG]
 
 
 def overlap(way, other):
