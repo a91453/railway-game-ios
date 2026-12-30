@@ -61,6 +61,7 @@ final class KansaiEveryLineTests: XCTestCase {
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
         XCTAssertEqual(halves.flatMap { $0 }.sorted(), first.sorted(), "each line is in one half", file: file, line: line)
         XCTAssertEqual(try linesOnSharedTrack(of: halves, in: session.world), [], "the halves share no track", file: file, line: line)
+        try OverseasLineCrossingTests.checkCrossings(in: session.world, file: file, line: line)
         if ProcessInfo.processInfo.environment["EVERY_LINE"] != nil {
             try runsTheMorning(session.world, file: file, line: line)
         }

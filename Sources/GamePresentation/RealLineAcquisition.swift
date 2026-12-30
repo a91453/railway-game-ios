@@ -4668,56 +4668,10 @@ extension RealLineLaying {
             if stood != nil { landmarkLevels[levels.count] = regular }
             levels.append(level)
         }
-        // Decision 1349: between Izumisano and Hagurazaki, JR crosses
-        // over Nankai. Keep the main line at ground level here so JR
-        // can use its viaduct even when it is bought second.
-        if line.id == "nankai:NK" {
-            let crossing = WorldVector(frame.worldPosition(latitude: 34.40525, longitude: 135.30717))
-            let there = path.nearest(crossing).along
-            levels.append(TrackRise.Level((there - Self.storeyReach)...(there + Self.storeyReach), at: pointGround(crossing)))
-        }
-        // Decision 1349: west of Fukushima, Hanshin climbs out of its
-        // tunnel under Haruka. If Hanshin is already laid, keep the JR
-        // viaduct clear across both tracks on the ramp to Noda.
-        if line.id == "jrwest:HRK", world.acquisition(of: "hanshin:HS") != nil {
-            let crossing = WorldVector(frame.worldPosition(latitude: 34.69413, longitude: 135.48115))
-            let there = path.nearest(crossing).along
-            let deck = pointGround(crossing) + RealLineAcquisition.viaductStation + Self.crossingMargin
-            var level = TrackRise.Level((there - Self.storeyReach)...(there + Self.storeyReach), from: deck, to: deck + TrackRise.highest)
-            level.firm = true
-            levels.append(level)
-        }
-        // Decision 1301: Tokaido Shinkansen crosses Hankyu Kyoto Main Line's
-        // Kami-Shinjo viaduct (~8.8–11.3 m depending on ground & buy order)
-        // 3.35 km NE of Shin-Osaka; hold TK's viaduct at least 21 m over the
-        // crossing (firm lower bound, open upward to `TrackRise.highest`) so
-        // every buy order clears by >= 8 m on real and flat ground while still
-        // allowing `clearingTrack` to lift higher if needed.
-        if line.id == "tokaidoshinkansen:TK" {
-            let crossing = WorldVector(frame.worldPosition(latitude: 34.74688, longitude: 135.53262))
-            let there = path.nearest(crossing).along
-            let reach = max(0, there - 120 * RealLineAcquisition.metre)...min(path.length, there + 120 * RealLineAcquisition.metre)
-            let groundHere = pointGround(crossing)
-            var kamiShinjo = TrackRise.Level(reach, from: groundHere + 21 * RealLineAcquisition.metre, to: groundHere + TrackRise.highest)
-            kamiShinjo.firm = true
-            levels.append(kamiShinjo)
-        }
-        // Decision 1448: east of Shin-Suizenji the Hohi Line bridges
-        // Route 57 and the Kumamoto City Tram in it. The real bridge starts
-        // at the station, which stands on the ground, and the line was laid
-        // on the ground across the street; the tram, bought after it, could
-        // not get 8 m under it between its stops and was refused. Hold the
-        // line at the clearance and margin over the street there in every
-        // buy order, as clearing the tram's track does when the tram is
-        // bought first.
-        if line.id == "jrkyushu:HH" {
-            let crossing = WorldVector(frame.worldPosition(latitude: 32.79394, longitude: 130.72638))
-            let there = path.nearest(crossing).along
-            let reach = max(0, there - 40 * RealLineAcquisition.metre)...min(path.length, there + 40 * RealLineAcquisition.metre)
-            let deck = pointGround(crossing) + Double(TrackStructure.clearance) + Self.crossingMargin
-            var tram = TrackRise.Level(reach, from: deck, to: deck + TrackRise.highest)
-            tram.firm = true
-            levels.append(tram)
+        // Decision 2459: over or under the lines it crosses between its
+        // stations, as in reality, whichever is bought first.
+        for hold in RealLineCrossingHold.all where hold.line == line.id && hold.beside.map({ world.acquisition(of: $0) != nil }) ?? true {
+            levels.append(hold.level(along: path, ground: pointGround, frame: frame))
         }
         // A double track's second track, for the trains toward the
         // terminal, on their left (Taiwan's trains keep left, and the

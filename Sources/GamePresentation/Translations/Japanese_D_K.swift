@@ -912,6 +912,7 @@ Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.	香港3D地図で天壇大仏と宝蓮禅寺、車公廟、香港観覧車、中環の高層ビル3棟を刷新しました。
 Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
+Hong Kong's Airport Express and Tung Chung Line no longer weave across each other, and on the Kansai map Haruka passes over the JR Kyoto Line and the Hankyu Kyoto Line under it, as they really do.	香港のエアポート・エクスプレスと東涌線が互いに交差して描かれなくなり、京阪神の地図では実際どおり「はるか」がJR京都線の上を、阪急京都線が下を通ります。
 Hong Kong's Airport Express and Tung Chung line trains have new 3D models, with rounder noses, recessed windows and doors that open at stations.	香港のエアポート・エクスプレスと東涌線の列車の3Dモデルを一新しました。前面が丸みを帯び、窓に奥行きが付き、駅ではドアが開きます。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's East Rail line train has a rounder front, with curved silver cheeks and a curved coupler cover.	香港の東鉄線の列車が、より丸みのある前面になりました。両脇の銀色の部分と連結器カバーがなめらかな曲面です。
