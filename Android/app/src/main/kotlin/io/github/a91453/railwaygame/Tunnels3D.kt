@@ -4,6 +4,7 @@ import io.github.a91453.railwaygame.Map3DFollowEngine.Point
 import io.github.a91453.railwaygame.Scene3DMeshWriter.Companion.SURF_CONCRETE
 import io.github.a91453.railwaygame.Scene3DMeshWriter.Companion.SURF_NIGHT_LIT
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
@@ -13,14 +14,16 @@ import kotlin.math.min
  * where the bores are and open (iOS's `Map3DTrackCover`), and the bore round that
  * train is made of them ([boreAround], iOS's `Map3DScene.Builder.addBore`).
  */
-internal class Tunnels3D(val runs: List<Run>) {
+internal class Tunnels3D(
+    val runs: List<Run>,
+    /**
+     * Where the tunnels open (`Map3DTrackCover.openings`): decision 2461, of the whole world
+     * (`rg_world_tunnel_openings`), so a train is still guarded where the drawn land ends.
+     */
+    val openings: List<Point> = openingsOf(runs),
+) {
     /** One tunnel track: its [points] at the rails, and which of its ends come out into the open. */
     class Run(val points: List<Point>, val opensAtStart: Boolean, val opensAtEnd: Boolean)
-
-    /** Where the tunnels open (`Map3DTrackCover.openings`). */
-    val openings: List<Point> = runs.flatMap { run ->
-        listOfNotNull(run.points.first().takeIf { run.opensAtStart }, run.points.last().takeIf { run.opensAtEnd })
-    }
 
     private class Piece(val a: Point, val b: Point) {
         val minX = min(a.x, b.x)
@@ -63,6 +66,10 @@ internal class Tunnels3D(val runs: List<Run>) {
         }
         return writer.mesh("tunnel_bore")
     }
+
+    /** Decision 2461: the opening nearest ([x], [z]) no more than [SIGHT] from it; its bore is what is seen through its portal. */
+    fun openingInSight(x: Double, z: Double): Point? =
+        openings.minByOrNull { hypot(it.x - x, it.z - z) }?.takeIf { hypot(it.x - x, it.z - z) <= SIGHT }
 
     /** What of a run is near: its [line], and whether each end is closed. */
     private class Stretch(val line: List<Point>, val closedAtStart: Boolean, val closedAtEnd: Boolean, val away: Float)
@@ -242,6 +249,9 @@ internal class Tunnels3D(val runs: List<Run>) {
         /** How far from the train its bore is made, metres. */
         const val REACH = 480f
 
+        /** From how far off the bore behind a portal is drawn, metres; past it the opening is a few pixels wide. */
+        const val SIGHT = 1_200.0
+
         /** No more tracks are added past this many vertices. */
         const val MOST_VERTICES = 60_000
 
@@ -272,8 +282,21 @@ internal class Tunnels3D(val runs: List<Run>) {
 
         private fun level(p: Point): Float = Map3DFollowEngine.sqrtf(p.x * p.x + p.z * p.z)
 
-        /** GameCoreC's [numbers]; `null` for none or for ones that do not add up. */
-        fun of(numbers: FloatArray?): Tunnels3D? {
+        private fun openingsOf(runs: List<Run>): List<Point> = runs.flatMap { run ->
+            listOfNotNull(run.points.first().takeIf { run.opensAtStart }, run.points.last().takeIf { run.opensAtEnd })
+        }
+
+        /** Decision 2461: `rg_world_tunnel_openings`' [numbers], three an opening; `null` for ones that do not add up. */
+        fun openings(numbers: FloatArray?): List<Point>? {
+            if (numbers == null || numbers.size % 3 != 0 || numbers.any { !it.isFinite() }) return null
+            return List(numbers.size / 3) { Point(numbers[it * 3], numbers[it * 3 + 1], numbers[it * 3 + 2]) }
+        }
+
+        /**
+         * GameCoreC's [numbers], and the world's [openings] (the runs' own where those cannot be read);
+         * `null` for none or for ones that do not add up.
+         */
+        fun of(numbers: FloatArray?, openings: FloatArray? = null): Tunnels3D? {
             if (numbers == null || numbers.isEmpty()) return null
             val runs = ArrayList<Run>()
             var at = 0
@@ -288,7 +311,7 @@ internal class Tunnels3D(val runs: List<Run>) {
                 if (points.any { !(it.x.isFinite() && it.y.isFinite() && it.z.isFinite()) }) return null
                 runs += Run(points, opens and 1 != 0, opens and 2 != 0)
             }
-            return Tunnels3D(runs)
+            return Tunnels3D(runs, openings(openings) ?: openingsOf(runs))
         }
 
         /** The level way across [line] at each point, to the right of it (`Map3DMesh.acrossDirections`). */

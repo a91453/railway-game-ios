@@ -205,6 +205,19 @@ static jfloatArray tunnels_3d(JNIEnv *env, jclass type, jlong world, jfloat cent
     return result;
 }
 
+static jfloatArray tunnel_openings(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int64_t count = rg_world_tunnel_openings(world_of(world), NULL, 0);
+    if (count < 0 || count > INT32_MAX) return NULL;
+    float *numbers = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (numbers == NULL) return NULL;
+    rg_world_tunnel_openings(world_of(world), numbers, count);
+    jfloatArray result = (*env)->NewFloatArray(env, (jsize)count);
+    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, (jsize)count, numbers);
+    free(numbers);
+    return result;
+}
+
 static jint set_suppressed_stations(JNIEnv *env, jclass type, jlong world, jdoubleArray values) {
     (void)type;
     if (values == NULL) return -1;
@@ -920,6 +933,7 @@ static const JNINativeMethod methods[] = {
     {"sceneMeshCounts", "(JFFF)[I", (void *)scene_mesh_counts},
     {"sceneMeshCopy", "(JFFFLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z", (void *)scene_mesh_copy},
     {"tunnels3D", "(JFFF)[F", (void *)tunnels_3d},
+    {"tunnelOpenings", "(J)[F", (void *)tunnel_openings},
     {"setSuppressedStations", "(J[D)I", (void *)set_suppressed_stations},
     {"suppressedStationRails", "(J)[F", (void *)suppressed_station_rails},
     {"economySummary", "(J)[J", (void *)economy_summary},

@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 /// Decision 359 (續): the tunnel drawn, its bore along the track and its
 /// portals, in the game's flat low-poly look rather than the reference's
@@ -9,12 +10,12 @@ extension Map3DScene.Builder {
     // `BORE_R`, `BORE_FLOOR`, its spring and its arch's rise): walls
     // 3.2 m either side up to 2.8 m over the rails, one slope in to a
     // flat roof 6 m over them, the floor 1.2 m under them.
-    static let boreHalfWidth: Float = 3.2
-    static let boreSpring: Float = 2.8
-    static let boreCrown: Float = 6
+    static let boreHalfWidth = Map3DTunnelLayout.boreHalfWidth
+    static let boreSpring = Map3DTunnelLayout.boreSpring
+    static let boreCrown = Map3DTunnelLayout.boreCrown
     /// How far in from the walls the roof's flat reaches each way.
-    static let boreSlope: Float = 1.4
-    static let boreFloor: Float = 1.2
+    static let boreSlope = Map3DTunnelLayout.boreSlope
+    static let boreFloor = Map3DTunnelLayout.boreFloor
     /// Decision 1753: the bore where another tunnel or an underground
     /// station runs over or under it closer than ``closeStack``: the roof
     /// 5.1 m over the rails (over the 4.85 m of the tallest train with
@@ -46,7 +47,7 @@ extension Map3DScene.Builder {
     /// The earth over a bore too shallow for the drawn ground to cover (a
     /// cut-and-cover tunnel's backfill), metres over its roof and past
     /// its walls; its sides fall 1 : 1 to the ground, as an embankment's.
-    static let coverThickness: Float = 0.6
+    static let coverThickness = Map3DTunnelLayout.coverThickness
     /// How far apart two tunnel tracks may run and still share one bore,
     /// in metres: closer, their covers would cross.
     static let sharedBore: Float = 2 * (boreHalfWidth + coverThickness)
@@ -58,9 +59,7 @@ extension Map3DScene.Builder {
     /// portal showed as a plane run through the tunnel. Cut out as a
     /// trench is (decision 375), the bank's top and sides close it.
     static func boreCutsGround(rails: (Float, Float), grounds: (Float, Float)) -> Bool {
-        let top = boreCrown + coverThickness
-        let covered = rails.0 + top <= grounds.0 && rails.1 + top <= grounds.1
-        return !covered && grounds.0 > rails.0 - boreFloor && grounds.1 > rails.1 - boreFloor
+        Map3DTunnelLayout.boreCutsGround(rails: rails, grounds: grounds)
     }
     /// How far either side of the rails the ground is cut away there: the
     /// bank's top.
@@ -73,21 +72,21 @@ extension Map3DScene.Builder {
     // a head wall 1.2 m thick reaching 2 m past the opening and 1.3 m
     // over the roof, its foot 0.8 m in the ground, wings splaying 2 m out
     // over 8 m.
-    static let portalThickness: Float = 1.2
-    static let portalShoulder: Float = 2
-    static let portalOverRoof: Float = 1.3
-    static let portalEmbed: Float = 0.8
-    static let portalDeepest: Float = 45
-    static let portalWing: Float = 8
-    static let portalSplay: Float = 2
-    static let wingThickness: Float = 0.45
+    static let portalThickness = Map3DTunnelLayout.portalThickness
+    static let portalShoulder = Map3DTunnelLayout.portalShoulder
+    static let portalOverRoof = Map3DTunnelLayout.portalOverRoof
+    static let portalEmbed = Map3DTunnelLayout.portalEmbed
+    static let portalDeepest = Map3DTunnelLayout.portalDeepest
+    static let portalWing = Map3DTunnelLayout.portalWing
+    static let portalSplay = Map3DTunnelLayout.portalSplay
+    static let wingThickness = Map3DTunnelLayout.wingThickness
     /// The band round the opening, as wide and as far proud.
-    static let portalRing: Float = 0.6
-    static let portalRingProud: Float = 0.2
+    static let portalRing = Map3DTunnelLayout.portalRing
+    static let portalRingProud = Map3DTunnelLayout.portalRingProud
     /// Decision 1096 (`REF-FOLLOW-FRAMING-PORTAL`): clearance envelope around
     /// neighbouring or skewed tracks kept free of tunnel portal walls and
     /// wingwalls, in metres from the rails' centreline.
-    static let portalTrackClearanceHalfWidth: Float = 2.05
+    static let portalTrackClearanceHalfWidth = Map3DTunnelLayout.trackClearance
     static let portalTrackClearanceBelow: Float = -0.2
     static let portalTrackClearanceAbove: Float = 4.8
     static let portalTrackClearanceEndPad: Float = 0.02
@@ -453,27 +452,13 @@ extension Map3DScene.Builder {
     }
 
     /// Every end of a tunnel where the track goes on in the open, in the
-    /// whole network: where an edge's sections change, and at a node
-    /// that is a tunnel portal (``RailwaySnapshot/Node/isTunnelPortal``).
+    /// whole network, as drawn (decision 1100). Decision 2461: found by
+    /// ``Map3DTunnelLayout/mouths(_:drawn:portals:)``, which Android's 3D
+    /// scene reads too.
     func portalEnds(_ snapshot: RailwaySnapshot) -> [PortalEnd] {
-        // Decision 1100: the tunnels as drawn, a track's drawn out to the
-        // portal of the track beside it.
-        let samples = shared.samples(of: snapshot)
-        let portals = samples.portals
-        var ends: [PortalEnd] = []
-        for (number, alignment) in snapshot.edges.enumerated() {
-            let spans = samples.edges[number]
-            for (index, span) in spans.enumerated() where span.kind == .tunnel && span.end > span.start {
-                let opensAtStart = index == 0 ? portals.contains(alignment.edge.from) : spans[index - 1].kind != .tunnel
-                let opensAtEnd = index == spans.count - 1 ? portals.contains(alignment.edge.to) : spans[index + 1].kind != .tunnel
-                for (opens, distance, sign) in [(opensAtStart, span.start, Float(1)), (opensAtEnd, span.end, Float(-1))] where opens {
-                    let location = alignment.geometry.location(at: distance)
-                    guard let into = (Map3DPoint(Float(location.direction.dx), 0, Float(location.direction.dy)) * sign).normalized else { continue }
-                    ends.append(PortalEnd(point: point(location.position) + Self.lifted, into: into))
-                }
-            }
+        shared.samples(of: snapshot).mouths.map {
+            PortalEnd(point: point($0.position) + Self.lifted, into: Map3DPoint($0.into.x, $0.into.y, $0.into.z))
         }
-        return ends
     }
 
     /// A portal of tracks side by side: the middle of their opening on
@@ -484,35 +469,13 @@ extension Map3DScene.Builder {
         let halfWidth: Float
     }
 
-    /// `ends` grouped as the reference's `groupTunnelPortals`: facing the
-    /// same way (within 10°), less than 12 m apart along it, 11 m across
-    /// it and 2 m in height, under one wider opening. The ends are taken
-    /// in a fixed order of where they stand (decision 672, review L13-7),
-    /// so the same ends make the same portals whatever order the snapshot
-    /// lists its edges in.
+    /// `ends` grouped as the reference's `groupTunnelPortals`
+    /// (``Map3DTunnelLayout/portals(_:)``).
     static func portals(_ ends: [PortalEnd]) -> [Portal] {
-        let ordered = ends.sorted {
-            ($0.point.x, $0.point.z, $0.into.x, $0.into.z) < ($1.point.x, $1.point.z, $1.into.x, $1.into.z)
-        }
-        var groups: [[PortalEnd]] = []
-        for end in ordered {
-            func fits(_ other: PortalEnd) -> Bool {
-                let gap = other.point - end.point
-                let sideways = Map3DPoint(-end.into.z, 0, end.into.x)
-                return end.into.dot(other.into) >= 0.985 && abs(gap.dot(end.into)) < 12 && abs(gap.dot(sideways)) < 11 && abs(gap.y) < 2
-            }
-            if let index = groups.firstIndex(where: { $0.allSatisfy(fits) }) { groups[index].append(end) } else { groups.append([end]) }
-        }
-        return groups.compactMap { members in
-            guard let first = members.first,
-                  let into = members.reduce(Map3DPoint(0, 0, 0), { $0 + $1.into }).normalized else { return nil }
-            let sideways = Map3DPoint(-into.z, 0, into.x)
-            let offsets = members.map { ($0.point - first.point).dot(sideways) }
-            let low = offsets.min() ?? 0, high = offsets.max() ?? 0
-            let front = members.map { ($0.point - first.point).dot(into) }.min() ?? 0
-            let base = members.map(\.point.y).min() ?? first.point.y
-            let middle = first.point + sideways * ((low + high) / 2) + into * front
-            return Portal(point: Map3DPoint(middle.x, base, middle.z), into: into, halfWidth: boreHalfWidth + (high - low) / 2)
+        func shared(_ p: Map3DPoint) -> QuadSceneVec3 { QuadSceneVec3(p.x, p.y, p.z) }
+        func own(_ p: QuadSceneVec3) -> Map3DPoint { Map3DPoint(p.x, p.y, p.z) }
+        return Map3DTunnelLayout.portals(ends.map { Map3DTunnelLayout.PortalEnd(point: shared($0.point), into: shared($0.into)) }).map {
+            Portal(point: own($0.point), into: own($0.into), halfWidth: $0.halfWidth)
         }
     }
 
