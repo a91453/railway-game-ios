@@ -206,10 +206,17 @@ struct SharedCorridorSpec: Hashable, Sendable {
     /// the other's track, which stands on its own real way (bought first).
     /// `nil` for a line whose way is clear of the other's.
     let besideHost: RealLineLane?
+    /// Decision 2386: the lane the line comes up to the other's track in: one
+    /// more of the line's (``RealLineLaying/lanesBesideHosts(of:)``), as
+    /// ``besideHost`` is where the other is not bought.
+    let approach: RealLineLane?
+    /// Decision 2386: whether it comes onto the other's track from under its
+    /// viaduct (``RealLineLaying/corridorJunction(first:second:way:tracks:isBelow:)``).
+    let mergesFromBelow: Bool
 
     init(
         line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = [],
-        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, besideHost: RealLineLane? = nil
+        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, mergesFromBelow: Bool = false, besideHost: RealLineLane? = nil, approach: RealLineLane? = nil
     ) {
         self.line = line
         self.host = host
@@ -221,6 +228,8 @@ struct SharedCorridorSpec: Hashable, Sendable {
         self.joinsByTurnouts = joinsByTurnouts
         self.sharesUnderSimpleRules = sharesUnderSimpleRules
         self.besideHost = besideHost
+        self.approach = approach
+        self.mergesFromBelow = mergesFromBelow
     }
 }
 
@@ -258,6 +267,21 @@ extension SharedCorridorSpec {
         calls: ["新地中華街"]
     )
 
+    /// Decision 2386: Limited Express Haruka on the Hanwa Line's track, from
+    /// where the two are drawn together past Tennoji through Hineno, whose
+    /// platforms it calls at, and on over the junction the Kansai Airport
+    /// Line leaves there, as the real one runs. Out of the cutting at Tennoji
+    /// it comes up from under the Hanwa Line's viaduct. Not one of
+    /// ``declared``, which the purchase reads: the Hanwa Line's trains all
+    /// call at every station, 7.5 minutes apart, with nowhere for Haruka to
+    /// pass them, and 25 of a day's runs were not sent. Till then it keeps to
+    /// its own two tracks 35 m beside (`besideHost`, decision 1781).
+    static let harukaOnHanwa = SharedCorridorSpec(
+        line: "jrwest:HRK", host: "jrwest:R", merge: .tracesMeet(after: "天王寺", before: "美章園"), diverge: .past("日根野"),
+        calls: ["日根野"], mergesFromBelow: true, besideHost: RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+        approach: RealLineLane(beside: "jrwest:R", offset: 15, turnCosine: 0.92)
+    )
+
     /// Decision 1303: Limited Express Haruka running on the Kansai Airport
     /// Line's track from past Hineno across Sky Gate Bridge into Kansai
     /// Airport Tracks 3–4, passing Rinku Town without calling.
@@ -293,6 +317,17 @@ extension SharedCorridorSpec {
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {
         declared.filter { $0.line == line }
+    }
+
+    /// Decision 2386: where it ends past a station the line calls at on the
+    /// other's platforms, the same stretch ending before that station, where
+    /// the line then has platforms of its own; `nil` for any other.
+    var leavingBeforeItsLastCall: SharedCorridorSpec? {
+        guard case .past(let name) = diverge, calls.last == name else { return nil }
+        return SharedCorridorSpec(
+            line: line, host: host, merge: merge, diverge: .before(name), tracks: tracks, calls: calls.dropLast(), overtaking: overtaking,
+            joinsByTurnouts: joinsByTurnouts, sharesUnderSimpleRules: sharesUnderSimpleRules, mergesFromBelow: mergesFromBelow, besideHost: besideHost, approach: approach
+        )
     }
 
     /// The stations its junctions are named by: the shared track begins
