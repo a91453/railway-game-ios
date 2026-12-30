@@ -423,6 +423,7 @@ The 3D train garage now showcases trains inside six miniature dioramas with auto
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
 The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで急勾配の上限を超えずに上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Alishan Forest Railway's real trains now run on the map before you buy it: the new Evi (Senli) and the classic DL-38 take turns on the main line, and its stations list the next departures.	阿里山森林鉄道を買う前から、時刻表どおりの列車が地図を走ります。本線では新しい列車「森里号（Evi）」とDL-38が交互に走り、駅では次の発車も確かめられます。
 The App Store is still working on it. Regions open automatically when it's done, so there's no need to buy again.	App Store で処理しています。完了すると自動で開放されるので、もう一度購入する必要はありません。
 The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。

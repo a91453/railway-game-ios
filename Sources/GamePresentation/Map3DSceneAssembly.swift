@@ -36,9 +36,11 @@ extension Map3DScene {
             })
             // Decision 402: the real tracks, clear of the lines the
             // player bought.
-            let bought = world.acquisitions.compactMap { acquisition -> (system: String, shape: [RealRailways.Coordinate])? in
-                let parts = acquisition.realLine.split(separator: ":", maxSplits: 1).map(String.init)
-                guard acquisition.kind == .railway, parts.count == 2, let line = operations.system(id: parts[0])?.lines.first(where: { $0.id == parts[1] }) else { return nil }
+            // Decision 2463: each along the lines it is laid along.
+            let railwaysBought = Set(world.acquisitions.filter { $0.kind == .railway }.map(\.realLine))
+            let bought = RealTrainTraffic.realLines(ofBought: railwaysBought).sorted().compactMap { id -> (system: String, shape: [RealRailways.Coordinate])? in
+                let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+                guard parts.count == 2, let line = operations.runningLines(inSystem: parts[0]).first(where: { $0.id == parts[1] }) else { return nil }
                 return (parts[0], line.shape)
             }
             return Map3DRealTrains(traffic: traffic, structures: railways.structures, railTracks: railways.tracks,
