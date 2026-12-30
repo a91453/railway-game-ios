@@ -99,7 +99,7 @@ extension Map3DScene {
     /// Decision 314: `lineBands` beside the track. Decision 326: an
     /// overhead line over the track, but along `railways`' lines run
     /// without one. Decision 331: on a real-world map, `temples` where
-    /// they stand, and the park kit's scenes in the base map's parks.
+    /// they stand.
     /// Decision 389: on a real-world map, `footprints`' buildings, and the
     /// city's own only where there are none.
     public init(world: GameWorld, snapshot: RailwaySnapshot? = nil, skyline: CitySkyline? = nil, focus: (x: Double, y: Double)? = nil,

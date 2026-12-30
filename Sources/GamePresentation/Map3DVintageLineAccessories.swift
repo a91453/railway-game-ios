@@ -184,12 +184,12 @@ public enum Map3DVintageLineAccessories {
     /// (`+x` along track, `+y` transverse, `+z` up, ground at `z = 0`).
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = modelName(unit, far: far)
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DVintageLineAccessoriesMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
     /// Cached decoded meshes for all 10 near/far variants so chunk building
-    /// avoids repeated base64 decoding.
+    /// avoids decoding it again.
     private static let cached: [String: Map3DModelPack.Model] = {
         var table: [String: Map3DModelPack.Model] = [:]
         for unit in Unit.allCases {
@@ -390,8 +390,4 @@ extension GameSession {
             Map3DLineEraStore.save(eras, for: storageKey, in: defaults)
         }
     }
-}
-
-extension Map3DVintageLineAccessories {
-    static var encoded: [String: String] { Map3DMeshData.Map3DVintageLineAccessoriesMesh.encoded }
 }

@@ -7,7 +7,7 @@ import Map3DMeshData
 /// local studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-street-props-2026-11/revision-1`, #214;
 /// lessons in `docs/studio/lessons/tw-street-props.md`) and written here
-/// by `tools/train-models/glb_to_swift.py` (``encoded``):
+/// by `tools/train-models/glb_to_swift.py` (``Map3DTaiwanStreetMesh``):
 ///
 /// - the street light: a tapered galvanised pole 8.6 m tall on a flange,
 ///   bending in a wide arc over the road to a flat head lit underneath;
@@ -55,13 +55,8 @@ enum Map3DTaiwanStreet {
     /// `prop`'s model named as the pack names it, `nil` when the studio
     /// did not make it or its mesh does not decode.
     static func model(_ prop: Map3DProp) -> Map3DModelPack.Model? {
-        guard let glb = glb(for: prop), let text = encoded[glb],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+        guard let glb = glb(for: prop), let data = Map3DTaiwanStreetMesh.bytes(glb)
         else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: prop.modelName, palette: meshPalette, lamps: lit)
     }
-}
-
-extension Map3DTaiwanStreet {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaiwanStreetMesh.encoded }
 }

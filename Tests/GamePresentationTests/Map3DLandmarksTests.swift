@@ -162,13 +162,13 @@ final class Map3DLandmarksTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(close(real) - close(none), Map3DScene.Builder.templeModels[.large]!.triangles - 2_000)
     }
 
-    /// The kits' scenes the city draws as they are (temples and
-    /// parks) are lit by their vertices' normals: each
+    /// The kits' scenes drawn as they are (the temples, and the parks a
+    /// player builds) are lit by their vertices' normals: each
     /// one a unit long and facing out of its triangle's front, never the
     /// zero that shaded them black.
     func testTheKitScenesAreLit() throws {
         let meshes = Map3DScene.Builder.templeModels.values.map(\.mesh)
-            + Map3DScene.Builder.parkModels.values.map(\.mesh)
+            + Map3DScene.Builder.placedParkModels
         for mesh in meshes {
             XCTAssertFalse(mesh.isEmpty)
             for start in stride(from: 0, to: mesh.indices.count, by: 3) {

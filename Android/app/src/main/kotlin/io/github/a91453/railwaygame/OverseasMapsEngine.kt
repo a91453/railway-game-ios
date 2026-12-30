@@ -558,7 +558,7 @@ internal object OverseasMapsEngine {
         BranchLine("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", null, Tier.metro, false),
         BranchLine("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", null, Tier.metro, false),
         BranchLine("nankai", "NK", "Nankai Main Line", "南海本線", null, Tier.metro, false),
-        BranchLine("nankai", "NKA", "Nankai Airport Line", "南海空港線", null, Tier.metro, true),
+        BranchLine("nankai", "NKA", "Nankai Airport Line", "南海空港線", "nankai:NK", Tier.metro, true),
     )
 
     val overseasLanes = mapOf(

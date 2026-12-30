@@ -476,6 +476,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // every floor of theirs wherever the game begins
         // (`Map3DDecision2366LandmarksTests`).
         "tw-landmark-taichung-city-hall", "tw-landmark-taichung-city-council",
+        // Decision 2420: the Flagstaff House, whose terrace in Hong Kong Park
+        // is surveyed ground (`Map3DHKFlagstaffHouse.ground`), which this
+        // measure does not set: it reads the map's own 64 m slope there, up
+        // to 32.7 m over the sea. As the map draws it the ground is 0.35 m
+        // under its lowest floor, before and after the lines by it are laid
+        // (`Map3DDecision2420LandmarksTests`).
+        "hk-landmark-flagstaff-house",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

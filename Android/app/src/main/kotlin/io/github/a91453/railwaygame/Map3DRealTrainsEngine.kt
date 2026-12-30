@@ -1795,6 +1795,9 @@ internal object Map3DRealTrainsEngine {
         fun ground(x: Double, y: Double): Float = 0f
         fun drawnGround(x: Float, z: Float): Float = 0f
         fun steadyGround(x: Float, z: Float): Float = drawnGround(x, z)
+
+        /** Decision 2424: the drawn ground at a world point with none of the player's track and no site levelled near, metres. */
+        fun mapGround(x: Double, y: Double): Double = ground(x, y).toDouble()
         fun isOverWater(p: Point): Boolean = false
         fun carriedStretches(path: WorldPath, system: String): List<RealWorldDemoGroundEngine.Carried> = emptyList()
         fun streetFlushTop(x: Double, z: Double, near: Float): Float? = null
@@ -2088,8 +2091,11 @@ internal object Map3DRealTrainsEngine {
             platforms: PlayerTrack = PlayerTrack.of(emptyList()),
             bought: Map<String, PlayerTrack> = emptyMap(),
             boxes: List<SharedBox>? = null,
+            stationLandmarks: List<Map3DStationLevelsEngine.Station> = emptyList(),
         ): Laid {
             val laid = Laid()
+            // Decision 2424: level through the stations on viaducts.
+            val levels = Map3DStationLevelsEngine.around(region, tracks, frame, boxes, stationLandmarks, hooks::mapGround)
             val margin = MARGIN * METRE
             val nearMinX = region.minX - margin
             val nearMinY = region.minY - margin
@@ -2170,6 +2176,7 @@ internal object Map3DRealTrainsEngine {
                 } else {
                     emptyList()
                 }
+                val isLevelled = track.kind != RailTrackKind.TUNNEL && levels.holds(number)
                 val viaduct = ViaductKind.of(track.system)
                 val embedded = track.system in EMBEDDED_REAL_SYSTEMS
                 val gauges = drawnGauges(track.system, hooks.mapGauge)
@@ -2199,6 +2206,9 @@ internal object Map3DRealTrainsEngine {
                                     StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
                                 },
                             ).toFloat()
+                        }
+                        if (isLevelled && height > 0) {
+                            height = levels.raised(height.toDouble(), number, sample.along, drawn.toDouble()).toFloat()
                         }
                         val inTunnel: Boolean
                         if (bore != null) {
@@ -2376,6 +2386,7 @@ internal object Map3DRealTrainsEngine {
             playerEdges: List<List<Point>> = emptyList(),
             playerPlatforms: List<List<Point>> = emptyList(),
             boxes: List<SharedBox>? = null,
+            stationLandmarks: List<Map3DStationLevelsEngine.Station> = emptyList(),
         ): RealTrains {
             val player = PlayerTrack.of(playerEdges)
             val platforms = PlayerTrack.of(playerPlatforms)
@@ -2398,7 +2409,7 @@ internal object Map3DRealTrainsEngine {
                 boughtTrack.getOrPut(site(system)) { PlayerTrack.of(emptyList()) }.add(pts)
             }
             val systems = traffic.lines.mapTo(LinkedHashSet()) { site(it.system) }
-            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes)
+            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes, stationLandmarks = stationLandmarks)
             val allLegs = traffic.lines.map { line ->
                 if (dispatch != null && operations != null) legs(line, dispatch, operations) else emptyMap()
             }

@@ -11,7 +11,7 @@ import Map3DMeshData
 /// wings up, wings down and gliding, one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/yellow-tit-2026-11/revision-3`), at a real
-/// bird's 13 cm; ``encoded`` holds them six times larger
+/// bird's 13 cm; ``Map3DYellowTitMesh`` holds them six times larger
 /// (`tools/train-models/glb_to_swift.py --scale 6`), about a pigeon's
 /// size, since a real tit is under a pixel from the game's cameras.
 public enum Map3DYellowTit {
@@ -37,7 +37,7 @@ public enum Map3DYellowTit {
     /// `pose`'s model, its beak along +x, its feet (perched) or its body's
     /// middle (flying) at the origin; `nil` if its mesh does not decode.
     public static func model(_ pose: Pose) -> Map3DModelPack.Model? {
-        guard let text = encoded[pose.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+        guard let data = Map3DYellowTitMesh.bytes(pose.rawValue)
         else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: pose.rawValue, palette: meshPalette)
     }
@@ -165,8 +165,4 @@ public enum Map3DYellowTit {
         guard let index = pack.index(of: drawn.pose.rawValue) else { return }
         frame.instances.append(.prop(index, at: drawn.point, forward: drawn.forward, scale: 1, tint: 0xFFFFFF))
     }
-}
-
-extension Map3DYellowTit {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYellowTitMesh.encoded }
 }

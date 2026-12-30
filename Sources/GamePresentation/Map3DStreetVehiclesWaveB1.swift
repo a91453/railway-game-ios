@@ -102,7 +102,7 @@ public enum Map3DStreetVehiclesWaveB1 {
             }
         }
 
-        /// Key inside ``Map3DMeshData/Map3DStreetVehiclesWaveB1Mesh/encoded``.
+        /// Key inside ``Map3DMeshData/Map3DStreetVehiclesWaveB1Mesh``.
         /// Far-only passenger kinds always resolve to their `-far` key.
         public func meshKey(far: Bool) -> String {
             if isFarPassengerLOD { return rawValue }
@@ -245,8 +245,7 @@ public enum Map3DStreetVehiclesWaveB1 {
     public static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model {
         if let regional = Map3DRegionalVehicles.model(kind, far: far) { return regional }
         let key = kind.meshKey(far: far)
-        guard let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DStreetVehiclesWaveB1Mesh.bytes(key),
               let decoded = Map3DRedCommuter.decodedMesh(
                   [UInt8](data),
                   named: key,
@@ -373,8 +372,4 @@ public enum Map3DStreetVehiclesWaveB1 {
         guard let kind = specialKind(for: lane, spacing: spacing, roll: roll, variant: draw(index, 1667), heavyTruck: heavyTruck) else { return nil }
         return (kind, fleetTint(for: kind, pick: draw(index, 1668)))
     }
-}
-
-extension Map3DStreetVehiclesWaveB1 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DStreetVehiclesWaveB1Mesh.encoded }
 }

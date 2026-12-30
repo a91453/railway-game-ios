@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Rovaniemi's streets until these were made. Modelled by the local studio
 /// from photographs (Commons; Helsinki, Kuopio and Rovaniemi), one palette
 /// colour a triangle, and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``):
+/// `tools/train-models/glb_to_swift.py` (``Map3DFinlandStreetMesh``):
 ///
 /// - the traffic signal: a round galvanised post 3.6 m tall at the kerb, a
 ///   black upright head of three 30 cm lights, each under its hood, red
@@ -129,7 +129,7 @@ public enum Map3DFinlandStreet {
     /// mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
         let name = unit.rawValue
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DFinlandStreetMesh.bytes(name),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
         else { return nil }
         var low = Map3DPoint(.infinity, .infinity, .infinity), high = Map3DPoint(-.infinity, -.infinity, -.infinity)
@@ -146,8 +146,4 @@ public enum Map3DFinlandStreet {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: low, maximum: high)
     }
-}
-
-extension Map3DFinlandStreet {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandStreetMesh.encoded }
 }

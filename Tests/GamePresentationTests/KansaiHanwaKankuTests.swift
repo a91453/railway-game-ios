@@ -82,36 +82,45 @@ final class KansaiHanwaKankuTests: XCTestCase {
         }
     }
 
-    /// Removing and rebuying Hanwa or Haruka restores each line cleanly;
-    /// Kansai Airport Line cannot be removed while Haruka shares its track,
-    /// and once Haruka is removed it removes and rebuys cleanly.
+    /// Removing and rebuying Haruka restores it cleanly. Decision 2386: the
+    /// Hanwa Line cannot be removed while the Kansai Airport Line runs on its
+    /// track at Hineno, nor that line while Haruka does over the bridge; the
+    /// last on the track goes first, and the three are bought again.
     func testBundleBoughtAgain() throws {
-        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:R", "jrwest:HRK"]) {
+        try RealLineBoughtAgainTests.boughtAgain(Self.bundle, removing: ["jrwest:HRK"]) {
             try KansaiRailwaysTests.kansai(rules: .realistic)
         }
-        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
-        try TimetableCheckupAllBoughtTests.buyAsSold(Self.bundle, in: session)
-        let kanku = try XCTUnwrap(session.world.acquisition(of: "jrwest:S")?.line)
-        let haruka = try XCTUnwrap(session.world.acquisition(of: "jrwest:HRK")?.line)
-        let harukaName = try XCTUnwrap(session.world.line(id: haruka)?.name)
-        let refusal = try XCTUnwrap(session.lineRemovalRefusal(kanku))
-        XCTAssertEqual(refusal, "\(harukaName)的列車行駛在這條線的軌道上，請先刪除\(harukaName)。")
-        session.selectLine(kanku)
-        session.removeSelectedLine()
-        XCTAssertNotNil(session.world.line(id: kanku))
+        try Self.allBoughtAgain(Self.bundle)
+    }
 
-        session.selectLine(haruka)
-        session.removeSelectedLine()
-        XCTAssertNil(session.world.line(id: haruka))
-        XCTAssertNil(session.lineRemovalRefusal(kanku))
-        session.selectLine(kanku)
-        session.removeSelectedLine()
-        XCTAssertNil(session.world.line(id: kanku))
-        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == "jrwest:S" } })
-        XCTAssertEqual(listed.lines.map(\.id), ["jrwest:S", "jrwest:HRK"])
+    /// `bundle`, each line but the last under the next one's trains, taken
+    /// up from the last to the first and bought again together: every
+    /// platform stands where it stood.
+    static func allBoughtAgain(_ bundle: [String]) throws {
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        try TimetableCheckupAllBoughtTests.buyAsSold(bundle, in: session)
+        let stood = RealLineBoughtAgainTests.standing(in: session.world)
+        let ids = try bundle.map { try XCTUnwrap(session.world.acquisition(of: $0)?.line, $0) }
+        for (host, on) in zip(ids, ids.dropFirst()) {
+            let guest = try XCTUnwrap(session.world.line(id: on)?.name)
+            XCTAssertEqual(session.lineRemovalRefusal(host), "\(guest)的列車行駛在這條線的軌道上，請先刪除\(guest)。")
+            session.selectLine(host)
+            session.removeSelectedLine()
+            XCTAssertNotNil(session.world.line(id: host))
+        }
+        for index in ids.indices.reversed() {
+            XCTAssertNil(session.lineRemovalRefusal(ids[index]), bundle[index])
+            session.selectLine(ids[index])
+            session.removeSelectedLine()
+            XCTAssertNil(session.world.line(id: ids[index]))
+        }
+        let listed = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == bundle[0] } })
+        XCTAssertEqual(listed.lines.map(\.id), bundle)
         let offer = session.realLineBundleOffer(for: listed)
         XCTAssertNil(offer.problemText(in: .traditionalChinese), offer.problemText(in: .traditionalChinese) ?? "")
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
+        XCTAssertEqual(session.world.network.platforms.count, stood.count)
+        XCTAssertEqual(RealLineBoughtAgainTests.moved(RealLineBoughtAgainTests.standing(in: session.world), from: stood), [])
     }
 }
 

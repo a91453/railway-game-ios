@@ -366,7 +366,7 @@ final class RealLineLayingWork: @unchecked Sendable {
     }
 
     /// All of a corridor's plan but the laying's own
-    /// (``RealLineLaying/corridorPlan(for:runs:path:spans:busy:second:ramp:railways:frame:traces:)``).
+    /// (``RealLineLaying/corridorPlans(for:runs:path:spans:busy:second:ramp:railways:frame:traces:)``).
     struct Corridor: Hashable {
         let line: String
         let shares: Bool
@@ -379,10 +379,10 @@ final class RealLineLayingWork: @unchecked Sendable {
         let ramp: Double
     }
 
-    private var corridors: [Corridor: RealLineLaying.CorridorPlan?] = [:]
+    private var corridorsPlanned: [Corridor: [RealLineLaying.CorridorPlan]] = [:]
 
-    func corridor(_ asked: Corridor, _ plan: () -> RealLineLaying.CorridorPlan?) -> RealLineLaying.CorridorPlan? {
-        once(\.corridors, asked, plan)
+    func corridors(_ asked: Corridor, _ plan: () -> [RealLineLaying.CorridorPlan]) -> [RealLineLaying.CorridorPlan] {
+        once(\.corridorsPlanned, asked, plan)
     }
 
     // MARK: - The ground

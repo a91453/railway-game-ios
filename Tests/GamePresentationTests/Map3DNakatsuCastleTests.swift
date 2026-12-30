@@ -277,26 +277,39 @@ final class Map3DNakatsuCastleTests: XCTestCase {
         XCTAssertGreaterThan(neighbour, 0.8)
     }
 
-    /// The base map's park there gets none of the park kit's scenes on the
-    /// model's own lawns and pond, where it had one before the model kept
-    /// them off.
-    func testNoPlaygroundOnItsLawns() throws {
+    /// The base map has a park there, and the model keeps every tree, lamp
+    /// and bench of the map's off its own lawns and pond; those round it
+    /// stay. (Decision 2428: no scene of the park kit's is laid in a real
+    /// park any more, on its lawns or off them.)
+    func testNothingOfTheMapsOnItsLawns() throws {
         let ground = try Self.kyushu()
         var builder = try Self.scene(ground, start: 0)
         builder.addHongKongLandmarks(frame: try XCTUnwrap(RealWorldFrame(world: builder.world)))
-        let map = try Self.map(ground, builder).sinkingLakes(in: builder.state.terraces.ponds)
+        let map = try Self.map(ground, builder)
         let plan = try XCTUnwrap(builder.state.landmarks.propFreePlans.first)
         XCTAssertEqual(builder.state.landmarks.propFreePlans.count, 1)
-        func onIt(_ builder: Map3DScene.Builder) -> Int {
-            builder.closeMeshes.values.reduce(0) { $0 + $1.vertices.filter { plan.covers(Map3DPoint($0.x, 0, $0.z)) }.count }
+        let parks = map.areas.filter { $0.cover == .park }.map { $0.rings.map { $0.map { Map3DPoint(Float($0.x), 0, Float($0.z)) } } }
+        XCTAssertTrue(stride(from: Float(-120), through: 120, by: 5).contains { x in
+            stride(from: Float(-100), through: 100, by: 5).contains { z in
+                plan.holds(Map3DPoint(x, 0, z)) && parks.contains { Map3DScene.Builder.inside(Map3DPoint(x, 0, z), $0) }
+            }
+        }, "the base map's park under it")
+        // A tree every 10 m, over it and round it.
+        for x in stride(from: Float(-200), through: 200, by: 10) {
+            for z in stride(from: Float(-200), through: 200, by: 10) {
+                let foot = Map3DPoint(x, 0, z)
+                builder.props[builder.key(of: foot), default: []].append(.prop(0, at: foot, forward: Map3DPoint(1, 0, 0), scale: 1, tint: 0xFFFFFF))
+            }
         }
-        let before = onIt(builder)
-        var without = builder
-        without.state.landmarks.propFreePlans = []
-        without.addParks(map, clearOf: [])
-        XCTAssertGreaterThan(onIt(without), before, "nothing to keep off")
-        builder.addParks(map, clearOf: [])
-        XCTAssertEqual(onIt(builder), before)
+        func trees(_ builder: Map3DScene.Builder) -> [Bool] {
+            builder.props.values.joined().map { plan.holds(Map3DPoint($0.transform[12], 0, $0.transform[14])) }
+        }
+        let before = trees(builder)
+        XCTAssertGreaterThan(before.filter { $0 }.count, 20, "nothing to keep off")
+        builder.removePropsOnLandmarks()
+        let after = trees(builder)
+        XCTAssertFalse(after.contains(true))
+        XCTAssertEqual(after.count, before.filter { !$0 }.count, "round it")
     }
 
     /// The real lines for sale (the Nippo Line passes to the south-east) run

@@ -24,7 +24,7 @@ internal object RealLineAcquisitionEngine {
     )
     private val junctions = mapOf(
         "ntdlrt:VB" to "濱海沙崙", "sanyoshinkansen:SY" to "博多", "tokaidoshinkansen:TK" to "新大阪",
-        "jrwest:S" to "日根野", "hanshin:HSN" to "大物", "kintetsu:A" to "大阪難波",
+        "jrwest:S" to "日根野", "nankai:NKA" to "泉佐野", "hanshin:HSN" to "大物", "kintetsu:A" to "大阪難波",
         "fksubway:H" to "中洲川端", "kumamotocity:B" to "辛島町",
     )
     val blockSectionsOnly = setOf("thsr_sched:THSR", "sanyoshinkansen:SY", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "jrwest:HRK")
@@ -76,11 +76,24 @@ internal object RealLineAcquisitionEngine {
         val keepsRunsAwayFromItsEnds = id == "kagoshimatram:2" && after != null
         val paysForFirstStop = isUrban && after == null && !leavesALine
         val leavesAt = if (after == null) null else junctions[id]
-        val leavesToTheRight = id == "kumamotocity:B" || id == "jrwest:S" || id == "hanshin:HSN"
+        val leavesToTheRight = id == "kumamotocity:B" || id == "jrwest:S" || id == "nankai:NKA" || id == "hanshin:HSN"
+        /** Decision 2386: whether it leaves that track where the two lines' drawings part ([RealLineJoiningEngine.partingSplit]). */
+        val partsFromItsDrawing = id == "jrwest:S" || id == "nankai:NKA"
+
+        /**
+         * Decision 2386: the station on whose loops past an island the airport line that turns off this one stands, and
+         * the lines on that side that leave no room for them where they are the company's before it.
+         */
+        val roomForAirportLine = when (id) {
+            "nankai:NK" -> listOf("nankai:NKA") to "泉佐野"
+            "jrwest:R" -> listOf("jrwest:S", "jrwest:HRK") to "日根野"
+            else -> null
+        }
         val overtakeStations = overtakes[id].orEmpty()
         val othersTurnBackAt = when (id) {
             "sanyoshinkansen:SY" -> if (endsAt == null) listOf("小倉") else emptyList()
             "jrwest:R" -> listOf("日根野")
+            "nankai:NK" -> listOf("泉佐野")
             "hanshin:HS" -> listOf("尼崎")
             else -> emptyList()
         }
@@ -278,10 +291,17 @@ internal object RealLineAcquisitionEngine {
         Rail("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", null, Tier.METRO, false),
         Rail("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", null, Tier.METRO, false),
         Rail("nankai", "NK", "Nankai Main Line", "南海本線", null, Tier.METRO, false),
-        Rail("nankai", "NKA", "Nankai Airport Line", "南海空港線", null, Tier.METRO, true),
+        Rail("nankai", "NKA", "Nankai Airport Line", "南海空港線", "nankai:NK", Tier.METRO, true),
     )
 
     data class Loop(val offset: Double, val level: Int, val second: Boolean = false)
+
+    /**
+     * Decision 2386: the end of the loops [realLoops] gives a station between the ends that joins no track there: -1 the
+     * side the line comes from, 1 the side it goes on to, 0 neither (`loopsEndShort(system:network:name:)`).
+     */
+    fun loopsEndShort(system: String, network: String, name: String): Int =
+        if (system == "jrwest" && network == "R" && name == "日根野") -1 else 0
 
     fun realLoops(system: String, network: String, name: String, end: Boolean): List<Loop>? {
         val id = "$system:$network"
@@ -313,6 +333,9 @@ internal object RealLineAcquisitionEngine {
                 else -> null
             }
             "hanshin:HS" -> if (name == "尼崎" && !end) pair() else null
+            // Decision 2386: the airport lines' two tracks beyond an island from the main line's own.
+            "jrwest:R" -> if (name == "日根野" && !end) listOf(Loop(island, 1), Loop(island + between + 2 * METRE, 2)) else null
+            "nankai:NK" -> if (name == "泉佐野" && !end) listOf(Loop(island, 1), Loop(island + between + 2 * METRE, 2)) else null
             "jrwest:HRK" -> if (name == "京都" && end) (1..3).map { Loop(-it * inner, it) } else null
             "sanyoshinkansen:SY" -> if (name != "小倉") null else if (end) terminal() else pair()
             "sanyoshinkansen:SYK", "tokaidoshinkansen:TK" -> when {
