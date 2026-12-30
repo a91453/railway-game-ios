@@ -1406,6 +1406,8 @@ internal object Map3DRealGroundEngine {
         val dockCells: MutableMap<ChunkKey, MutableList<List<List<Point2D>>>> = LinkedHashMap()
         val woodCells: MutableMap<ChunkKey, MutableList<List<List<Point2D>>>> = LinkedHashMap()
         val grassCells: MutableMap<ChunkKey, MutableList<List<List<Point2D>>>> = LinkedHashMap()
+        /** Decision 2428: parks (excluding nature reserves) kept clear of procedural buildings. */
+        val parkCells: MutableMap<ChunkKey, MutableList<List<List<Point2D>>>> = LinkedHashMap()
         val groundRoadLines: MutableList<Pair<List<Point>, RoadKind>> = ArrayList()
         val roadLines: MutableList<Pair<List<Point>, Float>> = ArrayList()
         val roadKinds: MutableList<Pair<RoadKind, Boolean>> = ArrayList()
@@ -1954,6 +1956,9 @@ internal object Map3DRealGroundEngine {
                     }
                     if (area.cover == Cover.GRASS && covered > 0.0) {
                         state.grassCells.getOrPut(chunkCell) { ArrayList() }.add(cellRings)
+                    }
+                    if (area.cover == Cover.PARK && !area.isReserve && covered > 0.0) {
+                        state.parkCells.getOrPut(chunkCell) { ArrayList() }.add(cellRings)
                     }
                 }
             }

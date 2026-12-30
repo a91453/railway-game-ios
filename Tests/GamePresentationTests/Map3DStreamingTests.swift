@@ -25,9 +25,9 @@ final class Map3DStreamingTests: XCTestCase {
     /// Chunks built a block at a time are the chunks the whole scene
     /// builds, vertex for vertex: round Taichung Station, with the real
     /// ground, buildings, temples and railways (its viaduct) and a line of
-    /// the player's across it. All but the closest detail: the park,
-    /// temple and commercial kits' scenes keep to a scene's budget, so a
-    /// block may give a park another scene (each stands in one chunk).
+    /// the player's across it. All but the closest detail: the temples keep
+    /// to a scene's budget, so a block may draw one the whole scene leaves
+    /// out (each stands in one chunk).
     func testChunksBuiltApartAreTheWholeScenes() throws {
         let resources = Map3DRealTrainsTests.resources
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869)))

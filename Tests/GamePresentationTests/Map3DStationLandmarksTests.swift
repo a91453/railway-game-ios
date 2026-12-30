@@ -78,6 +78,9 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tra-tanzi",
             // Decision 2366: the Taichung MRT's Taichung City Hall (Map3DTaichungCityHallMRTStationTests).
             "tw-station-tmrt-taichung-city-hall",
+            // Decision 2395: the Taichung MRT's Wenxin Zhongqing and Fengle Park (Map3DDecision2395LandmarksTests).
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
             // Decision 2295: TRA's and the Taichung MRT's Wuri (Map3DWuriStationsTests).
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             // Decision 2248: HSR Taoyuan and the Airport MRT's A18 (Map3DTaoyuanHSRStationTests).
@@ -136,6 +139,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
                         "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
                         "tw-station-tra-tanzi",
                         "tw-station-tmrt-taichung-city-hall",
+                        "tw-station-tmrt-wenxin-zhongqing",
+                        "tw-station-tmrt-fengle-park",
                         "tw-station-tra-taichung",
                         "tw-station-tra-taitung",
                         "tw-station-hsr-zuoying"])
@@ -289,6 +294,8 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
             "tw-station-tra-tanzi",
             "tw-station-tmrt-taichung-city-hall",
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",

@@ -124,12 +124,12 @@ final class Map3DChihkanTowerTests: XCTestCase {
         let covers = Set(map.areas.filter { area in area.rings.first.map { ring in points.contains { Self.inside($0.x, $0.y, ring.map { Map3DPoint(Float($0.x), 0, Float($0.z)) }) } } ?? false }.map(\.cover))
         XCTAssertFalse(covers.contains(.water), "water under it")
 
-        // The base map's park round it gets no playground, tree or bench on
+        // The base map's park round it gets no tree or bench on
         // its lawns, in the middle or in any corner.
         XCTAssertTrue(covers.contains(.park), "the park round it")
         for spot in [SIMD2<Float>(0, 0), SIMD2(-15, -40), SIMD2(10, -40), SIMD2(18, 5), SIMD2(17, 25)] {
             let foot = Map3DPoint(spot.x, 0, -spot.y)
-            XCTAssertTrue(builder.state.landmarks.propFreePlans.contains { $0.covers(foot) }, "a playground at \(spot)")
+            XCTAssertTrue(builder.state.landmarks.propFreePlans.contains { $0.covers(foot) }, "a tree at \(spot)")
         }
 
         builder.target = .near

@@ -83,6 +83,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // seawall (`Map3DDecision2390LandmarksTests`).
         "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
         "tw-landmark-gaomei-wetlands",
+        // Decision 2395: the Lin Family Garden (`sink` 3 m), measured here
+        // before its ground is laid: the map lays it level at 7.5 m, 1.11 m
+        // under its yards; the Pingtung Academy (`sink` 0.7 m) on ground up
+        // to 0.53 m over that at its middle, 0.08 m under its yards as it is
+        // drawn; and the Taoyuan Martyrs' Shrine (`sink` 13.28 m) on its
+        // hillside, cut away along its courts and stairs by its `terraces`
+        // (`Map3DDecision2395LandmarksTests`).
+        "tw-landmark-lin-family-garden", "tw-landmark-pingtung-academy", "tw-landmark-taoyuan-martyrs-shrine",
         // Decision 2396: the same measure of four more: the Blue House in Wan
         // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
         // middle, where the hill begins behind it, inside its walls; Hong
@@ -468,6 +476,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // every floor of theirs wherever the game begins
         // (`Map3DDecision2366LandmarksTests`).
         "tw-landmark-taichung-city-hall", "tw-landmark-taichung-city-council",
+        // Decision 2420: the Flagstaff House, whose terrace in Hong Kong Park
+        // is surveyed ground (`Map3DHKFlagstaffHouse.ground`), which this
+        // measure does not set: it reads the map's own 64 m slope there, up
+        // to 32.7 m over the sea. As the map draws it the ground is 0.35 m
+        // under its lowest floor, before and after the lines by it are laid
+        // (`Map3DDecision2420LandmarksTests`).
+        "hk-landmark-flagstaff-house",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
