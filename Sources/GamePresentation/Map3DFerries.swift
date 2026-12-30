@@ -50,6 +50,12 @@ public struct Map3DFerries: Sendable {
         let berth: Map3DPoint
         /// Decision 909: which model it draws.
         var kind: Map3DFerry.PierKind = .pontoon
+        /// Decision 2445: whether that is drawn: not where the terminal's
+        /// own model has the boarding deck.
+        var isDrawn = true
+        /// Decision 2445: whether it is a terminal's own berth
+        /// (``Map3DFerryTerminal``), which boats lie end on to.
+        var isTerminal = false
     }
 
     struct Line: Sendable {
@@ -62,6 +68,11 @@ public struct Map3DFerries: Sendable {
         /// to berth, the berths' middle for a straight crossing
         /// (``bends(of:in:)``).
         var bends: [Map3DPoint] = []
+        /// Decision 2445: by leg, the two control points of the cubic curve
+        /// its boats sail in place of that, for a leg from or to a
+        /// terminal's own berth (``course(from:to:boat:in:)``); its bend is
+        /// then their middle.
+        var courses: [Int: (Map3DPoint, Map3DPoint)] = [:]
     }
 
     let lines: [Line]
@@ -100,10 +111,16 @@ public struct Map3DFerries: Sendable {
             guard route.piers.count >= 2 else { return nil }
             let boat = Map3DFerry.Boat.drawn(forMetres: route.metres, in: region)
             let kinds = Self.pierKinds(of: route, in: region)
+            let terminals = Map3DFerryTerminal.terminals(of: route, in: world)
             let piers = route.piers.indices.map { index -> Pier in
                 let cell = route.piers[index], kind = kinds[index]
                 let other = route.piers[index == route.piers.count - 1 ? index - 1 : index + 1]
                 let middle = flat(cell.middle)
+                // Decision 2445: at a terminal of its own model, its berth.
+                if let (terminal, at) = terminals[index] {
+                    let stands = scene.point(worldX: at.x, worldY: at.y, height: 0)
+                    if let pier = Self.pier(at: terminal, middle: stands, boat: boat, scene: scene, world: world) { return pier }
+                }
                 let edge: Map3DPoint, out: Map3DPoint
                 if let shore = Self.shore(from: middle, toward: flat(other.middle), boat: boat, pier: kind,
                                           in: scene.drawnWater(round: middle, radius: Self.shoreReach + Self.clearWay + 60)) {
@@ -121,11 +138,19 @@ public struct Map3DFerries: Sendable {
                 return Pier(origin: origin, out: out, berth: berth, kind: kind)
             }
             var line = Line(id: route.id, route: route, boat: boat, piers: piers)
-            line.bends = piers.indices.dropLast().map { leg in
+            var courses: [Int: (Map3DPoint, Map3DPoint)] = [:]
+            line.bends = piers.indices.dropLast().map { leg -> Map3DPoint in
                 let a = piers[leg].berth, b = piers[leg + 1].berth
                 let middle = (a + b) * 0.5, length = (b - a).length
-                return Self.bend(from: a, to: b, in: scene.drawnWater(round: middle, radius: length * (0.5 + Self.mostBend) + 20))
+                let drawn = scene.drawnWater(round: middle, radius: length * (0.5 + Self.mostBend) + 20)
+                if piers[leg].isTerminal || piers[leg + 1].isTerminal {
+                    let course = Self.course(from: piers[leg], to: piers[leg + 1], boat: boat, in: drawn)
+                    courses[leg] = course
+                    return (course.0 + course.1) * 0.5
+                }
+                return Self.bend(from: a, to: b, in: drawn)
             }
+            line.courses = courses
             return line
         }
     }
@@ -424,6 +449,7 @@ public struct Map3DFerries: Sendable {
     /// leg.
     static func way(_ line: Line, leg: Int, at t: Float = 0) -> Map3DPoint {
         let a = line.piers[leg].berth, b = line.piers[leg + 1].berth
+        if let course = line.courses[leg], let way = cubicWay(a, course.0, course.1, b, t: t).normalized { return way }
         let c = leg < line.bends.count ? line.bends[leg] : (a + b) * 0.5
         let d = (c - a) * (2 * (1 - t)) + (b - c) * (2 * t)
         return Map3DPoint(d.x, 0, d.z).normalized ?? Map3DPoint(b.x - a.x, 0, b.z - a.z).normalized ?? line.piers[leg].out
@@ -432,6 +458,7 @@ public struct Map3DFerries: Sendable {
     /// Where on leg `leg` of `line` a boat is at `t` (0–1) of the way out.
     static func point(_ line: Line, leg: Int, at t: Float) -> Map3DPoint {
         let a = line.piers[leg].berth, b = line.piers[leg + 1].berth
+        if let course = line.courses[leg] { return cubic(a, course.0, course.1, b, t: t) }
         let c = leg < line.bends.count ? line.bends[leg] : (a + b) * 0.5
         return curve(a, c, b, t: t)
     }
@@ -594,7 +621,7 @@ public struct Map3DFerries: Sendable {
         }
         var boats: [(weight: Float, distance: Float, point: Map3DPoint, forward: Map3DPoint, kind: Map3DFerry.Boat)] = []
         for line in lines {
-            for pier in line.piers {
+            for pier in line.piers where pier.isDrawn {
                 let d = (pier.origin - eye).length
                 guard d < far, let pair = models.pier[pier.kind] else { continue }
                 frame.instances.append(.prop(d < near ? pair.near : pair.far, at: pier.origin, forward: pier.out, scale: 1,

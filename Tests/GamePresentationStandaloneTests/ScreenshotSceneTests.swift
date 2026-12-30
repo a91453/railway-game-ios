@@ -153,9 +153,14 @@ final class ScreenshotSceneTests: XCTestCase {
                 let line = try XCTUnwrap(Map3DFerries(world: world, scene: scene).lines.first)
                 let pier = line.piers[index]
                 let drawn = scene.drawnWater(round: pier.origin, radius: 160)
-                let shelter = pier.origin - pier.out * 13
-                XCTAssertFalse(drawn.isWater(x: shelter.x, z: shelter.z), "\(shot) pier \(index): the shelter on the land")
-                XCTAssertFalse(drawn.isBuilt(x: shelter.x, z: shelter.z), "\(shot) pier \(index): the shelter clear of the buildings")
+                // Decision 2445: Gushan's and Cijin's at their terminals' own
+                // berths (``FerryTerminalBerthTests``), no shelter on the bank.
+                XCTAssertEqual(pier.isTerminal, shot == .gushanFerry, "\(shot) pier \(index)")
+                if !pier.isTerminal {
+                    let shelter = pier.origin - pier.out * 13
+                    XCTAssertFalse(drawn.isWater(x: shelter.x, z: shelter.z), "\(shot) pier \(index): the shelter on the land")
+                    XCTAssertFalse(drawn.isBuilt(x: shelter.x, z: shelter.z), "\(shot) pier \(index): the shelter clear of the buildings")
+                }
                 XCTAssertTrue(drawn.isOpenWater(x: pier.origin.x, z: pier.origin.z), "\(shot) pier \(index): the pontoon on the water")
                 XCTAssertTrue(drawn.isOpenWater(x: pier.berth.x, z: pier.berth.z), "\(shot) pier \(index): the berth on the water")
                 let swing = (line.boat.length * line.boat.length + line.boat.beam * line.boat.beam).squareRoot() / 2
@@ -165,12 +170,14 @@ final class ScreenshotSceneTests: XCTestCase {
                     XCTAssertTrue(drawn.isOpenWater(x: p.x, z: p.z), "\(shot) pier \(index): the boat clear of the buildings, \(turn)")
                 }
                 // And its boats leave toward the other pier over water,
-                // not over a quay (run 41919543916).
+                // not over a quay (run 41919543916): from a terminal's
+                // berth on their course (decision 2445).
                 let other = route.piers[index == 0 ? 1 : 0].middle
                 let to = scene.point(worldX: Double(other.x), worldY: Double(other.y), height: 0)
                 let leave = try XCTUnwrap(Map3DPoint(to.x - pier.berth.x, 0, to.z - pier.berth.z).normalized)
+                let length = (line.piers[1].berth - line.piers[0].berth).length
                 for s in stride(from: Float(0), through: Map3DFerries.clearWay, by: 4) {
-                    let p = pier.berth + leave * s
+                    let p = pier.isTerminal ? Map3DFerries.point(line, leg: 0, at: index == 0 ? s / length : 1 - s / length) : pier.berth + leave * s
                     XCTAssertTrue(drawn.isOpenWater(x: p.x, z: p.z), "\(shot) pier \(index): water \(s) m out")
                 }
             }
