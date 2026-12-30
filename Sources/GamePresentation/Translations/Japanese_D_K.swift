@@ -570,6 +570,7 @@ Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk 
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
+Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
