@@ -1,0 +1,17 @@
+0.8.0 (187) 的發版 commit，26 組全部
+HEAD=6c3ecc2accf5b080e02f2b3381627fe07bdee763
+BUILD_SECS=1186
+RUN_SECS=4788
+JOBS=4 CPUS=4 MEM_MB=16087 SWAP_MB=12287
+UNAME=Linux 6.18.44-fc-v5796 x86_64
+Swift version 6.4.4 (swift-6.4.4-RELEASE)
+Target: x86_64-unknown-linux-gnu
+GP_RUNNER=GamePresentationTests-test-runner GC_RUNNER=GameCoreTests-test-runner (debug)
+
+0.9.0 (188) 的發版 commit，只補跑 8 項測試（rerun-188/）
+HEAD=f42d8aa288519a16d09c5dcd4d1214420e7651dc
+BUILD_SECS=488（接著 187 的組建增量編譯）
+RUN_SECS=1235
+其餘同上
+
+計時檢查：CI run 52758308448（commit 6c3ecc2ac，手動啟動的完整 ci.yml）
