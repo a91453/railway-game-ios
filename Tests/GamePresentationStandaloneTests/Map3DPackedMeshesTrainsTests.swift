@@ -144,7 +144,7 @@ final class Map3DPackedMeshesTrainsTests: XCTestCase {
         (Map3DSteamCoachMesh.self, 4, 52504, 0x2a465f03bca6d9a1),
         (Map3DTEMU1000Mesh.self, 6, 235824, 0xd28f5e5c3c7b2daf),
         (Map3DTEMU2000Mesh.self, 6, 213420, 0xa3cbeb3bcdea4293),
-        (Map3DTHSR700TMesh.self, 6, 252036, 0x6c753df6d652f1de),
+        (Map3DTHSR700TMesh.self, 6, 251856, 0x4c6dd4e55342b991),
         (Map3DTRADieselMesh.self, 6, 175132, 0x205fcfba4d2f0810),
         (Map3DTaoyuanAirportMesh.self, 10, 292336, 0xb5e270836546b900),
         (Map3DTokyoMetro1000Mesh.self, 4, 105684, 0xd4e330616987e592),

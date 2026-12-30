@@ -598,6 +598,7 @@ Friend's Network	友だちの路線網
 From	出発
 From Rovaniemi Airport	ロヴァニエミ空港発
 From a soy-sauce-factory town to home of a railway giant. It took you a while, but you made it.	醤油工場の町から、鉄道の巨人の本拠地へ。時間はかかったが、君はやり遂げたよ。
+From above, the Taiwan High Speed Rail 700T's windscreen, black mask and headlights now stand out clearly on the 3D map.	3Dマップの台湾高鉄700Tは先頭部がより見分けやすくなり、上から見てもフロントガラス、黒い前面、ヘッドライトがはっきり分かります。
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
