@@ -297,6 +297,11 @@ public enum Map3DWeeklyRebuild {
     /// How many chunks a build may make the buffers of ahead whatever the
     /// memory: a change to the track's or a quiet week's handful.
     public static let smallUpload = 32
+    /// Decision 2454: how many chunks a build may make the buffers of ahead
+    /// beside those they replace on any device, memory short or not: a line
+    /// bought builds some 400 to 600 again, whose new buffers, old buffers
+    /// and meshes stood together.
+    public static let mostBesideShown = 128
     /// How many chunks a frame takes of a scene shown a part at a time.
     public static let stagedBatch = 16
 
@@ -314,14 +319,22 @@ public enum Map3DWeeklyRebuild {
                                     pressure: Map3DStreaming.MemoryPressure) -> Bool {
         guard chunks > smallUpload else { return true }
         guard replacing else { return tier != .tight }
-        return tier != .tight && pressure == .normal
+        return chunks <= mostBesideShown && tier != .tight && pressure == .normal
     }
 
     /// Decision 1863: whether a scene lets go of its meshes once they are
     /// on the GPU (``Map3DScene/setMeshesAside()``): on the devices whose
     /// memory they weigh on. The others keep them, so a scene kept while
     /// the 3D map is closed opens again at once.
-    public static func letsGoOfMeshes(tier: DeviceMemoryTier) -> Bool { tier != .ample }
+    /// Decision 2454: but not meshes of more than ``mostMeshBytesKept``
+    /// (``Map3DScene/meshBytes``): Kyushu's cities have 760 to 1,370 MB.
+    public static func letsGoOfMeshes(tier: DeviceMemoryTier, meshBytes: Int) -> Bool {
+        tier != .ample || meshBytes > mostMeshBytesKept
+    }
+
+    /// The most bytes of meshes a device of much memory keeps beside their
+    /// buffers.
+    public static let mostMeshBytesKept = 400 << 20
 
     /// Decision 1863: the order chunks at `keys` go to a view looking at
     /// `target`: the nearest first, and of two as near as they were.

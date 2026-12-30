@@ -115,6 +115,29 @@ public enum Map3DSceneRebuild {
         return points
     }
 
+    /// The points at which the track or the buildings of `world` are not
+    /// those of `shown` (``changes(from:_:to:_:)``); none when both are the
+    /// same.
+    public static func edits(from shown: GameWorld, to world: GameWorld, snapshot: RailwaySnapshot) -> [(x: Double, y: Double)] {
+        guard shown.placedBuildings != world.placedBuildings
+            || shown.network.edges.count != world.network.edges.count
+            || shown.network.edges.last?.id != world.network.edges.last?.id
+            || shown.network.platforms != world.network.platforms else { return [] }
+        return changes(from: shown.railwaySnapshot(), shown, to: snapshot, world)
+    }
+
+    /// The chunks within ``reach`` of `points`, `scene`'s own and those the
+    /// streaming window builds beyond it on `world`'s map.
+    public static func streamedKeys(round points: [(x: Double, y: Double)], of scene: Map3DScene, in world: GameWorld) -> Set<Map3DStreaming.Key> {
+        guard !points.isEmpty else { return [] }
+        let grid = Map3DStreaming(scene: scene, map: WorldRegion(bounds: world.bounds))
+        var keys = Set<Map3DStreaming.Key>()
+        for point in points {
+            keys.formUnion(grid.area(round: scene.point(worldX: point.x, worldY: point.y, height: 0), radius: reach))
+        }
+        return keys
+    }
+
     /// Whether `old`, built round `focus`, can be built again in part for
     /// `world`: on a map that builds ahead (``Map3DStreaming/streams(_:)``),
     /// keeping `old`'s origin and region fixed while ``Map3DChunkStreamer``

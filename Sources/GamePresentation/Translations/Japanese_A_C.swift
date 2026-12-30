@@ -727,6 +727,7 @@ Buy {0} station	{0}駅を買収
 Buy {0} trains	列車{0}本を購入
 Buy {0} {1} for {2} and run {3} every {4} min? Each costs its keep every day.	列車{0}本を{2}で購入し、{3}を{4}分間隔にしますか？1本ごとに毎日維持費がかかります。
 Buy {0}…	{0}を買収…
+Buying a long real line no longer freezes the 3D map or closes the app.	長い実在路線を買収しても、3D地図が固まったりアプリが落ちたりしなくなりました。
 Buying it first takes up {0} that lines removed before left.	購入時、以前削除した路線が残した{0}を先に撤去します。
 Buying it first takes up {0} the line left when it was removed.	購入時、この路線の削除時に残った{0}を先に撤去します。
 Buying long real lines such as the Kyushu and Sanyo Shinkansen is now much faster.	九州新幹線や山陽新幹線など、実在路線の買収が大幅に速くなりました。

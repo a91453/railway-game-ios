@@ -141,6 +141,14 @@ public struct Map3DScene: Sendable {
             (letGo?.triangles ?? mesh.triangleCount) + (coarse ? 0 : Map3DLandmarkPrototypes.triangles(of: landmarks, full: true))
         }
 
+        /// Decision 2454: the bytes of the meshes it holds; 0 once let go.
+        var meshBytes: Int {
+            guard letGo == nil else { return 0 }
+            return [mesh, far, farGround, close, standIn, shadows, facade].reduce(0) {
+                $0 + $1.vertices.count * MemoryLayout<Map3DVertex>.stride + $1.indices.count * MemoryLayout<UInt32>.stride
+            }
+        }
+
         /// Decision 1863: the one place a chunk's meshes are let go of.
         /// What is read after they are on the GPU stays: its box,
         /// ``cityTops``, ``props``, ``signs``, ``cityKits``, ``landmarks``,
@@ -281,6 +289,10 @@ public struct Map3DScene: Sendable {
     var fieldEdges: FieldEdgeDeduplicator.Result?
 
     public var triangleCount: Int { chunks.reduce(0) { $0 + $1.triangleCount } }
+
+    /// Decision 2454: the bytes of the meshes its chunks hold
+    /// (``Map3DWeeklyRebuild/letsGoOfMeshes(tier:meshBytes:)``).
+    public var meshBytes: Int { chunks.reduce(0) { $0 + $1.meshBytes } }
 
     /// Decision 709: the triangles one layer of the scene added as it was
     /// built, by where they are drawn: with the ground at every distance

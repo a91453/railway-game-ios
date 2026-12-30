@@ -1984,6 +1984,13 @@ struct Map3DPreviewScreen: View {
             return held
         }
 
+        // Decision 2454: what was just built is drawn in full round what the
+        // camera looks at; asked for only while something waits to be drawn.
+        let shownNetwork = built.source.world.network
+        let isBehind = shownNetwork.edges.count != world.network.edges.count || shownNetwork.edges.last?.id != world.network.edges.last?.id
+            || shownNetwork.platforms.count != world.network.platforms.count
+        let pendingSquare = isBehind ? buildPreviewCache.pendingSquare(near: miniMapCamera.square) : nil
+
         let previewFingerprint = networkPreview.map {
             Map3DBuildPreviewCache.PreviewFingerprint(
                 length: $0.length,
@@ -2040,7 +2047,8 @@ struct Map3DPreviewScreen: View {
             trainStation: trainStation,
             draftStations: draftStations,
             toolPreview: toolPreview,
-            toolBackdrop: toolBackdrop
+            toolBackdrop: toolBackdrop,
+            pendingSquare: pendingSquare
         )
         if let cached = buildPreviewCache.mesh(for: key) {
             return cached
@@ -2053,12 +2061,17 @@ struct Map3DPreviewScreen: View {
         var layers: [Map3DBuildPreview.Mesh] = []
 
         // 0 ms bridge for newly built tracks, platforms & buildings not yet baked into `built.scene`.
-        let pending = Map3DBuildPreview.pendingBuilt(
-            in: world,
-            comparedTo: built.source.world,
-            space: space,
-            ground: ground
-        )
+        // Decision 2454: timed, so a long one is named in the frame record.
+        let pendingCentre = pendingSquare.map(Map3DToolBackdrop.middle(of:)) ?? PlanPoint(x: Int64(scene.originX), y: Int64(scene.originY))
+        let pending = FrameCostMeter.shared.measure(.buildingPreview) {
+            Map3DBuildPreview.pendingBuilt(
+                in: world,
+                comparedTo: built.source.world,
+                around: pendingCentre,
+                space: space,
+                ground: ground
+            )
+        }
         if !pending.isEmpty {
             layers.append(pending)
         }
@@ -3828,6 +3841,7 @@ private final class Map3DBuildPreviewCache {
         let draftStations: [StationID]
         let toolPreview: Map3DToolPreview?
         let toolBackdrop: Map3DToolBackdrop?
+        let pendingSquare: CellPosition?
     }
 
     struct DemolitionKey: Equatable {
@@ -3867,6 +3881,18 @@ private final class Map3DBuildPreviewCache {
             return nil
         }
         return (lastMesh, lastRevision)
+    }
+
+    private var lastPendingSquare: CellPosition?
+
+    /// Decision 2454: the square what was just built is drawn in full round:
+    /// the last one while `looked` is within two of it (2 km, less than
+    /// ``Map3DBuildPreview/pendingNear``), so panning does not make it anew.
+    func pendingSquare(near looked: CellPosition?) -> CellPosition? {
+        guard let looked else { return lastPendingSquare }
+        if let last = lastPendingSquare, abs(last.row - looked.row) <= 2, abs(last.column - looked.column) <= 2 { return last }
+        lastPendingSquare = looked
+        return looked
     }
 
     private var lastBackdrop: (key: Map3DToolBackdrop, sceneVersion: Int, mesh: Map3DBuildPreview.Mesh)?

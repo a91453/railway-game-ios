@@ -414,6 +414,9 @@ struct Map3DView: UIViewRepresentable {
         let showing = ContinuousClock.now
         var inPart = false
         var dirtyPoints: [(x: Double, y: Double)] = []
+        // Decision 2454: worked out with the scene, off the main thread: a
+        // line bought has some 790,000 of them.
+        var dirtyKeys: Set<Map3DStreaming.Key>?
         if !first,
            let shown = context.coordinator.shownBuild,
            let neededKeys = built?.rebuiltFrom[shown] ?? (built?.rebuilt?.from == shown ? built?.rebuilt?.keys : nil) {
@@ -431,8 +434,10 @@ struct Map3DView: UIViewRepresentable {
             }
             inPart = true
         } else {
-            if !first, let prevWorld = context.coordinator.shownWorld, let built {
-                dirtyPoints = Self.editedPoints(from: prevWorld, to: built.source.world, snapshot: built.source.snapshot)
+            if !first, let edited = built?.edited, edited.from == context.coordinator.shownBuild {
+                dirtyKeys = edited.keys
+            } else if !first, let prevWorld = context.coordinator.shownWorld, let built {
+                dirtyPoints = Map3DSceneRebuild.edits(from: prevWorld, to: built.source.world, snapshot: built.source.snapshot)
             }
             let ready = built?.upload?.take()
             if !first, ready == nil, built?.stagedUpload == true {
@@ -459,18 +464,7 @@ struct Map3DView: UIViewRepresentable {
             let took = ContinuousClock.now - showing
             Map3DSceneBuildLog.shared.shown(number, seconds: Double(took.components.seconds) + Double(took.components.attoseconds) * 1e-18)
         }
-        context.coordinator.streamer.start(built, kept: kept, inPart: inPart, rebuiltPoints: dirtyPoints)
-    }
-
-    /// The points at which the track or the buildings of `world` are not
-    /// those of `shown`; none when both are the same.
-    @inline(never)
-    private static func editedPoints(from shown: GameWorld, to world: GameWorld, snapshot: RailwaySnapshot) -> [(x: Double, y: Double)] {
-        guard shown.placedBuildings != world.placedBuildings
-            || shown.network.edges.count != world.network.edges.count
-            || shown.network.edges.last?.id != world.network.edges.last?.id
-            || shown.network.platforms != world.network.platforms else { return [] }
-        return Map3DSceneRebuild.changes(from: shown.railwaySnapshot(), shown, to: snapshot, world)
+        context.coordinator.streamer.start(built, kept: kept, inPart: inPart, rebuiltPoints: dirtyPoints, dirtyKeys: dirtyKeys)
     }
 
     /// What the view asks as it draws `scene`: the labels' places, the
