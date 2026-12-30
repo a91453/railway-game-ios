@@ -661,8 +661,12 @@ class StringsAndWiringTest {
         for (folder in listOf("GameCore", "GameCoreC", "GameCoreJNI", "GamePresentation", "Map3DTrackLayout")) {
             assertTrue("Sources/$folder/** does not start the workflow", "Sources/$folder/**" in paths)
         }
-        // The only folders left out are the two no test reads; the order matters, the last match wins.
-        val leftOut = listOf("!Sources/GamePresentation/WhatsNewNext/**", "!Sources/GamePresentation/Resources/**")
+        // The only paths left out are the three no Android test reads; the order matters, the last match wins.
+        val leftOut = listOf(
+            "!Sources/GamePresentation/WhatsNew.swift",
+            "!Sources/GamePresentation/WhatsNewNext/**",
+            "!Sources/GamePresentation/Resources/**",
+        )
         assertEquals(leftOut, paths.filter { it.startsWith("!") })
         assertTrue(leftOut.all { paths.indexOf(it) > paths.indexOf("Sources/GamePresentation/**") })
     }
