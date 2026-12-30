@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
       - name: Install official Swift 6.4.4
