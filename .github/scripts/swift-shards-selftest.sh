@@ -590,7 +590,8 @@ PY
 }
 changes_wiring "$ci_yml" || failures=$((failures + 1))
 # And the check can fail: ci.yml with one slip each.
-while IFS='|' read -r slip want; do
+while IFS= read -r line; do
+  slip="${line%% => *}" want="${line#* => }"
   sed "$slip" "$ci_yml" >"$work/changes-wiring.yml"
   if out="$(changes_wiring "$work/changes-wiring.yml")"; then
     echo "FAIL ci.yml changed by '$slip' must fail the check: $out"
@@ -602,12 +603,12 @@ while IFS='|' read -r slip want; do
     failures=$((failures + 1))
   fi
 done <<'SLIPS'
-s/steps\.doc-numbers\.outcome/steps.doc-numbers.conclusion/|the doc-numbers output is not the step's outcome
-s/DOCS: .*outputs\.doc-numbers.*/DOCS: skipped/|the gate does not read the doc-numbers output
-s/doc_numbers\.py --check [|]/true [|]/|the doc-numbers step does not run --check
-s/doc_numbers\.py --selftest/doc_numbers.py/|the doc-numbers step does not run --selftest
-s/if: (steps\.draft\.outputs\.docs.*/if: false/|the doc-numbers step does not run when docs is true
-s/needs\.changes\.outputs\.frames == 'true'/false/|the stack-frames job does not read the frames output
+s/steps\.doc-numbers\.outcome/steps.doc-numbers.conclusion/ => the doc-numbers output is not the step's outcome
+s/DOCS: .*outputs\.doc-numbers.*/DOCS: skipped/ => the gate does not read the doc-numbers output
+s/doc_numbers\.py --check |/true |/ => the doc-numbers step does not run --check
+s/doc_numbers\.py --selftest/doc_numbers.py/ => the doc-numbers step does not run --selftest
+s/if: (steps\.draft\.outputs\.docs.*/if: false/ => the doc-numbers step does not run when docs is true
+s/needs\.changes\.outputs\.frames == 'true'/false/ => the stack-frames job does not read the frames output
 SLIPS
 
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
