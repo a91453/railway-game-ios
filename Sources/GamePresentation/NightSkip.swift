@@ -54,37 +54,74 @@ public struct NightSkip: Hashable, Sendable {
     /// no train is placed, one runs now, or none moves within ``horizon``.
     static func firstMove(after world: GameWorld, cancellable: Bool = false) -> GameTime? {
         if cancellable && Task.isCancelled { return nil }
-        let placed = world.trains.filter { $0.position != nil }
-        guard !placed.isEmpty, !placed.contains(where: isRunning) else { return nil }
-        let rest = Rest(world)
+        guard let rest = Rest(standing: world) else { return nil }
         // While trains run, every one stands still only between two trips,
         // and one moves within the minute: found in a minute's tick, not a tick at
         // the fastest speed (ten minutes) and then a minute's. The same
         // minute as below, at a seventh of the cost (the demo map at 600×:
         // all its trains stand still every eight minutes).
-        var minute = world
-        minute.setSpeed(.normal)
-        do { try minute.advance(ticks: 1) } catch { return nil }
-        if Rest(minute) != rest { return world.clock.now }
-        let start = world.clock.now.seconds
-        var probe = world
-        probe.setSpeed(.fast)
-        var quiet = probe
-        while true {
-            if cancellable && Task.isCancelled { return nil }
-            guard probe.clock.now.seconds - start < horizon else { return nil }
-            quiet = probe
-            do { try probe.advance(ticks: 1) } catch { return nil }
-            if Rest(probe) != rest { break }
-        }
+        let minute = RunAhead(world, at: .normal)
+        guard minute.tick() else { return nil }
+        if !minute.stands(as: rest) { return minute.start }
+        guard let quiet = lastRest(of: world, rest, cancellable: cancellable) else { return nil }
         // The move is within that last tick: find the minute it begins.
-        quiet.setSpeed(.normal)
         while true {
             if cancellable && Task.isCancelled { return nil }
-            let before = quiet.clock.now
-            do { try quiet.advance(ticks: 1) } catch { return nil }
-            if Rest(quiet) != rest { return before }
+            let before = quiet.now
+            guard quiet.tick() else { return nil }
+            if !quiet.stands(as: rest) { return before }
         }
+    }
+
+    /// `world` run ahead at the fastest speed to the last tick before its
+    /// trains no longer stand as `rest`, at the speed of a minute a tick;
+    /// `nil` when none moves within ``horizon``.
+    private static func lastRest(of world: GameWorld, _ rest: Rest, cancellable: Bool) -> RunAhead? {
+        let probe = RunAhead(world, at: .fast), quiet = RunAhead(world, at: .fast)
+        while true {
+            if cancellable && Task.isCancelled { return nil }
+            guard probe.now.seconds - probe.start.seconds < horizon else { return nil }
+            quiet.take(probe)
+            guard probe.tick() else { return nil }
+            if !probe.stands(as: rest) { break }
+        }
+        quiet.setSpeed(.normal)
+        return quiet
+    }
+
+    /// A copy of the world run ahead.
+    ///
+    /// Decision 2427: on the heap, not in locals. A world is a value of
+    /// some kilobytes, and without optimisation every use of one in a
+    /// local is another copy in the function's stack frame, under all a
+    /// tick calls; the look ahead runs on a task's thread, whose stack is
+    /// 544 KB on Apple's systems. Each question about the world is a
+    /// function of its own here, whose frame is gone when the tick runs.
+    private final class RunAhead {
+        private var world: GameWorld
+        /// The time it was made at.
+        let start: GameTime
+
+        init(_ world: GameWorld, at speed: GameSpeed) {
+            self.world = world
+            start = world.clock.now
+            self.world.setSpeed(speed)
+        }
+
+        var now: GameTime { world.clock.now }
+
+        func setSpeed(_ speed: GameSpeed) { world.setSpeed(speed) }
+
+        /// Becomes the world `other` is now.
+        func take(_ other: RunAhead) { world = other.world }
+
+        /// Runs a tick; `false` when the game refuses it.
+        func tick() -> Bool {
+            do { try world.advance(ticks: 1) } catch { return false }
+            return true
+        }
+
+        func stands(as rest: Rest) -> Bool { Rest(world) == rest }
     }
 
     /// The speed for the next tick of a skip `remaining` seconds from its
@@ -102,6 +139,13 @@ public struct NightSkip: Hashable, Sendable {
         init(_ world: GameWorld) {
             trains = Dictionary(uniqueKeysWithValues: world.trains.map { ($0.id, $0.position) })
             running = world.trains.contains(where: NightSkip.isRunning)
+        }
+
+        /// Where the trains of `world` stand; `nil` when none is placed or
+        /// one runs.
+        init?(standing world: GameWorld) {
+            guard world.trains.contains(where: { $0.position != nil }), !world.trains.contains(where: NightSkip.isRunning) else { return nil }
+            self.init(world)
         }
     }
 
