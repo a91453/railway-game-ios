@@ -77,11 +77,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorLanguage
+import io.github.a91453.railwaygame.DriveShiftSummaryEngine
 import io.github.a91453.railwaygame.LineBadge
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.ManualDriveCard
 import io.github.a91453.railwaygame.ManualDriveCaution
+import io.github.a91453.railwaygame.ManualDriveChallengeHud
 import io.github.a91453.railwaygame.ManualDriveController
 import io.github.a91453.railwaygame.ManualDriveController.Doors
 import io.github.a91453.railwaygame.ManualDriveEngine
@@ -109,6 +111,9 @@ private val LOW_WINDOW = 480.dp
 /** A heading at least this wide has its figures and buttons in one row. */
 private val ONE_ROW = 480.dp
 
+/** And with the way to the trip challenge beside them. */
+private val ONE_ROW_WITH_ENTRY = 540.dp
+
 private val HEADING_WIDTH = 560.dp
 private val CARD_WIDTH = 520.dp
 private val TRACK_WIDTH = 64.dp
@@ -126,6 +131,8 @@ private const val HANDLE_FONT_SCALE = 1.3f
  * whether it is on time, with what to look out for under it; the speed and the handle at the
  * trailing edge; the marks once it stands. Nothing is over the track ahead. The one thing that moves
  * by itself is the handle between two notches, which the system's own animation scale stills.
+ * On a trip challenge (decision 2440) the trip's figures stand for the stop's; its list and its card
+ * are [ManualDriveChallengeSheets]'.
  */
 @Composable
 internal fun ManualDriveOverlay(
@@ -139,6 +146,8 @@ internal fun ManualDriveOverlay(
     onAssistChange: (Boolean) -> Unit,
 ) {
     val shown by controller.state.collectAsStateWithLifecycle()
+    val challenge by controller.challenge.collectAsStateWithLifecycle()
+    val hud by controller.challengeHud.collectAsStateWithLifecycle()
     val state = shown ?: return
     val reading = state.reading
     Feedback(controller)
@@ -149,21 +158,25 @@ internal fun ManualDriveOverlay(
             // The map's credit stays at the top's leading corner.
             val underCredit = 12.dp + OSM_ATTRIBUTION_HEIGHT_DP.dp + 4.dp
             if (reading.phase == Reading.Phase.OVER) {
-                ResultCard(state, controller, language, Modifier.align(Alignment.BottomCenter).padding(12.dp).heightIn(max = height - 24.dp))
+                val modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).heightIn(max = height - 24.dp)
+                val card = challenge?.card
+                if (card != null) ManualDriveChallengeArrival(card, controller::showChallengeCard, language, modifier) else ResultCard(state, controller, language, modifier)
                 return@BoxWithConstraints
             }
             val heading: @Composable (Modifier) -> Unit = { modifier ->
                 val lines by linesFlow.collectAsStateWithLifecycle()
                 Heading(
                     state = state,
+                    trip = hud,
+                    onChallenge = if (challenge == null) controller::openChallenges else null,
                     line = lines.firstOrNull { it.index == state.lineIndex },
-                    stop = stations.firstOrNull { it.index == state.stationIndex }?.name,
+                    stop = stations.firstOrNull { it.index == state.stationIndex }?.name?.takeIf { it.isNotBlank() },
                     language = language,
                     railLevelView = railLevelView,
                     onRailLevelViewChange = onRailLevelViewChange,
                     onAssistChange = onAssistChange,
                     onPause = { controller.setPaused(!state.isPaused) },
-                    onEnd = controller::end,
+                    onEnd = controller::leave,
                     modifier = modifier,
                 )
             }
@@ -219,6 +232,15 @@ private fun Feedback(controller: ManualDriveController) {
             if (before != null && now != null) ManualDriveFeel.of(before, now)?.let { feel(view, it) }
         }
     }
+    LaunchedEffect(controller, view) {
+        var last = controller.challengeHud.value?.last
+        controller.challengeHud.collect { hud ->
+            // The last stop is felt as any result is.
+            if (hud == null) return@collect
+            ManualDriveFeel.ofStop(last, hud.last)?.let { feel(view, it) }
+            last = hud.last
+        }
+    }
 }
 
 private fun feel(view: View, feel: ManualDriveFeel) {
@@ -237,6 +259,10 @@ private fun feel(view: View, feel: ManualDriveFeel) {
 @Composable
 private fun Heading(
     state: ManualDriveController.State,
+    /** The trip being driven, which its own figures stand for; `null` for a stop at a time. */
+    trip: ManualDriveChallengeHud?,
+    /** Opens the list of trips; `null` while there is a challenge. */
+    onChallenge: (() -> Unit)?,
     line: LineSummary?,
     stop: String?,
     language: AdvisorLanguage,
@@ -264,8 +290,9 @@ private fun Heading(
                     onChange = onAssistChange,
                     modifier = Modifier.testTag("manualDriveAssist"),
                 )
+                if (onChallenge != null) ManualDriveChallengeEntry(language, onChallenge)
             }
-            val isOneRow = maxWidth >= ONE_ROW
+            val isOneRow = maxWidth >= if (onChallenge != null) ONE_ROW_WITH_ENTRY else ONE_ROW
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AlongHudIconTile(
@@ -275,7 +302,8 @@ private fun Heading(
                         onClick = onEnd,
                         modifier = Modifier.testTag("manualDriveEnd"),
                     )
-                    Figures(state, line, stop, language, Modifier.weight(1f).padding(horizontal = 4.dp))
+                    val place = Modifier.weight(1f).padding(horizontal = 4.dp)
+                    if (trip != null) ManualDriveChallengeFigures(trip, language, place) else Figures(state, line, stop, language, place)
                     if (isOneRow) buttons()
                     AlongHudIconTile(
                         glyph = if (state.isPaused) AlongGlyph.Play else AlongGlyph.Pause,
@@ -303,7 +331,7 @@ private fun Figures(state: ManualDriveController.State, line: LineSummary?, stop
     val c = AlongTheme.colors
     val reading = state.reading
     val isWaiting = reading.phase == Reading.Phase.WAITING
-    val number = state.shift.stopNumberText(language)
+    val number = DriveShiftSummaryEngine.stopNumberText(state.shift.legCount, language)
     val said = listOfNotNull(line?.name, number, if (isWaiting) ManualDriveEngine.waitingText(language) else reading.label(language, stop))
         .joinToString(language.pick(", ", "，", "、"))
     Column(modifier.testTag("manualDriveFigures").clearAndSetSemantics { contentDescription = said }) {
@@ -344,7 +372,7 @@ private fun Figures(state: ManualDriveController.State, line: LineSummary?, stop
 }
 
 @Composable
-private fun TogglePill(text: String, label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+internal fun TogglePill(text: String, label: String, on: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = AlongTheme.colors
     val shape = RoundedCornerShape(8.dp)
     val state = stringResource(if (on) R.string.toggle_on else R.string.toggle_off)
