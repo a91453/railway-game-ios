@@ -154,24 +154,121 @@ final class Map3DStreetsTests: XCTestCase {
 
     // MARK: - Two towns and a line
 
-    private func lineBetweenTwoTowns() throws -> GameWorld {
+    /// Decision 2469: runs `count` independent tasks across at most `limit`
+    /// (4) threads, each with a 16 MiB stack for Debug builds, joining all
+    /// workers before returning.
+    private final class ParallelState<Value: Sendable>: @unchecked Sendable {
+        let lock = NSLock()
+        var next = 0, results: [Value?], failure: (any Error)?
+        init(_ count: Int) { results = Array(repeating: nil, count: count) }
+    }
+
+    private static func parallel<Value: Sendable>(
+        _ count: Int,
+        limit: Int = 4,
+        _ work: @escaping @Sendable (Int) throws -> Value
+    ) throws -> [Value] {
+        guard count > 0 else { return [] }
+        let state = ParallelState<Value>(count), group = DispatchGroup()
+        for _ in 0..<min(count, limit) {
+            group.enter()
+            let thread = Thread {
+                defer { group.leave() }
+                while true {
+                    let index: Int? = state.lock.withLock {
+                        guard state.failure == nil, state.next < count else { return nil }
+                        defer { state.next += 1 }
+                        return state.next
+                    }
+                    guard let index else { return }
+                    do {
+                        let made = try work(index)
+                        state.lock.withLock { state.results[index] = made }
+                    } catch {
+                        state.lock.withLock { if state.failure == nil { state.failure = error } }
+                        return
+                    }
+                }
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+        group.wait()
+        if let failure = state.failure { throw failure }
+        return state.results.map { $0! }
+    }
+
+    /// Decision 2469: read-only two-town world and scene shared between the
+    /// two street-clearance tests (released in `tearDown()`).
+    nonisolated(unsafe) private static var sharedTwoTowns: (world: GameWorld, scene: Map3DScene)?
+
+    override class func tearDown() {
+        sharedTwoTowns = nil
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
+    }
+
+    private static func lineBetweenTwoTowns() throws -> GameWorld {
         let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
         return try newGameLine(through: [towns[0], towns[1]])
     }
 
+    private struct RailCell: Hashable { let x: Int, z: Int }
+
+    private struct StationCheck: Sendable {
+        let hasBuildings: Bool
+        let roadCount: Int
+        let breaches: [(count: Int, x: Float, z: Float)]
+    }
+
+    private static func checkStationStreets(world: GameWorld, scene: Map3DScene) throws -> StationCheck {
+        // Where the buildings stand: their placing reads only the
+        // ground, the track and the platforms.
+        var builder = Map3DScene.Builder(originX: scene.originX, originY: scene.originY, region: scene.region, world: world, heights: nil)
+        let snapshot = world.railwaySnapshot()
+        builder.addGround()
+        _ = builder.addTrack(snapshot)
+        builder.addPlatforms(snapshot)
+        _ = builder.addStations(snapshot, frame: nil)
+        let navy = Set([Map3DBaseMap.RoadKind.primary, .tertiary, .minor].map(Map3DPalette.road))
+        let roads = scene.chunks.flatMap(\.mesh.vertices).filter { navy.contains($0.color) }
+        var breaches: [(count: Int, x: Float, z: Float)] = []
+        for corners in builder.state.stations.houseFootprints {
+            let middle = corners.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * 0.25
+            let forward = try XCTUnwrap((corners[1] - corners[0]).normalized), side = try XCTUnwrap((corners[3] - corners[0]).normalized)
+            let depth = (corners[1] - corners[0]).length / 2, wide = (corners[3] - corners[0]).length / 2
+            let under = roads.filter { vertex in
+                let d = Map3DPoint(vertex.x - middle.x, 0, vertex.z - middle.z)
+                return abs(d.dot(forward)) < depth && abs(d.dot(side)) < wide
+            }
+            if !under.isEmpty { breaches.append((under.count, middle.x, middle.z)) }
+        }
+        return StationCheck(hasBuildings: !builder.state.stations.houseFootprints.isEmpty, roadCount: roads.count, breaches: breaches)
+    }
+
     func testATownsStreetsKeepOffTheTrackButWhereTheyCrossIt() throws {
-        let world = try lineBetweenTwoTowns()
-        let scene = Map3DScene(world: world)
+        let world: GameWorld, scene: Map3DScene, again: Map3DScene
+        if let cached = Self.sharedTwoTowns {
+            (world, scene) = cached
+            again = Map3DScene(world: world)
+        } else {
+            world = try Self.lineBetweenTwoTowns()
+            let built = try Self.parallel(2, limit: 2) { _ in Map3DScene(world: world) }
+            scene = built[0]
+            again = built[1]
+            Self.sharedTwoTowns = (world, scene)
+        }
         let navy = Set([Map3DBaseMap.RoadKind.primary, .tertiary, .minor].map(Map3DPalette.road))
         let roads = scene.chunks.flatMap(\.mesh.vertices).filter { navy.contains($0.color) }
         XCTAssertGreaterThan(roads.count, 1_000)
         // No street within a few metres of the track's middle, but on a
         // level crossing's deck, which stands over the rails.
-        var rails: [Map3DPoint] = []
+        var railGrid: [RailCell: [Map3DPoint]] = [:]
         for alignment in world.railwaySnapshot().edges {
             let length = alignment.geometry.length
             for step in stride(from: 0, through: length, by: 8 * Int(WorldCoordinate.unitsPerMetre)) {
-                rails.append(scene.point(alignment.geometry.location(at: step).position))
+                let point = scene.point(alignment.geometry.location(at: step).position)
+                railGrid[RailCell(x: Int(floor(point.x / 2)), z: Int(floor(point.z / 2))), default: []].append(point)
             }
         }
         XCTAssertFalse(scene.levelCrossings.isEmpty, "the line crosses a town's streets")
@@ -188,12 +285,25 @@ final class Map3DStreetsTests: XCTestCase {
                 return along <= crossing.rampEnd + 0.5 && side <= crossing.halfWidth + 0.5
             }
         }
+        // Any rail with |rx - vx| < 2 and |rz - vz| < 2 lies in the 3x3 cells
+        // round (floor(vx / 2), floor(vz / 2)); exact same predicate.
+        func nearRail(_ vertex: Map3DVertex) -> Bool {
+            let cx = Int(floor(vertex.x / 2)), cz = Int(floor(vertex.z / 2))
+            for dx in -1...1 {
+                for dz in -1...1 {
+                    guard let bucket = railGrid[RailCell(x: cx + dx, z: cz + dz)] else { continue }
+                    if bucket.contains(where: { abs($0.x - vertex.x) < 2 && abs($0.z - vertex.z) < 2 && abs($0.y - vertex.y) < 3 }) {
+                        return true
+                    }
+                }
+            }
+            return false
+        }
         for vertex in roads where !onCrossing(vertex) {
-            XCTAssertFalse(rails.contains { abs($0.x - vertex.x) < 2 && abs($0.z - vertex.z) < 2 && abs($0.y - vertex.y) < 3 },
-                           "a street on the track at \(vertex.x), \(vertex.z)")
+            XCTAssertFalse(nearRail(vertex), "a street on the track at \(vertex.x), \(vertex.z)")
         }
         // The same every time.
-        XCTAssertEqual(Map3DScene(world: world).chunks.map(\.mesh.vertices), scene.chunks.map(\.mesh.vertices))
+        XCTAssertEqual(again.chunks.map(\.mesh.vertices), scene.chunks.map(\.mesh.vertices))
     }
 
     /// On a map not of the real world, no seeded street runs under a
@@ -210,30 +320,26 @@ final class Map3DStreetsTests: XCTestCase {
             lines.append([PlanPoint(x: towns[0].x - 150 * metre, y: row + off * metre), PlanPoint(x: towns[0].x + 150 * metre, y: row + off * metre)])
         }
         lines.append([PlanPoint(x: column - 10 * metre, y: towns[0].y - 150 * metre), PlanPoint(x: column - 10 * metre, y: towns[0].y + 150 * metre)])
-        for points in lines {
-            let world = try newGameLine(through: points)
+        let cachedFirst = Self.sharedTwoTowns
+        let startIndex = cachedFirst == nil ? 0 : 1
+        let pendingLines = Array(lines[startIndex...])
+        let built = try Self.parallel(pendingLines.count, limit: 4) { offset -> (world: GameWorld, scene: Map3DScene, check: StationCheck) in
+            let world = try newGameLine(through: pendingLines[offset])
             let scene = Map3DScene(world: world)
-            // Where the buildings stand: their placing reads only the
-            // ground, the track and the platforms.
-            var builder = Map3DScene.Builder(originX: scene.originX, originY: scene.originY, region: scene.region, world: world, heights: nil)
-            let snapshot = world.railwaySnapshot()
-            builder.addGround()
-            _ = builder.addTrack(snapshot)
-            builder.addPlatforms(snapshot)
-            _ = builder.addStations(snapshot, frame: nil)
-            XCTAssertFalse(builder.state.stations.houseFootprints.isEmpty, "the stations have buildings")
-            let navy = Set([Map3DBaseMap.RoadKind.primary, .tertiary, .minor].map(Map3DPalette.road))
-            let roads = scene.chunks.flatMap(\.mesh.vertices).filter { navy.contains($0.color) }
-            XCTAssertGreaterThan(roads.count, 1_000)
-            for corners in builder.state.stations.houseFootprints {
-                let middle = corners.reduce(Map3DPoint(0, 0, 0)) { $0 + $1 } * 0.25
-                let forward = try XCTUnwrap((corners[1] - corners[0]).normalized), side = try XCTUnwrap((corners[3] - corners[0]).normalized)
-                let depth = (corners[1] - corners[0]).length / 2, wide = (corners[3] - corners[0]).length / 2
-                let under = roads.filter { vertex in
-                    let d = Map3DPoint(vertex.x - middle.x, 0, vertex.z - middle.z)
-                    return abs(d.dot(forward)) < depth && abs(d.dot(side)) < wide
-                }
-                XCTAssertTrue(under.isEmpty, "\(under.count) street vertices under the building at \(middle.x), \(middle.z)")
+            return (world, scene, try Self.checkStationStreets(world: world, scene: scene))
+        }
+        var checks: [StationCheck] = []
+        if let cachedFirst {
+            checks.append(try Self.checkStationStreets(world: cachedFirst.world, scene: cachedFirst.scene))
+        } else if let first = built.first {
+            Self.sharedTwoTowns = (first.world, first.scene)
+        }
+        checks.append(contentsOf: built.map(\.check))
+        for check in checks {
+            XCTAssertTrue(check.hasBuildings, "the stations have buildings")
+            XCTAssertGreaterThan(check.roadCount, 1_000)
+            for breach in check.breaches {
+                XCTFail("\(breach.count) street vertices under the building at \(breach.x), \(breach.z)")
             }
         }
     }
