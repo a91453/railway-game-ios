@@ -36,7 +36,7 @@ public enum Map3DWulaiCabin {
     /// `nil` if its mesh does not decode.
     public static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name(kind) + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DWulaiCabinMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette) else { return nil }
         let lit: Set<UInt32> = [Map3DPalette.lantern, CableParts.Paint.warm]
         let vertices = decoded.vertices.map { original -> Map3DVertex in
@@ -57,8 +57,4 @@ public enum Map3DWulaiCabin {
     /// The cabin that is number `number` of its line's two
     /// (``CablewayCabins/numbers(of:pair:)``): the first green, the other red.
     public static func kind(_ number: Int) -> Kind { number == 0 ? .green : .red }
-}
-
-extension Map3DWulaiCabin {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWulaiCabinMesh.encoded }
 }

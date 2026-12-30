@@ -69,34 +69,53 @@ extension GameWorld {
         // Decision 379: the train as a local, not `trains[index]` as an
         // argument, which copied the whole world for each call.
         let waiting = trains[index]
-        // Stage V3 (decision 59): a scheduled wait keeps it here.
-        let plan = trafficPlan(memo: &memo.directions)
-        guard currentTrafficWait(waiting, plan: plan, memo: &memo.directions) == nil else { return false }
-        let departure = leaving(waiting, stop: stop, cycle: cycle, memo: &memo.directions.paths)
-        guard let moved = departure.train else {
-            // Nothing changes: the train is not turned round either.
-            unroutable.insert(waiting.id)
-            return false
-        }
-        guard let train = resolvedDepartureTrain(
-            waiting: waiting, moved: moved, departure: departure, stop: stop, cycle: cycle,
-            plan: plan, held: &held, memo: &memo
+        guard let (train, distance) = departure(
+            of: waiting, stop: stop, cycle: cycle, unroutable: &unroutable, held: &held, memo: &memo
         ) else { return false }
-        // Decision 228: not yet, while the platform it is bound for is
-        // still taken when it would arrive.
-        if waitsForPlatform(train) { return false }
         setOff(index, as: train)
         // Counted the way the train went: a preferred platform can take it
         // on from a berth where the default way would arrive at once.
         var setsOff = false
         if case .travellingToStop? = train.execution { setsOff = true }
-        serve(departureOf: train.id, from: stop, distance: departure.distance.map { _ in setsOff ? routeLength(of: train) : 0 })
+        serve(departureOf: train.id, from: stop, distance: distance.map { _ in setsOff ? routeLength(of: train) : 0 })
         return true
+    }
+
+    /// `waiting`, due to leave stop `stop` (of cycle `cycle`), as its
+    /// departure leaves it, with how far its default way takes it (see
+    /// ``Leaving/distance``); `nil` while it stays, noted in `unroutable` or
+    /// `held` as ``departService(_:at:unroutable:held:memo:)`` says.
+    ///
+    /// Decision 2427: not `mutating`, as ``resolvedDepartureTrain(waiting:moved:departure:stop:cycle:plan:held:memo:)``
+    /// is not. Without optimisation a `mutating` function keeps a copy of
+    /// the whole world in its stack frame for each question it asks of
+    /// `self`; one that only reads asks them all of the caller's.
+    @inline(never)
+    private func departure(
+        of waiting: Train, stop: Int, cycle: Int64, unroutable: inout Set<TrainID>, held: inout [HeldRoute], memo: inout DispatchMemo
+    ) -> (train: Train, distance: Int64?)? {
+        // Stage V3 (decision 59): a scheduled wait keeps it here.
+        let plan = trafficPlan(memo: &memo.directions)
+        guard currentTrafficWait(waiting, plan: plan, memo: &memo.directions) == nil else { return nil }
+        let departure = leaving(waiting, stop: stop, cycle: cycle, memo: &memo.directions.paths)
+        guard let moved = departure.train else {
+            // Nothing changes: the train is not turned round either.
+            unroutable.insert(waiting.id)
+            return nil
+        }
+        guard let train = resolvedDepartureTrain(
+            waiting: waiting, moved: moved, departure: departure, stop: stop, cycle: cycle,
+            plan: plan, held: &held, memo: &memo
+        ) else { return nil }
+        // Decision 228: not yet, while the platform it is bound for is
+        // still taken when it would arrive.
+        if waitsForPlatform(train) { return nil }
+        return (train, departure.distance)
     }
 
     /// Chooses the reserved departure route after ``leaving(_:stop:cycle:memo:)``
     /// succeeds, keeping its temporaries off the stack during route search.
-    private mutating func resolvedDepartureTrain(
+    private func resolvedDepartureTrain(
         waiting: Train,
         moved: Train,
         departure: Leaving,

@@ -10,7 +10,7 @@ import Map3DMeshData
 /// open at a platform (``Map3DTrainDoorTable``), the green band and the
 /// green blocks round the doors faces of their own, a gangway all round
 /// at both ends (kept in the private assets repository),
-/// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// and written here by `tools/train-models/glb_to_swift.py` (``Map3DFinlandDoubleDeckMesh``).
 /// The coaches the Sr2 hauls (``Map3DFinlandSr2``). No company mark,
 /// lettering or the doors' pictures is drawn.
 public enum Map3DFinlandDoubleDeck {
@@ -36,11 +36,7 @@ public enum Map3DFinlandDoubleDeck {
     /// its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandDoubleDeckMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
-}
-
-extension Map3DFinlandDoubleDeck {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandDoubleDeckMesh.encoded }
 }

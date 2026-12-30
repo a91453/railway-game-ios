@@ -8,7 +8,7 @@ import Map3DMeshData
 /// gauge), one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/finland-car-carrier-2026-11/revision-1`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFinlandCarCarrierMesh``).
 /// No company mark or lettering is drawn. The night train's last cars
 /// (``Map3DTrainSet/finlandNight(sr3:far:)``).
 public enum Map3DFinlandCarCarrier {
@@ -29,11 +29,7 @@ public enum Map3DFinlandCarCarrier {
     /// its mesh does not decode. It has no glass.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandCarCarrierMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
     }
-}
-
-extension Map3DFinlandCarCarrier {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandCarCarrierMesh.encoded }
 }

@@ -6,7 +6,7 @@ import Map3DMeshData
 /// photographs (the private assets repository,
 /// `game-art-previews/docs/art/nagasaki-tram-lowfloor-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/nagasaki-tram-lowfloor.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). They
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DNagasakiTramMesh``). They
 /// take the place of the Kumamoto tram that stood in for them on the
 /// Nagasaki lines (decision 1041's).
 ///
@@ -90,7 +90,7 @@ public enum Map3DNagasakiTram {
     /// from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DNagasakiTramMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -129,8 +129,4 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
-}
-
-extension Map3DNagasakiTram {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiTramMesh.encoded }
 }

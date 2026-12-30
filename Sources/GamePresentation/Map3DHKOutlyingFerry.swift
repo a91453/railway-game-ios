@@ -32,12 +32,7 @@ enum Map3DHKOutlyingFerry {
     /// The boat near or `far`, named `name`; `nil` if its mesh does not
     /// decode.
     static func model(far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[Self.name + (far ? "-far" : "")],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHKOutlyingFerryMesh.bytes(Self.name + (far ? "-far" : "")) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps)
     }
-}
-
-extension Map3DHKOutlyingFerry {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKOutlyingFerryMesh.encoded }
 }

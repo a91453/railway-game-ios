@@ -55,7 +55,7 @@ enum Map3DMiyazakiStation {
         // Decision 1020 & 1200: a fully elevated station whose two built-in
         // island platforms (10.60 m over 9.50 m rails) replace all generic
         // non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all, ownsPlatforms: true),
         // 134.77 m east–west by 213.95 m north–south, 44.20 m tall.
         size: (134.77, 213.95, 44.20))
 }
