@@ -550,6 +550,67 @@ for case in "none:no job of ci.yml runs" "pr:never on a pull request" "map:leave
   fi
 done
 
+# Decision 2456: the number check is a step of ci.yml's changes job that
+# continues on error, so the gate only sees it through the job's doc-numbers
+# output, and the stack-frames job runs on a pull request only when the frames
+# output says so. A slip in either would lose a check without a red run.
+changes_wiring() {
+  python3 -I - "$1" <<'PY'
+import re, sys
+
+jobs = {}
+for part in re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", open(sys.argv[1], encoding="utf-8").read()):
+    jobs[part.split(":", 1)[0].strip()] = part
+changes, gate, frames = (jobs.get(name, "") for name in ("changes", "gate", "stack-frames"))
+steps = {}
+for step in re.split(r"\n(?=      - )", changes):
+    found = re.search(r"^        id: (\S+)$", step, re.M)
+    if found:
+        steps[found.group(1)] = step
+numbers = steps.get("doc-numbers", "")
+wanted = [
+    ("the changes job has no doc-numbers step", numbers),
+    ("the doc-numbers step does not run --selftest", "doc_numbers.py --selftest\n" in numbers),
+    ("the doc-numbers step does not run --check", "doc_numbers.py --check |" in numbers and "exit 1\n" in numbers),
+    ("the doc-numbers step does not run when docs is true",
+     "\n        if: (steps.draft.outputs.docs || steps.detect.outputs.docs) == 'true'\n" in numbers),
+    ("the doc-numbers step would hold back the build and the shards", "\n        continue-on-error: true\n" in numbers),
+    ("the doc-numbers output is not the step's outcome", "\n      doc-numbers: ${{ steps.doc-numbers.outcome }}\n" in changes),
+    ("the gate does not read the doc-numbers output", "\n          DOCS: ${{ needs.changes.outputs.doc-numbers }}\n" in gate),
+    ("the frames output is not the frames step's answer",
+     "frames" in steps and "\n      frames: ${{ steps.frames.outputs.changed }}\n" in changes),
+    ("the stack-frames job does not read the frames output", "needs.changes.outputs.frames == 'true'" in frames),
+]
+errors = [what for what, holds in wanted if not holds]
+if errors:
+    print("FAIL ci.yml's changes job: " + "; ".join(errors))
+    sys.exit(1)
+print("ok   says  the number check in ci.yml's changes job reaches the gate, and its frames output the stack-frames job")
+PY
+}
+changes_wiring "$ci_yml" || failures=$((failures + 1))
+# And the check can fail: ci.yml with one slip each.
+while IFS= read -r line; do
+  slip="${line%% => *}" want="${line#* => }"
+  sed "$slip" "$ci_yml" >"$work/changes-wiring.yml"
+  if out="$(changes_wiring "$work/changes-wiring.yml")"; then
+    echo "FAIL ci.yml changed by '$slip' must fail the check: $out"
+    failures=$((failures + 1))
+  elif [[ "$out" == "FAIL ci.yml's changes job: $want" ]]; then
+    echo "ok   says  $want"
+  else
+    echo "FAIL ci.yml changed by '$slip' must say only '$want': $out"
+    failures=$((failures + 1))
+  fi
+done <<'SLIPS'
+s/steps\.doc-numbers\.outcome/steps.doc-numbers.conclusion/ => the doc-numbers output is not the step's outcome
+s/DOCS: .*outputs\.doc-numbers.*/DOCS: skipped/ => the gate does not read the doc-numbers output
+s/doc_numbers\.py --check |/true |/ => the doc-numbers step does not run --check
+s/doc_numbers\.py --selftest/doc_numbers.py/ => the doc-numbers step does not run --selftest
+s/if: (steps\.draft\.outputs\.docs.*/if: false/ => the doc-numbers step does not run when docs is true
+s/needs\.changes\.outputs\.frames == 'true'/false/ => the stack-frames job does not read the frames output
+SLIPS
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"
@@ -592,7 +653,7 @@ fi
 relevant() { printf '%s\n' "$@" | "$script" relevant; }
 for path in Package.swift Sources/GameCore/World/GameWorld.swift Sources/GameCoreC/GameCoreC.swift Tests/GameCoreTests/X.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml .github/scripts/swift-shards.sh \
-  .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
+  .github/scripts/swift-shards-weights.sh .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   RailwayGameApp/Resources/RealRailways/tra_pingxi_runs.json RailwayGameApp/Views/MapView.swift \
   RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/App/GameAudio.swift \
   RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
@@ -1105,17 +1166,70 @@ else
   echo "FAIL new classes' parts: $new_parts"
   failures=$((failures + 1))
 fi
-# Every CLASS_WEIGHTS entry is Class:seconds and names its class once (of two
-# entries deal_part takes the last, and time_warnings reads both).
-weight_entries="$(sed -n '/^CLASS_WEIGHTS="/,/"$/p' "$script" | sed -e 's/^CLASS_WEIGHTS="//' -e 's/"$//' | tr -s ' ' '\n' | sed '/^$/d')"
-weight_bad="$(grep -v -x -E '[A-Za-z0-9_]+:[1-9][0-9]*' <<<"$weight_entries" || true)"
-weight_twice="$(cut -d: -f1 <<<"$weight_entries" | sort | uniq -d)"
-if [[ "$(wc -l <<<"$weight_entries")" -gt 500 && -z "$weight_bad" && -z "$weight_twice" ]]; then
-  echo "ok   pass  CLASS_WEIGHTS names each class once, with its seconds"
+# The weights are a data file of their own (decision 2449): every line of its
+# table is Class:seconds, names its class once (of two entries deal_part takes
+# the last, and time_warnings reads both) and stands in the order of the
+# names, so two pull requests that add a class each seldom touch the same place.
+# weights_problems <file>: what is wrong with its table, or nothing.
+weights_problems() {
+  local entries bad twice order
+  entries="$(sed -n '/^CLASS_WEIGHTS="$/,/^"$/p' "$1" | sed -e '1d' -e '$d')"
+  [[ "$(wc -l <<<"$entries")" -gt 500 ]] || echo "fewer than 500 weights"
+  bad="$(grep -v -x -E '[A-Za-z0-9_]+:[1-9][0-9]*' <<<"$entries" || true)"
+  [[ -z "$bad" ]] || echo "not Class:seconds: $(tr '\n' ' ' <<<"$bad")"
+  twice="$(cut -d: -f1 <<<"$entries" | LC_ALL=C sort | uniq -d)"
+  [[ -z "$twice" ]] || echo "named twice: $(tr '\n' ' ' <<<"$twice")"
+  order="$(cut -d: -f1 <<<"$entries" | LC_ALL=C sort -c 2>&1 || true)"
+  [[ -z "$order" ]] || echo "out of order (LC_ALL=C sort by name): $order"
+}
+weights_file="$(dirname "$script")/swift-shards-weights.sh"
+problems="$(weights_problems "$weights_file")"
+if [[ -z "$problems" ]]; then
+  echo "ok   pass  CLASS_WEIGHTS names each class once, in order, with its seconds"
 else
-  echo "FAIL CLASS_WEIGHTS: malformed [$(tr '\n' ' ' <<<"$weight_bad")] twice [$(tr '\n' ' ' <<<"$weight_twice")]"
+  echo "FAIL $weights_file: $problems"
   failures=$((failures + 1))
 fi
+# The check sees each mistake: a table with it is refused, for that reason.
+broken_weights() {
+  local what="$1" why="$2" got
+  got="$(weights_problems "$work/broken-weights.sh")"
+  if [[ "$got" == "$why"* && "$(wc -l <<<"$got")" -eq 1 ]]; then
+    echo "ok   fail  $what"
+  else
+    echo "FAIL $what: expected '$why', got '$got'"
+    failures=$((failures + 1))
+  fi
+}
+sed 's/^HighSpeedDemoTests:.*/HighSpeedDemoTests: 169/' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a weight in another form is refused" "not Class:seconds: HighSpeedDemoTests: 169"
+awk '{ print } /^HighSpeedDemoTests:/ { print "HighSpeedDemoTests:1" }' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a class weighed twice is refused" "named twice: HighSpeedDemoTests"
+awk '/^"$/ { print "AaaTests:1" } { print }' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a weight added at the end, out of order, is refused" "out of order"
+# The file only sets the three names, and the shard script no longer does, so
+# there is one place to edit; the script deals by what the file says.
+# shellcheck disable=SC2016 # expanded by the inner bash
+weights_set="$(env -i "$BASH" -c 'before="$(compgen -v)"; source "$1"; comm -13 <(sort <<<"$before") <(compgen -v | sort) | grep -v -x -E "before|_|BASH_.*|PIPESTATUS" | tr "\n" " "' _ "$weights_file")"
+if [[ "$weights_set" == "CLASS_WEIGHTS CLASS_WEIGHT_DEFAULT CLASS_WEIGHT_PREFIXES " ]] &&
+  ! grep -q -E '^CLASS_WEIGHT(S|_DEFAULT|_PREFIXES)="?[A-Za-z0-9]' "$script"; then
+  echo "ok   pass  the weights are set in swift-shards-weights.sh alone"
+else
+  echo "FAIL swift-shards-weights.sh sets [$weights_set], or swift-shards.sh sets a weight itself"
+  failures=$((failures + 1))
+fi
+weight_entries="$(sed -n '/^CLASS_WEIGHTS="$/,/^"$/p' "$weights_file" | sed -e '1d' -e '$d')"
+# ios-build.yml and ui-gate.py leave out the shard scripts by name; the
+# weights must stay among them, or a weight alone would start the macOS build.
+# Its paths-ignore pattern is swift-shards*.sh.
+ios_pattern="$(sed -n -E 's/^ *- "(\.github\/scripts\/swift-shards[^"]*)"$/\1/p' "$(dirname "$script")/../workflows/ios-build.yml")"
+# shellcheck disable=SC2254 # the pattern is one on purpose
+case ".github/scripts/${weights_file##*/}" in
+  ${ios_pattern:-none}) echo "ok   pass  a change of the weights alone does not start the iOS build" ;;
+  *)
+    echo "FAIL ios-build.yml's paths-ignore ('$ios_pattern') does not cover ${weights_file##*/}"
+    failures=$((failures + 1)) ;;
+esac
 # The campaigns are named by hand, so nothing evens them out: by their weights
 # none may go past the campaigns' average by more than a quarter (campaigns-3
 # was 1.38 times it before decision 1832, and 10 s from its time limit).
@@ -1129,6 +1243,17 @@ if [[ "$campaign_loads" == "$("$script" shards | grep -c '^campaigns-') "*" even
   echo "ok   pass  no campaign weighs a quarter more than the average ($campaign_loads)"
 else
   echo "FAIL campaigns' weights (campaigns, heaviest, its weight, average): $campaign_loads. Move a class to a lighter campaign in classes_of."
+  failures=$((failures + 1))
+fi
+# Decision 2449 (CIOPT-52): these two shared-station classes together made
+# campaigns-2 the heaviest campaign. Each is named once, and not together.
+campaigns_of() { sed -n -E 's/^ *(campaigns-[0-9]+)\) echo "([^"]*)".*/\1 \2 /p' "$script" | grep " $1 " | cut -d' ' -f1; }
+sanyo_shard="$(campaigns_of SharedStationLayoutSanyoTests)"
+kyushu_shard="$(campaigns_of SharedStationLayoutKyushuTests)"
+if [[ "$sanyo_shard" =~ ^campaigns-[0-9]+$ && "$kyushu_shard" =~ ^campaigns-[0-9]+$ && "$sanyo_shard" != "$kyushu_shard" ]]; then
+  echo "ok   pass  the Sanyo and Kyushu shared-station classes are in two campaigns ($sanyo_shard, $kyushu_shard)"
+else
+  echo "FAIL SharedStationLayoutSanyoTests is in [$sanyo_shard], SharedStationLayoutKyushuTests in [$kyushu_shard]"
   failures=$((failures + 1))
 fi
 SELECTED_TESTS='GoneTests' WHY='GoneTests has no tests' expect fail "a selected class that does not exist fails" "$script" run selected

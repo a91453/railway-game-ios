@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tra-liujia: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tra-liujia" : {
+      "hash" : "15936a47b1317be6",
+      "triangles" : 1732
+    },
+    "tw-station-tra-liujia-far" : {
+      "hash" : "2e912a6e5e1a3833",
+      "triangles" : 844
+    }
+  }
+}

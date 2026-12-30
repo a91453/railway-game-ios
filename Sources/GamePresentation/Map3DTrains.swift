@@ -411,9 +411,12 @@ public enum Map3DTrains {
     /// Decision 1864: with `sight`, a train the camera cannot show is left
     /// out whole, but never `ringed`, `headlamp` or one of `keeping`, which
     /// the camera may move to once it has read where they are.
+    /// Decision 2452: `lineColours` has the colour each line is drawn in
+    /// where the palette gives it another than its own
+    /// (``LinePalette/mapColours(for:)``), as the 2D map draws it.
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
-        models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
+        models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, lineColours: [LineID: Int] = [:], ringed: TrainID? = nil,
         reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [], opening: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
@@ -449,7 +452,7 @@ public enum Map3DTrains {
             let opened = if case .line(let id, _) = run.look { opening.contains(id) && !liveried } else { false }
             // Decision 983: the paints its line's player chose, by family.
             let chosen: [String: String]? = if case .line(let id, _) = run.look { paints[id] } else { nil }
-            let (side, stripe) = colours(of: run.look, palette: palette)
+            let (side, stripe) = colours(of: run.look, palette: palette, lineColours: lineColours)
             let quadEvaluated: (type: String, hasModels: Bool, layout: [Map3DModelPack.LaidCar]?, pose: QuadVehiclePose.FormationPose)?
             let trainType: String
             let hasModels: Bool
@@ -915,16 +918,16 @@ public enum Map3DTrains {
         return car
     }
 
-    /// A train's body colour and the band's, if any.
-    static func colours(of look: TrainLook, palette: LinePalette) -> (UInt32, UInt32?) {
+    /// A train's body colour and the band's, if any: its line's, the app's
+    /// own for a line the player gave none (decision 2452).
+    static func colours(of look: TrainLook, palette: LinePalette, lineColours: [LineID: Int] = [:]) -> (UInt32, UInt32?) {
         switch look {
         case .freight:
             return (freight, nil)
         case .plain:
             return (body, band)
-        case .line(_, let color):
-            guard let color else { return (body, band) }
-            return (body, Map3DColor.rgb(UInt32(palette.color(for: color.rgb))))
+        case .line(let id, let color):
+            return (body, Map3DColor.rgb(UInt32(lineColours[id] ?? palette.color(for: LineBadge.ownColor(of: id, custom: color)))))
         }
     }
 }

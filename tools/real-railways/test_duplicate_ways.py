@@ -67,6 +67,25 @@ class MadeUpTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.removed([extra])[0], {"repeated": "middle"})
 
+    def test_a_short_piece_drawn_again_from_point_to_point_goes(self):
+        """Decision 2443: as at Sandiaoling (144 m) and Ershui (38 m)."""
+        for name, extra in {
+            "at its end": line("repeated", 0, 500, 600),
+            "half way": line("repeated", 0, 200, 300),
+            "the other way about": way("repeated", [(0, 300), (0, 200)]),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.removed([extra])[0], {"repeated": "middle"})
+        for name, extra in {
+            "a bridge": line("repeated", 0, 200, 300, kind="b"),
+            "one deck over the other": way("repeated", [(0, 200, 7), (0, 300, 7)]),
+            "another system's": line("repeated", 0, 200, 300, system=1),
+            "a curve of its own between the same two points": way("repeated", [(0, 200), (1.5, 250), (0, 300)]),
+            "a track that goes on from it": way("repeated", [(0, 200), (0, 300), (30, 400)]),
+        }.items():
+            with self.subTest(name):
+                self.assertEqual(self.removed([extra])[0], {})
+
     def test_a_double_line_drawn_too_close_stays(self):
         second = [line("south2", 1.5, -500, 0), line("middle2", 1.5), line("north2", 1.5, 600, 1100)]
         self.assertEqual(self.removed(second)[0], {})

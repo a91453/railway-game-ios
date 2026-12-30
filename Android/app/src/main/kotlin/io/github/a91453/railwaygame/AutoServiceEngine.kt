@@ -16,7 +16,11 @@ internal object AutoServiceEngine {
                        val color: Int? = null, val window: Window? = null, val isFreight: Boolean? = null)
     data class Loop(val edge: Int, val start: Long, val end: Long, val geometry: PlayerCommandEngine.Record)
     data class AutoService(val newLine: NewLine?, val line: Int?, val loops: List<Loop>, val trains: Int,
-                           val cars: Int, val language: Language, val service: Levels<Int>? = null)
+                           val cars: Int, val language: Language, val service: Levels<Int>? = null) {
+        /** This plan with its new line in [color] (decision 2452); this one where it makes no line or already has it. */
+        fun opening(color: Int?): AutoService =
+            if (newLine == null || newLine.color == color) this else copy(newLine = newLine.copy(color = color))
+    }
     data class Leg(val from: Int, val to: Int, val edges: List<Int>, val distance: Long)
     data class PassingPlaceShortfall(val line: Int, val legs: List<Leg>, val others: List<Int>)
     data class LinePassingProfile(val passingStops: Int?, val sharedOtherTrains: Int) {

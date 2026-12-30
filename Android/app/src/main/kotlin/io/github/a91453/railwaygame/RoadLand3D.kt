@@ -47,6 +47,8 @@ internal class RoadLand3D private constructor(
     val roads: PackedMesh3D?,
     val avenues: List<Avenue>,
     val lampCount: Int,
+    /** Night light pools of the elevated roads' parapet lamps (`Map3DRoadBridgeBuilderEngine.ParapetLights.pools`, decision 2458). */
+    val lampPools: List<Map3DRealGroundEngine.PoolEmit>,
     val jointCount: Int,
     private val cutChunks: Set<ChunkKey>,
 ) {
@@ -132,7 +134,7 @@ internal class RoadLand3D private constructor(
     }
 
     private fun with(rest: Pair<ByteBuffer, Int>) =
-        RoadLand3D(rest.first, rest.second, grounds, solids, roads, avenues, lampCount, jointCount, cutChunks)
+        RoadLand3D(rest.first, rest.second, grounds, solids, roads, avenues, lampCount, lampPools, jointCount, cutChunks)
 
     companion object {
         private const val BYTES = Scene3DMeshWriter.STRIDE
@@ -352,7 +354,8 @@ internal class RoadLand3D private constructor(
             val rest = rest(data, indices, indexCount, drawn, chunks)
             return RoadLand3D(
                 landIndices = rest.first, landIndexCount = rest.second, grounds = grounds,
-                solids = solids.mesh("road_walls"), roads = roads.mesh("roads"), avenues = avenues, lampCount = lit.first, jointCount = lit.second,
+                solids = solids.mesh("road_walls"), roads = roads.mesh("roads"), avenues = avenues,
+                lampCount = lit.lampCount, lampPools = lit.lampPools, jointCount = lit.jointCount,
                 cutChunks = chunks,
             )
         }
@@ -457,20 +460,21 @@ internal class RoadLand3D private constructor(
             }
         }
 
-        /** The lamps on [decks]' parapets and their expansion joints: how many of each. */
-        private fun decks(map: BaseMapInput, decks: List<Road>, bed: RoadBed): Pair<Int, Int> {
-            if (decks.isEmpty()) return 0 to 0
+        private class DeckLights(val lampCount: Int, val lampPools: List<Map3DRealGroundEngine.PoolEmit>, val jointCount: Int)
+
+        /** The lamps on [decks]' parapets, their night light pools, and their expansion joints (decision 2458: reads [Map3DRoadBridgeBuilderEngine.RoadBridges.parapetLights] directly). */
+        private fun decks(map: BaseMapInput, decks: List<Road>, bed: RoadBed): DeckLights {
+            if (decks.isEmpty()) return DeckLights(0, emptyList(), 0)
             val bridges = Map3DRoadBridgeBuilderEngine.Builder(drawnGround = ::ground, roadBed = bed)
-            bridges.roadBridges = bridges.bridgeDecks(map)
-            val lamps = Map3DRoadParapetLampsEngine.Builder(bridges).lamps(decks)
-            for (mesh in Map3DRoadParapetLampsEngine.meshes(lamps).values) append(mesh, solids)
+            val lights = bridges.bridgeDecks(map).parapetLights
+            for (mesh in lights.meshes.values) append(mesh, solids)
             val joints = bridges.expansionJoints(decks)
             for (joint in joints) {
                 val corners = joint.corners.map { Point(it.x, it.y, it.z) }
                 if (corners.size != 4) continue
                 solids.quad(corners[0], corners[1], corners[2], corners[3], UP, Map3DRoadBridgeBuilderEngine.JOINT_COLOUR.toInt(), Scene3DMeshWriter.SURF_PLAIN)
             }
-            return lamps.size to joints.size
+            return DeckLights(lights.lamps.size, lights.pools, joints.size)
         }
 
         // endregion
@@ -491,7 +495,7 @@ internal class RoadLand3D private constructor(
         /** The ground of each of the [chunks], which [cuts] go through. */
         private fun cut(cuts: List<Trenches>, chunks: Set<ChunkKey>): List<Ground> {
             val near = LinkedHashMap<ChunkKey, Scene3DMeshWriter>()
-            val watered = HashSet<ChunkKey>()
+            val watered = LinkedHashSet<ChunkKey>()
             for (first in 0 until indexCount - 2 step 3) {
                 if (indices.getInt(first * Int.SIZE_BYTES) >= TerrainHeights3D.VERTEX_COUNT) continue
                 val touched = touched(data, indices, first, chunks)

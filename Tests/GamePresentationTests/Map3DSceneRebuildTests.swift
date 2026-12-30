@@ -40,7 +40,59 @@ final class Map3DSceneRebuildTests: XCTestCase {
         }
     }
 
+    // MARK: - The place opened once, its scene built once (decision 2457)
+
+    /// What several tests look at: only read. A scene is a value, so a
+    /// test that lets its meshes go does so in a copy of its own.
+    nonisolated(unsafe) private static var opened: Place?, wholeScene: Map3DScene?
+
+    override class func tearDown() {
+        opened = nil
+        wholeScene = nil
+        super.tearDown()
+    }
+
+    /// The scene of the place as it is, built whole.
+    private static func scene(of place: Place) -> Map3DScene {
+        if let wholeScene { return wholeScene }
+        let scene = place.scene(of: place.world)
+        wholeScene = scene
+        return scene
+    }
+
+    /// Two scenes built whole side by side, each on a thread of its own:
+    /// most of a minute of one core each in a debug build.
+    private static func both(_ first: @escaping @Sendable () -> Map3DScene, _ second: @escaping @Sendable () -> Map3DScene) -> (Map3DScene, Map3DScene) {
+        let made = Scenes(), group = DispatchGroup()
+        for (index, build) in [first, second].enumerated() {
+            group.enter()
+            let thread = Thread {
+                made.set(index, build())
+                group.leave()
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+        group.wait()
+        return made.pair
+    }
+
+    private final class Scenes: @unchecked Sendable {
+        private let lock = NSLock()
+        private var scenes: [Int: Map3DScene] = [:]
+        func set(_ index: Int, _ scene: Map3DScene) { lock.withLock { scenes[index] = scene } }
+        var pair: (Map3DScene, Map3DScene) { lock.withLock { (scenes[0]!, scenes[1]!) } }
+    }
+
     private func place() throws -> Place {
+        if let opened = Self.opened { return opened }
+        let place = try Self.open()
+        Self.opened = place
+        return place
+    }
+
+    private static func open() throws -> Place {
+        let metre = Int64(WorldCoordinate.unitsPerMetre)
         let resources = Map3DRealTrainsTests.resources
         let start = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869)))
         let frame = try XCTUnwrap(RealWorldFrame(world: start))
@@ -154,9 +206,11 @@ final class Map3DSceneRebuildTests: XCTestCase {
     /// (so every other chunk is the same in `old` and in it, and what
     /// changed is in `keys`), and drawing as it does but for what a chunk
     /// built apart draws otherwise (`allowing`, decision 358).
-    private func assertCaught(_ keys: Set<Key>, of old: Map3DScene, for world: GameWorld, in place: Place, allowing: Set<String>,
-                              file: StaticString = #filePath, line: UInt = #line) {
-        let rebuilt = place.rebuilt(keys, of: old, for: world), whole = place.scene(of: world)
+    /// `whole` where the test has built it already.
+    private func assertCaught(_ keys: Set<Key>, of old: Map3DScene, for world: GameWorld, whole made: Map3DScene? = nil, in place: Place,
+                              allowing: Set<String>, file: StaticString = #filePath, line: UInt = #line) {
+        let (rebuilt, whole) = made.map { (place.rebuilt(keys, of: old, for: world), $0) }
+            ?? Self.both({ place.rebuilt(keys, of: old, for: world) }, { place.scene(of: world) })
         assertBitForBit(rebuilt, place.rebuilt(keys, of: whole, for: world), file: file, line: line)
         assertSame(rebuilt, whole, allowing: allowing, file: file, line: line)
     }
@@ -165,7 +219,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
     /// the scene is the one built whole.
     func testTrackLaidBuildsOnlyItsChunksAgain() throws {
         let place = try place()
-        let old = place.scene(of: place.world)
+        let old = Self.scene(of: place)
         // 300 m east from 700 m east and 800 m north: in the chunk two
         // east and two north of the middle's (column 1, row −2), well
         // inside the chunk's square in z, within ``reach`` of the next
@@ -190,7 +244,7 @@ final class Map3DSceneRebuildTests: XCTestCase {
     /// before the view drew the one before it still has every mesh.
     func testAChangeToASceneThatLetGoOfItsMeshesBuildsTheSame() throws {
         let place = try place()
-        let old = place.scene(of: place.world)
+        let old = Self.scene(of: place)
         let first = try spur(place.world, in: place, east: 700, north: 800).world
         let second = try spur(first, in: place, east: -900, north: 900).world
         func keys(_ a: GameWorld, _ b: GameWorld) -> Set<Key> {
@@ -260,10 +314,11 @@ final class Map3DSceneRebuildTests: XCTestCase {
     func testAPlatformAddedAndTrackTakenUpBuildOnlyTheirChunksAgain() throws {
         let place = try place()
         let (laid, edge) = try spur(place.world, in: place, east: -1_100, north: -900)
-        let before = place.scene(of: laid)
         var platformed = laid
         let station = try platformed.buildStation(named: "New", at: place.point(east: -950, north: -900).plan)
         try platformed.addTrackPlatform(station.id, on: edge, from: 40 * metre, to: 260 * metre)
+        let added = platformed
+        let (before, whole) = Self.both({ place.scene(of: laid) }, { place.scene(of: added) })
         let keys = Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: laid.railwaySnapshot(), laid,
                                                                             to: platformed.railwaySnapshot(), platformed),
                                           in: before, map: WorldRegion(bounds: laid.bounds))
@@ -273,14 +328,14 @@ final class Map3DSceneRebuildTests: XCTestCase {
         // is built first, also fall otherwise built apart, and the city
         // lots they keep clear with them (decision 358).
         let apart: Set<String> = ["close", "mesh", "far", "cityTops", "props", "shadows", "farBoxes", "signs", "standIn"]
-        assertCaught(keys, of: before, for: platformed, in: place, allowing: apart)
+        assertCaught(keys, of: before, for: platformed, whole: whole, in: place, allowing: apart)
         // Taken up again: back to the scene without it.
         let back = Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: laid.railwaySnapshot(), laid,
                                                                             to: place.world.railwaySnapshot(), place.world),
                                           in: before, map: WorldRegion(bounds: laid.bounds))
         XCTAssertFalse(back.isEmpty)
         XCTAssertLessThan(back.count, 36 / 2, "\(back.sorted())")
-        assertCaught(back, of: before, for: place.world, in: place, allowing: apart)
+        assertCaught(back, of: before, for: place.world, whole: Self.scene(of: place), in: place, allowing: apart)
     }
 
     /// Review L11-1: track laid on a real line (here a straight stretch
@@ -322,16 +377,15 @@ final class Map3DSceneRebuildTests: XCTestCase {
             break
         }
         let laidWorld = try XCTUnwrap(laid, "no straight of the real viaduct near Taichung to lay track on")
-        let old = wide.scene(of: place.world)
+        let (old, whole) = Self.both({ wide.scene(of: place.world) }, { wide.scene(of: laidWorld) })
         let keys = Map3DSceneRebuild.keys(round: Map3DSceneRebuild.changes(from: place.world.railwaySnapshot(), place.world,
                                                                             to: laidWorld.railwaySnapshot(), laidWorld),
                                           in: old, map: WorldRegion(bounds: laidWorld.bounds))
         XCTAssertFalse(keys.isEmpty)
         XCTAssertLessThan(keys.count, 64 / 2, "\(keys.sorted())")
         // The real track there is hidden under the player's.
-        let whole = wide.scene(of: laidWorld)
         XCTAssertNotEqual(whole.realTrains?.tracks.map { $0.map(\.shown) }, old.realTrains?.tracks.map { $0.map(\.shown) })
-        assertCaught(keys, of: old, for: laidWorld, in: wide, allowing: ["close"])
+        assertCaught(keys, of: old, for: laidWorld, whole: whole, in: wide, allowing: ["close"])
     }
 
     /// Nothing changed, nothing to build; an edge changed counts where it

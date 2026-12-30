@@ -50,7 +50,7 @@ enum Map3DKofukuji {
             sand(-2.71, 5.79, -18.72, 19.48), sand(10.09, 64.09, -18.12, 21.68), sand(17.59, 64.09, -58.32, -22.52),
             sand(10.09, 17.39, -40.32, -22.52), sand(-20.61, 1.79, 39.18, 57.68),
         ],
-        clearsProps: true, ownsPark: true)
+        clearsProps: true)
 
     private static func sand(_ west: Float, _ east: Float, _ south: Float, _ north: Float) -> Map3DLandmarkTerrace {
         Map3DLandmarkTerrace([(west, south, 3.21), (east, south, 3.21), (east, north, 3.21), (west, north, 3.21)], open: [0, 1, 2, 3])

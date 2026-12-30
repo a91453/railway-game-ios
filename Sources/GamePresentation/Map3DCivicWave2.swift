@@ -98,8 +98,7 @@ enum Map3DCivicWave2 {
     /// Decodes a Wave B3-B building `unit` (near or `-far`).
     static func model(_ unit: Unit, far: Bool = false, named id: String? = nil, palette: [UInt32] = meshPalette) -> Map3DModelPack.Model? {
         let name = meshName(unit, far: far)
-        guard let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
+        guard let data = Map3DCivicWave2Mesh.bytes(name)
         else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: id ?? name, palette: palette)
     }

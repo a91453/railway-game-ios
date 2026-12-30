@@ -127,6 +127,7 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
+import io.github.a91453.railwaygame.ui.components.ManualDriveChallengeSheets
 import io.github.a91453.railwaygame.ui.components.ManualDriveOverlay
 import io.github.a91453.railwaygame.ui.components.ManualDriveStartButton
 import io.github.a91453.railwaygame.ui.components.Map3DCompassOverlay
@@ -154,12 +155,14 @@ import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.LocalTrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
 import io.github.a91453.railwaygame.ui.panels.PassportTab
 import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.SightsHudTile
+import io.github.a91453.railwaygame.ui.panels.TrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.TrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
@@ -269,6 +272,7 @@ private class OperationalHudProps(
     val onAddTrainToLine: (Int, String) -> Unit,
     val onRemoveTrainFromLine: (Int, String) -> Unit,
     val onSetLineHeadway: (Int, Int, String) -> Unit,
+    val onStationCommerce: (StationCommerceRequest) -> Unit,
     val onSaveCurrentGame: (String, Boolean) -> Unit,
     val onLoadSaveSlot: (SaveSlotSummary) -> Unit,
     val onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
@@ -417,7 +421,16 @@ fun GameScreen(
     val photoMode = remember { PhotoMode() }
     // Decision 2405: the followed train driven by hand. The 3D map is shown the game through it, driving or not.
     val manualDriveScope = rememberCoroutineScope()
-    val manualDrive = remember(session) { ManualDriveController(SessionManualDrivePort(session), manualDriveScope) }
+    val drivingContext = LocalContext.current
+    val drivingPreview = LocalInspectionMode.current
+    val manualDrive = remember(session) {
+        // Decision 2440: a trip challenge may go over to another train of the line.
+        val port = SessionManualDrivePort(session) { trainId ->
+            followedTrainId = trainId
+            session.followTrain(trainId)
+        }
+        ManualDriveController(port, manualDriveScope, if (drivingPreview) null else AppPreferencesStore(drivingContext).manualDriveChallenge)
+    }
     val isDriving by remember(manualDrive) { manualDrive.state.map { it != null }.distinctUntilChanged() }
         .collectAsStateWithLifecycle(initialValue = false)
     LaunchedEffect(manualDrive) { manualDrive.relayFrames() }
@@ -484,6 +497,8 @@ fun GameScreen(
         overviewLineId = null
         airRoutesOpen = false
         selectedStationIndex = null
+        // Decision 2440: another world's train is not the one driven, and no trip's card comes up over it.
+        manualDrive.end()
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
@@ -749,6 +764,30 @@ fun GameScreen(
         )
     }
 
+    // Decision 2464: the line page's train appearance, and what the player's maps let it wear.
+    val appearanceAccess = remember(regionEntitlement) { TrainAppearanceAccess.of(regionEntitlement) }
+    LaunchedEffect(session, appearanceAccess) { session.setTrainAppearanceAccess(appearanceAccess) }
+    val trainAppearance by session.trainAppearance.collectAsStateWithLifecycle()
+    val trainAppearanceEditing = remember(session, miniMapPrefs, regionalPackRoot, playAssetDelivery, regionalPackReloadToken) {
+        TrainAppearanceEditing(
+            state = session.trainAppearance,
+            watch = session::watchTrainAppearance,
+            choose = session::chooseTrainAppearance,
+            drawableSets = {
+                withContext(Dispatchers.IO) {
+                    WornTrainModels.drawable(
+                        RegionalM3daRuntimeResolver.wornTrainSources(
+                            session.region.value, regionalPackRoot, AndroidInstalledSceneAssets(context.applicationContext.assets),
+                            playAssetDelivery::externalRootFor,
+                        ),
+                    )
+                }
+            },
+            tipSeen = { miniMapPrefs?.loadTrainAppearanceTipSeen() ?: true },
+            rememberTipSeen = { miniMapPrefs?.saveTrainAppearanceTipSeen() },
+        )
+    }
+
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
     val isRunning = state is SessionState.Running
@@ -851,6 +890,7 @@ fun GameScreen(
         mode = ViewMode.MAP_3D
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
+            manualDrive.end()
             setFollowedTrain(null)
         }
         focusNonce += 1L
@@ -868,11 +908,13 @@ fun GameScreen(
         railLevelView = false
         preset = chosen
         if (chosen != CameraPreset3D.LIVE_TRAIN) {
+            manualDrive.end()
             setFollowedTrain(null)
         }
     }
     val followTrainById: (Long?) -> Unit = { trainId ->
         mode = ViewMode.MAP_3D
+        manualDrive.goingOver(trainId)
         setFollowedTrain(trainId)
         preset = CameraPreset3D.LIVE_TRAIN
     }
@@ -888,6 +930,7 @@ fun GameScreen(
     LaunchedEffect(manualDrive, canGoOnDriving) { if (!canGoOnDriving) manualDrive.end() }
     val stopFollow: () -> Unit = {
         preset = CameraPreset3D.TAIPEI
+        manualDrive.end()
         setFollowedTrain(null)
     }
     // Decision 1970: the overview, a line alone on it, and that line's page ([NetworkLineBridge]).
@@ -994,7 +1037,7 @@ fun GameScreen(
             BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
             BackAction.SHOW_PHOTO_CONTROLS -> photoMode.showControls()
             BackAction.CLOSE_PHOTO_MODE -> closePhotoMode()
-            BackAction.STOP_DRIVING -> manualDrive.end()
+            BackAction.STOP_DRIVING -> manualDrive.leave()
             BackAction.SHOW_HUD -> hudHidden = false
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
@@ -1206,6 +1249,7 @@ fun GameScreen(
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         // Decision 2335: the setting of decision 2330, at work on the map.
                         trafficDensity = trafficDensity,
+                        trainAppearances = trainAppearance.setKeysByLineIndex,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     // Decision 2325: this map gone, its photo mode is too.
@@ -1302,6 +1346,7 @@ fun GameScreen(
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
+                    LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
                     LocalManualDriveEntry provides manualDriveEntry,
@@ -1362,6 +1407,7 @@ fun GameScreen(
                         onAddTrainToLine = { idx, name -> session.addTrainToLine(idx, name) },
                         onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
                         onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
+                        onStationCommerce = { request -> session.changeStationCommerce(request) },
                         onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
                         onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) },
                         onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
@@ -1446,12 +1492,20 @@ fun GameScreen(
                 if (isDriving) ManualDriveOverlay(
                     controller = manualDrive,
                     linesFlow = session.lines,
-                    stations = current.map.stations,
                     direction = remember(liveRegion) { ManualDriveHandle.direction(liveRegion) },
                     language = rememberPassportLanguage(),
                     railLevelView = railLevelView,
                     onRailLevelViewChange = { railLevelView = it },
                     onAssistChange = setStopAssist,
+                )
+                // Decision 2440: not in the driving screen, so that a trip's card stays when the train is taken back.
+                ManualDriveChallengeSheets(
+                    controller = manualDrive,
+                    linesFlow = session.lines,
+                    language = rememberPassportLanguage(),
+                    assists = stopAssist,
+                    onAssistChange = setStopAssist,
+                    onStart = { lastActiveSpeed = Speed.X1 },
                 )
 
                 if (mode == ViewMode.MAP_3D) PhotoModeHost(
@@ -2335,6 +2389,7 @@ fun GameHudOverlay(
     onAddTrainToLine: (Int, String) -> Unit = { _, _ -> },
     onRemoveTrainFromLine: (Int, String) -> Unit = { _, _ -> },
     onSetLineHeadway: (Int, Int, String) -> Unit = { _, _, _ -> },
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
     onSaveCurrentGame: (String, Boolean) -> Unit = { _, _ -> },
     onLoadSaveSlot: (SaveSlotSummary) -> Unit = {},
     onDeleteSaveSlot: (SaveSlotSummary) -> Unit = {},
@@ -2419,6 +2474,7 @@ fun GameHudOverlay(
         onAddTrainToLine = onAddTrainToLine,
         onRemoveTrainFromLine = onRemoveTrainFromLine,
         onSetLineHeadway = onSetLineHeadway,
+        onStationCommerce = onStationCommerce,
         onSaveCurrentGame = onSaveCurrentGame,
         onLoadSaveSlot = onLoadSaveSlot,
         onDeleteSaveSlot = onDeleteSaveSlot,
@@ -4287,6 +4343,9 @@ private fun PanelBody(
             onFocusStation3D = ops.onFocusStation3D,
             onClose = onClose,
             economyFlow = ops.economyFlow,
+            feedbackFlow = ops.actionFeedbackFlow,
+            onStationCommerce = ops.onStationCommerce,
+            onDismissFeedback = ops.onDismissFeedback,
         )
         HudPanel.BUILD -> BuildPanelLeaf(
             economyFlow = ops.economyFlow,

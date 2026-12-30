@@ -7,7 +7,7 @@ import Map3DMeshData
 /// low side platforms with a ramp at each end, each under a white canopy on
 /// a row of masts with a glass wind screen, nothing over or between the two
 /// tracks. Written here by `tools/landmarks/glb_to_swift.py --turn 0
-/// --raise 0.25` (``encoded``): +X along the track, +Y across it, the
+/// --raise 0.25` (``Map3DLightRailStationMesh``): +X along the track, +Y across it, the
 /// origin on the ground midway between the two tracks, 5 m apart.
 ///
 /// On the map (``Map3DScene/Builder/addPlatforms(_:frame:suppressed:)``) each
@@ -82,7 +82,7 @@ enum Map3DLightRailStation {
     /// happening).
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tw-kit-light-rail-station" : "tw-kit-light-rail-station-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DLightRailStationMesh.bytes(name),
               var mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
         else { return LandmarkMesh(full: full) }
         for index in mesh.vertices.indices {

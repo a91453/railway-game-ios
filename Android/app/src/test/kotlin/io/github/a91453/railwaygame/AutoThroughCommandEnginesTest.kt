@@ -17,7 +17,7 @@ class AutoThroughCommandEnginesTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { it.resolve("Sources/GamePresentation").isDirectory }
         fun check(name: String, hash: String) =
             assertEquals(name, hash, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
-        check("AutoService", "555784ae1a99aa137a4c0ecfd35d36d00ba9c72dc4f10403dd3172b2fcba1876")
+        check("AutoService", "0a70045cc7cd80594690cccef5e0675ee4d02169fb154bd9bc9e25ee71579576")
         check("ShinkansenThroughRuns", "2ed3b497e0c21e87c387a17cbb5d77efbcf971485968d2681884ff892ca50ccd")
         check("PlayerCommand", "633e90840af7daa0e959f1e89c08e473235a2812e03efc345eed06610b6bb164")
     }

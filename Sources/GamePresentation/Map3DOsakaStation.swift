@@ -65,7 +65,7 @@ enum Map3DOsakaStation {
         source: .packed(Map3DOsakaStationMesh.self),
         // Its six JR platforms are its own, on its 7.00 m viaduct: every
         // generic platform slab of the game's Osaka is left out.
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest (the drawn ground rises 1.0 m across it).
         plinth: Map3DPalette.concrete,

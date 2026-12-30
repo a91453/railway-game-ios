@@ -48,7 +48,7 @@ import java.io.File
 /**
  * The base map in the game's own style (`BaseMapStyle`, the JSON in
  * `assets/basemap/`, Taiwan's bundled tiles), with the world's track and
- * stations over it and a dot for every train, moved each tick.
+ * stations over it and a dot for every train, moved each tick that moves one.
  *
  * Decision 1708: [onViewportChanged] hears where the camera is and how much it
  * shows each time it moves (for the corner small map), and [cameraRequests]
@@ -108,6 +108,7 @@ fun TrainMap(
     }
     val viewDestroyed = remember(view) { booleanArrayOf(false) }
     val framing = remember(view) { TrainMapFraming() }
+    val trainDots = remember(view) { TrainDotsGate() }
 
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -297,7 +298,10 @@ fun TrainMap(
     LaunchedEffect(trains, frameFlow) {
         val source = trains ?: return@LaunchedEffect
         frameFlow.collect { current ->
-            if (current != null) source.setGeoJson(trainFeatures(current))
+            // Decision 2437: a paused game still gives a frame each tick, with the same trains.
+            if (current != null && trainDots.isDue(source, latestMap.revision, current.trainCount, current.trains)) {
+                source.setGeoJson(trainFeatures(current))
+            }
         }
     }
 
@@ -317,6 +321,34 @@ internal class TrainMapFraming {
         if (isFramed && framedRegion == regionId) return false
         isFramed = true
         framedRegion = regionId
+        return true
+    }
+}
+
+/**
+ * Decision 2437: whether the 2D map's trains are to be handed to MapLibre again.
+ * Making their GeoJSON and passing it over is main-thread work, ten times a
+ * second, and a paused game (or one whose trains all stand) has nothing new to
+ * show. They are due when any train, or what is drawn of it, is another; when
+ * the style was set again, whose new source is empty; and when the map is
+ * another ([WorldMap.revision]: a save opened, a line built).
+ *
+ * It looks at the trains and never at the speed, so a change the player makes
+ * during a pause is shown at once. Main thread only. It keeps the array it was
+ * given: a [WorldFrame]'s is new each tick and nobody writes to it after.
+ */
+internal class TrainDotsGate {
+    private var source: Any? = null
+    private var revision = 0L
+    private var count = 0
+    private var trains: DoubleArray? = null
+
+    fun isDue(source: Any, revision: Long, count: Int, trains: DoubleArray): Boolean {
+        if (this.source === source && this.revision == revision && this.count == count && trains.contentEquals(this.trains)) return false
+        this.source = source
+        this.revision = revision
+        this.count = count
+        this.trains = trains
         return true
     }
 }

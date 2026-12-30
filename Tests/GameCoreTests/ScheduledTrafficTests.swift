@@ -592,6 +592,34 @@ final class ScheduledTrafficTests: XCTestCase {
         XCTAssertEqual(WorldInvariants.violations(in: world), [])
     }
 
+    /// Decision 2439: the eastbound train sets off for M, where it meets
+    /// the westbound one, in the time the plan gives it to M. Held up on
+    /// its way with realistic operation, it goes on to M as fast as it can:
+    /// the time left to its next call, E, would have it crawl to M.
+    func testATrainHeldUpOnItsWayToAMeetGoesOnAsFastAsItCan() throws {
+        for realistic in [true, false] {
+            var world = try Self.meet()
+            world.setRealisticOperation(realistic)
+            world.setSpeed(.x1)
+            let east = TrainID(rawValue: 1)
+            try world.advance(ticks: 700)
+            let first = try XCTUnwrap(world.train(id: east)?.times?.run)
+            XCTAssertEqual(first.end, GameTime(seconds: 361), "realistic \(realistic)")
+            try world.setTrainMovementRate(east, to: 0)
+            try world.advance(ticks: 60)
+            XCTAssertNil(world.train(id: east)?.times?.run)
+            try world.setTrainMovementRate(east, to: 1_024)
+            try world.advance(ticks: 10)
+            let held = try XCTUnwrap(world.train(id: east))
+            let resumed = try XCTUnwrap(held.times?.run)
+            XCTAssertEqual(resumed.seconds, RunCurve.leastSeconds(length: resumed.length, performance: held.performance, limits: []), "realistic \(realistic)")
+            XCTAssertLessThan(resumed.end, first.end, "realistic \(realistic)")
+            while world.passingPlace(of: east) == nil, world.clock.now < first.end { try world.advance(ticks: 10) }
+            XCTAssertEqual(world.passingPlace(of: east), SingleTrackMeet.middle, "realistic \(realistic)")
+            XCTAssertEqual(WorldInvariants.violations(in: world), [])
+        }
+    }
+
     func testTrafficOffHasNoPlanOrTrafficEvents() throws {
         var world = try Self.overtake()
         try world.setTrafficControl(false)

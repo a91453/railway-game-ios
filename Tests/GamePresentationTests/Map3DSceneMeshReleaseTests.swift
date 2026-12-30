@@ -146,9 +146,8 @@ final class Map3DSceneMeshReleaseTests: XCTestCase {
         XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: false, tier: .tight, pressure: .normal))
         XCTAssertTrue(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: false, tier: .roomy, pressure: .normal))
         XCTAssertTrue(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: false, tier: .ample, pressure: .normal))
-        XCTAssertTrue(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .tight))
-        XCTAssertTrue(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .roomy))
-        XCTAssertFalse(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .ample))
+        XCTAssertTrue(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .tight, meshBytes: 0))
+        XCTAssertTrue(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .roomy, meshBytes: 0))
 
         let keys = [Key(column: 3, row: 0), Key(column: -1, row: -1), Key(column: 0, row: 0), Key(column: 1, row: 0)]
         XCTAssertEqual(Map3DWeeklyRebuild.nearestFirst(keys, to: Map3DPoint(200, 0, 100)), [2, 1, 3, 0])
@@ -174,6 +173,21 @@ final class Map3DSceneMeshReleaseTests: XCTestCase {
         XCTAssertGreaterThan(batches, 1)
     }
 
+    /// Decision 2454: an iPad of 8 GB keeps a small scene's meshes, so the
+    /// 3D map opens again at once, but not a real city's (Kyushu's have 760
+    /// to 1,370 MB), and what they weigh is counted as they are held.
+    func testAnIPadOfEightGigabytesLetsGoOfARealCitysMeshes() {
+        XCTAssertFalse(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .ample, meshBytes: 0))
+        XCTAssertFalse(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .ample, meshBytes: Map3DWeeklyRebuild.mostMeshBytesKept))
+        XCTAssertTrue(Map3DWeeklyRebuild.letsGoOfMeshes(tier: .ample, meshBytes: 764 << 20))
+
+        let whole = Map3DScene(world: GameWorld(bounds: GameWorld.newGameBounds, economy: GameEconomy(balance: 100_000_000, costs: testCosts)))
+        let ground = whole.chunks.reduce(0) { $0 + $1.mesh.vertices.count * MemoryLayout<Map3DVertex>.stride + $1.mesh.indices.count * 4 }
+        XCTAssertGreaterThan(ground, 0)
+        XCTAssertGreaterThanOrEqual(whole.meshBytes, ground)
+        XCTAssertEqual(drawn(whole).meshBytes, 0)
+    }
+
     /// The app's side (Metal is not built on Linux, so read as text): the
     /// meshes are set aside where a scene is built, let go where the view
     /// takes them, and a view that finds none has them built again.
@@ -193,5 +207,13 @@ final class Map3DSceneMeshReleaseTests: XCTestCase {
         // a scene that keeps them.
         XCTAssertEqual(view.components(separatedBy: "scene.chunks.filter").count - 1, 1)
         XCTAssertFalse(streaming.contains("scene.chunks.filter"))
+        // Decision 2454: chunks queued have their buffers made off the main
+        // thread, and what changed since the scene shown is worked out there.
+        let queue = try XCTUnwrap(view.range(of: "private func stage(_ built")), sorted = try XCTUnwrap(view.range(of: "private func stageNearestFirst()"))
+        XCTAssertTrue(view[queue.upperBound..<sorted.lowerBound].contains("await Task.detached(priority: .userInitiated)"))
+        XCTAssertTrue(view[queue.upperBound..<sorted.lowerBound].contains("maker.make(consuming: &chunks)"))
+        XCTAssertTrue(streaming.contains("Map3DSceneRebuild.streamedKeys(round: points, of: scene, in: world)"))
+        // And one whole scene is built at a time.
+        XCTAssertTrue(streaming.contains("if let superseded { _ = await superseded.value }"))
     }
 }

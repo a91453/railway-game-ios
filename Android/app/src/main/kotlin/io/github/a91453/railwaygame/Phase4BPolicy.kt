@@ -55,6 +55,8 @@ data class SaveSlotSummary(
     val isPreviousAutosave: Boolean = false,
     /** Decision 1419: counts up with every save written; 0 for a save from before it. */
     val writeOrder: Long = 0L,
+    /** Decision 2464: the row its game keeps its trains' appearances under; `null` for a game with none. */
+    val gameRow: String? = null,
 )
 
 enum class FeedbackKind {
@@ -69,6 +71,13 @@ enum class FeedbackKind {
     DISPATCH_HEADWAY_UPDATED,
     DISPATCH_INSUFFICIENT_FUNDS,
     DISPATCH_FAILED,
+    /** Decision 2441: a station's shops; the level built is the feedback's number. */
+    COMMERCE_BUILT,
+    COMMERCE_DEMOLISHED,
+    COMMERCE_INSUFFICIENT_FUNDS,
+    COMMERCE_MAXED_OUT,
+    COMMERCE_NONE,
+    COMMERCE_FAILED,
     SAVE_CREATED,
     SAVE_LOADED,
     /** Decision 1419: the save is loaded, its paused lines' file could not be read back with it. */

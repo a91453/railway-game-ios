@@ -277,27 +277,6 @@ final class Map3DDecision2414LandmarksTests: XCTestCase {
         }
     }
 
-    /// Decision 2414: Kofukuji's lawns are a park on the map, and its own:
-    /// none of the park kit's scenes goes between its halls, where a ball
-    /// court stood against the East Golden Hall. The parks round it keep
-    /// theirs.
-    func testNoBallCourtBetweenKofukujisHalls() throws {
-        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter(\.ownsPark).map(\.id), [Self.kofukuji.landmark.id])
-        var (builder, frame) = try Self.scene(Self.kofukuji)
-        builder.addHongKongLandmarks(frame: frame)
-        let map = Map3DBaseMap(tiles: try Sites.baseMap(Self.kofukuji.site), frame: frame, region: builder.region, originX: builder.originX, originY: builder.originY)
-        func within(_ builder: Map3DScene.Builder) -> Int {
-            builder.closeMeshes.values.reduce(0) { $0 + $1.vertices.filter { hypot($0.x, $0.z) < 100 }.count }
-        }
-        let before = within(builder)
-        var without = builder
-        without.state.landmarks.parkOwners = []
-        without.addParks(map, clearOf: [])
-        XCTAssertGreaterThan(within(without), before, "nothing to keep off")
-        builder.addParks(map, clearOf: [])
-        XCTAssertEqual(within(builder), before)
-    }
-
     /// The real lines nearest each: the Island Line in its tunnel by the
     /// Western Market (`testBesideTheIslandLine`), none near enough to the
     /// other three to move their ground.

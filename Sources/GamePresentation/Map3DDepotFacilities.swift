@@ -94,8 +94,7 @@ public enum Map3DDepotParts {
     /// Decoded near or `far` model for `part`.
     public static func model(_ part: Part, far: Bool = false) -> Map3DModelPack.Model? {
         let name = part.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DDepotPartsMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -646,8 +645,4 @@ extension Map3DScene.Builder {
         }
         return best.map { ($0.origin, $0.forward) }
     }
-}
-
-extension Map3DDepotParts {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDepotPartsMesh.encoded }
 }

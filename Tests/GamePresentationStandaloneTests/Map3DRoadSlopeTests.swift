@@ -130,4 +130,49 @@ final class Map3DRoadSlopeTests: XCTestCase {
         for index in 30...50 { hill[index] = 14 }
         XCTAssertEqual(Slope.withoutSpikes(hill, along: along), hill, "a rise 40 m long is a hill")
     }
+
+    /// Decision 2435: each height looked at once gives, to the bit, what looking all round
+    /// each height gives.
+    func testSpikesAreTheSameAsLookedForAllRoundEachHeight() {
+        func opened(_ levels: [Float], _ along: [Double]) -> [Float] {
+            var out = [Float](repeating: -.infinity, count: levels.count)
+            for start in levels.indices {
+                for step in [1, -1] {
+                    var end = start, lowest = levels[start]
+                    while levels.indices.contains(end + step), abs(along[end + step] - along[start]) <= Slope.spikeWidth {
+                        end += step
+                        lowest = min(lowest, levels[end])
+                    }
+                    for index in min(start, end)...max(start, end) { out[index] = max(out[index], lowest) }
+                }
+            }
+            return out
+        }
+        func allRound(_ levels: [Float], _ along: [Double]) -> [Float] {
+            let flat = zip(levels, opened(levels, along)).map { min($0, $1 + Slope.spikeKept) }
+            return zip(flat, opened(flat.map { -$0 }, along)).map { max($0, -$1 - Slope.spikeKept) }
+        }
+        XCTAssertEqual(Slope.withoutSpikes([], along: []), [])
+        XCTAssertEqual(Slope.withoutSpikes([7], along: [3]), [7])
+        var seed: UInt64 = 2435
+        func next() -> Double {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(seed >> 33) / Double(1 << 31)
+        }
+        var changed = 0
+        for road in 0..<300 {
+            // Samples 0 (two pieces' shared end) to 32 m apart, some just at the width; heights
+            // often equal, 0 and under it.
+            var along: [Double] = [], levels: [Float] = [], at = -40.0
+            for _ in 0..<(1 + Int(next() * 60)) {
+                along.append(at)
+                at += [0, 2, 5, 10, 20, next() * 8, next() * 32][Int(next() * 7)]
+                levels.append(road % 2 == 0 ? Float(Int(next() * 5) - 2) : Float(next() * 6 - 3))
+            }
+            let level = Slope.withoutSpikes(levels, along: along)
+            XCTAssertEqual(level.map(\.bitPattern), allRound(levels, along).map(\.bitPattern), "road \(road)")
+            if level != levels { changed += 1 }
+        }
+        XCTAssertGreaterThan(changed, 200, "roads with spikes")
+    }
 }

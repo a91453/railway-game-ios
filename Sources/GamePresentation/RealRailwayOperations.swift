@@ -48,6 +48,9 @@ public struct RealOperationLine: Hashable, Sendable, Identifiable {
     /// along which its stations' ``RealOperationStation/distanceKm`` are
     /// measured; empty where the file has none (decision 304).
     public let shape: [RealRailways.Coordinate]
+    /// Decision 2463: how far along the shape its trains turn back in a dead
+    /// end (``RealForestRailway/runningLines(_:)``); none for any other line.
+    let turnsBackAt: [Double]
 
     public init(
         id: String,
@@ -62,6 +65,14 @@ public struct RealOperationLine: Hashable, Sendable, Identifiable {
         isLoop: Bool = false,
         shape: [RealRailways.Coordinate] = []
     ) {
+        self.init(id: id, name: name, color: color, peakHeadwaySec: peakHeadwaySec, offpeakHeadwaySec: offpeakHeadwaySec,
+                  isHeadwayEstimated: isHeadwayEstimated, stations: stations, dwellSec: dwellSec, segmentRunSec: segmentRunSec,
+                  isLoop: isLoop, shape: shape, turnsBackAt: [])
+    }
+
+    init(id: String, name: String, color: String?, peakHeadwaySec: Int?, offpeakHeadwaySec: Int?, isHeadwayEstimated: Bool,
+         stations: [RealOperationStation], dwellSec: [Int]?, segmentRunSec: [Int?]?, isLoop: Bool, shape: [RealRailways.Coordinate],
+         turnsBackAt: [Double]) {
         self.id = id
         self.name = name
         self.color = color
@@ -73,6 +84,7 @@ public struct RealOperationLine: Hashable, Sendable, Identifiable {
         self.segmentRunSec = segmentRunSec
         self.isLoop = isLoop
         self.shape = shape
+        self.turnsBackAt = turnsBackAt
     }
 
     /// The site's `runBetween(ln, a, b)`: the run time in seconds from
@@ -146,6 +158,8 @@ public struct RealRailwayOperations: Sendable {
     public let systems: [String: RealOperationSystem]
     /// The files that could not be read, and why.
     public let loadIssues: [RealDataLoadIssue]
+    /// Decision 2463: the forest railway's lines as its trains run them.
+    private let forestLines: [RealOperationLine]
     private let timetables: LazyFiles<RealSystemTimetable>
     private let schedules: LazyFiles<RealDailySchedule>
     private let weekSchedules: LazyFiles<RealWeekTimetable>
@@ -153,7 +167,8 @@ public struct RealRailwayOperations: Sendable {
     /// `systems` is each system's `<key>.json` by key; `timetables` each
     /// system's `<key>_times.json` (keyed by `<key>` or `<key>_times`),
     /// read when first needed; `schedules` a scheduled system's day of
-    /// trains (`thsr`: `thsr-schedule.json`; `tra-yilan`:
+    /// trains (`thsr`: `thsr-schedule.json`; `afr`: `afr-schedule.json`,
+    /// decision 2463; `tra-yilan`:
     /// `tra-yilan-schedule.json`, decision 240); `weekSchedules` a
     /// system's every train of a week (`tra`: `tra-schedule.json`,
     /// decision 532).
@@ -173,6 +188,7 @@ public struct RealRailwayOperations: Sendable {
             }
         }
         self.systems = parsed
+        forestLines = parsed[RealForestRailway.system].map { RealForestRailway.runningLines($0.lines) } ?? []
         self.loadIssues = issues
         var keyed: [String: @Sendable () throws -> Data] = [:]
         for (key, source) in timetables {
@@ -274,6 +290,8 @@ public struct RealRailwayOperations: Sendable {
     public func headway(forLine id: String, inSystem systemId: String, peak: Bool) -> Int? {
         guard let line = line(id: id, inSystem: systemId) else { return nil }
         if let own = peak ? line.peakHeadwaySec : line.offpeakHeadwaySec { return own }
+        // Decision 2463: of one line; the forest railway's day is several's.
+        guard lines(inSystem: systemId).count == 1 else { return nil }
         return schedule(forSystem: systemId)?.headwaySeconds(peak: peak)
     }
 
@@ -289,10 +307,27 @@ public struct RealRailwayOperations: Sendable {
         timetables.value(id)
     }
 
-    /// The day of trains of scheduled system `id` (`thsr`), read the first
+    /// The day of trains of scheduled system `id` (`thsr`, `afr`), read the first
     /// time it is asked for.
     public func schedule(forSystem id: String) -> RealDailySchedule? {
         schedules.value(id)
+    }
+
+    /// Decision 2463: system `id`'s lines as its real trains run them: its
+    /// own (``lines(inSystem:)``), but the forest railway's with their
+    /// turnbacks, the main line on to Alishan
+    /// (``RealForestRailway/runningLines(_:)``).
+    func runningLines(inSystem id: String) -> [RealOperationLine] {
+        id == RealForestRailway.system ? forestLines : lines(inSystem: id)
+    }
+
+    /// Decision 2463: the trains of system `id`'s day of trains that run on
+    /// `line`, one of ``runningLines(inSystem:)``: every one where the system
+    /// has one line, each line's own on the forest railway; `nil` without a
+    /// day of trains, or where it does not say which line's they are.
+    func dayTrains(of line: RealOperationLine, inSystem id: String) -> [RealDailySchedule.Train]? {
+        guard lines(inSystem: id).count == 1 || id == RealForestRailway.system, let day = schedule(forSystem: id) else { return nil }
+        return id == RealForestRailway.system ? RealForestRailway.trains(of: line, among: forestLines, in: day.trains) : day.trains
     }
 
     /// Decision 532: system `id`'s every train of a week (`tra`:

@@ -39,7 +39,7 @@ struct StationOperationsSection: View {
             }
             ForEach(page.platforms) { row in
                 PlatformTrackRow(row: row, lineName: row.line.flatMap { session.world.line(id: $0)?.name },
-                                 code: row.line.flatMap { codes[$0] }, language: language,
+                                 code: row.line.flatMap { codes[$0] }, language: language, lines: session.world.lines,
                                  stopping: (changes.linesAt[row.platform] ?? []).compactMap { id in
                                      session.world.line(id: id).map { PlatformTrackRow.Stopping(line: id, code: codes[id], name: $0.name, color: $0.color) }
                                  })
@@ -102,6 +102,8 @@ private struct PlatformTrackRow: View {
     let lineName: String?
     let code: String?
     let language: DisplayLanguage
+    /// The world's lines, which the colours are taken among.
+    let lines: [ServiceLine]
     /// Decision 912: the lines whose trains stop at this platform.
     var stopping: [Stopping] = []
 
@@ -125,7 +127,7 @@ private struct PlatformTrackRow: View {
                     Capsule().fill(Palette.track).frame(height: 6)
                     Capsule().fill(Palette.trackCentre).frame(height: 1.5)
                     if row.train != nil {
-                        TrainSideView(color: row.line == nil ? Palette.train : Palette.lineColor(row.line!, custom: row.lineColor),
+                        TrainSideView(color: row.line == nil ? Palette.train : Palette.lineColor(row.line!, custom: row.lineColor, among: lines),
                                       cars: min(max(row.cars, 1), 6))
                             .padding(.leading, 6)
                     }
@@ -135,7 +137,7 @@ private struct PlatformTrackRow: View {
                 .accessibilityHidden(true)
                 HStack(spacing: 4) {
                     if let code, let line = row.line {
-                        LineCodeBadge(code: code, color: Palette.lineColor(line, custom: row.lineColor), size: .small)
+                        LineCodeBadge(code: code, color: Palette.lineColor(line, custom: row.lineColor, among: lines), size: .small)
                     }
                     Text(verbatim: row.trainText(lineName: lineName, in: language))
                         .font(.caption)
@@ -149,7 +151,7 @@ private struct PlatformTrackRow: View {
                             .foregroundStyle(Theme.textSecondary)
                         ForEach(stopping, id: \.self) { line in
                             if let code = line.code {
-                                LineCodeBadge(code: code, color: Palette.lineColor(line.line, custom: line.color), size: .small)
+                                LineCodeBadge(code: code, color: Palette.lineColor(line.line, custom: line.color, among: lines), size: .small)
                             } else {
                                 Text(verbatim: line.name).font(.caption)
                             }

@@ -186,11 +186,6 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// for one on ground the map plants: Taipei's Small South Gate, on a
     /// roundabout mapped as a wood, the pavement of a street over its edge.
     let clearsProps: Bool
-    /// Decision 2414: whether the park the map draws round it is its own
-    /// precinct (Kofukuji's lawns, Nara Park on the map), where none of the
-    /// park kit's scenes goes (``Map3DScene/Builder/addParks(_:clearOf:)``):
-    /// no basketball court between its halls.
-    let ownsPark: Bool
     /// Decision 2162: the deck a real line's track runs on, for a railway's
     /// bridge (``Map3DLandmarkRailDeck``); `nil` for every other landmark,
     /// which keeps clear of the track.
@@ -204,12 +199,12 @@ public final class Map3DLandmarkRegistration: Sendable {
                      replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
                      body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
                      turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-                     sharedMesh: String? = nil, clearsProps: Bool = false, ownsPark: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
+                     sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.init(id: id, map: map, latitude: latitude, longitude: longitude, baseHeight: baseHeight, sink: sink, deck: deck, deckEnds: deckEnds,
                   palette: palette, glass: glass, bandedGlass: bandedGlass, floodlit: floodlit, glowing: glowing,
                   source: .encoded(encoded), station: station,
                   replaces: replaces, keeps: keeps, body: body, plinth: plinth, size: size, turning: turning, drapes: drapes,
-                  terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps, ownsPark: ownsPark, railDeck: railDeck)
+                  terraces: terraces, sharedMesh: sharedMesh, clearsProps: clearsProps, railDeck: railDeck)
     }
 
     /// Decision 1785: a landmark whose models come from `source`.
@@ -221,13 +216,12 @@ public final class Map3DLandmarkRegistration: Sendable {
          replaces: [(east: Float, north: Float)] = [], keeps: [(east: Float, north: Float)] = [],
          body: [(x: Float, y: Float)]? = nil, plinth: UInt32? = nil, size: (x: Float, y: Float, z: Float),
          turning: [Map3DTurningPart] = [], drapes: Bool = false, terraces: [Map3DLandmarkTerrace] = [],
-         sharedMesh: String? = nil, clearsProps: Bool = false, ownsPark: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
+         sharedMesh: String? = nil, clearsProps: Bool = false, railDeck: Map3DLandmarkRailDeck? = nil) {
         self.turning = turning
         self.drapes = drapes
         self.terraces = terraces
         self.sharedMesh = sharedMesh
         self.clearsProps = clearsProps
-        self.ownsPark = ownsPark
         self.railDeck = railDeck
         self.replaces = replaces
         self.keeps = keeps
@@ -396,6 +390,24 @@ public struct Map3DStationLandmark: Sendable {
     /// Yilan's footbridge away where no platform is.
     public let ownsPlatforms: Bool
 
+    /// Decision 2442: with ``ownsPlatforms`` on a model that leaves out only
+    /// the raised platforms (``PlatformSuppression/elevated``), whether the
+    /// people's room over the game's platforms on the ground, which stay, is
+    /// still cut out of it: Shin-Osaka's own ground platforms would stand
+    /// through the game's JR Kyoto Line ones.
+    public let clearsGroundPlatforms: Bool
+
+    /// Decision 2442: points, metres east and north of the model's registered
+    /// place, on the tracks whose platforms get no strip to the model's
+    /// (``Map3DPlatformGapFill``) though it has one beside them: those the
+    /// model had none for where it stood before (decision 2426).
+    public let unfilled: [(x: Float, y: Float)]
+
+    /// Decision 2442: whether its platforms are sheets with an upper and an
+    /// under side at one height, which would flicker through one another, so
+    /// only the upper is drawn (Kansai Airport's).
+    public let hasSheetPlatforms: Bool
+
     /// Decision 2179: where the middle of the model's footprint is, metres
     /// east and north of its origin: 0 for one centred on it, as every
     /// other landmark is. Hakata's platforms run on further north than
@@ -455,11 +467,16 @@ public struct Map3DStationLandmark: Sendable {
         /// for a part whose near end stays in its own station; `nil` for one
         /// that moves as a whole.
         public let easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))?
+        /// Decision 2446: whether it goes up or down to the other's floor
+        /// along ``easing`` as it moves across, rather than standing at it
+        /// all the way: Hsinchu's bridge to Liujia, whose own end is a floor
+        /// of the high-speed station.
+        public let climbs: Bool
 
         public init(landmark: String, seam: (x: Float, y: Float, z: Float), otherSeam: (x: Float, y: Float, z: Float),
                     outline: [(x: Float, y: Float)], above: Float, top: Float = .infinity,
                     roof: (seam: Float, other: Float)? = nil,
-                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil) {
+                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil, climbs: Bool = false) {
             self.landmark = landmark
             self.seam = seam
             self.otherSeam = otherSeam
@@ -468,6 +485,7 @@ public struct Map3DStationLandmark: Sendable {
             self.top = top
             self.roof = roof
             self.easing = easing
+            self.climbs = climbs
         }
 
         /// Whether `(x, y)`, metres east and north of the model's origin,
@@ -498,7 +516,8 @@ public struct Map3DStationLandmark: Sendable {
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
-                ownsPlatforms: Bool = false,
+                ownsPlatforms: Bool = false, clearsGroundPlatforms: Bool = false, unfilled: [(x: Float, y: Float)] = [],
+                hasSheetPlatforms: Bool = false,
                 middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0,
                 connection: Connection? = nil) {
         self.railHeight = railHeight
@@ -509,6 +528,9 @@ public struct Map3DStationLandmark: Sendable {
         self.minRailHeight = minRailHeight
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
+        self.clearsGroundPlatforms = clearsGroundPlatforms
+        self.unfilled = unfilled
+        self.hasSheetPlatforms = hasSheetPlatforms
         self.middle = middle
         self.clearsBetweenTracks = clearsBetweenTracks
         self.platformReach = platformReach

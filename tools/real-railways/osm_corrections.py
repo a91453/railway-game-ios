@@ -4,8 +4,10 @@ and `rail_tracks.json` were made from (2026-09-07), for `extract_structures.py`
 and `extract_tracks.py` to put into what they write (decision 2298).
 
     python3 -I tools/real-railways/osm_corrections.py RailwayGameApp/Resources/RealRailways
+    python3 -I tools/real-railways/osm_corrections.py --check RailwayGameApp/Resources/RealRailways
 
 puts them into the two files as they are; run again, it changes nothing.
+`--check` verifies both files already hold every correction, without writing.
 
 The Taichung Metro Green Line at Beitun Main, whose platforms are on the
 ground (the metro's own station page: platforms on the first floor, the
@@ -116,8 +118,13 @@ def with_heights(way, heights):
 def stack(by_id):
     """The Circular Line's two decks: the lower at `DECK` throughout, the
     upper `STOREY` over it, climbing and coming down evenly either end."""
+    last = None
     for way in TO_INDUSTRIAL_PARK:
-        with_heights(by_id[way], [DECK] * (len(by_id[way]["points"]) // 3))
+        points = unpacked(by_id[way]["points"])
+        if last is not None and last != points[0][:2]:
+            sys.exit(f"way {way} does not begin where the one before it ends")
+        last = points[-1][:2]
+        with_heights(by_id[way], [DECK] * len(points))
     # The upper deck's ways as one line, each beginning where the last ends.
     line, starts = [], []
     for way in TO_DAPINGLIN:
@@ -194,7 +201,26 @@ def main(folder):
             f.write("\n")
 
 
+def check(folder):
+    """Exit non-zero if either file still differs from its corrected form."""
+    drift = []
+    for name, key, correct in (("rail_structures.json", "structures", correct_structures), ("rail_tracks.json", "ways", correct_tracks)):
+        path = os.path.join(folder, name)
+        with open(path, encoding="utf-8") as f:
+            before = f.read()
+        data = json.loads(before)
+        data[key] = correct(data[key])
+        after = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+        if after != before:
+            drift.append(name)
+    if drift:
+        sys.exit("corrections missing or out of date in: " + ", ".join(drift))
+
+
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) == 2:
+        main(sys.argv[1])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--check":
+        check(sys.argv[2])
+    else:
         sys.exit(__doc__)
-    main(sys.argv[1])

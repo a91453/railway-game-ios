@@ -1285,9 +1285,15 @@ private struct AppRoot: View {
     /// sheet's own size class is its card's, not the window's.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// Decision 2452: told to every view that draws a line's colour
+    /// (``LinePalette/current``).
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         RootView(launcher: launcher)
+            .onChange(of: differentiateWithoutColor, initial: true) { _, isOn in
+                LineColourVision.shared.differentiatesWithoutColor = isOn
+            }
             .environment(
                 \.windowLayout,
                 WindowLayout(

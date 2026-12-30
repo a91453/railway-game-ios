@@ -16,7 +16,9 @@ import Map3DMeshData
 /// The nose is one curved surface measured on photographs of the real
 /// train, white where it looks up and orange round the cheeks; a black
 /// mask runs from the lamps to the windscreen's top, with the white lamps
-/// inside the red ones. Every window is set into the wall, the skirts hide
+/// inside the red ones. The windscreen is lighter than the mask and the
+/// lamps sit in light grey wells, so the three stand apart from above too
+/// (decision 2453). Every window is set into the wall, the skirts hide
 /// the bogies' frames, and the fourth and ninth cars have the shared parts
 /// kit's low-noise pantograph between two white wind shields. The cab car
 /// has only its passenger doors, as the real one. No company mark,
@@ -63,7 +65,7 @@ public enum Map3DTHSR700T {
 
     /// What a car may have, triangles: near, 9,464 the cab car, 3,752 the
     /// middle car and 4,354 the car under the pantograph (57,652 a
-    /// twelve-car train); far, 4,196, 1,400 and 1,716 (23,024).
+    /// twelve-car train); far, 4,178, 1,400 and 1,716 (22,988).
     static let triangles = 1_300...12_000
 
     /// The colours of the mesh's palette indices, in the order
@@ -75,12 +77,13 @@ public enum Map3DTHSR700T {
     /// paint of decision 983 swaps), the line black, the skirts a darker
     /// grey than the door frames' steel, the trains' glass, the dark
     /// bogies and gangways, the lamps, the bogies' springs, the
-    /// pantograph's insulators, and the windscreen, the glass's colour in
-    /// a slot of its own.
+    /// pantograph's insulators, and the windscreen: the Puyuma's lighter
+    /// glass, as the windows' own colour is almost the mask's (decision
+    /// 2453). The steel and the insulators' grey line the lamps' wells too.
     static let meshPalette: [UInt32] = [
         Map3DTrainShapeRefresh.highSpeedBodyColor, Map3DTrainShapeRefresh.highSpeedBandColor, Map3DPalette.dark,
         Map3DPalette.tankStand, Map3DTrainStyle.glass, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
-        Map3DPalette.steel, Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
+        Map3DPalette.steel, Map3DPalette.rail, Map3DPalette.concrete, Map3DTEMU2000.glass,
     ]
 
     /// The palette index of the glass: its faces, and only they, are the
@@ -122,7 +125,7 @@ public enum Map3DTHSR700T {
     /// does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DTHSR700TMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }

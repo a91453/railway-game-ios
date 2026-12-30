@@ -21,7 +21,7 @@ public enum Map3DTaiwanCars {
     /// The two the pack had no place for.
     static let added: [Map3DStreetModel] = [.suv, .yellowTaxi]
 
-    /// Their keys in ``encoded``.
+    /// Their keys in ``Map3DTaiwanCarsMesh``.
     static let meshNames: [Map3DStreetModel: String] = [.car: "tw-sedan", .van: "tw-van", .suv: "tw-suv", .yellowTaxi: "tw-taxi"]
 
     /// The colours of the mesh's palette indices, in the order
@@ -50,18 +50,13 @@ public enum Map3DTaiwanCars {
     /// The models of ``added``, for the pack.
     static var drawn: [Map3DModelPack.Model] { added.map { model($0) } }
 
-    /// Decision 1084: `model` decoded from ``encoded`` (its middle at the
+    /// Decision 1084: `model` decoded from ``Map3DTaiwanCarsMesh`` (its middle at the
     /// origin and its wheels on the ground, in metres), named as `model`,
     /// its body in the instance's colour.
     public static func model(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
-        guard let name = meshNames[model], let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let name = meshNames[model], let data = Map3DTaiwanCarsMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: meshPalette, lamps: lampIndices)
         else { preconditionFailure("Map3DTaiwanCars: missing encoded mesh for \(model)") }
         return decoded
     }
-}
-
-extension Map3DTaiwanCars {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaiwanCarsMesh.encoded }
 }

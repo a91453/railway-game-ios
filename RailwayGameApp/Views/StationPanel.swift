@@ -3379,7 +3379,7 @@ private struct StationPIDSBoardView: View {
         palette: BoardPalette,
         language: DisplayLanguage
     ) -> some View {
-        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor, among: session.world.lines)
         return HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(lineColor)
@@ -3442,7 +3442,7 @@ private struct StationPIDSBoardView: View {
         palette: BoardPalette,
         language: DisplayLanguage
     ) -> some View {
-        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor, among: session.world.lines)
         return HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(lineColor)

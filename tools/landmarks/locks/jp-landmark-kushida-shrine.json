@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kushida-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kushida-shrine" : {
+      "hash" : "228ad25b14ddc1d7",
+      "triangles" : 5954
+    },
+    "jp-landmark-kushida-shrine-far" : {
+      "hash" : "119e1e137176cb51",
+      "triangles" : 2618
+    }
+  }
+}

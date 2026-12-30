@@ -125,7 +125,7 @@ struct PostcardCard: View {
         HStack(spacing: 5) {
             switch entry {
             case .line(let line):
-                LineCodeBadge(code: line.code, color: Palette.lineColor(line.id, custom: line.color), size: .small)
+                LineCodeBadge(code: line.code, color: Palette.lineColor(line.id, custom: line.color, among: world.lines), size: .small)
                 Text(verbatim: line.name)
             case .more(let count):
                 Text(verbatim: "+\(count)")
@@ -181,7 +181,7 @@ struct PostcardCard: View {
             context.stroke(path(stroke.points), with: .color(Palette.markerFill), style: round(network.lineWidth + PostcardNetwork.casing))
         }
         for stroke in network.strokes {
-            context.stroke(path(stroke.points), with: .color(Palette.lineColor(stroke.line, custom: stroke.color)), style: round(network.lineWidth))
+            context.stroke(path(stroke.points), with: .color(Palette.lineColor(stroke.line, custom: stroke.color, among: world.lines)), style: round(network.lineWidth))
         }
         for dot in network.dots {
             let capsule = path([dot.from, dot.to])
@@ -211,7 +211,7 @@ struct PostcardCard: View {
         let isDark = colorScheme == .dark
         return Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Palette.postcardPaper))
-            if let schematic { Self.drawSchematic(schematic.drawing, isDark: isDark, in: context) }
+            if let schematic { Self.drawSchematic(schematic.drawing, lines: world.lines, isDark: isDark, in: context) }
         }
         .overlay {
             if schematic?.isEmpty == true {
@@ -224,7 +224,7 @@ struct PostcardCard: View {
         }
     }
 
-    private static func drawSchematic(_ drawing: PostcardSchematic, isDark: Bool, in context: GraphicsContext) {
+    private static func drawSchematic(_ drawing: PostcardSchematic, lines: [ServiceLine], isDark: Bool, in context: GraphicsContext) {
         func point(_ point: ScreenPoint) -> CGPoint { CGPoint(x: point.x, y: point.y) }
         func path(_ stroke: PostcardSchematic.Stroke) -> Path {
             let outline = stroke.outline
@@ -240,9 +240,13 @@ struct PostcardCard: View {
             return path
         }
         let round = { (width: Double) in StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round) }
+        // Decision 2452: each line in the colour the map draws it in.
         let palette = LinePalette.current
+        func drawn(_ line: Int, _ rgb: Int) -> Int {
+            palette.drawnColor(of: LineID(rawValue: line), custom: LineColor(rgb: rgb), among: lines)
+        }
         // Every edge under every line, so no edge crosses a line beside it.
-        let strokes = drawing.strokes.map { (path: path($0), width: $0.width, rgb: palette.color(for: $0.rgb)) }
+        let strokes = drawing.strokes.map { (path: path($0), width: $0.width, rgb: drawn($0.line, $0.rgb)) }
         for stroke in strokes where PostcardSchematicPoster.needsEdge(rgb: stroke.rgb, onDarkPaper: isDark) {
             context.stroke(stroke.path, with: .color(Palette.ink), style: round(stroke.width + 2 * PostcardSchematicPoster.faintEdge))
         }
@@ -268,7 +272,7 @@ struct PostcardCard: View {
         }
         for badge in drawing.badges {
             let rect = CGRect(x: badge.frame.x, y: badge.frame.y, width: badge.frame.width, height: badge.frame.height)
-            let rgb = palette.color(for: badge.rgb), shape = Path(roundedRect: rect, cornerRadius: 2.5)
+            let rgb = drawn(badge.line, badge.rgb), shape = Path(roundedRect: rect, cornerRadius: 2.5)
             context.fill(shape, with: .color(Palette.rgb(rgb)))
             if PostcardSchematicPoster.needsEdge(rgb: rgb, onDarkPaper: isDark) {
                 context.stroke(shape, with: .color(Palette.ink), lineWidth: PostcardSchematicPoster.faintEdge * 2)
@@ -360,6 +364,8 @@ private struct PostcardPictureKey: Equatable {
     let appearance: PostcardAppearance
     let mapStyle: PostcardMapStyle
     let mapReady: Bool
+    /// Decision 2452: the lines' palette, the system's setting with it.
+    var palette = LinePalette.current
 }
 
 /// The picture to share, its title, and what it was drawn with.

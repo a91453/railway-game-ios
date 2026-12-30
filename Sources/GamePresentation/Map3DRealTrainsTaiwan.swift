@@ -74,7 +74,12 @@ extension Map3DRealTrains {
             // coaches (`integration/formations.js` `forest`, estimated from
             // the forest railway's charter information), the DL-38 and its
             // coaches at their own lengths, about 74 m.
-            return Formation(key: "ALISHAN", cars: 6)
+            // Decision 2450: on the main line, and on the line as bought, the
+            // odd-numbered trains are the new Evi; the short lines on the
+            // mountain (Shenmu, Zhaoping, Zhushan), where it does not run,
+            // keep the DL-38.
+            let main = id == "AFR_MAIN" || id == "AFR_ALISHAN"
+            return Formation(key: "ALISHAN", cars: 6, alternate: main ? Map3DAlishanEvi.key : nil)
         default:
             return nil
         }

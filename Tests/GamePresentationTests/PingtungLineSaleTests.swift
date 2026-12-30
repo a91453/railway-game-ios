@@ -14,6 +14,108 @@ final class PingtungLineSaleTests: XCTestCase {
     ]
     static let tracks = [5, 2, 2, 4, 2, 2, 4, 2, 2, 2, 4, 2, 4, 2, 4, 2, 2, 4, 2, 6, 1, 4, 2, 2, 2, 1, 3]
 
+    // MARK: - Each purchase made once (decision 2435)
+
+    /// The whole-Taiwan games the tests buy in.
+    private enum Game: Hashable {
+        /// ``TimetableCheckupAllBoughtTests/wholeTaiwan(rules:)``.
+        case plain
+        /// With its water, everything open and unlimited funds
+        /// (``RealLineDualGroundTests/game(_:flat:rules:start:everything:)``).
+        case water
+    }
+
+    private struct Purchases: Hashable {
+        let game: Game
+        let order: [String]
+    }
+
+    private typealias Bought = (session: GameSession, laidBy: [TrackPlatform: String])
+
+    /// The games of no line and of one, which several orders go on from;
+    /// only copied once made.
+    private static var shared: [Purchases: Bought] = [:]
+    /// The line alone in a game round it (``TimetableCheckupWorlds``).
+    private static var alone: GameWorld?
+
+    /// The line's two days (``testTwoDaysWithoutADeadlock()``), run a
+    /// minute at a time on a thread of its own: some minutes of one core
+    /// in a debug build, which pass while the other tests buy their lines.
+    private final class TwoDays: @unchecked Sendable {
+        private let state = NSCondition()
+        private var result: Result<(worst: Int64, deadlock: String?), any Error>?, unwanted = false
+
+        init(_ world: GameWorld) {
+            let thread = Thread { [self] in
+                let made = Result { try PingtungLineSaleTests.twoDays(of: world, isCancelled: { state.withLock { unwanted } }) }
+                state.withLock {
+                    result = made
+                    state.broadcast()
+                }
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+
+        /// What came of it, waited for; without `wanted` it stops at the
+        /// next minute.
+        func end(wanted: Bool) throws -> (worst: Int64, deadlock: String?) {
+            try state.withLock {
+                unwanted = !wanted
+                while true {
+                    if let result { return try result.get() }
+                    state.wait()
+                }
+            }
+        }
+    }
+
+    /// Begun once, with the first game opened, and taken by its test.
+    private static var twoDaysRun: TwoDays?, twoDaysBegun = false
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            _ = try? twoDaysRun?.end(wanted: false)
+            twoDaysRun = nil
+            twoDaysBegun = false
+            shared = [:]
+            alone = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// `order` bought in `game`, and which purchase laid each platform
+    /// (``SharedStationLayoutTests/buy(_:on:file:line:)``): from a copy of
+    /// the game that has its first line.
+    private static func bought(_ order: [String], in game: Game) throws -> Bought {
+        let key = Purchases(game: game, order: order)
+        if let made = shared[key] { return made }
+        guard let last = order.last else {
+            if !twoDaysBegun {
+                twoDaysRun = TwoDays(try lineAlone())
+                twoDaysBegun = true
+            }
+            let opened = switch game {
+            case .plain: try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+            case .water: try RealLineDualGroundTests.game(.taiwan, flat: false, rules: .realistic, everything: true)
+            }
+            shared[key] = (opened.kept(), [:])
+            return (opened, [:])
+        }
+        let before = try bought(Array(order.dropLast()), in: game), session = before.session.copy()
+        let laidBy = try SharedStationLayoutTests.buy([last], on: session).merging(before.laidBy) { _, first in first }
+        if order.count == 1 { shared[key] = (session.kept(), laidBy) }
+        return (session, laidBy)
+    }
+
+    private static func lineAlone() throws -> GameWorld {
+        if let alone { return alone }
+        let world = try TimetableCheckupWorlds.taiwan(id, rules: .realistic)
+        alone = world
+        return world
+    }
+
     func testTimetableAndTrackProfile() throws {
         let data = try BundledRealData.railways()
         let runs = try XCTUnwrap(data.branchRuns[RealBranchLine.pingtungNetwork])
@@ -122,9 +224,8 @@ final class PingtungLineSaleTests: XCTestCase {
     func testFangliaoInBothOrders() throws {
         let south = RealBranchLine.southLinkLine
         for order in [[south, Self.id], [Self.id, south]] {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-            let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
-            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
+            let grades = Dictionary(uniqueKeysWithValues: try Self.bought([], in: .plain).session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
+            let (session, laidBy) = try Self.bought(order, in: .plain)
             let world = session.world
             let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
             let stations = world.stations.filter { $0.name == "枋寮" }
@@ -153,10 +254,9 @@ final class PingtungLineSaleTests: XCTestCase {
     func testFangliaoInBothOrdersWithRealGroundAndWater() throws {
         let south = RealBranchLine.southLinkLine
         for order in [[south, Self.id], [Self.id, south], [south, "krtc:KR", Self.id]] {
-            let session = try RealLineDualGroundTests.game(.taiwan, flat: false, rules: .realistic, everything: true)
+            let grades = Dictionary(uniqueKeysWithValues: try Self.bought([], in: .water).session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
+            let (session, laidBy) = try Self.bought(order, in: .water)
             XCTAssertNotNil(session.water)
-            let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
-            let laidBy = try SharedStationLayoutTests.buy(order, on: session)
             let world = session.world
             let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
             let stations = world.stations.filter { $0.name == "枋寮" }
@@ -179,9 +279,8 @@ final class PingtungLineSaleTests: XCTestCase {
     func testKaohsiungAndZuoyingInBothOrders() throws {
         let hsr = RealBranchLine.taiwanHighSpeedRail
         for order in [[Self.id, "krtc:C", "krtc:KR", "krtc:KO", hsr], [hsr, "krtc:KO", "krtc:KR", "krtc:C", RealBranchLine.southLinkLine, Self.id]] {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-            let grades = Dictionary(uniqueKeysWithValues: session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
-            _ = try SharedStationLayoutTests.buy(order, on: session)
+            let grades = Dictionary(uniqueKeysWithValues: try Self.bought([], in: .plain).session.buyableRealLines.map { ($0.id, $0.rulingGrade) })
+            let session = try Self.bought(order, in: .plain).session
             let world = session.world
             let snapshot = world.railwaySnapshot()
             for id in [Self.id, "krtc:KR"] {
@@ -211,19 +310,23 @@ final class PingtungLineSaleTests: XCTestCase {
     /// double but for its southern end, so its trains wait at the end of the
     /// double track as before.
     func testTheLineDoesNotCountAsASingleLine() throws {
-        let world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        let world = try Self.lineAlone()
         let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
         let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
         var memo = GameWorld.PathMemo()
         XCTAssertFalse(world.isSingleLine(line, length: train.length, memo: &memo))
     }
 
-    func testTwoDaysWithoutADeadlock() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+    /// Two days of `world`, every minute looked at for trains in a
+    /// deadlock: the longest one, and what stood where once one has lasted
+    /// ten minutes, where it stops.
+    nonisolated private static func twoDays(of start: GameWorld, isCancelled: () -> Bool) throws -> (worst: Int64, deadlock: String?) {
+        var world = start
         world.setSpeed(.normal)
         var since: [TrainID: Int64] = [:]
         var worst: Int64 = 0
         while world.clock.now.seconds < 2 * GameTime.secondsPerDay {
+            if isCancelled() { throw CancellationError() }
             try world.advance(ticks: 1)
             let now = world.clock.now.seconds
             let stuck = Set(world.deadlockedTrains())
@@ -256,10 +359,21 @@ final class PingtungLineSaleTests: XCTestCase {
                             occ[world.station(id: st)?.name ?? "?", default: 0] += 1
                         }
                     }
-                    XCTFail("Deadlock at \(now) since \(start): \(details) | occ=\(occ)")
-                    return
+                    return (worst, "Deadlock at \(now) since \(start): \(details) | occ=\(occ)")
                 }
             }
+        }
+        return (worst, nil)
+    }
+
+    func testTwoDaysWithoutADeadlock() throws {
+        let run = try Self.twoDaysRun ?? TwoDays(Self.lineAlone())
+        Self.twoDaysRun = nil
+        Self.twoDaysBegun = true
+        let (worst, deadlock) = try run.end(wanted: true)
+        if let deadlock {
+            XCTFail(deadlock)
+            return
         }
         print("Pingtung 48h longest deadlock: \(worst) seconds")
         XCTAssertLessThan(worst, 600)

@@ -55,7 +55,10 @@ extension TimetableCheckupBudgets {
         // `K+H realistic` tightens +3 → +2 (verified in nightly 47996920966
         // and local Release).
         "fukuoka fksubway:K+fksubway:H+fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
-        "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
+        // Decision 2439: +2 → +4 (空港線 +3.7 min, 7.0 against 3.3 at 姪濱
+        // 09:03), since visitors from outside are shared out by one unit
+        // (decision 2167) and trains dwell longer. None late.
+        "fukuoka fksubway:K+fksubway:H+fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         // Decision 1646: after decision 1626 (advancing behind standing trains
         // with block sections), `K+H realistic` returns from +2 to its
@@ -66,7 +69,8 @@ extension TimetableCheckupBudgets {
         "fukuoka fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
         "fukuoka fksubway:N realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
-        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 3),
+        // Decision 2439: +3 → +4, from decision 2167 too. None late.
+        "fukuoka fksubway:N+fksubway:K+fksubway:H simple": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 4),
         "fukuoka fksubway:N+fksubway:K+fksubway:H realistic": .init(notSent: 0, late: 0, lateOutOfDepot: 0, peakGapMinutes: 2),
         // Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): unified Hakata to
         // Kagoshima-Chuo line (`KS`, 108 runs/day, 13 trainsets, Tomiai &
@@ -148,7 +152,9 @@ extension TimetableCheckupBudgets {
         // (5.7 min), peak gap +4.7 min (44.7 against 40.0 at 博多 18:40);
         // SY 98 runs 0／0／0; Mizuho/Sakura 40 runs 0 not sent, 3 late, all
         // three out of a depot (worst 26.7 min).
-        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 3, peakGapMinutes: 5),
+        // Decision 2439: 3 → 4 late out of a depot: late trains keep the curve
+        // limits when they set off again on their way (decision 2205).
+        "fukuoka kyushushinkansen:KS+sanyoshinkansen:SY realistic": .init(notSent: 0, late: 4, lateOutOfDepot: 4, peakGapMinutes: 5),
         // Decision 1041: the Kumamoto City Tram's Lines A and B, bought
         // together from a game begun round Kumamoto (2026-11-27): every run
         // sent; the operator's timetable is to the minute with no time at

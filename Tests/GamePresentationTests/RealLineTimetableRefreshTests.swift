@@ -27,6 +27,34 @@ final class RealLineTimetableRefreshTests: XCTestCase {
         return session
     }
 
+    // MARK: - Opened and bought once (decision 2457)
+
+    /// ``savedIn176()`` and ``boughtNow()``, for all the tests here: only
+    /// read or copied once made.
+    private static var saved: GameSession?, now: GameSession?
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            saved = nil
+            now = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// The save of build 176 for one test to go on from.
+    private static func opened176() throws -> GameSession {
+        let opened = try saved ?? savedIn176().kept()
+        saved = opened
+        return opened.copy()
+    }
+
+    private static func soldNow() throws -> GameSession {
+        let bought = try now ?? boughtNow().kept()
+        now = bought
+        return bought
+    }
+
     /// The two lines bought now, as a player buys them.
     static func boughtNow() throws -> GameSession {
         let session = try KansaiRailwaysTests.kansai(rules: .realistic)
@@ -50,8 +78,8 @@ final class RealLineTimetableRefreshTests: XCTestCase {
     /// Tokaido Shinkansen and the through service, unchanged since, are
     /// not offered.
     func testTheSanyoShinkansenOfBuild176GetsTheLatestTimetable() throws {
-        let session = try Self.savedIn176()
-        let now = try Self.boughtNow()
+        let session = try Self.opened176()
+        let now = try Self.soldNow()
         let sanyo = try Self.line(Self.sanyo, in: session)
         let through = try Self.line(KansaiShinkansenThroughRuns.realLineID, in: session)
         XCTAssertEqual(sanyo.runs.count, 246)
@@ -97,7 +125,7 @@ final class RealLineTimetableRefreshTests: XCTestCase {
     /// updated, the line runs what the two bought together now run, and
     /// the day's runs are all sent.
     func testAnOldSanyoShinkansenWithTheTokaidoShinkansenBoughtNow() throws {
-        let session = try Self.savedIn176()
+        let session = try Self.opened176()
         let through = try Self.line(KansaiShinkansenThroughRuns.realLineID, in: session)
         session.selectLine(through.id)
         session.removeSelectedLine()
@@ -119,7 +147,7 @@ final class RealLineTimetableRefreshTests: XCTestCase {
         XCTAssertNil(offer.problem, offer.problem ?? "")
         XCTAssertTrue(session.refreshRealTimetable(offer), session.message?.text ?? "")
 
-        let now = try Self.boughtNow()
+        let now = try Self.soldNow()
         XCTAssertEqual(Self.counted(try Self.line(Self.sanyo, in: session).runs), Self.counted(try Self.line(Self.sanyo, in: now).runs))
         XCTAssertFalse(session.refreshesRealTimetable(sanyo.id))
         var world = session.world
@@ -131,7 +159,7 @@ final class RealLineTimetableRefreshTests: XCTestCase {
     /// A line whose data has no timetable left, or whose stops are no
     /// longer the real line's, is offered nothing.
     func testNothingIsOfferedWithoutTheRealLine() throws {
-        let session = try Self.savedIn176()
+        let session = try Self.opened176()
         let sanyo = try Self.line(Self.sanyo, in: session)
         var railways = try XCTUnwrap(session.railways)
         railways.metroRuns[Self.sanyo] = nil

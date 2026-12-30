@@ -1,5 +1,6 @@
 package io.github.a91453.railwaygame
 
+import io.github.a91453.railwaygame.data.CreditLanguage
 import io.github.a91453.railwaygame.data.CreditSectionId
 import io.github.a91453.railwaygame.data.DataSourceCreditEntry
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
@@ -13,7 +14,9 @@ import org.junit.Test
  * read as text beside Android's. Every iOS credit is on Android's page, part
  * of one there, or listed below with why Android has no need of it; the maps
  * outside Taiwan say the same words. A credit added or reworded on iOS turns
- * this red until Android follows.
+ * this red until Android follows. Decision 2448: so does its Japanese (the
+ * tables of `Translations/`), a link named by a constant, a section's footer,
+ * a map's corner, and a library the build takes that the page does not name.
  */
 class DataSourceCreditsParityTest {
     private val catalog = DataSourceCreditsCatalog
@@ -40,7 +43,7 @@ class DataSourceCreditsParityTest {
 
     /** iOS credits of something this app does not carry (decision 2406: each checked against what it does carry). */
     private val notOnAndroid = mapOf(
-        "travelSurvey" to Absent("riders who take a scooter or a car: a new Android game leaves that rule off"),
+        "travelSurvey" to Absent("riders who take a scooter or a car: a new Android game leaves that rule off", code = listOf("ModeShiftCounties")),
         "sightVisitors" to Absent("the sights' visitors", files = listOf("taiwan_sight_visitors.json")),
         "appleMaps" to Absent("Apple's base map, which only Apple's devices have"),
         "openFreeMap" to Absent("OpenFreeMap's base map", code = listOf("openfreemap.org")),
@@ -62,6 +65,7 @@ class DataSourceCreditsParityTest {
     private val onlyOnAndroid = mapOf(
         "filament" to "the 3D map's renderer (iOS: Metal)",
         "androidx" to "the app's interface (iOS: SwiftUI)",
+        "playAssetDelivery" to "Google Play's delivery of the maps (iOS: downloads of its own)",
         "swiftRuntime" to "comes with iOS",
         "libcxx" to "comes with iOS",
         "notoSans" to "the flat map's letters, drawn from the app's own fonts",
@@ -133,7 +137,41 @@ class DataSourceCreditsParityTest {
             .map { it.replace("\\\"", "\"").replace("\\\\", "\\").trim() }
             .filter { !it.startsWith("https://") }
             .toList()
-        val addresses: List<String> = Regex("url: \"(https://[^\"]+)\"").findAll(block).map { it.groupValues[1] }.toList()
+        /** The English of its `language.text(…)`, which its Japanese is found by; those with an interpolation aside. */
+        val englishKeys: List<String> = Regex("language\\.text\\(\\s*\"((?:[^\"\\\\\\n]++|\\\\.)*)\"").findAll(block).map { it.groupValues[1] }
+            .filter { "\\(" !in it }.map { it.replace("\\\"", "\"") }.toList()
+
+        val notice: SwiftCredit get() = SwiftCredit(file, id, block.substringAfter("notice:").substringBefore("links:"))
+    }
+
+    private val swiftSources: String by lazy { FILES.joinToString("\n") { StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/$it").readText() } }
+
+    /** Decision 2448: iOS's `static let …URL`s, and the links it makes once and names after that. */
+    private val constants: Map<String, String> by lazy {
+        Regex("static let (\\w+) = \"(https://[^\"]+)\"").findAll(swiftSources).associate { it.groupValues[1] to it.groupValues[2] }
+    }
+    private val namedLinks: Map<String, String> by lazy {
+        val made = Regex("static (?:let|func) (\\w+)(?:\\([^)]*\\) -> DataSourceCredit\\.Link \\{| = DataSourceCredit\\.Link\\()")
+        made.findAll(swiftSources).associate { it.groupValues[1] to address(swiftSources.substring(it.range.last).substringAfter("url: ")) }
+    }
+
+    /** An address as `url:` gives it: written there, or the constant's. */
+    private fun address(written: String): String =
+        if (written.startsWith("\"")) written.substring(1).substringBefore("\"") else Regex("^\\w+").find(written)!!.value.let { constants.getValue(it) }
+
+    /** Every address a credit links to, however iOS writes it. */
+    private val SwiftCredit.addresses: Set<String>
+        get() {
+            val links = block.substringAfter("links: [", "")
+            val written = Regex("url: (\"https://[^\"\\\\]+\"|\\w+URL\\b)").findAll(links).map { address(it.groupValues[1]) }
+            return written.toSet() + namedLinks.filterKeys { Regex("\\b$it\\b").containsMatchIn(links) }.values
+        }
+
+    /** iOS's Japanese by its English. */
+    private val japanese: Map<String, String> by lazy {
+        val folder = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Translations/Japanese.swift").parentFile!!
+        folder.listFiles()!!.filter { it.name.startsWith("Japanese") }.flatMap { it.readLines() }
+            .filter { '\t' in it }.associate { it.substringBefore('\t') to it.substringAfter('\t') }
     }
 
     private val swift: List<SwiftCredit> = FILES.flatMap { file ->
@@ -155,7 +193,7 @@ class DataSourceCreditsParityTest {
 
         val android = catalog.sections.flatMap { it.credits }.map { it.id }.toSet()
         val ids = swift.map { it.id } - "independent"
-        assertTrue("found only ${ids.size} iOS credits", ids.size >= 90)
+        assertTrue("found only ${ids.size} iOS credits", ids.size >= 104)
         assertEquals("an id twice", ids.size, ids.toSet().size)
         for (id in ids) {
             val places = listOf(id in android, id in saidBy, id in notOnAndroid).count { it }
@@ -207,11 +245,120 @@ class DataSourceCreditsParityTest {
             val notice = SwiftCredit(credit.file, credit.id, credit.block.substringAfter("notice:").substringBefore("links:"))
             for (words in notice.words) assertTrue("${credit.id} lacks: $words", said.contains(normal(words)))
             for (address in credit.addresses) assertTrue("${credit.id} lacks $address", ours.links.any { it.url == address })
+            // Decision 2448: and its Japanese.
+            for (key in notice.englishKeys) assertTrue("${credit.id}'s Japanese lacks: ${japanese.getValue(key)}", japanese.getValue(key) in ours.notice.ja)
         }
         val tdx = android.getValue("tdx").notice
         for (words in swift.single { it.id == "tdx" }.let { SwiftCredit("", "tdx", it.block.substringAfter("notice:").substringBefore("links:")) }.words) {
             assertTrue("tdx lacks: $words", normal(tdx.en + tdx.zh).contains(normal(words).trimEnd('.')))
         }
+    }
+
+    /** Decision 2448: a credit said under another id there still has its sources' links and its licences. */
+    @Test
+    fun theCreditsSaidByAnother_keepTheirLinksAndLicences() {
+        val android = catalog.sections.flatMap { it.credits }.associateBy { it.id }
+        val onThePage = android.values.flatMap { it.links }.map { it.url }.map { it.trimEnd('/') }.toSet()
+        // puff is not in this app (decision 2381); MapLibre's licence opens offline, whole.
+        val elsewhere = setOf("https://github.com/madler/zlib/tree/develop/contrib/puff", "https://github.com/maplibre/maplibre-native/blob/main/LICENSE.md")
+        val theirs = swift.filter { it.id in saidBy }
+        assertEquals(saidBy.keys, theirs.map { it.id }.toSet())
+        assertTrue(theirs.all { it.addresses.isNotEmpty() })
+        assertEquals(elsewhere, theirs.flatMap { it.addresses }.filter { it.trimEnd('/') !in onThePage }.toSet())
+        val licence = Regex("""ODbL|CC BY [\d.]+|BSD 2-Clause|MIT License|ISC License|SIL Open Font License 1\.1|Open Government Data License""")
+        for (credit in theirs) {
+            val page = android.values.flatMap { it.notice.all }.joinToString("\n") + android.values.flatMap { it.licenses }.joinToString { it.title }
+            for (name in licence.findAll(credit.notice.block).map { it.value }.toSet()) assertTrue("${credit.id}: $name", name in page)
+        }
+        // The one statement with one lawful wording is the same.
+        assertTrue(android.getValue("copernicusDem").notice.en in theirs.single { it.id == "copernicusDEM" }.block)
+        // The building outlines' release, and whose they are.
+        val release = Regex("taiwanFootprintRelease = \"([^\"]+)\"").find(swiftSources)!!.groupValues[1]
+        assertEquals(release, DataSourceCreditsCatalog.OVERTURE_BUILDINGS_RELEASE)
+        for (address in theirs.single { it.id == "overtureBuildings" }.addresses) {
+            assertTrue("overture lacks $address", android.getValue("overture").links.any { it.url == address })
+        }
+    }
+
+    /** Decision 2448: the notes under iOS's sections are Android's too, or of something it has not got. */
+    @Test
+    fun everyIosFooter_isOnAndroidsPage_orSaysWhyNot() {
+        val footers = Regex("footer: (\\w+)\\(in").findAll(swiftSources).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("japanProcessingNote", "naturalEarthNote"), footers)
+        // The countries' borders, which choose a map's public holidays on iOS.
+        val main = StringsAndWiringTestSources.mainDir()
+        val code = main.resolve("kotlin").walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.toList()
+        for (word in listOf("Natural Earth", "naturalearth", "encodedBorders")) assertFalse(word, code.any { word in it })
+        assertFalse("CountryBorders" in StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText())
+        val body = swiftSources.substringAfter("static func japanProcessingNote(").substringBefore("static func written(")
+        val note = catalog.section(CreditSectionId.KYUSHU).footer!!
+        // The last sentence is the licence's: whose the processed data are not.
+        for ((text, stop) in listOf(note.en to ". ", note.zh to "。", note.ja to "。")) {
+            val last = text.substring(text.indexOf(stop) + stop.length)
+            assertTrue(last, last.isNotBlank() && last in body)
+        }
+    }
+
+    /** Decision 2448: every map's 3D corner names what iOS's `map3DPhoto` does, in each language. */
+    @Test
+    fun theMapsCorners_nameIosSources() {
+        val base = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/DataSourceCredits.swift").readText()
+        fun cases(function: String): Map<String, String> = base.substringAfter("static func $function(").substringBefore("\n    }\n").lines()
+            .joinToString(" ") { it.trim() }.split("case .").drop(1)
+            .flatMap { one -> one.substringBefore(":").split(", .").map { it to one.substringAfter(":").removePrefix(" return").trim() } }.toMap()
+        fun pick(language: CreditLanguage, en: String, zh: String, ja: String) = when (language) {
+            CreditLanguage.ENGLISH -> en
+            CreditLanguage.CHINESE -> zh
+            CreditLanguage.JAPANESE -> ja
+        }
+        fun words(written: String, language: CreditLanguage): String {
+            Regex("written\\(\"([^\"]+)\", \"([^\"]+)\", \"([^\"]+)\"").find(written)?.destructured?.let { (en, zh, ja) -> return pick(language, en, zh, ja) }
+            val filled = Regex("\\\\\\(language\\.text\\(\"([^\"]+)\", \"([^\"]+)\"\\)\\)").replace(written) {
+                pick(language, it.groupValues[1], it.groupValues[2], japanese.getValue(it.groupValues[1]))
+            }
+            return filled.substringAfter('"').substringBeforeLast('"')
+        }
+        val photo = cases("map3DPhoto")
+        val official = cases("officialSources")
+        val regions = mapOf("taiwan" to "taiwan", "hongKong" to "hongKong", "kyushu" to "fukuoka", "kansai" to "jp-kansai", "rovaniemi" to "rovaniemi")
+        assertEquals(regions.keys, photo.keys)
+        assertEquals(regions.keys, official.keys)
+        for ((ios, android) in regions) for (language in CreditLanguage.entries) {
+            val theirs = words(photo.getValue(ios), language).replace("\\(official)", words(official.getValue(ios), language))
+            assertEquals("$ios in $language", theirs, catalog.map3DCorner(android, language))
+        }
+        // Overture Maps, on Japan's maps, where the map's own pack says it is of it.
+        for ((pack, region) in mapOf("fukuoka" to "fukuoka", "kansai" to "jp-kansai", "hongkong" to "hongKong", "rovaniemi" to "rovaniemi")) {
+            val licences = StringsAndWiringTestSources.repositoryFile("RailwayGameApp/Resources/MapPacks/$pack/pack.json").readText()
+            assertEquals(pack, "Overture" in licences, "Overture" in catalog.map3DCorner(region, CreditLanguage.ENGLISH))
+        }
+    }
+
+    /** Decision 2448: a library the build takes is on the page; a new one is added here with its credit. */
+    @Test
+    fun everyLibraryTheBuildTakes_isCredited() {
+        val creditOf = mapOf(
+            "androidx." to "androidx",
+            "org.maplibre.gl" to "maplibre",
+            "com.google.android.filament" to "filament",
+            "com.google.android.play" to "playAssetDelivery",
+        )
+        val build = StringsAndWiringTestSources.repositoryFile("Android/app/build.gradle.kts").readText()
+        val groups = Regex("""(?m)^\s*(?:implementation|api|runtimeOnly)\((?:platform\()?"([^":]+):""").findAll(build).map { it.groupValues[1] }.toSet()
+        assertTrue("found only $groups", groups.size >= 4)
+        val ids = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
+        val used = groups.map { group ->
+            val credit = creditOf.entries.singleOrNull { group.startsWith(it.key) }
+            assertTrue("$group is in the app, so the page must credit it", credit != null && credit.value in ids)
+            credit!!.key
+        }
+        assertEquals("a library the build takes no more", creditOf.keys, used.toSet())
+        // And every licence text iOS carries is here.
+        val texts = StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/DataSourceCredits+BundledLicences.swift").readText()
+        val theirs = Regex("BundledLicence\\(title: \"[^\"]+\", resource: \"([^\"]+)\"").findAll(texts).map { it.groupValues[1] }.toList()
+        val ours = catalog.bundledLicenses.map { it.assetPath.substringAfter('/').substringBeforeLast('.') }
+        assertEquals(listOf("MapLibre-iOS-LICENSE"), theirs - ours.toSet())
+        assertTrue("MapLibre-BSD-2-Clause" in ours && theirs.size >= 4)
     }
 
     private fun assertSameWords(theirs: SwiftCredit, ours: DataSourceCreditEntry) {
@@ -221,6 +368,9 @@ class DataSourceCreditsParityTest {
             .replace("${DataSourceCreditsCatalog.DIGITRAFFIC_SOURCE_LINE}（來源 Fintraffic／digitraffic.fi，授權 CC 4.0 BY）", "來源 Fintraffic／digitraffic.fi，授權 CC 4.0 BY")
         assertTrue("${theirs.id} has too few words to compare", theirs.words.size >= 6)
         for (words in theirs.words - theirs.id) assertTrue("${theirs.id} lacks: $words", said.contains(words))
+        // Decision 2448: what iOS's Japanese player reads, the links' names too.
+        val saidInJapanese = texts.joinToString("\n") { it.ja }
+        for (key in theirs.englishKeys) assertTrue("${theirs.id}'s Japanese lacks: ${japanese.getValue(key)}", japanese.getValue(key) in saidInJapanese)
         val links = theirs.block.substringAfter("links: [", "")
         assertEquals("${theirs.id} has other links", linkCount(links), ours.links.size)
         for (address in theirs.addresses) assertTrue("${theirs.id} lacks $address", ours.links.any { it.url == address })

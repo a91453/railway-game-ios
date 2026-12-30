@@ -23,7 +23,9 @@ import kotlin.math.sqrt
  * carriageway along its outer side, on a two-way road by turns on either side.
  *
  * Pure rules and geometry over the decks [Map3DRoadBridgeBuilderEngine] lays: x east, y up, z south,
- * metres. The lights are drawn close up only; from afar only their pools are. Nothing draws them yet.
+ * metres. The lights are drawn close up only; from afar only their pools are. Laid at the end of
+ * [Map3DRoadBridgeBuilderEngine.Builder.bridgeDecks] into [Map3DRoadBridgeBuilderEngine.RoadBridges.parapetLights]
+ * (decisions 2447, 2458).
  */
 internal object Map3DRoadParapetLampsEngine {
     /** A light over each pier, metres. */

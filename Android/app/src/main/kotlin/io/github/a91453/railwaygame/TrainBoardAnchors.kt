@@ -153,7 +153,7 @@ internal object TrainBoardAnchors {
         "jrWest271", "jrWest281", "nankai50000", "nankai12000", "kintetsu80000", "kyushu885", "kyushu883", "kyushu787", "kyushu783",
         "meitetsu2000", "kyushuAsoboy", "kyushuYufuinNoMori", "kyushuTamatebako", "kyushuKawasemiYamasemi",
         "mtrDisneylandLine",
-        "E200CK", "E500CK", "R100CK", "R200CK", "BLUE", "MINGRI", "STAR", "SUMMER", "STEAM", "ALISHAN", "pushPull",
+        "E200CK", "E500CK", "R100CK", "R200CK", "BLUE", "MINGRI", "STAR", "SUMMER", "STEAM", "ALISHAN", "alishanEvi", "pushPull",
         "pushPullE1000", "finlandNight", "finlandNightSr3", "finlandIntercity", "finlandIntercitySr3",
     )
 

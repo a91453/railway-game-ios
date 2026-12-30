@@ -96,22 +96,22 @@ public struct MiniMap: Equatable, Sendable {
         self.stationMarks = stationMarks
         stations = stationMarks.map(\.point)
         self.ownColours = ownColours ?? Dictionary(
-            lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first }
+            lines.map { ($0.id, LineBadge.ownColor(of: $0.id, custom: $0.color)) }, uniquingKeysWith: { first, _ in first }
         )
         self.lineNames = lineNames
     }
 
     /// Decision 1751: the colour each line is drawn in with `palette`, as
     /// on the big map: in the colour-blind-safe one no two lines in one
-    /// safe colour while eight are free (``LinePalette/distinctSafeColors(byLine:)``);
+    /// safe colour while eight are free (``LinePalette/mapColours(byLine:)``);
     /// none in the standard one, whose lines keep their own.
     public func lineColours(palette: LinePalette) -> [LineID: Int] {
-        palette == .colourBlindSafe ? palette.distinctSafeColors(byLine: ownColours) : [:]
+        palette.mapColours(byLine: ownColours)
     }
 
     /// Each of `world`'s lines' own colour, by line.
     static func ownColours(of world: GameWorld) -> [LineID: Int] {
-        Dictionary(world.lines.map { ($0.id, $0.color?.rgb ?? LineBadge.automaticColor(of: $0.id)) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(world.lines.map { ($0.id, LineBadge.ownColor(of: $0.id, custom: $0.color)) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// What `world` shows on its small map.

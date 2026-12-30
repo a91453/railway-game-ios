@@ -8,7 +8,7 @@ import Map3DMeshData
 /// cut from their texture into faces of the game's palette colours
 /// (the private assets repository,
 /// `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-3`), written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``). Each car is
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DRedCommuterMesh``). Each car is
 /// 20.00 m from coupler to coupler (its gangways), its floor 1.00 m and its
 /// roof 3.904 m above the rail, on the 1,435 mm gauge. No number or
 /// lettering is drawn.
@@ -54,7 +54,7 @@ public enum Map3DRedCommuter {
     }
 
     static func decoded(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DRedCommuterMesh.bytes(name) else { return nil }
         return decodedMesh([UInt8](data), named: name, glass: glassIndex, lamps: lampIndices)
     }
 
@@ -143,8 +143,4 @@ public enum Map3DRedCommuter {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: low, maximum: high)
     }
-}
-
-extension Map3DRedCommuter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRedCommuterMesh.encoded }
 }

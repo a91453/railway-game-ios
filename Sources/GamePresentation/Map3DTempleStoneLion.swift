@@ -10,7 +10,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/temple-stone-lion-2026-11/revision-3`,
 /// branch `studio/temple-stone-lion-r2`; lessons in
 /// `docs/studio/lessons/temple-stone-lion.md`). Written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): the lion facing +x,
+/// `tools/train-models/glb_to_swift.py` (``Map3DTempleStoneLionMesh``): the lion facing +x,
 /// its plinth's foot (1.0 m by 0.62 m, 0.55 m tall) at z 0, 1.8 m in all.
 public enum Map3DTempleStoneLion: String, CaseIterable, Sendable {
     /// The male, his forepaw on a ball: on the temple's left, looking out.
@@ -29,11 +29,7 @@ public enum Map3DTempleStoneLion: String, CaseIterable, Sendable {
 
     /// The model; `nil` if its mesh does not decode.
     public var model: Map3DModelPack.Model? {
-        guard let text = Self.encoded[rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DTempleStoneLionMesh.bytes(rawValue) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: modelName, palette: Self.palette)
     }
-}
-
-extension Map3DTempleStoneLion {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTempleStoneLionMesh.encoded }
 }

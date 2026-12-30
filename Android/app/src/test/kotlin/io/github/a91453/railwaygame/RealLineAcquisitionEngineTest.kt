@@ -289,7 +289,7 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("80538bceecf8c130ee5711d67228bb97e89eeb201931c924db7d4b77a14d1fc2", sha(source.readBytes()))
+        assertEquals("bfd6b6dcb52fe86905ee8c49ee54e9c20a397c9757fdbf85e415a18fcfa41185", sha(source.readBytes()))
     }
 
     @Test fun swift644Sweep() {
@@ -332,7 +332,12 @@ class RealLineAcquisitionEngineTest {
             ) { _, half -> Engine.Layout.metro.holding(half) }
             row(at.joinToString(",") { it.along.toInt().toString() }, lengths.joinToString(","))
         }
-        assertEquals("22991e455f2fbf13c9cba6dbfd15496b3eed8d0065f399b5a5ad67789b8dda8c", sha(output.toString().toByteArray()))
+        // Decision 2386: Nankai's Airport Line leaves the Main Line at Izumisano, where its trains turn back; with
+        // that put back, every row is as it was.
+        val before = output.toString().replace(Regex("(?m)^(nankai:NKA .* )(?:-|泉佐野) true( \\d+ .*)$"), "$1- false$2")
+            .replace(Regex("(?m)^(nankai:NK .* false true )true( true false - .*)$"), "$1false$2")
+        assertEquals(4, output.lines().zip(before.lines()).count { (now, then) -> now != then })
+        assertEquals("22991e455f2fbf13c9cba6dbfd15496b3eed8d0065f399b5a5ad67789b8dda8c", sha(before.toByteArray()))
     }
 
     /**
@@ -633,6 +638,49 @@ class RealLineAcquisitionEngineTest {
         assertNull(Planning.starts(
             line, false, mapOf("乙" to 3), positions, tracks.platforms, emptyList(), emptyList(), Int::toString,
         ))
+    }
+
+    /**
+     * Decision 2386: where a depot's crossovers may stand in a station's throat, the rows of
+     * `testACrossoverStandsInAThroatOnlyAcrossFromItsLoops` (iOS); and with the yard's turnout chosen among the stations.
+     */
+    @Test fun depotCrossoversInAStationsThroat() {
+        val metre = Engine.METRE
+        fun along(range: ClosedRange<Double>) = range.start * metre..range.endInclusive * metre
+        fun loop(a: Int, b: Int, offset: Int, onSecond: Boolean) = Depot.ThroatLoop(a * metre, b * metre, offset * metre, onSecond)
+        fun marks(
+            span: ClosedRange<Double>, loops: List<Depot.ThroatLoop>, side: Double = -1.0, platforms: ClosedRange<Double> = 690.0..846.0,
+        ) = Depot.marks(1_000 * metre, 100 * metre, side, listOf(Depot.Throat(along(span), along(platforms), loops)))
+            ?.map { it / metre }
+        val plain = listOf(870.0, 970.0, 1000.0, 1140.0, 1170.0, 1270.0)
+        val moved = listOf(870.0, 968.0, 1000.0, 1140.0, 1170.0, 1270.0)
+        val airport = listOf(loop(674, 918, 11, false), loop(674, 968, 18, false))
+        assertEquals(plain, marks(674.0..862.0, emptyList()))
+        assertNull(marks(674.0..968.0, emptyList()))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 918, 11, false), loop(674, 968, -11, true))))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 918, 11, false)), side = 1.0))
+        assertEquals(moved, marks(674.0..968.0, airport))
+        assertEquals(moved, marks(674.0..968.0, listOf(loop(674, 968, -11, true)), side = 1.0))
+        assertEquals(
+            listOf(870.0, 970.0, 1000.0, 1140.0, 1172.0, 1270.0),
+            marks(1172.0..1600.0, listOf(loop(1172, 1600, 11, false)), platforms = 1300.0..1456.0),
+        )
+        assertNull(marks(674.0..972.0, listOf(loop(674, 972, 11, false))))
+        assertNull(marks(674.0..968.0, listOf(loop(674, 968, 11, false)), platforms = 690.0..856.0))
+
+        val yard = Laying.Site("Hineno Depot", 1_000 * metre, -1.0, 100 * metre, tracedWay = 1.0)
+        val seconds = listOf(Laying.Second(0.0, 5_000 * metre, 100 * metre, 100 * metre, 0..1))
+        for (loops in listOf(airport, emptyList())) {
+            val forced = mutableListOf<Double>()
+            val taken = mutableListOf<ClosedRange<Double>>()
+            val throat = Depot.Throat(along(674.0..968.0), along(690.0..846.0), loops)
+            val exits = Laying.turnouts(
+                Laying.Sites(listOf(yard), 5_000 * metre, emptyList()), seconds, listOf(throat.span), 100 * metre, 156 * metre, taken, forced, listOf(throat),
+            )
+            assertEquals(if (loops.isEmpty()) emptyList() else listOf(Laying.Exit.DOUBLE), exits.map { it.exit })
+            assertEquals(if (loops.isEmpty()) emptyList() else moved, forced.map { it / metre })
+            assertEquals(forced, exits.flatMap { it.marks })
+        }
     }
 
     @Test fun singleTrackYardClearsBothStationAndLead() {

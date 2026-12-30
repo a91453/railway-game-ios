@@ -817,6 +817,10 @@ final class Map3DMetalView: MTKView {
     /// that places them runs.
     private var staged: [Map3DScene.Chunk] = []
     private var staging = false
+    /// Decision 2454: where those whose buffers are being made off the main
+    /// thread go; one placed, let go or queued anew there meanwhile is left
+    /// out (``unstage(_:)``) and the older buffers are dropped.
+    private var stagingNow: Set<Map3DStreaming.Key> = []
     /// Decision 1863: the chunks of the scene last shown whose meshes were
     /// gone when they were wanted (a view made anew of a scene another one
     /// drew): for ``Map3DChunkStreamer`` to build again
@@ -2484,6 +2488,7 @@ final class Map3DMetalView: MTKView {
         openings = scene.trackCover.openings
         // Decision 1678: what an earlier scene still had to hand over.
         staged.removeAll()
+        stagingNow = []
         placing {
             let old = chunks.filter { kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             let held = Set(old.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
@@ -2512,6 +2517,7 @@ final class Map3DMetalView: MTKView {
         sunSceneChanged = true
         openings = scene.trackCover.openings
         staged.removeAll()
+        stagingNow = []
         let wanted = scene.chunksWithMeshes().filter { !kept.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
         // Decision 1863: from here only the queue holds their meshes, and
         // lets go of each chunk's as it is placed. One whose meshes are
@@ -2540,8 +2546,7 @@ final class Map3DMetalView: MTKView {
     /// key gives way to the newer.
     private func stage(_ built: [Map3DScene.Chunk]) {
         guard !built.isEmpty else { return }
-        let keys = Set(built.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
-        staged.removeAll { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
+        unstage(Set(built.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }))
         staged.append(contentsOf: built)
         guard !staging else { return }
         staging = true
@@ -2549,10 +2554,22 @@ final class Map3DMetalView: MTKView {
             // Decision 1863: what the camera looks at first (it is placed
             // after the first scene is shown, before this runs).
             self?.stageNearestFirst()
-            while let view = self, !view.staged.isEmpty {
+            while let view = self, !view.staged.isEmpty, let maker = view.chunkMaker {
                 let batch = Array(view.staged.prefix(Map3DWeeklyRebuild.stagedBatch))
                 view.staged.removeFirst(batch.count)
-                view.place(batch, at: batch.map { Map3DStreaming.Key(column: $0.column, row: $0.row) })
+                let keys = batch.map { Map3DStreaming.Key(column: $0.column, row: $0.row) }
+                view.stagingNow = Set(keys)
+                // Decision 2454: their buffers made off the main thread, which
+                // only swaps them in, as a streamed block's are (decision
+                // 1027): hundreds of chunks go this way when a line is bought.
+                let ready = await Task.detached(priority: .userInitiated) {
+                    var chunks = batch
+                    return maker.make(consuming: &chunks)
+                }.value
+                // What was placed, let go or queued anew there meanwhile is newer.
+                let still = view.stagingNow
+                view.stagingNow = []
+                if !still.isEmpty { view.place(still.count == keys.count ? ready : ready.only(still), at: keys.filter(still.contains)) }
                 // A frame or two, so the buffers just replaced are let go.
                 try? await Task.sleep(for: .milliseconds(34))
             }
@@ -2585,6 +2602,7 @@ final class Map3DMetalView: MTKView {
     /// Decision 1678: whatever is placed or let go at `keys` by someone
     /// else is newer than a chunk still queued there.
     private func unstage(_ keys: Set<Map3DStreaming.Key>) {
+        stagingNow.subtract(keys)
         guard !staged.isEmpty else { return }
         staged.removeAll { keys.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
     }

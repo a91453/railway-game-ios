@@ -175,7 +175,7 @@ public enum Map3DTrainBoardAnchors {
         for key in fullColour { rules[key, default: Map3DTrainBoardRule()].colour = .fullColour }
         return rules
     }()
-    static let hauled = ["E200CK", "E500CK", "R100CK", "R200CK", "BLUE", "MINGRI", "STAR", "SUMMER", "STEAM", "ALISHAN", "pushPull", "pushPullE1000",
+    static let hauled = ["E200CK", "E500CK", "R100CK", "R200CK", "BLUE", "MINGRI", "STAR", "SUMMER", "STEAM", "ALISHAN", "alishanEvi", "pushPull", "pushPullE1000",
                          "finlandNight", "finlandNightSr3"]
     /// Decision 2387: no sign in front. The high-speed trains, whose nose
     /// has none; Taiwan's streamlined expresses and the EMU100, whose real

@@ -1,2 +1,0 @@
-en: The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.
-zh: 3D 地圖新增香港灣仔藍屋、文化博物館與將軍澳跨灣大橋，日本春日大社、紀三井寺、宮崎神宮，以及羅瓦涅米市立圖書館。

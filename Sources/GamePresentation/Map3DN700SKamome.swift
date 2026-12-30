@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 998 (continued): the Nishi-Kyushu Shinkansen's N700S series
 /// 8000, the "Kamome", in its own livery: the owner's old Kamome cars cut
 /// by the local studio into faces of the game's palette colours and
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DN700SKamomeMesh``).
 /// Decision 1327: the studio's second round (reviewed) in its place, near
 /// and far: the same shape and colours, the hoods' inner faces gone, the
 /// pantograph car's folded single-arm pantograph, its insulators and base
@@ -123,7 +123,7 @@ public enum Map3DN700SKamome {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DN700SKamomeMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -167,8 +167,4 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DN700SKamome {
-    static var encoded: [String: String] { Map3DMeshData.Map3DN700SKamomeMesh.encoded }
 }

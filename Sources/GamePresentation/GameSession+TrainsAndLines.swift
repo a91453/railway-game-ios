@@ -536,7 +536,9 @@ extension GameSession {
         let planned = !runsLinesForThePlayer ? nil : card.map { lineConfirmationPlan($0, stops: stops, targets: real?.targets) }
             ?? autoServicePlan(creating: name, stops: stops, targets: real?.targets).flatMap({ feasible($0) })
         if let found = planned {
-            let plan = found.plan
+            // Decision 2452: a line the player picked no colour for opens in
+            // the one its card showed.
+            let plan = found.plan.opening(in: LineBadge.colorToOpenIn(found.plan.newLine?.color, in: world))
             let balance = world.economy.balance
             let made = perform(.autoService(plan)) { outcome, _, world in
                 guard let id = outcome.line?.id else { return "" }
@@ -553,7 +555,7 @@ extension GameSession {
             }
             return
         }
-        let made = perform(.createLine(name: name, stops: stops, targets: real?.targets)) { outcome, _, _ in
+        let made = perform(.createLine(name: name, stops: stops, targets: real?.targets, color: LineBadge.colorToOpenIn(nil, in: world))) { outcome, _, _ in
             let name = outcome.line?.name ?? ""
             var detail = ""
             if let real {

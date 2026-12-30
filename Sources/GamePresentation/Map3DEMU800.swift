@@ -85,8 +85,7 @@ public enum Map3DEMU800 {
     /// `tools/train-models/glb_to_swift.py` (``encoded``). `nil` if its
     /// mesh does not decode.
     static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[studioName(role, far: far)],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEMU800Mesh.bytes(studioName(role, far: far)) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette,
                                              glass: glassIndex, cabGlass: cabGlassIndex)
     }

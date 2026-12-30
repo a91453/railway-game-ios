@@ -57,6 +57,30 @@ final class StationAlignmentReportTests: XCTestCase {
         try JSONDecoder().decode(OSMData.self, from: Data(contentsOf: dataFolder.appendingPathComponent("\(region).json")))
     }
 
+    /// Decision 2409: the stations whose real platforms were looked at one
+    /// by one (`tools/station-alignment/reviewed_platforms.json`), by their
+    /// ``RealPlatformEnds`` key.
+    struct Reviewed: Decodable {
+        struct Entry: Decodable {
+            let platforms: [String]?
+        }
+
+        /// Those that had taken another line's platforms, each with its
+        /// own, by their OpenStreetMap ids.
+        let corrected: [String: Entry]
+        /// Those left out: another line's platforms were matched, and their
+        /// own are not drawn in full.
+        let removed: [String: Entry]
+        /// Those whose own platforms lie far from the track for a reason.
+        let kept: [String: Entry]
+    }
+
+    static let reviewed = Result {
+        try JSONDecoder().decode(
+            Reviewed.self, from: Data(contentsOf: dataFolder.deletingLastPathComponent().appendingPathComponent("reviewed_platforms.json"))
+        )
+    }
+
     /// The modes a system's platforms are tagged with in OSM when they are
     /// tagged at all: a platform tagged only for another mode is not this
     /// system's.
@@ -254,7 +278,10 @@ final class StationAlignmentReportTests: XCTestCase {
         // One the game's platform cannot be on: up a floor or more over an
         // underground one, or under the ground beneath a raised one.
         let level = row.overGround
-        for item in osm.platforms where isMode(item, of: real.system.id) {
+        // Decision 2409: only its own, where the nearest group was found to
+        // be another line's.
+        let own = (try? reviewed.get())?.corrected[row.key]?.platforms
+        for item in osm.platforms where isMode(item, of: real.system.id) && own?.contains(item.id) != false {
             if let floor = (item.tags["layer"] ?? item.tags["level"]).flatMap({ Double($0.split(separator: ";").first ?? "") }),
                level < -3 && floor > 0 || level > 3 && floor < 0 { continue }
             let rings = item.shapes.map { $0.map { plan($0[0], $0[1]) } }
@@ -535,7 +562,10 @@ final class StationAlignmentReportTests: XCTestCase {
         // Tainan's, which Chien remembered far off (decision 1021).
         let tainan = try XCTUnwrap(rows.first { $0.station == "臺南" && $0.system == "tra_sched" && $0.hasOSM })
         XCTAssertLessThan(tainan.alongPastReal, 5)
-        XCTAssertLessThan(abs(tainan.across), 5)
+        // Decision 2409: 9.5 m beside the underground platforms in use, as
+        // the game lays its second track on the old platforms' side. It read
+        // 0.7 m while those old platforms were matched with them.
+        XCTAssertLessThan(abs(tainan.across), 10)
     }
 
     /// Decision 2298: a terminal on the ground, whose real line stops with

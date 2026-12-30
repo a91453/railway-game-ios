@@ -71,7 +71,7 @@ public enum Map3DTEMU1000 {
         case .pantograph: file = "temu1000-pantograph"
         }
         let name = "temu1000-\(unit.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[file + (far ? "-far" : "")], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DTEMU1000Mesh.bytes(file + (far ? "-far" : "")),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                        cabGlass: cabGlassIndex, lamps: lamps ? [9, 10] : [])
         else { preconditionFailure("\(file): its mesh does not decode") }

@@ -6,9 +6,8 @@ import kotlin.math.abs
 /*
  * Decision 2405: what the driving screen says, beside the figures of [ManualDriveEngine]: the
  * stopping bar and the stopping assist's words (`ManualDriveStop.swift`), the cautions
- * (`Map3DDriverHUD.Caution`), the shift (`DriveShiftSummary.swift`, `DriveShiftText.swift`) and the
- * result card's buttons (`Map3DDriveControls.swift`). Change iOS first. The doors ([Doors]) are
- * Android's own.
+ * (`Map3DDriverHUD.Caution`) and the result card's buttons (`Map3DDriveControls.swift`). Change iOS
+ * first. The doors ([Doors]) are Android's own. The shift's words are [DriveShiftSummaryEngine]'s.
  */
 
 /** The bar over the last 200 m: where the head is against its stopping point (`ManualDrive.StopBar`, decisions 710 and 1234). */
@@ -190,88 +189,56 @@ internal data class ManualDriveCaution(val kind: Kind, val text: String) {
     }
 }
 
-/** The stops already driven to in one go (`DriveShiftSummary`, decisions 1313 and 1340). Each leg is told once. */
-internal data class ManualDriveShift(
-    private val departures: Set<Long> = emptySet(),
-    val points: Long = 0,
-    private val grades: Map<DrivenRun.Grade, Int> = emptyMap(),
-    /** World units past the mark and milliseconds late, by how far off either way; of the runs that stopped. */
-    private val bestOffset: Long? = null,
-    private val worstOffset: Long? = null,
-    private val bestLateness: Long? = null,
-    private val worstLateness: Long? = null,
-) {
-    /** The report shown once a shift of more than one stop ends. */
-    data class Report(val title: String, val grade: String?, val summary: String, val grades: String?, val stopping: String?, val timing: String?)
+// Decision 2455: the words of the world's own train, while it is waited for (`Map3DDriverHUD`).
 
-    val stops: Int get() = departures.size
+/** "Next" or "Stopped at", before the station's name. */
+internal fun DriverHudFacts.placeLabel(language: AdvisorLanguage): String? = when (place) {
+    DriverHudFacts.Place.NEXT -> ManualDriveEngine.nextLabel(language)
+    DriverHudFacts.Place.AT -> language.pick("Stopped at", "停靠", "停車中")
+    null -> null
+}
 
-    /** With [run], the leg that left at game second [departure]; the same when it was told before. */
-    fun recording(run: DrivenRun, departure: Long): ManualDriveShift {
-        if (departure in departures) return this
-        val marks = run.marks
-        val next = copy(
-            departures = departures + departure,
-            points = points + marks.total,
-            grades = grades + (marks.grade to (grades[marks.grade] ?: 0) + 1),
-        )
-        if (run.outcome != DrivenRun.Outcome.STOPPED) return next
-        return next.copy(
-            bestOffset = nearer(bestOffset, run.offset), worstOffset = farther(worstOffset, run.offset),
-            bestLateness = nearer(bestLateness, run.lateness), worstLateness = farther(worstLateness, run.lateness),
-        )
+internal val DriverHudFacts.placeName: String? get() = stationName?.takeIf { it.isNotBlank() }
+
+internal val DriverHudFacts.distanceText: String? get() = metresToNext?.let(ManualDriveEngine::hudDistanceText)
+
+internal fun DriverHudFacts.latenessText(language: AdvisorLanguage): String? = latenessSeconds?.let { ManualDriveEngine.hudLatenessText(it, language) }
+
+/** "Next stop Taoyuan, 640 m"; after arriving, "On time" (under a minute either way) or "3 min late". */
+internal fun DriverHudFacts.promptText(language: AdvisorLanguage): String? = when (val prompt = prompt) {
+    is DriverHudFacts.Prompt.Approaching -> placeName?.let {
+        val distance = ManualDriveEngine.hudDistanceText(prompt.metres)
+        language.pick("Next stop $it, $distance", "下一站 $it，剩 $distance", "次は$it、あと$distance")
     }
+    is DriverHudFacts.Prompt.Arrived ->
+        ManualDriveEngine.hudLatenessText(prompt.latenessSeconds / GameTime.SECONDS_PER_MINUTE * GameTime.SECONDS_PER_MINUTE, language)
+    null -> null
+}
 
-    /** The grade of its average stop, by the world's own bands. */
-    val grade: DrivenRun.Grade? get() = if (stops == 0) null else DrivenRun.Marks(points / stops, 0, 0).grade
+/** What a screen reader says for its speed: "120 km/h, limit 75 km/h, 60 km/h in 1.5 km". */
+internal fun DriverHudFacts.speedLabel(language: AdvisorLanguage): String =
+    "$speedKmh km/h" +
+        (limitHereKmh?.let { language.pick(", limit $it km/h", "，限速 $it km/h", "、制限$it km/h") } ?: "") +
+        (limitAhead?.let { language.pick(", ", "，", "、") + it.text(language) } ?: "")
 
-    /** "Shift stop 3", from the second on. */
-    fun stopNumberText(language: AdvisorLanguage): String? {
-        if (stops == 0) return null
-        val number = stops + 1
-        return language.pick("Shift stop $number", "本班第 $number 站", "乗務${number}駅目")
-    }
+/** "60 km/h in 1.5 km". */
+internal fun DriverHudFacts.LimitAhead.text(language: AdvisorLanguage): String {
+    val distance = ManualDriveEngine.hudDistanceText(metres)
+    return language.pick("$speedKmh km/h in $distance", "$distance 後限 $speedKmh km/h", "${distance}先で制限$speedKmh km/h")
+}
 
-    fun progressText(language: AdvisorLanguage): String? = when (stops) {
-        0 -> null
-        1 -> language.pick("Shift: 1 stop · $points points", "本班：1 站 · $points 分", "この乗務：1駅 · ${points}点")
-        else -> language.pick("Shift: $stops stops · $points points", "本班：$stops 站 · $points 分", "この乗務：${stops}駅 · ${points}点")
-    }
+/** The card while the train is waited for, as a screen reader says it: where it is, how late, and that it is the player's next. */
+internal fun DriverHudFacts.waitingLabel(language: AdvisorLanguage): String {
+    val stop = placeName?.let { name -> listOfNotNull(placeLabel(language), name).joinToString(" ") }
+    return listOfNotNull(stop, distanceText, latenessText(language), ManualDriveEngine.waitingText(language)).joinToString(language.pick(", ", "，", "、"))
+}
 
-    fun report(language: AdvisorLanguage): Report = Report(
-        title = language.pick("Shift Report", "當班總評", "乗務総評"),
-        grade = grade?.rawValue,
-        summary = if (stops == 1) language.pick("1 stop · $points points", "1 站 · $points 分", "1駅 · ${points}点")
-        else language.pick("$stops stops · $points points", "$stops 站 · $points 分", "${stops}駅 · ${points}点"),
-        grades = DrivenRun.Grade.entries.mapNotNull { grade -> grades[grade]?.let { "${grade.rawValue}×$it" } }.takeIf { it.isNotEmpty() }?.joinToString(" · "),
-        stopping = bestOffset?.let { offsetText(it, language) }?.let { best ->
-            val worst = offsetText(worstOffset ?: 0, language)
-            if (best == worst) language.pick("Stopping: $best", "停車：$best", "停止：$best")
-            else language.pick("Stopping: best $best, worst $worst", "停車：最佳 $best，最差 $worst", "停止：最良 $best、最悪 $worst")
-        },
-        timing = bestLateness?.let { timingText(it, language) }?.let { best ->
-            val worst = timingText(worstLateness ?: 0, language)
-            if (best == worst) language.pick("Timing: $best", "時刻：$best", "時刻：$best")
-            else language.pick("Timing: best $best, worst $worst", "時刻：最佳 $best，最差 $worst", "時刻：最良 $best、最悪 $worst")
-        },
-    )
-
-    private companion object {
-        // Equal errors keep the earlier leg's.
-        fun nearer(known: Long?, value: Long): Long = if (known == null || abs(value) < abs(known)) value else known
-        fun farther(known: Long?, value: Long): Long = if (known == null || abs(value) > abs(known)) value else known
-
-        fun offsetText(units: Long, language: AdvisorLanguage): String {
-            val metres = units / ManualDriveTrack.UNITS
-            if (abs(metres) <= ManualDriveEngine.EXACT_METRES) return language.pick("on the mark", "對準停車點", "停止位置ぴったり")
-            val text = ManualDriveEngine.metresText(ManualDriveEngine.swiftRoundedToInt(abs(metres) * 10))
-            return if (metres < 0) language.pick("$text short", "未到 $text", "${text}手前")
-            else language.pick("$text past", "超過 $text", "${text}超過")
-        }
-
-        fun timingText(milliseconds: Long, language: AdvisorLanguage): String =
-            ManualDriveEngine.hudLatenessText(ManualDriveEngine.swiftExactLong(ManualDriveEngine.swiftRounded(milliseconds / 1_000.0)), language)
-    }
+/** What the weather makes of the rail; `null` for a dry one. The wheels' own word is [ManualDriveCaution]'s. */
+internal fun ManualDriveEngine.Rail.text(language: AdvisorLanguage): String? = when (this) {
+    ManualDriveEngine.Rail.DRY -> null
+    ManualDriveEngine.Rail.WET -> language.pick("Wet rails: brake early", "雨天軌面濕滑：提早煞車", "雨でレールが滑りやすい：早めにブレーキ")
+    ManualDriveEngine.Rail.STORM -> language.pick("Stormy, slippery rails: brake early", "風雨大、軌面很滑：提早煞車", "暴風雨でレールがとても滑りやすい：早めにブレーキ")
+    ManualDriveEngine.Rail.SNOW -> language.pick("Snow on the rails: brake early", "軌面有雪：提早煞車", "レールに雪：早めにブレーキ")
 }
 
 /** The screen's other words. */

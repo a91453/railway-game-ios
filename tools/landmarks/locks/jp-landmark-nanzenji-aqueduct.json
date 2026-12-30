@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-nanzenji-aqueduct: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-nanzenji-aqueduct" : {
+      "hash" : "ce7a173139620669",
+      "triangles" : 4000
+    },
+    "jp-landmark-nanzenji-aqueduct-far" : {
+      "hash" : "306df13f05b32ca8",
+      "triangles" : 1644
+    }
+  }
+}
