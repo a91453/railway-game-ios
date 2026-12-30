@@ -500,8 +500,8 @@ extension Map3DScene.Builder {
     }
 
     /// FUSE-FLATIRON: whether `flatiron` stands in the scene, clear of
-    /// `blocked`, roads, no-build land, real buildings, landmarks and
-    /// neighbouring houses or flatirons.
+    /// `blocked`, roads, no-build land, real buildings, landmarks, the
+    /// base map's parks and neighbouring houses or flatirons.
     func fitsFlatiron(_ flatiron: Map3DFlatironBuildings.Placement, near: [Int],
                       blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = flatiron.triangleCorners
@@ -509,7 +509,7 @@ extension Map3DScene.Builder {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        guard !reachesWhatStands(flatiron.boundingBox, corners: corners) else { return false }
+        guard !reachesWhatStands(flatiron.boundingBox, corners: corners), !reachesPark(flatiron) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         for index in near {
             let piece = state.roadside.frontage.pieces[index]
@@ -590,14 +590,15 @@ extension Map3DScene.Builder {
     /// `blocked`, clear of the roads (pieces `near`) and their pavements,
     /// off the no-build land and clear of the houses laid before; decision
     /// 723: and of the real buildings (``RealCover``); decision 2079: and
-    /// of the landmarks (``LandmarkCover``).
+    /// of the landmarks (``LandmarkCover``); decision 2428: and of the base
+    /// map's parks (``reachesPark(_:)``).
     func fits(_ house: StreetHouse, near: [Int], blocked: Set<Map3DScene.ChunkKey>) -> Bool {
         let corners = house.corners
         for spot in corners + [house.middle] {
             guard contains(x: originX + Double(spot.x) * Self.metre, y: originY + Double(spot.z) * Self.metre),
                   !blocked.contains(chunk(of: spot)), !onNoBuildLand(spot) else { return false }
         }
-        guard !reachesWhatStands(house, corners: corners) else { return false }
+        guard !reachesWhatStands(house, corners: corners), !reachesPark(house) else { return false }
         guard !onPlacedGround(corners), !onTrack(corners) else { return false }
         let radius = (house.width * house.width + house.depth * house.depth).squareRoot() / 2
         for index in near {

@@ -10,7 +10,7 @@ import Map3DMeshData
 /// deflectors and the one headlamp, one palette colour a triangle
 /// (the private assets repository,
 /// `game-art-previews/docs/art/tra-ct273-steam-2026-11/revision-2`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DCT273Mesh``). No
 /// lettering or number is drawn. The Midsummer Formosa's locomotive
 /// (``Map3DTrainSet/steam(_:formation:coach:far:)``).
 public enum Map3DCT273 {
@@ -38,11 +38,7 @@ public enum Map3DCT273 {
     /// and, a locomotive, none lights at night.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DCT273Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 5)
     }
-}
-
-extension Map3DCT273 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCT273Mesh.encoded }
 }

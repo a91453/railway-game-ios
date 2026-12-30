@@ -58,7 +58,10 @@ enum Map3DKagoshimaChuoStation {
         // island platforms sit at 13.25 m over the 12.0 m rail deck while
         // ground-level conventional platforms and east-side tram tracks remain
         // game-laid (`suppressesPlatforms: .elevated`).
-        station: Map3DStationLandmark(railHeight: 12.0, suppressesPlatforms: .elevated),
+        // Decision 2442: no strip on the one track the model had no
+        // platform beside while it was cut for the game's (`unfilled`).
+        station: Map3DStationLandmark(railHeight: 12.0, suppressesPlatforms: .elevated, ownsPlatforms: true, clearsGroundPlatforms: true,
+                                      unfilled: [(-65.2, -19.4)]),
         // 355.16 m east–west by 244.70 m north–south, 91.00 m tall.
         size: (355.16, 244.70, 91.00))
 }

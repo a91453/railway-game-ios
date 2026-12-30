@@ -1082,6 +1082,7 @@ Trains and cars	車両
 Trains and passengers move only while time runs.	列車と乗客は、時間が進んでいるときだけ動きます。
 Trains are too few; more trains bring them back	本数が少なすぎます。増発すれば戻ってきます
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
+Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.	台東、高鉄彰化など、専用の3Dモデルがある一部の駅で、列車がホーム側のドアを開くようになりました。
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
 Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
@@ -1437,6 +1438,7 @@ Where are the track numbers, and which track does a route take?	線路番号は�
 Where do I send a problem or an idea?	不具合やアイデアはどこに送る？
 Where do roads come from, and how do I run buses?	道路はどこから来る？バスを走らせるには？
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
+Where one line passes over another, the piers of the upper line no longer stand on the tracks below.	2つの路線が立体交差する場所で、上の路線の橋脚が下の線路に立たなくなりました。
 Where people are	人の多い場所
 Where people live and where they work on Fukuoka’s map, for how many ride from each station and where they go.	福岡の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
 Where people live and where they work on Kansai’s map, for how many ride from each station and where they go.	京阪神の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。

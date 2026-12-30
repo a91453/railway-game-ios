@@ -41,7 +41,7 @@ public enum Map3DFinlandSr2 {
     /// `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandSr2Mesh.bytes(name) else { return nil }
         guard let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: maskIndex) else { return nil }
         // Only the cabs' dark windows mirror the sky: the doors' and the
         // door panels' thin frames, the same dark, stay plain.

@@ -110,8 +110,10 @@ class ManualDriveScreenTest {
         phase = Reading.Phase.OVER, result = ManualDriveEngine.Result.create(outcome, 0.2, 3.0, 0.0, usedEmergency = false),
     )
 
-    private fun shift(stops: Int): ManualDriveShift = (1..stops).fold(ManualDriveShift()) { shift, at ->
-        shift.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, at * 10L, at * 1_000L, 0, usedEmergency = false, assisted = false), at.toLong())
+    private fun key(at: Int) = DriveShiftSummaryEngine.LegKey(1, at, at.toLong())
+
+    private fun shift(stops: Int): DriveShiftSummary = (1..stops).fold(DriveShiftSummary()) { shift, at ->
+        shift.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, at * 10L, at * 1_000L, 0, usedEmergency = false, assisted = false), key(at))
     }
 
     private fun state(outcome: Outcome = Outcome.STOPPED, stops: Int = 1, settling: Boolean = false, goesOn: Boolean = true, doors: Doors = Doors.CLOSED) =
@@ -135,13 +137,13 @@ class ManualDriveScreenTest {
 
     @Test fun aLegIsToldOnce_andTheShiftAddsUp() {
         val one = shift(1)
-        val again = one.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, 0, 0, 0, usedEmergency = false, assisted = false), 1)
+        val again = one.recording(DrivenRun(1, DrivenRun.Outcome.STOPPED, 0, 0, 0, usedEmergency = false, assisted = false), key(1))
         assertEquals(one, again)
-        assertNull(ManualDriveShift().stopNumberText(AdvisorLanguage.ENGLISH))
-        assertEquals("本班第 3 站", shift(2).stopNumberText(AdvisorLanguage.TRADITIONAL_CHINESE))
+        assertNull(DriveShiftSummaryEngine.stopNumberText(0, AdvisorLanguage.ENGLISH))
+        assertEquals("本班第 3 站", DriveShiftSummaryEngine.stopNumberText(shift(2).legCount, AdvisorLanguage.TRADITIONAL_CHINESE))
         val report = shift(3).report(AdvisorLanguage.TRADITIONAL_CHINESE)
         assertTrue("$report", report.summary.startsWith("3 站 · ") && report.stopping != null && report.timing != null && report.grade != null)
-        val missed = ManualDriveShift().recording(DrivenRun(1, DrivenRun.Outcome.PASSED, 4_000, 0, 0, usedEmergency = false, assisted = false), 9)
+        val missed = DriveShiftSummary().recording(DrivenRun(1, DrivenRun.Outcome.PASSED, 4_000, 0, 0, usedEmergency = false, assisted = false), key(9))
         assertNull("nothing to say of a stop not made", missed.report(AdvisorLanguage.ENGLISH).stopping)
     }
 
@@ -169,7 +171,7 @@ class ManualDriveScreenTest {
         assertEquals(BackAction.STOP_DRIVING, resolveBackAction(driven))
         assertEquals(BackAction.STOP_FOLLOW, resolveBackAction(driven.copy(drivingByHand = false)))
         assertNull(resolveBackAction(driven.copy(windowFocused = false)))
-        assertTrue(screen.contains("BackAction.STOP_DRIVING -> manualDrive.end()"))
+        assertTrue(screen.contains("BackAction.STOP_DRIVING -> manualDrive.leave()"))
         assertTrue(screen.contains("drivingByHand = isDriving,"))
     }
 
@@ -186,6 +188,13 @@ class ManualDriveScreenTest {
         assertTrue(source("OpeningFestival.kt").contains("deed = OpeningDeed.DROVE"))
         // The drawing of the map is not this decision's to change.
         assertFalse(source("FilamentMap3D.kt").contains("ManualDrive"))
+    }
+
+    /** Decision 2440: a station with no name is said as no station, not as a blank one. */
+    @Test fun aStationWithNoNameIsNotReadOutAsABlank() {
+        assertTrue(overlay.contains("stations.firstOrNull { it.index == state.stationIndex }?.name?.takeIf { it.isNotBlank() }"))
+        val said = driving.label(AdvisorLanguage.ENGLISH, null)
+        assertFalse(said, said.contains(", ,") || said.startsWith(",") || said.endsWith(": "))
     }
 
     @Test fun theAssistIsRemembered() {

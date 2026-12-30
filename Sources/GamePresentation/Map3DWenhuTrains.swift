@@ -6,7 +6,7 @@ import Map3DMeshData
 /// them from photographs (the private assets repository,
 /// `game-art-previews/docs/art/trtc-wenhu-val256-370-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/trtc-wenhu-val256-370.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). They
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DWenhuTrainsMesh``). They
 /// take the place of #1742's drawn units (decision 558).
 ///
 /// Each fleet's pair is an A car and a B car, 13.78 m over their couplers,
@@ -37,7 +37,7 @@ public enum Map3DWenhuTrains {
 
     /// The GLB named `name`'s car, `nil` if its mesh does not decode.
     static func model(named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DWenhuTrainsMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -75,8 +75,4 @@ extension Map3DPalette {
     public static let wenhuWindowBand = Map3DColor.rgb(0xA8B1C1)
     /// Decision 558's near-black of the rubber tyres and the 370's coupler recess.
     public static let wenhuRubber = Map3DColor.rgb(0x24292E)
-}
-
-extension Map3DWenhuTrains {
-    static var encoded: [String: String] { Map3DMeshData.Map3DWenhuTrainsMesh.encoded }
 }

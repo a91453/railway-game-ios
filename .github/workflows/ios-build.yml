@@ -47,6 +47,10 @@ name: iOS App Build
 # of 100 pull request runs (524 macOS minutes) tested again a change that
 # had passed: main merged into the branch, a docs fix, a re-run.
 #
+# A draft pull request takes no Mac (decision 2433, draft-ci-guard.py): the
+# macOS jobs are held back and the draft-hold job is red, until it is marked
+# ready, or labelled full-ci and this run re-run.
+#
 # By hand, the input only_testing runs just the named UI tests (fixing one
 # test should not take the whole full lane's 48 minutes of macOS); its run
 # is named "UI tests by hand: ...", and ios-full-lane.yml does not count it
@@ -101,6 +105,7 @@ on:
       - ".github/workflows/tokyo-map-tools.yml"
       - ".github/workflows/tra-ods-fetch.yml"
       - ".github/workflows/train-model-tools.yml"
+      - ".github/workflows/workflow-lint.yml"
       - ".github/workflows/wulai-cabin-metal.yml"
       - ".github/workflows/ios-full-lane.yml"
       - ".github/workflows/release-archive.yml"
@@ -116,6 +121,9 @@ on:
       - ".github/scripts/testflight-*"
       - ".github/scripts/install-swift-linux.sh"
       - ".github/testflight-whats-new.md"
+    # ready_for_review: a draft had no macOS job (decision 2433). Below the
+    # paths, where swift-shards-selftest.sh looks for them.
+    types: [opened, synchronize, reopened, ready_for_review]
   # Pushes to main no longer run it (until 2026-10-11 each did): merges come
   # in bursts and a newer one cancelled the run in progress, so from
   # 2026-10-09 to 2026-10-11 52 of the 79 runs on main were cancelled and
@@ -259,6 +267,10 @@ jobs:
     name: Changes (does the iPad job need to run? has this change passed?)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # The draft state, title and labels a pull request has now.
+      pull-requests: read
     outputs:
       ipad: ${{ steps.detect.outputs.ipad }}
       # Decision 1019: toolbar when the pull request changes only what the
@@ -269,12 +281,30 @@ jobs:
       # True when this change passed before (decision 187) or changes only
       # the release notes (decision 1017): the macOS jobs skip.
       passed: ${{ steps.passed.outputs.cache-hit == 'true' || steps.notes.outputs.notes == 'true' }}
+      # True on a draft without the label full-ci (decision 2433).
+      draft-hold: ${{ steps.draft.outputs.draft_fast == 'true' || steps.draft.outputs.wip_skip == 'true' }}
     steps:
       # Depth 2 is enough: on a pull request the checkout is the pull request
       # merged into its base, whose two parents are both fetched.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+
+      # Decision 2433. A failing step holds nothing back.
+      - name: Is it a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
+          echo "$decision" | tee -a "$GITHUB_OUTPUT"
 
       # Everything but a pull request runs the iPad job. A pull request runs
       # it when it touches the tutorial's own files (its card, targets,
@@ -396,6 +426,7 @@ jobs:
             ':(exclude,glob).github/workflows/tdx-batch.yml' ':(exclude,glob).github/workflows/tdx-check.yml' \
             ':(exclude,glob).github/workflows/tokyo-map-tools.yml' ':(exclude,glob).github/workflows/tra-ods-fetch.yml' \
             ':(exclude,glob).github/workflows/train-model-tools.yml' ':(exclude,glob).github/workflows/wulai-cabin-metal.yml' \
+            ':(exclude,glob).github/workflows/workflow-lint.yml' \
             ':(exclude,glob).github/workflows/ios-full-lane.yml' ':(exclude,glob).github/workflows/release-archive.yml' \
             ':(exclude,glob).github/workflows/testflight*.yml' ':(exclude,glob).github/workflows/website-screenshots.yml' \
             ':(exclude,glob).github/workflows/claude.yml' ':(exclude,glob).github/workflows/full-lane-watch.yml' \
@@ -429,6 +460,22 @@ jobs:
           run="$(cat .ios-pr-passed/run 2>/dev/null || echo "an earlier run")"
           echo "This pull request's change to the app passed in $run; the macOS jobs are skipped (decision 187)." | tee -a "$GITHUB_STEP_SUMMARY"
 
+  # Decision 2433: red, not skipped. A run whose jobs were all skipped counts
+  # as passed for ci.yml's gate (swift-shards.sh ios-gate); if `full-ci` was
+  # added and only ci.yml re-run, the gate would turn green with no Xcode
+  # build. A change that passed before needs no Mac and stays green.
+  draft-hold:
+    name: Draft (no Mac until Ready for review)
+    needs: changes
+    if: ${{ needs.changes.outputs.draft-hold == 'true' && needs.changes.outputs.passed != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Say what starts the macOS jobs
+        run: |
+          echo "::error title=Draft：沒有跑 Mac 建置與 UI 測試::草稿不占用 Mac（決策 2433）。準備審合時請點擊 Ready for review，或加上 full-ci 標籤後重新推送或 Re-run all jobs。"
+          exit 1
+
   # CIOPT-17: the owner's Mac (self-hosted, label chien-mac) takes a pull
   # request's build job, or a run by hand's, when it is online and free;
   # otherwise a hosted runner does, as before (pick-mac.yml says why and
@@ -436,7 +483,7 @@ jobs:
   pick:
     name: Pick the Mac or a hosted runner
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.passed != 'true' && needs.changes.outputs.draft-hold != 'true' }}
     uses: ./.github/workflows/pick-mac.yml
     with:
       # A pull request, or only_testing by hand; never the full lane.
@@ -449,7 +496,7 @@ jobs:
     # Skipped only when this change passed before; if the changes job
     # failed, it runs. If the pick job did not answer, a hosted runner.
     needs: [changes, pick]
-    if: ${{ !cancelled() && needs.changes.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.passed != 'true' && needs.changes.outputs.draft-hold != 'true' }}
     runs-on: ${{ fromJSON(needs.pick.outputs.runs-on || '"xcode-27"') }}
     # 20m37s on the #72 head; the same job takes up to about 1.8 times as long
     # on a slower runner, so the limit only catches a hang. Room too for a
@@ -1341,7 +1388,7 @@ jobs:
     # lessons end; red or green, they do not hold it back. A pull request and a run of only some tests skip
     # those jobs, and the iPad job starts as soon as changes is done.
     needs: [changes, ui-full-lane]
-    if: ${{ !cancelled() && needs.changes.outputs.ipad == 'true' && needs.changes.outputs.passed != 'true' }}
+    if: ${{ !cancelled() && needs.changes.outputs.ipad == 'true' && needs.changes.outputs.passed != 'true' && needs.changes.outputs.draft-hold != 'true' }}
     runs-on: xcode-27
     # Room for the step limits below (build 40, boot 14, tests 40) and the
     # rest (decisions 658 and 2401).

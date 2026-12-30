@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kyushu-railway-history-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kyushu-railway-history-museum" : {
+      "hash" : "f76dff6b6c368f53",
+      "triangles" : 5498
+    },
+    "jp-landmark-kyushu-railway-history-museum-far" : {
+      "hash" : "c9f8251891d6216a",
+      "triangles" : 2416
+    }
+  }
+}

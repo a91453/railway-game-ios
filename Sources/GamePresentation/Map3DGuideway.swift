@@ -282,6 +282,9 @@ extension Map3DScene.Builder {
         /// platforms beside a suspended beam, once worked out
         /// (``guideways(of:)``).
         var guidewayEdges: (edges: [TrackEdgeID: Map3DGuideway.Kind], hung: [[Map3DPoint]])?
+        /// Decision 2407: where on its beam each support stands, recorded
+        /// for the tests.
+        var columns: [Map3DPoint] = []
     }
 
     /// Decision 947: the edges of `snapshot`'s track that are guideways
@@ -323,10 +326,12 @@ extension Map3DScene.Builder {
         guard open, let path = Map3DStreetLife.Path(line) else { return }
         let hung = guideway == .suspended ? state.guideway.guidewayEdges?.hung ?? [] : []
         for distance in Map3DGuideway.supports(of: guideway, length: path.length) {
-            let at = path.at(distance)
+            // Decision 2407: off the track the beam passes over.
+            let at = path.at(guidewaySupport(at: distance, along: path, of: guideway))
             // Not on a platform beside a suspended beam: its station holds it.
             guard !hung.contains(where: { Self.reaches($0, at.point, within: 1) }) else { continue }
             let ground = ground(at: at.point)
+            state.guideway.columns.append(at.point)
             mesh(at: at.point) { Map3DGuideway.addSupport(guideway, at: at.point, along: at.along, ground: ground, into: &$0) }
         }
     }

@@ -13,7 +13,7 @@ import Map3DMeshData
 /// bogies; the last coach with two red tail lamps on its back railings
 /// (the private assets repository,
 /// `game-art-previews/docs/art/tra-steam-coach-2026-11/revision-3`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DSteamCoachMesh``).
 /// No lettering, plate or number is drawn.
 public enum Map3DSteamCoach {
     /// The two coaches.
@@ -52,7 +52,7 @@ public enum Map3DSteamCoach {
     /// drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DSteamCoachMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -87,8 +87,4 @@ extension Map3DTrainSet {
         wooden.steam = true
         return wooden
     }()
-}
-
-extension Map3DSteamCoach {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSteamCoachMesh.encoded }
 }

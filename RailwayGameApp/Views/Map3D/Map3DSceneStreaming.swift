@@ -698,11 +698,29 @@ final class Map3DSceneCache {
         }
     }
 
+    /// Decision 2427: in the four functions below, a step each: in one, the
+    /// frame was 57 KB on the main thread (Debug, arm64; decision 590),
+    /// a copy of the world for each question asked about it.
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool = false,
                       base: Map3DBuiltScene? = nil, pinWeek: Bool = false) -> Task<Map3DBuiltScene?, Never> {
-        let vintageLines = session.vintageLineIDs
         let rawKey = sceneKey(for: session, focus: focus, palette: palette)
         let key = pinWeek ? rawKey.pinningWeek(to: base?.key) : rawKey
+        if let ready = readyTask(for: session, focus: focus, key: key, base: base) { return ready }
+        // Decision 1759: another game, and so maybe another map: the last
+        // one's model buffers go, and the next frames make only what the
+        // new map draws.
+        if let previous = game, previous !== session {
+            Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
+        }
+        let partOf = incrementalSource(for: session, focus: focus, key: key, base: base)
+        return startTask(for: session, focus: focus, palette: palette, prebuildBuffers: prebuildBuffers, base: base, key: key, partOf: partOf)
+    }
+
+    /// The build under way or done that `session`'s scene of `key` is, or
+    /// is to wait for; `nil` when one is to be started.
+    @inline(never)
+    private func readyTask(for session: GameSession, focus: (x: Double, y: Double)?, key: Map3DSceneKey,
+                           base: Map3DBuiltScene?) -> Task<Map3DBuiltScene?, Never>? {
         let world = session.map3DWorld
         // Decision 1863: the 3D map opened again, or about to be: the scene
         // kept from last time has no meshes left to show, so it is not
@@ -743,18 +761,21 @@ final class Map3DSceneCache {
             hold.reuse()
             return building
         }
-        // Decision 1759: another game, and so maybe another map: the last
-        // one's model buffers go, and the next frames make only what the
-        // new map draws.
-        if let previous = game, previous !== session {
-            Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
-        }
-        // Decision 517 續 (PR 3b's measurement): why this one is built.
-        let why: Map3DSceneBuildTime.Why = if let previous = self.key, game === session {
-            previous.edges != key.edges || previous.lastEdge != key.lastEdge ? .track : .other
-        } else {
-            .first
-        }
+        return nil
+    }
+
+    /// Decision 517 續 (PR 3b), Decision 1183, & Decision 1232: on a
+    /// streaming real-world map, every track, guideway, platform, or
+    /// building edit rebuilds incrementally from an already-completed scene
+    /// (`self.building` if done and newer, otherwise `base` currently shown
+    /// on screen) — keeping `old.scene.region` fixed while
+    /// `Map3DChunkStreamer` streams any chunks beyond it, never serializing
+    /// behind discarded in-flight edits or a 600-chunk weekly rollover, and
+    /// recovering cleanly after memory warnings or with `focus == nil`.
+    @inline(never)
+    private func incrementalSource(for session: GameSession, focus: (x: Double, y: Double)?, key: Map3DSceneKey,
+                                   base: Map3DBuiltScene?) -> IncrementalSource? {
+        let world = session.map3DWorld
         func canBranch(from candidate: Map3DBuiltScene) -> Bool {
             guard Map3DSceneRebuild.fits(candidate.scene, world: world, focus: focus),
                   let candidateKey = candidate.key else {
@@ -763,43 +784,47 @@ final class Map3DSceneCache {
             return candidateKey.differsOnlyInTrackOrWeek(from: key)
                 && candidateKey.hasIncrementalChange(comparedTo: key)
         }
-        // Decision 517 續 (PR 3b), Decision 1183, & Decision 1232: on a
-        // streaming real-world map, every track, guideway, platform, or
-        // building edit rebuilds incrementally from an already-completed scene
-        // (`self.building` if done and newer, otherwise `base` currently shown
-        // on screen) — keeping `old.scene.region` fixed while
-        // `Map3DChunkStreamer` streams any chunks beyond it, never serializing
-        // behind discarded in-flight edits or a 600-chunk weekly rollover, and
-        // recovering cleanly after memory warnings or with `focus == nil`.
-        let partOf: IncrementalSource? = {
-            if let base, canBranch(from: base) {
-                if buildingDone, let previous = self.key, game === session,
-                   previous.differsOnlyInTrack(from: key), let building, let region,
-                   Map3DStreaming.streams(world), Map3DScene.holds(focus, in: region, world: world) {
-                    return .task(building, focus: builtFocus)
-                }
-                return .ready(base, focus: base.focus)
-            }
-            if let previous = self.key, game === session, previous.differsOnlyInTrack(from: key),
-               let building, let region, Map3DStreaming.streams(world),
-               Map3DScene.holds(focus, in: region, world: world) {
+        if let base, canBranch(from: base) {
+            if buildingDone, let previous = self.key, game === session,
+               previous.differsOnlyInTrack(from: key), let building, let region,
+               Map3DStreaming.streams(world), Map3DScene.holds(focus, in: region, world: world) {
                 return .task(building, focus: builtFocus)
             }
-            // Decision 1678: a week went by and nothing else changed: from
-            // the scene shown (or the one kept built, when no 3D map shows
-            // one), with only the chunks round the lots the city changed
-            // built again (``Map3DWeeklyRebuild``), not the whole scene.
-            if let base, let baseKey = base.key, baseKey.differsOnlyInWeek(from: key),
-               Map3DSceneRebuild.fits(base.scene, world: world, focus: focus) {
-                return .ready(base, focus: base.focus)
-            }
-            if base == nil, buildingDone, let previous = self.key, game === session, previous.differsOnlyInWeek(from: key),
-               let building, let region, Map3DStreaming.streams(world),
-               Map3DScene.holds(focus, in: region, world: world) {
-                return .task(building, focus: builtFocus)
-            }
-            return nil
-        }()
+            return .ready(base, focus: base.focus)
+        }
+        if let previous = self.key, game === session, previous.differsOnlyInTrack(from: key),
+           let building, let region, Map3DStreaming.streams(world),
+           Map3DScene.holds(focus, in: region, world: world) {
+            return .task(building, focus: builtFocus)
+        }
+        // Decision 1678: a week went by and nothing else changed: from
+        // the scene shown (or the one kept built, when no 3D map shows
+        // one), with only the chunks round the lots the city changed
+        // built again (``Map3DWeeklyRebuild``), not the whole scene.
+        if let base, let baseKey = base.key, baseKey.differsOnlyInWeek(from: key),
+           Map3DSceneRebuild.fits(base.scene, world: world, focus: focus) {
+            return .ready(base, focus: base.focus)
+        }
+        if base == nil, buildingDone, let previous = self.key, game === session, previous.differsOnlyInWeek(from: key),
+           let building, let region, Map3DStreaming.streams(world),
+           Map3DScene.holds(focus, in: region, world: world) {
+            return .task(building, focus: builtFocus)
+        }
+        return nil
+    }
+
+    /// Starts building the scene of `key`, from `partOf` where it may.
+    @inline(never)
+    private func startTask(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool,
+                           base: Map3DBuiltScene?, key: Map3DSceneKey, partOf: IncrementalSource?) -> Task<Map3DBuiltScene?, Never> {
+        let world = session.map3DWorld
+        let vintageLines = session.vintageLineIDs
+        // Decision 517 續 (PR 3b's measurement): why this one is built.
+        let why: Map3DSceneBuildTime.Why = if let previous = self.key, game === session {
+            previous.edges != key.edges || previous.lastEdge != key.lastEdge ? .track : .other
+        } else {
+            .first
+        }
         let centre: (x: Double, y: Double)? = switch partOf {
         case .task(_, let f), .ready(_, let f): f ?? focus
         case nil: focus
@@ -809,25 +834,26 @@ final class Map3DSceneCache {
         let heights = session.heights
         // Decision 1057: the whole map's water, for its level.
         let water = session.water
+        let isBlankMap = world.geoAnchor == nil
         // Decision 811: the land cover, for the countryside and its forests.
-        let landCover = world.geoAnchor == nil ? nil : session.landCover
+        let landCover = isBlankMap ? nil : session.landCover
         // Decision 326: the real railways, for where the real track has no
         // overhead line.
-        let railways = world.geoAnchor == nil ? nil : session.railways
+        let railways = isBlankMap ? nil : session.railways
         // Decision 234: on a real-world map, the base map's roads, rivers
         // and cover, read from the file the 2D map draws.
-        let tiles = world.geoAnchor == nil ? nil : BaseMapFiles.tiles
+        let tiles = isBlankMap ? nil : BaseMapFiles.tiles
         // Decision 239: and the real buildings round Kaohsiung and
         // Taichung Stations.
-        let city = world.geoAnchor == nil ? nil : BaseMapFiles.city
+        let city = isBlankMap ? nil : BaseMapFiles.city
         // Decision 331: and Taiwan's temples.
-        let temples = world.geoAnchor == nil ? nil : BaseMapFiles.temples
+        let temples = isBlankMap ? nil : BaseMapFiles.temples
         // Decision 389: and Taiwan's buildings.
-        let footprints = world.geoAnchor == nil ? nil : BaseMapFiles.footprints
+        let footprints = isBlankMap ? nil : BaseMapFiles.footprints
         // Snapshot the installed packs with this build's mapPackChanges.
-        let packs = world.geoAnchor == nil ? [] : BaseMapFiles.cityPacks
+        let packs = isBlankMap ? [] : BaseMapFiles.cityPacks
         // Decision 385: and the land with no town on it.
-        let noBuild = world.geoAnchor == nil ? nil : BaseMapFiles.noBuild
+        let noBuild = isBlankMap ? nil : BaseMapFiles.noBuild
         // Decision 699: and its airports' airfields.
         let airfields = BaseMapFiles.airfields
         let facades = key.facades

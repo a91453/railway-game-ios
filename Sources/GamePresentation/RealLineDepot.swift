@@ -1231,6 +1231,40 @@ enum RealLineDepotLayout {
         return [j - gap - ramp, j - gap, j, j + 2 * armReach, j + 2 * armReach + gap, j + 2 * armReach + gap + ramp]
     }
 
+    /// Decision 2386: a station by a depot's turnouts, along the line: its
+    /// whole stretch, its platforms', and its loops (from where each leaves
+    /// the line to where it rejoins it, on which side and off which track).
+    struct Throat {
+        let span: ClosedRange<Double>, platforms: ClosedRange<Double>
+        let loops: [(a: Double, b: Double, offset: Double, onSecond: Bool)]
+    }
+
+    /// Decision 2386: those marks for a lead that leaves the line at `j` on
+    /// its `side` (above 0 the first track's), clear of `stations`; `nil`
+    /// where they are not. A station's whole stretch is kept clear, but where
+    /// its loops all lie on the other side of the line from the lead (Hineno's
+    /// two, for the airport line: they made its stretch 106 m longer toward
+    /// the depot, over the crossover beside the real switch, and no depot was
+    /// laid) only its platforms are, with a whole edge between the marks and
+    /// where a loop joins the line. An end of a crossover nearer than that is
+    /// moved onto the loop's own, away from the switch, and shares its node.
+    static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength, side: Double, clearOf stations: [Throat]) -> [Double]? {
+        var marks = marks(at: j, ramp: ramp)
+        for station in stations where station.span.overlaps(marks[0]...marks[marks.count - 1]) {
+            guard !station.loops.isEmpty, station.loops.allSatisfy({ $0.onSecond == (side > 0) && $0.offset * side < 0 }) else { return nil }
+            let joins = station.loops.flatMap { [$0.a, $0.b] }
+            for index in marks.indices where index < 2 || index > 3 {
+                let mark = marks[index]
+                marks[index] = joins.filter { abs($0 - mark) < gap && abs($0 - j) >= abs(mark - j) }.min { abs($0 - mark) < abs($1 - mark) } ?? mark
+            }
+            let margin = RealWorldDemo.platformMargin
+            guard !((station.platforms.lowerBound - margin)...(station.platforms.upperBound + margin)).overlaps(marks[0]...marks[marks.count - 1]),
+                  zip(marks, marks.dropFirst()).allSatisfy({ $1 - $0 >= gap }),
+                  marks.allSatisfy({ mark in joins.allSatisfy { $0 == mark || abs($0 - mark) >= gap } }) else { return nil }
+        }
+        return marks
+    }
+
     /// How a yard's sidings leave the lead: siding 0 is the lead straight
     /// on, and each other siding leaves the one inside it on its side
     /// (`parent`) `turnout` along the yard, `reach` before it is

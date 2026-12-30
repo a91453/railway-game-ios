@@ -957,7 +957,8 @@ extension Map3DScene.Builder {
                 var kept = stride(from: 0, to: run.count, by: 2).map { points[run[$0]] }
                 if run.count % 2 == 0, let last = run.last { kept.append(points[last]) }
                 // Decision 984: at the real line's gauge.
-                for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, gauges: gauges) }
+                let track = Self.realTrackKind(viaduct, on: kind)
+                for piece in Self.pieces(of: kept) { addTrackPiece(piece, kind: kind, viaduct: viaduct, track: track, gauges: gauges) }
             }
             // Decision 941 (later): where a road may cross it on the level.
             if kind == .surface { recordRealSurfaceLine(laidLine, isLightRail: embedded) }
@@ -1262,14 +1263,18 @@ extension Map3DScene.Builder {
     /// a platform of the player's (`platforms`) within
     /// ``Map3DRealTrains/stationCorridor``, nor within
     /// ``Map3DRealTrains/playerClearance`` of a line of its system the
-    /// player bought (`bought`). Returns where they are laid, for the
-    /// trains.
+    /// player bought (`bought`). Decision 2424: level through the stations
+    /// of `landmarks` its viaducts carry (``Map3DStationLevels``). Returns
+    /// where they are laid, for the trains.
     mutating func realTracks(_ tracks: RealRailTracks, systems: Set<String>, frame: RealWorldFrame,
                              clearOf player: Map3DRealTrains.PlayerTrack,
                              platforms: Map3DRealTrains.PlayerTrack = .init([]),
                              bought: [String: Map3DRealTrains.PlayerTrack] = [:],
-                             boxes: [Map3DSharedBuild.Box]? = nil) -> Map3DRealTrains.Laid {
+                             boxes: [Map3DSharedBuild.Box]? = nil,
+                             landmarks: [Map3DLandmarkRegistration] = Map3DLandmarkRegistry.landmarks) -> Map3DRealTrains.Laid {
         var laid = Map3DRealTrains.Laid()
+        // Decision 2424: level through the stations on viaducts.
+        let levels = stationLevels(of: tracks, frame: frame, boxes: boxes, landmarks: landmarks)
         let margin = Map3DRealTrains.margin * Self.metre
         let near = (minX: region.minX - margin, minY: region.minY - margin, maxX: region.maxX + margin, maxY: region.maxY + margin)
         let windowLength = Map3DRealTrains.window * 1_000
@@ -1332,6 +1337,7 @@ extension Map3DScene.Builder {
             let siteBought = bought[track.system]
             // Decision 2254: the high-speed stations' own heights.
             let stations = HighSpeedStationHeights.placed(in: frame, system: track.system)
+            let isLevelled = track.kind != .tunnel && levels.holds(number)
             let viaduct = Map3DViaduct(system: track.system)
             let embedded = Self.embeddedRealSystems.contains(track.system)
             // Decision 984: at the real line's gauge.
@@ -1355,6 +1361,9 @@ extension Map3DScene.Builder {
                         height = Float(HighSpeedStationHeights.raised(sample.height, near: stations.map {
                             ((WorldVector(x: sample.x, y: sample.y) - $0.place).length / Self.metre, $0.track)
                         }))
+                    }
+                    if isLevelled, height > 0 {
+                        height = Float(levels.raised(Double(height), track: number, at: sample.along, ground: Double(drawn)))
                     }
                     let inTunnel: Bool
                     if let bore {
@@ -1391,10 +1400,17 @@ extension Map3DScene.Builder {
                                    isService: track.isService, isTunnel: kinds[index - 1] == .tunnel || kinds[index] == .tunnel), system: track.system)
                 }
                 layRealRun(range, points: points, kinds: kinds, shown: shown, cells: samples.map { ($0.x, $0.y) },
-                           along: samples.map(\.along), viaduct: viaduct, gauges: gauges, embedded: embedded)
+                           along: samples.map(\.along), viaduct: viaduct, gauges: gauges, embedded: embedded, isService: track.isService)
             }
         }
         return laid
+    }
+
+    /// Decision 2445: what a real line's own track is laid as where it has
+    /// not been bought: a high-speed line's a slab, as when it is, but its
+    /// yards' (`isService`) on the ground ballast; the others' as it was.
+    static func realTrackKind(_ viaduct: Map3DViaduct, on kind: TrackSectionKind, isService: Bool = false) -> Map3DTrackKind {
+        viaduct == .highSpeed && !(isService && kind.isGroundLevel) ? .slab : .ballast
     }
 
     /// Decision 402: the samples `range` of a real track laid as track in
@@ -1409,7 +1425,7 @@ extension Map3DScene.Builder {
     /// the rest of the track, kilometres on, is laid as before.
     private mutating func layRealRun(_ range: ClosedRange<Int>, points: [Map3DPoint?], kinds: [TrackSectionKind], shown: [Bool],
                                      cells: [(x: Double, y: Double)], along: [Double], viaduct: Map3DViaduct, gauges: [Float],
-                                     embedded: Bool = false) {
+                                     embedded: Bool = false, isService: Bool = false) {
         var run: [Int] = []
         func lay() {
             defer { run = [] }
@@ -1437,10 +1453,11 @@ extension Map3DScene.Builder {
             } else {
                 // Its ends, and every even sample of the track between.
                 let kept = run.filter { $0 == first || $0 == last || $0 % 2 == 0 }.filter { points[$0] != nil }
+                let track = Self.realTrackKind(viaduct, on: kind, isService: isService)
                 // Decision 600: the rails near only.
                 for piece in Self.pieces(of: kept, along: along) {
                     addTrackPiece(piece.compactMap { points[$0] }, kind: kind, viaduct: viaduct, railsNear: true, from: Float(along[piece[0]]),
-                                  gauges: gauges)
+                                  track: track, gauges: gauges)
                 }
             }
             // Decision 941 (later): where a road may cross it on the level.

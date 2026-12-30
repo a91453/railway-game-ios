@@ -71,7 +71,7 @@ enum Map3DHyugashiStation {
         // rail + 6.50 m and placing the built-in 7.75 m island platform at
         // rail + 0.75 m, replacing generic non-tunnel platform slabs
         // (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162 & 1227): Hyugashi's ground dips
         // ~0.40 m across the 122 m station footprint (6.60..7.00 m). Stand
         // the 1F concourse and 0.12 m lobby glazing sills level with the high
