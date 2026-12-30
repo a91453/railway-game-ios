@@ -72,13 +72,6 @@ final class NagasakiTramTests: XCTestCase {
             let line = try XCTUnwrap(world.line(id: try XCTUnwrap(bought.line)))
             XCTAssertEqual(line.performance.topSpeed, 40, id)
         }
-        // Decision 2468: the depots' sidings are drawn on ballast, those of
-        // Urakami's bank with a bridge along them too, never as a stop.
-        let kinds = Map3DTrackKind.edges(in: world)
-        let sidings = world.stations.filter(\.isDepot).flatMap { world.network.platforms(of: $0.id) }.compactMap { world.network.edge($0.edge) }
-        XCTAssertEqual(sidings.count, 24)
-        XCTAssertTrue(sidings.contains { $0.sectionSpans.contains { !$0.kind.isGroundLevel } }, "a siding over a road")
-        for siding in sidings { XCTAssertNil(kinds[siding.id], "siding \(siding.id)") }
         func line(_ id: String) throws -> ServiceLine {
             try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: id)?.line)))
         }

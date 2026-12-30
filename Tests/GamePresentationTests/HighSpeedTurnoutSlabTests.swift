@@ -161,4 +161,38 @@ final class HighSpeedTurnoutSlabTests: XCTestCase {
         XCTAssertNil(kinds[two.link], "between a third rail's track and a rubber-tyred one")
         XCTAssertEqual(kinds[two.crossover], .thirdRail)
     }
+
+    /// Decision 2468: a street tram's depot keeps its ballast though part
+    /// of a siding is off the ground (浦上車庫's, over a road), where a
+    /// platform beside street track would be a tram stop in the air; a
+    /// metro's takes the slab of the line's viaduct there, as before.
+    func testATramsYardPartlyOffTheGroundIsOnBallast() throws {
+        for (type, kind) in [(TrainType.c, nil), (.a, .thirdRail)] as [(TrainType, Map3DTrackKind?)] {
+            var world = GameWorld(bounds: try WorldBounds(width: 65_536, height: 65_536), economy: GameEconomy(balance: 1_000_000_000, costs: testCosts),
+                                  clock: GameClock(now: GameTime(minutes: 600), speed: .paused))
+            // The ground falls away from 6 m to 0 half way along the siding.
+            let side = GroundBlock.side
+            try world.setGround([try XCTUnwrap(GroundBlock(block: LandBlock(row: 0, column: 0), heights: (0..<(side * side)).map { $0 % side < 11 ? 6 : 0 }))])
+            let u = WorldCoordinate.unitsPerMetre
+            let nodes = try [100, 500, 900].map { try world.buildTrackNode(at: WorldCoordinate(x: $0 * u, y: 512 * u, z: 9 * u)) }
+            let gauge = type.gauge.map { TrackGauge($0.rail, loading: $0.loading) }
+            let own = try world.buildTrackEdge(from: nodes[0], to: nodes[1], structure: .automatic, gauge: gauge)
+            let siding = try world.buildTrackEdge(from: nodes[1], to: nodes[2], structure: .automatic, gauge: gauge)
+            func station(_ name: String, at x: Int64, on edge: TrackEdgeID, from start: Int64) throws -> StationID {
+                let id = try world.buildStation(named: name, at: PlanPoint(x: x * u, y: 520 * u)).id
+                try world.addTrackPlatform(id, on: edge, from: start * u, to: (start + 64) * u)
+                return id
+            }
+            let stops = [try station("West", at: 150, on: own, from: 16), try station("East", at: 430, on: own, from: 300)]
+            let depot = try station("Depot", at: 600, on: siding, from: 50)
+            try world.setStationDepot(depot, to: true)
+            let line = try world.createLine(named: "Line", stops: stops).id
+            try world.assignTrain(try world.purchaseTrain(named: "One", as: type).id, to: line)
+            let spans = try XCTUnwrap(world.network.edge(siding)).sectionSpans.map(\.kind.isGroundLevel)
+            XCTAssertEqual(Set(spans), [true, false], "\(type): on the ground, then off it")
+            let kinds = Map3DTrackKind.edges(in: world)
+            XCTAssertEqual(kinds[own], type == .c ? .embedded : .thirdRail)
+            XCTAssertEqual(kinds[siding], kind, "\(type)")
+        }
+    }
 }
