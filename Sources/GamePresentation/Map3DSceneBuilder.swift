@@ -429,13 +429,14 @@ extension Map3DScene {
             let cell = Double(Land.cellLength), bounds = world.bounds
             // The whole network's cells, so regions built apart hold the
             // same corners. Decision 876: sampled once for the scene.
-            let held = shared.samples(of: snapshot).cells
+            let world = world, file = fileGround
+            // Decision 2468: but not a tunnel's, deep under them.
+            let held = Map3DLevelledGround.holding(shared.samples(of: snapshot).highest) { Self.steadyCorner(row: $0, column: $1, world: world, file: file) }
             // The region's corners and two cells round them, which the
             // strips reaching past its edge read.
             let firstColumn = Int((region.minX / cell).rounded(.down)) - 2, lastColumn = Int((region.maxX / cell).rounded(.up)) + 2
             let firstRow = Int((region.minY / cell).rounded(.down)) - 2, lastRow = Int((region.maxY / cell).rounded(.up)) + 2
             guard firstColumn <= lastColumn, firstRow <= lastRow else { return }
-            let world = world, file = fileGround
             // Decision 1057: the water of the whole map, read or not.
             let waterLevels = Map3DWaterLevels(), waterSource = Map3DWaterLevels.Source(world: world, file: file, grid: state.water.grid, dry: state.water.dry)
             corners = CornerHeights(region: region)

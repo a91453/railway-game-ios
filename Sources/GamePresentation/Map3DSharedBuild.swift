@@ -58,12 +58,16 @@ struct Map3DTrackSamples: Sendable {
     /// The 64 m cells the track runs through, by column and row: those
     /// whose ground stays the world's (``Map3DLevelledGround``).
     let cells: Set<Map3DScene.ChunkKey>
+    /// Decision 2468: the height of the highest rail in each of ``cells``,
+    /// world units: a cell whose track is all deep in a tunnel does not hold
+    /// its ground (``Map3DLevelledGround/holding(_:corner:)``).
+    let highest: [Map3DScene.ChunkKey: Int64]
     /// What tells the snapshot these are of (``mark(of:)``).
     let mark: Int
 
     init(_ snapshot: RailwaySnapshot) {
         let cell = Double(Land.cellLength)
-        var cells = Set<Map3DScene.ChunkKey>()
+        var highest: [Map3DScene.ChunkKey: Int64] = [:]
         let drawn = Self.drawnStretches(snapshot)
         portals = drawn.portals
         edges = zip(snapshot.edges, drawn.edges).map { alignment, stretches in
@@ -71,13 +75,15 @@ struct Map3DTrackSamples: Sendable {
                 guard span.end > span.start else { return Span(span, line: []) }
                 let line = Map3DScene.Builder.sample(alignment.geometry, from: span.start, to: span.end)
                 for coordinate in line {
-                    cells.insert(Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)),
-                                                     row: Int((Double(coordinate.y) / cell).rounded(.down))))
+                    let key = Map3DScene.ChunkKey(column: Int((Double(coordinate.x) / cell).rounded(.down)),
+                                                  row: Int((Double(coordinate.y) / cell).rounded(.down)))
+                    highest[key] = max(highest[key] ?? coordinate.z, coordinate.z)
                 }
                 return Span(span, line: line)
             }
         }
-        self.cells = cells
+        self.highest = highest
+        cells = Set(highest.keys)
         mark = Self.mark(of: snapshot)
     }
 

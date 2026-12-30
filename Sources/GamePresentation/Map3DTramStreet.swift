@@ -302,6 +302,37 @@ extension Map3DScene.Builder {
         return (kept, keptInStreet)
     }
 
+    /// Decision 2468: the shortest a street tram's platform is cut to at a
+    /// street, metres: two doors of a car.
+    static let shortestStreetPlatform: Float = 10
+
+    /// Decision 2468: the stretch of a street tram's platform (`width`
+    /// across, its middle `offset` from its rails' `line`) to draw where a
+    /// street runs across it: its longest clear of the street's lanes, as
+    /// a stop stands short of the junction (長崎站前's islands lay over
+    /// the side street into the avenue, cars and all). Whole where no
+    /// street is, and where what is left would be under half of it or
+    /// ``shortestStreetPlatform``: a stop in the middle of its own avenue.
+    mutating func clearOfStreets(_ line: [Map3DPoint], offset: Float, width: Float) -> [Map3DPoint] {
+        guard !state.roadBed.isEmpty, let path = Map3DStreetLife.Path(line), path.length > Self.shortestStreetPlatform else { return line }
+        let steps = Int((path.length / 0.5).rounded(.up))
+        let distances = (0...steps).map { path.length * Float($0) / Float(steps) }
+        var best = 0..<0, start = 0
+        for index in distances.indices {
+            let at = path.at(distances[index])
+            let blocked = [-width / 2, 0, width / 2].contains { across in
+                let p = at.point + at.right * (offset + across)
+                return streetFlushTop(at: Map3DBaseMap.Point(x: Double(p.x), z: Double(p.z)), near: at.point.y) != nil
+            }
+            if blocked { start = index + 1 } else if index + 1 - start > best.count { best = start..<(index + 1) }
+        }
+        guard best.count > 1, best.count < distances.count else { return line }
+        let from = distances[best.lowerBound], to = distances[best.upperBound - 1]
+        guard to - from >= max(Self.shortestStreetPlatform, path.length / 2) else { return line }
+        let between = zip(path.points, path.distances).filter { $0.1 > from + 0.05 && $0.1 < to - 0.05 }.map(\.0)
+        return [path.at(from).point] + between + [path.at(to).point]
+    }
+
     /// Decision 1196: splits a flushed embedded polyline into contiguous
     /// in-street vs off-road runs sharing boundary vertices so rails join
     /// seamlessly while street runs omit bed, kerbs, and lawn.

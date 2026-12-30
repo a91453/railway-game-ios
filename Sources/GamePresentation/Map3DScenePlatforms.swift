@@ -118,7 +118,7 @@ extension Map3DScene.Builder {
             // ``platformHeight`` over its line, so a guideway's platform's
             // line is raised (or lowered) by the difference.
             let rise = guideway.map { $0.platformTop - Self.platformHeight } ?? (stop ? Map3DTramStop.top - Self.platformHeight : 0)
-            let laid = rise == 0 ? line : line.map { $0 + Map3DPoint(0, rise, 0) }
+            var laid = rise == 0 ? line : line.map { $0 + Map3DPoint(0, rise, 0) }
             state.platforms.platformLines.append(laid) // Decision 263: no street over it.
             // Keep the rail height even at low tram stops. A landmark
             // replaces the slab but trains still use its platform edge.
@@ -139,6 +139,10 @@ extension Map3DScene.Builder {
             let island = partner || curved != nil
             guard (island ? 2 * width : width) >= Self.narrowestPlatform else { continue }
             let offset = side * (edge + standBack + width / 2)
+            // Decision 2468: a street tram's stops at a street across it.
+            if !stop, curved == nil, guideway == nil, platform.structure == .surface, kinds[platform.platform.edge] == .embedded {
+                laid = clearOfStreets(laid, offset: offset, width: width)
+            }
             // Decision 259: its waiting crowd, and the station's passengers
             // outside; decision 1210: omit `.stationFront` behind island
             // platforms (partner track sits 5 m out), elevated/bridge decks,
