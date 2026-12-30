@@ -1745,13 +1745,49 @@ internal object Map3DRealTrainsEngine {
         HIGH_SPEED,
         METRO;
 
+        val baseSpan: Float
+            get() = when (this) {
+                RAILWAY -> 32f
+                HIGH_SPEED -> 35f
+                METRO -> 30f
+            }
+
         companion object {
+            const val TALL_SPAN_START_RAIL_HEIGHT: Float = 15f
+            const val TALL_SPAN_FULL_RAIL_HEIGHT: Float = 30f
+            const val TALL_SPAN_MAX_MULTIPLIER: Float = 1.75f
+            const val TALL_SPAN_CAP: Float = 60f
+
+            fun effectiveSpan(base: Float, railHeight: Float, isTruss: Boolean = false): Float {
+                if (isTruss || railHeight <= TALL_SPAN_START_RAIL_HEIGHT) return base
+                val t = swiftMin(
+                    swiftMax((railHeight - TALL_SPAN_START_RAIL_HEIGHT) / (TALL_SPAN_FULL_RAIL_HEIGHT - TALL_SPAN_START_RAIL_HEIGHT), 0f),
+                    1f,
+                )
+                return swiftMin(base * (1f + (TALL_SPAN_MAX_MULTIPLIER - 1f) * t), TALL_SPAN_CAP)
+            }
+
             fun of(system: String): ViaductKind = when (system) {
                 "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen" -> HIGH_SPEED
                 "tra_sched", "afr_sched", "jrkyushu", "jrwest", "jreast" -> RAILWAY
                 else -> METRO
             }
         }
+    }
+
+    /** Decision 2466: exact port of `Map3DPierCount.spans(along:railHeights:base:)`. */
+    fun pierCountSpans(along: List<Double>, railHeights: List<Float>, base: Float): List<Double>? {
+        if (along.size != railHeights.size || railHeights.none { it > ViaductKind.TALL_SPAN_START_RAIL_HEIGHT }) return null
+        val counted = ArrayList<Double>(along.size)
+        var spans = 0.0
+        for (index in along.indices) {
+            if (index > 0) {
+                val middle = (railHeights[index - 1] + railHeights[index]) * 0.5f
+                spans += (along[index] - along[index - 1]) / ViaductKind.effectiveSpan(base, middle).toDouble()
+            }
+            counted.add(spans)
+        }
+        return counted
     }
 
     enum class RailTrackKind { SURFACE, BRIDGE, TUNNEL }
@@ -1779,6 +1815,7 @@ internal object Map3DRealTrainsEngine {
         val gauges: List<Float>,
         val flushInStreet: Boolean,
         val isSlab: Boolean = false,
+        val spans: List<Double>? = null,
     )
 
     data class FlushedEmbedded(val points: List<Point>, val inStreet: List<Boolean>)
@@ -2183,6 +2220,31 @@ internal object Map3DRealTrainsEngine {
                 val viaduct = ViaductKind.of(track.system)
                 val embedded = track.system in EMBEDDED_REAL_SYSTEMS
                 val gauges = drawnGauges(track.system, hooks.mapGauge)
+                // Decision 2466: how high the whole track is by the map alone, so
+                // blocks of chunks built apart count the same spans across 256 m cuts.
+                val spans = if (track.kind == RailTrackKind.TUNNEL) {
+                    null
+                } else {
+                    pierCountSpans(
+                        along = samples.map { it.along },
+                        railHeights = samples.map { sample ->
+                            val height = if (stations.isEmpty() || sample.height <= 0.0) {
+                                sample.height
+                            } else {
+                                HighSpeedStationHeights.raised(
+                                    sample.height,
+                                    stations.map { (place, level) ->
+                                        val dx = sample.x - place.x
+                                        val dy = sample.y - place.y
+                                        StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
+                                    },
+                                )
+                            }
+                            swiftMax(height, 0.0).toFloat() + LIFTED.y
+                        },
+                        base = viaduct.baseSpan,
+                    )
+                }
                 val points = arrayOfNulls<Point>(samples.size)
                 val kinds = Array(samples.size) { TrackSectionKind.TUNNEL }
                 val shown = BooleanArray(samples.size)
@@ -2273,6 +2335,7 @@ internal object Map3DRealTrainsEngine {
                         shown = shown,
                         cells = samples.map { it.x to it.y },
                         along = samples.map { it.along },
+                        spans = spans,
                         viaduct = viaduct,
                         gauges = gauges,
                         embedded = embedded,
@@ -2294,6 +2357,7 @@ internal object Map3DRealTrainsEngine {
             shown: BooleanArray,
             cells: List<Pair<Double, Double>>,
             along: List<Double>,
+            spans: List<Double>?,
             viaduct: ViaductKind,
             gauges: List<Float>,
             embedded: Boolean,
@@ -2346,6 +2410,7 @@ internal object Map3DRealTrainsEngine {
                                     embedded = true,
                                     gauges = gauges,
                                     flushInStreet = false,
+                                    spans = spans?.let { s -> piece.map { s[it] } },
                                 ),
                             )
                         }
@@ -2365,6 +2430,7 @@ internal object Map3DRealTrainsEngine {
                                 gauges = gauges,
                                 flushInStreet = false,
                                 isSlab = isSlab,
+                                spans = spans?.let { s -> piece.map { s[it] } },
                             ),
                         )
                     }
