@@ -6,6 +6,6 @@
 
 ## 出處 Source 出典
 
-- 中文：模型是作者自己的工作，實車照片只用來量尺寸與對顏色，沒有放進遊戲或這個資料夾。機車與駕駛拖車有照實車塗裝簡化的徽記圖形，沒有車號或文字。
-- English: The model is the author's own work. Photographs of the real train were used only to measure its shape and compare its colours; none is in the game or in this folder. The locomotive and the driving trailer carry simplified emblem shapes after the real livery; no number or lettering is drawn.
-- 日本語：モデルは作者自身の制作です。実車の写真は寸法と色の確認だけに使い、ゲームにもこのフォルダにも含めていません。機関車と運転室付き客車に、実車の塗装を簡略化した紋章の図形があります。車番と文字は描いていません。
+- 中文：模型是作者自己的工作，實車照片只用來量尺寸與對顏色，沒有放進遊戲或這個資料夾。沒有公司標誌、車號或文字。
+- English: The model is the author's own work. Photographs of the real train were used only to measure its shape and compare its colours; none is in the game or in this folder. No company mark, number or lettering is drawn.
+- 日本語：モデルは作者自身の制作です。実車の写真は寸法と色の確認だけに使い、ゲームにもこのフォルダにも含めていません。会社のマーク、車番、文字は描いていません。

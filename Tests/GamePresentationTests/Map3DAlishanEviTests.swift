@@ -25,7 +25,7 @@ final class Map3DAlishanEviTests: XCTestCase {
 
     func testTheSixMeshesKeepEveryTriangleAndTheirSizes() throws {
         let units: [(Evi.Unit, near: Int, far: Int, length: Float, width: Float, height: Float)] = [
-            (.head, 6_934, 2_674, 10.4, 2.16, 3.18), (.middle, 3_446, 1_058, 13, 2.24, 3.13), (.tail, 4_856, 1_470, 13, 2.24, 3.13),
+            (.head, 6_826, 2_628, 10.4, 2.16, 3.18), (.middle, 3_446, 1_058, 13, 2.24, 3.13), (.tail, 4_738, 1_418, 13, 2.24, 3.13),
         ]
         for (unit, near, far, length, width, height) in units {
             for (distant, triangles) in [(false, near), (true, far)] {

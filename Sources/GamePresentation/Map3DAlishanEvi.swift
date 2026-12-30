@@ -4,11 +4,10 @@ import Map3DMeshData
 /// Decision 2450: the Alishan Forest Railway's new mountain train, Evi
 /// (森里號), beside the classic DL-38 train (``Map3DAlishan``), which stays:
 /// a look of its own for the same `ALISHAN` type, no type, save or rule of
-/// GameCore's. The studio's three units on 762 mm track
-/// (`game-art-previews/docs/art/tw-train-afr-evi-senli-2026-12`; lessons in
-/// `docs/studio/lessons/tw-train-afr-evi-senli.md`), written in with
+/// GameCore's. Three units on 762 mm track, written into a native mesh pack
+/// (`Packs/Map3DAlishanEviMesh.m3mp`) with
 /// `tools/train-models/glb_to_swift.py --pack` in millimetres, no triangle
-/// lost.
+/// lost. No company mark, number or lettering is drawn.
 ///
 /// Metres, +X the front, +Y left, +Z up, the rail at z 0. Coupled as they
 /// are, none turned round: the diesel locomotive (10.400 m) with its short
@@ -60,7 +59,7 @@ public enum Map3DAlishanEvi {
 }
 
 extension Map3DPalette {
-    // Decision 2450: Evi's own colours, matched to photographs by the studio.
+    // Decision 2450: Evi's own colours, matched to photographs.
     static let eviRed = Map3DColor.rgb(0xBA2A2E)
     static let eviRedShade = Map3DColor.rgb(0x861B20)
     static let eviGold = Map3DColor.rgb(0xC2B078)
