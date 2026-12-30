@@ -467,11 +467,16 @@ public struct Map3DStationLandmark: Sendable {
         /// for a part whose near end stays in its own station; `nil` for one
         /// that moves as a whole.
         public let easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))?
+        /// Decision 2446: whether it goes up or down to the other's floor
+        /// along ``easing`` as it moves across, rather than standing at it
+        /// all the way: Hsinchu's bridge to Liujia, whose own end is a floor
+        /// of the high-speed station.
+        public let climbs: Bool
 
         public init(landmark: String, seam: (x: Float, y: Float, z: Float), otherSeam: (x: Float, y: Float, z: Float),
                     outline: [(x: Float, y: Float)], above: Float, top: Float = .infinity,
                     roof: (seam: Float, other: Float)? = nil,
-                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil) {
+                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil, climbs: Bool = false) {
             self.landmark = landmark
             self.seam = seam
             self.otherSeam = otherSeam
@@ -480,6 +485,7 @@ public struct Map3DStationLandmark: Sendable {
             self.top = top
             self.roof = roof
             self.easing = easing
+            self.climbs = climbs
         }
 
         /// Whether `(x, y)`, metres east and north of the model's origin,
