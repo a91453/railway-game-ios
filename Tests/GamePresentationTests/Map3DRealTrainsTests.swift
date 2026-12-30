@@ -412,21 +412,33 @@ final class Map3DRealTrainsTests: XCTestCase {
         }
     }
 
-    /// Decision 2418: round Qiaohe the Circular Line's two tracks lie one
-    /// over the other. There a train up the line's km (to New Taipei
+    /// Decision 2418 & 2460: round Qiaohe the Circular Line's two tracks lie
+    /// one over the other. There a train up the line's km (to New Taipei
     /// Industrial Park) runs on the lower and one down it on the upper,
-    /// all along.
+    /// keeping at least 5.5 m vertical clearance and no > 3 m jump between
+    /// adjacent samples along the stacked corridor.
     func testTheCircularLinesTrainsKeepToTheirDecks() throws {
         let (_, scene) = try scene(latitude: 25.0046, longitude: 121.4902)
         let real = try XCTUnwrap(scene.realTrains)
         let index = try XCTUnwrap(real.traffic.lines.firstIndex { $0.system == "trtc" && $0.line.id == "Y" })
         var stacked = 0
         for track in real.tracks[index] {
+            var prev: (up: Map3DPoint, down: Map3DPoint)?
             for sample in track.km.indices {
                 let up = track.lanes[0][sample], down = track.lanes[1][sample]
-                guard up.x * up.x + up.z * up.z < 1_500 * 1_500, Map3DRealTrains.Laid.across(up, down) <= Map3DRealTrains.stackAcross,
+                let inRange = up.x * up.x + up.z * up.z < 1_500 * 1_500
+                guard inRange, track.shown[0][sample], track.shown[1][sample] else {
+                    prev = nil
+                    continue
+                }
+                if let last = prev {
+                    XCTAssertLessThanOrEqual(abs(up.y - last.up.y), 3.0, "lower deck jump at \(track.km[sample]) km")
+                    XCTAssertLessThanOrEqual(abs(down.y - last.down.y), 3.0, "upper deck jump at \(track.km[sample]) km")
+                }
+                prev = (up, down)
+                guard Map3DRealTrains.Laid.across(up, down) <= Map3DRealTrains.stackAcross,
                       abs(up.y - down.y) > Map3DRealTrains.stackRise else { continue }
-                XCTAssertLessThan(up.y, down.y, "\(track.km[sample]) km")
+                XCTAssertGreaterThanOrEqual(down.y - up.y, 5.5, "\(track.km[sample]) km")
                 stacked += 1
             }
         }
