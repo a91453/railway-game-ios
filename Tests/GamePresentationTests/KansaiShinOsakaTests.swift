@@ -6,21 +6,64 @@ import XCTest
 /// Decision 1273 (KANSAI-SHINOSAKA-UMEDA-WIRING): Kansai's three lines on
 /// sale (the JR Kyoto and Kobe Lines, the Midosuji Line, Hankyu's Kyoto
 /// Main Line) bought in every order, and Shin-Osaka with the two
-/// Shinkansen that are held back beside them.
+/// Shinkansen (on sale since decision 1301) beside them.
 ///
 /// Shin-Osaka stands as the real station's three levels do, whichever
 /// line is bought first: JR on the ground, the Midosuji Line's viaduct
 /// 10 m over it, the Shinkansen's 18 m over it
 /// (``VerticalInterchangeRule``, ``RealTrackLevel/declared``). Umeda, Hankyu's
-/// Osaka-umeda and JR's Osaka stay three stations. The lines held back are
-/// read from `tools/kansai-map/held_runs.json`, which
-/// `tools/kansai-map/extract_kansai_runs.py` writes and no game reads
-/// (`tools/kansai-map/kansai_contracts.py`'s `ON_SALE` are the pack's).
+/// Osaka-umeda and JR's Osaka stay three stations.
 @MainActor
 final class KansaiShinOsakaTests: XCTestCase {
     static let metre = SharedStationLayoutTests.metre
     static let jr = "jrwest:A", midosuji = "osakametro:M", hankyu = "hankyu:HK"
     static let sanyo = "sanyoshinkansen:SYK", tokaido = "tokaidoshinkansen:TK"
+
+    // MARK: - Each purchase made once (decision 2457)
+
+    /// The map a test buys on, and the lines bought on it so far, in order.
+    private struct Purchases: Hashable {
+        let flat: Bool
+        let rules: NewGameRules?
+        let order: [String]
+    }
+
+    private typealias Bought = (session: GameSession, laidBy: [TrackPlatform: String])
+
+    /// The three lines as the game lists them.
+    private static let listed = [jr, midosuji, hankyu]
+    /// The maps opened, the games with one line bought and the two-line
+    /// prefix of ``listed`` (`[jr, midosuji]`), which several orders go on
+    /// from; only copied once made.
+    private static var shared: [Purchases: Bought] = [:]
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            shared = [:]
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// `purchases` made, and which of them laid each platform
+    /// (``SharedStationLayoutTests/buy(_:on:file:line:)``): on a copy of
+    /// the game with the lines before the last.
+    private static func made(_ purchases: Purchases, file: StaticString, line: UInt) throws -> Bought {
+        if let made = shared[purchases] { return made }
+        let order = purchases.order
+        guard let last = order.last else {
+            let opened: Bought = (try KansaiRailwaysTests.kansai(flat: purchases.flat, rules: purchases.rules).kept(), [:])
+            shared[purchases] = opened
+            return opened
+        }
+        let before = try made(Purchases(flat: purchases.flat, rules: purchases.rules, order: order.dropLast()), file: file, line: line)
+        let session = before.session.copy()
+        let laidBy = try SharedStationLayoutTests.buy([last], on: session, file: file, line: line).merging(before.laidBy) { _, first in first }
+        if order.count == 1 || (order.count == 2 && listed.starts(with: order)) { shared[purchases] = (session.kept(), laidBy) }
+        return (session, laidBy)
+    }
+
+    // MARK: -
 
     /// Every order of `lines`.
     static func orders(of lines: [String]) -> [[String]] {
@@ -56,9 +99,7 @@ final class KansaiShinOsakaTests: XCTestCase {
     /// Buys `order` and checks Shin-Osaka's levels and Umeda's stations.
     @discardableResult
     func bought(_ order: [String], flat: Bool, rules: NewGameRules? = nil, file: StaticString = #filePath, line: UInt = #line) throws -> GameSession {
-        let held = order.contains(Self.sanyo) || order.contains(Self.tokaido)
-        let session = try KansaiRailwaysTests.kansai(flat: flat, rules: rules, held: held)
-        let laidBy = try SharedStationLayoutTests.buy(order, on: session, file: file, line: line)
+        let (session, laidBy) = try Self.made(Purchases(flat: flat, rules: rules, order: order), file: file, line: line)
         let world = session.world
         let laid = SharedStationLayoutTests.platforms(of: world, laidBy: laidBy)
         let said = "\(order)\(flat ? " on flat ground" : "")"
@@ -181,7 +222,7 @@ final class KansaiShinOsakaTests: XCTestCase {
     /// `KANSAI_DAY_SHARD=0/3` runs every third of them): run for the
     /// decision, not by CI.
     func testTheThreeLinesRunADay() throws {
-        let listed = [Self.jr, Self.midosuji, Self.hankyu]
+        let listed = Self.listed
         let environment = ProcessInfo.processInfo.environment
         var days: [(order: [String], rules: NewGameRules)] = [(listed, .realistic)]
         if environment["KANSAI_EVERY_ORDER_DAY"] != nil {
@@ -200,18 +241,15 @@ final class KansaiShinOsakaTests: XCTestCase {
 
     // MARK: - Shin-Osaka's four lines
 
-    /// The two Shinkansen are not on sale (their trains run through
-    /// Shin-Osaka, and the game sells no line that runs through in two
-    /// pieces), but laid beside the others they stand: the four lines of
+    /// The two Shinkansen laid beside the others: the four lines of
     /// Shin-Osaka bought with the Sanyo Shinkansen before the Tokaido, the
     /// other two anywhere among them: JR's line first on the real ground,
     /// the Shinkansen first on flat ground; with `KANSAI_EVERY_ORDER=1` in
     /// each of those twelve orders on both.
     ///
-    /// The Tokaido Shinkansen bought before the Sanyo is left to the
-    /// ticket that sells the two as one line: the Sanyo's track past its
-    /// last platforms runs on along the real line, which is the Tokaido's
-    /// track there, and the purchase is refused (decision 1273 §6).
+    /// The Tokaido Shinkansen bought before the Sanyo:
+    /// ``KansaiShinkansenThroughTests/testTheTokaidoBoughtFirstRunsADay()``
+    /// (decision 1415).
     func testShinOsakasFourLinesStandOnThreeLevels() throws {
         let four = [Self.jr, Self.midosuji, Self.sanyo, Self.tokaido]
         let every = ProcessInfo.processInfo.environment["KANSAI_EVERY_ORDER"] != nil
@@ -229,7 +267,7 @@ final class KansaiShinOsakaTests: XCTestCase {
     /// crosses cross it (the two Shinkansen cross JR and the Midosuji
     /// Line, each of those the two Shinkansen); nowhere else a storey.
     func testTheRulesAsked() throws {
-        let session = try KansaiRailwaysTests.kansai(flat: true, held: true)
+        let session = try Self.made(Purchases(flat: true, rules: nil, order: []), file: #filePath, line: #line).session
         let railways = try XCTUnwrap(session.railways)
         let laying = session.realLineLaying
         let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
