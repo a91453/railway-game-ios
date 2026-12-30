@@ -6,7 +6,7 @@
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 52.4° clockwise (+x along 142.4°, -y facing the south-west landside plaza)
-// and written by `tools/landmarks/glb_to_swift.py --centre --turn -52.4` (``encoded``).
+// and written by `tools/landmarks/glb_to_swift.py --centre --turn -52.4`.
 
 import Map3DMeshData
 
@@ -32,10 +32,6 @@ enum Map3DKagoshimaSakurajimaFerryTerminal {
         latitude: 31.5965218, longitude: 130.5627711,
         palette: palette,
         glass: [3], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaSakurajimaFerryTerminalMesh.self),
         size: (84.61, 100.36, 14.50))
-}
-
-extension Map3DKagoshimaSakurajimaFerryTerminal {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSakurajimaFerryTerminalMesh.encoded }
 }

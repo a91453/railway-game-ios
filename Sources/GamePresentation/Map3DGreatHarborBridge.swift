@@ -8,7 +8,7 @@ import Map3DMeshData
 /// curved ramps on the Dayi quay. Modelled by the local studio on
 /// OpenStreetMap's outline (way 1137765107, ODbL), its heights solved from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --raise 4.00` (``encoded``); it takes the place of decision 592's, built
+/// --raise 4.00` (`Map3DGreatHarborBridgeMesh`); it takes the place of decision 592's, built
 /// in code. Decision 895: a registered landmark.
 enum Map3DGreatHarborBridge {
     static let registration = Map3DLandmarkRegistration(
@@ -25,15 +25,11 @@ enum Map3DGreatHarborBridge {
                   Map3DPalette.timber, Map3DPalette.terracottaTile, Map3DPalette.concrete, Map3DPalette.slateRoofTile,
                   Map3DPalette.steel],
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DGreatHarborBridgeMesh.self),
         // Along the bridge, 63.0° from east: the box east and north would
         // reach over the light rail past its stairs' foot, and the bridge
         // would go once that line is bought.
         body: [(-20.61, -70.81), (39.52, 47.26), (5.49, 64.59), (-54.64, -53.48)],
         // 56.3 m over the quay.
         size: (78.08, 127.04, 60.30))
-}
-
-extension Map3DGreatHarborBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGreatHarborBridgeMesh.encoded }
 }

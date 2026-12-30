@@ -38,7 +38,7 @@ enum Map3DHKCulturalCentre {
                   Map3DPalette.platform, Map3DPalette.concrete, Map3DPalette.paneSky, Map3DPalette.slateRoofTile,
                   Map3DPalette.signBracket, Map3DPalette.steel, Map3DPalette.arcade],
         glass: [6], floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DHKCulturalCentreMesh.self),
         // The glass hall against its eastern wall is a building of its own.
         keeps: [(83, 0)],
         // The outline of its paving: the clock tower stands inside the box
@@ -49,8 +49,4 @@ enum Map3DHKCulturalCentre {
         size: (145.19, 124.54, 59.50),
         // The map's street trees keep out of the walk behind the buttresses.
         clearsProps: true)
-}
-
-extension Map3DHKCulturalCentre {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKCulturalCentreMesh.encoded }
 }

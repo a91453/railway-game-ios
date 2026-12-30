@@ -30,7 +30,7 @@ enum Map3DMizukiRuins {
         // Lit at night (decision 2242): the stone and the section's face,
         // and the shelter's posts. The banks and their trees are dark.
         floodlit: [13, 14, 17],
-        encoded: Map3DMizukiRuinsMesh.encoded,
+        source: .packed(Map3DMizukiRuinsMesh.self),
         // The park's real shelter, which the model has: the map's buildings
         // leave it out today.
         replaces: [(6.35, 81.72)],

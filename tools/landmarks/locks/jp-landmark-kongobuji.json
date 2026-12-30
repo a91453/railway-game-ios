@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kongobuji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kongobuji" : {
+      "hash" : "10409f9029669b92",
+      "triangles" : 5998
+    },
+    "jp-landmark-kongobuji-far" : {
+      "hash" : "cc014b50dbff6cf5",
+      "triangles" : 2638
+    }
+  }
+}

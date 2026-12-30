@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kasuga-taisha: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kasuga-taisha" : {
+      "hash" : "863ce0cb08c107a9",
+      "triangles" : 5988
+    },
+    "jp-landmark-kasuga-taisha-far" : {
+      "hash" : "28a9bf994e4d1f63",
+      "triangles" : 2624
+    }
+  }
+}

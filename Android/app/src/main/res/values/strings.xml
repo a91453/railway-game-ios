@@ -231,11 +231,11 @@
     <string name="station_expansion_none">Standard</string>
     <string name="station_expansion_concourse">Concourse</string>
     <string name="station_expansion_hall">Grand Hall</string>
-    <string name="station_commerce_label">Commerce</string>
+    <string name="station_commerce_label">Shops</string>
     <string name="station_commerce_none">None</string>
-    <string name="station_commerce_store">Kiosk</string>
-    <string name="station_commerce_arcade">Arcade</string>
-    <string name="station_commerce_mall">Mall</string>
+    <string name="station_commerce_store">Convenience store</string>
+    <string name="station_commerce_arcade">Station arcade</string>
+    <string name="station_commerce_mall">Station mall</string>
     <string name="station_flow_breakdown_fmt">Boarded %1$d · Alighted %2$d · Transfer %3$d</string>
 
     <string name="tool_build">Build</string>

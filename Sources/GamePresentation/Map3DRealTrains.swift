@@ -206,6 +206,14 @@ public struct Map3DRealTrains: Sendable {
     /// sample to the next, metres: more is another track, which it keeps
     /// off while its own runs on (a sample along, 8 m, and a little).
     static let laneStep: Float = 10
+    /// Decision 2418: a line's two tracks one over the other, as the
+    /// Circular Line's two decks from Zhongyuan to Zhonghe: at most how
+    /// far apart across they lie and at least how far one is over the
+    /// other, metres, and how nearly the same way they run (the cosine of
+    /// the angle, some 3.6°: a track crossing over another is no deck).
+    static let stackAcross: Float = 1.5
+    static let stackRise: Float = 3
+    static let stackAlong: Float = 0.998
     /// Decision 402: the systems whose trains keep to the right, the
     /// metros and light rails (each of the site's `metro-network.json`
     /// routes runs on the right of its other way's); the TRA's, the High
@@ -1014,6 +1022,55 @@ extension Map3DRealTrains {
 
         static func index(_ v: Float) -> Int { Int((v / cell).rounded(.down)) }
 
+        /// The nearest point of a track to where its trains are looked for.
+        private struct Candidate {
+            /// How far across the line it is, left of its way positive.
+            let across: Float
+            let off: Float
+            let point: Map3DPoint
+            let shown: Bool
+            let isTunnel: Bool
+            /// Decision 2418: the way the track is drawn there, a unit long.
+            let wayX: Float
+            let wayZ: Float
+        }
+
+        /// Decision 2418: the track running along (`tx`, `tz`) and the one
+        /// running back where, of `found` (nearest first), the nearest has
+        /// another drawn the other way right over or under it; `nil`
+        /// elsewhere. Every track of `found` is looked at, not the two
+        /// nearest: where two ways of one deck meet, those are the two
+        /// nearest. The two run nearly the same way
+        /// (``Map3DRealTrains/stackAlong``), or `previous`, the rails each
+        /// way a sample before, already lay one over the other, each way at
+        /// the height it would go on at: a bend in one of them does not end
+        /// the stack. Each is drawn one way: none
+        /// where a deck's own two ways meet drawn opposite ways, which says
+        /// nothing of whose deck it is.
+        private static func decks(of found: [Candidate], tx: Float, tz: Float,
+                                  after previous: [Map3DPoint?]) -> (along: Candidate, back: Candidate)? {
+            guard let closest = found.first else { return nil }
+            func isAlong(_ candidate: Candidate) -> Bool { candidate.wayX * tx + candidate.wayZ * tz > 0 }
+            func pair(_ other: Candidate) -> (along: Candidate, back: Candidate) { isAlong(closest) ? (closest, other) : (other, closest) }
+            func runsOn(_ decks: (along: Candidate, back: Candidate)) -> Bool {
+                guard let a = previous[0], let b = previous[1] else { return false }
+                return across(a, b) <= Map3DRealTrains.stackAcross && abs(a.y - b.y) > Map3DRealTrains.stackRise
+                    && abs(decks.along.point.y - a.y) < Map3DRealTrains.stackRise && abs(decks.back.point.y - b.y) < Map3DRealTrains.stackRise
+            }
+            var other: Candidate?
+            for candidate in found where abs(candidate.across - closest.across) <= Map3DRealTrains.stackAcross
+                // Beside it, not a way that ended some way back.
+                && candidate.off - closest.off <= Map3DRealTrains.stackAcross {
+                let isOther = abs(candidate.point.y - closest.point.y) > Map3DRealTrains.stackRise
+                guard isOther == (isAlong(candidate) != isAlong(closest)) else { return nil }
+                if isOther, other == nil,
+                   abs(candidate.wayX * closest.wayX + candidate.wayZ * closest.wayZ) >= Map3DRealTrains.stackAlong || runsOn(pair(candidate)) {
+                    other = candidate
+                }
+            }
+            return other.map(pair)
+        }
+
         /// The rails a train of `system` at scene point `p` (on the
         /// ground), its line running along `along` (across the ground),
         /// runs on each way, and whether a car there shows: of the tracks
@@ -1022,7 +1079,10 @@ extension Map3DRealTrains {
         /// across it are the line's; a train going along takes the
         /// nearest the middle on the side its system keeps to
         /// (``Map3DRealTrains/rightHand``), the other way the other side's;
-        /// on single track, both the one. `nil` with no track there.
+        /// on single track, both the one. Decision 2418: where the line's
+        /// two tracks lie one over the other (``decks(of:tx:tz:after:)``),
+        /// neither is on a side: a train going along takes the one drawn
+        /// that way, the other way the other. `nil` with no track there.
         func lanes(at p: Map3DPoint, along: Map3DPoint, system: String,
                    after previous: [Map3DPoint?] = [nil, nil]) -> [(point: Map3DPoint, shown: Bool, isTunnel: Bool)]? {
             guard let cells = segments[system] else { return nil }
@@ -1031,21 +1091,22 @@ extension Map3DRealTrains {
             let tx = along.x / length, tz = along.z / length
             // The nearest point of each track: how far across (left of
             // `along` positive; the scene's z is south), how far off.
-            var nearest: [Int: (across: Float, off: Float, point: Map3DPoint, shown: Bool, isTunnel: Bool)] = [:]
+            var nearest: [Int: Candidate] = [:]
             let column = Self.index(p.x), row = Self.index(p.z)
             for c in column - 1...column + 1 {
                 for r in row - 1...row + 1 {
                     for segment in cells[PlayerTrack.key(c, r)] ?? [] where !segment.isService {
                         let dx = segment.b.x - segment.a.x, dz = segment.b.z - segment.a.z
-                        let squared = dx * dx + dz * dz
-                        guard squared > 0, abs(dx * tx + dz * tz) >= Map3DRealTrains.laneAlong * squared.squareRoot() else { continue }
+                        let squared = dx * dx + dz * dz, run = squared.squareRoot()
+                        guard squared > 0, abs(dx * tx + dz * tz) >= Map3DRealTrains.laneAlong * run else { continue }
                         let t = max(0, min(1, ((p.x - segment.a.x) * dx + (p.z - segment.a.z) * dz) / squared))
                         let q = segment.a + (segment.b - segment.a) * t
                         let ox = q.x - p.x, oz = q.z - p.z
                         let off = (ox * ox + oz * oz).squareRoot()
                         guard off <= Map3DRealTrains.laneReach else { continue }
                         if let known = nearest[segment.track], known.off <= off { continue }
-                        nearest[segment.track] = (-(tx * oz - tz * ox), off, q, segment.shown, segment.isTunnel)
+                        nearest[segment.track] = Candidate(across: -(tx * oz - tz * ox), off: off, point: q, shown: segment.shown,
+                                                           isTunnel: segment.isTunnel, wayX: dx / run, wayZ: dz / run)
                     }
                 }
             }
@@ -1053,9 +1114,24 @@ extension Map3DRealTrains {
             // cells hold them in.
             let found = nearest.sorted { $0.value.off != $1.value.off ? $0.value.off < $1.value.off : $0.key < $1.key }.map(\.value)
             guard let closest = found.first else { return nil }
+            // Decision 406: a train stays on the track it was on a
+            // sample before while that runs on (where another line's
+            // track, or a station's next, comes nearer the middle),
+            // rather than stepping across to it.
+            func staying(_ pick: Candidate, after previous: Map3DPoint?) -> (point: Map3DPoint, shown: Bool, isTunnel: Bool) {
+                if let previous, Self.across(pick.point, previous) > Map3DRealTrains.laneStep,
+                   let kept = found.min(by: { Self.across($0.point, previous) < Self.across($1.point, previous) }),
+                   Self.across(kept.point, previous) <= Map3DRealTrains.laneStep {
+                    return (kept.point, kept.shown, kept.isTunnel)
+                }
+                return (pick.point, pick.shown, pick.isTunnel)
+            }
+            if let decks = Self.decks(of: found, tx: tx, tz: tz, after: previous) {
+                return [staying(decks.along, after: previous[0]), staying(decks.back, after: previous[1])]
+            }
             // The line's tracks, one each (two ways meeting at a node are
             // one track there).
-            var line: [(across: Float, off: Float, point: Map3DPoint, shown: Bool, isTunnel: Bool)] = []
+            var line: [Candidate] = []
             for candidate in found where abs(candidate.across - closest.across) <= Map3DRealTrains.laneSpread {
                 if !line.contains(where: { abs($0.across - candidate.across) < 1.5 }) { line.append(candidate) }
             }
@@ -1064,16 +1140,7 @@ extension Map3DRealTrains {
             func lane(leftward: Bool, after previous: Map3DPoint?) -> (point: Map3DPoint, shown: Bool, isTunnel: Bool) {
                 let side = line.filter { leftward ? $0.across > middle : $0.across < middle }
                 let pick = (side.isEmpty ? line : side).min { abs($0.across - middle) < abs($1.across - middle) }!
-                // Decision 406: a train stays on the track it was on a
-                // sample before while that runs on (where another line's
-                // track, or a station's next, comes nearer the middle),
-                // rather than stepping across to it.
-                if let previous, Self.across(pick.point, previous) > Map3DRealTrains.laneStep,
-                   let kept = found.min(by: { Self.across($0.point, previous) < Self.across($1.point, previous) }),
-                   Self.across(kept.point, previous) <= Map3DRealTrains.laneStep {
-                    return (kept.point, kept.shown, kept.isTunnel)
-                }
-                return (pick.point, pick.shown, pick.isTunnel)
+                return staying(pick, after: previous)
             }
             // Going along, a train keeping to the left runs left of the
             // middle; going back, right of it (left of its own way).

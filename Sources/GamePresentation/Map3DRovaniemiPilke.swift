@@ -6,7 +6,7 @@ import Map3DMeshData
 /// National Land Survey of Finland's Buildings 3D (2022, CC BY 4.0),
 /// photographs and OpenStreetMap's outline (way 201173549, ODbL), and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``). A registered landmark (decision 895).
+/// (M3MP). A registered landmark (decision 895).
 enum Map3DRovaniemiPilke {
     static let registration = Map3DLandmarkRegistration(
         id: "fi-landmark-rovaniemi-pilke", map: "rovaniemi",
@@ -22,14 +22,10 @@ enum Map3DRovaniemiPilke {
                   Map3DPalette.limestoneWarm, Map3DPalette.trunk, Map3DPalette.timber, Map3DPalette.crown,
                   Map3DPalette.patinaGreen, Map3DPalette.slateRoofTile, Map3DPalette.signBracket, Map3DPalette.paneSky],
         glass: [11],
-        encoded: encoded,
+        source: .packed(Map3DRovaniemiPilkeMesh.self),
         // The shed 3.5 m behind it (way 1544153795), in the same 4 m squares
         // as its plan.
         keeps: [(-13.96, 47.61)],
         // 27.62 m over the courtyard, 17.62 m over the street.
         size: (59.53, 81.09, 27.87))
-}
-
-extension Map3DRovaniemiPilke {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRovaniemiPilkeMesh.encoded }
 }

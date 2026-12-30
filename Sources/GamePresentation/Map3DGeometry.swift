@@ -1013,6 +1013,31 @@ public struct Map3DMesh: Sendable {
         }
     }
 
+    /// Decision 2419: one row across a band of light, its two ends and
+    /// how strong it is there (0–1).
+    public struct LightRow: Equatable, Sendable {
+        public let left: Map3DPoint
+        public let right: Map3DPoint
+        public let strength: Float
+    }
+
+    /// Decision 2419: light along a strip (a platform's lamps on its top),
+    /// `rows` from end to end; drawn with the shadows, as
+    /// ``addPool(centre:ring:colour:strength:)``.
+    public mutating func addLightBand(_ rows: [LightRow], colour: UInt32) {
+        guard rows.count > 1 else { return }
+        let base = UInt32(vertices.count), rgb = colour & 0x00FF_FFFF
+        for row in rows {
+            let color = rgb | UInt32((min(max(row.strength, 0), 1) * 255).rounded()) << 24
+            vertices.append(Map3DVertex(row.left, normal: .up, color: color))
+            vertices.append(Map3DVertex(row.right, normal: .up, color: color))
+        }
+        for row in UInt32(0)..<UInt32(rows.count - 1) {
+            let a = base + 2 * row
+            indices += [a, a + 1, a + 3, a, a + 3, a + 2]
+        }
+    }
+
     /// A soft shadow along a line: each of `rows` is four points across
     /// it (the outer left, the left, the right, the outer right), the
     /// middle two `darkness`, the outer two clear.

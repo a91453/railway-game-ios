@@ -8,7 +8,7 @@ import Map3DMeshData
 /// OpenStreetMap's outline (way 230093070, ODbL), its shape read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
 /// --turn 0 --raise 0.04 --centre --slope 0,0 --feet-deeper 0.75`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DShihsanhangMuseumMesh`). Decision 895: a registered landmark.
 enum Map3DShihsanhangMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-shihsanhang-museum", map: "taiwan",
@@ -29,11 +29,7 @@ enum Map3DShihsanhangMuseum {
                   Map3DPalette.cityRoofs[1].color, Map3DPalette.slateRoofTile, Map3DPalette.playerRim, Map3DPalette.signBracket,
                   Map3DPalette.arcade, Map3DPalette.paneSky],
         glass: [17],
-        encoded: encoded,
+        source: .packed(Map3DShihsanhangMuseumMesh.self),
         // 26.20 m over its plaza.
         size: (86.37, 80.64, 27.20))
-}
-
-extension Map3DShihsanhangMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShihsanhangMuseumMesh.encoded }
 }

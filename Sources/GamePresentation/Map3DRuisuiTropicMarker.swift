@@ -22,7 +22,7 @@ enum Map3DRuisuiTropicMarker {
         // Lit at night (decision 2242): the stele and the arches. It has no
         // glass.
         floodlit: [3],
-        encoded: Map3DRuisuiTropicMarkerMesh.encoded,
+        source: .packed(Map3DRuisuiTropicMarkerMesh.self),
         size: (17.88, 17.88, 16.00),
         terraces: [
             // The ground over its lowest step, for it to be cut away.

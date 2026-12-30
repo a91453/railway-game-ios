@@ -36,7 +36,7 @@ enum Map3DNMNSRainforestConservatory {
         // Lit at night (decision 2242): the pale steel of its trusses and
         // the rings round its glass.
         floodlit: [5],
-        encoded: Map3DNMNSRainforestConservatoryMesh.encoded,
+        source: .packed(Map3DNMNSRainforestConservatoryMesh.self),
         // The conservatory itself, as OpenStreetMap has it.
         replaces: [(26.82, 4.45)],
         size: (117.58, 83.90, 30.96),

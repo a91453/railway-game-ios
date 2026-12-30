@@ -250,7 +250,7 @@ extension Map3DScene.Builder {
         let low = Map3DPoint(0, Stop.top - Self.platformHeight, 0), offset = side * (face + Stop.platformDepth / 2)
         let level = straight(Stop.level / 2 - 1).map { $0 + low }
         addStationLife(line: level, offset: offset, width: Stop.platformDepth, station: id, outside: platform.structure == .surface)
-        addPlatformLight(level, offset: offset)
+        addPlatformLight(level, shifts: level.map { _ in offset }, halves: level.map { _ in Stop.platformDepth / 2 })
 
         // The base: on a viaduct its deck, on the ground a wall down to it
         // where the ground lies under the model's own foundations.

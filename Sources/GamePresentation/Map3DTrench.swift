@@ -379,21 +379,43 @@ struct Map3DTrenches: Sendable {
 }
 
 extension Map3DTrackCover {
-    /// Decision 1429: approximate urban cores within 8 km of West Kowloon,
-    /// Osaka, Kyoto and Sannomiya (the map's Rail Discovery viewpoints).
-    /// Project once for the network, independent of the tiles a chunk has
-    /// loaded. Japan's other map, Fukuoka, is far outside these circles.
-    private static func urbanCentres(_ builder: Map3DScene.Builder) -> [Map3DPoint] {
-        let centres: [(Double, Double)]
-        switch builder.look.streets {
-        case .hongKong: centres = [(22.3037, 114.1650)]
-        case .japan: centres = [(34.7027, 135.4970), (34.9858, 135.7587), (34.6946, 135.1953)]
-        case .taiwan, .finland: return []
+    /// Decision 1429: one urban core in the scene's metres: its middle and
+    /// how far round it a rail cutting stands between retaining walls.
+    private struct UrbanCore {
+        let centre: Map3DPoint
+        let radius: Float
+    }
+
+    /// Decisions 1429 and 2422: the approximate urban cores of a street
+    /// region's maps, each as latitude, longitude and radius in metres.
+    /// Hong Kong's is round West Kowloon. Japan's hold both its maps: Osaka,
+    /// Kyoto and Sannomiya, then Hakata and Kokura. Taiwan's are Taipei,
+    /// Banqiao, Nangang to Xizhi, Taichung and Kaohsiung. The radii of
+    /// decision 2422's seven follow the tunnel mouths in the city and stop
+    /// short of the hills.
+    static func urbanPlaces(_ streets: Map3DStreetRegion) -> [(Double, Double, Float)] {
+        switch streets {
+        case .hongKong:
+            [(22.3037, 114.1650, 8_000)]
+        case .japan:
+            [(34.7027, 135.4970, 8_000), (34.9858, 135.7587, 8_000), (34.6946, 135.1953, 8_000),
+             (33.5895973, 130.4203736, 8_000), (33.8869182, 130.8832203, 3_000)]
+        case .taiwan:
+            [(25.0478, 121.5170, 7_000), (25.0143, 121.4637, 2_500), (25.0550, 121.6346, 800),
+             (24.13732601, 120.68671829, 4_000), (22.639446, 120.302565, 7_000)]
+        case .finland:
+            []
         }
+    }
+
+    /// ``urbanPlaces(_:)`` in the scene: projected once for the network,
+    /// independent of the tiles a chunk has loaded. None on a map with no
+    /// place on the Earth.
+    private static func urbanCentres(_ builder: Map3DScene.Builder) -> [UrbanCore] {
         guard let frame = RealWorldFrame(world: builder.world) else { return [] }
-        return centres.map { latitude, longitude in
+        return urbanPlaces(builder.look.streets).map { latitude, longitude, radius in
             let p = frame.worldPosition(latitude: latitude, longitude: longitude)
-            return builder.point(x: p.x, y: p.y, height: 0)
+            return UrbanCore(centre: builder.point(x: p.x, y: p.y, height: 0), radius: radius)
         }
     }
 
@@ -472,9 +494,11 @@ extension Map3DTrackCover {
                 var sections: [Map3DTrenches.Section] = []
                 for index in run {
                     let rail = line[index], side = beside(rail, across: across[index])
-                    let urban = centres.contains { centre in
-                        let dx = rail.x - centre.x, dz = rail.z - centre.z
-                        return dx * dx + dz * dz <= 8_000 * 8_000
+                    // Decision 2422: a tram's track in the street, a hand's
+                    // breadth deep, keeps its banks.
+                    let urban = !isEmbedded && centres.contains { centre in
+                        let dx = rail.x - centre.centre.x, dz = rail.z - centre.centre.z
+                        return dx * dx + dz * dz <= centre.radius * centre.radius
                     }
                     let floorHeight = rail.y - Map3DScene.Builder.bedDrop - Map3DTrenches.floorDrop
                     let forPlatform = !own.isEmpty && !(max(0, index - 1)...min(line.count - 1, index + 1)).contains { own[$0] }

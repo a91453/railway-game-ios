@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Government's religious buildings' 3D models (data.gov.tw dataset 121136,
 /// Open Government Data License v1.0); no mesh or picture of theirs is in
 /// it. Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DTianhouTempleMesh`). Decision 895: a registered landmark.
 enum Map3DTianhouTemple {
     /// roofTerracotta, ridgeRed, ridgeGreen, ridgeGold, wallBrick,
     /// wallRedwood, columnDeep, wallStone, soffitWarm, soffitDark,
@@ -28,7 +28,7 @@ enum Map3DTianhouTemple {
         latitude: 25.0430260, longitude: 121.5063901,
         palette: palette,
         floodlit: [3, 5, 7], glowing: [11],
-        encoded: encoded,
+        source: .packed(Map3DTianhouTempleMesh.self),
         // The five houses on Chengdu Road before its gate and beside it
         // (ways 527996175 and 527996177 to 527996180, the third of them
         // the temple's library) stand 2.6 to 4.7 m from it: near enough
@@ -36,8 +36,4 @@ enum Map3DTianhouTemple {
         // by a point inside it.
         keeps: [(10.18, -16.34), (-12.20, -22.76), (-5.46, -23.22), (0.18, -26.35), (4.98, -27.56)],
         size: (20.04, 28.68, 12.40))
-}
-
-extension Map3DTianhouTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTianhouTempleMesh.encoded }
 }

@@ -1192,48 +1192,48 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = name + (far ? "-far" : "")
-        let text: String? = switch self {
-        case .pingxi: Map3DPingxiStation.encoded[name]
-        case .rinan: Map3DRinanStation.encoded[name]
-        case .shanjia: Map3DShanjiaStation.encoded[name]
-        case .shifen: Map3DShifenStation.encoded[name]
-        case .jingtong: Map3DJingtongStation.encoded[name]
-        case .checheng: Map3DChechengStation.encoded[name]
-        case .hexing: Map3DHexingStation.encoded[name]
-        case .neiwan: Map3DNeiwanStation.encoded[name]
-        case .ershui: Map3DErshuiStation.encoded[name]
-        case .shuili: Map3DShuiliStation.encoded[name]
-        case .ruifang: Map3DRuifangStation.encoded[name]
-        case .hsinchu: Map3DHsinchuStation.encoded[name]
-        case .taichungOld: Map3DTaichungOldStation.encoded[name]
-        case .dongshan: Map3DDongshanStation.encoded[name]
-        case .chishang: Map3DChishangStation.encoded[name]
-        case .tainan: Map3DTainanStation.encoded[name]
-        case .chiayi: Map3DChiayiStation.encoded[name]
-        case .beimen: Map3DBeimenStation.encoded[name]
-        case .zhuifen: Map3DZhuifenStation.encoded[name]
-        case .baoan: Map3DBaoanStation.encoded[name]
-        case .jiji: Map3DJijiStation.encoded[name]
-        case .guanshanOld: Map3DGuanshanOldStation.encoded[name]
-        case .fuli: Map3DFuliStation.encoded[name]
-        case .yuli: Map3DYuliStation.encoded[name]
-        case .ruisui: Map3DRuisuiStation.encoded[name]
-        case .guangfu: Map3DGuangfuStation.encoded[name]
-        case .fenglin: Map3DFenglinStation.encoded[name]
-        case .zhiben: Map3DZhibenStation.encoded[name]
-        case .fangliao: Map3DFangliaoStation.encoded[name]
-        case .chaozhou: Map3DChaozhouStation.encoded[name]
-        case .pingtung: Map3DPingtungStation.encoded[name]
-        case .taimali: Map3DTaimaliStation.encoded[name]
-        case .dawu: Map3DDawuStation.encoded[name]
-        case .changhua: Map3DChanghuaStation.encoded[name]
-        case .yuanlin: Map3DYuanlinStation.encoded[name]
-        case .douliu: Map3DDouliuStation.encoded[name]
-        case .xinying: Map3DXinyingStation.encoded[name]
-        case .fengyuan: Map3DFengyuanStation.encoded[name]
-        case .miaoli: Map3DMiaoliStation.encoded[name]
+        let data: Data? = switch self {
+        case .pingxi: Map3DPingxiStationMesh.bytes(name)
+        case .rinan: Map3DRinanStationMesh.bytes(name)
+        case .shanjia: Map3DShanjiaStationMesh.bytes(name)
+        case .shifen: Map3DShifenStationMesh.bytes(name)
+        case .jingtong: Map3DJingtongStationMesh.bytes(name)
+        case .checheng: Map3DChechengStationMesh.bytes(name)
+        case .hexing: Map3DHexingStationMesh.bytes(name)
+        case .neiwan: Map3DNeiwanStationMesh.bytes(name)
+        case .ershui: Map3DErshuiStationMesh.bytes(name)
+        case .shuili: Map3DShuiliStationMesh.bytes(name)
+        case .ruifang: Map3DRuifangStationMesh.bytes(name)
+        case .hsinchu: Map3DHsinchuStationMesh.bytes(name)
+        case .taichungOld: Map3DTaichungOldStationMesh.bytes(name)
+        case .dongshan: Map3DDongshanStationMesh.bytes(name)
+        case .chishang: Map3DChishangStationMesh.bytes(name)
+        case .tainan: Map3DTainanStationMesh.bytes(name)
+        case .chiayi: Map3DChiayiStationMesh.bytes(name)
+        case .beimen: Map3DBeimenStationMesh.bytes(name)
+        case .zhuifen: Map3DZhuifenStationMesh.bytes(name)
+        case .baoan: Map3DBaoanStationMesh.bytes(name)
+        case .jiji: Map3DJijiStationMesh.bytes(name)
+        case .guanshanOld: Map3DGuanshanOldStationMesh.bytes(name)
+        case .fuli: Map3DFuliStationMesh.bytes(name)
+        case .yuli: Map3DYuliStationMesh.bytes(name)
+        case .ruisui: Map3DRuisuiStationMesh.bytes(name)
+        case .guangfu: Map3DGuangfuStationMesh.bytes(name)
+        case .fenglin: Map3DFenglinStationMesh.bytes(name)
+        case .zhiben: Map3DZhibenStationMesh.bytes(name)
+        case .fangliao: Map3DFangliaoStationMesh.bytes(name)
+        case .chaozhou: Map3DChaozhouStationMesh.bytes(name)
+        case .pingtung: Map3DPingtungStationMesh.bytes(name)
+        case .taimali: Map3DTaimaliStationMesh.bytes(name)
+        case .dawu: Map3DDawuStationMesh.bytes(name)
+        case .changhua: Map3DChanghuaStationMesh.bytes(name)
+        case .yuanlin: Map3DYuanlinStationMesh.bytes(name)
+        case .douliu: Map3DDouliuStationMesh.bytes(name)
+        case .xinying: Map3DXinyingStationMesh.bytes(name)
+        case .fengyuan: Map3DFengyuanStationMesh.bytes(name)
+        case .miaoli: Map3DMiaoliStationMesh.bytes(name)
         }
-        guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
     }
 }
@@ -1354,148 +1354,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
-}
-
-extension Map3DBeimenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBeimenStationMesh.encoded }
-}
-
-extension Map3DChanghuaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChanghuaStationMesh.encoded }
-}
-
-extension Map3DChaozhouStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChaozhouStationMesh.encoded }
-}
-
-extension Map3DChechengStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChechengStationMesh.encoded }
-}
-
-extension Map3DChiayiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChiayiStationMesh.encoded }
-}
-
-extension Map3DChishangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChishangStationMesh.encoded }
-}
-
-extension Map3DDawuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDawuStationMesh.encoded }
-}
-
-extension Map3DDongshanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDongshanStationMesh.encoded }
-}
-
-extension Map3DDouliuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDouliuStationMesh.encoded }
-}
-
-extension Map3DErshuiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
-}
-
-extension Map3DFangliaoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFangliaoStationMesh.encoded }
-}
-
-extension Map3DFenglinStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFenglinStationMesh.encoded }
-}
-
-extension Map3DFengyuanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFengyuanStationMesh.encoded }
-}
-
-extension Map3DFuliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFuliStationMesh.encoded }
-}
-
-extension Map3DGuangfuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuangfuStationMesh.encoded }
-}
-
-extension Map3DGuanshanOldStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuanshanOldStationMesh.encoded }
-}
-
-extension Map3DHexingStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHexingStationMesh.encoded }
-}
-
-extension Map3DHsinchuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHsinchuStationMesh.encoded }
-}
-
-extension Map3DJingtongStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJingtongStationMesh.encoded }
-}
-
-extension Map3DMiaoliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiaoliStationMesh.encoded }
-}
-
-extension Map3DNeiwanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNeiwanStationMesh.encoded }
-}
-
-extension Map3DPingtungStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPingtungStationMesh.encoded }
-}
-
-extension Map3DPingxiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPingxiStationMesh.encoded }
-}
-
-extension Map3DRinanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRinanStationMesh.encoded }
-}
-
-extension Map3DRuifangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRuifangStationMesh.encoded }
-}
-
-extension Map3DRuisuiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRuisuiStationMesh.encoded }
-}
-
-extension Map3DShanjiaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShanjiaStationMesh.encoded }
-}
-
-extension Map3DShifenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShifenStationMesh.encoded }
-}
-
-extension Map3DShuiliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShuiliStationMesh.encoded }
-}
-
-extension Map3DTaichungOldStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOldStationMesh.encoded }
-}
-
-extension Map3DTaimaliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaimaliStationMesh.encoded }
-}
-
-extension Map3DTainanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanStationMesh.encoded }
-}
-
-extension Map3DXinyingStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXinyingStationMesh.encoded }
-}
-
-extension Map3DYuanlinStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYuanlinStationMesh.encoded }
-}
-
-extension Map3DYuliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYuliStationMesh.encoded }
-}
-
-extension Map3DZhibenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DZhibenStationMesh.encoded }
 }

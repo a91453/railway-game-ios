@@ -27,7 +27,8 @@ class NewYearFireworkScene3DBatchTest {
     private val batch = NewYearFireworkScene3DBatch()
 
     private fun at(text: String): Long = LocalDateTime.parse(text).atZone(taipei).toInstant().toEpochMilli()
-    private val midnight = at("2027-01-01T00:00:00")
+    /** An hour into the year, when the shows are as on the evening before (decision 2419 has a finale at later itself). */
+    private val later = at("2027-01-01T01:00:00")
 
     private val anchors = mapOf(
         CameraMapRegion.TAIWAN to Triple("taiwan", 250_477_000L, 1_215_170_000L),
@@ -60,7 +61,7 @@ class NewYearFireworkScene3DBatchTest {
 
     /** The first shell of the gala over [stage] that [wanted] takes. */
     private fun shell(stage: FireworkStage, wanted: (FireworkShell) -> Boolean): FireworkShell =
-        generateSequence(midnight / engine.GALA_EVERY) { it + 1 }.take(400)
+        generateSequence(later / engine.GALA_EVERY) { it + 1 }.take(400)
             .flatMap { engine.salvo(FireworkMode.GALA, stage, it) }.first(wanted)
 
     /** One with no other in the air until 1.9 s after it goes up: alone for the first 400 ms it is open. */
@@ -167,7 +168,7 @@ class NewYearFireworkScene3DBatchTest {
         assertEquals(768 * 6, NewYearFireworkScene3DBatch.MOST_VERTICES)
         assertEquals((0 until NewYearFireworkScene3DBatch.MOST_VERTICES).toSet(), first.toSet())
         for (count in 1..768) assertTrue(first.take(count * 24).drop((count - 1) * 24).all { it in (count - 1) * 6 until count * 6 })
-        batch.show(midnight + 3_000, listOf(tower), south(tower, 900.0))
+        batch.show(later + 3_000, listOf(tower), south(tower, 900.0))
         assertTrue(first.contentEquals(indices()))
     }
 
@@ -179,7 +180,7 @@ class NewYearFireworkScene3DBatchTest {
         )
         for (tier in listOf(null, Map3DRideTier.LIGHT)) for ((stages, camera) in scenes) {
             var most = 0
-            for (now in midnight until midnight + 40_000 step 90) {
+            for (now in later until later + 40_000 step 90) {
                 batch.show(now, stages, camera, tier = tier)
                 most = maxOf(most, batch.vertexCount)
                 assertEquals(batch.vertexCount * 36, batch.vertices.remaining())
@@ -273,42 +274,70 @@ class NewYearFireworkScene3DBatchTest {
     }
 
     // endregion
-    // region Six kilometres
+    // region Twelve kilometres
 
-    @Test fun pastSixKilometres_nothingIsDrawnOrHeard() {
+    @Test fun pastTwelveKilometres_nothingIsDrawnOrHeard() {
         val opened = shell(dadaocheng) { true }
         val now = opened.bloomMillis + 500
-        batch.show(now, listOf(dadaocheng), south(dadaocheng, 6_000.0))
+        batch.show(now, listOf(dadaocheng), south(dadaocheng, 12_000.0))
         assertTrue(batch.vertexCount > 0)
-        batch.show(now, listOf(dadaocheng), south(dadaocheng, 6_000.1))
+        batch.show(now, listOf(dadaocheng), south(dadaocheng, 12_000.1))
         assertNothing("just past")
         batch.show(now, listOf(dadaocheng), south(dadaocheng, 90_000.0))
         assertNothing("far")
-        assertEquals(6_000.0, NewYearFireworkScene3DBatch.RANGE_METRES, 0.0)
+        assertEquals(12_000.0, NewYearFireworkScene3DBatch.RANGE_METRES, 0.0)
     }
 
     /** The harbour's two barges are 1.3 km apart: from beyond the one, the show is in range and the other's shells are not. */
-    @Test fun aShellPastSixKilometres_isLeftOut_thoughItsShowIsNot() {
+    @Test fun aShellPastTwelveKilometres_isLeftOut_thoughItsShowIsNot() {
         val far = shell(harbour) { it.index == 1 && it.bloom.x > harbour.centre.x + 500 && it.pattern == FireworkPattern.PEONY }
-        val eye = harbour.centre.copy(x = harbour.centre.x - 5_990)
+        val eye = harbour.centre.copy(x = harbour.centre.x - 11_990)
         val camera = SpeedSense3D.Eye(eye.x, eye.y, eye.z, eye.x + 1, eye.y, eye.z)
-        assertTrue(harbour.centre.distanceTo(eye) < 6_000 && far.bloom.distanceTo(eye) > 6_300)
+        assertTrue(harbour.centre.distanceTo(eye) < 12_000 && far.bloom.distanceTo(eye) > 12_300)
         batch.show(far.bloomMillis, listOf(harbour), camera)
         assertFalse(batch.heard.any { abs(it.distanceMetres - far.bloom.distanceTo(eye)) < 1 })
         var drawn = 0
-        for (now in midnight until midnight + 40_000 step 200) {
+        for (now in later until later + 40_000 step 200) {
             batch.show(now, listOf(harbour), camera)
             drawn += sparks().size
-            assertTrue(sparks().all { FireworkPoint(it.middle[0], it.middle[1], it.middle[2]).distanceTo(eye) <= 6_000.01 })
+            assertTrue(sparks().all { FireworkPoint(it.middle[0], it.middle[1], it.middle[2]).distanceTo(eye) <= 12_000.01 })
             assertTrue(batch.heard.all { it.distanceMetres <= 6_000 })
         }
         assertTrue(drawn > 0)
     }
 
+    /** Decision 2419: seen from twice as far as before, heard from no farther. */
+    @Test fun fromSixToTwelveKilometres_aShellIsSeen_andNotHeard() {
+        val opened = lone(dadaocheng)
+        for ((metres, heard) in listOf(5_500.0 to true, 6_500.0 to false, 11_000.0 to false)) {
+            NewYearFireworkScene3DBatch().let { batch ->
+                batch.show(opened.bloomMillis + 100, listOf(dadaocheng), south(dadaocheng, metres))
+                assertTrue("$metres", batch.vertexCount > 0)
+                assertEquals("$metres", heard, batch.cueCount > 0)
+            }
+        }
+        assertEquals(6_000.0, NewYearFireworkScene3DBatch.HEARD_METRES, 0.0)
+    }
+
+    /** Decision 2419: the batch knows midnight by the clock it is shown: an empty sky before it, the finale after it. */
+    @Test fun midnight_isTheClocksOwn() {
+        val midnight = at("2027-01-01T00:00:00")
+        for (after in -9_900L until 0L step 300L) {
+            batch.show(midnight + after, listOf(dadaocheng), south(dadaocheng, 900.0))
+            assertNothing("$after")
+        }
+        var most = 0
+        for (after in 0L until 60_000L step 100L) {
+            batch.show(midnight + after, listOf(dadaocheng), south(dadaocheng, 900.0))
+            most = maxOf(most, batch.vertexCount / 6)
+        }
+        assertTrue("$most", most in 300..engine.MOST_SPARKS)
+    }
+
     @Test fun aShellAcrossTheEdge_isCutSparkBySpark() {
         val across = lone(dadaocheng) { it.pattern == FireworkPattern.PEONY && it.bloom.z < dadaocheng.centre.z - 20 }
-        val eye = across.bloom.copy(z = across.bloom.z + 6_000)
-        assertTrue(dadaocheng.centre.distanceTo(eye) < 6_000)
+        val eye = across.bloom.copy(z = across.bloom.z + 12_000)
+        assertTrue(dadaocheng.centre.distanceTo(eye) < 12_000)
         fun drawn(z: Double): Int {
             batch.show(across.bloomMillis + 300, listOf(dadaocheng), SpeedSense3D.Eye(eye.x, eye.y, z, eye.x, eye.y, z - 1))
             return batch.vertexCount / 6
@@ -381,24 +410,24 @@ class NewYearFireworkScene3DBatchTest {
 
     @Test fun eachShell_isHeardOnce_howeverTheFramesFall() {
         val camera = south(tower, 1_200.0)
-        val until = midnight + 60_000
-        val expected = (midnight / engine.GALA_EVERY - 1..until / engine.GALA_EVERY + 1)
-            .flatMap { engine.salvo(FireworkMode.GALA, tower, it) }.filter { it.bloomMillis in midnight + 1 until until - 1_000 }
+        val until = later + 60_000
+        val expected = (later / engine.GALA_EVERY - 1..until / engine.GALA_EVERY + 1)
+            .flatMap { engine.salvo(FireworkMode.GALA, tower, it) }.filter { it.bloomMillis in later + 1 until until - 1_000 }
         assertTrue(expected.size > 12)
         for (step in listOf(1L, 8L, 16L, 33L, 250L, 999L)) {
             val batch = NewYearFireworkScene3DBatch()
             val given = ArrayList<Pair<Long, FireworkPattern>>()
-            for (now in midnight - 999 until until step step) {
+            for (now in later - 999 until until step step) {
                 // The synth's clock began at another moment than the device's.
-                batch.show(now, listOf(tower), camera, clock = (now - midnight) / 1_000.0 + 50)
+                batch.show(now, listOf(tower), camera, clock = (now - later) / 1_000.0 + 50)
                 for (cue in batch.heard) {
-                    val opened = midnight + ((cue.triggerTimeSec - 50) * 1_000).roundToInt()
+                    val opened = later + ((cue.triggerTimeSec - 50) * 1_000).roundToInt()
                     assertTrue("$step", opened <= now && now - opened < step.coerceAtLeast(2) + 1)
                     assertEquals(1.0, cue.intensity, 0.0)
                     given += opened to cue.pattern
                 }
             }
-            val inside = given.filter { (opened, _) -> opened in midnight + 1 until until - 1_000 }
+            val inside = given.filter { (opened, _) -> opened in later + 1 until until - 1_000 }
             assertEquals("$step", expected.map { it.bloomMillis to it.pattern }.sortedBy { it.first }, inside.sortedBy { it.first })
         }
     }
@@ -462,7 +491,7 @@ class NewYearFireworkScene3DBatchTest {
     @Test fun moreThanAFrameHolds_comeInTheNext_andNoneTwice() {
         // Twelve shows at one place, at a salvo when the most of them open within the same second.
         val many = FireworkShow.entries.filter { it.tower == null }.take(12).map { FireworkStage(it, listOf(dadaocheng.points[0]), null) }
-        val first = midnight / engine.GALA_EVERY
+        val first = later / engine.GALA_EVERY
         val shells = (first until first + 1_000 step 4).map { salvo -> many.flatMap { engine.salvo(FireworkMode.GALA, it, salvo) } }
             .maxBy { all -> all.maxOf { last -> all.count { last.bloomMillis - it.bloomMillis in 0..990 } } }
         fun open(now: Long) = shells.filter { now - it.bloomMillis in 0..990 }

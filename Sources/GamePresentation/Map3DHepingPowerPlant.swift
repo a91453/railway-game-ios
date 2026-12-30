@@ -38,7 +38,7 @@ enum Map3DHepingPowerPlant {
         // Lit at night (decision 2242): the chimney's painted shaft, dark
         // over 240 m as lamps at its foot leave it.
         floodlit: [7, 12, 13],
-        encoded: Map3DHepingPowerPlantMesh.encoded,
+        source: .packed(Map3DHepingPowerPlantMesh.self),
         // Its own buildings, as OpenStreetMap has them.
         replaces: [
             (162.7, -151.4), (252.8, -12.0), (5.3, -64.0), (-163.0, 181.5), (-69.4, 55.0), (-165.3, 60.2), (-104.6, 138.3), (-138.3, 159.8),

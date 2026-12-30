@@ -10,8 +10,8 @@
 // #977; lessons in `docs/studio/lessons/yamaguchi-landmarks-kintai-rurikoji.md`),
 // its +x (the bridge's axis) turned onto the way's line (307.0° east of
 // north, toward the castle-town bank) and written here by
-// `tools/landmarks/glb_to_swift.py --turn 143.0 --raise 4.0` (``encoded``,
-// raised by the 4 m its piers and abutments reach under the river).
+// `tools/landmarks/glb_to_swift.py --turn 143.0 --raise 4.0`
+// (raised by the 4 m its piers and abutments reach under the river).
 
 import Map3DMeshData
 
@@ -43,12 +43,8 @@ enum Map3DYamaguchiKintaiBridge {
         deck: 10.25,
         palette: palette,
         floodlit: [4, 5],
-        encoded: encoded,
+        source: .packed(Map3DYamaguchiKintaiBridgeMesh.self),
         // 193.3 m by 7.5 m turned 143.0°; the middle arches' railings
         // 13 m over the riverbed, the piers' foot 4 m under it.
         size: (158.28, 121.52, 17.00))
-}
-
-extension Map3DYamaguchiKintaiBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKintaiBridgeMesh.encoded }
 }

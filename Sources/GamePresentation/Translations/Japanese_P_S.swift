@@ -321,6 +321,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real mountain ridges now ring the 3D map's horizon, fading into the haze as they get farther away.	3D マップの地平線に本物の山並みが重なって見えるようになりました。遠くの山ほど霞んで見えます。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -939,6 +940,7 @@ Small town	小さな町
 Smallest first	少ない順
 Smangus	司馬庫斯
 Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.	3Dミニマップのカメラ更新を滑らかにし、小型画面のダイヤや車両一覧の配置、各案内パネルの読み込みと通貨表示を改善しました。
+Snow on Rovaniemi's 3D map is brighter at night, no longer as dark as bare ground.	ロヴァニエミの3D地図で夜の雪景色が明るくなり、雪のない地面と同じ暗さではなくなりました。
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
 Sofukuji Temple	崇福寺
 Sogi Falls	曽木の滝

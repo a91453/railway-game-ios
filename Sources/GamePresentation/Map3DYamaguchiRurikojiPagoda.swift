@@ -10,8 +10,8 @@
 // #977; lessons in `docs/studio/lessons/yamaguchi-landmarks-kintai-rurikoji.md`),
 // its +x turned onto the outline's sides (106.9° east of north), so its
 // front faces 196.9°, toward the pond, and written here by
-// `tools/landmarks/glb_to_swift.py --turn -16.9 --raise 1.5` (``encoded``,
-// raised by the 1.5 m its podium reaches into the ground).
+// `tools/landmarks/glb_to_swift.py --turn -16.9 --raise 1.5`
+// (raised by the 1.5 m its podium reaches into the ground).
 
 import Map3DMeshData
 
@@ -43,12 +43,8 @@ enum Map3DYamaguchiRurikojiPagoda {
         sink: 1.5,
         palette: palette,
         floodlit: [3, 6],
-        encoded: encoded,
+        source: .packed(Map3DYamaguchiRurikojiPagodaMesh.self),
         // 12.0 m by 11.8 m turned 16.9°; 31.2 m to the finial over the
         // 1.5 m podium.
         size: (14.92, 14.78, 32.70))
-}
-
-extension Map3DYamaguchiRurikojiPagoda {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiRurikojiPagodaMesh.encoded }
 }

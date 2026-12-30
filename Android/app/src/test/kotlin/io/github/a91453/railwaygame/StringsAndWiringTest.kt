@@ -1273,7 +1273,7 @@ class StringsAndWiringTest {
         val slot = screen.substring(call, screen.indexOf("                    )\n", call))
         for (part in listOf(
             "orbitFlow = cameraOrbitFlow,", "hudHidden = hudHidden,", "isFollowingTrain = isFollowingTrain,",
-            "covered = networkOverviewFull || stationCutawayOpen,", "onResetNorth = { cameraBridge.resetNorth() },",
+            "covered = networkOverviewFull || stationCutawayOpen || isDriving,", "onResetNorth = { cameraBridge.resetNorth() },",
         )) assertTrue(part, slot.contains(part))
         // The turning camera is read by the compass alone: the slot only hands its flow on.
         val body = screen.substring(screen.indexOf("private fun Map3DCompassHudSlot("), screen.indexOf("/** Decision 1907: the place pill's most,"))

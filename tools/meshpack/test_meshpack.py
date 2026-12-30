@@ -31,10 +31,10 @@ INTEROP = {
     "車站": "臺北".encode("utf-8"),
     "empty": b"",
 }
-# One of each way a Swift file holds its meshes: a dictionary, one in a single
-# line each, a list of tuples, constants, and one beside a table of places.
-REAL = ["Map3DBicycleMesh", "Map3DBanyanTreeMesh", "Map3DAsoStationMesh", "Map3DHongKongLandmarkMeshes",
-        "Map3DMinquanWestMesh", "Map3DCommuterFigureMesh", "Map3DOceanParkWheelRotorMesh"]
+# Keep at least five Swift inputs after the landmark migrations, including
+# dictionaries, a list of tuples and individual constants.
+REAL = ["Map3DBicycleMesh", "Map3DBanyanTreeMesh", "Map3DSceneryPropsMesh",
+        "Map3DMinquanWestMesh", "Map3DCommuterFigureMesh", "Map3DStreetVehiclesWaveB1Mesh"]
 
 
 class Case(unittest.TestCase):

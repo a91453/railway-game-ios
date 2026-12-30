@@ -28,7 +28,7 @@ enum Map3DNTMoFA {
         // Lit at night (decision 2242): the pale stone of the long upper
         // galleries, the beam under them and the columns before them.
         floodlit: [7, 10],
-        encoded: Map3DNTMoFAMesh.encoded,
+        source: .packed(Map3DNTMoFAMesh.self),
         size: (240.40, 169.00, 26.41),
         terraces: terraces,
         clearsProps: true)

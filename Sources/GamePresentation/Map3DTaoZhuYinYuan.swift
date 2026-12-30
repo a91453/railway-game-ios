@@ -6,7 +6,7 @@ import Map3DMeshData
 /// foot to its roof. Modelled by the local studio on OpenStreetMap's
 /// outline (way 383731055, ODbL), its shape read from photographs, and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre` (``encoded``). Decision 895: a registered landmark.
+/// --centre` (`Map3DTaoZhuYinYuanMesh`). Decision 895: a registered landmark.
 enum Map3DTaoZhuYinYuan {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-tao-zhu-yin-yuan", map: "taiwan",
@@ -22,11 +22,7 @@ enum Map3DTaoZhuYinYuan {
                   Map3DPalette.embankment, Map3DPalette.shutterGrey, Map3DPalette.tankSteel, Map3DPalette.terrazzo,
                   Map3DPalette.arcade],
         glass: [3, 4, 5],
-        encoded: encoded,
+        source: .packed(Map3DTaoZhuYinYuanMesh.self),
         // 93.2 m over its ground, its foot 0.25 m under it.
         size: (69.20, 69.46, 93.45))
-}
-
-extension Map3DTaoZhuYinYuan {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaoZhuYinYuanMesh.encoded }
 }

@@ -63,11 +63,11 @@ class NewYearFireworkWiringTest {
     fun atMidnight_theMapDrawsSparks_andEachShellIsHeardOnce() {
         val map = MapModel()
         assertTrue(map.play(midnight, 60) > 1_000)
+        // Decision 2419: the finale's, and none of an evening's salvos.
         val opened = Map3DNewYearFireworks.playing(FireworkMode.GALA, taiwan, with(map.camera) { FireworkPoint(x, y, z) })
-            .flatMap { stage -> (midnight / 10_000 - 2..midnight / 10_000 + 8).flatMap { Map3DNewYearFireworks.salvo(FireworkMode.GALA, stage, it) } }
-            // A shell opened up to a second before the first frame is still given.
-            .filter { it.bloomMillis > midnight - 1_000 && it.bloomMillis <= midnight + 60_000 - 1_000 / 30 }
-        assertTrue(opened.size > 10)
+            .filter { with(map.camera) { FireworkPoint(x, y, z) }.distanceTo(it.centre) < 5_000 }
+            .flatMap { stage -> Map3DNewYearFireworks.finale(stage, midnight) }
+        assertTrue(opened.size > 80)
         assertEquals(opened.size, map.booms.size)
         assertEquals(opened.map { it.bloomMillis / 1_000.0 }.sorted().first(), map.booms.minOf { it.triggerTimeSec }, 0.001)
         assertEquals("nothing was taken back", map.booms.size, map.told.size)

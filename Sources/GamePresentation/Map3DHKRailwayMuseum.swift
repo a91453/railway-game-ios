@@ -42,7 +42,7 @@ enum Map3DHKRailwayMuseum {
                   Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.terracottaTile, Map3DPalette.terrazzo,
                   Map3DPalette.timber, Map3DPalette.trunk],
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DHKRailwayMuseumMesh.self),
         // The neighbours across the street and by the entrance, whose corners
         // or middles are within a cell of it.
         keeps: [(31.0, -7.2), (38.8, -34.4), (76.5, -55.4), (85.9, -75.3), (89.7, -73.3)],
@@ -65,8 +65,4 @@ enum Map3DHKRailwayMuseum {
         [(-85.94, 79.01), (43.08, -82.26), (24.91, -35.96), (-13.20, 12.32), (-27.10, 29.37), (-62.25, 69.78), (-77.56, 85.72)],
         [(66.76, -83.82), (70.87, -80.79), (49.81, -54.47), (51.70, -79.59), (62.12, -85.73)],
     ].map { ring in Map3DLandmarkTerrace(ring.map { ($0.0, $0.1, 7.5) }) }
-}
-
-extension Map3DHKRailwayMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKRailwayMuseumMesh.encoded }
 }

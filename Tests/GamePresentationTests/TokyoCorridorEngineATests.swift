@@ -450,22 +450,26 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// Airport Express first: the lanes held to an island.
     /// The Tung Chung Line bought first is as laid since decision 1846,
     /// merged beside this one, which lowered its depot's leads at Siu Ho
-    /// Wan by half a metre. Decision 2409 moved Sunny Bay's `hkmtr:DRL`
-    /// real platform from the Tung Chung Line to platform 3.
+    /// Wan by half a metre. Decision 2406 drew the Airport Express on its own
+    /// one of the pair of tracks, and its bridges and tunnels, which both
+    /// lines are laid by, with it: no node of the two lines moved more than
+    /// 3 units (5 cm), nor 1 up or down. The Disneyland Line's did not move.
+    /// Decision 2409 moved Sunny Bay's `hkmtr:DRL` real platform from the
+    /// Tung Chung Line to platform 3.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:TCL", "d46db7c7b6e2ab11"),
-                ("hkmtr:AEL", "269ce57650b2733"),
+                ("hkmtr:TCL", "2dabb71151b3ea49"),
+                ("hkmtr:AEL", "14d38f7be904973e"),
                 ("hkmtr:DRL", "668af68cfadf7284"),
             ]
         )
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:AEL", "d4922c8798d92e63"),
-                ("hkmtr:TCL", "ad69287e3a9f2c5d"),
+                ("hkmtr:AEL", "5422566c3cc34138"),
+                ("hkmtr:TCL", "5a7bea8228305b03"),
                 ("hkmtr:DRL", "da239c388b36d0e3"),
             ]
         )

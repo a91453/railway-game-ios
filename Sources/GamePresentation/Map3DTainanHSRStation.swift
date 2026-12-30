@@ -33,7 +33,7 @@ enum Map3DTainanHSRStation {
                   Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.bridge, Map3DPalette.platform, Map3DPalette.slatGold],
         // paneSky: upright panes only.
         glass: [4], floodlit: [7],
-        encoded: encoded,
+        source: .packed(Map3DTainanHSRStationMesh.self),
         station: Map3DStationLandmark(railHeight: 13.7, suppressesPlatforms: .all, keepsBelow: 2.5, maxShift: 0, ownsPlatforms: true,
                                       middle: (-9.75, 28.27)),
         size: (214.81, 323.68, 22.34))
@@ -47,13 +47,8 @@ enum Map3DTainanHSRStation {
         palette: [Map3DPalette.concrete, Map3DPalette.paved, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.paneSky,
                   Map3DPalette.steel, Map3DPalette.tankSteel, Map3DPalette.platform, Map3DPalette.slatGold, Map3DPalette.canopy],
         glass: [4], floodlit: [6],
-        encoded: shalunEncoded,
+        source: .packed(Map3DShalunStationMesh.self),
         station: Map3DStationLandmark(railHeight: 9.2, suppressesPlatforms: .all, keepsBelow: 1.2, maxRailAboveGround: 12.5, maxShift: 0,
                                       ownsPlatforms: true),
         size: (90.46, 156.25, 19.26))
-}
-
-extension Map3DTainanHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanHSRStationMesh.encoded }
-    static var shalunEncoded: [String: String] { Map3DMeshData.Map3DShalunStationMesh.encoded }
 }
