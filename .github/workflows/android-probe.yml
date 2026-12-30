@@ -143,6 +143,7 @@ jobs:
       - name: Build the package and its tests
         run: swift build --swift-sdk "$TRIPLE" --build-tests
       - name: Pack the test runners and their libraries
+        shell: bash
         run: |
           products=".build/out/Products/Debug-android-x86_64"
           mkdir -p android-libs
@@ -151,7 +152,7 @@ jobs:
           # Decision 2436: include SwiftPM resource bundles (*.bundle on Android /
           # *.resources on Linux, e.g. RailwayGame_Map3DMeshData.bundle for M3MP
           # packs read via Bundle.module).
-          if [[ ! -d "$products/RailwayGame_Map3DMeshData.bundle" && ! -d "$products/RailwayGame_Map3DMeshData.resources" ]]; then
+          if [ ! -d "$products/RailwayGame_Map3DMeshData.bundle" ] && [ ! -d "$products/RailwayGame_Map3DMeshData.resources" ]; then
             echo "::error::Missing RailwayGame_Map3DMeshData resource bundle in $products:"
             ls -la "$products"
             exit 1
