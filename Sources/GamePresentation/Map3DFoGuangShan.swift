@@ -5,7 +5,7 @@
 // it; and the eight pagodas, one model drawn eight times. Modelled by the
 // local studio from photographs and OpenStreetMap's outlines (©
 // OpenStreetMap contributors, ODbL 1.0) and written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.00` (``encoded``;
+// `tools/landmarks/glb_to_swift.py --turn 0 --raise 2.00` (M3MP packs;
 // decision 2211 has the commands). The avenue's bearing, 110.3°, is in the
 // models. Their materials' names are the palette's own; none is glass.
 //
@@ -50,7 +50,7 @@ enum Map3DFoGuangShanBuddha {
         sink: Map3DFoGuangShan.sink,
         palette: palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DFoGuangShanBuddhaMesh.self),
         // The top of its head 86.5 m over the plaza.
         size: (108.84, 90.53, 88.50))
 }
@@ -70,7 +70,7 @@ enum Map3DFoGuangShanMainHall {
         sink: Map3DFoGuangShan.sink,
         palette: palette,
         floodlit: [0, 3, 5],
-        encoded: encoded,
+        source: .packed(Map3DFoGuangShanMainHallMesh.self),
         // Along the avenue, not the box round it, 292 m from north to south.
         body: [(-291.12, 33.35), (253.49, -168.11), (299.02, -45.01), (-245.58, 156.45)],
         size: (572.06, 291.96, 46.00))
@@ -91,6 +91,8 @@ enum Map3DFoGuangShanPagodas {
     /// floodlit layer (`Map3DCityKitPrototypes.Prototype`).
     static let glowing: Set<Int> = [0, 4]
 
+    /// The pack's Base64, made once for the eight.
+    private static let encoded = Map3DFoGuangShanPagodasMesh.encoded
     /// The pagoda's near and far meshes under the landmark `id`'s names.
     static func model(as id: String) -> [String: String] {
         [id: encoded["fgs-pagoda"] ?? "", id + "-far": encoded["fgs-pagoda-far"] ?? ""]
@@ -130,16 +132,4 @@ enum Map3DFoGuangShanPagodas {
     static let eighth = Map3DLandmarkRegistration(id: "fgs-pagoda-8", map: "taiwan", latitude: 22.7563930, longitude: 120.4444228,
         sink: Map3DFoGuangShan.sink, palette: palette, glowing: glowing,
         encoded: model(as: "fgs-pagoda-8"), size: size, sharedMesh: sharedMesh)
-}
-
-extension Map3DFoGuangShanBuddha {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanBuddhaMesh.encoded }
-}
-
-extension Map3DFoGuangShanMainHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanMainHallMesh.encoded }
-}
-
-extension Map3DFoGuangShanPagodas {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFoGuangShanPagodasMesh.encoded }
 }

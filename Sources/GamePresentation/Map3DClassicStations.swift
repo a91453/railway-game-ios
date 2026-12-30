@@ -17,7 +17,6 @@ enum Map3DZhuifenStation {
         Map3DPalette.limestoneWarm, Map3DPalette.timberSiding, Map3DPalette.concrete, Map3DPalette.heritageBrick,
         Map3DPalette.roofSlate, Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.tymetroDark,
     ]
-    static var encoded: [String: String] { Map3DMeshData.Map3DZhuifenStationMesh.encoded }
 }
 
 /// Decision 1337: Bao'an's 1909 timber station in Tainan, from the same
@@ -33,7 +32,6 @@ enum Map3DBaoanStation {
         Map3DPalette.terrazzo, Map3DPalette.tileWhite, Map3DPalette.roofSlate, Map3DPalette.concrete,
         Map3DPalette.commDarkRoof, Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.tymetroDark,
     ]
-    static var encoded: [String: String] { Map3DMeshData.Map3DBaoanStationMesh.encoded }
 }
 
 /// Decision 1337: Jiji's station on the Jiji Line (1930, rebuilt after the
@@ -50,7 +48,6 @@ enum Map3DJijiStation {
         Map3DPalette.terrazzo, Map3DPalette.concrete, Map3DPalette.thirdRailCover, Map3DPalette.bridge,
         Map3DPalette.trackPad, Map3DPalette.slateRoofTile, Map3DPalette.paneSky, Map3DPalette.tymetroDark,
     ]
-    static var encoded: [String: String] { Map3DMeshData.Map3DJijiStationMesh.encoded }
 }
 
 extension Map3DStudioStation {

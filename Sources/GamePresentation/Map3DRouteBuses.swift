@@ -138,8 +138,7 @@ public enum Map3DRouteBuses {
     /// mark `Map3DVertex.trainGlass`) and glowing lamps/destination board.
     public static func articulatedModel(far: Bool = false) -> Map3DModelPack.Model {
         let key = far ? "articulated-bus-far" : "articulated-bus-near"
-        guard let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DArticulatedBusMesh.bytes(key),
               let mesh = Map3DRedCommuter.decodedMesh(
                   [UInt8](data),
                   named: far ? articulatedModelName + "-far" : articulatedModelName,
@@ -160,8 +159,4 @@ public enum Map3DRouteBuses {
         b.coachBus(accent: tintableAccent)
         return .flat(named: coachModelName, from: b.mesh)
     }
-}
-
-extension Map3DRouteBuses {
-    static var encoded: [String: String] { Map3DMeshData.Map3DArticulatedBusMesh.encoded }
 }

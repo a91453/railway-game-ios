@@ -38,7 +38,7 @@ import kotlin.math.min
  * 1. Source SHA-256 locks (as committed, and with comments and whitespace out);
  * 2. JDK 17, determinism and single-top-level-object checks on both engines;
  * 3. Hand-worked regressions, those of `RealLineJoiningTests.swift` among them;
- * 4. Six Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
+ * 4. Seven Swift 6.4.4 golden sweeps: the unmodified Swift sources ran the same
  *    seeded questions, and the Yilan Line's demo laid from the app's own railway data and
  *    built edge by edge, its worlds compared by their saves' SHA-256. The High Speed Rail's demo buys its line
  *    (decision 2354): [AndroidRealLineSourceTest].
@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("b82d322c050953de7cf919862232821fc3e3359af45c59d9769da2d61e13f184" to "6bb5f796b7bdf75477524550f53d003de48a71bd1e4b44dfd7b148334032f9aa"),
+            "RealLineJoining.swift" to ("6602cd86bdb575cfe77832279ed79fe599639a51da226f6a3995aabe95a899cd" to "8b22917c0b7509a3416b7d0945d6f21fe26f4871e6638fca29f8f7a765077fcd"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -148,7 +148,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedStationTracks.swift", "34952985968f6c26a02d30f298fba0c37e496fbe447a5ffaab9ebb92f4abb20a", sha256(bare(swift("HighSpeedStationTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "5f0551e6bedd430f455a32beab8a3912ef819c8e40c005f65da260e8761c3760", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "2045e3fd1d69d6621485d5899faa4cfb6f1779f43537c9ff9df2d5464fd63b88", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -515,7 +515,19 @@ class HighSpeedDemoAndJoiningEnginesTest {
 
     @Test
     fun `golden sweep of the stations and lines joined`() {
-        val rng = Rng(0x2204_0004uL)
+        golden(
+            "stations", stationsJoined(0x2204_0004uL, listOf("sanyoshinkansen:SY", "hanshin:HS", "hanshin:HSN", "hkmtr:TCL", "tokaidoshinkansen:TK", "thsr_sched:THSR")),
+            3_112, "b6ab376a5e442fdd3b3fa5c112d037a204df2f918c03d7f9f2ed10c75e7274ba",
+        )
+        // Decision 2386: the two an airport line leaves, whose trains turn back on the loops.
+        golden(
+            "stations of the airport lines", stationsJoined(0x2386_0001uL, listOf("jrwest:R", "nankai:NK")),
+            3_118, "05a6fc39676ffc49ca72eef4b07be96e801b48f9a8b2a98cad89338a5c3f76f2",
+        )
+    }
+
+    private fun stationsJoined(seed: ULong, hosts: List<String>): List<String> {
+        val rng = Rng(seed)
         val out = ArrayList<String>()
         fun say(key: String, text: String?) {
             out += "$key ${text ?: "nil"}"
@@ -525,7 +537,6 @@ class HighSpeedDemoAndJoiningEnginesTest {
             is GameErrorOutcome.Done -> outcome.value.joinToString(" ; ") { route(it) }
             is GameErrorOutcome.Refused -> null.also { assertEquals(GameError.InvalidTrackGeometry, outcome.error) }
         }
-        val hosts = listOf("sanyoshinkansen:SY", "hanshin:HS", "hanshin:HSN", "hkmtr:TCL", "tokaidoshinkansen:TK", "thsr_sched:THSR")
         val ways = listOf(WorldVector(1.0, 0.0), WorldVector(0.0, 1.0), WorldVector(0.6, 0.8), WorldVector(0.8, -0.6), WorldVector(-0.6, 0.8))
         val depotNames = listOf("Torikai Depot", "博多綜合車輛所", "Zuoying Depot", "Somewhere")
         for (index in 0 until 90) {
@@ -668,7 +679,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val turning = line.copy(runs = List(8) { LineRunsEngine.LineRun(rng.below(4), rng.below(4), listOf(LineRunsEngine.LineRunTime(0L, 0L))) })
             say("turning", "${ids.map { RealLineJoiningEngine.runsTurning(it, turning) }}")
         }
-        golden("stations", out, 3_112, "b6ab376a5e442fdd3b3fa5c112d037a204df2f918c03d7f9f2ed10c75e7274ba")
+        return out
     }
 
     private fun solution(s: SharedCorridor.Solution): String {
@@ -694,7 +705,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
         }
-        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpec(line)?.host)
+        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpecs(line).singleOrNull()?.host)
         repeat(300) {
             val host = WorldPath(smooth(rng, 20, 9_000, 12))
             val a = rng.real(10_000, 40_000)
@@ -763,14 +774,14 @@ class HighSpeedDemoAndJoiningEnginesTest {
             val busy = if (rng.one(5)) listOf(Span(first + 60_000, first + 61_000)) else listOf(Span(100.0, 200.0), Span(path.length - 5_000, path.length - 4_500))
             // What iOS's `RealBranchLine` says of the two.
             val line = RealLineJoiningEngine.CorridorLine(id, isDoubleTrack = true, keepsRight = false, platformLength = if (ends) 7_168L else 3_072L, stops = stops)
-            val made = RealLineJoiningEngine.corridorPlan(
+            val made = RealLineJoiningEngine.corridorPlans(
                 line, path, spans, busy, second = Span(2_000.0, path.length - 2_000), ramp = 6_400.0, world = world, hostKeepsRight = { false },
                 drawn = drawn::get, sharesCorridors = index != 7,
-            )
+            ).singleOrNull()
             out += "asked $id ${line.isDoubleTrack} ${line.keepsRight} ${line.platformLength} ${near.edges.size} ${far.edges.size}"
             say(
                 if (ends) "planEnds" else "plan",
-                made?.let { "${it.spec.line} ${r(it.from)} ${r(it.to)} ${junction(it.merge)} / ${it.diverge?.let(::junction) ?: "-"}" },
+                made?.let { "${it.chain.single().line} ${r(it.from)} ${r(it.to)} ${junction(it.merge)} / ${it.diverge?.let(::junction) ?: "-"}" },
             )
         }
         // Overnight on its own track, and more tracks at a shared end.
@@ -874,7 +885,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
             ).points
             out += "lane ${moved.size} " + moved.indices.step(16).joinToString(" ") { "${r(moved[it].x)}:${r(moved[it].y)}" }
         }
-        golden("bridge", out, 1_128, "82aa01a070a00579b9801bcc2dfe11cb80805f077f4f4a73e607f38fa491314b")
+        golden("bridge", out, 1_128, "5c6dafac2f972c4c14831be17d555e3e7aecc19a15329ebaad35f1ccde1615f6")
     }
 
     /** The Green Mountain Line, whose Hongshulin the Blue Coast Line's trains run on to. */
@@ -979,8 +990,8 @@ class HighSpeedDemoAndJoiningEnginesTest {
 
     @Test
     fun `a corridor is not laid onto a four track host`() {
-        assertEquals("hkmtr:TCL", RealLineJoiningEngine.corridorSpec("hkmtr:AEL")?.host)
-        assertNull(RealLineJoiningEngine.corridorSpec("hkmtr:AEL") { it == "hkmtr:TCL" })
+        assertEquals(listOf("hkmtr:TCL"), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL").map { it.host })
+        assertEquals(emptyList<SharedCorridorSpec>(), RealLineJoiningEngine.corridorSpecs("hkmtr:AEL") { it == "hkmtr:TCL" })
     }
 
     @Test

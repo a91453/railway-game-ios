@@ -7,7 +7,7 @@ import Map3DMeshData
 /// end raised over the drives. Modelled by the local studio on
 /// OpenStreetMap's outline (ODbL), its shape read from photographs, and
 /// written here by `tools/landmarks/glb_to_swift.py --turn 0`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DKaohsiungCruiseTerminalMesh`). Decision 895: a registered landmark.
 enum Map3DKaohsiungCruiseTerminal {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-kaohsiung-cruise-terminal", map: "taiwan",
@@ -21,7 +21,7 @@ enum Map3DKaohsiungCruiseTerminal {
         // The slots between the fins too: the real tower's windows are
         // behind them, and without them it is black at night.
         glass: [1, 10],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungCruiseTerminalMesh.self),
         // The rectangle along the building (259 m by 73 m, its length 26.4
         // degrees south of east): the light rail runs along its north
         // side, 12 m off that rectangle and inside the box east and north.
@@ -31,8 +31,4 @@ enum Map3DKaohsiungCruiseTerminal {
         // drive passes under the east end, and the base is the road there.
         plinth: Map3DPalette.road(.service),
         size: (261.58, 111.86, 70))
-}
-
-extension Map3DKaohsiungCruiseTerminal {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungCruiseTerminalMesh.encoded }
 }

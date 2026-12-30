@@ -895,6 +895,7 @@ This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
+Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.	3つの歴史的建造物が3Dモデルで地図に登場しました。福岡の聖福寺、香港のフラッグスタッフ・ハウス（茶具文物館）、彰化の鹿港天后宮です。
 Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.	台湾の3D地図に3つのランドマークが加わりました。台中の国立自然科学博物館と霧峰の921地震教育園区、花蓮県瑞穂の白い北回帰線標誌です。
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.	3D地図に3つのランドマークが加わりました。関西では梅小路の扇形車庫に隣接する京都鉄道博物館の本館、九州ではJR鹿児島本線が貫く水城跡と、宮崎の都農神社です。
@@ -1081,6 +1082,7 @@ Trains and cars	車両
 Trains and passengers move only while time runs.	列車と乗客は、時間が進んでいるときだけ動きます。
 Trains are too few; more trains bring them back	本数が少なすぎます。増発すれば戻ってきます
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
+Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.	台東、高鉄彰化など、専用の3Dモデルがある一部の駅で、列車がホーム側のドアを開くようになりました。
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
 Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
@@ -1383,6 +1385,7 @@ Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
+Wenxin Zhongqing and Fengle Park on the Taichung Metro have their own 3D models, and the Lin Family Garden, the Anping Tree House, the Pingtung Academy and the Taoyuan Martyrs' Shrine now stand on the map.	台中MRTの文心中清駅と豊楽公園駅が専用の3Dモデルになりました。地図には林本源園邸、安平樹屋、屏東書院、桃園忠烈祠も加わりました。
 West	西
 West Depot	西車両基地
 Westernmost station	最西端の駅
@@ -1415,6 +1418,7 @@ When a line has no trains yet, buying from the train catalog puts them in servic
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When a year closes, the report opens by itself: revenue against costs, profit and what the company owns and owes. Compare it with last year's. Tap Data at the bottom at any time for the day, week, month and year so far (under More reports and settings, when they are folded).	1年が締まると報告が自動で開きます。収入と費用、利益、会社の資産と負債が表示されるので、前年と比べてみましょう。下の「データ」をタップすれば、いつでもその日・週・月・年初からの数字を見られます（折りたたまれているときは「その他のレポートと設定」の中）。
 When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.	阪神本線を買収すると20編成と12線の尼崎車庫が付き、両端で5分の折り返し時間を取るため、遅れが大幅に減りました。
+When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.	3D地図で列車が見えるように建物が透けるとき、1階の店舗も一緒に透けるようになりました。
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。

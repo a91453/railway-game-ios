@@ -24,12 +24,8 @@ enum Map3DChanghuaHSRStation {
         // paneSky: upright panes only. Lit at night: the columns and braces
         // under the eaves and the platforms' canopies.
         glass: [7], floodlit: [13],
-        encoded: encoded,
+        source: .packed(Map3DChanghuaHSRStationMesh.self),
         station: Map3DStationLandmark(railHeight: 15.1, suppressesPlatforms: .elevated, keepsBelow: 3.5, maxShift: 0.5,
                                       ownsPlatforms: true, middle: (20.52, -35.29)),
         size: (294.98, 215.08, 24.62))
-}
-
-extension Map3DChanghuaHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChanghuaHSRStationMesh.encoded }
 }

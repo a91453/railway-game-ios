@@ -77,7 +77,11 @@ class Map3DStreetLightEngineTest {
             "let gain = powf(held.scatter / Map3DWetSurface.lampReflection(lamp, wet: 0).scatter, 1 / 2.2)",
             "let amber = mix(own, Map3DNightGlow.amberPoolTint, warmGlow * Map3DNightGlow.streetAmberMix * amberShare(own))",
             "return (mix(amber, Map3DWetSurface.snowTint, surface.snowCover) * gain, seen.mirror)",
-            "return [road.light.x, road.light.y, road.light.z, road.mirror]",
+            // Decision 2419: iOS lays the light on the snow's own colour and takes the snow's
+            // brightness out of its row again; Android still lays it on the asphalt, so the row
+            // here stays what `onRoads` says.
+            "light = road.light / snowBrightens(surface.snowCover)",
+            "return [light.x, light.y, light.z, road.mirror]",
             "return mirror * (glint.headOn + (1 - glint.headOn) * away * away)",
             "let amber = mix(own, Map3DNightGlow.amberPoolTint, warmGlow * Map3DNightGlow.poolAmberMix * amberShare(own))",
             "let lit = mix(amber, Map3DWetSurface.snowTint, surface.snowCover * Map3DWetSurface.snowScatter)",

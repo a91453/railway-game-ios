@@ -20,7 +20,7 @@ enum Map3DDaqingTRAStation {
         // paneSky: upright panes only. At night the steel is lit: the rims
         // of the fifteen skylights, the eaves and the ribs of the shells.
         glass: [4], floodlit: [9],
-        encoded: encoded,
+        source: .packed(Map3DDaqingTRAStationMesh.self),
         // The real second track runs north-west of the first, between the
         // platforms; the game lays one to the south-east (the demo's Taiwan
         // Railway), and the station goes 4 m that way to have both between
@@ -49,7 +49,7 @@ enum Map3DDaqingMRTStation {
                   Map3DPalette.platform, Map3DPalette.slatGold, Map3DPalette.slateRoofTile, Map3DPalette.steel, Map3DPalette.tankSteel,
                   Map3DPalette.tunnelLining],
         glass: [3], floodlit: [8],
-        encoded: encoded,
+        source: .packed(Map3DDaqingMRTStationMesh.self),
         // Its own rails are drawn 10.5 to 13.5 m over its feet; higher ones
         // are Taiwan Railway's beside it (14.8 m with that station bought).
         station: Map3DStationLandmark(railHeight: 16.35, suppressesPlatforms: .all, keepsBelow: 1.6,
@@ -62,12 +62,4 @@ enum Map3DDaqingMRTStation {
         landmark: Map3DDaqingTRAStation.registration.id,
         seam: (49.205, 3.1333, 12.14), otherSeam: (-71.46, -30.87, 11.52),
         outline: [(8.61, -14.72), (46.06, 10.24), (52.14, 1.11), (14.70, -23.85)], above: 5)
-}
-
-extension Map3DDaqingTRAStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDaqingTRAStationMesh.encoded }
-}
-
-extension Map3DDaqingMRTStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDaqingMRTStationMesh.encoded }
 }

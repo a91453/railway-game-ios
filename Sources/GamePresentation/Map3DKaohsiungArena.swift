@@ -6,7 +6,7 @@ import Map3DMeshData
 /// `EventVenueCatalog`'s `tw19`. Modelled by the local studio on
 /// OpenStreetMap's outline (relation 5663918, ODbL), its shape read from
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 0.25` (``encoded``). Decision 895: a registered
+/// --turn 0 --raise 0.25` (`Map3DKaohsiungArenaMesh`). Decision 895: a registered
 /// landmark.
 enum Map3DKaohsiungArena {
     static let registration = Map3DLandmarkRegistration(
@@ -20,7 +20,7 @@ enum Map3DKaohsiungArena {
                   Map3DPalette.concrete, Map3DPalette.slateRoofTile, Map3DPalette.rail, Map3DPalette.steel,
                   Map3DPalette.paneSky, Map3DPalette.ballast, Map3DPalette.canopy],
         glass: [5, 8],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungArenaMesh.self),
         // OpenStreetMap relation 5663919, an "office" without a name: the
         // arena's own east wing, which would stand before its glass front
         // and its steps as a grey block.
@@ -30,8 +30,4 @@ enum Map3DKaohsiungArena {
         plinth: Map3DPalette.concrete,
         // 42 m over its ground, its foot 0.25 m under it.
         size: (142.45, 141.97, 42.25))
-}
-
-extension Map3DKaohsiungArena {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungArenaMesh.encoded }
 }

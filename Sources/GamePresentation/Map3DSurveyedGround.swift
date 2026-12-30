@@ -80,6 +80,8 @@ enum Map3DSurveyedGrounds {
         Map3DTsunoShrine.ground,
         Map3DFungYingSeenKoon.ground,
         Map3DNMNSMainHall.ground,
+        Map3DLinFamilyGarden.ground,
+        Map3DAnpingTreeHouse.ground,
         Map3DKongobuji.ground,
         Map3DIshiyamadera.ground,
         Map3DHKBlueHouse.ground,
@@ -89,6 +91,8 @@ enum Map3DSurveyedGrounds {
         Map3DYakushiji.ground,
         Map3DToshodaiji.ground,
         Map3DHKKomTongHall.ground,
+        Map3DHakataShofukuji.ground,
+        Map3DHKFlagstaffHouse.ground,
     ]
 }
 

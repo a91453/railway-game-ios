@@ -7,7 +7,7 @@ import Map3DMeshData
 /// local studio inside OpenStreetMap's outline (way 120683728, ODbL), its
 /// shape and height read from photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --slope 0,0
-/// --feet-deeper 1.75` (``encoded``). Decision 895: a registered landmark.
+/// --feet-deeper 1.75` (`Map3DKaohsiungGrandHotelMesh`). Decision 895: a registered landmark.
 enum Map3DKaohsiungGrandHotel {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-kaohsiung-grand-hotel", map: "taiwan",
@@ -25,11 +25,7 @@ enum Map3DKaohsiungGrandHotel {
                   Map3DPalette.slateRoofTile, Map3DPalette.cityRoofs[2].color, Map3DPalette.arcade, Map3DPalette.heritageBrick,
                   Map3DPalette.gold, Map3DPalette.hallRoofs[3], Map3DPalette.trunk, Map3DPalette.terracottaTile],
         glass: [8], floodlit: [3, 6, 12],
-        encoded: encoded,
+        source: .packed(Map3DKaohsiungGrandHotelMesh.self),
         // 35.98 m over its forecourt.
         size: (115.87, 69.28, 37.98))
-}
-
-extension Map3DKaohsiungGrandHotel {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungGrandHotelMesh.encoded }
 }

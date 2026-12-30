@@ -15,6 +15,9 @@ extension Map3DScene.Builder {
         /// Decision 1905: where a viaduct's parapet gives way to a low
         /// platform (``Map3DLightRailStation/Opening``).
         var openings: [Map3DLightRailStation.Opening] = []
+        /// Decision 2438: the station landmarks' own platforms, as read
+        /// (``stationDeck(for:line:side:snapshot:frame:decks:whole:owned:)``).
+        var decks = Map3DStationDecks()
     }
 
     // MARK: Platforms
@@ -121,6 +124,7 @@ extension Map3DScene.Builder {
             // Decision 1200: a station landmark that models its own platforms
             // omits the game's generic slabs and props while keeping
             // `platformLines` (street exclusion) and `stationRoom` clearance.
+            // Decision 2438: its waiting crowd is laid after them all.
             if suppressed[platform.platform.station]?.suppresses(platform.structure) == true { continue }
             // An island's `width` is its half on this track's side: the
             // whole of it is held to the narrowest, as its partner was
@@ -188,13 +192,16 @@ extension Map3DScene.Builder {
                                top: Map3DPalette.platformEdge)
                 mesh.makeNightLit(from: start)
             }
-            addPlatformLight(laid, offset: offset)
+            addPlatformLight(laid, shifts: shifts, halves: halves)
             // Decision 321: its canopy and its station's building come
             // with the station kit (`addStations`).
             state.platforms.laidPlatforms.append(LaidPlatform(station: platform.platform.station, line: laid, offset: offset, width: width,
                                               structure: platform.structure, island: island,
                                               edge: platform.platform.edge, drops: drops, onDeck: onDeck))
         }
+        // Decision 2438: the people waiting on the station landmarks' own,
+        // the four-track stations' too.
+        addStationDeckLife(snapshot, frame: frame, suppressed: suppressed)
         // Decision 1434 (height plan, phase B7): the roads beside those
         // laid on the ground, registered (nothing drawn changes).
         let laidHere = state.platforms.laidPlatforms[firstLaid...]
@@ -573,21 +580,55 @@ extension Map3DScene.Builder {
         return best
     }
 
-    /// Decision 721: a platform's lamps on the ground round it after
-    /// dark, a pool every ``Map3DNight/platformPool``'s `every` metres
-    /// along it (drawn with the street lights' pools).
-    mutating func addPlatformLight(_ line: [Map3DPoint], offset: Float) {
-        guard let path = Map3DStreetLife.Path(line) else { return }
-        let pool = Map3DNight.platformPool
-        let count = max(1, Int((path.length / pool.every).rounded()))
-        for index in 0..<count {
-            let at = path.at(path.length * (Float(index) + 0.5) / Float(count))
-            let middle = at.point + at.right * offset
-            let centre = onGround([middle])[0], ring = onGround(Map3DProp.poolRing.map { middle + $0 * pool.radius })
-            shadow(at: key(of: middle), size: 4 * pool.radius) {
-                $0.addPool(centre: centre, ring: ring, colour: Map3DProp.lampLight, strength: pool.strength)
-            }
+    /// How far over a platform's top its lamps' light lies, metres: over
+    /// the slab and its edge line (``addPlatforms(_:frame:)``, 0.01).
+    static let platformLightLift: Float = 0.03
+
+    /// Decision 721: a platform's lamps after dark, one every
+    /// ``Map3DNight/platformPool``'s `every` metres along it (drawn with
+    /// the street lights' pools).
+    ///
+    /// Decision 2419: their light lies on the platform itself, `lift` over
+    /// `line`, from edge to edge (`halves` each side of `shifts` across
+    /// it, as its slab), not on the ground under it: beside a viaduct's
+    /// platform it lit the street 10 m down. One band a platform, bright
+    /// under each lamp and fading to its reach.
+    mutating func addPlatformLight(_ line: [Map3DPoint], shifts: [Float], halves: [Float], lift: Float = Self.platformHeight) {
+        let rows = Self.platformLightRows(line, shifts: shifts, halves: halves, lift: lift + Self.platformLightLift)
+        guard rows.count > 1 else { return }
+        let middle = rows[rows.count / 2]
+        shadow(at: key(of: (middle.left + middle.right) * 0.5), size: 4 * Map3DNight.platformPool.radius) {
+            $0.addLightBand(rows, colour: Map3DProp.lampLight)
         }
+    }
+
+    /// Decision 2419: the band ``addPlatformLight(_:shifts:halves:lift:)``
+    /// lays: across the platform at its two ends, wherever its edges turn,
+    /// under each lamp and halfway between two.
+    static func platformLightRows(_ line: [Map3DPoint], shifts: [Float], halves: [Float], lift: Float) -> [Map3DMesh.LightRow] {
+        guard line.count > 1, shifts.count == line.count, halves.count == line.count else { return [] }
+        let pool = Map3DNight.platformPool, across = Map3DMesh.acrossDirections(line), up = Map3DPoint(0, lift, 0)
+        var along: [Float] = [0]
+        for (a, b) in zip(line, line.dropFirst()) { along.append(along[along.count - 1] + (b - a).length) }
+        let length = along[along.count - 1]
+        guard length > 0 else { return [] }
+        let count = max(1, Int((length / pool.every).rounded())), step = length / Float(count)
+        let lamps = (0..<count).map { (Float($0) + 0.5) * step }
+        let inner = line.indices.map { shifts[$0] - halves[$0] }, outer = line.indices.map { shifts[$0] + halves[$0] }
+        let stops = (turns(of: line, inner: inner, outer: outer, tolerance: 0.01).map { along[$0] } + lamps + (1..<count).map { Float($0) * step }).sorted()
+        var rows: [Map3DMesh.LightRow] = [], last = -Float.infinity, piece = 0
+        for at in stops where at - last > 0.01 {
+            last = at
+            while piece < line.count - 2, along[piece + 1] < at { piece += 1 }
+            let span = along[piece + 1] - along[piece], share = span > 0 ? min(max((at - along[piece]) / span, 0), 1) : 0
+            func edge(_ reach: [Float]) -> Map3DPoint {
+                let from = line[piece] + across[piece] * reach[piece], to = line[piece + 1] + across[piece + 1] * reach[piece + 1]
+                return from + (to - from) * share + up
+            }
+            let near = lamps.map { abs($0 - at) }.min()!
+            rows.append(.init(left: edge(inner), right: edge(outer), strength: pool.strength * max(0, 1 - near / pool.radius)))
+        }
+        return rows
     }
 
     /// Decision 392: how far beside `line` the nearest of `others`'

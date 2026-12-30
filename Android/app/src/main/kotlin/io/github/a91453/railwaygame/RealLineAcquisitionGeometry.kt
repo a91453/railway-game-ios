@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal object RealLineAcquisitionGeometry {
-    private const val CROSSING_REACH = 9 * METRE
+    internal const val CROSSING_REACH = 9 * METRE
     private const val RUN_ON = 260 * METRE
     private operator fun Vector.plus(b: Vector) = Vector(x + b.x, y + b.y)
     private operator fun Vector.minus(b: Vector) = Vector(x - b.x, y - b.y)
@@ -255,8 +255,10 @@ internal object RealLineAcquisitionGeometry {
         }
     }
 
+    /** Decision 2386: a track on the path's right only within [right] of it: the second track is on its left. */
     fun crossingLevels(
         network: List<Edge>, path: Path, height: (Double) -> Double, ground: ((Vector) -> Double)? = null,
+        right: Double = CROSSING_REACH,
     ): List<Level> {
         val keep = TrackProfileStructure.OVERHEAD_CLEARANCE + 2 * METRE
         val compact = TrackProfileStructure.COMPACT_CLEARANCE + 2 * METRE
@@ -271,6 +273,7 @@ internal object RealLineAcquisitionGeometry {
                 val near = path.nearest(v, grid[v] ?: continue)
                 val at = near.along
                 if (near.away > CROSSING_REACH || at <= 0 || at >= path.length) continue
+                if (near.away > right && (v - path.point(at)).dot(path.tangent(at).normal) > 0) continue
                 val other = p.z.toDouble()
                 val above = height(at) >= other
                 val metre = (at / METRE).roundToInt()
@@ -931,7 +934,7 @@ internal object RealLineAcquisitionGeometry {
         val distance = (traced.point(0.0) - start).length
         val way = join.direction
         fun tail(d: Double) = traced.points.filterIndexed { i, _ -> traced.distances[i] > d }
-        if (daimotsu || (join.stop == 0 && distance > 20 * METRE)) {
+        if (daimotsu || (join.stop == 0 && join.split == null && distance > 20 * METRE)) {
             val p = if (daimotsu) start else start + way * lead
             val reach = if (daimotsu) 235 * METRE else maxOf(lead * 4, distance * 14)
             val rejoin = minOf(traced.length - 60 * METRE, reach)

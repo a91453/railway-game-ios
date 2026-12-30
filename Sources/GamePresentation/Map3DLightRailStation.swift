@@ -7,7 +7,7 @@ import Map3DMeshData
 /// low side platforms with a ramp at each end, each under a white canopy on
 /// a row of masts with a glass wind screen, nothing over or between the two
 /// tracks. Written here by `tools/landmarks/glb_to_swift.py --turn 0
-/// --raise 0.25` (``encoded``): +X along the track, +Y across it, the
+/// --raise 0.25` (``Map3DLightRailStationMesh``): +X along the track, +Y across it, the
 /// origin on the ground midway between the two tracks, 5 m apart.
 ///
 /// On the map (``Map3DScene/Builder/addPlatforms(_:frame:suppressed:)``) each
@@ -82,7 +82,7 @@ enum Map3DLightRailStation {
     /// happening).
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tw-kit-light-rail-station" : "tw-kit-light-rail-station-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DLightRailStationMesh.bytes(name),
               var mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
         else { return LandmarkMesh(full: full) }
         for index in mesh.vertices.indices {
@@ -250,7 +250,7 @@ extension Map3DScene.Builder {
         let low = Map3DPoint(0, Stop.top - Self.platformHeight, 0), offset = side * (face + Stop.platformDepth / 2)
         let level = straight(Stop.level / 2 - 1).map { $0 + low }
         addStationLife(line: level, offset: offset, width: Stop.platformDepth, station: id, outside: platform.structure == .surface)
-        addPlatformLight(level, offset: offset)
+        addPlatformLight(level, shifts: level.map { _ in offset }, halves: level.map { _ in Stop.platformDepth / 2 })
 
         // The base: on a viaduct its deck, on the ground a wall down to it
         // where the ground lies under the model's own foundations.

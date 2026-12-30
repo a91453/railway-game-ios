@@ -7,7 +7,7 @@ import Map3DMeshData
 /// cut down in Blender to a closed body of 288 triangles (the assets repository's
 /// `commuter-figure-2026-11/revision-1`), its colours mended and its
 /// walking stride made by `tools/commuter-figure/to_swift.py`
-/// (``encodedStanding``, ``encodedWalking``), and passed by the local
+/// (``Map3DCommuterFigureMesh``), and passed by the local
 /// studio's review against photographs (round 2).
 ///
 /// It is drawn within ``detailReach`` of the eye, for at most
@@ -46,17 +46,11 @@ public enum Map3DCommuterFigure {
 
     /// `model`'s mesh, named as it; `nil` if it does not decode.
     static func model(_ model: Map3DStreetModel) -> Map3DModelPack.Model? {
-        let text = model == .commuterWalking ? encodedWalking : encodedStanding
-        guard let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DCommuterFigureMesh.bytes(model == .commuterWalking ? "encodedWalking" : "encodedStanding") else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: palette)
     }
 
     /// The pack's close-up models, after Hong Kong's vehicles and before
     /// the route bus.
     static var drawn: [Map3DModelPack.Model] { models.map { $0.model() } }
-}
-
-extension Map3DCommuterFigure {
-    static var encodedStanding: String { Map3DMeshData.Map3DCommuterFigureMesh.encodedStanding }
-    static var encodedWalking: String { Map3DMeshData.Map3DCommuterFigureMesh.encodedWalking }
 }

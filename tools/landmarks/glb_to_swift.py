@@ -173,7 +173,8 @@ def primitives(path, gltf, nodes, only=None):
 
 
 def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 1), unsigned_z=True, centre=False, turn=0.0,
-           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None, found=None, panes=None):
+           lift=0.0, mid=None, south=None, only=None, slope=None, deeper=0.0, floor=None, bases=None, found=None, panes=None,
+           buried=None):
     """The GLB at `path` encoded; its vertex and triangle counts, and its
     bounds in metres. With `centre`, `mid` (centimetres east and north) is
     the shift to take off rather than this model's own footprint middle.
@@ -182,7 +183,8 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     one material joined through their welded vertices. With `bases` (metres
     down by the GLB's own height, in centimetres), the lowest corners of
     every part whose lowest are at such a height go that much further down
-    (decision 1987)."""
+    (decision 1987). With `buried` (a material's name to another's), its
+    faces wholly at or under the GLB's 0 are of the other (decision 2420)."""
     aliases = aliases or {}
     gltf, blob = read_glb(path)
     keys, points, triangles, norths = {}, [], [], []
@@ -197,6 +199,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
             raise SystemExit(f"{path}: material {name} is not in the material list")
         paint = materials.index(name)
         low_paint, low_rise = (materials.index(panes[name][0]), panes[name][1]) if panes and name in panes else (None, 0)
+        buried_paint = materials.index(buried[name]) if buried and name in buried else paint
         pos = accessor(gltf, blob, prim["attributes"]["POSITION"])
         idx = accessor(gltf, blob, prim["indices"]) if "indices" in prim else list(range(len(pos)))
         flipped = False
@@ -225,7 +228,8 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
                 b, c = c, b
             if a != b and b != c and a != c:
                 is_pane = low_paint is not None and low_pane(points[a], points[b], points[c], low_rise)
-                triangles.append((a, b, c, low_paint if is_pane else paint))
+                is_buried = max(points[k][2] for k in (a, b, c)) <= round(lift * 100)
+                triangles.append((a, b, c, low_paint if is_pane else buried_paint if is_buried else paint))
     if south is not None:
         triangles = without_parts_south_of(south, points, norths, triangles)
         used = sorted({i for t in triangles for i in t[:3]})
@@ -503,6 +507,10 @@ def main():
                         help="the upright faces of the material NAME that rise less than METRES are of the material OTHER (one of "
                              "--materials the GLB need not have): a glass railing, which should not be lit after dark as the "
                              "windows of the same glass are (decision 2385)")
+    parser.add_argument("--buried-as", dest="buried", metavar="NAME:OTHER",
+                        help="the faces of the material NAME wholly at or under the GLB's 0 are of the material OTHER (one of "
+                             "--materials the GLB need not have): a dark foundation that shows down a slope of the game's "
+                             "ground, in the stone the game's own bases are (decision 2420)")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
     parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
                         help="give each later (far) model the first (near) model's parts of this many triangles or more that "
@@ -554,6 +562,13 @@ def main():
             if wanted not in materials:
                 raise SystemExit(f"--low-panes: {wanted} is not in --materials")
         panes = {name: (other, round(float(metres) * 100))}
+    buried = None
+    if a.buried:
+        name, other = a.buried.split(":")
+        for wanted in (name, other):
+            if wanted not in materials:
+                raise SystemExit(f"--buried-as: {wanted} is not in --materials")
+        buried = {name: other}
     # Decision 2039: a height only one of the models has a part at (the far
     # corridor's posts, which the near one stands on its base) is enough.
     found = set()
@@ -562,7 +577,7 @@ def main():
             _, _, _, low, high = encode(path, materials, nodes=a.nodes, turn=a.turn, lift=a.lift, south=a.south, only=a.only)
             mid = tuple((round(high[k] * 100) + round(low[k] * 100)) // 2 for k in (0, 1))
         data, v, t, _, _ = encode(path, materials, nodes=a.nodes, centre=a.centre, turn=a.turn, lift=a.lift, mid=mid, south=a.south,
-                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases, found=found, panes=panes)
+                                  only=a.only, slope=slope, deeper=a.deeper, floor=floor, bases=bases, found=found, panes=panes, buried=buried)
         name = os.path.splitext(os.path.basename(path))[0]
         for least, axes in ((a.outlying, (0, 1)), (a.tall, (2,))):
             if least is not None and models:

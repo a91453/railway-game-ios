@@ -6,7 +6,7 @@ import Map3DMeshData
 /// photographs (the private assets repository's
 /// `game-art-previews/docs/art/baguashan-buddha-2026-11/revision-3`,
 /// #270; lessons in `docs/studio/lessons/baguashan-buddha.md`) and
-/// written here by `tools/landmarks/glb_to_swift.py` (``encoded``).
+/// written here by `tools/landmarks/glb_to_swift.py` (`Map3DBaguashanBuddhaMesh`).
 enum Map3DBaguashanBuddha {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-baguashan-buddha", map: "taiwan",
@@ -19,12 +19,8 @@ enum Map3DBaguashanBuddha {
         palette: [Map3DPalette.counters[1], Map3DPalette.dark, Map3DPalette.templeRoof, Map3DPalette.templeRidge,
                   Map3DPalette.gymGreen, Map3DPalette.stone, Map3DPalette.ballast],
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DBaguashanBuddhaMesh.self),
         // The plinth 20 m across, the steps 6 m west of it, the Buddha's
         // head 26 m up.
         size: (26.4, 20.0, 25.99))
-}
-
-extension Map3DBaguashanBuddha {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBaguashanBuddhaMesh.encoded }
 }

@@ -7,7 +7,7 @@ import Map3DMeshData
 /// and gate round them. Modelled by the local studio inside
 /// OpenStreetMap's site outline (way 322992910, ODbL) on aerial
 /// photographs, and written here by `tools/landmarks/glb_to_swift.py
-/// --turn 0 --raise 0.25` (``encoded``). A registered landmark (decision
+/// --turn 0 --raise 0.25` (`Map3DLugangFolkArtsMuseumMesh`). A registered landmark (decision
 /// 895).
 enum Map3DLugangFolkArtsMuseum {
     static let registration = Map3DLandmarkRegistration(
@@ -22,13 +22,9 @@ enum Map3DLugangFolkArtsMuseum {
                   Map3DPalette.timber, Map3DPalette.arcade, Map3DPalette.plaza, Map3DPalette.park, Map3DPalette.water,
                   Map3DPalette.crown, Map3DPalette.trunk, Map3DPalette.steel, Map3DPalette.signBracket],
         glass: [16], floodlit: [3],
-        encoded: encoded,
+        source: .packed(Map3DLugangFolkArtsMuseumMesh.self),
         // The two rows of houses along the lane at its south-western corner
         // (ways 654380606 and 654380603) reach within a metre or two of it.
         keeps: [(-36, -27), (-42, -44.8)],
         size: (87.52, 83.03, 18.45))
-}
-
-extension Map3DLugangFolkArtsMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLugangFolkArtsMuseumMesh.encoded }
 }

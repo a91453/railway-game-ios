@@ -508,14 +508,14 @@ final class RealLineQuadTrackTests: XCTestCase {
 
     func testASharedCorridorIsNotJoinedOntoAFourTrackHost() {
         let guest = SharedCorridorSpec.airportExpressOnTungChung
-        XCTAssertEqual(RealLineLaying.corridorSpec(of: guest.line)?.host, guest.host)
+        XCTAssertEqual(RealLineLaying.corridorSpecs(of: guest.line).map(\.host), [guest.host])
         let host = QuadTrackSpec(
             line: guest.host, express: .outer, from: "A", to: "D", stations: Self.spec(express: .outer).stations, depotLane: .express
         )
         QuadTrackSpec.$injected.withValue([host]) {
-            XCTAssertNil(RealLineLaying.corridorSpec(of: guest.line), "the guest lays its own track")
+            XCTAssertEqual(RealLineLaying.corridorSpecs(of: guest.line), [], "the guest lays its own track")
         }
-        XCTAssertNil(RealLineLaying.corridorSpec(of: Self.line))
+        XCTAssertEqual(RealLineLaying.corridorSpecs(of: Self.line), [])
     }
 
     func testADepotLeadLeavesTheOutermostTrackOfItsLane() throws {

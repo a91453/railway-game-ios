@@ -7,7 +7,7 @@ import Map3DMeshData
 /// down both sides. Modelled by the local studio on OpenStreetMap's outlines
 /// (way 221190489 and those in it, ODbL), its heights read from photographs,
 /// and written here by `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25
-/// --centre` (``encoded``). A registered landmark (decision 895).
+/// --centre` (`Map3DLugangLongshanTempleMesh`). A registered landmark (decision 895).
 enum Map3DLugangLongshanTemple {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-lugang-longshan-temple", map: "taiwan",
@@ -21,14 +21,10 @@ enum Map3DLugangLongshanTemple {
                   Map3DPalette.limestoneWarm, Map3DPalette.trunk, Map3DPalette.arcade, Map3DPalette.signBracket,
                   Map3DPalette.canopy, Map3DPalette.patinaGreen, Map3DPalette.crown, Map3DPalette.park],
         floodlit: [2],
-        encoded: encoded,
+        source: .packed(Map3DLugangLongshanTempleMesh.self),
         // The house behind the south gallery, 8 m off its wall, in the same
         // 4 m squares as the precinct's plan.
         keeps: [(-13.32, -41.93)],
         // 12.65 m over the ground.
         size: (136.99, 58.65, 12.90))
-}
-
-extension Map3DLugangLongshanTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLugangLongshanTempleMesh.encoded }
 }

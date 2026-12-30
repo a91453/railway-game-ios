@@ -8,7 +8,7 @@ import Map3DMeshData
 /// Government's religious buildings' 3D models (data.gov.tw dataset 121136,
 /// Open Government Data License v1.0); no mesh or picture of theirs is in
 /// it. Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// (`Map3DProvincialCityGodTempleMesh`). Decision 895: a registered landmark.
 enum Map3DProvincialCityGodTemple {
     /// ridgeGold, roofTerracotta, ridgeRed, ridgeGreen, roofSlate,
     /// roofGreen, wallBrick, wallRedwood, wallDarkwood, columnDeep,
@@ -28,10 +28,6 @@ enum Map3DProvincialCityGodTemple {
         latitude: 25.0437926, longitude: 121.5126805,
         palette: palette,
         floodlit: [0, 9],
-        encoded: encoded,
+        source: .packed(Map3DProvincialCityGodTempleMesh.self),
         size: (14.74, 25.38, 12.00))
-}
-
-extension Map3DProvincialCityGodTemple {
-    static var encoded: [String: String] { Map3DMeshData.Map3DProvincialCityGodTempleMesh.encoded }
 }

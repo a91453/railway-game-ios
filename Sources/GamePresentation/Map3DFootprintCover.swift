@@ -119,7 +119,7 @@ extension Map3DScene.Builder {
 
     /// Decision 723: the cells with a real building that the real
     /// buildings cover less than ``RealCover/thinShare`` of, but those of
-    /// `others` (a landmark's, a temple's, a kit's scene's, water).
+    /// `others` (a landmark's, a temple's, a station hub's, water).
     func thinlyBuilt(but others: Set<Map3DScene.ChunkKey>) -> Set<Map3DScene.ChunkKey> {
         var thin = Set<Map3DScene.ChunkKey>()
         for cell in Set(state.realCover.tileCover.share.keys).union(state.realCover.footprintCover.share.keys) {
