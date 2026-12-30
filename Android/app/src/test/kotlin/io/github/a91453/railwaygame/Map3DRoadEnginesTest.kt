@@ -194,6 +194,7 @@ class Map3DRoadEnginesTest {
 
         val bedSwift = swiftFile("Map3DRoadBed.swift")
         assertEquals(swiftDouble(bedSwift, "step"), Bed.STEP, 0.0)
+        assertEquals(swiftDouble(bedSwift, "underDeck").toFloat(), Bed.UNDER_DECK, 0f)
         assertEquals(swiftDouble(bedSwift, "slack").toFloat(), Bed.SLACK, 0f)
         assertEquals(swiftDouble(bedSwift, "ramp").toFloat(), Bed.RAMP, 0f)
         assertEquals(swiftDouble(bedSwift, "tallest").toFloat(), Bed.TALLEST, 0f)
@@ -209,6 +210,7 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bedSwift, "wallThickness").toFloat(), Bed.WALL_THICKNESS, 0f)
         assertEquals(swiftDouble(bedSwift, "coping").toFloat(), Bed.COPING, 0f)
         assertEquals(swiftDouble(bedSwift, "railDrop").toFloat(), Bed.RAIL_DROP, 0f)
+        assertEquals(swiftDouble(bedSwift, "railHeight").toFloat(), Bed.RAIL_HEIGHT, 0f)
         assertEquals(swiftDouble(bedSwift, "dropFoot").toFloat(), Bed.DROP_FOOT, 0f)
         assertEquals(swiftDouble(bedSwift, "dropCoping").toFloat(), Bed.DROP_COPING, 0f)
         assertEquals(swiftDouble(bedSwift, "setback"), Bed.SETBACK, 0.0)
