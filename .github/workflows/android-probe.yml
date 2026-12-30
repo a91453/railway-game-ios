@@ -148,15 +148,16 @@ jobs:
           mkdir -p android-libs
           cp "$BUNDLE"/swift-android/swift-resources/usr/lib/swift-x86_64/android/*.so android-libs/
           cp "$RUNNER_TEMP/$NDK"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so android-libs/
-          # Decision 2436: include SwiftPM resource bundles (*.resources, e.g.
-          # RailwayGame_Map3DMeshData.resources for M3MP packs read via Bundle.module).
-          test -d "$products/RailwayGame_Map3DMeshData.resources" || {
-            echo "::error::Missing RailwayGame_Map3DMeshData.resources in $products:"
+          # Decision 2436: include SwiftPM resource bundles (*.bundle on Android /
+          # *.resources on Linux, e.g. RailwayGame_Map3DMeshData.bundle for M3MP
+          # packs read via Bundle.module).
+          if [[ ! -d "$products/RailwayGame_Map3DMeshData.bundle" && ! -d "$products/RailwayGame_Map3DMeshData.resources" ]]; then
+            echo "::error::Missing RailwayGame_Map3DMeshData resource bundle in $products:"
             ls -la "$products"
             exit 1
-          }
+          fi
           shopt -s nullglob
-          resources=("$products"/*.resources)
+          resources=("$products"/*.bundle "$products"/*.resources)
           tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so "${resources[@]}"
       - uses: actions/upload-artifact@v7
         with:

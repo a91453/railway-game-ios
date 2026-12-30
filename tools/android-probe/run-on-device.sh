@@ -52,11 +52,11 @@ adb shell mkdir -p "$chroot_root$bindir"
 adb push "$binary" "$hostbin"/*.so "$libdir"/*.so "$chroot_root$bindir/" >/dev/null
 
 # Decision 2436: SwiftPM target resource bundles (e.g.
-# RailwayGame_Map3DMeshData.resources for M3MP packs read via Bundle.module)
-# sit beside the test runner. Send them as one tarball rather than hundreds of
-# individual `adb push` calls.
+# RailwayGame_Map3DMeshData.bundle on Android / *.resources on Linux for M3MP
+# packs read via Bundle.module) sit beside the test runner. Send them as one
+# tarball rather than hundreds of individual `adb push` calls.
 shopt -s nullglob
-resource_bundles=("$hostbin"/*.resources)
+resource_bundles=("$hostbin"/*.bundle "$hostbin"/*.resources)
 shopt -u nullglob
 if (( ${#resource_bundles[@]} > 0 )); then
   resource_names=()
