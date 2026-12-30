@@ -1777,6 +1777,7 @@ internal object Map3DRealTrainsEngine {
         val embedded: Boolean,
         val gauges: List<Float>,
         val flushInStreet: Boolean,
+        val isSlab: Boolean = false,
     )
 
     data class FlushedEmbedded(val points: List<Point>, val inStreet: List<Boolean>)
@@ -2057,9 +2058,10 @@ internal object Map3DRealTrainsEngine {
                         k += 2
                     }
                     if (run.size % 2 == 0) kept.add(ptsOut[run.last()])
+                    val isSlab = realTrackIsSlab(viaduct, kind)
                     for (piece in piecesOfLine(kept)) {
                         emittedTrackPieces.add(
-                            TrackPieceEmit(piece, kind, viaduct, railsNear = false, from = 0f, embedded = false, gauges = gauges, flushInStreet = false),
+                            TrackPieceEmit(piece, kind, viaduct, railsNear = false, from = 0f, embedded = false, gauges = gauges, flushInStreet = false, isSlab = isSlab),
                         )
                     }
                 }
@@ -2273,11 +2275,16 @@ internal object Map3DRealTrainsEngine {
                         viaduct = viaduct,
                         gauges = gauges,
                         embedded = embedded,
+                        isService = track.isService,
                     )
                 }
             }
             return laid
         }
+
+        /** Decision 2445: unbought high-speed track uses slab except ground-level yard (`isService`) tracks. */
+        fun realTrackIsSlab(viaduct: ViaductKind, kind: TrackSectionKind, isService: Boolean = false): Boolean =
+            viaduct == ViaductKind.HIGH_SPEED && !(isService && kind.isGroundLevel())
 
         private fun layRealRun(
             range: IntRange,
@@ -2289,6 +2296,7 @@ internal object Map3DRealTrainsEngine {
             viaduct: ViaductKind,
             gauges: List<Float>,
             embedded: Boolean,
+            isService: Boolean = false,
         ) {
             val run = ArrayList<Int>()
             fun lay() {
@@ -2343,6 +2351,7 @@ internal object Map3DRealTrainsEngine {
                     }
                 } else {
                     val kept = run.filter { (it == first || it == last || it % 2 == 0) && points[it] != null }
+                    val isSlab = realTrackIsSlab(viaduct, kind, isService)
                     for (piece in pieces(kept, along)) {
                         emittedTrackPieces.add(
                             TrackPieceEmit(
@@ -2354,6 +2363,7 @@ internal object Map3DRealTrainsEngine {
                                 embedded = false,
                                 gauges = gauges,
                                 flushInStreet = false,
+                                isSlab = isSlab,
                             ),
                         )
                     }
