@@ -12,7 +12,7 @@ import kotlin.math.abs
  * It only ever reads the world, and says nothing in words. Android reads the world out of a save and
  * away from the screen's thread, so what `RunChallengeSession.takeOver(in:)` does in one go there is
  * two here: [RunChallengeSession.catchUp] with the train as a save has it, then
- * [RunChallengeSession.depart] with the run taken over ([ManualDriveLeg.takeOver]).
+ * [RunChallengeSession.depart] with the run taken over ([ManualDriveTakeOver.start]).
  */
 
 /**

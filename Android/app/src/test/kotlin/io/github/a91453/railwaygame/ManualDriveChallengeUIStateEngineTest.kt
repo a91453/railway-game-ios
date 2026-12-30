@@ -8,6 +8,7 @@ import io.github.a91453.railwaygame.ManualDriveEngine.Drive
 import io.github.a91453.railwaygame.ManualDriveEngine.Limit
 import io.github.a91453.railwaygame.RunChallengeSession.Call
 import io.github.a91453.railwaygame.RunChallengeSession.End
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -26,7 +27,7 @@ class ManualDriveChallengeUIStateEngineTest {
     private val island = "v107-full-end-south-island"
 
     private fun offers(name: String, followed: Long, records: ManualDriveChallengeRecords = ManualDriveChallengeRecords()) =
-        ManualDriveChallengeOffers.read(fixture(name), followed, 0.0, 0.0, records)
+        runBlocking { ManualDriveChallengeOffers.read(fixture(name), followed, records) { true } }
 
     @Test fun theSwiftSourcesAreTheOnesPorted() {
         assertSwiftSource("Sources/GamePresentation/ManualDriveChallengeUIState.swift", "42b330e8965ffb09f8ca1c76b4bab2c7851ba6c1166c24df2bcff4b116dac196")
@@ -49,7 +50,6 @@ class ManualDriveChallengeUIStateEngineTest {
         assertEquals("停 3 站", own.stopsText(chinese))
         assertEquals("終点に00:27着、各駅の誤差は5秒以内", own.targetText(japanese))
         assertEquals("Not driven yet", own.bestText(english))
-        assertNotNull("what it is taken over on", own.start.leg)
         assertNull(own.start.leavesAt)
         assertEquals(3, trips.getValue(ManualDriveChallengeLength.SHORT).first().stops.size)
     }
@@ -65,10 +65,26 @@ class ManualDriveChallengeUIStateEngineTest {
         assertEquals("the ones standing at a stop first", others.sortedBy { it.isUnderWay }, others)
         val standing = others.first()
         assertFalse(standing.isUnderWay)
-        assertNull(standing.start.leg)
         assertNotNull(standing.start.leavesAt)
         assertEquals("At 海怡半島, waiting to leave", standing.startText(english))
         for (trip in trips) assertTrue("two calls or more", trip.stops.size >= 2 && trip.start.calls.size == trip.stops.size)
+    }
+
+    /** A run GameCore does not let be taken over begins at the call after; only running trains are asked about, each once. */
+    @Test fun aRunThatCannotBeTakenOverIsNoStop() {
+        val asked = ArrayList<Long>()
+        val trips = runBlocking {
+            ManualDriveChallengeOffers.read(fixture(island), 1, ManualDriveChallengeRecords()) {
+                asked += it
+                false
+            }
+        }
+        val own = trips.getValue(ManualDriveChallengeLength.WHOLE).first()
+        assertFalse(own.isUnderWay)
+        assertEquals(listOf("海洋公園", "金鐘"), own.stops)
+        assertNull("it stands nowhere", own.start.leavesAt)
+        assertEquals(asked.toSet().size, asked.size)
+        for (train in asked) assertTrue(ManualDriveTimetable.trainOf(fixture(island), train)!!.execution is ServiceDwellExecution.TravellingToStop)
     }
 
     @Test fun eachLengthIsItsOwnTrip() {
@@ -100,12 +116,13 @@ class ManualDriveChallengeUIStateEngineTest {
             assertEquals(file.name, world.trains, part.trains)
             assertEquals(file.name, world.network, part.network)
             for (train in world.trains.filter { it.execution != null }.map { it.id.rawValue }.take(3)) {
-                val scene = ManualDriveReading.sceneOf(world, train, 0.0, 0.0)
-                val whole = ManualDriveChallengeOffers(world) { one -> scene?.let { ManualDriveReading.legOf(one, world, it) } }
-                val read = ManualDriveChallengeOffers.read(save, train, 0.0, 0.0, ManualDriveChallengeRecords())
+                // Some can be taken over and some cannot, the same ones for both.
+                val takesOver: suspend (Long) -> Boolean = { it % 3 != 0L }
+                val whole = ManualDriveChallengeOffers(world, takesOver)
+                val read = runBlocking { ManualDriveChallengeOffers.read(save, train, ManualDriveChallengeRecords(), takesOver) }
                 assertEquals(file.name, ManualDriveChallengeLength.entries.toSet(), read.keys)
                 for ((length, trips) in read) {
-                    assertEquals("${file.name} $train $length", whole.of(train, length, ManualDriveChallengeRecords()), trips)
+                    assertEquals("${file.name} $train $length", runBlocking { whole.of(train, length, ManualDriveChallengeRecords()) }, trips)
                     found += trips.size
                 }
             }
@@ -115,7 +132,7 @@ class ManualDriveChallengeUIStateEngineTest {
 
     @Test fun whatDoesNotReadOffersNothing() {
         for (save in listOf("", "{}", "not a save", "{\"world\":{}}", "{\"world\":{\"trains\":3}}")) {
-            assertTrue(save, ManualDriveChallengeOffers.read(save.encodeToByteArray(), 1, 0.0, 0.0, ManualDriveChallengeRecords()).values.flatten().isEmpty())
+            assertTrue(save, runBlocking { ManualDriveChallengeOffers.read(save.encodeToByteArray(), 1, ManualDriveChallengeRecords()) { true } }.values.flatten().isEmpty())
         }
         assertTrue(offers(island, 99_999).values.flatten().isEmpty())
     }

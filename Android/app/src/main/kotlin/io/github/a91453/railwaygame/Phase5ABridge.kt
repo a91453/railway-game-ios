@@ -31,6 +31,8 @@ data class TrainFollowState(
      * followed anew; 0 where it was not counted.
      */
     val turnoutsCrossed: Int = 0,
+    /** Decision 2455: whether it can be driven by hand (`rg_can_manual_drive`), of the followed train alone. */
+    val canDriveByHand: Boolean = false,
 ) {
     /** On its way to a station (bit 1 of [state]). */
     val isTravelling: Boolean get() = (state and 1) != 0

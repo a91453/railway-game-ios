@@ -1464,7 +1464,6 @@ fun GameScreen(
                 if (isDriving) ManualDriveOverlay(
                     controller = manualDrive,
                     linesFlow = session.lines,
-                    stations = current.map.stations,
                     direction = remember(liveRegion) { ManualDriveHandle.direction(liveRegion) },
                     language = rememberPassportLanguage(),
                     railLevelView = railLevelView,

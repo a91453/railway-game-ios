@@ -189,6 +189,58 @@ internal data class ManualDriveCaution(val kind: Kind, val text: String) {
     }
 }
 
+// Decision 2455: the words of the world's own train, while it is waited for (`Map3DDriverHUD`).
+
+/** "Next" or "Stopped at", before the station's name. */
+internal fun DriverHudFacts.placeLabel(language: AdvisorLanguage): String? = when (place) {
+    DriverHudFacts.Place.NEXT -> ManualDriveEngine.nextLabel(language)
+    DriverHudFacts.Place.AT -> language.pick("Stopped at", "停靠", "停車中")
+    null -> null
+}
+
+internal val DriverHudFacts.placeName: String? get() = stationName?.takeIf { it.isNotBlank() }
+
+internal val DriverHudFacts.distanceText: String? get() = metresToNext?.let(ManualDriveEngine::hudDistanceText)
+
+internal fun DriverHudFacts.latenessText(language: AdvisorLanguage): String? = latenessSeconds?.let { ManualDriveEngine.hudLatenessText(it, language) }
+
+/** "Next stop Taoyuan, 640 m"; after arriving, "On time" (under a minute either way) or "3 min late". */
+internal fun DriverHudFacts.promptText(language: AdvisorLanguage): String? = when (val prompt = prompt) {
+    is DriverHudFacts.Prompt.Approaching -> placeName?.let {
+        val distance = ManualDriveEngine.hudDistanceText(prompt.metres)
+        language.pick("Next stop $it, $distance", "下一站 $it，剩 $distance", "次は$it、あと$distance")
+    }
+    is DriverHudFacts.Prompt.Arrived ->
+        ManualDriveEngine.hudLatenessText(prompt.latenessSeconds / GameTime.SECONDS_PER_MINUTE * GameTime.SECONDS_PER_MINUTE, language)
+    null -> null
+}
+
+/** What a screen reader says for its speed: "120 km/h, limit 75 km/h, 60 km/h in 1.5 km". */
+internal fun DriverHudFacts.speedLabel(language: AdvisorLanguage): String =
+    "$speedKmh km/h" +
+        (limitHereKmh?.let { language.pick(", limit $it km/h", "，限速 $it km/h", "、制限$it km/h") } ?: "") +
+        (limitAhead?.let { language.pick(", ", "，", "、") + it.text(language) } ?: "")
+
+/** "60 km/h in 1.5 km". */
+internal fun DriverHudFacts.LimitAhead.text(language: AdvisorLanguage): String {
+    val distance = ManualDriveEngine.hudDistanceText(metres)
+    return language.pick("$speedKmh km/h in $distance", "$distance 後限 $speedKmh km/h", "${distance}先で制限$speedKmh km/h")
+}
+
+/** The card while the train is waited for, as a screen reader says it: where it is, how late, and that it is the player's next. */
+internal fun DriverHudFacts.waitingLabel(language: AdvisorLanguage): String {
+    val stop = placeName?.let { name -> listOfNotNull(placeLabel(language), name).joinToString(" ") }
+    return listOfNotNull(stop, distanceText, latenessText(language), ManualDriveEngine.waitingText(language)).joinToString(language.pick(", ", "，", "、"))
+}
+
+/** What the weather makes of the rail; `null` for a dry one. The wheels' own word is [ManualDriveCaution]'s. */
+internal fun ManualDriveEngine.Rail.text(language: AdvisorLanguage): String? = when (this) {
+    ManualDriveEngine.Rail.DRY -> null
+    ManualDriveEngine.Rail.WET -> language.pick("Wet rails: brake early", "雨天軌面濕滑：提早煞車", "雨でレールが滑りやすい：早めにブレーキ")
+    ManualDriveEngine.Rail.STORM -> language.pick("Stormy, slippery rails: brake early", "風雨大、軌面很滑：提早煞車", "暴風雨でレールがとても滑りやすい：早めにブレーキ")
+    ManualDriveEngine.Rail.SNOW -> language.pick("Snow on the rails: brake early", "軌面有雪：提早煞車", "レールに雪：早めにブレーキ")
+}
+
 /** The screen's other words. */
 internal object ManualDriveWords {
     fun assistTitle(language: AdvisorLanguage): String = language.pick("Stopping assist", "輔助停車", "停車アシスト")
