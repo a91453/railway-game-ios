@@ -8,8 +8,9 @@ import GameCore
 /// out, and with them the waiting crowd and the edge at the train. This
 /// reads the model as it stands, cut for the trains, for where its platform
 /// is. The waiting crowds stand by it (decision 2438,
-/// ``Map3DScene/Builder/addStationDeckLife(_:frame:suppressed:)``); the strip
-/// that closes the gap to the train is to come from the same reading.
+/// ``Map3DScene/Builder/addStationDeckLife(_:frame:suppressed:)``), and the
+/// strip that closes the gap to the train ends at it (decision 2442,
+/// ``Map3DPlatformGapFill``).
 struct StationDeck: Equatable, Sendable {
     /// Why nobody is to stand on it.
     enum Refusal: String, Sendable {
@@ -40,6 +41,10 @@ struct StationDeck: Equatable, Sendable {
     let run: ClosedRange<Float>
     /// The colour of most of its top.
     let colour: UInt32
+    /// Decision 2442: how far in from the edge its floor runs unbroken, the
+    /// middle of its samples', metres (what is looked at ends 8 m from the
+    /// track).
+    var floor: Float = .infinity
 
     /// The nearest and farthest the model's edge is from the track's middle.
     var edges: ClosedRange<Float>? {
@@ -204,6 +209,14 @@ struct Map3DStationDecks {
         return over.min { off($0) < off($1) }
     }
 
+    /// Decision 2442: the landmark `platform`, its rails `line`, goes with,
+    /// and the tracks drawn near it.
+    fileprivate func beside(_ platform: RailwaySnapshot.Platform, line: [Map3DPoint])
+        -> (landmark: Map3DLandmarkRegistration, tracks: [(a: Map3DPoint, b: Map3DPoint)])? {
+        guard let path = Map3DStreetLife.Path(line), let item = standing(at: path.at(path.length / 2).point, of: platform) else { return nil }
+        return (item.landmark, item.place.room.stretches.filter { $0.half == Map3DScene.Builder.stationCarHalf }.map { ($0.a, $0.b) })
+    }
+
     private mutating func made(for platform: RailwaySnapshot.Platform, line: [Map3DPoint], side: Float, whole: Bool) -> StationDeck? {
         guard let path = Map3DStreetLife.Path(line) else { return nil }
         let middle = path.at(path.length / 2).point
@@ -219,7 +232,8 @@ struct Map3DStationDecks {
         guard let read = surfaces[key],
               let reading = Self.reading(along: path, side: side, surfaces: read, tracks: tracks.map { ($0.a, $0.b) }) else { return nil }
         return StationDeck(station: platform.platform.station, edge: platform.platform.edge, landmark: item.landmark.id, side: reading.side,
-                           top: reading.top, modelEdge: reading.modelEdge, clear: reading.clear, run: reading.run, colour: reading.colour)
+                           top: reading.top, modelEdge: reading.modelEdge, clear: reading.clear, run: reading.run, colour: reading.colour,
+                           floor: reading.floor)
     }
 
     // MARK: - The reading
@@ -231,6 +245,7 @@ struct Map3DStationDecks {
         let clear: ClosedRange<Float>?
         let run: ClosedRange<Float>
         let colour: UInt32
+        let floor: Float
 
         /// Whether it is this track's platform for ``shortestRun`` at least.
         fileprivate var isBeside: Bool {
@@ -283,7 +298,7 @@ struct Map3DStationDecks {
         func isTop(_ height: Float) -> Bool { abs(height - top) <= level }
 
         // Its edge at each sample, and between what people may stand there.
-        var edges: [Float?] = [], bounds: [ClosedRange<Float>?] = [], colours: [UInt32: Int] = [:]
+        var edges: [Float?] = [], widths: [Float] = [], bounds: [ClosedRange<Float>?] = [], colours: [UInt32: Int] = [:]
         var seen = [Int](repeating: -1, count: surfaces.faces.count)
         let strip = Int((narrowestStrip / acrossStep).rounded()) + 1
         for (index, at) in samples.enumerated() {
@@ -308,13 +323,14 @@ struct Map3DStationDecks {
                 }
             }
             edges.append(edge)
+            widths.append(lateral(end) - edge)
             bounds.append(edge > farthestEdge ? nil : standing(at, side: side, edge: edge, end: lateral(end), top: top, sample: index,
                                                                surfaces: surfaces, seen: &seen, tracks: tracks))
         }
         guard edges.contains(where: { $0 != nil }) else { return nil }
         let (clear, run) = longest(bounds)
         let colour = colours.min { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }?.key ?? 0
-        return Reading(side: side, top: top, modelEdge: edges, clear: clear, run: run, colour: colour)
+        return Reading(side: side, top: top, modelEdge: edges, clear: clear, run: run, colour: colour, floor: widths.sorted()[widths.count / 2])
     }
 
     /// Between what distances from the track's middle people's own may be
@@ -416,7 +432,7 @@ struct Map3DStationDecks {
     }
 
     /// How far `p` is from `line` across the ground.
-    private static func distance(_ p: Map3DPoint, _ line: (a: Map3DPoint, b: Map3DPoint)) -> Float {
+    static func distance(_ p: Map3DPoint, _ line: (a: Map3DPoint, b: Map3DPoint)) -> Float {
         let ab = Map3DPoint(line.b.x - line.a.x, 0, line.b.z - line.a.z), ap = Map3DPoint(p.x - line.a.x, 0, p.z - line.a.z)
         return (ap - ab * min(max(ab.dot(ap) / max(ab.dot(ab), 1e-6), 0), 1)).length
     }
@@ -487,32 +503,58 @@ extension Map3DScene.Builder {
 
     private func hypotenuse(_ a: Map3DPoint, _ b: Map3DPoint) -> Float { Map3DPoint(a.x - b.x, 0, a.z - b.z).length }
 
-    // MARK: - Decision 2438: the people waiting on them
+    // MARK: - Decision 2438: the people waiting on them, decision 2442: the strips to the trains
 
     /// Decision 2438: the waiting crowd of each platform laid so far that a
     /// station landmark's own takes the place of, standing on the model's
     /// (``StationDeck/crowd``): one for a platform, as on the game's own, so
     /// the station's people are as many. Only on the models that keep their
     /// own platforms (``Map3DStationLandmark/ownsPlatforms``): the others'
-    /// are cut away 5.5 m from the rails. Nothing is laid: they are none of
+    /// are cut away 5.5 m from the rails. They are none of
     /// ``PlatformState/laidPlatforms``. The trains' doors open on the crowd's
     /// side (``PlatformState/guides``).
+    ///
+    /// Decision 2442: and the strip from the edge the game's platform would
+    /// have to the model's (``Map3DPlatformGapFill``), whether or not anyone
+    /// has room to stand there; the doors open on its side too.
     mutating func addStationDeckLife(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
                                      suppressed: [StationID: Map3DStationLandmark.PlatformSuppression]) {
         guard !suppressed.isEmpty, let frame = frame ?? RealWorldFrame(world: world) else { return }
         var decks = state.platforms.decks
         defer { state.platforms.decks = decks }
-        for (_, line, deck) in stationDecks(snapshot, frame: frame, decks: &decks, owned: true, suppressed: suppressed) {
-            guard let deck, let spot = deckLife(deck, line: line) else { continue }
-            streetLife.spots.append(spot)
+        let quad = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot)
+        for (platform, line, deck) in stationDecks(snapshot, frame: frame, decks: &decks, owned: true, suppressed: suppressed) {
+            guard let deck else { continue }
+            let strips = gapFillStrips(platform, line: line, deck: deck, frame: frame, decks: decks)
+            let isFilled = addPlatformGapFill(strips, beside: deck, raised: platform.structure != .surface, at: point(platform.points[platform.points.count / 2]))
+            let spot = deckLife(deck, line: line)
+            if let spot { streetLife.spots.append(spot) }
+            guard spot != nil || isFilled else { continue }
             // The model's platform is across the rails from where the
             // game's would be: its trains open their doors to the people.
+            // Every stretch of a four-track station's (decision 1352).
+            let isQuad = quad?.covers(station: deck.station, edge: deck.edge) == true
             for index in state.platforms.guides.indices {
                 let guide = state.platforms.guides[index]
-                guard guide.station == deck.station, guide.edge == deck.edge, guide.line == line, guide.offset * deck.side < 0 else { continue }
+                guard guide.station == deck.station, guide.edge == deck.edge, isQuad || guide.line == line, guide.offset * deck.side < 0 else { continue }
                 state.platforms.guides[index] = .init(station: guide.station, edge: guide.edge, line: guide.line, offset: -guide.offset)
             }
         }
+    }
+
+    /// Decision 2442: the strips from the edge the game's `platform` would
+    /// have to `deck`, beside the rails `line`; none on a track its landmark
+    /// leaves out (``Map3DStationLandmark/unfilled``).
+    func gapFillStrips(_ platform: RailwaySnapshot.Platform, line: [Map3DPoint], deck: StationDeck, frame: RealWorldFrame,
+                       decks: Map3DStationDecks) -> [Map3DPlatformGapFill.Strip] {
+        guard let guide = state.platforms.guides.first(where: { $0.station == deck.station && $0.edge == deck.edge && $0.line == line }),
+              let (landmark, tracks) = decks.beside(platform, line: line), let station = landmark.station, station.ownsPlatforms else { return [] }
+        if !station.unfilled.isEmpty {
+            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude), at = point(x: place.x, y: place.y, height: 0)
+            let left = station.unfilled.map { at + Map3DPoint($0.x, 0, -$0.y) }
+            guard !zip(line, line.dropFirst()).contains(where: { piece in left.contains { Map3DStationDecks.distance($0, piece) < 2 } }) else { return [] }
+        }
+        return Map3DPlatformGapFill.strips(of: deck, line: line, inner: abs(guide.offset), tracks: tracks)
     }
 
     /// The crowd on `deck`, beside the rails `line`; `nil` where nobody is

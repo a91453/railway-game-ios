@@ -453,6 +453,7 @@ At its busiest a train was {0}% full yesterday. Fewer or shorter trains would ca
 At its busiest a train was {0}% full yesterday: full enough, with room to spare.	昨日、最も混んだ列車の乗車率は{0}%：十分に乗っていて、余裕もあります。
 At its stand	スポットに駐機中
 At least {0} min from landing to pushback (based on {1})	着陸からプッシュバックまで最短{0}分（{1}を参考）
+At many stations with their own 3D models, such as Osaka, Kokura and HSR Changhua, platforms now reach the trains, and people wait on more of them.	大阪、小倉、高鉄彰化など、専用の3Dモデルがある多くの駅で、ホームが列車のすぐそばまで届くようになり、乗客が待つホームも増えました。
 At midnight on New Year's Eve the 3D map's fireworks fall silent for ten seconds, then burst into a one-minute finale. You can now see them from 12 km away.	大みそかの深夜0時、3D地図の花火は10秒間静まったあと、1分間のフィナーレを打ち上げます。12 km先からも見えるようになりました。
 At most {0} trains an hour can leave, so a {1} round trip fits {2}, one every {3}. More trains would only wait their turn.	1時間あたり最大{0}本まで発車できるため、往復{1}では{2}（{3}間隔）が上限です。これ以上増発しても発車待ちになるだけです。
 At night on the 3D map, platform lights now fall on the platform itself, not on the street under an elevated station.	3D地図の夜、ホームの照明が高架駅の下の道路ではなく、ホームそのものを照らすようになりました。
