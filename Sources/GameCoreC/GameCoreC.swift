@@ -42,6 +42,8 @@ final class WorldBox {
     /// Decision 2349: how the rails of the last scene mesh lean, for the
     /// trains on them (``rg_world_car_poses_3d_v1``); level before one.
     var drawnTrackCant = Map3DTrackCantField()
+    /// Decision 2461: the world's tunnels as drawn, worked out once until its track changes.
+    private var cachedTunnels: Scene3DTunnelNetwork?
     /// Decision 2289: the station landmarks the app has stood on the land; the
     /// drawing's own, never saved.
     var stationLandmarks: [StationLandmarkSite] = []
@@ -88,7 +90,15 @@ final class WorldBox {
         return encoded
     }
 
+    var tunnels: Scene3DTunnelNetwork {
+        if let cachedTunnels { return cachedTunnels }
+        let made = Scene3DTunnelNetwork(world: world)
+        cachedTunnels = made
+        return made
+    }
+
     func invalidateGeometryAndTelemetryCaches() {
+        cachedTunnels = nil
         cachedScene3D = nil
         cachedScene3DKey = nil
         cachedStationSceneXYZ = nil

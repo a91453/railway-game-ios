@@ -1524,7 +1524,7 @@ class GameSession internal constructor(
         val vertices = ByteBuffer.allocateDirect(vCount * GameCoreNative.VERTEX_3D_BYTES).order(ByteOrder.nativeOrder())
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
-        val tunnels = Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius))
+        val tunnels = Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius), GameCoreNative.tunnelOpenings(world))
         val elapsed = System.nanoTime() - t0
         return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world), tunnels)
             .also { it.roadIndexCount = NightStreets3D.moveRoadsLast(vertices, indices, iCount) }

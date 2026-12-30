@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 /// The player's track on the native 3D map (decision 229): the cells it
 /// clears, its bed, viaducts, tunnels and their shadows. Moved as it was
@@ -240,67 +241,17 @@ extension Map3DScene.Builder {
         Self.sample(geometry, from: start, to: end)
     }
 
+    /// Decision 2461: ``Map3DTunnelLayout/sample(_:from:to:)``, which Android's
+    /// tunnels are sampled by too.
     static func sample(_ geometry: TrackGeometry, from start: Int64, to end: Int64) -> [WorldCoordinate] {
-        let step = Int64(trackStep * metre)
-        var distances: [Int64] = [start]
-        var next = start + step
-        for distance in geometry.distances where distance > start && distance < end {
-            while next < distance {
-                distances.append(next)
-                next += step
-            }
-            distances.append(distance)
-            next = distance + step
-        }
-        while next < end {
-            distances.append(next)
-            next += step
-        }
-        distances.append(end)
-        return thinned(distances.map { geometry.location(at: $0).position })
+        Map3DTunnelLayout.sample(geometry, from: start, to: end)
     }
 
-    /// MAP3D-CAP: how far, in metres, the drawn track may stand from
-    /// the track's own line where its points are thinned
-    /// (``thinned(_:)``): under half a rail's width.
-    static let trackTolerance: Double = 0.03
+    static let trackTolerance = Map3DTunnelLayout.trackTolerance
 
-    /// MAP3D-CAP: `line` without the points a straight piece no longer
-    /// than ``trackStep`` passes within ``trackTolerance`` of. A bought
-    /// real line's geometry has a point every 0.65 m or so; drawn at
-    /// each (a bore, a bed and two rails a point), the 212 km of
-    /// tunnel in a 150-train game's 12 km scene were 11.5 million
-    /// triangles. A line with no points closer than ``trackStep`` is
-    /// unchanged.
+    /// ``Map3DTunnelLayout/thinned(_:)``.
     static func thinned(_ line: [WorldCoordinate]) -> [WorldCoordinate] {
-        guard line.count > 2 else { return line }
-        let longest = trackStep * metre, tolerance = trackTolerance * metre
-        func vector(_ a: WorldCoordinate, _ b: WorldCoordinate) -> (x: Double, y: Double, z: Double) {
-            (Double(b.x - a.x), Double(b.y - a.y), Double(b.z - a.z))
-        }
-        var kept = [line[0]]
-        var anchor = 0
-        for index in 1..<(line.count - 1) {
-            // Whether the piece from the last point kept to the next
-            // point passes this one and those left out since.
-            let chord = vector(line[anchor], line[index + 1])
-            let length = (chord.x * chord.x + chord.y * chord.y + chord.z * chord.z).squareRoot()
-            var passes = length > 0 && length <= longest
-            var between = anchor + 1
-            while passes, between <= index {
-                let to = vector(line[anchor], line[between])
-                let along = (to.x * chord.x + to.y * chord.y + to.z * chord.z) / length
-                let off = to.x * to.x + to.y * to.y + to.z * to.z - along * along
-                if along < 0 || along > length || off > tolerance * tolerance { passes = false }
-                between += 1
-            }
-            if !passes {
-                kept.append(line[index])
-                anchor = index
-            }
-        }
-        kept.append(line[line.count - 1])
-        return kept
+        Map3DTunnelLayout.thinned(line)
     }
 
     /// `line` in pieces of at most 256 m, each sharing its first point

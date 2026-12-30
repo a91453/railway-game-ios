@@ -1,4 +1,5 @@
 import GameCore
+import Map3DTrackLayout
 
 /// Decision 2403: where the tracks run in tunnels, which the scene's mesh leaves
 /// out: what the camera behind a followed train needs to stay in the bore
@@ -10,24 +11,21 @@ enum Scene3DTunnels {
 
     /// Every stretch of tunnel within `radius` metres of (`centerX`, `centerZ`),
     /// as ``worldTunnels3D(_:_:_:_:_:_:)`` writes them.
-    static func numbers(of world: GameWorld, origin: (x: Double, y: Double), centerX: Float, centerZ: Float, radius: Float) -> [Float] {
+    /// Decision 2461: as they are drawn, the inner one of two side by side out to the
+    /// other's portal (``Map3DTunnelLayout``), as on iOS.
+    static func numbers(of network: Scene3DTunnelNetwork, origin: (x: Double, y: Double), centerX: Float, centerZ: Float, radius: Float) -> [Float] {
         let metre = Double(WorldCoordinate.unitsPerMetre)
         var out: [Float] = []
-        for edge in world.network.edges {
-            let spans = edge.sectionSpans
-            guard spans.contains(where: { $0.kind == .tunnel && $0.end > $0.start }), let geometry = world.trackGeometry(of: edge.id) else { continue }
+        for (alignment, spans) in zip(network.edges, network.drawn) {
+            let edge = alignment.edge, geometry = alignment.geometry
             for (index, span) in spans.enumerated() where span.kind == .tunnel && span.end > span.start {
                 let points = thinned(geometry.points(from: span.start, to: min(span.end, geometry.length)), step: pointStep * metre).map {
-                    (x: Float((Double($0.x) - origin.x) / metre), y: Float(Double($0.z) / metre) + Scene3DBuilder.railLift,
-                     z: Float((Double($0.y) - origin.y) / metre))
+                    Scene3DTunnelMouths.rail($0, origin: origin)
                 }
                 guard points.count > 1, points.contains(where: { abs($0.x - centerX) <= radius && abs($0.z - centerZ) <= radius }) else { continue }
-                // As `Map3DScene.Builder.portalEnds`: where an edge's sections change,
-                // or at a node where trains come out into the open.
-                let opensAtStart = index == 0 ? world.network.isTunnelPortal(edge.from) : spans[index - 1].kind != .tunnel
-                let opensAtEnd = index == spans.count - 1 ? world.network.isTunnelPortal(edge.to) : spans[index + 1].kind != .tunnel
+                let opens = Map3DTunnelLayout.opens(spans, at: index, of: edge, portals: network.portals)
                 out.append(Float(points.count))
-                out.append((opensAtStart ? 1 : 0) + (opensAtEnd ? 2 : 0))
+                out.append((opens.start ? 1 : 0) + (opens.end ? 2 : 0))
                 for point in points {
                     out.append(point.x)
                     out.append(point.y)
@@ -69,9 +67,26 @@ public func worldTunnels3D(
     _ capacity: Int64
 ) -> Int64 {
     guard let box = WorldBox.from(handle) else { return 0 }
-    let numbers = Scene3DTunnels.numbers(of: box.world, origin: box.sceneOrigin, centerX: centerX, centerZ: centerZ, radius: radiusMetres)
+    let numbers = Scene3DTunnels.numbers(of: box.tunnels, origin: box.sceneOrigin, centerX: centerX, centerZ: centerZ, radius: radiusMetres)
     if let out, capacity >= Int64(numbers.count) {
         for (index, number) in numbers.enumerated() { out[index] = number }
     }
     return Int64(numbers.count)
+}
+
+/// Decision 2461: writes where every tunnel of the world opens, as iOS's
+/// `Map3DTrackCover.openings` has it: x, y, z of the rails' middle there in the
+/// scene's metres. Writes nothing when `capacity` is too small, and always
+/// returns how many numbers there are, 0 for a world with no tunnel.
+@c(rg_world_tunnel_openings)
+public func worldTunnelOpenings(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<Float>?, _ capacity: Int64) -> Int64 {
+    guard let box = WorldBox.from(handle) else { return 0 }
+    let mouths = box.tunnels.mouths
+    if let out, capacity >= Int64(mouths.count * 3) {
+        for (index, mouth) in mouths.enumerated() {
+            let point = Scene3DTunnelMouths.rail(mouth.position, origin: box.sceneOrigin)
+            (out[index * 3], out[index * 3 + 1], out[index * 3 + 2]) = (point.x, point.y, point.z)
+        }
+    }
+    return Int64(mouths.count * 3)
 }
