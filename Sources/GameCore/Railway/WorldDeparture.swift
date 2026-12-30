@@ -441,10 +441,13 @@ extension GameWorld {
     /// seconds the timetable itself gives the run (`scheduled` when not
     /// given), does not fit under them. A late train's `scheduled`, the
     /// time left to its arrival, never drops them (A6 of the #873–#910
-    /// review; decision 306).
+    /// review; decision 306). Where `length` is only what is left of a leg,
+    /// `leg` is the whole of it, which is what `timetabled` is for
+    /// (decision 2439, ``wholeLeg(of:since:left:)``).
     ///
     /// - Precondition: `length >= 1`.
-    func run(of train: Train, length: Int64, scheduled: Int64? = nil, timetabled: Int64? = nil) -> ServiceRun? {
+    func run(of train: Train, length: Int64, scheduled: Int64? = nil, timetabled: Int64? = nil,
+             leg: (length: Int64, limits: [TrackSpeedLimit])? = nil) -> ServiceRun? {
         var limits = speedLimitsAhead(of: train, distance: length)
         // A real timetable (decision 133) is kept as well as without the
         // limits: where its time does not fit under them, the real line's
@@ -452,7 +455,7 @@ extension GameWorld {
         // than the game's), and the run does without.
         if let timetabled = timetabled ?? scheduled, (1...RunningCurve.maximumSeconds).contains(timetabled),
            !limits.isEmpty, followsRealTimetable(train),
-           !RunCurve.fits(length: length, duration: timetabled * 1000, performance: train.performance, limits: limits) {
+           !RunCurve.fits(length: leg?.length ?? length, duration: timetabled * 1000, performance: train.performance, limits: leg?.limits ?? limits) {
             limits = []
         }
         if let scheduled, (1...RunningCurve.maximumSeconds).contains(scheduled) {
