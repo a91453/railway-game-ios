@@ -9,7 +9,7 @@ import Map3DMeshData
 /// #1355, the cab roofs and their air-conditioner hoods lowered, louvres,
 /// lamps and bogies redrawn from the photographs; lessons in
 /// `docs/studio/lessons/tra-e500-chukuang.md`), written in with
-/// `tools/train-models/glb_to_swift.py` (``encoded``), in place of the
+/// `tools/train-models/glb_to_swift.py` (``Map3DE500Mesh``), in place of the
 /// drawn recipe of `tools/e500-refresh`. Metres, +Y left, +Z up, the rail
 /// at z 0; 20.770 x 2.759 x 5.379 m (the real body's width, its
 /// pantograph raised), two Co-Co bogies.
@@ -40,14 +40,10 @@ public enum Map3DE500 {
     /// push-pull set, they light its back end.
     public static func model(far: Bool = false) -> Map3DModelPack.Model {
         let file = "tra-e500-locomotive" + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DE500Mesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: far ? "e500-far" : "e500",
                                                        palette: meshPalette, glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         return Map3DTRADiesel.litEnds(model, front: true, back: false)
     }
-}
-
-extension Map3DE500 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DE500Mesh.encoded }
 }

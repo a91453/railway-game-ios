@@ -8,7 +8,7 @@ import Map3DMeshData
 /// private assets repository's
 /// `game-art-previews/docs/art/jp-train-jr-west-223-2000-2026-12/revision-3`,
 /// its `tools/build.py`; reviewed three rounds) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DJRWest223Mesh``, millimetres).
 /// Decision 1291 (KANSAI-6-TRAINS-INTEGRATE): its fourth round
 /// (`revision-4`), the cab front's upper face painted again from the
 /// photographs: the black mask inside silver A-pillars and a thin silver
@@ -71,7 +71,7 @@ public enum Map3DJRWest223 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DJRWest223Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -109,8 +109,4 @@ extension Map3DTrainSet {
                         pantograph: model(.middlePantograph))
         }
     }
-}
-
-extension Map3DJRWest223 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJRWest223Mesh.encoded }
 }

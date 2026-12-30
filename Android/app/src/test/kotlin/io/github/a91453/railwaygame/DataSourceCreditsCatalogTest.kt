@@ -4,6 +4,7 @@ import io.github.a91453.railwaygame.data.CreditLanguage
 import io.github.a91453.railwaygame.data.CreditSectionId
 import io.github.a91453.railwaygame.data.CreditText
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
+import io.github.a91453.railwaygame.ui.panels.SUPPORT_EMAIL
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -48,8 +49,9 @@ class DataSourceCreditsCatalogTest {
         val global = catalog.section(CreditSectionId.GLOBAL).credits.map { it.id }
         assertEquals(listOf("openStreetMap", "openMapTiles", "overture", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "kenney", "platformNameBoards"), global)
         val libraries = catalog.section(CreditSectionId.OPEN_SOURCE).credits.map { it.id }
-        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
-        assertTrue(catalog.section(CreditSectionId.OPEN_SOURCE).credits.all { it.licenses.isNotEmpty() })
+        assertEquals(listOf("maplibre", "filament", "notoSans", "androidx", "playAssetDelivery", "swiftRuntime", "libcxx", "mitNotices", "earcut"), libraries)
+        // Google's own library is under Google's terms, which are its pages; every open-source one opens its text offline.
+        assertEquals(listOf("playAssetDelivery"), catalog.section(CreditSectionId.OPEN_SOURCE).credits.filter { it.licenses.isEmpty() }.map { it.id })
     }
 
     /** Decision 1973: how many credits each section has; a source dropped by accident turns this red. */
@@ -63,7 +65,7 @@ class DataSourceCreditsCatalogTest {
             CreditSectionId.KANSAI to 12,
             CreditSectionId.ROVANIEMI to 8,
             CreditSectionId.SOUNDS to 2,
-            CreditSectionId.OPEN_SOURCE to 8,
+            CreditSectionId.OPEN_SOURCE to 9,
         )
         assertEquals(counts, catalog.sections.associate { it.id to it.credits.size })
         for (credit in catalog.sections.flatMap { it.credits }) {
@@ -74,6 +76,21 @@ class DataSourceCreditsCatalogTest {
                 assertTrue(link.url, address.host.contains('.') && link.url.none { it.isWhitespace() })
                 assertTrue("${credit.id}: ${link.url} has no name", link.title.all.all { it.isNotBlank() })
             }
+        }
+    }
+
+    /** Decision 2448: no share-alike work is on the page, and none is said to be free of terms it has. */
+    @Test
+    fun noCredit_isShareAlike() {
+        // The ODbL's own share-alike is met by its written offer; these would bind the game's own work.
+        val shareAlike = Regex("""BY[- ]?(NC[- ]?)?SA\b|/by-(nc-)?sa/|Share-?Alike|相同方式分享|継承|OpenNGC""", RegexOption.IGNORE_CASE)
+        for (wrong in listOf("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "創用 CC 姓名標示-相同方式分享", "表示-継承 4.0", "OpenNGC")) {
+            assertTrue(wrong, shareAlike.containsMatchIn(wrong))
+        }
+        assertFalse(shareAlike.containsMatchIn("CC BY 4.0"))
+        for (credit in catalog.sections.flatMap { it.credits }) {
+            val texts = (listOf(credit.title, credit.detail, credit.notice) + credit.links.map { it.title }).flatMap { it.all } + credit.links.map { it.url }
+            for (text in texts) assertFalse("${credit.id}: $text", shareAlike.containsMatchIn(text))
         }
     }
 
@@ -101,6 +118,9 @@ class DataSourceCreditsCatalogTest {
         val offers = credits.getValue("openStreetMap").notice
         assertTrue(offers.en.contains("a complete machine-readable copy under the same licence"))
         assertTrue(offers.zh.contains("相同授權") && offers.ja.contains("同じライセンス"))
+        // Decision 2448: and whom to write to, in every language.
+        for (offer in offers.all) assertTrue(offer, SUPPORT_EMAIL in offer)
+        assertFalse(offers.ja, "the developer" in offers.ja)
     }
 
     /** Decision 1973: Japan's PDL 1.0 asks who processed the data, under both Japanese maps and drawn on the page. */
@@ -301,7 +321,7 @@ class DataSourceCreditsCatalogTest {
         val properNames = setOf(
             "openMapTiles", "worldPop", "copernicusDem", "esaWorldCover", "meshy", "hongKongMTR",
             "maplibre", "filament", "notoSans", "swiftRuntime", "libcxx", "mitNotices", "earcut",
-            "kenney", "platformNameBoards",
+            "kenney", "platformNameBoards", "playAssetDelivery",
         )
         val english = catalog.sections.flatMap { it.credits }.filter { it.title.ja == it.title.en || it.title.zh == it.title.en }
         assertEquals(properNames, english.map { it.id }.toSet())
@@ -358,7 +378,7 @@ class DataSourceCreditsCatalogTest {
         assertEquals(catalog.map3DCorner("taiwan", en), catalog.map3DCorner(null, en))
         assertEquals("© OpenStreetMap · LandsD / CSDI", catalog.map3DCorner("hongKong", en))
         assertEquals("© OpenStreetMap · GSI · PLATEAU · Overture Maps", catalog.map3DCorner("fukuoka", en))
-        assertEquals("© OpenStreetMap · GSI · PLATEAU · Overture Maps", catalog.map3DCorner("jp-kansai", en))
+        assertEquals("© OpenStreetMap · GSI · PLATEAU", catalog.map3DCorner("jp-kansai", en))
         assertEquals("© OpenStreetMap · MML · Fintraffic", catalog.map3DCorner("rovaniemi", en))
         assertTrue(catalog.map3DCorner("taiwan", CreditLanguage.CHINESE).contains("內政部 DTM"))
         assertTrue(catalog.map3DCorner("fukuoka", CreditLanguage.JAPANESE).contains("国土地理院"))

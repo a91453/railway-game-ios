@@ -100,7 +100,7 @@ public enum Map3DEMU3000 {
         let (car, turned) = unit.studioCar
         let file = "tra-emu3000-" + car + (far ? "-far" : "")
         let name = unit.id + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DEMU3000Mesh.bytes(file),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         let m = turned ? Self.turned(decoded) : decoded

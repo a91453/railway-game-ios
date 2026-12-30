@@ -74,9 +74,12 @@ import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.GuardSnapshot
+import io.github.a91453.railwaygame.AdvisorText
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
+import io.github.a91453.railwaygame.StationCommerceLevel
+import io.github.a91453.railwaygame.nameInSentence
 import io.github.a91453.railwaygame.OverseasCatalogLines
 import io.github.a91453.railwaygame.PackDownloadErrorKind
 import io.github.a91453.railwaygame.RegionDownloadUiState
@@ -156,6 +159,15 @@ private val DISPATCH_FEEDBACK_KINDS = setOf(
     FeedbackKind.DISPATCH_FAILED,
 )
 
+internal val COMMERCE_FEEDBACK_KINDS = setOf(
+    FeedbackKind.COMMERCE_BUILT,
+    FeedbackKind.COMMERCE_DEMOLISHED,
+    FeedbackKind.COMMERCE_INSUFFICIENT_FUNDS,
+    FeedbackKind.COMMERCE_MAXED_OUT,
+    FeedbackKind.COMMERCE_NONE,
+    FeedbackKind.COMMERCE_FAILED,
+)
+
 private val SAVE_FEEDBACK_KINDS = setOf(
     FeedbackKind.SAVE_CREATED,
     FeedbackKind.SAVE_LOADED,
@@ -214,6 +226,18 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     )
     FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_dispatch_insufficient_fmt, feedback.subject)
     FeedbackKind.DISPATCH_FAILED -> stringResource(R.string.feedback_dispatch_failed_fmt, feedback.subject)
+    // The price as the button wrote it, not shortened.
+    FeedbackKind.COMMERCE_BUILT -> stringResource(
+        R.string.feedback_commerce_built_fmt,
+        feedback.subject,
+        StationCommerceLevel.fromRawValue(feedback.numericValue)?.nameInSentence(OperationalAdvisorLanguage.of(locale.language)).orEmpty(),
+        AdvisorText.moneyText(feedback.amountCents),
+    )
+    FeedbackKind.COMMERCE_DEMOLISHED -> stringResource(R.string.feedback_commerce_demolished_fmt, feedback.subject)
+    FeedbackKind.COMMERCE_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_commerce_insufficient_fmt, feedback.subject)
+    FeedbackKind.COMMERCE_MAXED_OUT -> stringResource(R.string.feedback_commerce_maxed_out)
+    FeedbackKind.COMMERCE_NONE -> stringResource(R.string.feedback_commerce_none)
+    FeedbackKind.COMMERCE_FAILED -> stringResource(R.string.feedback_commerce_failed_fmt, feedback.subject)
     FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> stringResource(

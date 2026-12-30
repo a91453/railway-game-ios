@@ -928,12 +928,14 @@ Oldest first	古い順
 On	オン
 On 3D streets, cars queue at red lights, and in Taiwan scooters wait in their own box at the front.	3D の街路で車が赤信号で列を作り、台湾ではバイクが前方の二段停止枠で待つようになりました。
 On Android's 3D map, water ripples, street-light glows and the map's edge no longer slide as the camera moves.	Android の 3D マップで、水面の波紋や街灯の光、マップの端がカメラと一緒に動かなくなりました。
+On Android, a station can now have shops: build a convenience store in the station panel, upgrade it to an arcade and a mall, or demolish it.	Android版で駅に店舗を出せるようになりました。駅のパネルでコンビニを建て、駅ナカ商店街、駅ビルへとアップグレードでき、解体もできます。
 On Current Map	現在のマップ内
 On Fukuoka and Kyushu’s 3D map, how the roads rise and fall along the hills.	福岡・九州の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Fukuoka’s map, how many passengers and flights each of these airports has in a day.	福岡の地図で、これらの空港それぞれの1日の旅客数と便数。
 On Fukuoka’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	福岡の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Fukuoka’s map, the outlines and uses of the buildings on the 3D map, and their storeys where they are recorded or measured.	福岡の3D地図の建物の形と用途、および記録または実測のある階数。
 On Fukuoka’s map, the sea and rivers, roads, parks, the airport and place names, on the flat map and the 3D map.	福岡の地図の海と川、道路、公園、空港、地名。平面地図と3D地図の両方で使います。
+On High Speed Rail viaducts, station crossovers and sidings now sit on the same pale concrete as the main tracks, with no dark blocks.	高速鉄道の高架駅で、渡り線と側線も本線と同じ明るいコンクリート道床になり、濃い灰色の塊が出なくなりました。
 On Hong Kong's 3D map, eight landmarks such as the Bank of China Tower, the ICC and the Clock Tower are more detailed and no longer flicker.	香港の3D地図で、中国銀行タワー、ICC、時計塔など8つのランドマークがより精細になり、ちらつかなくなりました。
 On Hong Kong's 3D map: all of Che Kung Temple at Sha Tin, with its gate and stone lions, red walls, bell and drum towers, eight stone generals and the old temple behind.	香港の3D地図で、沙田の車公廟全体を再現しました。門と石獅子、赤い壁、鐘楼と鼓楼、8体の石の武将像、奥に残る古い廟があります。
 On Hong Kong's 3D map: the Observation Wheel in Central with its 42 cabins, boarding deck, stairs and white tents, lit up after dark.	香港の3D地図で、中環の香港観覧車を一新しました。42台のゴンドラ、乗り場、階段、白いテントがそろい、夜はライトアップされます。
@@ -978,6 +980,7 @@ On show	展示中
 On single track, trains wait for each other at the passing loops. Make a stretch double track and they run through it.	単線では、列車は待避線で互いを待ちます。一部の区間を複線にすれば、列車はそこを止まらずに走り抜けます。
 On the 3D map you can now open bus and ferry routes, build roads, cable cars, passing loops and depots, zone, sell buildings and buy land.	3Dマップ上でバスやフェリー路線、道路、ロープウェイ、待避線、車両基地の建設から、区画設定・建物売却・土地購入まで行えます。
 On the 3D map, Kaohsiung Station's green canopy no longer overlaps the Kaohsiung Main Station landmark.	3D地図で高雄駅の駅舎が高雄駅ランドマークと重ならなくなりました。
+On the 3D map, Taiwan High Speed Rail's elevated stations now have sound barriers between the through tracks and the platform tracks.	3D地図で、台湾高速鉄道の高架駅の通過線とホーム側の線路の間に、防音壁ができました。
 On the 3D map, buses and cars keep to the road on hills and flyovers instead of sinking into it or floating over it.	3D地図で、バスや車が坂道や高架道路の路面に沿って走るようになり、路面に沈んだり浮いたりしなくなりました。
 On the 3D map, roads and their markings hug the ground, distant crossings and centre lines no longer shimmer, and street lights stay under low bridges at night.	3D地図の道路と路面標示が地面にしっかり沿うようになり、遠くの横断歩道や中央線がちらつかず、夜の高架下の街灯の光も橋の上に漏れなくなりました。
 On the 3D map, roads up close no longer dip and jump over uneven ground, and hillside roads climb more smoothly.	3D地図で近くの道路が上下に跳ねる現象を抑え、坂道も滑らかになりました。

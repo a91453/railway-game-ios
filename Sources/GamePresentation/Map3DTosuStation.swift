@@ -59,7 +59,7 @@ enum Map3DTosuStation {
         // architectural platforms (0.95 m deck, ≥ 4.59 m canopy clearance)
         // replace the game's generic station house, canopies, and surface
         // platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: nil, suppressesPlatforms: .all, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162): Kyushu's drawnGround rises 1.0 m
         // (16.0-17.0 m) across the 210.70 m north-south footprint, which
         // would sink the 17.0 m end under grass. Stand on the high side and

@@ -2,13 +2,10 @@ import Foundation
 import GameCore
 import Map3DMeshData
 
-/// Decision 1186 (`TRAIN-SIM-3D-CAB`): namespace holding the six pure-palette
-/// converted interior cab meshes emitted into `Map3DCabMeshData.swift` by
-/// `tools/train-models/glb_to_swift.py`.
-public enum Map3DCabMeshData {}
-
 /// Decision 1186 (`TRAIN-SIM-3D-CAB`): the six 3D driver cab variants available
 /// in cab view (`.cab`), matched semantically to player trains and real trains.
+/// Their meshes, written by `tools/train-models/glb_to_swift.py`, are
+/// ``Map3DCabMeshData``'s.
 public enum Map3DCabVariant: String, CaseIterable, Codable, Sendable {
     /// Standard mainline electric/diesel locomotive & intercity two-pane cab (`cab.glb`).
     case standard = "cab"
@@ -221,8 +218,7 @@ public enum Map3DCabModels {
     static var cachedVariants: Set<Map3DCabVariant> { Set(cache.held.map { Map3DCabVariant.allCases[$0] }) }
 
     static func decodeModel(_ variant: Map3DCabVariant) -> Map3DModelPack.Model? {
-        guard let encoded = Map3DCabMeshData.encoded[variant.rawValue],
-              let data = Data(base64Encoded: encoded, options: .ignoreUnknownCharacters),
+        guard let data = Map3DCabMeshData.bytes(variant.rawValue),
               let base = Map3DRedCommuter.decodedMesh([UInt8](data), named: variant.rawValue, palette: meshPalette, lamps: consoleLampIndices)
         else { return nil }
         let enclosure = enclosureVertices(for: variant)
@@ -710,8 +706,4 @@ extension Map3DCamera {
         ])
         return proj * eyeOriginView
     }
-}
-
-extension Map3DCabMeshData {
-    static var encoded: [String: String] { Map3DMeshData.Map3DCabMeshData.encoded }
 }

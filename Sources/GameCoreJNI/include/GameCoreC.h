@@ -161,6 +161,9 @@ int32_t rg_world_station_arrivals(
 #define RG_STATUS_INVALID_TARGET 3
 #define RG_STATUS_FAILED 4
 #define RG_STATUS_LOCKED 5
+// Decision 2441: only from the station commerce functions below.
+#define RG_STATUS_COMMERCE_MAXED_OUT 6
+#define RG_STATUS_NO_COMMERCE 7
 
 int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
 void *rg_world_create_taiwan_new(int32_t management_mode);
@@ -365,6 +368,22 @@ int32_t rg_world_line_timetable_json(void *world, int32_t line_index, char *out,
 // RG_STATUS_LOCKED for a line with a real timetable or a paused one. The world
 // changes only on RG_STATUS_OK.
 int32_t rg_world_line_set_period_headways(void *world, int32_t line_index, int32_t peak, int32_t off_peak, int32_t low);
+
+// Decision 2441: a station's shops (Sources/GameCoreC/StationCommerceBridge.swift).
+// `station_id` is the station's own number (rg_world_station_detail's first
+// metric), not its index.
+#define RG_STATION_COMMERCE_OFFER_STRIDE 4
+// Writes at most `count` of: level (0 none, 1 to 3), next level (0 at the
+// top), its price in cents under this world's rules, whether the company can
+// pay it. Gives how many; 0 for an unknown station, a depot or a signal.
+int32_t rg_world_station_commerce_offer(void *world, int64_t station_id, int64_t *out, int32_t count);
+// Each gives RG_STATUS_OK, RG_STATUS_INSUFFICIENT_FUNDS, RG_STATUS_INVALID_TARGET
+// (no such station, a depot or a signal), RG_STATUS_COMMERCE_MAXED_OUT (also for
+// building where there are shops) or RG_STATUS_NO_COMMERCE. The world changes, and
+// the price paid is written, only on RG_STATUS_OK. Demolishing gives nothing back.
+int32_t rg_world_build_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
+int32_t rg_world_upgrade_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
+int32_t rg_world_demolish_station_commerce(void *world, int64_t station_id);
 
 #ifdef __cplusplus
 }
