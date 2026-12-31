@@ -60,6 +60,367 @@ final class Map3DTrainDoorsTests: XCTestCase {
         }
     }
 
+    // MARK: - Decision 2495: pure door-side geometry engine regression & cross-platform golden parity
+
+    /// Builds an iOS Metal 4×4 column-major car transform with explicit `left`
+    /// vector in column 1 (`t[4..6]`), matching `Map3DTrains.instance`.
+    private func swiftCarTransform(left: Map3DPoint, origin: Map3DPoint = .zero) -> [Float] {
+        [
+            1, 0, 0, 0,
+            left.x, left.y, left.z, 0,
+            0, 1, 0, 0,
+            origin.x, origin.y, origin.z, 1,
+        ]
+    }
+
+    /// Decision 2495: Spanish-solution dual platforms (both sides open on the
+    /// same level) and multi-storey stacked platform exclusion (`Δy >= 1.5 m`).
+    func testSpanishDualPlatformsAndStackedStoreysExclusion() {
+        let model = Map3DModelPack.Model(name: "", vertices: [], minimum: .zero, maximum: .zero)
+        let eastCar = Map3DTrains.instance(of: model, index: 0, from: .init(-10, 0, 0), to: .init(10, 0, 0), stripe: 0)
+        let westCar = Map3DTrains.instance(of: model, index: 0, from: .init(10, 0, 0), to: .init(-10, 0, 0), stripe: 0)
+
+        func sceneGuide(_ line: [Map3DPoint], offset: Float) -> Map3DScene.PlatformGuide {
+            .init(station: station, edge: .edge(1), line: line, offset: offset)
+        }
+
+        // Same-level, same-direction Spanish-solution dual guides.
+        let sameDirDual = [
+            sceneGuide([.init(-120, 0, 0), .init(120, 0, 0)], offset: -2.0),
+            sceneGuide([.init(-120, 0, 0), .init(120, 0, 0)], offset: 2.0),
+        ]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastCar.transform, guides: sameDirDual), [.left, .right])
+        XCTAssertEqual(Doors.sides(at: .zero, transform: westCar.transform, guides: sameDirDual), [.left, .right])
+
+        // Opposite-direction polylines representing the two faces of a Spanish station.
+        let oppositeDirDual = [
+            sceneGuide([.init(-120, 0, 0), .init(120, 0, 0)], offset: -2.0),
+            sceneGuide([.init(120, 0, 0), .init(-120, 0, 0)], offset: -2.0),
+        ]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastCar.transform, guides: oppositeDirDual), [.left, .right])
+        XCTAssertEqual(Doors.sides(at: .zero, transform: westCar.transform, guides: oppositeDirDual), [.left, .right])
+
+        // Stacked storeys (Δy = ±5.0 m and exact ±1.5 m boundary) must be excluded.
+        let stackedOnly = [
+            sceneGuide([.init(-120, 5.0, 0), .init(120, 5.0, 0)], offset: -2.0),
+            sceneGuide([.init(-120, -5.0, 0), .init(120, -5.0, 0)], offset: 2.0),
+            sceneGuide([.init(-120, 1.5, 0), .init(120, 1.5, 0)], offset: -2.0),
+            sceneGuide([.init(-120, -1.5, 0), .init(120, -1.5, 0)], offset: 2.0),
+        ]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastCar.transform, guides: stackedOnly), [])
+
+        // Stacked upper/lower platforms alongside one same-level platform open only the same-level side.
+        let mixedStoreys = [
+            sceneGuide([.init(-120, 5.0, 0), .init(120, 5.0, 0)], offset: 2.0),
+            sceneGuide([.init(-120, -5.0, 0), .init(120, -5.0, 0)], offset: 2.0),
+            sceneGuide([.init(-120, 0.75, 0), .init(120, 0.75, 0)], offset: -2.0),
+        ]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastCar.transform, guides: mixedStoreys), .left)
+
+        // Vertical difference strictly below 1.5 m (Δy = ±1.49 m) is accepted.
+        let insideVertical = [
+            sceneGuide([.init(-120, 1.49, 0), .init(120, 1.49, 0)], offset: -2.0),
+            sceneGuide([.init(-120, -1.49, 0), .init(120, -1.49, 0)], offset: 2.0),
+        ]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastCar.transform, guides: insideVertical), [.left, .right])
+    }
+
+    /// Decision 2495: boundary conditions (empty guides, lateral bounds, horizontal
+    /// reach, crossing angle, degenerate segments, malformed transforms, non-finite values).
+    func testDoorSideBoundaryConditionsAndDefensiveGuards() {
+        let eastLeft = Map3DPoint(0, 0, -1)
+        let eastTransform = swiftCarTransform(left: eastLeft)
+        let lineEW = [Map3DPoint(-100, 0, 0), Map3DPoint(100, 0, 0)]
+
+        func eval(_ guides: [TrainDoorSideEngine.PlatformGuideGeometry], base: Map3DPoint = .zero, left: Map3DPoint = eastLeft) -> Doors.Sides {
+            TrainDoorSideEngine.sides(at: base, left: left, guides: guides)
+        }
+
+        // Empty guides.
+        XCTAssertEqual(eval([]), [])
+        XCTAssertEqual(Doors.sides(at: .zero, transform: eastTransform, guides: []), [])
+
+        // Lateral distance bounds: strictly 0.3 < |lateral| < 8.0.
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 0.0)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 0.3)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -0.3)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 8.0)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -8.0)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 12.0)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -0.31)]), .left)
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 0.31)]), .right)
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -7.99)]), .left)
+        XCTAssertEqual(eval([.init(line: lineEW, offset: 7.99)]), .right)
+
+        // Horizontal distance to guide centreline: strictly < 2.5 m.
+        XCTAssertEqual(eval([.init(line: [.init(-100, 0, 2.5), .init(100, 0, 2.5)], offset: 2.0)]), [])
+        XCTAssertEqual(eval([.init(line: [.init(-100, 0, -2.5), .init(100, 0, -2.5)], offset: -2.0)]), [])
+        XCTAssertEqual(eval([.init(line: [.init(-100, 0, -2.49), .init(100, 0, -2.49)], offset: -2.0)]), .left)
+
+        // Crossing angle alignment: strictly abs(across · left) > 0.8.
+        let perpNS = [Map3DPoint(0, 0, -100), Map3DPoint(0, 0, 100)]
+        XCTAssertEqual(eval([.init(line: perpNS, offset: -2.0)]), [])
+        let diag45 = [Map3DPoint(-100, 0, -100), Map3DPoint(100, 0, 100)]
+        XCTAssertEqual(eval([.init(line: diag45, offset: -2.0)]), [])
+        // Exact 3-4-5 skew gives |across · left| = 4/5 = 0.8 (not strictly > 0.8).
+        let exact08 = [Map3DPoint(-40, 0, -30), Map3DPoint(40, 0, 30)]
+        XCTAssertEqual(eval([.init(line: exact08, offset: -2.0)]), [])
+        // Gentler skew (~26.57°, cos = 2/sqrt(5) ≈ 0.8944 > 0.8) is accepted.
+        let gentleSkew = [Map3DPoint(-100, 0, -50), Map3DPoint(100, 0, 50)]
+        XCTAssertEqual(eval([.init(line: gentleSkew, offset: -2.0)]), .left)
+
+        // Degenerate polylines and zero-length / vertical-only segments.
+        XCTAssertEqual(eval([.init(line: [], offset: -2.0)]), [])
+        XCTAssertEqual(eval([.init(line: [.zero], offset: -2.0)]), [])
+        XCTAssertEqual(eval([.init(line: [.zero, .zero], offset: -2.0)]), [])
+        XCTAssertEqual(eval([.init(line: [.init(0, 0, 0), .init(0, 10, 0)], offset: -2.0)]), [])
+        // A degenerate zero-length prefix segment does not hide a valid segment after it.
+        XCTAssertEqual(eval([.init(line: [.zero, .zero, .init(100, 0, 0)], offset: -2.0)]), .left)
+
+        // Malformed transforms (< 7 floats) and zero/non-finite vectors must never trap.
+        let validSceneGuide = [Map3DScene.PlatformGuide(station: station, edge: .edge(1), line: lineEW, offset: -2.0)]
+        XCTAssertEqual(Doors.sides(at: .zero, transform: [], guides: validSceneGuide), [])
+        XCTAssertEqual(Doors.sides(at: .zero, transform: [1, 0, 0, 0, 0, 0], guides: validSceneGuide), [])
+        XCTAssertEqual(TrainDoorSideEngine.sides(at: .zero, left: .zero, guides: [.init(line: lineEW, offset: -2.0)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: .nan)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: .infinity)]), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -2.0)], base: .init(.nan, 0, 0)), [])
+        XCTAssertEqual(eval([.init(line: lineEW, offset: -2.0)], left: .init(0, 0, .infinity)), [])
+        // Huge segment coordinates whose horizontal squared length overflows Float32 are safely skipped.
+        let hugeLine = [Map3DPoint(-1e38, 0, 0), Map3DPoint(1e38, 0, 0)]
+        XCTAssertEqual(eval([.init(line: hugeLine, offset: -2.0)]), [])
+        // Non-finite vertex on one segment does not prevent a later valid segment on the same guide.
+        let mixedNaN = [Map3DPoint(.nan, 0, 0), Map3DPoint(-100, 0, 0), Map3DPoint(100, 0, 0)]
+        XCTAssertEqual(eval([.init(line: mixedNaN, offset: -2.0)]), .left)
+    }
+
+    /// Decision 2495: fixed-seed cross-platform golden case table (18 named
+    /// scenarios + 64 deterministic SplitMix64 seeded cases) matched bit-for-bit
+    /// by Android's `TrainDoorSideEngineTest`.
+    func testCrossPlatformFixedSeedGoldenTableAndSweep() {
+        struct GoldenCase {
+            let id: String
+            let base: Map3DPoint
+            let left: Map3DPoint
+            let guides: [TrainDoorSideEngine.PlatformGuideGeometry]
+            let expected: Doors.Sides
+        }
+
+        let leftEast = TrainDoorSideEngine.leftVector(from: .init(-10, 0, 0), to: .init(10, 0, 0))
+        let leftWest = TrainDoorSideEngine.leftVector(from: .init(10, 0, 0), to: .init(-10, 0, 0))
+        let leftSouth = TrainDoorSideEngine.leftVector(from: .init(0, 0, -10), to: .init(0, 0, 10))
+        let leftDiag345 = TrainDoorSideEngine.leftVector(from: .init(0, 0, 0), to: .init(30, 0, 40))
+        let leftDiag51213 = TrainDoorSideEngine.leftVector(from: .init(0, 0, 0), to: .init(-50, 0, 120))
+        let leftCanted8Deg = Map3DPoint(0, 0.1391731, -0.99026805)
+
+        let cases: [GoldenCase] = [
+            GoldenCase(
+                id: "01_east_left_platform",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-120, 0, 0), .init(120, 0, 0)], offset: -2.0)],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "02_east_right_platform",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-120, 0, 0), .init(120, 0, 0)], offset: 2.0)],
+                expected: .right
+            ),
+            GoldenCase(
+                id: "03_west_reversed_north_platform_is_right",
+                base: .init(0, 0, 0),
+                left: leftWest,
+                guides: [.init(line: [.init(-120, 0, 0), .init(120, 0, 0)], offset: -2.0)],
+                expected: .right
+            ),
+            GoldenCase(
+                id: "04_west_reversed_south_platform_is_left",
+                base: .init(0, 0, 0),
+                left: leftWest,
+                guides: [.init(line: [.init(-120, 0, 0), .init(120, 0, 0)], offset: 2.0)],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "05_spanish_dual_same_level_same_dir",
+                base: .init(12, 0, 0),
+                left: leftEast,
+                guides: [
+                    .init(line: [.init(-100, 0, 0), .init(100, 0, 0)], offset: -1.8),
+                    .init(line: [.init(-100, 0, 0), .init(100, 0, 0)], offset: 1.8),
+                ],
+                expected: [.left, .right]
+            ),
+            GoldenCase(
+                id: "06_spanish_dual_opposite_guide_dirs",
+                base: .init(-20, 0, 0),
+                left: leftEast,
+                guides: [
+                    .init(line: [.init(-100, 0, 0), .init(100, 0, 0)], offset: -2.0),
+                    .init(line: [.init(100, 0, 0), .init(-100, 0, 0)], offset: -2.0),
+                ],
+                expected: [.left, .right]
+            ),
+            GoldenCase(
+                id: "07_stacked_upper_storey_excluded",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-120, 5.0, 0), .init(120, 5.0, 0)], offset: -2.0)],
+                expected: []
+            ),
+            GoldenCase(
+                id: "08_stacked_mixed_only_same_level_opens",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [
+                    .init(line: [.init(-120, 5.0, 0), .init(120, 5.0, 0)], offset: 2.0),
+                    .init(line: [.init(-120, -5.0, 0), .init(120, -5.0, 0)], offset: 2.0),
+                    .init(line: [.init(-120, 0.75, 0), .init(120, 0.75, 0)], offset: -2.0),
+                ],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "09_parallel_adjacent_track_rejected",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-120, 0, 3.8), .init(120, 0, 3.8)], offset: -2.0)],
+                expected: []
+            ),
+            GoldenCase(
+                id: "10_southbound_east_platform_is_left",
+                base: .init(0, 4.0, 15),
+                left: leftSouth,
+                guides: [.init(line: [.init(0, 4.0, -80), .init(0, 4.0, 80)], offset: -2.1)],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "11_diagonal_3_4_5_right_island",
+                base: .init(30, 8.5, 40),
+                left: leftDiag345,
+                guides: [.init(line: [.init(0, 8.5, 0), .init(60, 8.5, 80)], offset: 1.9)],
+                expected: .right
+            ),
+            GoldenCase(
+                id: "12_diagonal_5_12_13_spanish_polyline",
+                base: .init(-25, 12.0, 60),
+                left: leftDiag51213,
+                guides: [
+                    .init(line: [.init(0, 12.0, 0), .init(-25, 12.0, 60), .init(-55, 12.0, 120)], offset: -1.65),
+                    .init(line: [.init(0, 12.0, 0), .init(-25, 12.0, 60), .init(-55, 12.0, 120)], offset: 1.65),
+                ],
+                expected: [.left, .right]
+            ),
+            GoldenCase(
+                id: "13_crossing_45deg_rejected",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-100, 0, -100), .init(100, 0, 100)], offset: -2.0)],
+                expected: []
+            ),
+            GoldenCase(
+                id: "14_crossing_90deg_rejected",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(0, 0, -100), .init(0, 0, 100)], offset: 2.0)],
+                expected: []
+            ),
+            GoldenCase(
+                id: "15_slight_skew_26deg_accepted",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [.init(line: [.init(-100, 0, -50), .init(100, 0, 50)], offset: -2.2)],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "16_lateral_bounds_0_3_and_8_0_rejected",
+                base: .init(0, 0, 0),
+                left: leftEast,
+                guides: [
+                    .init(line: [.init(-100, 0, 0), .init(100, 0, 0)], offset: -0.3),
+                    .init(line: [.init(-100, 0, 0), .init(100, 0, 0)], offset: 8.0),
+                ],
+                expected: []
+            ),
+            GoldenCase(
+                id: "17_sloped_viaduct_and_degenerate_prefix",
+                base: .init(50, 11.2, 0.5),
+                left: leftEast,
+                guides: [.init(line: [.init(0, 10, 0), .init(0, 10, 0), .init(100, 12, 0)], offset: -2.0)],
+                expected: .left
+            ),
+            GoldenCase(
+                id: "18_canted_8deg_opens_left",
+                base: .init(0, 0, 0),
+                left: leftCanted8Deg,
+                guides: [.init(line: [.init(-50, 0, 0), .init(50, 0, 0)], offset: -2.0)],
+                expected: .left
+            ),
+        ]
+
+        var fnv: UInt64 = 0xcbf29ce484222325
+        func feed(_ byte: UInt8) {
+            fnv = (fnv ^ UInt64(byte)) &* 0x100000001b3
+        }
+
+        for item in cases {
+            let transform = swiftCarTransform(left: item.left, origin: item.base)
+            let sceneGuides = item.guides.map { Map3DScene.PlatformGuide(station: station, edge: .edge(1), line: $0.line, offset: $0.offset) }
+            let viaLeft = TrainDoorSideEngine.sides(at: item.base, left: item.left, guides: item.guides)
+            let viaTransform = TrainDoorSideEngine.sides(at: item.base, transform: transform, guides: item.guides)
+            let viaDoors = Doors.sides(at: item.base, transform: transform, guides: sceneGuides)
+            XCTAssertEqual(viaLeft, item.expected, item.id)
+            XCTAssertEqual(viaTransform, item.expected, item.id)
+            XCTAssertEqual(viaDoors, item.expected, item.id)
+            feed(viaDoors.rawValue)
+        }
+
+        // Fixed-seed SplitMix64 sweep (64 cases) over quantized Float32 geometry.
+        var state: UInt64 = 0x2495_D001_51DE_CAFE
+        func nextU64() -> UInt64 {
+            state &+= 0x9e3779b97f4a7c15
+            var z = state
+            z = (z ^ (z >> 30)) &* 0xbf58476d1ce4e5b9
+            z = (z ^ (z >> 27)) &* 0x94d049bb133111eb
+            return z ^ (z >> 31)
+        }
+        func q(_ range: Int, shift: Int = 0) -> Float {
+            let raw = Int(nextU64() % UInt64(range)) - shift
+            return Float(raw) * 0.0625 // exact 1/16 m steps in binary IEEE-754
+        }
+
+        let headingPairs: [(Float, Float)] = [
+            (10, 0), (-10, 0), (0, 10), (0, -10),
+            (6, 8), (-6, 8), (8, -6), (-5, 12),
+        ]
+        var sweepRaw: [UInt8] = []
+        sweepRaw.reserveCapacity(64)
+        for _ in 0..<64 {
+            let h = headingPairs[Int(nextU64() % UInt64(headingPairs.count))]
+            let base = Map3DPoint(q(128, shift: 64), q(64, shift: 32), q(128, shift: 64))
+            let left = TrainDoorSideEngine.leftVector(from: .zero, to: .init(h.0, 0, h.1))
+            let guideCount = Int(nextU64() % 4) // 0..3 guides
+            var guides: [TrainDoorSideEngine.PlatformGuideGeometry] = []
+            for _ in 0..<guideCount {
+                let gh = headingPairs[Int(nextU64() % UInt64(headingPairs.count))]
+                let dx = q(96, shift: 48) // ±3.0 m
+                let dy = q(96, shift: 48) // ±3.0 m (covers same-level and stacked)
+                let dz = q(96, shift: 48) // ±3.0 m
+                let mid = Map3DPoint(base.x + dx, base.y + dy, base.z + dz)
+                let a = Map3DPoint(mid.x - gh.0 * 6, mid.y, mid.z - gh.1 * 6)
+                let b = Map3DPoint(mid.x + gh.0 * 6, mid.y, mid.z + gh.1 * 6)
+                let offset = q(288, shift: 144) // ±9.0 m (covers too-close, normal, too-far)
+                guides.append(.init(line: [a, b], offset: offset))
+            }
+            let result = TrainDoorSideEngine.sides(at: base, left: left, guides: guides)
+            sweepRaw.append(result.rawValue)
+            feed(result.rawValue)
+        }
+        // All four side outcomes (empty, left, right, Spanish dual) occur in the seeded sweep.
+        XCTAssertEqual(Set(sweepRaw), Set([0, 1, 2, 3]))
+        XCTAssertEqual(String(fnv, radix: 16), "95f0891e400ada68")
+    }
+
     /// A two-car high-speed train on a line of two stations, its
     /// timetable set but its service not yet started.
     private func lineOfTwo() throws -> (world: GameWorld, train: TrainID, west: StationID, east: StationID) {
