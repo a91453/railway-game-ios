@@ -236,6 +236,7 @@ extension Map3DScene.Builder {
         guard !state.roadside.noBuild.isEmpty else { return }
         for building in land.buildings {
             let places = building.ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+            guard !places.isEmpty else { continue }
             let middle = (x: places.reduce(0) { $0 + $1.x } / Double(places.count), y: places.reduce(0) { $0 + $1.y } / Double(places.count))
             guard contains(x: middle.x, y: middle.y) else { continue }
             let ring = places.map { point(x: $0.x, y: $0.y, height: 0) }
@@ -243,6 +244,11 @@ extension Map3DScene.Builder {
             // Decision 1056: nor across a runway (an airport's own
             // building stays by its taxiways).
             guard !state.lowRise.airfieldClear.underWing(ring, taxiways: false) else { continue }
+            // Decision 2499: nor on a landmark's ground or a replaced plot
+            // (e.g. an airport terminal landmark), unless explicitly kept.
+            let spot = point(x: middle.x, y: middle.y, height: 0)
+            guard keptByLandmark(outline: ring) || (!underLandmark(spot) && !underLandmark(outline: ring)),
+                  !inReplacedPlot(spot) else { continue }
             let kind: RealKind
             switch building.use {
             case .hangar: kind = .industry

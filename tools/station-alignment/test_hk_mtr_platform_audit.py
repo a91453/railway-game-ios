@@ -145,7 +145,7 @@ class TestSwiftKotlinParityParsers(unittest.TestCase):
         self.assertEqual(
             swift_map,
             {
-                "TCL": ["香港", "九龍", "東涌"],
+                "TCL": ["香港", "九龍", "奧運", "東涌"],
                 "SIL": ["金鐘", "利東", "黃竹坑", "海怡半島"],
                 "EAL_LMC": ["落馬洲"],
                 "TKL_LHP": ["將軍澳", "康城"],
@@ -158,8 +158,8 @@ class TestSwiftKotlinParityParsers(unittest.TestCase):
 
         # Simulate Kotlin dropping "東涌" from TCL
         mutated_kotlin = kotlin_src.replace(
-            'network == "TCL" -> listOf("香港", "九龍", "東涌")',
-            'network == "TCL" -> listOf("香港", "九龍")',
+            'network == "TCL" -> listOf("香港", "九龍", "奧運", "東涌")',
+            'network == "TCL" -> listOf("香港", "九龍", "奧運")',
         )
         self.assertNotEqual(mutated_kotlin, kotlin_src)
         swift_map = audit.parse_swift_hkmtr_island_stations(swift_src)

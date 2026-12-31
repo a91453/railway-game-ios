@@ -63,7 +63,12 @@ final class EconomyWriteBridgeTests: XCTestCase {
 
     private func load(_ data: Data) throws -> UnsafeMutableRawPointer {
         let handle = try XCTUnwrap(data.withUnsafeBytes { worldLoad($0.bindMemory(to: UInt8.self).baseAddress, Int64($0.count), nil, 0) })
-        addTeardownBlock { worldFree(handle) }
+        let raw = UInt(bitPattern: handle)
+        addTeardownBlock {
+            if let ptr = UnsafeMutableRawPointer(bitPattern: raw) {
+                worldFree(ptr)
+            }
+        }
         return handle
     }
 

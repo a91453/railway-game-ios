@@ -98,6 +98,8 @@ import io.github.a91453.railwaygame.OvertakeLoopPriorityPresenter
 import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.SignalAlertPresenter
+import io.github.a91453.railwaygame.SignalAlertTone
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationCommerceDetail
 import io.github.a91453.railwaygame.StationCommerceRequest
@@ -134,6 +136,8 @@ import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.InsolvencyCountdownPill
 import io.github.a91453.railwaygame.ui.components.LineDiagramView
+import io.github.a91453.railwaygame.ui.components.LocalLiveSignalAlerts
+import io.github.a91453.railwaygame.ui.components.SignalAlertSummaryCard
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
@@ -833,10 +837,14 @@ private fun LinesOverviewList(
         val disrupted = remember(lines) { LineDisruptionPresenter.disruptedLines(lines).map { it.name } }
         LineDisruptionOverviewNotice(lineNames = disrupted)
 
+        // Decision 2504: read-only live deadlock / signal-wait badge on affected lines.
+        val signalAlerts = LocalLiveSignalAlerts.current?.snapshotFlow?.collectAsStateWithLifecycle()?.value
+
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             lines.forEach { line ->
                 val accent = lineAccentColor(line, c.accentTeal)
                 val (statusLabel, statusTone) = lineHealthBadge(line)
+                val lineSignalTone = SignalAlertPresenter.lineOverviewTone(signalAlerts, line.id)
                 val interactionSource = remember(line.index) { MutableInteractionSource() }
                 val hovered by interactionSource.collectIsHoveredAsState()
 
@@ -880,6 +888,18 @@ private fun LinesOverviewList(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                if (lineSignalTone != null) {
+                                    AlongStatusBadge(
+                                        text = stringResource(
+                                            if (lineSignalTone == SignalAlertTone.CRITICAL) {
+                                                R.string.signal_alert_deadlock
+                                            } else {
+                                                R.string.signal_alert_route
+                                            },
+                                        ),
+                                        tone = if (lineSignalTone == SignalAlertTone.CRITICAL) StatusTone.DELAY else StatusTone.WARNING,
+                                    )
+                                }
                                 AlongStatusBadge(text = statusLabel, tone = statusTone)
                                 AlongGlyphIcon(glyph = AlongGlyph.ChevronRight, tint = c.textTertiary, size = 14.dp)
                             }
@@ -1031,6 +1051,19 @@ private fun LineDetailContent(
                 lines = lines,
             )
         } else {
+            // Decision 2504: live signal waits, deadlocks and held departures on this line.
+            val signalHost = LocalLiveSignalAlerts.current
+            val signalSnapshot = signalHost?.snapshotFlow?.collectAsStateWithLifecycle()?.value
+            val lineSignalSummary = remember(signalSnapshot, line.id, stations, lines) {
+                SignalAlertPresenter.summarizeForLine(signalSnapshot, line.id, stations, lines)
+            }
+            if (lineSignalSummary != null && signalHost != null) {
+                SignalAlertSummaryCard(
+                    summary = lineSignalSummary,
+                    onFocusAlert = signalHost.onFocusAlert,
+                )
+            }
+
             // Decision 1970: where this line runs, on the network overview, when it has a line to draw there.
             val drawable = remember(detail.stops, stations) {
                 NetworkOverviewLineLink.shows(detail.stops.map { it.stationIndex }, stations)
@@ -1795,6 +1828,19 @@ private fun StationDetailContent(
                 leadingGlyph = AlongGlyph.Layers,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = open,
+            )
+        }
+
+        // Decision 2504: live signal waits, deadlocks and held departures at or bound for this station.
+        val signalHost = LocalLiveSignalAlerts.current
+        val signalSnapshot = signalHost?.snapshotFlow?.collectAsStateWithLifecycle()?.value
+        val stationSignalSummary = remember(signalSnapshot, detail.stationId, stations, lines) {
+            SignalAlertPresenter.summarizeForStation(signalSnapshot, detail.stationId, stations, lines)
+        }
+        if (stationSignalSummary != null && signalHost != null) {
+            SignalAlertSummaryCard(
+                summary = stationSignalSummary,
+                onFocusAlert = signalHost.onFocusAlert,
             )
         }
 

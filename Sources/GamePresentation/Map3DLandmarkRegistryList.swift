@@ -491,5 +491,10 @@ extension Map3DLandmarkRegistry {
         Map3DWenxinChongdeStation.registration,
         Map3DJiuzhangliMRTStation.registration,
         Map3DFengyuanTRAStation.registration,
+        Map3DHKKowloonBritishSchool.registration,
+        Map3DHKLuiSengChun.registration,
+        Map3DHKMeiHoHouse.registration,
+        Map3DHKKowloonMosque.registration,
+        Map3DDonggangDonglongTemple.registration,
     ]
 }

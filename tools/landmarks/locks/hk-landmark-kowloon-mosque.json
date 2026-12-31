@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-kowloon-mosque: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-kowloon-mosque" : {
+      "hash" : "eac2135715b1814e",
+      "triangles" : 5496
+    },
+    "hk-landmark-kowloon-mosque-far" : {
+      "hash" : "9ffc15e957273d32",
+      "triangles" : 2398
+    }
+  }
+}

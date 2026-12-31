@@ -145,7 +145,8 @@ internal object RealLineAcquisitionEngine {
         fun islandStations(islands: Set<String>) = when {
             !isUrban -> stops.filter { "$system|$it" in islands && it !in overtakeStations }
             system != "hkmtr" -> emptyList()
-            network == "TCL" -> listOf("香港", "九龍", "東涌")
+            // Decision 2493: Olympic's two platforms both stand between the line's two ways.
+            network == "TCL" -> listOf("香港", "九龍", "奧運", "東涌")
             network == "SIL" -> listOf("金鐘", "利東", "黃竹坑", "海怡半島")
             network == "EAL_LMC" -> listOf("落馬洲")
             network == "TKL_LHP" -> listOf("將軍澳", "康城")

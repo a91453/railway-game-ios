@@ -56,6 +56,9 @@ enum class AlongGlyph {
 
     /** Decision 2333: the photo mode's composition lines, iOS's `squareshape.split.3x3`. */
     PhotoGrid,
+
+    /** Decision 2504: triangular warning sign, iOS's `MapGlyph.warning`. */
+    Warning,
 }
 
 @Composable
@@ -413,6 +416,17 @@ fun AlongGlyphIcon(
                 drawLine(tint, Offset(w * 0.14f, h * 0.50f), Offset(w * 0.86f, h * 0.50f), strokeWidth, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.26f, h * 0.26f), Offset(w * 0.74f, h * 0.74f), strokeWidth * 0.8f, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.74f, h * 0.26f), Offset(w * 0.26f, h * 0.74f), strokeWidth * 0.8f, StrokeCap.Round)
+            }
+            AlongGlyph.Warning -> {
+                val triangle = Path().apply {
+                    moveTo(w * 0.50f, h * 0.16f)
+                    lineTo(w * 0.86f, h * 0.82f)
+                    lineTo(w * 0.14f, h * 0.82f)
+                    close()
+                }
+                drawPath(triangle, tint, style = stroke)
+                drawLine(tint, Offset(w * 0.50f, h * 0.39f), Offset(w * 0.50f, h * 0.60f), strokeWidth, StrokeCap.Round)
+                drawCircle(tint, radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.71f))
             }
         }
     }

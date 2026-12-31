@@ -77,7 +77,6 @@ extension Map3DScene.Builder {
             let origin = point(x: world(CityTileArea.Point(x: 0, z: 0)).x, y: world(CityTileArea.Point(x: 0, z: 0)).y, height: 0)
             var streets = Set<Map3DScene.ChunkKey>()
             if near {
-                addTileSigns(area, world: world)
                 let box = corners.map { point(x: $0.x, y: $0.y, height: 0) }
                 streets = streetCells(within: [(Map3DPoint(min(box[0].x, box[1].x), 0, min(box[0].z, box[1].z)),
                                                 Map3DPoint(max(box[0].x, box[1].x), 0, max(box[0].z, box[1].z)))])
@@ -86,6 +85,8 @@ extension Map3DScene.Builder {
             // Decision 2000: and Taiwan's shops, fronts or none.
             state.facades.facadeStreets = near && (state.facades.buildsFacades || look.buildings == .taiwan) ? streets : nil
             defer { state.facades.facadeStreets = nil }
+            var suppressedOutlines: [[Map3DPoint]] = []
+            var keptOutlines: [[Map3DPoint]] = []
             for building in area.buildings {
                 let polygons = building.polygons.map { $0.map { $0.map(world) } }
                 let points = polygons.flatMap { $0.first ?? [] }
@@ -104,11 +105,44 @@ extension Map3DScene.Builder {
                 }) else { continue }
                 // Cleared for a building of the player's: its cells still
                 // keep no city lot.
-                let drawn = !rings.contains(where: { onPlacedGround($0.first ?? []) })
+                // Decision 2499 (aligned with decision 791 / 1928 / 879 in
+                // ``addFootprints``): nor on a landmark's ground or a
+                // replaced plot, unless explicitly kept by the landmark.
+                let spot = point(x: middle.x, y: middle.y, height: 0)
+                var kept = false
+                var blockedByLandmark = false
+                var replaced = inReplacedPlot(spot)
+                for (polygon, ring) in zip(polygons, rings) {
+                    guard let polyPoints = polygon.first, !polyPoints.isEmpty,
+                          let outline = ring.first, !outline.isEmpty else { continue }
+                    let polyMiddle = polygons.count == 1 ? spot : point(
+                        x: polyPoints.reduce(0) { $0 + $1.x } / Double(polyPoints.count),
+                        y: polyPoints.reduce(0) { $0 + $1.y } / Double(polyPoints.count),
+                        height: 0)
+                    if inReplacedPlot(polyMiddle) { replaced = true }
+                    if keptByLandmark(outline: outline) {
+                        kept = true
+                    } else if underLandmark(polyMiddle) || underLandmark(outline: outline) {
+                        blockedByLandmark = true
+                    }
+                }
+                let drawn = !rings.contains(where: { onPlacedGround($0.first ?? []) }) && !blockedByLandmark
                 // The cells under its whole outline, not only its corners;
                 // decision 723: and how much of each it covers.
                 for polygon in polygons { standing.formUnion(count(polygon, drawn: drawn, into: &cover)) }
-                guard drawn else { continue }
+                if !drawn || replaced {
+                    if near, blockedByLandmark || replaced {
+                        for ring in rings {
+                            if let outline = ring.first, outline.count >= 3 { suppressedOutlines.append(outline) }
+                        }
+                    }
+                    continue
+                }
+                if near, kept {
+                    for ring in rings {
+                        if let outline = ring.first, outline.count >= 3 { keptOutlines.append(outline) }
+                    }
+                }
                 let ground = self.ground(x: middle.x, y: middle.y)
                 let hangsAds = near && ((401...404).contains(building.usage) || building.usage == 413 || building.usage == 414) && building.height >= 12
                 addRealBuilding(rings, ground: ground, height: max(3, building.height), storeys: max(1, building.storeys),
@@ -116,6 +150,9 @@ extension Map3DScene.Builder {
                 if hangsAds, let outline = rings.first?.first, outline.count >= 3 {
                     addRealAds(outline, ground: ground, height: building.height, origin: origin, streets: streets)
                 }
+            }
+            if near {
+                addTileSigns(area, world: world, suppressed: suppressedOutlines, kept: keptOutlines)
             }
         }
         return standing

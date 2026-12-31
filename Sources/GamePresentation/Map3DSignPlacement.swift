@@ -400,14 +400,52 @@ extension Map3DScene.Builder {
     /// Decision 352: the signs `area`'s pipeline hung, laid on the world by
     /// `world` (the tiles' projection): each says the word its place's
     /// name tells (never the name), in the pipeline's colours.
-    mutating func addTileSigns(_ area: CityTileArea, world: (CityTileArea.Point) -> (x: Double, y: Double)) {
+    /// Decision 2499: signs standing on a landmark's ground, a replaced plot,
+    /// or a city-tile building suppressed for a landmark are left out so
+    /// none floats inside a 3D landmark; signs on buildings explicitly kept
+    /// by a landmark (`kept`) stay.
+    mutating func addTileSigns(_ area: CityTileArea, world: (CityTileArea.Point) -> (x: Double, y: Double),
+                               suppressed: [[Map3DPoint]] = [], kept: [[Map3DPoint]] = []) {
         guard !isFar, let sheet = look.buildings.signs else { return }
+        struct BoxedOutline {
+            let outline: [Map3DPoint]
+            let minX: Float, maxX: Float, minZ: Float, maxZ: Float
+            init?(_ outline: [Map3DPoint]) {
+                guard let first = outline.first, outline.count >= 3 else { return nil }
+                var loX = first.x, hiX = first.x, loZ = first.z, hiZ = first.z
+                for p in outline.dropFirst() {
+                    loX = min(loX, p.x); hiX = max(hiX, p.x)
+                    loZ = min(loZ, p.z); hiZ = max(hiZ, p.z)
+                }
+                self.outline = outline
+                (minX, maxX, minZ, maxZ) = (loX, hiX, loZ, hiZ)
+            }
+            func matches(_ p: Map3DPoint, margin: Float) -> Bool {
+                p.x >= minX - margin && p.x <= maxX + margin && p.z >= minZ - margin && p.z <= maxZ + margin
+                    && Map3DScene.Builder.comes(p, within: margin, of: outline)
+            }
+        }
+        let suppressedBoxes = suppressed.compactMap(BoxedOutline.init)
+        let keptBoxes = kept.compactMap(BoxedOutline.init)
+        let attachMargin: Float = 0.25
         for tile in area.signs where tile.style <= 2 && tile.height >= 0.5 && tile.width > 0 {
             let spot = world(CityTileArea.Point(x: tile.x, z: tile.z))
             guard contains(x: spot.x, y: spot.y) else { continue }
             let out = world(CityTileArea.Point(x: tile.x + tile.nx, z: tile.z + tile.nz))
             let foot = point(x: spot.x, y: spot.y, height: 0), ahead = point(x: out.x, y: out.y, height: 0)
             guard let normal = Map3DPoint(ahead.x - foot.x, 0, ahead.z - foot.z).normalized else { continue }
+            let behind = foot - normal * 0.3
+            let onKept = !keptBoxes.isEmpty && keptBoxes.contains { $0.matches(behind, margin: attachMargin) }
+            if !onKept {
+                let face = foot + normal * (tile.style == 1 ? 0.15 + tile.width / 2 : 0.03)
+                if underLandmark(foot) || underLandmark(behind) || underLandmark(face)
+                    || inReplacedPlot(foot) || inReplacedPlot(behind) || inReplacedPlot(face) {
+                    continue
+                }
+                if !suppressedBoxes.isEmpty, suppressedBoxes.contains(where: { $0.matches(behind, margin: attachMargin) }) {
+                    continue
+                }
+            }
             let ground = self.ground(x: spot.x, y: spot.y)
             let centre = Map3DPoint(foot.x, ground + tile.y, foot.z)
             let colours = Map3DSignAtlas.tileColours[Map3DSignAtlas.plainColour(tile.colour)]
