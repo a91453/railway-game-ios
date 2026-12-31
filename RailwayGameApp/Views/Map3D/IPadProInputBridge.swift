@@ -1,6 +1,7 @@
 import GameController
 import GamePresentation
 import Observation
+import SwiftUI
 import UIKit
 
 /// Decision 2500: what the pencil and the pointer show over the 3D map.
@@ -16,6 +17,65 @@ final class IPadProInputState {
     /// The figures beside the tip, and where the tip is.
     var readout: HoverReadout?
     var tip: CGPoint = .zero
+    /// Decision 2506: the notch a key or the barrel just moved the driven
+    /// train's handle to, for a moment.
+    var notch: ManualDrive.Notch?
+}
+
+/// Decision 2506: how each ``IPadProHapticCue`` feels. Tied to the map's
+/// view, so the system gives it to what the player holds: an Apple Pencil
+/// Pro, or the trackpad under the keyboard. Where neither can, nothing is
+/// felt and nothing else changes.
+@MainActor
+private final class IPadProHaptics {
+    /// `nil` before iOS 17.5, which has none tied to a view.
+    private var canvas: UICanvasFeedbackGenerator?
+    private let light: UIImpactFeedbackGenerator
+    private let click: UIImpactFeedbackGenerator
+    private let heavy: UIImpactFeedbackGenerator
+    private let notice: UINotificationFeedbackGenerator
+
+    init(view: UIView) {
+        if #available(iOS 17.5, *) {
+            canvas = UICanvasFeedbackGenerator(view: view)
+            light = UIImpactFeedbackGenerator(style: .light, view: view)
+            click = UIImpactFeedbackGenerator(style: .rigid, view: view)
+            heavy = UIImpactFeedbackGenerator(style: .heavy, view: view)
+            notice = UINotificationFeedbackGenerator(view: view)
+        } else {
+            light = UIImpactFeedbackGenerator(style: .light)
+            click = UIImpactFeedbackGenerator(style: .rigid)
+            heavy = UIImpactFeedbackGenerator(style: .heavy)
+            notice = UINotificationFeedbackGenerator()
+        }
+    }
+
+    func play(_ cue: IPadProHapticCue, at point: CGPoint) {
+        guard #available(iOS 17.5, *) else { return playWithoutPlace(cue) }
+        switch cue {
+        case .trackSnap, .radialSectorChange:
+            if let canvas { canvas.alignmentOccurred(at: point) } else { light.impactOccurred(at: point) }
+        case .trackInvalid: notice.notificationOccurred(.warning, at: point)
+        case .throttleNotch: click.impactOccurred(intensity: 0.7, at: point)
+        case .emergencyBrake: heavy.impactOccurred(intensity: 1, at: point)
+        case .elevationSwitch: light.impactOccurred(at: point)
+        }
+    }
+
+    private func playWithoutPlace(_ cue: IPadProHapticCue) {
+        switch cue {
+        case .trackSnap, .radialSectorChange, .elevationSwitch: light.impactOccurred()
+        case .trackInvalid: notice.notificationOccurred(.warning)
+        case .throttleNotch: click.impactOccurred(intensity: 0.7)
+        case .emergencyBrake: heavy.impactOccurred(intensity: 1)
+        }
+    }
+
+    /// The round palette opened: its ring is closed round the tip.
+    func ringOpened(at point: CGPoint) {
+        guard #available(iOS 17.5, *), let canvas else { return light.impactOccurred() }
+        canvas.pathCompleted(at: point)
+    }
 }
 
 /// Decision 2500: an iPad's keyboard, trackpad and pencil on the 3D map's
@@ -30,11 +90,14 @@ final class IPadProInput: NSObject {
         var mode = IPadProInputMode.off
         var isPhotographing = false
         var language = DisplayLanguage.app
-        var perform: @MainActor (IPadProAction) -> Void = { _ in }
+        /// Does it, and says what the hand feels.
+        var perform: @MainActor (IPadProAction) -> IPadProFeedback? = { _ in nil }
         /// The pencil's double tap or squeeze, by the player's settings.
         var pencil: @MainActor (PencilPreference) -> PencilGestureResult = { _ in .none }
-        /// The barrel turned so many clicks; whether anything moved.
-        var roll: @MainActor (Int) -> Bool = { _ in false }
+        /// The barrel turned so many clicks; `nil` where nothing moved.
+        var roll: @MainActor (Int) -> IPadProFeedback? = { _ in nil }
+        /// How long a blast of the driven train's horn lasts.
+        var hornSeconds: @MainActor () -> Double = { 1 }
         /// The height new track is laid at, for the palette's layers.
         var trackHeight: @MainActor () -> Int64 = { 0 }
         /// What to say of the place under a point of the view.
@@ -47,14 +110,29 @@ final class IPadProInput: NSObject {
         let zoom: @MainActor (Float) -> Void
     }
 
+    /// Decision 2506: where the pencil drawing track is, and how far it
+    /// reaches there, from one place read off the map to the next.
+    final class Stroke {
+        var tip = CGPoint.zero
+        var reach: Int64 = 0
+    }
+
     let state = IPadProInputState()
+    let stroke = Stroke()
     private(set) var host = Host()
     private var camera: Camera?
     private weak var view: UIView?
     private weak var keys: IPadProKeyView?
-    private var canvasFeedback: UICanvasFeedbackGenerator?
+    private var haptics: IPadProHaptics?
     /// The pencil's touch on the map, while it is down.
     private weak var pencilTouch: UITouch?
+    /// Decision 2506: whether the last touch the map took was the pencil's:
+    /// only what it draws is felt.
+    private(set) var isPencilTouch = false
+    /// Whether the pencil or the pointer is held over the map.
+    private var isHovering = false
+    /// Puts ``IPadProInputState/notch`` away.
+    private var notchTask: Task<Void, Never>?
 
     private var ratchet = PencilRollRatchet()
     private var rollTurn = PencilRollTurn()
@@ -71,6 +149,7 @@ final class IPadProInput: NSObject {
         ratchet.reset()
         rollTurn.reset()
         clearReadout()
+        showNotch(nil)
         if host.mode != .map, host.mode != .following { closePalette() }
         keys?.modeChanged()
     }
@@ -87,7 +166,7 @@ final class IPadProInput: NSObject {
 
         let pencil = UIPencilInteraction(delegate: self)
         view.addInteraction(pencil)
-        canvasFeedback = UICanvasFeedbackGenerator(view: view)
+        haptics = IPadProHaptics(view: view)
 
         let hover = UIHoverGestureRecognizer(target: self, action: #selector(hover(_:)))
         hover.delegate = self
@@ -121,17 +200,50 @@ final class IPadProInput: NSObject {
         }
         // The player touches the map: its keys work from here on.
         keys?.claim()
-        return PencilTouchRule.takes(isPencil: isPencil, isFinger: touch.type == .direct, pencilIsDown: isDown)
+        let takes = PencilTouchRule.takes(isPencil: isPencil, isFinger: touch.type == .direct, pencilIsDown: isDown)
+        if takes { isPencilTouch = isPencil }
+        return takes
+    }
+
+    // MARK: What the hand feels
+
+    /// At `point` of the view, or else where the tip last was.
+    func feel(_ cue: IPadProHapticCue?, at point: CGPoint? = nil) {
+        guard let cue else { return }
+        haptics?.play(cue, at: point ?? state.tip)
+    }
+
+    private func give(_ feedback: IPadProFeedback?) {
+        guard let feedback else { return }
+        feel(feedback.cue)
+        if let notch = feedback.notch { showNotch(notch) }
+    }
+
+    private func showNotch(_ notch: ManualDrive.Notch?) {
+        notchTask?.cancel()
+        notchTask = nil
+        if state.notch != notch { state.notch = notch }
+        guard notch != nil else { return }
+        notchTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(IPadProFeedback.notchSeconds))
+            guard !Task.isCancelled else { return }
+            self?.showNotch(nil)
+        }
     }
 
     // MARK: Keys
 
     func perform(_ action: IPadProAction) {
         if action == .cancel, state.palette != nil { return closePalette() }
-        host.perform(action)
+        give(host.perform(action))
+        if action.changesCallout { refreshReadout() }
     }
 
-    func move(_ step: KeyboardCameraStep) { camera?.step(step) }
+    func move(_ step: KeyboardCameraStep) {
+        camera?.step(step)
+        // The map went by under a tip held still.
+        if isHovering { askForReadout() }
+    }
 
     // MARK: Hover
 
@@ -142,22 +254,23 @@ final class IPadProInput: NSObject {
                 ratchet.reset()
                 rollTurn.reset()
             }
-            let tip = recognizer.location(in: view)
-            state.tip = tip
-            roll(to: Double(recognizer.rollAngle), at: tip)
+            isHovering = true
+            state.tip = recognizer.location(in: view)
+            roll(to: Double(recognizer.rollAngle))
             askForReadout()
         default:
+            isHovering = false
             ratchet.reset()
             rollTurn.reset()
             clearReadout()
         }
     }
 
-    private func roll(to angle: Double, at tip: CGPoint) {
+    private func roll(to angle: Double) {
         switch host.mode {
         case .driving, .map:
             let clicks = ratchet.clicks(at: angle)
-            if clicks != 0, host.roll(clicks) { canvasFeedback?.alignmentOccurred(at: tip) }
+            if clicks != 0 { give(host.roll(clicks)) }
         case .viewing where host.isPhotographing:
             let turn = rollTurn.turn(to: angle)
             guard turn != 0 else { return }
@@ -179,10 +292,23 @@ final class IPadProInput: NSObject {
             try? await Task.sleep(for: .seconds(wait))
             guard let self, !Task.isCancelled else { return }
             readoutTask = nil
-            let found = host.readout(state.tip)
-            readoutAt = CACurrentMediaTime()
-            if state.readout != found { state.readout = found }
+            readOut()
         }
+    }
+
+    private func readOut() {
+        let found = host.readout(state.tip)
+        readoutAt = CACurrentMediaTime()
+        if state.readout != found { state.readout = found }
+    }
+
+    /// Decision 2506: at once, for a key that changed what is laid, the tip
+    /// held still.
+    private func refreshReadout() {
+        guard isHovering, host.mode == .map, state.palette == nil else { return }
+        readoutTask?.cancel()
+        readoutTask = nil
+        readOut()
     }
 
     private func clearReadout() {
@@ -234,15 +360,15 @@ final class IPadProInput: NSObject {
 
     func choose(_ item: PencilRadialPalette.Item) {
         closePalette()
-        host.perform(item.action(height: host.trackHeight()))
+        perform(item.action(height: host.trackHeight()))
     }
 
     /// The palette's tool under `point`, felt as the pencil comes onto it.
     func point(at point: CGPoint?) {
         let item = point.flatMap { state.palette?.item(at: .init(x: $0.x, y: $0.y)) }
         guard item != state.pointed else { return }
+        feel(.sector(from: state.pointed, to: item), at: point)
         state.pointed = item
-        if item != nil, let point { canvasFeedback?.alignmentOccurred(at: point) }
     }
 
     private func openPalette(at tip: CGPoint) {
@@ -253,7 +379,7 @@ final class IPadProInput: NSObject {
             at: .init(x: tip.x, y: tip.y),
             in: .init(minX: room.minX, minY: room.minY, maxX: room.maxX, maxY: room.maxY)
         )
-        canvasFeedback?.pathCompleted(at: tip)
+        haptics?.ringOpened(at: tip)
     }
 
     fileprivate func take(_ result: PencilGestureResult, at tip: CGPoint?) {
@@ -261,8 +387,8 @@ final class IPadProInput: NSObject {
         case .none: break
         case .choose(let tool):
             closePalette()
-            host.perform(.tool(tool))
-            if let tip { canvasFeedback?.alignmentOccurred(at: tip) }
+            perform(.tool(tool))
+            if let tip { feel(.radialSectorChange, at: tip) }
         case .togglePalette:
             guard state.palette == nil else { return closePalette() }
             // Held away from the screen, the pencil has no place on it.
@@ -289,7 +415,7 @@ extension IPadProInput: UIPencilInteractionDelegate {
         let preference = PencilPreference(UIPencilInteraction.preferredSqueezeAction)
         switch host.mode {
         case .driving:
-            if preference != .ignore, preference != .runShortcut { host.perform(.horn) }
+            if preference != .ignore, preference != .runShortcut { perform(.horn) }
         case .map, .following:
             // Squeezed over a tool of the open palette, it is chosen.
             if let item = state.pointed, state.palette != nil {
@@ -328,6 +454,8 @@ private final class IPadProKeyView: UIView {
     private var bindings: [IPadProKeyBinding] = []
     /// The keys that move the view, held now, and when each last asked.
     private var held: [IPadProKeyBinding: CFTimeInterval] = [:]
+    /// Decision 2506: the horn's key, tapped or held.
+    private var horn = HornKey()
     private var link: CADisplayLink?
 
     init(input: IPadProInput) {
@@ -388,12 +516,14 @@ private final class IPadProKeyView: UIView {
 
     @objc private func key(_ command: UIKeyCommand) {
         guard let index = command.propertyList as? Int, bindings.indices.contains(index) else { return }
-        let binding = bindings[index]
-        guard binding.action.movesView else {
+        let binding = bindings[index], now = CACurrentMediaTime()
+        if binding.action == .horn {
+            if horn.press(at: now, every: input?.host.hornSeconds() ?? 1) { input?.perform(.horn) }
+        } else if !binding.action.movesView {
             input?.perform(binding.action)
             return
         }
-        held[binding] = CACurrentMediaTime()
+        held[binding] = now
         guard link == nil else { return }
         let link = CADisplayLink(target: self, selector: #selector(step(_:)))
         link.add(to: .main, forMode: .common)
@@ -409,12 +539,19 @@ private final class IPadProKeyView: UIView {
         held = held.filter { binding, asked in
             now - asked < 0.12 || binding.key.code.flatMap { keyboard?.button(forKeyCode: $0)?.isPressed } == true
         }
+        if !held.keys.contains(where: { $0.action == .horn }) {
+            horn.release()
+        } else if horn.hold(at: now, every: input?.host.hornSeconds() ?? 1) {
+            input?.perform(.horn)
+        }
         guard !held.isEmpty else { return letGoOfKeys() }
+        guard held.keys.contains(where: \.action.movesView) else { return }
         input?.move(KeyboardCameraStep(Set(held.keys.map(\.action)), seconds: link.targetTimestamp - link.timestamp))
     }
 
     @objc private func letGoOfKeys() {
         held = [:]
+        horn.release()
         link?.invalidate()
         link = nil
     }
@@ -454,7 +591,7 @@ private extension IPadProKeyBinding.Key {
         }
     }
 
-    /// The key on the board, of those that move the view.
+    /// The key on the board, of those that go on while held.
     var code: GCKeyCode? {
         switch self {
         case .character("w"): .keyW
@@ -469,7 +606,40 @@ private extension IPadProKeyBinding.Key {
         case .down: .downArrow
         case .left: .leftArrow
         case .right: .rightArrow
-        case .character, .space, .escape, .tab: nil
+        case .space: .spacebar
+        case .character, .escape, .tab: nil
         }
+    }
+}
+
+// MARK: - The handle's notch
+
+/// Decision 2506: the notch a key or the pencil's barrel moved the handle
+/// to, small at the foot of the view for a second, clear of the track
+/// ahead and of the lever at the trailing edge, which has it for VoiceOver.
+struct IPadNotchFlash: View {
+    let input: IPadProInput
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let notch = input.state.notch
+        VStack {
+            Spacer(minLength: 0)
+            if let notch {
+                Text(verbatim: notch.mark)
+                    .font(.title2.weight(.heavy))
+                    .monospacedDigit()
+                    .foregroundStyle(notch.isEmergency ? Theme.error : Theme.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .glassBackground(in: Capsule())
+                    .transition(.pop(reduceMotion: reduceMotion))
+            }
+        }
+        .padding(.bottom, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(MotionRule.pop.layout(reduceMotion: reduceMotion), value: notch != nil)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

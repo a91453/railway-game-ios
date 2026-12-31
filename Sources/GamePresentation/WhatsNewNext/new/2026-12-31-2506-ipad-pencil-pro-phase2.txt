@@ -1,0 +1,2 @@
+en: On iPad, the 3D map now takes both hands: press H, G or U to change the level while the Pencil draws track. Driving by hand, twist an Apple Pencil Pro to work the handle notch by notch, and hold Space to keep the horn sounding.
+zh: iPad 3D 地圖可以雙手並用：按 H、G、U 換高架、地面、地下，同時用筆鋪軌。開車時轉筆桿推電門，按住空白鍵長鳴。

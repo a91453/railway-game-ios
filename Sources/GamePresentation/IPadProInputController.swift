@@ -50,6 +50,16 @@ public enum IPadProAction: Hashable, Sendable {
         }
     }
 
+    /// Decision 2506: whether the figures beside the pencil's tip may read
+    /// otherwise after it, so they are worked out again at once: the left
+    /// hand's key changes what the right hand is pointing at.
+    public var changesCallout: Bool {
+        switch self {
+        case .tool, .layer, .undo, .redo, .cancel: true
+        default: false
+        }
+    }
+
     /// What the system's list of shortcuts (⌘ held) calls it.
     public func title(in language: DisplayLanguage) -> String {
         switch self {
@@ -111,11 +121,139 @@ public enum TrackLayer: CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// "Elevated +8 m", as the building bar's heights are named; just
+    /// "Ground" on it.
+    static func text(height: Int64, in language: DisplayLanguage) -> String {
+        let metres = Int((Double(height) / Double(WorldCoordinate.unitsPerMetre)).rounded())
+        if metres > 0 { return language.text("Elevated +\(metres) m", "高架 +\(metres) 公尺") }
+        if metres < 0 { return language.text("Tunnel \(metres) m", "地下 \(metres) 公尺") }
+        return TrackLayer.ground.title(in: language)
+    }
+
     func keyTitle(in language: DisplayLanguage) -> String {
         switch self {
         case .elevated: language.text("Elevated Track", "高架軌道")
         case .ground: language.text("Track on the Ground", "地面軌道")
         case .underground: language.text("Underground Track", "地下軌道")
+        }
+    }
+}
+
+// MARK: - What the hand feels
+
+/// Decision 2506: what the pencil, or the trackpad under the keyboard, taps
+/// the hand with. Which moment is which is decided here; how each feels is
+/// the app's (`IPadProHaptics`).
+public enum IPadProHapticCue: CaseIterable, Hashable, Sendable {
+    /// Track lined up with, or joined to, what is there, or a stretch set
+    /// down that can be built.
+    case trackSnap
+    /// A stretch set down that cannot be built.
+    case trackInvalid
+    /// The handle, or a building's look, one click on.
+    case throttleNotch
+    case emergencyBrake
+    /// Track goes on another level now.
+    case elevationSwitch
+    /// The pencil came over another tool of the round palette.
+    case radialSectorChange
+
+    /// The pencil going from one of the round palette's tools to another:
+    /// nothing for leaving the ring, or staying on one.
+    public static func sector(from old: PencilRadialPalette.Item?, to new: PencilRadialPalette.Item?) -> Self? {
+        new != nil && new != old ? .radialSectorChange : nil
+    }
+}
+
+/// Decision 2506: what the hand and the eye get back from a key or the
+/// pencil: a cue, and the notch the handle came to, shown for a moment.
+public struct IPadProFeedback: Hashable, Sendable {
+    public let cue: IPadProHapticCue
+    public var notch: ManualDrive.Notch?
+
+    /// How long ``notch`` shows before it fades, in seconds.
+    public static let notchSeconds = 1.0
+
+    public init(_ cue: IPadProHapticCue) { self.cue = cue }
+
+    /// The handle moved from `old` to `new`: one click however many notches
+    /// it went, and `nil` where it stayed, so pushing on at full power or
+    /// at B7 neither shakes nor shows anything.
+    public init?(from old: ManualDrive.Notch, to new: ManualDrive.Notch) {
+        guard old != new else { return nil }
+        cue = new.isEmergency ? .emergencyBrake : .throttleNotch
+        notch = new
+    }
+}
+
+// MARK: - The horn's key
+
+/// Decision 2506: the horn on a key, tapped or held. A tap is one blast; the
+/// key held goes on blowing, the next blast as the last one ends, so two
+/// never sound at once.
+///
+/// The keyboard says when a key goes down, and again and again while it is
+/// held; ``press(at:every:)`` takes both, and ``hold(at:every:)`` each frame
+/// it is known to be down still.
+public struct HornKey: Hashable, Sendable {
+    public enum Phase: Hashable, Sendable {
+        case up
+        /// Down, and a tap if let go now.
+        case tapped
+        case held
+    }
+
+    /// Held longer than this is no tap.
+    static let tapSeconds = 0.35
+    /// The keyboard's own repeats come closer together than this, and no
+    /// finger's taps do.
+    static let repeatSeconds = 0.12
+
+    public private(set) var phase = Phase.up
+    private var downAt = 0.0
+    private var askedAt = -Double.infinity
+    private var blewAt = -Double.infinity
+
+    public init() {}
+
+    /// The key went down, or repeats. Whether to blow now; `length` is how
+    /// long a blast of this train's horn lasts, in seconds.
+    public mutating func press(at now: Double, every length: Double) -> Bool {
+        let isRepeat = now - askedAt < Self.repeatSeconds
+        askedAt = now
+        if phase != .up || isRepeat {
+            if phase == .up { phase = .tapped }
+            return hold(at: now, every: length)
+        }
+        phase = .tapped
+        downAt = now
+        blewAt = now
+        return true
+    }
+
+    /// The key is still down. Whether to blow again now.
+    public mutating func hold(at now: Double, every length: Double) -> Bool {
+        guard phase != .up else { return false }
+        if now - downAt >= Self.tapSeconds { phase = .held }
+        guard phase == .held, now - blewAt >= length else { return false }
+        blewAt = now
+        return true
+    }
+
+    /// The key came up: the blast sounding ends by itself.
+    public mutating func release() { phase = .up }
+}
+
+extension TrainHorn {
+    /// How long a blast lasts, in seconds: its file's length, and never
+    /// closer together than the app plays the horn (0.45 s).
+    public var blastSeconds: Double {
+        switch self {
+        case .electric: 1.07
+        case .diesel: 1.57
+        case .steam: 1.86
+        case .highSpeed: 0.74
+        case .metro: 0.5
         }
     }
 }
@@ -539,6 +677,31 @@ public struct HoverReadout: Hashable, Sendable {
     }
 }
 
+/// Decision 2506: the ruler beside the pencil's tip while track is laid
+/// from a start already picked: the level it goes on, and what the stretch
+/// to the tip would come to, or why it cannot be built.
+public struct IPadProHoverCallout: Hashable, Sendable {
+    /// Over the ground, in world units: what the level's keys set.
+    public let height: Int64
+    /// The radius, the grade and the price, or the problem; `nil` with
+    /// nothing to say yet, and tracing the real railway, which does not go
+    /// straight to the tip.
+    public let figures: HoverReadout?
+
+    public init(height: Int64, figures: HoverReadout?) {
+        self.height = height
+        self.figures = figures
+    }
+
+    public var layer: TrackLayer { TrackLayer(height: height) }
+
+    /// "Elevated +8 m · Radius 320 m · 27‰ · $1.2M".
+    public func readout(in language: DisplayLanguage) -> HoverReadout {
+        let level = TrackLayer.text(height: height, in: language)
+        return HoverReadout(text: [level, figures?.text].compactMap(\.self).joined(separator: " · "), isProblem: figures?.isProblem ?? false)
+    }
+}
+
 // MARK: - The driven train's switches
 
 /// What the driver's own switches do to the train as it is drawn: its
@@ -616,12 +779,78 @@ extension Map3DFollow.View {
 
 extension GameSession {
     /// Puts new track on `layer`, with the track tool out if neither it nor
-    /// the station's is.
-    public func chooseTrackLayer(_ layer: TrackLayer) {
-        guard tutorial == nil else { return }
+    /// the station's is. What is picked stays picked, so the left hand
+    /// changes the level under a stretch the right hand is laying. Returns
+    /// the cue of a height that changed.
+    @discardableResult
+    public func chooseTrackLayer(_ layer: TrackLayer) -> IPadProHapticCue? {
+        guard tutorial == nil else { return nil }
         if map3DQuickBuildTool != .track, map3DQuickBuildTool != .station { chooseMap3DTool(.track) }
+        let height = networkHeight
         networkStructure = .automatic
-        networkHeight = layer.height(from: networkHeight)
+        networkHeight = layer.height(from: height)
+        return networkHeight == height ? nil : .elevationSwitch
+    }
+
+    /// Decision 2506: whether `tool`'s key has a tool to take out. The one
+    /// already out is left alone: chosen again it would let go of the start
+    /// picked.
+    public func takesOut(_ tool: Map3DQuickBuildTool) -> Bool { map3DQuickBuildTool != tool }
+
+    /// Decision 2506: whether the pencil draws track on the 3D map; a
+    /// finger goes on moving the map.
+    public var pencilDrawsTrack: Bool { tutorial == nil && map3DQuickBuildTool == .track }
+
+    /// Decision 2506: the pencil drawing track from where it came down to
+    /// `end`, as a finger does on the 2D map (``dragNetwork(from:to:reach:)``),
+    /// left previewed when it lifts. With a start picked, a stroke begun in
+    /// the open goes on from that start; one begun on other track starts
+    /// there. Returns what the hand feels: lining up or joining on the way,
+    /// and at the end whether it can be built.
+    @discardableResult
+    public func drawTrackWithPencil(from start: PlanPoint, to end: PlanPoint, reach: Int64, _ phase: Map3DDrawPhase) -> IPadProHapticCue? {
+        guard pencilDrawsTrack else { return nil }
+        let from = networkDragDraws(from: start, reach: reach) ? start : networkStartPlanPoint ?? start
+        switch phase {
+        case .moved:
+            let guide = networkDragGuide?.kind, start = networkStart, joined = Self.joinsTrack(networkEnd)
+            dragNetwork(from: from, to: end, reach: reach)
+            if let now = networkDragGuide?.kind, now != guide { return .trackSnap }
+            // Coming onto track, not each step along it.
+            let joins = Self.joinsTrack(networkEnd) && !joined || Self.joinsTrack(networkStart) && networkStart != start
+            return joins ? .trackSnap : nil
+        case .ended:
+            endNetworkDrag(from: from, to: end, reach: reach)
+            return trackEndCue
+        case .cancelled:
+            cancelNetworkDrag()
+            return nil
+        }
+    }
+
+    /// Decision 2506: a tap of the pencil's with the track tool: where the
+    /// stretch starts, or ends (``tapNetwork(at:reach:)``). Returns what the
+    /// hand feels: a start on track already there, or at the end whether it
+    /// can be built.
+    @discardableResult
+    public func tapTrackWithPencil(at point: PlanPoint, reach: Int64) -> IPadProHapticCue? {
+        let start = networkStart, end = networkEnd
+        tapNetwork(at: point, reach: reach)
+        guard networkEnd == nil else { return networkEnd == end ? nil : trackEndCue }
+        return networkStart != start && Self.joinsTrack(networkStart) ? .trackSnap : nil
+    }
+
+    /// Whether `anchor` is on track already there.
+    private static func joinsTrack(_ anchor: NetworkAnchor?) -> Bool {
+        switch anchor {
+        case .node, .track: true
+        case .point, nil: false
+        }
+    }
+
+    /// What the end just picked feels like: whether the stretch can be built.
+    private var trackEndCue: IPadProHapticCue? {
+        networkPreview(now: true).map { $0.problem == nil ? .trackSnap : .trackInvalid }
     }
 
     /// Lets go of what the 3D map's tool has picked, as the bar's ✕ does,
@@ -667,6 +896,28 @@ extension GameSession {
         return true
     }
 
+    /// Decision 2506: ``moveManualDriveNotch(by:)``, and what the hand feels:
+    /// `nil` where the handle stayed, at either end of its way too.
+    public func workHandle(by clicks: Int) -> IPadProFeedback? {
+        workHandle { $0.moveManualDriveNotch(by: clicks) }
+    }
+
+    /// Decision 2506: the emergency brake's key; `nil` when it is on already.
+    public func pullEmergencyBrake() -> IPadProFeedback? {
+        workHandle { $0.setManualDriveNotch(.emergency) }
+    }
+
+    private func workHandle(_ work: (GameSession) -> Void) -> IPadProFeedback? {
+        guard let old = manualDriveRun?.driving?.drive.notch else { return nil }
+        work(self)
+        return manualDriveRun?.driving.flatMap { IPadProFeedback(from: old, to: $0.drive.notch) }
+    }
+
+    /// Decision 2506: how long a blast of the followed train's horn lasts.
+    public var hornBlastSeconds: Double {
+        followedTrain.map { TrainHorn.of($0, in: world).blastSeconds } ?? 1
+    }
+
     /// Turns through the looks of the building being put up, a click of the
     /// pencil's barrel each. Returns whether there was another.
     @discardableResult
@@ -684,21 +935,33 @@ extension GameSession {
         return train.times?.closing == nil
     }
 
-    /// What to say beside a pencil or pointer held over `point`.
-    ///
-    /// The track to here is priced on a copy of the world, as the bar's
-    /// preview is, so ask at most a few times a second. A tool that follows
-    /// the real railway lays another way than straight here, so only a
-    /// station's name is said then.
+    /// What to say beside a pencil or pointer held over `point`: the ruler
+    /// of a stretch under way (``hoverCallout(at:reach:)``), or else the
+    /// name of a station there.
     public func hoverReadout(at point: PlanPoint, reach: Int64) -> HoverReadout? {
         guard tutorial == nil else { return nil }
-        if map3DQuickBuildTool == .track, let start = networkStart, networkEnd == nil, !tracesRealRailway, world.bounds.contains(point) {
-            guard let found = preview(from: start, to: networkAnchor(at: point, reach: reach))?.0 else { return nil }
-            if let problem = found.problemBrief ?? found.problem { return HoverReadout(text: problem, isProblem: true) }
-            let marks = TrackPreviewMarks(found, curveSpeedLimits: world.curveSpeedLimits)
-            return HoverReadout(length: found.length, tightestRadius: marks.tightest?.radius, perMille: marks.steepest?.perMille,
-                                cost: found.cost, in: language)
-        }
+        if let callout = hoverCallout(at: point, reach: reach) { return callout.readout(in: language) }
         return stationOnMap3D(at: point, reach: reach).flatMap { world.station(id: $0) }.map { HoverReadout(text: $0.name) }
+    }
+
+    /// Decision 2506: the ruler beside the tip over `point`, with a start
+    /// picked and no end yet; `nil` otherwise.
+    ///
+    /// The track to here is priced on a copy of the world, as the bar's
+    /// preview is, so ask at most a few times a second, and once more as a
+    /// key changes it (``IPadProAction/changesCallout``). A tool that
+    /// follows the real railway lays another way than straight here, so only
+    /// the level is said then.
+    public func hoverCallout(at point: PlanPoint, reach: Int64) -> IPadProHoverCallout? {
+        guard tutorial == nil, map3DQuickBuildTool == .track, let start = networkStart, networkEnd == nil, world.bounds.contains(point) else { return nil }
+        return IPadProHoverCallout(height: networkHeight, figures: tracesRealRailway ? nil : figures(from: start, to: networkAnchor(at: point, reach: reach)))
+    }
+
+    private func figures(from start: NetworkAnchor, to end: NetworkAnchor) -> HoverReadout? {
+        guard start != end, let found = preview(from: start, to: end)?.0 else { return nil }
+        if let problem = found.problemBrief ?? found.problem { return HoverReadout(text: problem, isProblem: true) }
+        let marks = TrackPreviewMarks(found, curveSpeedLimits: world.curveSpeedLimits)
+        return HoverReadout(length: found.length, tightestRadius: marks.tightest?.radius, perMille: marks.steepest?.perMille,
+                            cost: found.cost, in: language)
     }
 }
