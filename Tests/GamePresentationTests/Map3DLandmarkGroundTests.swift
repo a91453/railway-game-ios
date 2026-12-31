@@ -262,6 +262,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their paving the map cuts it away (`terraces`), which this measure
         // does not read (`Map3DNagasakiTemplesTests`).
         "jp-landmark-sofukuji-nagasaki", "jp-landmark-chinzei-suwa-shrine",
+        // Decision 2517, Taichung's convention center (`sink` 2.2 m): this
+        // measure reads the ground before it is laid level at 112 m, up to
+        // 1.16 m over that at its middle. And the old distillery (3.93 m),
+        // 266 m along a gentle slope up to 1.0 m over the ground at its
+        // middle, which this measure takes for its floors. As the map draws
+        // it the ground is 0.24 m and 0.09 m or more under all of theirs
+        // (`Map3DDecision2517LandmarksTests`).
+        "tw-landmark-taichung-convention-center", "tw-landmark-taichung-distillery",
         // Decision 2061, Tofukuji in Kyoto (`sink` 13.81 m) on both sides of
         // a ravine: this measure reads the ground before the surveyed one
         // is laid and the ravine and courts are cut, and takes the ground at

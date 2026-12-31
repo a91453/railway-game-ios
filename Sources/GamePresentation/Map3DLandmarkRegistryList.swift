@@ -501,5 +501,9 @@ extension Map3DLandmarkRegistry {
         Map3DHKMeiHoHouse.registration,
         Map3DHKKowloonMosque.registration,
         Map3DDonggangDonglongTemple.registration,
+        Map3DTaichungConventionCenter.registration,
+        Map3DShuinanTransitHub.registration,
+        Map3DShuinanSkybridge.registration,
+        Map3DTaichungDistillery.registration,
     ]
 }

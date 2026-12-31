@@ -214,7 +214,7 @@ extension Map3DScene.Builder {
             ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
         }
         for landmark in landmarks {
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
             guard contains(x: place.x, y: place.y) else {
                 // Decision 2079: drawn by another block, but its ground may
                 // reach into this one.
@@ -419,11 +419,12 @@ extension Map3DScene.Builder {
         Map3DLandmarkRegistry.landmarks.compactMap { landmark in
             // Decision 2162: and a railway's bridge with a road in it, where
             // it stands.
-            guard landmark.deck != nil || state.landmarks.railDecks?.contains(where: { $0.landmark == landmark.id }) == true else { return nil }
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let deck = landmark.deck != nil || Map3DLandmarkGroups.carriesRoads.contains(landmark.id)
+            guard deck || state.landmarks.railDecks?.contains(where: { $0.landmark == landmark.id }) == true else { return nil }
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
             // Decision 2237: a road's bridge also where only its middle is
             // beyond the region, or the block beside it drew the map's.
-            guard landmark.deck != nil ? reaches(landmark, at: place) : contains(x: place.x, y: place.y) else { return nil }
+            guard deck ? reaches(landmark, at: place) : contains(x: place.x, y: place.y) else { return nil }
             let centre = point(x: place.x, y: place.y, height: 0)
             return LandmarkPlan(landmark.model(full: false).placed(origin: centre, ground: 0, rotation: 0))
         }
