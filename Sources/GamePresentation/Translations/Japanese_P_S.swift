@@ -48,6 +48,7 @@ Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, t
 Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, turn on Advanced and tap Remove This Pattern under it.	停車パターン{0}（{1}）が{2}に停車します。先にそのパターンを削除してください：路線パネルで「詳細設定」をオンにし、その下の「この停車パターンを削除」をタップします。
 Pause	一時停止
 Pause for important events	重要なイベントで一時停止
+Pause or Resume	一時停止・再開
 Pause ticket sales into the closed section.	運転見合わせ区間への乗車券の発売を一時停止します。
 Paused	一時停止中
 Paused until tomorrow	明日まで一時停止
@@ -296,6 +297,7 @@ Rainbow Village	彩虹眷村
 Raise	上げる
 Raise 1 m	1 m上げる
 Raise track 8 m	線路を8 m上げる
+Raise View	視点を高くする
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
