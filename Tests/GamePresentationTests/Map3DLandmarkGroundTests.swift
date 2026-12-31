@@ -518,6 +518,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`Map3DDecision2477LandmarksTests`).
         "tw-landmark-taichung-nlpi", "tw-landmark-taichung-imperial-sugar-factory", "tw-landmark-taichung-green-museumbrary",
         "tw-landmark-taichung-intercontinental-mall",
+        // Decision 2492: this measure takes the ground at the middle for their
+        // floor. The farm museum of Rovaniemi stands on a river bank, each of
+        // its houses on the ground under it; St Andrew's Church on a hillside
+        // half a metre higher at its east end; Taichung's shopping centre on a
+        // site sloping a metre. As the map draws it the ground is over none of
+        // their floors, but for the museum's doorsteps and the ledge at the
+        // foot of the shopping centre (`Map3DDecision2492LandmarksTests`).
+        "fi-landmark-rovaniemi-heritage-museum", "hk-landmark-st-andrews-church", "tw-landmark-taichung-fuxing-mall",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-hong-kong-city-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-hong-kong-city-hall" : {
+      "hash" : "a33f73f740977f30",
+      "triangles" : 6406
+    },
+    "hk-landmark-hong-kong-city-hall-far" : {
+      "hash" : "34b498b06e09527b",
+      "triangles" : 2798
+    }
+  }
+}
