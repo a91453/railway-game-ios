@@ -993,6 +993,7 @@ On the Fukuoka map, Hakozaki Line trains now run straight through onto the Kuko 
 On the Hong Kong map, Wong Tai Sin Temple, Chi Lin Nunnery and Che Kung Temple now stand where they are.	香港の地図に黄大仙祠・志蓮浄苑・車公廟が実際の場所に加わりました。
 On the Hong Kong map, the Airport Express bought with or after the Tung Chung Line shares its track west of Tsing Yi, across the Tsing Ma Bridge.	香港マップ：東涌線と一緒に、または東涌線の後にエアポート・エクスプレスを買うと、青衣より西は両線が同じ線路を走り、青馬大橋を渡ります。
 On the Hong Kong map, the cable car mode can lay the Peak Tram on its real track: two cars climb to The Peak every day from 7:30 to 23:00.	香港の地図では、ロープウェイモードでピークトラムを実際のルートに敷けます。2両の車両が毎日7:30〜23:00にザ・ピークへ上り下りします。
+On the Hong Kong map, trains of a newly bought Tung Chung Line now open their doors on the correct side at Olympic, onto platforms between the two tracks.	香港の地図で新しく買収した東涌線は、オリンピック駅のホームが2本の線路の間に入り、列車のドアが正しい側で開くようになりました。
 On the Japan map you can buy the Kitakyushu Monorail from Kokura to Kikugaoka; its trains enter Kokura Station's building and sleep at the Kikugaoka depot.	日本の地図で北九州モノレール（小倉〜企救丘）を買収できます。列車は小倉駅ビルに乗り入れ、夜は企救丘車両基地に戻ります。
 On the Japan map, Beppu Tower, the upper shrine of Usa Jingū, Miyazaki's Prefectural Office, Aoshima Shrine, the Takachiho Bridge and the Bungo-Mori roundhouse now stand.	日本地図に別府タワー、宇佐神宮上宮、宮崎県庁本館、青島神社、高千穂鉄橋、豊後森機関庫が加わりました。
 On the Japan map, Dazaifu Tenmangu, Munakata Taisha, Yutoku Inari and Aoi Aso shrines now stand where they are, with the Chikugo River Lift Bridge, the Tsujun Bridge and the Tenmon Bridge.	日本地図に太宰府天満宮・宗像大社・祐徳稲荷神社・青井阿蘇神社と、筑後川昇開橋・通潤橋・天門橋が加わりました。
