@@ -195,6 +195,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -423,7 +424,7 @@ fun GameScreen(
     // Decision 1970: a followed train seen from low over its rails; off at the start of every ride.
     var railLevelView by remember { mutableStateOf(false) }
     // Decision 2314: the passport's page last chosen.
-    var passportTab by rememberSaveable { mutableStateOf(PassportTab.SIGHTS) }
+    var passportTab by rememberSaveable { mutableStateOf(PassportTab.STAMPS) }
     var focusTarget by remember { mutableStateOf<SceneFocusTarget?>(null) }
     var focusNonce by remember { mutableLongStateOf(0L) }
     var lastActiveSpeed by remember {
@@ -5480,6 +5481,10 @@ private fun GameSfxEffects(
             SfxCueRouter.cueForRealLineTransition(previous, current)?.let(audio::playSfx)
             previous = current
         }
+    }
+    // Decision 2507: a stamp just collected sounds as a ticket does; those the passport held already do not.
+    LaunchedEffect(session, audio) {
+        session.passport.map { it.news }.distinctUntilChanged().drop(1).collect { audio.playSfx(GameSfxCue.TICKET_ISSUED) }
     }
     var lastBadgeMission by remember(session) { mutableStateOf<OpeningMission?>(null) }
     LaunchedEffect(openingNotice, audio) {

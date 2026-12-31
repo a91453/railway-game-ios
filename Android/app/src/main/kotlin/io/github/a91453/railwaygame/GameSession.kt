@@ -316,6 +316,8 @@ class GameSession internal constructor(
     /** Decision 2323: the railway passport's file, and the real stations it counts; `null` collects nothing. */
     railPassportFile: File? = null,
     private val realStations: RealStationReader? = null,
+    /** Decision 2507: the station stamps' and missions' file; `null` collects nothing. */
+    stationStampFile: File? = null,
     /** Decision 2464: the device's record of the trains' appearances; without one a choice lasts as long as the app. */
     trainAppearanceStore: TrainAppearancePreferenceStore = InMemoryTrainAppearancePreferenceStore(),
     /** Decision 2479: company books and financial write commands (injectable for JVM tests). */
@@ -539,7 +541,10 @@ class GameSession internal constructor(
     private val passportDesk = PassportDesk(
         passportFile?.takeIf { continueSavedGame }?.let(::StationPassportJournalStore),
         railPassportFile?.takeIf { continueSavedGame }?.let(::RailPassportStore),
+        stationStampFile?.takeIf { continueSavedGame }?.let(::StationStampRecordsStore),
     )
+    /** The game day the passport was last read on, -1 for not yet in this world. GameCore thread; before [loop]. */
+    private var passportDay = -1L
     internal val passport: StateFlow<PassportDesk.State> = passportDesk.state
 
     /** Decision 2314: the player looks from the followed train, not at it. */
@@ -849,7 +854,7 @@ class GameSession internal constructor(
         return withTimeoutOrNull(ASK_MILLIS) { answer.await() }
     }
 
-    internal fun openPassport() = enqueueCommand(::readPassport)
+    internal fun openPassport() = enqueueCommand { ctx -> readPassport(ctx) }
 
     /** Decision 2325: whether the pictures taken in this game fill the railway passport. */
     internal val keepsPostcards: Boolean get() = passportDesk.keepsPostcards
@@ -865,26 +870,61 @@ class GameSession internal constructor(
         return withTimeoutOrNull(KEEP_POSTCARDS_MILLIS) { answer.await() }
     }
 
-    /** Decision 2314: every station as the passport asks of it; as it is opened, and once a game day. */
-    private fun readPassport(ctx: LoopContext) {
-        val carries = _lines.value.filter { !it.isFreight && it.assignedTrains > 0 }.mapTo(HashSet()) { it.index }
+    /**
+     * Decision 2314: every station as the passport asks of it; as it is opened, and once a game day.
+     * Decision 2507: returns whose stops of yesterday are still to be counted.
+     */
+    private fun readPassport(ctx: LoopContext): PassportDesk.Tally? {
+        val lines = _lines.value
+        val carries = lines.filter { !it.isFreight && it.assignedTrains > 0 }.mapTo(HashSet()) { it.index }
         val metrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
         val region = _region.value
-        passportDesk.look(
+        val stopsOfLine = HashMap<Int, MutableList<Long>>()
+        val places = ArrayList<ExplorationBountyStation>()
+        val stations = ctx.stations.mapNotNull { place ->
+            if (!GameCoreNative.stationDetail(ctx.world, place.index, metrics, null)) return@mapNotNull null
+            // Neither a depot nor a signal (bits 1 and 2), and not closed.
+            val isStation = (metrics[1] and 3L) == 0L
+            val isOpen = isStation && StationOperationKind.fromCode(metrics[2].toInt()) != StationOperationKind.CLOSED
+            val calling = GameCoreNative.stationLines(ctx.world, place.index)
+            calling?.forEach { stopsOfLine.getOrPut(it) { ArrayList() } += place.index.toLong() }
+            places += ExplorationBountyStation(place.index.toLong(), place.name, !isStation, isStation && !isOpen, metrics[12], metrics[13])
+            PassportStation(
+                place.name, place.latitude, place.longitude,
+                takesVisitors = isOpen && calling?.any { it in carries } == true,
+                servedYesterday = isOpen && metrics[12] + metrics[13] > 0L,
+                id = place.id,
+                passengersYesterday = metrics[12] + metrics[13],
+            )
+        }
+        return passportDesk.look(
             region?.regionId, (region?.anchorLatitudeE7 ?: 0L) / 1e7,
-            ctx.stations.mapNotNull { place ->
-                if (!GameCoreNative.stationDetail(ctx.world, place.index, metrics, null)) return@mapNotNull null
-                // Neither a depot nor a signal (bits 1 and 2), and not closed.
-                val isOpen = (metrics[1] and 3L) == 0L && StationOperationKind.fromCode(metrics[2].toInt()) != StationOperationKind.CLOSED
-                PassportStation(
-                    place.name, place.latitude, place.longitude,
-                    takesVisitors = isOpen && GameCoreNative.stationLines(ctx.world, place.index)?.any { it in carries } == true,
-                    servedYesterday = isOpen && metrics[12] + metrics[13] > 0L,
-                )
-            },
+            stations,
             // Decision 2323: looked at again once they are in.
             realStations?.stations(region?.regionId) { enqueueCommand(::readPassport) },
+            ExplorationBountyWorldSnapshot(
+                StationMissions.countryCode(region?.regionId), (region?.anchorLongitudeE7 ?: 0L) / 1e7, places,
+                lines.map { ExplorationBountyLine(it.id, stopsOfLine[it.index].orEmpty(), it.isFreight, it.assignedTrains > 0, it.hasRuns) },
+            ),
         )
+    }
+
+    /**
+     * Decision 2507: the first look at a new game day. Where the day before was played to its end in
+     * this world, its stops are counted: GameCore's save is written here, on its thread, and read
+     * through on another.
+     */
+    private fun passportDayBegins(ctx: LoopContext, day: Long) {
+        val ended = passportDay.takeIf { it >= 0L && day == it + 1 }
+        passportDay = day
+        val tally = readPassport(ctx) ?: return
+        if (ended == null) return
+        val freight = _lines.value.filter { it.isFreight }.mapTo(HashSet()) { it.id }
+        val save = saveBridge.saveWorld(ctx.world)
+        thread(name = "PassportStops", isDaemon = true) {
+            val stops = StationCallLog.stops(save, ended, freight) ?: return@thread
+            enqueueCommand { passportDesk.count(tally, stops) }
+        }
     }
 
     /** Selects a line index to stream detailed stop, dispatch & train status for (~1 Hz + immediate). */
@@ -1402,6 +1442,8 @@ class GameSession internal constructor(
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
         stationLandmarks = emptyList()
+        // Decision 2507: read anew, though the other world may stand at the same day.
+        passportDay = -1L
         ctx.appliedSpeed = null
         realLineDesk.worldChanged()
         trainCarsDesk.close()
@@ -1511,7 +1553,6 @@ class GameSession internal constructor(
             ensureUnboughtTrafficLoaded(_region.value)
             operationalDirty = false
 
-            var passportDay = -1L
             var capacity = 64
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
@@ -1639,7 +1680,10 @@ class GameSession internal constructor(
                     ridden = snapshot
                 }
                 // Decision 2314.
-                passportDesk.observe(_region.value?.regionId, ridden?.trainId, isRidingAtRailLevel) {
+                val carriesPassengers = ridden?.let { train ->
+                    !train.isDeadheading && _lines.value.firstOrNull { it.index == train.lineIndex }?.isFreight != true
+                } ?: true
+                passportDesk.observe(_region.value?.regionId, ridden?.trainId, isRidingAtRailLevel, carriesPassengers) {
                     ridden?.takeIf { it.isWaitingAtStation }?.currentStationIndex?.let { at ->
                         ctx.stations.getOrNull(at)?.let { place -> at to PassportStation(place.name, place.latitude, place.longitude) }
                     }
@@ -1647,8 +1691,7 @@ class GameSession internal constructor(
                 val day = GameCoreNative.seconds(ctx.world) / SECONDS_PER_DAY
                 if (day != passportDay) {
                     // What yesterday brought is known now.
-                    passportDay = day
-                    readPassport(ctx)
+                    passportDayBegins(ctx, day)
                 }
                 // Decision 2485: midnight scenario judgement updates `insolventDays` and `outcome`.
                 // Only serialized once per game day while an active challenge is running.

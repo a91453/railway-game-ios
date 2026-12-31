@@ -190,6 +190,7 @@ class MainActivity : ComponentActivity() {
             continueSavedGame = continueSavedGame,
             passportFile = File(applicationContext.filesDir, StationPassportJournalStore.FILE_NAME),
             railPassportFile = File(applicationContext.filesDir, RailPassportStore.FILE_NAME),
+            stationStampFile = File(applicationContext.filesDir, StationStampRecordsStore.FILE_NAME),
             realStations = RealStationReader(
                 files = realRailwayFiles,
                 background = { work -> thread(name = "RealStations", isDaemon = true) { work() } },

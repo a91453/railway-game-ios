@@ -28,17 +28,16 @@ internal class StationPassportJournalStore(val file: File) {
     private fun load(): Pair<PassportJournalSavePayload, Status> {
         val empty = PassportJournalSavePayload()
         if (!file.exists()) return empty to Status.MISSING
-        val text = try {
-            file.readText()
+        val bytes = try {
+            file.readBytes()
         } catch (_: IOException) {
             return empty to Status.UNREADABLE
         }
         // The version first: a newer file need not read as this one's.
-        val root = MiniJson.parse(text) as? JsonValue.Object
-        val version = root?.long("schemaVersion")
-        if (root != null && version != null && version >= 1) {
+        val version = passportSchemaVersion(bytes)
+        if (version != null && version >= 1) {
             if (version > Spec.CURRENT_SCHEMA_VERSION) return empty to Status.NEWER_VERSION
-            decode(root, version)?.let { return it to Status.LOADED }
+            (MiniJson.parse(bytes) as? JsonValue.Object)?.let { decode(it, version) }?.let { return it to Status.LOADED }
         }
         return try {
             Files.move(file.toPath(), damagedFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
@@ -105,18 +104,37 @@ internal class StationPassportJournalStore(val file: File) {
     }
 }
 
-/** Writes [text] whole or not at all: beside the file first, then in its place. */
+/**
+ * The `schemaVersion` of a passport's file, whatever else a newer version's holds, numbers with a
+ * point too; `null` for one that has none.
+ */
+internal fun passportSchemaVersion(bytes: ByteArray): Long? = try {
+    RealRailwayJson.read(bytes) {
+        var version: Long? = null
+        members { if (it == "schemaVersion") version = long() else skip() }
+        version
+    }
+} catch (_: RealRailwayFileException) {
+    null
+}
+
+/** Writes [text] whole or not at all: beside the file first, then in its place. What fails leaves nothing beside it. */
 @Throws(IOException::class)
 internal fun File.writeWhole(text: String) {
     absoluteFile.parentFile?.mkdirs()
     val fresh = File("$path.tmp")
-    FileOutputStream(fresh).use { out ->
-        out.write(text.encodeToByteArray())
-        out.fd.sync()
-    }
     try {
-        Files.move(fresh.toPath(), toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-    } catch (_: AtomicMoveNotSupportedException) {
-        Files.move(fresh.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING)
+        FileOutputStream(fresh).use { out ->
+            out.write(text.encodeToByteArray())
+            out.fd.sync()
+        }
+        try {
+            Files.move(fresh.toPath(), toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(fresh.toPath(), toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }
+    } catch (failure: IOException) {
+        fresh.delete()
+        throw failure
     }
 }
