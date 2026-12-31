@@ -15,7 +15,7 @@ class RealDepotAndQuadConnectionsEnginesTest {
 
     @Test fun swiftSources() {
         for ((name, digest) in mapOf(
-            "RealLineDepot" to "b2ea29b6a3b6b68684cf0d158cb2f1746e6ea19d0da35bda72dd3b5ae472cfed",
+            "RealLineDepot" to "785f363c1c6655bf9138208e427ec34140c4243a5939eeb764c714124901d471",
             "RealLineDepotTrace" to "c21dfa5b19a18f1709a800798acec591236895c3ba9817c889d83b07ede65fc9",
             "RealLineQuadConnections" to "89fcace85764fa7d8037d2881d2e188d56dfda4731990072272e2a3a2a4efb81"
         )) assertEquals(name, digest, sha(root.resolve("Sources/GamePresentation/$name.swift").readBytes()))
