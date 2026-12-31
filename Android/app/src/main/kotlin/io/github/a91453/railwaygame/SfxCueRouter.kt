@@ -503,15 +503,27 @@ class SfxCueRouter(
             FeedbackKind.COMMERCE_NONE,
             FeedbackKind.COMMERCE_FAILED,
             FeedbackKind.SAVE_FAILED,
+            FeedbackKind.FINANCE_INSUFFICIENT_FUNDS,
+            FeedbackKind.FINANCE_LOAN_ALREADY_SETTLED,
+            FeedbackKind.FINANCE_INVALID_AMOUNT,
+            FeedbackKind.FINANCE_NEEDS_MANAGEMENT,
+            FeedbackKind.FINANCE_UNLIMITED_FUNDS,
+            FeedbackKind.FINANCE_ACTION_FAILED,
             -> GameSfxCue.REFUSED
             FeedbackKind.DISPATCH_RESUMED,
             FeedbackKind.DISPATCH_SUSPENDED,
             FeedbackKind.DISPATCH_HEADWAY_UPDATED,
             FeedbackKind.SAVE_LOADED,
             FeedbackKind.NEW_GAME_STARTED,
+            FeedbackKind.FINANCE_DAY_PASS_DISABLED,
             -> GameSfxCue.WHOOSH
             FeedbackKind.DISPATCH_TRAIN_ADDED -> GameSfxCue.NEW_TRAIN
-            FeedbackKind.DISPATCH_TRAIN_REMOVED -> GameSfxCue.COINS
+            FeedbackKind.DISPATCH_TRAIN_REMOVED,
+            FeedbackKind.FINANCE_LOAN_BORROWED,
+            FeedbackKind.FINANCE_LOAN_REPAID,
+            FeedbackKind.FINANCE_TERM_LOAN_SIGNED,
+            FeedbackKind.FINANCE_TERM_LOAN_REPAID,
+            -> GameSfxCue.COINS
             FeedbackKind.COMMERCE_BUILT ->
                 if (feedback.numericValue >= StationCommerceLevel.MALL.rawValue) {
                     GameSfxCue.WORKS_HEAVY_PLACE
@@ -519,8 +531,14 @@ class SfxCueRouter(
                     GameSfxCue.BUILD_DONE
                 }
             FeedbackKind.COMMERCE_DEMOLISHED -> GameSfxCue.WORKS_DEMOLISH
-            FeedbackKind.SAVE_CREATED -> GameSfxCue.TICKET_ISSUED
-            FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> GameSfxCue.WARNING
+            FeedbackKind.SAVE_CREATED,
+            FeedbackKind.FINANCE_FARES_FLAT_UPDATED,
+            FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED,
+            FeedbackKind.FINANCE_DAY_PASS_ENABLED,
+            -> GameSfxCue.TICKET_ISSUED
+            FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST,
+            FeedbackKind.FINANCE_QUOTE_STALE,
+            -> GameSfxCue.WARNING
             FeedbackKind.SAVE_DELETED -> GameSfxCue.WORKS_DISMANTLE
         }
 
