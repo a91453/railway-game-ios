@@ -11,7 +11,6 @@ import hanwa_overtake_diagram as trial  # noqa: E402
 class HanwaOvertakeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.before = trial.PACK.read_bytes()
         cls.plan, cls.slow, cls.fast = trial.build()
 
     def kinds(self, slow, fast=None):
@@ -20,7 +19,6 @@ class HanwaOvertakeTests(unittest.TestCase):
     def test_the_file_is_what_the_tool_finds(self):
         doc = trial.document(self.plan, self.slow, self.fast)
         self.assertEqual(trial.PLAN.read_text(encoding="utf-8"), trial.text(doc))
-        self.assertEqual(trial.PACK.read_bytes(), self.before)
 
     def test_no_conflict_all_day(self):
         self.assertEqual(trial.conflicts(self.slow, self.fast), [])
@@ -32,7 +30,7 @@ class HanwaOvertakeTests(unittest.TestCase):
         self.assertEqual(sum(len(extra) for _, extra in self.plan["south"]), 6)
         self.assertEqual(sum(len(extra) for _, extra in self.plan["north"]), 5)
 
-    def test_todays_pack_on_one_pair_of_tracks_does_conflict(self):
+    def test_the_headways_alone_on_one_pair_of_tracks_do_conflict(self):
         slow, fast = trial.lines()
         found = trial.conflicts([r["calls"] for r in slow["runs"]], [r["calls"] for r in fast["runs"]])
         self.assertGreater(len(found), 100)
@@ -85,10 +83,12 @@ class HanwaOvertakeTests(unittest.TestCase):
 
     def test_every_day_ends_where_the_next_begins(self):
         self.assertEqual(sorted(r[0][0] for r in self.fast), sorted(r[-1][0] for r in self.fast))
+        empty = trial.positioning()
+        self.assertEqual([(r[0][0], r[-1][0]) for r in empty], [(a, b) for a, b, _ in trial.EMPTY])
         # Nor does any Haruka stand on the Hanwa Line's tracks overnight.
         self.assertNotIn(trial.SOUTH, {r[k][0] for r in self.fast for k in (0, -1)})
-        self.assertNotIn(trial.SOUTH, trial.OVERNIGHT)
-        self.assertEqual(sum(trial.OVERNIGHT.values()), trial.TRAINS["jrwest:HRK"])
+        self.assertNotIn(trial.SOUTH, trial.HARUKA_OVERNIGHT)
+        self.assertEqual({key: sum(at.values()) for key, at in trial.OVERNIGHT.items()}, {"jrwest:R": 28, "jrwest:HRK": 6})
 
     def test_the_trains_in_at_night_fit(self):
         # From the thinner evening on, what each end is sent less what
@@ -101,6 +101,19 @@ class HanwaOvertakeTests(unittest.TestCase):
     def test_the_last_toward_the_airport_do_not_shut_each_other_in(self):
         late = [r for r in self.fast if r[0][0] == "京都" and r[-1][0] != "關西機場"]
         self.assertEqual([r[-1][0] for r in late], [trial.NORTH, "大阪"])
+
+    def test_the_packs_trips_are_the_plans(self):
+        out = trial.trips()
+        self.assertEqual(set(out), set(trial.OVERNIGHT))
+        slow, _ = trial.lines()
+        rows, stands = out["jrwest:R"]
+        self.assertEqual(len(rows), len(self.slow))
+        longer = {(n, slow["stops"][i]): s for n, i, s in stands}
+        for n, run in enumerate(self.slow):
+            self.assertEqual(rows[n][1::2], [c[2] for c in run])
+            self.assertEqual({k[1]: s for k, s in longer.items() if k[0] == n},
+                             {c[0]: c[2] - c[1] for c in run[1:-1] if c[2] - c[1] != trial.CALL})
+        self.assertEqual(len(out["jrwest:HRK"][0]) + len(trial.EMPTY), len(self.fast))
 
     def test_times_run_forward_and_calls_keep_their_length(self):
         for run in self.slow:

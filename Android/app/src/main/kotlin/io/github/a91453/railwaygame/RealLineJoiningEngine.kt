@@ -1312,7 +1312,7 @@ internal object RealLineJoiningEngine {
             val DECLARED: List<SharedCorridorSpec> =
                 listOf(
                     AIRPORT_EXPRESS_ON_TUNG_CHUNG, NAGASAKI_ROUTE_5_ON_ROUTE_3, NAGASAKI_ROUTE_5_ON_ROUTE_1,
-                    HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
+                    HARUKA_ON_HANWA, HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
                 )
 
             /** The stretches [line] runs on another's track, in its order (`declared(of:)`). */

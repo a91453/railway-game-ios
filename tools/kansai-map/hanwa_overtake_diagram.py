@@ -1,7 +1,7 @@
 """Decision 2416: a day's timetable of the Hanwa Line and the Haruka on one
-pair of tracks between Tennoji and Hineno. A trial: it never writes the map
-pack, only `hanwa_overtake_plan.json` (`--write`) and, for a test world,
-the two lines' runs (`--runs FOLDER`).
+pair of tracks between Tennoji and Hineno. `extract_kansai_runs.py` takes the
+two lines' trips from here (`trips`, `positioning`) into the map pack;
+`hanwa_overtake_plan.json` (`--write`) is what was found, to be read.
 
 The Hanwa Line's trains call everywhere, four each half hour each way; the
 Haruka comes twice an hour and catches four or five of them on the way.
@@ -16,14 +16,15 @@ nothing of how `find` works), and the tests hold the two against each other.
 
     python3 -I tools/kansai-map/hanwa_overtake_diagram.py            # find, check, print
     python3 -I tools/kansai-map/hanwa_overtake_diagram.py --write
-    python3 -I tools/kansai-map/hanwa_overtake_diagram.py --runs /tmp/world
 """
 import argparse
 import json
 from pathlib import Path
+import sys
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE.parents[1] / "RailwayGameApp/Resources/MapPacks/kansai/metro_runs.json"
+sys.path.insert(0, str(HERE))  # `extract_kansai_runs`, with python3 -I too
+STAGED = HERE / "staged/jrwest/jrwest.json"
 PLAN = HERE / "hanwa_overtake_plan.json"
 
 HALF_HOUR, DAY = 1800, 86400
@@ -42,6 +43,7 @@ LONGEST_CALL = 330
 CLOSEST, FURTHEST = 300, 600  # between two Hanwa trains leaving the same end
 SAME_WAY = 150                # and between them at every station
 STEP = 15                     # seconds between the departures tried
+CALL = 25                     # an ordinary call (`extract_metro_runs.DWELL`)
 # What the Haruka takes from Tennoji to Hineno. The pack's 1,212 s is the
 # least on a track of its own; on the Hanwa Line's the train cannot keep it,
 # and the game then plans no pass at all.
@@ -57,16 +59,22 @@ THIN_UNTIL, THIN_FROM = 6 * 3600 + 45 * 60, 21 * 3600 + 45 * 60
 # the 28 there are. The last toward Tennoji leaves earlier, as with the same
 # last hour both ways seven came to stand at Tennoji and three at Wakayama.
 FIRST, LAST = 5 * 3600, {"south": 23 * 3600 + 45 * 60, "north": 23 * 3600 + 15 * 60}
-TRAINS = {"jrwest:R": 28, "jrwest:HRK": 6}
 # Where the Haruka's six stand overnight. Not at Hineno: on shared tracks its
 # platforms are the Hanwa Line's main tracks, and one standing there from
 # midnight held sixteen trains on their way to the depot till morning. The
 # two that stand at Tennoji and Osaka are on the platforms toward the
 # airport, one each, the way they leave in the morning.
-OVERNIGHT = {"京都": 2, "新大阪": 1, "大阪": 1, "天王寺": 1, "關西機場": 1}
-# So the runs that began or ended at Hineno do so at Tennoji, and Tennoji's
-# at Osaka, the last train in stopping short of the one before.
-INSTEAD = {SOUTH: NORTH, NORTH: "大阪"}
+HARUKA_OVERNIGHT = {"京都": 2, "新大阪": 1, "大阪": 1, "天王寺": 1, "關西機場": 1}
+HANWA_OVERNIGHT = {"天王寺": 5, "和歌山": 5, **dict.fromkeys((
+    "美章園", "南田邊", "鶴之丘", "長居", "我孫子町", "杉本町", "淺香", "堺市", "三國丘",
+    "日根野", "長瀧", "新家", "和泉砂川", "和泉鳥取", "山中溪", "紀伊", "六十谷", "紀伊中之島"), 1)}
+OVERNIGHT = {"jrwest:R": HANWA_OVERNIGHT, "jrwest:HRK": HARUKA_OVERNIGHT}
+# The empty runs that bring the Haruka's sets to where they start the day and
+# take them back after it, (from, to, about when it leaves), each at the
+# seconds of the half hour the others keep: minutes off them, the first of the
+# day met the airport line's train.
+EMPTY = ((NORTH, "關西機場", 5 * 3600 + 15 * 60), ("大阪", "關西機場", 5 * 3600 + 37 * 60), ("新大阪", "京都", 5 * 3600 + 38 * 60),
+         ("京都", NORTH, 23 * 3600 + 9 * 60), ("關西機場", "新大阪", 23 * 3600 + 23 * 60), ("京都", "大阪", 23 * 3600 + 39 * 60))
 
 # Where the Haruka is on the way, in thousandths of the time from Tennoji to
 # Hineno, as the game's own train passes (measured, decision 2416).
@@ -83,8 +91,23 @@ PASSES = {
 
 
 def lines():
-    known = {line["id"]: line for line in json.loads(PACK.read_text(encoding="utf-8"))["lines"]}
-    return known["jrwest:R"], known["jrwest:HRK"]
+    """The two lines as their headways alone lay them out (`SERVICE` in
+    `extract_kansai_runs.py`): stops, and each run's calls."""
+    import extract_kansai_runs as kansai
+
+    network = {line["id"]: line for line in json.loads(STAGED.read_text(encoding="utf-8"))["lines"]}
+    out = []
+    for name in ("R", "HRK"):
+        line = network[name]
+        stops = [s["name"] for s in line["stations"]]
+        runs = []
+        for trip in kansai.day_trips(line, kansai.SERVICE[f"jrwest:{name}"]):
+            calls = [[stops[i], at - CALL, at] for i, at in zip(trip[::2], trip[1::2])]
+            calls[0][1], calls[-1][2] = calls[0][2], calls[-1][2]
+            calls[-1][1] = calls[-1][2]
+            runs.append({"calls": calls})
+        out.append({"stops": stops, "runs": runs})
+    return tuple(out)
 
 
 def hanwa_way(line, way):
@@ -104,15 +127,11 @@ def hanwa_way(line, way):
 
 def haruka(line):
     """The Haruka's day with the shared stretch at `HARUKA_LEG`: the times on
-    the airport's side stay as they are, those on Kyoto's move. The few runs
-    that begin or end on the way, minutes off the others, take the nearest
-    half hour's times and the ends of `INSTEAD`."""
-    def shifted(run):
-        calls = run["calls"]
+    the airport's side stay as they are, those on Kyoto's move. With its
+    `EMPTY` runs."""
+    def shifted(calls):
         at = {c[0]: c for c in calls}
-        if NORTH not in at or SOUTH not in at:
-            return [list(c) for c in calls]
-        south = calls[0][1] <= at[SOUTH][1] and at[NORTH][1] < at[SOUTH][1]
+        south = at[NORTH][1] < at[SOUTH][1]
         leg = at[SOUTH][1] - at[NORTH][2] if south else at[NORTH][1] - at[SOUTH][2]
         more = HARUKA_LEG - leg
         cut = [c[0] for c in calls].index(NORTH)
@@ -120,20 +139,14 @@ def haruka(line):
             return [[s, a - more, d - more] if i <= cut else [s, a, d] for i, (s, a, d) in enumerate(calls)]
         return [[s, a + more, d + more] if i >= cut else [s, a, d] for i, (s, a, d) in enumerate(calls)]
 
-    runs = [shifted(run) for run in line["runs"]]
-    ends = {line["stops"][0], line["stops"][-1]}
-    whole = [r for r in runs if {r[0][0], r[-1][0]} == ends]
-    out = []
-    for calls in runs:
-        names = [c[0] for c in calls]
-        if {names[0], names[-1]} != ends:
-            order = line["stops"].index
-            full = next(r for r in whole if (order(names[0]) < order(names[-1])) == (r[0][0] == line["stops"][0]))
-            at = [c[0] for c in full]
-            later = round((calls[0][2] - full[at.index(names[0])][2]) / HALF_HOUR) * HALF_HOUR
-            first, last = (INSTEAD.get(s, s) for s in (names[0], names[-1]))
-            calls = [[s, a + later, d + later] for s, a, d in full[at.index(first):at.index(last) + 1]]
-            calls[0][1], calls[-1][2] = calls[0][2], calls[-1][1]
+    out = [shifted(run["calls"]) for run in line["runs"]]
+    order = line["stops"].index
+    for first, last, about in EMPTY:
+        full = next(r for r in out if len(r) == len(line["stops"]) and (order(first) < order(last)) == (r[0][0] == line["stops"][0]))
+        at = [c[0] for c in full]
+        later = round((about - full[at.index(first)][2]) / HALF_HOUR) * HALF_HOUR
+        calls = [[s, a + later, d + later] for s, a, d in full[at.index(first):at.index(last) + 1]]
+        calls[0][1], calls[-1][2] = calls[0][2], calls[-1][1]
         out.append(calls)
     return sorted(out, key=lambda c: (c[0][2], c[0][0]))
 
@@ -306,12 +319,34 @@ def build():
     return plan, hanwa(slow, plan), fast_runs
 
 
+def is_empty(calls):
+    return (calls[0][0], calls[-1][0]) in {(a, b) for a, b, _ in EMPTY}
+
+
+def trips():
+    """By line ID: the day's trips as `<system>_times.json` holds them (a
+    station's index and the second it is left, and so on), and the longer
+    calls among them (the trip's number, the station's index, seconds)."""
+    slow, fast = lines()
+    _, slow_runs, fast_runs = build()
+    out = {}
+    for key, line, runs in (("jrwest:R", slow, slow_runs), ("jrwest:HRK", fast, [r for r in fast_runs if not is_empty(r)])):
+        index = {name: i for i, name in enumerate(line["stops"])}
+        out[key] = ([[x for name, _, leaves in calls for x in (index[name], leaves)] for calls in runs],
+                    [[n, index[name], leaves - comes] for n, calls in enumerate(runs) for name, comes, leaves in calls[1:-1] if leaves - comes != CALL])
+    return out
+
+
+def positioning():
+    """The Haruka's `EMPTY` runs, each its calls."""
+    return [calls for calls in build()[2] if is_empty(calls)]
+
+
 def document(plan, slow_runs, fast_runs):
     return {
-        "note": "Trial of decision 2416, estimated times, not the operator's timetable; the game does not read it.",
+        "note": "Decision 2416, estimated times, not the operator's timetable; the runs are in the map pack.",
         "halfHour": {way: [{"leaves": s, "standsLonger": extra} for s, extra in four] for way, four in plan.items()},
-        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrain": {"until": THIN_UNTIL, "from": THIN_FROM}, "last": LAST, "trains": TRAINS,
-        "harukaOvernight": OVERNIGHT,
+        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrain": {"until": THIN_UNTIL, "from": THIN_FROM}, "last": LAST, "overnight": OVERNIGHT,
         "runs": {"jrwest:R": len(slow_runs), "jrwest:HRK": len(fast_runs)},
         "standAside": dict(sorted(passed(slow_runs, fast_runs).items())),
     }
@@ -324,7 +359,6 @@ def text(doc):
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--write", action="store_true", help=f"write {PLAN.name}")
-    parser.add_argument("--runs", type=Path, help="write the two lines' runs into this folder")
     options = parser.parse_args(arguments)
     plan, slow_runs, fast_runs = build()
     wrong = conflicts(slow_runs, fast_runs)
@@ -334,9 +368,6 @@ def main(arguments=None):
     print(text(doc), end="")
     if options.write:
         PLAN.write_text(text(doc), encoding="utf-8")
-    if options.runs:
-        for name, runs in (("R", slow_runs), ("HRK", fast_runs)):
-            (options.runs / f"{name}.json").write_text(json.dumps(runs, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

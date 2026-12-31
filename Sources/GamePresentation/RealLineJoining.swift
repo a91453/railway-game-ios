@@ -538,6 +538,37 @@ extension RealLineLaying {
         }
     }
 
+    /// Decision 2416: line `id`'s legs, the one over a stretch of another
+    /// line's track whose stations it runs through (``SharedCorridorSpec``'s
+    /// `merge` to its first call: Haruka's between Tennoji and Hineno on the
+    /// Hanwa Line's) named by its shortest way, which keeps to the straight
+    /// tracks. Keeping left, the game took it over every station's loop, too
+    /// slow for its timetable, and then planned it past no train.
+    static func straightPastTheHost(_ id: LineID, of realLine: String, in world: GameWorld) -> [LineRoutePreference] {
+        guard let line = world.line(id: id) else { return [] }
+        var routes = line.routePreferences
+        let edges = Set(world.network.edges.map(\.id))
+        for spec in SharedCorridorSpec.declared(of: realLine) {
+            guard case .tracesMeet(let after, _) = spec.merge, let call = spec.calls.first, let host = world.acquisition(of: spec.host)?.track.map(Set.init),
+                  let a = line.stops.firstIndex(where: { world.station(id: $0)?.name == after }),
+                  let b = line.stops.firstIndex(where: { world.station(id: $0)?.name == call }), abs(a - b) == 1 else { continue }
+            for (from, to) in [(a, b), (b, a)] {
+                // Standing where it came in from the stop before.
+                guard let standing = routes.first(where: { $0.to == from && $0.from == 2 * from - to })?.platform,
+                      let leg = routes.firstIndex(where: { $0.from == from && $0.to == to && $0.tracks.isEmpty }) else { continue }
+                let ways = [TrackEdgeDirection.forward, .backward].compactMap {
+                    quadWalk(from: TrackTraversal(edge: standing.edge, direction: $0), to: routes[leg].platform.edge, keeping: [], tracks: [:], allowed: edges, in: world)
+                }
+                func length(_ way: [TrackTraversal]) -> Int64 { way.reduce(0) { $0 + (world.network.edge($1.edge)?.length ?? 0) } }
+                guard let way = ways.min(by: { length($0) < length($1) }), way.contains(where: { host.contains($0.edge) }) else { continue }
+                // No alternates: standing at another platform, it would be
+                // sent off the straight tracks to reach it.
+                routes[leg] = LineRoutePreference(from: from, to: to, tracks: way, platform: routes[leg].platform, lane: routes[leg].lane)
+            }
+        }
+        return routes
+    }
+
     /// The two loops outside the Main Line's through platforms.
     static func amagasakiTurnbacks(in world: GameWorld, at station: StationID) -> [TrackPlatform] {
         guard let id = world.acquisition(of: "hanshin:HS")?.line, let main = world.line(id: id) else { return [] }

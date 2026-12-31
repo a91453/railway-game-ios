@@ -1,5 +1,5 @@
 {
- "note": "Trial of decision 2416, estimated times, not the operator's timetable; the game does not read it.",
+ "note": "Decision 2416, estimated times, not the operator's timetable; the runs are in the map pack.",
  "halfHour": {
   "south": [
    {
@@ -67,16 +67,36 @@
   "south": 85500,
   "north": 83700
  },
- "trains": {
-  "jrwest:R": 28,
-  "jrwest:HRK": 6
- },
- "harukaOvernight": {
-  "京都": 2,
-  "新大阪": 1,
-  "大阪": 1,
-  "天王寺": 1,
-  "關西機場": 1
+ "overnight": {
+  "jrwest:R": {
+   "天王寺": 5,
+   "和歌山": 5,
+   "美章園": 1,
+   "南田邊": 1,
+   "鶴之丘": 1,
+   "長居": 1,
+   "我孫子町": 1,
+   "杉本町": 1,
+   "淺香": 1,
+   "堺市": 1,
+   "三國丘": 1,
+   "日根野": 1,
+   "長瀧": 1,
+   "新家": 1,
+   "和泉砂川": 1,
+   "和泉鳥取": 1,
+   "山中溪": 1,
+   "紀伊": 1,
+   "六十谷": 1,
+   "紀伊中之島": 1
+  },
+  "jrwest:HRK": {
+   "京都": 2,
+   "新大阪": 1,
+   "大阪": 1,
+   "天王寺": 1,
+   "關西機場": 1
+  }
  },
  "runs": {
   "jrwest:R": 268,

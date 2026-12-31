@@ -601,6 +601,13 @@ public struct RealBranchLine: Hashable, Sendable {
         system == "jrwest" && network == "R" && name == "日根野" ? -1 : 0
     }
 
+    /// Decision 2416: the Hanwa Line's stations between Tennoji and Hineno
+    /// where the real one's stopping trains wait for faster ones (Japanese
+    /// Wikipedia's 阪和線, facts only): there a loop outside each main track,
+    /// on which its trains, which all call everywhere, stop, and Haruka
+    /// passes between them.
+    static let hanwaPassingStations: Set<String> = ["鶴之丘", "杉本町", "上野芝", "鳳", "和泉府中", "東岸和田", "東貝塚", "熊取"]
+
     /// Decision 995: the loops of each of its stations laid as the real
     /// one's platforms stand, by the station's name in the timetable:
     /// each its offset (positive on the right going up the line), its
@@ -678,6 +685,11 @@ public struct RealBranchLine: Hashable, Sendable {
         // own beside the station's.
         if !end, system == "nankai" && network == "NK" && name == "泉佐野" || system == "jrwest" && network == "R" && name == "日根野" {
             return [(island, 1, false), (island + between + 2 * RealLineAcquisition.metre, 2, false)]
+        }
+        // Decision 2416: where a Hanwa Line train stands aside for Haruka on
+        // the one pair of tracks: a loop outside each main track.
+        if system == "jrwest", network == "R", !end, hanwaPassingStations.contains(name) {
+            return [(island, 1, false), (-island, 1, true)]
         }
         // Decision 1385: the Haruka's bay at Kyoto (track 30) has the
         // station building on its north side (on its right going up the
@@ -7065,13 +7077,16 @@ extension RealLineLaying {
     /// for the trains that pass. With the stopping trains on the main
     /// tracks, under simple rules (no block sections) a train passing one
     /// standing there waited for it to leave, and the line queued.
-    static func routePreferences(_ platformsOf: [Int: [TrackPlatform]], stops: Int, keepingRight: Bool = false, onLoops: Bool = false) -> [LineRoutePreference] {
+    /// Decision 2416: or those of `loopStops` only.
+    static func routePreferences(
+        _ platformsOf: [Int: [TrackPlatform]], stops: Int, keepingRight: Bool = false, onLoops: Bool = false, loopStops: Set<Int> = []
+    ) -> [LineRoutePreference] {
         var routes: [LineRoutePreference] = []
         for (stop, platforms) in platformsOf.sorted(by: { $0.key < $1.key }) where platforms.count > 1 {
             let between = stop > 0 && stop < stops - 1
             // Decision 1060: of a station's four loops (Taichung's), the
             // first two, the inner ones.
-            let loops = onLoops && between && platforms.count >= 4 ? 2 : 0
+            let loops = (onLoops || loopStops.contains(stop)) && between && platforms.count >= 4 ? 2 : 0
             let (down, up) = between && keepingRight ? (1 + loops, loops) : (loops, stop == 0 ? 0 : 1 + loops)
             if stop > 0 { routes.append(LineRoutePreference(from: stop - 1, to: stop, platform: platforms[down])) }
             if stop < stops - 1 { routes.append(LineRoutePreference(from: stop + 1, to: stop, platform: platforms[up])) }
@@ -7470,7 +7485,10 @@ extension RealLineLaying {
             : Self.legs(own: Self.routePreferences(
                 ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
                 onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
-                    || acquisition.realLine == RealBranchLine.northLinkLine
+                    || acquisition.realLine == RealBranchLine.northLinkLine,
+                loopStops: acquisition.realLine != "jrwest:R" ? [] : Set(stations.indices.filter {
+                    RealBranchLine.hanwaPassingStations.contains(world.station(id: stations[last - $0])?.name ?? "")
+                })
             ), onTrack: onTrack)
         @inline(never) func preferStationTracks() {
             if RealBranchLine.singleTrackUrban.contains(acquisition.realLine), let runs = world.line(id: line.id)?.runs {
@@ -7706,6 +7724,9 @@ extension RealLineLaying {
             }
         }
         try buyTrains()
+        if acquisition.pieces.contains(where: { $0.gaps != nil }) {
+            try world.setLineRoutePreferences(line.id, to: Self.straightPastTheHost(line.id, of: acquisition.realLine, in: world))
+        }
         // Decision 1066 (SHINKANSEN-THROUGH) & decision 1301: build the
         // Shinkansen through service line (Mizuho/Sakura at Hakata, or
         // Nozomi/Hikari at Shin-Osaka) when planned.
