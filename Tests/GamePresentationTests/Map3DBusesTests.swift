@@ -49,20 +49,162 @@ final class Map3DBusesTests: XCTestCase {
         XCTAssertEqual(way.stops, [0, 2, 4])
     }
 
+    // MARK: - Read-only shared scenes (decision 2476)
+
+    private final class Pending<Value: Sendable>: @unchecked Sendable {
+        private let state = NSCondition()
+        private var value: Value?, failure: (any Error)?, ended = false, unwanted = false
+
+        init(_ work: @escaping @Sendable (_ isCancelled: @escaping @Sendable () -> Bool) throws -> Value) {
+            let thread = Thread { [self] in
+                do {
+                    let made = try work { [self] in state.withLock { unwanted } }
+                    state.withLock { value = made; ended = true; state.broadcast() }
+                } catch {
+                    state.withLock { failure = error; ended = true; state.broadcast() }
+                }
+            }
+            thread.stackSize = 16 << 20
+            #if os(macOS)
+            thread.qualityOfService = .userInitiated
+            #endif
+            thread.start()
+        }
+
+        func get() throws -> Value {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                return value!
+            }
+        }
+
+        func take() throws -> Value {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                defer { value = nil }
+                return value!
+            }
+        }
+
+        func cancel() { state.withLock { unwanted = true } }
+
+        func waitAndClear() {
+            state.withLock {
+                unwanted = true
+                while !ended { state.wait() }
+                value = nil
+                failure = nil
+            }
+        }
+    }
+
+    /// Read-only two-towns world/scene and Taipei real-map world/scene/bus-roads,
+    /// built on bounded 16 MiB stack threads (`twoTownsScene`, `taipeiScene`,
+    /// `taipeiBusRoads`, plus on-demand `modelPack`). `Map3DScene` does not read
+    /// `world.busRoutes` or `world.economy.balance`, so every two-towns test
+    /// shares one scene read-only and both Taipei tests share one scene read-only.
+    private final class Shared: @unchecked Sendable {
+        let twoTownsBase: GameWorld
+        let twoTownsStation: StationID
+        let twoTownsCells: [CellPosition]
+        let twoTownsScene: Pending<Map3DScene>
+
+        let taipeiWorld: GameWorld
+        let taipeiStation: Station
+        let taipeiCells: [CellPosition]
+        let taipeiScene: Pending<Map3DScene>
+        let taipeiBusRoads: Pending<BusRoads?>
+
+        private let packLock = NSLock()
+        private var modelPack: Pending<Bool>?
+
+        init() throws {
+            let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+            var base = try newGameLine(through: [towns[0], towns[1]])
+            let station = try XCTUnwrap(base.stations.first)
+            // The line in a red, for the bus's stripes.
+            try base.setLineColor(try XCTUnwrap(base.lines(callingAt: station.id).first?.id), to: LineColor(rgb: 0xE8574A))
+            let home = CellPosition(containing: station.location)
+            let cells = (0...24).map { CellPosition(row: home.row, column: home.column + $0) }
+            try base.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
+            twoTownsBase = base
+            twoTownsStation = station.id
+            twoTownsCells = cells
+
+            var withTwoBuses = base
+            _ = try withTwoBuses.createBusRoute(to: station.id, stops: [cells[24], cells[14]], service: .every(minutes: 10), buses: 2)
+            let sceneWorld = withTwoBuses
+            twoTownsScene = Pending { isCancelled in try Map3DScene(world: sceneWorld, isCancelled: isCancelled) }
+
+            let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            let tiles = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
+            let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
+            var taipei = GameWorld.newGame(anchor: anchor)
+            let middle = PlanPoint(x: taipei.bounds.width / 2, y: taipei.bounds.height / 2)
+            let taipeiStation = try taipei.buildStation(named: "A", at: middle)
+            let taipeiHome = CellPosition(containing: middle)
+            // Road cells along the row east of it, as the base map's roads are
+            // read (most of central Taipei's cells have one).
+            let taipeiCells = (0...20).map { CellPosition(row: taipeiHome.row, column: taipeiHome.column + $0) }
+            taipei.enableRoads()
+            try taipei.setRoads(taipeiCells, in: Array(Set(taipeiCells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
+            _ = try taipei.createBusRoute(to: taipeiStation.id, stops: [taipeiCells[20], taipeiCells[10]], legMetres: [640, 640],
+                                          service: .every(minutes: 10), buses: 2)
+            let taipeiFrame = try XCTUnwrap(RealWorldFrame(world: taipei))
+            let frozenTaipei = taipei
+            self.taipeiWorld = frozenTaipei
+            self.taipeiStation = taipeiStation
+            self.taipeiCells = taipeiCells
+            taipeiScene = Pending { isCancelled in try Map3DScene(world: frozenTaipei, baseMap: tiles, isCancelled: isCancelled) }
+            taipeiBusRoads = Pending { isCancelled in isCancelled() ? nil : BusRoads(tiles: tiles, frame: taipeiFrame) }
+        }
+
+        func startModelPack() {
+            packLock.withLock {
+                guard modelPack == nil else { return }
+                modelPack = Pending { isCancelled in
+                    guard !isCancelled() else { return false }
+                    _ = Map3DModelPack.standard
+                    return true
+                }
+            }
+        }
+
+        func cancelAndWait() {
+            let pack = packLock.withLock { modelPack }
+            twoTownsScene.cancel(); taipeiScene.cancel(); taipeiBusRoads.cancel(); pack?.cancel()
+            twoTownsScene.waitAndClear(); taipeiScene.waitAndClear(); taipeiBusRoads.waitAndClear(); pack?.waitAndClear()
+            packLock.withLock { modelPack = nil }
+        }
+    }
+
+    nonisolated(unsafe) private static var cached: Shared?
+
+    private static func shared() throws -> Shared {
+        if let cached { return cached }
+        let made = try Shared()
+        cached = made
+        return made
+    }
+
+    override class func tearDown() {
+        cached?.cancelAndWait()
+        cached = nil
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
+    }
+
     // MARK: - In the scene
 
     /// The new game's line between its first two towns, a road along the
     /// first station's row 24 cells east, and a route of two stops on it.
     private func world(buses: Int, service: BusService = .every(minutes: 10)) throws -> (GameWorld, BusRoute) {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        var world = try newGameLine(through: [towns[0], towns[1]])
-        let station = try XCTUnwrap(world.stations.first)
-        // The line in a red, for the bus's stripes.
-        try world.setLineColor(try XCTUnwrap(world.lines(callingAt: station.id).first?.id), to: LineColor(rgb: 0xE8574A))
-        let home = CellPosition(containing: station.location)
-        let cells = (0...24).map { CellPosition(row: home.row, column: home.column + $0) }
-        try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
-        let route = try world.createBusRoute(to: station.id, stops: [cells[24], cells[14]], service: service, buses: buses)
+        let shared = try Self.shared()
+        var world = shared.twoTownsBase
+        let route = try world.createBusRoute(to: shared.twoTownsStation, stops: [shared.twoTownsCells[24], shared.twoTownsCells[14]],
+                                             service: service, buses: buses)
         return (world, route)
     }
 
@@ -73,8 +215,10 @@ final class Map3DBusesTests: XCTestCase {
     }
 
     func testABusDrivesTheRouteInItsLinesColourOnTheRoad() throws {
+        let shared = try Self.shared()
+        shared.startModelPack()
         let (world, route) = try world(buses: 2)
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard)
         XCTAssertEqual(buses.count, 1)
         let station = try XCTUnwrap(world.station(id: XCTUnwrap(route.station)))
@@ -112,12 +256,13 @@ final class Map3DBusesTests: XCTestCase {
     /// Decision 438: a city route, to no station, is laid too, from its
     /// first stop to its last, in the low-floor bus's own colour.
     func testACityRoutesBusesDriveBetweenItsStops() throws {
+        let shared = try Self.shared()
         let (feeder, route) = try world(buses: 2)
         var world = feeder
         try world.removeBusRoute(route.id)
         let city = try world.createBusRoute(to: nil, stops: [route.stops[1], route.stops[0]], service: .every(minutes: 10), buses: 2)
         XCTAssertNil(city.station)
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard)
         XCTAssertEqual(buses.count, 1)
         XCTAssertEqual(Map3DBuses.Signature(world: world, palette: .standard).routes.first?.station, nil)
@@ -132,22 +277,23 @@ final class Map3DBusesTests: XCTestCase {
     }
 
     func testNoBusAFarCameraOrNoDetailDrawsNone() throws {
+        let shared = try Self.shared()
         let (world, route) = try world(buses: 0)
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         XCTAssertEqual(Map3DBuses(world: world, scene: scene, palette: .standard).count, 0, "a route of no bus")
         let (running, _) = try self.world(buses: 2)
-        let busy = Map3DScene(world: running)
-        let buses = Map3DBuses(world: running, scene: busy, palette: .standard)
+        let buses = Map3DBuses(world: running, scene: scene, palette: .standard)
         let station = try XCTUnwrap(world.station(id: XCTUnwrap(route.station)))
-        let target = busy.point(worldX: Double(station.location.x), worldY: Double(station.location.y), height: 0)
+        let target = scene.point(worldX: Double(station.location.x), worldY: Double(station.location.y), height: 0)
         XCTAssertTrue(busFrame(buses, second: 8 * 3_600 + 180, target: target, distance: Map3DStreetLife.vehiclesFrom + 1).instances.isEmpty)
         XCTAssertTrue(busFrame(buses, second: 8 * 3_600 + 180, target: target, distance: 900, detail: .off).instances.isEmpty)
         XCTAssertTrue(busFrame(buses, second: 8 * 3_600 + 180, target: target + Map3DPoint(20_000, 0, 0)).instances.isEmpty, "out of reach")
     }
 
     func testItIsLaidAgainOnlyWhenTheRoutesOrTheSceneChange() throws {
+        let shared = try Self.shared()
         var (world, route) = try world(buses: 2)
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard)
         XCTAssertTrue(buses.isLaid(from: Map3DBuses.Signature(world: world, palette: .standard), in: scene))
         try world.advance(ticks: 3)
@@ -157,24 +303,10 @@ final class Map3DBusesTests: XCTestCase {
         XCTAssertFalse(buses.isLaid(from: Map3DBuses.Signature(world: world, palette: .colourBlindSafe), in: scene))
     }
 
-    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let tiles: Result<BaseMapTiles, Error> = Result {
-        try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
-    }
-
     func testOnARealMapTheWayIsPutOnTheBaseMapsRoads() throws {
-        let tiles = try Self.tiles.get()
-        var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
-        let middle = PlanPoint(x: world.bounds.width / 2, y: world.bounds.height / 2)
-        let station = try world.buildStation(named: "A", at: middle)
-        let home = CellPosition(containing: middle)
-        // Road cells along the row east of it, as the base map's roads are
-        // read (most of central Taipei's cells have one).
-        let cells = (0...20).map { CellPosition(row: home.row, column: home.column + $0) }
-        world.enableRoads()
-        try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
-        _ = try world.createBusRoute(to: station.id, stops: [cells[20], cells[10]], legMetres: [640, 640], service: .every(minutes: 10), buses: 2)
-        let scene = Map3DScene(world: world, baseMap: tiles)
+        let shared = try Self.shared()
+        let world = shared.taipeiWorld
+        let scene = try shared.taipeiScene.get()
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard)
         let route = try XCTUnwrap(buses.routes.first)
         let index = Map3DBuses.RoadIndex(lanes: scene.streetLife.lanes, near: route.out.points)
@@ -189,9 +321,10 @@ final class Map3DBusesTests: XCTestCase {
     /// too; its own stops counted points the way out does not have, and
     /// the 3D map stopped on an index out of range.
     func testAWayBackThatCannotBeLaidIsTheWayOutWithItsStops() throws {
+        let shared = try Self.shared()
         let (world, route) = try world(buses: 2)
         let station = try XCTUnwrap(world.station(id: XCTUnwrap(route.station)))
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         let cells = try XCTUnwrap(world.roads?.allCells)
         let plan = Map3DBuses.Plan(Map3DBuses.way(stops: route.stops, station: station.location, roads: cells, alongEdges: true))
         let index = Map3DBuses.RoadIndex(lanes: scene.streetLife.lanes,
@@ -209,18 +342,10 @@ final class Map3DBusesTests: XCTestCase {
     }
 
     func testOnARealMapGivenItsBusRoadsTheWayFollowsThem() throws {
-        let tiles = try Self.tiles.get()
-        let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170))
-        var world = GameWorld.newGame(anchor: anchor)
-        let middle = PlanPoint(x: world.bounds.width / 2, y: world.bounds.height / 2)
-        let station = try world.buildStation(named: "A", at: middle)
-        let home = CellPosition(containing: middle)
-        let cells = (0...20).map { CellPosition(row: home.row, column: home.column + $0) }
-        world.enableRoads()
-        try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
-        _ = try world.createBusRoute(to: station.id, stops: [cells[20], cells[10]], legMetres: [640, 640], service: .every(minutes: 10), buses: 2)
-        let scene = Map3DScene(world: world, baseMap: tiles)
-        let roads = BusRoads(tiles: tiles, frame: try XCTUnwrap(RealWorldFrame(world: world)))
+        let shared = try Self.shared()
+        let world = shared.taipeiWorld, station = shared.taipeiStation, cells = shared.taipeiCells
+        let scene = try shared.taipeiScene.get()
+        let roads = try XCTUnwrap(try shared.taipeiBusRoads.take())
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard, roads: roads)
         XCTAssertFalse(buses.isLaid(from: Map3DBuses.Signature(world: world, palette: .standard), in: scene), "laid on the roads, not the cells")
         XCTAssertTrue(buses.isLaid(from: Map3DBuses.Signature(world: world, palette: .standard, roads: roads), in: scene))
@@ -263,6 +388,7 @@ final class Map3DBusesTests: XCTestCase {
     }
 
     func testAtMostTheBusModelsBudgetIsDrawnTheNearestFirst() throws {
+        let shared = try Self.shared()
         let (start, route) = try world(buses: 1)
         // Cash enough for many routes' buses.
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as? [String: Any])
@@ -273,7 +399,7 @@ final class Map3DBusesTests: XCTestCase {
         for _ in 0..<15 {
             _ = try world.createBusRoute(to: route.station, stops: route.stops, service: .every(minutes: 1), buses: 10)
         }
-        let scene = Map3DScene(world: world)
+        let scene = try shared.twoTownsScene.get()
         let buses = Map3DBuses(world: world, scene: scene, palette: .standard)
         let station = try XCTUnwrap(world.station(id: XCTUnwrap(route.station)))
         let target = scene.point(worldX: Double(station.location.x), worldY: Double(station.location.y), height: 0)
