@@ -1,35 +1,8 @@
 import Foundation
 import GameCore
 
-/// Decision 2162: a bridge landmark a real line's track runs on
-/// (Ounaskosken silta's upper deck, the road inside its truss). The game's
-/// bridges stand ``TrackRise/carriedHeight`` over the water; such a bridge
-/// has its rails where they really are, and everything under them is the
-/// model's:
-///
-/// 1. the real line's bridge of that OpenStreetMap way is laid level at the
-///    landmark's rails (``RealRailStructures/Structure/rail``), when it is
-///    bought and where it is scenery; every other bridge as before;
-/// 2. on the deck the game draws the rails, their sleepers, the masts and the
-///    wires, not its own viaduct or truss
-///    (``Map3DScene/Builder/addTrackPiece``);
-/// 3. the real map's own road bridge under it is left out, as under a road
-///    bridge's landmark (``Map3DLandmarkRegistration/deck``);
-/// 4. where the company's track runs over it at another height (a line
-///    bought before this) or beside its deck, it does not stand, and the
-///    track and the map's road are drawn as they were.
-struct Map3DLandmarkRailDeck: Sendable {
-    /// The OpenStreetMap way of the track on it, as `rail_structures.json`
-    /// names it.
-    let way: Int
-    /// Where that way begins and ends.
-    let from: (latitude: Double, longitude: Double)
-    let to: (latitude: Double, longitude: Double)
-    /// The top of its rails over the model's foot (metres).
-    let rail: Float
-    /// The model's foot over the map's datum (metres).
-    let foot: Float
-
+// The deck itself is in `Map3DLandmarkParts.swift` (decision 2501).
+extension Map3DLandmarkRailDeck {
     /// The height its track is laid at over the map's datum (metres): the
     /// rails are drawn ``Map3DScene/railLift`` over it.
     var trackLevel: Double { Double(foot) + Double(rail) - Double(Map3DScene.railLift) }
