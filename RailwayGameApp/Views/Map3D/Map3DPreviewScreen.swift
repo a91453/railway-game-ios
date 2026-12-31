@@ -954,15 +954,6 @@ struct Map3DPreviewScreen: View {
                     )
                 }
             }
-            // Decision 2500: a stop left opens its next doors as ever, and a
-            // train given back has its own lights again.
-            .onChange(of: session.manualDrivePhase) { _, phase in
-                switch phase {
-                case .driving?: feed.cab.leaveStop()
-                case nil: feed.cab = CabSwitches()
-                case .waiting?, .over?: break
-                }
-            }
             .modifier(Map3DSkyFollowWatch(session: session, santaDrone: feed.santaDrone, photoModeOpen: photoMode.isOpen, letGo: comeDownToTheMap))
 #if DEBUG
             .task { await followAircraftForScreenshot() }
@@ -988,7 +979,14 @@ struct Map3DPreviewScreen: View {
         content
             // Decision 710: a run that stops is looked at from beside for a
             // while, then the camera goes back by itself.
+            // Decision 2500: a stop left opens its next doors as ever, and a
+            // train given back has its own lights again.
             .task(id: session.manualDrivePhase) {
+                switch session.manualDrivePhase {
+                case .driving?: feed.cab.leaveStop()
+                case nil: feed.cab = CabSwitches()
+                case .waiting?, .over?: break
+                }
                 looksAtStop = session.manualDrivePhase == .over
                 guard looksAtStop else { return }
                 try? await Task.sleep(for: .seconds(ManualDrive.StopLook.seconds))

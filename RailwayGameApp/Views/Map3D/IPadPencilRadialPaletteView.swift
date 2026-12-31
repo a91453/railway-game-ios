@@ -148,24 +148,36 @@ private struct IPadHoverReadoutView: View {
     let tip: CGPoint
 
     var body: some View {
-        GeometryReader { room in
-            Text(verbatim: readout.text)
-                .font(.footnote.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(readout.isProblem ? Theme.error : Theme.textPrimary)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .glassBackground(in: Capsule())
-                .frame(maxWidth: 280)
-                .position(
-                    x: min(max(tip.x, 148), max(room.size.width - 148, 148)),
-                    y: tip.y > 90 ? tip.y - 40 : tip.y + 40
-                )
+        let readout = readout
+        let tip = tip
+        GeometryReader { @Sendable room in
+            IPadHoverReadoutPill(readout: readout, tip: tip, roomWidth: room.size.width)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .accessibilityIdentifier("map3D.hover")
+    }
+}
+
+private struct IPadHoverReadoutPill: View {
+    let readout: HoverReadout
+    let tip: CGPoint
+    let roomWidth: CGFloat
+
+    var body: some View {
+        Text(verbatim: readout.text)
+            .font(.footnote.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(readout.isProblem ? Theme.error : Theme.textPrimary)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .glassBackground(in: Capsule())
+            .frame(maxWidth: 280)
+            .position(
+                x: min(max(tip.x, 148), max(roomWidth - 148, 148)),
+                y: tip.y > 90 ? tip.y - 40 : tip.y + 40
+            )
     }
 }
