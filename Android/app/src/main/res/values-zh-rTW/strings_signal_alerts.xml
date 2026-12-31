@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 2504: 列車號誌等待、死結與發車受阻警示文案（逐字對齊 iOS 原文，臺灣繁體中文）。 -->
+    <string name="signal_alert_deadlock">死結</string>
+    <string name="signal_alert_meet">等交會</string>
+    <string name="signal_alert_stand_aside">待避</string>
+    <string name="signal_alert_following">跟車</string>
+    <string name="signal_alert_route">等進路</string>
+    <string name="signal_alert_waiting_to_leave">等候發車</string>
+    <string name="signal_alert_deadlocked_count_fmt">%1$d 列死結</string>
+    <string name="signal_alert_train_stuck_fmt">%1$s：卡住了</string>
+    <plurals name="signal_alert_trains_waiting_fmt">
+        <item quantity="other">%1$d 列等候</item>
+    </plurals>
+    <plurals name="signal_alert_badge_count_fmt">
+        <item quantity="other">%1$d 則提醒</item>
+    </plurals>
+
+    <string name="signal_wait_deadlocked_with_fmt">與 %1$s 互相卡住（死結）</string>
+    <string name="signal_wait_meet_at_fmt">在 %1$s 等候 %2$s 交會</string>
+    <string name="signal_wait_stand_aside_for_fmt">在 %1$s 待避 %2$s</string>
+    <string name="signal_wait_stand_aside_clear_fmt">在 %1$s 待避，等待 %2$s 讓出進路</string>
+    <string name="signal_wait_following_fmt">跟在 %1$s 後面</string>
+    <string name="signal_wait_clear_route_fmt">等待 %1$s 讓出進路</string>
+    <string name="signal_wait_platform_queue_fmt">排在 %1$s 後面等 %2$s 的月台</string>
+    <string name="signal_wait_yield_turn_fmt">讓 %1$s 先走</string>
+    <string name="signal_held_no_route_fmt">沒有路可以開到 %1$s：檢查往那裡的軌道</string>
+    <string name="signal_held_depot_full_fmt">%1$s 沒有空的停車股道，在這裡等</string>
+
+    <string name="signal_holder_stopped_by_player">被你停下了</string>
+    <string name="signal_holder_on_no_line">沒有派給任何路線</string>
+    <string name="signal_holder_out_of_hours">停著等路線開始營運</string>
+    <string name="signal_holder_no_route_fmt">沒有路可以開到 %1$s</string>
+    <string name="signal_holder_depot_full_fmt">%1$s 沒有空的停車股道</string>
+    <string name="signal_wait_with_holder_still_fmt">%1$s（%2$s：%3$s）</string>
+
+    <string name="signal_alert_go_to_train">前往列車</string>
+    <string name="signal_alert_a11y_go">前往處理。</string>
+    <string name="signal_alert_a11y_expand">列出需要處理的事。</string>
+    <string name="signal_alert_a11y_collapse">收起清單。</string>
+</resources>

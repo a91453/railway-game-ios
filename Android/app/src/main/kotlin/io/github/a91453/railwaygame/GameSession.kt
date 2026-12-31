@@ -28,6 +28,8 @@ class StationPlace(
     val sceneY: Float = 0f,
     val sceneZ: Float = 0f,
     val index: Int = 0,
+    /** Decision 2504: GameCore `StationID` when known (`0L` in standalone fixtures). */
+    val id: Long = 0L,
 )
 
 /** World operational financial & passenger summary (updated ~1 Hz + on selection). */
@@ -320,6 +322,8 @@ class GameSession internal constructor(
     economyCore: EconomyCore = EconomyBridge,
     /** Decision 2491: optional real-railway files for ambient unbought real trains (`null`: zero-overhead no-op). */
     private val realRailwayFiles: RealRailwayFiles? = null,
+    /** Decision 2504: read-only signal waits, deadlocks and held departures (injectable for JVM tests). */
+    private val deadlockCore: DeadlockCore = DeadlockBridge,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -407,6 +411,15 @@ class GameSession internal constructor(
 
     /** Whether switching to free play is locked because an active challenge is running (iOS `isFreePlayLocked`). */
     val isFreePlayLocked: Boolean get() = _isFreePlayLocked.value
+
+    /** Decision 2504: throttled read-only signal alerts, HUD banner state, and 2D map markers. */
+    private val signalAlertDebouncer = SignalAlertDebouncer()
+    private val _signalAlerts = MutableStateFlow<SignalAlertsSnapshot?>(null)
+    internal val signalAlerts: StateFlow<SignalAlertsSnapshot?> = _signalAlerts
+    private val _signalAlertState = MutableStateFlow(SignalAlertPresentationState.EMPTY)
+    internal val signalAlertState: StateFlow<SignalAlertPresentationState> = _signalAlertState
+    private val _signalAlertMarkers2D = MutableStateFlow<List<SignalAlertMapMarker>>(emptyList())
+    internal val signalAlertMarkers2D: StateFlow<List<SignalAlertMapMarker>> = _signalAlertMarkers2D
 
     /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
     private val manualDriveDesk = ManualDriveDesk()
@@ -1397,6 +1410,10 @@ class GameSession internal constructor(
         _insolvencyBanner.value = null
         _isFreePlayLocked.value = false
         insolvencyScenarioDay = Long.MIN_VALUE
+        signalAlertDebouncer.reset()
+        _signalAlerts.value = null
+        _signalAlertState.value = SignalAlertPresentationState.EMPTY
+        _signalAlertMarkers2D.value = emptyList()
         trainAppearanceDesk.opened(gameRow)
         selectedLineIndex = null
         selectedStationIndex = null
@@ -1788,6 +1805,7 @@ class GameSession internal constructor(
 
     private fun stations(world: Long): List<StationPlace> {
         val place = DoubleArray(3)
+        val detailMetrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
         val scenePos = GameCoreNative.stationsScenePos(world) ?: FloatArray(0)
         return (0 until GameCoreNative.stationCount(world)).mapNotNull { index ->
             GameCoreNative.station(world, index, place)?.let { name ->
@@ -1795,6 +1813,7 @@ class GameSession internal constructor(
                 val sx = if (p + 2 < scenePos.size) scenePos[p] else 0f
                 val sy = if (p + 2 < scenePos.size) scenePos[p + 1] else 0f
                 val sz = if (p + 2 < scenePos.size) scenePos[p + 2] else 0f
+                val stationId = if (GameCoreNative.stationDetail(world, index, detailMetrics, null)) detailMetrics[0] else 0L
                 StationPlace(
                     name = String(name, Charsets.UTF_8),
                     longitude = place[0],
@@ -1804,6 +1823,7 @@ class GameSession internal constructor(
                     sceneY = sy,
                     sceneZ = sz,
                     index = index,
+                    id = stationId,
                 )
             }
         }
@@ -1851,8 +1871,30 @@ class GameSession internal constructor(
             airFreight = { GameCoreNative.airFreightJson(world) },
         )
 
+        // Decision 2504: throttled (1 Hz + post-mutation) signal waits, deadlocks
+        // and held departures through DeadlockBridge (decision 2484).
+        val signalSnapshot = readSignalAlerts(world)
+        _signalAlerts.value = signalSnapshot
+        val signalPresentation = signalAlertDebouncer.update(
+            snapshot = signalSnapshot,
+            stations = stations,
+            lines = linesSnapshot,
+            geoFrame = SceneGeoFrame.of(_region.value, stations),
+        )
+        _signalAlertState.value = signalPresentation
+        _signalAlertMarkers2D.value = signalPresentation.mapMarkers
+
         if (includeCatalog || _buyableLines.value.isEmpty()) {
             refreshCatalogLines(world)
+        }
+    }
+
+    private fun readSignalAlerts(world: Long): SignalAlertsSnapshot? {
+        if (world == 0L) return null
+        return try {
+            deadlockCore.signalAlerts(world)
+        } catch (_: LinkageError) {
+            null
         }
     }
 
