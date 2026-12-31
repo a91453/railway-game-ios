@@ -186,7 +186,7 @@ extension Map3DScene.Builder {
     /// colours. Decision 2388: with `ownAds`, its billboards are its
     /// caller's (``addRealAds(_:ground:height:origin:streets:)``).
     mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind,
-                                  oceanPark: Bool = false, ownAds: Bool = false) {
+                                  oceanPark: Bool = false, ownAds: Bool = false, among neighbours: (walls: Map3DPartyWalls, own: Int)? = nil) {
         guard let outline = polygons.first?.first, outline.count >= 3 else { return }
         // Seeded from where it stands on the map, not in the scene: the
         // scene's origin moves as track is laid, and the building must not.
@@ -448,6 +448,8 @@ extension Map3DScene.Builder {
             && Map3DTaiwanRoofs.roomCovers(kind: kind, storeys: storeys, single: single, fill: area / max(1, box.length * box.width),
                                            box: (box.length, box.width))
         let roomed = roomFits && roof == Map3DTaiwanRoofs.wholeRoom
+        // Decision 1136: and half the sheet-steel rooms a house's roof fits.
+        let wholeRoom = roomed || roomFits && (0.55..<0.8).contains(r(6)) && r(12) < Map3DTaiwanRoofs.wholeShare
         if roomed { roof = Map3DPalette.roof }
         let pitched = taiwanPitched || look.buildings.pitchesLowRoofs && !canopy && !hipped
             && Self.isPitched(kind, storeys: storeys, area: area, single: single, box: box)
@@ -458,6 +460,12 @@ extension Map3DScene.Builder {
             roof = Map3DNordic.flatRoof
         }
         let far = isFar
+        // Decision 2523: what is ever seen of the ground shadow right under
+        // it: where its outline leaves its box, and as far as its walls
+        // lean once they are left out from afar.
+        let outsideBox = max(0, box.length * box.width - area).squareRoot()
+        let shownUnder = max((eaves - wallBottom) * Map3DFarDetail.heightSeen, outsideBox)
+        let roomWalls = Self.rooftopRoomHeight(r) * Map3DFarDetail.heightSeen
         // Decision 1108: near, the restaurant, its front to the street one
         // of its long sides looks onto (the other side's if only that one
         // does, either by where it stands if both or neither).
@@ -484,7 +492,8 @@ extension Map3DScene.Builder {
                               shaded: false)
                 }
             }
-            addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: 2.5, darkness: 0.32)
+            addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: 2.5, darkness: 0.32,
+                      shownUnder: shownUnder)
             return
         }
         // NORDIC-HOUSES: near, a Finnish house or block of flats one of the
@@ -508,7 +517,8 @@ extension Map3DScene.Builder {
                               shaded: false)
                 }
             }
-            addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32)
+            addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32,
+                      shownUnder: shownUnder)
             return
         }
         // Decision 455: afar, an outline of four corners each within
@@ -522,9 +532,9 @@ extension Map3DScene.Builder {
         // Decision 2316: and its ground floor's band apart from the walls
         // over it; near, each wall's two together (`parts` both).
         // Decision 2327: only the walls of one size class (`rank`), from
-        // afar (``farWallRank(_:_:lean:)``).
+        // afar (`rank.of`, by the ring's number and the wall's).
         func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int, parts: RealWallParts = .all,
-                      rank: (lean: Float, only: Int)? = nil) {
+                      rank: (of: [[Int]], only: Int)? = nil) {
             for (index, ring) in polygon.enumerated() where ring.count >= 3 {
                 // Outlines counter-clockwise and holes clockwise in x
                 // and z, so every wall faces away from the building.
@@ -537,7 +547,7 @@ extension Map3DScene.Builder {
                 let longestWall = sidePaint == nil ? 0 : ring.indices.map { (ring[($0 + 1) % ring.count] - ring[$0]).length }.max() ?? 0
                 for (at, a) in ring.enumerated() {
                     let b = ring[(at + 1) % ring.count]
-                    if let rank, Self.farWallRank(ring, at, lean: rank.lean) != rank.only { continue }
+                    if let rank, rank.of[index][at] != rank.only { continue }
                     let low = Map3DPoint(0, ground + wallBottom, 0)
                     var bottom = (a: Map3DPoint(a.x, 0, a.z) + low, b: Map3DPoint(b.x, 0, b.z) + low)
                     // BUILDING-FOOT-SKIRT: where the ground falls away
@@ -583,32 +593,39 @@ extension Map3DScene.Builder {
             }
         }
         // Decision 235's roof clutter on a house; from afar built apart
-        // from the house, by its own size (decision 1015).
-        func addClutter(_ mesh: inout Map3DMesh, top: Map3DPoint) {
+        // from the house, by its own size (decision 1015). Decision 2523:
+        // and a room's walls apart from the sheet over them (`parts`).
+        func addClutter(_ mesh: inout Map3DMesh, top: Map3DPoint, parts: RoofRoomParts = .all) {
             // Only on a house's roof, not a long terrace's or a hall's.
             // Decision 802: and only where roofs have them.
             guard clutter, box.length > 4, box.width > 3.2, box.length < 30, box.width < 16 else { return }
             // Decision 1136: the room over the whole roof, near and afar.
             if roomed {
-                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, r: r)
+                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, parts: parts, r: r)
                 return
             }
             let spot = top - box.along * (box.length / 4)
             if r(6) < 0.55 {
+                guard parts.contains(.sheet) else { return }
                 let tank = r(7) < 0.5 ? Map3DPalette.tankBlue : Map3DPalette.tankSteel
                 mesh.addBox(base: spot, forward: box.along, length: 1.6, width: 1.6, height: 2.2, top: tank, side: tank)
-            } else if r(6) < 0.8, roomFits, r(12) < Map3DTaiwanRoofs.wholeShare {
-                // Decision 1136: half the sheet-steel rooms a house's roof
-                // fits over the whole of it.
-                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, r: r)
+            } else if r(6) < 0.8, wholeRoom {
+                Self.addRooftopRoom(&mesh, top: top, along: box.along, length: box.length, width: box.width, parts: parts, r: r)
             } else if r(6) < 0.8 {
                 let tin = Self.pick(Map3DPalette.tinRoofs, r(11))
                 let length = box.length / 2 - 0.4, width = box.width - 0.8
-                mesh.addBox(base: spot, forward: box.along, length: length, width: width, height: 2.4, top: tin,
-                            side: Map3DColor.shaded(Map3DPalette.shedWalls[0], 0.95), frontPaint: Self.metal, flankPaint: Self.metal,
-                            capped: false)
-                mesh.addGableRoof(base: spot + Map3DPoint(0, 2.4, 0), forward: box.along, length: length, width: width,
-                                  rise: width / 2 * 0.36, overhang: 0.3, color: tin, gable: Map3DPalette.shedWalls[0], paint: Self.metal)
+                if parts.contains(.walls) {
+                    mesh.addBox(base: spot, forward: box.along, length: length, width: width, height: 2.4, top: tin,
+                                side: Map3DColor.shaded(Map3DPalette.shedWalls[0], 0.95), frontPaint: Self.metal, flankPaint: Self.metal,
+                                capped: false)
+                }
+                let eaves = spot + Map3DPoint(0, 2.4, 0), rise = width / 2 * 0.36
+                guard parts.contains(.sheet) else {
+                    mesh.addGables(base: eaves, forward: box.along, length: length, width: width, rise: rise, color: Map3DPalette.shedWalls[0])
+                    return
+                }
+                mesh.addGableRoof(base: eaves, forward: box.along, length: length, width: width, rise: rise, overhang: 0.3, color: tin,
+                                  gable: Map3DPalette.shedWalls[0], paint: Self.metal, gables: parts.contains(.walls))
             }
         }
 
@@ -711,12 +728,15 @@ extension Map3DScene.Builder {
             addBody(&stood, sunk: 0)
             farSizing = stood.extent(fromVertex: 0, fromBox: 0, heightShare: Map3DFarDetail.heightSeen)
         }
+        // Decision 2523: a roof wholly under a room's sheet by what is seen
+        // of it: the same, its room's walls left out.
+        if far, !rectangle, wholeRoom { farSizing = max(roomWalls, outsideBox) }
         mesh(at: centre) { addBody(&$0, sunk: rectangle ? drop : 0, parts: rectangle ? .above : .all) }
         if rectangle, groundFloor > 0 {
             farSizing = bandSizing
             mesh(at: centre) { addBody(&$0, sunk: drop, parts: .groundFloor) }
         }
-        if rectangle { farSizing = nil }
+        farSizing = nil
         // Decision 1015: from afar (looking straight down), a building's
         // walls show only as far as the view leans them, so they are left
         // out by its height (``Map3DFarDetail/heightSeen``), and its roof
@@ -725,13 +745,17 @@ extension Map3DScene.Builder {
         if far, !rectangle {
             // Decision 2327: and a narrow one by its width.
             let lean = (eaves - wallBottom) * Map3DFarDetail.heightSeen
-            let ranks = Set(polygons.lazy.joined().filter { $0.count >= 3 }.flatMap { ring in
-                ring.indices.map { Self.farWallRank(ring, $0, lean: lean) }
-            })
-            for rank in ranks.sorted(by: >) {
+            // Decision 2523: and one against another house by how far it
+            // rises over that one's roof.
+            let ranks = polygons.map { polygon in
+                polygon.enumerated().map { index, ring in
+                    ring.count < 3 ? [] : Self.farWallRanks(ring, outline: index == 0, lean: lean, top: ground + eaves, among: neighbours)
+                }
+            }
+            for rank in Set(ranks.joined().joined()).sorted(by: >) {
                 farSizing = Map3DFarDetail.sizes[rank]
                 mesh(at: centre) { mesh in
-                    for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .above, rank: (lean, rank)) }
+                    for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .above, rank: (ranks[number], rank)) }
                 }
             }
             if groundFloor > 0 {
@@ -743,7 +767,14 @@ extension Map3DScene.Builder {
             farSizing = nil
         }
         if far, !hipped, !hongKong, !pitched, kind == .shophouse || kind == .house || (kind == .flats && storeys <= 6) {
-            mesh(at: centre) { addClutter(&$0, top: Map3DPoint(box.centre.x, ground + eaves, box.centre.z)) }
+            let top = Map3DPoint(box.centre.x, ground + eaves, box.centre.z)
+            mesh(at: centre) { addClutter(&$0, top: top, parts: .sheet) }
+            // Decision 2523: a room's walls by their own height, as the
+            // building's are (decision 1015): counted with the sheet over
+            // them, 3 m of them were drawn as far out as a house is.
+            farSizing = roomWalls
+            mesh(at: centre) { addClutter(&$0, top: top, parts: .walls) }
+            farSizing = nil
         }
         // Decision 817: near, what stands out of a tower's walls.
         if let facadeLook, !far, !canopy, !hipped, polygons.count == 1 || polygons.allSatisfy({ $0.count == 1 }) {
@@ -776,7 +807,8 @@ extension Map3DScene.Builder {
         // Decision 232: the shadow round its foot, wider under a taller
         // one (none under a canopy, whose box is mostly open ground).
         guard !canopy else { return }
-        addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32)
+        addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32,
+                  shownUnder: shownUnder)
     }
 
     /// Decision 2316: a real building's walls in two: its ground floor's
@@ -925,6 +957,25 @@ extension Map3DScene.Builder {
         }
         return Map3DFarDetail.rank(size: width)
     }
+
+    /// Decision 2523: the size class from afar of each wall of `ring`, in
+    /// the order the walls are built (counter-clockwise the `outline`,
+    /// clockwise a hole): ``farWallRank(_:_:lean:)``, or how far it rises
+    /// over the roof of the house it stands against (`among`), where that
+    /// is less and that roof is drawn as far out as the wall would be. A
+    /// wall wholly behind its neighbour's is of the smallest class.
+    static func farWallRanks(_ ring: [Map3DPoint], outline: Bool, lean: Float, top: Float,
+                             among neighbours: (walls: Map3DPartyWalls, own: Int)?) -> [Int] {
+        let ring = (signedArea(ring) > 0) != outline ? ring.reversed() : ring
+        return ring.indices.map { at in
+            let whole = farWallRank(ring, at, lean: lean)
+            guard whole > 0, let neighbours, let roof = neighbours.walls.roof(
+                against: ring[at], ring[(at + 1) % ring.count], of: neighbours.own, atLeast: Map3DFarDetail.sizes[whole])
+            else { return whole }
+            return min(whole, Map3DFarDetail.rank(size: max(0, top - roof) * Map3DFarDetail.heightSeen))
+        }
+    }
+
     /// The smallest thing a level draws is about a point and a half across
     /// (``Map3DFarDetail``): a wall goes at half of that.
     static let narrowWall: Float = 2

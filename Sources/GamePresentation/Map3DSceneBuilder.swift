@@ -137,14 +137,21 @@ extension Map3DScene {
         var shadowParts: [ChunkKey: [Map3DFarDetail.Part]] = [:]
 
         /// Decision 709: `build`'s shadows at `key`, those of a thing
-        /// `size` metres across.
-        mutating func shadow(at key: ChunkKey, size: Float, _ build: (inout Map3DMesh) -> Void) {
-            let first = shadows[key]?.indices.count ?? 0
+        /// `size` metres across. Decision 2523: the first two triangles, its
+        /// middle under what casts it (``Map3DMesh/addShadow(inner:outer:darkness:)``),
+        /// left out sooner where no more than `middle` metres of it show.
+        mutating func shadow(at key: ChunkKey, size: Float, middle: Float? = nil, _ build: (inout Map3DMesh) -> Void) {
+            var first = shadows[key]?.indices.count ?? 0
             build(&shadows[key, default: Map3DMesh()])
-            let count = (shadows[key]?.indices.count ?? 0) - first
+            var count = (shadows[key]?.indices.count ?? 0) - first
+            let rank = Map3DFarDetail.rank(size: size * Map3DFarDetail.shadowShare)
+            if let middle, count > 6 {
+                let own = min(rank, Map3DFarDetail.rank(size: middle * Map3DFarDetail.shadowShare))
+                shadowParts[key, default: []].append(Map3DFarDetail.Part(first: first, count: 6, rank: own))
+                (first, count) = (first + 6, count - 6)
+            }
             if count > 0 {
-                shadowParts[key, default: []].append(Map3DFarDetail.Part(first: first, count: count,
-                                                                         rank: Map3DFarDetail.rank(size: size * Map3DFarDetail.shadowShare)))
+                shadowParts[key, default: []].append(Map3DFarDetail.Part(first: first, count: count, rank: rank))
             }
         }
 
