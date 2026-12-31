@@ -11,6 +11,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -21,8 +22,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.DataInputStream
 import java.io.EOFException
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.EnumMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -74,12 +77,24 @@ data class MusicState(
      */
     fun fireworkGain(sounds: MusicSettings): Float = soundGain(sounds, 1f)
 
-    private fun soundGain(sounds: MusicSettings, place: Float): Float {
-        val isHeard = inFront && sounds.on && focus != MusicFocus.WAITING && focus != MusicFocus.LOST
-        return if (isHeard) place * sounds.volume * (if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f) else 0f
+    /**
+     * Decision 2478: how audio focus scales short sound effects: 0 away from the
+     * game or while a call / another app holds focus, ducked during transient
+     * ducking, 1 otherwise.
+     */
+    fun sfxFocusMultiplier(): Float = when {
+        !inFront || focus == MusicFocus.WAITING || focus == MusicFocus.LOST -> 0f
+        focus == MusicFocus.DUCKED -> DUCK_GAIN
+        else -> 1f
     }
 
-    val gain: Float get() = MUSIC_GAIN * settings.volume * if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f
+    private fun soundGain(sounds: MusicSettings, place: Float): Float {
+        val isHeard = inFront && sounds.on && focus != MusicFocus.WAITING && focus != MusicFocus.LOST
+        val volume = SfxCueRouter.clampGain(sounds.volume)
+        return if (isHeard) place * volume * (if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f) else 0f
+    }
+
+    val gain: Float get() = MUSIC_GAIN * SfxCueRouter.clampGain(settings.volume) * if (focus == MusicFocus.DUCKED) DUCK_GAIN else 1f
 
     /** The system's word on [AudioManager]'s focus; one that comes after the game gave it up says nothing. */
     fun focusChanged(change: Int): MusicState = if (focus == MusicFocus.NONE) this else when (change) {
@@ -125,6 +140,9 @@ interface MusicOutput {
  *
  * Decision 2027: and the New Year fireworks' far booms ([playFireworkBoom]),
  * by the trains' switch and volume.
+ *
+ * Decision 2478: and the interface, station, horn and manual-drive short sound
+ * effects ([playSfx]), with a third switch and volume of their own.
  */
 class AudioEngine(
     initial: MusicSettings,
@@ -134,6 +152,10 @@ class AudioEngine(
     private val saveTrainSounds: (MusicSettings) -> Unit = {},
     private val trainOutput: TrainSoundOutput? = null,
     private val fireworkOutput: FireworkBoomOutput? = null,
+    initialSfxSettings: MusicSettings = MusicSettings(on = true, volume = DEFAULT_SFX_VOLUME),
+    private val saveSfxSettings: (MusicSettings) -> Unit = {},
+    private val sfxOutput: SfxOutput? = null,
+    private val sfxRouter: SfxCueRouter = SfxCueRouter(),
     focusSource: ((Int) -> Unit) -> MusicFocusSource,
 ) {
     private val focus = focusSource { change -> update(state.focusChanged(change)) }
@@ -144,11 +166,33 @@ class AudioEngine(
 
     private val _trainSounds = MutableStateFlow(initialTrainSounds)
     val trainSounds: StateFlow<MusicSettings> = _trainSounds.asStateFlow()
+
+    private val _sfxSettings = MutableStateFlow(initialSfxSettings.withVolume(initialSfxSettings.volume))
+    val sfxSettings: StateFlow<MusicSettings> = _sfxSettings.asStateFlow()
     private var running: RunningAcoustics? = null
 
     fun setTrainSoundsOn(on: Boolean) = changeTrainSounds(_trainSounds.value.copy(on = on))
 
     fun setTrainVolume(level: Float) = changeTrainSounds(_trainSounds.value.withVolume(level))
+
+    fun setSfxOn(on: Boolean) = changeSfxSettings(_sfxSettings.value.copy(on = on))
+
+    fun setSfxVolume(level: Float) = changeSfxSettings(_sfxSettings.value.withVolume(level))
+
+    /** Plays a short bundled sound effect through [SfxCueRouter] debounce and voice caps (decision 2478). */
+    fun playSfx(cue: GameSfxCue, extraGain: Float = 1f) {
+        if (released) return
+        val current = _sfxSettings.value
+        val plan = sfxRouter.plan(
+            cue = cue,
+            sfxOn = current.on,
+            sfxVolume = current.volume,
+            inFront = state.inFront,
+            focusMultiplier = state.sfxFocusMultiplier(),
+            extraGain = extraGain,
+        ) ?: return
+        sfxOutput?.play(plan.cue, plan.gain)
+    }
 
     /** What the followed train sounds like now; `null` when none is followed, or the map is not seen. */
     fun ride(sound: RideSound?) {
@@ -185,10 +229,12 @@ class AudioEngine(
         output.release()
         trainOutput?.release()
         fireworkOutput?.release()
+        sfxOutput?.release()
+        sfxRouter.reset()
     }
 
     private fun change(settings: MusicSettings) {
-        if (settings == state.settings) return
+        if (released || settings == state.settings) return
         _settings.value = settings
         save(settings)
         update(state.copy(settings = settings))
@@ -216,9 +262,26 @@ class AudioEngine(
         playSounds()
     }
 
+    private fun changeSfxSettings(settings: MusicSettings) {
+        if (released || settings == _sfxSettings.value) return
+        _sfxSettings.value = settings
+        saveSfxSettings(settings)
+        if (!settings.on || settings.volume <= 0f) {
+            stopActiveSfx()
+        }
+    }
+
+    private fun stopActiveSfx() {
+        sfxOutput?.stopAll()
+        sfxRouter.clearActiveStreams()
+    }
+
     private fun playSounds() {
         playTrain()
         fireworkOutput?.setGain(state.fireworkGain(_trainSounds.value))
+        if (state.sfxFocusMultiplier() <= 0f) {
+            stopActiveSfx()
+        }
     }
 
     private fun playTrain() {
@@ -251,6 +314,12 @@ class AudioEngine(
                 fireworkOutput = FireworkBoomVoice(
                     open = { SynthTrack(channels = 2) },
                     failed = { Log.w("AudioEngine", "The fireworks' sound stopped", it) },
+                ),
+                initialSfxSettings = preferences.loadSfxSettings(),
+                saveSfxSettings = preferences::saveSfxSettings,
+                sfxOutput = AndroidSoundPoolSfxOutput(
+                    context = app,
+                    failed = { cue, error -> Log.w("AudioEngine", "Could not load SFX ${cue.fileName}", error) },
                 ),
                 focusSource = { changed -> SystemMusicFocus(app, changed) },
             )
@@ -307,7 +376,8 @@ class LoopingWav(private val open: () -> InputStream) : AutoCloseable {
         var at = 0
         while (at < buffer.size) {
             if (left == 0L) start()
-            val got = input!!.read(buffer, at, minOf(left, (buffer.size - at).toLong()).toInt())
+            val stream = input ?: throw IOException("The music stream is closed")
+            val got = stream.read(buffer, at, minOf(left, (buffer.size - at).toLong()).toInt())
             if (got <= 0) throw EOFException("The music is shorter than it says")
             at += got
             left -= got
@@ -323,17 +393,22 @@ class LoopingWav(private val open: () -> InputStream) : AutoCloseable {
         close()
         val stream = open()
         input = stream
-        val header = ByteArray(HEADER_BYTES)
-        DataInputStream(stream).readFully(header)
-        fun text(at: Int) = String(header, at, 4, Charsets.US_ASCII)
-        fun number(at: Int, bytes: Int) =
-            (bytes - 1 downTo 0).fold(0L) { sum, byte -> sum shl 8 or (header[at + byte].toLong() and 0xFF) }
-        // The build writes exactly this header (Android/audio/caf_to_wav.py).
-        val plain = text(0) == "RIFF" && text(8) == "WAVE" && text(12) == "fmt " && text(36) == "data" &&
-            number(20, 2) == 1L && number(22, 2) == 2L && number(34, 2) == 16L
-        left = number(40, 4)
-        sampleRate = number(24, 4).toInt()
-        if (!plain || left <= 0 || left % FRAME_BYTES != 0L) throw IOException("The music is not 16-bit stereo WAV")
+        try {
+            val header = ByteArray(HEADER_BYTES)
+            DataInputStream(stream).readFully(header)
+            fun text(at: Int) = String(header, at, 4, Charsets.US_ASCII)
+            fun number(at: Int, bytes: Int) =
+                (bytes - 1 downTo 0).fold(0L) { sum, byte -> sum shl 8 or (header[at + byte].toLong() and 0xFF) }
+            // The build writes exactly this header (Android/audio/caf_to_wav.py).
+            val plain = text(0) == "RIFF" && text(8) == "WAVE" && text(12) == "fmt " && text(36) == "data" &&
+                number(20, 2) == 1L && number(22, 2) == 2L && number(34, 2) == 16L
+            left = number(40, 4)
+            sampleRate = number(24, 4).toInt()
+            if (!plain || left <= 0 || left % FRAME_BYTES != 0L) throw IOException("The music is not 16-bit stereo WAV")
+        } catch (error: Exception) {
+            close()
+            throw error
+        }
     }
 
     companion object {
@@ -506,7 +581,7 @@ internal class FireworkBoomVoice(
     }
 
     override fun setGain(gain: Float) = lock.withLock {
-        this.gain = if (gain > 0f) gain else 0f
+        this.gain = if (gain.isFinite() && gain > 0f) gain.coerceAtMost(1f) else 0f
         if (this.gain == 0f) stop(isBroken = false)
     }
 
@@ -553,7 +628,11 @@ internal class FireworkBoomVoice(
                 }
             }
             synth.render(heard, clockSeconds())
-            for (index in samples.indices) samples[index] = (heard[index] * Short.MAX_VALUE).toInt().toShort()
+            for (index in samples.indices) {
+                val sample = heard[index]
+                val clamped = if (sample.isFinite()) sample.coerceIn(-1f, 1f) else 0f
+                samples[index] = (clamped * Short.MAX_VALUE).toInt().toShort()
+            }
             sink.write(samples)
         }
     }
@@ -617,5 +696,150 @@ private class SynthTrack(channels: Int) : TrainSoundSink {
 
     private companion object {
         const val BUFFER_MILLIS = 80
+    }
+}
+
+/**
+ * Decision 2478: plays short bundled WAV sound effects through [SoundPool]
+ * (`AudioAttributes.USAGE_GAME`). Assets are preloaded asynchronously off the
+ * main thread with per-cue fault isolation, readiness gating via
+ * [SoundPool.OnLoadCompleteListener], and idempotent [release].
+ */
+private class AndroidSoundPoolSfxOutput(
+    context: Context,
+    private val failed: (GameSfxCue, Exception) -> Unit = { _, _ -> },
+) : SfxOutput {
+    private val appContext = context.applicationContext
+    private val lock = ReentrantLock()
+    private val soundIds = EnumMap<GameSfxCue, Int>(GameSfxCue::class.java)
+    private val loadedIds = HashSet<Int>()
+    private val activeStreams = ArrayDeque<Int>()
+    private var released = false
+    private val pool: SoundPool = SoundPool.Builder()
+        .setMaxStreams(SfxCueRouter.MAX_GLOBAL_CONCURRENT)
+        .setAudioAttributes(gameAttributes(AudioAttributes.CONTENT_TYPE_SONIFICATION))
+        .build()
+
+    init {
+        pool.setOnLoadCompleteListener { _, sampleId, status ->
+            if (status != 0) return@setOnLoadCompleteListener
+            lock.withLock {
+                if (!released) loadedIds.add(sampleId)
+            }
+        }
+        Thread(::preloadAll, THREAD_NAME).apply { isDaemon = true }.start()
+    }
+
+    private fun preloadAll() {
+        val assets = appContext.assets
+        for (cue in GameSfxCue.entries) {
+            if (lock.withLock { released }) return
+            try {
+                val id = loadCueAsset(assets, cue)
+                if (id > 0) {
+                    lock.withLock {
+                        if (!released) soundIds[cue] = id
+                    }
+                }
+            } catch (error: Exception) {
+                if (!lock.withLock { released }) failed(cue, error)
+            }
+        }
+    }
+
+    private fun loadCueAsset(assets: android.content.res.AssetManager, cue: GameSfxCue): Int {
+        return try {
+            assets.openFd(cue.assetPath).use { afd -> pool.load(afd, 1) }
+        } catch (_: IOException) {
+            // Fallback when a build variant deflates WAV assets in the APK.
+            val cacheDir = File(appContext.cacheDir, CACHE_FOLDER).apply { mkdirs() }
+            val cached = File(cacheDir, cue.fileName)
+            assets.open(cue.assetPath).use { input ->
+                cached.outputStream().use { output -> input.copyTo(output) }
+            }
+            pool.load(cached.path, 1)
+        }
+    }
+
+    override fun play(cue: GameSfxCue, gain: Float) {
+        val level = SfxCueRouter.clampGain(gain)
+        if (level <= 0f) return
+        val soundId = lock.withLock {
+            if (released) return
+            val id = soundIds[cue] ?: return
+            if (id !in loadedIds) return
+            id
+        }
+        val streamId = try {
+            pool.play(soundId, level, level, cue.priority, 0, 1f)
+        } catch (_: RuntimeException) {
+            0
+        }
+        if (streamId != 0) {
+            var stopAfterUnlock = false
+            lock.withLock {
+                if (released) {
+                    stopAfterUnlock = true
+                } else {
+                    if (activeStreams.size >= MAX_TRACKED_STREAMS) activeStreams.removeFirst()
+                    activeStreams.addLast(streamId)
+                }
+            }
+            if (stopAfterUnlock) {
+                try {
+                    pool.stop(streamId)
+                } catch (_: RuntimeException) {
+                    // Already released; nothing left to stop.
+                }
+            }
+        }
+    }
+
+    override fun stopAll() {
+        val streams = lock.withLock {
+            if (released) return
+            val snapshot = activeStreams.toList()
+            activeStreams.clear()
+            snapshot
+        }
+        for (streamId in streams) {
+            try {
+                pool.stop(streamId)
+            } catch (_: RuntimeException) {
+                // Stream already ended or pool released.
+            }
+        }
+        try {
+            pool.autoPause()
+        } catch (_: RuntimeException) {
+            // Pool already released.
+        }
+    }
+
+    override fun release() {
+        val shouldRelease = lock.withLock {
+            if (released) {
+                false
+            } else {
+                released = true
+                soundIds.clear()
+                loadedIds.clear()
+                activeStreams.clear()
+                true
+            }
+        }
+        if (shouldRelease) {
+            try {
+                pool.release()
+            } catch (_: RuntimeException) {
+                // Pool already torn down by the audio service.
+            }
+        }
+    }
+
+    private companion object {
+        const val THREAD_NAME = "GameSfxLoad"
+        const val CACHE_FOLDER = "game_sfx"
+        const val MAX_TRACKED_STREAMS = 16
     }
 }

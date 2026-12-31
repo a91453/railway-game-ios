@@ -38,14 +38,17 @@ import kotlin.math.roundToInt
 
 /**
  * Decision 1868: the music's switch, its volume and the credit its instrument
- * samples ask for; decision 1972: the trains' sounds' switch and volume. The settings' display tab shows it with one line,
- * `AudioSettingsSection()`; where no engine is provided (previews) it is empty.
+ * samples ask for; decision 1972: the trains' sounds' switch and volume;
+ * decision 2478: the interface, station and cab sound effects' switch and volume.
+ * The settings' display tab shows it with one line, `AudioSettingsSection()`;
+ * where no engine is provided (previews) it is empty.
  */
 @Composable
 fun AudioSettingsSection(engine: AudioEngine? = LocalAudioEngine.current) {
     if (engine == null) return
     val music by engine.settings.collectAsStateWithLifecycle()
     val trains by engine.trainSounds.collectAsStateWithLifecycle()
+    val sfx by engine.sfxSettings.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -76,6 +79,14 @@ fun AudioSettingsSection(engine: AudioEngine? = LocalAudioEngine.current) {
             onSwitch = engine::setTrainSoundsOn,
             onVolumeChange = engine::setTrainVolume,
         )
+        SoundCard(
+            settings = sfx,
+            title = stringResource(R.string.audio_sfx_title),
+            subtitle = stringResource(R.string.audio_sfx_sub),
+            volumeLabel = stringResource(R.string.audio_sfx_volume),
+            onSwitch = engine::setSfxOn,
+            onVolumeChange = engine::setSfxVolume,
+        )
     }
 }
 
@@ -104,7 +115,8 @@ private fun SoundCard(
     ) {
         SoundSwitchRow(title, subtitle, settings.on, rowTitle, onSwitch)
 
-        val percent = stringResource(R.string.audio_volume_percent_fmt, (settings.volume * 100).roundToInt())
+        val safeVolume = if (settings.volume.isFinite()) settings.volume.coerceIn(0f, 1f) else 0f
+        val percent = stringResource(R.string.audio_volume_percent_fmt, (safeVolume * 100).roundToInt())
         // The slider says both itself.
         Row(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp).clearAndSetSemantics {},
@@ -114,7 +126,7 @@ private fun SoundCard(
             Text(percent, color = c.textSecondary, style = AlongTheme.typography.metricValue)
         }
         Slider(
-            value = settings.volume,
+            value = safeVolume,
             onValueChange = onVolumeChange,
             enabled = settings.on,
             colors = SliderDefaults.colors(

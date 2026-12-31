@@ -115,6 +115,54 @@ val gameMusic = tasks.register<Exec>("gameMusic") {
     commandLine("python3", "-I", tool.path, source.path, target.path)
 }
 
+// Decision 2478: the iOS app's short WAV sound effects, copied from the one
+// copy in the repository (all 30 non-melody WAV cues; excludes melody-* samples).
+val sfxAssets = layout.buildDirectory.dir("generated/gameSfx").get().asFile
+val sfxFiles = listOf(
+    "air-brake.wav",
+    "brake-release.wav",
+    "build-done.wav",
+    "chime-local-motif.wav",
+    "chime-metro-motif.wav",
+    "chime-metro.wav",
+    "chime-tourist-motif.wav",
+    "chime-tourist.wav",
+    "coins.wav",
+    "door-lock.wav",
+    "goal-met.wav",
+    "horn-diesel.wav",
+    "horn-electric.wav",
+    "horn-highSpeed.wav",
+    "horn-metro.wav",
+    "horn-steam.wav",
+    "line-acquired.wav",
+    "line-opened.wav",
+    "new-train.wav",
+    "notch-click.wav",
+    "passing-wind.wav",
+    "rail-joint.wav",
+    "refused.wav",
+    "station-chime.wav",
+    "ticket-issued.wav",
+    "warning.wav",
+    "whoosh.wav",
+    "works-demolish.wav",
+    "works-dismantle.wav",
+    "works-heavy-place.wav",
+)
+val gameSfx = tasks.register<Copy>("gameSfx") {
+    val expected = sfxFiles
+    val targetDir = sfxAssets.resolve("audio/sfx")
+    from(repository.resolve("RailwayGameApp/Resources/Audio")) {
+        include(expected)
+    }
+    into(targetDir)
+    doLast {
+        val missing = expected.filterNot { targetDir.resolve(it).isFile }
+        check(missing.isEmpty()) { "gameSfx missing expected WAV files: $missing (decision 2478)." }
+    }
+}
+
 // Decision 1907: Taiwan's townships and districts, from the iOS app's one copy
 // of the place names, without its villages and wards. Needs python3, nothing else.
 val placeAssets = layout.buildDirectory.dir("generated/placeNames").get().asFile
@@ -306,6 +354,7 @@ android {
             assets.directories.add(sleighAssets.path)
             assets.directories.add(streetAssets.path)
             assets.directories.add(musicAssets.path)
+            assets.directories.add(sfxAssets.path)
             assets.directories.add(placeAssets.path)
             assets.directories.add(populationAssets.path)
             assets.directories.add(horizonAssets.path)
@@ -606,7 +655,7 @@ val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, taiwanTownships, populationGrids, horizonHeights, boardGlyphs, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, gameSfx, taiwanTownships, populationGrids, horizonHeights, boardGlyphs, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -664,6 +713,11 @@ tasks.withType<Test>().configureEach {
         rootDir.resolve("audio/caf_to_wav.py"),
         repository.resolve("tools/audio/manifest.json"),
         musicAssets.resolve("audio/music-loop.wav"),
+        // Decision 2478: SfxCueRouterTest verifies every GameSfxCue against these.
+        fileTree(sfxAssets) { include("audio/sfx/*.wav") },
+        fileTree(repository.resolve("RailwayGameApp/Resources/Audio")) {
+            include(sfxFiles)
+        },
         // Decision 1907: CurrentPlaceNameTest reads this.
         placeAssets.resolve("places/taiwan_townships.txt"),
         // Decision 1950: PopulationGridTest reads these.
@@ -686,6 +740,8 @@ tasks.withType<Test>().configureEach {
     )
         .withPropertyName("filesTheTestsRead")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // Decision 2478: SfxCueRouterTest verifies the packaged gameSfx output.
+    dependsOn(gameSfx)
     // Decision 1737 & 1799: PlayComplianceGuardTest reads every variant's merged
     // manifest permissions and verifies the allowlist guard self-test runs first.
     dependsOn(verifyManifestTasks)
