@@ -490,7 +490,11 @@ fun GameScreen(
         mode = ViewMode.MAP_2D
         graphicsNotice = GraphicsFallbackNotice.FALLBACK_TO_2D
     }
+    val audio = LocalAudioEngine.current
     val setFollowedTrain: (Long?) -> Unit = { id ->
+        if (id != followedTrainId) {
+            audio?.onCabFollowTargetChanged(id)
+        }
         followedTrainId = id
         session.followTrain(id)
     }
@@ -815,7 +819,6 @@ fun GameScreen(
             session.markLaunchStable()
         }
     }
-    val audio = LocalAudioEngine.current
     // Decision 1938: time stands still while the player looks at what the real lines cost.
     val realLineCardOpen = isRunning && !hudHidden && activePanel == HudPanel.BUILD
     LaunchedEffect(session, realLineCardOpen) { session.setRealLineCardOpen(realLineCardOpen) }
@@ -960,6 +963,18 @@ fun GameScreen(
     LaunchedEffect(isFollowingTrain) {
         if (!isFollowingTrain) miniMapOpenedWhileFollowing = false
         if (!isFollowingTrain) railLevelView = false
+        if (!isFollowingTrain) audio?.onCabFollowTargetChanged(null)
+    }
+    // Decision 2491: when in LIVE_TRAIN follow mode without a selected player train, allow
+    // IdleFollowTargetSelector to smoothly track the nearest unbought ambient real train.
+    LaunchedEffect(session, isFollowingTrain, followedTrainId) {
+        val wantIdle = isFollowingTrain && followedTrainId == null
+        val orbit = cameraOrbitFlow.value
+        session.setIdleFollowUnbought(
+            active = wantIdle,
+            focusSceneX = orbit?.targetX ?: 0.0,
+            focusSceneZ = orbit?.targetZ ?: 0.0,
+        )
     }
     // Decision 2405: no train on the 3D map to drive.
     val canGoOnDriving = isFollowingTrain && state is SessionState.Running
@@ -1227,6 +1242,7 @@ fun GameScreen(
                         basemapExternalRoots = basemapExternalRoots,
                         basemapReloadToken = basemapReloadToken,
                         runtimeGuard = runtimeGuard,
+                        unboughtMarkersFlow = session.unboughtTrainMarkers2D,
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
@@ -1284,6 +1300,9 @@ fun GameScreen(
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         // Decision 2335: the setting of decision 2330, at work on the map.
                         trafficDensity = trafficDensity,
+                        // Decision 2491: ambient unbought real trains and sticky idle-follow target.
+                        unboughtConsistsFlow = session.unboughtTrainConsists3D,
+                        idleFollowConsistFlow = session.idleFollowConsist,
                         trainAppearances = trainAppearance.setKeysByLineIndex,
                         trainLiveryChoices = trainLiveryChoices,
                     )
@@ -1598,6 +1617,19 @@ fun GameScreen(
                     openingNotice = openingFestival.notice,
                     isFollowingTrain = isFollowingTrain,
                     isDriving = isDriving,
+                )
+                // Decision 2491: edge-triggered cabin PA announcements & follow-target interruption with BGM ducking.
+                GameCabAnnouncerEffects(
+                    audio = audio,
+                    session = session,
+                    stations = current.map.stations,
+                    regionId = liveRegion?.regionId,
+                    speed = speed,
+                    isFollowingTrain = isFollowingTrain,
+                    followedTrainId = followedTrainId,
+                    railLevelView = railLevelView,
+                    isDriving = isDriving,
+                    displayLanguage = rememberPassportLanguage(),
                 )
                 val isMapBare = !hudHidden && !isDriving && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
                 // Decision 2485: non-blocking top insolvency countdown & high-speed slowdown banner.
@@ -5374,6 +5406,91 @@ private fun GameSfxEffects(
             )?.let(audio::playSfx)
             previous = current
             previousSecond = nowSecond
+        }
+    }
+}
+
+/**
+ * Decision 2491: edge-triggered followed-train cabin PA announcements (departure,
+ * approach, and door-closing safety prompts) routed to [AudioEngine] with smooth
+ * BGM ducking and immediate target-switch interruption.
+ */
+@Composable
+private fun GameCabAnnouncerEffects(
+    audio: AudioEngine?,
+    session: GameSession,
+    stations: List<StationPlace>,
+    regionId: String?,
+    speed: Speed,
+    isFollowingTrain: Boolean,
+    followedTrainId: Long?,
+    railLevelView: Boolean,
+    isDriving: Boolean,
+    displayLanguage: AdvisorLanguage,
+) {
+    if (audio == null) return
+    val coordinator = remember(session) { CabAnnouncerFollowCoordinator() }
+    val currentStations by rememberUpdatedState(stations)
+    val currentRegionId by rememberUpdatedState(regionId)
+    val currentSpeed by rememberUpdatedState(speed)
+    val currentRailLevel by rememberUpdatedState(railLevelView)
+    val currentDriving by rememberUpdatedState(isDriving)
+    val currentLanguage by rememberUpdatedState(displayLanguage)
+
+    DisposableEffect(audio, session) {
+        onDispose {
+            coordinator.onFollowTargetChanged(null)
+            audio.onCabFollowTargetChanged(null)
+        }
+    }
+
+    LaunchedEffect(audio, isFollowingTrain, followedTrainId) {
+        val targetId = if (isFollowingTrain) followedTrainId else null
+        if (coordinator.onFollowTargetChanged(targetId) != null) {
+            audio.onCabFollowTargetChanged(targetId)
+        }
+    }
+
+    LaunchedEffect(audio, isFollowingTrain, speed) {
+        if (!isFollowingTrain || speed == Speed.PAUSED || speed.tenthsPerTick > Speed.X10.tenthsPerTick) {
+            audio.stopCabAnnouncement()
+        }
+    }
+
+    LaunchedEffect(session, audio, isFollowingTrain) {
+        if (!isFollowingTrain) return@LaunchedEffect
+        session.followedTrain.collect { current ->
+            val nowSecond = session.frame.value?.seconds
+            val line = current?.let { follow ->
+                session.lines.value.firstOrNull { it.index == follow.lineIndex }
+            }
+            val actions = coordinator.observe(
+                isFollowingTrain = true,
+                isDriving = currentDriving,
+                railLevelView = currentRailLevel,
+                followed = current,
+                nowGameSeconds = nowSecond,
+                speed = currentSpeed,
+                line = line,
+                stations = currentStations,
+                regionId = currentRegionId,
+                displayLanguage = CabAnnouncerFollowCoordinator.languageOf(currentLanguage),
+            )
+            for (action in actions) {
+                when (action) {
+                    is CabAnnouncerRuntimeAction.InterruptFollowTarget ->
+                        audio.onCabFollowTargetChanged(action.trainId)
+                    is CabAnnouncerRuntimeAction.SpeakAnnouncement ->
+                        audio.speakCabAnnouncement(action.announcement, action.priority)
+                    is CabAnnouncerRuntimeAction.PlaySafetyAnnouncement ->
+                        audio.playCabAnnouncementClips(
+                            id = action.id,
+                            clips = action.clips,
+                            priority = action.priority,
+                            followTrainId = action.followTrainId,
+                        )
+                }
+            }
         }
     }
 }

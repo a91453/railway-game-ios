@@ -353,6 +353,10 @@ internal fun FilamentMap3D(
     onPhotoTap: (() -> Unit)? = null,
     /** Decision 2335: how much traffic the drawn roads have (decision 2330's setting); a change shows at once. */
     trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
+    /** Decision 2491: live unbought ambient real train consists; `null` or empty renders nothing with zero overhead. */
+    unboughtConsistsFlow: StateFlow<List<UnboughtTrain3DConsist>>? = null,
+    /** Decision 2491: sticky idle-follow unbought ambient consist when no player train is followed. */
+    idleFollowConsistFlow: StateFlow<UnboughtTrain3DConsist?>? = null,
 ) {
     // Decision 2403: a land is taken once its roads are laid in its ground, which is slow; the last one stays
     // meanwhile. Everything below sees it at once, so what stands on it is set after its upload.
@@ -537,6 +541,20 @@ internal fun FilamentMap3D(
             controller.updateFollowedTrain(null)
         } else {
             followedTrainFlow.collect { controller.updateFollowedTrain(it) }
+        }
+    }
+    LaunchedEffect(controller, unboughtConsistsFlow) {
+        if (unboughtConsistsFlow == null) {
+            controller.updateUnboughtConsists(emptyList())
+        } else {
+            unboughtConsistsFlow.collect { controller.updateUnboughtConsists(it) }
+        }
+    }
+    LaunchedEffect(controller, idleFollowConsistFlow) {
+        if (idleFollowConsistFlow == null) {
+            controller.updateIdleFollowConsist(null)
+        } else {
+            idleFollowConsistFlow.collect { controller.updateIdleFollowConsist(it) }
         }
     }
     LaunchedEffect(controller, sceneMesh) {
@@ -1233,6 +1251,18 @@ private class FilamentTaipeiController(
     private val drawnTrainIds = LongArray(trainBudget.maxDrawn)
     private val drawnCars = IntArray(trainBudget.maxDrawn)
     private val livePoolCoordinator = DynamicConsistPoolCoordinator(WornTrainModels.KINDS)
+    // Decision 2491: pooled unbought ambient real trains using DynamicConsistSizing (1..16 cars)
+    // and Filament-native right-handed car transforms (+X east, +Y up, +Z south); 0-overhead no-op when empty.
+    @Volatile private var latestUnboughtConsists: List<UnboughtTrain3DConsist> = emptyList()
+    @Volatile private var latestIdleFollowConsist: UnboughtTrain3DConsist? = null
+    private val unboughtPools = Array(WornTrainModels.KINDS) { ArrayList<ConsistEntities>() }
+    private val unboughtNeeded = IntArray(WornTrainModels.KINDS)
+    private val unboughtUsed = IntArray(WornTrainModels.KINDS)
+    private val unboughtDrawnKinds = IntArray(UnboughtConsist3DPlanner.MAX_DRAWN_UNBOUGHT_TRAINS)
+    private val unboughtDrawnIds = LongArray(UnboughtConsist3DPlanner.MAX_DRAWN_UNBOUGHT_TRAINS)
+    private val unboughtDrawnCars = IntArray(UnboughtConsist3DPlanner.MAX_DRAWN_UNBOUGHT_TRAINS)
+    private val unboughtPoolCoordinator = DynamicConsistPoolCoordinator(WornTrainModels.KINDS)
+    private var unboughtAnyPlaced = false
     // Decision 1712: the drawn trains' numbers (told when they change) and one car's matrix.
     private val carPoseTrainScratch = IntArray(MAX_DRAWN_TRAINS)
     private val carPoseTrainRequest = CarPoseTrainRequest()
@@ -1789,6 +1819,15 @@ private class FilamentTaipeiController(
         pool.clear()
         liveUsed[kind] = 0
         livePlaced[kind] = 0
+        dropUnboughtPool(kind)
+    }
+
+    private fun dropUnboughtPool(kind: Int) {
+        val pool = unboughtPools[kind]
+        if (pool.isEmpty()) return
+        for (consist in pool) destroyConsist(consist)
+        pool.clear()
+        unboughtUsed[kind] = 0
     }
 
     private fun destroyRegionalTrainBuffers() {
@@ -2366,6 +2405,14 @@ private class FilamentTaipeiController(
 
     fun updateTrainBoards(says: Map<Long, TrainBoardSays>) {
         trainBoardSays = says
+    }
+
+    fun updateUnboughtConsists(consists: List<UnboughtTrain3DConsist>) {
+        latestUnboughtConsists = consists
+    }
+
+    fun updateIdleFollowConsist(consist: UnboughtTrain3DConsist?) {
+        latestIdleFollowConsist = consist
     }
 
     /** Decision 2376: this frame's signs, the trains and the eye being where they are drawn. */
@@ -4167,6 +4214,9 @@ private class FilamentTaipeiController(
             livePlaced[kind] = liveUsed[kind]
         }
 
+        // Decision 2491: render ambient unbought real trains (zero-overhead no-op when absent).
+        updateUnboughtTrains(tm)
+
         if (followedId != null && followedRow < 0) {
             // Its row is not in the frame: GameCore's own answer for that number, if any.
             followedTrain?.takeIf { it.trainId == followedId }?.let { state ->
@@ -4174,6 +4224,22 @@ private class FilamentTaipeiController(
                 targetY = state.sceneY
                 targetZ = state.sceneZ
                 maybeRequestCorridor(state.sceneX.toFloat(), state.sceneZ.toFloat())
+            }
+        } else if (following && followedId == null && trainRows == 0) {
+            // Decision 2491: follow the selected unbought real train when no player train is active.
+            latestIdleFollowConsist?.let { ambient ->
+                if (ambient.centerX.isFinite() && ambient.centerY.isFinite() && ambient.centerZ.isFinite()) {
+                    val landY = ground?.heightAt(ambient.centerX.toDouble(), ambient.centerZ.toDouble())
+                    val resolvedY = if (landY != null && landY.isFinite()) {
+                        landY + Map3DRealTrainsEngine.RAIL_LIFT.toDouble()
+                    } else {
+                        ambient.centerY.toDouble()
+                    }
+                    targetX = ambient.centerX.toDouble()
+                    targetY = resolvedY
+                    targetZ = ambient.centerZ.toDouble()
+                    maybeRequestCorridor(ambient.centerX, ambient.centerZ)
+                }
             }
         }
 
@@ -4594,6 +4660,165 @@ private class FilamentTaipeiController(
         }
     }
 
+    /**
+     * Decision 2491: renders [UnboughtTrain3DConsist] instances using [DynamicConsistSizing]
+     * and Filament-native right-handed car transforms (`+X` east, `+Y` up, `+Z` south).
+     * Strictly zero-allocation no-op when [latestUnboughtConsists] is empty and nothing was placed.
+     */
+    private fun updateUnboughtTrains(tm: com.google.android.filament.TransformManager) {
+        val consists = latestUnboughtConsists
+        if (consists.isEmpty()) {
+            if (unboughtAnyPlaced) hideAllUnboughtTrains(tm)
+            return
+        }
+        val idleKey = if (currentPreset == CameraPreset3D.LIVE_TRAIN && trackedTrainId == null) {
+            latestIdleFollowConsist?.trainKey
+        } else {
+            null
+        }
+        val range = trainDrawRangeMetres(distance, pitchDeg)
+        val slots = UnboughtConsist3DPlanner.select(
+            consists = consists,
+            idleFollowTrainKey = idleKey,
+            focusX = targetX.toFloat(),
+            focusZ = targetZ.toFloat(),
+            maxRangeMetres = range,
+            kindAvailable = { kind -> trainModelMeshes[kind] != null },
+        )
+        if (slots.isEmpty()) {
+            if (unboughtAnyPlaced) hideAllUnboughtTrains(tm)
+            return
+        }
+        unboughtNeeded.fill(0)
+        val drawn = min(slots.size, unboughtDrawnKinds.size)
+        for (i in 0 until drawn) {
+            val slot = slots[i]
+            unboughtDrawnKinds[i] = slot.kind
+            unboughtDrawnIds[i] = slot.syntheticTrainId
+            unboughtDrawnCars[i] = slot.desiredCars
+            unboughtNeeded[slot.kind] += 1
+        }
+        val pooled = IntArray(unboughtPools.size) { unboughtPools[it].size }
+        val targets = pooledModelTargets(pooled, unboughtNeeded, maxNew = TRAIN_MODELS_MADE_PER_FRAME)
+        unboughtPoolCoordinator.reconcile(
+            pools = unboughtPools,
+            targets = targets,
+            drawnCount = drawn,
+            drawnKinds = unboughtDrawnKinds,
+            drawnTrainIds = unboughtDrawnIds,
+            drawnCars = unboughtDrawnCars,
+            kindAvailable = { kind -> trainModelMeshes[kind] != null },
+            hasMiddle = { kind -> trainModelMeshes[kind]?.mid != null },
+            hasTail = { kind -> trainModelMeshes[kind]?.tail != null },
+            carsOf = { consist -> consist.entities.size },
+            trainIdOf = { consist -> consist.trainId },
+            create = { kind, cars ->
+                val meshes = requireNotNull(trainModelMeshes[kind]) { "unbought kind $kind meshes missing" }
+                createConsist(meshes, cars = cars, carPitch = DEFAULT_LIVE_CAR_PITCH_METRES)
+            },
+            resize = { _, consist, newCars -> resizeConsist(consist, newCars) },
+            destroy = { _, consist -> destroyConsist(consist) },
+            maxNewCarEntities = UnboughtConsist3DPlanner.MAX_NEW_CAR_ENTITIES_PER_FRAME,
+        )
+        unboughtUsed.fill(0)
+        var anyPlacedNow = false
+        for (i in 0 until drawn) {
+            val slot = slots[i]
+            val pool = unboughtPools[slot.kind]
+            if (unboughtUsed[slot.kind] >= pool.size) continue
+            val consist = pool[unboughtUsed[slot.kind]]
+            unboughtUsed[slot.kind] += 1
+            val snapshot = consists[slot.consistIndex]
+            consist.trainId = slot.syntheticTrainId
+            consist.headX = snapshot.headX
+            consist.headZ = snapshot.headZ
+            consist.isPlaced = true
+            consist.length = snapshot.totalLengthMetres
+            placeUnboughtConsist(tm, consist, snapshot)
+            anyPlacedNow = true
+        }
+        for (kind in unboughtPools.indices) {
+            val pool = unboughtPools[kind]
+            for (i in unboughtUsed[kind] until pool.size) {
+                val idle = pool[i]
+                if (!idle.isPlaced) continue
+                for (e in idle.entities) {
+                    tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
+                }
+                idle.isPlaced = false
+                idle.trainId = -1L
+            }
+        }
+        unboughtAnyPlaced = anyPlacedNow
+    }
+
+    private fun hideAllUnboughtTrains(tm: com.google.android.filament.TransformManager) {
+        for (pool in unboughtPools) {
+            for (idle in pool) {
+                if (!idle.isPlaced) continue
+                for (e in idle.entities) {
+                    tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
+                }
+                idle.isPlaced = false
+                idle.trainId = -1L
+            }
+        }
+        unboughtAnyPlaced = false
+    }
+
+    private fun placeUnboughtConsist(
+        tm: com.google.android.filament.TransformManager,
+        consist: ConsistEntities,
+        snapshot: UnboughtTrain3DConsist,
+    ) {
+        val models = consist.entities.size
+        val cars = snapshot.cars
+        val hasOwnTail = consist.model.tail != null
+        val land = ground
+        for (entity in 0 until models) {
+            val instance = tm.getInstance(consist.entities[entity])
+            val slot = carPoseSlotFor(entity, models, cars.size)
+            val pose = if (slot >= 0) cars[slot] else null
+            if (pose == null || pose.tunnelVisibility == TunnelVisibility.HIDDEN || pose.filamentMatrix.size < 16) {
+                tm.setTransform(instance, HIDDEN_MATRIX)
+                continue
+            }
+            val src = pose.filamentMatrix
+            val needUnflip = hasOwnTail && pose.isFlipped
+            val landY = land?.heightAt(pose.centerX.toDouble(), pose.centerZ.toDouble())
+            val adjustY = landY != null && landY.isFinite()
+            if (!needUnflip && !adjustY) {
+                tm.setTransform(instance, src)
+            } else {
+                if (needUnflip) {
+                    // Rotate 180° around local +Y (negate +X and +Z basis columns, preserving det = +1).
+                    carPoseMatrix[0] = -src[0]
+                    carPoseMatrix[1] = -src[1]
+                    carPoseMatrix[2] = -src[2]
+                    carPoseMatrix[3] = 0f
+                    carPoseMatrix[4] = src[4]
+                    carPoseMatrix[5] = src[5]
+                    carPoseMatrix[6] = src[6]
+                    carPoseMatrix[7] = src[7]
+                    carPoseMatrix[8] = -src[8]
+                    carPoseMatrix[9] = -src[9]
+                    carPoseMatrix[10] = -src[10]
+                    carPoseMatrix[11] = 0f
+                    carPoseMatrix[12] = src[12]
+                    carPoseMatrix[13] = src[13]
+                    carPoseMatrix[14] = src[14]
+                    carPoseMatrix[15] = src[15]
+                } else {
+                    src.copyInto(carPoseMatrix, destinationOffset = 0, startIndex = 0, endIndex = 16)
+                }
+                if (landY != null && landY.isFinite()) {
+                    carPoseMatrix[13] = landY.toFloat() + Map3DRealTrainsEngine.RAIL_LIFT
+                }
+                tm.setTransform(instance, carPoseMatrix)
+            }
+        }
+    }
+
     fun destroy() {
         if (destroyed) return
         destroyed = true
@@ -4619,6 +4844,13 @@ private class FilamentTaipeiController(
             }
             pool.clear()
         }
+        for (pool in unboughtPools) {
+            for (consist in pool) {
+                for (e in consist.entities) destroyEntityIfAlive(e)
+            }
+            pool.clear()
+        }
+        unboughtAnyPlaced = false
         for (consist in showcaseConsists) {
             for (e in consist.entities) destroyEntityIfAlive(e)
         }
