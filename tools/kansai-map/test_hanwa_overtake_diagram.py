@@ -126,12 +126,13 @@ class HanwaOvertakeTests(unittest.TestCase):
     def test_the_depot_has_time_to_send_each_train_out(self):
         # After a train from Wakayama the depot's next comes out only when
         # that is gone; sooner, it was brought out first and held the other.
+        # Before one, it is gone five minutes earlier.
         at = sorted((next(c for c in r if c[0] == trial.SOUTH)[2], r[0][0] == trial.SOUTH) for r in self.slow
                     if trial.heads(r) == "north" and r[0][2] < trial.MORNING_UNTIL["north"])
         last = max(t for t, depot in at if depot)
         for (a, was), (b, now) in zip(at, at[1:]):
-            if now and b <= last:
-                self.assertGreaterEqual(b - a, 290 if was else 600)
+            if b <= last:
+                self.assertGreaterEqual(b - a, 300 if was else 600)
         # Those of the night at Wakayama leave before the game sends them in.
         first = min(t for t, depot in at if depot)
         waiting = sorted(r[0][2] for r in self.slow if r[0][0] == "和歌山")[:trial.HANWA_OVERNIGHT["和歌山"]]
@@ -149,7 +150,11 @@ class HanwaOvertakeTests(unittest.TestCase):
                     self.assertFalse(-trial.BEHIND < after < trial.CLEAR_AT_TENNOJI, trial.clock(slow[0][2]))
                 elif not south and trial.heads(slow) == "north":
                     before = at[trial.SOUTH][1] - next(c for c in slow if c[0] == trial.SOUTH)[2]
-                    self.assertFalse(0 <= before < trial.CLEAR_AT_HINENO - 1, trial.clock(slow[0][2]))
+                    # At dawn, before the last of the depot's is out, a train
+                    # from Wakayama may be a few minutes late at Tennoji.
+                    dawn = trial.clock(slow[0][2]) in trial.MORNING["north"][:5] + trial.FROM_DEPOT
+                    self.assertFalse(0 <= before < (trial.BEHIND if dawn else trial.CLEAR_AT_HINENO) - 1,
+                                     trial.clock(slow[0][2]))
 
     def test_the_last_toward_the_airport_do_not_shut_each_other_in(self):
         late = [r for r in self.fast if r[0][0] == "京都" and r[-1][0] != "關西機場"]
@@ -179,7 +184,7 @@ class HanwaOvertakeTests(unittest.TestCase):
     def test_the_day_is_full_between_a_thinner_morning_and_evening(self):
         south = [r[0][2] for r in self.slow if r[0][0] == trial.NORTH]
         thin = [s for s in south if s < trial.MORNING_UNTIL["south"]]
-        self.assertEqual(len(thin), 10)
+        self.assertEqual(len(thin), 11)
         hours = [sum(h * 3600 <= s < (h + 1) * 3600 for s in south) for h in range(7, 21)]
         self.assertEqual(set(hours), {8})
 
