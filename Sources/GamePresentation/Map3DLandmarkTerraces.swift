@@ -14,89 +14,9 @@ import GameCore
 // ``Map3DTrenches/init(cutouts:)``), and a retaining wall stands round the
 // cut, from the paving up to the ground beside it. The ground outside the
 // terraces is left as it is, and with it every house, road and tram track.
-
-/// Decision 1987: one level or evenly sloping paved piece of a landmark's
-/// own ground: a terrace, or a flight of its stairs.
-struct Map3DLandmarkTerrace: Sendable {
-    /// Its corners (convex, either turn), metres east and north of the
-    /// landmark's middle and over its foot, all on one plane.
-    let ring: [(x: Float, y: Float, z: Float)]
-    /// The sides (from corner `n` to the next) where a road or a street
-    /// comes onto it: no parapet there, only a kerb up to the ground.
-    let open: Set<Int>
-    /// What is laid on it, at its own height: something the landmark's model
-    /// has no paving for (decision 2041), or natural ground cut away with no
-    /// retaining wall round it (decision 2061); `nil` for paving of the
-    /// landmark's own between walls.
-    let surface: Surface?
-
-    /// Decisions 2041 and 2061: a terrace's surface.
-    enum Surface: Sendable {
-        /// A pond lying lower than the ground round it, its walls the
-        /// stone banks: the base map's lake there is cut away with
-        /// the ground (``Map3DBaseMap/sinkingLakes(in:)``).
-        case water
-        /// Stone paving: a path down from the ground to the model's.
-        case stone
-        /// Decision 2122: the turf of an islet in such a pond, laid over
-        /// its water as low as the real one, not as high as the ground
-        /// round the pond.
-        case islet
-        /// A wooded slope, the ground of the base map's woods.
-        case bank
-        /// Decision 2158: a park's lawn, sloping down to a pond.
-        case lawn
-        /// A temple's gravel court, the pale ground of a town.
-        case gravel
-        /// A stream over the bed of a ravine, which its banks cut.
-        case stream
-
-        /// Decision 2061: whether it is the ground of a natural cut, up to
-        /// where the drawn ground meets it, with no walls.
-        var isNatural: Bool {
-            switch self {
-            case .bank, .lawn, .gravel, .stream: true
-            case .water, .stone, .islet: false
-            }
-        }
-    }
-
-    init(_ ring: [(x: Float, y: Float, z: Float)], open: Set<Int> = [], surface: Surface? = nil) {
-        self.ring = ring
-        self.open = open
-        self.surface = surface
-    }
-
-    /// Decision 2171: whether it covers any ground at all: a ring of fewer
-    /// than three corners is no terrace, and is left out of everything.
-    var isArea: Bool { ring.count >= 3 }
-
-    /// Whether the point `x` east and `y` north of the landmark's middle is
-    /// on it.
-    func holds(x: Float, y: Float) -> Bool {
-        guard isArea else { return false }
-        var left = false, right = false
-        for (a, b) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
-            let turn = (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)
-            if turn > 1e-3 { left = true } else if turn < -1e-3 { right = true }
-        }
-        return !(left && right)
-    }
-
-    /// Its paving over the landmark's foot at `x` east and `y` north.
-    func floor(x: Float, y: Float) -> Float {
-        guard isArea, let a = ring.first else { return ring.first?.z ?? 0 }
-        for index in 1..<(ring.count - 1) {
-            let b = ring[index], c = ring[index + 1]
-            let area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
-            guard abs(area) > 0.01 else { continue }
-            let toB = ((x - a.x) * (c.y - a.y) - (y - a.y) * (c.x - a.x)) / area
-            let toC = ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) / area
-            return a.z + (b.z - a.z) * toB + (c.z - a.z) * toC
-        }
-        return a.z
-    }
-}
+//
+// The terrace itself (``Map3DLandmarkTerrace``) is in
+// `Map3DLandmarkParts.swift` (decision 2501).
 
 extension Map3DScene.Builder {
     /// Decision 1987: what the terraced landmarks do to the ground, planned

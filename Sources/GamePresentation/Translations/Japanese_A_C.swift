@@ -298,6 +298,7 @@ After an update, the Japan map's download no longer stays at 99%: the start scre
 After dark, with street lights and windows lit.	日が暮れて、街灯や窓に明かりがともります。
 After the last train, they go there; before the first, they come out.	終電のあと列車はそこへ入り、始発の前に出てきます。
 After you build two stations joined by track, Build offers their line in one tap; New Line in Lines starts picking stations at once.	線路でつながった駅を2つ建てると、「建設」からワンタップで路線を作れます。「路線」の「新しい路線」を押すとすぐに駅選びが始まります。
+After you lay or remove track on uneven ground, cars and people on the streets nearby now stay on the road instead of floating above it or sinking into it.	起伏のある土地で線路を敷いたり撤去したりした後も、近くの道路の車や歩行者が浮いたり沈んだりせず、路面の上を動くようになりました。
 Against flights this far: trains about {0}% of travellers, planes {1}%.	この距離での飛行機との比較：鉄道が旅客の約 {0}%、飛行機が {1}%。
 Against stop order	停車順と逆
 Agongdian Reservoir	阿公店ダム

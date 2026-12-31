@@ -15,6 +15,14 @@
 // that shows at most ``LandmarkMesh/plinthMost``; the kit's temples and
 // Taipei's own stand the same way.
 
+extension Map3DLandmarkRegistration {
+    /// LANDMARK-PLINTH-DEFAULT: whether it takes a base of its own accord
+    /// where the ground under it slopes (``plinth``'s `nil`).
+    var takesDefaultPlinth: Bool {
+        plinth == nil && sink == 0 && deck == nil && baseHeight == 0 && station == nil && !LandmarkMesh.standingLow.contains(id)
+    }
+}
+
 extension LandmarkMesh {
     /// How far below the lowest ground under it the base reaches, so its
     /// foot is not seen where the ground between the samples dips.

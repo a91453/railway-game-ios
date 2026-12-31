@@ -631,7 +631,7 @@ public enum TaiwanOverlayPackStore {
     public static var activeLandmarks: [TaiwanOverlayMesh] {
         read { snapshot in
             guard snapshot.isEnabled, let pack = snapshot.pack else { return [] }
-            return TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: TaiwanOverlayRailCorridor.studioStationKeys)
+            return TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: builtStationKeys)
                 + pack.cityLandmarks
         }
     }
@@ -685,10 +685,15 @@ public enum TaiwanOverlayPackStore {
         }
     }
 
+    /// The stations with a building of their own: the studio's, and Fengyuan's,
+    /// a station landmark since decision 2498.
+    static let builtStationKeys = TaiwanOverlayRailCorridor.studioStationKeys
+        .union([TaiwanOverlaySpec.stationKey("station-tra_sched-388c1855")])
+
     /// L2 (less the stations the studio has built) and L3 as landmarks of
     /// Taiwan's map, within the budget.
     static func registrations(_ pack: LoadedOverlay) -> [Map3DLandmarkRegistration] {
-        let rail = TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: TaiwanOverlayRailCorridor.studioStationKeys)
+        let rail = TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: builtStationKeys)
         let sources = rail.map { mesh in (prefix: "taiwan-plus-rail-", mesh: mesh) }
             + pack.cityLandmarks.map { mesh in (prefix: "taiwan-plus-city-", mesh: mesh) }
         var out: [Map3DLandmarkRegistration] = []
