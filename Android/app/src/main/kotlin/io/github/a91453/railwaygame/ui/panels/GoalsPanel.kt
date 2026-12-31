@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -44,6 +45,8 @@ import io.github.a91453.railwaygame.AchievementsEngine
 import io.github.a91453.railwaygame.AchievementsStore
 import io.github.a91453.railwaygame.GoalsAchievementsPresenter
 import io.github.a91453.railwaygame.GoalsPanelTab
+import io.github.a91453.railwaygame.InsolvencyBannerState
+import io.github.a91453.railwaygame.InsolvencyGuard
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MiniMapLineStops
 import io.github.a91453.railwaygame.NextStep
@@ -68,6 +71,7 @@ import io.github.a91453.railwaygame.ui.theme.AlongTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
@@ -90,6 +94,9 @@ class GoalsPanelProps internal constructor(
     internal val onOpen: () -> Unit,
     /** Decision 2314: the way to the passport; `null` leaves it out. */
     internal val passport: PassportPanelProps? = null,
+    /** Decision 2485: live insolvency countdown state and direct jump to Finance -> Loans. */
+    internal val insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = MutableStateFlow(null),
+    internal val onOpenFinanceLoans: (() -> Unit)? = null,
 )
 
 /** Why there are no fireworks to send up. */
@@ -215,7 +222,14 @@ private fun OverviewGoalsTab(
     economy: WorldEconomySummary?,
     steps: List<NextStepProgress>?,
 ) {
+    val insolvencyBanner by props.insolvencyBannerFlow.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        insolvencyBanner?.let { banner ->
+            GoalsInsolvencyCard(
+                banner = banner,
+                onOpenFinanceLoans = props.onOpenFinanceLoans,
+            )
+        }
         // Outside the festival there is no card, whatever was earned in it.
         if (props.festival.isOn) {
             OpeningEventCard(
@@ -226,6 +240,41 @@ private fun OverviewGoalsTab(
         }
         if (economy != null) NextStepsCard(steps)
         props.passport?.let { PassportEntry(it) }
+    }
+}
+
+/** Decision 2485: challenge insolvency warning matching iOS `GoalsPanel.swift:150-163`. */
+@Composable
+private fun GoalsInsolvencyCard(
+    banner: InsolvencyBannerState,
+    onOpenFinanceLoans: (() -> Unit)?,
+) {
+    val c = AlongTheme.colors
+    val quantity = InsolvencyGuard.pluralQuantity(banner.daysLeft)
+    val warningText = pluralStringResource(R.plurals.insolvency_countdown_fmt, quantity, banner.daysLeft) +
+        stringResource(R.string.insolvency_goals_suffix)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(c.statusRedBg, RoundedCornerShape(12.dp))
+            .border(1.dp, c.statusRed, RoundedCornerShape(12.dp))
+            .padding(12.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = warningText,
+            color = c.statusRed,
+            style = AlongTheme.typography.bodyCompact.copy(fontWeight = FontWeight.Bold),
+        )
+        if (onOpenFinanceLoans != null) {
+            AlongActionButton(
+                text = stringResource(R.string.insolvency_open_finance),
+                style = CtaStyle.TEAL,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onOpenFinanceLoans,
+            )
+        }
     }
 }
 

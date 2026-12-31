@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 2485: 破產倒數預警、高速降速與自由模式防逃避守門（逐字對齊 iOS 原文，臺灣繁體中文）。 -->
+    <plurals name="insolvency_countdown_fmt">
+        <item quantity="other">破產倒數 %1$d 天</item>
+    </plurals>
+    <string name="insolvency_cash_crisis_title">資金危機</string>
+    <plurals name="insolvency_cash_crisis_detail_fmt">
+        <item quantity="other">現金低於零，再 %1$d 天就會破產。</item>
+    </plurals>
+    <string name="insolvency_slowdown_headline_fmt">%1$s → %2$s · 資金危機</string>
+    <string name="insolvency_open_finance">查看財務</string>
+    <string name="insolvency_resume_speed_fmt">恢復 %1$s</string>
+    <string name="insolvency_dismiss_slowdown">關閉降速提示</string>
+    <string name="insolvency_goals_suffix">：午夜現金仍低於零</string>
+
+    <string name="free_play_switch_title">切換到自由模式</string>
+    <string name="free_play_switch_confirm">自由模式不收票價、沒有營運成本，各站的客源由你設定。之後蓋東西、買車都不用錢，也不再計成就。切換後無法再改回經營模式。</string>
+    <string name="free_play_refuse_not_free">自由模式無法再改回經營模式。要經營公司，請開新遊戲。</string>
+    <string name="free_play_refuse_challenge_locked">挑戰進行中：目標只在經營模式下判定。完成挑戰，或開新遊戲玩自由模式。</string>
+    <string name="free_play_refuse_in_the_red">公司目前虧損。請先讓餘額回到零以上再切換到自由模式，或開新遊戲。</string>
+    <string name="free_play_refuse_revolving_loan_fmt">公司仍有 %1$s 貸款。自由模式不付利息，請先還清貸款再切換。</string>
+    <string name="free_play_refuse_term_loans_fmt">公司還有定期貸款，連利息共 %1$s。自由模式不會到期付款，請先提前還清再切換。</string>
+    <string name="free_play_switched_success">自由模式：不收票價，也沒有營運成本，蓋東西不用錢；各站的客源由你設定。</string>
+</resources>

@@ -380,6 +380,18 @@ class GameSession internal constructor(
     internal val economyDetail: StateFlow<EconomyDetail?> = economyDesk.detail
     internal val termLoanOffers: StateFlow<TermLoanOffers?> = economyDesk.termLoanOffers
 
+    /** Decision 2485: insolvency countdown, high-speed cash-crisis slowdown, and free-play lock state. */
+    private val insolvencyMonitor = InsolvencyMonitor()
+    private val _insolvencyBanner = MutableStateFlow<InsolvencyBannerState?>(null)
+    val insolvencyBanner: StateFlow<InsolvencyBannerState?> = _insolvencyBanner
+    private val _isFreePlayLocked = MutableStateFlow(false)
+    val isFreePlayLockedFlow: StateFlow<Boolean> = _isFreePlayLocked
+    /** Last game day whose scenario insolvency snapshot was refreshed from GameCore. GameCore thread's own. */
+    private var insolvencyScenarioDay: Long = Long.MIN_VALUE
+
+    /** Whether switching to free play is locked because an active challenge is running (iOS `isFreePlayLocked`). */
+    val isFreePlayLocked: Boolean get() = _isFreePlayLocked.value
+
     /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
     private val manualDriveDesk = ManualDriveDesk()
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
@@ -580,9 +592,50 @@ class GameSession internal constructor(
     /** The player's choice of speed. */
     fun setSpeed(speed: Speed) {
         realLineCardPause.playerChoseSpeed()
+        _insolvencyBanner.value = insolvencyMonitor.onManualSpeedChange(speed)
         _speed.value = speed
         wakeLoop()
     }
+
+    /** Decision 2485: clears the cash-crisis high-speed slowdown header while keeping `10x` speed. */
+    fun dismissInsolvencySlowdownNotice() {
+        _insolvencyBanner.value = insolvencyMonitor.dismissSlowdown()
+    }
+
+    /** Decision 2485: restores the pre-slowdown speed (`60x` / `600x`) and clears the slowdown header. */
+    fun resumeSpeedAfterInsolvencySlowdown() {
+        val resumed = insolvencyMonitor.consumeResumeSpeed() ?: return
+        _insolvencyBanner.value = resumed.second
+        setSpeed(resumed.first)
+    }
+
+    /**
+     * Decision 2485: evaluates switching company economy mode against iOS's five anti-escape guards
+     * using live GameCore state (mode, active scenario lock, cash balance, revolving loan, and
+     * active term loans outstanding). Returns `null` if the session closes or times out first.
+     */
+    internal suspend fun evaluateFreePlaySwitch(requestedMode: EconomyMode): FreePlaySwitchCheck? =
+        askGameCore { ctx ->
+            val detail = economyDesk.refreshDetail(ctx.world)
+            val summary = readEconomySummary(ctx.world)
+            val currentMode = detail?.mode ?: when (summary?.managementMode) {
+                true -> EconomyMode.MANAGEMENT
+                false -> EconomyMode.FREE
+                null -> return@askGameCore null
+            }
+            val balanceCents = detail?.cash?.amount ?: summary?.balanceCents ?: 0L
+            val revolvingLoanCents = detail?.loan?.owed?.amount ?: summary?.loanCents ?: 0L
+            val termDebt = detail?.let(FinanceWritePresenter::debtSummary)
+            InsolvencyGuard.evaluateFreePlaySwitch(
+                currentMode = currentMode,
+                requestedMode = requestedMode,
+                isScenarioActive = insolvencyMonitor.isFreePlayLocked,
+                balanceCents = balanceCents,
+                revolvingLoanCents = revolvingLoanCents,
+                termLoansOutstandingCents = termDebt?.termLoanTotalDueCents ?: 0L,
+                hasActiveTermLoans = (termDebt?.termLoanCount ?: 0) > 0,
+            )
+        }
 
     /** Decision 1938: pauses the game while the real lines' prices are open, and gives back the speed it ran at. */
     fun setRealLineCardOpen(open: Boolean) {
@@ -1297,6 +1350,10 @@ class GameSession internal constructor(
         realLineDesk.worldChanged()
         trainCarsDesk.close()
         economyDesk.reset()
+        insolvencyMonitor.reset()
+        _insolvencyBanner.value = null
+        _isFreePlayLocked.value = false
+        insolvencyScenarioDay = Long.MIN_VALUE
         trainAppearanceDesk.opened(gameRow)
         selectedLineIndex = null
         selectedStationIndex = null
@@ -1512,6 +1569,16 @@ class GameSession internal constructor(
                     passportDay = day
                     readPassport(ctx)
                 }
+                // Decision 2485: midnight scenario judgement updates `insolventDays` and `outcome`.
+                // Only serialized once per game day while an active challenge is running.
+                if (day != insolvencyScenarioDay) {
+                    insolvencyScenarioDay = day
+                    if (insolvencyMonitor.currentScenario?.isActive == true) {
+                        insolvencyMonitor.setScenario(InsolvencyScenarioReader.parse(saveBridge.saveWorld(ctx.world)))
+                        _isFreePlayLocked.value = insolvencyMonitor.isFreePlayLocked
+                        _economy.value?.let { updateInsolvencyState(it) }
+                    }
+                }
 
                 telemetryTicks += 1
                 if (trainLinesDue || operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
@@ -1610,6 +1677,12 @@ class GameSession internal constructor(
         // Decision 2331: the weather's seed is in the same save, and never changes while the world is open.
         val save = if (hasLines || mapRain == null) GameCoreNative.saveWorld(world) else null
         if (mapRain == null) mapRain = MapRain.of(save)
+        if (save != null) {
+            insolvencyMonitor.setScenario(InsolvencyScenarioReader.parse(save))
+            _isFreePlayLocked.value = insolvencyMonitor.isFreePlayLocked
+            insolvencyScenarioDay = GameCoreNative.seconds(world).floorDiv(SECONDS_PER_DAY)
+            _economy.value?.let { updateInsolvencyState(it) }
+        }
         screenDoors.value = if (!hasLines) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
             save,
             _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
@@ -1645,7 +1718,10 @@ class GameSession internal constructor(
         includeCatalog: Boolean = false,
         refreshEconomyDetail: Boolean = economyDesk.hasDetailSubscribers,
     ) {
-        readEconomySummary(world)?.let { _economy.value = it }
+        readEconomySummary(world)?.let { summary ->
+            _economy.value = summary
+            updateInsolvencyState(summary)
+        }
         if (refreshEconomyDetail) economyDesk.refreshDetail(world)
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
@@ -1749,6 +1825,21 @@ class GameSession internal constructor(
             canAffordAddTrain = raw[6] != 0L,
             assignedTrainCount = raw[7].toInt(),
         )
+    }
+
+    private fun updateInsolvencyState(summary: WorldEconomySummary) {
+        val result = insolvencyMonitor.update(
+            balanceCents = summary.balanceCents,
+            unlimitedFunds = summary.unlimitedFunds,
+            economyMode = if (summary.managementMode) EconomyMode.MANAGEMENT else EconomyMode.FREE,
+            currentSpeed = _speed.value,
+            guardrailEnabled = foreground,
+        )
+        if (result.stepDownTo != null) {
+            _speed.value = result.stepDownTo
+            wakeLoop()
+        }
+        _insolvencyBanner.value = result.banner
     }
 
     private fun readEconomySummary(world: Long): WorldEconomySummary? {
