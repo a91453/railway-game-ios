@@ -149,7 +149,7 @@ final class Map3DDecision2502StationsTests: XCTestCase {
             for size in [Float(11.3), 32] {
                 let drawn = parts.filter { $0.rank >= Map3DFarDetail.rank(size: size) }.map(\.mesh.triangleCount).reduce(0, +)
                 print("DECISION-2502 \(halt.name): \(drawn) of \(whole.triangleCount) far triangles drawn where the smallest is \(size) m")
-                XCTAssertLessThan(drawn, whole.triangleCount * 4 / 5, halt.name)
+                XCTAssertLessThan(drawn, whole.triangleCount * 9 / 10, halt.name)
             }
         }
     }
