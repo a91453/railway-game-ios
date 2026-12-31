@@ -25,6 +25,7 @@ struct Map3DNeighbourCut: Sendable {
 enum Map3DNeighbourCuts {
     static let cuts: [Map3DNeighbourCut] = [
         Map3DWenxinZhongqingStation.cut,
+        Map3DWenhuaHighSchoolStation.cut,
     ]
 
     /// `buildings` of the world laid on the Earth by `frame`, those the cuts

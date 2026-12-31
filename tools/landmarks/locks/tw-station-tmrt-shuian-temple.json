@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-shuian-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-shuian-temple" : {
+      "hash" : "542b4a8551cc4ede",
+      "triangles" : 6476
+    },
+    "tw-station-tmrt-shuian-temple-far" : {
+      "hash" : "ef906ed5a392340c",
+      "triangles" : 2842
+    }
+  }
+}
