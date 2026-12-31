@@ -1,4 +1,5 @@
 @testable import GamePresentation
+@testable import GameText
 import XCTest
 
 /// Decision 1034: Japanese is looked up by the English sentence's key, the
