@@ -160,7 +160,7 @@ class StationCommerceDetailTest {
         val cheap = detail(station(level = 1, boarded = 9_000, offer = StationCommerceOffer(1, 2, 472_500_000, true)))
         assertEquals("Upgrade to a station arcade · NT$ 4,725,000", cheap.offerTitle(ENGLISH))
         assertEquals("駅ナカ商店街にアップグレード · NT$ 4,725,000", cheap.offerTitle(JAPANESE))
-        assertEquals(StationCommerceRequest(7, "Main", 1, StationCommerceRequest.Action.BUILD_NEXT), cheap.buildRequest())
+        assertEquals(StationCommerceRequest(7, "Main", 1, StationCommerceRequest.Action.BUILD_NEXT, 0), cheap.buildRequest())
         val free = detail(station(boarded = 9_000, offer = StationCommerceOffer(0, 1, 0, true)))
         assertEquals("蓋便利商店 · NT$ 0", free.offerTitle(TRADITIONAL_CHINESE))
         assertNotNull(free.buildRequest())
@@ -176,10 +176,10 @@ class StationCommerceDetailTest {
         val mall = detail(station(level = 3, boarded = 9))
         assertNull(mall.offerTitle(ENGLISH))
         assertNull(mall.buildRequest())
-        assertEquals(StationCommerceRequest(7, "Main", 3, StationCommerceRequest.Action.DEMOLISH), mall.demolishRequest())
+        assertEquals(StationCommerceRequest(7, "Main", 3, StationCommerceRequest.Action.DEMOLISH, 0), mall.demolishRequest())
         val none = detail(station())
         assertNull(none.demolishRequest())
-        assertEquals(StationCommerceRequest(7, "Main", 0, StationCommerceRequest.Action.BUILD_NEXT), none.buildRequest())
+        assertEquals(StationCommerceRequest(7, "Main", 0, StationCommerceRequest.Action.BUILD_NEXT, 0), none.buildRequest())
         assertNull("GameCore told nothing", detail(station(offer = null)).buildRequest())
     }
 
@@ -216,8 +216,8 @@ class StationCommerceDetailTest {
             return longArrayOf(GameCoreNative.STATUS_OK.toLong(), cost)
         }
 
-        fun tap(shownLevel: Int, action: StationCommerceRequest.Action = StationCommerceRequest.Action.BUILD_NEXT, id: Long = station) =
-            desk.apply(1L, StationCommerceRequest(id, "Main", shownLevel, action))
+        fun tap(shownLevel: Int, action: StationCommerceRequest.Action = StationCommerceRequest.Action.BUILD_NEXT, id: Long = station, epoch: Long = OPEN) =
+            desk.apply(1L, OPEN, StationCommerceRequest(id, "Main", shownLevel, action, epoch))
     }
 
     @Test
@@ -250,6 +250,16 @@ class StationCommerceDetailTest {
         assertEquals(listOf("upgrade"), world.calls)
     }
 
+    /** Decision 2515: the tap waited behind a save being opened, whose station 7 is another one. */
+    @Test
+    fun aTapOnAnotherGamesCardChangesNothingInThisOne() {
+        val world = FakeWorld(level = 1)
+        assertNull(world.tap(1, epoch = OPEN - 1))
+        assertNull(world.tap(1, StationCommerceRequest.Action.DEMOLISH, epoch = OPEN - 1))
+        assertEquals(emptyList<String>(), world.calls)
+        assertEquals("the card's own world goes with the tap", 5L, detail(station(level = 1).copy(worldEpoch = 5)).buildRequest()!!.worldEpoch)
+    }
+
     @Test
     fun aRefusalSaysWhy() {
         val poor = FakeWorld(level = 2, balance = -5)
@@ -261,7 +271,7 @@ class StationCommerceDetailTest {
         assertEquals(FeedbackKind.COMMERCE_FAILED, poor.tap(2, id = 99)!!.kind)
         assertEquals(listOf("upgrade"), poor.calls)
         val silent = StationCommerceDesk(read = { _, _ -> longArrayOf(0, 1, 5, 1) }, build = { _, _ -> null }, upgrade = { _, _ -> null }, demolish = { _, _ -> 4 })
-        assertEquals(FeedbackKind.COMMERCE_FAILED, silent.apply(1L, StationCommerceRequest(7, "Main", 0, StationCommerceRequest.Action.BUILD_NEXT))!!.kind)
+        assertEquals(FeedbackKind.COMMERCE_FAILED, silent.apply(1L, 0, StationCommerceRequest(7, "Main", 0, StationCommerceRequest.Action.BUILD_NEXT, 0))!!.kind)
         // Made without the library: no call is made until the game's own thread asks.
         StationCommerceDesk()
     }
@@ -290,7 +300,7 @@ class StationCommerceDetailTest {
     @Test
     fun theSessionReadsTheStationAndTheMoneyAgain() {
         val command = StringsAndWiringTestSources.source("GameSession.kt").substringAfter("fun changeStationCommerce(").substringBefore("\n    }\n")
-        val steps = listOf("enqueueCommand { ctx ->", "commerceDesk.apply(ctx.world, request)", "if (outcome?.isDone == true) unsaved.markPlayerChange()", "refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)", "emitFeedback(")
+        val steps = listOf("enqueueCommand { ctx ->", "commerceDesk.apply(ctx.world, worldEpoch, request)", "if (outcome?.isDone == true) unsaved.markPlayerChange()", "refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)", "emitFeedback(")
             .map { command.indexOf(it) }
         assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
         // Android's 3D map draws no shops: the day it does, the land must be built anew here.
@@ -345,5 +355,10 @@ class StationCommerceDetailTest {
         val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File(StringsAndWiringTestSources.mainDir(), "res/$res/strings.xml")).getElementsByTagName("string")
         return (0 until nodes.length).associate { nodes.item(it).attributes.getNamedItem("name").nodeValue to nodes.item(it).textContent }
+    }
+
+    private companion object {
+        /** The world open in [FakeWorld]. */
+        const val OPEN = 3L
     }
 }

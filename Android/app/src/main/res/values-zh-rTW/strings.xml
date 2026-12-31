@@ -215,10 +215,10 @@
     </plurals>
     <string name="station_pids_to_fmt">往 %1$s</string>
     <string name="station_facility_heading">車站設施與日旅運量</string>
-    <string name="station_expansion_label">站體擴建</string>
-    <string name="station_expansion_none">標準站體</string>
-    <string name="station_expansion_concourse">擴建穿堂層</string>
-    <string name="station_expansion_hall">大型樞紐大廳</string>
+    <string name="station_expansion_label">車站規模</string>
+    <string name="station_expansion_none">一般車站</string>
+    <string name="station_expansion_concourse">擴大站廳</string>
+    <string name="station_expansion_hall">大型車站</string>
     <string name="station_commerce_label">車站商業</string>
     <string name="station_commerce_none">未設置</string>
     <string name="station_commerce_store">便利商店</string>
@@ -292,6 +292,12 @@
     <string name="feedback_commerce_maxed_out">這一站的商業已經是最高等級。</string>
     <string name="feedback_commerce_none">這個車站沒有商業。</string>
     <string name="feedback_commerce_failed_fmt">無法更動 %1$s 的商店</string>
+    <string name="feedback_expansion_built_fmt">%1$s擴建完成，可容納 %2$s 人候車，花費 %3$s。</string>
+    <string name="feedback_expansion_insufficient_fmt">資金不足，無法擴建 %1$s</string>
+    <string name="feedback_expansion_maxed_out">這個車站已經擴建到最大。</string>
+    <string name="feedback_expansion_too_quiet_fmt">每日進出要達 %1$s 人次才能擴建。</string>
+    <string name="feedback_expansion_not_full">這一站最近不常客滿，擴建也不會多載旅客。</string>
+    <string name="feedback_expansion_failed_fmt">無法擴建 %1$s</string>
     <string name="feedback_save_created_fmt">已儲存「%1$s」</string>
     <string name="feedback_save_loaded_fmt">已載入「%1$s」</string>
     <string name="feedback_save_loaded_paused_lines_fmt">已載入「%1$s」，但暫停營運的路線沒有完整復原。恢復營運時，請檢查列車數與營運時段。</string>

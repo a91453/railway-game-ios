@@ -227,10 +227,10 @@
     </plurals>
     <string name="station_pids_to_fmt">To %1$s</string>
     <string name="station_facility_heading">Facilities &amp; Daily Flow</string>
-    <string name="station_expansion_label">Expansion</string>
-    <string name="station_expansion_none">Standard</string>
-    <string name="station_expansion_concourse">Concourse</string>
-    <string name="station_expansion_hall">Grand Hall</string>
+    <string name="station_expansion_label">Station Size</string>
+    <string name="station_expansion_none">Standard station</string>
+    <string name="station_expansion_concourse">Bigger concourse</string>
+    <string name="station_expansion_hall">Grand station hall</string>
     <string name="station_commerce_label">Shops</string>
     <string name="station_commerce_none">None</string>
     <string name="station_commerce_store">Convenience store</string>
@@ -305,6 +305,12 @@
     <string name="feedback_commerce_maxed_out">The station\'s shops are at their top level.</string>
     <string name="feedback_commerce_none">This station has no shops.</string>
     <string name="feedback_commerce_failed_fmt">Could not change the shops at %1$s</string>
+    <string name="feedback_expansion_built_fmt">%1$s now holds %2$s waiting, for %3$s.</string>
+    <string name="feedback_expansion_insufficient_fmt">Not enough funds to expand %1$s</string>
+    <string name="feedback_expansion_maxed_out">The station is already at its largest.</string>
+    <string name="feedback_expansion_too_quiet_fmt">Expanding needs %1$s people a day through the station.</string>
+    <string name="feedback_expansion_not_full">The station has not been full often enough lately, so expanding would not carry more people.</string>
+    <string name="feedback_expansion_failed_fmt">Could not expand %1$s</string>
     <string name="feedback_save_created_fmt">Saved \"%1$s\"</string>
     <string name="feedback_save_loaded_fmt">Loaded \"%1$s\"</string>
     <string name="feedback_save_loaded_paused_lines_fmt">Loaded \"%1$s\", but its suspended lines were not fully restored. When you resume one, check its trains and hours.</string>

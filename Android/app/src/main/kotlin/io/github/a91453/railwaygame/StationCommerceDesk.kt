@@ -23,13 +23,14 @@ data class StationCommerceOffer(
     }
 }
 
-/** One tap on the card, with the level it showed. */
+/** One tap on the card, with the level it showed and the world it showed it of ([StationDetail.worldEpoch], decision 2515). */
 data class StationCommerceRequest(
     val stationId: Long,
     val stationName: String,
     /** 0 with no shops. */
     val shownLevel: Int,
     val action: Action,
+    val worldEpoch: Long,
 ) {
     enum class Action { BUILD_NEXT, DEMOLISH }
 }
@@ -56,9 +57,11 @@ class StationCommerceDesk(
 
     /**
      * What became of [request]; `null` when the station's shops are no longer at the level the card
-     * showed: a second tap before the card is drawn again must not buy the level after.
+     * showed: a second tap before the card is drawn again must not buy the level after. `null` too
+     * when it was made of another world than the open one ([worldEpoch], decision 2515).
      */
-    fun apply(world: Long, request: StationCommerceRequest): StationCommerceOutcome? {
+    fun apply(world: Long, worldEpoch: Long, request: StationCommerceRequest): StationCommerceOutcome? {
+        if (request.worldEpoch != worldEpoch) return null
         val now = offer(world, request.stationId) ?: return refusal(GameCoreNative.STATUS_INVALID_TARGET)
         if (now.level != request.shownLevel) return null
         if (request.action == StationCommerceRequest.Action.DEMOLISH) {

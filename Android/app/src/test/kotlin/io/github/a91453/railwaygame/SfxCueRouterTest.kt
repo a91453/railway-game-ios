@@ -352,6 +352,15 @@ class SfxCueRouterTest {
             GameSfxCue.WORKS_HEAVY_PLACE,
             SfxCueRouter.cueForFeedback(InteractiveActionFeedback(FeedbackKind.COMMERCE_BUILT, FeedbackTone.SUCCESS, numericValue = 3)),
         )
+        // Decision 2515: the number is how many can now wait.
+        assertEquals(
+            GameSfxCue.BUILD_DONE,
+            SfxCueRouter.cueForFeedback(InteractiveActionFeedback(FeedbackKind.EXPANSION_BUILT, FeedbackTone.SUCCESS, numericValue = 8_000)),
+        )
+        assertEquals(
+            GameSfxCue.WORKS_HEAVY_PLACE,
+            SfxCueRouter.cueForFeedback(InteractiveActionFeedback(FeedbackKind.EXPANSION_BUILT, FeedbackTone.SUCCESS, numericValue = 16_000)),
+        )
         assertEquals(
             GameSfxCue.WORKS_DEMOLISH,
             SfxCueRouter.cueForFeedback(InteractiveActionFeedback(FeedbackKind.COMMERCE_DEMOLISHED, FeedbackTone.SUCCESS)),

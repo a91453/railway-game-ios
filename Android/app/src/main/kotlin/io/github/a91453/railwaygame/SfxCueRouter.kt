@@ -502,6 +502,11 @@ class SfxCueRouter(
             FeedbackKind.COMMERCE_MAXED_OUT,
             FeedbackKind.COMMERCE_NONE,
             FeedbackKind.COMMERCE_FAILED,
+            FeedbackKind.EXPANSION_INSUFFICIENT_FUNDS,
+            FeedbackKind.EXPANSION_MAXED_OUT,
+            FeedbackKind.EXPANSION_TOO_QUIET,
+            FeedbackKind.EXPANSION_NOT_FULL,
+            FeedbackKind.EXPANSION_FAILED,
             FeedbackKind.SAVE_FAILED,
             FeedbackKind.FINANCE_INSUFFICIENT_FUNDS,
             FeedbackKind.FINANCE_LOAN_ALREADY_SETTLED,
@@ -526,6 +531,12 @@ class SfxCueRouter(
             -> GameSfxCue.COINS
             FeedbackKind.COMMERCE_BUILT ->
                 if (feedback.numericValue >= StationCommerceLevel.MALL.rawValue) {
+                    GameSfxCue.WORKS_HEAVY_PLACE
+                } else {
+                    GameSfxCue.BUILD_DONE
+                }
+            FeedbackKind.EXPANSION_BUILT ->
+                if (feedback.numericValue >= StationExpansion.HALL.capacity) {
                     GameSfxCue.WORKS_HEAVY_PLACE
                 } else {
                     GameSfxCue.BUILD_DONE

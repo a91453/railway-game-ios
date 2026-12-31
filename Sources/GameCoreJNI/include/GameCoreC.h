@@ -173,6 +173,10 @@ int32_t rg_world_station_arrivals(
 #define RG_STATUS_INVALID_AMOUNT 9
 #define RG_STATUS_NEEDS_MANAGEMENT 10
 #define RG_STATUS_NEEDS_LIMITED_FUNDS 11
+// Decision 2515: only from the station expansion functions below.
+#define RG_STATUS_EXPANSION_MAXED_OUT 12
+#define RG_STATUS_STATION_TOO_QUIET 13
+#define RG_STATUS_STATION_NOT_FULL 14
 
 int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
 void *rg_world_create_taiwan_new(int32_t management_mode);
@@ -393,6 +397,22 @@ int32_t rg_world_station_commerce_offer(void *world, int64_t station_id, int64_t
 int32_t rg_world_build_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
 int32_t rg_world_upgrade_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
 int32_t rg_world_demolish_station_commerce(void *world, int64_t station_id);
+
+// Decision 2515: a station's room to wait (Sources/GameCoreC/StationExpansionBridge.swift),
+// by the station's own number too.
+#define RG_STATION_EXPANSION_OFFER_STRIDE 12
+// Writes at most `count` of: level (0 none, 1, 2), capacity, next level (0 at
+// the top), its capacity, its price in cents under this world's rules, whether
+// the company can pay it, the status rg_world_expand_station would give now,
+// yesterday's people, the people it needs, the full days of late, the full days
+// it needs, of how many last days. Gives how many; 0 for an unknown station, a
+// depot or a signal.
+int32_t rg_world_station_expansion_offer(void *world, int64_t station_id, int64_t *out, int32_t count);
+// Gives RG_STATUS_OK, RG_STATUS_INVALID_TARGET (no such station, a depot or a
+// signal), RG_STATUS_EXPANSION_MAXED_OUT, RG_STATUS_STATION_TOO_QUIET,
+// RG_STATUS_STATION_NOT_FULL or RG_STATUS_INSUFFICIENT_FUNDS. The world changes,
+// and the new level and the price paid are written, only on RG_STATUS_OK.
+int32_t rg_world_expand_station(void *world, int64_t station_id, int64_t *out_level, int64_t *out_price_cents);
 
 // Decision 2451: driving a train by hand (Sources/GameCoreC/ManualDriveBridge.swift).
 // `train_id` is the train's own number. The JSON is of whole numbers (schema 1):
