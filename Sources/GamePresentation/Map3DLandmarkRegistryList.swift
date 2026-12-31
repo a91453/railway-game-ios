@@ -486,5 +486,10 @@ extension Map3DLandmarkRegistry {
         Map3DHKStAndrewsChurch.registration,
         Map3DKaohsiungMuseumFineArts.registration,
         Map3DTaichungFuxingMall.registration,
+        Map3DLordiSquare.registration,
+        Map3DJiusheMRTStation.registration,
+        Map3DWenxinChongdeStation.registration,
+        Map3DJiuzhangliMRTStation.registration,
+        Map3DFengyuanTRAStation.registration,
     ]
 }

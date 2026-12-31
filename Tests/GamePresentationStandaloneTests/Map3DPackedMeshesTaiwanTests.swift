@@ -24,7 +24,6 @@ final class Map3DPackedMeshesTaiwanTests: XCTestCase {
         (Map3DErshuiStationMesh.self, 2, 36256, 0xf7c4569d976ed829),
         (Map3DFangliaoStationMesh.self, 2, 44320, 0xb7b9783ce6c14474),
         (Map3DFenglinStationMesh.self, 2, 35532, 0x31a63cf4895f47ab),
-        (Map3DFengyuanStationMesh.self, 2, 73028, 0x6f09d7bc4699fb5a),
         (Map3DFormosaEntrancesMesh.self, 2, 51608, 0x48ec66dd1d6bb7b2),
         (Map3DFuliStationMesh.self, 2, 29524, 0xfdab2db3b07a160b),
         (Map3DGuangfuStationMesh.self, 2, 43000, 0xa97d1f57691a245c),

@@ -439,6 +439,7 @@ Felt Piano	フェルトピアノ
 Fengjia Night Market	逢甲夜市
 Fenglin	鳳林
 Fengyuan Miaodong Night Market	豊原廟東夜市
+Fengyuan Station with its slanting folded roof, the Taichung Metro's Jiushe, Wenxin Chongde and Jiuzhangli stations, and Lordi's Square in Rovaniemi have their own 3D models.	台鉄豊原駅の斜めに折れた大屋根、台中MRTの旧社駅・文心崇徳駅・九張犁駅、ロヴァニエミのロルディ広場が、専用の3Dモデルになりました。
 Fenqihu	奮起湖
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
