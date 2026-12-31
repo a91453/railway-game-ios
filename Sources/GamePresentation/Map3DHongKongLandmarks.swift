@@ -297,6 +297,17 @@ extension Map3DScene.Builder {
                 // moved, as every block puts it.
                 if isShared {
                     if let base = ownBase { self.mesh(at: anchor) { $0.append(base) } }
+                } else if level == .far {
+                    // Decision 2502: each piece of it left out from afar by
+                    // its own size, as a building's walls (decision 2327),
+                    // but never the most of what is seen of it.
+                    let sized = (sizesFar, farSizing)
+                    sizesFar = true
+                    for part in mesh.bySize(heightShare: Map3DFarDetail.heightSeen) {
+                        farSizing = Map3DFarDetail.sizes[part.rank]
+                        self.mesh(at: anchor) { $0.append(part.mesh) }
+                    }
+                    (sizesFar, farSizing) = sized
                 } else {
                     self.mesh(at: anchor) { $0.append(mesh) }
                 }
@@ -536,4 +547,80 @@ extension Map3DBaseMap {
 
 extension Map3DHongKongLandmark {
     static var encodedMeshes: [String: String] { Map3DMeshData.Map3DHongKongLandmarkMeshes.encodedMeshes }
+}
+
+extension Map3DMesh {
+    /// Decision 2502: its pieces (the triangles that meet at their corners,
+    /// to a centimetre) put together by their own size's class
+    /// (``Map3DFarDetail/rank(size:)``), the largest first: from afar a
+    /// landmark's railings and mullions are left out where a house's walls
+    /// as small are. The largest of them, down to the class with which they
+    /// make `kept` of what is seen of it from above, are
+    /// ``Map3DFarDetail/always``: a landmark, however small, is never gone
+    /// from the map.
+    func bySize(heightShare: Float, kept: Float = 0.9) -> [(rank: Int, mesh: Map3DMesh)] {
+        struct Corner: Hashable { let x, y, z: Int32 }
+        var parents: [Int] = [], corners: [Corner: Int] = [:]
+        corners.reserveCapacity(vertices.count)
+        func root(_ of: Int) -> Int {
+            var at = of
+            while parents[at] != at {
+                parents[at] = parents[parents[at]]
+                at = parents[at]
+            }
+            return at
+        }
+        func centimetres(_ metres: Float) -> Int32 { Int32((metres * 100).rounded()) }
+        let ids = vertices.map { vertex -> Int in
+            let corner = Corner(x: centimetres(vertex.x), y: centimetres(vertex.y), z: centimetres(vertex.z))
+            if let id = corners[corner] { return id }
+            corners[corner] = parents.count
+            parents.append(parents.count)
+            return parents.count - 1
+        }
+        for at in stride(from: 0, to: indices.count - 2, by: 3) {
+            let first = root(ids[Int(indices[at])])
+            parents[root(ids[Int(indices[at + 1])])] = first
+            parents[root(ids[Int(indices[at + 2])])] = first
+        }
+        var bounds: [Int: (low: Map3DPoint, high: Map3DPoint)] = [:]
+        for index in indices {
+            let point = vertices[Int(index)].position, piece = root(ids[Int(index)])
+            let known = bounds[piece] ?? (point, point)
+            bounds[piece] = (Map3DPoint(min(known.low.x, point.x), min(known.low.y, point.y), min(known.low.z, point.z)),
+                             Map3DPoint(max(known.high.x, point.x), max(known.high.y, point.y), max(known.high.z, point.z)))
+        }
+        let ranks = bounds.mapValues { bound -> Int in
+            let size = bound.high - bound.low
+            return Map3DFarDetail.rank(size: max(size.x, size.y * heightShare, size.z))
+        }
+        var parts = Array(repeating: (vertices: [Map3DVertex](), indices: [UInt32]()), count: Map3DFarDetail.ranks)
+        var moved = Array(repeating: UInt32.max, count: vertices.count)
+        for index in indices {
+            let rank = ranks[root(ids[Int(index)])] ?? 0
+            if moved[Int(index)] == .max {
+                moved[Int(index)] = UInt32(parts[rank].vertices.count)
+                parts[rank].vertices.append(vertices[Int(index)])
+            }
+            parts[rank].indices.append(moved[Int(index)])
+        }
+        let sized = parts.indices.reversed().filter { !parts[$0].indices.isEmpty }
+            .map { (rank: $0, mesh: Map3DMesh(vertices: parts[$0].vertices, indices: parts[$0].indices)) }
+        let whole = areaFromAbove
+        var shown: Float = 0
+        return sized.map { part in
+            let isKept = shown < whole * kept || part.rank == sized.first?.rank
+            shown += part.mesh.areaFromAbove
+            return (isKept ? Map3DFarDetail.always : part.rank, part.mesh)
+        }
+    }
+
+    /// The area of its triangles laid flat, in square metres.
+    var areaFromAbove: Float {
+        stride(from: 0, to: indices.count - 2, by: 3).reduce(into: Float(0)) { area, at in
+            let corner = vertices[Int(indices[at])].position
+            let one = vertices[Int(indices[at + 1])].position - corner, other = vertices[Int(indices[at + 2])].position - corner
+            area += abs(one.x * other.z - one.z * other.x) / 2
+        }
+    }
 }

@@ -127,6 +127,33 @@ final class Map3DDecision2502StationsTests: XCTestCase {
 
     // MARK: - Where they stand
 
+    /// From afar a landmark is drawn in pieces, the small ones left out as
+    /// a house as small is, the most of it always there: the five, and
+    /// landmarks all of whose pieces are smaller than the farthest view draws.
+    func testFromAfarTheirPiecesGoByTheirOwnSize() throws {
+        let small = try ["yehliu-queens-head", "tw-luce-chapel", "kansai-kyoto-toji-pagoda", "hk-wong-tai-sin-gate"].map {
+            try XCTUnwrap(Map3DLandmarkRegistry.registration($0), $0)
+        }
+        for landmark in Self.halts.map(\.landmark) + small {
+            let whole = landmark.model(full: false).placed(origin: .zero, ground: 0, rotation: 0)
+            let parts = whole.bySize(heightShare: Map3DFarDetail.heightSeen)
+            XCTAssertEqual(parts.map(\.mesh.triangleCount).reduce(0, +), whole.triangleCount, landmark.id)
+            XCTAssertEqual(parts.map(\.rank), parts.map(\.rank).sorted(by: >), landmark.id)
+            let always = parts.filter { $0.rank == Map3DFarDetail.always }
+            XCTAssertGreaterThanOrEqual(always.map(\.mesh.areaFromAbove).reduce(0, +), whole.areaFromAbove * 0.899, landmark.id)
+        }
+        for halt in Self.halts {
+            let whole = halt.landmark.model(full: false).placed(origin: .zero, ground: 0, rotation: 0)
+            let parts = whole.bySize(heightShare: Map3DFarDetail.heightSeen)
+            // The level the city is heaviest at (11.3 m), and the farthest.
+            for size in [Float(11.3), 32] {
+                let drawn = parts.filter { $0.rank >= Map3DFarDetail.rank(size: size) }.map(\.mesh.triangleCount).reduce(0, +)
+                print("DECISION-2502 \(halt.name): \(drawn) of \(whole.triangleCount) far triangles drawn where the smallest is \(size) m")
+                XCTAssertLessThan(drawn, whole.triangleCount * 4 / 5, halt.name)
+            }
+        }
+    }
+
     /// The map's ground is triangles between points 64 m apart, laid from
     /// where the game began. At 16 beginnings, 16 m apart, with nothing
     /// bought: every foot goes on down into the ground, and each stands on its
