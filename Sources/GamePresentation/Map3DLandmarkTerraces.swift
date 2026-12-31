@@ -58,7 +58,7 @@ extension Map3DScene.Builder {
         let cell = Double(Land.cellLength), bounds = world.bounds
         var cells = Set<Map3DScene.ChunkKey>()
         for landmark in landmarks where !landmark.terraces.isEmpty {
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { continue }
             func index(_ start: Double, _ metres: Float) -> Int { Int(((start + Double(metres) * Self.metre) / cell).rounded(.down)) }
             for terrace in landmark.terraces where terrace.isArea {
@@ -87,7 +87,7 @@ extension Map3DScene.Builder {
         guard let frame else { return }
         var cutouts: [(ring: [Map3DBaseMap.Point], floor: Float, along: Map3DPoint)] = [], lowFloors: [Float] = []
         for landmark in landmarks where !landmark.terraces.isEmpty {
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
             // Decisions 2041 and 2061: a pond or a natural cut may reach
             // beyond the model's box.
             let far = landmark.terraces.flatMap(\.ring).map { Map3DPoint($0.x, $0.y, 0).length }.max() ?? 0

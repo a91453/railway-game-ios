@@ -14,10 +14,12 @@ enum Map3DTaichungGreenMuseumbrary {
 
     static let registration = Map3DLandmarkRegistration(
         id: "tw-landmark-taichung-green-museumbrary", map: "taiwan", latitude: latitude, longitude: longitude,
-        // The studio's 0 is the low side of its site, 0.65 m under the
-        // ground at its middle; its paving slopes with the ground, 0.3 m
-        // over it, clear of the park's grass.
-        sink: 2.25,
+        // The studio's 0 is the low side of its site, 0.55 m under the
+        // ground at its middle; its paving slopes with the ground, clear of
+        // the park's grass. Decision 2517: 0.1 m less than it was, as the
+        // convention center's level ground beside it (112 m) reaches under
+        // its middle and took it 0.13 m to 0.17 m down.
+        sink: 2.15,
         palette: [
             Map3DPalette.bridge, Map3DPalette.cityRoof, Map3DPalette.concrete, Map3DPalette.crown, Map3DPalette.embankment,
             Map3DPalette.ground, Map3DPalette.paneSky, Map3DPalette.paved, Map3DPalette.roof, Map3DPalette.slateRoofTile,

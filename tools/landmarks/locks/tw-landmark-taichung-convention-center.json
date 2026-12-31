@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-convention-center: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-convention-center" : {
+      "hash" : "cc93107ead148799",
+      "triangles" : 9994
+    },
+    "tw-landmark-taichung-convention-center-far" : {
+      "hash" : "8b65d6db7c18d259",
+      "triangles" : 4392
+    }
+  }
+}
