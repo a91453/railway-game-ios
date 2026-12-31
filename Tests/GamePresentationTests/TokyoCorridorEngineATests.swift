@@ -455,12 +455,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// lines are laid by, with it: no node of the two lines moved more than
     /// 3 units (5 cm), nor 1 up or down. The Disneyland Line's did not move.
     /// Decision 2409 moved Sunny Bay's `hkmtr:DRL` real platform from the
-    /// Tung Chung Line to platform 3.
+    /// Tung Chung Line to platform 3. Decision 2493 moved the Tung Chung
+    /// Line's second track out round Olympic's platforms; the other two
+    /// lines' tracks did not move in either order.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:TCL", "2dabb71151b3ea49"),
+                ("hkmtr:TCL", "ebd52f96bd4e06ee"),
                 ("hkmtr:AEL", "14d38f7be904973e"),
                 ("hkmtr:DRL", "668af68cfadf7284"),
             ]
@@ -469,7 +471,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
             HongKongMapTests.hongKong(),
             [
                 ("hkmtr:AEL", "5422566c3cc34138"),
-                ("hkmtr:TCL", "5a7bea8228305b03"),
+                ("hkmtr:TCL", "14511326d0028258"),
                 ("hkmtr:DRL", "da239c388b36d0e3"),
             ]
         )

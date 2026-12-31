@@ -59,6 +59,7 @@
       "TCL": [
         "香港",
         "九龍",
+        "奧運",
         "東涌"
       ],
       "TKL_LHP": [
@@ -79,6 +80,7 @@
       "TCL": [
         "香港",
         "九龍",
+        "奧運",
         "東涌"
       ],
       "TKL_LHP": [
@@ -973,12 +975,12 @@
       "inRealPlatforms": false,
       "realPlatformsKey": null,
       "realPlatformsGeometry": null,
-      "gameIslandInSwift": false,
-      "gameIslandInKotlin": false,
+      "gameIslandInSwift": true,
+      "gameIslandInKotlin": true,
       "gameSharesIslandsInSwift": false,
       "gameSharesIslandsInKotlin": false,
-      "gameLayoutCurrent": "side",
-      "gameLayoutNotes": "default double-track (5 m spacing -> 3D side platforms)",
+      "gameLayoutCurrent": "island",
+      "gameLayoutNotes": "islandStations (11 m track spacing -> 3D island platform)",
       "gameScreenDoorRule": "full (2.5m)",
       "gameEvidenceGrade": "VERIFIED_GAME_PACK",
       "osmExtract": {
