@@ -576,7 +576,7 @@ Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hual
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
 Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
-Free	空き
+Free	無料
 Free play	フリープレイ
 Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
 Free play cannot sign a term loan. The ones already signed can still be repaid early.	フリープレイでは定期借入を契約できません。契約済みの借入は繰上返済できます。
@@ -1089,7 +1089,7 @@ In the train	乗車
 In-app purchases are turned off on this device. You can change this in Screen Time.	この端末ではアプリ内課金が許可されていません（「スクリーンタイム」で変更できます）。
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
-Income	損益計算書
+Income	収入
 Income and costs by kind	種類別の収入と費用
 Income by kind	種類別収入
 Income statement	損益計算書

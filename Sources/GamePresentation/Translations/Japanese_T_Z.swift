@@ -1298,6 +1298,7 @@ Usual fare in this city: {0}.	この都市の通常運賃：{0}。
 Usually the stations are too close together and too few people live near them, while the train costs the same to run. Tap Data at the bottom to see the day's fares against running costs. Fixes: extend the line to a bigger town, build stations where more people live, use fewer or shorter trains, and check the fares. A short first line often loses money at first; the station master reports the daily loss in the first month.	たいていは、駅どうしが近すぎて周りに住む人が少ないのに、列車の運行費は同じだけかかるからです。下の「データ」をタップすると、その日の運賃と運行費を比べられます。対策は、大きな町まで路線を延ばす、人の多い場所に駅を建てる、列車を減らすか短くする、運賃を見直す、などです。短い最初の路線は、はじめのうちは赤字になりがちです。最初の1か月は駅長が毎日の赤字を報告します。
 Usuki Stone Buddhas	臼杵石仏
 VR’s trains in Lapland	ラップランドのVRの列車
+Vacant	空き
 Valley Local	谷間の各停
 Vehicle	車両
 Version	バージョン
@@ -1632,6 +1633,7 @@ Your lines	自分の路線
 Your lines run all night. Build a depot at the end of a track, then let a line rest its trains there at night.	路線は夜通し走っています。線路の端に車両基地を建設し、路線の列車を夜はそこで休ませましょう。
 Your map is {0}. It stays this size.	地図は{0}で、この広さのままです。
 Your museum	あなたの博物館
+Your network's postcard can show all lines as an official-style map with eight directions, or as they lie on the ground.	路線網のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 Your new stations are joined by track. Open Lines with this line ready, {0} stations.	新しい駅が線路でつながりました。この路線（{0}駅）を用意して「路線」を開きます。
 Your own metro stations can have platform screen doors on the 3D map: pick full-height, half-height or none on the station page.	自分で建てた地下鉄の駅に、3D地図でホームドアを付けられます。駅ページでフルスクリーン型、可動式ホーム柵、なしから選べます。
 Your request was sent. Regions open automatically once it's approved. Until then, play as usual.	購入のリクエストを送りました。承認されると自動で開放されます。それまではこれまでどおり遊べます。
@@ -1641,7 +1643,6 @@ Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
-Your network's postcard can show all lines as an official-style map with eight directions, or as they lie on the ground.	路線網のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 Yuanli Rush Weaving Museum	苑裡い草文化館
 Yuda Onsen	湯田温泉
 Yueijin Harbor	塩水月津港
