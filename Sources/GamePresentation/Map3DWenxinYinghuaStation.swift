@@ -20,9 +20,7 @@ enum Map3DWenxinYinghuaStation {
         // paneSky: upright panes only. At night the pale concrete is lit.
         glass: [3], floodlit: [1],
         source: .packed(Map3DWenxinYinghuaStationMesh.self),
-        // Its rails 0.18 m lower than it was drawn with, which puts its
-        // platforms 0.49 m over them instead of 0.31.
-        station: Map3DStationLandmark(railHeight: 18.5, suppressesPlatforms: .all, keepsBelow: 9.2, minRailHeight: 11.45, maxShift: 0,
+        station: Map3DStationLandmark(railHeight: 18.68, suppressesPlatforms: .all, keepsBelow: 9.3, minRailHeight: 11.45, maxShift: 0,
                                       ownsPlatforms: true),
         // The one-storey end of the row against its entrance building.
         keeps: [(-21.6, 25.3)],
