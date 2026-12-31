@@ -38,6 +38,8 @@ final class Map3DStationPlatformGapFillTests: XCTestCase {
         "tw-station-tmrt-wenxin-chongde": (2, 0), "tw-station-tmrt-wuri": (2, 0), "tw-station-tra-daqing": (2, 0), "tw-station-tra-fengyuan": (2, 0), "tw-station-tra-lilin": (2, 0), "tw-station-tra-songzhu": (2, 0),
         "tw-station-tra-taichung": (2, 0), "tw-station-tra-taitung": (4, 0), "tw-station-tra-tanzi": (2, 0),
         "tw-station-tra-wuri": (2, 0),
+        "tw-station-tmrt-wenhua-senior-high": (2, 0), "tw-station-tmrt-wenxin-yinghua": (2, 0), "tw-station-tmrt-shuian-temple": (1, 1),
+        "tw-station-tmrt-wenxin-forest-park": (2, 0), "tw-station-tra-wuquan": (2, 0),
     ]
 
     // MARK: - The check

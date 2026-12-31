@@ -230,6 +230,9 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// 4.096 km, holds 110,000: the camera draws near models within some
     /// 2.2 km of its target, so what stands in one such square is what one
     /// screen may draw in full. The fullest is Penny's Bay's 101,131.
+    /// Decision 2502: 300,000 for the 8.192 km square (the owner, 2026-12-31),
+    /// for Taichung's elevated stations; the 4.096 km square's 110,000 and
+    /// the 90 MB stay.
     func testTheBudgets() throws {
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
         var bytes: [String: Int] = [:], before: [String: Int] = [:]
@@ -280,7 +283,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         }
         for (map, landmarks) in placed {
             let most = Self.fullestSquare(landmarks), close = Self.fullestSquare(landmarks, side: 4_096)
-            XCTAssertLessThanOrEqual(most, 180_000, "\(map): the near triangles of one 8 km square")
+            XCTAssertLessThanOrEqual(most, 300_000, "\(map): the near triangles of one 8 km square")
             XCTAssertLessThanOrEqual(close, 110_000, "\(map): the near triangles of one 4 km square")
             XCTAssertLessThanOrEqual(bytes[map] ?? 0, 90_000_000, "\(map): every landmark's meshes, near and far")
             print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles, of 4.096 km \(close)")

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-wenxin-yinghua: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-wenxin-yinghua" : {
+      "hash" : "cab324ece0dfac72",
+      "triangles" : 8452
+    },
+    "tw-station-tmrt-wenxin-yinghua-far" : {
+      "hash" : "102956ccb4cd917c",
+      "triangles" : 3704
+    }
+  }
+}
