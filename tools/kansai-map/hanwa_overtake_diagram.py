@@ -77,23 +77,23 @@ TRIM = 100
 # five minutes after it has gone; past its own time, the line behind it is late
 # all morning. So until all nineteen are out:
 # - a half hour holds one train from Wakayama, then three of the depot's from
-#   nine minutes after it, seven minutes apart. Sooner after it, the game
+#   nine minutes after it (eight, the first), seven minutes apart. Sooner after it, the game
 #   brought the depot's out first and kept that train outside;
-# - the four that stand at Wakayama overnight leave within two hours of the
-#   first out of the depot, and the first of them early: kept longer, the game
-#   sent them empty into the siding just left, against those coming out. Under
-#   the simple rules, which send in what an hour does not need, two went in
-#   before five; by 09:30 both tracks at Hineno were shut, and 231 of the
-#   day's runs were not sent.
+# - the depot sends its first out only when the ends need what stands there. A
+#   train an end does not want within two hours (one, under the simple rules)
+#   goes in as soon as a siding is free, over the one way out: with the first
+#   out at 04:41, one from Tennoji shut the depot for 20 minutes, and the simple
+#   rules' second day had a gap of 47 minutes at 09:00. So the first leaves at
+#   05:07, when all that still stands at either end is wanted within the hour.
 # A time that is none of the half hour's four gets passes of its own, with
-# `BEHIND` ahead of the Haruka at Hineno, not `CLEAR_AT_HINENO`: the four from
-# Wakayama then come to Tennoji seven minutes late, which at this hour makes
-# no other train late. By day, twice an hour, it did, and the Haruka with it.
+# `BEHIND` ahead of the Haruka at Hineno, not `CLEAR_AT_HINENO`: the first four
+# from Wakayama then come to Tennoji seven minutes late, which at this hour
+# makes no other train late. By day, twice an hour, it did, and the Haruka too.
 MORNING_UNTIL = {"south": 7 * 3600, "north": 8 * 3600 + 15 * 60}
-MORNING = {"south": ("05:07", "05:22", "05:37", "05:52", "06:07", "06:17", "06:22", "06:37", "06:47", "06:52", "06:57"),
-           "north": ("04:59", "05:29", "05:59", "06:29", "06:59", "07:23", "07:36", "07:46", "07:53", "08:06")}
-FROM_DEPOT = ("04:48", "04:58", "05:07", "05:12", "05:18", "05:23", "05:39", "05:46", "05:53", "06:09", "06:16", "06:23",
-              "06:39", "06:46", "06:53", "07:09", "07:16", "07:23", "07:39")
+MORNING = {"south": ("05:07", "05:17", "05:22", "05:37", "05:52", "06:17", "06:22", "06:27", "06:37", "06:47", "06:52", "06:57"),
+           "north": ("04:29", "04:59", "05:29", "05:59", "06:59", "07:23", "07:41", "07:46", "07:53", "08:06", "08:11")}
+FROM_DEPOT = ("05:07", "05:12", "05:18", "05:23", "05:39", "05:46", "05:53", "06:09", "06:16", "06:23",
+              "06:39", "06:46", "06:53", "07:09", "07:16", "07:23", "07:39", "07:46", "08:06")
 # From `EVENING_FROM` on only these run, those of `THROUGH` all the way, those
 # of `TO_DEPOT` as far as Hineno and into the depot, nineteen of them: every
 # train ends the day where the next begins and none ever runs empty. The game
@@ -107,9 +107,9 @@ FROM_DEPOT = ("04:48", "04:58", "05:07", "05:12", "05:18", "05:23", "05:39", "05
 # minutes at the least.
 EVENING_FROM = 21 * 3600 + 30 * 60
 DEPOT_FULL = 24 * 3600
-THROUGH = {"south": ("21:47", "22:37", "23:07", "23:17", "23:22"), "north": ("21:36", "22:11", "22:23", "22:41", "22:46", "22:53")}
+THROUGH = {"south": ("21:47", "22:37", "23:07", "23:17", "23:22"), "north": ("21:36", "22:23", "22:41", "22:46", "22:53", "23:06")}
 TO_DEPOT = {"south": ("21:37", "21:52", "21:57", "22:07", "22:17", "22:22", "22:27", "22:47", "22:52"),
-            "north": ("21:41", "21:46", "21:53", "22:06", "22:16", "22:36", "23:06", "23:11", "23:16", "23:23")}
+            "north": ("21:41", "21:46", "21:53", "22:06", "22:11", "22:16", "22:36", "23:11", "23:16", "23:23")}
 # Where the Haruka's six stand overnight. Not at Hineno: on shared tracks its
 # platforms are the Hanwa Line's main tracks, and one standing there from
 # midnight held sixteen trains on their way to the depot till morning. The

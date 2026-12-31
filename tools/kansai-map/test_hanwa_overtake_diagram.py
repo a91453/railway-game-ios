@@ -132,11 +132,14 @@ class HanwaOvertakeTests(unittest.TestCase):
         last = max(t for t, depot in at if depot)
         for (a, was), (b, now) in zip(at, at[1:]):
             if b <= last:
-                self.assertGreaterEqual(b - a, 300 if was else 600)
-        # Those of the night at Wakayama leave before the game sends them in.
-        first = min(t for t, depot in at if depot)
-        waiting = sorted(r[0][2] for r in self.slow if r[0][0] == "和歌山")[:trial.HANWA_OVERNIGHT["和歌山"]]
-        self.assertLessEqual(waiting[-1], first + 2 * 3600 + 60)
+                self.assertGreaterEqual(b - a, 300 if was else 490)
+        # When its first comes out, seven minutes before it leaves, each end
+        # wants within the hour all it still has of the night's: under the
+        # simple rules the game sends one more into the siding just left.
+        first = min(t for t, depot in at if depot) - 7 * 60
+        for end in (trial.NORTH, "和歌山"):
+            left = sorted(r[0][2] for r in self.slow if r[0][0] == end)[:trial.HANWA_OVERNIGHT[end]]
+            self.assertLessEqual(left[-1], first + 3600, end)
 
     def test_no_train_is_in_the_harukas_way_where_it_comes_onto_the_line(self):
         for fast in self.fast:
@@ -152,7 +155,7 @@ class HanwaOvertakeTests(unittest.TestCase):
                     before = at[trial.SOUTH][1] - next(c for c in slow if c[0] == trial.SOUTH)[2]
                     # At dawn, before the last of the depot's is out, a train
                     # from Wakayama may be a few minutes late at Tennoji.
-                    dawn = trial.clock(slow[0][2]) in trial.MORNING["north"][:5] + trial.FROM_DEPOT
+                    dawn = trial.clock(slow[0][2]) in trial.MORNING["north"][:6] + trial.FROM_DEPOT
                     self.assertFalse(0 <= before < (trial.BEHIND if dawn else trial.CLEAR_AT_HINENO) - 1,
                                      trial.clock(slow[0][2]))
 
@@ -184,7 +187,7 @@ class HanwaOvertakeTests(unittest.TestCase):
     def test_the_day_is_full_between_a_thinner_morning_and_evening(self):
         south = [r[0][2] for r in self.slow if r[0][0] == trial.NORTH]
         thin = [s for s in south if s < trial.MORNING_UNTIL["south"]]
-        self.assertEqual(len(thin), 11)
+        self.assertEqual(len(thin), 12)
         hours = [sum(h * 3600 <= s < (h + 1) * 3600 for s in south) for h in range(7, 21)]
         self.assertEqual(set(hours), {8})
 
