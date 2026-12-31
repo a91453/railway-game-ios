@@ -2,13 +2,16 @@ package io.github.a91453.railwaygame
 
 import androidx.annotation.StringRes
 import java.io.File
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 // Decision 2007: the storage tab's one way to decision 1996's 3D packs and
@@ -212,6 +215,40 @@ sealed interface RegionRemovalUiState {
     data object Failed : RegionRemovalUiState
 }
 
+/**
+ * Decision 2510: outcome of removing damaged/pending Play Asset Delivery packs
+ * during global storage cleanup.
+ */
+data class PadCleanupResult(
+    val removedPacks: List<PlayRegionalAssetPack> = emptyList(),
+    val failedPacks: List<PlayRegionalAssetPack> = emptyList(),
+    val skippedPacks: List<PlayRegionalAssetPack> = emptyList(),
+    val freedBytes: Long = 0L,
+) {
+    val removedCount: Int get() = removedPacks.size
+    val failedCount: Int get() = failedPacks.size
+    val skippedCount: Int get() = skippedPacks.size
+    val attemptedCount: Int get() = removedCount + failedCount
+}
+
+/**
+ * Decision 2510: combined outcome of a global storage cleanup across local
+ * remnant files and damaged Play Asset Delivery packs.
+ */
+data class GlobalCleanupSummary(
+    val freedBytes: Long,
+    val cleanedLocalCount: Int = 0,
+    val failedLocalCount: Int = 0,
+    val removedPadCount: Int = 0,
+    val failedPadCount: Int = 0,
+    val skippedPadCount: Int = 0,
+) {
+    val cleanedCount: Int get() = cleanedLocalCount + removedPadCount
+    val failedCount: Int get() = failedLocalCount + failedPadCount
+    val hasFailures: Boolean get() = failedCount > 0
+    val hasSkippedOnly: Boolean get() = cleanedCount == 0 && failedCount == 0 && skippedPadCount > 0
+}
+
 /** What the storage tab is given to show downloads and to start and cancel them; there is none where nothing can be downloaded. */
 class MapPackDownloadControls(
     val states: StateFlow<Map<LaunchStorageRegion, RegionDownloads>>,
@@ -386,6 +423,12 @@ class MapPackDownloadHub internal constructor(
         storageRefreshes.update { it + 1 }
     }
 
+    /** Decision 2510: 3D files were taken off the disk, by the storage tab's cleanup and not by a download. */
+    fun sceneFilesRemoved() {
+        sceneReloads.update { it + 1 }
+        storageRefreshes.update { it + 1 }
+    }
+
     fun state(region: LaunchStorageRegion, layer: MapPackLayer): RegionDownloadUiState = states.value.getValue(region)[layer]
 
     /** The layers that can be downloaded and are not whole on the disk. Reads it: call off the main thread. */
@@ -485,24 +528,175 @@ class MapPackDownloadHub internal constructor(
         if (isPadActive) storePacksOf(LaunchStorageRegion.entries.toSet()).mapTo(LinkedHashSet()) { it.launchRegion } else emptySet()
 
     /**
+     * Decision 2510: shared removal guard for both single-region [remove] and
+     * global [cleanupPadPacks]. Never removes the region currently being played,
+     * one with an active/pending download, or one already being removed.
+     * Must be called while holding [runs].
+     */
+    private fun isRemovalBlockedLocked(
+        region: LaunchStorageRegion,
+        pack: PlayRegionalAssetPack,
+        activeRegion: LaunchStorageRegion?,
+    ): Boolean {
+        if (region == activeRegion) return true
+        if (runs.keys.any { it.region == region }) return true
+        if (allRemovals.value[region] == RegionRemovalUiState.Removing) return true
+        val uiState = allStates.value[region]
+        if (uiState != null && (uiState.basemap.isUnderWay || uiState.scene.isUnderWay)) return true
+        val deliveryStatus = runCatching { playAssetDelivery?.status(pack)?.value }.getOrNull()
+        if (deliveryStatus?.isUnderWay == true) return true
+        return false
+    }
+
+    private fun refreshAfterPadRemoval() {
+        sceneReloads.update { it + 1 }
+        basemapReloads.update { it + 1 }
+        storageRefreshes.update { it + 1 }
+    }
+
+    /**
+     * Decision 2510: normalizes raw Play pack names (including legacy per-folder
+     * `mappack_*` and `scene3d_*` keys), excludes install-time or unknown packs,
+     * and deduplicates in encounter order.
+     */
+    internal fun normalizePadPacksToRemove(rawNames: List<String>): List<PlayRegionalAssetPack> {
+        val normalized = LinkedHashSet<PlayRegionalAssetPack>()
+        for (raw in rawNames) {
+            val name = raw.trim()
+            if (name.isEmpty()) continue
+            if (PlayInstallTimeAssetPack.holds(name)) continue
+            PlayRegionalAssetPack.ofStoredName(name)?.let { normalized += it }
+        }
+        return normalized.toList()
+    }
+
+    /**
+     * Decision 2510: computes the current damaged/pending Play Asset Delivery
+     * pack names from disk (never healthy installed packs, never install-time packs).
+     * Call off the main thread.
+     */
+    fun damagedPadPacksToRemove(): List<String> {
+        if (!isPadActive) return emptyList()
+        return MapPackStorageAdvisor.planCombinedCleanup(
+            sceneRoot = sceneRoot,
+            basemapRoot = basemapRoot,
+            sceneExternalRoots = externalM3daRoots(),
+            basemapExternalRoots = externalBasemapRoots(),
+        ).padPacksToRemove
+    }
+
+    /**
+     * Decision 2510: removes each damaged/pending Play Asset Delivery pack in
+     * [padPacksToRemove] (defaults to [damagedPadPacksToRemove]) via Play's
+     * `removePack`, honoring the same active-region and in-flight-download guards
+     * as single-region [remove]. Continues across individual failures or
+     * non-cancellation exceptions, rolls back removal state on failure or
+     * cancellation, and refreshes 2D/3D/New Game tokens whenever at least one
+     * removal was attempted.
+     */
+    suspend fun cleanupPadPacks(
+        padPacksToRemove: List<String> = damagedPadPacksToRemove(),
+        activeRegionId: String? = null,
+    ): PadCleanupResult {
+        if (padPacksToRemove.isEmpty()) return PadCleanupResult()
+        val packs = normalizePadPacksToRemove(padPacksToRemove)
+        if (packs.isEmpty()) return PadCleanupResult()
+
+        val activeRegion = LaunchStorageRegion.of(activeRegionId)
+        val delivery = playAssetDelivery
+        val removed = mutableListOf<PlayRegionalAssetPack>()
+        val failed = mutableListOf<PlayRegionalAssetPack>()
+        val skipped = mutableListOf<PlayRegionalAssetPack>()
+        var freedBytes = 0L
+
+        for (pack in packs) {
+            val region = pack.launchRegion
+            var previousRemoval: RegionRemovalUiState = RegionRemovalUiState.Idle
+            val canProceed = synchronized(runs) {
+                if (isRemovalBlockedLocked(region, pack, activeRegion)) {
+                    skipped += pack
+                    false
+                } else if (delivery == null || !isPadActive) {
+                    failed += pack
+                    false
+                } else {
+                    previousRemoval = allRemovals.value[region] ?: RegionRemovalUiState.Idle
+                    setRemoval(region, RegionRemovalUiState.Removing)
+                    true
+                }
+            }
+            if (!canProceed) continue
+
+            val bytes = runCatching { delivery!!.packAssetsPath(pack)?.let(::bytesUnder) }.getOrNull() ?: 0L
+            val isRemoved = try {
+                delivery!!.remove(pack)
+            } catch (e: CancellationException) {
+                if (!currentCoroutineContext().isActive) {
+                    synchronized(runs) { setRemoval(region, previousRemoval) }
+                    if (removed.isNotEmpty() || failed.isNotEmpty()) refreshAfterPadRemoval()
+                    throw e
+                }
+                false
+            } catch (_: Throwable) {
+                false
+            }
+
+            if (isRemoved) {
+                freedBytes += bytes
+                removed += pack
+                synchronized(runs) {
+                    for (layer in MapPackLayer.entries) set(Key(region, layer), RegionDownloadUiState.Idle)
+                    setRemoval(region, RegionRemovalUiState.Idle)
+                }
+            } else {
+                failed += pack
+                synchronized(runs) {
+                    setRemoval(region, previousRemoval)
+                }
+            }
+        }
+
+        if (removed.isNotEmpty() || failed.isNotEmpty()) {
+            refreshAfterPadRemoval()
+        }
+        return PadCleanupResult(
+            removedPacks = removed.toList(),
+            failedPacks = failed.toList(),
+            skippedPacks = skipped.toList(),
+            freedBytes = freedBytes,
+        )
+    }
+
+    /**
      * Has the store take [region]'s downloaded map off the device, 2D and 3D together, as they
      * came; [removals] tells how it goes. No file is deleted here: the store would fetch it
      * again with the game's next update. `false`, and nothing changed, for a map the store does
-     * not bring, one being downloaded, and one already being removed.
+     * not bring, the map currently being played ([activeRegionId]), one being downloaded, and
+     * one already being removed.
      */
-    fun remove(region: LaunchStorageRegion): Boolean {
+    fun remove(region: LaunchStorageRegion, activeRegionId: String? = null): Boolean {
         val delivery = playAssetDelivery ?: return false
+        val regionalPack = PlayRegionalAssetPack.ofLaunchRegion(region) ?: return false
         if (!isPadBacked(region)) return false
+        val activeRegion = LaunchStorageRegion.of(activeRegionId)
         synchronized(runs) {
-            if (runs.keys.any { it.region == region } || allRemovals.value[region] == RegionRemovalUiState.Removing) return false
+            if (isRemovalBlockedLocked(region, regionalPack, activeRegion)) return false
             setRemoval(region, RegionRemovalUiState.Removing)
         }
         scope.launch(Dispatchers.IO) {
             var freed = 0L
             var isRemoved = true
             for (pack in storePacksOf(setOf(region))) {
-                val bytes = delivery.packAssetsPath(pack)?.let(::bytesUnder) ?: 0L
-                if (delivery.remove(pack)) freed += bytes else isRemoved = false
+                val bytes = runCatching { delivery.packAssetsPath(pack)?.let(::bytesUnder) }.getOrNull() ?: 0L
+                val packRemoved = try {
+                    delivery.remove(pack)
+                } catch (e: CancellationException) {
+                    if (!currentCoroutineContext().isActive) throw e
+                    false
+                } catch (_: Throwable) {
+                    false
+                }
+                if (packRemoved) freed += bytes else isRemoved = false
             }
             synchronized(runs) {
                 // How the downloads ended is old: what is gone can be downloaded again.
@@ -510,9 +704,7 @@ class MapPackDownloadHub internal constructor(
                 setRemoval(region, if (isRemoved) RegionRemovalUiState.Removed(freed) else RegionRemovalUiState.Failed)
             }
             // After a failure too: part of it may be gone.
-            sceneReloads.update { it + 1 }
-            basemapReloads.update { it + 1 }
-            storageRefreshes.update { it + 1 }
+            refreshAfterPadRemoval()
         }.invokeOnCompletion { error ->
             if (error != null) synchronized(runs) { setRemoval(region, RegionRemovalUiState.Failed) }
         }

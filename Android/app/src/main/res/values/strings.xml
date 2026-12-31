@@ -453,6 +453,9 @@
     <string name="storage_cleanup_action_fmt">Clean damaged files (%1$s)</string>
     <string name="storage_cleanup_hint">Removes only damaged or unfinished map files. Saves are never touched.</string>
     <string name="storage_cleanup_done_fmt">Freed %1$s.</string>
+    <string name="storage_cleanup_partial_fmt">Freed %1$s, but %2$d couldn\'t be removed. Try again later.</string>
+    <string name="storage_cleanup_failed">Damaged files couldn\'t be removed. Try again later.</string>
+    <string name="storage_cleanup_skipped_in_use">Damaged map data currently in use or downloading was kept. Switch maps or wait for downloads to finish, then try again.</string>
     <!-- Decision 1745: the launch maps' 2D and 3D storage rows. -->
     <string name="storage_maps_heading">Maps by region</string>
     <string name="storage_region_taiwan">Taiwan</string>

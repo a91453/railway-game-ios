@@ -250,11 +250,12 @@ class StringsAndWiringTest {
         // decision 2325 the photo mode (19);
         // decision 2330 the 3D map's street traffic (6);
         // decision 2441 building, upgrading and demolishing a station's shops (10);
-        // decision 2464 the trains' appearance on a line's page (8).
-        assertEquals(806, english.size)
+        // decision 2464 the trains' appearance on a line's page (8);
+        // decision 2510 global PAD cleanup summary notices (3).
+        assertEquals(809, english.size)
         for (folder in languages) {
             val table = strings(folder)
-            assertEquals("$folder: how many strings", 806, table.size)
+            assertEquals("$folder: how many strings", 809, table.size)
             for (name in needed) {
                 val text = table[name]
                 assertTrue("$folder lacks $name", text?.isNotBlank() == true)
@@ -384,8 +385,8 @@ class StringsAndWiringTest {
         val panel = source("ui/panels/InteractivePanels.kt")
         for (name in needed) assertTrue("$name is not shown", panel.contains("R.string.$name"))
         assertTrue(panel.contains("storageCombined: CombinedMapPackStorageReport? = null,"))
-        assertTrue(panel.contains("CombinedStorageSection(combined = combined"))
-        assertTrue(panel.contains("if (combined.totalRemnantBytes > 0L) {"))
+        assertTrue(panel.contains("CombinedStorageSection(combined = combined") || panel.contains("CombinedStorageSection(\n            combined = combined,"))
+        assertTrue(panel.contains("if (combined.totalRemnantBytes > 0L || cleanablePadPacks.isNotEmpty()) {"))
 
         val screen = source("GameScreen.kt")
         val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
@@ -515,6 +516,44 @@ class StringsAndWiringTest {
         for (name in listOf("AndroidPlayAssetPackDeliverySource.kt", "MapPackDownloadHub.kt")) {
             assertFalse(name, Regex("""\.delete(Recursively)?\(""").containsMatchIn(source(name)))
         }
+    }
+
+    @Test
+    fun decision2510_globalPadCleanup_isSaidInEveryLanguage_andWired() {
+        val needed = listOf(
+            "storage_cleanup_partial_fmt",
+            "storage_cleanup_failed",
+            "storage_cleanup_skipped_in_use",
+        )
+        val english = strings("values")
+        for (folder in languages) {
+            val table = strings(folder)
+            for (name in needed) {
+                val text = table[name]
+                assertTrue("$folder lacks $name", text?.isNotBlank() == true)
+                val expectedArgs = if (name == "storage_cleanup_partial_fmt") 2 else 0
+                assertEquals("$folder/$name", expectedArgs, arguments(text!!).size)
+                val lower = text.lowercase()
+                for (word in listOf("pmtiles", "m3da", ".part", "assetpacks", "mappack", "scene3d", "removepack", "asset delivery", "play asset")) {
+                    assertFalse("$folder/$name says $word", lower.contains(word))
+                }
+                if (folder != languages.first()) {
+                    assertTrue("$folder/$name is the English", text != english.getValue(name))
+                }
+            }
+        }
+        val panel = source("ui/panels/InteractivePanels.kt")
+        for (name in needed) assertTrue("$name is not shown", panel.contains("R.string.$name"))
+        assertTrue(panel.contains("lastCleanupSummary: GlobalCleanupSummary? = null,"))
+        assertTrue(panel.contains("CleanupResultNotice("))
+
+        val screen = source("GameScreen.kt")
+        val leaf = screen.substring(screen.indexOf("private fun SettingsPanelLeaf("), screen.indexOf("private fun bundledAssetSize("))
+        assertTrue(leaf.contains("activeRegionId: String? = null,"))
+        assertTrue(leaf.contains("packDownloadHub?.cleanupPadPacks(activeRegionId = latestActiveRegionId)"))
+        assertTrue(leaf.contains("packDownloadHub?.sceneFilesRemoved()"))
+        assertTrue(screen.contains("activeRegionId = ops.activeRegionId,"))
+        assertTrue(screen.contains("lastCleanupSummary = storage.lastCleanupSummary,"))
     }
 
     @Test
