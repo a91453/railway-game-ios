@@ -208,6 +208,18 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         }
     }
 
+    /** Decision 2478: the interface, station and cab sound effects' switch and volume (on and 0.8 on first launch). */
+    fun loadSfxSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_SFX_ON, true))
+            .withVolume(prefs.getFloat(KEY_SFX_VOLUME, DEFAULT_SFX_VOLUME))
+
+    fun saveSfxSettings(settings: MusicSettings) {
+        prefs.edit {
+            putBoolean(KEY_SFX_ON, settings.on)
+            putFloat(KEY_SFX_VOLUME, settings.volume)
+        }
+    }
+
     /** Decision 2034: the company's name the player last wrote on the postcard, as on iOS (`postcard.companyName`). */
     fun loadPostcardCompanyName(): String = prefs.getString(KEY_POSTCARD_COMPANY_NAME, null).orEmpty()
 
@@ -269,6 +281,8 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_MUSIC_VOLUME = "music_volume"
         const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
         const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
+        const val KEY_SFX_ON = "sfx_on"
+        const val KEY_SFX_VOLUME = "sfx_volume"
         const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
         const val KEY_POSTCARD_MAP_STYLE = "postcard_map_style"
         const val KEY_MANUAL_DRIVE_STOP_ASSIST = "manual_drive_stop_assist"

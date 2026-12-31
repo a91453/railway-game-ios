@@ -10,4 +10,7 @@
     <string name="audio_trains_title">Train sounds</string>
     <string name="audio_trains_sub">Motors, rails and wind, heard while you follow a train.</string>
     <string name="audio_trains_volume">Train sound volume</string>
+    <string name="audio_sfx_title">Sound effects</string>
+    <string name="audio_sfx_sub">Station chimes, horns, building and cab controls.</string>
+    <string name="audio_sfx_volume">Sound effects volume</string>
 </resources>

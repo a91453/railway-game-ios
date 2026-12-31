@@ -80,8 +80,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.AdvisorLanguage
 import io.github.a91453.railwaygame.DriveShiftSummaryEngine
 import io.github.a91453.railwaygame.DriverHudFacts
+import io.github.a91453.railwaygame.GameSfxCue
 import io.github.a91453.railwaygame.LineBadge
 import io.github.a91453.railwaygame.LineSummary
+import io.github.a91453.railwaygame.LocalAudioEngine
 import io.github.a91453.railwaygame.MIN_TOUCH_TARGET_DP
 import io.github.a91453.railwaygame.ManualDriveCard
 import io.github.a91453.railwaygame.ManualDriveCaution
@@ -100,6 +102,7 @@ import io.github.a91453.railwaygame.ManualDriveStopBar.Prediction
 import io.github.a91453.railwaygame.ManualDriveWords
 import io.github.a91453.railwaygame.OSM_ATTRIBUTION_HEIGHT_DP
 import io.github.a91453.railwaygame.R
+import io.github.a91453.railwaygame.SfxCueRouter
 import io.github.a91453.railwaygame.distanceText
 import io.github.a91453.railwaygame.latenessText
 import io.github.a91453.railwaygame.lineCodeLabel
@@ -230,21 +233,38 @@ internal fun ManualDriveStartButton(language: AdvisorLanguage, onClick: () -> Un
 @Composable
 private fun Feedback(controller: ManualDriveController) {
     val view = LocalView.current
-    LaunchedEffect(controller, view) {
-        var last = controller.state.value?.reading
+    val audio = LocalAudioEngine.current
+    LaunchedEffect(controller, view, audio) {
+        var last = controller.state.value
         controller.state.collect { state ->
-            val now = state?.reading
             val before = last
-            last = now
-            if (before != null && now != null) ManualDriveFeel.of(before, now)?.let { feel(view, it) }
+            last = state
+            if (before != null && state != null) {
+                ManualDriveFeel.of(before.reading, state.reading)?.let { feel(view, it) }
+                if (audio != null) {
+                    for (cue in SfxCueRouter.cuesForNotchChange(before.reading.notch, state.reading.notch)) {
+                        audio.playSfx(cue)
+                    }
+                    SfxCueRouter.cueForManualDriveDoors(before.doors, state.doors)?.let(audio::playSfx)
+                    SfxCueRouter.cueForManualDriveTransition(before.reading, state.reading)?.let(audio::playSfx)
+                    val settled = state.settlement
+                    if (before.settlement == null && settled != null && settled.bonus.amount > 0L) {
+                        audio.playSfx(GameSfxCue.COINS)
+                    }
+                }
+            }
         }
     }
-    LaunchedEffect(controller, view) {
+    LaunchedEffect(controller, view, audio) {
         var last = controller.challengeHud.value?.last
         controller.challengeHud.collect { hud ->
             // The last stop is felt as any result is.
             if (hud == null) return@collect
-            ManualDriveFeel.ofStop(last, hud.last)?.let { feel(view, it) }
+            val felt = ManualDriveFeel.ofStop(last, hud.last)
+            if (felt != null) {
+                feel(view, felt)
+                audio?.playSfx(if (felt == ManualDriveFeel.ARRIVED) GameSfxCue.GOAL_MET else GameSfxCue.WARNING)
+            }
             last = hud.last
         }
     }
