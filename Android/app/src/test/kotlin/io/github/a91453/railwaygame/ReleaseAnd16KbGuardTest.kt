@@ -47,7 +47,9 @@ class ReleaseAnd16KbGuardTest {
     fun releaseBuildTypeNamesTheRulesAndCarriesNoKey() {
         val gradle = File(appDir, "build.gradle.kts").readText()
         val release = block(block(gradle, "buildTypes"), "getByName(\"release\")")
-        assertTrue(release.contains("isMinifyEnabled = false"))
+        // Decision 2509: R8 minification and resource shrinking are enabled for release builds.
+        assertTrue(release.contains("isMinifyEnabled = true"))
+        assertTrue(release.contains("isShrinkResources = true"))
         assertTrue(release.contains("proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")"))
         // No key here: the release key is given from outside at release time
         // (decision 1739 reads it from the environment; ReleaseBundleWiringTest).
