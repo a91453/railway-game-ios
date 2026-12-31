@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-songshan-ciyou-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-songshan-ciyou-temple" : {
+      "hash" : "0ac33ee06833814b",
+      "triangles" : 5986
+    },
+    "tw-landmark-songshan-ciyou-temple-far" : {
+      "hash" : "53c6c5f8b6bb356d",
+      "triangles" : 2626
+    }
+  }
+}
