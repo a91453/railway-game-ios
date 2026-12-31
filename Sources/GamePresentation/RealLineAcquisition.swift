@@ -608,6 +608,14 @@ public struct RealBranchLine: Hashable, Sendable {
     /// passes between them.
     static let hanwaPassingStations: Set<String> = ["鶴之丘", "杉本町", "上野芝", "鳳", "和泉府中", "東岸和田", "東貝塚", "熊取"]
 
+    /// Decision 2416: whether the set that stands overnight at station
+    /// `name`, before the middle of the line, starts the day toward the
+    /// line's last stop: Haruka's at Osaka, the airport's way. Facing Kyoto
+    /// it turned back across the line's other trains each morning.
+    func startsTowardItsLastStop(from name: String) -> Bool {
+        system == "jrwest" && network == "HRK" && name == "大阪"
+    }
+
     /// Decision 995: the loops of each of its stations laid as the real
     /// one's platforms stand, by the station's name in the timetable:
     /// each its offset (positive on the right going up the line), its
@@ -5126,13 +5134,13 @@ extension RealLineLaying {
                     let stations = spans.indices.map { stop in
                         RealLineDepotLayout.Throat(span: spans[stop], platforms: zones[stop], loops: loopSpans.filter { $0.stop == stop }.map { ($0.a, $0.b, $0.offset, $0.onSecond) })
                     }
-                    guard let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength, side: bearing.side, clearOf: stations) else { continue }
+                    guard let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength, side: bearing.side, clearOf: stations, further: site.farCrossoverFurther * RealLineAcquisition.metre) else { continue }
                     let reach = marks[0]...marks[marks.count - 1]
                     guard seconds.contains(where: { reach.lowerBound > $0.a + ramp + gap && reach.upperBound < $0.b - ramp - gap }),
                           !taken.contains(where: { $0.overlaps(reach) }) else { continue }
                     forced += marks
                     depotsAt.append((site, worldPoints(site), j, bearing.side > 0, marks))
-                    taken.append(reach)
+                    taken += site.farCrossoverFurther > 0 ? [marks[0]...j, marks[3]...marks[5]] : [reach]
                 }
             }
         }
@@ -5224,7 +5232,11 @@ extension RealLineLaying {
                         (span.lowerBound - 2 * gap - crossover, span.lowerBound - 2 * gap, false),
                         (span.upperBound + 2 * gap, span.upperBound + 2 * gap + crossover, facingStops.contains(stop))
                     ]
-                    for (low, high, isFacing) in sides {
+                    for (first, last, isFacing) in sides {
+                        // Decision 2416: a whole edge past a depot's switch
+                        // that others' crossovers may stand beside.
+                        let past = depotsAt.first { $0.site.farCrossoverFurther > 0 && abs(first - $0.j) < gap }.map { $0.j + gap + 1 - first } ?? 0
+                        let (low, high) = (first + past, last + past)
                         let reach = (low - gap)...(high + gap)
                         guard withinSecond(low, high),
                               !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else {
@@ -6532,7 +6544,7 @@ extension RealLineLaying {
                 var tracks = platformsAt.filter { $0.stop == stop }
                 var forward = stop < lastStop
                 if hasSecond(stop) {
-                    forward = 2 * stop > lastStop
+                    forward = 2 * stop > lastStop || line.startsTowardItsLastStop(from: name)
                     // Facing up the line, on the second track; decision 564,
                     // on the first where the trains keep right.
                     tracks = forward != line.keepsRight ? tracks.filter { $0.piece != 0 } + tracks.filter { $0.piece == 0 } : tracks

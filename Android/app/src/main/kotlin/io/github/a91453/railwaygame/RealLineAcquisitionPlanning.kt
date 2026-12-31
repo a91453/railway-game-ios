@@ -95,7 +95,8 @@ internal object RealLineAcquisitionPlanning {
             var tracks = platforms.filter { it.stop == stop }
             var forward = stop < last
             if (positions[stop].second) {
-                forward = 2 * stop > last
+                // Decision 2416: Haruka's set at Osaka starts the day toward the airport.
+                forward = 2 * stop > last || line.id == "jrwest:HRK" && station == "大阪"
                 if (forward != line.keepsRight) tracks = tracks.filter { it.at.piece != 0 } + tracks.filter { it.at.piece == 0 }
             }
             if (count > tracks.size) return null

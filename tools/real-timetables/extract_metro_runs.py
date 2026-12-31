@@ -536,6 +536,9 @@ def parked(tool, found, days, stops, line, prompt=True, max_end={}, depot=False,
         counted = depot_tracks(tool, real, line["overnight"], stops, tuple(s for s in line["overnight"] if s not in ends))
         for end in ends:
             line["tracks"][end] = max(counted[end], line["overnight"].get(end, 0))
+        # Decision 2416: and where runs begin between the ends, off the depot.
+        for name in {r["calls"][0][0] for r in real if at} - set(ends):
+            line["tracks"][name] = min(line["tracks"][name], max(2, counted[name]))
     worst = {s: n for s, n in line["tracks"].items() if n > (END_TRACKS if s in ends else 3)}
     if worst:
         return None, f"stations need more tracks than the game lays: {worst}"

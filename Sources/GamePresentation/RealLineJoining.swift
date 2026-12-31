@@ -547,11 +547,16 @@ extension RealLineLaying {
     static func straightPastTheHost(_ id: LineID, of realLine: String, in world: GameWorld) -> [LineRoutePreference] {
         guard let line = world.line(id: id) else { return [] }
         var routes = line.routePreferences
-        let edges = Set(world.network.edges.map(\.id))
         for spec in SharedCorridorSpec.declared(of: realLine) {
             guard case .tracesMeet(let after, _) = spec.merge, let call = spec.calls.first, let host = world.acquisition(of: spec.host)?.track.map(Set.init),
                   let a = line.stops.firstIndex(where: { world.station(id: $0)?.name == after }),
                   let b = line.stops.firstIndex(where: { world.station(id: $0)?.name == call }), abs(a - b) == 1 else { continue }
+            // Not over a loop its trains stand aside on, the shorter way
+            // round where the line bends (Higashi-Kaizuka).
+            let loops = world.acquisition(of: spec.host)?.line.flatMap { world.line(id: $0) }.map { line in
+                line.routePreferences.filter { RealBranchLine.hanwaPassingStations.contains(world.station(id: line.stops[$0.to])?.name ?? "") }.map(\.platform.edge)
+            } ?? []
+            let edges = Set(world.network.edges.map(\.id)).subtracting(loops)
             for (from, to) in [(a, b), (b, a)] {
                 // Standing where it came in from the stop before.
                 guard let standing = routes.first(where: { $0.to == from && $0.from == 2 * from - to })?.platform,

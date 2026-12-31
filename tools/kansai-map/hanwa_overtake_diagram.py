@@ -54,20 +54,32 @@ TRIM = 100
 # Before the first and from the second on every other train is left out: the
 # depot sends its trains out and takes them in one by one, along the tracks
 # the trains in service use.
-THIN_UNTIL, THIN_FROM = 6 * 3600 + 45 * 60, 21 * 3600 + 45 * 60
-# The depot has room for 18 of the Hanwa Line's trains and each end for 5:
-# the 28 there are. The last toward Tennoji leaves earlier, as with the same
-# last hour both ways seven came to stand at Tennoji and three at Wakayama.
-FIRST, LAST = 5 * 3600, {"south": 23 * 3600 + 45 * 60, "north": 23 * 3600 + 15 * 60}
+THIN_UNTIL, THIN_FROM = {"south": 6 * 3600 + 30 * 60, "north": 8 * 3600 + 15 * 60}, 21 * 3600 + 45 * 60
+# The last to run all the way; those after it end at Hineno (`TO_DEPOT`). With
+# these the day ends with every train where the next begins: of the 28 there
+# are 18 in the depot and 5 at each end, and none ever runs empty.
+FIRST, LAST = 5 * 3600, {"south": 22 * 3600 + 50 * 60, "north": 22 * 3600 + 40 * 60}
+# Hineno Depot's real lead opens toward Hineno station only, so a train out of
+# it turns round there first. Sent on from there toward Wakayama, empty or in
+# service, it ran against the trains the other way: the shortest way on from
+# the platform it comes in at is their track. So every train of the depot
+# leaves it to run from Hineno to Tennoji: of the trains left out above, and
+# those that would leave Wakayama before the first, these start at Hineno
+# between these seconds. Until `HALF_HOURLY` only the first of the half hour's
+# four comes from Wakayama, whose five trains last till the first are back
+# from Tennoji. At night it is the other way round: of the trains left out and
+# those after the last, these run as far as Hineno, where they come in between
+# these seconds, and into the depot. Eighteen start and eighteen end there.
+HALF_HOURLY = 6 * 3600
+FROM_DEPOT = 5 * 3600 + 5 * 60, 8 * 3600 + 30 * 60
+TO_DEPOT = {"south": (22 * 3600 + 30 * 60, 24 * 3600 + 20 * 60), "north": (22 * 3600 + 15 * 60, 24 * 3600)}
 # Where the Haruka's six stand overnight. Not at Hineno: on shared tracks its
 # platforms are the Hanwa Line's main tracks, and one standing there from
 # midnight held sixteen trains on their way to the depot till morning. The
 # two that stand at Tennoji and Osaka are on the platforms toward the
 # airport, one each, the way they leave in the morning.
 HARUKA_OVERNIGHT = {"京都": 2, "新大阪": 1, "大阪": 1, "天王寺": 1, "關西機場": 1}
-HANWA_OVERNIGHT = {"天王寺": 5, "和歌山": 5, **dict.fromkeys((
-    "美章園", "南田邊", "鶴之丘", "長居", "我孫子町", "杉本町", "淺香", "堺市", "三國丘",
-    "日根野", "長瀧", "新家", "和泉砂川", "和泉鳥取", "山中溪", "紀伊", "六十谷", "紀伊中之島"), 1)}
+HANWA_OVERNIGHT = {"天王寺": 5, "和歌山": 5, "日根野": 18}
 OVERNIGHT = {"jrwest:R": HANWA_OVERNIGHT, "jrwest:HRK": HARUKA_OVERNIGHT}
 # The empty runs that bring the Haruka's sets to where they start the day and
 # take them back after it, (from, to, about when it leaves), each at the
@@ -244,19 +256,35 @@ def hanwa(line, plan):
     out = []
     for way, four in plan.items():
         calls, sent = hanwa_way(line, way), {}
-        for start in sorted(s + trip[0] for s in range(0, DAY, HALF_HOUR) for trip in four):
-            if not FIRST <= start <= LAST[way]:
-                continue
-            if not THIN_UNTIL <= start < THIN_FROM:
-                late = start >= THIN_FROM
-                sent[late] = sent.get(late, 0) + 1
-                if sent[late] % 2 == 0:
-                    continue
-            extra = dict(next(e for s, e in four if s == start % HALF_HOUR))
-            out.append(with_extra(calls, start, extra))
+        at = [c[0] for c in calls].index(SOUTH)
+        for half in range(-3 * HALF_HOUR, DAY + HALF_HOUR, HALF_HOUR):
+            for number, (second, extra) in enumerate(four):
+                start = half + second
+                run = with_extra(calls, start, extra)
+                runs = FIRST <= start <= LAST[way]
+                if runs and not THIN_UNTIL[way] <= start < THIN_FROM:
+                    late = start >= THIN_FROM
+                    sent[late] = sent.get(late, 0) + 1
+                    runs = sent[late] % 2 == 1
+                if way == "north" and FIRST <= start < HALF_HOURLY:
+                    runs = number == 0
+                if runs:
+                    out.append(run)
+                elif way == "north" and start < THIN_UNTIL[way] and FROM_DEPOT[0] <= run[at][2] <= FROM_DEPOT[1]:
+                    out.append(run[at:])
+                elif start >= THIN_FROM and TO_DEPOT[way][0] <= run[at][1] <= TO_DEPOT[way][1]:
+                    out.append(run[:at + 1])
     for calls in out:
         calls[0][1], calls[-1][2] = calls[0][2], calls[-1][1]
     return sorted(out, key=lambda c: (c[0][2], c[0][0]))
+
+
+def heads(calls):
+    """Which way a run goes."""
+    names = [c[0] for c in calls]
+    if SOUTH in names[1:]:
+        return "south" if names[0] in PASSES["south"] else "north"
+    return "north" if names[1] in PASSES["north"] else "south"
 
 
 def conflicts(hanwa_runs, haruka_runs):
@@ -273,7 +301,7 @@ def conflicts(hanwa_runs, haruka_runs):
         leaves, comes = fast[names.index(near)][2], fast[names.index(far)][1]
         at = {s: leaves + p * (comes - leaves) / 1000 for s, p in PASSES[way].items()}
         for slow in hanwa_runs:
-            if (slow[0][0] == NORTH) != (way == "south"):
+            if heads(slow) != way:
                 continue
             ahead = None  # whether the Hanwa train left the last station first
             for station, arrival, departure in slow:
@@ -305,7 +333,7 @@ def passed(hanwa_runs, haruka_runs):
         near, far = (NORTH, SOUTH) if way == "south" else (SOUTH, NORTH)
         leaves, comes = fast[names.index(near)][2], fast[names.index(far)][1]
         for slow in hanwa_runs:
-            if (slow[0][0] == NORTH) == (way == "south"):
+            if heads(slow) == way:
                 for station, arrival, departure in slow:
                     if station in LOOPS and arrival < leaves + PASSES[way][station] * (comes - leaves) / 1000 < departure:
                         count[station] = count.get(station, 0) + 1
@@ -346,7 +374,7 @@ def document(plan, slow_runs, fast_runs):
     return {
         "note": "Decision 2416, estimated times, not the operator's timetable; the runs are in the map pack.",
         "halfHour": {way: [{"leaves": s, "standsLonger": extra} for s, extra in four] for way, four in plan.items()},
-        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrain": {"until": THIN_UNTIL, "from": THIN_FROM}, "last": LAST, "overnight": OVERNIGHT,
+        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrain": {"until": THIN_UNTIL, "from": THIN_FROM}, "last": LAST, "fromTheDepot": FROM_DEPOT, "toTheDepot": TO_DEPOT, "overnight": OVERNIGHT,
         "runs": {"jrwest:R": len(slow_runs), "jrwest:HRK": len(fast_runs)},
         "standAside": dict(sorted(passed(slow_runs, fast_runs).items())),
     }
