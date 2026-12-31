@@ -212,7 +212,7 @@ class StoreSubmissionGuardTest {
         val out = LinkedHashMap<String, String>()
         val files = File(main, "res/$folder").listFiles()!!.filter { it.name.startsWith("strings") && it.extension == "xml" }.sorted()
         val expected = File(main, "res/values").listFiles()!!.filter { it.name.startsWith("strings") && it.extension == "xml" }.map { it.name }.sorted()
-        assertTrue("$folder's core files", expected.containsAll(listOf("strings.xml", "strings_achievements.xml", "strings_audio.xml", "strings_finance.xml", "strings_timetable.xml")))
+        assertTrue("$folder's core files", expected.containsAll(listOf("strings.xml", "strings_achievements.xml", "strings_audio.xml", "strings_finance.xml", "strings_insolvency.xml", "strings_timetable.xml")))
         assertEquals("$folder's files", expected, files.map { it.name })
         for (file in files) {
             val resources = parse(file.readText())

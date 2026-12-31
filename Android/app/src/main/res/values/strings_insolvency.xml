@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 2485: insolvency countdown, high-speed cash-crisis slowdown, and free-play guards (verbatim iOS copy). -->
+    <plurals name="insolvency_countdown_fmt">
+        <item quantity="one">Bankruptcy in %1$d day</item>
+        <item quantity="other">Bankruptcy in %1$d days</item>
+    </plurals>
+    <string name="insolvency_cash_crisis_title">Cash crisis</string>
+    <plurals name="insolvency_cash_crisis_detail_fmt">
+        <item quantity="one">Cash is below zero with %1$d day left before insolvency.</item>
+        <item quantity="other">Cash is below zero with %1$d days left before insolvency.</item>
+    </plurals>
+    <string name="insolvency_slowdown_headline_fmt">%1$s → %2$s · Cash crisis</string>
+    <string name="insolvency_open_finance">Open Finance</string>
+    <string name="insolvency_resume_speed_fmt">Back to %1$s</string>
+    <string name="insolvency_dismiss_slowdown">Dismiss slowdown notice</string>
+    <string name="insolvency_goals_suffix">: cash has been below zero at midnight</string>
+
+    <string name="free_play_switch_title">Switch to Free Play</string>
+    <string name="free_play_switch_confirm">Free play has no fares or running costs, and you set each station\'s ridership. Building and buying cost nothing from then on, and achievements are no longer counted. It cannot become a managed company again.</string>
+    <string name="free_play_refuse_not_free">Free play cannot become a managed company again. Start a new game to manage one.</string>
+    <string name="free_play_refuse_challenge_locked">A challenge is being played: its goals are judged only for a managed company. Finish it, or start a new game for free play.</string>
+    <string name="free_play_refuse_in_the_red">The company is in the red. Bring the balance back above zero before switching to free play, or start a new game.</string>
+    <string name="free_play_refuse_revolving_loan_fmt">The company still owes %1$s. Free play pays no interest, so repay the loan before switching.</string>
+    <string name="free_play_refuse_term_loans_fmt">The company still has term loans, %1$s with their interest. Free play never pays them, so repay them before switching.</string>
+    <string name="free_play_switched_success">Free play: no fares or running costs, building costs nothing, and you set each station\'s ridership.</string>
+</resources>
