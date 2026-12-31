@@ -518,6 +518,14 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // (`Map3DDecision2477LandmarksTests`).
         "tw-landmark-taichung-nlpi", "tw-landmark-taichung-imperial-sugar-factory", "tw-landmark-taichung-green-museumbrary",
         "tw-landmark-taichung-intercontinental-mall",
+        // Decision 2497: this measure takes the ground at the middle for their
+        // floor. The Former Kowloon British School and the Kowloon Mosque
+        // stand on the slope of Kowloon Park, their footings and steps down
+        // it, and Mei Ho House against a hillside, the court behind it cut
+        // out by its `terraces`, which this measure does not read. As the map
+        // draws it the ground is over the lowest steps of the first two only
+        // (`Map3DDecision2497LandmarksTests`).
+        "hk-landmark-former-kowloon-british-school", "hk-landmark-kowloon-mosque", "hk-landmark-mei-ho-house",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
