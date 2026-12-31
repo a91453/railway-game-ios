@@ -258,6 +258,12 @@ internal class RealStationReader(
 
 /** A map's real stations by any of their names (iOS's `RealRailways.stations(named:near:)`). */
 internal class RealStationIndex(stations: List<RealRailwayData.Station>) {
+    /** Decision 2507: every stamp there is to collect on the map, each station once, none of them collected. */
+    val stamps: List<StationStampRecord> by lazy {
+        stations.mapNotNull { StationStampRecord.of(it.chinese, it.point, this, 0) }
+            .groupBy { it.place }.values.map { same -> same.reduce(StationStampRecord::merging) }
+    }
+
     private val byKey = HashMap<String, MutableList<RealRailwayData.Station>>().apply {
         for (station in stations) {
             val names = listOfNotNull(station.chinese, station.english, station.name(AdvisorLanguage.ENGLISH), station.japanese)

@@ -83,7 +83,7 @@ internal class RailPassportStore(val file: File) {
             return LoadResult(empty, LoadStatus.Unreadable)
         }
         // The version first: a newer file need not read as this one's.
-        val version = version(bytes)
+        val version = passportSchemaVersion(bytes)
         if (version != null && version >= 1) {
             if (version > CURRENT_SCHEMA_VERSION) return LoadResult(empty, LoadStatus.NewerVersion(version))
             progress(bytes)?.let { return LoadResult(it, LoadStatus.Loaded) }
@@ -173,17 +173,6 @@ internal class RailPassportStore(val file: File) {
         fun encode(progress: RailPassportProgress): String = MultiRegionJson.encode(
             MultiRegionJson.obj("schemaVersion" to MultiRegionJson.number(CURRENT_SCHEMA_VERSION), "progress" to progress.json()),
         )
-
-        /** Whatever else a newer version's file holds, numbers with a point too. */
-        private fun version(bytes: ByteArray): Long? = try {
-            RealRailwayJson.read(bytes) {
-                var version: Long? = null
-                members { if (it == "schemaVersion") version = long() else skip() }
-                version
-            }
-        } catch (_: RealRailwayFileException) {
-            null
-        }
 
         /** `null` for one that is not a passport. */
         private fun progress(bytes: ByteArray): RailPassportProgress? = try {

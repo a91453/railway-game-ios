@@ -10,7 +10,8 @@ import io.github.a91453.railwaygame.SeasonalTourismStationKey.stationKey
  * with zero save-format or GameCore changes.
  *
  * Reuses [AdvisorLanguage] from `AdvisorText.kt` and [SeasonalTourismStationKey]
- * from `SeasonalTourismSpecialSpec.kt`. Not wired into an Android screen yet.
+ * from `SeasonalTourismSpecialSpec.kt`. Decision 2507 keeps its progress and shows it
+ * (`StationMissions.kt`).
  */
 
 /** Overseas real-world maps and their railway system IDs (mirrors iOS `OverseasMap`). */

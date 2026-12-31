@@ -145,8 +145,9 @@ class RailPassportDeskTest {
 
     @Test
     fun everyMapHasThePassportsPage() {
-        assertEquals(listOf(PassportTab.SIGHTS, PassportTab.FOOD, PassportTab.RAIL), props("jp-kansai").tabs)
-        for (region in listOf("taiwan", "hongKong", "fukuoka", "rovaniemi", null)) assertEquals(listOf(PassportTab.FOOD, PassportTab.RAIL), props(region).tabs)
+        val everywhere = listOf(PassportTab.STAMPS, PassportTab.FOOD, PassportTab.MISSIONS, PassportTab.RAIL)
+        assertEquals(everywhere + PassportTab.SIGHTS, props("jp-kansai").tabs)
+        for (region in listOf("taiwan", "hongKong", "fukuoka", "rovaniemi", null)) assertEquals(everywhere, props(region).tabs)
     }
 
     @Test

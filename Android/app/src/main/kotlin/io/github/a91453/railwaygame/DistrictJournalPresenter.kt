@@ -14,6 +14,8 @@ internal class DistrictJournalPresenter(payload: PassportJournalSavePayload, val
         val foodStory: String?,
         /** How the next step is done; `null` once all are. */
         val clue: String?,
+        /** Every step there is to this page, and whether it is done. */
+        val steps: List<Pair<String, Boolean>>,
         /** The card in one reading for TalkBack. */
         val read: String,
     )
@@ -84,7 +86,8 @@ internal class DistrictJournalPresenter(payload: PassportJournalSavePayload, val
             ),
             place, food + language.pick(".", "。", "。"), story, clue,
         ).joinToString(language.pick(" ", "", ""))
-        return Card(entry.id, name, state.stage, state.isComplete, title, done, total, place, food, story, clue, read)
+        val steps = PassportUnlockStage.entries.filter { it.rawValue in 1..total }.map { stepTitle(it) to (it <= state.stage) }
+        return Card(entry.id, name, state.stage, state.isComplete, title, done, total, place, food, story, clue, steps, read)
     }
 
     private fun stepTitle(stage: PassportUnlockStage): String = when (stage) {

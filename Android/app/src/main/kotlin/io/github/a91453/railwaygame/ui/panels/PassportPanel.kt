@@ -58,9 +58,10 @@ import kotlinx.coroutines.flow.StateFlow
 
 // Decision 2314: the passport: the sights the company's trains reach (Kansai's 75, decision 2304)
 // and the local food of the districts along the lines (decision 2261). Decision 2323: and the
-// railway passport's city stamps and postcards (RailPassportPage.kt).
+// railway passport's city stamps and postcards (RailPassportPage.kt). Decision 2507: and the station
+// stamps and the exploration missions (RailwayPassportPanel.kt).
 
-enum class PassportTab { SIGHTS, FOOD, RAIL }
+enum class PassportTab { STAMPS, FOOD, MISSIONS, RAIL, SIGHTS }
 
 /** What the passport panel and its ways in read and do. */
 class PassportPanelProps internal constructor(
@@ -108,6 +109,13 @@ internal fun PassportEntry(props: PassportPanelProps) {
     val opened = remember(state.payload) { DistrictJournalPresenter.opened(state.payload) }
     PassportCard {
         PassportTitle(stringResource(R.string.passport_title))
+        PassportStampsLine(state, rememberPassportLanguage())
+        AlongActionButton(
+            text = stringResource(R.string.passport_open_stamps),
+            style = CtaStyle.SECONDARY,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { props.onOpen(PassportTab.STAMPS) },
+        )
         PassportNote(stringResource(R.string.passport_food_count_fmt, opened.reached, opened.total))
         AlongActionButton(
             text = stringResource(R.string.passport_open_food),
@@ -146,24 +154,35 @@ internal fun PassportPanelLeaf(props: PassportPanelProps, onClose: () -> Unit) {
     val latestOnLook by rememberUpdatedState(props.onLook)
     LaunchedEffect(Unit) { latestOnLook() }
     val language = rememberPassportLanguage()
-    // A map without sights begins at the food.
+    // A map without sights begins at the stamps.
     val tabs = props.tabs
     val tab = props.tab.takeIf { it in tabs } ?: tabs.first()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
             glyph = when (tab) {
+                PassportTab.STAMPS -> AlongGlyph.Station
+                PassportTab.MISSIONS -> AlongGlyph.Target
                 PassportTab.SIGHTS -> AlongGlyph.Star
                 PassportTab.FOOD -> AlongGlyph.MapPin
                 PassportTab.RAIL -> AlongGlyph.Train
             },
             title = stringResource(R.string.passport_title),
-            subtitle = stringResource(if (tab == PassportTab.RAIL) R.string.passport_rail_subtitle else R.string.passport_subtitle),
+            subtitle = stringResource(
+                when (tab) {
+                    PassportTab.STAMPS -> R.string.passport_stamps_subtitle
+                    PassportTab.MISSIONS -> R.string.passport_missions_subtitle
+                    PassportTab.RAIL -> R.string.passport_rail_subtitle
+                    PassportTab.FOOD, PassportTab.SIGHTS -> R.string.passport_subtitle
+                },
+            ),
             onClose = onClose,
         )
         AlongUnderlineTabs(
             tabs = tabs.map {
                 stringResource(
                     when (it) {
+                        PassportTab.STAMPS -> R.string.passport_tab_stamps
+                        PassportTab.MISSIONS -> R.string.passport_tab_missions
                         PassportTab.SIGHTS -> R.string.passport_tab_sights
                         PassportTab.FOOD -> R.string.passport_tab_food
                         PassportTab.RAIL -> R.string.passport_tab_rail
@@ -174,6 +193,8 @@ internal fun PassportPanelLeaf(props: PassportPanelProps, onClose: () -> Unit) {
             onSelect = { props.onTab(tabs[it]) },
         )
         when (tab) {
+            PassportTab.STAMPS -> StationStampsPage(state, props.regionId, language)
+            PassportTab.MISSIONS -> ExplorationMissionsPage(state, language)
             PassportTab.SIGHTS -> SightsPage(state.reached, language)
             PassportTab.FOOD -> FoodPage(state, props.regionId, language)
             PassportTab.RAIL -> state.rail?.let { RailPassportPage(it, props.regionId, language) } ?: Unit
@@ -315,6 +336,7 @@ private fun FoodRow(card: DistrictJournalPresenter.Card) {
         PassportNote(card.place)
         PassportNote(card.food, c.textPrimary)
         card.foodStory?.let { PassportNote(it) }
+        PassportSteps(card.steps)
         card.clue?.let { PassportNote(it, c.accentTeal) }
     }
 }
@@ -334,7 +356,7 @@ internal fun PassportCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun PassportTitle(text: String) = Text(
+internal fun PassportTitle(text: String) = Text(
     text = text,
     color = AlongTheme.colors.textPrimary,
     style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),

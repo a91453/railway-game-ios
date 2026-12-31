@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2507: the passport's station stamps and exploration missions. What the pages count is worded by StationPassportPresenter. -->
+<resources>
+    <string name="passport_tab_stamps">駅スタンプ</string>
+    <string name="passport_tab_missions">ミッション</string>
+    <string name="passport_open_stamps">駅スタンプを見る</string>
+    <string name="passport_stamps_subtitle">スタンプと地域バッジ、称号</string>
+    <string name="passport_missions_subtitle">各地の名物路線をめぐろう</string>
+    <string name="passport_stamps_regions">地域バッジ</string>
+    <string name="passport_stamps_next">次のランクに近い駅</string>
+    <string name="passport_stamps_collected">獲得したスタンプ</string>
+    <string name="passport_stamps_empty">スタンプはまだありません：実在の地図で、実在の駅へ乗客を運ぶ列車を運行してください。</string>
+    <string name="passport_stamps_more">さらに表示</string>
+    <string name="passport_stamps_footer">列車が乗客を運んだ実在の駅には、翌日スタンプが押されます。「レール目線」の視点でその駅まで乗ると、その場で押されます。この端末に記録され、新しいゲームでも残ります。</string>
+    <string name="passport_missions_footer">訪れた対象駅と達成したミッションは、新しいゲームでもそのまま残ります。</string>
+</resources>

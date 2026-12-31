@@ -38,7 +38,7 @@ class StationPassportTest {
     }
 
     @Test fun aNewerFileIsLeftAsItIs() {
-        val text = """{"schemaVersion":2,"pages":1.5}""".replace("1.5", "15")
+        val text = """{"schemaVersion":2,"pages":1.5}"""
         file().writeText(text)
         val opened = StationPassportJournalStore(file()).open { payload(record("a", 1)) }
         assertEquals(StationPassportJournalStore.Notice.NEWER_VERSION, opened.notice)
@@ -101,13 +101,17 @@ class StationPassportTest {
 
     private fun desk(store: StationPassportJournalStore? = StationPassportJournalStore(file())) = PassportDesk(store) { 1_000 }
 
+    /** The real station of [entry]'s page. */
+    private fun real(entry: PassportStationEntrySpec, served: Boolean = false): PassportStation {
+        val at = PassportTestStations.taiwan.stamps.first { it.key == entry.stationKey }
+        val point = PassportTestStations.taiwanStations.first { it.chinese == at.chinese }.point
+        return PassportStation(entry.titleZH, point.latitude, point.longitude, takesVisitors = true, servedYesterday = served)
+    }
+
     @Test fun stationsServedOpenTheirPages() {
         val desk = desk()
         val (first, second) = taiwan
-        desk.look("taiwan", 25.0, listOf(
-            PassportStation(first.titleZH, 25.0, 121.5, takesVisitors = true, servedYesterday = true),
-            PassportStation(second.titleZH, 25.1, 121.5, takesVisitors = true, servedYesterday = false),
-        ))
+        desk.look("taiwan", 25.0, listOf(real(first, served = true), real(second)), PassportTestStations.taiwan)
         assertEquals(payload(record(first.id, 1_000)), desk.state.value.payload)
         assertEquals(SightProgress(1, 26), DistrictJournalPresenter.opened(desk.state.value.payload))
         assertEquals("no sights on Taiwan's map", emptySet<String>(), desk.state.value.reached)
@@ -120,12 +124,17 @@ class StationPassportTest {
         val blank = desk(StationPassportJournalStore(File(folder.root, "blank.data")))
         blank.look(null, 0.0, listOf(PassportStation(first.titleZH, 0.0, 0.0, true, true)))
         assertEquals(PassportJournalSavePayload(), blank.state.value.payload)
+        // Decision 2507: nor is one the player built far from it on the real map, or one not known yet.
+        blank.look("taiwan", 25.0, listOf(real(first, served = true).copy(latitude = 23.0)), PassportTestStations.taiwan)
+        blank.look("taiwan", 25.0, listOf(real(first, served = true)))
+        assertEquals(PassportJournalSavePayload(), blank.state.value.payload)
     }
 
     @Test fun aWholeRideUnlocksTheFood() {
         val desk = desk()
         val (first, second) = taiwan
-        val (from, to) = PassportStation(first.titleZH, 25.0, 121.5) to PassportStation(second.titleZH, 25.1, 121.5)
+        val (from, to) = real(first) to real(second)
+        desk.look("taiwan", 25.0, emptyList(), PassportTestStations.taiwan)
         fun ride(inside: Boolean) {
             desk.observe("taiwan", 7, inside) { 0 to from }
             desk.observe("taiwan", 7, inside) { null }

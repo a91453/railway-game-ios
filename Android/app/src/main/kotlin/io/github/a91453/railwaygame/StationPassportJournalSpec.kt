@@ -9,7 +9,8 @@ package io.github.a91453.railwaygame
  * Everything is worked out from counts the caller has; nothing here is written to
  * a save. Counts are `Long`, ratios thousandths (`Permille`).
  *
- * No screen reads any of it, on iOS or here. StationPassportJournalEngineTest reads
+ * Decision 2507's StationPassportPresenter.kt words it for the passport's page; iOS has
+ * no screen for it yet. StationPassportJournalEngineTest reads
  * the Swift files and holds this one to them, so change the two together.
  */
 

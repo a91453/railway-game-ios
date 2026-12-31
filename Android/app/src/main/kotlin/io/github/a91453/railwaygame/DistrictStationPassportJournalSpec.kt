@@ -11,7 +11,7 @@ package io.github.a91453.railwaygame
  * everyday dishes: no shop, brand or mascot is named. Times are whole seconds since
  * 1970.
  *
- * No screen reads any of it, on iOS or here. DistrictStationPassportJournalEngineTest
+ * DistrictJournalPresenter.kt words it for the screen. DistrictStationPassportJournalEngineTest
  * reads the Swift files and holds this one to them, so change the two together.
  */
 
