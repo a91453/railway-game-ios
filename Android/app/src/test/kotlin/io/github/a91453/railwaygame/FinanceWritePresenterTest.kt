@@ -463,13 +463,13 @@ class FinanceWritePresenterTest {
         assertTrue("economyDesk reset on world swap", "economyDesk.reset()" in session)
         for (method in listOf(
             "internal fun refreshEconomyDetail()",
-            "internal fun requestTermLoanOffers(principalCents: Long)",
-            "internal fun setFares(rules: FareRules)",
-            "internal fun setDayPass(price: Money?)",
-            "internal fun borrowRevolvingLoan(shown: LoanStepQuoteSnapshot)",
-            "internal fun repayRevolvingLoan(amount: Money, shownOwed: Money)",
-            "internal fun takeTermLoan(shown: TermLoanQuoteSnapshot, contractId: Long)",
-            "internal fun repayTermLoan(shown: TermLoanRepaymentSnapshot)",
+            "internal fun requestTermLoanOffers(principalCents: Long, worldEpoch: Long)",
+            "internal fun setFares(rules: FareRules, worldEpoch: Long)",
+            "internal fun setDayPass(price: Money?, worldEpoch: Long)",
+            "internal fun borrowRevolvingLoan(shown: LoanStepQuoteSnapshot, worldEpoch: Long)",
+            "internal fun repayRevolvingLoan(amount: Money, shownOwed: Money, worldEpoch: Long)",
+            "internal fun takeTermLoan(shown: TermLoanQuoteSnapshot, contractId: Long, worldEpoch: Long)",
+            "internal fun repayTermLoan(shown: TermLoanRepaymentSnapshot, worldEpoch: Long)",
         )) {
             assertTrue("GameSession missing $method", method in session)
         }

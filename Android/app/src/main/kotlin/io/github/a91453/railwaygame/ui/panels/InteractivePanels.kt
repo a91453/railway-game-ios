@@ -401,7 +401,7 @@ fun BuildPanelLeaf(
     buyableLinesFlow: StateFlow<List<BuyableLineSummary>>,
     linesFlow: StateFlow<List<LineSummary>>,
     feedbackFlow: StateFlow<InteractiveActionFeedback?>,
-    onBuyLine: (key: String, displayName: String) -> Unit,
+    onBuyLine: (line: BuyableLineSummary, displayName: String) -> Unit,
     onOpenOwnedLine: (Int) -> Unit,
     onDismissFeedback: () -> Unit,
     onClose: () -> Unit,
@@ -636,7 +636,7 @@ fun BuildPanelLeaf(
                                 leadingGlyph = AlongGlyph.Build,
                                 enabled = affordable,
                                 modifier = Modifier.fillMaxWidth(),
-                                onClick = { onBuyLine(item.key, displayName) },
+                                onClick = { onBuyLine(item, displayName) },
                             )
                         }
                     }

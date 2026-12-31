@@ -56,6 +56,8 @@ internal data class EconomyDetail(
     val reports: Map<FinancePeriod, FinanceReport>,
     /** The latest rows kept, in the order written. */
     val ledger: List<LedgerEntry>,
+    /** Decision 2518: which of the session's worlds this was read from, as [StationDetail.worldEpoch]; what is pressed on it is for that world. GameCore does not say it; [FinanceWriteDesk] does. */
+    val worldEpoch: Long = 0L,
 ) {
     /** The loan borrowed and repaid at will. */
     data class Loan(

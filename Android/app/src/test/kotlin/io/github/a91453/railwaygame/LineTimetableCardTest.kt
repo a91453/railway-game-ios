@@ -330,7 +330,7 @@ class LineTimetableCardTest {
     fun theGame_providesTheCard_andAnswersOnItsOwnThread() {
         val session = StringsAndWiringTestSources.source("GameSession.kt")
         val command = session.substringAfter("fun setLinePeriodHeadway(change: LineHeadwayChange) {").substringBefore("\n    }\n")
-        val steps = listOf("enqueueCommand { ctx ->", "unsaved.markPlayerChange()", "headwayDesk.apply(ctx.world, change)", "refreshOperationalTelemetry(")
+        val steps = listOf("enqueueForWorld(change.worldEpoch) { ctx ->", "unsaved.markPlayerChange()", "headwayDesk.apply(ctx.world, change)", "refreshOperationalTelemetry(")
             .map { command.indexOf(it) }
         assertTrue("$steps", steps.all { it >= 0 } && steps == steps.sorted())
         // Read with the rest of the selected line's data, and cleared with it.
