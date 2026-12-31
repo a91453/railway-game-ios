@@ -1380,7 +1380,7 @@ class TaiwanOverlayReaderTest {
         StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/TaiwanOverlayCrypto.swift").readText()
     }
     private val paletteSwift: String by lazy {
-        StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DPalette.swift").readText()
+        StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DKit/Map3DPalette.swift").readText()
     }
     private val footprintsSwift: String by lazy {
         StringsAndWiringTestSources.repositoryFile("Sources/GamePresentation/Map3DFootprints.swift").readText()

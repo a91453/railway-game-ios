@@ -62,10 +62,20 @@ let package = Package(
             path: "Sources/GamePresentation/Translations",
             swiftSettings: presentation
         ),
+        // Decision 2508: what every 3D model and landmark is built on (the
+        // mesh, the colours, a landmark's registration), GamePresentation
+        // split Phase 3b. Under `Sources/GamePresentation/Map3DKit` for the
+        // reasons GameText is under `Translations`.
+        .target(
+            name: "Map3DKit",
+            dependencies: ["Map3DMeshData"],
+            path: "Sources/GamePresentation/Map3DKit",
+            swiftSettings: presentation
+        ),
         .target(
             name: "GamePresentation",
-            dependencies: ["GameText", "GameCore", "Map3DTrackLayout", "Map3DMeshData"],
-            exclude: ["WhatsNewNext", "Translations"],
+            dependencies: ["GameText", "Map3DKit", "GameCore", "Map3DTrackLayout", "Map3DMeshData"],
+            exclude: ["WhatsNewNext", "Translations", "Map3DKit"],
             resources: [.copy("Resources/CabAnnouncer"), .copy("Resources/CabStations")],
             swiftSettings: presentation
         ),

@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]).resolve();commit=sys.argv[2];source=Path(__file__).resolve().parents[2]
 assert len(commit)==40 and all(c in '0123456789abcdef' for c in commit)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-producer_files=sorted(set(list((source/'Sources/GamePresentation').glob('Map3D*.swift'))+[source/'tools/station-kit/package.mjs',source/'tools/station-kit/renderer.js']+[p for p in (source/'tools/duplex-steam').glob('*') if p.is_file()]))
+producer_files=sorted(set(list((source/'Sources/GamePresentation').rglob('Map3D*.swift'))+[source/'tools/station-kit/package.mjs',source/'tools/station-kit/renderer.js']+[p for p in (source/'tools/duplex-steam').glob('*') if p.is_file()]))
 for p in producer_files:
     rel=p.relative_to(source).as_posix()
     assert subprocess.check_output(['git','show',f'{commit}:{rel}'],cwd=source)==p.read_bytes(),f'Stale producer: {rel}'

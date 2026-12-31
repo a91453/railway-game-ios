@@ -26,6 +26,7 @@ GROUND = f"{SOURCES}/Map3DSurveyedGround.swift"
 CUTS = f"{SOURCES}/Map3DNeighbourCuts.swift"
 JAPANESE = f"{SOURCES}/Translations/Japanese_T_Z.swift"
 STATIONS = f"{TESTS}/Map3DStationLandmarksTests.swift"
+KIT_PAINT = f"{SOURCES}/Map3DKit/Map3DKitPaint.swift"
 NEW = f"{SOURCES}/Map3DNew.swift"
 WEIGHTS = "FarTests:4000 BigTests:3000"
 
@@ -54,7 +55,7 @@ def lookup(identity):
 
 
 BASE = {
-    f"{SOURCES}/Map3DLandmarkRegistry.swift": """enum Map3DLandmarkRegistry {
+    f"{SOURCES}/Map3DKit/Map3DLandmarkRegistry.swift": """enum Map3DLandmarkRegistry {
     static func registration(_ id: String) -> Map3DLandmarkRegistration? { landmarks.first { $0.id == id } }
 }
 """,
@@ -91,6 +92,8 @@ extension Map3DTerrain {
     f"{SOURCES}/Map3DFar.swift": landmark("Map3DFar", "tw-far", 23.0, 120.2),
     f"{SOURCES}/Map3DBeside.swift": landmark("Map3DBeside", "tw-beside", 25.02, 121.5),
     f"{SOURCES}/Map3DFootprints.swift": "struct Map3DFootprints {\n    static let zoom = 16\n}\n",
+    KIT_PAINT: "package enum Map3DKitPaint {\n    package static let coats = 2\n}\n",
+    f"{TESTS}/KitPaintTests.swift": test_class("KitPaintTests", "XCTAssertEqual(Map3DKitPaint.coats, 2)"),
     f"{SOURCES}/Map3DEncoder.swift": "enum Map3DEncoder {}\n",
     f"{SOURCES}/Translations/TranslationTable.swift": "struct TranslationTable {}\n",
     JAPANESE: 'extension TranslationTable {\n    static let japaneseSource_T_Z = #"""\nTaichung\t台中\nWest\t西\n"""#\n}\n',
@@ -302,6 +305,13 @@ class BesideTheListTests(PullRequest):
         self.add_landmark()
         self.replace(f"{SOURCES}/Map3DFootprints.swift", "zoom = 16", "zoom = 15")
         self.assert_whole()
+
+    def test_a_map3dkit_file_is_followed_as_the_presentations(self):
+        # Decision 2508: a target of its own, its folder inside GamePresentation's.
+        self.write(self.root, KIT_PAINT, "package enum Map3DKitPaint {\n    package static let coats = 3\n}\n")
+        tests, log = self.chosen()
+        self.assertEqual(tests, {"KitPaintTests"} | SMOKE, log)
+        self.assertNotIn("module", log)
 
     def test_the_package_gives_up(self):
         self.add_landmark()

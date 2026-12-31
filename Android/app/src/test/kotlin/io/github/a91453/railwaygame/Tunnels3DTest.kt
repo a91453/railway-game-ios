@@ -172,7 +172,7 @@ class Tunnels3DTest {
         assertEquals(number("coverThickness"), Tunnels3D.COVER, 0f)
         assertEquals(number("lampSpacing"), Tunnels3D.LAMP_SPACING, 0f)
         assertEquals(number("lampHeight"), Tunnels3D.LAMP_HEIGHT, 0f)
-        val palette = swift("Map3DPalette.swift")
+        val palette = swift("Map3DKit/Map3DPalette.swift")
         fun colour(name: String) = Regex("""static let $name = Map3DColor.rgb\(0x([0-9A-F]{6})\)""").find(palette)!!.groupValues[1].toInt(16)
         assertEquals(colour("tunnelWall"), Tunnels3D.WALL)
         assertEquals(colour("tunnelLining"), Tunnels3D.LINING)
