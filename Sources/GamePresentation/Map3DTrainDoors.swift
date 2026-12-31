@@ -130,31 +130,7 @@ public enum Map3DTrainDoors {
     }
 
     static func sides(at base: Map3DPoint, transform t: [Float], guides: [Map3DScene.PlatformGuide]) -> Sides {
-        let left = Map3DPoint(t[4], t[5], t[6])
-        var sides: Sides = []
-        for guide in guides {
-            // Project onto the closest stretch of this platform's track.
-            // A platform across a parallel track or on another storey
-            // must not open the doors on the far side.
-            var best: Float = 2.5 * 2.5
-            var lateral: Float = 0
-            for (a, b) in zip(guide.line, guide.line.dropFirst()) {
-                let span = b - a
-                let level = Map3DPoint(span.x, 0, span.z)
-                let squared = level.dot(level)
-                guard squared > 0 else { continue }
-                let fraction = min(1, max(0, (base - a).dot(level) / squared))
-                let delta = a + span * fraction - base
-                let distance = delta.x * delta.x + delta.z * delta.z
-                guard distance < best, abs(delta.y) < 1.5 else { continue }
-                let across = Map3DPoint(-span.z, 0, span.x) * (1 / squared.squareRoot())
-                guard abs(across.dot(left)) > 0.8 else { continue }
-                best = distance
-                lateral = (delta + across * guide.offset).dot(left)
-            }
-            if abs(lateral) > 0.3, abs(lateral) < 8 { sides.insert(lateral > 0 ? .left : .right) }
-        }
-        return sides
+        TrainDoorSideEngine.sides(at: base, transform: t, guides: guides)
     }
 
     /// TrainSet bakes a half turn into tails and the rear half of

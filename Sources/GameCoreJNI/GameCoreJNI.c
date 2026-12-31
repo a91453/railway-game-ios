@@ -981,6 +981,18 @@ static jint repay_term_loan(JNIEnv *env, jclass type, jlong world, jlong id, jlo
     return rg_world_repay_term_loan(world_of(world), id, shown_elapsed_days, shown_interest);
 }
 
+// Decision 2484: real-time signal waits, deadlocks and held departures.
+static jbyteArray signal_alerts_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_signal_alerts_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_signal_alerts_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -1053,6 +1065,7 @@ static const JNINativeMethod methods[] = {
     {"repayLoan", "(JJJ)I", (void *)repay_loan},
     {"takeTermLoan", "(JJJJJJJ)I", (void *)take_term_loan},
     {"repayTermLoan", "(JJJJ)I", (void *)repay_term_loan},
+    {"signalAlertsJson", "(J)[B", (void *)signal_alerts_json},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

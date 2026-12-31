@@ -565,6 +565,13 @@ public struct RealBranchLine: Hashable, Sendable {
     /// interchanges, where each island has one track of each of two lines
     /// (Lai King, Nam Cheong, Sunny Bay), nor the Airport Express, whose
     /// two ways stand on platforms of their own.
+    /// Decision 2493: Olympic too, whose two platforms both stand between
+    /// the Tung Chung Line's two ways (the Airport Express passes between
+    /// them), so a train's doors open on the inner side, its right, each
+    /// way, as at an island; laid 5 m apart they opened on the outer side.
+    /// Nam Cheong's and Sunny Bay's open on the outer side and stay so; Lai
+    /// King's and Tsing Yi's two ways, one over the other, open on one side
+    /// up the line and the other down it, which this list cannot say.
     /// Decision 792: a TRA branch line's from decision 760's table
     /// (``RealStationPlatformTypes``, OSM and the official station plans),
     /// as a station bought on its own is laid; Taiwan's light rails and
@@ -579,7 +586,7 @@ public struct RealBranchLine: Hashable, Sendable {
     static func islandStations(system: String, network: String) -> [String] {
         guard system == "hkmtr" else { return [] }
         return switch network {
-        case "TCL": ["香港", "九龍", "東涌"]
+        case "TCL": ["香港", "九龍", "奧運", "東涌"]
         case "SIL": ["金鐘", "利東", "黃竹坑", "海怡半島"]
         case "EAL_LMC": ["落馬洲"]
         case "TKL_LHP": ["將軍澳", "康城"]

@@ -124,6 +124,7 @@ import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
+import io.github.a91453.railwaygame.ui.components.InsolvencyBanner
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
@@ -138,6 +139,7 @@ import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.alongPointerHover
 import io.github.a91453.railwaygame.ui.components.rememberPanelLayoutPolicy
+import io.github.a91453.railwaygame.ui.components.resolveInsolvencyBannerTopPadding
 import io.github.a91453.railwaygame.data.CreditLanguage
 import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
@@ -245,6 +247,8 @@ private object EmptyOperationalFlows {
     val followedTrain: StateFlow<TrainFollowState?> = MutableStateFlow(null)
     val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
     val trainServices: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
+    val insolvencyBanner: StateFlow<InsolvencyBannerState?> = MutableStateFlow(null)
+    val isFreePlayLocked: StateFlow<Boolean> = MutableStateFlow(false)
 }
 
 private class OperationalHudProps(
@@ -322,6 +326,10 @@ private class OperationalHudProps(
     val passport: PassportPanelProps? = null,
     /** Decision 2479: interactive finance books, fares, day pass, and loans. */
     val financeWrite: FinanceWriteBindings? = null,
+    /** Decision 2485: insolvency countdown, direct Loans tab request, and challenge free-play lock. */
+    val insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = EmptyOperationalFlows.insolvencyBanner,
+    val financeTabRequest: FinanceTabRequest? = null,
+    val isFreePlayLockedFlow: StateFlow<Boolean> = EmptyOperationalFlows.isFreePlayLocked,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -401,6 +409,12 @@ fun GameScreen(
     // Decision 1862: the lines panel shows its air routes page.
     var airRoutesOpen by remember { mutableStateOf(false) }
     var selectedStationIndex by remember { mutableStateOf<Int?>(null) }
+    // Decision 2485: one-shot request opening Finance directly on the Loans tab.
+    var financeTabRequest by remember { mutableStateOf<FinanceTabRequest?>(null) }
+    var financeTabNonce by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(activePanel) {
+        if (activePanel != HudPanel.FINANCE) financeTabRequest = null
+    }
     // Decision 1970: the line the network overview shows alone, by its own id; every line for `null`.
     var overviewLineId by remember { mutableStateOf<Long?>(null) }
     // Decision 1970: a followed train seen from low over its rails; off at the start of every ride.
@@ -476,7 +490,11 @@ fun GameScreen(
         mode = ViewMode.MAP_2D
         graphicsNotice = GraphicsFallbackNotice.FALLBACK_TO_2D
     }
+    val audio = LocalAudioEngine.current
     val setFollowedTrain: (Long?) -> Unit = { id ->
+        if (id != followedTrainId) {
+            audio?.onCabFollowTargetChanged(id)
+        }
         followedTrainId = id
         session.followTrain(id)
     }
@@ -801,13 +819,13 @@ fun GameScreen(
             session.markLaunchStable()
         }
     }
-    val audio = LocalAudioEngine.current
     // Decision 1938: time stands still while the player looks at what the real lines cost.
     val realLineCardOpen = isRunning && !hudHidden && activePanel == HudPanel.BUILD
     LaunchedEffect(session, realLineCardOpen) { session.setRealLineCardOpen(realLineCardOpen) }
     val togglePanel: (HudPanel) -> Unit = { target ->
         if (hudHidden) hudHidden = false
         if (target == HudPanel.SETTINGS) settingsInitialTab = 0
+        if (target == HudPanel.FINANCE) financeTabRequest = null
         val next = if (activePanel == target) HudPanel.NONE else target
         if (next != HudPanel.NONE && next != activePanel) {
             audio?.playSfx(GameSfxCue.WHOOSH)
@@ -816,6 +834,19 @@ fun GameScreen(
         if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE || next == HudPanel.BUILD) {
             session.requestOperationalRefresh()
         }
+    }
+    // Decision 2485: direct jump from insolvency countdown / slowdown banner to Finance -> Loans tab.
+    val openFinanceLoans: () -> Unit = {
+        hudHidden = false
+        financeTabNonce += 1L
+        financeTabRequest = FinanceTabRequest(FinancePanelTab.LOANS, financeTabNonce)
+        if (activePanel != HudPanel.FINANCE) {
+            audio?.playSfx(GameSfxCue.WHOOSH)
+        }
+        activePanel = HudPanel.FINANCE
+        session.dismissInsolvencySlowdownNotice()
+        session.requestOperationalRefresh()
+        session.refreshEconomyDetail()
     }
     val openPhotoMode: () -> Unit = {
         cameraBridge.photo?.let { map ->
@@ -932,6 +963,18 @@ fun GameScreen(
     LaunchedEffect(isFollowingTrain) {
         if (!isFollowingTrain) miniMapOpenedWhileFollowing = false
         if (!isFollowingTrain) railLevelView = false
+        if (!isFollowingTrain) audio?.onCabFollowTargetChanged(null)
+    }
+    // Decision 2491: when in LIVE_TRAIN follow mode without a selected player train, allow
+    // IdleFollowTargetSelector to smoothly track the nearest unbought ambient real train.
+    LaunchedEffect(session, isFollowingTrain, followedTrainId) {
+        val wantIdle = isFollowingTrain && followedTrainId == null
+        val orbit = cameraOrbitFlow.value
+        session.setIdleFollowUnbought(
+            active = wantIdle,
+            focusSceneX = orbit?.targetX ?: 0.0,
+            focusSceneZ = orbit?.targetZ ?: 0.0,
+        )
     }
     // Decision 2405: no train on the 3D map to drive.
     val canGoOnDriving = isFollowingTrain && state is SessionState.Running
@@ -1199,6 +1242,7 @@ fun GameScreen(
                         basemapExternalRoots = basemapExternalRoots,
                         basemapReloadToken = basemapReloadToken,
                         runtimeGuard = runtimeGuard,
+                        unboughtMarkersFlow = session.unboughtTrainMarkers2D,
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
@@ -1256,6 +1300,9 @@ fun GameScreen(
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         // Decision 2335: the setting of decision 2330, at work on the map.
                         trafficDensity = trafficDensity,
+                        // Decision 2491: ambient unbought real trains and sticky idle-follow target.
+                        unboughtConsistsFlow = session.unboughtTrainConsists3D,
+                        idleFollowConsistFlow = session.idleFollowConsist,
                         trainAppearances = trainAppearance.setKeysByLineIndex,
                         trainLiveryChoices = trainLiveryChoices,
                     )
@@ -1491,6 +1538,8 @@ fun GameScreen(
                             },
                             onOpen = { activePanel = HudPanel.GOALS },
                             passport = passportProps,
+                            insolvencyBannerFlow = session.insolvencyBanner,
+                            onOpenFinanceLoans = openFinanceLoans,
                         ),
                         passport = passportProps,
                         financeWrite = remember(session) {
@@ -1509,6 +1558,9 @@ fun GameScreen(
                                 onDismissFeedback = { session.clearActionFeedback() },
                             )
                         },
+                        insolvencyBannerFlow = session.insolvencyBanner,
+                        financeTabRequest = financeTabRequest,
+                        isFreePlayLockedFlow = session.isFreePlayLockedFlow,
                     )
                 }
 
@@ -1566,7 +1618,34 @@ fun GameScreen(
                     isFollowingTrain = isFollowingTrain,
                     isDriving = isDriving,
                 )
+                // Decision 2491: edge-triggered cabin PA announcements & follow-target interruption with BGM ducking.
+                GameCabAnnouncerEffects(
+                    audio = audio,
+                    session = session,
+                    stations = current.map.stations,
+                    regionId = liveRegion?.regionId,
+                    speed = speed,
+                    isFollowingTrain = isFollowingTrain,
+                    followedTrainId = followedTrainId,
+                    railLevelView = railLevelView,
+                    isDriving = isDriving,
+                    displayLanguage = rememberPassportLanguage(),
+                )
                 val isMapBare = !hudHidden && !isDriving && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
+                // Decision 2485: non-blocking top insolvency countdown & high-speed slowdown banner.
+                InsolvencyBannerHudSlot(
+                    bannerFlow = session.insolvencyBanner,
+                    visible = !hudHidden && !photoMode.isOpen && !isDriving && !networkOverviewFull &&
+                        !stationCutawayOpen && activePanel != HudPanel.FINANCE &&
+                        notice == null && graphicsNotice == null && pendingWorldSwitch == null,
+                    onOpenFinanceLoans = openFinanceLoans,
+                    onResumeSpeed = {
+                        session.resumeSpeedAfterInsolvencySlowdown()
+                        val restored = session.speed.value
+                        if (restored != Speed.PAUSED) lastActiveSpeed = restored
+                    },
+                    onDismissSlowdown = { session.dismissInsolvencySlowdownNotice() },
+                )
                 val openingNotice = openingFestival.notice
                 if (openingNotice != null && isMapBare) {
                     OpeningNoticeCard(
@@ -1640,6 +1719,43 @@ fun GameScreen(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Decision 2485: top-center non-blocking insolvency countdown and cash-crisis
+ * slowdown banner positioned below the active HUD top bar.
+ */
+@Composable
+private fun InsolvencyBannerHudSlot(
+    bannerFlow: StateFlow<InsolvencyBannerState?>,
+    visible: Boolean,
+    onOpenFinanceLoans: () -> Unit,
+    onResumeSpeed: () -> Unit,
+    onDismissSlowdown: () -> Unit,
+) {
+    if (!visible) return
+    val banner by bannerFlow.collectAsStateWithLifecycle()
+    val shown = banner ?: return
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val topPadding = resolveInsolvencyBannerTopPadding(
+                layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale),
+                narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale),
+                maxWidth = maxWidth,
+                fontScale = fontScale,
+            )
+            InsolvencyBanner(
+                state = shown,
+                onOpenFinanceLoans = onOpenFinanceLoans,
+                onResumeSpeed = onResumeSpeed,
+                onDismissSlowdown = onDismissSlowdown,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = topPadding, start = 16.dp, end = 16.dp),
+            )
         }
     }
 }
@@ -2458,6 +2574,9 @@ fun GameHudOverlay(
     goals: GoalsPanelProps? = null,
     passport: PassportPanelProps? = null,
     financeWrite: FinanceWriteBindings? = null,
+    insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = EmptyOperationalFlows.insolvencyBanner,
+    financeTabRequest: FinanceTabRequest? = null,
+    isFreePlayLockedFlow: StateFlow<Boolean> = EmptyOperationalFlows.isFreePlayLocked,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2539,6 +2658,9 @@ fun GameHudOverlay(
         goals = goals,
         passport = passport,
         financeWrite = financeWrite,
+        insolvencyBannerFlow = insolvencyBannerFlow,
+        financeTabRequest = financeTabRequest,
+        isFreePlayLockedFlow = isFreePlayLockedFlow,
     )
 
     AlongSafeHudBox(
@@ -2787,6 +2909,7 @@ private fun TabletFoldableHudLayout(
                             active = activePanel == HudPanel.FINANCE,
                             compact = maxWidth < 980.dp,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
+                            insolvencyBannerFlow = ops.insolvencyBannerFlow,
                         )
                         if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                     }
@@ -2845,6 +2968,7 @@ private fun TabletFoldableHudLayout(
                             active = activePanel == HudPanel.FINANCE,
                             compact = maxWidth < 740.dp,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
+                            insolvencyBannerFlow = ops.insolvencyBannerFlow,
                         )
                         if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                     }
@@ -3262,6 +3386,7 @@ private fun NarrowBottomSheetHudLayout(
                             active = activePanel == HudPanel.FINANCE,
                             compact = maxWidth < 600.dp,
                             onClick = { onTogglePanel(HudPanel.FINANCE) },
+                            insolvencyBannerFlow = ops.insolvencyBannerFlow,
                         )
                         if (mode == ViewMode.MAP_3D) SightsHudTile(ops.passport, active = activePanel == HudPanel.PASSPORT)
                         if (mode == ViewMode.MAP_2D) {
@@ -4413,6 +4538,9 @@ private fun PanelBody(
             onOpenPostcard = ops.networkRecords?.onOpenPostcard,
             onOpenGoals = ops.goals?.onOpen,
             financeWrite = ops.financeWrite,
+            requestedTab = ops.financeTabRequest,
+            insolvencyBannerFlow = ops.insolvencyBannerFlow,
+            isFreePlayLockedFlow = ops.isFreePlayLockedFlow,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -5252,6 +5380,13 @@ private fun GameSfxEffects(
         }
         lastNotice = notice
     }
+    LaunchedEffect(session, audio) {
+        var previous: InsolvencyBannerState? = session.insolvencyBanner.value
+        session.insolvencyBanner.collect { current ->
+            SfxCueRouter.cueForInsolvencyTransition(previous, current)?.let(audio::playSfx)
+            previous = current
+        }
+    }
     LaunchedEffect(session, audio, isFollowingTrain, isDriving) {
         if (!isFollowingTrain || isDriving) return@LaunchedEffect
         var previous: TrainFollowState? = null
@@ -5271,6 +5406,91 @@ private fun GameSfxEffects(
             )?.let(audio::playSfx)
             previous = current
             previousSecond = nowSecond
+        }
+    }
+}
+
+/**
+ * Decision 2491: edge-triggered followed-train cabin PA announcements (departure,
+ * approach, and door-closing safety prompts) routed to [AudioEngine] with smooth
+ * BGM ducking and immediate target-switch interruption.
+ */
+@Composable
+private fun GameCabAnnouncerEffects(
+    audio: AudioEngine?,
+    session: GameSession,
+    stations: List<StationPlace>,
+    regionId: String?,
+    speed: Speed,
+    isFollowingTrain: Boolean,
+    followedTrainId: Long?,
+    railLevelView: Boolean,
+    isDriving: Boolean,
+    displayLanguage: AdvisorLanguage,
+) {
+    if (audio == null) return
+    val coordinator = remember(session) { CabAnnouncerFollowCoordinator() }
+    val currentStations by rememberUpdatedState(stations)
+    val currentRegionId by rememberUpdatedState(regionId)
+    val currentSpeed by rememberUpdatedState(speed)
+    val currentRailLevel by rememberUpdatedState(railLevelView)
+    val currentDriving by rememberUpdatedState(isDriving)
+    val currentLanguage by rememberUpdatedState(displayLanguage)
+
+    DisposableEffect(audio, session) {
+        onDispose {
+            coordinator.onFollowTargetChanged(null)
+            audio.onCabFollowTargetChanged(null)
+        }
+    }
+
+    LaunchedEffect(audio, isFollowingTrain, followedTrainId) {
+        val targetId = if (isFollowingTrain) followedTrainId else null
+        if (coordinator.onFollowTargetChanged(targetId) != null) {
+            audio.onCabFollowTargetChanged(targetId)
+        }
+    }
+
+    LaunchedEffect(audio, isFollowingTrain, speed) {
+        if (!isFollowingTrain || speed == Speed.PAUSED || speed.tenthsPerTick > Speed.X10.tenthsPerTick) {
+            audio.stopCabAnnouncement()
+        }
+    }
+
+    LaunchedEffect(session, audio, isFollowingTrain) {
+        if (!isFollowingTrain) return@LaunchedEffect
+        session.followedTrain.collect { current ->
+            val nowSecond = session.frame.value?.seconds
+            val line = current?.let { follow ->
+                session.lines.value.firstOrNull { it.index == follow.lineIndex }
+            }
+            val actions = coordinator.observe(
+                isFollowingTrain = true,
+                isDriving = currentDriving,
+                railLevelView = currentRailLevel,
+                followed = current,
+                nowGameSeconds = nowSecond,
+                speed = currentSpeed,
+                line = line,
+                stations = currentStations,
+                regionId = currentRegionId,
+                displayLanguage = CabAnnouncerFollowCoordinator.languageOf(currentLanguage),
+            )
+            for (action in actions) {
+                when (action) {
+                    is CabAnnouncerRuntimeAction.InterruptFollowTarget ->
+                        audio.onCabFollowTargetChanged(action.trainId)
+                    is CabAnnouncerRuntimeAction.SpeakAnnouncement ->
+                        audio.speakCabAnnouncement(action.announcement, action.priority)
+                    is CabAnnouncerRuntimeAction.PlaySafetyAnnouncement ->
+                        audio.playCabAnnouncementClips(
+                            id = action.id,
+                            clips = action.clips,
+                            priority = action.priority,
+                            followTrainId = action.followTrainId,
+                        )
+                }
+            }
         }
     }
 }

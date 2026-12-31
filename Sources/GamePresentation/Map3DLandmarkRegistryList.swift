@@ -478,5 +478,13 @@ extension Map3DLandmarkRegistry {
         Map3DTaichungSugarFactory.registration,
         Map3DTaichungGreenMuseumbrary.registration,
         Map3DTaichungIntercontinentalMall.registration,
+        Map3DLilinTRAStation.registration,
+        Map3DSiweiElementarySchoolStation.registration,
+        Map3DNantunMRTStation.registration,
+        Map3DRovaniemiHeritageMuseum.registration,
+        Map3DHKCityHall.registration,
+        Map3DHKStAndrewsChurch.registration,
+        Map3DKaohsiungMuseumFineArts.registration,
+        Map3DTaichungFuxingMall.registration,
     ]
 }

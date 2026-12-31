@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-nantun: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-nantun" : {
+      "hash" : "a2bc8ca86ebc66ae",
+      "triangles" : 5488
+    },
+    "tw-station-tmrt-nantun-far" : {
+      "hash" : "4be2fb188f6f280a",
+      "triangles" : 2360
+    }
+  }
+}

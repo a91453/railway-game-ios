@@ -51,10 +51,21 @@ let package = Package(
         // resolve them cleanly through `Bundle.module`.
         // Decision 1240: Taiwan real station-name `.m4a` clips (1,034 files)
         // bundled under `Resources/CabStations` via `Bundle.module`.
+        // Decision 2483: leaf module holding `DisplayLanguage`,
+        // `DisplayTextTemplate`, `TranslationTable` and the Japanese shards
+        // (GamePresentation split Phase 1). Kept under
+        // `Sources/GamePresentation/Translations` so CI tiering, release-notes
+        // fast lane, translation tools and cross-platform checks keep their
+        // existing paths.
+        .target(
+            name: "GameText",
+            path: "Sources/GamePresentation/Translations",
+            swiftSettings: presentation
+        ),
         .target(
             name: "GamePresentation",
-            dependencies: ["GameCore", "Map3DTrackLayout", "Map3DMeshData"],
-            exclude: ["WhatsNewNext"],
+            dependencies: ["GameText", "GameCore", "Map3DTrackLayout", "Map3DMeshData"],
+            exclude: ["WhatsNewNext", "Translations"],
             resources: [.copy("Resources/CabAnnouncer"), .copy("Resources/CabStations")],
             swiftSettings: presentation
         ),
@@ -75,7 +86,7 @@ let package = Package(
         // it took 14 to 16 GB at 1,568 classes (about 2.7 GB at 800): keep each
         // under 1,000 classes. A test file that uses no other test file's
         // helpers goes in the second.
-        .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation"]),
-        .testTarget(name: "GamePresentationStandaloneTests", dependencies: ["GamePresentation"]),
+        .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation", "GameText"]),
+        .testTarget(name: "GamePresentationStandaloneTests", dependencies: ["GamePresentation", "GameText"]),
     ]
 )

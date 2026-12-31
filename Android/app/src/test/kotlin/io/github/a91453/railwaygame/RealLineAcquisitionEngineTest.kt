@@ -289,7 +289,34 @@ class RealLineAcquisitionEngineTest {
     @Test fun swiftSource() {
         val source = generateSequence(File("").absoluteFile) { it.parentFile }
             .map { it.resolve("Sources/GamePresentation/RealLineAcquisition.swift") }.first { it.isFile }
-        assertEquals("b0958582eb1c28ed1de494939bacb123347db85cc13105391cd9775fc6390e12", sha(source.readBytes()))
+        assertEquals("4eca3fe1abfc7d3b57e1086ca7bcf5575e85fead02189ad2675169430b7662de", sha(source.readBytes()))
+    }
+
+    /** Decision 2493: the MTR's stations laid as an island are iOS's, name for name, each as the map pack writes it. */
+    @Test fun hongKongIslandStationsMatchSwift() {
+        fun file(path: String) = generateSequence(File("").absoluteFile) { it.parentFile }.map { it.resolve(path) }.first { it.isFile }.readText()
+        val body = file("Sources/GamePresentation/RealLineAcquisition.swift")
+            .substringAfter("static func islandStations(system: String, network: String) -> [String] {").substringBefore("default: []")
+        val swift = Regex("""case "([^"]+)": \[([^\]]*)]""").findAll(body).associate { match ->
+            match.groupValues[1] to Regex("\"([^\"]+)\"").findAll(match.groupValues[2]).map { it.groupValues[1] }.toList()
+        }
+        assertEquals(setOf("TCL", "SIL", "EAL_LMC", "TKL_LHP"), swift.keys)
+        assertEquals(listOf("香港", "九龍", "奧運", "東涌"), swift["TCL"])
+        val pack = file("RailwayGameApp/Resources/MapPacks/hongkong/hkmtr.json")
+        val lines = Engine.overseasLines.filter { it.system == "hkmtr" }
+        assertEquals(12, lines.size)
+        for (rail in lines) {
+            // The taiwanese table does not reach a metro's list.
+            for (table in listOf(emptySet(), setOf("hkmtr|南昌"))) {
+                assertEquals(rail.network, swift[rail.network].orEmpty(), rail.line(emptyList()).islandStations(table))
+            }
+        }
+        for (name in swift.values.flatten()) {
+            assertTrue(name, Regex("\"name\"\\s*:\\s*\"$name\"").containsMatchIn(pack))
+            assertTrue(name, name.none { it == '\u8354' || it == '\u7832' })
+        }
+        // MTR's own characters: 茘 (U+8318) and 炮 (U+70AE).
+        for (name in listOf("\u8318景", "\u8318枝角", "\u70AE台山")) assertTrue(name, "\"$name\"" in pack)
     }
 
     @Test fun swift644Sweep() {

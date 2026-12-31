@@ -20,6 +20,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import io.github.a91453.railwaygame.CabAnnouncerEngine.Announcement
+import io.github.a91453.railwaygame.RailDiscoveryEngine.Region
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
@@ -29,6 +31,7 @@ import java.util.EnumMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Decision 1868: the player's switch and volume of the music, or of the trains' sounds (decision 1972); kept on the device and never in a save. */
@@ -171,6 +174,220 @@ class AudioEngine(
     val sfxSettings: StateFlow<MusicSettings> = _sfxSettings.asStateFlow()
     private var running: RunningAcoustics? = null
 
+    // Decision 2491: cabin announcer playback & smooth BGM ducking gain multiplier (`1.0f` when idle,
+    // smoothly ramping to `-6 dB` during speech and back to `1.0f` on finish / target switch / mute).
+    private val duckLock = ReentrantLock()
+    @Volatile private var cabPlayer: CabAnnouncerAudioPlayer? = null
+    @Volatile private var cabClockMs: () -> Long = { System.nanoTime() / 1_000_000L }
+    @Volatile private var duckRampScheduler: PauseScheduler? = null
+    @Volatile private var cabManifestLibrary: CabAnnouncerManifestLibrary? = null
+    @Volatile private var latestMusicBaseGain: Float = state.gain
+    private var duckRampHandle: PauseScheduler.Cancellable? = null
+
+    /** Current smooth BGM ducking gain multiplier (`~0.5012` at `-6 dB` during speech, `1.0f` idle). */
+    val bgmDuckGain: Float
+        get() = currentBgmDuckGain(cabClockMs())
+
+    /** Attaches [player] for cabin announcements and smooth BGM ducking (decision 2491). */
+    internal fun bindCabAnnouncer(
+        player: CabAnnouncerAudioPlayer,
+        clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
+        rampScheduler: PauseScheduler? = null,
+        manifestLibrary: CabAnnouncerManifestLibrary? = null,
+    ): AudioEngine {
+        if (released) return this
+        cabPlayer = player
+        cabClockMs = clockMs
+        duckRampScheduler = rampScheduler
+        cabManifestLibrary = manifestLibrary
+        syncCabAnnouncerAudibility(allowPauseOnly = !state.inFront)
+        if (!state.inFront) {
+            player.pause()
+        }
+        refreshBgmDuckGain(clockMs())
+        return this
+    }
+
+    /** Updates the resolved station-name manifest library loaded asynchronously off the main thread. */
+    internal fun updateCabManifestLibrary(library: CabAnnouncerManifestLibrary) {
+        if (released) return
+        cabManifestLibrary = library
+    }
+
+    /** Current smooth BGM ducking gain multiplier at [nowMs], always finite in `[0f, 1f]` and `1f` when idle/released. */
+    internal fun currentBgmDuckGain(nowMs: Long = cabClockMs()): Float {
+        if (released) return 1f
+        val player = cabPlayer ?: return 1f
+        val raw = player.duckGain(nowMs)
+        return if (raw.isFinite() && raw > 0f) raw.coerceIn(0f, 1f) else 1f
+    }
+
+    /**
+     * Speaks a structured [Announcement] through [CabAnnouncerAudioPlayer], skipping cleanly when
+     * muted, zero-volume, out of foreground, focus-lost, or released, and ducking BGM smoothly.
+     */
+    internal fun speakCabAnnouncement(
+        announcement: Announcement,
+        priority: CabAnnouncementPriority = CabAnnouncementPriority.NORMAL,
+        bypassCooldown: Boolean = false,
+    ): PlayerEnqueueResult {
+        val player = cabPlayer ?: return PlayerEnqueueResult.REJECTED_EMPTY
+        if (released) return PlayerEnqueueResult.REJECTED_RELEASED
+        if (!state.inFront) return if (player.isPaused) PlayerEnqueueResult.REJECTED_PAUSED else PlayerEnqueueResult.REJECTED_MUTED
+        val sfx = _sfxSettings.value
+        val focusMult = state.sfxFocusMultiplier()
+        if (!sfx.on || SfxCueRouter.clampGain(sfx.volume) <= 0f || focusMult <= 0f) {
+            return PlayerEnqueueResult.REJECTED_MUTED
+        }
+        syncCabAnnouncerAudibility(allowPauseOnly = false)
+        val library = cabManifestLibrary
+        val result = if (library != null && library.loadedRegions.isNotEmpty()) {
+            val clips = library.resolveClips(announcement)
+            val dedupKey = CabAnnouncerPlaybackQueue.dedupKeyFor(announcement.key)
+            player.playClips(
+                id = dedupKey,
+                clips = clips,
+                priority = priority,
+                dedupKey = dedupKey,
+                followTrainId = announcement.key.trainId.rawValue,
+                bypassCooldown = bypassCooldown,
+            )
+        } else {
+            player.speak(announcement, priority = priority, bypassCooldown = bypassCooldown)
+        }
+        refreshBgmDuckGain(cabClockMs())
+        return result
+    }
+
+    /** Plays pre-resolved cabin PA clips (e.g. door-closing safety prompt) with BGM ducking. */
+    internal fun playCabAnnouncementClips(
+        id: String,
+        clips: List<CabAnnouncementClip>,
+        priority: CabAnnouncementPriority = CabAnnouncementPriority.NORMAL,
+        dedupKey: String = id,
+        followTrainId: Long? = null,
+        bypassCooldown: Boolean = false,
+    ): PlayerEnqueueResult {
+        val player = cabPlayer ?: return PlayerEnqueueResult.REJECTED_EMPTY
+        if (released) return PlayerEnqueueResult.REJECTED_RELEASED
+        if (!state.inFront) return if (player.isPaused) PlayerEnqueueResult.REJECTED_PAUSED else PlayerEnqueueResult.REJECTED_MUTED
+        val sfx = _sfxSettings.value
+        val focusMult = state.sfxFocusMultiplier()
+        if (!sfx.on || SfxCueRouter.clampGain(sfx.volume) <= 0f || focusMult <= 0f) {
+            return PlayerEnqueueResult.REJECTED_MUTED
+        }
+        syncCabAnnouncerAudibility(allowPauseOnly = false)
+        val result = player.playClips(
+            id = id,
+            clips = clips,
+            priority = priority,
+            dedupKey = dedupKey,
+            followTrainId = followTrainId,
+            bypassCooldown = bypassCooldown,
+        )
+        refreshBgmDuckGain(cabClockMs())
+        return result
+    }
+
+    /** Interrupts cabin speech and smoothly restores BGM ducking when the followed train changes or ends. */
+    fun onCabFollowTargetChanged(trainId: Long?) {
+        if (released) return
+        cabPlayer?.onFollowTargetChanged(trainId)
+        refreshBgmDuckGain(cabClockMs())
+    }
+
+    /** Stops any active cabin announcement immediately and begins smooth BGM duck recovery to `1.0f`. */
+    fun stopCabAnnouncement() {
+        if (released) return
+        cabPlayer?.stop()
+        refreshBgmDuckGain(cabClockMs())
+    }
+
+    /** Re-evaluates [bgmDuckGain] at [nowMs], updates BGM output volume, and pumps any active fade ramp. */
+    internal fun refreshBgmDuckGain(nowMs: Long = cabClockMs()): Float {
+        if (released) {
+            cancelDuckRamp()
+            return 1f
+        }
+        val player = cabPlayer
+        val duck = if (player == null) 1f else {
+            val raw = player.duckGain(nowMs)
+            if (raw.isFinite() && raw > 0f) raw.coerceIn(0f, 1f) else 1f
+        }
+        val mixed = SfxCueRouter.clampGain(latestMusicBaseGain * duck)
+        output.setGain(mixed)
+        if (player != null && state.inFront) {
+            val settled = player.duckGain(safeAddMillis(nowMs, DUCK_RAMP_SETTLE_PROBE_MS))
+            val stillRamping = settled.isFinite() && abs(settled - duck) > DUCK_RAMP_EPSILON
+            if (stillRamping) {
+                scheduleNextDuckRampStep()
+            } else {
+                cancelDuckRamp()
+            }
+        } else {
+            cancelDuckRamp()
+        }
+        return duck
+    }
+
+    /** Callback target invoked by [CabAnnouncerAudioPlayer.onDuckStateChanged] when speech begins or ends. */
+    internal fun onCabDuckStateChanged() {
+        if (released) return
+        refreshBgmDuckGain(cabClockMs())
+    }
+
+    private fun scheduleNextDuckRampStep() {
+        val scheduler = duckRampScheduler ?: return
+        var previous: PauseScheduler.Cancellable? = null
+        val handle = scheduler.schedule(DUCK_RAMP_STEP_MS) {
+            if (!released) refreshBgmDuckGain(cabClockMs())
+        }
+        var cancelImmediate = false
+        duckLock.withLock {
+            if (released || !state.inFront) {
+                cancelImmediate = true
+            } else {
+                previous = duckRampHandle
+                duckRampHandle = handle
+            }
+        }
+        previous?.cancel()
+        if (cancelImmediate) handle.cancel()
+    }
+
+    private fun cancelDuckRamp() {
+        val handle = duckLock.withLock {
+            val old = duckRampHandle
+            duckRampHandle = null
+            old
+        }
+        handle?.cancel()
+    }
+
+    private fun syncCabAnnouncerAudibility(allowPauseOnly: Boolean) {
+        val player = cabPlayer ?: return
+        val sfx = _sfxSettings.value
+        val focusMult = state.sfxFocusMultiplier()
+        val sfxVol = SfxCueRouter.clampGain(sfx.volume)
+        val shouldMute = !sfx.on || sfxVol <= 0f || (!allowPauseOnly && focusMult <= 0f)
+        if (allowPauseOnly && !state.inFront && sfx.on && sfxVol > 0f) {
+            // Preserve paused clip position across onPause -> onResume without stopping it.
+            return
+        }
+        val level = if (shouldMute || !state.inFront) {
+            0f
+        } else {
+            CabAnnouncerPlaybackQueue.clampGain(
+                CabAnnouncerManifest.CAB_ANNOUNCEMENT_BASE_VOLUME * sfxVol * focusMult,
+            )
+        }
+        player.setMuted(shouldMute)
+        player.setVolume(level)
+    }
+
+    private fun safeAddMillis(baseMs: Long, deltaMs: Long): Long =
+        if (deltaMs > 0L && baseMs > Long.MAX_VALUE - deltaMs) Long.MAX_VALUE else baseMs + deltaMs
+
     fun setTrainSoundsOn(on: Boolean) = changeTrainSounds(_trainSounds.value.copy(on = on))
 
     fun setTrainVolume(level: Float) = changeTrainSounds(_trainSounds.value.withVolume(level))
@@ -224,8 +441,10 @@ class AudioEngine(
     /** Gives the sound back and ends the player; nothing plays after it. */
     fun release() {
         if (released) return
+        cancelDuckRamp()
         update(state.copy(inFront = false))
         released = true
+        cabPlayer?.release()
         output.release()
         trainOutput?.release()
         fireworkOutput?.release()
@@ -242,6 +461,7 @@ class AudioEngine(
 
     private fun update(next: MusicState) {
         if (released) return
+        val wasInFront = state.inFront
         state = when {
             next.wantsToPlay && next.focus == MusicFocus.NONE -> next.copy(focus = focus.request())
             !next.wantsToPlay && next.focus != MusicFocus.NONE -> {
@@ -250,7 +470,17 @@ class AudioEngine(
             }
             else -> next
         }
-        output.setGain(state.gain)
+        latestMusicBaseGain = state.gain
+        if (wasInFront && !state.inFront) {
+            cancelDuckRamp()
+            cabPlayer?.pause()
+        } else if (!wasInFront && state.inFront) {
+            syncCabAnnouncerAudibility(allowPauseOnly = false)
+            cabPlayer?.resume()
+        } else if (state.inFront) {
+            syncCabAnnouncerAudibility(allowPauseOnly = false)
+        }
+        refreshBgmDuckGain(cabClockMs())
         if (state.plays) output.play() else output.pause()
         playSounds()
     }
@@ -266,9 +496,12 @@ class AudioEngine(
         if (released || settings == _sfxSettings.value) return
         _sfxSettings.value = settings
         saveSfxSettings(settings)
+        syncCabAnnouncerAudibility(allowPauseOnly = !state.inFront)
         if (!settings.on || settings.volume <= 0f) {
             stopActiveSfx()
+            cabPlayer?.stop()
         }
+        refreshBgmDuckGain(cabClockMs())
     }
 
     private fun stopActiveSfx() {
@@ -281,6 +514,10 @@ class AudioEngine(
         fireworkOutput?.setGain(state.fireworkGain(_trainSounds.value))
         if (state.sfxFocusMultiplier() <= 0f) {
             stopActiveSfx()
+            if (state.inFront) {
+                cabPlayer?.stop()
+                refreshBgmDuckGain(cabClockMs())
+            }
         }
     }
 
@@ -299,9 +536,37 @@ class AudioEngine(
         /** The build makes it from the iOS app's own file (`gameMusic` in build.gradle.kts). */
         const val MUSIC_ASSET = "audio/music-loop.wav"
 
-        fun create(context: Context, preferences: AppPreferencesStore): AudioEngine {
+        /** Smooth BGM ducking ramp step interval (~30 Hz while attacking/releasing; idle = 0 wakeups). */
+        internal const val DUCK_RAMP_STEP_MS: Long = 33L
+
+        /** Lookahead probe interval to detect whether [BgmDuckEnvelope] has finished ramping. */
+        private const val DUCK_RAMP_SETTLE_PROBE_MS: Long = 1_000L
+
+        private const val DUCK_RAMP_EPSILON: Float = 1e-4f
+
+        fun create(
+            context: Context,
+            preferences: AppPreferencesStore,
+            externalPackRoots: () -> Map<String, File> = { emptyMap() },
+        ): AudioEngine {
             val app = context.applicationContext
-            return AudioEngine(
+            var engineRef: AudioEngine? = null
+            val mainHandler = Handler(Looper.getMainLooper())
+            val rampScheduler = PauseScheduler { delayMs, action ->
+                val runnable = Runnable(action)
+                mainHandler.postDelayed(runnable, delayMs.coerceAtLeast(0L))
+                PauseScheduler.Cancellable { mainHandler.removeCallbacks(runnable) }
+            }
+            val managedBasemapRoot = RegionalBasemapPackLocator.packRoot(app.filesDir)
+            val cabPlayer = CabAnnouncerAudioPlayer.create(
+                context = app,
+                manifestLibrary = CabAnnouncerManifestLibrary.EMPTY,
+                packedBinaryResolver = { assetPath ->
+                    resolveOptionalPackedStationBinary(managedBasemapRoot, externalPackRoots, assetPath)
+                },
+                onDuckStateChanged = { engineRef?.onCabDuckStateChanged() },
+            )
+            val engine = AudioEngine(
                 initial = preferences.loadMusicSettings(),
                 save = preferences::saveMusicSettings,
                 output = LoopingMusicTrack { app.assets.open(MUSIC_ASSET) },
@@ -323,6 +588,75 @@ class AudioEngine(
                 ),
                 focusSource = { changed -> SystemMusicFocus(app, changed) },
             )
+            engineRef = engine
+            engine.bindCabAnnouncer(
+                player = cabPlayer,
+                rampScheduler = rampScheduler,
+            )
+            // Load optional station-name manifests off the main thread when present in APK/PAD packs;
+            // the 87 bundled common PA phrases work immediately via CabAnnouncerManifestLibrary.EMPTY.
+            Thread(
+                {
+                    val loaded = loadOptionalCabStationLibrary(app, managedBasemapRoot, externalPackRoots)
+                    if (loaded.loadedRegions.isNotEmpty()) {
+                        engine.updateCabManifestLibrary(loaded)
+                    }
+                },
+                "CabAnnouncerManifest",
+            ).apply { isDaemon = true }.start()
+            return engine
+        }
+
+        private fun resolveOptionalPackedStationBinary(
+            managedBasemapRoot: File,
+            externalPackRoots: () -> Map<String, File>,
+            binaryAssetPath: String,
+        ): File? {
+            if (!CabAnnouncerManifest.isSafeRelativePath(binaryAssetPath)) return null
+            val parts = binaryAssetPath.split('/')
+            val fileName = parts.lastOrNull() ?: return null
+            val folder = parts.dropLast(1).lastOrNull() ?: return null
+            val external = runCatching { externalPackRoots() }.getOrElse { emptyMap() }
+            return RegionalBasemapPackLocator
+                .candidates(BasemapPackFolder(folder), fileName, managedBasemapRoot, external)
+                .firstOrNull { it.isFile }
+        }
+
+        private fun loadOptionalCabStationLibrary(
+            app: Context,
+            managedBasemapRoot: File,
+            externalPackRoots: () -> Map<String, File>,
+        ): CabAnnouncerManifestLibrary {
+            val manifests = LinkedHashMap<Region, CabAnnouncerManifest.StationManifest>()
+            // 1. Optional Taiwan station-name manifest if bundled in APK/install-time pack.
+            val twAssetPath = "${CabAnnouncerManifest.STATION_RESOURCE_ROOT}/${CabAnnouncerManifest.TAIWAN_SUBDIRECTORY}/${CabAnnouncerManifest.TAIWAN_MANIFEST_FILE_NAME}"
+            runCatching { app.assets.open(twAssetPath).use { it.readBytes() } }
+                .getOrNull()
+                ?.let(CabAnnouncerManifest::parseManifestOrNull)
+                ?.let { manifests[Region.TAIWAN] = it }
+            // 2. Optional overseas station-name indices in managed or PAD regional packs.
+            val external = runCatching { externalPackRoots() }.getOrElse { emptyMap() }
+            for (region in listOf(Region.KYUSHU, Region.KANSAI, Region.HONG_KONG, Region.ROVANIEMI)) {
+                val spec = CabAnnouncerManifest.specFor(region)
+                val indexFile = RegionalBasemapPackLocator
+                    .candidates(BasemapPackFolder(spec.packFolder), spec.manifestFileName, managedBasemapRoot, external)
+                    .firstOrNull { it.isFile }
+                    ?: continue
+                val binFile = RegionalBasemapPackLocator
+                    .candidates(BasemapPackFolder(spec.packFolder), CabAnnouncerManifest.OVERSEAS_BINARY_FILE_NAME, managedBasemapRoot, external)
+                    .firstOrNull { it.isFile }
+                    ?: continue
+                if (binFile.length() <= 0L) continue
+                runCatching { indexFile.readBytes() }
+                    .getOrNull()
+                    ?.let(CabAnnouncerManifest::parseManifestOrNull)
+                    ?.let { manifests[region] = it }
+            }
+            return if (manifests.isEmpty()) {
+                CabAnnouncerManifestLibrary.EMPTY
+            } else {
+                CabAnnouncerManifestLibrary.fromManifests(manifests)
+            }
         }
     }
 }

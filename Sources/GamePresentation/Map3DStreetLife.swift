@@ -1193,6 +1193,105 @@ extension Map3DStreetModel {
     }
 }
 
+// MARK: - Incremental rebuild road sources (decision 2489)
+
+extension Map3DStreetLife {
+    /// Decision 2489: a road's unlifted street-life geometry captured on a
+    /// streaming map so incremental rebuilds can re-evaluate only the segments
+    /// entering rebuilt chunks, using each rebuilt block's road bed, road
+    /// bridges, trenches and drawn ground, matching a whole-scene build bit
+    /// for bit.
+    struct RoadSource: Sendable {
+        struct Segment: Sendable {
+            /// Emitted points for `vertices[i] -> vertices[i + 1]`; `nil` marks
+            /// a trench break where `givesWay` splits the line.
+            var points: [Map3DPoint?]
+        }
+
+        struct Run: Sendable {
+            let vertices: [Map3DBaseMap.Point]
+            /// Emitted point for `vertices[0]`, or `nil` if broken by a trench.
+            var first: Map3DPoint?
+            /// One segment per edge `vertices[i] -> vertices[i + 1]`.
+            var segments: [Segment]
+        }
+
+        let kind: Map3DBaseMap.RoadKind
+        let isRamp: Bool
+        let bridgeLevel: Int
+        let oneway: Bool
+        var runs: [Run]
+        let minX: Float, minZ: Float, maxX: Float, maxZ: Float
+        var laneCount: Int
+        var sidewalkCount: Int
+
+        /// Reassembles the road's unbroken lines across trench gaps, matching
+        /// ``Map3DScene/Builder/addStreetLife(_:markings:)`` identically.
+        func assembledLines() -> [[Map3DPoint]] {
+            var lines: [[Map3DPoint]] = []
+            for run in runs {
+                var points: [Map3DPoint] = []
+                func feed(_ item: Map3DPoint?) {
+                    if let item {
+                        points.append(item)
+                    } else {
+                        if points.count > 1 { lines.append(points) }
+                        points = []
+                    }
+                }
+                feed(run.first)
+                for segment in run.segments {
+                    for item in segment.points { feed(item) }
+                }
+                if points.count > 1 { lines.append(points) }
+            }
+            return lines
+        }
+    }
+
+    struct RoadBatch: Sendable {
+        struct Stop: Sendable {
+            let point: Map3DBaseMap.Point
+            let along: Map3DBaseMap.Point
+            let road: Map3DSignalTiming.Road
+            let group: Int
+            let kind: Map3DBaseMap.RoadKind
+
+            init(_ s: Map3DRoadMarkings.Stop) {
+                (point, along, road, group, kind) = (s.point, s.along, s.road, s.group, s.kind)
+            }
+
+            var marking: Map3DRoadMarkings.Stop {
+                Map3DRoadMarkings.Stop(point: point, along: along, road: road, group: group, kind: kind)
+            }
+        }
+
+        struct Crossing: Sendable {
+            let centre: Map3DBaseMap.Point
+            let out: Map3DBaseMap.Point
+            let half: Double
+            let road: Map3DSignalTiming.Road
+            let group: Int
+
+            init(_ c: Map3DRoadMarkings.Crossing) {
+                (centre, out, half, road, group) = (c.centre, c.out, c.half, c.road, c.group)
+            }
+
+            var marking: Map3DRoadMarkings.Crossing {
+                Map3DRoadMarkings.Crossing(centre: centre, out: out, half: half, road: road, group: group)
+            }
+        }
+
+        var isOwnRoads: Bool
+        let stops: [Stop]?
+        let crossings: [Crossing]?
+        var roads: [RoadSource]
+
+        var markingStops: [Map3DRoadMarkings.Stop]? { stops?.map(\.marking) }
+        var markingCrossings: [Map3DRoadMarkings.Crossing]? { crossings?.map(\.marking) }
+    }
+}
+
 // MARK: - Laying them out with the scene
 
 extension Map3DScene.Builder {
@@ -1233,111 +1332,197 @@ extension Map3DScene.Builder {
             }
         }
         let kind = road.kind
+        let records = state.streets.recordsRoadSources && !runs.isEmpty
+            && (Self.traffic(kind) != nil || (Self.sidewalk(of: kind) > 0 && !road.isRamp))
         // Every 16 m at most, so the line keeps to the ground; decision
         // 375: in pieces, apart where the road gives way to a trench
         // (looked at every 2 m near one, and near a bridge, decision 391).
         var lines: [[Map3DPoint]] = []
+        var recordedRuns: [Map3DStreetLife.RoadSource.Run] = []
+        if records { recordedRuns.reserveCapacity(runs.count) }
         for run in runs {
             var points: [Map3DPoint] = []
-            // The lane's height at a point, `nil` where the road gives way
-            // to a trench.
-            func surface(_ x: Double, _ z: Double, along: (x: Double, z: Double)) -> Float? {
-                // Decision 391: at the road's height on a bridge or its
-                // ramp, over any trench.
-                let raised = roadRise(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0,
-                                      level: road.bridgeLevel > 0 ? road.bridgeLevel : nil)
-                if !raised.onBridge && givesWay(at: Map3DBaseMap.Point(x: x, z: z), along: along) { return nil }
-                // Decision 865: on the road's bed.
-                let bed = roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: road.bridgeLevel > 0, beyond: 2.5)
-                return bed + lift + crossingLift(x: Float(x), z: Float(z)) + raised.rise
-            }
-            func put(_ x: Double, _ z: Double, _ height: Float?) {
-                if let height {
-                    points.append(Map3DPoint(Float(x), height, Float(z)))
+            func feed(_ item: Map3DPoint?) {
+                if let item {
+                    points.append(item)
                 } else {
                     if points.count > 1 { lines.append(points) }
                     points = []
                 }
             }
-            func add(_ x: Double, _ z: Double, along: (x: Double, z: Double)) { put(x, z, surface(x, z, along: along)) }
-            // Decision 2358: where the road's height leaps between two
-            // points (a side street at the mouth of a ramp it is not lifted
-            // to), the lane leaps where the road drawn does, cut on both
-            // sides of it (decision 1764, ``raisedCuts(from:to:anchor:along:onDeck:deckLevel:)``):
-            // the leap found, and there a point at each height, one over the
-            // other. Laid straight from one to the next, the lane and the
-            // buses on it climbed 9 m of air in 2 m.
-            func leap(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double)) {
-                guard var before = low, var after = high, abs(after - before) > Self.leapRise else { return }
-                func at(_ t: Double) -> Map3DBaseMap.Point { Map3DBaseMap.Point(x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t) }
-                var near = 0.0, far = 1.0
-                while (far - near) * span > Self.leapFound {
-                    let middle = (near + far) / 2, p = at(middle)
-                    guard let found = surface(p.x, p.z, along: along) else { return }
-                    if abs(found - before) <= abs(found - after) { (near, before) = (middle, found) } else { (far, after) = (middle, found) }
-                }
-                guard abs(after - before) > Self.leapRise else { return }
-                let p = at((near + far) / 2)
-                put(p.x, p.z, before)
-                put(p.x, p.z, after)
-            }
-            // BUS-ON-ROAD-HEIGHT: the points between two (`from` and `to`,
-            // `span` metres apart, at `low` and `high`) where the road's
-            // bed bends between them: a lane laid straight over 16 m of a
-            // hill road stood up to a metre and a half off the road drawn
-            // (the height audit of 2026-11-29, its ticket F), and its cars
-            // and buses with it. Halved while the middle leaves the
-            // straight by more than ``Map3DStreetLife/laneBend``, down to
-            // 2 m.
-            func bends(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double)) {
-                guard span > 2.001 else { return }
-                let x = (from.x + to.x) / 2, z = (from.z + to.z) / 2, middle = surface(x, z, along: along)
-                if let low, let high, let middle, abs(middle - (low + high) / 2) <= Map3DStreetLife.laneBend { return }
-                bends(from: from, to: Map3DBaseMap.Point(x: x, z: z), low: low, high: middle, span: span / 2, along: along)
-                put(x, z, middle)
-                bends(from: Map3DBaseMap.Point(x: x, z: z), to: to, low: middle, high: high, span: span / 2, along: along)
-            }
+            var recordedFirst: Map3DPoint?
+            var recordedSegments: [Map3DStreetLife.RoadSource.Segment] = []
+            if records, run.count > 1 { recordedSegments.reserveCapacity(run.count - 1) }
             for (index, point) in run.enumerated() {
                 guard index > 0 else {
-                    let next = run.count > 1 ? run[1] : point, length = max(0.01, ((next.x - point.x) * (next.x - point.x) + (next.z - point.z) * (next.z - point.z)).squareRoot())
-                    add(point.x, point.z, along: ((next.x - point.x) / length, (next.z - point.z) / length))
+                    let next = run.count > 1 ? run[1] : point
+                    let length = max(0.01, ((next.x - point.x) * (next.x - point.x) + (next.z - point.z) * (next.z - point.z)).squareRoot())
+                    let height = streetLifeSurface(x: point.x, z: point.z, along: ((next.x - point.x) / length, (next.z - point.z) / length),
+                                                   bridgeLevel: road.bridgeLevel, lift: lift)
+                    let item = height.map { Map3DPoint(Float(point.x), $0, Float(point.z)) }
+                    recordedFirst = item
+                    feed(item)
                     continue
                 }
                 let previous = run[index - 1]
-                let length = ((point.x - previous.x) * (point.x - previous.x) + (point.z - previous.z) * (point.z - previous.z)).squareRoot()
-                let near = !trackCover.trenches.pieces(minX: min(previous.x, point.x), minZ: min(previous.z, point.z),
-                                                       maxX: max(previous.x, point.x), maxZ: max(previous.z, point.z)).isEmpty
-                    || nearRaisedRoad(from: previous, to: point)
-                let along = length > 0.01 ? ((point.x - previous.x) / length, (point.z - previous.z) / length) : (1.0, 0.0)
-                let steps = max(1, Int((length / (near ? 2 : 16)).rounded(.up)))
-                var from = previous, low = points.last?.y
-                for step in 1...steps {
-                    let t = Double(step) / Double(steps)
-                    let to = Map3DBaseMap.Point(x: previous.x + (point.x - previous.x) * t, z: previous.z + (point.z - previous.z) * t)
-                    let high = surface(to.x, to.z, along: along)
-                    if near {
-                        leap(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along)
-                    } else {
-                        bends(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along)
-                    }
-                    put(to.x, to.z, high)
-                    (from, low) = (to, high)
+                let emitted = streetLifeSegmentPoints(from: previous, to: point, startY: points.last?.y,
+                                                      bridgeLevel: road.bridgeLevel, lift: lift) { builder, x, z, along in
+                    builder.streetLifeSurface(x: x, z: z, along: along, bridgeLevel: road.bridgeLevel, lift: lift)
                 }
+                for item in emitted { feed(item) }
+                if records { recordedSegments.append(Map3DStreetLife.RoadSource.Segment(points: emitted)) }
             }
             if points.count > 1 { lines.append(points) }
+            if records { recordedRuns.append(Map3DStreetLife.RoadSource.Run(vertices: run, first: recordedFirst, segments: recordedSegments)) }
         }
+        let counts = appendStreetLife(lines: lines, kind: kind, isRamp: road.isRamp, oneway: road.oneway, lift: lift,
+                                      stops: markings?.stops, crossings: markings?.crossings)
+        guard records else { return }
+        var minX = Float.infinity, minZ = Float.infinity, maxX = -Float.infinity, maxZ = -Float.infinity
+        for run in runs {
+            for p in run {
+                let x = Float(p.x), z = Float(p.z)
+                minX = min(minX, x); maxX = max(maxX, x)
+                minZ = min(minZ, z); maxZ = max(maxZ, z)
+            }
+        }
+        if state.streets.currentRoadBatch == nil {
+            state.streets.currentRoadBatch = Map3DStreetLife.RoadBatch(
+                isOwnRoads: false,
+                stops: markings?.stops.map(Map3DStreetLife.RoadBatch.Stop.init),
+                crossings: markings?.crossings.map(Map3DStreetLife.RoadBatch.Crossing.init),
+                roads: []
+            )
+        }
+        state.streets.currentRoadBatch?.roads.append(Map3DStreetLife.RoadSource(
+            kind: kind, isRamp: road.isRamp, bridgeLevel: road.bridgeLevel, oneway: road.oneway,
+            runs: recordedRuns, minX: minX, minZ: minZ, maxX: maxX, maxZ: maxZ,
+            laneCount: counts.lanes, sidewalkCount: counts.sidewalks
+        ))
+    }
+
+    /// Decision 2489: closes the current recorded road-life batch (base map or
+    /// player-built roads) so incremental rebuilds can re-evaluate it against
+    /// the matching builder state.
+    mutating func finishStreetLifeBatch(isOwnRoads: Bool) {
+        guard var batch = state.streets.currentRoadBatch else { return }
+        state.streets.currentRoadBatch = nil
+        guard !batch.roads.isEmpty else { return }
+        batch.isOwnRoads = isOwnRoads
+        state.streets.roadBatches.append(batch)
+    }
+
+    /// The lane's height at a point, `nil` where the road gives way to a trench.
+    private mutating func streetLifeSurface(x: Double, z: Double, along: (x: Double, z: Double), bridgeLevel: Int, lift: Float) -> Float? {
+        // Decision 391: at the road's height on a bridge or its
+        // ramp, over any trench.
+        let raised = roadRise(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: bridgeLevel > 0,
+                              level: bridgeLevel > 0 ? bridgeLevel : nil)
+        if !raised.onBridge && givesWay(at: Map3DBaseMap.Point(x: x, z: z), along: along) { return nil }
+        // Decision 865: on the road's bed.
+        let bed = roadGround(at: Map3DBaseMap.Point(x: x, z: z), along: along, onDeck: bridgeLevel > 0, beyond: 2.5)
+        return bed + lift + crossingLift(x: Float(x), z: Float(z)) + raised.rise
+    }
+
+    /// Samples one clipped road segment `(previous -> point)` using `eval` for
+    /// surface heights, matching ``addStreetLife(_:markings:)`` bit for bit.
+    private mutating func streetLifeSegmentPoints(
+        from previous: Map3DBaseMap.Point,
+        to point: Map3DBaseMap.Point,
+        startY: Float?,
+        bridgeLevel: Int,
+        lift: Float,
+        eval: (inout Self, Double, Double, (x: Double, z: Double)) -> Float?
+    ) -> [Map3DPoint?] {
+        var emitted: [Map3DPoint?] = []
+        func put(_ x: Double, _ z: Double, _ height: Float?) {
+            emitted.append(height.map { Map3DPoint(Float(x), $0, Float(z)) })
+        }
+        // Decision 2358: where the road's height leaps between two
+        // points (a side street at the mouth of a ramp it is not lifted
+        // to), the lane leaps where the road drawn does, cut on both
+        // sides of it (decision 1764, ``raisedCuts(from:to:anchor:along:onDeck:deckLevel:)``):
+        // the leap found, and there a point at each height, one over the
+        // other. Laid straight from one to the next, the lane and the
+        // buses on it climbed 9 m of air in 2 m.
+        func leap(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double), builder: inout Self) {
+            guard var before = low, var after = high, abs(after - before) > Self.leapRise else { return }
+            func at(_ t: Double) -> Map3DBaseMap.Point { Map3DBaseMap.Point(x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t) }
+            var near = 0.0, far = 1.0
+            while (far - near) * span > Self.leapFound {
+                let middle = (near + far) / 2, p = at(middle)
+                guard let found = eval(&builder, p.x, p.z, along) else { return }
+                if abs(found - before) <= abs(found - after) { (near, before) = (middle, found) } else { (far, after) = (middle, found) }
+            }
+            guard abs(after - before) > Self.leapRise else { return }
+            let p = at((near + far) / 2)
+            put(p.x, p.z, before)
+            put(p.x, p.z, after)
+        }
+        // BUS-ON-ROAD-HEIGHT: the points between two (`from` and `to`,
+        // `span` metres apart, at `low` and `high`) where the road's
+        // bed bends between them: a lane laid straight over 16 m of a
+        // hill road stood up to a metre and a half off the road drawn
+        // (the height audit of 2026-11-29, its ticket F), and its cars
+        // and buses with it. Halved while the middle leaves the
+        // straight by more than ``Map3DStreetLife/laneBend``, down to
+        // 2 m.
+        func bends(from: Map3DBaseMap.Point, to: Map3DBaseMap.Point, low: Float?, high: Float?, span: Double, along: (x: Double, z: Double), builder: inout Self) {
+            guard span > 2.001 else { return }
+            let x = (from.x + to.x) / 2, z = (from.z + to.z) / 2, middle = eval(&builder, x, z, along)
+            if let low, let high, let middle, abs(middle - (low + high) / 2) <= Map3DStreetLife.laneBend { return }
+            bends(from: from, to: Map3DBaseMap.Point(x: x, z: z), low: low, high: middle, span: span / 2, along: along, builder: &builder)
+            put(x, z, middle)
+            bends(from: Map3DBaseMap.Point(x: x, z: z), to: to, low: middle, high: high, span: span / 2, along: along, builder: &builder)
+        }
+        let length = ((point.x - previous.x) * (point.x - previous.x) + (point.z - previous.z) * (point.z - previous.z)).squareRoot()
+        let near = !trackCover.trenches.pieces(minX: min(previous.x, point.x), minZ: min(previous.z, point.z),
+                                               maxX: max(previous.x, point.x), maxZ: max(previous.z, point.z)).isEmpty
+            || nearRaisedRoad(from: previous, to: point)
+        let along = length > 0.01 ? ((point.x - previous.x) / length, (point.z - previous.z) / length) : (1.0, 0.0)
+        let steps = max(1, Int((length / (near ? 2 : 16)).rounded(.up)))
+        var from = previous, low = startY
+        for step in 1...steps {
+            let t = Double(step) / Double(steps)
+            let to = Map3DBaseMap.Point(x: previous.x + (point.x - previous.x) * t, z: previous.z + (point.z - previous.z) * t)
+            let high = eval(&self, to.x, to.z, along)
+            if near {
+                leap(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along, builder: &self)
+            } else {
+                bends(from: from, to: to, low: low, high: high, span: length / Double(steps), along: along, builder: &self)
+            }
+            put(to.x, to.z, high)
+            (from, low) = (to, high)
+        }
+        return emitted
+    }
+
+    /// Appends lanes and sidewalk spots for `lines` of one road; returns how
+    /// many lanes and sidewalk spots were added.
+    @discardableResult
+    mutating func appendStreetLife(
+        lines: [[Map3DPoint]],
+        kind: Map3DBaseMap.RoadKind,
+        isRamp: Bool,
+        oneway: Bool,
+        lift: Float,
+        stops: [Map3DRoadMarkings.Stop]?,
+        crossings: [Map3DRoadMarkings.Crossing]?
+    ) -> (lanes: Int, sidewalks: Int) {
+        let lanesBefore = streetLife.lanes.count
+        let spotsBefore = streetLife.spots.count
         for points in lines {
             guard let path = Map3DStreetLife.Path(points) else { continue }
             let middle = path.at(path.length / 2).point
             let level = Map3DStreetLife.townLevel(residentsAndJobs(near: middle))
-            let half = kind.width(ramp: road.isRamp) / 2
+            let half = kind.width(ramp: isRamp) / 2
             if let traffic = Self.traffic(kind) {
                 var lane = Map3DStreetLife.Lane(
-                    path: path, half: half, twoWay: !road.isRamp && kind != .motorway && !road.oneway, speed: traffic.speed,
+                    path: path, half: half, twoWay: !isRamp && kind != .motorway && !oneway, speed: traffic.speed,
                     perHundred: traffic.perHundred * (0.25 + 0.75 * level), scooters: kind != .motorway && kind != .trunk || level > 0.5,
-                    seed: lifeSeed(path.points[0], salt: 256), buses: !road.isRamp && Self.busRoutes.contains(kind))
-                lane.collects = !road.isRamp && Self.collectionRounds.contains(kind)
-                lane.oneWayStreet = road.oneway && !road.isRamp && kind != .motorway
+                    seed: lifeSeed(path.points[0], salt: 256), buses: !isRamp && Self.busRoutes.contains(kind))
+                lane.collects = !isRamp && Self.collectionRounds.contains(kind)
+                lane.oneWayStreet = oneway && !isRamp && kind != .motorway
                 lane.offBusRoads = !BusRoadNetwork.takes(kind)
                 if let outline = state.streets.taipeiOutline {
                     let metre = Double(WorldCoordinate.unitsPerMetre)
@@ -1345,14 +1530,14 @@ extension Map3DScene.Builder {
                 }
                 lane.kyushu = state.streets.kyushu
                 lane.summer = state.streets.summer
-                if let markings {
-                    lane.stops = Self.laneStops(path, stops: markings.stops)
-                    lane.schedules = Map3DStreetLife.schedules(of: lane, region: streetLife.region)
+                if let stops {
+                    lane.stops = Self.laneStops(path, stops: stops)
+                    lane.schedules = Map3DStreetLife.schedules(of: lane, region: streetLife.region, density: streetLife.density)
                 }
                 streetLife.lanes.append(lane)
             }
             let sidewalk = Self.sidewalk(of: kind)
-            guard sidewalk > 0, !road.isRamp else { continue }
+            guard sidewalk > 0, !isRamp else { continue }
             let people = Int((path.length / 100 * 4 * level).rounded())
             guard people > 0 else { continue }
             for side: Float in [1, -1] {
@@ -1362,14 +1547,169 @@ extension Map3DScene.Builder {
                 guard let pavement = Map3DStreetLife.Path(lowered) else { continue }
                 var spot = Map3DStreetLife.Spot(kind: .sidewalk, path: pavement, width: sidewalk * 0.3, people: people, station: nil,
                                                 seed: lifeSeed(pavement.points[0], salt: side > 0 ? 257 : 258))
-                if let markings {
-                    spot.crossings = Self.pavementCrossings(pavement, crossings: markings.crossings)
+                if let crossings {
+                    spot.crossings = Self.pavementCrossings(pavement, crossings: crossings)
                     if !spot.crossings.isEmpty {
                         spot.route = Map3DStreetStops.Route(length: pavement.length, crossings: spot.crossings)
                         spot.walks = Map3DStreetLife.walks(on: spot)
                     }
                 }
                 streetLife.spots.append(spot)
+            }
+        }
+        return (streetLife.lanes.count - lanesBefore, streetLife.spots.count - spotsBefore)
+    }
+
+    /// Decision 2489: re-evaluates only the road segments in `batches`
+    /// (matching `isOwnRoads`) that touch any chunk in `wanted`, using this
+    /// rebuilt block's road bed, road bridges, trenches and drawn ground.
+    mutating func updateStreetLifeRoadBatches(
+        _ batches: inout [Map3DStreetLife.RoadBatch],
+        dirty: inout [Set<Int>],
+        isOwnRoads: Bool,
+        wanted: Set<Map3DStreaming.Key>,
+        grid: Map3DStreaming
+    ) {
+        guard !wanted.isEmpty, let box = grid.region(of: wanted) else { return }
+        let boxMinX = Float((box.minX - originX) / Self.metre)
+        let boxMaxX = Float((box.maxX - originX) / Self.metre)
+        let boxMinZ = Float((box.minY - originY) / Self.metre)
+        let boxMaxZ = Float((box.maxY - originY) / Self.metre)
+        let areaBounds = Map3DBaseMap.Bounds(
+            minX: (region.minX - originX) / Self.metre,
+            minZ: (region.minY - originY) / Self.metre,
+            maxX: (region.maxX - originX) / Self.metre,
+            maxZ: (region.maxY - originY) / Self.metre
+        )
+        let chunkSide = Double(Map3DScene.chunkSize)
+        func inArea(_ x: Double, _ z: Double) -> Bool {
+            x >= areaBounds.minX - 1e-6 && x <= areaBounds.maxX + 1e-6
+                && z >= areaBounds.minZ - 1e-6 && z <= areaBounds.maxZ + 1e-6
+        }
+        func pointTouchesWanted(_ p: Map3DBaseMap.Point) -> Bool {
+            let c0 = Int(((p.x - 1e-5) / chunkSide).rounded(.down)), c1 = Int(((p.x + 1e-5) / chunkSide).rounded(.down))
+            let r0 = Int(((p.z - 1e-5) / chunkSide).rounded(.down)), r1 = Int(((p.z + 1e-5) / chunkSide).rounded(.down))
+            for row in r0...r1 {
+                for column in c0...c1 where wanted.contains(Map3DStreaming.Key(column: column, row: row)) { return true }
+            }
+            return false
+        }
+        func segmentTouchesBounds(_ a: Map3DBaseMap.Point, _ b: Map3DBaseMap.Point, _ bounds: Map3DBaseMap.Bounds) -> Bool {
+            var t0 = 0.0, t1 = 1.0
+            let dx = b.x - a.x, dz = b.z - a.z
+            for (p, q) in [(-dx, a.x - bounds.minX), (dx, bounds.maxX - a.x), (-dz, a.z - bounds.minZ), (dz, bounds.maxZ - a.z)] {
+                if p == 0 {
+                    if q < 0 { return false }
+                    continue
+                }
+                let r = q / p
+                if p < 0 {
+                    if r > t1 { return false }
+                    t0 = max(t0, r)
+                } else {
+                    if r < t0 { return false }
+                    t1 = min(t1, r)
+                }
+            }
+            return t0 <= t1
+        }
+        func segmentTouchesWanted(_ a: Map3DBaseMap.Point, _ b: Map3DBaseMap.Point) -> Bool {
+            let minX = min(a.x, b.x), maxX = max(a.x, b.x)
+            let minZ = min(a.z, b.z), maxZ = max(a.z, b.z)
+            guard Float(maxX) >= boxMinX - 1e-4, Float(minX) <= boxMaxX + 1e-4,
+                  Float(maxZ) >= boxMinZ - 1e-4, Float(minZ) <= boxMaxZ + 1e-4 else { return false }
+            let c0 = Int(((minX - 1e-5) / chunkSide).rounded(.down)), c1 = Int(((maxX + 1e-5) / chunkSide).rounded(.down))
+            let r0 = Int(((minZ - 1e-5) / chunkSide).rounded(.down)), r1 = Int(((maxZ + 1e-5) / chunkSide).rounded(.down))
+            for row in r0...r1 {
+                for column in c0...c1 where wanted.contains(Map3DStreaming.Key(column: column, row: row)) {
+                    let bounds = Map3DBaseMap.Bounds(
+                        minX: Double(column) * chunkSide - 1e-5, minZ: Double(row) * chunkSide - 1e-5,
+                        maxX: Double(column + 1) * chunkSide + 1e-5, maxZ: Double(row + 1) * chunkSide + 1e-5
+                    )
+                    if segmentTouchesBounds(a, b, bounds) { return true }
+                }
+            }
+            return false
+        }
+        func oldHeight(at x: Double, _ z: Double, alongSegment from: Map3DBaseMap.Point, to: Map3DBaseMap.Point,
+                       oldPoints: [Map3DPoint?], prevPoint: Map3DPoint?) -> Float? {
+            for case let p? in oldPoints where abs(Double(p.x) - x) < 1e-3 && abs(Double(p.z) - z) < 1e-3 {
+                return p.y
+            }
+            let dx = to.x - from.x, dz = to.z - from.z, lenSq = dx * dx + dz * dz
+            guard lenSq > 1e-9 else { return oldPoints.compactMap({ $0 }).first?.y ?? prevPoint?.y }
+            let target = ((x - from.x) * dx + (z - from.z) * dz) / lenSq
+            var previous: (t: Double, y: Float)? = prevPoint.map { (((Double($0.x) - from.x) * dx + (Double($0.z) - from.z) * dz) / lenSq, $0.y) }
+            for entry in oldPoints {
+                guard let p = entry else {
+                    previous = nil
+                    continue
+                }
+                let t = ((Double(p.x) - from.x) * dx + (Double(p.z) - from.z) * dz) / lenSq
+                if let prev = previous, target >= prev.t - 1e-6 && target <= t + 1e-6 {
+                    let span = t - prev.t
+                    let share = span > 1e-9 ? Float(min(max((target - prev.t) / span, 0), 1)) : 0
+                    return prev.y + (p.y - prev.y) * share
+                }
+                previous = (t, p.y)
+            }
+            return nil
+        }
+
+        for batchIndex in batches.indices where batches[batchIndex].isOwnRoads == isOwnRoads {
+            for roadIndex in batches[batchIndex].roads.indices {
+                let road = batches[batchIndex].roads[roadIndex]
+                guard road.maxX >= boxMinX - 1e-4, road.minX <= boxMaxX + 1e-4,
+                      road.maxZ >= boxMinZ - 1e-4, road.minZ <= boxMaxZ + 1e-4 else { continue }
+                let lift = Self.lift(of: road.kind) + 0.02
+                let bridgeLevel = road.bridgeLevel
+                var changed = false
+                for runIndex in road.runs.indices {
+                    let vertices = batches[batchIndex].roads[roadIndex].runs[runIndex].vertices
+                    guard !vertices.isEmpty else { continue }
+                    if pointTouchesWanted(vertices[0]) {
+                        let next = vertices.count > 1 ? vertices[1] : vertices[0]
+                        let len = max(0.01, ((next.x - vertices[0].x) * (next.x - vertices[0].x) + (next.z - vertices[0].z) * (next.z - vertices[0].z)).squareRoot())
+                        let along = ((next.x - vertices[0].x) / len, (next.z - vertices[0].z) / len)
+                        let h = streetLifeSurface(x: vertices[0].x, z: vertices[0].z, along: along, bridgeLevel: bridgeLevel, lift: lift)
+                        batches[batchIndex].roads[roadIndex].runs[runIndex].first = h.map { Map3DPoint(Float(vertices[0].x), $0, Float(vertices[0].z)) }
+                        changed = true
+                    }
+                    for index in 1..<vertices.count {
+                        let previous = vertices[index - 1], point = vertices[index]
+                        guard segmentTouchesWanted(previous, point) else { continue }
+                        let oldSegment = batches[batchIndex].roads[roadIndex].runs[runIndex].segments[index - 1]
+                        let prevStoredPoint: Map3DPoint? = index == 1
+                            ? batches[batchIndex].roads[roadIndex].runs[runIndex].first
+                            : (batches[batchIndex].roads[roadIndex].runs[runIndex].segments[index - 2].points.last ?? nil)
+                        let startY: Float?
+                        if inArea(previous.x, previous.z) {
+                            if index == 1 {
+                                let len = max(0.01, ((point.x - previous.x) * (point.x - previous.x) + (point.z - previous.z) * (point.z - previous.z)).squareRoot())
+                                let along0 = ((point.x - previous.x) / len, (point.z - previous.z) / len)
+                                startY = streetLifeSurface(x: previous.x, z: previous.z, along: along0, bridgeLevel: bridgeLevel, lift: lift)
+                            } else {
+                                let before = vertices[index - 2]
+                                let prevLen = ((previous.x - before.x) * (previous.x - before.x) + (previous.z - before.z) * (previous.z - before.z)).squareRoot()
+                                let prevAlong = prevLen > 0.01 ? ((previous.x - before.x) / prevLen, (previous.z - before.z) / prevLen) : (1.0, 0.0)
+                                let endPrev = Map3DBaseMap.Point(x: before.x + (previous.x - before.x) * 1.0, z: before.z + (previous.z - before.z) * 1.0)
+                                startY = streetLifeSurface(x: endPrev.x, z: endPrev.z, along: prevAlong, bridgeLevel: bridgeLevel, lift: lift)
+                            }
+                        } else {
+                            startY = prevStoredPoint?.y
+                        }
+                        let bothInsideArea = inArea(previous.x, previous.z) && inArea(point.x, point.z)
+                        let updated = streetLifeSegmentPoints(from: previous, to: point, startY: startY, bridgeLevel: bridgeLevel, lift: lift) { builder, x, z, along in
+                            if bothInsideArea || inArea(x, z) {
+                                return builder.streetLifeSurface(x: x, z: z, along: along, bridgeLevel: bridgeLevel, lift: lift)
+                            }
+                            return oldHeight(at: x, z, alongSegment: previous, to: point, oldPoints: oldSegment.points, prevPoint: prevStoredPoint)
+                        }
+                        batches[batchIndex].roads[roadIndex].runs[runIndex].segments[index - 1].points = updated
+                        changed = true
+                    }
+                }
+                if changed { dirty[batchIndex].insert(roadIndex) }
             }
         }
     }

@@ -3,7 +3,7 @@
 chinese)` (decision 1034), keyed the way the game looks up the other
 languages (Japanese first, `TranslationTable`):
 the English literal with each `\\(...)` replaced by `{0}`, `{1}`, ... in order
-(`DisplayTextTemplate` in Sources/GamePresentation/DisplayLanguage.swift
+(`DisplayTextTemplate` in Sources/GamePresentation/Translations/DisplayLanguage.swift
 builds the same key at run time).
 
     python3 -I tools/translations/extract.py strings.json      # every sentence

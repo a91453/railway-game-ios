@@ -411,4 +411,9 @@ object GameCoreNative {
 
     /** [STATUS_INVALID_TARGET] when it is no longer owed. */
     @JvmStatic external fun repayTermLoan(world: Long, id: Long, shownElapsedDays: Long, shownInterest: Long): Int
+
+    // Decision 2484: real-time signal waits, deadlocks and held departures ([DeadlockBridge] reads the JSON).
+
+    /** Signal waits, deadlocks and held departures ([SignalAlertsSnapshot]); `null` for no world. */
+    @JvmStatic external fun signalAlertsJson(world: Long): ByteArray?
 }
