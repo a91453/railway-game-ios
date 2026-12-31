@@ -51,7 +51,7 @@ final class Map3DSkylineBeaconsTests: XCTestCase {
             XCTAssertLessThan(group.reduce(0) { $0 + $1.triangles }, Beacons.mostTriangles, map)
         }
         XCTAssertEqual(Dictionary(grouping: all, by: \.map).mapValues(\.count),
-                       ["taiwan": 5, "hongkong": 8, "fukuoka": 2, "kansai": 4, "tokyo": 2], "none in Rovaniemi")
+                       ["taiwan": 6, "hongkong": 8, "fukuoka": 2, "kansai": 4, "tokyo": 2], "none in Rovaniemi")
         XCTAssertFalse(Beacons.holds("grandHotel"))
         XCTAssertFalse(Beacons.holds(""))
     }

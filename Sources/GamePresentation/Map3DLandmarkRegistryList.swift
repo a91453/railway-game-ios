@@ -505,5 +505,9 @@ extension Map3DLandmarkRegistry {
         Map3DShuinanTransitHub.registration,
         Map3DShuinanSkybridge.registration,
         Map3DTaichungDistillery.registration,
+        Map3DHKMurrayHouse.registration,
+        Map3DHKMedicalMuseum.registration,
+        Map3DHKWalledCityYamen.registration,
+        Map3DTaichungDiamondTower.registration,
     ]
 }

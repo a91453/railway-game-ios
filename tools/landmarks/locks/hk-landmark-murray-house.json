@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-murray-house: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-murray-house" : {
+      "hash" : "c7a45167d5dd046b",
+      "triangles" : 5500
+    },
+    "hk-landmark-murray-house-far" : {
+      "hash" : "fb86d826e2e7c395",
+      "triangles" : 2416
+    }
+  }
+}

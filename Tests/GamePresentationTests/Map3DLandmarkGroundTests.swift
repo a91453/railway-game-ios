@@ -547,6 +547,13 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // draws it the ground is over the lowest steps of the first two only
         // (`Map3DDecision2497LandmarksTests`).
         "hk-landmark-former-kowloon-british-school", "hk-landmark-kowloon-mosque", "hk-landmark-mei-ho-house",
+        // Decision 2519: Murray House, the Museum of Medical Sciences and the
+        // Yamen of the Kowloon Walled City, each on surveyed ground (their
+        // `ground`), which this measure does not set: it reads the map's own
+        // slopes there. As the map draws it the ground is over none of their
+        // floors, the real lines laid or not
+        // (`Map3DDecision2519LandmarksTests`).
+        "hk-landmark-murray-house", "hk-landmark-medical-museum", "hk-landmark-kowloon-walled-city-yamen",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

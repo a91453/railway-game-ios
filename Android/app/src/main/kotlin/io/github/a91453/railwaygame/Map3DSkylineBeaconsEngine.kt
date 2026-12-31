@@ -49,6 +49,7 @@ internal object Map3DSkylineBeaconsEngine {
         Beacon("shinKongLifeTower", "taiwan", 25.04598631427511, 121.51531117744537, height = 244.15f, floor = 4f),
         Beacon("tw-landmark-chung-tai-chan-monastery", "taiwan", 24.00931769, 120.94442356, height = 137.16f, floor = 482f),
         Beacon("tw-landmark-heping-power-plant", "taiwan", 24.30619654, 121.7658898, height = 250f, floor = 10f),
+        Beacon("tw-landmark-taichung-diamond-tower", "taiwan", 24.16128813895535, 120.63614550493072, height = 225f, floor = 74.3f),
         Beacon("international-commerce-centre", "hongkong", 22.303338, 114.1602056, height = 463.17f, floor = 29f),
         Beacon("hk-landmark-central-plaza", "hongkong", 22.2801147, 114.1735806, height = 374.5f, floor = 5f),
         Beacon("cheung-kong-center", "hongkong", 22.279541, 114.1605384, height = 284.94f, floor = 15.3f),
