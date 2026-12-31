@@ -32,6 +32,120 @@ final class TaitungLineSaleTests: XCTestCase {
         try YilanLineSaleTests.game(at: latitude, longitude, rules: rules)
     }
 
+    // MARK: - Read-only shared openings and background two-day run (decision 2476)
+
+    private struct TwoDaysOutcome: Sendable {
+        let completed: Bool
+        let clockSeconds: Int64
+        let worstMinutes: Int64
+        let worstTrain: String
+        let worstAt: Int64
+    }
+
+    private final class TwoDaysRun: @unchecked Sendable {
+        private let state = NSCondition()
+        private var outcome: TwoDaysOutcome?, failure: (any Error)?, ended = false, unwanted = false
+
+        init(_ world: GameWorld, until end: Int64) {
+            let thread = Thread { [self] in
+                var world = world
+                do {
+                    var since: [TrainID: Int64] = [:]
+                    var worst: (minutes: Int64, train: String, at: Int64) = (0, "", 0)
+                    while world.clock.now.seconds < end, !state.withLock({ unwanted }) {
+                        try world.advance(ticks: 1)
+                        let now = world.clock.now.seconds
+                        let stuck = Set(world.deadlockedTrains())
+                        since = since.filter { stuck.contains($0.key) }
+                        for train in stuck {
+                            let from = since[train] ?? now
+                            since[train] = from
+                            let minutes = (now - from) / 60
+                            if minutes > worst.minutes { worst = (minutes, world.train(id: train)?.name ?? "", now) }
+                        }
+                    }
+                    let done = TwoDaysOutcome(
+                        completed: world.clock.now.seconds >= end,
+                        clockSeconds: world.clock.now.seconds,
+                        worstMinutes: worst.minutes,
+                        worstTrain: worst.train,
+                        worstAt: worst.at
+                    )
+                    state.withLock { outcome = done; ended = true; state.broadcast() }
+                } catch {
+                    state.withLock { failure = error; ended = true; state.broadcast() }
+                }
+            }
+            thread.stackSize = 16 << 20
+            #if os(macOS)
+            thread.qualityOfService = .userInitiated
+            #endif
+            thread.start()
+        }
+
+        func take() throws -> TwoDaysOutcome {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                defer { outcome = nil }
+                return outcome!
+            }
+        }
+
+        func callOff() {
+            state.withLock {
+                unwanted = true
+                while !ended { state.wait() }
+                outcome = nil
+                failure = nil
+            }
+        }
+    }
+
+    /// The game round the line and the whole of Taiwan, nothing bought: only
+    /// copied once opened; and the two-day run played on a 16 MiB stack thread
+    /// while the shared-station and purchase tests run.
+    private static var round: GameSession?, whole: GameSession?
+    private static var days: TwoDaysRun?
+    private static var twoDaysConsumed = false
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            days?.callOff()
+            days = nil
+            twoDaysConsumed = false
+            round = nil
+            whole = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func roundIt() throws -> GameSession {
+        let opened = try round ?? game().kept()
+        round = opened
+        return opened.copy()
+    }
+
+    private static func wholeTaiwan() throws -> GameSession {
+        let opened = try whole ?? TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic).kept()
+        whole = opened
+        return opened.copy()
+    }
+
+    private static func startTwoDaysIfNeeded() throws {
+        guard days == nil, !twoDaysConsumed else { return }
+        var world = try TimetableCheckupWorlds.taiwan(id, rules: .realistic)
+        world.setSpeed(.normal)
+        days = TwoDaysRun(world, until: 2 * GameTime.secondsPerDay)
+    }
+
+    private static func finishTwoDays() {
+        days?.callOff()
+        days = nil
+        twoDaysConsumed = true
+    }
+
     func testTheRunsAreTheRealDay() throws {
         let railways = try BundledRealData.railways()
         let runs = try XCTUnwrap(railways.branchRuns[RealBranchLine.taitungNetwork])
@@ -47,7 +161,7 @@ final class TaitungLineSaleTests: XCTestCase {
 
     /// Its name in the three languages, as the sale list shows it.
     func testItsName() throws {
-        let session = try Self.game()
+        let session = try Self.roundIt()
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
         XCTAssertFalse(line.isDoubleTrack, "double and single by stretches")
         XCTAssertTrue(line.isTaitungLine)
@@ -150,7 +264,8 @@ final class TaitungLineSaleTests: XCTestCase {
     /// stretches of second track (each from and to the first), each
     /// station its tracks, both depots, and runs 8-car trains.
     func testTheTaitungLineBuysCleanlyOnTheRealMap() throws {
-        let session = try Self.game()
+        let session = try Self.roundIt()
+        defer { _ = session.kept() }
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.map(\.id) == [Self.id] }, "sold by itself")
         let real = try XCTUnwrap(listing.bundle.lines.first)
         session.perform { (world: inout GameWorld) throws(GameError) -> String in
@@ -212,8 +327,10 @@ final class TaitungLineSaleTests: XCTestCase {
     /// of both; bought in either order, Hualien is one station at one
     /// level, no platform laid over another, and both run.
     func testTheNorthLinkLineAndTheTaitungLineShareHualienInEitherOrder() throws {
+        try Self.startTwoDaysIfNeeded()
         for order in [[RealBranchLine.northLinkLine, Self.id], [Self.id, RealBranchLine.northLinkLine]] {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+            let session = try Self.wholeTaiwan()
+            defer { _ = session.kept() }
             let laidBy = try SharedStationLayoutTests.buy(order, on: session)
             let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: laidBy)
             XCTAssertEqual(session.world.stations.filter { $0.name == "花蓮" }.count, 1, "\(order): one Hualien")
@@ -230,25 +347,15 @@ final class TaitungLineSaleTests: XCTestCase {
     /// realistic rules: no train stands deadlocked for more than ten
     /// minutes, the single stretches' meets included.
     func testTwoDaysWithoutADeadlock() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
-        world.setSpeed(.normal)
-        var since: [TrainID: Int64] = [:]
-        var worst: (minutes: Int64, train: String, at: Int64) = (0, "", 0)
-        while world.clock.now.seconds < 2 * GameTime.secondsPerDay {
-            try world.advance(ticks: 1)
-            let now = world.clock.now.seconds
-            let stuck = Set(world.deadlockedTrains())
-            since = since.filter { stuck.contains($0.key) }
-            for train in stuck {
-                let from = since[train] ?? now
-                since[train] = from
-                let minutes = (now - from) / 60
-                if minutes > worst.minutes { worst = (minutes, world.train(id: train)?.name ?? "", now) }
-            }
-        }
+        try Self.startTwoDaysIfNeeded()
+        let played = try XCTUnwrap(Self.days)
+        defer { Self.finishTwoDays() }
+        let outcome = try played.take()
+        XCTAssertTrue(outcome.completed, "two-day run cancelled early")
+        XCTAssertGreaterThanOrEqual(outcome.clockSeconds, 2 * GameTime.secondsPerDay)
         XCTAssertLessThanOrEqual(
-            worst.minutes, 10,
-            "\(worst.train) deadlocked \(worst.minutes) min, until day \(worst.at / GameTime.secondsPerDay) \(worst.at % GameTime.secondsPerDay / 3_600):\(worst.at % 3_600 / 60)"
+            outcome.worstMinutes, 10,
+            "\(outcome.worstTrain) deadlocked \(outcome.worstMinutes) min, until day \(outcome.worstAt / GameTime.secondsPerDay) \(outcome.worstAt % GameTime.secondsPerDay / 3_600):\(outcome.worstAt % 3_600 / 60)"
         )
     }
 
