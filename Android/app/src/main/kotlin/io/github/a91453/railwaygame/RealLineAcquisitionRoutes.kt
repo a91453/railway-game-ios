@@ -10,11 +10,13 @@ import kotlin.math.abs
 internal object RealLineAcquisitionRoutes {
     fun routePreferences(
         platformsOf: Map<Int, List<TrackPlatform>>, stops: Int, keepingRight: Boolean = false, onLoops: Boolean = false,
+        /** Decision 2416: or the loops of these stops only. */
+        loopStops: Set<Int> = emptySet(),
     ) = buildList {
         for ((stop, platforms) in platformsOf.toSortedMap()) {
             if (platforms.size <= 1) continue
             val between = stop > 0 && stop < stops - 1
-            val loops = if (onLoops && between && platforms.size >= 4) 2 else 0
+            val loops = if ((onLoops || stop in loopStops) && between && platforms.size >= 4) 2 else 0
             val down = if (between && keepingRight) loops + 1 else loops
             val up = if (between && keepingRight) loops else if (stop == 0) 0 else loops + 1
             if (stop > 0) add(Preference(stop - 1, stop, platform = platforms[down]))
@@ -166,9 +168,38 @@ internal object RealLineAcquisitionRoutes {
         return null
     }
 
+    /**
+     * Decision 2416: the legs of a line over a stretch of another's track whose stations it runs through (each of
+     * [meets]: the merge's station, the first call and the other line's track), named by the shortest way, which keeps to the straight tracks
+     * (`RealLineLaying.straightPastTheHost(_:of:in:)`).
+     */
+    fun straightPastTheHost(
+        routes: List<Preference>, stops: List<String>, meets: List<Triple<String, String, Set<TrackEdgeID>>>, allowed: Set<TrackEdgeID>, world: Network,
+    ): List<Preference> {
+        val out = routes.toMutableList()
+        for ((after, call, host) in meets) {
+            val a = stops.indexOf(after)
+            val b = stops.indexOf(call)
+            if (a < 0 || b < 0 || abs(a - b) != 1) continue
+            for ((from, to) in listOf(a to b, b to a)) {
+                // Standing where it came in from the stop before.
+                val standing = out.firstOrNull { it.to == from && it.from == 2 * from - to }?.platform ?: continue
+                val leg = out.indexOfFirst { it.from == from && it.to == to && it.tracks.isEmpty() }
+                if (leg < 0) continue
+                val way = listOf(TrackEdgeDirection.FORWARD, TrackEdgeDirection.BACKWARD).mapNotNull {
+                    quadWalk(TrackTraversal(standing.edge, it), out[leg].platform.edge, emptySet(), emptyMap(), allowed, world)
+                }.minByOrNull { way -> way.sumOf { world.length(it.edge) ?: 0L } }
+                if (way == null || way.none { it.edge in host }) continue
+                // No alternates: standing at another platform, it would be sent off the straight tracks to reach it.
+                out[leg] = out[leg].copy(tracks = way, alternates = emptyList())
+            }
+        }
+        return out
+    }
+
     fun forLine(
         id: String, platforms: Map<Int, List<TrackPlatform>>, stops: Int, ring: Boolean, runs: List<LineRun>,
-        joined: List<Preference>, kokura: Int?, hostPlatforms: List<TrackPlatform>,
+        joined: List<Preference>, kokura: Int?, hostPlatforms: List<TrackPlatform>, loopStops: Set<Int> = emptySet(),
         /** Decision 2386: the legs into a stop between the ends that stands on another line's platforms. */
         onHosts: (Int) -> List<Preference> = { emptyList() },
     ): List<Preference> {
@@ -201,7 +232,7 @@ internal object RealLineAcquisitionRoutes {
                 add(Preference((i + stops - 1) % stops, i, platform = p[if (right) 1 else 0]))
                 add(Preference((i + 1) % stops, i, platform = p[if (right) 0 else 1]))
             }
-        } else legs(routePreferences(own, stops, right, loops), onTrack)
+        } else legs(routePreferences(own, stops, right, loops, loopStops), onTrack)
         if (id in RealLineAcquisitionEngine.single) {
             routes = standingAlternates(runs, routes + passingLegs(runs, routes), own, stops)
         }

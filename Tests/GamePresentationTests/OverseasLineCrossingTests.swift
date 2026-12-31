@@ -10,13 +10,23 @@ import XCTest
 /// buy in, which laid one line on the wrong side of another or refused it.
 @MainActor
 final class OverseasLineCrossingTests: XCTestCase {
-    /// A place two lines cross in reality, the one on top first.
+    /// A place two lines cross, the one on top first: in reality, unless
+    /// ``gradeSeparatedOnlyInGame``.
     private struct Place {
         let upper: String, lower: String, latitude: Double, longitude: Double
         /// Whether the game lays them across each other there in one order
         /// bought and not in another.
         var sometimes = false
+        /// A stand-in of the game's own: in reality these OpenStreetMap ways
+        /// join the other line on the level and neither line is on top, but
+        /// the game takes one over the other. `upper` is then only what the
+        /// game lays, never a record of the real place. Empty: a real crossing.
+        var gradeSeparatedOnlyInGame: [Int] = []
     }
+
+    /// How far apart the rails are kept at a stand-in, in metres: GameCore's
+    /// 8 m, and no more than the 9 m it is laid with.
+    private static let standInClearance = 7.9...9.1
 
     /// From OpenStreetMap (the whole extract of 2026-12-30): a bridge over the
     /// ground, the ground over a tunnel, and of two bridges or two tunnels
@@ -46,10 +56,17 @@ final class OverseasLineCrossingTests: XCTestCase {
         .init(upper: "jrwest:O", lower: "osakametro:M", latitude: 34.6510, longitude: 135.4980),
         .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6510, longitude: 135.4980),
         .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.7135, longitude: 135.4989),
-        .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6136, longitude: 135.5142),
+        // Haruka on its own track; bought after the Hanwa Line it runs on that
+        // line's (decision 2416), the next place here.
+        .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6136, longitude: 135.5142, sometimes: true),
         .init(upper: "jrwest:R", lower: "osakametro:M", latitude: 34.6137, longitude: 135.5143),
         // Tennoji and Teradacho: 2 over the ground.
         .init(upper: "jrwest:R", lower: "jrwest:O", latitude: 34.6465, longitude: 135.5175),
+        // South-east of Tennoji, where Haruka comes onto the Hanwa Line's
+        // track: in reality both connecting tracks join it on the level, all
+        // of them `layer` 2 (looked up on 2026-12-31). The game takes the
+        // Hanwa Line over Haruka (decision 2416, section 11).
+        .init(upper: "jrwest:R", lower: "jrwest:HRK", latitude: 34.6452, longitude: 135.5206, gradeSeparatedOnlyInGame: [358_269_364, 358_269_370]),
         .init(upper: "jrwest:HRK", lower: "jrwest:S", latitude: 34.3902, longitude: 135.3208, sometimes: true),
         .init(upper: "jrwest:O", lower: "kintetsu:A", latitude: 34.6652, longitude: 135.5301),
         // Kyobashi: 3 over 2.
@@ -104,7 +121,8 @@ final class OverseasLineCrossingTests: XCTestCase {
     }
 
     /// Every crossing in `world` has the right line on top, GameCore's 8 m
-    /// up, and every one of ``places`` of the lines bought is there.
+    /// up, and every one of ``places`` of the lines bought is there. A
+    /// stand-in is held to ``standInClearance`` along the whole of it.
     static func checkCrossings(in world: GameWorld, file: StaticString = #filePath, line: UInt = #line) throws {
         let frame = try XCTUnwrap(RealWorldFrame(world: world), file: file, line: line), metre = Double(WorldCoordinate.unitsPerMetre)
         let known = places.map { place -> (place: Place, x: Double, y: Double) in
@@ -124,6 +142,12 @@ final class OverseasLineCrossingTests: XCTestCase {
             seen.insert(near)
             let place = known[near].place
             XCTAssertEqual(crossing.upper, place.upper, "\(name) at \(place.latitude), \(place.longitude)", file: file, line: line)
+            if !place.gradeSeparatedOnlyInGame.isEmpty {
+                let ways = place.gradeSeparatedOnlyInGame.map(String.init).joined(separator: ", ")
+                let kept = standInClearance.contains(crossing.gap.lowerBound) && standInClearance.contains(crossing.gap.upperBound)
+                XCTAssertTrue(kept, "\(name): the game's stand-in for a junction on the level (ways \(ways))", file: file, line: line)
+                continue
+            }
             // Where a line comes onto the other's track they also meet at a node.
             if crossing.gap.lowerBound > 1 { XCTAssertGreaterThan(crossing.gap.lowerBound, 7.9, name, file: file, line: line) }
         }

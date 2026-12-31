@@ -15,12 +15,13 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
         let bought = try RealDepotOSMAlignmentTests.bought("hineno")
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
-        XCTAssertEqual(platforms.count, 18)
+        XCTAssertEqual(platforms.count, 19)
         XCTAssertEqual(
             Set(trace.berths.map(\.way)),
             [157351437, 157351441, 157351417, 157351431, 157351414, 157351424,
              157351423, 157351421, 157351420, 157351413, 157351429, 157351426,
-             157351419, 157351430, 157351440, 157351415, 157351427, 157351412]
+             157351419, 157351430, 157351440, 157351415, 157351427, 157351412,
+             157351418]
         )
 
         // Every platform lies inside the real Hineno Depot railway land
@@ -50,12 +51,12 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
 
     /// Decision 2386: Hineno's two loops for the airport line and the depot's
     /// crossovers share the throat: the station keeps its four platforms and
-    /// the depot its eighteen.
+    /// the depot its nineteen (decision 2416).
     func testHinenoKeepsTheAirportLinesLoopsBesideItsDepot() throws {
         let bought = try RealDepotOSMAlignmentTests.bought("hineno"), world = bought.world
         let station = try XCTUnwrap(world.stations.first { $0.name == "日根野" })
         XCTAssertEqual(world.network.platforms(of: station.id).count, 4)
-        XCTAssertEqual(world.network.platforms(of: bought.depot).count, 18)
+        XCTAssertEqual(world.network.platforms(of: bought.depot).count, 19)
         XCTAssertTrue(world.deadlockedTrains().isEmpty)
     }
 
@@ -127,7 +128,7 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
 
     func testHinenoAndSaidaijiTracesAreTreesWithNonOverlappingSidings() throws {
         let cases: [(site: RealLineDepotSite, root: Int64, berths: Int, cars: Int)] = [
-            (RealLineDepotSite.hinenoOnRealTracks, 1695506193, 18, 8),
+            (RealLineDepotSite.hinenoOnRealTracks, 1695506193, 19, 8),
             (RealLineDepotSite.saidaijiOnRealTracks, 4452228786, 9, 8),
         ]
         for entry in cases {
@@ -158,16 +159,18 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
         }
     }
 
-    func testHinenoAndSaidaijiStayBehindSwitchByDefault() throws {
-        for (line, chinese) in [("jrwest:R", "日根野支所"), ("kintetsu:A", "西大寺檢車區")] {
+    /// Saidaiji's real tracks wait behind the switch; Hineno's are what a
+    /// purchase lays (decision 2416).
+    func testSaidaijiStaysBehindSwitchAndHinenoIsBoughtOnRealTracks() throws {
+        for (line, chinese, bought) in [("jrwest:R", "日根野支所", true), ("kintetsu:A", "西大寺檢車區", false)] {
             XCTAssertTrue(RealLineDepotSite.onRealTracks.contains { $0.line == line && $0.chinese == chinese }, line)
-            XCTAssertFalse(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, line)
-            let defaultSites = RealLineDepotSite.bought(with: line, onRealTracks: false)
-            XCTAssertEqual(defaultSites.count, 1, line)
-            XCTAssertNil(defaultSites[0].traced, line)
+            XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, bought, line)
+            for blockSections in [true, false] {
+                let defaultSites = RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: blockSections)
+                XCTAssertEqual(defaultSites.map { $0.traced != nil }, [bought], line)
+            }
             let switchedSites = RealLineDepotSite.bought(with: line, onRealTracks: true)
-            XCTAssertEqual(switchedSites.count, 1, line)
-            XCTAssertNotNil(switchedSites[0].traced, line)
+            XCTAssertEqual(switchedSites.map { $0.traced != nil }, [true], line)
         }
         XCTAssertEqual(RealLineDepotSite.saidaijiOnRealTracks.stablesFor, "大阪難波")
     }

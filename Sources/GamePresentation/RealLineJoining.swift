@@ -538,6 +538,42 @@ extension RealLineLaying {
         }
     }
 
+    /// Decision 2416: line `id`'s legs, the one over a stretch of another
+    /// line's track whose stations it runs through (``SharedCorridorSpec``'s
+    /// `merge` to its first call: Haruka's between Tennoji and Hineno on the
+    /// Hanwa Line's) named by its shortest way, which keeps to the straight
+    /// tracks. Keeping left, the game took it over every station's loop, too
+    /// slow for its timetable, and then planned it past no train.
+    static func straightPastTheHost(_ id: LineID, of realLine: String, in world: GameWorld) -> [LineRoutePreference] {
+        guard let line = world.line(id: id) else { return [] }
+        var routes = line.routePreferences
+        for spec in SharedCorridorSpec.declared(of: realLine) {
+            guard case .tracesMeet(let after, _) = spec.merge, let call = spec.calls.first, let host = world.acquisition(of: spec.host)?.track.map(Set.init),
+                  let a = line.stops.firstIndex(where: { world.station(id: $0)?.name == after }),
+                  let b = line.stops.firstIndex(where: { world.station(id: $0)?.name == call }), abs(a - b) == 1 else { continue }
+            // Not over a loop its trains stand aside on, the shorter way
+            // round where the line bends (Higashi-Kaizuka).
+            let loops = world.acquisition(of: spec.host)?.line.flatMap { world.line(id: $0) }.map { line in
+                line.routePreferences.filter { RealBranchLine.hanwaPassingStations.contains(world.station(id: line.stops[$0.to])?.name ?? "") }.map(\.platform.edge)
+            } ?? []
+            let edges = Set(world.network.edges.map(\.id)).subtracting(loops)
+            for (from, to) in [(a, b), (b, a)] {
+                // Standing where it came in from the stop before.
+                guard let standing = routes.first(where: { $0.to == from && $0.from == 2 * from - to })?.platform,
+                      let leg = routes.firstIndex(where: { $0.from == from && $0.to == to && $0.tracks.isEmpty }) else { continue }
+                let ways = [TrackEdgeDirection.forward, .backward].compactMap {
+                    quadWalk(from: TrackTraversal(edge: standing.edge, direction: $0), to: routes[leg].platform.edge, keeping: [], tracks: [:], allowed: edges, in: world)
+                }
+                func length(_ way: [TrackTraversal]) -> Int64 { way.reduce(0) { $0 + (world.network.edge($1.edge)?.length ?? 0) } }
+                guard let way = ways.min(by: { length($0) < length($1) }), way.contains(where: { host.contains($0.edge) }) else { continue }
+                // No alternates: standing at another platform, it would be
+                // sent off the straight tracks to reach it.
+                routes[leg] = LineRoutePreference(from: from, to: to, tracks: way, platform: routes[leg].platform, lane: routes[leg].lane)
+            }
+        }
+        return routes
+    }
+
     /// The two loops outside the Main Line's through platforms.
     static func amagasakiTurnbacks(in world: GameWorld, at station: StationID) -> [TrackPlatform] {
         guard let id = world.acquisition(of: "hanshin:HS")?.line, let main = world.line(id: id) else { return [] }
@@ -1212,6 +1248,25 @@ extension RealLineLaying {
         SharedCorridorSpec.declared(of: line).filter { QuadTrackSpec.declared(of: $0.host) == nil }
     }
 
+    /// Decision 2416: whether the company's line `host` has the passing loops
+    /// its trains stand aside in for those that run through on its track. A
+    /// Hanwa Line bought before them has none: Haruka bought after it keeps
+    /// its own two tracks beside. True for every other line.
+    static func standsAside(on host: String, in world: GameWorld) -> Bool {
+        guard host == "jrwest:R", let line = world.acquisition(of: host)?.line.flatMap({ world.line(id: $0) }) else { return true }
+        return line.stops.allSatisfy { stop in
+            guard let name = world.station(id: stop)?.name, RealBranchLine.hanwaPassingStations.contains(name) else { return true }
+            return world.network.platforms(of: stop).count >= 4
+        }
+    }
+
+    /// Decision 2416: whether the company's line `realLine` is a Haruka with
+    /// platforms of its own at Hineno, not on the Hanwa Line's track.
+    static func hasItsOwnHineno(_ realLine: String, in world: GameWorld) -> Bool {
+        guard realLine == "jrwest:HRK", let track = world.acquisition(of: realLine)?.track.map(Set.init) else { return false }
+        return world.network.platforms.contains { track.contains($0.edge) && world.station(id: $0.station)?.name == "日根野" }
+    }
+
     /// Decision 2386: `specs` as they are run over one after another without
     /// leaving the shared track between: where one leaves its host past a
     /// station it calls at on that host's platforms and the next begins past
@@ -1259,7 +1314,7 @@ extension RealLineLaying {
     ) -> [CorridorPlan] {
         guard sharesCorridors, line.isDoubleTrack else { return [] }
         let owned = Self.corridorSpecs(of: line.id).filter { spec in
-            (world.blockSections || spec.sharesUnderSimpleRules) && spec.tracks == 2
+            (world.blockSections || spec.sharesUnderSimpleRules) && spec.tracks == 2 && Self.standsAside(on: spec.host, in: world)
                 && RealBranchLine.keepsRight(realLine: spec.host) == line.keepsRight && world.acquisition(of: spec.host)?.track?.isEmpty == false
         }
         guard !owned.isEmpty else { return [] }

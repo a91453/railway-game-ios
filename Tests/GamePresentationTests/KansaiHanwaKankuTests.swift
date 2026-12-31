@@ -52,13 +52,14 @@ final class KansaiHanwaKankuTests: XCTestCase {
             }
             let world = session.world
 
-            // Hineno Depot stabling 18 overnight Hanwa 223/225 sets (26 total).
+            // Hineno Depot on its real nineteen tracks (decision 2416), a
+            // Hanwa 223/225 set on each overnight (28 in all).
             let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == "日根野支所" })
-            XCTAssertEqual(world.network.platforms(of: depot.id).count, 18)
+            XCTAssertEqual(world.network.platforms(of: depot.id).count, 19)
             let hanwa = try XCTUnwrap(world.acquisition(of: "jrwest:R")?.line.flatMap { world.line(id: $0) })
             XCTAssertEqual(hanwa.depots, [depot.id])
-            XCTAssertEqual(hanwa.assignedTrains.count, 26)
-            XCTAssertEqual(world.trains.count { $0.cars == 8 && world.stationsStoppedAt(by: $0.id).contains(depot.id) }, 18)
+            XCTAssertEqual(hanwa.assignedTrains.count, 28)
+            XCTAssertEqual(world.trains.count { $0.cars == 8 && world.stationsStoppedAt(by: $0.id).contains(depot.id) }, 19)
 
             // Kansai Airport Station shared cleanly on S's 2 tracks; HRK builds
             // no extra track/platforms past the Sky Gate merge junction.
@@ -72,9 +73,9 @@ final class KansaiHanwaKankuTests: XCTestCase {
             let haruka = try XCTUnwrap(world.acquisition(of: "jrwest:HRK")?.line.flatMap { world.line(id: $0) })
             let harukaPlan = try XCTUnwrap(offers[2].acquisition)
             XCTAssertEqual(kanku.assignedTrains.count, 2)
-            // Decision 1746: five sets, not six (a round trip of 150
-            // minutes, the trains half an hour apart).
-            XCTAssertEqual(haruka.assignedTrains.count, 5)
+            // Decision 2416: six sets, a round trip on the Hanwa Line's
+            // track taking longer than on its own (decision 1746's five).
+            XCTAssertEqual(haruka.assignedTrains.count, 6)
             XCTAssertTrue(haruka.stops.contains(kix.id))
             XCTAssertTrue(kanku.stops.contains(kix.id))
             XCTAssertEqual(harukaPlan.pieces.prefix(2).compactMap(\.gaps).count, 2, "flat=\(flat)")
@@ -121,6 +122,50 @@ final class KansaiHanwaKankuTests: XCTestCase {
         XCTAssertTrue(session.acquireRealLines(offer), session.message?.text ?? "")
         XCTAssertEqual(session.world.network.platforms.count, stood.count)
         XCTAssertEqual(RealLineBoughtAgainTests.moved(RealLineBoughtAgainTests.standing(in: session.world), from: stood), [])
+    }
+
+    /// Decision 2416: the Hanwa Line and the Kansai Airport Line both taken
+    /// up and bought again under the simple rules too, Hineno Depot is laid
+    /// again on its real tracks.
+    func testHinenoDepotIsLaidAgainWithBothLines() throws {
+        let session = try KansaiRailwaysTests.kansai(rules: .simple)
+        let lines = Array(Self.bundle.prefix(2))
+        func sidings() -> Int {
+            session.world.stations.filter { $0.isDepot && $0.name == "日根野支所" }.reduce(0) { $0 + session.world.network.platforms(of: $1.id).count }
+        }
+        for time in ["first", "again"] {
+            try TimetableCheckupAllBoughtTests.buyAsSold(lines, in: session)
+            XCTAssertEqual(sidings(), 19, time)
+            guard time == "first" else { break }
+            for id in lines.reversed() {
+                session.selectLine(try XCTUnwrap(session.world.acquisition(of: id)?.line, id))
+                session.removeSelectedLine()
+                XCTAssertNil(session.world.acquisition(of: id)?.line, id)
+            }
+        }
+    }
+
+    /// Decision 2416: a Hanwa Line whose stations have no loop to stand
+    /// aside in, as one bought before them has, is not offered the timetable
+    /// that has its trains wait there, and no Haruka is laid on its track;
+    /// one with them is offered it.
+    func testAHanwaLineWithoutLoopsKeepsItsTimetable() throws {
+        let session = try KansaiRailwaysTests.kansai(rules: .realistic)
+        _ = try SharedStationLayoutTests.buy(Array(Self.bundle.prefix(2)), on: session)
+        let id = try XCTUnwrap(session.world.acquisition(of: "jrwest:R")?.line)
+        XCTAssertFalse(session.refreshesRealTimetable(id), "as bought")
+        var world = session.world
+        try world.removeLineRuns(id, at: [0])
+        XCTAssertEqual(RealLineTimetableRefresh.latest(of: id, in: world, railways: session.railways)?.isUpToDate, false)
+        XCTAssertTrue(RealLineLaying.standsAside(on: "jrwest:R", in: world))
+        // A station with two tracks where the timetable has a loop.
+        let plain = try XCTUnwrap(world.stations.first { $0.name == "富木" }), loops = try XCTUnwrap(world.stations.first { $0.name == "鳳" })
+        XCTAssertEqual([plain, loops].map { world.network.platforms(of: $0.id).count }, [2, 4])
+        try world.renameStation(loops.id, to: "富木")
+        try world.renameStation(plain.id, to: "鳳")
+        XCTAssertFalse(RealLineLaying.standsAside(on: "jrwest:R", in: world))
+        XCTAssertNil(RealLineTimetableRefresh.latest(of: id, in: world, railways: session.railways))
+        XCTAssertTrue(RealLineLaying.standsAside(on: "jrwest:S", in: world))
     }
 }
 

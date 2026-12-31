@@ -121,6 +121,10 @@ internal object RealLineAcquisitionBuild {
         val edges = mutableListOf<List<TrackEdgeID>>()
         val platforms = mutableMapOf<Int, MutableList<TrackPlatform>>()
         val shapes = GameWorldEngine.TrackShapes()
+        val network = object : Routes.Network {
+            override fun length(edge: TrackEdgeID) = world.network.lengthOfEdge(edge)
+            override fun transitions(after: TrackTraversal) = world.network.transitions(after)
+        }
         val system = plan.realLine.substringBefore(':')
         val stateTrack = Engine.runsOnStateTrack(plan.realLine)
         val movesHandles = plan.realLine in setOf("kumamotocity:B", "jrwest:S", "nankai:NKA", "hanshin:HSN") || plan.pieces.any { it.gaps != null }
@@ -299,10 +303,7 @@ internal object RealLineAcquisitionBuild {
                 }
                 return Routes.quadRoutePreferences(
                     tracks, standing, runs, stations.size, false, edges.flatten().toSet(),
-                    object : Routes.Network {
-                        override fun length(edge: TrackEdgeID) = world.network.lengthOfEdge(edge)
-                        override fun transitions(after: TrackTraversal) = world.network.transitions(after)
-                    },
+                    network,
                 )
             }
             val kokura = plan.through?.takeIf { it.realLine == "kyushushinkansen:THROUGH" }?.let {
@@ -311,6 +312,9 @@ internal object RealLineAcquisitionBuild {
             return Routes.forLine(
                 plan.realLine, platforms, stations.size, plan.ring == true, runs, joined, kokura,
                 env.corridorPlatforms(world, plan, stations),
+                if (plan.realLine != "jrwest:R") emptySet() else stations.indices.filter {
+                    GameWorldEngine.station(world, stations[stations.lastIndex - it])?.name in Engine.hanwaPassingStations
+                }.toSet(),
             ) { to ->
                 if (plan.pieces.none { it.gaps != null }) return@forLine emptyList()
                 val hosts = RealLineJoiningEngine.SharedCorridorSpec.declaredOf(plan.realLine).mapNotNull { spec ->
@@ -318,6 +322,27 @@ internal object RealLineAcquisitionBuild {
                 }
                 RealLineJoiningEngine.routesOnHosts(hosts, to, stations.reversed(), runs, world)
             }
+        }
+
+        /** Decision 2416: [Routes.straightPastTheHost] for line [id] as it now stands. */
+        fun keepStraightPastTheHost(id: LineID) {
+            val line = GameWorldEngine.line(world, id) ?: invalid()
+            val meets = RealLineJoiningEngine.SharedCorridorSpec.declaredOf(plan.realLine).mapNotNull { spec ->
+                val merge = spec.merge as? RealLineJoiningEngine.SharedCorridorSpec.Junction.TracesMeet ?: return@mapNotNull null
+                val call = spec.calls.firstOrNull() ?: return@mapNotNull null
+                Triple(merge.after, call, world.acquisitions.firstOrNull { it.realLine == spec.host }?.track.orEmpty().toSet())
+            }
+            if (meets.isEmpty()) return
+            val names = line.stops.map { GameWorldEngine.station(world, it)?.name.orEmpty() }
+            // Not over a loop its trains stand aside on, the shorter way round where the line bends (Higashi-Kaizuka).
+            val loops = RealLineJoiningEngine.SharedCorridorSpec.declaredOf(plan.realLine).flatMap { spec ->
+                val host = world.acquisitions.firstOrNull { it.realLine == spec.host }?.line?.let { GameWorldEngine.line(world, LineID(it)) }
+                host?.routePreferences.orEmpty()
+                    .filter { GameWorldEngine.station(world, host!!.stops[it.to])?.name in Engine.hanwaPassingStations }.map { it.platform.edge }
+            }
+            val allowed = world.network.edges.map { it.id }.toSet() - loops.toSet()
+            val routes = Routes.straightPastTheHost(line.routePreferences, names, meets, allowed, network)
+            Ops.setLineRoutePreferences(world, id, routes).get()
         }
 
         fun buildDepots(line: LineID): List<StationID> {
@@ -438,6 +463,7 @@ internal object RealLineAcquisitionBuild {
             val depots = buildDepots(line)
             val built = world.economy.balance
             trains(line, plan.trains, plan.cars, plan.trainType, false)
+            if (plan.pieces.any { it.gaps != null }) keepStraightPastTheHost(line)
             val through = throughService(stations, depots)
             val bought = world.economy.balance
             if (recording) {

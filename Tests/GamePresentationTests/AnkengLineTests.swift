@@ -41,6 +41,9 @@ final class AnkengLineTests: XCTestCase {
     /// all 12 trainsets stand overnight in the Daliao Depot past Daliao,
     /// none at a station between, so its morning positioning runs leave
     /// Daliao for the intermediate station where a morning run begins.
+    /// The Haruka's set at Osaka (decision 2416) stands facing the last
+    /// stop, the airport's way, though Osaka is nearer the first: its first
+    /// run leaves for the airport, so it comes in from Kyoto.
     func testATrainStandingAtAStationBetweenComesInFromBeyondIt() throws {
         let railways = try BundledRealData.railways()
         XCTAssertNotNil(railways.metroRuns["ntalrt:K"], "the Ankeng LRT's runs")
@@ -53,7 +56,13 @@ final class AnkengLineTests: XCTestCase {
                 guard let last = run.calls.last?.station, let first = run.calls.first?.station,
                       let at = stops.firstIndex(of: last), let from = stops.firstIndex(of: first),
                       at > 0, at < stops.count - 1 else { continue }
-                let nearFirst = 2 * at <= stops.count - 1
+                let towardLast = id == "jrwest:HRK" && last == "大阪"
+                if towardLast {
+                    let morning = line.runs.filter { $0.calls.first?.station == last }
+                        .min { ($0.calls.first?.departure ?? 0) < ($1.calls.first?.departure ?? 0) }
+                    XCTAssertEqual(morning?.calls.last?.station, stops.last, "\(id): the first run from \(last)")
+                }
+                let nearFirst = 2 * at <= stops.count - 1 && !towardLast
                 XCTAssertTrue(nearFirst ? from > at : from < at, "\(id): a positioning run \(first) to \(last)")
             }
         }

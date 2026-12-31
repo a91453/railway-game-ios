@@ -257,15 +257,17 @@ internal class AndroidRealLineSource(
                 from.traced.nodes.map { Trace.Node(it.latitude, it.longitude, Trace.Level.valueOf(it.level.name)) },
                 from.traced.berths.map { Trace.Berth(it.way, it.nodes) },
             ),
+            farCrossoverFurther = from.farCrossoverFurther,
         )
 
-        /** Every depot of the lines for sale; the eight a purchase lays on their real tracks as OpenStreetMap has them. */
+        /** Every depot of the lines for sale; the nine a purchase lays on their real tracks as OpenStreetMap has them. */
         val depots: Depot.Catalog by lazy {
             val surveyed = mapOf(
                 "ankengOnRealTracks" to Surveys.ankengOnRealTracks, "daliaoOnRealTracks" to Surveys.daliaoOnRealTracks,
                 "beitunOnRealTracks" to Surveys.beitunOnRealTracks, "hakataGeneralOnRealTracks" to Surveys.hakataGeneralOnRealTracks,
                 "neihuOnRealTracks" to MoreSurveys.neihuOnRealTracks, "muzhaOnRealTracks" to MoreSurveys.muzhaOnRealTracks,
                 "danhaiOnRealTracks" to MoreSurveys.danhaiOnRealTracks, "tomiaiOnRealTracks" to MoreSurveys.tomiaiOnRealTracks,
+                "hinenoOnRealTracks" to MoreSurveys.hinenoOnRealTracks,
             ).mapValues { (_, survey) -> site(survey) }
             Depot.Catalog(surveyed::getValue)
         }

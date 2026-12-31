@@ -22,6 +22,8 @@ internal object RealLineDepotTracesEngine {
         val yard: Pair<Point, Point>, val sidings: Int, val beyond: String?, val compact: Boolean,
         val stablesFor: String? = null, val sidingCars: Int? = null, val standsClearOfItsCrossover: Boolean = false,
         val traced: RealLineDepotTrace, val tandem: Boolean = false,
+        /** Decision 2416: `RealLineDepotEngine.Site.farCrossoverFurther`. */
+        val farCrossoverFurther: Double = 0.0,
     )
 
     val ankeng by lazy { RealLineDepotTrace(

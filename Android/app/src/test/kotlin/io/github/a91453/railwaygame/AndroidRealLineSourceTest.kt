@@ -153,12 +153,13 @@ class AndroidRealLineSourceTest {
         assertEquals(island, RealStationPlatformTypes.island)
     }
 
-    @Test fun theFourDepotsAreLaidOnIOSsTracks() {
+    @Test fun theFiveDepotsAreLaidOnIOSsTracks() {
         val tandem = swift("RealLineDepotTracesTandem")
         for ((name, file, site) in listOf(
             Triple("danhai", tandem, RealLineDepotTracesTandemEngine.danhaiOnRealTracks), Triple("muzha", tandem, RealLineDepotTracesTandemEngine.muzhaOnRealTracks),
             Triple("neihu", tandem, RealLineDepotTracesTandemEngine.neihuOnRealTracks),
             Triple("tomiai", swift("RealLineDepotTracesPhase2g2i"), RealLineDepotTracesTandemEngine.tomiaiOnRealTracks),
+            Triple("hineno", swift("RealLineDepotTracesKansaiPhase2h"), RealLineDepotTracesTandemEngine.hinenoOnRealTracks),
         )) {
             val text = file.substringAfter("static let $name = RealLineDepotTrace(").substringBefore("static let ")
             val nodes = Regex("Node\\(([0-9.]+), ([0-9.]+), \\.([a-z]+)\\)").findAll(text).map { it.groupValues.drop(1) }.toList()
