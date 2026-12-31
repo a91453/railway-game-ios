@@ -495,7 +495,8 @@ private struct Map3DDriveAlerts: View {
         let cautions = reading.cautions(in: language)
         let stopBar = reading.stopBar
         let stopAheadText = stopBar == nil ? reading.stopAheadText(in: language) : nil
-        let hasAlerts = stopBar != nil || stopAheadText != nil || !cautions.isEmpty
+        let doors = Map3DDriverHUD.DoorPrompt(session.manualDriveDoorSides, in: language)
+        let hasAlerts = stopBar != nil || stopAheadText != nil || !cautions.isEmpty || doors != nil
         VStack(spacing: 6) {
             if let bar = stopBar {
                 // Decision 710: over the last 200 m, the stopping bar
@@ -504,6 +505,10 @@ private struct Map3DDriveAlerts: View {
                     .transition(.opacity)
             } else if let text = stopAheadText {
                 stopAhead(text)
+                    .transition(.opacity)
+            }
+            if let doors {
+                Map3DDoorBadge(prompt: doors)
                     .transition(.opacity)
             }
             if !cautions.isEmpty {
@@ -521,6 +526,7 @@ private struct Map3DDriveAlerts: View {
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopAhead)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: reading.stopBar == nil)
         .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: cautions)
+        .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: doors)
     }
 
     /// "Stop ahead 160 m", while the brake is due.
@@ -564,6 +570,32 @@ private struct Map3DDriveAlerts: View {
         case .braking: (Theme.onError, Theme.error)
         case .spin, .slide: (Theme.onAccent, Theme.accent)
         }
+    }
+}
+
+/// Decision 2503: which side the doors open on at the stop, with an arrow
+/// towards it: under the driving card near a stop and while the train waits
+/// at one, and on the result card.
+private struct Map3DDoorBadge: View {
+    let prompt: Map3DDriverHUD.DoorPrompt
+
+    var body: some View {
+        HStack(spacing: 5) {
+            if let symbol = prompt.leadingSymbol { Image(systemName: symbol) }
+            Text(verbatim: prompt.text)
+            if let symbol = prompt.trailingSymbol { Image(systemName: symbol) }
+        }
+        .font(.caption.weight(.heavy))
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+        .foregroundStyle(Theme.onPrimary)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 26)
+        .background(Theme.primary, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: prompt.text))
+        .accessibilityIdentifier("map3D.drive.doorSide")
+        .hudFrameMark("map3D.drive.doorSide")
     }
 }
 
@@ -930,10 +962,11 @@ private struct Map3DDriveResultCard: View {
 
     private func scrollableFigures(report: DriveShiftSummary.ReportText?, progress: String?,
                                    language: DisplayLanguage) -> some View {
-        ViewThatFits(in: .vertical) {
-            Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+        let doors = Map3DDriverHUD.DoorPrompt(session.manualDriveDoorSides, in: language)
+        return ViewThatFits(in: .vertical) {
+            Map3DDriveResultFigures(text: text, report: report, progress: progress, doors: doors, language: language)
             ScrollView(.vertical) {
-                Map3DDriveResultFigures(text: text, report: report, progress: progress, language: language)
+                Map3DDriveResultFigures(text: text, report: report, progress: progress, doors: doors, language: language)
             }
             .scrollBounceBehavior(.basedOnSize)
         }
@@ -1005,6 +1038,7 @@ private struct Map3DDriveResultFigures: View {
     let text: ManualDrive.ResultText
     let report: DriveShiftSummary.ReportText?
     let progress: String?
+    let doors: Map3DDriverHUD.DoorPrompt?
     let language: DisplayLanguage
 
     var body: some View {
@@ -1026,6 +1060,10 @@ private struct Map3DDriveResultFigures: View {
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if let doors {
+                        Map3DDoorBadge(prompt: doors)
+                            .padding(.top, 2)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("map3D.drive.shiftReport")
@@ -1050,6 +1088,10 @@ private struct Map3DDriveResultFigures: View {
                             .foregroundStyle(Theme.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("map3D.drive.shiftProgress")
+                    }
+                    if let doors {
+                        Map3DDoorBadge(prompt: doors)
+                            .padding(.top, 2)
                     }
                 }
             }

@@ -150,6 +150,9 @@ final class Map3DTrainFeed {
     private var lastSteamTravel: [Int: Double] = [:]
     private var allowsTrainSimAudio = false
     private var manualDriveSpeedMPS: Float?
+    /// Decision 2500: the headlights and doors of the train driven by hand,
+    /// as its driver's keys leave them.
+    var cab = CabSwitches()
     /// Decision 1966: the followed train's top speed, m/s, and at 1× its
     /// speed by its own running curve, read with the tick.
     /// Decision 2258: and its seats.
@@ -344,10 +347,17 @@ final class Map3DTrainFeed {
         let sight = target.flatMap { Map3DTrains.Sight(eye: eye, target: $0) }
         var frame = laidTrains(in: scene, models: models, eye: eye, ringed: ringed, reach: reach, lit: lit, microAnim: microAnim,
                                streamedPlatforms: streamedPlatforms, sight: sight, driven: driven, progress: progress, now: now)
+        // Decision 2500: the driver's own switches, on the driven train.
+        if let driven { frame.work(cab, on: driven.track.train, at: now) }
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }
         readFollowedSpeed(into: &frame, driven: driven)
+        // Decision 2503: the side the doors open on at the stop the player
+        // drives to, by the platforms this frame opens the drawn doors to.
+        if let session = cutawaySession, session.manualDrivePhase != nil {
+            session.readManualDriveDoorSides(in: scene, motion: motion, heights: heights, models: models, streamedPlatforms: streamedPlatforms)
+        }
         addTrackMarks(to: &frame, in: scene, streamedPlatforms: streamedPlatforms, markerPosts: markerPosts, driven: driven)
         addRealTrains(to: &frame, in: scene, models: models, eye: eye, reach: reach, sight: sight, now: now)
         hearPassingTrains(in: frame, isDriven: driven != nil, now: now)
@@ -387,7 +397,7 @@ final class Map3DTrainFeed {
         // the same.
         let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
         return Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
-                                 lineColours: lineColours, ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
+                                 lineColours: lineColours, ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, headlampOff: driven != nil && cab.headlightsOff, christmas: christmas,
                                  opening: opening, paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
                                  streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
     }

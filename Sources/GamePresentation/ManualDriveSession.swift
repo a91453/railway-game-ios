@@ -203,6 +203,8 @@ extension GameSession {
         manualDrivePhase = nil
         manualDriveHeading = nil
         manualDriveSettlement = nil
+        manualDriveDoorSides = []
+        manualDriveDoorPlace = nil
         railEventDetector.reset()
         updateFollowSounds()
     }

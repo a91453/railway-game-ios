@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-former-kowloon-british-school: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-former-kowloon-british-school" : {
+      "hash" : "6755d2a7d30fef4c",
+      "triangles" : 4998
+    },
+    "hk-landmark-former-kowloon-british-school-far" : {
+      "hash" : "7d955a41405606a8",
+      "triangles" : 2198
+    }
+  }
+}

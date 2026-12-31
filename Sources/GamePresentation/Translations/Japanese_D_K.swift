@@ -179,6 +179,9 @@ Dongshan River Water Park	冬山河親水公園
 Dongshi Fisherman's Wharf	東石漁人埠頭
 Doors a car	1両のドア数
 Doors closing	閉扉中
+Doors on both sides	両側開扉
+Doors on the left	左側開扉
+Doors on the right	右側開扉
 Doors open	停車中（ドア開）
 Doors opening	開扉中
 Dotonbori	道頓堀
@@ -246,6 +249,7 @@ E	東
 E-DA World	義大世界
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
 E500 and Chu-Kuang coaches	E500と莒光号客車
+Elevated Track	高架の線路
 EMU100 Tze-Chiang	EMU100 自強号
 EMU3000	EMU3000
 EMU3000 Tze-Chiang	EMU3000 新自強号
@@ -491,6 +495,7 @@ Fishing harbours and marinas have a new auction shed and lighthouse, with fishin
 Fits a wide sweep of land and sky into one picture.	広い景色と空を1枚に収めます。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
+Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
 Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.	3D地図に5つのランドマークが加わりました。ロヴァニエミの川辺に建つ農家の博物館、香港大会堂、尖沙咀の聖アンデレ教会、高雄市立美術館、台中駅裏の復興路にあるショッピングセンターです。
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
@@ -537,6 +542,7 @@ Follow a Bus	バスに追従
 Follow an electric train or metro as it pulls away and its motor now rises in one smooth note from 30 to 55 km/h.	電車や地下鉄の発進を追いかけると、時速30〜55 kmでモーター音がなめらかに上がっていきます。
 Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.	3D運転台ビューを追加。車種に合わせた6種類の運転台、雨の日の雨粒とワイパーを備え、ワンタップでクリア視界にも切り替えられます。
 Follow in 3D	3Dで追従
+Follow Next Train	次の列車を追う
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
 Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.	3Dマップで離陸する飛行機を追従した際、途中で止まらず上昇に合わせてカメラが追い続けるようになりました。
@@ -575,7 +581,7 @@ Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hual
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
 Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
-Free	空き
+Free	無料
 Free play	フリープレイ
 Free play cannot become a managed company again. Start a new game to manage one.	フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。
 Free play cannot sign a term loan. The ones already signed can still be repaid early.	フリープレイでは定期借入を契約できません。契約済みの借入は繰上返済できます。
@@ -760,6 +766,7 @@ Gukeng Huashan	古坑華山
 Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
+Headlights On or Off	前照灯の点灯・消灯
 HSR	高速鉄道
 HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀
@@ -1088,7 +1095,7 @@ In the train	乗車
 In-app purchases are turned off on this device. You can change this in Screen Time.	この端末ではアプリ内課金が許可されていません（「スクリーンタイム」で変更できます）。
 Inbound	復路
 Inbound (To {0})	復路（{0}方面）
-Income	損益計算書
+Income	収入
 Income and costs by kind	種類別の収入と費用
 Income by kind	種類別収入
 Income statement	損益計算書

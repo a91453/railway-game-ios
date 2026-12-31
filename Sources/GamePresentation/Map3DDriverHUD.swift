@@ -263,3 +263,33 @@ extension ManualDrive.Reading {
         return [protection.map { Map3DDriverHUD.Caution($0, in: language) }, slip.map { Map3DDriverHUD.Caution($0, in: language) }].compactMap { $0 }
     }
 }
+
+// MARK: - Decision 2503: the side the doors open on
+
+extension Map3DDriverHUD {
+    /// Decision 2503: which side the doors open on at the stop, as
+    /// ``GameSession/manualDriveDoorSides`` has it, in the driver's left and
+    /// right: the words, and arrows that point there.
+    public struct DoorPrompt: Hashable, Sendable {
+        public let sides: Map3DTrainDoors.Sides
+        /// "Doors on the left", on the badge and what VoiceOver reads.
+        public let text: String
+
+        /// `nil` for no side: nothing is shown rather than a guess.
+        public init?(_ sides: Map3DTrainDoors.Sides, in language: DisplayLanguage) {
+            self.sides = sides.intersection([.left, .right])
+            switch self.sides {
+            case .left: text = language.text("Doors on the left", "左側開門")
+            case .right: text = language.text("Doors on the right", "右側開門")
+            case [.left, .right]: text = language.text("Doors on both sides", "雙側開門")
+            default: return nil
+            }
+        }
+
+        /// The arrow before the words (an SF Symbol's name), towards the
+        /// left; `nil` when only the right opens.
+        public var leadingSymbol: String? { sides.contains(.left) ? "arrow.left" : nil }
+        /// And the one after them, towards the right.
+        public var trailingSymbol: String? { sides.contains(.right) ? "arrow.right" : nil }
+    }
+}

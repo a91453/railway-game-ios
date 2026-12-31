@@ -417,7 +417,7 @@ public enum Map3DTrains {
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
         models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, lineColours: [LineID: Int] = [:], ringed: TrainID? = nil,
-        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [], opening: Set<LineID> = [],
+        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, headlampOff: Bool = false, christmas: Set<LineID> = [], opening: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
         steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(),
@@ -488,7 +488,7 @@ public enum Map3DTrains {
                 if run.train == ringed { frame.boxes.addRing(round: line) }
                 // Decision 672: the train followed lights the track ahead
                 // of it in a tunnel.
-                if run.train == headlamp, frame.heads.count > headIndex, frame.heads[headIndex].inTunnel {
+                if run.train == headlamp, !headlampOff, frame.heads.count > headIndex, frame.heads[headIndex].inTunnel {
                     let head = frame.heads[headIndex]
                     let ahead = run.track(at: progress).ahead.map { scene.point(worldX: $0.x, worldY: $0.y, height: 0) }
                     let path = Map3DHeadlamp.path(nose: head.nose, forward: head.forward, ahead: ahead, cover: scene.trackCover)

@@ -582,6 +582,22 @@ class SfxCueRouter(
             is FreePlaySwitchCheck.Refused -> GameSfxCue.REFUSED
         }
 
+        /**
+         * Decision 2504: edge-triggered warning SFX when a network newly enters a
+         * critical deadlock (0 -> >0 deadlocked trains) or adds another deadlocked
+         * train. Never fires for normal signal waits or steady-state ticks.
+         */
+        internal fun cueForSignalAlertTransition(
+            previous: SignalAlertHudState?,
+            current: SignalAlertHudState?,
+        ): GameSfxCue? {
+            if (current == null || current.tone != SignalAlertTone.CRITICAL || current.deadlockedCount <= 0) {
+                return null
+            }
+            val prevDeadlocked = previous?.deadlockedCount ?: 0
+            return if (current.deadlockedCount > prevDeadlocked) GameSfxCue.WARNING else null
+        }
+
         /** Picks the followed train's horn voice aligned with iOS `TrainHorn.of(_:)` and [TrainAcoustics]. */
         fun hornForLine(line: LineSummary?, cars: Int): GameSfxCue {
             if (line != null && TrainVariantResolver.mentions(line.name, line.code, STEAM_SCRIPT, STEAM_WORDS)) {

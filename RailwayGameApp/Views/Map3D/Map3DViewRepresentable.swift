@@ -127,6 +127,10 @@ struct Map3DView: UIViewRepresentable {
     /// (drag, pinch, two-finger tilt, or two-finger rotate).
     var onCameraGesture: (@MainActor () -> Void)? = nil
     let onStats: @MainActor (Map3DMetalView.Stats) -> Void
+    /// Decision 2500: an iPad's keyboard, trackpad and pencil, and what they
+    /// do here now.
+    let input: IPadProInput
+    let inputHost: IPadProInput.Host
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -210,6 +214,11 @@ struct Map3DView: UIViewRepresentable {
             recognizer.delegate = context.coordinator
             view.addGestureRecognizer(recognizer)
         }
+        context.coordinator.input = input
+        input.install(on: view, camera: IPadProInput.Camera(
+            step: { [weak coordinator = context.coordinator] in coordinator?.step($0) },
+            zoom: { [weak coordinator = context.coordinator] in coordinator?.zoom(by: $0) }
+        ))
         return view
     }
 
@@ -264,6 +273,7 @@ struct Map3DView: UIViewRepresentable {
         context.coordinator.drawing = drawing
         context.coordinator.tapsWhileFollowing = tapsWhileFollowing
         context.coordinator.onCameraGesture = onCameraGesture
+        input.update(inputHost)
     }
 
     /// Points the camera and the trains' feed at what is followed, which it
@@ -703,6 +713,9 @@ struct Map3DView: UIViewRepresentable {
         private var stroke = Map3DDrawStroke()
         /// Whether the drag under way draws rather than moves the map.
         private var panDraws = false
+        /// Decision 2500: whether the last touch on the map was the pencil's.
+        private var touchIsPencil = false
+        weak var input: IPadProInput?
         private let compass: Map3DCompassState
         private let currentPlace: Map3DCurrentPlaceState
         private let edgeLabels: Map3DCompassEdgeLabelsState
@@ -865,7 +878,9 @@ struct Map3DView: UIViewRepresentable {
                 recognizer.setTranslation(.zero, in: view)
                 return
             }
-            if recognizer.state == .began { panDraws = drawing != nil }
+            if recognizer.state == .began {
+                panDraws = drawing.map { PencilTouchRule.draws(isPencil: touchIsPencil, fingerDraws: $0.fingerDraws) } ?? false
+            }
             if panDraws {
                 draw(recognizer, on: view)
                 return
@@ -909,10 +924,41 @@ struct Map3DView: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // Decision 2500: a hand resting beside the pencil is no second
+            // finger, and does not end what the pencil draws.
+            guard input?.takes(touch) ?? true else { return false }
+            touchIsPencil = touch.type == .pencil
             if stroke.isDrawing { cancelDrawing() }
             // Decision 1893: the full rate from the touch, before it moves.
             view?.noteCameraInteraction()
             return true
+        }
+
+        /// Decision 2500: the keys held, a trackpad's scroll or the pencil's
+        /// roll move the view as fingers do: not while it follows something.
+        func step(_ step: KeyboardCameraStep) {
+            guard let view, view.following == nil, !step.isStill else { return }
+            stopTurningNorth()
+            onCameraGesture?()
+            view.noteCameraInteraction()
+            view.stopFlyingBack()
+            var camera = view.camera.panned(dx: Float(step.dragX), dy: Float(step.dragY))
+            if step.turn != 0 { camera = camera.turned(by: Float(step.turn)) }
+            if step.leanY != 0 { camera = camera.leaned(dy: Float(step.leanY)) }
+            view.camera = camera
+            if step.turn != 0 { showHeading() }
+        }
+
+        /// Decision 2500: a wheel, or a scroll with ⌘ held, brings the view
+        /// closer or farther, what it follows too.
+        func zoom(by factor: Float) {
+            guard let view else { return }
+            view.noteCameraInteraction()
+            guard view.following == nil else { return view.zoomFollow(by: factor) }
+            stopTurningNorth()
+            onCameraGesture?()
+            view.stopFlyingBack()
+            view.camera = view.camera.zoomed(by: factor)
         }
 
         @objc func pinch(_ recognizer: UIPinchGestureRecognizer) {
@@ -1041,6 +1087,8 @@ struct Map3DView: UIViewRepresentable {
 /// Decision 1859: one finger drawing on the map: the place on the ground
 /// under it, and what to do from where it began to there.
 struct Map3DDrawing {
+    /// Decision 2500: whether a finger draws, or only the pencil.
+    let fingerDraws: Bool
     let place: @MainActor (Map3DCamera, CGPoint) -> PlanPoint?
     let draw: @MainActor (PlanPoint, PlanPoint, Map3DDrawPhase) -> Void
 }

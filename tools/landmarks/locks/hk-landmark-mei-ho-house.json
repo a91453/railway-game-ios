@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-mei-ho-house: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-mei-ho-house" : {
+      "hash" : "78ef9a067e4d499a",
+      "triangles" : 5500
+    },
+    "hk-landmark-mei-ho-house-far" : {
+      "hash" : "341f95db2d5c42c1",
+      "triangles" : 2396
+    }
+  }
+}

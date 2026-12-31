@@ -125,6 +125,8 @@ import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.InsolvencyBanner
+import io.github.a91453.railwaygame.ui.components.LiveSignalAlertsHost
+import io.github.a91453.railwaygame.ui.components.LocalLiveSignalAlerts
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
@@ -134,6 +136,7 @@ import io.github.a91453.railwaygame.ui.components.ManualDriveStartButton
 import io.github.a91453.railwaygame.ui.components.Map3DCompassOverlay
 import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
+import io.github.a91453.railwaygame.ui.components.SignalAlertHudCapsule
 import io.github.a91453.railwaygame.ui.components.SpeedLinesOverlay
 import io.github.a91453.railwaygame.ui.components.SpeedLinesState
 import io.github.a91453.railwaygame.ui.components.StatusTone
@@ -1219,6 +1222,46 @@ fun GameScreen(
                 modifier = Modifier.align(Alignment.Center),
             )
             is SessionState.Running -> {
+                // Decision 2504: focus camera on a deadlocked/waiting/held alert and open its station or line panel.
+                val focusSignalAlert: (SignalAlertFocusTarget) -> Unit = { target ->
+                    hudHidden = false
+                    val hasPanelTarget = target.stationIndex != null || target.lineIndex != null
+                    if (mode == ViewMode.MAP_2D) {
+                        if (target.latitude != null && target.longitude != null) {
+                            map2DCameraRequests.tryEmit(
+                                MiniMap2DCameraRequest(MiniMapLatLon(target.latitude, target.longitude), animated = true),
+                            )
+                        }
+                    } else if (!hasPanelTarget || target.sceneXMetres == null || target.sceneZMetres == null) {
+                        followTrainById(target.trainId)
+                    } else {
+                        if (preset == CameraPreset3D.LIVE_TRAIN) {
+                            preset = CameraPreset3D.TAIPEI
+                            manualDrive.end()
+                            setFollowedTrain(null)
+                        }
+                        val stationY = target.stationIndex?.let { current.map.stations.getOrNull(it)?.sceneY } ?: 6f
+                        focusNonce += 1L
+                        focusTarget = SceneFocusTarget(
+                            x = target.sceneXMetres.toFloat(),
+                            y = stationY + 12f,
+                            z = target.sceneZMetres.toFloat(),
+                            distance = 360f,
+                            nonce = focusNonce,
+                        )
+                    }
+                    when {
+                        target.stationIndex != null -> openStationFromMapOrLine(target.stationIndex)
+                        target.lineIndex != null -> openLineFromStation(target.lineIndex)
+                    }
+                }
+                val latestFocusSignalAlert by rememberUpdatedState(focusSignalAlert)
+                val liveSignalAlertsHost = remember(session) {
+                    LiveSignalAlertsHost(
+                        snapshotFlow = session.signalAlerts,
+                        onFocusAlert = { target -> latestFocusSignalAlert(target) },
+                    )
+                }
                 // Decision 1907: the station or township the camera looks at, over the 3D and the 2D map alike.
                 val currentPlace = rememberCurrentPlaceName(
                     map = current.map,
@@ -1243,6 +1286,8 @@ fun GameScreen(
                         basemapReloadToken = basemapReloadToken,
                         runtimeGuard = runtimeGuard,
                         unboughtMarkersFlow = session.unboughtTrainMarkers2D,
+                        signalAlertMarkersFlow = session.signalAlertMarkers2D,
+                        onSignalAlertTap = focusSignalAlert,
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
@@ -1270,6 +1315,7 @@ fun GameScreen(
                         onStationTap = { index -> if (manualDrive.state.value == null) openStationFromMapOrLine(index) },
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onLandmarksDrawn = { landmarks -> session.setDrawnLandmarks(landmarks) },
+                        onScreenDoors = { sites -> manualDrive.setPlatforms(ManualDriveDoorSides.guides(sites)) },
                         onStats = { stats3dFlow.value = it },
                         onResolvedTrackedTrain = { trainId -> setFollowedTrain(trainId) },
                         onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },
@@ -1397,6 +1443,7 @@ fun GameScreen(
                 }
                 if (!photoMode.isOpen && !isDriving) CompositionLocalProvider(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
+                    LocalLiveSignalAlerts provides liveSignalAlertsHost,
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
@@ -1632,12 +1679,13 @@ fun GameScreen(
                     displayLanguage = rememberPassportLanguage(),
                 )
                 val isMapBare = !hudHidden && !isDriving && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
+                val insolvencySlotVisible = !hudHidden && !photoMode.isOpen && !isDriving && !networkOverviewFull &&
+                    !stationCutawayOpen && activePanel != HudPanel.FINANCE &&
+                    notice == null && graphicsNotice == null && pendingWorldSwitch == null
                 // Decision 2485: non-blocking top insolvency countdown & high-speed slowdown banner.
                 InsolvencyBannerHudSlot(
                     bannerFlow = session.insolvencyBanner,
-                    visible = !hudHidden && !photoMode.isOpen && !isDriving && !networkOverviewFull &&
-                        !stationCutawayOpen && activePanel != HudPanel.FINANCE &&
-                        notice == null && graphicsNotice == null && pendingWorldSwitch == null,
+                    visible = insolvencySlotVisible,
                     onOpenFinanceLoans = openFinanceLoans,
                     onResumeSpeed = {
                         session.resumeSpeedAfterInsolvencySlowdown()
@@ -1645,6 +1693,17 @@ fun GameScreen(
                         if (restored != Speed.PAUSED) lastActiveSpeed = restored
                     },
                     onDismissSlowdown = { session.dismissInsolvencySlowdownNotice() },
+                )
+                // Decision 2504: non-intrusive top signal-alert capsule (deadlock / long wait / held departure).
+                SignalAlertHudSlot(
+                    signalStateFlow = session.signalAlertState,
+                    insolvencyBannerFlow = session.insolvencyBanner,
+                    insolvencySlotVisible = insolvencySlotVisible,
+                    activePanel = activePanel,
+                    visible = !hudHidden && !photoMode.isOpen && !isDriving && !networkOverviewFull &&
+                        !stationCutawayOpen && notice == null && graphicsNotice == null && pendingWorldSwitch == null,
+                    onFocusAlert = focusSignalAlert,
+                    onGoToTrain = { trainId -> followTrainById(trainId) },
                 )
                 val openingNotice = openingFestival.notice
                 if (openingNotice != null && isMapBare) {
@@ -1755,6 +1814,63 @@ private fun InsolvencyBannerHudSlot(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = topPadding, start = 16.dp, end = 16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Decision 2504: non-intrusive top signal-alert capsule positioned inside the
+ * safe HUD zone, respecting responsive tablet/foldable side panels, phone
+ * landscape rails, large font scales, and any active [InsolvencyBanner].
+ */
+@Composable
+private fun SignalAlertHudSlot(
+    signalStateFlow: StateFlow<SignalAlertPresentationState>,
+    insolvencyBannerFlow: StateFlow<InsolvencyBannerState?>,
+    insolvencySlotVisible: Boolean,
+    activePanel: HudPanel,
+    visible: Boolean,
+    onFocusAlert: (SignalAlertFocusTarget) -> Unit,
+    onGoToTrain: (Long) -> Unit,
+) {
+    if (!visible) return
+    val presentation by signalStateFlow.collectAsStateWithLifecycle()
+    val hud = presentation.hud ?: return
+    val insolvencyBanner by insolvencyBannerFlow.collectAsStateWithLifecycle()
+    val foldPosture = rememberFoldPostureInfo()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    AlongSafeHudBox {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val fontScale = LocalDensity.current.fontScale
+            val layoutMode = resolveHudLayoutMode(maxWidth, maxHeight, fontScale)
+            val narrowTopLayout = resolveNarrowTopHudLayout(maxWidth, fontScale)
+            val sidePanelWidth = when (layoutMode) {
+                HudLayoutMode.TABLET_FOLDABLE_DOCK -> computeSidePanelWidth(maxWidth, foldPosture, isRtl, fontScale)
+                HudLayoutMode.PHONE_LANDSCAPE_RAIL -> computePhoneLandscapePanelWidth(maxWidth, fontScale)
+                HudLayoutMode.NARROW_BOTTOM_SHEET -> 0.dp
+            }
+            val placement = SignalAlertPresenter.resolveCapsulePlacement(
+                layoutMode = layoutMode,
+                narrowTopLayout = narrowTopLayout,
+                maxWidthDp = maxWidth.value,
+                fontScale = fontScale,
+                insolvencyBannerVisible = insolvencySlotVisible && insolvencyBanner != null,
+                hasOpenSidePanel = activePanel != HudPanel.NONE && activePanel != HudPanel.NETWORK,
+                sidePanelWidthDp = sidePanelWidth.value,
+            )
+            SignalAlertHudCapsule(
+                state = hud,
+                onFocusAlert = onFocusAlert,
+                onGoToTrain = onGoToTrain,
+                maxWidth = placement.maxWidthDp.dp,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(
+                        top = placement.topPaddingDp.dp,
+                        start = placement.startPaddingDp.dp,
+                        end = placement.endPaddingDp.dp,
+                    ),
             )
         }
     }
@@ -5385,6 +5501,13 @@ private fun GameSfxEffects(
         session.insolvencyBanner.collect { current ->
             SfxCueRouter.cueForInsolvencyTransition(previous, current)?.let(audio::playSfx)
             previous = current
+        }
+    }
+    LaunchedEffect(session, audio) {
+        var previous: SignalAlertHudState? = session.signalAlertState.value.hud
+        session.signalAlertState.collect { current ->
+            SfxCueRouter.cueForSignalAlertTransition(previous, current.hud)?.let(audio::playSfx)
+            previous = current.hud
         }
     }
     LaunchedEffect(session, audio, isFollowingTrain, isDriving) {
