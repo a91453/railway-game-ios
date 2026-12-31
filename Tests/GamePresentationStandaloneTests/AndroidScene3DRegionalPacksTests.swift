@@ -78,7 +78,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
 
     func testEveryPackHasLandmarksAndTrainsAndAMatchingManifest() throws {
         for region in AndroidScene3DRegionPack.allCases {
-            let manifest = AndroidScene3DRegionalPacks.manifest(for: region, world: Self.world)
+            let manifest = Self.manifests[region] ?? AndroidScene3DRegionalPacks.manifest(for: region, world: Self.world)
             let data = try XCTUnwrap(Self.packs[region])
             let summaries = try XCTUnwrap(AndroidScene3DPack.inspect(data))
             XCTAssertEqual(manifest.region, region)
@@ -107,8 +107,8 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         }
     }
 
-    func testTaiwanSouthLeavesNorthernTaiwanOut() {
-        let manifest = AndroidScene3DRegionalPacks.manifest(for: .taiwanSouth)
+    func testTaiwanSouthLeavesNorthernTaiwanOut() throws {
+        let manifest = try XCTUnwrap(Self.manifests[.taiwanSouth])
         XCTAssertTrue(manifest.anchors.allSatisfy { $0.latitude < AndroidScene3DRegionalPacks.taiwanSouthNorthEdge })
         for name in ["kaohsiungMainStation", "kaohsiung85SkyTower", "tw-taichung-opera", "tw-weiwuying", "tw-chihkan-tower"] {
             XCTAssertTrue(manifest.landmarkMeshNames.contains(name), name)
@@ -272,6 +272,29 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         for region in AndroidScene3DRegionPack.allCases {
             XCTAssertEqual(AndroidScene3DRegionalPacks.encode(region, world: Self.world), Self.packs[region], "\(region)")
         }
+    }
+
+    /// Decision 2481: in every download each triangle of each mesh is what it
+    /// was before its vertices were merged, corner by corner to the bit, and
+    /// the pack is a fifth smaller or more. And no train is without glass
+    /// but the Finnish night trains' car carriers, which have no window.
+    func testMergingLeavesEveryTriangleOfEveryDownloadAsItWas() {
+        var bare = Set<String>()
+        for region in Self.downloads {
+            let entries = AndroidScene3DRegionalPacks.entries(for: region)
+            let differences = Map3DParallel.map(entries.count) { AndroidScene3DPackTests.difference(entries[$0]) }
+            for (entry, difference) in zip(entries, differences) { XCTAssertNil(difference, "\(region) \(entry.name)") }
+            let before = entries.reduce(0) { $0 + $1.vertices.count * AndroidScene3DPack.vertexStrideBytes + $1.indices.count * 4 }
+            let after = Self.packs[region]?.count ?? .max
+            XCTAssertLessThan(Double(after), Double(before) * 0.8, "\(region)")
+            print("AndroidScene3DRegionalPacks \(region.rawValue): \(before) bytes of vertices and indices merged into a pack of \(after)")
+            for entry in entries where entry.defaultSurface == AndroidScene3DRegionalPacks.trainSurface
+                && !entry.vertices.contains(where: { $0.layer == Map3DVertex.trainGlass || $0.layer == Map3DVertex.trainGlassLit }) {
+                bare.insert(entry.name)
+            }
+        }
+        XCTAssertEqual(bare.sorted(), ["set-finlandNightFar-centre", "set-finlandNightFar-tail",
+                                       "set-finlandNightSr3Far-centre", "set-finlandNightSr3Far-tail"])
     }
 
     // MARK: The files (decision 1977)
