@@ -1,54 +1,68 @@
-0.8.0 (187) 測試重點
+0.9.0 (189) 測試重點
 
 這版新增：
-- 跨年壓軸煙火與日本耶誕樹：跨年零點前 3D 地圖煙火會先靜場 10 秒再連放一分鐘壓軸，12 公里外也看得到；大阪梅田藍天大廈、京都車站前與福岡天神中央公園立起耶誕樹至 1 月 6 日。
-- 專屬車站候車旅客與高鐵隔音牆：臺中、高鐵左營、米原等 22 座專屬 3D 車站月台迎來候車旅客；台灣高鐵高架站直通股道與月台股道間新增中央防風隔音牆。
-- 28 座新車站與五區古蹟地標：臺鐵潭子站、中捷文心中清／豐樂公園站、臺東鐵道藝術村、林本源園邸、安平樹屋、屏東書院、桃園忠烈祠、鹿港天后宮、高雄三鳳宮；香港藍屋、文化博物館、將軍澳跨灣大橋、甘棠第、旗桿屋；日本九州鐵道紀念館、櫛田神社、杵築城、福岡聖福寺、京都銀閣寺、平安神宮、南禪寺水路閣、奈良春日大社／藥師寺／唐招提寺、紀三井寺、宮崎神宮；芬蘭羅瓦涅米市立圖書館與精修拉普蘭廳。
-- Android 版新玩法：支援手動駕駛連跑挑戰（整趟評級）與車站面板開店升級（便利商店、商店街、車站商場）。
+- 阿里山林鐵：新列車森里號（Evi）與經典 DL-38 交錯行駛，也能全線換成其中一款；還沒買下時，地圖上就有照時刻表行駛的真實班次，車站會列出下一班。
+- iPad 3D 地圖支援巧控鍵盤、觸控式軌跡板與 Apple Pencil：鍵盤能移動鏡頭、換工具、開車，長按 ⌘ 看快捷鍵；Pencil 點兩下換工具，Pencil Pro 可擠壓開環形選單、轉動筆桿控制電門。
+- 手動駕駛進站與停站時，顯示左側、右側或雙側開門；Android 版先在部分有月台門的車站顯示。
+- 37 座新地標與車站：
+  臺灣：高鐵新竹與臺鐵六家、臺鐵栗林與豐原、中捷四維國小／南屯／舊社／文心崇德／九張犁；國立公共資訊圖書館、帝國製糖廠營業所、臺中綠美圖、洲際棒球場旁購物廣場、復興路商場、臺北市孔廟、宜蘭設治紀念館、臺灣文學館、延平郡王祠、高雄市立美術館、東港東隆宮。
+  香港：廖萬石堂、舊北區理民府、三棟屋、西港城、前九龍英童學校、雷生春、美荷樓、九龍清真寺、大會堂、聖安德烈堂、沙田馬場、香港大學本部大樓。
+  日本與芬蘭：仁和寺、興福寺、島原城；羅瓦涅米洛迪廣場與農莊博物館。
+- Android 版：跟車時有車內廣播（站名語音尚未收入）；看得到還沒買下的真實列車；列車久候號誌、互相卡住或無法發車時會提醒，點一下就到現場。
 
 修好了：
-- 3D 地圖收購九州等超長真實路線不再卡住或閃退，大幅降低記憶體與三角形用量。
-- 路線自動顏色在 2D、3D、清單、列車與公車處處一致不再亂跳，開線前就能看見顏色；關閉 3D 幀率後不再顯示。
-- 高鐵 700T 車頭層次更清晰（俯視也能分出前擋、面罩與頭燈），高鐵高架站渡線與側線改為淺色無碴道床，高雄鼓山與旗津渡輪正對碼頭靠泊。
-- 多座專屬 3D 車站月台更貼近列車並修正開門側；台灣高架站未購軌道保持水平不切站體；交叉路線上層橋墩不再立於下層軌道；關西與南海機場線於日根野／泉佐野共用月台。
-- 跟車外鏡頭不再穿入山坡與水面、過關西機場橋走公路下方且過彎微傾；建築變透明時一樓店面同步透明；夜間月台燈照亮月台不漏照下方街道；羅瓦涅米夜雪提亮；列車折返後車內廣播照常播報。
+- 臺中與高雄的舊街區建物和招牌不再穿進新地標。
+- 香港機場快綫與東涌綫不再互相穿插；京阪神的「遙」與阪急京都線照真實上下交叉；新北環狀線中和到中原段改為上下雙層高架。
+- 香港新收購的東涌綫，奧運站月台改在兩條軌道之間，列車開對邊的車門。
+- 在高低起伏的地方鋪設或拆除軌道後，附近的車輛和行人不再浮空或陷進地裡。
+- Android 版多款列車夜裡車窗會亮。
 
 請幫忙看：
-- 在 3D 地圖收購長距離真實路線（如九州日豐本線），確認切換順暢不卡頓閃退。
-- 檢查新開路線與既有路線的自動顏色在清單、地圖、列車與公車是否完全一致，以及 3D 幀率開關是否立即隱藏。
-- 觀察跨年煙火與日本耶誕樹、高鐵 700T 車頭層次、高鐵高架站隔音牆與淺色道床、鼓山旗津渡輪靠泊與專屬車站候車旅客。
+- 阿里山林鐵買下前後的列車與班次，以及兩款列車的切換。
+- iPad 接上鍵盤、軌跡板或 Pencil 時的手感：按住移動、擠壓、轉筆桿、手掌誤觸，以及注音輸入法下的快捷鍵。
+- 手動駕駛時，開門側提示是否與月台一致，折返後也請看一次。
+- 臺中、高雄車站周邊的新地標，是否還有舊建物或招牌穿出來。
 
-0.8.0 (187) テストのポイント
+0.9.0 (189) テストのポイント
 
 新しく追加：
-- 年越しフィナーレ花火と日本のクリスマスツリー：大晦日 0 時前に 10 秒の静寂から 1 分間の圧巻フィナーレが 12 km 先からも見えます。梅田スカイビル・京都駅前・天神中央公園に 1 月 6 日までツリーが登場。
-- 専用駅のホーム乗客と高鉄防音壁：台中・高鉄左営・米原など 22 の専用 3D 駅ホームに乗客が待機；台湾高鉄の高架駅に通過線とホーム線の間の防音壁を追加。
-- 新駅・五地域ランドマーク 28 件：潭子駅・台中 MRT 文心中清／豊楽公園駅・台東鉄道芸術村など台湾各地、香港の藍屋・文化博物館・将軍澳跨湾大橋ほか、日本の銀閣寺・平安神宮・南禅寺水路閣・春日大社・薬師寺・唐招提寺・紀三井寺・宮崎神宮・九州鉄道記念館・櫛田神社・杵築城・聖福寺、ロヴァニエミ市立図書館。
-- Android 版：連続区間チャレンジと駅ショップ建設・アップグレードに対応。
+- 阿里山森林鉄道：新しい列車「森里号（Evi）」が DL-38 と交互に走り、全列車をどちらかにそろえることもできます。買う前から時刻表どおりの列車が走り、駅で次の発車を確かめられます。
+- iPad の 3D 地図が Magic Keyboard、トラックパッド、Apple Pencil に対応：キーボードで視点移動・道具の切り替え・運転ができ、⌘ 長押しでショートカット一覧を表示。Pencil はダブルタップで道具を持ち替え、Pencil Pro はスクイーズで円形メニュー、軸の回転でノッチ操作ができます。
+- 手動運転で駅に近づくときと停車中に、ドアが開く側を表示。Android 版はホームドアのある一部の駅で表示します。
+- 新しいランドマークと駅が 37 か所：高鉄新竹駅・台鉄六家駅・栗林駅・豊原駅、台中 MRT 5 駅、台中緑美図、国立台湾文学館、延平郡王祠、東隆宮、香港の雷生春・美荷楼・沙田競馬場・香港大学本館、仁和寺、興福寺、島原城、ロヴァニエミのロルディ広場など。
+- Android 版：車内放送（駅名の音声は未収録）、買収前の実在列車の表示、信号待ち・デッドロック・発車できない列車のお知らせに対応。
 
 修正：
-- 3D マップで長距離実路線を買収しても固まったり落ちたりしないよう修正。
-- 路線の自動色がマップ・一覧・列車・バスで統一され、開通前にも色を表示；3D フレームレート表示のオフ設定を反映。
-- 台湾高鉄 700T 先頭部の造形を明瞭化；高鉄高架駅の分岐器を明るいスラブ軌道に統一；高雄フェリーを桟橋正面に着岸するよう修正。
-- 専用 3D 駅のホーム隙間とドア開閉側、高架未買収線路の水平、交差橋脚の位置、関西・南海空港線の共用ホームを修正。
-- 列車追従カメラの地形干渉とカーブ傾斜、透過時の 1 階店舗、夜のホーム照明とロヴァニエミの雪の明るさ、折り返し後の車内放送を改善。
+- 台中と高雄で、古い建物や看板が新しいランドマークに重なる問題を修正。
+- 香港のエアポート・エクスプレスと東涌線、京阪神の「はるか」と阪急京都線の立体交差、台北 MRT 環状線の 2 層高架を実際どおりに修正。
+- 新しく買収した東涌線のオリンピック駅で、ドアが正しい側に開くよう修正。
+- 起伏のある土地で線路を敷設・撤去した後、近くの車や歩行者が浮いたり沈んだりする問題を修正。
+- Android 版で、多くの列車の窓が夜に明るくなるよう修正。
 
 確認をお願いしたいこと：
-- 3D マップでの長距離路線買収の安定性、路線色の一貫性と 3D フレームレート切替。
-- 年越し花火・ツリー、700T 先頭部、高鉄防音壁、専用駅の乗客とドア側、フェリー着岸。
+- 阿里山森林鉄道の買収前後の列車と時刻、2 種類の列車の切り替え。
+- iPad のキーボード、トラックパッド、Pencil の操作感と、手のひらの誤反応。
+- 手動運転のドア側表示がホームと合っているか（折り返し後も）。
+- 台中駅・高雄駅周辺の新しいランドマークに、古い建物や看板が残っていないか。
 
-What to Test in 0.8.0 (187)
+What to Test in 0.9.0 (189)
+
 New:
-- New Year finale fireworks (10-second hush then a 1-minute finale visible 12 km away) and Christmas trees by Umeda Sky Building, Kyoto Station and Tenjin Central Park through Jan 6.
-- Waiting passengers on 22 dedicated 3D stations, plus sound barriers between through and platform tracks at elevated Taiwan HSR stations.
-- 28 new 3D stations and landmarks across all five maps, including Tanzi, Wenxin Zhongqing, Fengle Park, Taitung Railway Art Village, Ginkaku-ji, Heian Shrine, Nanzen-ji Aqueduct, Kasugataisha, Yakushiji, Toshodaiji, Kimiidera, Miyazaki Shrine, Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Shofukuji, HK Blue House, Heritage Museum, Cross Bay Link, Kom Tong Hall, Flagstaff House and Rovaniemi City Library.
-- Android gains multi-stop manual-drive trip challenges and station shop building/upgrades.
+- Alishan Forest Railway: the new Evi (Senli) runs beside the classic DL-38, or pick one for every train. Its real timetabled trains run on the map before you buy it.
+- iPad 3D map: Magic Keyboard, trackpad and Apple Pencil. Hold ⌘ for the keys; double-tap the Pencil to switch tools; on Pencil Pro, squeeze for the tool ring and roll to move the throttle.
+- Manual driving shows which side the doors open on (on Android, at some stations with platform screen doors).
+- 37 new landmarks and stations across Taiwan, Hong Kong, Japan and Rovaniemi, including HSR Hsinchu, Fengyuan, five Taichung Metro stations, Sha Tin Racecourse, Ninnaji, Shimabara Castle and Lordi's Square.
+- Android: cab announcements (station names not yet included), real trains on lines you have not bought, and alerts for trains that are waiting, deadlocked or unable to leave.
+
 Fixed:
-- Buying long real lines in 3D no longer freezes or closes the app.
-- Automatic line colours now stay consistent across maps, lists, trains and buses and appear before opening; switching off the 3D frame rate hides it.
-- Clearer THSR 700T cab front from above, matching pale concrete slabs at HSR crossovers/sidings, and Kaohsiung Gushan/Cijin ferries berthing right at the pier front.
-- Closer dedicated-station platforms and platform-side doors, level unbought elevated tracks in Taiwan, upper bridge piers off lower tracks, and shared airport-line platforms at Hineno and Izumisano.
-- Follow camera clears hills/water and tilts gently on curves; see-through buildings fade shopfronts too; night platform lights hit platforms; brighter Rovaniemi night snow; cab announcements resume after turn-back.
+- Old buildings and signs no longer cut through new landmarks in Taichung and Kaohsiung.
+- Hong Kong's Airport Express and Tung Chung Line, the Haruka and Hankyu Kyoto Line crossings in Kansai, and the Taipei Circular Line's double-deck viaduct now follow the real layout.
+- Doors open on the correct side at Olympic on a newly bought Tung Chung Line.
+- Cars and people no longer float or sink after you lay or remove track on uneven ground.
+- More Android trains have lit windows at night.
+
 Please check:
-- Buying a long real line in 3D, consistent automatic line colours and the 3D frame rate toggle.
-- New Year fireworks, 700T cab front, HSR barriers/slabs, ferry berths and waiting passengers at dedicated stations.
+- Alishan trains and departures before and after buying the line.
+- How the iPad keyboard, trackpad and Pencil feel, including palm touches.
+- Whether the door-side prompt matches the platform, also after turning back.
+- Any old buildings or signs still showing through landmarks near Taichung and Kaohsiung stations.

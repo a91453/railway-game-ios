@@ -1,2 +1,0 @@
-en: On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.
-zh: iPad 的 3D 地圖支援鍵盤、觸控板和 Apple Pencil：長按 ⌘ 看快捷鍵，點兩下筆換工具，鍵盤也能開車。

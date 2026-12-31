@@ -1,2 +1,0 @@
-en: The Alishan Forest Railway's real trains now run on the map before you buy it: the new Evi (Senli) and the classic DL-38 take turns on the main line, and its stations list the next departures.
-zh: 還沒買下阿里山林鐵，也能看到照時刻表行駛的真實班次：本線森里號（Evi）與經典 DL-38 交錯，車站也會列出下一班。
