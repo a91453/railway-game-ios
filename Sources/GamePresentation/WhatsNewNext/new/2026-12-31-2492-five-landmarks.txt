@@ -1,2 +1,0 @@
-en: Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.
-zh: 3D 地圖新增五座地標：羅瓦涅米河邊的農莊博物館、香港大會堂、尖沙咀聖安德烈堂、高雄市立美術館，以及臺中復興路商場。

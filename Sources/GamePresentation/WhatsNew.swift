@@ -39,6 +39,94 @@ public enum WhatsNew {
     /// The released builds' news, the newest first. The next build's lines
     /// wait in `WhatsNewNext/` until its release.
     public static let entries: [Entry] = [
+        // 189 (0.9.0 Alishan Evi & Real Timetable, iPad Keyboard/Trackpad/Pencil, Manual-Drive Door Side, 37 Five-Region Landmarks & Stations, True Crossings): decisions 2402, 2411, 2414, 2446, 2450, 2459-2460, 2463, 2473, 2477, 2481-2482, 2489, 2492-2493, 2497-2500, 2503.
+        Entry(
+            id: "2026-12-31-189",
+            items: [
+                Line(
+                    english: "Buy the Alishan Forest Railway and the new Evi (Senli) runs beside the classic DL-38; or pick one of them for every train.",
+                    chinese: "買下阿里山林鐵，新列車森里號（Evi）會和經典 DL-38 交錯行駛，也能讓全線都換成其中一款。"
+                ),
+                Line(
+                    english: "The Alishan Forest Railway's real trains now run on the map before you buy it: the new Evi (Senli) and the classic DL-38 take turns on the main line, and its stations list the next departures.",
+                    chinese: "還沒買下阿里山林鐵，也能看到照時刻表行駛的真實班次：本線森里號（Evi）與經典 DL-38 交錯，車站也會列出下一班。"
+                ),
+                Line(
+                    english: "On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.",
+                    chinese: "iPad 的 3D 地圖支援鍵盤、觸控板和 Apple Pencil：長按 ⌘ 看快捷鍵，點兩下筆換工具，鍵盤也能開車。"
+                ),
+                Line(
+                    english: "When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.",
+                    chinese: "手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致；Android 版先在部分有月台門的車站顯示。"
+                ),
+                Line(
+                    english: "HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.",
+                    chinese: "高鐵新竹站與旁邊的臺鐵六家站換上專屬 3D 模型，看得到兩片弧形大屋頂，和連接兩站的白色弧形空橋。"
+                ),
+                Line(
+                    english: "Fengyuan Station with its slanting folded roof, the Taichung Metro's Jiushe, Wenxin Chongde and Jiuzhangli stations, and Lordi's Square in Rovaniemi have their own 3D models.",
+                    chinese: "臺鐵豐原站的斜摺大屋頂、臺中捷運舊社、文心崇德、九張犁三站，還有羅瓦涅米的洛迪廣場，都有專屬 3D 模型了。"
+                ),
+                Line(
+                    english: "Lilin Station on Taiwan Railway's Taichung line and the Taichung Metro's Sihwei Elementary School and Nantun stations have their own 3D models: folded screens under a long roof, a raised silver roof with amber fins, and a waving yellow band.",
+                    chinese: "臺鐵栗林站與臺中捷運四維國小、南屯兩站換上專屬 3D 模型，斜摺屏板、銀白長屋頂和波浪黃帶都看得到。"
+                ),
+                Line(
+                    english: "Four new landmarks in Taichung on Taiwan's 3D map: the National Library of Public Information, the Imperial Sugar Company's lakeside office, the Green Museumbrary, and the shopping centre beside the Intercontinental Baseball Stadium.",
+                    chinese: "臺中新增四座 3D 地標：國立公共資訊圖書館、湖畔的帝國製糖廠營業所、臺中綠美圖，以及洲際棒球場旁的購物廣場。"
+                ),
+                Line(
+                    english: "Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.",
+                    chinese: "3D 地圖新增五座地標：羅瓦涅米河邊的農莊博物館、香港大會堂、尖沙咀聖安德烈堂、高雄市立美術館，以及臺中復興路商場。"
+                ),
+                Line(
+                    english: "Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.",
+                    chinese: "香港的前九龍英童學校、旺角雷生春、深水埗美荷樓、尖沙咀九龍清真寺，以及屏東東港東隆宮的金色牌樓，都進駐 3D 地圖了。"
+                ),
+                Line(
+                    english: "Three more landmarks stand in 3D: the National Museum of Taiwan Literature in Tainan, Sha Tin Racecourse with its covered parade ring by Hong Kong's East Rail Line, and the Main Building of the University of Hong Kong.",
+                    chinese: "地圖新增三座 3D 地標：臺南的國立臺灣文學館、香港東鐵綫旁的沙田馬場看台與馬匹亮相圈，以及香港大學本部大樓。"
+                ),
+                Line(
+                    english: "Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.",
+                    chinese: "地圖新增四座 3D 地標：京都仁和寺與奈良興福寺的佛殿和五重塔、宜蘭設治紀念館，以及香港上環的西港城。"
+                ),
+                Line(
+                    english: "Shimabara Castle in Nagasaki and Koxinga's Shrine in Tainan now stand on the map as full 3D models, the shrine with its halls, gates and garden.",
+                    chinese: "長崎島原城與臺南延平郡王祠都有完整的 3D 模型了，延平郡王祠連殿堂、山門與庭園都看得到。"
+                ),
+                Line(
+                    english: "Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.",
+                    chinese: "地圖新增四座古蹟的 3D 模型：香港廖萬石堂、大埔舊北區理民府、荃灣三棟屋博物館，以及臺北市孔廟。"
+                ),
+            ],
+            fixes: [
+                Line(
+                    english: "Hong Kong's Airport Express and Tung Chung Line no longer weave across each other, and on the Kansai map Haruka passes over the JR Kyoto Line and the Hankyu Kyoto Line under it, as they really do.",
+                    chinese: "香港機場快綫與東涌綫不再畫得互相穿插；京阪神的「遙」照真實從 JR 京都線上方、阪急京都線從下方通過。"
+                ),
+                Line(
+                    english: "On the Taipei Circular Line between Zhonghe, Qiaohe and Zhongyuan, the two tracks now run on upper and lower decks instead of passing through each other.",
+                    chinese: "新北環狀線中和到中原段改回真實的上下雙層高架，雙向列車各走一層，不再同高互穿。"
+                ),
+                Line(
+                    english: "On Android, the windows of the EMU500, the Kaohsiung Metro, the Taipei Metro's high-capacity trains and others now light up at night.",
+                    chinese: "Android 版的 EMU500、高雄捷運、臺北捷運高運量列車等，夜裡車窗會亮了。"
+                ),
+                Line(
+                    english: "On the Hong Kong map, trains of a newly bought Tung Chung Line now open their doors on the correct side at Olympic, onto platforms between the two tracks.",
+                    chinese: "香港地圖新收購的東涌綫，奧運站的月台改在兩條軌道之間，列車會開對邊的車門。"
+                ),
+                Line(
+                    english: "On the 3D maps of Taichung and Kaohsiung, old buildings and shop signs no longer cut through the new landmarks.",
+                    chinese: "臺中與高雄的 3D 地圖上，舊街區的建物和招牌不再穿進新地標裡。"
+                ),
+                Line(
+                    english: "After you lay or remove track on uneven ground, cars and people on the streets nearby now stay on the road instead of floating above it or sinking into it.",
+                    chinese: "在高低起伏的地方鋪設或拆除軌道後，附近街上的車輛和行人會走在路面上，不再浮空或陷進地裡。"
+                ),
+            ]
+        ),
         // 187 (0.8.0 Long-Line OOM Fix, Consistent Auto Line Colours, 3D FPS Toggle, THSR 700T Cab Front & Barriers, Station Crowds/Gaps, New Year Finale, 28 Five-Region Landmarks & Android Challenges/Shops): decisions 2386, 2394-2396, 2399, 2404, 2407, 2412, 2419-2421, 2424, 2438, 2440-2442, 2444-2445, 2452-2454.
         Entry(
             id: "2026-12-30-187",
