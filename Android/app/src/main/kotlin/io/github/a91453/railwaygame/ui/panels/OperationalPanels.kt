@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,6 +72,8 @@ import io.github.a91453.railwaygame.StationDwellPresenter
 import io.github.a91453.railwaygame.DiagramAnomalyPresenter
 import io.github.a91453.railwaygame.DiagramStopInput
 import io.github.a91453.railwaygame.FinanceClearingPresenter
+import io.github.a91453.railwaygame.FinancePanelTab
+import io.github.a91453.railwaygame.FinanceTabRequest
 import io.github.a91453.railwaygame.FleetLineSummary
 import io.github.a91453.railwaygame.FleetOverview
 import io.github.a91453.railwaygame.FleetOverviewMath
@@ -78,6 +81,8 @@ import io.github.a91453.railwaygame.FleetStatusCounts
 import io.github.a91453.railwaygame.FleetStatusFilter
 import io.github.a91453.railwaygame.FrameTrainRows
 import io.github.a91453.railwaygame.HsrAirPricingPresenter
+import io.github.a91453.railwaygame.InsolvencyBannerState
+import io.github.a91453.railwaygame.InsolvencyGuard
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LineDetail
 import io.github.a91453.railwaygame.LineDisruptionPresenter
@@ -127,6 +132,7 @@ import io.github.a91453.railwaygame.ui.components.AlongMetricTile
 import io.github.a91453.railwaygame.ui.components.AlongStatusBadge
 import io.github.a91453.railwaygame.ui.components.AlongTouchTargetBox
 import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
+import io.github.a91453.railwaygame.ui.components.InsolvencyCountdownPill
 import io.github.a91453.railwaygame.ui.components.LineDiagramView
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
@@ -185,6 +191,11 @@ private fun formatEtaCountdown(etaSeconds: Long, atPlatform: Boolean): String {
     }
 }
 
+private object EmptyInsolvencyFlows {
+    val banner: StateFlow<InsolvencyBannerState?> = MutableStateFlow(null)
+    val freePlayLocked: StateFlow<Boolean> = MutableStateFlow(false)
+}
+
 /**
  * Top-perimeter financial capsule isolated to low-frequency (~1 Hz) [WorldEconomySummary] updates.
  * Clicking toggles [HudPanel.FINANCE] without causing outer HUD or 3D scene recomposition.
@@ -196,8 +207,10 @@ fun FinanceStatusPillLeaf(
     compact: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = EmptyInsolvencyFlows.banner,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
+    val insolvencyBanner by insolvencyBannerFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val interactionSource = remember { MutableInteractionSource() }
@@ -215,11 +228,14 @@ fun FinanceStatusPillLeaf(
         currentEconomy.balanceCents >= 0L -> c.statusGreen
         else -> c.statusRed
     }
+    val countdownDescription = insolvencyBanner?.let {
+        pluralStringResource(R.plurals.insolvency_countdown_fmt, InsolvencyGuard.pluralQuantity(it.daysLeft), it.daysLeft)
+    }
     // Decision 1955: a sum alone does not say what the button is.
-    val networkText = currentEconomy?.takeIf { !compact }?.let {
+    val networkText = currentEconomy?.takeIf { !compact && insolvencyBanner == null }?.let {
         pluralStringResource(R.plurals.finance_capsule_summary_fmt, it.lineCount, it.lineCount, it.passengerStationCount)
     }
-    val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, networkText).joinToString(", ")
+    val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, countdownDescription, networkText).joinToString(", ")
     val shape = RoundedCornerShape(AlongTheme.dimens.cornerControl)
     val bg = when {
         // Lighter by day, so that a debt's red still reads on it.
@@ -265,6 +281,10 @@ fun FinanceStatusPillLeaf(
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
             )
+            val activeInsolvency = insolvencyBanner
+            if (activeInsolvency != null && !compact) {
+                InsolvencyCountdownPill(daysLeft = activeInsolvency.daysLeft)
+            }
             if (networkText != null) {
                 Box(Modifier.size(1.dp, 13.dp).background(c.divider))
                 Text(
@@ -298,6 +318,10 @@ fun FinancePanelLeaf(
     onOpenGoals: (() -> Unit)? = null,
     // Decision 2479: interactive finance books, statements, fares, day pass, and loans.
     financeWrite: FinanceWriteBindings? = null,
+    // Decision 2485: direct jump to Loans tab and inline insolvency/challenge lock status.
+    requestedTab: FinanceTabRequest? = null,
+    insolvencyBannerFlow: StateFlow<InsolvencyBannerState?> = EmptyInsolvencyFlows.banner,
+    isFreePlayLockedFlow: StateFlow<Boolean> = EmptyInsolvencyFlows.freePlayLocked,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val financeLines by linesFlow.collectAsStateWithLifecycle()
@@ -305,10 +329,20 @@ fun FinancePanelLeaf(
     val economyDetail = financeWrite?.economyDetailFlow?.collectAsStateWithLifecycle()?.value
     val termLoanOffers = financeWrite?.termLoanOffersFlow?.collectAsStateWithLifecycle()?.value
     val financeFeedback = financeWrite?.feedbackFlow?.collectAsStateWithLifecycle()?.value
+    val insolvencyBanner by insolvencyBannerFlow.collectAsStateWithLifecycle()
+    val isFreePlayLocked by isFreePlayLockedFlow.collectAsStateWithLifecycle()
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val policy = rememberPanelLayoutPolicy()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by rememberSaveable { mutableIntStateOf(requestedTab?.tab?.ordinal ?: 0) }
+    var consumedTabNonce by rememberSaveable { mutableLongStateOf(requestedTab?.nonce ?: 0L) }
+
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null && requestedTab.nonce != consumedTabNonce) {
+            selectedTab = requestedTab.tab.ordinal
+            consumedTabNonce = requestedTab.nonce
+        }
+    }
 
     LaunchedEffect(financeWrite) {
         financeWrite?.onRefreshDetail?.invoke()
@@ -349,6 +383,39 @@ fun FinancePanelLeaf(
         }
 
         val activeTab = if (financeWrite == null) 0 else selectedTab.coerceIn(0, 2)
+        insolvencyBanner?.let { banner ->
+            val quantity = InsolvencyGuard.pluralQuantity(banner.daysLeft)
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = c.statusRedBg,
+                border = BorderStroke(1.dp, c.statusRed),
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = pluralStringResource(R.plurals.insolvency_countdown_fmt, quantity, banner.daysLeft),
+                        color = c.statusRed,
+                        style = AlongTheme.typography.cardTitle.copy(fontWeight = FontWeight.Bold),
+                    )
+                    Text(
+                        text = pluralStringResource(R.plurals.insolvency_cash_crisis_detail_fmt, quantity, banner.daysLeft),
+                        color = c.statusRed,
+                        style = AlongTheme.typography.microLabel,
+                    )
+                    if (financeWrite != null && activeTab != FinancePanelTab.LOANS.ordinal) {
+                        AlongActionButton(
+                            text = stringResource(R.string.finance_tab_loans),
+                            style = CtaStyle.TEAL,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = { selectedTab = FinancePanelTab.LOANS.ordinal },
+                        )
+                    }
+                }
+            }
+        }
         if (activeTab == 1 && financeWrite != null) {
             FinanceFaresAndPassTab(
                 detail = economyDetail,
@@ -494,6 +561,14 @@ fun FinancePanelLeaf(
                     style = AlongTheme.typography.chipLabel,
                 )
             }
+        }
+
+        if (isFreePlayLocked) {
+            Text(
+                text = stringResource(R.string.free_play_refuse_challenge_locked),
+                color = c.textSecondary,
+                style = AlongTheme.typography.microLabel,
+            )
         }
 
         onOpenGoals?.let {

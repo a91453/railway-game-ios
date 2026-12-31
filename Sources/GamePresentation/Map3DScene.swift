@@ -232,6 +232,11 @@ public struct Map3DScene: Sendable {
     /// incremental rebuilds can re-lift and re-clip cleanly when tracks or
     /// crossings are added or taken up.
     let unclippedStreetLifeSpots: [Map3DStreetLife.Spot]
+    /// Decision 2489: unlifted road street-life segments captured on streaming
+    /// maps so incremental rebuilds re-evaluate only the roads entering
+    /// rebuilt chunks whenever ground heights, road beds, bridges or trenches
+    /// change around edited track.
+    let streetLifeRoadBatches: [Map3DStreetLife.RoadBatch]
     /// Decision 1325: rail centrelines and signed offsets, including stops
     /// whose visible platform belongs to a station landmark.
     struct PlatformGuide: Equatable, Sendable {

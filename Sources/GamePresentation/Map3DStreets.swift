@@ -245,6 +245,12 @@ extension Map3DScene.Builder {
         var summer = false
         /// Decision 1176: the streets' surveyed levels, on a map with them.
         var levels: Map3DStreetLevels?
+        /// Decision 2489: whether `addStreetLife` captures unlifted road
+        /// segments so incremental rebuilds can re-evaluate only the roads
+        /// touching rebuilt chunks.
+        var recordsRoadSources = false
+        var roadBatches: [Map3DStreetLife.RoadBatch] = []
+        var currentRoadBatch: Map3DStreetLife.RoadBatch?
     }
 
     /// Decision 263: how high a level crossing lifts a street's traffic at

@@ -202,9 +202,11 @@ extension Map3DScene {
     /// round it, kept to `old`'s region; the city in full only within
     /// ``detailRadius`` of `detail`, as `old` was built.
     ///
-    /// Street life: the lanes and the pavements are `old`'s (the roads are
-    /// the same); the stations' platforms and fronts and the shops by them
-    /// within `keys` are the blocks' own.
+    /// Street life: the roads touching `keys` re-evaluate their segments
+    /// inside each rebuilt block (decision 2489, following any change in
+    /// ground levelling, surveyed grounds, road beds, bridges or trenches),
+    /// while untouched roads stay `old`'s; the stations' platforms and fronts
+    /// and the shops by them within `keys` are the blocks' own.
     public init(rebuilding keys: Set<Map3DStreaming.Key>, of old: Map3DScene, world: GameWorld, snapshot: RailwaySnapshot? = nil,
                 skyline: CitySkyline? = nil, baseMap: BaseMapTiles? = nil, cityTiles: [CityTileArea] = [], footprints: FootprintTiles? = nil,
                 heights: HeightGrid? = nil, landCover: LandCoverGrid? = nil, lineBands: Map3DLineBands? = nil, railways: RealRailways? = nil,
@@ -221,20 +223,26 @@ extension Map3DScene {
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
         builder.detail = detail
         builder.state.water.grid = water
+        let worldFrame = RealWorldFrame(world: world)
+        builder.streetLife.region = builder.look.streets
+        builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
+        builder.state.streets.kyushu = world.geoAnchor.map { Map3DTrafficArea.isKyushu($0, region: builder.look.streets) } ?? false
+        let day = GameDate.floorDivide(world.clock.now.seconds, GameTime.secondsPerDay)
+        builder.state.streets.summer = builder.look.streets == .finland && Map3DTrafficArea.isFinnishSummer(month: GameDate(day: day).month)
         // Decision 1057: a runway's cells are no water's.
-        if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
+        if baseMap != nil, let frame = worldFrame, let fields = noBuild?.airfields {
             builder.keepRunwaysDry(fields, frame: frame, under: snapshot)
         }
         // Decision 2022: nor a surveyed level site's.
-        if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.keepLevelledSitesDry(frame: frame, under: snapshot) }
+        if baseMap != nil, let frame = worldFrame { builder.keepLevelledSitesDry(frame: frame, under: snapshot) }
         // Decision 737: levelled as the whole scene was.
         builder.levelGround(under: snapshot)
         // Decision 1056: and its airfields' ground fixed as the whole scene's.
-        if baseMap != nil, let frame = RealWorldFrame(world: world), let fields = noBuild?.airfields {
+        if baseMap != nil, let frame = worldFrame, let fields = noBuild?.airfields {
             builder.fixAirfields(fields, frame: frame, under: snapshot)
         }
         // Decision 1110 (continued): and its parks' ground as the whole scene's.
-        if baseMap != nil, let frame = RealWorldFrame(world: world) { builder.fixLevelledSites(frame: frame, under: snapshot) }
+        if baseMap != nil, let frame = worldFrame { builder.fixLevelledSites(frame: frame, under: snapshot) }
         var cover = Map3DTrackCover(snapshot, builder: &builder)
         builder.trackCover = cover
         seededStreets = old.seededStreets
@@ -264,6 +272,7 @@ extension Map3DScene {
             chunks = old.chunks
             meshes = old.meshes
             unclippedStreetLifeSpots = old.unclippedStreetLifeSpots
+            streetLifeRoadBatches = old.streetLifeRoadBatches
             streetLife = old.streetLife
             return
         }
@@ -287,6 +296,8 @@ extension Map3DScene {
         var turning = old.turningRides.placements.filter { !keys.contains(grid.key(of: $0.foot)) }
         var yards = old.freightYards.filter { !keys.contains(grid.key(of: $0.centre)) }
         var cutaways = old.cutawayFacilities.filter { !keys.contains(grid.key(of: $0.origin)) }
+        var roadBatches = old.streetLifeRoadBatches
+        var dirtyRoads = roadBatches.map { _ in Set<Int>() }
         var left = keys.sorted()
         while !left.isEmpty {
             let block = Map3DStreaming.block(of: left)
@@ -301,7 +312,10 @@ extension Map3DScene {
                                   cityTiles: cityTiles, footprints: footprints, heights: heights, landCover: landCover, lineBands: lineBands,
                                   railways: railways,
                                   temples: temples, noBuild: noBuild, water: water, trackCover: cover, detail: detail, facades: facades,
-                                  studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges, keepingChunks: keeping)
+                                  studies: Self.studyRegion(world: world, scene: region), vintageEdges: vintageEdges, keepingChunks: keeping) { partBuilder, isOwnRoads in
+                guard !roadBatches.isEmpty else { return }
+                partBuilder.updateStreetLifeRoadBatches(&roadBatches, dirty: &dirtyRoads, isOwnRoads: isOwnRoads, wanted: wanted, grid: grid)
+            }
             cover.mergeEmbeddedFlush(from: part.trackCover) { wanted.contains(grid.key(of: $0)) }
             built += part.chunks.filter { wanted.contains(Map3DStreaming.Key(column: $0.column, row: $0.row)) }
             exteriors = Self.exteriors(exteriors, rebuilt: part.stationExteriors) { wanted.contains(grid.key(of: $0)) }
@@ -338,15 +352,62 @@ extension Map3DScene {
         // drawn yet; those one draws were let go, and stay on the GPU.
         meshes = old.meshes.map { waiting in Map3DSceneMeshes(waiting.waiting.filter { !keys.contains($0.key) }) }
         var streetLife = old.streetLife
-        streetLife.spots = old.unclippedStreetLifeSpots.filter { !(Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0]))) }
-        streetLife.spots += life.spots
-        // Decision 1210: save unclipped spots before lifting & clipping so
-        // subsequent incremental edits stay reversible, and lift BEFORE
-        // clipping to match `Map3DSceneAssembly` (preserving `ground`).
-        unclippedStreetLifeSpots = streetLife.spots
+        if !roadBatches.isEmpty && dirtyRoads.contains(where: { !$0.isEmpty }) {
+            // Decision 2489: reconstruct lanes and sidewalks in exact road
+            // order — keeping untouched roads from `old` and rebuilding only
+            // roads whose segments entered `keys`.
+            let oldLanes = old.streetLife.lanes
+            let oldSidewalks = old.unclippedStreetLifeSpots.filter { $0.kind == .sidewalk }
+            let keptOtherSpots = old.unclippedStreetLifeSpots.filter {
+                $0.kind != .sidewalk && !(Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0])))
+            }
+            builder.streetLife = Map3DStreetLife()
+            builder.streetLife.region = old.streetLife.region
+            builder.streetLife.density = old.streetLife.density
+            var laneCursor = 0
+            var sidewalkCursor = 0
+            for batchIndex in roadBatches.indices {
+                let stops = roadBatches[batchIndex].markingStops
+                let crossings = roadBatches[batchIndex].markingCrossings
+                for roadIndex in roadBatches[batchIndex].roads.indices {
+                    let laneCount = roadBatches[batchIndex].roads[roadIndex].laneCount
+                    let sidewalkCount = roadBatches[batchIndex].roads[roadIndex].sidewalkCount
+                    if dirtyRoads[batchIndex].contains(roadIndex) {
+                        let road = roadBatches[batchIndex].roads[roadIndex]
+                        let counts = builder.appendStreetLife(
+                            lines: road.assembledLines(),
+                            kind: road.kind,
+                            isRamp: road.isRamp,
+                            oneway: road.oneway,
+                            lift: Builder.lift(of: road.kind) + 0.02,
+                            stops: stops,
+                            crossings: crossings
+                        )
+                        roadBatches[batchIndex].roads[roadIndex].laneCount = counts.lanes
+                        roadBatches[batchIndex].roads[roadIndex].sidewalkCount = counts.sidewalks
+                    } else {
+                        builder.streetLife.lanes += oldLanes[laneCursor..<(laneCursor + laneCount)]
+                        builder.streetLife.spots += oldSidewalks[sidewalkCursor..<(sidewalkCursor + sidewalkCount)]
+                    }
+                    laneCursor += laneCount
+                    sidewalkCursor += sidewalkCount
+                }
+            }
+            streetLife = builder.streetLife
+            streetLife.spots += keptOtherSpots
+            streetLife.spots += life.spots
+        } else {
+            streetLife.spots = old.unclippedStreetLifeSpots.filter { !(Self.isStations($0) && keys.contains(grid.key(of: $0.path.points[0]))) }
+            streetLife.spots += life.spots
+        }
+        streetLifeRoadBatches = roadBatches
         // Decision 941 (later): the traffic kept over the level crossings
         // there are now (none where the track was taken up).
         streetLife.lift(over: crossings)
+        // Decision 1210: save unclipped spots after lifting and before
+        // clipping (preserving `ground` on lifted sidewalks, matching
+        // `Map3DSceneAssembly`) so subsequent incremental edits stay reversible.
+        unclippedStreetLifeSpots = streetLife.spots
         // Decision 1210: clip street-life and platform spots against the
         // scene's sampled player & real track clearance grid.
         builder.trackCover = cover
