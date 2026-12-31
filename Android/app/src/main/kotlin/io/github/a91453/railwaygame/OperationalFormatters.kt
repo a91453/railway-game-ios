@@ -38,7 +38,11 @@ fun formatCompactMoney(
         signed && cents > 0L -> "+"
         else -> ""
     }
-    val dollars = abs(cents).toDouble() / 100.0
+    val dollars = if (cents == Long.MIN_VALUE) {
+        Long.MAX_VALUE.toDouble() / 100.0
+    } else {
+        abs(cents).toDouble() / 100.0
+    }
     val lang = locale.language.lowercase(Locale.ROOT)
     val body = when (lang) {
         "zh" -> when {

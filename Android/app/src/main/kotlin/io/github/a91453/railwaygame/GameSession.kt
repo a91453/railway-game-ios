@@ -316,6 +316,8 @@ class GameSession internal constructor(
     private val realStations: RealStationReader? = null,
     /** Decision 2464: the device's record of the trains' appearances; without one a choice lasts as long as the app. */
     trainAppearanceStore: TrainAppearancePreferenceStore = InMemoryTrainAppearancePreferenceStore(),
+    /** Decision 2479: company books and financial write commands (injectable for JVM tests). */
+    economyCore: EconomyCore = EconomyBridge,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -373,6 +375,10 @@ class GameSession internal constructor(
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
     private val headwayDesk = LineHeadwayDesk()
     private val commerceDesk = StationCommerceDesk()
+    /** Decision 2479: finance detail, term-loan quotes, and write commands on the single GameCore thread. */
+    private val economyDesk = FinanceWriteDesk(economyCore)
+    internal val economyDetail: StateFlow<EconomyDetail?> = economyDesk.detail
+    internal val termLoanOffers: StateFlow<TermLoanOffers?> = economyDesk.termLoanOffers
 
     /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
     private val manualDriveDesk = ManualDriveDesk()
@@ -652,6 +658,66 @@ class GameSession internal constructor(
         realLineDesk.worldChanged()
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
         readScreenDoors(ctx.world)
+    }
+
+    /** Decision 2479: refreshes detailed books (reports, ledger, fares, day pass, loans) on the GameCore thread. */
+    internal fun refreshEconomyDetail() {
+        enqueueCommand { ctx -> economyDesk.refreshDetail(ctx.world) }
+    }
+
+    /** Decision 2479: fetches 1–10 year term-loan quotes for [principalCents] on the GameCore thread. */
+    internal fun requestTermLoanOffers(principalCents: Long) {
+        enqueueCommand { ctx -> economyDesk.requestTermLoanOffers(ctx.world, principalCents) }
+    }
+
+    /** Decision 2479: applies flat or distance [FareRules] atomically on the GameCore thread. */
+    internal fun setFares(rules: FareRules) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.setFares(world, rules) } }
+    }
+
+    /** Decision 2479: enables/updates (`price != null`) or disables (`null`) day pass sales. */
+    internal fun setDayPass(price: Money?) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.setDayPass(world, price) } }
+    }
+
+    /** Decision 2479: borrows one revolving loan step against the [shown] quote snapshot. */
+    internal fun borrowRevolvingLoan(shown: LoanStepQuoteSnapshot) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.borrowRevolving(world, shown) } }
+    }
+
+    /** Decision 2479: repays [amount] of the revolving loan against [shownOwed] to prevent stale/duplicate repayments. */
+    internal fun repayRevolvingLoan(amount: Money, shownOwed: Money) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.repayRevolving(world, amount, shownOwed) } }
+    }
+
+    /** Decision 2479: signs a term loan matching [shown] and [contractId] with stale-quote protection. */
+    internal fun takeTermLoan(shown: TermLoanQuoteSnapshot, contractId: Long) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.takeTermLoan(world, shown, contractId) } }
+    }
+
+    /** Decision 2479: pays off an active term loan early matching [shown] with stale-quote protection. */
+    internal fun repayTermLoan(shown: TermLoanRepaymentSnapshot) {
+        enqueueCommand { ctx -> runEconomyWrite(ctx) { world -> economyDesk.repayTermLoan(world, shown) } }
+    }
+
+    private fun runEconomyWrite(ctx: LoopContext, execute: (Long) -> FinanceWriteOutcome) {
+        val outcome = execute(ctx.world)
+        if (outcome.mutated) {
+            unsaved.markPlayerChange()
+            realLineDesk.worldChanged()
+        }
+        refreshOperationalTelemetry(
+            ctx.world,
+            ctx.stations,
+            includeCatalog = outcome.mutated,
+            refreshEconomyDetail = false,
+        )
+        emitFeedback(
+            kind = outcome.feedbackKind,
+            tone = outcome.feedbackTone,
+            amountCents = outcome.amountCents,
+            numericValue = outcome.numericValue,
+        )
     }
 
     /** Decision 2464: how each line's trains are drawn; kept on the device, by game. */
@@ -1230,6 +1296,7 @@ class GameSession internal constructor(
         ctx.appliedSpeed = null
         realLineDesk.worldChanged()
         trainCarsDesk.close()
+        economyDesk.reset()
         trainAppearanceDesk.opened(gameRow)
         selectedLineIndex = null
         selectedStationIndex = null
@@ -1576,8 +1643,10 @@ class GameSession internal constructor(
         world: Long,
         stations: List<StationPlace>,
         includeCatalog: Boolean = false,
+        refreshEconomyDetail: Boolean = economyDesk.hasDetailSubscribers,
     ) {
         readEconomySummary(world)?.let { _economy.value = it }
+        if (refreshEconomyDetail) economyDesk.refreshDetail(world)
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
         trainAppearanceDesk.lines(world, linesSnapshot, _region.value?.regionId)
