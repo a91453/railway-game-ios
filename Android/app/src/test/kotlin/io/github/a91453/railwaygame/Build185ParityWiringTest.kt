@@ -39,7 +39,7 @@ class Build185ParityWiringTest {
         assertTrue(page.indexOf("LineDispatchControlCard(") < page.indexOf("TrainCarsLeaf(line = line)"))
         assertTrue("LocalTrainCarsEditing provides trainCarsEditing," in screen)
         val session = source("GameSession.kt")
-        assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueCommand)" in session)
+        assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueForWorld)" in session)
         // Nothing keeps the number of a world let go of.
         val pressed = session.substringAfter("internal fun pressTrainCars(").substringBefore("\n    }\n")
         assertTrue("realLineDesk.worldChanged()" in pressed)

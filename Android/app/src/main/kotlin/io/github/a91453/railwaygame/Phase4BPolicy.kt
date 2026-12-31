@@ -26,6 +26,8 @@ data class BuyableLineSummary(
     val initialTrains: Int,
     val carsPerTrain: Int,
     val defaultHeadwayMinutes: Int,
+    /** Decision 2518: which of the session's worlds this was read from, as [StationDetail.worldEpoch]; what is pressed on it is for that world. */
+    val worldEpoch: Long = 0L,
 )
 
 data class LineDispatchState(

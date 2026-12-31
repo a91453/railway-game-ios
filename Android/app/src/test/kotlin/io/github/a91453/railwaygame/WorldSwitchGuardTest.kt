@@ -288,23 +288,23 @@ class WorldSwitchGuardTest {
 
         val session = StringsAndWiringTestSources.source("GameSession.kt")
         assertTrue(session.contains("saveWorldToSlot(ctx, repo, slotName, isAutosave = false)"))
-        assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
+        assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.takeIf \{ worldEpoch == leaving \}\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
         assertTrue(session.contains("fun needsConfirmBeforeSwitch(): Boolean = unsaved.switchGuard == WorldSwitchGuard.CONFIRM"))
         // What the player does counts as theirs; a tick of the clock does not.
         assertEquals(12, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2214: a real line bought is one of them, once GameCore has taken it.
         val bought = session.substringAfter("internal fun acquireRealLines(").substringBefore("\n    }\n")
-        assertTrue(bought.indexOf("?: return@enqueueCommand") in 0 until bought.indexOf("goOnIn(ctx, bought.world)"))
+        assertTrue(bought.indexOf("?: return@enqueueForWorld") in 0 until bought.indexOf("goOnIn(ctx, bought.world)"))
         // Decisions 2441 and 2515: so are a station's shops and its expansion, once GameCore has done it.
         assertEquals(2, Regex("""if \(outcome\?\.isDone == true\) unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2464: and the first choice of how a line's trains look, which begins the game's record of them.
-        assertTrue("trainAppearanceDesk.choose(id, lineId)?.madeRow == true) unsaved.markPlayerChange()" in session)
+        assertTrue("trainAppearanceDesk.choose(id, line.id)?.madeRow == true) unsaved.markPlayerChange()" in session)
         // Decision 2455: and a run driven by hand, once GameCore has counted it; a refused one changes nothing.
         assertTrue(Regex("""answer is ManualDriveSettleAnswer\.Settled\) \{\s+unsaved\.markPlayerChange\(\)""").containsMatchIn(session))
         // Decision 2479: so are fares, day passes, and loans, only when GameCore applied the change.
         assertTrue(Regex("""if \(outcome\.mutated\) \{\s+unsaved\.markPlayerChange\(\)""").containsMatchIn(session))
         // Decision 2314: so are a train's cars, once changed; both go on in the world they made.
-        assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueCommand)" in session)
+        assertTrue("goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueForWorld)" in session)
         assertTrue("unsaved.markPlayerChange()" in session.substringAfter("    private fun goOnIn(").substringBefore("\n    }\n"))
     }
 }

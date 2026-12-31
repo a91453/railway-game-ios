@@ -97,13 +97,14 @@ class FinanceWriteBindings internal constructor(
     internal val termLoanOffersFlow: StateFlow<TermLoanOffers?>,
     internal val feedbackFlow: StateFlow<InteractiveActionFeedback?>,
     internal val onRefreshDetail: () -> Unit,
-    internal val onRequestTermLoanOffers: (principalCents: Long) -> Unit,
-    internal val onSetFares: (FareRules) -> Unit,
-    internal val onSetDayPass: (Money?) -> Unit,
-    internal val onBorrowRevolving: (LoanStepQuoteSnapshot) -> Unit,
-    internal val onRepayRevolving: (amount: Money, shownOwed: Money) -> Unit,
-    internal val onTakeTermLoan: (TermLoanQuoteSnapshot, contractId: Long) -> Unit,
-    internal val onRepayTermLoan: (TermLoanRepaymentSnapshot) -> Unit,
+    // Decision 2518: each with [EconomyDetail.worldEpoch] of the books it was pressed on.
+    internal val onRequestTermLoanOffers: (principalCents: Long, worldEpoch: Long) -> Unit,
+    internal val onSetFares: (FareRules, worldEpoch: Long) -> Unit,
+    internal val onSetDayPass: (Money?, worldEpoch: Long) -> Unit,
+    internal val onBorrowRevolving: (LoanStepQuoteSnapshot, worldEpoch: Long) -> Unit,
+    internal val onRepayRevolving: (amount: Money, shownOwed: Money, worldEpoch: Long) -> Unit,
+    internal val onTakeTermLoan: (TermLoanQuoteSnapshot, contractId: Long, worldEpoch: Long) -> Unit,
+    internal val onRepayTermLoan: (TermLoanRepaymentSnapshot, worldEpoch: Long) -> Unit,
     internal val onDismissFeedback: () -> Unit,
 )
 
@@ -436,15 +437,18 @@ private fun LedgerEntryRow(
 internal fun FinanceFaresAndPassTab(
     detail: EconomyDetail?,
     onReload: () -> Unit,
-    onSetFares: (FareRules) -> Unit,
-    onSetDayPass: (Money?) -> Unit,
+    onSetFares: (FareRules, worldEpoch: Long) -> Unit,
+    onSetDayPass: (Money?, worldEpoch: Long) -> Unit,
 ) {
     if (detail == null) {
         FinanceDetailLoadingCard(onRetry = onReload)
         return
     }
-    FinanceFaresCard(detail = detail, onSetFares = onSetFares)
-    FinanceDayPassCard(detail = detail, onSetDayPass = onSetDayPass)
+    // Decision 2518: a fare or price half chosen in one world is not carried into the next.
+    key(detail.worldEpoch) {
+        FinanceFaresCard(detail = detail, onSetFares = { rules -> onSetFares(rules, detail.worldEpoch) })
+        FinanceDayPassCard(detail = detail, onSetDayPass = { price -> onSetDayPass(price, detail.worldEpoch) })
+    }
 }
 
 @Composable
@@ -732,11 +736,11 @@ internal fun FinanceLoansTab(
     detail: EconomyDetail?,
     offers: TermLoanOffers?,
     onReload: () -> Unit,
-    onRequestOffers: (principalCents: Long) -> Unit,
-    onBorrow: (LoanStepQuoteSnapshot) -> Unit,
-    onRepay: (amount: Money, shownOwed: Money) -> Unit,
-    onTakeTermLoan: (TermLoanQuoteSnapshot, contractId: Long) -> Unit,
-    onRepayTermLoan: (TermLoanRepaymentSnapshot) -> Unit,
+    onRequestOffers: (principalCents: Long, worldEpoch: Long) -> Unit,
+    onBorrow: (LoanStepQuoteSnapshot, worldEpoch: Long) -> Unit,
+    onRepay: (amount: Money, shownOwed: Money, worldEpoch: Long) -> Unit,
+    onTakeTermLoan: (TermLoanQuoteSnapshot, contractId: Long, worldEpoch: Long) -> Unit,
+    onRepayTermLoan: (TermLoanRepaymentSnapshot, worldEpoch: Long) -> Unit,
 ) {
     if (detail == null) {
         FinanceDetailLoadingCard(onRetry = onReload)
@@ -752,14 +756,22 @@ internal fun FinanceLoansTab(
             )
         }
     }
-    FinanceRevolvingLoanCard(detail = detail, onBorrow = onBorrow, onRepay = onRepay)
-    FinanceTermLoansCard(
-        detail = detail,
-        offers = offers,
-        onRequestOffers = onRequestOffers,
-        onTakeTermLoan = onTakeTermLoan,
-        onRepayTermLoan = onRepayTermLoan,
-    )
+    // Decision 2518: nor a loan being looked at or signed.
+    val epoch = detail.worldEpoch
+    key(epoch) {
+        FinanceRevolvingLoanCard(
+            detail = detail,
+            onBorrow = { shown -> onBorrow(shown, epoch) },
+            onRepay = { amount, shownOwed -> onRepay(amount, shownOwed, epoch) },
+        )
+        FinanceTermLoansCard(
+            detail = detail,
+            offers = offers,
+            onRequestOffers = { principal -> onRequestOffers(principal, epoch) },
+            onTakeTermLoan = { shown, contractId -> onTakeTermLoan(shown, contractId, epoch) },
+            onRepayTermLoan = { shown -> onRepayTermLoan(shown, epoch) },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

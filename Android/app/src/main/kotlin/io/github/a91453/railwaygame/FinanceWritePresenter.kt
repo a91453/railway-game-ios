@@ -683,6 +683,8 @@ internal data class FinanceWriteOutcome(
  */
 internal class FinanceWriteDesk(
     private val core: EconomyCore = EconomyBridge,
+    /** Decision 2518: which of the session's worlds is open, for [EconomyDetail.worldEpoch]. */
+    private val worldEpoch: () -> Long = { 0L },
 ) {
     private val _detail = MutableStateFlow<EconomyDetail?>(null)
     val detail: StateFlow<EconomyDetail?> = _detail
@@ -702,7 +704,7 @@ internal class FinanceWriteDesk(
     }
 
     fun refreshDetail(world: Long): EconomyDetail? =
-        core.detail(world).also { _detail.value = it }
+        core.detail(world)?.copy(worldEpoch = worldEpoch()).also { _detail.value = it }
 
     fun requestTermLoanOffers(world: Long, principalCents: Long): TermLoanOffers? {
         if (principalCents <= 0L) return null

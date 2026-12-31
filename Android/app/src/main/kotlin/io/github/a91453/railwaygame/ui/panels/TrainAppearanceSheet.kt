@@ -62,7 +62,7 @@ internal class TrainAppearanceEditing(
     val state: StateFlow<TrainAppearanceDesk.State>,
     val watch: (isOpen: Boolean) -> Unit,
     /** `null` for the line's own trains. */
-    val choose: (lineId: Long, id: String?) -> Unit,
+    val choose: (line: LineSummary, id: String?) -> Unit,
     /** The train sets the 3D map can draw on this device. */
     val drawableSets: suspend () -> Set<String>,
     /** Whether the one-time tip was seen (iOS `hints.trainAppearance.seen`). */
@@ -142,7 +142,7 @@ internal fun TrainAppearanceLeaf(line: LineSummary) {
             menu = menu,
             drawable = drawable,
             language = language,
-            onChoose = { id -> editing.choose(line.id, id) },
+            onChoose = { id -> editing.choose(line, id) },
             onClose = { isOpen = false },
         )
     }

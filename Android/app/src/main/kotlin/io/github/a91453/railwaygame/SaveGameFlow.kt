@@ -356,6 +356,14 @@ enum class WorldSwitchOutcome {
 }
 
 /**
+ * Decision 2518: [command] as it waits for the GameCore thread, for the world counted [from]
+ * alone. Once another one is [open] it is left undone, all of it: that game is not changed, not
+ * charged, not marked as changed, and its screen is told nothing.
+ */
+internal fun <C> forWorldOnly(from: Long, open: () -> Long, command: (C) -> Unit): (C) -> Unit =
+    { context -> if (open() == from) command(context) }
+
+/**
  * Decision 1421: puts another world on the screen. With [saveFirst] (the
  * player chose to save and go on) the game on the screen is saved before
  * anything else, and when that fails nothing is opened and it stays. Then
