@@ -478,5 +478,8 @@ extension Map3DLandmarkRegistry {
         Map3DTaichungSugarFactory.registration,
         Map3DTaichungGreenMuseumbrary.registration,
         Map3DTaichungIntercontinentalMall.registration,
+        Map3DLilinTRAStation.registration,
+        Map3DSiweiElementarySchoolStation.registration,
+        Map3DNantunMRTStation.registration,
     ]
 }
