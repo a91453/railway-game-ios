@@ -86,6 +86,8 @@ internal class ManualDriveController(
         val doors: Doors,
         val assists: Boolean,
         val isPaused: Boolean,
+        /** Decision 2503: the driver's sides the doors open on at the stop it nears or stands at; none where the map has no platform to tell by. */
+        val doorSides: TrainDoorSides = TrainDoorSides.NONE,
     )
 
     private class Driving(val run: ManualDriveTakeOver, val drive: ManualDriveEngine.Drive) {
@@ -149,6 +151,13 @@ internal class ManualDriveController(
             reading?.cancel()
         }
     }
+
+    /** Where [doorSides] are asked for; the same place is worked out once. */
+    private data class DoorPlace(val run: ManualDriveTakeOver?, val head: Double, val cars: List<ManualDriveDoorSides.Car>?)
+
+    private var platforms: List<PlatformGuideGeometry> = emptyList()
+    private var doorPlace: DoorPlace? = null
+    private var doorSides = TrainDoorSides.NONE
 
     private var run: Run? = null
     private var stepped: Long? = null
@@ -261,6 +270,42 @@ internal class ManualDriveController(
         if (run == null) return
         port.setSpeed(if (paused) Speed.PAUSED else Speed.X1)
         publish()
+    }
+
+    /** Decision 2503: the platforms on the land the 3D map now draws ([ManualDriveDoorSides.guides]). */
+    fun setPlatforms(guides: List<PlatformGuideGeometry>) {
+        if (guides == platforms) return
+        platforms = guides
+        doorPlace = null
+        doorSides = TrainDoorSides.NONE
+        publish()
+    }
+
+    /**
+     * Decision 2503, as `GameSession.readManualDriveDoorSides`: at the stopping point near it, where the player stopped,
+     * and where the world's train stands before its run; none on the way, and for a run that ended without stopping.
+     */
+    private fun doorSides(run: Run): TrainDoorSides {
+        val driving = run.driving
+        val place = when {
+            driving == null -> run.held?.let { DoorPlace(it.run, it.head, null) } ?: standing(run)
+            !driving.drive.isOver ->
+                if (driving.drive.remaining > ManualDriveDoorSides.APPROACH_METRES) null
+                else DoorPlace(driving.run, driving.run.track.origin + driving.run.stopMetres * ManualDriveTrack.UNITS, null)
+            driving.drive.result?.outcome == Outcome.STOPPED -> DoorPlace(driving.run, driving.head, null)
+            else -> null
+        }
+        if (place == doorPlace) return doorSides
+        doorPlace = place
+        doorSides = if (place == null || platforms.isEmpty()) TrainDoorSides.NONE
+        else ManualDriveDoorSides.sides(place.cars ?: place.run?.carsAt(place.head).orEmpty(), platforms)
+        return doorSides
+    }
+
+    /** The world's own train at its stop; `null` while it runs, and before its cars are told. */
+    private fun standing(run: Run): DoorPlace? {
+        if (port.followedTrain.value?.let { it.trainId == run.trainId && !isRunning(it) } != true) return null
+        return port.frame.value?.carPoses?.posesFor(run.trainId)?.let { DoorPlace(null, 0.0, it.map(ManualDriveDoorSides.Car::of)) }
     }
 
     /** Opens or shuts the doors, at a stop the train was brought to a stand at and nowhere else. */
@@ -699,6 +744,7 @@ internal class ManualDriveController(
             doors = run.doors,
             assists = run.assists,
             isPaused = port.speed.value == Speed.PAUSED,
+            doorSides = doorSides(run),
         )
     }
 

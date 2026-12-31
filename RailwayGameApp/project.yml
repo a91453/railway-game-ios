@@ -164,6 +164,9 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Saves a postcard or a photo of your railway to Photos when you choose to save it.
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
+        # Decision 2500: a trackpad's pinch, turn, scroll and second button
+        # come as themselves, not as made-up fingers.
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: "YES"
         # Decision 106: a phone plays on its side, as builder games do.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-
           UIInterfaceOrientationLandscapeLeft

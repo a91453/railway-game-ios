@@ -1230,3 +1230,21 @@ extension Map3DLighting {
     static func mix(_ a: Float, _ b: Float, _ t: Float) -> Float { a + (b - a) * t }
     static func mix(_ a: SIMD3<Float>, _ b: SIMD3<Float>, _ t: Float) -> SIMD3<Float> { a + (b - a) * t }
 }
+
+// Decision 2501: what the geometry's colours and shadows take from the
+// light and the 2D map, kept on this side of them.
+
+extension Map3DColor {
+    public static func rgb(_ color: PopTravel.RGB) -> UInt32 {
+        rgb((red: color.red, green: color.green, blue: color.blue))
+    }
+}
+
+extension Map3DShadow {
+    /// How dark shadows are under `lighting`, as a share of their own
+    /// darkness: full by day, fainter at night when there is no sun to
+    /// cast them.
+    public static func strength(_ lighting: Map3DLighting) -> Float {
+        1 - 0.6 * min(max(lighting.night, 0), 1)
+    }
+}

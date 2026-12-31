@@ -291,4 +291,26 @@ internal object ManualDriveWords {
     fun doors(areOpen: Boolean, language: AdvisorLanguage): String =
         if (areOpen) language.pick("Doors open", "車門已開", "ドアが開いています")
         else language.pick("Doors closed", "車門已關", "ドアは閉まっています")
+
+    /** Decision 2503: which side the doors open on (`Map3DDriverHUD.DoorPrompt`); `null` for no side: nothing is shown rather than a guess. */
+    fun doorSides(sides: TrainDoorSides, language: AdvisorLanguage): String? = when {
+        sides.isBoth -> language.pick("Doors on both sides", "雙側開門", "両側開扉")
+        sides.hasLeft -> language.pick("Doors on the left", "左側開門", "左側開扉")
+        sides.hasRight -> language.pick("Doors on the right", "右側開門", "右側開扉")
+        else -> null
+    }
+
+    /** "Doors closed · Doors on the left"; as [doors] when no side is known. */
+    fun doors(areOpen: Boolean, sides: TrainDoorSides, language: AdvisorLanguage): String =
+        listOfNotNull(doors(areOpen, language), doorSides(sides, language)).joinToString(" · ")
+}
+
+/** Decision 2503: [ManualDriveWords.doorSides] with arrows that point there, for the eye. */
+internal data class ManualDriveDoorPrompt(val text: String, val pointsLeft: Boolean, val pointsRight: Boolean) {
+    val shown: String get() = (if (pointsLeft) "← " else "") + text + if (pointsRight) " →" else ""
+
+    companion object {
+        fun of(sides: TrainDoorSides, language: AdvisorLanguage): ManualDriveDoorPrompt? =
+            ManualDriveWords.doorSides(sides, language)?.let { ManualDriveDoorPrompt(it, sides.hasLeft, sides.hasRight) }
+    }
 }

@@ -1034,6 +1034,7 @@ Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
 Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
 Track length	線路延長
+Track on the Ground	地上の線路
 Track on the ground	地上の線路
 Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
@@ -1172,6 +1173,8 @@ Turn on Advanced	「詳細設定」をオンにする
 Turn on Festive Decorations in Settings to see the fireworks.	設定で「季節の飾り」をオンにすると花火を見られます。
 Turn on Freight line on the card.	カードで「貨物路線」をオンにしてください。
 Turn to north	北を上に
+Turn View Left	視点を左へ回す
+Turn View Right	視点を右へ回す
 Turned back early at {0}	{0}で途中折り返し
 Turnouts and crossovers	分岐器と渡り線
 Turns the camera slowly round the aircraft.	カメラが飛行機の周りをゆっくり回ります。
@@ -1211,6 +1214,8 @@ Typhoon warning: it arrives in {0} day{1}, over {2} of our stations, about {3}% 
 Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報：{0}日後に到来しますが、当社の駅には影響しません。
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
+Underground	地下
+Underground Track	地下の線路
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Udo Jingu	鵜戸神宮
 Ultra-Wide	超広角
@@ -1435,6 +1440,7 @@ When the station is full, those who come are turned away. A busy station that fi
 When the two ends met, one was well above the other, and we had to even it out. That's why the north arch stands taller. The governor had 'the heavens open onto a vast land' carved over the south portal.	両側がつながったとき、片方がずいぶん高くて、ならさなければならなかった。だから北口のアーチのほうが高いんだ。巡撫は南口の上に「曠宇天開」と刻ませた。
 When trains cannot run part of a line, its page now says why and what to do, and Show me takes you to the spot.	路線の一部を列車が通れないとき、路線画面に理由と直し方が表示され、「見に行く」でその場所へ移動します。
 When you drive a train, carry on to the next station, and see a score for the whole run at the end.	列車を運転しながら次の駅へ続けて走れるようになり、最後に乗務全体の評価が見られます。
+When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.	手動運転で駅に近づくときと停車中に、左右どちらのドアが開くか（両側の場合も）を、3Dマップのホームに合わせて表示します。Android版は、ホームドアのある一部の駅で表示します。
 When you follow or manually drive a train at 1× or 10× speed, the game automatically announces the next stop, connecting lines and the terminus in the game's display language (Traditional Chinese, English or Japanese). Faster speeds stay quiet. Tap the Cab Announcements button on the follow bar, or switch off Cab Announcements in Settings, to mute it at any time.	1倍速（1×）または10倍速（10×）で列車を追従・手動運転しているとき、ゲームの表示言語（日本語・英語・繁体字中国語）で次の駅、乗り換え路線、終点を自動案内します。それ以上の倍速では流れません。静かに楽しみたいときは、追従バーの「車内放送」ボタンか「設定」の「車内放送」からいつでもミュートできます。
 Where Taiwan lives and works	台湾の居住と就業
 Where a double line enters a tunnel, no slope of earth stands across the track any more.	複線がトンネルに出入りする際、線路の前に斜面が立ちはだかる不具合を修正しました。

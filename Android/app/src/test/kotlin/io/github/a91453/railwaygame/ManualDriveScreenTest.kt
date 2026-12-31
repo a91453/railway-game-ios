@@ -165,7 +165,7 @@ class ManualDriveScreenTest {
 
     /** What `Map3DDriverHUD` says of the same figures: its Swift source is locked, but for spacing and comments. */
     @Test fun theWaitedForTrainIsSaidAsOniOS() {
-        assertSwiftSource("Sources/GamePresentation/Map3DDriverHUD.swift", "42223105fae2625a61f9e2d9fb451dbbbf238bac3e6e420a5b745fe578c582d0")
+        assertSwiftSource("Sources/GamePresentation/Map3DDriverHUD.swift", "d4ca2c58df6e90e7b73edce72e37200799389fc398f175486a6ba41e2c58017a")
         val (english, chinese) = AdvisorLanguage.ENGLISH to AdvisorLanguage.TRADITIONAL_CHINESE
         val hud = DriverHudFacts.parse(ManualDriveSamples.bytes("hud-${ManualDriveSamples.ISLAND}"))!!
         assertEquals("下一站 黃竹坑 1.3 km 晚 36 秒", listOf(hud.placeLabel(chinese), hud.placeName, hud.distanceText, hud.latenessText(chinese)).joinToString(" "))

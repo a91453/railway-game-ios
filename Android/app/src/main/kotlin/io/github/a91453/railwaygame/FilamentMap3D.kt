@@ -231,6 +231,8 @@ internal fun FilamentMap3D(
     modifier: Modifier = Modifier,
     /** Decision 2289: the regional landmarks now standing on [sceneMesh] ([GameSession.setDrawnLandmarks]). Runs on the main thread. */
     onLandmarksDrawn: (List<RegionalLandmarkAnchor>) -> Unit = {},
+    /** Decision 2503: the platforms whose screen doors stand on [sceneMesh], each time they are worked out. Runs on the main thread. */
+    onScreenDoors: (List<ScreenDoorSite>) -> Unit = {},
     lowPowerMode: Boolean = false,
     renderTier: RenderTier3D = if (lowPowerMode) RenderTier3D.LOW_POWER else RenderTier3D.AUTO,
     /** Decision 1419: the train to follow by its own number; `null` lets the map pick one. */
@@ -371,6 +373,7 @@ internal fun FilamentMap3D(
     val installedScenes = remember(context) { AndroidInstalledSceneAssets(context.applicationContext.assets) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnLandmarksDrawn by rememberUpdatedState(onLandmarksDrawn)
+    val latestOnScreenDoors by rememberUpdatedState(onScreenDoors)
     val latestOnStationTap by rememberUpdatedState(onStationTap)
     val latestOnPhotoTap by rememberUpdatedState(onPhotoTap)
     val latestOnCameraOrbit by rememberUpdatedState(onCameraOrbit)
@@ -567,6 +570,7 @@ internal fun FilamentMap3D(
             val paving = withContext(Dispatchers.Default) { DrawnPaving.of(sceneMesh.vertices, sceneMesh.vertexCount) }
             sceneMesh.screenDoors.collectLatest { plan ->
                 val sites = withContext(Dispatchers.Default) { ScreenDoorSite.of(plan, paving, rails) }
+                latestOnScreenDoors(sites)
                 if (controller.hasScreenDoors(sites)) return@collectLatest
                 val meshes = withContext(Dispatchers.Default) { ScreenDoorSite.meshes(sites, sceneMesh.centerX, sceneMesh.centerZ) }
                 controller.standScreenDoors(sites, meshes)

@@ -242,6 +242,7 @@ Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
 Lower track 8 m	線路を8 m下げる
+Lower View	視点を低くする
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
 Luce Memorial Chapel	ルース記念教会
@@ -257,6 +258,10 @@ MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
 MOTC TDX	交通部 TDX
 MOTC Transport Data eXchange (TDX)	MOTC Transport Data eXchange（TDX）
+Move Back	後ろへ移動
+Move Forward	前へ移動
+Move Left	左へ移動
+Move Right	右へ移動
 MTR	MTR
 Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan (「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Each 500 m cell’s people and workers are spread evenly over it.	「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（500mメッシュ）。各500mメッシュの人口と従業者はメッシュ内に均等に配置しています。
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成) along streets from © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; smoothed along each street.	国土地理院の標高タイルを加工して作成。© OpenStreetMap contributors（Open Database License (ODbL) 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
@@ -950,6 +955,7 @@ On Hong Kong’s 3D map, where each building stands, its outline and how tall it
 On Hong Kong’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	香港の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
+On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.	iPadの3D地図が、キーボード、トラックパッド、Apple Pencilに対応しました。⌘を長押しするとショートカット一覧が出ます。Pencilのダブルタップで道具を持ち替え、列車の運転もキーボードでできます。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。
 On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
@@ -1108,6 +1114,7 @@ Open a second line; riders change trains where the lines meet.	2本目の路線�
 Open and pause	開いて一時停止
 Open for Service!	全線開業！
 Open for {0} more day{1}	あと{0}日受付
+Open or Close Doors	ドアの開閉
 Open the Melody Workshop from Settings, a station panel or a line panel to compose your own station departure melodies and choose a 1-bar chime that plays before cabin announcements. In the Sound Hub, each passenger line can use different melodies for its outbound and inbound directions. To share a melody with friends—even offline—tap Copy Code to copy its plain-text share code, or Import Code to load one.	「設定」、駅パネル、路線パネルから「メロディ工房」と「サウンドハブ」を開くと、駅の発車メロディを自作したり、車内放送の前に鳴る1小節のチャイムを選んだりできます。旅客路線ごとに、往路・復路で別のメロディを設定することも可能です。作ったメロディは「コードをコピー」でテキストの共有コードにし、オフラインでも「コードを読み込む」から友達と交換できます。
 Open the company's figures	経営データを開く
 Open the game menu (the three lines at the top) and choose Report a Problem. It writes a note with the version, your device and what is in the game, for Mail, Messages or any app you choose; you may also attach the game's save and what you did since, so the problem can be played again. Nothing is sent until you send it. Settings has the same button, and the report says where to send it.	ゲームメニュー（上部の三本線）を開き、「問題を報告」を選びます。バージョン、端末、ゲームの状況を書いたメモができ、メール、メッセージ、好きなアプリで送れます。ゲームのセーブデータとその後の操作を添付すると、問題を再現できます。あなたが送信するまで何も送られません。「設定」にも同じボタンがあり、報告画面に送り先が書かれています。
