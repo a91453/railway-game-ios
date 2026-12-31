@@ -100,7 +100,33 @@ class PhotoLighting3DTest {
         assertFalse(bright.contentEquals(live))
     }
 
+    /** Decision 2512: the game's light is its map's and its day's; the dial brightens that one, and does not put the fixed day's in its place. */
+    @Test
+    fun aPolarNoonIsBrightenedAsItIs() {
+        val noon = POLAR_NOON.split(",").map { it.toFloat() }.toFloatArray()
+        val fixed = PhotoLighting3D.floats(noon[11])
+        for (exposure in PhotoExposureBias.all) {
+            val light = PhotoLighting3D.lent(noon, PhotoLightingOverride.FOLLOW_WORLD, exposure)
+            if (exposure == PhotoExposureBias.ZERO) assertSame(noon, light)
+            for (i in listOf(0, 1, 2, 3, 7, 11, 23, 24, 25, 26, 27, 28, 29, 30, 31)) assertEquals("${exposure.text}, number $i", noon[i], light[i], 0f)
+            assertTrue(exposure.text, light.all { it.isFinite() && it >= -1f })
+            // Still blue, and far under the fixed noon's sun.
+            assertTrue(exposure.text, light[22] > light[20])
+            assertTrue(exposure.text, light[15] < PhotoLighting3D.lent(fixed, PhotoLightingOverride.FOLLOW_WORLD, exposure)[15])
+            if (exposure.steps < 0) {
+                val gain = light[15] / noon[15]
+                // Both lights change by the gain alone, but for the colours' eight bits.
+                for (i in 4..14) if (i != 7 && i != 11) assertEquals("${exposure.text}, number $i", noon[i] * gain, light[i], 6e-3f)
+            }
+        }
+        // A light with nothing in it stays as it is.
+        val dark = FloatArray(32)
+        assertSame(dark, PhotoLighting3D.lent(dark, PhotoLightingOverride.FOLLOW_WORLD, PhotoExposureBias.of(3)))
+    }
+
     private companion object {
-        const val LOCK = "6bb4b4b5e351e9d"
+        /** `rg_world_lighting_3d`'s numbers at Rovaniemi's noon of 21 December, 12:15 (Swift 6.4). */
+        const val POLAR_NOON = "0.11311,0.61980,0.77656,0.42000,0.07805,0.05632,0.04897,0.30000,0.52960,0.51889,0.53228,12.25000,0.32762,0.34369,0.37583,0.45000,0.76863,0.70588,0.78431,1.05000,0.30980,0.43137,0.61961,0.06292,1.07216,0.98196,0.87372,0.21588,0.75286,0.54324,0.47238,0.70000"
+        const val LOCK = "f338a0d02da1782c"
     }
 }

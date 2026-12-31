@@ -10,13 +10,15 @@ import kotlin.math.abs
  * Decision 2325: the light a photo is taken in. GameCore gives the 3D map its own light as 32 numbers
  * ([WorldFrame.lighting3d]); this reckons the same 32 for another hour of the day
  * (`Sources/GameCoreC/Scene3D.swift`, `Scene3DLighting.computeFloats`, sum by sum) and with the photo
- * mode's exposure ([PhotoExposureBias.exposed], decision 2315). The map lends them to the frames it
+ * mode's exposure ([PhotoExposureBias.exposed], decision 2315). The game's own light follows the map's
+ * place and date (decision 2512), so it is exposed as it comes, never reckoned again by its hour; a
+ * chosen light is the fixed day's, the sun up from 6 to 18. The map lends them to the frames it
  * draws while the photo mode is open: the game's own numbers, its clock and its save are never
  * written, so there is nothing to put back but to stop lending. Change the Swift first: the tests
  * hold this to its answers and lock its source.
  */
 internal object PhotoLighting3D {
-    /** The hour each light of the photo mode shows, `null` for the game's own; the sun rises at 6 and sets at 18 there. */
+    /** The hour each light of the photo mode shows, `null` for the game's own; the sun rises at 6 and sets at 18 in the chosen ones. */
     fun hour(light: PhotoLightingOverride): Float? = when (light) {
         PhotoLightingOverride.FOLLOW_WORLD -> null
         // Twenty minutes after sunrise.
@@ -33,13 +35,41 @@ internal object PhotoLighting3D {
      */
     fun lent(live: FloatArray, light: PhotoLightingOverride, exposure: PhotoExposureBias): FloatArray {
         if (live.size < FLOATS) return live
-        val hour = hour(light)
-        if (hour == null && exposure == PhotoExposureBias.ZERO) return live
-        return floats(hour ?: live[HOUR_AT], exposure)
+        return exposed(hour(light)?.let { floats(it) } ?: live, exposure)
     }
 
-    /** The 32 numbers at [hour] of the day (0 to 24), as [exposure] draws them. */
-    fun floats(hour: Float, exposure: PhotoExposureBias = PhotoExposureBias.ZERO): FloatArray {
+    /** [light]'s 32 numbers as [exposure] draws them; [light] itself at 0 EV. */
+    private fun exposed(light: FloatArray, exposure: PhotoExposureBias): FloatArray {
+        val ambient = light[19]
+        val strength = light[15]
+        if (exposure == PhotoExposureBias.ZERO || !(ambient > 0f) || !(strength > 0f)) return light
+        val dayBoost = 1f + 0.12f * light[31]
+        fun three(at: Int) = floatArrayOf(light[at], light[at + 1], light[at + 2])
+        // The ground's colour is not among the numbers: taken back out of its light.
+        val ground = three(12).map { (1f + (it / (ambient * 0.5f * 0.8f * dayBoost) - 1f) / 0.5f).coerceIn(0f, 1f) }.toFloatArray()
+        val sun = three(4).map { (it / (strength * 0.16f * dayBoost)).coerceIn(0f, 1f) }.toFloatArray()
+        val shown = exposure.exposed(PhotoExposureBias.Light(colour(three(20)), colour(three(16)), colour(sun), colour(ground), ambient, strength))
+        val zenith = channels(shown.zenith)
+        val sky = channels(shown.sky)
+        val lit = channels(shown.ground)
+        val out = light.copyOf()
+        for (c in 0 until 3) {
+            out[4 + c] = light[4 + c] * (shown.sunStrength / strength)
+            out[8 + c] = tinted(sky[c], 0.3f, shown.ambient * 0.5f * dayBoost)
+            out[12 + c] = tinted(lit[c], 0.5f, shown.ambient * 0.5f * 0.8f * dayBoost)
+            out[16 + c] = sky[c]
+            out[20 + c] = zenith[c]
+        }
+        out[15] = shown.sunStrength
+        out[19] = shown.ambient
+        return out
+    }
+
+    /** The 32 numbers at [hour] (0 to 24) of the fixed day, as [exposure] draws them. */
+    fun floats(hour: Float, exposure: PhotoExposureBias): FloatArray = exposed(floats(hour), exposure)
+
+    /** The 32 numbers at [hour] (0 to 24) of the fixed day. */
+    fun floats(hour: Float): FloatArray {
         var i = 1
         while (i < KEYS.size - 1 && KEYS[i].hour <= hour) i += 1
         val a = KEYS[i - 1]
@@ -51,23 +81,13 @@ internal object PhotoLighting3D {
             val end = channels(to)
             return FloatArray(3) { between(start[it], end[it]) }
         }
-        var zenith = between(a.zenith, b.zenith)
-        var sky = between(a.sky, b.sky)
+        val zenith = between(a.zenith, b.zenith)
+        val sky = between(a.sky, b.sky)
         val sun = between(a.sun, b.sun)
-        var ground = between(a.ground, b.ground)
-        var ambient = between(a.ambient, b.ambient)
-        var sunStrength = between(a.sunStrength, b.sunStrength)
+        val ground = between(a.ground, b.ground)
+        val ambient = between(a.ambient, b.ambient)
+        val sunStrength = between(a.sunStrength, b.sunStrength)
         val night = between(a.night, b.night)
-        if (exposure != PhotoExposureBias.ZERO) {
-            val shown = exposure.exposed(
-                PhotoExposureBias.Light(colour(zenith), colour(sky), colour(sun), colour(ground), ambient, sunStrength),
-            )
-            zenith = channels(shown.zenith)
-            sky = channels(shown.sky)
-            ground = channels(shown.ground)
-            ambient = shown.ambient
-            sunStrength = shown.sunStrength
-        }
 
         // The sun by day and the moon by night, one turning into the other over half an hour.
         val dayShare = (hour - SUNRISE) / (SUNSET - SUNRISE)

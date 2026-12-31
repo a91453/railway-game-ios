@@ -280,6 +280,24 @@ public struct Scene3DMesh: Sendable {
         indices.append(base + 3)
     }
 
+    /// Decision 2512: a square of the ground, counter-clockwise from above, each
+    /// corner lit as facing its own `way`; laid out as ``addQuad`` lays one.
+    mutating func addGroundQuad(
+        _ ax: Float, _ ay: Float, _ az: Float,
+        _ bx: Float, _ by: Float, _ bz: Float,
+        _ cx: Float, _ cy: Float, _ cz: Float,
+        _ dx: Float, _ dy: Float, _ dz: Float,
+        ways: (Tangent, Tangent, Tangent, Tangent), color: UInt32, meta: UInt32
+    ) {
+        let base = UInt32(vertices.count)
+        for (x, y, z, q) in [(ax, ay, az, ways.0), (bx, by, bz, ways.1), (cx, cy, cz, ways.2), (dx, dy, dz, ways.3)] {
+            vertices.append(RGVertex3D(x: x, y: y, z: z, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: x, v: z, meta: meta))
+        }
+        indices += [base, base + 1, base + 2, base, base + 2, base + 3]
+    }
+
+    typealias Tangent = (tx: Int16, ty: Int16, tz: Int16, tw: Int16)
+
     /// Axis-aligned box from `y0` to `y1`, rotated by `yaw` (0 = axis-aligned),
     /// with separate roof and wall colours, procedural surface tags, and per-wall
     /// metre UVs (`u` along wall width, `v` height from `y0`).
@@ -702,6 +720,31 @@ public enum Scene3DBuilder {
         return mesh
     }
 
+    /// Decision 2512: the ground's smoothed way up at each corner of a grid of
+    /// `count` squares each way, `step` metres apart, `heights` by row (south) and
+    /// then column (east): from the corners either side of it (iOS's
+    /// `groundCornerNormal`, decision 965), so a slope is lit as one surface. The
+    /// land's edge has a corner on one side only, and that far to it.
+    static func groundCornerNormals(heights: [Float], count: Int, step: Float) -> [SIMD3<Float>] {
+        let stride = count + 1
+        guard count > 0, step > 0, heights.count == stride * stride else {
+            return [SIMD3<Float>](repeating: SIMD3(0, 1, 0), count: heights.count)
+        }
+        var normals: [SIMD3<Float>] = []
+        normals.reserveCapacity(heights.count)
+        for row in 0...count {
+            let north = max(row - 1, 0), south = min(row + 1, count)
+            for column in 0...count {
+                let west = max(column - 1, 0), east = min(column + 1, count)
+                let alongX = (heights[row * stride + east] - heights[row * stride + west]) / (Float(east - west) * step)
+                let alongZ = (heights[south * stride + column] - heights[north * stride + column]) / (Float(south - north) * step)
+                let length = (alongX * alongX + 1 + alongZ * alongZ).squareRoot()
+                normals.append(length.isFinite ? SIMD3(-alongX, 1, -alongZ) / length : SIMD3(0, 1, 0))
+            }
+        }
+        return normals
+    }
+
     private static func addTerrain(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
@@ -734,6 +777,10 @@ public enum Scene3DBuilder {
                 heights[iz * stride + ix] = h
             }
         }
+
+        // Decision 2512: land lit at each corner by the slope round it; water flat, as it lies.
+        let ways = groundCornerNormals(heights: heights, count: count, step: step).map { encodeTangentQuaternion(nx: $0.x, ny: $0.y, nz: $0.z) }
+        let up = encodeTangentQuaternion(nx: 0, ny: 1, nz: 0)
 
         for iz in 0..<count {
             let z0 = minZ + Float(iz) * step
@@ -770,16 +817,14 @@ public enum Scene3DBuilder {
                 }
 
                 // Counter-clockwise from +Y: (x0,z0) -> (x0,z1) -> (x1,z1) -> (x1,z0).
-                mesh.addQuad(
+                let northWest = iz * stride + ix, southWest = northWest + stride
+                mesh.addGroundQuad(
                     x0, h00, z0,
                     x0, h01, z1,
                     x1, h11, z1,
                     x1, h10, z0,
+                    ways: surface == .water ? (up, up, up, up) : (ways[northWest], ways[southWest], ways[southWest + 1], ways[northWest + 1]),
                     color: color,
-                    u0: x0, v0: z0,
-                    u1: x0, v1: z1,
-                    u2: x1, v2: z1,
-                    u3: x1, v3: z0,
                     meta: RGVertex3D.packMeta(surface: surface)
                 )
             }
@@ -1971,6 +2016,118 @@ public func worldSceneMesh(
 /// `RG_LIGHTING_3D_FLOATS` in `GameCoreC.h`.
 public let lighting3DFloats = 32
 
+/// Decision 2512: the place a world's sky is worked out for, and its clock
+/// (`Map3DSunPlace`, decision 813).
+public struct Scene3DSunPlace: Equatable, Sendable {
+    /// Degrees, north and east positive.
+    public let latitude: Double
+    public let longitude: Double
+    /// The clock's offset from UTC, minutes, out of and in summer time.
+    public let standardOffset: Int
+    public let summerOffset: Int
+
+    public init(latitude: Double, longitude: Double, standardOffset: Int, summerOffset: Int? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.standardOffset = standardOffset
+        self.summerOffset = summerOffset ?? standardOffset
+    }
+
+    /// Taipei Main Station, for a world that lies nowhere on the Earth.
+    public static let taipei = Scene3DSunPlace(latitude: 25.0478, longitude: 121.5170, standardOffset: 480)
+
+    /// The middle of `world`'s map.
+    public init(world: GameWorld) {
+        self = world.geoAnchor.map(Self.init(anchor:)) ?? .taipei
+    }
+
+    /// UTC+8 in Taiwan and Hong Kong, Finland's UTC+2 with summer time, and
+    /// elsewhere the nearest whole hour of the longitude.
+    public init(anchor: GeoAnchor) {
+        let latitude = Double(anchor.latitude) / 10_000_000, longitude = Double(anchor.longitude) / 10_000_000
+        let finland = 59.5...70.2 ~= latitude && 19.0...31.6 ~= longitude
+        let chinaCoast = 21.5...26.5 ~= latitude && 113.8...122.5 ~= longitude
+        let offset = chinaCoast ? 480 : finland ? 120 : Int((longitude / 15).rounded()) * 60
+        self.init(latitude: latitude, longitude: longitude, standardOffset: offset, summerOffset: finland ? 180 : nil)
+    }
+
+    /// The clock's offset on `day` (1 to 365): Europe's summer time runs from
+    /// 29 March to 25 October, 2026's dates.
+    public func utcOffsetMinutes(onDay day: Int) -> Int {
+        88..<298 ~= day ? summerOffset : standardOffset
+    }
+}
+
+/// Decision 2512: where the sun stands over a place on the game's day: the NOAA
+/// Solar Calculator's sums, as `Map3DSunPath` (decision 813) has them, without
+/// Foundation. `Scene3DSunPathTests` holds the two to each other.
+public enum Scene3DSunPath {
+    public struct Position: Equatable, Sendable {
+        /// Degrees above the horizon (no refraction), and round from the north through the east.
+        public let elevation: Double
+        public let azimuth: Double
+        /// Degrees from the true noon, negative in the morning.
+        public let hourAngle: Double
+        public let declination: Double
+
+        /// The true noon's elevation at `latitude`.
+        public func highest(atLatitude latitude: Double) -> Double { 90 - abs(latitude - declination) }
+    }
+
+    static let rad = Double.pi / 180
+    /// 1 January 2026, 00:00 UTC, as a Julian day: every game year's sun is 2026's.
+    static let yearStart = 2_461_041.5
+
+    /// The day of 2026 (1 to 365) with game day `day`'s month and date; 29 February is its 28th.
+    public static func realDayOfYear(gameDay day: Int64) -> Int {
+        let date = GameCalendar.date(ofDay: day)
+        let lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        return lengths[..<(date.month - 1)].reduce(0, +) + min(date.day, lengths[date.month - 1])
+    }
+
+    /// Where the sun stands at `minute` of the place's clock on `day` (1 to 365).
+    public static func position(day: Int, minute: Double, at place: Scene3DSunPlace) -> Position {
+        let utcMinutes = minute - Double(place.utcOffsetMinutes(onDay: day))
+        let jd = yearStart + Double(day - 1) + utcMinutes / 1_440
+        let sun = Self.sun(julianDay: jd)
+        var ofDay = (jd + 0.5).truncatingRemainder(dividingBy: 1) * 1_440
+        if ofDay < 0 { ofDay += 1_440 }
+        var trueSolar = (ofDay + sun.equationOfTime + 4 * place.longitude + 1_440).truncatingRemainder(dividingBy: 1_440)
+        if trueSolar < 0 { trueSolar += 1_440 }
+        let hourAngle = trueSolar / 4 - 180
+        let lat = place.latitude * rad, dec = sun.declination * rad
+        let cosZenith = sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hourAngle * rad)
+        // Held within ±1: rounding takes them past it at the poles, at noon and at midnight.
+        let zenith = acos(min(max(cosZenith, -1), 1))
+        let denominator = cos(lat) * sin(zenith)
+        var azimuth: Double = place.latitude > 0 ? 180 : 0
+        if abs(denominator) > 1e-9 {
+            let turn = acos(min(max((sin(lat) * cos(zenith) - sin(dec)) / denominator, -1), 1)) / rad
+            azimuth = (hourAngle > 0 ? turn + 180 : 540 - turn).truncatingRemainder(dividingBy: 360)
+        }
+        return Position(elevation: 90 - zenith / rad, azimuth: azimuth, hourAngle: hourAngle, declination: sun.declination)
+    }
+
+    /// The sun's declination (degrees) and the equation of time (minutes).
+    private static func sun(julianDay jd: Double) -> (declination: Double, equationOfTime: Double) {
+        let t = (jd - 2_451_545) / 36_525
+        let l0 = (280.46646 + t * (36_000.76983 + t * 0.0003032)).truncatingRemainder(dividingBy: 360)
+        let m = 357.52911 + t * (35_999.05029 - 0.0001537 * t)
+        let e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
+        let c = sin(m * rad) * (1.914602 - t * (0.004817 + 0.000014 * t))
+            + sin(2 * m * rad) * (0.019993 - 0.000101 * t) + sin(3 * m * rad) * 0.000289
+        let omega = 125.04 - 1_934.136 * t
+        let apparentLongitude = l0 + c - 0.00569 - 0.00478 * sin(omega * rad)
+        let seconds = 21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))
+        let obliquity = 23 + (26 + seconds / 60) / 60 + 0.00256 * cos(omega * rad)
+        let declination = asin(sin(obliquity * rad) * sin(apparentLongitude * rad)) / rad
+        let half = tan(obliquity / 2 * rad), y = half * half
+        let a = y * sin(2 * l0 * rad) - 2 * e * sin(m * rad) + 4 * e * y * sin(m * rad) * cos(2 * l0 * rad)
+        let b = 0.5 * y * y * sin(4 * l0 * rad) + 1.25 * e * e * sin(2 * m * rad)
+        return (declination, 4 * (a - b) / rad)
+    }
+}
+
 /// Pure-GameCore + C math port of `Map3DLighting` (`minute:`) and
 /// `Map3DNightGlow` (Decision 1083) so Android Filament receives the exact
 /// solar arc, hemisphere colours, night factor, and colour-temperature grade
@@ -2018,45 +2175,121 @@ public enum Scene3DLighting {
         (SIMD3<Float>(repeating: 1) + (colour - SIMD3<Float>(repeating: 1)) * share) * scale
     }
 
-    /// Computes the 32 lighting floats matching `Map3DLighting(minute:)` + `Map3DNightGlow`.
-    public static func computeFloats(secondsInDay: Double) -> [Float] {
-        let daySec = Double(GameTime.secondsPerDay)
-        var wrapped = secondsInDay.truncatingRemainder(dividingBy: daySec)
-        if wrapped < 0 { wrapped += daySec }
-        let hour = Float(wrapped / 3600.0)
+    /// The keyframes at an hour, or mixed of several.
+    private struct Keyed {
+        var zenith: SIMD3<Float>, sky: SIMD3<Float>, sun: SIMD3<Float>, ground: SIMD3<Float>
+        var ambient: Float, sunStrength: Float, night: Float
 
+        func mixed(with other: Keyed, _ share: Float) -> Keyed {
+            Keyed(
+                zenith: zenith + (other.zenith - zenith) * share, sky: sky + (other.sky - sky) * share,
+                sun: sun + (other.sun - sun) * share, ground: ground + (other.ground - ground) * share,
+                ambient: ambient + (other.ambient - ambient) * share,
+                sunStrength: sunStrength + (other.sunStrength - sunStrength) * share, night: night + (other.night - night) * share
+            )
+        }
+    }
+
+    private static func keyed(hour: Float) -> Keyed {
         var idx = 1
         while idx < keys.count - 1 && keys[idx].hour <= hour { idx += 1 }
         let a = keys[idx - 1], b = keys[idx]
-        let t = b.hour > a.hour ? min(max((hour - a.hour) / (b.hour - a.hour), 0), 1) : 0
-        let zenithRgb = rgb(a.zenith) + (rgb(b.zenith) - rgb(a.zenith)) * t
-        let skyRgb = rgb(a.sky) + (rgb(b.sky) - rgb(a.sky)) * t
-        let sunRgb = rgb(a.sun) + (rgb(b.sun) - rgb(a.sun)) * t
-        let groundRgb = rgb(a.ground) + (rgb(b.ground) - rgb(a.ground)) * t
-        let ambient = a.ambient + (b.ambient - a.ambient) * t
-        let sunStrength = a.sunStrength + (b.sunStrength - a.sunStrength) * t
-        let night = a.night + (b.night - a.night) * t
+        func alone(_ k: Key) -> Keyed {
+            Keyed(zenith: rgb(k.zenith), sky: rgb(k.sky), sun: rgb(k.sun), ground: rgb(k.ground),
+                  ambient: k.ambient, sunStrength: k.sunStrength, night: k.night)
+        }
+        return alone(a).mixed(with: alone(b), b.hour > a.hour ? min(max((hour - a.hour) / (b.hour - a.hour), 0), 1) : 0)
+    }
+
+    private static let moonLight = normalize(0.2, 1.0, 0.3)
+
+    /// The 32 lighting floats of `Map3DLighting(minute:)` + `Map3DNightGlow`: the sun
+    /// up at 06:00 and down at 18:00 whatever the day and the place.
+    public static func computeFloats(secondsInDay: Double) -> [Float] {
+        let hour = Float(wrapped(secondsInDay) / 3600.0)
 
         // Solar & moon light direction (matching Map3DLighting.init(minute:)).
         let dayShare = (hour - 6.0) / 12.0
         let angle = Float.pi * min(max(dayShare, 0), 1)
         let elevation = max(sinf(angle), 0.08) * 1.15
         let sunLightVec = normalize(cosf(angle), elevation, 0.45 * sinf(angle))
-        let moonLightVec = normalize(0.2, 1.0, 0.3)
         let fromEdge = min(abs(hour - 6.0), abs(hour - 18.0)) / 0.5
         let isDay = dayShare > 0 && dayShare < 1
         let sunShare = fromEdge >= 1 ? (isDay ? 1 : 0) : 0.5 + (isDay ? 0.5 : -0.5) * fromEdge
         let sunDir = normalize(
-            sunLightVec.x * sunShare + moonLightVec.x * (1 - sunShare),
-            sunLightVec.y * sunShare + moonLightVec.y * (1 - sunShare),
-            sunLightVec.z * sunShare + moonLightVec.z * (1 - sunShare)
+            sunLightVec.x * sunShare + moonLight.x * (1 - sunShare),
+            sunLightVec.y * sunShare + moonLight.y * (1 - sunShare),
+            sunLightVec.z * sunShare + moonLight.z * (1 - sunShare)
         )
 
         // Unclamped solar elevation on sky arc (Map3DSky.path(at: dayShare, rise: 1.15)).
         let skyAngle = Float.pi * dayShare
         let skySun = normalize(cosf(skyAngle), 1.15 * sinf(skyAngle), 0.45 * sinf(skyAngle))
-        let sunElevationDeg = asinf(min(max(skySun.y, -1), 1)) * (180.0 / Float.pi)
+        return floats(keyed(hour: hour), hour: hour, sunDir: sunDir, skySunY: skySun.y)
+    }
 
+    /// Decision 2512: the same 32 floats at `secondsInDay` of `place`'s clock on `day`
+    /// (1 to 365) of the year, the sun where it stands there then (`Map3DLighting(at:place:)`,
+    /// decision 813).
+    ///
+    /// The keyframes are the hours of a day at 25° N in March; the sun's height now is
+    /// read as the hour it stood that high on that day. The night's light stays the full
+    /// moon's: the moon's phase (decision 942) is not worked out here.
+    public static func computeFloats(secondsInDay: Double, day: Int, place: Scene3DSunPlace) -> [Float] {
+        let seconds = wrapped(secondsInDay)
+        let sun = Scene3DSunPath.position(day: day, minute: seconds / 60, at: place)
+        let share = min(max(sin(sun.elevation * Scene3DSunPath.rad) / cos(25 * Scene3DSunPath.rad), -1), 1)
+        let hours = Float(asin(share) / Scene3DSunPath.rad / 15)
+        let light = keyed(hour: 6 + hours).mixed(with: keyed(hour: 18 - hours), eveningShare(hourAngle: sun.hourAngle))
+            .mixed(with: polarNoon, polarNoonShare(elevation: sun.elevation, highest: sun.highest(atLatitude: place.latitude)))
+        // Never lower than about 5°, so no shadow lies across the whole map; within
+        // 6.8° of the horizon it turns from the sun to the moon.
+        let lit = direction(elevation: max(sun.elevation, 5.3), azimuth: sun.azimuth)
+        let sunShare = Float(min(max(0.5 + 0.5 * sun.elevation / 6.8, 0), 1))
+        let way = lit * sunShare + moonLight * (1 - sunShare)
+        return floats(light, hour: Float(seconds / 3600.0), sunDir: normalize(way.x, way.y, way.z),
+                      skySunY: direction(elevation: sun.elevation, azimuth: sun.azimuth).y)
+    }
+
+    private static func wrapped(_ secondsInDay: Double) -> Double {
+        let day = Double(GameTime.secondsPerDay), rest = secondsInDay.truncatingRemainder(dividingBy: day)
+        return rest < 0 ? rest + day : rest
+    }
+
+    /// The long blue twilight round noon of a day whose sun hardly rises (`Map3DLighting.polarNoon`).
+    private static let polarNoon = Keyed(
+        zenith: rgb(0x4F6E9E), sky: rgb(0xC4B4C8), sun: rgb(0xFFB8A0), ground: rgb(0x7082A6), ambient: 1.05, sunStrength: 0.45, night: 0.3
+    )
+
+    /// How much of ``polarNoon`` the light takes: all of it on a day whose sun climbs no
+    /// higher than 4°, none at 14°, while the sun is less than some 9° under the horizon.
+    private static func polarNoonShare(elevation: Double, highest: Double) -> Float {
+        Float((1 - smooth(4, 14, highest)) * smooth(-9, -3, elevation))
+    }
+
+    /// How much of the evening's keys the light takes: none in the morning, all of them in
+    /// the afternoon, turning over two hours either side of the true noon and midnight.
+    private static func eveningShare(hourAngle: Double) -> Float {
+        if hourAngle > 150 { return Float(1 - 0.5 * smooth(150, 180, hourAngle)) }
+        if hourAngle < -150 { return Float(0.5 * (1 - smooth(-180, -150, hourAngle))) }
+        return Float(smooth(-30, 30, hourAngle))
+    }
+
+    private static func smooth(_ low: Double, _ high: Double, _ x: Double) -> Double {
+        let t = min(max((x - low) / (high - low), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// East is +x, south +z.
+    private static func direction(elevation: Double, azimuth: Double) -> SIMD3<Float> {
+        let e = elevation * Scene3DSunPath.rad, a = azimuth * Scene3DSunPath.rad
+        return SIMD3(Float(cos(e) * sin(a)), Float(sin(e)), Float(-cos(e) * cos(a)))
+    }
+
+    private static func floats(_ light: Keyed, hour: Float, sunDir: SIMD3<Float>, skySunY: Float) -> [Float] {
+        let zenithRgb = light.zenith, skyRgb = light.sky, sunRgb = light.sun, groundRgb = light.ground
+        let ambient = light.ambient, sunStrength = light.sunStrength, night = light.night
+        let sunElevationDeg = asinf(min(max(skySunY, -1), 1)) * (180.0 / Float.pi)
         let daylight = 1.0 - min(max(night, 0), 1)
         let dayBoost = 1.0 + 0.12 * daylight
         let sunLight = sunRgb * (sunStrength * 0.16 * dayBoost)
@@ -2074,7 +2307,7 @@ public enum Scene3DLighting {
         let nightDepth = 1.0 - smoothstep(-8.0, 4.0, sunElevationDeg)
         let warmGlow = lights * (0.35 + 0.65 * nightDepth)
 
-        let sunShown = smoothstep(-0.08, 0.04, skySun.y)
+        let sunShown = smoothstep(-0.08, 0.04, skySunY)
         let sunTint = sunRgb * sunShown
 
         return [
@@ -2103,11 +2336,16 @@ public func worldTimeOfDay(_ handle: UnsafeMutableRawPointer?) -> Double {
 
 /// Writes `RG_LIGHTING_3D_FLOATS` (32 floats) describing the sun, ambient
 /// hemisphere, sky/fog colours, night intensity, and colour-temperature grade
-/// for `world`'s simulation clock. Returns 1 on success, 0 on null handle.
+/// for `world`'s simulation clock, its date and where its map lies on the Earth
+/// (decision 2512). Returns 1 on success, 0 on null handle.
 @c(rg_world_lighting_3d)
 public func worldLighting3D(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<Float>?) -> Int32 {
-    guard WorldBox.from(handle) != nil, let out else { return 0 }
-    let vals = Scene3DLighting.computeFloats(secondsInDay: worldTimeOfDay(handle))
+    guard let world = WorldBox.from(handle)?.world, let out else { return 0 }
+    let now = world.clock.now.seconds, perDay = GameTime.secondsPerDay
+    let gameDay = now / perDay - (now % perDay < 0 ? 1 : 0)
+    let vals = Scene3DLighting.computeFloats(
+        secondsInDay: worldTimeOfDay(handle), day: Scene3DSunPath.realDayOfYear(gameDay: gameDay), place: Scene3DSunPlace(world: world)
+    )
     for i in 0..<vals.count {
         out[i] = vals[i]
     }

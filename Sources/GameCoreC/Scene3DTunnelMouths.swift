@@ -517,6 +517,11 @@ struct Scene3DTunnelMouths {
                 if pieces == [whole] { continue }
                 gone.insert(triangle)
                 let size = Scene3DPolygons.cross(whole[0], whole[1], whole[2])
+                // Decision 2512: a piece's corners face as the whole triangle does there.
+                let ways = corners.map { corner -> Vec in
+                    let way = decodeTangentNormal(tx: corner.tx, ty: corner.ty, tz: corner.tz, tw: corner.tw)
+                    return Vec(way.nx, way.ny, way.nz)
+                }
                 for piece in pieces {
                     let first = UInt32(mesh.vertices.count)
                     for p in piece {
@@ -526,6 +531,8 @@ struct Scene3DTunnelMouths {
                         vertex.y = corners[0].y + (corners[1].y - corners[0].y) * Float(b) + (corners[2].y - corners[0].y) * Float(c)
                         vertex.z = Float(p.y)
                         (vertex.u, vertex.v) = (vertex.x, vertex.z)
+                        let way = ways[0] + (ways[1] - ways[0]) * Float(b) + (ways[2] - ways[0]) * Float(c)
+                        (vertex.tx, vertex.ty, vertex.tz, vertex.tw) = encodeTangentQuaternion(nx: way.x, ny: way.y, nz: way.z)
                         mesh.vertices.append(vertex)
                     }
                     for next in 1..<UInt32(piece.count - 1) { mesh.indices += [first, first + next, first + next + 1] }
