@@ -143,6 +143,7 @@ import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
+import io.github.a91453.railwaygame.ui.panels.FinanceWriteBindings
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
 import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
@@ -319,6 +320,8 @@ private class OperationalHudProps(
     /** Decision 2223: the goals and the opening festival; `null` where there is no game to read. */
     val goals: GoalsPanelProps? = null,
     val passport: PassportPanelProps? = null,
+    /** Decision 2479: interactive finance books, fares, day pass, and loans. */
+    val financeWrite: FinanceWriteBindings? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -1486,6 +1489,22 @@ fun GameScreen(
                             passport = passportProps,
                         ),
                         passport = passportProps,
+                        financeWrite = remember(session) {
+                            FinanceWriteBindings(
+                                economyDetailFlow = session.economyDetail,
+                                termLoanOffersFlow = session.termLoanOffers,
+                                feedbackFlow = session.actionFeedback,
+                                onRefreshDetail = { session.refreshEconomyDetail() },
+                                onRequestTermLoanOffers = { principal -> session.requestTermLoanOffers(principal) },
+                                onSetFares = { rules -> session.setFares(rules) },
+                                onSetDayPass = { price -> session.setDayPass(price) },
+                                onBorrowRevolving = { shown -> session.borrowRevolvingLoan(shown) },
+                                onRepayRevolving = { amount, shownOwed -> session.repayRevolvingLoan(amount, shownOwed) },
+                                onTakeTermLoan = { shown, contractId -> session.takeTermLoan(shown, contractId) },
+                                onRepayTermLoan = { shown -> session.repayTermLoan(shown) },
+                                onDismissFeedback = { session.clearActionFeedback() },
+                            )
+                        },
                     )
                 }
 
@@ -2424,6 +2443,7 @@ fun GameHudOverlay(
     networkRecords: NetworkRecordsProps? = null,
     goals: GoalsPanelProps? = null,
     passport: PassportPanelProps? = null,
+    financeWrite: FinanceWriteBindings? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2504,6 +2524,7 @@ fun GameHudOverlay(
         networkRecords = networkRecords,
         goals = goals,
         passport = passport,
+        financeWrite = financeWrite,
     )
 
     AlongSafeHudBox(
@@ -4377,6 +4398,7 @@ private fun PanelBody(
             onOpenRecords = ops.networkRecords?.onOpenRecords,
             onOpenPostcard = ops.networkRecords?.onOpenPostcard,
             onOpenGoals = ops.goals?.onOpen,
+            financeWrite = ops.financeWrite,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
