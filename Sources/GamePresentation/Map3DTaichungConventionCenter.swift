@@ -1,7 +1,7 @@
 import Map3DMeshData
 
 /// The Taichung International Convention and Exhibition Center (臺中國際會展中心) at
-/// Shuinan, decision 2515: one waving roof 417 m long over the long hall and
+/// Shuinan, decision 2517: one waving roof 417 m long over the long hall and
 /// the round one, its panels of solar cells, the trusses along its edges, the
 /// crossed struts that open like a tree round the round hall, the terrace with
 /// its five openings and the ramp that bends down from it, the author's own

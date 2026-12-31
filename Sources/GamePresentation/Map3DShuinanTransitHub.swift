@@ -1,6 +1,6 @@
 import Map3DMeshData
 
-/// The Shuinan Transit Hub (水湳轉運中心) in Taichung, decision 2515: three folds
+/// The Shuinan Transit Hub (水湳轉運中心) in Taichung, decision 2517: three folds
 /// of pale metal roof with two dark bands of windows between them, a corner of
 /// glass cut slantwise into each front, and under them the open floors of bus
 /// platforms with their ramps, the author's own model. Its outline and place ©

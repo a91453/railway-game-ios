@@ -1,6 +1,6 @@
 import Foundation
 
-// Decision 2515: landmarks that touch one another. The map is a metre to the
+// Decision 2517: landmarks that touch one another. The map is a metre to the
 // metre only at the latitude its game began at (``RealWorldFrame``): on the
 // whole of Taiwan's, laid round 23.6° north, what stands 300 m apart in
 // Taichung is laid 301.4 m apart, and a bridge drawn at its own size would

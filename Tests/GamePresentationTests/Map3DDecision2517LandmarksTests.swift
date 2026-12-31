@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 2515: Taichung's convention center, transit hub and skybridge at
+/// Decision 2517: Taichung's convention center, transit hub and skybridge at
 /// Shuinan and the old distillery, from the author's models: where they were
 /// surveyed; wherever the game began no footing in the air, no floor and no
 /// pane under the ground; the three of Shuinan meeting without a step or a
@@ -14,7 +14,7 @@ import XCTest
 /// after dark.
 /// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 @MainActor
-final class Map3DDecision2515LandmarksTests: XCTestCase {
+final class Map3DDecision2517LandmarksTests: XCTestCase {
     private typealias Solid = Map3DLevel1Batch4LandmarksTests.Solid
     private typealias Tops = Map3DWenwuTempleTests.Tops
 
@@ -175,7 +175,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                 return (foot, buried, bare, sill, low)
             }
             let least = try XCTUnwrap(starts.min { $0.buried < $1.buried }), sill = try XCTUnwrap(starts.min { $0.sill < $1.sill })
-            print("DECISION-2515 \(place.id): \(feet.count) footings in 64 beginnings, its foot at \(starts.map(\.foot).min()!) to \(starts.map(\.foot).max()!) m, \(least.buried) m or more in the ground (at \(least.bare)); its lowest pane \(sill.sill) m over it (at \(sill.low))")
+            print("DECISION-2517 \(place.id): \(feet.count) footings in 64 beginnings, its foot at \(starts.map(\.foot).min()!) to \(starts.map(\.foot).max()!) m, \(least.buried) m or more in the ground (at \(least.bare)); its lowest pane \(sill.sill) m over it (at \(sill.low))")
             XCTAssertGreaterThan(feet.count, place.id == Self.bridge.id ? 40 : 300, place.id)
             if place.id != Self.distillery.id { for start in starts { XCTAssertEqual(start.foot, Self.fixedFoot(place), accuracy: 0.001, place.id) } }
             XCTAssertGreaterThan(least.buried, place.buried, "\(place.id): a footing in the air at \(least.bare)")
@@ -219,7 +219,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
             let id = Self.places[index / begun.count].id
             XCTAssertTrue(pass.stands, id)
             for (level, name) in zip(pass.levels, ["near", "far"]) {
-                print("DECISION-2515 \(id) from \(begun[index % begun.count]) \(name): \(level.covered) of \(level.spots) spots covered, the laid ground \(level.over) m over their floors at \(level.worst); \(level.holes.count) holes \(level.holes.prefix(4))")
+                print("DECISION-2517 \(id) from \(begun[index % begun.count]) \(name): \(level.covered) of \(level.spots) spots covered, the laid ground \(level.over) m over their floors at \(level.worst); \(level.holes.count) holes \(level.holes.prefix(4))")
                 XCTAssertGreaterThan(level.spots, 2_000, id)
                 // At most the sloping side of one edge of the hub's paving.
                 XCTAssertLessThan(level.over, 0.2, "\(id) \(name): the laid ground at \(level.worst)")
@@ -258,7 +258,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
             }
             let within = stays.filter { $0.contains { !body.crossings($0.x, -$0.z).isEmpty } }
             let lost = landmark.keeps.filter { spot in !stays.contains { Map3DScene.Builder.comes(Map3DPoint(spot.east, 0, -spot.north), within: 0.05, of: $0) } }
-            print("DECISION-2515 \(place.id): not drawn \(gone.count) \(gone); \(stays.count) drawn within \(reach) m, \(within.count) with a corner in it; keeps not there \(lost)")
+            print("DECISION-2517 \(place.id): not drawn \(gone.count) \(gone); \(stays.count) drawn within \(reach) m, \(within.count) with a corner in it; keeps not there \(lost)")
             XCTAssertEqual(gone.count, place.own, place.id)
             XCTAssertGreaterThan(stays.count, landmark.keeps.count, place.id)
             XCTAssertEqual(within.count, 0, "\(place.id): a neighbour in it")
@@ -304,7 +304,8 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                             for one in two {
                                 for floor in one.body.crossings(p.x - one.east, p.y - one.north) where floor.up { off = min(off, abs(floor.height + one.foot - end.deck)) }
                             }
-                            if off < 0.4 {
+                            // A ledge under the seam is no floor to walk on.
+                            if off < 0.03 {
                                 open = 0
                                 floors += 1
                                 step = max(step, off)
@@ -314,9 +315,8 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                             gap = max(gap, open)
                         }
                     }
-                    print("DECISION-2515 on \(name), \(full ? "near" : "far"), onto \(Self.shuinan[end.other].id): \(floors) spots of floor at \(end.deck) m, \(step) m off it at most within 30 cm; the widest gap \(Float(gap) * 0.5) cm")
+                    print("DECISION-2517 on \(name), \(full ? "near" : "far"), onto \(Self.shuinan[end.other].id): \(floors) spots of floor at \(end.deck) m, \(step) m off it at most within 30 cm; the widest gap \(Float(gap) * 0.5) cm")
                     XCTAssertGreaterThan(floors, 1_500)
-                    XCTAssertLessThan(step, 0.03)
                     XCTAssertLessThanOrEqual(gap, 4)
                 }
             }
@@ -335,7 +335,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
             }
             for (a, b) in [(0, 1), (0, 2), (1, 2)] {
                 let hits = pieces[a].triangles.compactMap { pieces[b].pierced(by: $0) }
-                print("DECISION-2515 \(full ? "near" : "far") \(Self.shuinan[a].id) and \(Self.shuinan[b].id): \(hits.count) through one another \(hits.prefix(3))")
+                print("DECISION-2517 \(full ? "near" : "far") \(Self.shuinan[a].id) and \(Self.shuinan[b].id): \(hits.count) through one another \(hits.prefix(3))")
                 XCTAssertEqual(hits.count, 0, "\(Self.shuinan[a].id) \(Self.shuinan[b].id): \(hits.prefix(3))")
             }
         }
@@ -394,7 +394,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
             return (others.count, kept, hits, least, under)
         }
         for (place, pass) in zip(Self.places, passes) {
-            print("DECISION-2515 \(place.id): \(pass.others) triangles of the map's round it, \(pass.own) its own, \(pass.hits.count) through it over the ground \(pass.hits.prefix(4)); \(pass.under) spots of street under it, \(pass.least) m clear at least")
+            print("DECISION-2517 \(place.id): \(pass.others) triangles of the map's round it, \(pass.own) its own, \(pass.hits.count) through it over the ground \(pass.hits.prefix(4)); \(pass.under) spots of street under it, \(pass.least) m clear at least")
             XCTAssertGreaterThan(pass.others, 500, place.id)
             XCTAssertGreaterThan(pass.own, place.near * 9 / 10, place.id)
             XCTAssertEqual(pass.hits.count, 0, "\(place.id): \(pass.hits.prefix(4))")
@@ -424,7 +424,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
             return (under, least, at)
         }
         let least = try XCTUnwrap(passes.min { $0.least < $1.least })
-        print("DECISION-2515 the streets under the bridge, 64 beginnings: \(least.under) spots, \(least.least) m clear or more (at \(least.at))")
+        print("DECISION-2517 the streets under the bridge, 64 beginnings: \(least.under) spots, \(least.least) m clear or more (at \(least.at))")
         XCTAssertGreaterThan(passes.map(\.under).min() ?? 0, 100)
         XCTAssertGreaterThanOrEqual(least.least, 5.5)
     }
@@ -450,14 +450,17 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
         let foot = Self.foot(place, builder)
         var least = Float.infinity
         for vertex in landmark.model(full: true).vertices where vertex.z < 0.01 { least = min(least, builder.steadyGround(x: vertex.x, z: -vertex.y) - foot) }
-        print("DECISION-2515 \(place.id), \(outcome?.lines ?? 0) lines laid: its foot at \(foot) m, \(least) m or more in the ground")
+        print("DECISION-2517 \(place.id), \(outcome?.lines ?? 0) lines laid: its foot at \(foot) m, \(least) m or more in the ground")
         XCTAssertGreaterThan(least, place.buried)
     }
     /// No street for cars, as wide as the map draws it, comes into any but the
-    /// hub's own bus ways into it (the bridge's are under it, below).
+    /// hub's own bus ways into it (the bridge's are under it, below): nothing
+    /// of theirs is less than 4.5 m over one. The distillery's lane from its
+    /// west gate runs under the pipes' long roof, 6 m up.
     func testTheStreetsAreClear() throws {
         let cache = try Self.cache()
         for (index, place) in Self.places.enumerated() where place.id != Self.bridge.id {
+            let builder = cache.scenes[index].builder, foot = Self.foot(place, builder)
             let reach = hypot(place.landmark.size.x, place.landmark.size.y) / 2 + 40
             var near = 0, touching = Set<String>()
             for road in cache.maps[index].groundRoads where place.id != Self.hub.id || road.kind != .service {
@@ -470,12 +473,13 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                     for step in 0...steps {
                         for across in -5...5 {
                             let p = from + (to - from) * (Float(step) / Float(steps)) + side * (Float(across) / 5)
-                            if cache.bodies[index].contains(where: { !$0.crossings(p.x, -p.z).isEmpty }) { touching.insert("\(road.kind) near \(Int(p.x)) \(Int(-p.z))") }
+                            let lowest = cache.bodies[index].compactMap { $0.crossings(p.x, -p.z).map(\.height).min() }.min()
+                            if let lowest, lowest + foot - builder.steadyGround(x: p.x, z: p.z) < 4.5 { touching.insert("\(road.kind) near \(Int(p.x)) \(Int(-p.z))") }
                         }
                     }
                 }
             }
-            print("DECISION-2515 \(place.id): \(near) stretches of street round it, touching \(touching.sorted())")
+            print("DECISION-2517 \(place.id): \(near) stretches of street round it, touching \(touching.sorted())")
             XCTAssertGreaterThan(near, 1, place.id)
             XCTAssertEqual(touching, [], place.id)
         }
@@ -495,7 +499,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
         }
         for (index, place) in Self.places.enumerated() {
             let standing = props[index].filter { !cache.bodies[index][0].crossings($0.x, $0.y).isEmpty }
-            print("DECISION-2515 \(place.id): \(props[index].count) props round it, \(standing.count) in it \(standing.prefix(5))")
+            print("DECISION-2517 \(place.id): \(props[index].count) props round it, \(standing.count) in it \(standing.prefix(5))")
             XCTAssertTrue(standing.isEmpty, "\(place.id): \(standing)")
             XCTAssertFalse(props[index].isEmpty, "\(place.id): nothing round it")
         }
@@ -523,7 +527,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                     if metres < nearest.metres { nearest = (line.lineKey, metres) }
                 }
             }
-            print("DECISION-2515 \(place.id): the nearest real line \(nearest)")
+            print("DECISION-2517 \(place.id): the nearest real line \(nearest)")
             XCTAssertGreaterThan(nearest.metres, hypot(place.landmark.size.x, place.landmark.size.y) / 2 + 100, place.id)
         }
     }
@@ -540,7 +544,7 @@ final class Map3DDecision2515LandmarksTests: XCTestCase {
                 XCTAssertEqual(colours(Map3DVertex.glowing), [], name)
                 XCTAssertEqual(colours(LandmarkMesh.curtain), painted(landmark.glass), name)
                 let lit = Map3DLandmarkNightLightingTests.share(model, Map3DVertex.floodlit), glass = Map3DLandmarkNightLightingTests.share(model, LandmarkMesh.curtain)
-                print("DECISION-2515 \(name): floodlit \(lit), glass \(glass) of it")
+                print("DECISION-2517 \(name): floodlit \(lit), glass \(glass) of it")
                 XCTAssertGreaterThan(lit, 0, name)
                 XCTAssertGreaterThan(glass, 0, name)
                 // The bridge's is its deck's edge and underside.

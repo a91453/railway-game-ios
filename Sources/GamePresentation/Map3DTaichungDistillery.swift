@@ -1,7 +1,7 @@
 import Map3DMeshData
 
 /// The old Taichung Distillery (舊臺中酒廠), the Cultural Heritage Park of the
-/// Ministry of Culture, decision 2515: its rows of brick and plaster
+/// Ministry of Culture, decision 2517: its rows of brick and plaster
 /// workshops under saw-toothed gables, the distilling works and its white
 /// chimney, 43.65 m tall, the covered walks between them and the archive
 /// building under its slatted roof, the author's own model. Its outlines and

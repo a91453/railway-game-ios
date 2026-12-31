@@ -186,7 +186,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
     (decision 1987). With `buried` (a material's name to another's), its
     faces wholly at or under the GLB's 0 are of the other (decision 2420).
     With `roofs` (a material's name to another's and square metres), its
-    faces that look up and are that large are of the other (decision 2515)."""
+    faces that look up and are that large are of the other (decision 2517)."""
     aliases = aliases or {}
     gltf, blob = read_glb(path)
     keys, points, triangles, norths = {}, [], [], []
@@ -290,7 +290,7 @@ def encode(path, materials, aliases=None, axes="enu", nodes=False, scale=(1, 1, 
 
 def wide_roof(a, b, c, area):
     """Whether a triangle (centimetres) looks up, within 45° of straight, and
-    is `area` square metres or more (decision 2515)."""
+    is `area` square metres or more (decision 2517)."""
     u, v = [b[k] - a[k] for k in range(3)], [c[k] - a[k] for k in range(3)]
     n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
     length = math.sqrt(sum(k * k for k in n))
@@ -527,7 +527,7 @@ def main():
     parser.add_argument("--wide-roofs-as", dest="roofs", metavar="NAME:OTHER:SQUARE_METRES",
                         help="the faces of the material NAME that look up and are SQUARE_METRES or larger are of the material OTHER "
                              "(one of --materials): the roof panels of the same metal as the trusses, which should stay dark when "
-                             "the trusses are lit (decision 2515)")
+                             "the trusses are lit (decision 2517)")
     parser.add_argument("--allow-ground-plate", action="store_true", help="a level plate beyond the body belongs to the model")
     parser.add_argument("--far-keeps-outlying", dest="outlying", type=int, metavar="TRIANGLES",
                         help="give each later (far) model the first (near) model's parts of this many triangles or more that "
