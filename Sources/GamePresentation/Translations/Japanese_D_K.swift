@@ -249,7 +249,6 @@ E	東
 E-DA World	義大世界
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
 E500 and Chu-Kuang coaches	E500と莒光号客車
-Elevated Track	高架の線路
 EMU100 Tze-Chiang	EMU100 自強号
 EMU3000	EMU3000
 EMU3000 Tze-Chiang	EMU3000 新自強号
@@ -313,6 +312,7 @@ Electric train recordings	電車の録音
 Elephant Mountain	象山
 Elevated	高架
 Elevated +{0} m	高架 +{0} m
+Elevated Track	高架の線路
 Elevated high-speed stations stand at their real height, and elevated roads now cross cleanly over low railway viaducts.	台湾の高架高速鉄道駅を実寸の高さに改め、高架道路が低い鉄道高架の上を自然に渡るようになりました。
 Elevated roads now cross over low railway viaducts instead of ducking under them, slip roads come down only after leaving the main road, and Taiwan's elevated roads no longer drop to the ground midway.	高架道路が低い鉄道高架の下にもぐらず、上を越えるようになりました。ランプは本線から分かれてから下り、台湾の高架道路が途中で地面まで下がることもなくなりました。
 Elevated roads on the 3D map: stacked decks each keep their own height and ramps follow the road round its bends, so far fewer roads break into steps.	3D地図の高架道路：上下に重なる道路がそれぞれの高さを保ち、ランプはカーブに沿って下るようになったため、路面の段差が大幅に減りました。
@@ -393,6 +393,8 @@ Example · {0}	例 · {0}
 Exhibition	展示会
 Exhibits	展示
 Exhibits…	展示…
+Exit 1 to Orange Line	出口1からオレンジラインへ
+Exit 10 to Red Line	出口10からレッドラインへ
 Exits	出場
 Exits {0}: on screen: {1}; in the background: {2}.	終了 {0}：画面表示中：{1}、バックグラウンド：{2}。
 Expand Map	地図を拡張
@@ -496,8 +498,8 @@ Fishing harbours and marinas have a new auction shed and lighthouse, with fishin
 Fits a wide sweep of land and sky into one picture.	広い景色と空を1枚に収めます。
 Fits {0} here (< 1 car; set: {1})	この区間は{0}まで（1両未満・設定{1}両）
 Fits {0} · {1} here (set: {2})	この区間は{0} · {1}まで（設定{2}両）
-Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
 Five Japanese trains join the fleet: Shinkansen N700A, JR Kyushu 305 series, and classic trams for Kagoshima, Kumamoto and Nagasaki.	新幹線N700A、JR九州305系に加え、鹿児島・熊本・長崎のクラシック路面電車3形式が加わりました。
+Five heritage landmarks now stand in 3D: the Former Kowloon British School, Lui Seng Chun, Mei Ho House and the Kowloon Mosque in Hong Kong, and Donglong Temple with its golden gateway in Donggang, Pingtung.	3D地図に5つの歴史的な建物が加わりました。香港の旧九龍英国人学校、雷生春、美荷楼、九龍モスクと、金色の牌楼が目を引く屏東・東港の東隆宮です。
 Five new landmarks stand in 3D: the riverside farm museum in Rovaniemi, Hong Kong City Hall, St Andrew's Church in Tsim Sha Tsui, the Kaohsiung Museum of Fine Arts, and the shopping centre on Fuxing Road behind Taichung Station.	3D地図に5つのランドマークが加わりました。ロヴァニエミの川辺に建つ農家の博物館、香港大会堂、尖沙咀の聖アンデレ教会、高雄市立美術館、台中駅裏の復興路にあるショッピングセンターです。
 Five original 3/4 departure melody presets are now in the Melody Workshop and Sound Hub to preview, customize, or share.	メロディ工房とサウンドハブに3/4拍子のオリジナル発車メロディ5種を追加し、試聴・編集・共有コード出力ができます。
 Five-section light rail	5車体連接のライトレール
@@ -539,11 +541,11 @@ Fold the comparison	比較を閉じる
 Fold the legend	凡例をたたむ
 Folded	折りたたみ
 Follow	追従
+Follow Next Train	次の列車を追う
 Follow a Bus	バスに追従
 Follow an electric train or metro as it pulls away and its motor now rises in one smooth note from 30 to 55 km/h.	電車や地下鉄の発進を追いかけると、時速30〜55 kmでモーター音がなめらかに上がっていきます。
 Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.	3D運転台ビューを追加。車種に合わせた6種類の運転台、雨の日の雨粒とワイパーを備え、ワンタップでクリア視界にも切り替えられます。
 Follow in 3D	3Dで追従
-Follow Next Train	次の列車を追う
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
 Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.	3Dマップで離陸する飛行機を追従した際、途中で止まらず上昇に合わせてカメラが追い続けるようになりました。
@@ -768,7 +770,6 @@ Gukeng Huashan	古坑華山
 Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
-Headlights On or Off	前照灯の点灯・消灯
 HSR	高速鉄道
 HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀
@@ -818,6 +819,7 @@ Hard braking	急ブレーキ
 Have a train on one of your lines running on time.	路線の列車を1本、定刻で走らせましょう。
 Heading to {0}	{0}へ向かう
 Heading to {0}, {1} to go	{0}へ向かう、あと{1}
+Headlights On or Off	前照灯の点灯・消灯
 Headway	運転間隔
 Headway and trains	運転間隔と列車数
 Hear voice cabin announcements for next stops, transfers and terminal arrivals while following or driving trains at 1× or 10×.	1倍・10倍速での追従や手動運転中に、次の駅・乗り換え・終点を案内する車内放送を追加しました。いつでもミュートできます。

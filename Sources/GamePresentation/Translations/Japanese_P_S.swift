@@ -17,6 +17,7 @@ Park	公園
 Parks & Civic	公園・公共
 Parks are no longer built in nature reserves, national parks or on water.	公園が自然保護区・国立公園・水上に造られなくなりました。
 Part of this stretch already has a second track. Choose “This piece only” to double the piece picked.	この区間の一部はすでに複線です。「この区間のみ」を選び、選んだ区間だけを複線化してください。
+Parts shown	表示する部分
 Pass lesson {0} to open it.	レッスン{0}をクリアすると開きます。
 Passenger Information Desk	旅客案内卓
 Passenger load	輸送量
@@ -242,6 +243,7 @@ Pushing back from its stand	プッシュバック中
 Put It on Every Line With This Train	同じ列車の全路線に適用
 Put It on Every Passenger Line	全旅客路線に適用
 Put a platform here	ここにホームを置く
+Put back together	元に戻す
 Put up	建てる
 Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボタンをしまい、古い端末でも2D地図をなめらかにします。
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
@@ -296,8 +298,8 @@ Rain and thunder recordings	雨と雷の録音
 Rainbow Village	彩虹眷村
 Raise	上げる
 Raise 1 m	1 m上げる
-Raise track 8 m	線路を8 m上げる
 Raise View	視点を高くする
+Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
@@ -349,6 +351,9 @@ Rebuilt Taipei classics: National Theater and Concert Hall, Sun Yat-sen Memorial
 Rebuilt: {0} has its passing tracks and the express trains run.	改良完了：{0}に待避線ができ、急行が走ります。
 Recent	最近
 Red	赤
+Red Line	レッドライン
+Red Line platforms	レッドラインのホーム
+Red Line to Orange Line	レッドラインからオレンジラインへ
 Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
@@ -679,6 +684,7 @@ Secretary	秘書
 Section	区間
 Section Chief	区長
 See Details	確認
+See inside, storey by storey: take the station apart, cut through it, follow a way to change lines.	駅の中を階ごとに見られます。広げたり、切ったり、乗り換えの道のりをたどったりできます。
 See the Legal link at the bottom left of the map for its notices.	ライセンス表示は地図左下の「法的情報」をご覧ください。
 See the Trip Report	成績表を見る
 See the exhibits	展示を見る
@@ -808,6 +814,7 @@ Shitennoji Temple	四天王寺
 Shitiping	石梯坪
 Shoka Sonjuku	松下村塾
 Shop	商店
+Shopfronts	店舗
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
 Shops	商業
@@ -845,6 +852,7 @@ Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
 Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
+Show the whole station	駅全体を表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
 Show {0} on the network overview	路線網マップで{0}を見る
@@ -1010,8 +1018,11 @@ Spotted	目撃済み
 Spotted Liveries	目撃塗装コレクション
 Spotted {0} / {1} liveries	目撃済み {0} / {1} 種塗装
 Spotter TV	スポッターTV
+Spread out	広げる
+Spread the storeys	階を広げる
 Staff	人件費
 Staff (daily)	人件費（日次）
+Stairs and lifts	階段とエレベーター
 Stall alley	屋台通り
 Stamps Along the Line	沿線スタンプめぐり
 Stand	駐機スポット
@@ -1061,11 +1072,13 @@ Station B	B駅
 Station Bell	駅ベル
 Station Chimes	駅チャイム
 Station Clerk	駅員
+Station Cutaway	駅立体断面図
 Station Size	駅の規模
 Station Sounds	駅の音
 Station arcade	駅ナカ商店街
 Station chimes ring when a train arrives. Other effects: building, changing tools, income and warnings.	列車が着くと駅のチャイムが鳴ります。その他の効果音：建設、ツール切り替え、収入、警告。
 Station chimes ring when a train arrives. Other effects: building, changing tools, income and warnings. In silent mode the game makes no sound.	列車が着くと駅のチャイムが鳴ります。その他の効果音：建設、ツール切り替え、収入、警告。消音モードではゲームの音は鳴りません。
+Station hall	駅ホール
 Station mall	駅ビル
 Station master	駅長
 Station on a double-track stretch	複線区間の駅
@@ -1187,6 +1200,7 @@ Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GT
 Storage rent	保管料
 Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
+Storeys shown	表示する階
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
 Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.	3D列車の先頭部と屋根が滑らかな曲面になり、流線形ノーズの暗い波模様が消え、帯の境目も自然になりました。
@@ -1194,6 +1208,7 @@ Streamlined trains such as the 700T and the 500 Series have clean, even noses on
 Street	街角スナップ
 Street Traffic	道路の交通量
 Street bus stop	路上バス停
+Street exits	地上の出入口
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
 Street traffic: how many cars and scooters drive along the city's streets. Your own buses always run.	道路の交通量：街の道路を走る車やバイクの多さです。自分のバスはいつでも走ります。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。

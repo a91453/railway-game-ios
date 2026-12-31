@@ -1980,6 +1980,9 @@ final class GameScreenState {
     var map3DDeparture: Map3DNextDeparture?
     /// Decision 414: the idle mode (放空模式) while it runs.
     var ambient: AmbientScreen?
+    /// Decision 2516: whether the station cutaway covers the whole screen:
+    /// the 3D map under it draws nothing.
+    var showsStationCutaway = false
     /// Whether the station panel, as it opens, puts up its rename alert
     /// at once: the station tag's pencil (TestFlight 60.1, renaming took
     /// three taps before a letter could be typed).

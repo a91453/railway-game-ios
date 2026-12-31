@@ -453,7 +453,7 @@ struct Map3DPreviewScreen: View {
                   stationTag: stationTag, airportMarks: airportMarks, alertBubbles: alertBubbles, transitMarks: transitMarks, showsUnderground: effectiveShowsUnderground,
                   showsClayOverview: showsClayOverview,
                   showsCabInterior: showsCabInterior,
-                  isCoveredBySheet: isCoveredBySheet, isGamePaused: world.clock.isPaused,
+                  isCoveredBySheet: isCoveredBySheet, isHidden: map3DScreen.showsStationCutaway, isGamePaused: world.clock.isPaused,
                   framingShift: framingShift,
                   buildingWireframe: activeBuilding.card?.wireframe,
                   buildingWireframeRevision: activeBuilding.revision,
