@@ -9,7 +9,8 @@ import GameCore
 /// ("line · km/h · 下一站：X", or "停靠：X" while it stands) is the strip's
 /// place; the limits, the distances and the punctuality are this project's
 /// (the reference has none). Read from the world each time it is shown;
-/// never stored.
+/// never stored. Decision 2451: what it reads of the world is GameCore's
+/// ``DriverReadout``; the words are here.
 public struct Map3DDriverHUD: Hashable, Sendable {
     /// The stop the strip names.
     public enum Place: Hashable, Sendable {
@@ -20,16 +21,7 @@ public struct Map3DDriverHUD: Hashable, Sendable {
     }
 
     /// A curve limit ahead of the train, and how far ahead it starts.
-    public struct LimitAhead: Hashable, Sendable {
-        /// km/h.
-        public let speed: Int64
-        public let metres: Int64
-
-        public init(speed: Int64, metres: Int64) {
-            self.speed = speed
-            self.metres = metres
-        }
-    }
+    public typealias LimitAhead = DriverReadout.LimitAhead
 
     /// The prompt in the middle of the strip, when there is one.
     public enum Prompt: Hashable, Sendable {
@@ -41,13 +33,13 @@ public struct Map3DDriverHUD: Hashable, Sendable {
     }
 
     /// How near the stop the approach prompt shows: 1 km.
-    public static let approachMetres: Int64 = 1_000
+    public static let approachMetres = DriverReadout.approachMetres
     /// How long after arriving the arrival prompt shows, in the game's
     /// seconds.
-    public static let arrivedSeconds: Int64 = 30
+    public static let arrivedSeconds = DriverReadout.arrivedSeconds
     /// How far ahead a limit is named: 3 km, about the braking distance of
     /// a 300 km/h train.
-    public static let limitLookaheadMetres: Int64 = 3_000
+    public static let limitLookaheadMetres = DriverReadout.limitLookaheadMetres
 
     /// The line it runs for, for the badge; `nil` for none.
     public let line: LineID?
@@ -168,67 +160,29 @@ extension GameWorld {
     /// The 3D map's driving display for train `id` (see ``Map3DDriverHUD``),
     /// or `nil` for an unknown train.
     public func map3DDriverHUD(of id: TrainID, in language: DisplayLanguage) -> Map3DDriverHUD? {
-        guard let train = train(id: id), let info = followBarInfo(of: id, in: language) else { return nil }
-        let now = clock.now
-        let metre = WorldCoordinate.unitsPerMetre
-        var place: Map3DDriverHUD.Place?
-        var metresToNext: Int64?
-        var covered: Int64?
-        var prompt: Map3DDriverHUD.Prompt?
-        switch train.execution {
-        case .travellingToStop(let stop, _)?:
-            place = .next(stationName(train.timetable[stop].station))
-            if let run = train.times?.run, let curve = runCurve(of: run, for: train.performance) {
-                let elapsed = max(0, now.seconds - run.start.seconds)
-                let done = elapsed >= run.seconds ? run.length : curve.distance(at: elapsed * 1000)
-                covered = done
-                let left = max(0, run.length - done) / metre
-                metresToNext = left
-                if left <= Map3DDriverHUD.approachMetres {
-                    prompt = .approaching(station: stationName(train.timetable[stop].station), metres: left)
-                }
-            }
-        case .waitingAtStop(let stop, let cycle)?:
-            place = .at(stationName(train.timetable[stop].station))
-            // Arrived here, not set off from its first stop.
-            if stop > 0 || cycle > 0, let arrived = train.times?.arrival, now >= arrived,
-               now.seconds - arrived.seconds <= Map3DDriverHUD.arrivedSeconds {
-                let scheduled = train.timetable[stop].arrival.seconds &+ (train.timetablePeriod ?? 0) &* cycle
-                prompt = .arrived(lateness: arrived.seconds - scheduled)
-            }
-        case nil:
-            break
+        guard let facts = driverReadout(of: id), let info = followBarInfo(of: id, in: language) else { return nil }
+        let place: Map3DDriverHUD.Place? = switch facts.place {
+        case .next(_, let name)?: .next(name)
+        case .at(_, let name)?: .at(name)
+        case nil: nil
         }
-        let here = curveLimit(of: id).flatMap { $0.ahead ? nil : $0.speed }
-        var ahead: Map3DDriverHUD.LimitAhead?
-        if curveSpeedLimits, let covered, let run = train.times?.run {
-            // The stretch it is in, and any of the same limit straight
-            // after it, are the limit here; the first lower than its top
-            // speed past them is the one ahead.
-            var through = covered
-            for limit in run.limits.sorted(by: { $0.start < $1.start }) where limit.end > covered {
-                if limit.start <= through, limit.speed == here {
-                    through = max(through, limit.end)
-                    continue
-                }
-                guard limit.start > covered, limit.speed < train.performance.topSpeed else { continue }
-                let metres = (limit.start - covered) / metre
-                if metres <= Map3DDriverHUD.limitLookaheadMetres { ahead = .init(speed: limit.speed, metres: metres) }
-                break
-            }
+        let prompt: Map3DDriverHUD.Prompt? = switch facts.prompt {
+        case .approaching(let metres)?: .approaching(station: facts.stationName ?? "", metres: metres)
+        case .arrived(let lateness)?: .arrived(lateness: lateness)
+        case nil: nil
         }
         return Map3DDriverHUD(
-            line: info.line,
-            lineName: info.line.flatMap { line(id: $0)?.name },
+            line: facts.line,
+            lineName: facts.lineName,
             service: info.kind,
             origin: info.origin,
             terminus: info.terminus,
             place: place,
-            metresToNext: metresToNext,
-            lateness: lateness(of: id),
-            speed: Int64(trainSpeedKMH(of: id).rounded()),
-            limitHere: here,
-            limitAhead: ahead,
+            metresToNext: facts.metresToNext,
+            lateness: facts.lateness,
+            speed: facts.speed,
+            limitHere: facts.limitHere,
+            limitAhead: facts.limitAhead,
             prompt: prompt
         )
     }

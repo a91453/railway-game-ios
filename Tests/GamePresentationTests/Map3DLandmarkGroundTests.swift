@@ -57,6 +57,12 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // is cut away by its `terraces`, which this measure does not read
         // (`Map3DDecision2317LandmarksTests`).
         "tw-landmark-houtong-ruisan-coal-plant",
+        // Decision 2399: this measure takes the ground at the middle for
+        // Taitung Railway Art Village's floor (`sink` 4 m), 441 m across; at
+        // its north-west end the ground is up to 1.76 m over that, cut away
+        // over its lawns by its `terraces`, which this measure does not read
+        // (`Map3DDecision2399LandmarksTests`).
+        "tw-landmark-taitung-railway-art-village",
         // Decision 2296: this measure takes the ground at the middle for
         // their floor. The National Taiwan Museum of Fine Arts (`sink`
         // 2.5 m) stands on ground up to 2.03 m over that, cut away along its
@@ -77,11 +83,38 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // seawall (`Map3DDecision2390LandmarksTests`).
         "tw-landmark-taichung-airport-rmq", "tw-landmark-taichung-east-twin-mall", "tw-landmark-wufeng-lin-mansion",
         "tw-landmark-gaomei-wetlands",
+        // Decision 2395: the Lin Family Garden (`sink` 3 m), measured here
+        // before its ground is laid: the map lays it level at 7.5 m, 1.11 m
+        // under its yards; the Pingtung Academy (`sink` 0.7 m) on ground up
+        // to 0.53 m over that at its middle, 0.08 m under its yards as it is
+        // drawn; and the Taoyuan Martyrs' Shrine (`sink` 13.28 m) on its
+        // hillside, cut away along its courts and stairs by its `terraces`
+        // (`Map3DDecision2395LandmarksTests`).
+        "tw-landmark-lin-family-garden", "tw-landmark-pingtung-academy", "tw-landmark-taoyuan-martyrs-shrine",
+        // Decision 2396: the same measure of four more: the Blue House in Wan
+        // Chai (on 3 m of footings) on ground up to 1.65 m over that at its
+        // middle, where the hill begins behind it, inside its walls; Hong
+        // Kong's Heritage Museum (3 m) up to 0.83 m, 2.6 m under every floor;
+        // Miyazaki Shrine (`sink` 3 m) up to 1.00 m, 0.25 m under its paving;
+        // Kasuga Taisha up to 5.46 m, where its courts climb the hill, cut
+        // away along them by its `terraces`
+        // (`Map3DDecision2396LandmarksTests`).
+        "hk-landmark-blue-house-wanchai", "hk-landmark-hk-heritage-museum", "jp-landmark-miyazaki-jingu", "jp-landmark-kasuga-taisha",
         // Decision 2300: measured here before its ground is laid: the map
         // lays the park under Nagai's stadium (`sink` 2.5 m) level at 9 m,
         // and none of it is over its floors
         // (`Map3DDecision2300LandmarksTests`).
         "jp-landmark-nagai-stadium",
+        // Decision 2394, four on slopes (`sink` 3 m, Ginkaku-ji's 7 m),
+        // measured here before their ground is laid at its surveyed corners
+        // and against the ground at their middle, not their floor
+        // (`baseHeight`): the railway museum at Mojiko and Heian Shrine, one
+        // level each on ground that climbs 2 to 3 m; Ginkaku-ji before the
+        // mountain is off its garden; and the aqueduct at Nanzen-ji, whose
+        // eastern end is in the hill as the real one's is. As the map draws
+        // it the ground is over none of their paving or floors
+        // (`Map3DDecision2394LandmarksTests`).
+        "jp-landmark-kyushu-railway-history-museum", "jp-landmark-heian-shrine", "jp-landmark-ginkakuji", "jp-landmark-nanzenji-aqueduct",
         // Decision 2211, the Fo Guang Shan Buddha Memorial Center (`sink`
         // 2 m), measured here before its ground is laid: the map lays one
         // level under all ten, the plaza's 60.5 m, and none of it is over
@@ -453,6 +486,38 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // every floor of theirs wherever the game begins
         // (`Map3DDecision2366LandmarksTests`).
         "tw-landmark-taichung-city-hall", "tw-landmark-taichung-city-council",
+        // Decision 2420: the Flagstaff House, whose terrace in Hong Kong Park
+        // is surveyed ground (`Map3DHKFlagstaffHouse.ground`), which this
+        // measure does not set: it reads the map's own 64 m slope there, up
+        // to 32.7 m over the sea. As the map draws it the ground is 0.35 m
+        // under its lowest floor, before and after the lines by it are laid
+        // (`Map3DDecision2420LandmarksTests`).
+        "hk-landmark-flagstaff-house",
+        // Decision 2414: Hong Kong's Western Market (`sink` 1.8 m): this
+        // measure reads the ground before it is levelled, 6 m higher at one
+        // end of the block than at the other. As the map draws it, level,
+        // the ground is over none of it, the Island Line laid or not
+        // (`Map3DDecision2414LandmarksTests`).
+        "hk-landmark-western-market",
+        // Decision 2473: this measure takes the ground at the middle for their
+        // floor. The National Museum of Taiwan Literature (`sink` 1.95 m)
+        // stands on a street sloping a metre; as the map draws it the ground
+        // is 0.1 m or more under its forecourt wherever the game begins. The
+        // Main Building of the University of Hong Kong is built up a
+        // hillside, its two southern courts cut out of it by its `terraces`,
+        // which this measure does not read; as the map draws it the ground is
+        // over the lowest steps of its northern stairs only
+        // (`Map3DDecision2473LandmarksTests`).
+        "tw-landmark-national-museum-taiwan-literature", "hk-landmark-hku-main-building",
+        // Decision 2477: this measure takes the ground at the middle for their
+        // floor. Taichung's library, museumbrary and shopping centre stand
+        // on sites sloping one to three metres; the sugar company's office
+        // is by a lake whose shore is levelled only as the map draws it. As
+        // the map draws it the ground is over no paving of theirs, but for
+        // the lowest steps of the library's flights
+        // (`Map3DDecision2477LandmarksTests`).
+        "tw-landmark-taichung-nlpi", "tw-landmark-taichung-imperial-sugar-factory", "tw-landmark-taichung-green-museumbrary",
+        "tw-landmark-taichung-intercontinental-mall",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground

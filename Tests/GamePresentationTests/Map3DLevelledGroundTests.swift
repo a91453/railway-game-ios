@@ -66,6 +66,21 @@ final class Map3DLevelledGroundTests: XCTestCase {
         XCTAssertEqual(ground.corner(row: 20, column: 38, own: 11), 11)
     }
 
+    /// Decision 2468: track deep in a tunnel under every corner round it
+    /// does not hold them; track nearer the ground anywhere does, and so
+    /// does a cell with a shallow track over a deep one.
+    func testADeepTunnelHoldsNoGround() {
+        let metre = WorldCoordinate.unitsPerMetre
+        // A hill of 100 m whose foot, at column 24, is at 10 m.
+        let hill: (Int, Int) -> Float = { _, column in column < 24 ? 100 : 10 }
+        let deep = Key(column: 15, row: 20), foot = Key(column: 22, row: 20), shallow = Key(column: 10, row: 20)
+        let held = Levelled.holding([deep: 5 * metre, foot: 5 * metre, shallow: 40 * metre], corner: hill)
+        XCTAssertEqual(held, [foot, shallow])
+        let limit = Int64(100 - Levelled.deep) * metre
+        XCTAssertEqual(Levelled.holding([deep: limit], corner: hill), [deep], "at the limit")
+        XCTAssertEqual(Levelled.holding([deep: limit - 1], corner: hill), [])
+    }
+
     /// Water is left out of the land's mean, so a bank keeps its height.
     func testWaterIsLeftOutOfTheMean() {
         let bank: @Sendable (Int, Int) -> Float = { _, column in column < 20 ? 0 : 8 }

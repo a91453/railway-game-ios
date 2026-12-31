@@ -32,6 +32,7 @@ Passengers chart	旅客数のグラフ
 Passengers enter, change trains and arrive.	乗客は入場、乗り換え、到着ができます。
 Passengers now plan journeys across the network and change trains.	乗客が路線網全体で経路を考え、乗り換えるようになりました。
 Passengers now take only a line that serves both their stations.	乗客は両方の駅に停まる路線にだけ乗るようになりました。
+Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.	台中、高鉄左営、米原など、専用の3Dモデルがある22駅のホームで、乗客が列車を待つようになりました。
 Passengers of 2025 and flights of the year to March 2026: Fukuoka City, from the Ministry of Land, Infrastructure, Transport and Tourism’s airport figures. Flights to Taiwan: Civil Aviation Administration, Ministry of Transportation and Communications (Taiwan), Civil Aviation Statistics annual report 2025. Position: OpenStreetMap contributors. The game is not affiliated with Fukuoka International Airport.	2025年の旅客数と2025年度（2026年3月まで）の便数：国土交通省の空港統計を福岡市がまとめたもの。台湾行きの路線：台湾交通部民用航空局『民航統計年報』2025年。位置：OpenStreetMap contributors。本ゲームは福岡国際空港株式会社とは関係ありません。
 Passengers waiting for a train there leave.	そこで列車を待っている乗客は去ります。
 Passers-by change with the place and the hour, and there are as many scooters as each place has: many in Taiwan, few in Japan and Hong Kong, none in Finland.	通行人は場所と時間帯で変わり、バイクの数も土地ごとです。台湾は多く、日本と香港は少なく、フィンランドにはいません。
@@ -321,6 +322,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real mountain ridges now ring the 3D map's horizon, fading into the haze as they get farther away.	3D マップの地平線に本物の山並みが重なって見えるようになりました。遠くの山ほど霞んで見えます。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -788,6 +790,7 @@ Shigang Dam	石岡ダム
 Shikaumi Shrine	志賀海神社
 Shilin Night Market	士林夜市
 Shimabara Castle	島原城
+Shimabara Castle in Nagasaki and Koxinga's Shrine in Tainan now stand on the map as full 3D models, the shrine with its halls, gates and garden.	長崎の島原城と台南の延平郡王祠が、地図に3Dモデルで登場しました。延平郡王祠は社殿や門、庭園まで見られます。
 Shimen Reservoir	石門ダム
 Shimogamo Shrine	下鴨神社
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
@@ -918,6 +921,7 @@ Sits in a car and looks out of the window.	車内に座って窓の外を眺め�
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
 Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
+Six landmarks in Kyushu and Kyoto now stand as full 3D models: the Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Ginkaku-ji, Heian Shrine and the Nanzen-ji aqueduct.	九州鉄道記念館、櫛田神社、杵築城、京都の銀閣寺と平安神宮、南禅寺水路閣が、境内や敷地ごと3Dモデルになりました。
 Six-line network	6路線の計画
 Sizihwan	西子湾
 Skip	スキップ
@@ -939,6 +943,7 @@ Small town	小さな町
 Smallest first	少ない順
 Smangus	司馬庫斯
 Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.	3Dミニマップのカメラ更新を滑らかにし、小型画面のダイヤや車両一覧の配置、各案内パネルの読み込みと通貨表示を改善しました。
+Snow on Rovaniemi's 3D map is brighter at night, no longer as dark as bare ground.	ロヴァニエミの3D地図で夜の雪景色が明るくなり、雪のない地面と同じ暗さではなくなりました。
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
 Sofukuji Temple	崇福寺
 Sogi Falls	曽木の滝

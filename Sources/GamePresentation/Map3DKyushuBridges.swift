@@ -6,8 +6,7 @@
 // (the private assets repository's
 // `game-art-previews/docs/art/jp-bridges-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-bridges.md`), each with its +x along its axis,
-// and written here by `tools/landmarks/glb_to_swift.py --centre --turn`
-// (``encoded``).
+// and written here by `tools/landmarks/glb_to_swift.py --centre --turn`.
 
 import Map3DMeshData
 
@@ -25,7 +24,7 @@ enum Map3DTsujunBridge {
         latitude: 32.6815660, longitude: 130.9937600,
         palette: palette,
         floodlit: [1],
-        encoded: encoded,
+        source: .packed(Map3DTsujunBridgeMesh.self),
         size: (31.70, 74.96, 20.20))
 }
 
@@ -47,15 +46,7 @@ enum Map3DTenmonBridge {
         deck: 43.24,
         palette: palette,
         floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DTenmonBridgeMesh.self),
         // 508 m by 12 m turned 19.7°, its top chord 54 m over the sea.
         size: (482.32, 182.54, 54.07))
-}
-
-extension Map3DTenmonBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTenmonBridgeMesh.encoded }
-}
-
-extension Map3DTsujunBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTsujunBridgeMesh.encoded }
 }

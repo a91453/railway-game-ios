@@ -221,6 +221,14 @@ final class RealLineGround: Sendable {
     init(_ world: GameWorld) {
         self.world = world
     }
+
+    var isMapped: Bool { world.ground.isMapped }
+
+    func height(at point: PlanPoint) -> Int64? { world.groundHeight(at: point) }
+
+    func isWater(at point: PlanPoint) -> Bool {
+        world.terrain.isWater(row: Int(point.y / Land.cellLength), column: Int(point.x / Land.cellLength))
+    }
 }
 
 /// The ground and the water under one way of a line, as far as they were
@@ -366,7 +374,7 @@ final class RealLineLayingWork: @unchecked Sendable {
     }
 
     /// All of a corridor's plan but the laying's own
-    /// (``RealLineLaying/corridorPlan(for:runs:path:spans:busy:second:ramp:railways:frame:traces:)``).
+    /// (``RealLineLaying/corridorPlans(for:runs:path:spans:busy:second:ramp:railways:frame:traces:)``).
     struct Corridor: Hashable {
         let line: String
         let shares: Bool
@@ -379,10 +387,10 @@ final class RealLineLayingWork: @unchecked Sendable {
         let ramp: Double
     }
 
-    private var corridors: [Corridor: RealLineLaying.CorridorPlan?] = [:]
+    private var corridorsPlanned: [Corridor: [RealLineLaying.CorridorPlan]] = [:]
 
-    func corridor(_ asked: Corridor, _ plan: () -> RealLineLaying.CorridorPlan?) -> RealLineLaying.CorridorPlan? {
-        once(\.corridors, asked, plan)
+    func corridors(_ asked: Corridor, _ plan: () -> [RealLineLaying.CorridorPlan]) -> [RealLineLaying.CorridorPlan] {
+        once(\.corridorsPlanned, asked, plan)
     }
 
     // MARK: - The ground

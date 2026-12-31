@@ -8,8 +8,8 @@ import Map3DMeshData
 /// the tram. Modelled by the local studio on OpenStreetMap's outlines
 /// (ODbL), the national elevation data and photographs, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 37.00 --centre
-/// --deeper-bases=-11.6:1.6,-11.0:1.6,-10.5:1.8,-7.7:3.3,-7.6:1.4,-2.9:2.1`
-/// (``encoded``). A registered landmark (decision 895), `jp77` of the sights.
+/// --deeper-bases=-11.6:1.6,-11.0:1.6,-10.5:1.8,-7.7:3.3,-7.6:1.4,-2.9:2.1`.
+/// A registered landmark (decision 895), `jp77` of the sights.
 enum Map3DNagasakiSuwaShrine {
     static let registration = Map3DLandmarkRegistration(
         id: "jp-landmark-chinzei-suwa-shrine", map: "fukuoka",
@@ -27,7 +27,7 @@ enum Map3DNagasakiSuwaShrine {
                   Map3DPalette.ballast, Map3DPalette.arcade, Map3DPalette.embankment, Map3DPalette.heritageBrick,
                   Map3DPalette.timber, Map3DPalette.trunk, Map3DPalette.slatGold],
         floodlit: [8, 16, 19],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiSuwaShrineMesh.self),
         // The houses along both sides of the approach and behind the gate,
         // which stand within a cell of it.
         keeps: [(13.9, 46.8), (26.2, 3.9), (52.5, -23.7), (57.7, -32.2), (36.0, -40.9), (44.1, -50.3), (49.6, -56.5),
@@ -93,8 +93,4 @@ enum Map3DNagasakiSuwaShrine {
         .init([(82.03, -83.22, 5.43), (89.79, -76.91, 5.43), (95.72, -84.20, 3.40), (87.97, -90.51, 3.40)]),
         .init([(87.97, -90.51, 3.40), (95.72, -84.20, 3.40), (101.53, -91.34, 2.52), (93.77, -97.65, 2.52)], open: [2]),
     ]
-}
-
-extension Map3DNagasakiSuwaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiSuwaShrineMesh.encoded }
 }

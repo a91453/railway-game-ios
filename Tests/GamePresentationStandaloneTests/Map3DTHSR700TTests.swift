@@ -95,7 +95,7 @@ final class Map3DTHSR700TTests: XCTestCase {
         XCTAssertEqual(Map3DTHSR700T.meshPalette, [
             white, orange, Map3DPalette.dark, Map3DPalette.tankStand, Map3DTrainStyle.glass,
             Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DPalette.steel,
-            Map3DPalette.rail, Map3DPalette.concrete, Map3DTrainStyle.glass,
+            Map3DPalette.rail, Map3DPalette.concrete, Map3DTEMU2000.glass,
         ])
         XCTAssertEqual(orange, Map3DPalette.highSpeedOrange)
         for unit in Map3DTHSR700T.Unit.allCases {
@@ -249,7 +249,7 @@ final class Map3DTHSR700TTests: XCTestCase {
         }
         Self.assertTheRedLampsAreOutside(cab)
         // The windscreen over the nose, on the car's centre line too.
-        XCTAssertFalse(cab.vertices.filter { $0.color == Map3DTrainStyle.glass && $0.x > 5.5 && abs($0.y) < 0.3 }.isEmpty)
+        XCTAssertFalse(cab.vertices.filter { $0.color == Map3DTEMU2000.glass && $0.x > 5.5 && abs($0.y) < 0.3 }.isEmpty)
         for unit in [Map3DTHSR700T.Unit.middle, .pantograph] {
             let model = try XCTUnwrap(Map3DTHSR700T.model(unit))
             XCTAssertTrue(model.vertices.allSatisfy { $0.color != Map3DTrainStyle.headlamp && $0.color != Map3DPalette.lantern }, unit.rawValue)
@@ -279,7 +279,7 @@ final class Map3DTHSR700TTests: XCTestCase {
         func onTheNose(_ v: Map3DVertex) -> Bool { v.x > 7 && v.z > 2 && abs(v.y) < 1.2 }
         let nose = cab.vertices.filter(onTheNose)
         let lamps = nose.filter { $0.color == Map3DTrainStyle.headlamp || $0.color == Map3DPalette.lantern }
-        let glass = nose.filter { $0.color == Map3DTrainStyle.glass }
+        let glass = nose.filter { $0.color == Map3DTEMU2000.glass }
         let mask = nose.filter { $0.color == Map3DPalette.dark }
         let lampFront = try XCTUnwrap(lamps.map(\.x).max()), lampBack = try XCTUnwrap(lamps.map(\.x).min())
         let glassFront = try XCTUnwrap(glass.map(\.x).max()), glassBack = try XCTUnwrap(glass.map(\.x).min())
@@ -295,6 +295,25 @@ final class Map3DTHSR700TTests: XCTestCase {
             XCTAssertEqual(corners[start].color, Map3DPalette.dark, "a face between the lamps and the windscreen at \(x), \(y)")
         }
         XCTAssertGreaterThan(between, 0)
+    }
+
+    /// Decision 2453 (the owner's report from the game, 2026-12-30): seen
+    /// from above, the windscreen, the mask and the lamps ran together as
+    /// one black patch. Near and far, the windscreen is lighter than the
+    /// mask, the mask ends just behind it, and the lamps sit in light wells.
+    func testTheWindscreenAndTheLampsStandOutFromTheMask() throws {
+        func brightness(_ color: UInt32) -> UInt32 { (color & 0xFF) + (color >> 8 & 0xFF) + (color >> 16 & 0xFF) }
+        XCTAssertGreaterThan(brightness(Map3DTHSR700T.meshPalette[Map3DTHSR700T.cabGlassIndex]), brightness(Map3DPalette.dark) + 100)
+        for far in [false, true] {
+            let nose = try XCTUnwrap(Map3DTHSR700T.model(.cab, far: far)).vertices.filter { $0.x > 7 && $0.z > 2 && abs($0.y) < 1.2 }
+            let maskBack = try XCTUnwrap(nose.filter { $0.color == Map3DPalette.dark }.map(\.x).min())
+            let glassBack = try XCTUnwrap(nose.filter { $0.color == Map3DTEMU2000.glass }.map(\.x).min())
+            XCTAssertLessThan(glassBack - maskBack, 0.2, "far \(far): the mask ends just behind the windscreen")
+            for shade in [Map3DPalette.steel, Map3DPalette.concrete] {
+                let well = nose.filter { $0.color == shade && $0.x > 11.1 }
+                XCTAssertTrue(well.contains { $0.y > 0.1 } && well.contains { $0.y < -0.1 }, "far \(far): a light well on each side")
+            }
+        }
     }
 
     /// The cab car is the real one's 27 m, 2 m longer than the recipe's
@@ -441,7 +460,7 @@ final class Map3DTHSR700TTests: XCTestCase {
             XCTAssertFalse(teal.painted(light.vertices).contains { $0.color == orange }, unit.rawValue)
         }
         XCTAssertEqual(near, 57_652)
-        XCTAssertEqual(far, 23_024)
+        XCTAssertEqual(far, 22_988)
         XCTAssertEqual(TrainPaintFamily.named(set: Map3DTHSR700T.formerFarKey)?.id, Map3DTrainShapeRefresh.highSpeedPaints.id)
         for role in ["head", "car", "panto", "carBack", "pantoBack", "tail"] {
             XCTAssertNotNil(Map3DModelPack.standard.index(of: "set-\(Map3DTHSR700T.formerFarKey)-\(role)"), role)

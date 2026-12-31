@@ -27,13 +27,14 @@ final class HighSpeedStationRailsTests: XCTestCase {
 
     /// Nobody has bought the line: each track of it along the platforms at
     /// the station's height over the ground, and no steeper than its grade
-    /// anywhere round it.
+    /// anywhere round it, before decision 2424 levels those the station
+    /// landmarks stand on (`Map3DStationLevelsTests`).
     func testTheUnboughtTracks() throws {
         let session = try Self.whole(), frame = try XCTUnwrap(RealWorldFrame(world: session.world))
         let tracks = try XCTUnwrap(session.railways?.tracks)
         for station in Heights.stations {
             var builder = try Self.builder(session, station.latitude, station.longitude)
-            let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]))
+            let laid = builder.realTracks(tracks, systems: [Heights.system], frame: frame, clearOf: Map3DRealTrains.PlayerTrack([]), landmarks: [])
             let segments = try XCTUnwrap(laid.segments[Heights.system]?.values.joined(), station.name)
             var platforms = 0, highest: Float = 0
             for segment in segments where max(hypot(segment.a.x, segment.a.z), hypot(segment.b.x, segment.b.z)) < 650 {
@@ -58,19 +59,19 @@ final class HighSpeedStationRailsTests: XCTestCase {
     /// kilometres either side; the station's building stands over them.
     func testTheUnboughtTrainsRunThroughTheStations() throws {
         let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
-        let studies: [String: Map3DExteriorStudy] = ["新竹": .batch1(.hsinchuHSR)]
-        // Decisions 2273, 2290 and 2377: the others' are landmarks, set on
-        // the rails under them, as high over their foot as their models'.
-        let landmarks = ["台南": (Map3DTainanHSRStation.registration, Float(13.7), Float(0.02)),
-                         // On a slope: the rails follow the ground, 6 cm here.
+        // Decisions 2273, 2290, 2377 and 2446: their buildings are landmarks,
+        // set on the rails under them, as high over their foot as their models'.
+        // On a slope: 13.60 to 13.78 m, by where the game began.
+        let landmarks = ["新竹": (Map3DHsinchuHSRStation.registration, Float(13.6), Float(0.2)),
+                         "台南": (Map3DTainanHSRStation.registration, 13.7, 0.02),
+                         // On a slope: level by its middle (decision 2424).
                          "苗栗": (Map3DMiaoliHSRStation.registration, 16.5, 0.1),
                          "彰化": (Map3DChanghuaHSRStation.registration, 15.1, 0.1),
                          "雲林": (Map3DYunlinHSRStation.registration, 15.3, 0.1),
                          // Its foot at one height, 14 m, over ground 13 to 14 m high.
                          "嘉義": (Map3DChiayiHSRStation.registration, 14, 0.5)]
         for station in Heights.stations {
-            let study = studies[station.name], landmark = landmarks[station.name]
-            guard study != nil || landmark != nil else { continue }
+            guard let (landmark, height, accuracy) = landmarks[station.name] else { continue }
             var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: station.latitude, longitudeDegrees: station.longitude)), land: [])
             try world.mapGround()
             let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
@@ -84,16 +85,20 @@ final class HighSpeedStationRailsTests: XCTestCase {
             let index = try XCTUnwrap(trains?.traffic.lines.firstIndex { $0.system == "thsr" }, station.name)
             let over = (trains?.tracks[index] ?? []).flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }
                 .filter { $1 && hypot($0.x, $0.z) < 200 }.map { Double($0.0.y - builder.drawnGround(x: $0.0.x, z: $0.0.z)) }
-            if let (landmark, height, accuracy) = landmark {
-                let rails = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
-                XCTAssertEqual(try XCTUnwrap(rails, station.name).drawn, height, accuracy: accuracy, "\(station.name): its landmark on the high-speed rails")
-            }
-            let exterior = study.flatMap { builder.addStationExterior($0, snapshot: snapshot, frame: frame) }
-            print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground,",
-                  "building kept near \(exterior?.kept.near ?? 0) far \(exterior?.kept.far ?? 0)")
-            if study != nil { XCTAssertNotNil(exterior, "\(station.name): its building") }
+            let stood = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame).rails
+            XCTAssertEqual(try XCTUnwrap(stood, station.name).drawn, height, accuracy: accuracy, "\(station.name): its landmark on the high-speed rails")
+            print("DECISION-2275 \(station.name): \(over.count) points, rails \(over.min() ?? .nan)...\(over.max() ?? .nan) m over the ground")
             XCTAssertFalse(over.isEmpty, "\(station.name): no high-speed track")
-            for height in over { XCTAssertEqual(height, station.track + Double(Map3DScene.railLift), accuracy: 0.05, station.name) }
+            // Decision 2424: along its landmark's platforms they are level
+            // instead, over ground that is not (19 to 21 m by Miaoli's): at
+            // the station's height over the ground by its middle.
+            let levels = builder.stationLevels(of: try XCTUnwrap(railways.tracks), frame: frame, landmarks: Map3DLandmarkRegistry.landmarks).levels
+            let level = try XCTUnwrap(levels.first { $0.id == landmark.id }, "\(station.name): level")
+            XCTAssertEqual(level.over, station.track, accuracy: 0.05, "\(station.name): over the ground by its middle")
+            let rails = (trains?.tracks[index] ?? []).flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }
+                .filter { $1 && hypot($0.x, $0.z) < 150 }.map { Double($0.0.y) }
+            XCTAssertGreaterThan(rails.count, 40, station.name)
+            for rail in rails { XCTAssertEqual(rail, level.height + Double(Map3DScene.railLift), accuracy: 0.01, "\(station.name): level") }
         }
     }
 

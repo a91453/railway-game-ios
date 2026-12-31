@@ -35,12 +35,15 @@ internal data class BackNavigationState(
     /** Decision 2325: the photo mode is open over the 3D map, and whether its buttons are put away. */
     val photoModeOpen: Boolean = false,
     val photoControlsHidden: Boolean = false,
+    /** Decision 2405: the followed train is driven by hand, over everything of the HUD. */
+    val drivingByHand: Boolean = false,
 )
 
 internal enum class BackAction {
     CANCEL_MAP_DRAFT,
     SHOW_PHOTO_CONTROLS,
     CLOSE_PHOTO_MODE,
+    STOP_DRIVING,
     SHOW_HUD,
     SHRINK_NETWORK_OVERVIEW,
     STOP_FOLLOW,
@@ -57,6 +60,7 @@ internal fun resolveBackAction(state: BackNavigationState): BackAction? = with(s
         !windowFocused || imeVisible -> null
         hasMapDraft -> BackAction.CANCEL_MAP_DRAFT
         photoModeOpen -> if (photoControlsHidden) BackAction.SHOW_PHOTO_CONTROLS else BackAction.CLOSE_PHOTO_MODE
+        drivingByHand -> BackAction.STOP_DRIVING
         hudHidden -> BackAction.SHOW_HUD
         networkOverviewFull && activePanel == HudPanel.NETWORK -> BackAction.SHRINK_NETWORK_OVERVIEW
         followingTrain -> BackAction.STOP_FOLLOW

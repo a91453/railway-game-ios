@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -87,6 +88,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -293,6 +295,11 @@ internal fun FilamentMap3D(
      */
     trainLiveryChoices: Map<String, TrainLiveryChoice> = emptyMap(),
     /**
+     * Decision 2464: the train set each line of this index is drawn as
+     * ([TrainAppearanceDesk.State.setKeysByLineIndex]), before any look of [trainLiveryChoices].
+     */
+    trainAppearances: Map<Int, String> = emptyMap(),
+    /**
      * Decision 1769: shared memory/thermal/4 GB device guard driving effective
      * render tier, shadow cascades, cache trim, and telemetry sampling.
      */
@@ -347,6 +354,14 @@ internal fun FilamentMap3D(
     /** Decision 2335: how much traffic the drawn roads have (decision 2330's setting); a change shows at once. */
     trafficDensity: Map3DTrafficDensity = Map3DTrafficDensity.NORMAL,
 ) {
+    // Decision 2403: a land is taken once its roads are laid in its ground, which is slow; the last one stays
+    // meanwhile. Everything below sees it at once, so what stands on it is set after its upload.
+    val laidLand by produceState<Scene3DMeshData?>(null, sceneMesh) {
+        if (sceneMesh != null) withContext(Dispatchers.Default) { sceneMesh.roadLand }
+        value = sceneMesh
+    }
+    @Suppress("NAME_SHADOWING")
+    val sceneMesh = laidLand
     val context = LocalContext.current
     // Decision 2287: Taiwan's landmarks and trains, installed with the game.
     val installedScenes = remember(context) { AndroidInstalledSceneAssets(context.applicationContext.assets) }
@@ -449,6 +464,25 @@ internal fun FilamentMap3D(
                     controller.applyRegionalTrains(trains)
                 }
             }
+    }
+    // Decision 2464: the trains the lines wear, from whichever pack on the device has them; those drawn stay until these are read.
+    val wornSets = remember(trainAppearances) { trainAppearances.values.toSet() }
+    LaunchedEffect(controller, trainAppearances) { controller.updateWornTrains(trainAppearances) }
+    LaunchedEffect(controller, wornSets, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
+        if (wornSets.isEmpty() || regionFlow == null) {
+            controller.applyWornTrains(emptyMap())
+            return@LaunchedEffect
+        }
+        regionFlow.distinctUntilChangedBy { RegionalM3daRuntimeResolver.packFor(it) }.collectLatest { region ->
+            val mayLoad = { runtimeGuard?.state?.value?.memoryDegraded != true && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) }
+            val worn = if (!mayLoad()) null else withContext(Dispatchers.IO) {
+                WornTrainModels.load(
+                    wornSets,
+                    RegionalM3daRuntimeResolver.wornTrainSources(region, regionalPackRoot, installedScenes, latestRegionalExternalRootFor),
+                )
+            }
+            if (worn != null && mayLoad()) controller.applyWornTrains(worn) else controller.markRegionalReloadNeeded()
+        }
     }
     // Decision 1979: which landmarks that pack has; the land drawn chooses among them below.
     LaunchedEffect(controller, regionFlow, regionalPackRoot, regionalReloadEpoch, externalRegionalReloadToken) {
@@ -667,9 +701,13 @@ internal fun FilamentMap3D(
     // anew for another land, landmark, region or density, off the main thread; what there was drives on meanwhile.
     LaunchedEffect(controller, sceneMesh) {
         streetRoads = if (sceneMesh == null || sceneMesh.roadIndexCount == 0) null else withContext(Dispatchers.Default) {
+            val laid = sceneMesh.roadLand
             StreetRoads3D.of(
-                StreetRoads3D.Solid(sceneMesh.vertices, sceneMesh.vertexCount, sceneMesh.indices, sceneMesh.indexCount),
+                StreetRoads3D.Solid(
+                    sceneMesh.vertices, sceneMesh.vertexCount, laid?.landIndices ?: sceneMesh.indices, laid?.landIndexCount ?: sceneMesh.indexCount,
+                ),
                 TerrainHeights3D.of(sceneMesh.vertices, sceneMesh.vertexCount),
+                laid?.avenues,
             ) { Scene3DAsset.bundledLandmarks(context.assets).map { StreetRoads3D.Solid(it) } }
         }
     }
@@ -841,7 +879,7 @@ internal class NewYearFireworkMapShow(
             hush()
             // Decision 2223: as on iOS, one asked for meanwhile is not kept for later.
             celebration = null
-            takeCelebration()
+            if (takeCelebration()) Unit
             return null
         }
         celebrationAt(epochMillis, camera)?.let { now ->
@@ -1007,18 +1045,25 @@ private class FilamentTaipeiController(
         val entities: IntArray,
         val carPitch: Float,
         val triangles: Int,
-        val cab: GpuMesh,
-        val mid: GpuMesh,
+        val model: TrainModelMeshes,
     ) {
         /** Decision 2376: the train it draws this frame, and how far from its head its cars reach, metres. */
         var trainId = -1L
         var headX = 0f
         var headZ = 0f
         var length = 0f
+        /** Decision 2474: whether this consist's entities currently hold non-hidden world transforms. */
+        var isPlaced = false
     }
 
-    /** The cab and middle car of one kind of train model. */
-    private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh)
+    /** The cars of one kind of train model; without a [tail] of its own it ends in its cab turned round (decision 2464). */
+    private class TrainModelMeshes(val cab: GpuMesh, val mid: GpuMesh?, val tail: GpuMesh? = null) {
+        fun carAt(place: Int, cars: Int): GpuMesh = when (WornTrainModels.carAt(place, cars, mid != null, tail != null)) {
+            WornTrainModels.Car.CAB -> cab
+            WornTrainModels.Car.MIDDLE -> mid ?: cab
+            WornTrainModels.Car.TAIL -> tail ?: cab
+        }
+    }
 
     val surfaceView: MapTextureView = MapTextureView(context)
     private val uiHelper = UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK)
@@ -1136,6 +1181,25 @@ private class FilamentTaipeiController(
     private var trainBoardSays: Map<Long, TrainBoardSays> = emptyMap()
     private val boardCarMatrix = FloatArray(16)
 
+    // Decision 2403: the camera behind a followed train kept in the bore, and the bore round it.
+    private val tunnelGuard = FollowTunnelGuard3D()
+    private val boreKeeper = FollowTunnelGuard3D.BoreKeeper()
+    private var boreEntity: Int = 0
+    private var boreMesh: GpuMesh? = null
+    private var boreWork: ExecutorService? = null
+    /** Made off the main thread, for the next frame to take. */
+    @Volatile private var boreMade: BoreMade? = null
+    private var isBoreShown = false
+
+    /** Decision 2461: what the bore last asked for is made round. */
+    private var boreCenter: Map3DFollowEngine.Point? = null
+
+    /** What the bore that stands was made round. */
+    private var boreStandsAt: Map3DFollowEngine.Point? = null
+
+    /** A bore of [tunnels] round [center], or `null` with none there. */
+    private class BoreMade(val tunnels: Tunnels3D, val center: Map3DFollowEngine.Point, val mesh: PackedMesh3D?)
+
     private var corridorEntity: Int = 0
     private var corridorGpuMesh: GpuMesh? = null
     private var corridorTriangles: Int = 0
@@ -1148,22 +1212,27 @@ private class FilamentTaipeiController(
     // Decision 1421: the live trains' models are made as trains come to need
     // them ([pooledModelTargets]), a pool for each kind, and the trains drawn
     // in a frame are chosen by [trainBudget].
-    private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    // Decision 2464: after the ordinary kinds, one for each train a line can wear.
+    private val trainModelMeshes = arrayOfNulls<TrainModelMeshes>(WornTrainModels.KINDS)
+    private val wornTrainGpuMeshes = ArrayList<GpuMesh>()
     // Decision 1721: the APK's models of each kind, and a regional pack's that stand
     // in for them ([applyRegionalTrains]), whose buffers go with the region.
-    private val bundledTrainModelMeshes = arrayOfNulls<TrainModelMeshes>(TrainModelVariant.entries.size)
+    private val bundledTrainModelMeshes = arrayOfNulls<TrainModelMeshes>(WornTrainModels.KINDS)
     private val regionalTrainGpuMeshes = ArrayList<GpuMesh>()
     private var regionalTrainsPack: RegionalM3daPack? = null
-    private val livePools = Array(TrainModelVariant.entries.size) { ArrayList<ConsistEntities>() }
-    private val liveNeeded = IntArray(TrainModelVariant.entries.size)
-    private val liveUsed = IntArray(TrainModelVariant.entries.size)
-    private val livePlaced = IntArray(TrainModelVariant.entries.size)
+    private val livePools = Array(WornTrainModels.KINDS) { ArrayList<ConsistEntities>() }
+    private val liveNeeded = IntArray(WornTrainModels.KINDS)
+    private val liveUsed = IntArray(WornTrainModels.KINDS)
+    private val livePlaced = IntArray(WornTrainModels.KINDS)
     private val trainBudget = TrainRenderBudget()
     // Decision 1719: each live train's model by its line (TrainVariantResolver),
     // which models loaded, and the model of each train drawn this frame.
     private val trainVariants = TrainVariantTable()
     private val trainModelAvailable = BooleanArray(TrainModelVariant.entries.size)
     private val drawnKinds = IntArray(trainBudget.maxDrawn)
+    private val drawnTrainIds = LongArray(trainBudget.maxDrawn)
+    private val drawnCars = IntArray(trainBudget.maxDrawn)
+    private val livePoolCoordinator = DynamicConsistPoolCoordinator(WornTrainModels.KINDS)
     // Decision 1712: the drawn trains' numbers (told when they change) and one car's matrix.
     private val carPoseTrainScratch = IntArray(MAX_DRAWN_TRAINS)
     private val carPoseTrainRequest = CarPoseTrainRequest()
@@ -1624,12 +1693,13 @@ private class FilamentTaipeiController(
         }
         for (kind in trainModelMeshes.indices) bundledTrainModelMeshes[kind] = trainModelMeshes[kind]
         for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
+        wearBundledTrains()
         // Showcase consists gliding along the Taipei Main Station elevated viaduct (z = -58 m, y = 16.2 m)
         if (cEmu != null && mEmu != null) {
-            showcaseConsists.add(createConsist(cEmu, mEmu, cars = 6, carPitch = 20.6f, attach = false))
+            showcaseConsists.add(createConsist(TrainModelMeshes(cEmu, mEmu), cars = 6, carPitch = 20.6f, attach = false))
         }
         if (c2000 != null && m2000 != null) {
-            showcaseConsists.add(createConsist(c2000, m2000, cars = 4, carPitch = 20.5f, attach = false))
+            showcaseConsists.add(createConsist(TrainModelMeshes(c2000, m2000), cars = 4, carPitch = 20.5f, attach = false))
         }
     }
 
@@ -1643,7 +1713,7 @@ private class FilamentTaipeiController(
     fun applyRegionalTrains(trains: RegionalTrainMeshes?) {
         if (destroyed) return
         if (trains == null && regionalTrainsPack == null) return
-        for (kind in livePools.indices) {
+        for (kind in trainModelAvailable.indices) {
             val incoming = trains?.byVariant?.containsKey(TrainModelVariant.entries[kind]) == true
             if (incoming || trainModelMeshes[kind] !== bundledTrainModelMeshes[kind]) dropLivePool(kind)
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
@@ -1662,17 +1732,62 @@ private class FilamentTaipeiController(
                 regionalReloadNeeded = false
             } catch (e: Exception) {
                 Log.w(TAG, "Regional train meshes of ${trains.pack.regionKey} could not be uploaded; bundled trains kept", e)
-                for (kind in trainModelMeshes.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
+                for (kind in trainModelAvailable.indices) trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
                 destroyRegionalTrainBuffers()
             }
         }
         for (kind in trainModelAvailable.indices) trainModelAvailable[kind] = trainModelMeshes[kind] != null
     }
 
+    /** Decision 2464: which line wears which train; one whose model is not here is drawn as if it had no choice. */
+    fun updateWornTrains(setKeysByLineIndex: Map<Int, String>) {
+        trainVariants.setWornKinds(WornTrainModels.kindsByLine(setKeysByLineIndex))
+    }
+
+    /** Decision 2464: draws the worn trains with [worn]'s meshes; the last ones' models go before their buffers. */
+    fun applyWornTrains(worn: Map<String, WornTrainModels.Meshes>) {
+        if (destroyed) return
+        dropWornTrains()
+        for ((key, set) in worn) {
+            val kind = WornTrainModels.kindOf(key) ?: continue
+            try {
+                fun upload(mesh: PackedMesh3D, isCab: Boolean) =
+                    uploadPackedMesh(mesh).also(wornTrainGpuMeshes::add).also { measureSigns(it, mesh, isCab) }
+                trainModelMeshes[kind] = TrainModelMeshes(
+                    // A tail is as it stands at the end of a train: the end the signs are looked for on is the coupled one.
+                    upload(set.cab, isCab = true), set.middle?.let { upload(it, isCab = false) }, set.tail?.let { upload(it, isCab = false) },
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "The train $key could not be uploaded; its lines keep their ordinary model", e)
+            }
+        }
+    }
+
+    private fun dropWornTrains() {
+        for (kind in trainModelAvailable.size until livePools.size) {
+            dropLivePool(kind)
+            trainModelMeshes[kind] = null
+        }
+        for (m in wornTrainGpuMeshes) {
+            engine.destroyVertexBuffer(m.vertexBuffer)
+            engine.destroyIndexBuffer(m.indexBuffer)
+        }
+        wornTrainGpuMeshes.clear()
+        wearBundledTrains()
+    }
+
+    /** The trains the game itself brings are worn without any region's pack. */
+    private fun wearBundledTrains() {
+        for ((key, variant) in WornTrainModels.BUNDLED) {
+            WornTrainModels.kindOf(key)?.let { trainModelMeshes[it] = bundledTrainModelMeshes[variant.ordinal] }
+        }
+    }
+
     private fun dropLivePool(kind: Int) {
         val pool = livePools[kind]
         for (consist in pool) destroyConsist(consist)
         pool.clear()
+        liveUsed[kind] = 0
         livePlaced[kind] = 0
     }
 
@@ -1693,11 +1808,12 @@ private class FilamentTaipeiController(
      */
     fun trimRebuildableCaches() {
         if (destroyed) return
-        val hadRegional = regionalTrainsPack != null || regionalTrainGpuMeshes.isNotEmpty()
+        val hadRegional = regionalTrainsPack != null || regionalTrainGpuMeshes.isNotEmpty() || wornTrainGpuMeshes.isNotEmpty()
         for (kind in livePools.indices) {
             dropLivePool(kind)
             trainModelMeshes[kind] = bundledTrainModelMeshes[kind]
         }
+        dropWornTrains()
         trainBoards.clear()
         destroyRegionalTrainBuffers()
         releaseRegionalLandmarks()
@@ -2119,31 +2235,67 @@ private class FilamentTaipeiController(
         }
     }
 
-    private fun createConsist(
-        cab: GpuMesh, mid: GpuMesh, cars: Int, carPitch: Float, attach: Boolean = true,
-    ): ConsistEntities {
+    private fun createCarEntity(mesh: GpuMesh, attach: Boolean): Int {
         val tm = engine.transformManager
+        val e = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matTrain)
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, e)
+        tm.create(e)
+        // Start parked far below ground until positioned
+        tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
+        if (attach) scene.addEntity(e)
+        return e
+    }
+
+    private fun createConsist(
+        model: TrainModelMeshes, cars: Int, carPitch: Float, attach: Boolean = true,
+    ): ConsistEntities {
         var triangles = 0
         val entities = IntArray(cars) { idx ->
-            val mesh = if (idx == 0 || idx == cars - 1) cab else mid
-            val e = EntityManager.get().create()
-            RenderableManager.Builder(1)
-                .boundingBox(mesh.bounds)
-                .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
-                .material(0, matTrain)
-                .castShadows(true)
-                .receiveShadows(true)
-                .culling(true)
-                .build(engine, e)
-            tm.create(e)
-            // Start parked far below ground until positioned
-            tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
-            if (attach) scene.addEntity(e)
+            val mesh = model.carAt(idx, cars)
             triangles += mesh.triangles
-            e
+            createCarEntity(mesh, attach)
         }
         if (attach) trainTriangles += triangles
-        return ConsistEntities(entities, carPitch, triangles, cab, mid)
+        return ConsistEntities(entities, carPitch, triangles, model)
+    }
+
+    /**
+     * Decision 2474: resizes an attached live [consist] to [newCars] in place, reusing existing
+     * car entities whose [WornTrainModels.Car] role still appears, destroying surplus entities
+     * after unmounting boards, and updating [trainTriangles] by the exact delta.
+     */
+    private fun resizeConsist(consist: ConsistEntities, newCars: Int): ConsistEntities {
+        if (consist.entities.size == newCars) return consist
+        val plan = DynamicConsistSizing.planEntityResize(
+            oldEntities = consist.entities,
+            newCars = newCars,
+            hasMiddle = consist.model.mid != null,
+            hasTail = consist.model.tail != null,
+        )
+        if (plan.destroy.isNotEmpty()) {
+            // Its signs before the cars they hang on; the next frame hangs up the others' again.
+            trainBoards.unmount()
+            for (e in plan.destroy) destroyEntityIfAlive(e)
+        }
+        var triangles = 0
+        val entities = IntArray(newCars) { idx ->
+            val mesh = consist.model.carAt(idx, newCars)
+            triangles += mesh.triangles
+            val existing = plan.slots[idx]
+            if (existing != EntityResizePlan.NEW_ENTITY) existing else createCarEntity(mesh, attach = true)
+        }
+        trainTriangles += triangles - consist.triangles
+        return ConsistEntities(entities, consist.carPitch, triangles, consist.model).also {
+            it.trainId = consist.trainId
+            it.isPlaced = consist.isPlaced
+        }
     }
 
     private fun destroyConsist(consist: ConsistEntities) {
@@ -2162,28 +2314,39 @@ private class FilamentTaipeiController(
     }
 
     /**
-     * Decision 1421: makes the models this frame's trains need and no more
-     * ([liveNeeded] of each kind), a few a frame, and gives back unused ones
-     * only past the cap of [pooledModelTargets]. A kind whose meshes did not
-     * load has none.
+     * Decision 1421 + Decision 2474: keeps pooled live consists within [pooledModelTargets],
+     * matches this frame's [drawn] trains by affinity and car count (1–16 cars), resizes or
+     * creates consists dynamically, and caps new Filament car entities per frame to
+     * [MAX_TRAIN_CAR_ENTITIES_MADE_PER_FRAME]. A kind whose meshes did not load has none.
      */
-    private fun resizeLivePools() {
-        var grows = false
+    private fun resizeLivePools(drawn: Int) {
         for (kind in livePools.indices) {
             if (trainModelMeshes[kind] == null) liveNeeded[kind] = 0
-            if (liveNeeded[kind] > livePools[kind].size) grows = true
         }
-        if (!grows) return
         val pooled = IntArray(livePools.size) { livePools[it].size }
         val targets = pooledModelTargets(pooled, liveNeeded, maxNew = TRAIN_MODELS_MADE_PER_FRAME)
+        livePoolCoordinator.reconcile(
+            pools = livePools,
+            targets = targets,
+            drawnCount = drawn,
+            drawnKinds = drawnKinds,
+            drawnTrainIds = drawnTrainIds,
+            drawnCars = drawnCars,
+            kindAvailable = { kind -> trainModelMeshes[kind] != null },
+            hasMiddle = { kind -> trainModelMeshes[kind]?.mid != null },
+            hasTail = { kind -> trainModelMeshes[kind]?.tail != null },
+            carsOf = { consist -> consist.entities.size },
+            trainIdOf = { consist -> consist.trainId },
+            create = { kind, cars ->
+                val meshes = requireNotNull(trainModelMeshes[kind]) { "kind $kind meshes missing" }
+                createConsist(meshes, cars = cars, carPitch = DEFAULT_LIVE_CAR_PITCH_METRES)
+            },
+            resize = { _, consist, newCars -> resizeConsist(consist, newCars) },
+            destroy = { _, consist -> destroyConsist(consist) },
+            maxNewCarEntities = MAX_TRAIN_CAR_ENTITIES_MADE_PER_FRAME,
+        )
         for (kind in livePools.indices) {
-            val pool = livePools[kind]
-            while (pool.size > targets[kind]) destroyConsist(pool.removeAt(pool.size - 1))
-            livePlaced[kind] = minOf(livePlaced[kind], pool.size)
-            val meshes = trainModelMeshes[kind] ?: continue
-            while (pool.size < targets[kind]) {
-                pool.add(createConsist(meshes.cab, meshes.mid, cars = 4, carPitch = 20.5f))
-            }
+            livePlaced[kind] = minOf(livePlaced[kind], livePools[kind].size)
         }
     }
 
@@ -2216,11 +2379,11 @@ private class FilamentTaipeiController(
                 val reach = Map3DTrainBoardLOD.REACH + consist.length
                 val x = eye.x - consist.headX
                 val z = eye.z - consist.headZ
-                if (x * x + z * z > reach * reach) continue
+                if (!(x * x + z * z <= reach * reach)) continue
                 val last = consist.entities.size - 1
                 for ((car, entity) in consist.entities.withIndex()) {
                     val isEnd = car == 0 || car == last
-                    val signs = (if (isEnd) consist.cab else consist.mid).signs
+                    val signs = consist.model.carAt(car, consist.entities.size).signs
                     if (signs.isEmpty()) continue
                     tm.getTransform(tm.getInstance(entity), boardCarMatrix)
                     for (sign in signs) {
@@ -2420,6 +2583,8 @@ private class FilamentTaipeiController(
 
     fun uploadCorridorMesh(data: Scene3DMeshData) {
         if (destroyed) return
+        // Decision 2403: its roads in its ground, worked out already; `null` for a land drawn as GameCoreC made it.
+        val laid = data.roadLand
         // Clean up previous corridor mesh if rebuilding around a distant train
         if (corridorEntity != 0) {
             scene.remove(corridorEntity)
@@ -2433,20 +2598,24 @@ private class FilamentTaipeiController(
             corridorGpuMesh = null
         }
 
+        dropRoadLand()
         data.vertices.rewind()
-        data.indices.rewind()
+        val indices = laid?.landIndices ?: data.indices
+        val indexCount = laid?.landIndexCount ?: data.indexCount
+        indices.rewind()
         ground = TerrainHeights3D.of(data.vertices, data.vertexCount)
+        tunnelGuard.tunnels = data.tunnels
         val vb = buildVertexBuffer(data.vertexCount)
         vb.setBufferAt(engine, 0, data.vertices)
 
         val ib = IndexBuffer.Builder()
-            .indexCount(data.indexCount)
+            .indexCount(indexCount)
             .bufferType(IndexBuffer.Builder.IndexType.UINT)
             .build(engine)
-        ib.setBuffer(engine, data.indices)
+        ib.setBuffer(engine, indices)
 
         val bounds = Box(data.centerX, 100f, data.centerZ, 24_000f, 500f, 24_000f)
-        val gpu = GpuMesh(vb, ib, bounds, data.indexCount / 3)
+        val gpu = GpuMesh(vb, ib, bounds, indexCount / 3)
         corridorGpuMesh = gpu
         corridorTriangles = gpu.triangles
         // Decision 2335: land with no roads has no traffic, from its first frame.
@@ -2456,8 +2625,9 @@ private class FilamentTaipeiController(
 
         corridorEntity = EntityManager.get().create()
         // Decision 2331: the roads, last in the mesh, are drawn with their own light; most maps have none.
-        val roads = data.roadIndexCount
-        val land = data.indexCount - roads
+        // Decision 2403: not here once they are laid in the ground.
+        val roads = if (laid == null) data.roadIndexCount else 0
+        val land = indexCount - roads
         RenderableManager.Builder(if (roads > 0) 2 else 1)
             .boundingBox(bounds)
             .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib, 0, land)
@@ -2470,11 +2640,149 @@ private class FilamentTaipeiController(
             .culling(false)
             .build(engine, corridorEntity)
         scene.addEntity(corridorEntity)
+        laid?.let(::standRoadLand)
         Log.i(TAG, "Uploaded GameCoreC 3D mesh: ${data.vertexCount} verts, ${gpu.triangles} tris (built in ${data.buildNanos / 1_000_000} ms)")
         // Decision 1838: another world took the screen; the camera may look far from its origin.
         if (corridorRequest.arrived(data.centerX, data.centerZ)) {
             maybeRequestCorridor(targetX.toFloat(), targetZ.toFloat())
         }
+    }
+
+    /** Decision 2403: what of the land [RoadLand3D] made. */
+    private class RoadLandPart(val entity: Int, val mesh: GpuMesh)
+
+    /** The ground of a chunk its roads cut, and from afar its simple ground instead. */
+    private class CutGround(ground: RoadLand3D.Ground, val near: RoadLandPart, val far: RoadLandPart?) {
+        val swap = RoadLand3D.Swap(ground)
+        val shown: RoadLandPart get() = if (swap.isFar && far != null) far else near
+    }
+
+    private val roadParts = ArrayList<RoadLandPart>()
+    private val cutGrounds = ArrayList<CutGround>()
+
+    private fun roadLandPart(packed: PackedMesh3D, of: MaterialInstance): RoadLandPart {
+        val mesh = uploadPackedMesh(packed)
+        val entity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, of)
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, entity)
+        return RoadLandPart(entity, mesh)
+    }
+
+    private fun standRoadLand(laid: RoadLand3D) {
+        laid.solids?.let { roadParts += roadLandPart(it, matCity) }
+        // Decision 2331: the roads, with their own light.
+        laid.roads?.let { roadParts += roadLandPart(it, matRoad) }
+        for (part in roadParts) scene.addEntity(part.entity)
+        for (ground in laid.grounds) {
+            val cut = CutGround(ground, roadLandPart(ground.near, matCity), ground.far?.let { roadLandPart(it, matCity) })
+            cutGrounds += cut
+            scene.addEntity(cut.near.entity)
+        }
+        showCutGrounds()
+        Log.i(
+            TAG,
+            "Roads laid: ${laid.avenues.size} roads, ${laid.grounds.size} cut chunks (${laid.grounds.count { it.far != null }} simple from afar), " +
+                "${roadTriangles()} tris, ${laid.lampCount} parapet lamps, ${laid.jointCount} joints",
+        )
+    }
+
+    private fun roadTriangles(): Int = roadParts.sumOf { it.mesh.triangles } + cutGrounds.sumOf { it.shown.mesh.triangles }
+
+    /** Each cut chunk's ground by how far off it is ([RoadLand3D.Swap]). */
+    private fun showCutGrounds() {
+        if (cutGrounds.isEmpty()) return
+        val eye = eyeSeen ?: return
+        for (cut in cutGrounds) {
+            val was = cut.shown
+            if (!cut.swap.step(eye, distance.toFloat(), lensDegrees)) continue
+            scene.addEntity(cut.shown.entity)
+            scene.remove(was.entity)
+        }
+    }
+
+    /** The entities before the buffers they draw. */
+    private fun dropRoadLand() {
+        for (part in roadParts + cutGrounds.flatMap { listOfNotNull(it.near, it.far) }) {
+            scene.remove(part.entity)
+            destroyEntityIfAlive(part.entity)
+            engine.destroyVertexBuffer(part.mesh.vertexBuffer)
+            engine.destroyIndexBuffer(part.mesh.indexBuffer)
+        }
+        roadParts.clear()
+        cutGrounds.clear()
+    }
+
+    /**
+     * Decision 2403: draws the bore round the followed train while it is in a tunnel or by its
+     * mouth, made anew as it runs on. The last one stays until the next is there.
+     * Decision 2461: else the bore behind the portal nearest where the camera looks, so none is
+     * seen through into nothing; and one the camera is already in is made at once.
+     */
+    private fun showBore() {
+        val tunnels = tunnelGuard.tunnels
+        boreMade?.let { made ->
+            boreMade = null
+            // Not one asked for before the camera went elsewhere.
+            if (made.tunnels === tunnels && made.center === boreCenter) {
+                dropBore()
+                made.mesh?.let(::standBore)
+                boreStandsAt = made.center
+            }
+        }
+        val center = if (tunnelGuard.wanted > 0f || tunnelGuard.isInside) {
+            Map3DFollowEngine.Point(ride.x.toFloat(), ride.y.toFloat(), ride.z.toFloat())
+        } else {
+            tunnels?.openingInSight(targetX, targetZ)
+        }
+        if (center != null && tunnels != null && boreKeeper.needs(tunnels, center.x.toDouble(), center.z.toDouble())) {
+            boreCenter = center
+            val isRound = isBoreShown && boreStandsAt?.let { hypot(it.x - center.x, it.z - center.z) < Tunnels3D.REACH } == true
+            if (tunnelGuard.isInside && !isRound) {
+                dropBore()
+                tunnels.boreAround(center)?.let(::standBore)
+                boreStandsAt = center
+            } else {
+                val work = boreWork ?: Executors.newSingleThreadExecutor { Thread(it, "tunnel bore").apply { isDaemon = true } }.also { boreWork = it }
+                work.execute { boreMade = BoreMade(tunnels, center, tunnels.boreAround(center)) }
+            }
+        }
+        val isShown = center != null && boreEntity != 0
+        if (isShown == isBoreShown) return
+        isBoreShown = isShown
+        if (boreEntity != 0) if (isShown) scene.addEntity(boreEntity) else scene.remove(boreEntity)
+    }
+
+    private fun standBore(packed: PackedMesh3D) {
+        val mesh = uploadPackedMesh(packed)
+        boreMesh = mesh
+        boreEntity = EntityManager.get().create()
+        RenderableManager.Builder(1)
+            .boundingBox(mesh.bounds)
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, mesh.vertexBuffer, mesh.indexBuffer)
+            .material(0, matCity)
+            // Its roof keeps the sun out of it.
+            .castShadows(true)
+            .receiveShadows(true)
+            .culling(true)
+            .build(engine, boreEntity)
+    }
+
+    /** The entity before the buffers it draws. */
+    private fun dropBore() {
+        isBoreShown = false
+        destroyEntityIfAlive(boreEntity)
+        boreEntity = 0
+        boreMesh?.let {
+            engine.destroyVertexBuffer(it.vertexBuffer)
+            engine.destroyIndexBuffer(it.indexBuffer)
+        }
+        boreMesh = null
     }
 
     /** Decision 2331: the map is [world]'s; its night takes the street lights of that place. */
@@ -3033,7 +3341,7 @@ private class FilamentTaipeiController(
 
     /** Decision 1970: gives the camera [lensDegrees] and its view's near plane, only when either changed. */
     private fun applyLens() {
-        val near = if (railLevelEye != null) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
+        val near = if (railLevelEye != null || tunnelGuard.isInside) SpeedSense3D.RAIL_LEVEL_NEAR else Map3DShaderContract.CAMERA_NEAR
         // Decision 2371: out to the mountains while they are drawn. The sun's shadows end at their own distance.
         val far = if (mountains?.isDrawn == true) Map3DHorizonRingsEngine.FAR_PLANE else Map3DShaderContract.CAMERA_FAR
         if (abs(lensDegrees - appliedLens) < 0.01f && near == appliedNear && far == appliedFar) return
@@ -3066,7 +3374,7 @@ private class FilamentTaipeiController(
             showTrackBeat(null, 0f)
             return
         }
-        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else state!!.yawRadians
+        val heading = if (row >= 0) frame.trains3d[base + 4].toDouble() else (state ?: return).yawRadians
         // The front car's own way is smoother than the piece of track under its nose; not when it is no car of a train ahead.
         val car = frame.carPoses?.posesFor(id)?.firstOrNull()?.yawRadians?.takeIf { cos(it - heading) > 0.9 }
         ride.advance(
@@ -3667,7 +3975,9 @@ private class FilamentTaipeiController(
         }
         syncDisplayIfChanged()
 
-        while (retiredIndirectLights.isNotEmpty() && retiredIndirectLights.peekFirst()!!.first <= renderedFrames) {
+        while (true) {
+            val retired = retiredIndirectLights.peekFirst() ?: break
+            if (retired.first > renderedFrames) break
             engine.destroyIndirectLight(retiredIndirectLights.removeFirst().second)
         }
 
@@ -3695,7 +4005,7 @@ private class FilamentTaipeiController(
         if (elapsed >= 500_000_000L) {
             samplePowerAndRefresh()
             val fps = ((frameCounter * 1_000_000_000L) / elapsed).toInt()
-            val totalTris = corridorTriangles + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
+            val totalTris = corridorTriangles + roadTriangles() + (if (isBoreShown) boreMesh?.triangles ?: 0 else 0) + trainTriangles + (if (taipeiDecorVisible) landmarkTriangles else 0) +
                 regionalLandmarkTriangles + skylineTriangles + fireworkTriangles + streetTraffic.triangles +
                 (if (screenDoors.isShown) screenDoors.parts.sumOf { it.mesh.triangles } else 0) + boardHand.triangles
             val memSample = runtimeGuard?.sampleMemoryIfDue(appContext, SystemClock.elapsedRealtime())
@@ -3777,7 +4087,9 @@ private class FilamentTaipeiController(
                 val id = trainIdAt(frame.trains3d, row)
                 // Decision 1719: by the train's line and length, never its number.
                 val cars = frame.trains3d[row * GameCoreNative.TRAIN_3D_STRIDE + 6]
-                val kind = trainVariants.variantOf(
+                // Decision 2464: the train its line wears first, once that is here.
+                val worn = trainVariants.wornKindOf(id, followedState)
+                val kind = if (worn >= 0 && trainModelMeshes[worn] != null) worn else trainVariants.variantOf(
                     id,
                     if (cars.isFinite()) cars.toInt() else 0,
                     followedState,
@@ -3785,6 +4097,8 @@ private class FilamentTaipeiController(
                     liveryOverrides,
                 ).ordinal
                 drawnKinds[place] = kind
+                drawnTrainIds[place] = id
+                drawnCars[place] = DynamicConsistSizing.desiredCars(frame.carPoses?.posesFor(id)?.size ?: 0, cars)
                 liveNeeded[kind] += 1
                 if (id in 0L..Int.MAX_VALUE.toLong() && poseTrains < carPoseTrainScratch.size) {
                     carPoseTrainScratch[poseTrains++] = id.toInt()
@@ -3792,7 +4106,7 @@ private class FilamentTaipeiController(
             }
         }
         carPoseTrainRequest.update(carPoseTrainScratch, poseTrains)?.let(onCarPoseTrains)
-        resizeLivePools()
+        resizeLivePools(drawn)
         liveUsed.fill(0)
         if (frame != null) {
             for (place in 0 until drawn) {
@@ -3820,12 +4134,20 @@ private class FilamentTaipeiController(
                 consist.trainId = trainIdAt(frame.trains3d, row)
                 consist.headX = tx
                 consist.headZ = tz
-                consist.length = max(consist.entities.size.toFloat(), frame.trains3d[base + 6]) * max(consist.carPitch, frame.trains3d[base + 7])
+                consist.isPlaced = true
+                consist.length = DynamicConsistSizing.consistReachLengthMetres(
+                    drawnCars = consist.entities.size,
+                    frameCars = frame.trains3d[base + 6],
+                    fallbackPitch = consist.carPitch,
+                    framePitch = frame.trains3d[base + 7],
+                )
                 if (!poses.isNullOrEmpty()) {
-                    placeConsistFromPoses(tm, consist, poses)
+                    // Decision 2403: seen in the bore that is drawn.
+                    val isInBore = isBoreShown && boreStandsAt?.let { hypot(tx - it.x, tz - it.z) < Tunnels3D.REACH } == true
+                    placeConsistFromPoses(tm, consist, poses, isInBore)
                 } else {
                     val yaw = frame.trains3d[base + 4]
-                    val pitch = max(18f, frame.trains3d[base + 7])
+                    val pitch = DynamicConsistSizing.safeStraightCarPitch(frame.trains3d[base + 7], consist.carPitch)
                     placeConsist(tm, consist, tx, ty, tz, yaw, pitch)
                 }
             }
@@ -3833,10 +4155,14 @@ private class FilamentTaipeiController(
         // Only the models that drew a train last frame and draw none now are put away.
         for (kind in livePools.indices) {
             val pool = livePools[kind]
-            for (i in liveUsed[kind] until minOf(livePlaced[kind], pool.size)) {
-                for (e in pool[i].entities) {
+            for (i in liveUsed[kind] until pool.size) {
+                val idle = pool[i]
+                if (!idle.isPlaced) continue
+                for (e in idle.entities) {
                     tm.setTransform(tm.getInstance(e), HIDDEN_MATRIX)
                 }
+                idle.isPlaced = false
+                idle.trainId = -1L
             }
             livePlaced[kind] = liveUsed[kind]
         }
@@ -3883,10 +4209,20 @@ private class FilamentTaipeiController(
         // Decision 2325: the photo mode's lens over whichever the camera has.
         photoLens?.let { lensDegrees = PhotoMode.lensDegrees(it).toFloat() }
         drawnLens = lensDegrees
+        val open = SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ)
+        val guarded = if (followedId != null && ride.trainId == followedId) {
+            tunnelGuard.step(
+                followedId, ride, ((followedTrain?.takeIf { it.trainId == followedId }?.speedKmh ?: 0.0) / 3.6).toFloat(), ground?.heightAt(ride.x, ride.z) ?: Double.NaN, open,
+                distance, yawDeg, pitchDeg, sinceLast, isGuarded = railLevelEye == null && !photoOn,
+            )
+        } else {
+            tunnelGuard.reset()
+            open
+        }
+        showCutGrounds()
+        showBore()
         // Decision 1970: moved only as it is drawn, so nothing adds up from frame to frame.
-        val seen = SpeedSense3D.sensed(
-            railLevelEye ?: SpeedSense3D.Eye(eyeX, eyeY, eyeZ, targetX, targetY, targetZ), speedSense.motion, ride.yaw,
-        )
+        val seen = SpeedSense3D.sensed(railLevelEye ?: guarded, speedSense.motion, ride.yaw)
         eyeSeen = seen
         camera.lookAt(seen.x, seen.y, seen.z, seen.targetX, seen.targetY, seen.targetZ, seen.upX, seen.upY, seen.upZ)
         showFireworks(frame, seen, frameTimeNanos)
@@ -4192,48 +4528,68 @@ private class FilamentTaipeiController(
         headX: Float, y: Float, headZ: Float,
         yaw: Float, carPitch: Float,
     ) {
+        val cars = consist.entities.size
+        if (!headX.isFinite() || !y.isFinite() || !headZ.isFinite() || !yaw.isFinite() || !carPitch.isFinite()) {
+            for (cIdx in 0 until cars) {
+                tm.setTransform(tm.getInstance(consist.entities[cIdx]), HIDDEN_MATRIX)
+            }
+            return
+        }
         val fwdX = cos(yaw)
         val fwdZ = sin(yaw)
-        val cars = consist.entities.size
+        val hasOwnTail = consist.model.tail != null
         for (cIdx in 0 until cars) {
             val offset = -cIdx * carPitch
             val cx = headX + fwdX * offset
             val cz = headZ + fwdZ * offset
-            // Flip the rear cab car 180° so tail lamps face backward
-            val carYaw = if (cIdx == cars - 1) yaw + PI.toFloat() else yaw
+            // Flip the rear cab car 180° so tail lamps face backward; single-car trains and sets with their own tail stay forward.
+            val carYaw = if (DynamicConsistSizing.straightCarFlipped(cIdx, cars, hasOwnTail)) yaw + PI.toFloat() else yaw
             val cy = cos(carYaw)
             val sy = sin(carYaw)
             // Column-major 4x4: col0 = (cos,0,sin,0), col1 = (0,1,0,0), col2 = (-sin,0,cos,0), col3 = (cx,y,cz,1)
-            val mat = floatArrayOf(
-                cy, 0f, sy, 0f,
-                0f, 1f, 0f, 0f,
-                -sy, 0f, cy, 0f,
-                cx, y, cz, 1f,
-            )
-            tm.setTransform(tm.getInstance(consist.entities[cIdx]), mat)
+            carPoseMatrix[0] = cy
+            carPoseMatrix[1] = 0f
+            carPoseMatrix[2] = sy
+            carPoseMatrix[3] = 0f
+            carPoseMatrix[4] = 0f
+            carPoseMatrix[5] = 1f
+            carPoseMatrix[6] = 0f
+            carPoseMatrix[7] = 0f
+            carPoseMatrix[8] = -sy
+            carPoseMatrix[9] = 0f
+            carPoseMatrix[10] = cy
+            carPoseMatrix[11] = 0f
+            carPoseMatrix[12] = cx
+            carPoseMatrix[13] = y
+            carPoseMatrix[14] = cz
+            carPoseMatrix[15] = 1f
+            tm.setTransform(tm.getInstance(consist.entities[cIdx]), carPoseMatrix)
         }
     }
 
     /**
      * Decision 1712: places [consist]'s models on the train's own cars
      * ([carPoseSlotFor], [writeCarPoseTransform]); a model with no car, or whose
-     * car a tunnel hides whole, is put away.
+     * car a tunnel hides whole (not [isInBore]), is put away.
      */
     private fun placeConsistFromPoses(
         tm: com.google.android.filament.TransformManager,
         consist: ConsistEntities,
         poses: List<CarPose3DV1>,
+        isInBore: Boolean,
     ) {
         val models = consist.entities.size
+        val hasOwnTail = consist.model.tail != null
         for (entity in 0 until models) {
             val instance = tm.getInstance(consist.entities[entity])
             val slot = carPoseSlotFor(entity, models, poses.size)
             val pose = if (slot >= 0) poses[slot] else null
-            if (pose == null || !isCarPoseDrawn(pose)) {
+            if (pose == null || !(isInBore || isCarPoseDrawn(pose))) {
                 tm.setTransform(instance, HIDDEN_MATRIX)
                 continue
             }
-            writeCarPoseTransform(pose, carPoseFlippedFor(entity, models, poses.size, pose), carPoseMatrix)
+            val flipped = DynamicConsistSizing.poseCarFlipped(entity, models, poses.size, pose, hasOwnTail)
+            writeCarPoseTransform(pose, flipped, carPoseMatrix)
             tm.setTransform(instance, carPoseMatrix)
         }
     }
@@ -4253,6 +4609,9 @@ private class FilamentTaipeiController(
         boardHand.release()
         destroyEntityIfAlive(landmarkEntity)
         destroyEntityIfAlive(corridorEntity)
+        dropRoadLand()
+        boreWork?.shutdownNow()
+        dropBore()
         destroyEntityIfAlive(sunEntity)
         for (pool in livePools) {
             for (consist in pool) {
@@ -4263,6 +4622,7 @@ private class FilamentTaipeiController(
         for (consist in showcaseConsists) {
             for (e in consist.entities) destroyEntityIfAlive(e)
         }
+        trainTriangles = 0
         for (e in flowPosts) destroyEntityIfAlive(e)
         destroyEntityIfAlive(sleighEntity)
         destroyEntityIfAlive(fireworkEntity)
@@ -4279,6 +4639,7 @@ private class FilamentTaipeiController(
         }
         // Decision 1721: the regional trains' buffers, their models already gone above.
         destroyRegionalTrainBuffers()
+        dropWornTrains()
         destroyRegionalLandmarks()
         mountainWork?.shutdownNow()
         dropMountains()

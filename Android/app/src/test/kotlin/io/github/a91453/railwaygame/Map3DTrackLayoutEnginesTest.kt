@@ -246,6 +246,8 @@ class Map3DTrackLayoutEnginesTest {
             "QuadSceneLayout.swift" to "ebcd41fa009316466579247c5fa1d30897b866bdb3df8088824a7c37ae396287",
             "Map3DTrackCant.swift" to "5a1d0bc74c64ad95db589e490f3dfd85887a9cce1824cb99a48daac7bcaf43a4",
             "Map3DTrackCantField.swift" to "42ad7fe55df165a9c5dea528d3876308d09f3c0ed87aeb8cdbac882133237bff",
+            // Decision 2461: read through GameCoreC; only its sizes are Kotlin's too (Tunnels3D, Tunnels3DTest).
+            "Map3DTunnelLayout.swift" to "91ae64b17f014f7387f7169d44bc8a6daf4e4fb15dbf99d457fdb1cb9138e664",
         )
         val folder = StringsAndWiringTestSources.repositoryFile("Sources/Map3DTrackLayout/QuadSceneLayout.swift").parentFile
         assertEquals("every file of the target is ported", locks.keys, checkNotNull(folder?.list()).toSet())

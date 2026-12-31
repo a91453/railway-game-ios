@@ -7,7 +7,7 @@ import Map3DMeshData
 /// such car; the private assets repository's
 /// `game-art-previews/docs/art/jp-train-osaka-metro-400-2026-12/revision-3`,
 /// its `tools/build.py`; reviewed, its roof rebuilt and reviewed again)
-/// and written here by `tools/train-models/glb_to_swift.py` (``encoded``,
+/// and written here by `tools/train-models/glb_to_swift.py` (``Map3DOsakaMetro400Mesh``,
 /// millimetres).
 ///
 /// The real cars' size: the cab car 18.90 m to its coupler, the middle
@@ -57,7 +57,7 @@ public enum Map3DOsakaMetro400 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DOsakaMetro400Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -94,8 +94,4 @@ extension Map3DTrainSet {
                         single: nil)
         }
     }
-}
-
-extension Map3DOsakaMetro400 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaMetro400Mesh.encoded }
 }

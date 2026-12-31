@@ -146,8 +146,14 @@ extension PlayerCommand {
 
         // MARK: Lines
         /// A line, and the real line's target headways where it is one.
-        case createLine(name: String, stops: [StationID], targets: TargetHeadways?)
-        case duplicateLine(LineID, name: String)
+        /// Decision 2452: and the colour it opens in, `nil` for its ID's own,
+        /// as a command recorded before has.
+        case createLine(name: String, stops: [StationID], targets: TargetHeadways?, color: LineColor? = nil)
+        /// Decision 2452: `color` is the one the original is drawn in where
+        /// the player gave it none, so that the copy, whose ID is another, is
+        /// that colour too; `nil` for the original's, as a command recorded
+        /// before has.
+        case duplicateLine(LineID, name: String, color: LineColor? = nil)
         case removeLine(LineID)
         /// A line removed and its trains sold (decision 327).
         case removeLineSellingTrains(LineID)
@@ -504,11 +510,15 @@ extension GameSession {
         case .removePlayerMelody(let id): try world.removePlayerMelody(id)
         case .setStationPlayerMelody(let id, let melody): try world.setStationPlayerMelody(id, to: melody)
 
-        case .createLine(let name, let stops, let targets):
+        case .createLine(let name, let stops, let targets, let color):
             let line = try world.createLine(named: name, stops: stops)
             if let targets { try world.setLineTargetHeadways(line.id, to: targets, pattern: nil) }
+            if let color { try world.setLineColor(line.id, to: color) }
             outcome.line = line
-        case .duplicateLine(let id, let name): outcome.line = try world.duplicateLine(id, named: name)
+        case .duplicateLine(let id, let name, let color):
+            let copy = try world.duplicateLine(id, named: name)
+            if let color { try world.setLineColor(copy.id, to: color) }
+            outcome.line = copy
         case .removeLine(let id): try world.removeLine(id)
         case .removeLineSellingTrains(let id): outcome.number = try Self.removeLineSellingTrains(id, in: &world)
         case .renameLine(let id, let name): try world.renameLine(id, to: name)

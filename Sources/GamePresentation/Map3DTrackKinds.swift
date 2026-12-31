@@ -159,11 +159,13 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
 
     /// The kind of the trains `line` runs in `world`: `nil` when it has
     /// none (it says nothing of its track), ballast when they are of more
-    /// than one kind. A high-speed line's is a slab whatever set runs it.
+    /// than one kind. A high-speed line's is a slab whatever set runs it,
+    /// and with none (decision 2445: its viaduct is the High Speed Rail's
+    /// from the start).
     static func kind(of line: ServiceLine, kinds: [TrainID: Map3DTrackKind]) -> Map3DTrackKind? {
+        if line.isHighSpeed { return .slab }
         let trains = line.assignedTrains
         guard !trains.isEmpty else { return nil }
-        if line.isHighSpeed { return .slab }
         let found = Set(trains.map { kinds[$0] ?? .ballast })
         return found.count == 1 ? found.first : .ballast
     }
@@ -174,8 +176,10 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     /// decision 1908), but those a line of another
     /// kind runs on too, which stay ballast. Of the ballast lines only
     /// those calling at a station one of the others calls at are driven:
-    /// a line elsewhere does not reach their track. Empty when every
-    /// train runs on ballast.
+    /// a line elsewhere does not reach their track. Decision 2445: and the
+    /// track no line runs on that is joined to it (``joined(to:in:driving:)``):
+    /// a crossover, a loop, a siding, a turnback. Empty when every train
+    /// runs on ballast.
     static func edges(in world: GameWorld) -> [TrackEdgeID: Map3DTrackKind] {
         let kinds = trainKinds(in: world)
         let own = world.lines.map { kind(of: $0, kinds: kinds) }
@@ -184,13 +188,14 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
         guard !stations.isEmpty || !quadGroups.isEmpty else { return [:] }
         var laid: [TrackEdgeID: Map3DTrackKind] = [:]
         if !stations.isEmpty {
-            func edges(of line: ServiceLine) -> Set<TrackEdgeID> {
-                var services: [Int?] = line.trains.isEmpty ? [] : [nil]
-                for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty { services.append(index) }
+            // `all`: its services with no train too.
+            func edges(of line: ServiceLine, all: Bool = false) -> Set<TrackEdgeID> {
+                var services: [Int?] = line.trains.isEmpty && !all ? [] : [nil]
+                for (index, pattern) in line.patterns.enumerated() where !pattern.trains.isEmpty || all { services.append(index) }
                 var journeys = services.map { world.lineJourney(line.id, pattern: $0) }
                 // Decision 1908: a ring's own journey is its inner lap
                 // alone; its outer trains run on the other track.
-                if line.isRing, !line.trains.isEmpty { journeys.append(world.ringJourney(line.id, way: .outer)) }
+                if line.isRing, !line.trains.isEmpty || all { journeys.append(world.ringJourney(line.id, way: .outer)) }
                 var found = Set<TrackEdgeID>()
                 for case let journey? in journeys {
                     for leg in GameWorld.legEdges(of: journey) { found.formUnion(leg.edges) }
@@ -200,7 +205,7 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             for (line, own) in zip(world.lines, own) {
                 guard let own else { continue }
                 if own == .ballast, !line.stops.contains(where: stations.contains) { continue }
-                for edge in edges(of: line) {
+                for edge in edges(of: line, all: line.isHighSpeed) {
                     if let other = laid[edge], other != own {
                         laid[edge] = .ballast
                     } else {
@@ -211,20 +216,9 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             // Decision 1196: crossovers and turnback switches linking two embedded
             // tram tracks (with no non-embedded track touching them) are embedded
             // too, so streetcar crossovers flush with the road instead of standing
-            // out as raised ballast in the middle of the avenue.
-            let embeddedNodes = Set(world.network.edges.filter { laid[$0.id] == .embedded }.flatMap { [$0.from, $0.to] })
-            if !embeddedNodes.isEmpty {
-                let otherNodes = Set(world.network.edges.filter {
-                    if let kind = laid[$0.id] { return kind != .embedded }
-                    return false
-                }.flatMap { [$0.from, $0.to] })
-                let pureEmbedded = embeddedNodes.subtracting(otherNodes)
-                for edge in world.network.edges where laid[edge.id] == nil {
-                    if pureEmbedded.contains(edge.from) && pureEmbedded.contains(edge.to) {
-                        laid[edge.id] = .embedded
-                    }
-                }
-            }
+            // out as raised ballast in the middle of the avenue. Decision 2445:
+            // every kind's, and the rest of the track no line runs on.
+            laid.merge(joined(to: laid, in: world) { edges(of: $0, all: true) }) { own, _ in own }
         }
         // Decision 1352: enabled quad-track members (including stopping sidings
         // and crossovers) explicitly take conventional ballast/slab + DC 1,500 V
@@ -245,6 +239,103 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
         return laid.filter { $0.value != .ballast }
     }
 
+    /// Decision 2445: the track no line runs on that takes the kind of the
+    /// track it is joined to. `laid` is the kind of each edge the lines run
+    /// on, ballast where they share it. Left on ballast, a high-speed
+    /// station's crossovers and sidings stood out as dark blocks, cut off
+    /// square, on the pale deck of its viaduct.
+    ///
+    /// - An edge whose both ends are on track of one kind alone (a
+    ///   crossover).
+    /// - From there along the track no line runs on (a loop, a station's
+    ///   end, a siding, a depot's leads), up to where another kind's track
+    ///   or any other line's begins: a link both reach, one to a railway's
+    ///   too, stays ballast. `driving` gives the edges a line runs on, asked only of
+    ///   the lines that call on what was found.
+    /// - But a depot's own track on the ground, its yard, keeps its
+    ///   ballast (decision 1908); a street tram's with a bridge along it
+    ///   too (decision 2468).
+    ///
+    /// The same way round as the high-speed viaducts' own track
+    /// (``Map3DScene/Builder/highSpeedTrack(in:)``).
+    static func joined(to laid: [TrackEdgeID: Map3DTrackKind], in world: GameWorld,
+                       driving: (ServiceLine) -> Set<TrackEdgeID>) -> [TrackEdgeID: Map3DTrackKind] {
+        guard laid.values.contains(where: { $0 != .ballast }) else { return [:] }
+        let network = world.network
+        var at: [TrackNodeID: [TrackEdge]] = [:]
+        var touching: [TrackNodeID: Set<Map3DTrackKind>] = [:]
+        for edge in network.edges {
+            for node in [edge.from, edge.to] {
+                at[node, default: []].append(edge)
+                if let kind = laid[edge.id] { touching[node, default: []].insert(kind) }
+            }
+        }
+        // The one kind of track at a node; `nil` with none, or with two.
+        func only(_ node: TrackNodeID) -> Map3DTrackKind? {
+            guard let kinds = touching[node], kinds.count == 1, let kind = kinds.first, kind != .ballast else { return nil }
+            return kind
+        }
+        /// Each edge reached from track of a kind, and the kinds that do,
+        /// none of `held` nor through its ends. `held`, another line's,
+        /// counts as ballast.
+        func reach(held: Set<TrackEdgeID>) -> [TrackEdgeID: Set<Map3DTrackKind>] {
+            let shut = Set(network.edges.filter { held.contains($0.id) }.flatMap { [$0.from, $0.to] })
+            var found: [TrackEdgeID: Set<Map3DTrackKind>] = [:]
+            for kind in Set(laid.values).union([.ballast]) {
+                var open = kind == .ballast ? touching.filter { $0.value.contains(.ballast) }.map(\.key) + shut
+                    : touching.keys.filter { only($0) == kind && !shut.contains($0) }
+                var seen = Set(open)
+                while let node = open.popLast() {
+                    for edge in at[node] ?? [] where laid[edge.id] == nil && !held.contains(edge.id) {
+                        found[edge.id, default: []].insert(kind)
+                        let next = edge.from == node ? edge.to : edge.from
+                        // On from track with none of the lines' alone.
+                        guard touching[next] == nil, !shut.contains(next), seen.insert(next).inserted else { continue }
+                        open.append(next)
+                    }
+                }
+            }
+            return found
+        }
+        var found = reach(held: [])
+        // The lines that call on it but were not asked above: one on
+        // ballast elsewhere, one with no trains.
+        var held = Set<TrackEdgeID>()
+        for line in world.lines where line.stops.contains(where: { network.platforms(of: $0).contains { found[$0.edge].map { $0 != [.ballast] } ?? false } }) {
+            held.formUnion(driving(line))
+        }
+        held.subtract(laid.keys)
+        if !held.isEmpty { found = reach(held: held) }
+        var kinds = found.compactMapValues { $0.count == 1 && $0 != [.ballast] ? $0.first : nil }
+        for edge in network.edges where laid[edge.id] == nil {
+            if let kind = only(edge.from), kind == only(edge.to) { kinds[edge.id] = kind }
+        }
+        // The yards: the track found that is joined to a depot's sidings
+        // short of the lines' own, where it lies on the ground and no other
+        // station has a platform on it.
+        var sidings = Set<TrackEdgeID>(), open: [TrackEdge] = []
+        for depot in world.stations where depot.isDepot {
+            for platform in network.platforms(of: depot.id) where kinds[platform.edge] != nil {
+                guard let edge = network.edge(platform.edge), sidings.insert(edge.id).inserted else { continue }
+                open.append(edge)
+            }
+        }
+        while let edge = open.popLast() {
+            for node in [edge.from, edge.to] where touching[node] == nil {
+                for next in at[node] ?? [] where kinds[next.id] != nil && sidings.insert(next.id).inserted { open.append(next) }
+            }
+        }
+        for station in world.stations where !station.isDepot { sidings.subtract(network.platforms(of: station.id).map(\.edge)) }
+        // Decision 2468: a street tram's yard is one however it lies: a
+        // siding of 浦上車庫's bank that crosses a road on a bridge stood
+        // out as street track, with a tram stop in the air on it.
+        for id in sidings {
+            guard let spans = network.edge(id)?.sectionSpans else { continue }
+            if kinds[id] == .embedded ? spans.contains(where: \.kind.isGroundLevel) : spans.allSatisfy(\.kind.isGroundLevel) { kinds[id] = nil }
+        }
+        return kinds
+    }
+
     /// Decision 1901: whether the real line bought as `realLine`
     /// (``LineAcquisition/realLine``, `krtc:C`) is a light rail or a
     /// street tram: one the light metro (``TrainType/c``) runs.
@@ -258,8 +349,7 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     /// or a street tram's, whose crossings with a road have no barriers
     /// and no bells: the embedded ones of `kinds` (``edges(in:)``), those a
     /// light rail's purchase laid, and the track joined to them that no
-    /// train is timetabled over (a depot and its leads, the turnbacks,
-    /// drawn on ballast). Not that track where another kind of train calls
+    /// train is timetabled over (a depot's yard, drawn on ballast). Not that track where another kind of train calls
     /// anywhere on the track it is joined to: it may run over it.
     static func lightRailEdges(in world: GameWorld, kinds: [TrackEdgeID: Map3DTrackKind]) -> Set<TrackEdgeID> {
         let own = Set(kinds.filter { $0.value == .embedded }.keys)
@@ -416,8 +506,9 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
 /// Decision 964: what tells whether the kinds of the track can have
 /// changed without the track's count changing: every line with a train,
 /// its trains' kinds, its stops and which of its stopping patterns have
-/// trains. Empty while every train runs on ballast. For the 3D map's
-/// scene key.
+/// trains. Empty while every train runs on ballast. Decision 2445: and the
+/// lines with no train, whose track takes no other's kind. For the 3D
+/// map's scene key.
 public struct Map3DTrackKindSignature: Hashable, Sendable {
     let lines: [Int]
 
@@ -427,10 +518,9 @@ public struct Map3DTrackKindSignature: Hashable, Sendable {
         var special = false
         for line in world.lines {
             let trains = line.assignedTrains
-            guard !trains.isEmpty else { continue }
             let fast = line.isHighSpeed
             let mask = trains.reduce(fast ? 1 << Map3DTrackKind.slab.rawValue : 0) { $0 | 1 << (kinds[$1] ?? .ballast).rawValue }
-            if mask != 1 << Map3DTrackKind.ballast.rawValue { special = true }
+            if !trains.isEmpty || fast, mask != 1 << Map3DTrackKind.ballast.rawValue { special = true }
             var hasher = Hasher()
             hasher.combine(line.id.rawValue)
             hasher.combine(mask)

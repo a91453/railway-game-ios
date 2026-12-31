@@ -44,7 +44,7 @@ enum Map3DOkaCastle {
             Map3DPalette.rail, Map3DPalette.shopInterior, Map3DPalette.signBracket, Map3DPalette.slateRoofTile, Map3DPalette.steel,
             Map3DPalette.timber, Map3DPalette.trunk,
         ],
-        encoded: encoded,
+        source: .packed(Map3DOkaCastleMesh.self),
         // The house north of the western bailey is not of it.
         keeps: [(east: -75.1, north: -66.7)],
         size: (493.85, 367.42, 58.05),
@@ -67,8 +67,4 @@ enum Map3DOkaCastle {
         Map3DLandmarkTerrace([(-50.5, -179, 21.1), (-47.5, -164.5, 24.1), (-50.5, -164.5, 21.1)], surface: .bank),
         Map3DLandmarkTerrace([(-50.5, -164.5, 21.1), (-47.5, -164.5, 24.1), (-50.5, -161.5, 25)], surface: .bank),
     ]
-}
-
-extension Map3DOkaCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOkaCastleMesh.encoded }
 }

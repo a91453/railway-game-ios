@@ -29,7 +29,7 @@ internal class TrainBoardScript(says: TrainBoardSays, private val glyphs: Map3DB
     init {
         val texts = Map3DTrainDestination(says.service, says.names, says.region, Map3DTrainBoardText(glyphs)).texts
         val shares = ArrayList<Float>()
-        val byText = texts.map(::parts)
+        val byText = texts.map(::parts).filter { it.isNotEmpty() }
         firstPages = byText.firstOrNull()?.size ?: 0
         pages = byText.flatten().map { text ->
             val line = glyphs.layout(text)
@@ -44,16 +44,17 @@ internal class TrainBoardScript(says: TrainBoardSays, private val glyphs: Map3DB
     fun shown(seconds: Double, reduceMotion: Boolean): Page? {
         if (pages.isEmpty()) return null
         val turning = if (reduceMotion) firstPages else pages.size
-        if (turning == 1 || !seconds.isFinite()) return pages[0]
+        if (turning <= 1 || !seconds.isFinite()) return pages[0]
         return pages[(seconds.mod(turning * Map3DTrainDestination.TURN) / Map3DTrainDestination.TURN).toInt().coerceIn(0, turning - 1)]
     }
 
     private fun fits(text: String): Boolean {
         val line = glyphs.layout(text)
-        return line.rectangles.size <= TrainBoardMesh.MOST_RECTANGLES && line.width <= Map3DTrainBoardText.COLUMNS
+        return line.rectangles.isNotEmpty() && line.rectangles.size <= TrainBoardMesh.MOST_RECTANGLES && line.width <= Map3DTrainBoardText.COLUMNS
     }
 
     private fun parts(text: String): List<String> {
+        if (glyphs.layout(text).rectangles.isEmpty()) return emptyList()
         if (fits(text)) return listOf(text)
         val parts = ArrayList<String>()
         fun add(part: String) {
@@ -158,24 +159,30 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         for (slot in slots.indices) if (slots[slot] != null && slot !in place) clear(slot)
         for ((n, pick) in picks.withIndex()) {
             val one = stood[pick.index]
-            if (place[n] < 0) {
-                place[n] = slots.indexOfFirst { it == null }
-                slots[place[n]] = Slot(one.car, one.sign)
-                hand.mount(place[n], one.car, one.sign)
+            var slotIndex = place[n]
+            val slot = if (slotIndex < 0) {
+                slotIndex = slots.indexOfFirst { it == null }
+                if (slotIndex < 0) continue
+                place[n] = slotIndex
+                Slot(one.car, one.sign).also {
+                    slots[slotIndex] = it
+                    hand.mount(slotIndex, one.car, one.sign)
+                }
+            } else {
+                slots[slotIndex] ?: continue
             }
-            val slot = slots[place[n]]!!
             val page = if (pick.blend.letters > 0) one.script.shown(seconds, reduceMotion) else null
             // One wanted stays among those seen last, so it is never let go while it is drawn.
             // Decision 2387: a full-colour sign's letters are white, a mesh of their own.
             val key = page?.let { meshKey(it.text, one.sign.isFullColour) }
-            val mesh = page?.let { meshes[key!!] ?: ask(it.text, one.sign.isFullColour) }
+            val mesh = if (page != null && key != null) meshes[key] ?: ask(page.text, one.sign.isFullColour) else null
             val text = key.takeIf { mesh != null }
             if (text != slot.page) {
                 slot.page = text
-                hand.letters(place[n], one.sign, mesh, if (page == null) 0 else Map3DTrainBoardText.shown(page.width, one.sign.width, one.sign.height).count)
+                hand.letters(slotIndex, one.sign, mesh, if (page == null) 0 else Map3DTrainBoardText.shown(page.width, one.sign.width, one.sign.height).count)
             }
             val glow = TrainBoardGlow.of(pick.blend, one.script.litShare, lights, hasLetters = mesh != null)
-            hand.light(place[n], glow.letters, glow.face)
+            hand.light(slotIndex, glow.letters, glow.face)
         }
         stood.clear()
         candidates.clear()
@@ -212,7 +219,12 @@ internal class TrainBoardLayer<M : Any>(private val hand: Hand<M>, private val w
         val glyphs = glyphs ?: return null
         val key = meshKey(text, isFullColour)
         if (asked.add(key)) {
-            worker.execute { made += key to TrainBoardMesh.letters(glyphs.layout(text), if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER) }
+            worker.execute {
+                val line = glyphs.layout(text)
+                if (line.rectangles.isNotEmpty()) {
+                    made += key to TrainBoardMesh.letters(line, if (isFullColour) TrainBoardMesh.WHITE else TrainBoardMesh.AMBER)
+                }
+            }
         }
         return null
     }

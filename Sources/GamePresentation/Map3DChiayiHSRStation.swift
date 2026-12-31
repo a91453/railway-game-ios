@@ -9,7 +9,7 @@ import Map3DMeshData
 /// OpenStreetMap's outlines and tracks (ODbL), heights, photographs and an
 /// aerial picture, with no lettering, and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 1.5`
-/// (``encoded``, ``hallEncoded``).
+/// (`Map3DChiayiHSRStationMesh`, `Map3DChiayiHSRStationHallMesh`).
 ///
 /// The viaduct goes up and down with the rails the game draws, 13 m over
 /// the street as the real ones (decision 2254); the hall and the bridge
@@ -27,7 +27,7 @@ enum Map3DChiayiHSRStation {
         // paneSky: upright panes only. Lit at night: the trusses and rims of
         // the platforms' roofs.
         glass: [9], floodlit: [4],
-        encoded: encoded,
+        source: .packed(Map3DChiayiHSRStationMesh.self),
         // Not moved across: the bridge ends 0.2 m inside it. The line is laid
         // where it stands (``HighSpeedStationTracks/chiayi``).
         station: Map3DStationLandmark(railHeight: 14.5, suppressesPlatforms: .elevated, keepsBelow: 5.5, maxShift: 0,
@@ -49,11 +49,6 @@ enum Map3DChiayiHSRStation {
         // paneSky: upright panes only. Lit at night: the roof's edges and the
         // skylight's rim.
         glass: [10], floodlit: [5],
-        encoded: hallEncoded,
+        source: .packed(Map3DChiayiHSRStationHallMesh.self),
         size: (97.82, 142.03, 15.76))
-}
-
-extension Map3DChiayiHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChiayiHSRStationMesh.encoded }
-    static var hallEncoded: [String: String] { Map3DMeshData.Map3DChiayiHSRStationHallMesh.encoded }
 }

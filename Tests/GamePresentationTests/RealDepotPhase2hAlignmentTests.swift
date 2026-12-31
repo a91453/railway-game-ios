@@ -48,6 +48,44 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
         }
     }
 
+    /// Decision 2386: Hineno's two loops for the airport line and the depot's
+    /// crossovers share the throat: the station keeps its four platforms and
+    /// the depot its eighteen.
+    func testHinenoKeepsTheAirportLinesLoopsBesideItsDepot() throws {
+        let bought = try RealDepotOSMAlignmentTests.bought("hineno"), world = bought.world
+        let station = try XCTUnwrap(world.stations.first { $0.name == "日根野" })
+        XCTAssertEqual(world.network.platforms(of: station.id).count, 4)
+        XCTAssertEqual(world.network.platforms(of: bought.depot).count, 18)
+        XCTAssertTrue(world.deadlockedTrains().isEmpty)
+    }
+
+    /// Decision 2386: where a depot's crossovers may stand in a station's
+    /// throat; `RealLineAcquisitionEngineTest.depotCrossoversInAStationsThroat`
+    /// (Android) has the same rows.
+    func testACrossoverStandsInAThroatOnlyAcrossFromItsLoops() {
+        let metre = RealLineAcquisition.metre
+        func marks(side: Double = -1, span: ClosedRange<Double>, platforms: ClosedRange<Double> = 690...846, loops: [(Double, Double, Double, Bool)]) -> [Double]? {
+            func along(_ range: ClosedRange<Double>) -> ClosedRange<Double> { range.lowerBound * metre...range.upperBound * metre }
+            let station = RealLineDepotLayout.Throat(span: along(span), platforms: along(platforms), loops: loops.map { ($0.0 * metre, $0.1 * metre, $0.2 * metre, $0.3) })
+            return RealLineDepotLayout.marks(at: 1_000 * metre, side: side, clearOf: [station])?.map { $0 / metre }
+        }
+        let plain: [Double] = [870, 970, 1_000, 1_140, 1_170, 1_270]
+        // Clear of it, whatever loops it has.
+        XCTAssertEqual(marks(span: 674...862, loops: []), plain)
+        // In a throat with no loops, or with one on the lead's own side.
+        XCTAssertNil(marks(span: 674...968, loops: []))
+        XCTAssertNil(marks(span: 674...968, loops: [(674, 918, 11, false), (674, 968, -11, true)]))
+        XCTAssertNil(marks(side: 1, span: 674...968, loops: [(674, 918, 11, false)]))
+        // Hineno's: across from both loops, its second end on the outer's.
+        XCTAssertEqual(marks(span: 674...968, loops: [(674, 918, 11, false), (674, 968, 18, false)]), [870, 968, 1_000, 1_140, 1_170, 1_270])
+        XCTAssertEqual(marks(side: 1, span: 674...968, loops: [(674, 968, -11, true)]), [870, 968, 1_000, 1_140, 1_170, 1_270])
+        // Past the turnout as well, away from it.
+        XCTAssertEqual(marks(span: 1_172...1_600, platforms: 1_300...1_456, loops: [(1_172, 1_600, 11, false)]), [870, 970, 1_000, 1_140, 1_172, 1_270])
+        // Never nearer the turnout, nor over the platforms.
+        XCTAssertNil(marks(span: 674...972, loops: [(674, 972, 11, false)]))
+        XCTAssertNil(marks(span: 674...968, platforms: 690...856, loops: [(674, 968, 11, false)]))
+    }
+
     func testSaidaijiStandsOnItsRealTracksWithinFifteenMetres() throws {
         try RealDepotOSMAlignmentTests.assertStandsOnItsRealTracks("saidaiji")
 

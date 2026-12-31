@@ -10,8 +10,9 @@ import kotlin.math.sqrt
  *
  * Pure deterministic JVM 17 rules only — no Android/UI dependencies, no `HashMap`/`HashSet`.
  * Preserves Swift behavior 1:1, including documented Swift edge cases.
- * Decision 2237: Swift's step that brings roads onto landmark bridge decks (`bringRoadsToDecks`)
- * and its end wall are not ported yet; add them when this engine is wired to the Android scene.
+ * Decision 2447: and Swift's step that brings roads onto landmark bridge decks (decision 2237,
+ * `bringRoadsToDecks`) with its end wall. Where the decks end ([BridgeDeckEnd], Swift's
+ * `bridgeDeckEnds()`) comes from whoever lays the landmarks.
  */
 internal object Map3DRoadBedEngine {
     // region Map3DRoadBed constants (locked against Map3DRoadBed.swift)
@@ -32,6 +33,7 @@ internal object Map3DRoadBedEngine {
     const val WALL_THICKNESS: Float = 0.30f
     const val COPING: Float = 0.08f
     const val RAIL_DROP: Float = 2f
+    const val RAIL_HEIGHT: Float = 1f
     const val SMOOTH_RADIUS: Double = 36.0
     const val SMOOTH_SIGMA: Double = 16.0
     const val SURVEY_RADIUS: Double = 32.0
@@ -42,6 +44,9 @@ internal object Map3DRoadBedEngine {
     const val MAX_SURVEY_FILL: Float = 8f
     const val PARALLEL_SYNC_LIMIT: Float = 2.5f
     const val DROP_FOOT: Float = 0.03f
+
+    /** Decision 2237: how far under a landmark bridge's deck the road that comes onto it ends, metres. */
+    const val UNDER_DECK: Float = 0.03f
     const val DROP_COPING: Float = 0.15f
     const val SETBACK: Double = 0.20
     const val TIGHT: Double = 0.6
@@ -1247,11 +1252,73 @@ internal object Map3DRoadBedEngine {
 
     data class CellRef(val piece: Int, val index: Int)
 
+    /**
+     * Exact port of `Map3DScene.Builder.BridgeDeckEnd` (decision 2237): an end of a landmark bridge's deck:
+     * its corner there, its height over the sea, the level way [out] off the bridge, a metre long, and how far
+     * either side of [point] the deck reaches across that way ([left] negative), metres.
+     */
+    data class BridgeDeckEnd(val point: Point, val level: Float, val out: Dir, val left: Double, val right: Double) {
+        /** Whether a road that ends at [p] and leaves it along [away] comes onto the deck here. */
+        fun takes(p: Point, away: Dir): Boolean {
+            val dx = p.x - point.x
+            val dz = p.z - point.z
+            val across = dz * out.x - dx * out.z
+            return abs(dx * out.x + dz * out.z) <= REACH && across >= left && across <= right &&
+                away.x * out.x + away.z * out.z > 0.5
+        }
+
+        companion object {
+            /** How far along the deck from its end a road may stop short of it or run onto it, metres. */
+            const val REACH: Double = 6.0
+        }
+    }
+
+    /**
+     * Exact port of `Map3DRoadReach` (decision 2237): how far along the roads each point of a road is from
+     * [at] metres along road [from], over the roads joined to it by [links], by ways of at most [limit] metres.
+     */
+    class RoadReach(from: Int, at: Double, limit: Double, links: Map<Int, List<Link>>) {
+        /** Where one road meets another: how far along each, metres. */
+        data class Link(val at: Double, val road: Int, val there: Double)
+
+        data class Arrival(val at: Double, val travelled: Double)
+
+        private data class Way(val road: Int, val at: Double, val travelled: Double)
+
+        /** By road, how far along it the ways reach it and how far they have come by then. */
+        val arrivals: Map<Int, List<Arrival>>
+
+        init {
+            val found = LinkedHashMap<Int, MutableList<Arrival>>()
+            val open = mutableListOf(Way(from, at, 0.0))
+            while (open.isNotEmpty()) {
+                var next = 0
+                for (index in 1 until open.size) if (open[index].travelled < open[next].travelled) next = index
+                val way = open.removeAt(next)
+                val known = distance(found[way.road], way.at)
+                if (known != null && known <= way.travelled + 0.01) continue
+                found.getOrPut(way.road) { mutableListOf() }.add(Arrival(way.at, way.travelled))
+                for (link in links[way.road].orEmpty()) {
+                    val travelled = way.travelled + abs(link.at - way.at)
+                    if (travelled < limit) open.add(Way(link.road, link.there, travelled))
+                }
+            }
+            arrivals = found
+        }
+
+        /** How far the shortest way to [at] metres along road [on] is; `null` where none goes. */
+        fun distance(on: Int, at: Double): Double? = distance(arrivals[on], at)
+
+        private fun distance(arrivals: List<Arrival>?, at: Double): Double? = arrivals?.minOfOrNull { it.travelled + abs(at - it.at) }
+    }
+
     class RoadBed(
         val pieces: MutableList<Piece> = mutableListOf(),
         val cells: MutableMap<ChunkKey, MutableList<CellRef>> = LinkedHashMap(),
         var cuts: Trenches = Trenches.EMPTY,
         var buildingGuard: BuildingGuard = BuildingGuard(),
+        /** Decision 2237: where a road comes onto a landmark bridge's deck. */
+        val deckEnds: MutableList<Point> = mutableListOf(),
     ) {
         val isEmpty: Boolean get() = pieces.isEmpty()
 
@@ -1472,6 +1539,8 @@ internal object Map3DRoadBedEngine {
         val roadRise: (Point, Dir?, Boolean) -> RoadRiseResult = { _, _, _ -> RoadRiseResult(0f, false) },
         var roadBed: RoadBed = RoadBed(),
         val meshes: MutableMap<ChunkKey, Mesh> = LinkedHashMap(),
+        /** Decision 2237: the ends of the landmark bridges' decks whose approaches may reach the region. */
+        val bridgeDeckEnds: () -> List<BridgeDeckEnd> = { emptyList() },
     ) {
         fun prepareRoadCutBuildings(buildings: List<BuildingFootprint>) {
             roadBed.buildingGuard.add(buildings, originX, originY, METRE)
@@ -2212,6 +2281,73 @@ internal object Map3DRoadBedEngine {
                 }
             }
 
+            // Decision 2237: the roads that end on a landmark bridge brought to its deck.
+            val deckAnchors = java.util.TreeMap<Int, MutableList<AnchorSpec>>()
+
+            /**
+             * Raises (or lowers) each road that ends on a landmark bridge to its deck, and with it every road
+             * joined to it, by less the further along them, at no more than its grade.
+             */
+            fun bringRoadsToDecks() {
+                val decks = bridgeDeckEnds()
+                if (decks.isEmpty()) return
+                for (r in result.pieces.indices) {
+                    if (result.pieces[r].onBridge || result.pieces[r].kind == RoadKind.MOTORWAY || places[r].size < 2) continue
+                    for (isStart in listOf(true, false)) {
+                        val end = if (isStart) 0 else places[r].size - 1
+                        val way = ways[r][end]
+                        val sign = if (isStart) 1.0 else -1.0
+                        val deck = decks.firstOrNull { it.takes(places[r][end], Dir(way.x * sign, way.z * sign)) } ?: continue
+                        deckAnchors.getOrPut(r) { mutableListOf() }.add(AnchorSpec(alongs[r][end], deck.level - UNDER_DECK - result.pieces[r].lift, 0.0))
+                        result.deckEnds.add(places[r][end])
+                    }
+                }
+                if (deckAnchors.isEmpty()) return
+                val links = LinkedHashMap<Int, MutableList<RoadReach.Link>>()
+                fun link(a: Int, atA: Double, b: Int, atB: Double) {
+                    links.getOrPut(a) { mutableListOf() }.add(RoadReach.Link(atA, b, atB))
+                    links.getOrPut(b) { mutableListOf() }.add(RoadReach.Link(atB, a, atA))
+                }
+                for (junction in junctions) {
+                    val first = junction.members.firstOrNull() ?: continue
+                    for (member in junction.members.drop(1)) link(first.piece, first.s, member.piece, member.s)
+                }
+                for (r in chainNext.indices) {
+                    val next = chainNext[r] ?: continue
+                    val end = alongs[r].lastOrNull() ?: continue
+                    val there = alongs[next.piece].lastOrNull() ?: continue
+                    link(r, end, next.piece, if (next.reverse) there else 0.0)
+                }
+                for (r in chainPrev.indices) {
+                    val previous = chainPrev[r] ?: continue
+                    val there = alongs[previous.piece].lastOrNull() ?: continue
+                    link(r, 0.0, previous.piece, if (previous.reverse) 0.0 else there)
+                }
+                val starts = deckAnchors.flatMap { (r, anchors) -> anchors.map { r to it } }
+                val reached = starts.map { (r, anchor) -> RoadReach(r, anchor.s, REACH, links) }
+                // Two carriageways onto one deck bring each other along: a few rounds settle them.
+                repeat(4) {
+                    for ((start, reach) in starts.zip(reached)) {
+                        val (from, anchor) = start
+                        val delta = anchor.target - smoothed[from][nearestSampleIndex(from, anchor.s)]
+                        if (!(abs(delta) > 0.01f)) continue
+                        val grade = transitionGrade(result.pieces[from].kind, result.pieces[from].isRamp)
+                        val length = SwiftMath.min(REACH, SwiftMath.max(JUNCTION_MIN_REACH, 1.5 * abs(delta.toDouble()) / grade))
+                        for (r in reach.arrivals.keys.sorted()) {
+                            if (result.pieces[r].kind == RoadKind.MOTORWAY) continue
+                            for (i in alongs[r].indices) {
+                                if (railPinned[r].contains(i)) continue
+                                val travelled = reach.distance(r, alongs[r][i]) ?: continue
+                                if (!(travelled < length)) continue
+                                val u = travelled / length
+                                smoothed[r][i] += delta * (1.0 - u * u * (3.0 - 2.0 * u)).toFloat()
+                            }
+                        }
+                    }
+                }
+            }
+            bringRoadsToDecks()
+
             // 4d. Resolve road junctions strictly from Tier 100 then highest road class down to lowest.
             fun railNear(r: Int, s: Double): Float? {
                 if (railTargets[r].isEmpty()) return null
@@ -2232,7 +2368,7 @@ internal object Map3DRoadBedEngine {
             fun effectivePriority(r: Int, s: Double): Int =
                 if (railNear(r, s) != null) 100 else result.pieces[r].priority
 
-            val pieceAnchors = Array(result.pieces.size) { mutableListOf<AnchorSpec>() }
+            val pieceAnchors = Array(result.pieces.size) { deckAnchors[it].orEmpty().toMutableList() }
             val ranks = listOf(100) + (13 downTo 0).toList()
             for (rank in ranks) {
                 // Parallel carriageways sync
@@ -2502,7 +2638,8 @@ internal object Map3DRoadBedEngine {
                     var lowest = h
                     var highest = h
                     val held = stays || railPinned[r].contains(i) || abutments[r].contains(i) ||
-                        (hasFixedLevels && fixedLevel(p)?.isGround == true)
+                        (hasFixedLevels && fixedLevel(p)?.isGround == true) ||
+                        deckAnchors[r].orEmpty().any { abs(it.s - along[i]) < 0.01 }
                     if (!held) {
                         val ground = drawnGround(p.x.toFloat(), p.z.toFloat())
                         val base = if (surveyHits[r][i]) SwiftMath.min(ground, h) else ground
@@ -3128,6 +3265,22 @@ internal object Map3DRoadBedEngine {
                         }
                     }
                     ended = edges[edges.size - 1]
+                    // Decision 2237: the end of a filled road under a landmark bridge's deck closed too:
+                    // the bridge's abutment is narrower than the road and its pavements.
+                    for ((place, sign) in listOf(0 to -1f, stations.size - 1 to 1f)) {
+                        val end = if (place == 0) a else b
+                        if (!(if (place == 0) index == 1 else index == road.points.size - 1) || !SwiftMath.inside(end, road.bounds)) continue
+                        if (roadBed.deckEnds.none { abs(it.x - end.x) < 0.01 && abs(it.z - end.z) < 0.01 }) continue
+                        val one = edges[place][0] ?: continue
+                        val other = edges[place][1] ?: continue
+                        if (!needsFill(one) && !needsFill(other)) continue
+                        val back = Vec3(along.x.toFloat(), 0f, along.z.toFloat()) * (-sign * WALL_THICKNESS)
+                        fun section(edge: Edge): RoadWallSection {
+                            val top = edge.top - Vec3.UP * WALL_FOOT
+                            return RoadWallSection(top = top, foot = SwiftMath.min(edge.foot, top.y - 0.01f), back = back, drop = 0f)
+                        }
+                        layWall(section(other), section(one), reversed = sign < 0f, colour = look.colour)
+                    }
                     for (side in 0 until 2) {
                         fun kept(place: Int): Boolean {
                             val station = stations[place]
@@ -3255,7 +3408,7 @@ internal object Map3DRoadBedEngine {
     private fun addRoadWallRail(mesh: Mesh, a: Vec3, b: Vec3) {
         val run = Vec3(b.x - a.x, 0f, b.z - a.z)
         val along = run.normalized ?: return
-        val height = 1f
+        val height = RAIL_HEIGHT
         val width = 0.08f
         val colour = Color.RAIL
         mesh.addRibbon(along = listOf(a, b), width = width, lift = height, depth = width, top = colour, side = colour)

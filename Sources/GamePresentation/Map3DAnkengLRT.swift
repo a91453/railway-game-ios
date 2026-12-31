@@ -7,7 +7,7 @@ import Map3DMeshData
 /// `game-art-previews/docs/art/ntpc-lrt-danhai-ankeng-2026-12/revision-4`,
 /// its `tools/build_far.py` over revision-3's `tools/build.py`; lessons in
 /// `docs/studio/lessons/ntpc-lrt-danhai-ankeng.md`), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``). It takes the place of
+/// `tools/train-models/glb_to_swift.py` (``Map3DAnkengLRTMesh``). It takes the place of
 /// decision 496's drawn modules (#1533's, some 15,000 triangles a half
 /// train).
 ///
@@ -36,7 +36,7 @@ public enum Map3DAnkengLRT {
     /// drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = far ? "ntpc-lrt-ankeng-far" : "ntpc-lrt-ankeng"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DAnkengLRTMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -46,8 +46,4 @@ extension Map3DPalette {
     /// studio's second round, a little less saturated than its first
     /// #C4B082 against the photographs' roof, pillars and chin).
     public static let ankengGold = Map3DColor.rgb(0xBCB295)
-}
-
-extension Map3DAnkengLRT {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAnkengLRTMesh.encoded }
 }

@@ -28,7 +28,7 @@ enum Map3DHuashan1914 {
         // Its windows, a third of them lit; its walls, chimney and roofs
         // stay dark, as the park is at night.
         glass: [8],
-        encoded: Map3DHuashan1914Mesh.encoded,
+        source: .packed(Map3DHuashan1914Mesh.self),
         // The line round all of it: its box's corners are other streets.
         body: [(-146.47, 52.38), (11.17, -103.21), (14.68, -102.43), (96.43, -79.73), (120.84, -41.25), (142.4, 40.23), (146.47, 58.89),
                (145.18, 65.97), (144.42, 69.39), (136.51, 101.16), (135.96, 103.21), (-135.45, 91.48), (-137.32, 84.94), (-145.15, 57.53)],

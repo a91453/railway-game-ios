@@ -34,7 +34,7 @@ enum Map3DFinlandStation {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "station-generic-finland" + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandStationMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -55,8 +55,4 @@ extension StationKitBuilder {
         guard let model = Map3DFinlandStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + Map3DFinlandStation.backWall, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DFinlandStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandStationMesh.encoded }
 }

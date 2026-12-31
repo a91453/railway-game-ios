@@ -74,14 +74,21 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
             // Decision 2312: TRA's and the Taichung MRT's Songzhu (Map3DSongzhuStationsTests).
             "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            // Decision 2399: TRA's Tanzi (Map3DDecision2399LandmarksTests).
+            "tw-station-tra-tanzi",
             // Decision 2366: the Taichung MRT's Taichung City Hall (Map3DTaichungCityHallMRTStationTests).
             "tw-station-tmrt-taichung-city-hall",
+            // Decision 2395: the Taichung MRT's Wenxin Zhongqing and Fengle Park (Map3DDecision2395LandmarksTests).
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
             // Decision 2295: TRA's and the Taichung MRT's Wuri (Map3DWuriStationsTests).
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             // Decision 2248: HSR Taoyuan and the Airport MRT's A18 (Map3DTaoyuanHSRStationTests).
             "tw-station-hsr-taoyuan", "tw-station-a18-taoyuan-hsr",
             // Decision 2273: high-speed Tainan and TRA's Shalun (Map3DTainanHSRStationTests).
             "tw-station-hsr-tainan", "tw-station-shalun",
+            // Decision 2446: high-speed Hsinchu and TRA's Liujia (Map3DHsinchuHSRStationTests).
+            "tw-station-hsr-hsinchu", "tw-station-tra-liujia",
             // Decision 2290: high-speed Miaoli (Map3DMiaoliHSRStationTests).
             "tw-station-hsr-miaoli",
             // Decision 2377: high-speed Changhua, Yunlin and Chiayi (Map3DDecision2377StationsTests).
@@ -115,26 +122,27 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.railHeight, 6.4)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
-        // Its own platforms stay; every other station's are cut for the game's.
+        // Its own platforms stay (decision 2442: 17 more); every other station's are cut for the game's.
         // Yilan's and Kemijärvi's have none, and are clear of the game's as they are laid (decisions 2222 and 2247).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["jp-station-maibara", "jp-station-tokuyama",
-                        "jp-station-nobeoka-encross", "jp-station-izumi", "jp-station-izumi-grounds",
-                        "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai", "jp-station-sendai-grounds",
-                        "tw-station-yilan",
-                        "tw-station-hsr-tainan", "tw-station-shalun",
-                        "jp-station-yufuin", "tw-station-hsr-taoyuan",
+                       ["jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
+                        "jp-station-nagasaki", "jp-station-oita", "jp-station-saga",
+                        "jp-station-miyazaki", "jp-station-sasebo", "jp-station-osaka",
+                        "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
+                        "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya",
+                        "jp-station-hyugashi", "jp-station-aso", "jp-station-maibara",
+                        "jp-station-tokuyama", "jp-station-nobeoka-encross", "jp-station-izumi",
+                        "jp-station-izumi-grounds", "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai",
+                        "jp-station-sendai-grounds", "tw-station-yilan", "tw-station-hsr-tainan",
+                        "tw-station-shalun", "jp-station-yufuin", "tw-station-hsr-taoyuan",
                         "tw-station-a18-taoyuan-hsr", "fi-station-kemijarvi",
-                        "tw-station-hsr-miaoli",
+                        "tw-station-hsr-hsinchu", "tw-station-tra-liujia", "tw-station-hsr-miaoli",
                         "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
-                        "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
-                        "tw-station-tra-wuri", "tw-station-tmrt-wuri",
-                        "tw-station-tmrt-beitun-main",
-                        "tw-station-tra-daqing", "tw-station-tmrt-daqing",
-                        "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
-                        "tw-station-tmrt-taichung-city-hall",
-                        "tw-station-tra-taichung",
-                        "tw-station-tra-taitung",
+                        "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds", "tw-station-tra-wuri",
+                        "tw-station-tmrt-wuri", "tw-station-tmrt-beitun-main", "tw-station-tra-daqing",
+                        "tw-station-tmrt-daqing", "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+                        "tw-station-tra-tanzi", "tw-station-tmrt-taichung-city-hall", "tw-station-tmrt-wenxin-zhongqing",
+                        "tw-station-tmrt-fengle-park", "tw-station-tra-taichung", "tw-station-tra-taitung",
                         "tw-station-hsr-zuoying"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
@@ -166,8 +174,20 @@ final class Map3DStationLandmarksTests: XCTestCase {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
             XCTAssertEqual(landmark.station?.maxShift, shift)
         }
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.railHeight, 16.6)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.keepsBelow, 3)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.maxShift, 0)
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.connection != nil }.map(\.id),
-                       ["tw-station-tmrt-daqing", "tw-station-tmrt-songzhu"])
+                       ["tw-station-hsr-hsinchu", "tw-station-tmrt-daqing", "tw-station-tmrt-songzhu"])
+        for (landmark, rails, lowest) in [(Map3DHsinchuHSRStation.registration, 13.6, 11.2),
+                                          (Map3DLiujiaTRAStation.registration, 10, 7.2)] as [(Map3DLandmarkRegistration, Float, Float)] {
+            XCTAssertEqual(landmark.station?.railHeight, rails)
+            XCTAssertEqual(landmark.station?.minRailHeight, lowest)
+            XCTAssertEqual(landmark.station?.keepsBelow, 2.5)
+            XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
+            XCTAssertNil(landmark.station?.maxShift, "as far as its tracks ask, up to 6 m")
+        }
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.railHeight, 2.36)
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.maxRailAboveGround, 4, "not the MRT's viaduct")
         XCTAssertEqual(Map3DWuriTRAStation.registration.station?.suppressesPlatforms, .all)
@@ -280,10 +300,14 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "tw-station-tmrt-beitun-main",
             "tw-station-tra-daqing", "tw-station-tmrt-daqing",
             "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            "tw-station-tra-tanzi",
             "tw-station-tmrt-taichung-city-hall",
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
             "tw-station-tra-wuri", "tw-station-tmrt-wuri",
             "tw-station-a18-taoyuan-hsr",
             "tw-station-hsr-tainan", "tw-station-shalun",
+            "tw-station-hsr-hsinchu", "tw-station-tra-liujia",
             "tw-station-hsr-miaoli",
             "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
             "tw-station-tra-taichung",

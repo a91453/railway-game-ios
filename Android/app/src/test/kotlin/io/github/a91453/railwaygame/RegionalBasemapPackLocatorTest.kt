@@ -15,7 +15,7 @@ class RegionalBasemapPackLocatorTest {
     val temp = TemporaryFolder()
 
     private fun pmtiles(file: File, version: Int = 3, size: Int = 127, magic: String = "PMTiles"): File {
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         val bytes = ByteArray(size)
         val head = magic.toByteArray(Charsets.US_ASCII)
         head.copyInto(bytes, 0, 0, minOf(head.size, size))

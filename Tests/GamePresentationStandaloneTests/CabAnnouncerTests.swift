@@ -438,6 +438,43 @@ final class CabAnnouncerTests: XCTestCase {
         XCTAssertNil(events.last ?? nil)
     }
 
+    // MARK: - Decision 2412 (every run speaks again)
+
+    /// A real line's train takes a new run after every trip, whose legs have
+    /// the same cycle and stop numbers as the last run's: each leg of each run
+    /// speaks, once.
+    func testEveryRunOfATrainSpeaksAgain() throws {
+        for speed in [GameSpeed.x1, .x10] {
+            var world = try makeCorridorWorld(speed: speed)
+            var planner = CabAnnouncerPlanner()
+            var legs: [String] = [], spoken: [String] = []
+            var keys: Set<CabAnnouncement.Key> = [], runs: Set<GameTime> = []
+            let ticks = speed == .x1 ? 10 : 1
+            for _ in 0..<7_200 where runs.count < 4 {
+                try world.advance(ticks: ticks)
+                let train = try XCTUnwrap(world.train(id: Self.trainID))
+                let next = planner.nextAnnouncement(following: train, in: world, view: .cab, language: .traditionalChinese)
+                guard case .travellingToStop(let stop, _)? = train.execution, !train.isDeadheading,
+                      let start = train.timetable.first?.departure
+                else {
+                    XCTAssertNil(next)
+                    continue
+                }
+                runs.insert(start)
+                let leg = "\(start.seconds)/\(stop)"
+                if legs.last != leg { legs.append(leg) }
+                if let next, next.key.phase == .departure {
+                    spoken.append(leg)
+                    keys.insert(next.key)
+                }
+            }
+            XCTAssertEqual(runs.count, 4, "the train ran three whole runs and set off on a fourth")
+            // The last leg is only just under way.
+            XCTAssertEqual(Array(spoken.prefix(legs.count - 1)), Array(legs.dropLast()), "every leg speaks once at \(speed)")
+            XCTAssertLessThan(keys.count, spoken.count, "the runs share their keys, which is what kept them silent")
+        }
+    }
+
     // MARK: - Decision 2393 (10x compact single-language announcements)
 
     func testCompact10xModeSpeaksOncePerStopInPrimaryLanguageAndSkipsUltraShortLegs() throws {

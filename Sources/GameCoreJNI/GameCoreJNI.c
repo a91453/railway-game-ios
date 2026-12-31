@@ -192,6 +192,32 @@ static jboolean scene_mesh_copy(
     return ok != 0 && vc <= (int32_t)(vert_bytes / RG_VERTEX_3D_BYTES) && ic <= (int32_t)(ind_bytes / (jlong)sizeof(uint32_t));
 }
 
+static jfloatArray tunnels_3d(JNIEnv *env, jclass type, jlong world, jfloat center_x, jfloat center_z, jfloat radius) {
+    (void)type;
+    int64_t count = rg_world_tunnels_3d(world_of(world), center_x, center_z, radius, NULL, 0);
+    if (count < 0 || count > INT32_MAX) return NULL;
+    float *numbers = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (numbers == NULL) return NULL;
+    rg_world_tunnels_3d(world_of(world), center_x, center_z, radius, numbers, count);
+    jfloatArray result = (*env)->NewFloatArray(env, (jsize)count);
+    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, (jsize)count, numbers);
+    free(numbers);
+    return result;
+}
+
+static jfloatArray tunnel_openings(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int64_t count = rg_world_tunnel_openings(world_of(world), NULL, 0);
+    if (count < 0 || count > INT32_MAX) return NULL;
+    float *numbers = malloc((size_t)(count > 0 ? count : 1) * sizeof(float));
+    if (numbers == NULL) return NULL;
+    rg_world_tunnel_openings(world_of(world), numbers, count);
+    jfloatArray result = (*env)->NewFloatArray(env, (jsize)count);
+    if (result != NULL) (*env)->SetFloatArrayRegion(env, result, 0, (jsize)count, numbers);
+    free(numbers);
+    return result;
+}
+
 static jint set_suppressed_stations(JNIEnv *env, jclass type, jlong world, jdoubleArray values) {
     (void)type;
     if (values == NULL) return -1;
@@ -798,6 +824,163 @@ static jint line_set_period_headways(JNIEnv *env, jclass type, jlong world, jint
     return rg_world_line_set_period_headways(world_of(world), line_index, peak, off_peak, low);
 }
 
+// Decision 2441: a station's shops.
+static jlongArray station_commerce_offer(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t raw[RG_STATION_COMMERCE_OFFER_STRIDE] = {0};
+    int32_t n = rg_world_station_commerce_offer(world_of(world), station_id, raw, RG_STATION_COMMERCE_OFFER_STRIDE);
+    if (n != RG_STATION_COMMERCE_OFFER_STRIDE) return NULL;
+    jlong vals[RG_STATION_COMMERCE_OFFER_STRIDE];
+    for (int32_t i = 0; i < n; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)n);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, (jsize)n, vals);
+    return result;
+}
+
+// [status, price paid].
+static jlongArray commerce_result(JNIEnv *env, int32_t status, int64_t price) {
+    jlong out[2] = {(jlong)status, (jlong)price};
+    jlongArray result = (*env)->NewLongArray(env, 2);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 2, out);
+    return result;
+}
+
+static jlongArray build_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t price = 0;
+    int32_t status = rg_world_build_station_commerce(world_of(world), station_id, &price);
+    return commerce_result(env, status, price);
+}
+
+static jlongArray upgrade_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t price = 0;
+    int32_t status = rg_world_upgrade_station_commerce(world_of(world), station_id, &price);
+    return commerce_result(env, status, price);
+}
+
+static jint demolish_station_commerce(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)env; (void)type;
+    return rg_world_demolish_station_commerce(world_of(world), station_id);
+}
+
+// Decision 2451: driving a train by hand.
+static jboolean can_manual_drive(JNIEnv *env, jclass type, jlong world, jlong train_id) {
+    (void)env; (void)type;
+    return rg_can_manual_drive(world_of(world), train_id) != 0 ? JNI_TRUE : JNI_FALSE;
+}
+
+static jbyteArray manual_drive_take_over_json(JNIEnv *env, jclass type, jlong world, jlong train_id, jboolean assists, jboolean protects) {
+    (void)type;
+    int32_t needed = rg_manual_drive_take_over(world_of(world), train_id, assists ? 1 : 0, protects ? 1 : 0, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_manual_drive_take_over(world_of(world), train_id, assists ? 1 : 0, protects ? 1 : 0, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jdouble manual_drive_clear_end(JNIEnv *env, jclass type, jlong world, jlong train_id, jint stop, jlong cycle) {
+    (void)env; (void)type;
+    return rg_manual_drive_clear_end(world_of(world), train_id, stop, cycle);
+}
+
+// Called once: it changes the world, so its length is never asked first.
+static jbyteArray settle_driven_run_json(JNIEnv *env, jclass type, jlong world, jbyteArray run_json) {
+    (void)type;
+    if (run_json == NULL) return NULL;
+    jsize length = (*env)->GetArrayLength(env, run_json);
+    jbyte *bytes = (*env)->GetByteArrayElements(env, run_json, NULL);
+    if (bytes == NULL) return NULL;
+    char buf[RG_DRIVEN_RUN_SETTLEMENT_CAPACITY];
+    int32_t written = rg_settle_driven_run(world_of(world), (const uint8_t *)bytes, length, buf, sizeof buf);
+    (*env)->ReleaseByteArrayElements(env, run_json, bytes, JNI_ABORT);
+    return json_bytes(env, buf, written, sizeof buf);
+}
+
+static jbyteArray driver_hud_json(JNIEnv *env, jclass type, jlong world, jlong train_id, jstring language) {
+    (void)type;
+    if (language == NULL) return NULL;
+    const char *name = (*env)->GetStringUTFChars(env, language, NULL);
+    if (name == NULL) return NULL;
+    jbyteArray result = NULL;
+    int32_t needed = rg_driver_hud(world_of(world), train_id, name, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf != NULL) {
+        int32_t written = rg_driver_hud(world_of(world), train_id, name, buf, needed + 1);
+        result = json_bytes(env, buf, written, needed + 1);
+        free(buf);
+    }
+    (*env)->ReleaseStringUTFChars(env, language, name);
+    return result;
+}
+
+// Decision 2475: the economy panel.
+static jbyteArray economy_detail_json(JNIEnv *env, jclass type, jlong world) {
+    (void)type;
+    int32_t needed = rg_world_economy_detail_json(world_of(world), NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_economy_detail_json(world_of(world), buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jbyteArray term_loan_quotes_json(JNIEnv *env, jclass type, jlong world, jlong principal) {
+    (void)type;
+    int32_t needed = rg_world_term_loan_quotes_json(world_of(world), principal, NULL, 0);
+    char *buf = json_buffer(needed);
+    if (buf == NULL) return NULL;
+    int32_t written = rg_world_term_loan_quotes_json(world_of(world), principal, buf, needed + 1);
+    jbyteArray result = json_bytes(env, buf, written, needed + 1);
+    free(buf);
+    return result;
+}
+
+static jint set_flat_fare(JNIEnv *env, jclass type, jlong world, jlong fare) {
+    (void)env; (void)type;
+    return rg_world_set_flat_fare(world_of(world), fare);
+}
+
+static jint set_distance_fares(JNIEnv *env, jclass type, jlong world, jlongArray bands) {
+    (void)type;
+    if (bands == NULL) return RG_STATUS_INVALID_AMOUNT;
+    jsize length = (*env)->GetArrayLength(env, bands);
+    if (length % RG_FARE_BAND_STRIDE != 0) return RG_STATUS_INVALID_AMOUNT;
+    jlong *values = (*env)->GetLongArrayElements(env, bands, NULL);
+    if (values == NULL) return RG_STATUS_FAILED;
+    int32_t status = rg_world_set_distance_fares(world_of(world), (const int64_t *)values, length / RG_FARE_BAND_STRIDE);
+    (*env)->ReleaseLongArrayElements(env, bands, values, JNI_ABORT);
+    return status;
+}
+
+static jint set_day_pass(JNIEnv *env, jclass type, jlong world, jboolean on_sale, jlong price) {
+    (void)env; (void)type;
+    return rg_world_set_day_pass(world_of(world), on_sale ? 1 : 0, price);
+}
+
+static jint borrow_loan(JNIEnv *env, jclass type, jlong world, jlong amount, jlong shown_owed, jlong shown_interest) {
+    (void)env; (void)type;
+    return rg_world_borrow(world_of(world), amount, shown_owed, shown_interest);
+}
+
+static jint repay_loan(JNIEnv *env, jclass type, jlong world, jlong amount, jlong shown_owed) {
+    (void)env; (void)type;
+    return rg_world_repay_loan(world_of(world), amount, shown_owed);
+}
+
+static jint take_term_loan(JNIEnv *env, jclass type, jlong world, jlong principal, jlong years, jlong shown_id, jlong shown_rate, jlong shown_interest, jlong shown_due_day) {
+    (void)env; (void)type;
+    return rg_world_take_term_loan(world_of(world), principal, years, shown_id, shown_rate, shown_interest, shown_due_day);
+}
+
+static jint repay_term_loan(JNIEnv *env, jclass type, jlong world, jlong id, jlong shown_elapsed_days, jlong shown_interest) {
+    (void)env; (void)type;
+    return rg_world_repay_term_loan(world_of(world), id, shown_elapsed_days, shown_interest);
+}
+
 static const JNINativeMethod methods[] = {
     {"load", "([B)J", (void *)load},
     {"free", "(J)V", (void *)release},
@@ -814,6 +997,8 @@ static const JNINativeMethod methods[] = {
     {"trains3d", "(JLjava/nio/ByteBuffer;)I", (void *)trains_3d},
     {"sceneMeshCounts", "(JFFF)[I", (void *)scene_mesh_counts},
     {"sceneMeshCopy", "(JFFFLjava/nio/ByteBuffer;Ljava/nio/ByteBuffer;)Z", (void *)scene_mesh_copy},
+    {"tunnels3D", "(JFFF)[F", (void *)tunnels_3d},
+    {"tunnelOpenings", "(J)[F", (void *)tunnel_openings},
     {"setSuppressedStations", "(J[D)I", (void *)set_suppressed_stations},
     {"suppressedStationRails", "(J)[F", (void *)suppressed_station_rails},
     {"economySummary", "(J)[J", (void *)economy_summary},
@@ -850,6 +1035,24 @@ static const JNINativeMethod methods[] = {
     {"supportedRegionsJson", "()[B", (void *)supported_regions_json},
     {"lineTimetableJson", "(JI)[B", (void *)line_timetable_json},
     {"lineSetPeriodHeadways", "(JIIII)I", (void *)line_set_period_headways},
+    {"stationCommerceOffer", "(JJ)[J", (void *)station_commerce_offer},
+    {"buildStationCommerce", "(JJ)[J", (void *)build_station_commerce},
+    {"upgradeStationCommerce", "(JJ)[J", (void *)upgrade_station_commerce},
+    {"demolishStationCommerce", "(JJ)I", (void *)demolish_station_commerce},
+    {"canManualDrive", "(JJ)Z", (void *)can_manual_drive},
+    {"manualDriveTakeOverJson", "(JJZZ)[B", (void *)manual_drive_take_over_json},
+    {"manualDriveClearEnd", "(JJIJ)D", (void *)manual_drive_clear_end},
+    {"settleDrivenRunJson", "(J[B)[B", (void *)settle_driven_run_json},
+    {"driverHudJson", "(JJLjava/lang/String;)[B", (void *)driver_hud_json},
+    {"economyDetailJson", "(J)[B", (void *)economy_detail_json},
+    {"termLoanQuotesJson", "(JJ)[B", (void *)term_loan_quotes_json},
+    {"setFlatFare", "(JJ)I", (void *)set_flat_fare},
+    {"setDistanceFares", "(J[J)I", (void *)set_distance_fares},
+    {"setDayPass", "(JZJ)I", (void *)set_day_pass},
+    {"borrowLoan", "(JJJJ)I", (void *)borrow_loan},
+    {"repayLoan", "(JJJ)I", (void *)repay_loan},
+    {"takeTermLoan", "(JJJJJJJ)I", (void *)take_term_loan},
+    {"repayTermLoan", "(JJJJ)I", (void *)repay_term_loan},
 };
 
 JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *reserved) {

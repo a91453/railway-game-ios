@@ -87,9 +87,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         /// The bytes themselves, as an extra map pack keeps them; `far`
         /// `nil` draws the near model far away too.
         case bytes(near: Data, far: Data?)
-        /// Decision 2372: an enum whose meshes are in a pack, by the same
-        /// names as `encoded`.
-        case packed(any Map3DPackedMeshes.Type)
+        /// Decision 2372: look up the landmark's id in the pack. When
+        /// several landmarks share a model (decision 2397), use its name.
+        case packed(any Map3DPackedMeshes.Type, name: String? = nil)
     }
 
     /// Decision 1785: its near and far models.
@@ -98,9 +98,15 @@ public final class Map3DLandmarkRegistration: Sendable {
     /// empty for one whose models are bytes.
     var encoded: [String: String] {
         switch source {
-        case .encoded(let encoded): encoded
-        case .bytes: [:]
-        case .packed(let meshes): meshes.encoded
+        case .encoded(let encoded): return encoded
+        case .bytes: return [:]
+        case .packed(let meshes, let name):
+            guard let name else { return meshes.encoded }
+            var pair: [String: String] = [:]
+            for suffix in ["", "-far"] {
+                pair[id + suffix] = meshes.bytes(name + suffix)?.base64EncodedString()
+            }
+            return pair
         }
     }
     /// Its size, metres east, north and up, that
@@ -257,8 +263,9 @@ public final class Map3DLandmarkRegistration: Sendable {
         case .bytes(let near, let far):
             // Decision 1785: no base64 round trip; no far model, the near one.
             bytes = Array(full ? near : far ?? near)
-        case .packed(let meshes):
-            guard let data = meshes.bytes(full ? id : id + "-far") else { return LandmarkMesh(full: full) }
+        case .packed(let meshes, let name):
+            let key = name ?? id
+            guard let data = meshes.bytes(full ? key : key + "-far") else { return LandmarkMesh(full: full) }
             bytes = Array(data)
         }
         guard let mesh = LandmarkMesh.decodedLandmark(bytes, full: full, palette: palette, glass: glass, bandedGlass: bandedGlass,
@@ -383,6 +390,24 @@ public struct Map3DStationLandmark: Sendable {
     /// Yilan's footbridge away where no platform is.
     public let ownsPlatforms: Bool
 
+    /// Decision 2442: with ``ownsPlatforms`` on a model that leaves out only
+    /// the raised platforms (``PlatformSuppression/elevated``), whether the
+    /// people's room over the game's platforms on the ground, which stay, is
+    /// still cut out of it: Shin-Osaka's own ground platforms would stand
+    /// through the game's JR Kyoto Line ones.
+    public let clearsGroundPlatforms: Bool
+
+    /// Decision 2442: points, metres east and north of the model's registered
+    /// place, on the tracks whose platforms get no strip to the model's
+    /// (``Map3DPlatformGapFill``) though it has one beside them: those the
+    /// model had none for where it stood before (decision 2426).
+    public let unfilled: [(x: Float, y: Float)]
+
+    /// Decision 2442: whether its platforms are sheets with an upper and an
+    /// under side at one height, which would flicker through one another, so
+    /// only the upper is drawn (Kansai Airport's).
+    public let hasSheetPlatforms: Bool
+
     /// Decision 2179: where the middle of the model's footprint is, metres
     /// east and north of its origin: 0 for one centred on it, as every
     /// other landmark is. Hakata's platforms run on further north than
@@ -442,11 +467,16 @@ public struct Map3DStationLandmark: Sendable {
         /// for a part whose near end stays in its own station; `nil` for one
         /// that moves as a whole.
         public let easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))?
+        /// Decision 2446: whether it goes up or down to the other's floor
+        /// along ``easing`` as it moves across, rather than standing at it
+        /// all the way: Hsinchu's bridge to Liujia, whose own end is a floor
+        /// of the high-speed station.
+        public let climbs: Bool
 
         public init(landmark: String, seam: (x: Float, y: Float, z: Float), otherSeam: (x: Float, y: Float, z: Float),
                     outline: [(x: Float, y: Float)], above: Float, top: Float = .infinity,
                     roof: (seam: Float, other: Float)? = nil,
-                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil) {
+                    easing: (from: (x: Float, y: Float), to: (x: Float, y: Float))? = nil, climbs: Bool = false) {
             self.landmark = landmark
             self.seam = seam
             self.otherSeam = otherSeam
@@ -455,6 +485,7 @@ public struct Map3DStationLandmark: Sendable {
             self.top = top
             self.roof = roof
             self.easing = easing
+            self.climbs = climbs
         }
 
         /// Whether `(x, y)`, metres east and north of the model's origin,
@@ -485,7 +516,8 @@ public struct Map3DStationLandmark: Sendable {
 
     public init(railHeight: Float? = nil, suppressesPlatforms: PlatformSuppression = .none, guideway: Guideway? = nil,
                 keepsBelow: Float = 0, maxRailAboveGround: Float? = nil, minRailHeight: Float = 0, maxShift: Float? = nil,
-                ownsPlatforms: Bool = false,
+                ownsPlatforms: Bool = false, clearsGroundPlatforms: Bool = false, unfilled: [(x: Float, y: Float)] = [],
+                hasSheetPlatforms: Bool = false,
                 middle: (x: Float, y: Float) = (0, 0), clearsBetweenTracks: Bool = false, platformReach: Float = 0,
                 connection: Connection? = nil) {
         self.railHeight = railHeight
@@ -496,6 +528,9 @@ public struct Map3DStationLandmark: Sendable {
         self.minRailHeight = minRailHeight
         self.maxShift = maxShift
         self.ownsPlatforms = ownsPlatforms
+        self.clearsGroundPlatforms = clearsGroundPlatforms
+        self.unfilled = unfilled
+        self.hasSheetPlatforms = hasSheetPlatforms
         self.middle = middle
         self.clearsBetweenTracks = clearsBetweenTracks
         self.platformReach = platformReach

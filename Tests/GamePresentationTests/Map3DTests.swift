@@ -148,14 +148,114 @@ final class Map3DTests: XCTestCase {
 
     // MARK: - Scene
 
-    private func lineBetweenTwoTowns() throws -> GameWorld {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        return try newGameLine(through: [towns[0], towns[1]])
+    /// Decision 2469: a value computed on a dedicated 16 MiB stack thread
+    /// (safe for Debug stack frames), cancellable at tearDown so isolated
+    /// single-test runs never leave background work alive.
+    private final class Pending<Value: Sendable>: @unchecked Sendable {
+        private let state = NSCondition()
+        private var value: Value?, failure: (any Error)?, ended = false, unwanted = false
+
+        init(_ work: @escaping @Sendable (_ isCancelled: @escaping @Sendable () -> Bool) throws -> Value) {
+            let thread = Thread { [self] in
+                do {
+                    let made = try work { [self] in state.withLock { unwanted } }
+                    state.withLock { value = made; ended = true; state.broadcast() }
+                } catch {
+                    state.withLock { failure = error; ended = true; state.broadcast() }
+                }
+            }
+            thread.stackSize = 16 << 20
+            thread.start()
+        }
+
+        func get() throws -> Value {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                return value!
+            }
+        }
+
+        func take() throws -> Value {
+            try state.withLock {
+                while !ended { state.wait() }
+                if let failure { throw failure }
+                defer { value = nil }
+                return value!
+            }
+        }
+
+        func cancel() { state.withLock { unwanted = true } }
+
+        func waitAndClear() {
+            state.withLock {
+                unwanted = true
+                while !ended { state.wait() }
+                value = nil
+                failure = nil
+            }
+        }
+    }
+
+    /// Decision 2469: read-only shared fixtures for the five scene tests
+    /// (bounded to 4 concurrent 16 MiB stack threads). Both `advanced` and
+    /// `realCars` leave the map's tracks, stations, skyline and day unchanged,
+    /// so they share the bit-for-bit identical `sceneA` while `sceneB` builds
+    /// a second independent scene to verify determinism.
+    private final class Shared: @unchecked Sendable {
+        let twoTowns: GameWorld
+        let sceneA: Pending<Map3DScene>
+        let sceneB: Pending<Map3DScene>
+        let advanced: Pending<GameWorld>
+        let realCars: Pending<(world: GameWorld, trainID: TrainID)>
+
+        init() throws {
+            let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
+            let world = try newGameLine(through: [towns[0], towns[1]])
+            twoTowns = world
+            sceneA = Pending { isCancelled in try Map3DScene(world: world, isCancelled: isCancelled) }
+            sceneB = Pending { isCancelled in try Map3DScene(world: world, isCancelled: isCancelled) }
+            advanced = Pending { _ in
+                var copy = world
+                try copy.advance(ticks: 30)
+                return copy
+            }
+            realCars = Pending { _ in
+                var start = GameWorld.newGame()
+                start.setRealCarLengths(true)
+                var realWorld = try newGameLine(through: [towns[0], towns[1]], in: start)
+                let id = try XCTUnwrap(realWorld.trains.first?.id)
+                try realWorld.advance(ticks: 30)
+                return (realWorld, id)
+            }
+        }
+
+        func cancelAndWait() {
+            sceneA.cancel(); sceneB.cancel(); advanced.cancel(); realCars.cancel()
+            sceneA.waitAndClear(); sceneB.waitAndClear(); advanced.waitAndClear(); realCars.waitAndClear()
+        }
+    }
+
+    nonisolated(unsafe) private static var cached: Shared?
+
+    private static func shared() throws -> Shared {
+        if let cached { return cached }
+        let made = try Shared()
+        cached = made
+        return made
+    }
+
+    override class func tearDown() {
+        cached?.cancelAndWait()
+        cached = nil
+        MainActor.assumeIsolated { GameSession.letWaitingRunsAheadEnd() }
+        super.tearDown()
     }
 
     func testTheSceneHoldsTheTrackTheCityAndNothingBroken() throws {
-        let world = try lineBetweenTwoTowns()
-        let scene = Map3DScene(world: world)
+        let shared = try Self.shared()
+        let world = shared.twoTowns
+        let scene = try shared.sceneA.get()
         XCTAssertFalse(scene.chunks.isEmpty)
         XCTAssertGreaterThan(scene.triangleCount, 1_000)
         for chunk in scene.chunks {
@@ -178,14 +278,14 @@ final class Map3DTests: XCTestCase {
     }
 
     func testTheSceneIsTheSameEveryTime() throws {
-        let world = try lineBetweenTwoTowns()
-        let a = Map3DScene(world: world), b = Map3DScene(world: world)
+        let shared = try Self.shared()
+        let a = try shared.sceneA.get(), b = try shared.sceneB.take()
         XCTAssertEqual(a.chunks.map(\.mesh.vertices), b.chunks.map(\.mesh.vertices))
         XCTAssertEqual(a.chunks.map(\.mesh.indices), b.chunks.map(\.mesh.indices))
     }
 
     func testAScenePointGoesBackToItsWorldPoint() throws {
-        let scene = Map3DScene(world: try lineBetweenTwoTowns())
+        let scene = try Self.shared().sceneA.get()
         let point = scene.point(worldX: scene.originX + 6_400, worldY: scene.originY - 1_280, height: 640)
         XCTAssertEqual(point, Map3DPoint(100, 10, -20))
         let back = scene.worldPosition(of: point)
@@ -238,9 +338,9 @@ final class Map3DTests: XCTestCase {
     // MARK: - Trains
 
     func testEveryCarStandsOnItsTrack() throws {
-        var world = try lineBetweenTwoTowns()
-        try world.advance(ticks: 30)
-        let scene = Map3DScene(world: world)
+        let shared = try Self.shared()
+        let world = try shared.advanced.take()
+        let scene = try shared.sceneA.get()
         let motion = TrainMotion(world: world, time: 0)
         XCTAssertFalse(motion.runs.isEmpty)
         let mesh = Map3DTrains.mesh(motion, progress: 1, heights: Map3DTrains.Heights(world.railwaySnapshot()), in: scene)
@@ -257,19 +357,15 @@ extension Map3DTests {
     /// with as many cars as it has, not as many 16 m cars as its length
     /// holds.
     func testATrainOfRealCarsShowsItsOwnCars() throws {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        var start = GameWorld.newGame()
-        start.setRealCarLengths(true)
-        var world = try newGameLine(through: [towns[0], towns[1]], in: start)
-        let id = try XCTUnwrap(world.trains.first?.id)
-        try world.advance(ticks: 30)
+        let shared = try Self.shared()
+        let (world, id) = try shared.realCars.take()
         let train = try XCTUnwrap(world.trains.first { $0.id == id })
         XCTAssertNotEqual(train.carPitch, Train.carLength)
         let motion = TrainMotion(world: world, time: 0)
         let run = try XCTUnwrap(motion.runs.first { $0.train == id })
         let cars = TrainCars.count(length: run.length, carPitch: run.carPitch)
         XCTAssertNotEqual(cars, TrainCars.count(length: run.length), "16 m cars would be more")
-        let scene = Map3DScene(world: world)
+        let scene = try shared.sceneA.get()
         let frame = Map3DTrains.frame(motion, progress: 1, heights: Map3DTrains.Heights(world.railwaySnapshot()), in: scene, models: nil, eye: nil)
         // A shadow of five faces under each car.
         let all = motion.runs.reduce(0) { $0 + TrainCars.count(length: $1.length, carPitch: $1.carPitch) }

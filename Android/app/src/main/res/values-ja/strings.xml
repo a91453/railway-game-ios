@@ -219,11 +219,15 @@
     <string name="station_expansion_none">標準</string>
     <string name="station_expansion_concourse">コンコース拡張</string>
     <string name="station_expansion_hall">大型ターミナル</string>
-    <string name="station_commerce_label">駅ナカ商業</string>
+    <string name="station_commerce_label">駅ナカ店舗</string>
     <string name="station_commerce_none">未設置</string>
-    <string name="station_commerce_store">売店</string>
-    <string name="station_commerce_arcade">駅地下街</string>
-    <string name="station_commerce_mall">駅ビル商業施設</string>
+    <string name="station_commerce_store">コンビニ</string>
+    <string name="station_commerce_arcade">駅ナカ商店街</string>
+    <string name="station_commerce_mall">駅ビル</string>
+    <string name="station_commerce_demolish">店舗を解体…</string>
+    <string name="station_commerce_demolish_question">店舗を解体しますか？費用は戻りません。</string>
+    <string name="station_commerce_demolish_confirm">解体</string>
+    <string name="station_commerce_short_of_money">まだ資金が足りません。</string>
     <string name="station_flow_breakdown_fmt">乗車 %1$d · 降車 %2$d · 乗換 %3$d</string>
 
     <string name="tool_build">建設</string>
@@ -282,6 +286,12 @@
     <string name="feedback_headway_updated_fmt">%1$s の運転間隔を %2$d分に設定</string>
     <string name="feedback_dispatch_insufficient_fmt">%1$s の車両購入資金が不足しています</string>
     <string name="feedback_dispatch_failed_fmt">%1$s の運行操作を実行できません</string>
+    <string name="feedback_commerce_built_fmt">%1$sに%2$sができました（%3$s）。</string>
+    <string name="feedback_commerce_demolished_fmt">%1$sの店舗を撤去しました。</string>
+    <string name="feedback_commerce_insufficient_fmt">資金不足のため、%1$s で出店・アップグレードできません</string>
+    <string name="feedback_commerce_maxed_out">この駅の店舗は最高レベルです。</string>
+    <string name="feedback_commerce_none">この駅には店舗がありません。</string>
+    <string name="feedback_commerce_failed_fmt">%1$s の店舗を変更できませんでした</string>
     <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
     <string name="feedback_save_loaded_fmt">「%1$s」を読み込みました</string>
     <string name="feedback_save_loaded_paused_lines_fmt">「%1$s」を読み込みましたが、運休中の路線を完全には復元できませんでした。運行再開時に列車数と運行時間を確認してください。</string>
@@ -863,6 +873,14 @@
     <string name="train_cars_reading">列車の編成を確認中…</string>
     <string name="a11y_train_cars_fewer">1両減らす</string>
     <string name="a11y_train_cars_more">1両増やす</string>
+    <string name="train_appearance_change">外観を変更</string>
+    <string name="train_appearance_note">この路線の列車の3Dでの見た目が変わります。速度と定員はそのままです。</string>
+    <string name="train_appearance_tip">ヒント：この路線の列車は、買収した実在路線の車両外観に変えられます。</string>
+    <string name="train_appearance_none">この路線の車種に合う外観は、ほかにありません。</string>
+    <string name="train_appearance_listed">この路線の車種に合う外観だけを表示しています。選んだ外観はこの端末に保存されます。</string>
+    <string name="train_appearance_locked">ロック中</string>
+    <string name="train_appearance_needs_map">この車両の地域の3D地図をダウンロードすると、3Dで表示されます。</string>
+    <string name="train_appearance_done">完了</string>
     <string name="tool_sights">観光地</string>
     <string name="passport_title">駅スタンプ帳と沿線グルメ</string>
     <string name="passport_subtitle">沿線の観光地とご当地グルメ</string>

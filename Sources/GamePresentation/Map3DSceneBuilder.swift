@@ -329,16 +329,29 @@ extension Map3DScene {
         let placedGround: [PlacedSquare]
         /// Decision 802: the look of the place the map is of.
         let look: Map3DRegionLook
+        /// Decision 2429: how the world lies over the Earth, worked out once
+        /// (a scene asks it for every tree); `nil` for a blank map.
+        let realWorldFrame: RealWorldFrame?
 
         init(originX: Double, originY: Double, region: WorldRegion, world: GameWorld, heights: HeightGrid? = nil) {
             look = Map3DRegionLook(world: world)
+            let frame = RealWorldFrame(world: world)
+            realWorldFrame = frame
             self.originX = originX
             self.originY = originY
             self.region = region
             self.world = world
             placedGround = Self.placedSquares(world, region: region, originX: originX, originY: originY)
-            fileGround = heights.flatMap { grid in RealWorldFrame(world: world).map { FileGround(grid, frame: $0, region: region) } }
+            fileGround = heights.flatMap { grid in frame.map { FileGround(grid, frame: $0, region: region) } }
             corners = CornerHeights(region: region)
+        }
+
+        /// Decision 2429: the latitude, in degrees, at scene `z` metres south
+        /// of the origin (it does not change with x on a Mercator map); the
+        /// region's usual one on a blank map.
+        func sceneLatitude(atZ z: Float) -> Double {
+            guard let frame = realWorldFrame else { return Map3DBiomeTrees.defaultLatitude(for: look.streets) }
+            return frame.coordinate(worldX: frame.middleX, worldY: originY + Double(z) * Self.metre).latitude
         }
 
         func point(x: Double, y: Double, height: Double) -> Map3DPoint {
@@ -416,13 +429,14 @@ extension Map3DScene {
             let cell = Double(Land.cellLength), bounds = world.bounds
             // The whole network's cells, so regions built apart hold the
             // same corners. Decision 876: sampled once for the scene.
-            let held = shared.samples(of: snapshot).cells
+            let world = world, file = fileGround
+            // Decision 2468: but not a tunnel's, deep under them.
+            let held = Map3DLevelledGround.holding(shared.samples(of: snapshot).highest) { Self.steadyCorner(row: $0, column: $1, world: world, file: file) }
             // The region's corners and two cells round them, which the
             // strips reaching past its edge read.
             let firstColumn = Int((region.minX / cell).rounded(.down)) - 2, lastColumn = Int((region.maxX / cell).rounded(.up)) + 2
             let firstRow = Int((region.minY / cell).rounded(.down)) - 2, lastRow = Int((region.maxY / cell).rounded(.up)) + 2
             guard firstColumn <= lastColumn, firstRow <= lastRow else { return }
-            let world = world, file = fileGround
             // Decision 1057: the water of the whole map, read or not.
             let waterLevels = Map3DWaterLevels(), waterSource = Map3DWaterLevels.Source(world: world, file: file, grid: state.water.grid, dry: state.water.dry)
             corners = CornerHeights(region: region)

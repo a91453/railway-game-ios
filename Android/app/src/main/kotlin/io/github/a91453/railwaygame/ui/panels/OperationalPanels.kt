@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,6 +94,8 @@ import io.github.a91453.railwaygame.PanelHeader
 import io.github.a91453.railwaygame.NetworkOverviewLineLink
 import io.github.a91453.railwaygame.R
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
+import io.github.a91453.railwaygame.StationCommerceDetail
+import io.github.a91453.railwaygame.StationCommerceRequest
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationHolidayOpsPresenter
 import io.github.a91453.railwaygame.StationOperationKind
@@ -200,19 +203,20 @@ fun FinanceStatusPillLeaf(
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
 
+    val currentEconomy = economy
     val cashText = when {
-        economy == null -> "—"
-        economy!!.unlimitedFunds -> stringResource(R.string.finance_unlimited_funds)
-        else -> formatCompactMoney(economy!!.balanceCents, locale = locale)
+        currentEconomy == null -> "—"
+        currentEconomy.unlimitedFunds -> stringResource(R.string.finance_unlimited_funds)
+        else -> formatCompactMoney(currentEconomy.balanceCents, locale = locale)
     }
     val cashColor = when {
-        economy == null -> c.textSecondary
-        economy!!.unlimitedFunds -> if (active || hovered) c.accentTealOnTint else c.accentTeal
-        economy!!.balanceCents >= 0L -> c.statusGreen
+        currentEconomy == null -> c.textSecondary
+        currentEconomy.unlimitedFunds -> if (active || hovered) c.accentTealOnTint else c.accentTeal
+        currentEconomy.balanceCents >= 0L -> c.statusGreen
         else -> c.statusRed
     }
     // Decision 1955: a sum alone does not say what the button is.
-    val networkText = economy?.takeIf { !compact }?.let {
+    val networkText = currentEconomy?.takeIf { !compact }?.let {
         pluralStringResource(R.plurals.finance_capsule_summary_fmt, it.lineCount, it.lineCount, it.passengerStationCount)
     }
     val description = listOfNotNull(stringResource(R.string.tool_finance), cashText, networkText).joinToString(", ")
@@ -292,13 +296,23 @@ fun FinancePanelLeaf(
     onOpenPostcard: (() -> Unit)? = null,
     // Decision 2223: the goals, first of what the company opens from here.
     onOpenGoals: (() -> Unit)? = null,
+    // Decision 2479: interactive finance books, statements, fares, day pass, and loans.
+    financeWrite: FinanceWriteBindings? = null,
 ) {
     val economy by economyFlow.collectAsStateWithLifecycle()
     val financeLines by linesFlow.collectAsStateWithLifecycle()
     val financeLineDetail by lineDetailFlow.collectAsStateWithLifecycle()
+    val economyDetail = financeWrite?.economyDetailFlow?.collectAsStateWithLifecycle()?.value
+    val termLoanOffers = financeWrite?.termLoanOffersFlow?.collectAsStateWithLifecycle()?.value
+    val financeFeedback = financeWrite?.feedbackFlow?.collectAsStateWithLifecycle()?.value
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val policy = rememberPanelLayoutPolicy()
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(financeWrite) {
+        financeWrite?.onRefreshDetail?.invoke()
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
@@ -308,7 +322,24 @@ fun FinancePanelLeaf(
             onClose = onClose,
         )
 
-        if (economy == null) {
+        if (financeWrite != null) {
+            ActionFeedbackBanner(
+                feedback = financeFeedback,
+                allowedKinds = FINANCE_FEEDBACK_KINDS,
+                onDismiss = financeWrite.onDismissFeedback,
+            )
+            AlongUnderlineTabs(
+                tabs = listOf(
+                    stringResource(R.string.finance_tab_overview),
+                    stringResource(R.string.finance_tab_fares),
+                    stringResource(R.string.finance_tab_loans),
+                ),
+                selectedIndex = selectedTab.coerceIn(0, 2),
+                onSelect = { selectedTab = it },
+            )
+        }
+
+        val e = economy ?: run {
             Text(
                 text = stringResource(R.string.stations_empty_state),
                 color = c.textTertiary,
@@ -316,7 +347,30 @@ fun FinancePanelLeaf(
             )
             return
         }
-        val e = economy!!
+
+        val activeTab = if (financeWrite == null) 0 else selectedTab.coerceIn(0, 2)
+        if (activeTab == 1 && financeWrite != null) {
+            FinanceFaresAndPassTab(
+                detail = economyDetail,
+                onReload = financeWrite.onRefreshDetail,
+                onSetFares = financeWrite.onSetFares,
+                onSetDayPass = financeWrite.onSetDayPass,
+            )
+            return
+        }
+        if (activeTab == 2 && financeWrite != null) {
+            FinanceLoansTab(
+                detail = economyDetail,
+                offers = termLoanOffers,
+                onReload = financeWrite.onRefreshDetail,
+                onRequestOffers = financeWrite.onRequestTermLoanOffers,
+                onBorrow = financeWrite.onBorrowRevolving,
+                onRepay = financeWrite.onRepayRevolving,
+                onTakeTermLoan = financeWrite.onTakeTermLoan,
+                onRepayTermLoan = financeWrite.onRepayTermLoan,
+            )
+            return
+        }
 
         MetricPair(columns = policy.metricColumns) { tileModifier ->
             AlongMetricTile(
@@ -384,6 +438,17 @@ fun FinancePanelLeaf(
                         valueColor = c.statusOrange,
                     )
                 }
+                if (economyDetail != null) {
+                    FinanceDebtAndPendingRows(detail = economyDetail, locale = locale)
+                }
+            }
+        }
+
+        if (financeWrite != null) {
+            if (economyDetail != null) {
+                FinanceStatementsAndLedgerSection(detail = economyDetail)
+            } else {
+                FinanceDetailLoadingCard(onRetry = financeWrite.onRefreshDetail)
             }
         }
 
@@ -548,6 +613,7 @@ private object EmptyDispatchFlows {
     val feedback: StateFlow<InteractiveActionFeedback?> = MutableStateFlow(null)
     val frame: StateFlow<WorldFrame?> = MutableStateFlow(null)
     val trainLines: StateFlow<Map<Long, Int>> = MutableStateFlow(emptyMap())
+    val economy: StateFlow<WorldEconomySummary?> = MutableStateFlow(null)
     val followed: StateFlow<TrainFollowState?> = MutableStateFlow(null)
     val lines: StateFlow<List<LineSummary>> = MutableStateFlow(emptyList())
     val lineDetail: StateFlow<LineDetail?> = MutableStateFlow(null)
@@ -960,6 +1026,9 @@ private fun LineDetailContent(
             // Decision 2314: how many cars its trains have, once the game provides LocalTrainCarsEditing.
             TrainCarsLeaf(line = line)
 
+            // Decision 2464: which train its trains look like, once the game provides LocalTrainAppearanceEditing.
+            TrainAppearanceLeaf(line = line)
+
             // Decision 1862: what those controls give now, before anything else on the page.
             val liveLine = liveAdvisorTelemetry()?.lineCapacity
             val timetable = remember(line, liveLine) { LineTimetablePresenter.present(line, liveLine) }
@@ -969,7 +1038,7 @@ private fun LineDetailContent(
 
             // Decision 1842: this line's trains on the 3D map, drawn as chosen on the next frame and kept on the device.
             val livery = remember(line, liveryChoices) { TrainLiveryPicker.row(line, liveryChoices) }
-            if (livery != null) {
+            if (livery != null && !wearsAnotherTrain(line)) {
                 LineLiverySection(row = livery, onChoose = { choice -> onChooseTrainLivery(livery.lineKey, choice) })
             }
 
@@ -1373,8 +1442,15 @@ fun StationPanelLeaf(
     // Decision 1727: the game clock for the departure board's times, and the map's region; none follows Taiwan's.
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     region: AdvisorRailRegion? = null,
+    // Decision 2413: the shops are the management game's; none shows no card of them.
+    economyFlow: StateFlow<WorldEconomySummary?> = EmptyDispatchFlows.economy,
+    // Decision 2441: building, upgrading and demolishing them, and what became of it.
+    feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
 ) {
     val detail by stationDetailFlow.collectAsStateWithLifecycle()
+    val economy by economyFlow.collectAsStateWithLifecycle()
     val lines by linesFlow.collectAsStateWithLifecycle()
 
     val activeDetail = detail?.takeIf { selectedStationIndex != null && it.stationIndex == selectedStationIndex }
@@ -1391,6 +1467,10 @@ fun StationPanelLeaf(
             onClose = onClose,
             frameFlow = frameFlow,
             region = region,
+            economy = economy,
+            feedbackFlow = feedbackFlow,
+            onStationCommerce = onStationCommerce,
+            onDismissFeedback = onDismissFeedback,
         )
     } else {
         StationDirectoryList(
@@ -1534,10 +1614,15 @@ private fun StationDetailContent(
     onClose: () -> Unit,
     frameFlow: StateFlow<WorldFrame?> = EmptyDispatchFlows.frame,
     region: AdvisorRailRegion? = null,
+    economy: WorldEconomySummary? = null,
+    feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onDismissFeedback: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
     val locale = rememberUiLocale()
     val policy = rememberPanelLayoutPolicy()
+    val feedback by feedbackFlow.collectAsStateWithLifecycle()
 
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         // Back + Close bar
@@ -1849,6 +1934,14 @@ private fun StationDetailContent(
             }
         }
 
+        // Decision 2413: the shops' own card; where there is none, their level stands among the facilities.
+        val commerce = remember(detail, economy) { StationCommerceDetail.of(detail, economy) }
+        commerce?.let {
+            StationCommerceDetailCard(it, OperationalAdvisorLanguage.of(locale.language), onRequest = onStationCommerce) {
+                ActionFeedbackBanner(feedback = feedback, allowedKinds = COMMERCE_FEEDBACK_KINDS, onDismiss = onDismissFeedback)
+            }
+        }
+
         // Facilities & Flow Summary
         Text(
             text = stringResource(R.string.station_facility_heading),
@@ -1881,11 +1974,13 @@ private fun StationDetailContent(
                     value = expLabel,
                     valueColor = c.textPrimary,
                 )
-                FinanceKeyValueRow(
-                    label = stringResource(R.string.station_commerce_label),
-                    value = comLabel,
-                    valueColor = c.textPrimary,
-                )
+                if (commerce == null) {
+                    FinanceKeyValueRow(
+                        label = stringResource(R.string.station_commerce_label),
+                        value = comLabel,
+                        valueColor = c.textPrimary,
+                    )
+                }
                 Text(
                     text = stringResource(
                         R.string.station_flow_breakdown_fmt,

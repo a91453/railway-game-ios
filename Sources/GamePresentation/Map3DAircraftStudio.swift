@@ -53,12 +53,7 @@ enum Map3DAircraftStudio {
     /// `paint`, named `name`; `nil` if the encoded payload is missing or invalid.
     static func model(_ kind: Map3DAircraftStudies.Kind, far: Bool, paint: UInt32, named name: String) -> Map3DModelPack.Model? {
         let key = "aircraft-\(kind.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DAircraftStudioMesh.bytes(key) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette(paint: paint), lamps: lamps, perMetre: 100)
     }
-}
-
-extension Map3DAircraftStudio {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAircraftStudioMesh.encoded }
 }

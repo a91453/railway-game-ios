@@ -74,9 +74,12 @@ import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
 import io.github.a91453.railwaygame.GuardSnapshot
+import io.github.a91453.railwaygame.AdvisorText
 import io.github.a91453.railwaygame.InteractiveActionFeedback
 import io.github.a91453.railwaygame.LaunchRegions
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
+import io.github.a91453.railwaygame.StationCommerceLevel
+import io.github.a91453.railwaygame.nameInSentence
 import io.github.a91453.railwaygame.OverseasCatalogLines
 import io.github.a91453.railwaygame.PackDownloadErrorKind
 import io.github.a91453.railwaygame.RegionDownloadUiState
@@ -156,6 +159,33 @@ private val DISPATCH_FEEDBACK_KINDS = setOf(
     FeedbackKind.DISPATCH_FAILED,
 )
 
+internal val COMMERCE_FEEDBACK_KINDS = setOf(
+    FeedbackKind.COMMERCE_BUILT,
+    FeedbackKind.COMMERCE_DEMOLISHED,
+    FeedbackKind.COMMERCE_INSUFFICIENT_FUNDS,
+    FeedbackKind.COMMERCE_MAXED_OUT,
+    FeedbackKind.COMMERCE_NONE,
+    FeedbackKind.COMMERCE_FAILED,
+)
+
+internal val FINANCE_FEEDBACK_KINDS = setOf(
+    FeedbackKind.FINANCE_FARES_FLAT_UPDATED,
+    FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED,
+    FeedbackKind.FINANCE_DAY_PASS_ENABLED,
+    FeedbackKind.FINANCE_DAY_PASS_DISABLED,
+    FeedbackKind.FINANCE_LOAN_BORROWED,
+    FeedbackKind.FINANCE_LOAN_REPAID,
+    FeedbackKind.FINANCE_TERM_LOAN_SIGNED,
+    FeedbackKind.FINANCE_TERM_LOAN_REPAID,
+    FeedbackKind.FINANCE_QUOTE_STALE,
+    FeedbackKind.FINANCE_INSUFFICIENT_FUNDS,
+    FeedbackKind.FINANCE_LOAN_ALREADY_SETTLED,
+    FeedbackKind.FINANCE_INVALID_AMOUNT,
+    FeedbackKind.FINANCE_NEEDS_MANAGEMENT,
+    FeedbackKind.FINANCE_UNLIMITED_FUNDS,
+    FeedbackKind.FINANCE_ACTION_FAILED,
+)
+
 private val SAVE_FEEDBACK_KINDS = setOf(
     FeedbackKind.SAVE_CREATED,
     FeedbackKind.SAVE_LOADED,
@@ -214,6 +244,18 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     )
     FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_dispatch_insufficient_fmt, feedback.subject)
     FeedbackKind.DISPATCH_FAILED -> stringResource(R.string.feedback_dispatch_failed_fmt, feedback.subject)
+    // The price as the button wrote it, not shortened.
+    FeedbackKind.COMMERCE_BUILT -> stringResource(
+        R.string.feedback_commerce_built_fmt,
+        feedback.subject,
+        StationCommerceLevel.fromRawValue(feedback.numericValue)?.nameInSentence(OperationalAdvisorLanguage.of(locale.language)).orEmpty(),
+        AdvisorText.moneyText(feedback.amountCents),
+    )
+    FeedbackKind.COMMERCE_DEMOLISHED -> stringResource(R.string.feedback_commerce_demolished_fmt, feedback.subject)
+    FeedbackKind.COMMERCE_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_commerce_insufficient_fmt, feedback.subject)
+    FeedbackKind.COMMERCE_MAXED_OUT -> stringResource(R.string.feedback_commerce_maxed_out)
+    FeedbackKind.COMMERCE_NONE -> stringResource(R.string.feedback_commerce_none)
+    FeedbackKind.COMMERCE_FAILED -> stringResource(R.string.feedback_commerce_failed_fmt, feedback.subject)
     FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> stringResource(
@@ -223,6 +265,47 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     FeedbackKind.SAVE_DELETED -> stringResource(R.string.feedback_save_deleted_fmt, feedback.subject)
     FeedbackKind.SAVE_FAILED -> stringResource(R.string.feedback_save_failed_fmt, feedback.subject)
     FeedbackKind.NEW_GAME_STARTED -> stringResource(R.string.feedback_new_game_started_fmt, feedback.subject)
+    FeedbackKind.FINANCE_FARES_FLAT_UPDATED -> stringResource(
+        R.string.finance_feedback_flat_fare_fmt,
+        AdvisorText.centsText(feedback.amountCents),
+    )
+    FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED -> stringResource(
+        R.string.finance_feedback_distance_fare_fmt,
+        AdvisorText.centsText(feedback.amountCents),
+    )
+    FeedbackKind.FINANCE_DAY_PASS_ENABLED -> stringResource(
+        R.string.finance_feedback_day_pass_on_fmt,
+        AdvisorText.centsText(feedback.amountCents),
+    )
+    FeedbackKind.FINANCE_DAY_PASS_DISABLED -> stringResource(R.string.finance_feedback_day_pass_off)
+    FeedbackKind.FINANCE_LOAN_BORROWED -> stringResource(
+        R.string.finance_feedback_loan_borrowed_fmt,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.FINANCE_LOAN_REPAID -> stringResource(
+        R.string.finance_feedback_loan_repaid_fmt,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.FINANCE_TERM_LOAN_SIGNED -> {
+        val years = feedback.numericValue.coerceAtLeast(1)
+        val yearsText = pluralStringResource(R.plurals.finance_term_years_fmt, years, years)
+        stringResource(
+            R.string.finance_feedback_term_signed_fmt,
+            formatCompactMoney(feedback.amountCents, locale),
+            yearsText,
+        )
+    }
+    FeedbackKind.FINANCE_TERM_LOAN_REPAID -> stringResource(
+        R.string.finance_feedback_term_repaid_fmt,
+        formatCompactMoney(feedback.amountCents, locale),
+    )
+    FeedbackKind.FINANCE_QUOTE_STALE -> stringResource(R.string.finance_feedback_quote_stale)
+    FeedbackKind.FINANCE_INSUFFICIENT_FUNDS -> stringResource(R.string.finance_feedback_insufficient_funds)
+    FeedbackKind.FINANCE_LOAN_ALREADY_SETTLED -> stringResource(R.string.finance_feedback_loan_settled)
+    FeedbackKind.FINANCE_INVALID_AMOUNT -> stringResource(R.string.finance_feedback_invalid_amount)
+    FeedbackKind.FINANCE_NEEDS_MANAGEMENT -> stringResource(R.string.finance_feedback_needs_management)
+    FeedbackKind.FINANCE_UNLIMITED_FUNDS -> stringResource(R.string.finance_feedback_unlimited_funds)
+    FeedbackKind.FINANCE_ACTION_FAILED -> stringResource(R.string.finance_feedback_failed)
 }
 
 @Composable

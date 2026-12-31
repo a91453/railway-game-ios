@@ -2,8 +2,8 @@ import Foundation
 @testable import Map3DMeshData
 import XCTest
 
-/// Decisions 2372 and 2382: check the original bytes of the first batch
-/// and a sample of the Kansai and Tokyo landmarks.
+/// Check the original bytes of the first batch (decision 2372) and
+/// samples from subsequent migrations.
 final class Map3DPackedMeshesTests: XCTestCase {
     private typealias Mesh = (bytes: Int, fnv: UInt64)
 
@@ -48,6 +48,13 @@ final class Map3DPackedMeshesTests: XCTestCase {
          near: (57136, 0x7248f6dd9c3dc3b0), far: (24836, 0x74e1bd0f9ab1bdb6)),
         (Map3DTokyoSkytreeMesh.self, "jp-landmark-tokyo-skytree",
          near: (46228, 0x89e2c3e75ac666d0), far: (18228, 0x3612d92f6c022a39)),
+        // Decision 2397: Hakata Station, Fukuoka Tower and Kumamoto Castle's keep.
+        (Map3DHakataStationMesh.self, "hakata-station",
+         near: (102576, 0x9ee569d36baa7840), far: (42704, 0x357775b61d303f06)),
+        (Map3DFukuokaTowerMesh.self, "fukuoka-tower",
+         near: (37352, 0x9694f5cf4b7bef20), far: (16316, 0x6c2deb72097865be)),
+        (Map3DKumamotoCastleKeepMesh.self, "kumamoto-castle-keep",
+         near: (54768, 0x6061286fbb3bf710), far: (24752, 0x42b9927e40e6370c)),
     ]
 
     func testTheMovedMeshesAreTheOnesTheBase64Held() throws {

@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2480: Android 1.0 permanent achievements (41 items) and career milestones in GoalsPanel. -->
+<resources>
+    <!-- Goals panel tabs -->
+    <string name="goals_tab_overview">目標と手順</string>
+    <string name="goals_tab_career">経営志向</string>
+    <string name="goals_tab_achievements_fmt">実績 %1$d/%2$d</string>
+
+    <!-- Career milestones tab -->
+    <string name="career_heading">長期経営マイルストーン</string>
+    <string name="career_summary_fmt">%1$d / %2$d 件の目標を達成</string>
+    <string name="career_subtitle_managed">期限や失敗はありません。自分のペースで鉄道経営を進められます。</string>
+    <string name="career_subtitle_free">フリープレイのため、長期目標は参考表示です。</string>
+    <string name="career_status_reached">達成済み</string>
+    <string name="career_status_in_progress">進行中</string>
+    <string name="career_source_cash_estimate">現金から借入を差し引いた参考値です（固定資産は含みません）。</string>
+    <string name="career_source_pending">自動計測は今後のアップデートで対応予定です。</string>
+    <string name="career_population_title">総人口 1,000,000 人</string>
+    <string name="career_population_detail">沿線の街を発展させ、地図の総人口を 1,000,000 人に育てます。</string>
+    <string name="career_population_progress_fmt">%1$s / %2$s 人</string>
+    <string name="career_equity_title">純資産 NT$ 3,000,000,000</string>
+    <string name="career_equity_detail">堅実に資産を積み上げ、会社の純資産を NT$ 3,000,000,000 以上にします。</string>
+    <string name="career_equity_progress_fmt">%1$s / %2$s</string>
+    <string name="career_museum_title">鉄道博物館を完成</string>
+    <string name="career_museum_detail">鉄道博物館を建設し、12 種類の車両をすべて展示します。</string>
+    <string name="career_museum_progress_fmt">%1$d / %2$d 形式を展示中</string>
+    <string name="career_profitable_title">全路線黒字化（3 路線以上）</string>
+    <string name="career_profitable_detail">旅客路線を 3 路線以上運行し、稼働中の全路線を黒字にします。</string>
+    <string name="career_profitable_progress_fmt">黒字路線 %1$d / %2$d 路線</string>
+    <string name="career_real_lines_title">実在路線をすべて買収</string>
+    <string name="career_real_lines_detail">実在の地図で、買収可能なすべての実在鉄道路線を取得します。</string>
+    <string name="career_real_lines_progress_fmt">%1$d / %2$d 路線を買収済み</string>
+    <string name="career_real_lines_count_fmt">買収済みの実在路線：%1$d</string>
+
+    <!-- Achievements browser chrome -->
+    <string name="ach_heading">実績</string>
+    <string name="ach_summary_count_fmt">%1$d / %2$d 件解除</string>
+    <string name="ach_summary_points_fmt">%1$d / %2$d ポイント</string>
+    <string name="ach_points_badge_fmt">+%1$d ポイント</string>
+    <string name="ach_unlocked_date_fmt">解除日 %1$s</string>
+    <string name="ach_unlocked_label">解除済み</string>
+    <string name="ach_locked_label">未解除</string>
+    <string name="ach_newly_unlocked_fmt">実績を解除：%1$s</string>
+    <string name="ach_newly_unlocked_many_fmt">実績を解除：%1$s ほか %2$d 件</string>
+    <string name="ach_pending_tracking_note">自動計測は今後のアップデートで対応予定です。解除済みの記録は保持されます。</string>
+    <string name="ach_footer">達成記録はゲームをまたいでこの端末に保存されます。</string>
+    <string name="ach_empty_filtered">この条件に該当する実績はありません。</string>
+
+    <!-- Eligibility and storage notices -->
+    <string name="ach_note_unlimited_funds">資金無制限のゲームでは実績に記録されません。</string>
+    <string name="ach_note_eased_rules">収支ルールが標準より緩やかな場合は実績に記録されません。</string>
+    <string name="ach_note_whole_taiwan">台湾全土マップでは実績に記録されません。</string>
+    <string name="ach_note_whole_map">全エリア開放済みのマップでは実績に記録されません。</string>
+    <string name="ach_note_demo">デモマップでは実績に記録されません。</string>
+    <string name="ach_note_tutorial">チュートリアルでは実績に記録されません。</string>
+    <string name="ach_notice_newer_version">保存済みの実績記録は新しいバージョンで作成されたため、そのまま保持しています。</string>
+    <string name="ach_notice_damaged_reset">以前の実績記録が読み込めなかったため退避し、新しく記録を始めました。</string>
+    <string name="ach_notice_unreadable">実績記録を現在読み込めないため、そのまま保持しています。</string>
+    <string name="ach_notice_write_failed">新しく解除した実績を現在保存できませんでした。</string>
+
+    <!-- Filters and categories -->
+    <string name="ach_filter_all">すべて</string>
+    <string name="ach_filter_unlocked">解除済み</string>
+    <string name="ach_filter_locked">未解除</string>
+    <string name="ach_cat_all_fmt">すべて %1$d/%2$d</string>
+    <string name="ach_cat_count_fmt">%1$s %2$d/%3$d</string>
+    <string name="ach_cat_ridership">輸送量</string>
+    <string name="ach_cat_network">路線網</string>
+    <string name="ach_cat_company_city">会社と街</string>
+    <string name="ach_cat_challenges">チャレンジ</string>
+    <string name="ach_cat_tourism">観光</string>
+    <string name="ach_cat_enterprise_finance">事業と車両</string>
+
+    <!-- 41 Achievements (1:1 with iOS Achievements.swift) -->
+    <string name="ach_first_fare_title">最初の運賃</string>
+    <string name="ach_first_fare_detail">最初の乗客から運賃を受け取る</string>
+    <string name="ach_first_fare_how">駅を2つ、路線を1本、列車を1編成用意すると最初の乗客が乗車します。</string>
+
+    <string name="ach_riders_1k_title">ホームの常連</string>
+    <string name="ach_riders_1k_detail">1日の利用者 1,000 人</string>
+    <string name="ach_riders_1k_how">街の中心に駅を建てると、郊外より早く列車が埋まります。</string>
+
+    <string name="ach_riders_10k_title">鉄道魂</string>
+    <string name="ach_riders_10k_detail">1日の利用者 10,000 人</string>
+    <string name="ach_riders_10k_how">2つの街を結びましょう。都市間の移動が路線を支えます。</string>
+
+    <string name="ach_riders_100k_title">ラッシュアワー</string>
+    <string name="ach_riders_100k_detail">1日の利用者 100,000 人</string>
+    <string name="ach_riders_100k_how">ピーク時の本数を増やし、混雑路線は編成を長くします。</string>
+
+    <string name="ach_riders_1m_title">1日100万人</string>
+    <string name="ach_riders_1m_detail">1日の利用者 1,000,000 人</string>
+    <string name="ach_riders_1m_how">長期目標：大きな地図のすべての街を路線網で結びます。</string>
+
+    <string name="ach_track_10_title">総延長 10 km</string>
+    <string name="ach_track_10_detail">線路を 10 km 敷設する</string>
+    <string name="ach_track_10_how">各路線の線路に加え、側線や複線も含まれます。</string>
+
+    <string name="ach_track_50_title">県境を越えて</string>
+    <string name="ach_track_50_detail">線路を 50 km 敷設する</string>
+    <string name="ach_track_50_how">同じ区間を重ねるより、次の街へ延伸する方が早道です。</string>
+
+    <string name="ach_track_200_title">千里の鉄路</string>
+    <string name="ach_track_200_detail">線路を 200 km 敷設する</string>
+    <string name="ach_track_200_how">台北から台中ほどの距離：都市間を結ぶ幹線です。</string>
+
+    <string name="ach_track_1000_title">1,000 km クラブ</string>
+    <string name="ach_track_1000_detail">線路を 1,000 km 敷設する</string>
+    <string name="ach_track_1000_how">長期目標：台湾全土マップ、または区画を買い広げた大きな地図で目指します。</string>
+
+    <string name="ach_long_line_title">一気呵成</string>
+    <string name="ach_long_line_detail">駅間直線距離の合計が 50 km 以上の路線</string>
+    <string name="ach_long_line_how">各駅から次の駅までの直線距離を合計して計測します。</string>
+
+    <string name="ach_stopping_line_title">各駅停車の旅</string>
+    <string name="ach_stopping_line_detail">20 駅以上に停車する路線</string>
+    <string name="ach_stopping_line_how">沿線の街をこまめに結ぶ各駅停車の路線を作ります。</string>
+
+    <string name="ach_early_bird_title">始発の鳥</string>
+    <string name="ach_early_bird_detail">05:00 より前に始発が出る路線</string>
+    <string name="ach_early_bird_how">路線のダイヤ設定で運行開始時刻を早めます。</string>
+
+    <string name="ach_night_owl_title">夜行便</string>
+    <string name="ach_night_owl_detail">深夜 24:00 を過ぎて運行する路線</string>
+    <string name="ach_night_owl_how">運行終了を 24:00 以降に設定するか、終日運行にします。</string>
+
+    <string name="ach_ring_line_title">環状運転</string>
+    <string name="ach_ring_line_detail">環状線を運行する</string>
+    <string name="ach_ring_line_how">始発と終点が同じ駅につながる路線を作り、列車を走らせます。</string>
+
+    <string name="ach_hub_title">乗り換え拠点</string>
+    <string name="ach_hub_detail">1つの駅に3路線が乗り入れる</string>
+    <string name="ach_hub_how">もっとも利用の多い駅へ2本目、3本目の路線を接続します。</string>
+
+    <string name="ach_high_speed_title">新幹線級</string>
+    <string name="ach_high_speed_detail">高速鉄道性能の列車を運行する</string>
+    <string name="ach_high_speed_how">長く直線的な路線に高速鉄道車両を投入します。</string>
+
+    <string name="ach_fleet_20_title">大所帯の車両基地</string>
+    <string name="ach_fleet_20_detail">列車を 20 編成保有する</string>
+    <string name="ach_fleet_20_how">混雑路線のピーク時間帯には多くの編成が必要です。</string>
+
+    <string name="ach_stations_25_title">駅めぐり</string>
+    <string name="ach_stations_25_detail">駅を 25 駅建設する</string>
+    <string name="ach_stations_25_how">単独駅も共用駅もすべて数えられます。</string>
+
+    <string name="ach_stations_50_title">五十駅</string>
+    <string name="ach_stations_50_detail">駅を 50 駅建設する</string>
+    <string name="ach_stations_50_how">市街地では1〜2 km ごと、都市間では駅間を広めにとります。</string>
+
+    <string name="ach_stations_100_title">百駅達成</string>
+    <string name="ach_stations_100_detail">駅を 100 駅建設する</string>
+    <string name="ach_stations_100_how">すべての街に届く路線網を築きます。</string>
+
+    <string name="ach_first_building_title">不動産デビュー</string>
+    <string name="ach_first_building_detail">最初の自社ビルを建てる</string>
+    <string name="ach_first_building_how">駅のそばにオフィスや住宅を建てると毎日賃料が入ります。</string>
+
+    <string name="ach_first_freight_title">最初の1トン</string>
+    <string name="ach_first_freight_detail">貨物を輸送する</string>
+    <string name="ach_first_freight_how">工場から貨物を求める駅へ貨物路線を運行します。</string>
+
+    <string name="ach_city_planner_title">都市計画家</string>
+    <string name="ach_city_planner_detail">指定した用途地域に街の建物が 10 マス建つ</string>
+    <string name="ach_city_planner_how">建設 →「用途地域」：成長中の駅のそばの空き地を指定すると、街は選んだ用途から先に建てます。</string>
+
+    <string name="ach_first_tile_title">新たな土地へ</string>
+    <string name="ach_first_tile_detail">地図の区画を1つ購入する</string>
+    <string name="ach_first_tile_how">区画購入型の地図では、最高日次輸送量が次の区画を開放します。</string>
+
+    <string name="ach_tower_title">駅前タワー</string>
+    <string name="ach_tower_detail">駅から 800 m 以内に高層ビルが建つ</string>
+    <string name="ach_tower_how">利便性の高い駅の周囲では、毎晩少しずつ建物が高層化します。</string>
+
+    <string name="ach_typhoon_season_title">台風シーズン突破</string>
+    <string name="ach_typhoon_season_detail">無借金で台風シーズンを終える</string>
+    <string name="ach_typhoon_season_how">11 月 1 日の時点で借入がなく、現金残高がプラスの状態を保ちます。</string>
+
+    <string name="ach_challenge_gold_title">金メダル</string>
+    <string name="ach_challenge_gold_detail">チャレンジを金評価で達成する</string>
+    <string name="ach_challenge_gold_how">金評価の日数以内にすべての目標を満たします。</string>
+
+    <string name="ach_pingxi_title">平渓線</string>
+    <string name="ach_pingxi_detail">平渓線シナリオを達成する</string>
+    <string name="ach_pingxi_how">台湾の鉄道史：平渓線の石炭輸送とランタン祭り。</string>
+
+    <string name="ach_liu_mingchuan_title">劉銘伝の鉄道</string>
+    <string name="ach_liu_mingchuan_detail">劉銘伝シナリオを達成する</string>
+    <string name="ach_liu_mingchuan_how">台湾の鉄道史：基隆から新竹へ、一歩ずつ築く歴史路線。</string>
+
+    <string name="ach_first_tourists_title">日帰り旅行</string>
+    <string name="ach_first_tourists_detail">観光地へ初めて観光客を運ぶ</string>
+    <string name="ach_first_tourists_how">観光地から 800 m 以内に駅を建て、旅客路線を停車させます。</string>
+
+    <string name="ach_tourists_100k_title">観光シーズン</string>
+    <string name="ach_tourists_100k_detail">年間 100,000 人の観光客を運ぶ</string>
+    <string name="ach_tourists_100k_how">週末や連休が稼ぎ時です。星の高い観光地から先に結びましょう。</string>
+
+    <string name="ach_souvenir_shop_title">名物ショップ</string>
+    <string name="ach_souvenir_shop_detail">土産物店を最高レベルにする</string>
+    <string name="ach_souvenir_shop_how">観光地パネルから観光地の土産物店に投資します。</string>
+
+    <string name="ach_five_stars_title">五つ星スポット</string>
+    <string name="ach_five_stars_detail">五つ星評価の観光地を達成する</string>
+    <string name="ach_five_stars_how">星 4.5 の観光地で土産物店を2段階強化します。</string>
+
+    <string name="ach_first_subsidiary_title">多角経営</string>
+    <string name="ach_first_subsidiary_detail">百貨店・ホテル・遊園地のいずれかを開く</string>
+    <string name="ach_first_subsidiary_how">売上は 800 m 以内の駅の利用者数に連動します。</string>
+
+    <string name="ach_all_businesses_title">グループ企業</string>
+    <string name="ach_all_businesses_detail">百貨店・ホテル・遊園地をすべて経営する</string>
+    <string name="ach_all_businesses_how">3種類を1つずつ建設します。ホテルには観光地か都市間駅が近くに必要です。</string>
+
+    <string name="ach_business_profit_title">商売繁盛</string>
+    <string name="ach_business_profit_detail">1つの関連事業で累計 NT$ 3,000,000 の利益</string>
+    <string name="ach_business_profit_how">街が育ち切る前に、にぎやかな駅のそばへ早めに建てます。</string>
+
+    <string name="ach_mixed_fleet_title">多彩な車両陣</string>
+    <string name="ach_mixed_fleet_detail">3種類以上の車種を保有する</string>
+    <string name="ach_mixed_fleet_how">路線に合わせて車種を選びましょう：短距離はライトレール、都市間は高速車両が向いています。</string>
+
+    <string name="ach_long_train_title">長大編成</string>
+    <string name="ach_long_train_detail">10両以上の編成を運行する</string>
+    <string name="ach_long_train_how">混雑する路線の列車に車両を増結するか、路線ごと編成を見直します。</string>
+
+    <string name="ach_fleet_investment_title">車両投資家</string>
+    <string name="ach_fleet_investment_detail">車両の取得費用が合計 NT$ 15,000,000 に達する</string>
+    <string name="ach_fleet_investment_how">車両の購入や改造費用が合算され、売却した編成は差し引かれます。</string>
+
+    <string name="ach_year_end_all_a_title">年末評価オール A</string>
+    <string name="ach_year_end_all_a_detail">年末評価のすべての項目で A を獲得する</string>
+    <string name="ach_year_end_all_a_how">前年比で売上と輸送量を1割以上伸ばし、黒字を出しつつ負債を資産の3割未満に抑えます。</string>
+
+    <string name="ach_profit_growth_3_title">3年連続増益</string>
+    <string name="ach_profit_growth_3_detail">税引後純利益が3年連続で増加する</string>
+    <string name="ach_profit_growth_3_how">毎年決算の税引後純利益が前年を上回るようにします。</string>
+</resources>

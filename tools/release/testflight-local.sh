@@ -7,7 +7,8 @@
 #
 #   tools/release/testflight-local.sh [--build N] [--carry-map-packs yes|no]
 #                                     [--external] [--whats-new FILE] [--stale-card]
-#                                     [--archive PATH] [--no-upload] [--skip-packs]
+#                                     [--archive PATH] [--derived-data PATH]
+#                                     [--clean-derived-data] [--no-upload] [--skip-packs]
 #
 #   --build N        CFBundleVersion; default: <newest successful
 #                    testflight.yml run number>.1, then .1.1, .1.2 for more
@@ -24,6 +25,13 @@
 #   --stale-card     release although the app's What's New card is not this
 #                    build's (a re-upload of a build already released)
 #   --archive PATH   reuse an archive this script already made for --build
+#   --derived-data PATH
+#                    DerivedData path for xcodebuild archive (default: shared
+#                    $HOME/RailwayTestFlight/SharedDerivedData so consecutive
+#                    Mac releases from a fixed worktree path reuse compiled
+#                    Swift modules incrementally; decision 2462)
+#   --clean-derived-data
+#                    wipe the DerivedData path before archiving (fresh cold build)
 #   --no-upload      stop after the IPA check (nothing is sent to Apple)
 #   --skip-packs     do not upload map packs (an earlier run already did)
 #
@@ -55,6 +63,8 @@ cd "$repo"
 
 build=""
 archive=""
+derived_data="$HOME/RailwayTestFlight/SharedDerivedData"
+clean_derived_data=false
 upload=true
 packs=true
 carry=no
@@ -65,13 +75,15 @@ while (($#)); do
   case "$1" in
     --build) build="${2:?--build needs a number}"; shift 2 ;;
     --archive) archive="${2:?--archive needs a path}"; shift 2 ;;
+    --derived-data) derived_data="${2:?--derived-data needs a path}"; shift 2 ;;
+    --clean-derived-data) clean_derived_data=true; shift ;;
     --no-upload) upload=false; shift ;;
     --skip-packs) packs=false; shift ;;
     --carry-map-packs) carry="${2:?--carry-map-packs needs yes or no}"; shift 2 ;;
     --external) external=true; shift ;;
     --stale-card) stale_card=true; shift ;;
     --whats-new) whats_new_file="$(cd "$(dirname "${2:?--whats-new needs a file}")" && pwd)/$(basename "$2")"; shift 2 ;;
-    *) echo "usage: $0 [--build N] [--carry-map-packs yes|no] [--external] [--whats-new FILE] [--stale-card] [--archive PATH] [--no-upload] [--skip-packs]" >&2; exit 64 ;;
+    *) echo "usage: $0 [--build N] [--carry-map-packs yes|no] [--external] [--whats-new FILE] [--stale-card] [--archive PATH] [--derived-data PATH] [--clean-derived-data] [--no-upload] [--skip-packs]" >&2; exit 64 ;;
   esac
 done
 
@@ -198,20 +210,27 @@ use_release_keychain
 if [[ ! -d "$archive" ]]; then
   step "Release build settings guard (no DEBUG/QA_HARNESS/TEST_SWITCHES)"
   .github/scripts/testflight-check-release-flags.sh --project RailwayGameApp/RailwayGame.xcodeproj
-  step "Archive"
+  if [[ "$clean_derived_data" == true ]]; then
+    rm -rf "$derived_data"
+  fi
+  mkdir -p "$derived_data"
+  step "Archive (DerivedData: $derived_data)"
+  archive_started="$(date +%s)"
   # testflight-archive.sh's "automatic" mode: development signing with the
   # API key, the certificate in the release keychain. -quiet keeps identity
   # names out of the log.
   xcodebuild archive \
     -project RailwayGameApp/RailwayGame.xcodeproj -scheme RailwayGame \
     -configuration Release -destination "generic/platform=iOS" \
-    -archivePath "$archive" -derivedDataPath "$work/DerivedData" \
+    -archivePath "$archive" -derivedDataPath "$derived_data" \
     -disableAutomaticPackageResolution -quiet "${auth[@]}" \
     CODE_SIGN_STYLE=Automatic "DEVELOPMENT_TEAM=$team" ${carry_args[@]+"${carry_args[@]}"} \
     "CURRENT_PROJECT_VERSION=$build" >"$work/archive.log" 2>&1 || {
     grep -E 'error:|errSec' "$work/archive.log" | sort -u | head -20 >&2
     die "the archive failed (log: $work/archive.log)."
   }
+  archive_elapsed="$(( $(date +%s) - archive_started ))"
+  printf 'Archive finished in %dm %02ds.\n' "$((archive_elapsed / 60))" "$((archive_elapsed % 60))"
 fi
 archived="$archive/Info.plist"
 bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleIdentifier' "$archived")"

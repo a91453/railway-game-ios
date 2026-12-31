@@ -31,10 +31,10 @@ INTEROP = {
     "車站": "臺北".encode("utf-8"),
     "empty": b"",
 }
-# One of each way a Swift file holds its meshes: a dictionary, one in a single
-# line each, a list of tuples, constants, and one beside a table of places.
-REAL = ["Map3DBicycleMesh", "Map3DBanyanTreeMesh", "Map3DAsoStationMesh", "Map3DHongKongLandmarkMeshes",
-        "Map3DMinquanWestMesh", "Map3DCommuterFigureMesh", "Map3DOceanParkWheelRotorMesh"]
+# Real meshes in the three shapes the mesh writers use: dictionaries, a list
+# of tuples and constants of their own.
+REAL = ["Map3DBicycleMesh", "Map3DBanyanTreeMesh", "Map3DSceneryPropsMesh",
+        "Map3DMinquanWestMesh", "Map3DCommuterFigureMesh", "Map3DStreetVehiclesWaveB1Mesh"]
 
 
 class Case(unittest.TestCase):
@@ -146,10 +146,29 @@ class DamageTests(Case):
 
 
 class SourceTests(Case):
-    def decoded_apart(self, name):
+    def swift_file(self, name):
+        """The enum's Swift file with its meshes in it: the repository's, or,
+        once they are in a pack, one written from the pack as it was before."""
+        path = os.path.join(ROOT, meshpack.MESH_DATA, name + ".swift")
+        if not os.path.exists(meshpack.pack_path(path)):
+            return path
+        shape = {"Map3DMinquanWestMesh": '        ("{}", """\n{}\n        """),\n',
+                 "Map3DCommuterFigureMesh": '    public static let {} = """\n{}\n        """\n'}.get(
+                     name, '        "{}": """\n{}\n        """,\n')
+        path = self.path(name + ".swift")
+        with open(path, "w", encoding="utf-8") as file:
+            file.write(f"public enum {name} {{\n")
+            for mesh, raw in meshpack.load_mesh_enum(ROOT, name).items():
+                text = base64.b64encode(raw).decode()
+                file.write(shape.format(mesh, "\n".join("        " + text[i:i + 100] for i in range(0, len(text), 100))))
+            file.write("}\n")
+        return path
+
+    def decoded_apart(self, path):
         """The file's meshes read a second way: every run of Base64 text."""
-        with open(os.path.join(ROOT, meshpack.MESH_DATA, name + ".swift"), encoding="utf-8") as file:
-            source = re.sub(r"^\s*//.*$", "", file.read(), flags=re.MULTILINE)
+        with open(path, encoding="utf-8") as file:
+            # With its space: a line of Base64 may begin with two slashes.
+            source = re.sub(r"^\s*// .*$", "", file.read(), flags=re.MULTILINE)
         blocks = re.findall(r'"""\n(.*?)"""', source, re.DOTALL)
         lines = re.findall(r'": "([A-Za-z0-9+/=]+)"', source)
         return sorted(base64.b64decode("".join(text.split())) for text in blocks + lines)
@@ -157,18 +176,14 @@ class SourceTests(Case):
     def test_real_meshes_survive_the_pack_bit_for_bit(self):
         packs = os.path.join(self.folder, meshpack.MESH_DATA, "Packs")
         os.makedirs(packs)
-        checked = 0
         for name in REAL:
-            if not os.path.exists(os.path.join(ROOT, meshpack.MESH_DATA, name + ".swift")) or os.path.exists(
-                    os.path.join(ROOT, meshpack.MESH_DATA, "Packs", name + ".m3mp")):
-                continue  # moved to a pack since
             with self.subTest(name):
-                from_swift = meshpack.load_mesh_enum(ROOT, name)
-                self.assertEqual(sorted(from_swift.values()), self.decoded_apart(name))
+                path = self.swift_file(name)
+                from_swift = meshpack.load_mesh_file(path)
+                self.assertEqual(from_swift, meshpack.load_mesh_enum(ROOT, name))
+                self.assertEqual(sorted(from_swift.values()), self.decoded_apart(path))
                 meshpack.write_pack(os.path.join(packs, name + ".m3mp"), from_swift)
                 self.assertEqual(meshpack.load_mesh_enum(self.folder, name), from_swift)
-                checked += 1
-        self.assertGreaterEqual(checked, 5, "add other enums to REAL as these move to packs")
 
     def test_every_mesh_file_can_be_read(self):
         folder = os.path.join(ROOT, meshpack.MESH_DATA)

@@ -214,6 +214,8 @@ public enum RealLineStock {
         case "BLUE": language.text("Blue Train sightseeing train", "藍皮解憂號")
         case Map3DTHSR700T.key: language.text("THSR 700T", "台灣高鐵 700T")
         case "ALISHAN": language.text("Alishan Forest Railway mountain train", "阿里山林鐵登山列車")
+        // Decision 2450.
+        case Map3DAlishanEvi.key: language.text("Alishan Evi (Senli)", "森里號（Evi）")
         // Decision 1765: Hong Kong's, Fukuoka's, the Kitakyushu Monorail's
         // and Finland's trains, by the garage's names; the resort line's
         // by what it is, not the resort's name.
@@ -381,6 +383,8 @@ public enum RealLineStock {
         case "emu800": language.text("EMU500 / 800 / 900 local", "EMU500／800／900 區間車")
         case Map3DTrainSet.wenhu370Key: language.text("Wenhu Line VAL256 / Type 370", "文湖線 VAL256／370 型")
         case "klrtCitadis": language.text("Kaohsiung light rail CAF / Citadis", "高雄輕軌 CAF／Citadis")
+        // Decision 2450: the forest railway's classic train and the new one.
+        case "ALISHAN": trilingual(language, "Alishan DL-38 / Evi (Senli)", "阿里山號 DL-38／森里號（Evi）", "阿里山号 DL-38／森里号（Evi）")
         case Map3DKyushuN700.key: language.text("N700 / Series 800", "N700／800 系")
         case Map3DKyushu885.key: language.text("Series 885 / 787", "885／787 系")
         // Decision 1455: the Midosuji and Kita-Osaka Kyuko lines' two fleets.

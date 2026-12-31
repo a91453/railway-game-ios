@@ -571,7 +571,8 @@ internal object ScheduledTrafficEngine {
     // region A line's chosen routes
 
     /** What [LineRoutePreferenceEngine] asks of the track, with the paths kept in [paths]. */
-    private class Routing(val ways: ServicePathEngine.World, val paths: ServicePathEngine.PathMemo) : LineRoutePreferenceEngine.RoutingOps {
+    /** The route rules as [LineRoutePreferenceEngine] asks for them; the trip challenge's distances (decision 2440) go by them too. */
+    internal class Routing(val ways: ServicePathEngine.World, val paths: ServicePathEngine.PathMemo) : LineRoutePreferenceEngine.RoutingOps {
         override fun path(
             start: TrainPosition,
             toStation: StationID,

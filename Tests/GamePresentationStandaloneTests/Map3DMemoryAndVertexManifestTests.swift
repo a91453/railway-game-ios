@@ -122,7 +122,13 @@ final class Map3DMemoryAndVertexManifestTests: XCTestCase {
         XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: true, tier: .tight, pressure: .normal))
         XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: true, tier: .roomy, pressure: .warning))
         XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: true, tier: .roomy, pressure: .critical))
-        XCTAssertTrue(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: true, tier: .roomy, pressure: .normal))
+        // Decision 2454: nor, on any device, many chunks beside those shown:
+        // a line bought builds the whole scene again.
+        for tier in [DeviceMemoryTier.roomy, .ample] {
+            XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: true, tier: tier, pressure: .normal))
+            XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: Map3DWeeklyRebuild.mostBesideShown + 1, replacing: true, tier: tier, pressure: .normal))
+            XCTAssertTrue(Map3DWeeklyRebuild.uploadsAhead(chunks: Map3DWeeklyRebuild.mostBesideShown, replacing: true, tier: tier, pressure: .normal))
+        }
         // The first scene replaces nothing, but on a 4 GB phone its meshes
         // stand beside its buffers (decision 1863); an edit's handful is small.
         XCTAssertFalse(Map3DWeeklyRebuild.uploadsAhead(chunks: 600, replacing: false, tier: .tight, pressure: .critical))

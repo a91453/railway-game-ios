@@ -220,6 +220,20 @@ internal class TrainVariantTable {
         lineAnswers = answers
     }
 
+    /** Decision 2464: the kind of model of each line whose trains wear a chosen appearance ([WornTrainModels.kindsByLine]). */
+    private var wornKinds: Map<Int, Int> = emptyMap()
+
+    fun setWornKinds(next: Map<Int, Int>) {
+        wornKinds = next
+    }
+
+    /** The kind train [trainId] wears, -1 for its line's ordinary one ([variantOf]). */
+    fun wornKindOf(trainId: Long, followed: TrainFollowState?): Int {
+        val worn = wornKinds
+        if (worn.isEmpty()) return -1
+        return TrainLineBadgeResolver.lineIndexOf(trainId, followed, trainLines)?.let { worn[it] } ?: -1
+    }
+
     /** [GameSession.trainLines]: which line each train runs on. */
     fun setTrainLines(next: Map<Long, Int>) {
         trainLines = next

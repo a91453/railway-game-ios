@@ -159,7 +159,7 @@ final class Map3DTrainSetTests: XCTestCase {
                 // the N700S's 25 m is its registration's),
                 // Decision 988: the owner's old 700 series as the 700T, 25 m,
                 // its cab cars the real 27 m; no far set.
-                let alishan = ["ALISHAN", "ALISHANFar"].contains(set.key)
+                let alishan = ["ALISHAN", "ALISHANFar", Map3DAlishanEvi.key, Map3DAlishanEvi.key + "Far"].contains(set.key)
                 let length: ClosedRange<Float> = registered?.length ?? (["highSpeed", "highSpeedFar"].contains(set.key) ? 24.9...27.1
                     // Decision 433: and #1323's C341 units, 23.6 and 23.7 m with their couplers.
                     // Decision 461: and its C371 and C381 units, 23.6 and 23.9 m; the
@@ -190,7 +190,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : alishan ? (name.hasSuffix("-head") ? 8.8...9.0 : 12.9...13.1) : 17...22.5)
                 XCTAssertTrue(length.contains(model.length), "\(name): \(model.length) m long")
                 // Decision 531: the 762 mm gauge's cars 2.2 to 2.3 m wide, the
-                // coaches' grab bars 2.32 m.
+                // coaches' grab bars 2.32 m; decision 2450: Evi's 2.16 and 2.24 m.
                 // Decision 893: the Nanakuma line's small linear-motor cars, 2.49 m wide and 3.145 m high.
                 let nanakuma = ["fukuokaNanakumaLine", "fukuokaNanakumaLineFar"].contains(set.key)
                 // Decision 930: the maglev car 3.70 m wide over the arms that wrap its guideway.

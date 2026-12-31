@@ -448,7 +448,7 @@ private enum MiniMapArt {
         func add(_ line: MiniMap.Line) {
             var path = Path()
             path.addLines(line.stops.map(point))
-            let rgb = colours[line.id] ?? line.color?.rgb ?? LineBadge.automaticColor(of: line.id)
+            let rgb = colours[line.id] ?? LineBadge.ownColor(of: line.id, custom: line.color)
             drawn.append((path, colour(of: line.id, custom: line.color, among: colours),
                           outlined || (lightMap && LineBadge.needsLightMapContrastCasing(rgb: rgb))))
         }

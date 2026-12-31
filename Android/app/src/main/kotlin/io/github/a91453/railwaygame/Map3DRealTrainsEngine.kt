@@ -14,7 +14,7 @@ import kotlin.math.abs
 
 /*
  * Decision 2221 (Android 1:1 pure-rule port of
- * `Sources/GamePresentation/Map3DRealTrains.swift`, 1,394 lines, Swift 6.4.4):
+ * `Sources/GamePresentation/Map3DRealTrains.swift`, Swift 6.4.4):
  *
  * - `Map3DRealTrains` formation resolution (`Formation`, `fixedCars`,
  *   `carLength`, `cars`, `variantKey`, `formation` across Taiwan / Hong Kong /
@@ -72,6 +72,11 @@ internal object Map3DRealTrainsEngine {
     const val LANE_SPREAD: Float = 12f
     const val LANE_ALONG: Float = 0.866f
     const val LANE_STEP: Float = 10f
+
+    /** Two tracks one over the other (`stackAcross`, `stackRise`, `stackAlong`, decision 2418). */
+    const val STACK_ACROSS: Float = 1.5f
+    const val STACK_RISE: Float = 3f
+    const val STACK_ALONG: Float = 0.998f
 
     /** Systems keeping to the right (`Map3DRealTrains.rightHand`). */
     val RIGHT_HAND: Set<String> = linkedSetOf("mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt", "vr")
@@ -312,6 +317,16 @@ internal object Map3DRealTrainsEngine {
         return out to (formation.cars.toDouble() * CAR_PITCH)
     }
 
+    /** Exact port of `Map3DRealTrains.isPushed(_:km:way:)` (decision 2463). */
+    fun isPushed(line: RealTrainTraffic.Line, km: Double, way: Double): Boolean =
+        line.system == RealForestRailwayEngine.SYSTEM && RealForestRailwayEngine.isPushed(line.line, km, way)
+
+    /** Exact port of `Map3DRealTrains.lastFirst(_:)` (decision 2463). */
+    fun lastFirst(cars: List<LaidCar>): List<LaidCar> {
+        val end = cars.lastOrNull()?.let { it.start + it.length } ?: 0.0
+        return cars.reversed().map { LaidCar(end - it.start - it.length, it.length, it.model) }
+    }
+
     /** Exact port of `Map3DTrainSet.number(ofRealTrain:)`. */
     fun numberOfRealTrain(key: String): Int {
         var i = key.length
@@ -457,7 +472,8 @@ internal object Map3DRealTrainsEngine {
         "sanying" -> Formation(SANYING_KEY, 2)
         "ntdlrt" -> Formation("danhaiLRT", 2)
         "ntalrt" -> Formation("ankengLRT", 2)
-        "afr" -> Formation("ALISHAN", 6)
+        // Decision 2450: the main line's (and the bought line's) odd-numbered trains are the new Evi.
+        "afr" -> Formation("ALISHAN", 6, alternate = if (id == "AFR_MAIN" || id == "AFR_ALISHAN") "alishanEvi" else null)
         else -> null
     }
 
@@ -739,7 +755,7 @@ internal object Map3DRealTrainsEngine {
         }
     }
 
-    data class Leg(val km: ClosedFloatingPointRange<Double>, val path: Int)
+    data class Leg(val km: ClosedFloatingPointRange<Double>, val path: Int, val isUp: Boolean = true)
 
     data class WorldVec(val x: Double, val y: Double) {
         operator fun minus(b: WorldVec): WorldVec = WorldVec(x - b.x, y - b.y)
@@ -900,7 +916,7 @@ internal object Map3DRealTrainsEngine {
             val found = rawLegs.orEmpty().mapNotNull { leg ->
                 val a = kmByName[leg.from]
                 val b = kmByName[leg.to]
-                if (a == null || b == null || a == b) null else Leg(swiftMin(a, b)..swiftMax(a, b), leg.path)
+                if (a == null || b == null || a == b) null else Leg(swiftMin(a, b)..swiftMax(a, b), leg.path, isUp = a < b)
             }
             return found.ifEmpty { null }
         }
@@ -1347,7 +1363,9 @@ internal object Map3DRealTrainsEngine {
                     )
                     val hasModels = if (form.key == lineFormation.key) lineHasModels else models?.hasModels(form.key) == true
                     val way = if (RealTrainRun.way(place.km, place.towardKm, if (isRing) ring else null) >= 0.0) 1.0 else -1.0
-                    val (laidCars, length) = cars(form, hasModels, models)
+                    val (inOrder, length) = cars(form, hasModels, models)
+                    val pushed = isPushed(line, place.km, way)
+                    val laidCars = if (pushed) lastFirst(inOrder) else inOrder
                     var front = place.km + way * length / 2.0
                     if (!isRing) front = swiftMin(swiftMax(front, 0.0), ring)
                     val spanLo = swiftMin(front, front - way * length)
@@ -1377,10 +1395,11 @@ internal object Map3DRealTrainsEngine {
                         val bed = Point(0f, 0.05f - BED_DROP, 0f)
                         frame.shadows.add(ShadowEmit(base + bed, a - b, along, CAR_WIDTH, 0.38f))
                         if (models != null && hasModels && eye != null) {
-                            val near = laid.model ?: models.modelIndex(form.key, car, form.cars)
+                            val unit = if (pushed) laidCars.size - 1 - car else car
+                            val near = laid.model ?: models.modelIndex(form.key, unit, form.cars)
                             val modelIdx = if (near != null) models.model(near, form.key, form.cars, (base - eye).length, reach) else null
                             if (modelIdx != null) {
-                                val turned = models.isTurned(form.key, car, laidCars.size)
+                                val turned = models.isTurned(form.key, unit, laidCars.size) != pushed
                                 val immersion = if (hasTrackTunnels) {
                                     carTunnelImmersion(start, start - way * laid.length, way, ring, isRing) { sampleKm ->
                                         isInTunnel(index, sampleKm, way, if (isRing) ring else null, bound)
@@ -1423,6 +1442,8 @@ internal object Map3DRealTrainsEngine {
         val path: Int,
         val km: ClosedFloatingPointRange<Double>,
         val runs: Map<Int, List<ClosedFloatingPointRange<Float>>>,
+        /** The forest railway's: along the path itself (decision 2463). */
+        val course: RealForestRailwayEngine.Course? = null,
     )
 
     /** Exact port of `Map3DRealTrains.Laid`. */
@@ -1453,6 +1474,46 @@ internal object Map3DRealTrainsEngine {
             }
         }
 
+        /** Exact port of `Map3DRealTrains.Laid.Candidate`. */
+        private data class Candidate(
+            val track: Int,
+            val across: Float,
+            val off: Float,
+            val point: Point,
+            val shown: Boolean,
+            val isTunnel: Boolean,
+            val wayX: Float,
+            val wayZ: Float,
+        )
+
+        /** Exact port of `Map3DRealTrains.Laid.decks(of:tx:tz:after:)` (decision 2418). */
+        private fun decks(found: List<Candidate>, tx: Float, tz: Float, previous: List<Point?>): Pair<Candidate, Candidate>? {
+            val closest = found.firstOrNull() ?: return null
+            fun isAlong(candidate: Candidate): Boolean = candidate.wayX * tx + candidate.wayZ * tz > 0f
+            fun pair(other: Candidate): Pair<Candidate, Candidate> = if (isAlong(closest)) closest to other else other to closest
+            fun runsOn(decks: Pair<Candidate, Candidate>): Boolean {
+                val a = previous[0] ?: return false
+                val b = previous[1] ?: return false
+                return across(a, b) <= STACK_ACROSS && abs(a.y - b.y) > STACK_RISE &&
+                    abs(decks.first.point.y - a.y) < STACK_RISE && abs(decks.second.point.y - b.y) < STACK_RISE
+            }
+            var other: Candidate? = null
+            for (candidate in found) {
+                if (abs(candidate.across - closest.across) > STACK_ACROSS) continue
+                // Beside it, not a way that ended some way back.
+                if (candidate.off - closest.off > STACK_ACROSS) continue
+                val isOther = abs(candidate.point.y - closest.point.y) > STACK_RISE
+                // Each deck is drawn one way.
+                if (isOther != (isAlong(candidate) != isAlong(closest))) return null
+                if (isOther && other == null &&
+                    (abs(candidate.wayX * closest.wayX + candidate.wayZ * closest.wayZ) >= STACK_ALONG || runsOn(pair(candidate)))
+                ) {
+                    other = candidate
+                }
+            }
+            return other?.let { pair(it) }
+        }
+
         /** Exact port of `Map3DRealTrains.Laid.lanes(at:along:system:after:)`. */
         fun lanes(
             at: Point,
@@ -1465,14 +1526,6 @@ internal object Map3DRealTrainsEngine {
             if (length <= 0f) return null
             val tx = along.x / length
             val tz = along.z / length
-            data class Candidate(
-                val track: Int,
-                val across: Float,
-                val off: Float,
-                val point: Point,
-                val shown: Boolean,
-                val isTunnel: Boolean,
-            )
             val nearest = LinkedHashMap<Int, Candidate>()
             val column = index(at.x)
             val row = index(at.z)
@@ -1483,7 +1536,8 @@ internal object Map3DRealTrainsEngine {
                         val dx = segment.b.x - segment.a.x
                         val dz = segment.b.z - segment.a.z
                         val squared = dx * dx + dz * dz
-                        if (squared <= 0f || abs(dx * tx + dz * tz) < LANE_ALONG * sqrtf(squared)) continue
+                        val run = sqrtf(squared)
+                        if (squared <= 0f || abs(dx * tx + dz * tz) < LANE_ALONG * run) continue
                         val t = swiftMax(0f, swiftMin(1f, ((at.x - segment.a.x) * dx + (at.z - segment.a.z) * dz) / squared))
                         val q = segment.a + (segment.b - segment.a) * t
                         val ox = q.x - at.x
@@ -1499,6 +1553,8 @@ internal object Map3DRealTrainsEngine {
                             point = q,
                             shown = segment.shown,
                             isTunnel = segment.isTunnel,
+                            wayX = dx / run,
+                            wayZ = dz / run,
                         )
                     }
                 }
@@ -1511,6 +1567,25 @@ internal object Map3DRealTrainsEngine {
                 }
             }
             val closest = found.firstOrNull() ?: return null
+            // Decision 406: a train stays on the track it was on a sample before while that runs on.
+            fun staying(pick: Candidate, previous: Point?): RouteSample {
+                if (previous != null && across(pick.point, previous) > LANE_STEP) {
+                    var kept = found[0]
+                    var keptDist = across(kept.point, previous)
+                    for (i in 1 until found.size) {
+                        val d = across(found[i].point, previous)
+                        if (d < keptDist) {
+                            kept = found[i]
+                            keptDist = d
+                        }
+                    }
+                    if (keptDist <= LANE_STEP) return RouteSample(kept.point, kept.shown, kept.isTunnel)
+                }
+                return RouteSample(pick.point, pick.shown, pick.isTunnel)
+            }
+            decks(found, tx, tz, after)?.let { (forward, back) ->
+                return listOf(staying(forward, after[0]), staying(back, after[1]))
+            }
             val line = ArrayList<Candidate>()
             for (candidate in found) {
                 if (abs(candidate.across - closest.across) <= LANE_SPREAD) {
@@ -1532,19 +1607,7 @@ internal object Map3DRealTrainsEngine {
                 for (i in 1 until pool.size) {
                     if (abs(pool[i].across - middle) < abs(pick.across - middle)) pick = pool[i]
                 }
-                if (previous != null && across(pick.point, previous) > LANE_STEP) {
-                    var kept = found[0]
-                    var keptDist = across(kept.point, previous)
-                    for (i in 1 until found.size) {
-                        val d = across(found[i].point, previous)
-                        if (d < keptDist) {
-                            kept = found[i]
-                            keptDist = d
-                        }
-                    }
-                    if (keptDist <= LANE_STEP) return RouteSample(kept.point, kept.shown, kept.isTunnel)
-                }
-                return RouteSample(pick.point, pick.shown, pick.isTunnel)
+                return staying(pick, previous)
             }
             return listOf(lane(!keepsRight, after[0]), lane(keepsRight, after[1]))
         }
@@ -1580,18 +1643,42 @@ internal object Map3DRealTrainsEngine {
             return best
         }
 
-        /** Exact port of `Map3DRealTrains.Laid.track(along:system:routes:builder:)`. */
+        /** Exact port of `Map3DRealTrains.Laid.segments(ofSystem:)` (decision 2463). */
+        fun segments(ofSystem: String): Map<Int, List<Segment>> {
+            val byTrack = LinkedHashMap<Int, LinkedHashMap<Float, Segment>>()
+            for (cell in segments[ofSystem].orEmpty().values) {
+                for (segment in cell) byTrack.getOrPut(segment.track) { LinkedHashMap() }[segment.from] = segment
+            }
+            return byTrack.mapValues { (_, found) -> found.values.sortedBy { it.from } }
+        }
+
+        /** Exact port of `Map3DRealTrains.Laid.point(at:in:)` (decision 2463). */
+        fun pointOnTrack(at: Float, segments: List<Segment>): RouteSample? {
+            var low = 0
+            var high = segments.size
+            while (low < high) {
+                val middle = (low + high) / 2
+                if (segments[middle].to < at) low = middle + 1 else high = middle
+            }
+            val segment = segments.getOrNull(low) ?: return null
+            if (segment.from > at || segment.to <= segment.from) return null
+            val share = (at - segment.from) / (segment.to - segment.from)
+            return RouteSample(segment.a + (segment.b - segment.a) * share, segment.shown, segment.isTunnel)
+        }
+
+        /** Exact port of `Map3DRealTrains.Laid.track(along:system:routes:courseSegments:builder:)`. */
         fun track(
             window: Stretch,
             system: String,
             routes: List<RouteSpec> = emptyList(),
+            courseSegments: Map<Int, List<Segment>> = emptyMap(),
             pointFromWorld: (Double, Double, Double) -> Point,
         ): Track? {
             if (segments[system] == null) return null
             val stretch = window.points
             val path = WorldPath(stretch.map { it.point })
             if (path.points.size != stretch.size || path.length <= 0.0) return null
-            val sampled = ArrayList<Double>()
+            var sampled = ArrayList<Double>()
             var d = 0.0
             val step = SPACING * METRE
             while (d <= path.length) {
@@ -1599,6 +1686,17 @@ internal object Map3DRealTrainsEngine {
                 d += step
             }
             sampled.add(path.length)
+            val measured = routes.filter { it.course != null }
+            for (route in measured) {
+                for (end in listOf(route.km.start, route.km.endInclusive)) {
+                    val next = stretch.indexOfFirst { it.km > end }
+                    if (next <= 0) continue
+                    val a = stretch[next - 1].km
+                    val b = stretch[next].km
+                    sampled.add(path.distances[next - 1] + (path.distances[next] - path.distances[next - 1]) * (end - a) / (b - a))
+                }
+            }
+            if (measured.isNotEmpty()) sampled = ArrayList(sampled.toSortedSet())
             val along = ArrayList<Double>(sampled.size)
             var seg = 0
             for (distance in sampled) {
@@ -1653,7 +1751,13 @@ internal object Map3DRealTrainsEngine {
                 val sample = index - first
                 for (route in wanted) {
                     if (route.km.start - SPACING / 1_000.0 <= along[index] && along[index] <= route.km.endInclusive + SPACING / 1_000.0) {
-                        val pt = routePoint(p, system, route.runs)
+                        val pt = if (route.course != null) {
+                            val span = route.km.endInclusive - route.km.start
+                            val (on, place) = route.course.place(if (span > 0.0) (along[index] - route.km.start) / span else 0.0)
+                            pointOnTrack(place, courseSegments[on].orEmpty())
+                        } else {
+                            routePoint(p, system, route.runs)
+                        }
                         val entry = found.getOrPut(route.path) { RouteAccum(sample) }
                         while (entry.start + entry.points.size < sample) {
                             entry.points.add(null)
@@ -1697,13 +1801,49 @@ internal object Map3DRealTrainsEngine {
         HIGH_SPEED,
         METRO;
 
+        val baseSpan: Float
+            get() = when (this) {
+                RAILWAY -> 32f
+                HIGH_SPEED -> 35f
+                METRO -> 30f
+            }
+
         companion object {
+            const val TALL_SPAN_START_RAIL_HEIGHT: Float = 15f
+            const val TALL_SPAN_FULL_RAIL_HEIGHT: Float = 30f
+            const val TALL_SPAN_MAX_MULTIPLIER: Float = 1.75f
+            const val TALL_SPAN_CAP: Float = 60f
+
+            fun effectiveSpan(base: Float, railHeight: Float, isTruss: Boolean = false): Float {
+                if (isTruss || railHeight <= TALL_SPAN_START_RAIL_HEIGHT) return base
+                val t = swiftMin(
+                    swiftMax((railHeight - TALL_SPAN_START_RAIL_HEIGHT) / (TALL_SPAN_FULL_RAIL_HEIGHT - TALL_SPAN_START_RAIL_HEIGHT), 0f),
+                    1f,
+                )
+                return swiftMin(base * (1f + (TALL_SPAN_MAX_MULTIPLIER - 1f) * t), TALL_SPAN_CAP)
+            }
+
             fun of(system: String): ViaductKind = when (system) {
                 "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen" -> HIGH_SPEED
                 "tra_sched", "afr_sched", "jrkyushu", "jrwest", "jreast" -> RAILWAY
                 else -> METRO
             }
         }
+    }
+
+    /** Decision 2466: exact port of `Map3DPierCount.spans(along:railHeights:base:)`. */
+    fun pierCountSpans(along: List<Double>, railHeights: List<Float>, base: Float): List<Double>? {
+        if (along.size != railHeights.size || railHeights.none { it > ViaductKind.TALL_SPAN_START_RAIL_HEIGHT }) return null
+        val counted = ArrayList<Double>(along.size)
+        var spans = 0.0
+        for (index in along.indices) {
+            if (index > 0) {
+                val middle = (railHeights[index - 1] + railHeights[index]) * 0.5f
+                spans += (along[index] - along[index - 1]) / ViaductKind.effectiveSpan(base, middle).toDouble()
+            }
+            counted.add(spans)
+        }
+        return counted
     }
 
     enum class RailTrackKind { SURFACE, BRIDGE, TUNNEL }
@@ -1730,6 +1870,8 @@ internal object Map3DRealTrainsEngine {
         val embedded: Boolean,
         val gauges: List<Float>,
         val flushInStreet: Boolean,
+        val isSlab: Boolean = false,
+        val spans: List<Double>? = null,
     )
 
     data class FlushedEmbedded(val points: List<Point>, val inStreet: List<Boolean>)
@@ -1748,6 +1890,9 @@ internal object Map3DRealTrainsEngine {
         fun ground(x: Double, y: Double): Float = 0f
         fun drawnGround(x: Float, z: Float): Float = 0f
         fun steadyGround(x: Float, z: Float): Float = drawnGround(x, z)
+
+        /** Decision 2424: the drawn ground at a world point with none of the player's track and no site levelled near, metres. */
+        fun mapGround(x: Double, y: Double): Double = ground(x, y).toDouble()
         fun isOverWater(p: Point): Boolean = false
         fun carriedStretches(path: WorldPath, system: String): List<RealWorldDemoGroundEngine.Carried> = emptyList()
         fun streetFlushTop(x: Double, z: Double, near: Float): Float? = null
@@ -2007,9 +2152,10 @@ internal object Map3DRealTrainsEngine {
                         k += 2
                     }
                     if (run.size % 2 == 0) kept.add(ptsOut[run.last()])
+                    val isSlab = realTrackIsSlab(viaduct, kind)
                     for (piece in piecesOfLine(kept)) {
                         emittedTrackPieces.add(
-                            TrackPieceEmit(piece, kind, viaduct, railsNear = false, from = 0f, embedded = false, gauges = gauges, flushInStreet = false),
+                            TrackPieceEmit(piece, kind, viaduct, railsNear = false, from = 0f, embedded = false, gauges = gauges, flushInStreet = false, isSlab = isSlab),
                         )
                     }
                 }
@@ -2041,8 +2187,11 @@ internal object Map3DRealTrainsEngine {
             platforms: PlayerTrack = PlayerTrack.of(emptyList()),
             bought: Map<String, PlayerTrack> = emptyMap(),
             boxes: List<SharedBox>? = null,
+            stationLandmarks: List<Map3DStationLevelsEngine.Station> = emptyList(),
         ): Laid {
             val laid = Laid()
+            // Decision 2424: level through the stations on viaducts.
+            val levels = Map3DStationLevelsEngine.around(region, tracks, frame, boxes, stationLandmarks, hooks::mapGround)
             val margin = MARGIN * METRE
             val nearMinX = region.minX - margin
             val nearMinY = region.minY - margin
@@ -2123,9 +2272,35 @@ internal object Map3DRealTrainsEngine {
                 } else {
                     emptyList()
                 }
+                val isLevelled = track.kind != RailTrackKind.TUNNEL && levels.holds(number)
                 val viaduct = ViaductKind.of(track.system)
                 val embedded = track.system in EMBEDDED_REAL_SYSTEMS
                 val gauges = drawnGauges(track.system, hooks.mapGauge)
+                // Decision 2466: how high the whole track is by the map alone, so
+                // blocks of chunks built apart count the same spans across 256 m cuts.
+                val spans = if (track.kind == RailTrackKind.TUNNEL) {
+                    null
+                } else {
+                    pierCountSpans(
+                        along = samples.map { it.along },
+                        railHeights = samples.map { sample ->
+                            val height = if (stations.isEmpty() || sample.height <= 0.0) {
+                                sample.height
+                            } else {
+                                HighSpeedStationHeights.raised(
+                                    sample.height,
+                                    stations.map { (place, level) ->
+                                        val dx = sample.x - place.x
+                                        val dy = sample.y - place.y
+                                        StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
+                                    },
+                                )
+                            }
+                            swiftMax(height, 0.0).toFloat() + LIFTED.y
+                        },
+                        base = viaduct.baseSpan,
+                    )
+                }
                 val points = arrayOfNulls<Point>(samples.size)
                 val kinds = Array(samples.size) { TrackSectionKind.TUNNEL }
                 val shown = BooleanArray(samples.size)
@@ -2152,6 +2327,9 @@ internal object Map3DRealTrainsEngine {
                                     StrictMath.sqrt(dx * dx + dy * dy) / METRE to level
                                 },
                             ).toFloat()
+                        }
+                        if (isLevelled && height > 0) {
+                            height = levels.raised(height.toDouble(), number, sample.along, drawn.toDouble()).toFloat()
                         }
                         val inTunnel: Boolean
                         if (bore != null) {
@@ -2213,14 +2391,20 @@ internal object Map3DRealTrainsEngine {
                         shown = shown,
                         cells = samples.map { it.x to it.y },
                         along = samples.map { it.along },
+                        spans = spans,
                         viaduct = viaduct,
                         gauges = gauges,
                         embedded = embedded,
+                        isService = track.isService,
                     )
                 }
             }
             return laid
         }
+
+        /** Decision 2445: unbought high-speed track uses slab except ground-level yard (`isService`) tracks. */
+        fun realTrackIsSlab(viaduct: ViaductKind, kind: TrackSectionKind, isService: Boolean = false): Boolean =
+            viaduct == ViaductKind.HIGH_SPEED && !(isService && kind.isGroundLevel())
 
         private fun layRealRun(
             range: IntRange,
@@ -2229,9 +2413,11 @@ internal object Map3DRealTrainsEngine {
             shown: BooleanArray,
             cells: List<Pair<Double, Double>>,
             along: List<Double>,
+            spans: List<Double>?,
             viaduct: ViaductKind,
             gauges: List<Float>,
             embedded: Boolean,
+            isService: Boolean = false,
         ) {
             val run = ArrayList<Int>()
             fun lay() {
@@ -2280,12 +2466,14 @@ internal object Map3DRealTrainsEngine {
                                     embedded = true,
                                     gauges = gauges,
                                     flushInStreet = false,
+                                    spans = spans?.let { s -> piece.map { s[it] } },
                                 ),
                             )
                         }
                     }
                 } else {
                     val kept = run.filter { (it == first || it == last || it % 2 == 0) && points[it] != null }
+                    val isSlab = realTrackIsSlab(viaduct, kind, isService)
                     for (piece in pieces(kept, along)) {
                         emittedTrackPieces.add(
                             TrackPieceEmit(
@@ -2297,6 +2485,8 @@ internal object Map3DRealTrainsEngine {
                                 embedded = false,
                                 gauges = gauges,
                                 flushInStreet = false,
+                                isSlab = isSlab,
+                                spans = spans?.let { s -> piece.map { s[it] } },
                             ),
                         )
                     }
@@ -2329,6 +2519,7 @@ internal object Map3DRealTrainsEngine {
             playerEdges: List<List<Point>> = emptyList(),
             playerPlatforms: List<List<Point>> = emptyList(),
             boxes: List<SharedBox>? = null,
+            stationLandmarks: List<Map3DStationLevelsEngine.Station> = emptyList(),
         ): RealTrains {
             val player = PlayerTrack.of(playerEdges)
             val platforms = PlayerTrack.of(playerPlatforms)
@@ -2351,7 +2542,7 @@ internal object Map3DRealTrainsEngine {
                 boughtTrack.getOrPut(site(system)) { PlayerTrack.of(emptyList()) }.add(pts)
             }
             val systems = traffic.lines.mapTo(LinkedHashSet()) { site(it.system) }
-            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes)
+            val laid = realTracks(railTracks, systems, frame, clearOf = player, platforms = platforms, bought = boughtTrack, boxes = boxes, stationLandmarks = stationLandmarks)
             val allLegs = traffic.lines.map { line ->
                 if (dispatch != null && operations != null) legs(line, dispatch, operations) else emptyMap()
             }
@@ -2377,13 +2568,20 @@ internal object Map3DRealTrainsEngine {
                             val hi = maxOf(run.from, run.to).toFloat()
                             grouped.getOrPut(run.track) { ArrayList() }.add(lo..hi)
                         }
-                        RouteSpec(pathId, spans.getValue(pathId), grouped)
+                        val course = if (line.system == RealForestRailwayEngine.SYSTEM) {
+                            val up = allLegs[index].values.firstNotNullOfOrNull { legs -> legs.firstOrNull { it.path == pathId } }?.isUp ?: true
+                            RealForestRailwayEngine.Course.of(dispatch.paths[pathId], railTracks, up)
+                        } else {
+                            null
+                        }
+                        RouteSpec(pathId, spans.getValue(pathId), grouped, course)
                     }
                 } else {
                     emptyList()
                 }
+                val courseSegments = if (routes.any { it.course != null }) laid.segments(system) else emptyMap()
                 stretches(line, frame, region).mapNotNull { stretch ->
-                    laid.track(stretch, system, routes, ::point)
+                    laid.track(stretch, system, routes, courseSegments, ::point)
                 }
             }
             return RealTrains(traffic, builtTracks, allLegs)

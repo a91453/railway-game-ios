@@ -127,6 +127,10 @@ public struct Map3DSurfaceWeather: Sendable {
     public private(set) var shelter: Map3DShelter
     public private(set) var wind: Map3DFoliage.Wind
     private var last: (time: Double, gameSecond: Int64?)?
+    /// Decision 2419: whether the map lies under snow all winter
+    /// (``Map3DSnowGround``, Rovaniemi's), whatever falls now: its ground
+    /// is not dimmed as far by night (``Map3DNight/snowDim``).
+    public var liesUnderSnow = false
 
     public init() {
         surface = .dry
@@ -173,14 +177,15 @@ public struct Map3DSurfaceWeather: Sendable {
     public static let uniformOffset = 144
 
     /// The rows the shaders read after decision 357's: the surfaces' (how
-    /// wet, how much snow, how much the shelter is trusted, 0), then the
+    /// wet, how much snow, how much the shelter is trusted, whether the
+    /// map lies under snow: ``liesUnderSnow``), then the
     /// two a draw of trees fills (``Map3DFoliage/uniforms(_:nearTree:foliage:)``),
     /// all 0 for the frame: 12 floats. With no depth map drawn this frame
     /// (`mapDrawn` false: underground, far out, a quality without one)
     /// nothing is sheltered.
     public func rows(mapDrawn: Bool) -> [Float] {
         let shown = surface.shown
-        return [shown.wetness, shown.snowCover, mapDrawn ? shelter.shelterShare : 0, 0] + [Float](repeating: 0, count: Map3DFoliage.uniformFloats)
+        return [shown.wetness, shown.snowCover, mapDrawn ? shelter.shelterShare : 0, liesUnderSnow ? 1 : 0] + [Float](repeating: 0, count: Map3DFoliage.uniformFloats)
     }
 }
 

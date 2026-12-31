@@ -57,8 +57,7 @@ enum Map3DRealDepotKit {
     /// on the map, solid.
     static func model(_ shed: Shed, cladding: UInt32) -> Map3DKitRoofSplit? {
         let colours = palette(cladding: cladding)
-        guard let text = Map3DMeshData.Map3DRealDepotKitMesh.encoded[shed.rawValue],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DRealDepotKitMesh.bytes(shed.rawValue),
               let whole = Map3DRedCommuter.decodedMesh([UInt8](data), named: shed.rawValue, palette: colours, lamps: [lampSlot]) else { return nil }
         return Map3DKitRoofSplit(whole, roofSlot: roofSlot, palette: colours)
     }

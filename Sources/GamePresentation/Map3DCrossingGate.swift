@@ -126,7 +126,7 @@ enum Map3DCrossingGate {
     /// `unit` from the studio's mesh.
     private static func studioModel(_ unit: Unit, far: Bool) -> Map3DModelPack.Model? {
         let name = far ? unit.farName : unit.rawValue
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DCrossingGateMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
     }
 

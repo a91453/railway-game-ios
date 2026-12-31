@@ -894,8 +894,10 @@ internal object WorldDepartureEngine {
 
     /**
      * Builds the [ServiceRun] a service train sets off on over [length] world
-     * units (`GameWorld.run(of:length:scheduled:timetabled:)`, Stage W2c /
-     * decisions 133, 217, 306).
+     * units (`GameWorld.run(of:length:scheduled:timetabled:leg:)`, Stage W2c /
+     * decisions 133, 217, 306). Where [length] is only what is left of a leg,
+     * [leg] is the whole of it, which is what [timetabled] is for (decision
+     * 2439).
      */
     fun <Plan, PathMemo, DirMemo, DispMemo> run(
         world: DepartureWorld,
@@ -903,6 +905,7 @@ internal object WorldDepartureEngine {
         length: Long,
         scheduled: Long? = null,
         timetabled: Long? = null,
+        leg: CurveSpeedRunLeg? = null,
         ops: DepartureOps<Plan, PathMemo, DirMemo, DispMemo>,
     ): ServiceRun? {
         var limits = ops.speedLimitsAhead(world, train, length)
@@ -912,10 +915,10 @@ internal object WorldDepartureEngine {
             limits.isNotEmpty() &&
             ops.followsRealTimetable(world, train) &&
             !ServiceRunCurve.fits(
-                length = length,
+                length = leg?.length ?: length,
                 duration = Math.multiplyExact(effectiveTimetabled, 1_000L),
                 performance = train.performance,
-                limits = limits,
+                limits = leg?.limits ?: limits,
             )
         ) {
             limits = emptyList()

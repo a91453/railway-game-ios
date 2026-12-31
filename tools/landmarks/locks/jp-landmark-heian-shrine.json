@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-heian-shrine: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-heian-shrine" : {
+      "hash" : "f9347695e37d39e8",
+      "triangles" : 5998
+    },
+    "jp-landmark-heian-shrine-far" : {
+      "hash" : "7db9b57d4f09ecde",
+      "triangles" : 2634
+    }
+  }
+}

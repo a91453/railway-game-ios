@@ -59,7 +59,10 @@ enum Map3DKyotoStation {
         // Its Shinkansen platforms 11 to 14 stand 11.50 m up; the JR
         // Kyoto Line's on the ground stay the game's (it builds 0 and 2
         // to 10, not the San'in Line's or Kintetsu's).
-        station: Map3DStationLandmark(railHeight: 11.5, suppressesPlatforms: .elevated),
+        // Decision 2442: no strip on the one track the model had no
+        // platform beside while it was cut for the game's (`unfilled`).
+        station: Map3DStationLandmark(railHeight: 11.5, suppressesPlatforms: .elevated, ownsPlatforms: true, clearsGroundPlatforms: true,
+                                      unfilled: [(-16.7, -69.0)]),
         // On the highest ground under it, a concrete base down to the
         // lowest (Kyoto's ground falls 2.7 m across it to the south).
         plinth: Map3DPalette.concrete,

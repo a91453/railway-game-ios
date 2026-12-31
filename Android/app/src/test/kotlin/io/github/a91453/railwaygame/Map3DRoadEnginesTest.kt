@@ -163,8 +163,8 @@ class Map3DRoadEnginesTest {
                     "3cca974ecaf0e1fc78b450b5d252f66c6d2a22bc5376ee725c5aa1678bca7044"
                 ),
             "Map3DRoadSlope.swift" to (
-                "4906098f3012da5e98b059f40baaefb1945ce61b9c7e8f915e733d7cc4ac8c09" to
-                    "79bbe3179f263ca314a6d550d9aa049acc656c884eb159e91ff6bcfb854d69ab"
+                "eacdda9af6665336fa7a8967f464840e1d2144d9f69f251cb920f766311efa01" to
+                    "ca13600f1bcc8e1cdd9c57c4fc448407b22b9f5bdc9d7b9b63df2d05ce44ec6c"
                 ),
             "Map3DRoadMarkings.swift" to (
                 "1ee30aa0257ddb91f5b0d9baf582b63438fac1b17bb716eb6e77a24d6eace97f" to
@@ -194,6 +194,7 @@ class Map3DRoadEnginesTest {
 
         val bedSwift = swiftFile("Map3DRoadBed.swift")
         assertEquals(swiftDouble(bedSwift, "step"), Bed.STEP, 0.0)
+        assertEquals(swiftDouble(bedSwift, "underDeck").toFloat(), Bed.UNDER_DECK, 0f)
         assertEquals(swiftDouble(bedSwift, "slack").toFloat(), Bed.SLACK, 0f)
         assertEquals(swiftDouble(bedSwift, "ramp").toFloat(), Bed.RAMP, 0f)
         assertEquals(swiftDouble(bedSwift, "tallest").toFloat(), Bed.TALLEST, 0f)
@@ -209,6 +210,7 @@ class Map3DRoadEnginesTest {
         assertEquals(swiftDouble(bedSwift, "wallThickness").toFloat(), Bed.WALL_THICKNESS, 0f)
         assertEquals(swiftDouble(bedSwift, "coping").toFloat(), Bed.COPING, 0f)
         assertEquals(swiftDouble(bedSwift, "railDrop").toFloat(), Bed.RAIL_DROP, 0f)
+        assertEquals(swiftDouble(bedSwift, "railHeight").toFloat(), Bed.RAIL_HEIGHT, 0f)
         assertEquals(swiftDouble(bedSwift, "dropFoot").toFloat(), Bed.DROP_FOOT, 0f)
         assertEquals(swiftDouble(bedSwift, "dropCoping").toFloat(), Bed.DROP_COPING, 0f)
         assertEquals(swiftDouble(bedSwift, "setback"), Bed.SETBACK, 0.0)

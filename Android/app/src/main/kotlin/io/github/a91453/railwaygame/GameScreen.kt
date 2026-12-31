@@ -127,6 +127,9 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.LocalPanelContentWidth
 import io.github.a91453.railwaygame.ui.components.LeaderPins3DOverlay
 import io.github.a91453.railwaygame.ui.components.MINI_MAP_FLY_MILLIS
+import io.github.a91453.railwaygame.ui.components.ManualDriveChallengeSheets
+import io.github.a91453.railwaygame.ui.components.ManualDriveOverlay
+import io.github.a91453.railwaygame.ui.components.ManualDriveStartButton
 import io.github.a91453.railwaygame.ui.components.Map3DCompassOverlay
 import io.github.a91453.railwaygame.ui.components.MiniMap2DBinding
 import io.github.a91453.railwaygame.ui.components.MiniMap3DOverlay
@@ -140,6 +143,7 @@ import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
+import io.github.a91453.railwaygame.ui.panels.FinanceWriteBindings
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
 import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
@@ -152,12 +156,14 @@ import io.github.a91453.railwaygame.ui.panels.LocalLineHeadwayEditing
 import io.github.a91453.railwaygame.ui.panels.LocalLiveAdvisorTelemetry
 import io.github.a91453.railwaygame.ui.panels.LocalOpenStationCutaway
 import io.github.a91453.railwaygame.ui.panels.LocalRealLineSales
+import io.github.a91453.railwaygame.ui.panels.LocalTrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.LocalTrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.PassportPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.PassportPanelProps
 import io.github.a91453.railwaygame.ui.panels.PassportTab
 import io.github.a91453.railwaygame.ui.panels.RealLineSales
 import io.github.a91453.railwaygame.ui.panels.SightsHudTile
+import io.github.a91453.railwaygame.ui.panels.TrainAppearanceEditing
 import io.github.a91453.railwaygame.ui.panels.TrainCarsEditing
 import io.github.a91453.railwaygame.ui.panels.NetworkExtremesPresentation
 import io.github.a91453.railwaygame.ui.panels.NetworkOverviewPanelLeaf
@@ -219,6 +225,11 @@ private sealed interface PendingWorldSwitch {
  */
 private const val LAUNCH_STABLE_MILLIS = 5_000L
 
+/** Decision 2405: and those that would do as little good while a train is driven by hand, beside [PANEL_KEYS]. */
+private val DRIVING_BLOCKED_KEYS = setOf(
+    Key.H, Key.A, Key.D, Key.One, Key.Two, Key.Three, Key.Four, Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4,
+)
+
 /** Decision 2325: the shortcuts that would open something over the photo mode, or take its camera away. */
 private val PANEL_KEYS = setOf(Key.C, Key.E, Key.L, Key.P, Key.T, Key.B, Key.G, Key.F, Key.M, Key.Comma)
 
@@ -262,6 +273,7 @@ private class OperationalHudProps(
     val onAddTrainToLine: (Int, String) -> Unit,
     val onRemoveTrainFromLine: (Int, String) -> Unit,
     val onSetLineHeadway: (Int, Int, String) -> Unit,
+    val onStationCommerce: (StationCommerceRequest) -> Unit,
     val onSaveCurrentGame: (String, Boolean) -> Unit,
     val onLoadSaveSlot: (SaveSlotSummary) -> Unit,
     val onDeleteSaveSlot: (SaveSlotSummary) -> Unit,
@@ -308,6 +320,8 @@ private class OperationalHudProps(
     /** Decision 2223: the goals and the opening festival; `null` where there is no game to read. */
     val goals: GoalsPanelProps? = null,
     val passport: PassportPanelProps? = null,
+    /** Decision 2479: interactive finance books, fares, day pass, and loans. */
+    val financeWrite: FinanceWriteBindings? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -408,6 +422,27 @@ fun GameScreen(
     val cameraBridge = remember { Camera3DControlBridge() }
     // Decision 2325: the 3D map's photo mode. The HUD is put away while it is open.
     val photoMode = remember { PhotoMode() }
+    // Decision 2405: the followed train driven by hand. The 3D map is shown the game through it, driving or not.
+    val manualDriveScope = rememberCoroutineScope()
+    val drivingContext = LocalContext.current
+    val drivingPreview = LocalInspectionMode.current
+    val manualDrive = remember(session) {
+        // Decision 2440: a trip challenge may go over to another train of the line.
+        val port = SessionManualDrivePort(session) { trainId ->
+            followedTrainId = trainId
+            session.followTrain(trainId)
+        }
+        ManualDriveController(port, manualDriveScope, if (drivingPreview) null else AppPreferencesStore(drivingContext).manualDriveChallenge)
+    }
+    val isDriving by remember(manualDrive) { manualDrive.state.map { it != null }.distinctUntilChanged() }
+        .collectAsStateWithLifecycle(initialValue = false)
+    LaunchedEffect(manualDrive) { manualDrive.relayFrames() }
+    LaunchedEffect(manualDrive) { manualDrive.relayFollowed() }
+    LaunchedEffect(manualDrive, isDriving) {
+        while (isDriving) withFrameNanos { manualDrive.step(it) }
+    }
+    // Another game has another controller: the one before lets go of its train.
+    DisposableEffect(manualDrive) { onDispose { manualDrive.end() } }
     val rootFocusRequester = remember { FocusRequester() }
     val dark = AlongTheme.colors.isDark
 
@@ -465,6 +500,8 @@ fun GameScreen(
         overviewLineId = null
         airRoutesOpen = false
         selectedStationIndex = null
+        // Decision 2440: another world's train is not the one driven, and no trip's card comes up over it.
+        manualDrive.end()
         setFollowedTrain(null)
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
@@ -585,6 +622,7 @@ fun GameScreen(
     var recordsOverPostcard by remember { mutableStateOf(false) }
     var postcardCompanyName by remember { mutableStateOf(miniMapPrefs?.loadPostcardCompanyName().orEmpty()) }
     var postcardDark by remember { mutableStateOf<Boolean?>(null) }
+    var postcardMapStyle by remember { mutableStateOf(miniMapPrefs?.loadPostcardMapStyle() ?: PostcardMapStyle.STANDARD) }
     var writingText by remember { mutableStateOf(false) }
     val networkRecordsOpen = activePanel.showsNetworkRecords
     LaunchedEffect(session, networkRecordsOpen) { if (networkRecordsOpen) session.requestNetworkSnapshot() }
@@ -729,6 +767,30 @@ fun GameScreen(
         )
     }
 
+    // Decision 2464: the line page's train appearance, and what the player's maps let it wear.
+    val appearanceAccess = remember(regionEntitlement) { TrainAppearanceAccess.of(regionEntitlement) }
+    LaunchedEffect(session, appearanceAccess) { session.setTrainAppearanceAccess(appearanceAccess) }
+    val trainAppearance by session.trainAppearance.collectAsStateWithLifecycle()
+    val trainAppearanceEditing = remember(session, miniMapPrefs, regionalPackRoot, playAssetDelivery, regionalPackReloadToken) {
+        TrainAppearanceEditing(
+            state = session.trainAppearance,
+            watch = session::watchTrainAppearance,
+            choose = session::chooseTrainAppearance,
+            drawableSets = {
+                withContext(Dispatchers.IO) {
+                    WornTrainModels.drawable(
+                        RegionalM3daRuntimeResolver.wornTrainSources(
+                            session.region.value, regionalPackRoot, AndroidInstalledSceneAssets(context.applicationContext.assets),
+                            playAssetDelivery::externalRootFor,
+                        ),
+                    )
+                }
+            },
+            tipSeen = { miniMapPrefs?.loadTrainAppearanceTipSeen() ?: true },
+            rememberTipSeen = { miniMapPrefs?.saveTrainAppearanceTipSeen() },
+        )
+    }
+
     // Decision 1421: the game drew a frame and ran on for a while, so the save
     // it opened did not end the app; the cold start's mark goes.
     val isRunning = state is SessionState.Running
@@ -739,6 +801,7 @@ fun GameScreen(
             session.markLaunchStable()
         }
     }
+    val audio = LocalAudioEngine.current
     // Decision 1938: time stands still while the player looks at what the real lines cost.
     val realLineCardOpen = isRunning && !hudHidden && activePanel == HudPanel.BUILD
     LaunchedEffect(session, realLineCardOpen) { session.setRealLineCardOpen(realLineCardOpen) }
@@ -746,6 +809,9 @@ fun GameScreen(
         if (hudHidden) hudHidden = false
         if (target == HudPanel.SETTINGS) settingsInitialTab = 0
         val next = if (activePanel == target) HudPanel.NONE else target
+        if (next != HudPanel.NONE && next != activePanel) {
+            audio?.playSfx(GameSfxCue.WHOOSH)
+        }
         activePanel = next
         if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE || next == HudPanel.BUILD) {
             session.requestOperationalRefresh()
@@ -762,6 +828,27 @@ fun GameScreen(
                 session.openPassport()
             }
         }
+    }
+    var stopAssist by remember { mutableStateOf(miniMapPrefs?.loadManualDriveStopAssist() ?: true) }
+    val setStopAssist: (Boolean) -> Unit = { on ->
+        stopAssist = on
+        miniMapPrefs?.saveManualDriveStopAssist(on)
+        manualDrive.setAssist(on)
+    }
+    // The one for as long as the game is, so that the HUD is not composed anew for it.
+    val manualDriveEntry = remember(manualDrive, audio) {
+        ManualDriveEntry(
+            canDrive = manualDrive::canDrive,
+            start = {
+                activePanel = HudPanel.NONE
+                cameraFramingShift = CameraFramingShift()
+                networkOverviewStage = NetworkOverviewStage.CORNER
+                // Driven at 1×; the space bar afterwards goes on at that too.
+                lastActiveSpeed = Speed.X1
+                audio?.playSfx(GameSfxCue.WHOOSH)
+                manualDrive.start(stopAssist)
+            },
+        )
     }
     val closePhotoMode: () -> Unit = {
         photoMode.close()
@@ -802,6 +889,7 @@ fun GameScreen(
     }
     val openSourcesAndLicences: () -> Unit = {
         if (photoMode.isOpen) photoMode.close()
+        manualDrive.end()
         hudHidden = false
         settingsInitialTab = SETTINGS_TAB_SOURCES
         activePanel = HudPanel.SETTINGS
@@ -810,6 +898,7 @@ fun GameScreen(
         mode = ViewMode.MAP_3D
         if (preset == CameraPreset3D.LIVE_TRAIN) {
             preset = CameraPreset3D.TAIPEI
+            manualDrive.end()
             setFollowedTrain(null)
         }
         focusNonce += 1L
@@ -827,11 +916,13 @@ fun GameScreen(
         railLevelView = false
         preset = chosen
         if (chosen != CameraPreset3D.LIVE_TRAIN) {
+            manualDrive.end()
             setFollowedTrain(null)
         }
     }
     val followTrainById: (Long?) -> Unit = { trainId ->
         mode = ViewMode.MAP_3D
+        manualDrive.goingOver(trainId)
         setFollowedTrain(trainId)
         preset = CameraPreset3D.LIVE_TRAIN
     }
@@ -842,8 +933,12 @@ fun GameScreen(
         if (!isFollowingTrain) miniMapOpenedWhileFollowing = false
         if (!isFollowingTrain) railLevelView = false
     }
+    // Decision 2405: no train on the 3D map to drive.
+    val canGoOnDriving = isFollowingTrain && state is SessionState.Running
+    LaunchedEffect(manualDrive, canGoOnDriving) { if (!canGoOnDriving) manualDrive.end() }
     val stopFollow: () -> Unit = {
         preset = CameraPreset3D.TAIPEI
+        manualDrive.end()
         setFollowedTrain(null)
     }
     // Decision 1970: the overview, a line alone on it, and that line's page ([NetworkLineBridge]).
@@ -941,6 +1036,7 @@ fun GameScreen(
                 recordsOverPostcard = recordsOverPostcard,
                 photoModeOpen = photoMode.isOpen,
                 photoControlsHidden = !photoMode.showsControls,
+                drivingByHand = isDriving,
             ),
         )
     } else null
@@ -949,6 +1045,7 @@ fun GameScreen(
             BackAction.CANCEL_MAP_DRAFT -> onCancelMapDraft?.invoke()
             BackAction.SHOW_PHOTO_CONTROLS -> photoMode.showControls()
             BackAction.CLOSE_PHOTO_MODE -> closePhotoMode()
+            BackAction.STOP_DRIVING -> manualDrive.leave()
             BackAction.SHOW_HUD -> hudHidden = false
             BackAction.SHRINK_NETWORK_OVERVIEW -> networkOverviewFullRequested = false
             BackAction.STOP_FOLLOW -> stopFollow()
@@ -994,6 +1091,30 @@ fun GameScreen(
                     }
                     val opensSettings = event.key == Key.S && (event.isShiftPressed || event.isCtrlPressed || event.isAltPressed)
                     if (event.key in PANEL_KEYS || opensSettings) return@onPreviewKeyEvent true
+                }
+                // Decision 2405: nor over a train driven by hand, whose handle the up and down keys move.
+                manualDrive.state.value?.let { driving ->
+                    val isOver = driving.reading.result != null
+                    val opensSettings = event.key == Key.S && (event.isShiftPressed || event.isCtrlPressed || event.isAltPressed)
+                    val step: (Boolean) -> Boolean = { up ->
+                        manualDrive.moveNotch(towardsPower = up == ManualDriveHandle.upGivesPower(ManualDriveHandle.direction(liveRegion)))
+                        true
+                    }
+                    when (event.key) {
+                        Key.Escape, Key.Equals, Key.Plus, Key.NumPadAdd, Key.Minus, Key.NumPadSubtract -> Unit
+                        // At a stop these keys are the card's buttons'.
+                        Key.Spacebar, Key.W, Key.S, Key.DirectionUp, Key.DirectionDown -> return@onPreviewKeyEvent when {
+                            isOver -> false
+                            opensSettings -> true
+                            event.key == Key.Spacebar -> {
+                                if (isInitialPress) manualDrive.setPaused(!driving.isPaused)
+                                true
+                            }
+                            else -> step(event.key == Key.W || event.key == Key.DirectionUp)
+                        }
+                        in PANEL_KEYS, in DRIVING_BLOCKED_KEYS -> return@onPreviewKeyEvent true
+                        else -> return@onPreviewKeyEvent false
+                    }
                 }
                 val panStepDp = if (event.isShiftPressed) 64f else 32f
                 when (event.key) {
@@ -1081,17 +1202,16 @@ fun GameScreen(
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
-                    val audio = LocalAudioEngine.current
                     val speedLines = remember { SpeedLinesState() }
                     FilamentMap3D(
                         regionFlow = session.region,
-                        frameFlow = session.frame,
+                        frameFlow = manualDrive.frames,
                         sceneMesh = scene3d,
                         preset = preset,
                         lowPowerMode = lowPower3D,
                         renderTier = renderTier,
                         trackedTrainId = followedTrainId,
-                        followedTrainFlow = session.followedTrain,
+                        followedTrainFlow = manualDrive.followed,
                         railLevelView = railLevelView && isFollowingTrain,
                         dark = dark,
                         preferOpenGL = activePreferOpenGL3D,
@@ -1103,7 +1223,7 @@ fun GameScreen(
                         cameraBridge = cameraBridge,
                         stations = current.map.stations,
                         focusTarget = focusTarget,
-                        onStationTap = openStationFromMapOrLine,
+                        onStationTap = { index -> if (manualDrive.state.value == null) openStationFromMapOrLine(index) },
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onLandmarksDrawn = { landmarks -> session.setDrawnLandmarks(landmarks) },
                         onStats = { stats3dFlow.value = it },
@@ -1136,6 +1256,7 @@ fun GameScreen(
                         onPhotoTap = if (photoMode.isOpen) photoMode::toggleControls else null,
                         // Decision 2335: the setting of decision 2330, at work on the map.
                         trafficDensity = trafficDensity,
+                        trainAppearances = trainAppearance.setKeysByLineIndex,
                         trainLiveryChoices = trainLiveryChoices,
                     )
                     // Decision 2325: this map gone, its photo mode is too.
@@ -1148,14 +1269,14 @@ fun GameScreen(
                         framingShift = cameraFramingShift,
                         activePanel = activePanel,
                         // Under the whole-screen network overview there is nothing to see or tap.
-                        hudHidden = hudHidden || networkOverviewFull,
+                        hudHidden = hudHidden || networkOverviewFull || isDriving,
                         isFollowingTrain = isFollowingTrain,
                         selectedStationIndex = selectedStationIndex,
                         onSelectStation = openStationFromMapOrLine,
                     )
                     // The whole-screen overview says the same credit on its own map.
                     if (!networkOverviewFull) OsmAttribution3DHudSlot(
-                        hudHidden = hudHidden,
+                        hudHidden = hudHidden || isDriving,
                         currentPlace = currentPlace,
                         regionId = liveRegion?.regionId,
                         onOpenSources = openSourcesAndLicences,
@@ -1165,14 +1286,14 @@ fun GameScreen(
                         activePanel = activePanel,
                         hudHidden = hudHidden,
                         isFollowingTrain = isFollowingTrain,
-                        covered = networkOverviewFull || stationCutawayOpen,
+                        covered = networkOverviewFull || stationCutawayOpen || isDriving,
                         onResetNorth = { cameraBridge.resetNorth() },
                     )
                     PhotoModeEntryHudSlot(
                         activePanel = activePanel,
                         hudHidden = hudHidden,
                         isFollowingTrain = isFollowingTrain,
-                        covered = networkOverviewFull || stationCutawayOpen,
+                        covered = networkOverviewFull || stationCutawayOpen || isDriving,
                         onOpen = openPhotoMode,
                     )
                 }
@@ -1186,7 +1307,7 @@ fun GameScreen(
                         if (isFollowingTrain) miniMapOpenedWhileFollowing = expanded else setMiniMap3DExpanded(expanded)
                     },
                     activePanel = activePanel,
-                    hudHidden = hudHidden,
+                    hudHidden = hudHidden || isDriving,
                     isFollowingTrain = isFollowingTrain,
                     onFocusWorld = { x, z -> cameraBridge.focusWorld(x, z) },
                     linesFlow = session.lines,
@@ -1227,13 +1348,15 @@ fun GameScreen(
                         basemapReloadToken = basemapReloadToken,
                     )
                 }
-                if (!photoMode.isOpen) CompositionLocalProvider(
+                if (!photoMode.isOpen && !isDriving) CompositionLocalProvider(
                     LocalLiveAdvisorTelemetry provides advisorTelemetryState,
                     LocalLineHeadwayEditing provides lineHeadwayEditing,
                     LocalRealLineSales provides realLineSales,
                     LocalTrainCarsEditing provides trainCarsEditing,
+                    LocalTrainAppearanceEditing provides trainAppearanceEditing,
                     LocalOpenStationCutaway provides openStationCutaway,
                     LocalOpenPhotoMode provides openPhotoMode.takeIf { mode == ViewMode.MAP_3D },
+                    LocalManualDriveEntry provides manualDriveEntry,
                 ) {
                     GameHudOverlay(
                         frameFlow = session.frame,
@@ -1291,6 +1414,7 @@ fun GameScreen(
                         onAddTrainToLine = { idx, name -> session.addTrainToLine(idx, name) },
                         onRemoveTrainFromLine = { idx, name -> session.removeTrainFromLine(idx, name) },
                         onSetLineHeadway = { idx, mins, name -> session.setLineHeadway(idx, mins, name) },
+                        onStationCommerce = { request -> session.changeStationCommerce(request) },
                         onSaveCurrentGame = { slotName, isAutosave -> session.saveCurrentGame(slotName, isAutosave) },
                         onLoadSaveSlot = { slot -> requestWorldSwitch(PendingWorldSwitch.LoadSave(slot)) },
                         onDeleteSaveSlot = { slot -> session.deleteSaveSlot(slot) },
@@ -1340,6 +1464,11 @@ fun GameScreen(
                             },
                             cardDark = postcardDark,
                             onCardDarkChange = { postcardDark = it },
+                            mapStyle = postcardMapStyle,
+                            onMapStyleChange = { style ->
+                                postcardMapStyle = style
+                                miniMapPrefs?.savePostcardMapStyle(style)
+                            },
                             onWritingChange = { writingText = it },
                             onOpenRecords = { showRecordsPage(networkRecordsPages().recordsOpened()) },
                             onOpenPostcard = { showRecordsPage(networkRecordsPages().postcardOpened()) },
@@ -1364,8 +1493,43 @@ fun GameScreen(
                             passport = passportProps,
                         ),
                         passport = passportProps,
+                        financeWrite = remember(session) {
+                            FinanceWriteBindings(
+                                economyDetailFlow = session.economyDetail,
+                                termLoanOffersFlow = session.termLoanOffers,
+                                feedbackFlow = session.actionFeedback,
+                                onRefreshDetail = { session.refreshEconomyDetail() },
+                                onRequestTermLoanOffers = { principal -> session.requestTermLoanOffers(principal) },
+                                onSetFares = { rules -> session.setFares(rules) },
+                                onSetDayPass = { price -> session.setDayPass(price) },
+                                onBorrowRevolving = { shown -> session.borrowRevolvingLoan(shown) },
+                                onRepayRevolving = { amount, shownOwed -> session.repayRevolvingLoan(amount, shownOwed) },
+                                onTakeTermLoan = { shown, contractId -> session.takeTermLoan(shown, contractId) },
+                                onRepayTermLoan = { shown -> session.repayTermLoan(shown) },
+                                onDismissFeedback = { session.clearActionFeedback() },
+                            )
+                        },
                     )
                 }
+
+                if (isDriving) ManualDriveOverlay(
+                    controller = manualDrive,
+                    linesFlow = session.lines,
+                    direction = remember(liveRegion) { ManualDriveHandle.direction(liveRegion) },
+                    language = rememberPassportLanguage(),
+                    railLevelView = railLevelView,
+                    onRailLevelViewChange = { railLevelView = it },
+                    onAssistChange = setStopAssist,
+                )
+                // Decision 2440: not in the driving screen, so that a trip's card stays when the train is taken back.
+                ManualDriveChallengeSheets(
+                    controller = manualDrive,
+                    linesFlow = session.lines,
+                    language = rememberPassportLanguage(),
+                    assists = stopAssist,
+                    onAssistChange = setStopAssist,
+                    onStart = { lastActiveSpeed = Speed.X1 },
+                )
 
                 if (mode == ViewMode.MAP_3D) PhotoModeHost(
                     mode = photoMode,
@@ -1385,13 +1549,24 @@ fun GameScreen(
                     session = session,
                     goalsOpen = activePanel == HudPanel.GOALS,
                     isRidingTrain = isFollowingTrain && followedTrainId != null,
+                    isDrivingTrain = isDriving,
                     isTakingPhoto = hudHidden && mode == ViewMode.MAP_3D && !recreating3DEngine,
                     region = liveRegion,
                     stations = current.map.stations,
                     regionalPackRoot = regionalPackRoot,
                     orbitFlow = cameraOrbitFlow,
                 )
-                val isMapBare = !hudHidden && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
+                // Decision 2478: edge-triggered SFX for actions, acquisitions, milestones, warnings and followed trains.
+                GameSfxEffects(
+                    audio = audio,
+                    session = session,
+                    speed = speed,
+                    notice = notice,
+                    openingNotice = openingFestival.notice,
+                    isFollowingTrain = isFollowingTrain,
+                    isDriving = isDriving,
+                )
+                val isMapBare = !hudHidden && !isDriving && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
                 val openingNotice = openingFestival.notice
                 if (openingNotice != null && isMapBare) {
                     OpeningNoticeCard(
@@ -2247,6 +2422,7 @@ fun GameHudOverlay(
     onAddTrainToLine: (Int, String) -> Unit = { _, _ -> },
     onRemoveTrainFromLine: (Int, String) -> Unit = { _, _ -> },
     onSetLineHeadway: (Int, Int, String) -> Unit = { _, _, _ -> },
+    onStationCommerce: (StationCommerceRequest) -> Unit = {},
     onSaveCurrentGame: (String, Boolean) -> Unit = { _, _ -> },
     onLoadSaveSlot: (SaveSlotSummary) -> Unit = {},
     onDeleteSaveSlot: (SaveSlotSummary) -> Unit = {},
@@ -2281,6 +2457,7 @@ fun GameHudOverlay(
     networkRecords: NetworkRecordsProps? = null,
     goals: GoalsPanelProps? = null,
     passport: PassportPanelProps? = null,
+    financeWrite: FinanceWriteBindings? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2331,6 +2508,7 @@ fun GameHudOverlay(
         onAddTrainToLine = onAddTrainToLine,
         onRemoveTrainFromLine = onRemoveTrainFromLine,
         onSetLineHeadway = onSetLineHeadway,
+        onStationCommerce = onStationCommerce,
         onSaveCurrentGame = onSaveCurrentGame,
         onLoadSaveSlot = onLoadSaveSlot,
         onDeleteSaveSlot = onDeleteSaveSlot,
@@ -2360,6 +2538,7 @@ fun GameHudOverlay(
         networkRecords = networkRecords,
         goals = goals,
         passport = passport,
+        financeWrite = financeWrite,
     )
 
     AlongSafeHudBox(
@@ -3958,6 +4137,12 @@ private fun TrainFollowMiniCardLeaf(
         else -> null
     }
     val nextId = liveFrame?.let { nextTrainId(it.trains3d, trainCount, followedTrainId) }
+    val driveEntry = LocalManualDriveEntry.current
+    val driveLanguage = rememberPassportLanguage()
+    val driveOnItsOwnRow = isLargeFontScale(LocalDensity.current.fontScale)
+    val driveButton: (@Composable (Modifier) -> Unit)? = driveEntry?.takeIf { it.canDrive(followState) }?.let { entry ->
+        { modifier -> ManualDriveStartButton(driveLanguage, entry.start, modifier) }
+    }
 
     AlongFloatingCard(
         modifier = modifier,
@@ -4019,6 +4204,8 @@ private fun TrainFollowMiniCardLeaf(
                 }
             }
 
+            if (driveOnItsOwnRow) driveButton?.invoke(Modifier)
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -4029,6 +4216,7 @@ private fun TrainFollowMiniCardLeaf(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (!driveOnItsOwnRow) driveButton?.invoke(Modifier)
                     if (nextId != null && nextId != followedTrainId) {
                         val nextInteraction = remember { MutableInteractionSource() }
                         val nextHovered by nextInteraction.collectIsHoveredAsState()
@@ -4189,6 +4377,10 @@ private fun PanelBody(
             onOpenLine = ops.onOpenLineFromStation,
             onFocusStation3D = ops.onFocusStation3D,
             onClose = onClose,
+            economyFlow = ops.economyFlow,
+            feedbackFlow = ops.actionFeedbackFlow,
+            onStationCommerce = ops.onStationCommerce,
+            onDismissFeedback = ops.onDismissFeedback,
         )
         HudPanel.BUILD -> BuildPanelLeaf(
             economyFlow = ops.economyFlow,
@@ -4220,6 +4412,7 @@ private fun PanelBody(
             onOpenRecords = ops.networkRecords?.onOpenRecords,
             onOpenPostcard = ops.networkRecords?.onOpenPostcard,
             onOpenGoals = ops.goals?.onOpen,
+            financeWrite = ops.financeWrite,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -5009,4 +5202,75 @@ private fun formatTrainsCompact(frame: WorldFrame?): String {
         frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1
     }
     return pluralStringResource(R.plurals.trains_compact, frame.trainCount, frame.trainCount, moving)
+}
+
+/**
+ * Decision 2478: edge-triggered short sound effects for player actions,
+ * real-line acquisitions, milestones, warnings, and followed-train arrival
+ * chimes, departure door locks and 1× conventional approach horns. Never polls
+ * per frame and stays silent when no [AudioEngine] is provided.
+ */
+@Composable
+private fun GameSfxEffects(
+    audio: AudioEngine?,
+    session: GameSession,
+    speed: Speed,
+    notice: SessionNotice?,
+    openingNotice: OpeningNotice?,
+    isFollowingTrain: Boolean,
+    isDriving: Boolean,
+) {
+    if (audio == null) return
+    val currentSpeed by rememberUpdatedState(speed)
+    LaunchedEffect(session, audio) {
+        var lastNonce = session.actionFeedback.value?.nonce ?: -1L
+        session.actionFeedback.collect { feedback ->
+            if (feedback == null || feedback.nonce == lastNonce) return@collect
+            lastNonce = feedback.nonce
+            audio.playSfx(SfxCueRouter.cueForFeedback(feedback))
+        }
+    }
+    LaunchedEffect(session, audio) {
+        var previous = session.realLines.value
+        session.realLines.collect { current ->
+            SfxCueRouter.cueForRealLineTransition(previous, current)?.let(audio::playSfx)
+            previous = current
+        }
+    }
+    var lastBadgeMission by remember(session) { mutableStateOf<OpeningMission?>(null) }
+    LaunchedEffect(openingNotice, audio) {
+        val earned = openingNotice as? OpeningNotice.BadgeEarned ?: return@LaunchedEffect
+        if (earned.mission != lastBadgeMission) {
+            lastBadgeMission = earned.mission
+            audio.playSfx(GameSfxCue.GOAL_MET)
+        }
+    }
+    var lastNotice by remember(session) { mutableStateOf<SessionNotice?>(null) }
+    LaunchedEffect(notice, audio) {
+        if (notice != null && notice != lastNotice) {
+            audio.playSfx(GameSfxCue.WARNING)
+        }
+        lastNotice = notice
+    }
+    LaunchedEffect(session, audio, isFollowingTrain, isDriving) {
+        if (!isFollowingTrain || isDriving) return@LaunchedEffect
+        var previous: TrainFollowState? = null
+        var previousSecond: Long? = null
+        session.followedTrain.collect { current ->
+            val nowSecond = session.frame.value?.seconds
+            val line = current?.let { follow ->
+                session.lines.value.firstOrNull { it.index == follow.lineIndex }
+            }
+            SfxCueRouter.cueForFollowedTrainTransition(
+                previous = previous,
+                current = current,
+                previousGameSeconds = previousSecond,
+                currentGameSeconds = nowSecond,
+                speed = currentSpeed,
+                line = line,
+            )?.let(audio::playSfx)
+            previous = current
+            previousSecond = nowSecond
+        }
+    }
 }

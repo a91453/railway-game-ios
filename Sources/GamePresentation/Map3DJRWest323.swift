@@ -7,7 +7,7 @@ import Map3DMeshData
 /// assets repository's
 /// `game-art-previews/docs/art/jp-train-jr-west-323-2026-12/revision-2`,
 /// its `tools/build.py`; reviewed twice) and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// `tools/train-models/glb_to_swift.py` (``Map3DJRWest323Mesh``, millimetres).
 ///
 /// The real cars' size: 20.00 m over their couplers, 2.95 m wide, on the
 /// 1,067 mm gauge, three pairs of doors a side; single-arm pantographs on
@@ -65,7 +65,7 @@ public enum Map3DJRWest323 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DJRWest323Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -106,8 +106,4 @@ extension Map3DTrainSet {
                         fourth: model(.middlePantograph))
         }
     }
-}
-
-extension Map3DJRWest323 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJRWest323Mesh.encoded }
 }

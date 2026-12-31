@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 1152: JR Kyushu's 883 series, the Sonic limited express's
 /// older fleet between Hakata and Oita in its renewal blue, the owner's
 /// old cars rebuilt by the local studio from photographs and written here
-/// by `tools/train-models/glb_to_swift.py` (``encoded``, millimetres).
+/// by `tools/train-models/glb_to_swift.py` (``Map3DKyushu883Mesh``, millimetres).
 /// Decision 1324: the studio's second round (reviewed) in its place: the
 /// nose's arched cover rising from behind the brow with its flared lips,
 /// the shield in the nose's blue, the equipment boxes dark, and the cab's
@@ -55,7 +55,7 @@ public enum Map3DKyushu883 {
     ]
 
     /// The palette index of the door panels: the body's blue again, kept
-    /// as its own index in ``encoded`` so that a door's faces can be told
+    /// as its own index in ``Map3DKyushu883Mesh`` so that a door's faces can be told
     /// from the wall's.
     static let doorIndex = 8
 
@@ -112,7 +112,7 @@ public enum Map3DKyushu883 {
     /// not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushu883Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -152,8 +152,4 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DKyushu883 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushu883Mesh.encoded }
 }

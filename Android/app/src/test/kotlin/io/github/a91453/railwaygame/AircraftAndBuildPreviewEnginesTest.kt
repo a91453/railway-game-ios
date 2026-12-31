@@ -48,7 +48,8 @@ import io.github.a91453.railwaygame.Map3DBuildPreviewEngine as Preview
  * 6.4.4) from the same numbers this test makes, every `Float` and `Double` by
  * its bits, and are held here by their count and SHA-256. To see which line
  * moved, run with the environment's `GOLDEN_2218_OUT` naming a folder: each
- * sweep's lines are written there.
+ * sweep's lines are written there. Decision 2454: "built" was written the same
+ * way after that change; "worlds" is its lines of before without those.
  */
 class AircraftAndBuildPreviewEnginesTest {
     // region What the sweeps are made of
@@ -144,8 +145,8 @@ class AircraftAndBuildPreviewEnginesTest {
                 "3262b21f8df821008ce984f489ab0ac0aee26c5b6b130df43063d347ba1e41d2",
             ),
             "Map3DBuildPreview" to listOf(
-                "e5a6971b08087c584ac789173c9d948cae279f2f96ac628a85084da8356033ee",
-                "5a81be403a9408da11eb0abc18dc27dc9f99e903b5733803cbfc855b73c7cd57",
+                "2558e16c06f112397113ff9264b8c3f2a90a8b0ba180242b6f30ec850d116ad8",
+                "2abc2cc09c6124b33e38d089103ee4390f3e9fe7a1b47c0eb18bf10dfb9220ba",
             ),
             "Map3DAirRouteFlights" to listOf(
                 "f7327c28e03329e519d4d78de3a9fd4d7d3e657ae44cb6c508a013320673e243",
@@ -231,6 +232,10 @@ class AircraftAndBuildPreviewEnginesTest {
                 "doubleTrackWidth" to Preview.DOUBLE_TRACK_WIDTH,
                 "sleeperSpacingMetres" to Preview.SLEEPER_SPACING_METRES,
                 "pierSpacingMetres" to Preview.PIER_SPACING_METRES,
+                "pendingStep" to Preview.PENDING_STEP,
+                "pendingFarStep" to Preview.PENDING_FAR_STEP,
+                "pendingNear" to Preview.PENDING_NEAR,
+                "pendingMost" to Preview.PENDING_MOST,
                 "maxTotalVisible" to Preview.MAX_TOTAL_VISIBLE,
                 "maxRailVisible" to Preview.MAX_RAIL_VISIBLE,
                 "maxBusVisible" to Preview.MAX_BUS_VISIBLE,
@@ -662,7 +667,10 @@ class AircraftAndBuildPreviewEnginesTest {
         assertGolden("ghosts", out, 870, "1d7951ae6d182ebb573bc91fedb9ef1d0a5f63f69575ebbca4642e608852349f")
         out.clear()
         worlds(r, out)
-        assertGolden("worlds", out, 1_364, "820bdfc7af79b3312d2cfbc71e7f89b44163aaae271303eeb953b8b207973f32")
+        assertGolden("worlds", out, 1_322, "192b4e1dc2a1b322be581c4af7748de913ac54f4363582d877749e72509c9197")
+        out.clear()
+        built(out)
+        assertGolden("built", out, 168, "521cd0d09703b664e94f4df9460f959d33edba454c358caa7ea7b843917cb068")
         out.clear()
         marks(r, out)
         assertGolden("marks", out, 400, "a074cc9a531617b74bb04a3bf324d92cea856de981885249529ed9dc26f580eb")
@@ -719,14 +727,11 @@ class AircraftAndBuildPreviewEnginesTest {
             fnv((c.wireframe.visibleVertices + c.wireframe.occludedVertices).joinToString("\n") { "${h(it.position)} ${it.color.toString(16)}" })
 
     private fun worlds(r: Mix, out: MutableList<String>) {
-        val empty = saved("v90-airports")
-        val other = saved("v46-subsidiary")
         for ((name, origin) in SAVED) {
             val w = saved(name)
             val (x, y) = origin
             val s = Space(x.toDouble(), y.toDouble())
             out += "$name ${w.network.edges.size} ${w.network.platforms.size} ${w.placedBuildings.size}"
-            for (before in listOf(empty, other, w)) out += mesh(Preview.pendingBuilt(w, before, s, ramp))
             w.network.platforms.take(12).forEachIndexed { n, p ->
                 for (l in StationLayout.entries) {
                     val stretch = Preview.Stretch(p.edge, p.start, p.end)
@@ -756,6 +761,24 @@ class AircraftAndBuildPreviewEnginesTest {
                 for (record in w.cableways) {
                     val q = CablewayEngine.Cableway.fromJson(record.raw)
                     for (p in q.stops) out += card(Preview.inspectCablewayStop(q, BusRouteEditorEngine.middle(p.cell), w, s, ramp, language))
+                }
+            }
+        }
+    }
+
+    /** Decision 2454: what was just built, from where the save's track is and from 6 km east of it, all of it and the nearest 400 triangles. */
+    private fun built(out: MutableList<String>) {
+        val empty = saved("v90-airports")
+        val other = saved("v46-subsidiary")
+        for ((name, origin) in SAVED) {
+            val w = saved(name)
+            val (x, y) = origin
+            val s = Space(x.toDouble(), y.toDouble())
+            for (before in listOf(empty, other, w)) {
+                for (east in listOf(0L, 384_000L)) {
+                    for (most in listOf(Preview.PENDING_MOST, 400)) {
+                        out += mesh(Preview.pendingBuilt(w, before, CatalogPlanPoint(x + east, y), s, ramp, most))
+                    }
                 }
             }
         }
@@ -1170,7 +1193,7 @@ class AircraftAndBuildPreviewEnginesTest {
         // As many slabs as the layout has platforms and tracks.
         val slab = sizes[0] - ring.visibleTriangles.size
         assertEquals(listOf(1, 3, 3, 3, 5).map { ring.visibleTriangles.size + it * slab }, sizes)
-        assertTrue(Preview.pendingBuilt(world, world, space, level).isEmpty)
+        assertTrue(Preview.pendingBuilt(world, world, site, space, level).isEmpty)
     }
 
     @Test

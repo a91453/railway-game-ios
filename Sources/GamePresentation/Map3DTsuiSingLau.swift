@@ -39,10 +39,6 @@ enum Map3DTsuiSingLau {
                   Map3DPalette.platform, Map3DPalette.redBrick, Map3DPalette.shutterGrey, Map3DPalette.signBracket,
                   Map3DPalette.slateRoofTile, Map3DPalette.terracottaTile, Map3DPalette.timber, Map3DPalette.trunk],
         floodlit: [7],
-        encoded: encoded,
+        source: .packed(Map3DTsuiSingLauMesh.self),
         size: (15.74, 13.99, 14.77))
-}
-
-extension Map3DTsuiSingLau {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTsuiSingLauMesh.encoded }
 }

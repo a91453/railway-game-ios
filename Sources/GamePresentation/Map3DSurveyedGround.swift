@@ -37,6 +37,12 @@ struct Map3DSurveyedGround: Sendable {
     /// roads are cut off at their sides (a shrine's approach, up steps no
     /// road climbs), and run on outside.
     var paths: [(west: Float, east: Float, south: Float, north: Float)] = []
+    /// Decision 2414: whether the corners stay over a line in its tunnel too.
+    /// Track keeps the ground of its cells the world's, which under Sheung
+    /// Wan's towers is 6 m higher at one end of a building than at the other;
+    /// a tunnel is far enough under for the surveyed ground to stay. Over
+    /// track in the open they never do.
+    var overTunnels = false
     /// How far a corner of the grid may lie from where it is listed, metres
     /// either way: on a map laid out otherwise none is moved.
     static let near = 2.0
@@ -76,12 +82,37 @@ enum Map3DSurveyedGrounds {
         Map3DHepingPowerPlant.ground,
         Map3DTamsuiLoversBridge.ground,
         Map3DNijoCastle.ground,
+        Map3DShimabaraCastle.ground,
+        Map3DKoxingaShrine.ground,
         Map3DOtoriTaisha.ground,
         Map3DTsunoShrine.ground,
         Map3DFungYingSeenKoon.ground,
         Map3DNMNSMainHall.ground,
+        Map3DHKOldDistrictOfficeNorth.ground,
+        Map3DHKSamTungUk.ground,
+        Map3DKyushuRailwayMuseum.ground,
+        Map3DKushidaShrine.ground,
+        Map3DKitsukiCastle.ground,
+        Map3DGinkakuji.ground,
+        Map3DHeianShrine.ground,
+        Map3DNanzenjiAqueduct.ground,
+        Map3DLinFamilyGarden.ground,
+        Map3DAnpingTreeHouse.ground,
         Map3DKongobuji.ground,
         Map3DIshiyamadera.ground,
+        Map3DHKBlueHouse.ground,
+        Map3DHKHeritageMuseum.ground,
+        Map3DKasugaTaisha.ground,
+        Map3DKimiidera.ground,
+        Map3DYakushiji.ground,
+        Map3DToshodaiji.ground,
+        Map3DHKKomTongHall.ground,
+        Map3DHakataShofukuji.ground,
+        Map3DHKFlagstaffHouse.ground,
+        Map3DNinnaji.ground,
+        Map3DKofukuji.ground,
+        Map3DHKWesternMarket.ground,
+        Map3DTaichungSugarFactory.ground,
     ]
 }
 
@@ -165,13 +196,14 @@ extension Map3DScene.Builder {
 
     /// Decision 2061: fixes the surveyed corners, whatever the region built,
     /// so regions built apart agree on them; but not those of the cells
-    /// `held` by track, whose ground stays the world's.
-    mutating func fixSurveyedGrounds(frame: RealWorldFrame, held: Set<Map3DScene.ChunkKey>) {
+    /// `held` by track, whose ground stays the world's (of the `open` ones
+    /// among them, for a ground that stays over tunnels).
+    mutating func fixSurveyedGrounds(frame: RealWorldFrame, held: Set<Map3DScene.ChunkKey>, open: Set<Map3DScene.ChunkKey> = []) {
         var found = false
         for ground in Map3DSurveyedGrounds.grounds {
             for corner in surveyedCorners(of: ground, frame: frame) {
                 let round = [(0, 0), (0, -1), (-1, 0), (-1, -1)].map { Map3DScene.ChunkKey(column: corner.column + $0.1, row: corner.row + $0.0) }
-                guard !round.contains(where: held.contains) else { continue }
+                guard !round.contains(where: (ground.overTunnels ? open : held).contains) else { continue }
                 state.levels.fix(row: corner.row, column: corner.column, height: corner.height)
                 found = true
             }

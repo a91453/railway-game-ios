@@ -19,6 +19,8 @@ import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.URL
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
@@ -529,7 +531,74 @@ class RegionalM3daPackInstallerTest {
         serve("/long", long)
         val anchors = RegionalM3daPackEntry(kansai, remote("/pack", packBytes), remote("/long", long, byteCount = null))
         assertRefused(RegionalPackInstallProblem.TOO_LARGE, anchors)
-        assertEquals(50L * 1024 * 1024, RegionalM3daPackInstaller.MAX_PACK_BYTES)
+    }
+
+    /** A whole pack of [byteCount] bytes, one mesh of zeros, which is never all in memory. */
+    private class LargePack(val byteCount: Long) {
+        private val head: ByteArray
+        private val rest: Long
+
+        init {
+            val empty = M3daTestPacks.encode(listOf(M3daTestPacks.Mesh("osaka-castle", 0, 0)))
+            rest = byteCount - empty.size
+            require(rest > 0 && rest % 4 == 0L)
+            // The last two numbers are how many vertices (36 bytes each) and indices (4) there are.
+            head = ByteBuffer.wrap(empty).order(ByteOrder.LITTLE_ENDIAN)
+                .putInt(empty.size - 8, (rest / 36).toInt()).putInt(empty.size - 4, (rest % 36 / 4).toInt()).array()
+        }
+
+        fun write(piece: (ByteArray, Int) -> Unit) {
+            piece(head, head.size)
+            val zeros = ByteArray(1 shl 16)
+            var left = rest
+            while (left > 0) {
+                val count = minOf(left, zeros.size.toLong()).toInt()
+                piece(zeros, count)
+                left -= count
+            }
+        }
+
+        val sha256: String
+            get() = MessageDigest.getInstance("SHA-256").also { digest -> write { bytes, count -> digest.update(bytes, 0, count) } }
+                .digest().joinToString("") { "%02x".format(it) }
+    }
+
+    /** Decision 2406: the packs as large as the real ones were refused while the limit was 50 MiB. */
+    @Test
+    fun packsAsLargeAsTheRealOnes_areInstalled() {
+        val mebibyte = 1L shl 20
+        assertEquals(128 * mebibyte, RegionalM3daPackInstaller.MAX_PACK_BYTES)
+        assertTrue("Play's most for one asset pack", RegionalM3daPackInstaller.MAX_PACK_BYTES < 512_000_000L)
+        // The encoder's own budget, read from the Swift test: whatever it lets out can be installed.
+        val swift = StringsAndWiringTestSources.repositoryFile("Tests/GamePresentationStandaloneTests/AndroidScene3DRegionalPacksTests.swift").readText()
+        val budget = Regex("budgetBytes = (\\d+) \\* 1024 \\* 1024").find(swift)!!.groupValues[1].toLong() * mebibyte
+        assertTrue(budget < RegionalM3daPackInstaller.MAX_PACK_BYTES)
+
+        for ((pack, tenths) in listOf(RegionalM3daPack.HONG_KONG to 515L, RegionalM3daPack.KANSAI to 579L, RegionalM3daPack.KYUSHU to 696L)) {
+            val large = LargePack(tenths * mebibyte / 10 / 4 * 4)
+            assertTrue(large.byteCount > 50 * mebibyte)
+            val path = "/large-${pack.regionKey}"
+            serve(path) {
+                it.sendResponseHeaders(200, large.byteCount)
+                large.write { bytes, count -> it.responseBody.write(bytes, 0, count) }
+            }
+            var told = 0L
+            // As the app makes it: with the limit it has when none is given.
+            val result = RegionalM3daPackInstaller(packRoot, transport).install(
+                RegionalM3daPackEntry(pack, RegionalM3daRemoteFile("https://packs.example$path", large.sha256, large.byteCount)),
+                onProgress = { bytes, _ -> told = bytes },
+            )
+            assertTrue("$result", result is RegionalPackInstallResult.Installed)
+            assertEquals(large.byteCount, told)
+            assertEquals(large.byteCount, File(packRoot, pack.fileName).length())
+            assertEquals(RegionalPackStatus.INSTALLED, RegionalM3daPackLocator.inspect(pack, packRoot).status)
+            assertTrue(File(packRoot, pack.fileName).delete())
+        }
+        // One byte past the limit is still refused, and its host not asked.
+        asked.clear()
+        val past = RegionalM3daRemoteFile("https://packs.example/past", sha256(packBytes), RegionalM3daPackInstaller.MAX_PACK_BYTES + 1)
+        assertRefused(RegionalPackInstallProblem.TOO_LARGE, RegionalM3daPackEntry(kansai, past))
+        assertEquals(emptyList<String>(), asked)
     }
 
     @Test

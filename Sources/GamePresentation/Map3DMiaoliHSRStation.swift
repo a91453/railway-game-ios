@@ -28,12 +28,8 @@ enum Map3DMiaoliHSRStation {
         // columns and louvres share their colour with the roofs, which stay
         // dark.)
         glass: [7], floodlit: [16, 17],
-        encoded: encoded,
+        source: .packed(Map3DMiaoliHSRStationMesh.self),
         station: Map3DStationLandmark(railHeight: 16.5, suppressesPlatforms: .elevated, keepsBelow: 4.5, minRailHeight: 9.9, maxShift: 0.5,
                                       ownsPlatforms: true, middle: (-7.1, 3.41)),
         size: (304.27, 169.90, 29.81))
-}
-
-extension Map3DMiaoliHSRStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiaoliHSRStationMesh.encoded }
 }

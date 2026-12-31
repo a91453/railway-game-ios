@@ -148,12 +148,14 @@ Takes you flying over the city in Santa's sleigh.	サンタのそりに乗って
 Takes {0} min, feels like {1} to passengers	所要{0}分、体感では{1}
 Taking off	離陸中
 Taking off from Rovaniemi Airport	ロヴァニエミ空港から離陸
+Tall noise walls now line viaducts only beside dense housing, schools and hospitals, so country viaducts look out over open fields.	高い防音壁は住宅の密集地や学校・病院のそばだけになり、郊外の高架からは田園が広く見渡せます。
 Tallest freeway bridges	国道の最も高い橋
 Tamsui Fisherman's Wharf	淡水漁人埠頭
 Tamsui Old Street	淡水老街
 Tamsui–Bali	淡水〜八里
 Tamsui–Bali ferry	淡水〜八里フェリー
 Tanga Market	旦過市場
+Tanzi Station on Taiwan Railway's Taichung line has its own 3D model with a twin-arched roof, and Taitung Railway Art Village is on the map with its old platforms, turntable and engine shed.	台鉄の潭子駅が、二連アーチの屋根をもつ専用の3Dモデルになりました。台東鉄道芸術村も地図に加わり、昔のホームや転車台、機関庫が見られます。
 Taoyuan Airport	桃園空港
 Taoyuan Airport MRT	桃園空港MRT
 Taoyuan Airport MRT Type 1000 (commuter)	桃園空港MRT 1000型（普通車）
@@ -410,7 +412,10 @@ The 3D city did not load: 	3D都市を読み込めませんでした：
 The 3D city loads from the game's website: connect to the internet and try again.	3D都市はゲームのウェブサイトから読み込みます：インターネットに接続して再試行してください。
 The 3D game menu no longer rebuilds while open, dark-mode contrast and VoiceOver labels are cleaner, and fleet sheets now filter by status.	3Dゲームメニュー表示中の再構築によるカクつきを解消し、ダークモードの視認性・VoiceOverラベル・編成状態フィルタを改善しました。
 The 3D map draws this station's own building.	3Dマップにはこの駅専用の駅舎が描かれます。
+The 3D map gains Hong Kong's Blue House, Heritage Museum and Cross Bay Link, Japan's Kasugataisha Shrine, Kimiidera Temple and Miyazaki Shrine, and Rovaniemi's city library.	3D地図に、香港の藍屋（ブルーハウス）・香港文化博物館・将軍澳跨湾大橋、日本の春日大社・紀三井寺・宮崎神宮、そしてロヴァニエミ市立図書館が加わりました。
+The 3D map gains Nara's Yakushiji Temple and Toshodaiji Temple, Kaohsiung's Sanfong Temple and Hong Kong's Kom Tong Hall, and a finer Lappia Hall in Rovaniemi.	3D地図に、奈良の薬師寺と唐招提寺、高雄の三鳳宮、香港の甘棠第（コム・トン・ホール）が加わり、ロヴァニエミのラッピア・ホールもより細かい模型になりました。
 The 3D map now shows subtle directional place labels along the screen edges as you rotate the camera, alongside one-tap compass reset to north.	3Dマップを回転すると画面端に各方面の地名案内が淡く表示され、コンパスからワンタップで真北へ戻せます。
+The 3D map stutters less and uses less memory.	3D マップのカクつきが減り、メモリーの使用量も少なくなりました。
 The 3D map uses less memory, lowers its resolution slightly before dropping frames, and draws distant Taichung more lightly.	3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げ、遠くの台中も軽く描くようになりました。
 The 3D map uses less working memory while it opens and rebuilds, so the game is less likely to close unexpectedly.	3D地図を開くときや作り直すときのメモリ使用量を減らし、ゲームが予期せず終了しにくくなりました。
 The 3D map's buttons and cards stay on screen on a phone held sideways, in Spotter TV and while following a train.	スマートフォンを横向きにしても、スポッターTVや列車追従中の3Dマップのボタンやカードが画面外に切れなくなりました。
@@ -418,6 +423,7 @@ The 3D train garage now showcases trains inside six miniature dioramas with auto
 The Airport MRT from Taipei Main Station to Laojie River, with its commuter and express trains at their real times.	台北駅〜老街渓間の空港MRT。普通車と直達車が実際の時刻で走ります。
 The Alishan Forest Railway is on sale on the Taiwan map, its trains reversing up three switchbacks where the real ones are.	台湾地図で阿里山森林鉄道を買収できます。列車は実際の位置にある3か所のスイッチバックで折り返しながら登ります。
 The Alishan Forest Railway now stays within its steepest grade all the way to Alishan, and Pingzhena's platform no longer sits in a tunnel.	阿里山森林鉄道は阿里山まで急勾配の上限を超えずに上り、屏遮那のホームがトンネルの中に入らなくなりました。
+The Alishan Forest Railway's real trains now run on the map before you buy it: the new Evi (Senli) and the classic DL-38 take turns on the main line, and its stations list the next departures.	阿里山森林鉄道を買う前から、時刻表どおりの列車が地図を走ります。本線では新しい列車「森里号（Evi）」とDL-38が交互に走り、駅では次の発車も確かめられます。
 The App Store is still working on it. Regions open automatically when it's done, so there's no need to buy again.	App Store で処理しています。完了すると自動で開放されるので、もう一度購入する必要はありません。
 The Changhua roundhouse is rebuilt to match the real one, its twelve tracks and turntable where they really are.	彰化扇形車庫を実物に合わせて建て直し、12本の線路と転車台が実際の位置にあります。
 The Christmas livery is yours to keep.	クリスマス塗装はずっと使えます。
@@ -567,6 +573,7 @@ The first ones arrived in Taiwan.	初編成が台湾に到着しました。
 The first stretch is straight. Lay the next one from its end and it bends along.	最初の区間は直線です。その端から次を敷くと、なめらかに曲がります。
 The first time you choose a real-world map, the game says which regions open later by air and asks you to confirm, and a map whose download failed can be tried again with one tap.	初めて実在の地図を選ぶとき、ほかの地域は航路の開設後に遊べることを説明して確認を求めます。ダウンロードに失敗した地図はタップ1回で再試行できます。
 The first train has left {0} for {1}.	一番列車が{0}を発車し、{1}へ向かいました。
+The floating red and blue bars above train fronts are gone, so the noses show their real shape.	列車の先頭に浮いていた赤と青のバーをなくし、先頭の形がそのまま見えるようになりました。
 The fullest section is {0}% full	最も混む区間の乗車率 {0}%
 The fullest train of a day leaves {0} full on average	1日で最も混む便の平均乗車率は{0}
 The game as it is now is kept as an autosave, so you can come back to it.	現在のゲームは自動保存として残るので、あとで戻れます。
@@ -708,6 +715,7 @@ The sun at its highest, with short shadows.	太陽が最も高く、影が短く
 The sun does not set here today.	今日はここでは日が沈みません。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Before you delete and reinstall the app, check that your saves show In iCloud, or use Export Save to keep a copy: saves kept only on this device are deleted with the app.	アプリの更新で端末の地図データのキャッシュが壊れ、再起動しても直りません。アプリを削除して再インストールする前に、セーブが「iCloudに保存済み」になっているか確認するか、「セーブを書き出す」でコピーを残してください。この端末だけにあるセーブはアプリと一緒に削除されます。
 The system's map data cache was damaged when the app was updated, and restarting the device does not clear it. Delete the app and install it again to download the maps normally. Saves in iCloud stay; saves kept only on this device are deleted with the app.	アプリのアップデート時にシステムの地図データキャッシュが壊れ、端末を再起動しても直りません。アプリを削除して再インストールすると、地図を正常にダウンロードできるようになります。iCloud のセーブデータは残りますが、この端末にだけあるセーブデータはアプリと一緒に削除されます。
+The tallest landmarks stay on the skyline up to 12 km away.	いちばん高いランドマークは 12 km 先からでもスカイラインに見えます。
 The ten railway lines of Hong Kong’s MTR, from the Airport Express to the Disneyland Resort Line, each in its own colour, with their stations’ Chinese and English names. Their trains run to times estimated from how often and how fast the real trains ran on the days they were watched.	香港MTRの10路線（エアポート・エクスプレスからディズニーランド・リゾート線まで）を各路線の色で描き、駅名は中国語と英語です。列車は、観測した日の実際の列車の運転間隔と所要時間から推定した時刻で走ります。
 The test game could not start.	テストゲームを開始できませんでした。
 The textures of the 3D city’s walls, roofs, roads, pavements and grass.	3D都市の壁、屋根、道路、歩道、芝生のテクスチャ。
@@ -888,6 +896,8 @@ This week's leaderboard	今週のランキング
 This wooden bridge over the Tamsui was finished in 1889, two years before the Keelung line opened, and it was the forerunner of today's Taipei Bridge. Now that we're across, put a station at Taoyuan, because folks there are waiting to ride too.	淡水河にかかるこの木の橋は1889年、基隆への線が開く2年前に完成した、今の台北橋の前身だ。川を渡ったからには桃園に駅を置いてくれ。あそこの人たちも乗るのを待っている。
 This would use {0} of the operating reserve.	運転資金の予備費を{0}取り崩すことになります。
 Three Towns	3つの町
+Three heritage landmarks are now full 3D models on the map: Shofukuji Temple in Fukuoka, Flagstaff House in Hong Kong, and Lukang Tianhou Temple in Changhua.	3つの歴史的建造物が3Dモデルで地図に登場しました。福岡の聖福寺、香港のフラッグスタッフ・ハウス（茶具文物館）、彰化の鹿港天后宮です。
+Three more landmarks stand in 3D: the National Museum of Taiwan Literature in Tainan, Sha Tin Racecourse with its covered parade ring by Hong Kong's East Rail Line, and the Main Building of the University of Hong Kong.	3D地図に3つのランドマークが加わりました。台南の国立台湾文学館、香港・東鉄線沿いにある沙田競馬場のスタンドと屋根付きパドック、香港大学の本館です。
 Three new landmarks on Taiwan's 3D map: the National Museum of Natural Science and the 921 Earthquake Museum in Taichung, and the white Tropic of Cancer marker at Ruisui in Hualien.	台湾の3D地図に3つのランドマークが加わりました。台中の国立自然科学博物館と霧峰の921地震教育園区、花蓮県瑞穂の白い北回帰線標誌です。
 Three new landmarks on Taiwan's 3D map: the National Taiwan Museum of Fine Arts and the red-arched Intercontinental Baseball Stadium in Taichung, and all of Huashan 1914 Creative Park in Taipei.	台湾の3D地図に3つのランドマークが加わりました。台中の国立台湾美術館と、赤い2本のアーチが目印の台中洲際野球場、台北の華山1914文創園区の全体です。
 Three new landmarks on the 3D map: the Kyoto Railway Museum's main hall in Kansai, beside the Umekoji Roundhouse, and in Kyushu the Mizuki earthwork, cut through by the JR Kagoshima Main Line, and Tsuno Shrine in Miyazaki.	3D地図に3つのランドマークが加わりました。関西では梅小路の扇形車庫に隣接する京都鉄道博物館の本館、九州ではJR鹿児島本線が貫く水城跡と、宮崎の都農神社です。
@@ -1074,6 +1084,7 @@ Trains and cars	車両
 Trains and passengers move only while time runs.	列車と乗客は、時間が進んでいるときだけ動きます。
 Trains are too few; more trains bring them back	本数が少なすぎます。増発すれば戻ってきます
 Trains are too slow; faster trains or a straighter line bring them back	列車が遅すぎます。速い列車かまっすぐな路線で戻ってきます
+Trains at a few stations with their own 3D models, such as Taitung and HSR Changhua, now open their doors on the platform side.	台東、高鉄彰化など、専用の3Dモデルがある一部の駅で、列車がホーム側のドアを開くようになりました。
 Trains can change track here either way.	ここでは列車がどちら向きにも線路を移れます。
 Trains can't run: no track joins this line's stations.	列車を運行できません：この路線の駅をつなぐ線路がありません。
 Trains cannot run from {0} to {1}: check the track between them.	列車が{0}から{1}へ走れません：2駅の間の線路を確認してください。
@@ -1086,6 +1097,7 @@ Trains just right	列車がちょうど良い
 Trains keep their speed through curves, every train costs the same, and there is no weather or building materials.	列車はカーブでも減速せず、どの列車も同じ価格で、天気や建設資材はありません。
 Trains leave in pairs: the second {0} min after the first.	列車は2本1組で発車します：2本目は1本目の{0}分後です。
 Trains leave one after another, evenly apart.	列車は均等な間隔で次々に発車します。
+Trains now light up their destination on LED boards, on iPhone, iPad and Android.	列車に LED の行先表示が点くようになりました。iPhone、iPad、Android のどれでも見られます。
 Trains of a line bought after 04:00 wait where they are for the next morning and are no longer marked stuck; neither are trains standing at a platform overnight.	4:00以降に買収した路線の列車はその場で翌朝の始発を待ち、「立ち往生」と表示されなくなりました。夜間にホームで待機する列車も同様です。
 Trains on lines	運用中の列車
 Trains on the 3D map look rounder: noses and roof edges are smooth curves instead of small flat panels.	3D地図の列車がより丸みのある姿になりました。先頭部や屋根の縁が、小さな平面の集まりではなく、なめらかな曲面になっています。
@@ -1375,6 +1387,7 @@ Wenhu Line Type 370	文湖線 370型
 Wenhu Line VAL256	文湖線 VAL256
 Wenhu Line VAL256 / Type 370	文湖線 VAL256／370型
 Wenhu Line train	文湖線の車両
+Wenxin Zhongqing and Fengle Park on the Taichung Metro have their own 3D models, and the Lin Family Garden, the Anping Tree House, the Pingtung Academy and the Taoyuan Martyrs' Shrine now stand on the map.	台中MRTの文心中清駅と豊楽公園駅が専用の3Dモデルになりました。地図には林本源園邸、安平樹屋、屏東書院、桃園忠烈祠も加わりました。
 West	西
 West Depot	西車両基地
 Westernmost station	最西端の駅
@@ -1407,6 +1420,7 @@ When a line has no trains yet, buying from the train catalog puts them in servic
 When a line opens while you are building, the map stays where you are working.	建設中に路線が開業しても、地図は作業中の場所から動きません。
 When a year closes, the report opens by itself: revenue against costs, profit and what the company owns and owes. Compare it with last year's. Tap Data at the bottom at any time for the day, week, month and year so far (under More reports and settings, when they are folded).	1年が締まると報告が自動で開きます。収入と費用、利益、会社の資産と負債が表示されるので、前年と比べてみましょう。下の「データ」をタップすれば、いつでもその日・週・月・年初からの数字を見られます（折りたたまれているときは「その他のレポートと設定」の中）。
 When bought, the Hanshin Main Line now comes with 20 trains and a 12-track Amagasaki Depot and allows five minutes to turn at each end, so far fewer trains run late.	阪神本線を買収すると20編成と12線の尼崎車庫が付き、両端で5分の折り返し時間を取るため、遅れが大幅に減りました。
+When buildings on the 3D map turn see-through so you can see your train, their shopfronts now do too.	3D地図で列車が見えるように建物が透けるとき、1階の店舗も一緒に透けるようになりました。
 When do cabin announcements play, and how do I mute them?	車内放送はいつ流れますか？ミュートする方法は？
 When following a train on the 3D map, only the train you are following shows through buildings and terrain.	3D地図で列車を追尾しているとき、追尾中の列車だけが建物や地形を透かして表示されるようになりました。
 When no train runs at night, the game runs at top speed until just before the first train of the morning, then goes back to your speed.	夜に列車が走らないとき、朝の始発の直前まで最高速度で進め、その後元の速度に戻します。
@@ -1426,6 +1440,7 @@ Where are the track numbers, and which track does a route take?	線路番号は�
 Where do I send a problem or an idea?	不具合やアイデアはどこに送る？
 Where do roads come from, and how do I run buses?	道路はどこから来る？バスを走らせるには？
 Where many people live and work: a station there would have many riders.	住む人・働く人が多い場所：ここに駅があれば利用者が多くなります。
+Where one line passes over another, the piers of the upper line no longer stand on the tracks below.	2つの路線が立体交差する場所で、上の路線の橋脚が下の線路に立たなくなりました。
 Where people are	人の多い場所
 Where people live and where they work on Fukuoka’s map, for how many ride from each station and where they go.	福岡の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
 Where people live and where they work on Kansai’s map, for how many ride from each station and where they go.	京阪神の地図で人が住む場所と働く場所。各駅の利用者数と行き先の計算に使います。
@@ -1626,6 +1641,7 @@ Your seat	あなたの席
 Your weekly challenge days go on Game Center's weekly leaderboard, and your achievements show in Game Center.	週間チャレンジの達成日数はGame Centerの週間ランキングに載り、実績もGame Centerに表示されます。
 Yours to run from today's first train	本日の始発から経営
 Yours to run from tomorrow's first train	明日の始発から経営
+Your network's postcard can show all lines as an official-style map with eight directions, or as they lie on the ground.	路線網のポストカードを、8 方向の公式風路線図と実際の地形どおりの図で切り替えられます。
 Yuanli Rush Weaving Museum	苑裡い草文化館
 Yuda Onsen	湯田温泉
 Yueijin Harbor	塩水月津港

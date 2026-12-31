@@ -1984,6 +1984,13 @@ struct Map3DPreviewScreen: View {
             return held
         }
 
+        // Decision 2454: what was just built is drawn in full round what the
+        // camera looks at; asked for only while something waits to be drawn.
+        let shownNetwork = built.source.world.network
+        let isBehind = shownNetwork.edges.count != world.network.edges.count || shownNetwork.edges.last?.id != world.network.edges.last?.id
+            || shownNetwork.platforms.count != world.network.platforms.count
+        let pendingSquare = isBehind ? buildPreviewCache.pendingSquare(near: miniMapCamera.square) : nil
+
         let previewFingerprint = networkPreview.map {
             Map3DBuildPreviewCache.PreviewFingerprint(
                 length: $0.length,
@@ -2040,7 +2047,8 @@ struct Map3DPreviewScreen: View {
             trainStation: trainStation,
             draftStations: draftStations,
             toolPreview: toolPreview,
-            toolBackdrop: toolBackdrop
+            toolBackdrop: toolBackdrop,
+            pendingSquare: pendingSquare
         )
         if let cached = buildPreviewCache.mesh(for: key) {
             return cached
@@ -2053,12 +2061,17 @@ struct Map3DPreviewScreen: View {
         var layers: [Map3DBuildPreview.Mesh] = []
 
         // 0 ms bridge for newly built tracks, platforms & buildings not yet baked into `built.scene`.
-        let pending = Map3DBuildPreview.pendingBuilt(
-            in: world,
-            comparedTo: built.source.world,
-            space: space,
-            ground: ground
-        )
+        // Decision 2454: timed, so a long one is named in the frame record.
+        let pendingCentre = pendingSquare.map(Map3DToolBackdrop.middle(of:)) ?? PlanPoint(x: Int64(scene.originX), y: Int64(scene.originY))
+        let pending = FrameCostMeter.shared.measure(.buildingPreview) {
+            Map3DBuildPreview.pendingBuilt(
+                in: world,
+                comparedTo: built.source.world,
+                around: pendingCentre,
+                space: space,
+                ground: ground
+            )
+        }
         if !pending.isEmpty {
             layers.append(pending)
         }
@@ -2241,12 +2254,25 @@ struct Map3DPreviewScreen: View {
             session.tapMap3D(at: hit, reach: Map3DTap.reach(at: hit.point, camera: camera))
             return
         }
+        if followVehicle(camera, at: point, in: scene) { return }
+        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
+        if showAircraft(camera, at: point, hit: hit, in: scene) { return }
+        showPlace(camera, hit: hit, in: scene)
+    }
+
+    /// Follows the train, bus, cabin or boat under the finger. Returns
+    /// whether there was one.
+    ///
+    /// Decision 2427: this and the two below are the steps of
+    /// ``tapped(_:at:)``, each with a stack frame of its own (decision 590).
+    @inline(never)
+    private func followVehicle(_ camera: Map3DCamera, at point: CGPoint, in scene: Map3DScene) -> Bool {
         // Playable 3D (Step 1): a player train under the finger is followed
         // directly in 3D, matching buses, cable cars and ferries.
         if session.tool == .select, session.tutorial == nil,
            let train = feed.train(atX: Float(point.x), y: Float(point.y), camera: camera, showsUnderground: showsUnderground) {
             followTappedTrain(train)
-            return
+            return true
         }
         // Decision 400 (FOLLOWBUS): a bus under the finger is followed.
         if session.tool == .select, session.tutorial == nil,
@@ -2254,7 +2280,7 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followBus(bus)
-            return
+            return true
         }
         // Decision 583 (CABLEFOLLOW): and a cable car cabin.
         if session.tool == .select, session.tutorial == nil,
@@ -2262,7 +2288,7 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followCabin(cabin)
-            return
+            return true
         }
         // Decision 585 PR-4 (FERRYFOLLOW): and a ferry boat.
         if session.tool == .select, session.tutorial == nil,
@@ -2270,9 +2296,15 @@ struct Map3DPreviewScreen: View {
             buildingCard = nil
             tappedAircraftCard = nil
             session.followFerryBoat(boat)
-            return
+            return true
         }
-        let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
+        return false
+    }
+
+    /// Shows the card of the aircraft under the finger. Returns whether
+    /// there was one.
+    @inline(never)
+    private func showAircraft(_ camera: Map3DCamera, at point: CGPoint, hit: Map3DPick.Hit?, in scene: Map3DScene) -> Bool {
         // Decision 702 (FOLLOW-AIR) & AIRPORT-TV-SPOTTER: tapping an aircraft
         // records its original livery sighting and pops up the compact flight
         // card with a one-tap Follow button. Review L19, P3-16: with a station
@@ -2290,8 +2322,14 @@ struct Map3DPreviewScreen: View {
                 isNewSighting: result.isNew,
                 spottedCount: result.collection.count
             )
-            return
+            return true
         }
+        return false
+    }
+
+    /// Opens the station or the building at `hit`, or closes what was open.
+    @inline(never)
+    private func showPlace(_ camera: Map3DCamera, hit: Map3DPick.Hit?, in scene: Map3DScene) {
         tappedAircraftCard = nil
         guard let hit else {
             buildingCard = nil
@@ -3050,7 +3088,7 @@ private struct Map3DOverlaysStack: View {
             if !photoModeOpen {
                 Map3DTrainLabelsView(
                     state: trainLabels,
-                    world: session.map3DWorld,
+                    session: session,
                     onTap: (!ambientActive && canManageIn3D && !isQuickBuilding && !picksStations && !session.isFollowingVehicle && !driving)
                         ? onTapTrain
                         : nil,
@@ -3069,7 +3107,7 @@ private struct Map3DOverlaysStack: View {
                canManageIn3D, !isQuickBuilding || picksStations, !session.isFollowingVehicle, !driving, session.tutorial == nil {
                 Map3DTransitMarksView(
                     state: transitMarks,
-                    world: session.map3DWorld,
+                    session: session,
                     language: language,
                     onSelect: onSelectTransitMark
                 )
@@ -3151,6 +3189,9 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
     @ViewBuilder let companyBar: () -> CompanyBar
     let takePhoto: () -> Void
     let onClockDepth: (CGFloat) -> Void
+    /// Decision 2452: the settings' Show Frame Rate, as the 2D map's readout
+    /// (``MapView``) follows it.
+    @AppStorage(MapAmbienceSettings.frameRateKey) private var showsFrameRate = false
 
     /// The row's middle on a phone on its side is the driving strip's, or a
     /// flight's card's, while there is one.
@@ -3241,13 +3282,13 @@ private struct Map3DTopBarStack<PlaceButtons: View, LookButtons: View, AircraftC
                 } action: { onClockDepth($0) }
                 // Under the corner, not in the row's height or its width.
                 .overlay(alignment: .bottomTrailing) {
-                    if !screenshotClean, joinsClockToSpeed, !foldsClock {
+                    if !screenshotClean, showsFrameRate, joinsClockToSpeed, !foldsClock {
                         Map3DHangsBelow(gap: 4) {
                             Map3DStatsButton(state: stats, isSmall: true)
                         }
                     }
                 }
-                if !screenshotClean, !joinsClockToSpeed {
+                if !screenshotClean, showsFrameRate, !joinsClockToSpeed {
                     Map3DStatsButton(state: stats)
                 }
             }
@@ -3803,6 +3844,7 @@ private final class Map3DBuildPreviewCache {
         let draftStations: [StationID]
         let toolPreview: Map3DToolPreview?
         let toolBackdrop: Map3DToolBackdrop?
+        let pendingSquare: CellPosition?
     }
 
     struct DemolitionKey: Equatable {
@@ -3842,6 +3884,18 @@ private final class Map3DBuildPreviewCache {
             return nil
         }
         return (lastMesh, lastRevision)
+    }
+
+    private var lastPendingSquare: CellPosition?
+
+    /// Decision 2454: the square what was just built is drawn in full round:
+    /// the last one while `looked` is within two of it (2 km, less than
+    /// ``Map3DBuildPreview/pendingNear``), so panning does not make it anew.
+    func pendingSquare(near looked: CellPosition?) -> CellPosition? {
+        guard let looked else { return lastPendingSquare }
+        if let last = lastPendingSquare, abs(last.row - looked.row) <= 2, abs(last.column - looked.column) <= 2 { return last }
+        lastPendingSquare = looked
+        return looked
     }
 
     private var lastBackdrop: (key: Map3DToolBackdrop, sceneVersion: Int, mesh: Map3DBuildPreview.Mesh)?

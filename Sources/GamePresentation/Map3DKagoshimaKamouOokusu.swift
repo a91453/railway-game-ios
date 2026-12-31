@@ -7,7 +7,7 @@
 // `game-art-previews/docs/art/kagoshima-tree-kamou-ookusu-2026-12/revision-2`,
 // #1110; lessons in `docs/studio/lessons/kagoshima-tree-kamou-ookusu.md`).
 // Its iconic buttress-root cleft faces +x; turned 90° clockwise
-// (`tools/landmarks/glb_to_swift.py --centre --turn -90`, ``encoded``)
+// (`tools/landmarks/glb_to_swift.py --centre --turn -90`)
 // it faces due south (180°), toward the shrine's southern approach.
 // On the map's 64 m terrain grid the ground under its root foot falls
 // 2.13 m (28.54 to 30.66 m), so it stands on an embankment-coloured
@@ -35,13 +35,9 @@ enum Map3DKagoshimaKamouOokusu {
         // Kamō Hachiman Shrine precinct, Aira, Kagoshima (蒲生のクス).
         latitude: 31.7657639, longitude: 130.5694417,
         palette: palette,
-        encoded: encoded,
+        source: .packed(Map3DKagoshimaKamouOokusuMesh.self),
         plinth: Map3DPalette.embankment,
         // Crown 33.00 m east–west by 31.09 m north–south after -90° turn;
         // 30.00 m tall.
         size: (33.00, 31.09, 30.00))
-}
-
-extension Map3DKagoshimaKamouOokusu {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaKamouOokusuMesh.encoded }
 }

@@ -1,2 +1,0 @@
-en: Evening Taiwan High Speed Rail trains no longer queue outside Nangang. If you already own the line, update its timetable from the line's panel.
-zh: 台灣高鐵晚上不再塞在南港站外。已經買下這條線的話，在路線面板按「更新至最新時刻表」就會換上。

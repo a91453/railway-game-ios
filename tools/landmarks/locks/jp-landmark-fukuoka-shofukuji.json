@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-fukuoka-shofukuji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-fukuoka-shofukuji" : {
+      "hash" : "e5bc0444edb38fb4",
+      "triangles" : 5494
+    },
+    "jp-landmark-fukuoka-shofukuji-far" : {
+      "hash" : "ea4d56c3f8dac565",
+      "triangles" : 2414
+    }
+  }
+}

@@ -9,8 +9,8 @@
 // #940; lessons in `docs/studio/lessons/nagasaki-landmarks-megane-dejima.md`),
 // its +x turned onto the way's line (309.8° east of north, the cutwater to
 // the north-east, upstream) and written here by
-// `tools/landmarks/glb_to_swift.py --turn 140.2 --raise 2.0` (``encoded``,
-// raised by the 2 m its piers and abutments reach under the water).
+// `tools/landmarks/glb_to_swift.py --turn 140.2 --raise 2.0`
+// (raised by the 2 m its piers and abutments reach under the water).
 
 import Map3DMeshData
 
@@ -40,12 +40,8 @@ enum Map3DNagasakiMeganebashi {
         deck: 6.6,
         palette: palette,
         floodlit: [2, 3],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiMeganebashiMesh.self),
         // 22.0 m by 5.25 m turned 140.2°; the railings 6.3 m over the
         // water, the piers' foot 2.0 m under it.
         size: (19.78, 17.60, 8.30))
-}
-
-extension Map3DNagasakiMeganebashi {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiMeganebashiMesh.encoded }
 }

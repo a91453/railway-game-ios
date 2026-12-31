@@ -29,7 +29,7 @@ import io.github.a91453.railwaygame.TrainAppearanceOverrideRegistry as Registry
  * values (the StoreKit coordinator, family engine and game world are given as
  * the plain values the bridges read). The last part reads the two Swift files,
  * the Swift files their symbolic keys point at, GameCore's train types and
- * iOS's test as text, and holds the 55-entry catalogue field by field, every
+ * iOS's test as text, and holds the 56-entry catalogue field by field, every
  * word, constant, enum case and guardrail term to them.
  */
 class TrainAppearanceOverrideEngineTest {
@@ -75,9 +75,9 @@ class TrainAppearanceOverrideEngineTest {
         assertEquals(Registry.USER_DEFAULTS_KEY_PREFIX + "default", Registry.userDefaultsKey("  \n"))
         assertEquals(Registry.USER_DEFAULTS_KEY_PREFIX + "row:7", Registry.userDefaultsKey(" row:7 "))
 
-        // Exact 55-entry catalogue counts across the four launch regions: 16 / 7 / 17 / 15.
-        assertEquals(55, Registry.CATALOG.size)
-        assertEquals(16, Registry.options(TAIWAN).size)
+        // Exact 56-entry catalogue counts across the four launch regions: 17 / 7 / 17 / 15.
+        assertEquals(56, Registry.CATALOG.size)
+        assertEquals(17, Registry.options(TAIWAN).size)
         assertEquals(7, Registry.options(HONG_KONG).size)
         assertEquals(17, Registry.options(KYUSHU_YAMAGUCHI).size)
         assertEquals(15, Registry.options(KANSAI).size)
@@ -385,6 +385,11 @@ class TrainAppearanceOverrideEngineTest {
         assertEquals(Verdict.LOCKED_INCOMPATIBLE_LINE_OR_TRAIN_TYPE, mountainOnEMU800.verdict)
         val mountainOnAlishan = apply("tw.mountain.narrow762", target(32, TAIWAN, trainType = typeAlishan), entitlement = entitlement, acquired = acquired)
         assertTrue(mountainOnAlishan.didApply)
+        // Decision 2450: the forest railway's two trains, on its bought line as on one laid by hand.
+        for (id in listOf("tw.mountain.narrow762", "tw.mountain.evi762")) {
+            val onBoughtForestRailway = apply(id, target(35, TAIWAN, isCustom = false, trainType = typeAlishan), entitlement = entitlement, acquired = acquired)
+            assertTrue(id, onBoughtForestRailway.didApply)
+        }
 
         val onFreight = apply("tw.metro.c341", target(33, TAIWAN, isCustom = true, isFreight = true, trainType = typeA), entitlement = entitlement, acquired = acquired)
         assertEquals(Verdict.LOCKED_INCOMPATIBLE_LINE_OR_TRAIN_TYPE, onFreight.verdict)
@@ -985,7 +990,7 @@ class TrainAppearanceOverrideEngineTest {
         val safeSamples = listOf(
             "Unlock All Maps", "全地圖解鎖", "全地図解放", "Train Appearance", "Low-Floor Articulated Street Tram",
             "Port City Low-Floor Street Tram", "Bayfront Low-Floor Street Tram", "700T High-Speed Set",
-            "Airport Rail Link 8-Car Set", "Series 2300 Interurban Express", "Bay Resort Shuttle 4-Car Set", "762 mm Forest Mountain Train",
+            "Airport Rail Link 8-Car Set", "Series 2300 Interurban Express", "Bay Resort Shuttle 4-Car Set", "Classic Alishan (DL-38)", "Alishan Evi (Senli)",
         )
         for (sample in safeSamples) assertEquals("False positive on '$sample'", emptyList<String>(), Engine.trademarkViolations(sample))
         // Every matched term, in the lists' order, acronyms last.
@@ -1124,7 +1129,7 @@ class TrainAppearanceOverrideEngineTest {
 
     @Test
     fun everySwiftCatalogueEntryIsTheSameFieldByField() {
-        assertEquals(55, swiftCatalog.size)
+        assertEquals(56, swiftCatalog.size)
         for ((swiftOption, option) in swiftCatalog.zip(Registry.CATALOG)) {
             val kotlin = mapOf(
                 "id" to option.id,
@@ -1156,11 +1161,11 @@ class TrainAppearanceOverrideEngineTest {
     @Test
     fun everySwiftRuleWordAndConstantIsTheSame() {
         // Compatibility rules.
-        val rules = Regex("""public static let (\w+) = TrainAppearanceCompatibilityRule\(\s*allowedClasses: \[([^\]]*)](?:,\s*allowedTrainTypeCodes: \[TrainType\.(\w+)\.rawValue])?\s*\)""")
+        val rules = Regex("""public static let (\w+) = TrainAppearanceCompatibilityRule\(\s*allowedClasses: \[([^\]]*)](?:,\s*allowedTrainTypeCodes: \[TrainType\.(\w+)\.rawValue])?(,\s*allowsAcquiredRealLineOverride: true)?\s*\)""")
             .findAll(spec).associate { m ->
-                kotlinName(m.groupValues[1]) to Pair(
+                kotlinName(m.groupValues[1]) to Triple(
                     m.groupValues[2].split(",").map { kotlinName(it.trim().removePrefix(".")) },
-                    m.groupValues[3],
+                    m.groupValues[3], m.groupValues[4].isNotEmpty(),
                 )
             }
         val kotlinRules = mapOf(
@@ -1174,11 +1179,12 @@ class TrainAppearanceOverrideEngineTest {
         assertEquals(kotlinRules.keys, rules.keys)
         val trainType = swift("Sources/GameCore/Railway/TrainType.swift")
         for ((name, rule) in kotlinRules) {
-            val (classes, type) = rules.getValue(name)
+            val (classes, type, bought) = rules.getValue(name)
             assertEquals(name, classes.map { TrainAppearanceTrainClass.valueOf(it) }.sortedBy { it.order }, rule.allowedClasses)
             val codes = if (type.isEmpty()) emptyList() else listOf(Regex("""static let $type = TrainType\(listed: "([^"]+)"\)""").find(trainType)!!.groupValues[1])
             assertEquals(name, codes, rule.allowedTrainTypeCodes)
-            assertFalse(rule.allowsFreightLine || rule.allowsAcquiredRealLineOverride)
+            assertFalse(rule.allowsFreightLine)
+            assertEquals(name, bought, rule.allowsAcquiredRealLineOverride)
         }
 
         // GameCore's train types: codes and families.
@@ -1258,13 +1264,13 @@ class TrainAppearanceOverrideEngineTest {
     @Test
     fun iOSsCountsAndSamplesAreTheOnesHeldHere() {
         for (fragment in listOf(
-            "XCTAssertEqual(Registry.catalog.count, 55)", "XCTAssertEqual(Registry.options(in: .taiwan).count, 16)",
+            "XCTAssertEqual(Registry.catalog.count, 56)", "XCTAssertEqual(Registry.options(in: .taiwan).count, 17)",
             "XCTAssertEqual(Registry.options(in: .hongKong).count, 7)", "XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 17)",
             "XCTAssertEqual(Registry.options(in: .kansai).count, 15)", "XCTAssertEqual(tramOptions.count, 9)",
             "XCTAssertEqual(monorail.formationSummary(in: .english), \"4-car · Straddle Monorail\")",
             "XCTAssertEqual(resolved.effectiveTrainSetKey, \"metroC341\")", "XCTAssertEqual(mix1.appliedOption?.trainSetKey, \"osakaMetro30000\")",
             "XCTAssertEqual(mix2.appliedOption?.trainSetKey, \"kyushuN700\")", "XCTAssertEqual(sanitized.removedLineKeys, [\"99\"])",
-            "XCTAssertEqual(futureResult.status, .unsupportedFutureSchemaVersion(99))", "XCTAssertEqual(mapped, 55)",
+            "XCTAssertEqual(futureResult.status, .unsupportedFutureSchemaVersion(99))", "XCTAssertEqual(mapped, 56)",
         )) assertTrue(fragment, fragment in iosTest)
         // The trademark samples of iOS's test, all of them.
         fun samples(name: String) = Regex(""""((?:[^"\\]|\\.)*)"""").findAll(
@@ -1273,7 +1279,7 @@ class TrainAppearanceOverrideEngineTest {
         val forbidden = samples("forbiddenSamples")
         val safe = samples("safeSamples")
         assertEquals(58, forbidden.size)
-        assertEquals(12, safe.size)
+        assertEquals(13, safe.size)
         for (sample in forbidden) assertFalse(sample, Engine.trademarkViolations(sample).isEmpty())
         for (sample in safe) assertEquals(sample, emptyList<String>(), Engine.trademarkViolations(sample))
     }

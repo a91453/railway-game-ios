@@ -20,7 +20,7 @@ import io.github.a91453.railwaygame.Map3DFollowEngine.sqrtf
 
 /*
  * Decision 2218 (Android 1:1 port of `Sources/GamePresentation/Map3DBuildPreview.swift`,
- * 1,391 lines, Swift 6.4.4): what the 3D map draws over the ground while the
+ * Swift 6.4.4): what the 3D map draws over the ground while the
  * player builds. The ring a station's riders walk from, the ghost of a track, a
  * platform and a building, what was just built until the scene has it, the cards
  * of a ferry's pier and a cable car's station, and the pins over every stop.
@@ -69,6 +69,17 @@ internal object Map3DBuildPreviewEngine {
     /** How far apart a ghost track's sleepers and a viaduct's piers are, metres. */
     const val SLEEPER_SPACING_METRES: Float = 10f
     const val PIER_SPACING_METRES: Float = 28f
+
+    /**
+     * Decision 2454: how far apart the corners of track just built are at least,
+     * metres; the same past [PENDING_NEAR] from what the camera looks at, as far
+     * as which it has its sleepers and piers; and the most triangles what was
+     * just built is drawn with, in both passes.
+     */
+    const val PENDING_STEP: Float = 8f
+    const val PENDING_FAR_STEP: Float = 64f
+    const val PENDING_NEAR: Float = 3_000f
+    const val PENDING_MOST: Int = 60_000
 
     /** `Map3DScene.railLift`: how far over the ground the rails are drawn, metres. */
     const val RAIL_LIFT: Float = 0.85f
@@ -251,8 +262,11 @@ internal object Map3DBuildPreviewEngine {
     }
 
     /** The deck's middle line from [start] to [end] along an edge: a point every 12 m or so, 4 to 16 of them. */
+    private fun deckSamples(start: Long, end: Long): Int =
+        maxOf(4L, minOf(16L, (end - start) / (12L * WorldCoordinate.UNITS_PER_METRE) + 2L)).toInt()
+
     private fun deckLine(geometry: TrackGeometry, start: Long, end: Long, space: Space): List<Point> {
-        val samples = maxOf(4L, minOf(16L, (end - start) / (12L * WorldCoordinate.UNITS_PER_METRE) + 2L)).toInt()
+        val samples = deckSamples(start, end)
         return List(samples) { i ->
             val share = i.toDouble() / (samples - 1).toDouble()
             val at = geometry.location(start + DisplayTextEngine.swiftRoundedToLong((end - start).toDouble() * share)).position
@@ -405,21 +419,67 @@ internal object Map3DBuildPreviewEngine {
 
     // region What was just built
 
-    /** The tracks, platforms and buildings of [world] that the drawn [renderedWorld] does not have yet. */
-    fun pendingBuilt(world: GameWorldEngine.GameWorld, renderedWorld: GameWorldEngine.GameWorld, space: Space, ground: Ground): Mesh {
+    /**
+     * The tracks, platforms and buildings of [world] that the drawn [renderedWorld]
+     * does not have yet. Decision 2454: a line bought is hundreds of kilometres at
+     * once, so its track has a corner every [PENDING_STEP] round [centre] (what the
+     * camera looks at), every [PENDING_FAR_STEP] past [PENDING_NEAR], without
+     * sleepers and piers there, and at most [most] triangles in all, the
+     * nearest first.
+     */
+    fun pendingBuilt(
+        world: GameWorldEngine.GameWorld,
+        renderedWorld: GameWorldEngine.GameWorld,
+        centre: CatalogPlanPoint,
+        space: Space,
+        ground: Ground,
+        most: Int = PENDING_MOST,
+    ): Mesh {
         val drawnEdges = renderedWorld.network.edges.mapTo(LinkedHashSet()) { it.id }
         val drawnPlatforms = LinkedHashSet(renderedWorld.network.platforms)
         val drawnBuildings = renderedWorld.placedBuildings.mapTo(LinkedHashSet()) { it.id }
+        val edges = world.network.edges.filter { it.id !in drawnEdges }
+        val platforms = world.network.platforms.filter { it !in drawnPlatforms }
+
+        fun away(id: TrackEdgeID): Double? {
+            val edge = world.network.edge(id) ?: return null
+            val from = world.network.node(edge.from) ?: return null
+            val to = world.network.node(edge.to) ?: return null
+            return distance(centre, from.position, to.position)
+        }
+
+        // The nearest first, while there is room; an edge before a platform as near.
+        class Waiting(val index: Int, val away: Double, val isPlatform: Boolean)
+        val waiting = edges.mapIndexedNotNull { i, edge -> away(edge.id)?.let { Waiting(i, it, false) } } +
+            platforms.mapIndexedNotNull { i, platform -> away(platform.edge)?.let { Waiting(i, it, true) } }
+        val tracks = java.util.TreeMap<Int, Pair<List<WorldCoordinate>, Boolean>>()
+        val decks = java.util.TreeSet<Int>()
+        var triangles = 0
+        for (item in waiting.sortedWith(compareBy({ it.away }, { it.isPlatform }, { it.index }))) {
+            val taken: Int
+            if (item.isPlatform) {
+                taken = (platforms[item.index].let { deckSamples(it.start, it.end) } - 1) * 4
+                if (triangles + taken > most) break
+                decks.add(item.index)
+            } else {
+                val points = world.network.geometry(edges[item.index].id)?.points ?: continue
+                if (points.size < 2) continue
+                val isNear = item.away <= PENDING_NEAR.toDouble()
+                val corners = thinned(points, if (isNear) PENDING_STEP else PENDING_FAR_STEP)
+                taken = (corners.size - 1) * 4
+                if (triangles + taken > most) break
+                tracks[item.index] = corners to isNear
+            }
+            triangles += taken
+        }
+
         val meshes = ArrayList<Mesh>()
-        for (edge in world.network.edges) {
-            if (edge.id in drawnEdges) continue
-            val points = world.network.geometry(edge.id)?.points ?: continue
-            if (points.size >= 2) meshes.add(trackRibbon(points, SINGLE_TRACK_WIDTH, true, space, ground, true, RibbonStyle.JUST_BUILT))
+        for ((points, isNear) in tracks.values) {
+            meshes.add(trackRibbon(points, SINGLE_TRACK_WIDTH, true, space, ground, isNear, isNear, RibbonStyle.JUST_BUILT))
         }
         val deck = paint(0x78C8DCu, 185u, 60u)
         val line = paint(0xD8F8FFu, 245u, 96u)
-        for (platform in world.network.platforms) {
-            if (platform in drawnPlatforms) continue
+        for (platform in decks.map { platforms[it] }) {
             val geometry = world.network.geometry(platform.edge) ?: continue
             val points = deckLine(geometry, platform.start, platform.end, space)
             val (left, right) = offsetBand(points, -4.6f, 4.6f)
@@ -438,6 +498,33 @@ internal object Map3DBuildPreviewEngine {
             meshes.add(buildingVolume(building.kind, building.centre, space, ground, VolumeStyle.JUST_BUILT))
         }
         return Mesh.merging(meshes)
+    }
+
+    /** [points] without those nearer than [step] metres to the last one kept; both ends stay. */
+    internal fun thinned(points: List<WorldCoordinate>, step: Float): List<WorldCoordinate> {
+        if (points.size <= 2) return points
+        val least = step.toLong() * WorldCoordinate.UNITS_PER_METRE
+        val kept = arrayListOf(points.first())
+        for (point in points.subList(1, points.size - 1)) {
+            val dx = point.x - kept.last().x
+            val dy = point.y - kept.last().y
+            if (dx * dx + dy * dy >= least * least) kept.add(point)
+        }
+        kept.add(points.last())
+        return kept
+    }
+
+    /** How far [centre] is, seen from above in metres, from the straight line between [from] and [to]. */
+    internal fun distance(centre: CatalogPlanPoint, from: WorldCoordinate, to: WorldCoordinate): Double {
+        val ax = (from.x - centre.x).toDouble()
+        val ay = (from.y - centre.y).toDouble()
+        val dx = (to.x - from.x).toDouble()
+        val dy = (to.y - from.y).toDouble()
+        val square = dx * dx + dy * dy
+        val share = if (square > 0) minOf(1.0, maxOf(0.0, -(ax * dx + ay * dy) / square)) else 0.0
+        val x = ax + dx * share
+        val y = ay + dy * share
+        return kotlin.math.sqrt(x * x + y * y) / WorldCoordinate.UNITS_PER_METRE.toDouble()
     }
 
     // endregion
@@ -517,13 +604,14 @@ internal object Map3DBuildPreviewEngine {
         space: Space,
         ground: Ground,
         drawsPiers: Boolean,
+        drawsSleepers: Boolean = true,
         style: RibbonStyle = RibbonStyle.GHOST,
     ): Mesh {
         val points = coordinates.map { coordinate ->
             val flat = flat(space, coordinate.x, coordinate.y)
             Point(flat.x, coordinate.z.toFloat() / METRE + RAIL_LIFT + 0.25f, flat.z)
         }
-        return ribbon(points, width, isValid, ground, drawsPiers, style = style)
+        return ribbon(points, width, isValid, ground, drawsPiers, drawsSleepers, style)
     }
 
     /**

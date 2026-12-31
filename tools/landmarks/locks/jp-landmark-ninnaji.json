@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-ninnaji: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-ninnaji" : {
+      "hash" : "b099cfa6c62eabaf",
+      "triangles" : 5996
+    },
+    "jp-landmark-ninnaji-far" : {
+      "hash" : "822e1a444e326b55",
+      "triangles" : 2608
+    }
+  }
+}

@@ -61,13 +61,36 @@ decision 185, `swift-shards.sh plan`; pushes since decision 413):
   macOS job (decisions 1017 and 2307, `release-notes-only.py`). The release
   pull request takes no `full-ci` label.
 - **The label `full-ci`** runs every shard of a pull request: add it, then
-  re-run the pull request's run.
-- **`doc-numbers`** runs when a pull request or push changes a file
+  re-run the pull request's run (on a draft all three workflows below, or push
+  again).
+- **`doc-numbers`**, a step of the Changes job (a job of its own until decision
+  2456), runs when a pull request or push changes a file
   `tools/golden-checks/doc_numbers.py` reads (`docs/`, the tool, the save
   version, the golden schema, the fixture directories), and on every manual
   and nightly run: `doc_numbers.py --selftest` and `--check`. The gate is red
   when it fails, on a docs-only pull request too, where the Swift jobs skip
-  (decision 830).
+  (decision 830). The Changes job itself stays green then, so that the build
+  and the shards still run: the numbers that differ are in its log and summary.
+- **`stack-frames`** (a reminder the gate does not wait for) starts on a pull
+  request only when the Changes job finds a change to GameCore, GamePresentation,
+  `Package.swift` or `tools/stack-frames/` (decision 2456).
+
+### Draft pull requests (decision 2433)
+
+`.github/scripts/draft-ci-guard.py` decides, for `ci.yml`, `ios-build.yml` and
+`android-probe.yml`; other workflows treat a draft as any pull request.
+
+| Draft | What runs |
+| --- | --- |
+| labelled `full-ci` | everything, as for a ready pull request |
+| title with 未完成, 交接, the word WIP or DO NOT MERGE, or label `wip` or `no-ci` | no build and no test |
+| any other | the Swift build, the self-test, the number check, and the tier's shards when it is `affected`, `notes` or at most 6 shards, otherwise 4 `selected` ones or the first 2; the Android JVM tests; no stack frames, no Mac, no emulator, no APK |
+
+- **The gate of a draft is always red** (but with `full-ci`), and so is its
+  iOS App Build run when the change needs a Mac: red there does not mean that
+  something is broken. The gate's log says which: a step before 「A draft is
+  never green」 failed, or only that one.
+- **Ready for review** starts all three workflows again in full.
 
 ### The gate
 
@@ -150,15 +173,16 @@ workflows' files.
 | `claude.yml` | `@claude` in an issue, a pull request comment or a review by the owner or a collaborator runs `anthropics/claude-code-action` on a Linux runner, billed to the Claude API key in the repository secret `ANTHROPIC_API_KEY` (decision 187's later amendment) |
 | `full-lane-watch.yml` | When a full lane of `main` finishes, `tools/ci-watch/full_lane_watch.py` comments on the work registry (#3733) if it turned red, a job turned red that had not in this red streak, or it turned green again; as github-actions[bot], never with an at sign (decision 329). A full lane cut off at its time limit (GitHub calls it cancelled) is red, and the watch's own job is red while `main`'s latest full lane is (decision 2358); neither holds up a pull request |
 | `conflict-watch.yml` | After every push to `main`, and by hand, `tools/ci-watch/conflict_watch.py` comments on each open pull request into `main`, drafts too, that conflicts with `main`: 「和 main 衝突，CI 不會跑，請併 main」, once per head, as github-actions[bot], never with an at sign. A conflicting pull request gets no CI run at all, so the comment is what wakes its session, which then merges `main` and pushes (decision 830) |
-| `lessons-link.yml` | A pull request that adds or changes a file in `RailwayGameApp/Resources/Models/` or adds a `Map3D*.swift` under `Sources/GamePresentation/` names its lessons file, the private assets repository's `docs/studio/lessons/<model>.md`, in its description, or a line 「經驗：<reason>」; red otherwise (owner, 2026-11-20) |
+| `lessons-link.yml` | A pull request that adds or changes a file in `RailwayGameApp/Resources/Models/` or adds a `Map3D*.swift` under `Sources/GamePresentation/` names its lessons file, the private assets repository's `docs/studio/lessons/<model>.md`, in its description, or a line 「經驗：<reason>」; red otherwise (owner, 2026-11-20). A pull request that touches none of those places, nor `Sources/Map3DMeshData/`, does not start it (decision 2456) |
 | `ios-compilation-cache.yml` | A push to `main` that changes GameCore, the package manifest or the Xcode project builds the app for the Simulator with `ios-build.yml`'s exact build command and saves the compilation cache pull requests read; no UI tests (decision 775's later note) |
 | `android-probe.yml` | The package and its fixtures on an Android emulator (only for GameCore, the fixtures and the tests run there, decision 2307), the debug APK, the app's JVM tests; not part of the gate |
 | `android-release-aab.yml` | The Android release bundle, by hand only; a release is the owner's decision |
 | `android-materials.yml` | The Android 3D map's Filament materials compiled into an artifact to commit, on macOS, by hand only (decision 2369; `Android/README.md`) |
+| `workflow-lint.yml` | `actionlint` over every workflow, `shellcheck` over the CI scripts and `draft-ci-guard.py`'s self-test, on a pull request that changes `.github/workflows/` or `.github/scripts/`, and by hand; not part of the gate (decision 2433) |
 | `audio-check.yml` | The game's audio is exactly what its tools make; only when its files change |
 | `gltf-validate.yml` | The Khronos validator over GLB and glTF files; only when its files change |
 | `skills-check.yml` | The skill folders, links and names; only when its files change |
-| `meshpack-tools.yml` | The 3D map's mesh packs: `tools/meshpack`'s tests, every pack in `Sources/Map3DMeshData/Packs` and the Swift file beside it; only when they, `affected-tests.py` or `lessons-link.yml` change (decision 2372) |
+| `meshpack-tools.yml` | The 3D map's mesh packs: `tools/meshpack`'s tests, every pack in `Sources/Map3DMeshData/Packs` and the Swift file beside it; runs when they, the mesh writers/readers and Android packing scripts covered by its tests, `affected-tests.py` or `lessons-link.yml` change (decisions 2372, 2465) |
 
 `tools/translations/check_terms.py` runs in no workflow: run it yourself
 (`CLAUDE.md`, Red lines).

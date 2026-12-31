@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-national-museum-taiwan-literature: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-national-museum-taiwan-literature" : {
+      "hash" : "d66574e0b5188e08",
+      "triangles" : 7436
+    },
+    "tw-landmark-national-museum-taiwan-literature-far" : {
+      "hash" : "9a3438d2687e19fa",
+      "triangles" : 3294
+    }
+  }
+}

@@ -18,9 +18,14 @@ public struct Map3DLineBands: Hashable, Sendable {
 
     /// By edge, then along it.
     public let bands: [Band]
+    /// Decision 2452: the colour each line is drawn in where the palette
+    /// gives it another than its own (``LinePalette/mapColours(for:)``), for
+    /// the platforms' transfer signs.
+    public let colours: [LineID: Int]
 
-    public init(bands: [Band]) {
+    public init(bands: [Band], colours: [LineID: Int] = [:]) {
         self.bands = bands
+        self.colours = colours
     }
 
     /// The bands of `lines` (``LineMap``): for each stretch of an edge the
@@ -36,7 +41,7 @@ public struct Map3DLineBands: Hashable, Sendable {
     /// each line's from `colours` (the world's lines, as the 2D map draws
     /// them), or else from the lines with stretches here, by ID.
     public init(lines: LineMap, palette: LinePalette, colours: [LineID: Int]? = nil) {
-        func own(_ line: LineID, _ color: LineColor?) -> Int { color?.rgb ?? LineBadge.automaticColor(of: line) }
+        func own(_ line: LineID, _ color: LineColor?) -> Int { LineBadge.ownColor(of: line, custom: color) }
         var safe: [LineID: Int] = [:]
         if palette == .colourBlindSafe {
             if let colours {
@@ -58,12 +63,13 @@ public struct Map3DLineBands: Hashable, Sendable {
             }
         }
         self.bands = bands.sorted { ($0.edge, $0.start) < ($1.edge, $1.start) }
+        self.colours = safe
     }
 
     /// The bands of `world`'s lines through `palette`, each line in the
     /// colour the 2D map draws it in (decision 1706).
     public init(world: GameWorld, palette: LinePalette) {
-        let colours = palette == .colourBlindSafe ? palette.distinctSafeColors(for: world.lines) : nil
+        let colours = palette == .colourBlindSafe ? palette.mapColours(for: world.lines) : nil
         self.init(lines: LineMap(world: world), palette: palette, colours: colours)
     }
 

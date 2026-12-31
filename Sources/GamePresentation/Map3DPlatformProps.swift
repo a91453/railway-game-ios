@@ -554,7 +554,7 @@ extension Map3DScene.Builder {
             // The lines only this side has first: they are what the
             // sign is for.
             (lines.filter { !others.contains($0) } + lines.filter(others.contains)).prefix(2).map {
-                Map3DColor.rgb(UInt32(world.line(id: $0)?.color?.rgb ?? LineBadge.automaticColor(of: $0)))
+                Map3DColor.rgb(UInt32(state.platforms.lineColours[$0] ?? LineBadge.ownColor(of: $0, custom: world.line(id: $0)?.color)))
             }
         }
         let nearColours = colours(near, not: far), farColours = colours(far, not: near)

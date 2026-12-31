@@ -20,7 +20,7 @@
 // site photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-hyugashi-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-hyugashi.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 89.8 --centre` (``encoded``) so
+// `tools/landmarks/glb_to_swift.py --turn 89.8 --centre` so
 // the model aligns its local `+X` axis (0.2° N toward Nobeoka) and centres
 // its asymmetric north/south and east/west canopy envelope (-59.50 m to
 // +62.77 m along track, -18.50 m to +17.50 m across, shifted +0.49 m east
@@ -64,14 +64,14 @@ enum Map3DHyugashiStation {
         // vertical curtain-wall and 1F lobby panes (`abs(n.z) < 0.7`); the
         // horizontal ridge skylight roof top and underside stay plain.
         glass: [10, 11],
-        encoded: encoded,
+        source: .packed(Map3DHyugashiStationMesh.self),
         // Decision 1020 & 1200: elevated Nippo Main Line through-station hall
         // whose 6.80 m viaduct track deck clears the 0.30 m under-rail cutout
         // cleanly at `railHeight: 7.0` while keeping roof glulam ribs above
         // rail + 6.50 m and placing the built-in 7.75 m island platform at
         // rail + 0.75 m, replacing generic non-tunnel platform slabs
         // (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162 & 1227): Hyugashi's ground dips
         // ~0.40 m across the 122 m station footprint (6.60..7.00 m). Stand
         // the 1F concourse and 0.12 m lobby glazing sills level with the high
@@ -79,8 +79,4 @@ enum Map3DHyugashiStation {
         plinth: Map3DPalette.concrete,
         // 36.13 m east–west by 122.27 m north–south (122.27 × 36.00 m rotated to 0.2°), 14.80 m tall.
         size: (36.13, 122.27, 14.80))
-}
-
-extension Map3DHyugashiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHyugashiStationMesh.encoded }
 }

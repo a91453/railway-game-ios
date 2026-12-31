@@ -1,6 +1,7 @@
 package io.github.a91453.railwaygame.data
 
 import io.github.a91453.railwaygame.RegionalBasemapMap
+import io.github.a91453.railwaygame.ui.panels.SUPPORT_EMAIL
 
 /**
  * Decision 1762: where the game's real-world data comes from, the licences it
@@ -101,12 +102,15 @@ object DataSourceCreditsCatalog {
     const val FILAMENT_URL = "https://github.com/google/filament"
     const val NOTO_SANS_URL = "https://notofonts.github.io"
     const val EARCUT_URL = "https://github.com/mapbox/earcut"
+    const val PLAY_CORE_TERMS_URL = "https://developer.android.com/guide/playcore/license"
+    const val ANDROID_SDK_TERMS_URL = "https://developer.android.com/studio/terms.html"
     const val ANDROIDX_URL = "https://developer.android.com/jetpack/androidx"
     const val SWIFT_URL = "https://www.swift.org"
     const val LLVM_URL = "https://llvm.org"
     const val MINI_TOKYO_3D_URL = "https://github.com/nagix/mini-tokyo-3d"
     const val IMMERSIVE_MAP_URL = "https://github.com/artembobkin/ImmersiveMap"
     const val SLOP_NEW_YORK_URL = "https://github.com/mrdoob/slop-newyork"
+    const val HASH_WITHOUT_SINE_URL = "https://www.shadertoy.com/view/4djSRW"
 
     /** The sentence the Open Government Data License, version 1.0, asks to follow the provider, year and dataset (its annex). */
     val TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION = CreditText(
@@ -155,15 +159,15 @@ object DataSourceCreditsCatalog {
     val SWIFT_RUNTIME_EXCEPTION = BundledLicense("swiftRuntime", "Apache License 2.0 with Runtime Library Exception (Swift)", "licenses/Swift-Runtime-Exception.txt")
     val LLVM_EXCEPTION = BundledLicense("llvmException", "Apache License 2.0 with LLVM Exceptions (libc++)", "licenses/LLVM-Exception.txt")
 
-    /** Decision 1957: the three MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
-    val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York", "licenses/MIT-notices.txt")
+    /** Decision 1957 & 2465: the MIT projects' copyright notices and the licence, the same file as iOS's (decision 1869). */
+    val MIT_NOTICES = BundledLicense("mitNotices", "Mini Tokyo 3D, ImmersiveMap, Slop New York, Hash without Sine", "licenses/MIT-notices.txt")
 
     /** Decision 2381: Map3DRealGroundEngine's Earcut is a port of it; the iOS app's file (decision 1799), copied in by the build. */
     val EARCUT_ISC = BundledLicense("earcutIsc", "ISC License (earcut)", "licenses/earcut-ISC.txt")
 
     /** The copyright lines of [MIT_NOTICES], word for word. */
     private const val MIT_COPYRIGHTS =
-        "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob"
+        "Mini Tokyo 3D: Copyright (c) 2019-2026 Akihiko Kusanagi; ImmersiveMap: Copyright (c) 2025-2026 ImmersiveMap contributors, Copyright (c) 2025-2026 Artem Bobkin; Slop New York: Copyright (c) 2026 Mr.doob; Hash without Sine (hash12): Copyright (c) 2014 David Hoskins (Dave Hoskins)"
 
     /** Every licence text the app carries, each once. */
     val bundledLicenses: List<BundledLicense> = listOf(MAPLIBRE_BSD, APACHE_2, NOTO_SANS_OFL, SWIFT_RUNTIME_EXCEPTION, LLVM_EXCEPTION, MIT_NOTICES, EARCUT_ISC)
@@ -178,6 +182,7 @@ object DataSourceCreditsCatalog {
         CreditSectionId.GLOBAL,
         CreditText("Map and terrain (every map)", "地圖與地形（所有地圖）", "地図と地形（すべての地図）"),
         listOf(
+            // Decision 2448: whom the ODbL's written offer is taken up with, as iOS names its mailbox (decision 503).
             DataSourceCreditEntry(
                 "openStreetMap",
                 CreditText("OpenStreetMap contributors", "OpenStreetMap 貢獻者", "OpenStreetMap 寄稿者"),
@@ -187,9 +192,9 @@ object DataSourceCreditsCatalog {
                     "すべての地図の線路、駅、ホーム、橋梁、トンネル、道路、水域と地名。",
                 ),
                 CreditText(
-                    "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to the developer.",
-                    "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。遊戲據此整理的資料檔隨 App 提供，也可來信開發者索取以相同授權提供的完整機器可讀檔案。",
-                    "© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは the developer 宛てにご連絡いただければ提供します。",
+                    "© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to $SUPPORT_EMAIL.",
+                    "© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用。遊戲據此整理的資料檔隨 App 提供，也可來信 $SUPPORT_EMAIL 索取以相同授權提供的完整機器可讀檔案。",
+                    "© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは $SUPPORT_EMAIL 宛てにご連絡いただければ提供します。",
                 ),
                 listOf(osmCopyright, CreditLink(CreditText("ODbL 1.0"), ODBL_URL)),
             ),
@@ -212,9 +217,9 @@ object DataSourceCreditsCatalog {
                 "overture",
                 CreditText("Overture Maps buildings", "Overture Maps 建物", "Overture Maps の建物"),
                 CreditText(
-                    "The outlines of the buildings on the 3D maps where OpenStreetMap has none.",
-                    "3D 地圖上 OpenStreetMap 沒有的建物外形。",
-                    "3D 地図で OpenStreetMap にない建物の形。",
+                    "The outlines of the buildings on the 3D maps of Taiwan and Kyushu where OpenStreetMap has none.",
+                    "台灣與九州的 3D 地圖上，OpenStreetMap 沒有的建物外形。",
+                    "台湾と九州の 3D 地図で、OpenStreetMap にない建物の形。",
                 ),
                 CreditText(
                     "© OpenStreetMap contributors, Overture Maps Foundation (overturemaps.org), buildings, release $OVERTURE_BUILDINGS_RELEASE, under the Open Database License (ODbL) 1.0. Its outlines are © OpenStreetMap contributors (ODbL 1.0), Microsoft ML Building Footprints (ODbL 1.0) and, where OpenStreetMap has none, Qian Shi et al., “A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework”, Zenodo, 2023 (CC BY 4.0).",
@@ -225,6 +230,7 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("Overture Maps"), OVERTURE_URL),
                     link("Overture attribution", "Overture 標示方式", "Overture の帰属表示", OVERTURE_ATTRIBUTION_URL),
                     link("East Asian buildings", "東亞建物資料", "東アジアの建物データ", EAST_ASIAN_BUILDINGS_URL),
+                    CreditLink(CreditText("ODbL 1.0"), ODBL_URL),
                     ccBy,
                 ),
             ),
@@ -288,6 +294,47 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("CC BY 3.0"), "https://creativecommons.org/licenses/by/3.0/"),
                 ),
             ),
+            // Decision 2406: the street cars since decision 2335.
+            DataSourceCreditEntry(
+                "kenney",
+                CreditText("Kenney"),
+                CreditText(
+                    "Some of the cars on the 3D map’s streets: Kenney’s models, reshaped and in the game’s colours.",
+                    "3D 地圖街上的部分汽車：Kenney 的模型，改了形狀並換成遊戲的配色。",
+                    "3D地図の街を走る自動車の一部：Kenney のモデルを形を変えてゲームの配色にしたもの。",
+                ),
+                CreditText(
+                    "Nature Kit, City Kit (Industrial) and Car Kit by Kenney (kenney.nl), under CC0 1.0 (public domain dedication).",
+                    "Kenney（kenney.nl）的 Nature Kit、City Kit (Industrial) 與 Car Kit，依 CC0 1.0（公眾領域貢獻宣告）使用。",
+                    "Kenney（kenney.nl）の Nature Kit、City Kit (Industrial)、Car Kit、CC0 1.0（パブリックドメイン提供）に基づき利用。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Nature Kit"), "https://kenney.nl/assets/nature-kit"),
+                    CreditLink(CreditText("City Kit (Industrial)"), "https://kenney.nl/assets/city-kit-industrial"),
+                    CreditLink(CreditText("Car Kit"), "https://kenney.nl/assets/car-kit"),
+                    CreditLink(CreditText("CC0 1.0"), "https://creativecommons.org/publicdomain/zero/1.0/"),
+                ),
+            ),
+            // Decision 2406: the trains' lit signs since decision 2376.
+            DataSourceCreditEntry(
+                "platformNameBoards",
+                CreditText("Noto Sans TC"),
+                CreditText(
+                    "The letters of the destinations on the 3D map’s trains.",
+                    "3D 地圖上列車目的地顯示的字形。",
+                    "3D地図の列車の行先表示に使う文字。",
+                ),
+                CreditText(
+                    "Noto Sans CJK, © Adobe (http://www.adobe.com/), with Reserved Font Name 'Source', under the SIL Open Font License 1.1, which comes with the app.",
+                    "Noto Sans CJK，© Adobe（http://www.adobe.com/），保留字型名稱「Source」，依 SIL Open Font License 1.1 使用，授權條款隨 App 提供。",
+                    "Noto Sans CJK、© Adobe（http://www.adobe.com/）、予約フォント名「Source」、SIL Open Font License 1.1 に基づき利用（ライセンスはアプリに同梱）。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Noto Sans CJK"), NOTO_SANS_URL),
+                    CreditLink(CreditText("Noto Sans licence", "Noto Sans 授權條款", "Noto Sans ライセンス"), "https://openfontlicense.org/open-font-license-official-text/"),
+                ),
+                listOf(NOTO_SANS_OFL),
+            ),
         ),
     )
 
@@ -295,6 +342,63 @@ object DataSourceCreditsCatalog {
         CreditSectionId.TAIWAN,
         CreditText("Taiwan", "台灣", "台湾"),
         listOf(
+            // Decision 2406: the real lines for sale since decision 2291 (`assets/realrailways/`), in iOS's order and with its notices.
+            DataSourceCreditEntry(
+                "realRailways",
+                CreditText("The real railways on the map", "地圖上的真實鐵道", "地図上の実在の鉄道"),
+                CreditText(
+                    "The real lines you can buy on Taiwan’s map, the railways below: their track, their stations and their platforms.",
+                    "台灣地圖上可以收購的真實路線，也就是下面各家鐵道的軌道、車站與月台。",
+                    "台湾の地図で購入できる実在の路線（下の各鉄道）の線路、駅、ホーム。",
+                ),
+                CreditText(
+                    "Every line’s track and station positions follow OpenStreetMap’s track, and the platforms of the stations you can buy its platforms (© OpenStreetMap contributors, ODbL 1.0); the few stretches where OpenStreetMap is out of date or has no track follow MOTC TDX. Where each line’s station order, names, colours and times come from is under its operator below.",
+                    "每條線的軌道走向與車站位置照 OpenStreetMap 的軌道畫，可以買的車站的月台照 OpenStreetMap 的月台（© OpenStreetMap 貢獻者，ODbL 1.0），少數 OpenStreetMap 過時或沒有軌道的路段照交通部 TDX。各線的站序、站名、路線色與時刻從哪裡來，寫在下面各營運機構。",
+                    "各路線の線路と駅の位置は OpenStreetMap の線路に、購入できる駅のホームは OpenStreetMap のホームに従います（© OpenStreetMap contributors, ODbL 1.0）。OpenStreetMap が古いか線路がない一部区間は交通部 TDX に従います。各路線の駅順、駅名、路線色、時刻の出典は下の各事業者の項にあります。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "tra",
+                CreditText("TRA", "台鐵", "台鉄"),
+                CreditText(
+                    "TRA’s stations and lines, and the six branch lines you can buy where the map reaches them: Pingxi, Shenao, Neiwan, Liujia, Jiji and Shalun. Their trains keep TRA’s real times.",
+                    "台鐵的車站與路線，以及地圖範圍內可以收購的六條支線：平溪、深澳、內灣、六家、集集、沙崙，列車照台鐵的真實時刻開。",
+                    "台鉄の駅と路線、および地図の範囲内で購入できる6支線（平渓・深澳・内湾・六家・集集・沙崙）。列車は台鉄の実際の時刻で走ります。",
+                ),
+                CreditText(
+                    "Station order and names: TRA’s published station order. Colour: the blue of TRA’s logo. Branch line times: TRA open data.",
+                    "站序與站名：台鐵公布的站序。路線色：台鐵標誌的藍色。支線時刻：台鐵開放資料。",
+                    "駅順と駅名：台鉄が公表する駅順。路線色：台鉄ロゴの青。支線の時刻：台鉄オープンデータ。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "thsr",
+                CreditText("High Speed Rail", "高鐵", "高鉄"),
+                CreditText(
+                    "The High Speed Rail’s line from Nangang to Zuoying and its 12 stations.",
+                    "南港到左營的高鐵線與 12 個車站。",
+                    "南港〜左営間の高鉄の路線と12駅。",
+                ),
+                CreditText(
+                    "Station order, names, timetable and fares: MOTC TDX. Colour: the orange of the High Speed Rail’s logo.",
+                    "站序、站名、班表與票價：交通部 TDX。路線色：高鐵標誌的橘色。",
+                    "駅順、駅名、時刻表、運賃：交通部 TDX。路線色：高鉄ロゴのオレンジ。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "afr",
+                CreditText("Alishan Forest Railway", "阿里山林鐵", "阿里山森林鉄道"),
+                CreditText(
+                    "The Main Line from Chiayi to Alishan and the Shenmu, Zhaoping and Zhushan Lines.",
+                    "本線（嘉義到阿里山）、神木線、沼平線與祝山線。",
+                    "本線（嘉義〜阿里山）と神木線、沼平線、祝山線。",
+                ),
+                CreditText(
+                    "Station order and names: MOTC TDX. Colour: the red of the Alishan Forest Railway’s logo.",
+                    "站序與站名：交通部 TDX。路線色：阿里山林鐵標誌的紅色。",
+                    "駅順と駅名：交通部 TDX。路線色：阿里山森林鉄道ロゴの赤。",
+                ),
+            ),
             DataSourceCreditEntry(
                 "taipeiMetro",
                 CreditText("Taipei Metro", "台北捷運", "台北MRT"),
@@ -338,6 +442,34 @@ object DataSourceCreditsCatalog {
                 ),
             ),
             DataSourceCreditEntry(
+                "taichungMetro",
+                CreditText("Taichung Metro", "台中捷運", "台中MRT"),
+                CreditText(
+                    "The Green Line (Wuri–Wenxin–Beitun) from Beitun Main Station to HSR Taichung Station.",
+                    "綠線（烏日文心北屯線），北屯總站到高鐵台中站。",
+                    "北屯総站〜高鉄台中駅間の緑線（烏日文心北屯線）。",
+                ),
+                CreditText(
+                    "Station order and names: MOTC TDX. Colour: MOTC TDX. Times: set from TDX’s official headways and first and last trains.",
+                    "站序與站名：交通部 TDX。路線色：交通部 TDX。時刻：照 TDX 的官方班距與首末班車排出。",
+                    "駅順と駅名：交通部 TDX。路線色：交通部 TDX。時刻：TDX の公式の運転間隔と始発・終電から設定。",
+                ),
+            ),
+            DataSourceCreditEntry(
+                "kaohsiungMetro",
+                CreditText("Kaohsiung Metro", "高雄捷運", "高雄MRT"),
+                CreditText(
+                    "The Red Line, the Orange Line and the Circular Light Rail, each in its own colour.",
+                    "紅線、橘線與環狀輕軌，每條線用自己的路線色。",
+                    "紅線、橘線、環状ライトレール。各路線の色で描きます。",
+                ),
+                CreditText(
+                    "Station order and names: MOTC TDX. Colours: Kaohsiung Metro’s website. Times: MOTC TDX’s station timetables.",
+                    "站序與站名：交通部 TDX。路線色：高雄捷運官網。時刻：交通部 TDX 的各站時刻表。",
+                    "駅順と駅名：交通部 TDX。路線色：高雄MRTのウェブサイト。時刻：交通部 TDX の駅時刻表。",
+                ),
+            ),
+            DataSourceCreditEntry(
                 "operators",
                 CreditText("Names and operators", "名稱與營運機構", "名称と事業者"),
                 CreditText(
@@ -365,6 +497,44 @@ object DataSourceCreditsCatalog {
                     ja = "台湾交通部 Transport Data eXchange（TDX）、2026年：鉄道の駅、路線、路線の駅順、路線形状、駅間所要時間、運転間隔、駅時刻表、高鉄の毎日の時刻表と区間運賃。台鉄の列車遅延のリアルタイム情報（2025年11月20日〜2026年10月26日）。市内・県内バスと公路客運の路線、停留所、路線形状、時刻表、運賃。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
                 ),
                 listOf(CreditLink(CreditText("TDX"), TDX_URL), openGovernmentLicense),
+            ),
+            DataSourceCreditEntry(
+                "traOpenData",
+                CreditText("TRA open data", "台鐵開放資料", "台鉄オープンデータ"),
+                CreditText(
+                    "The real times of the TRA branch lines you can buy.",
+                    "可以收購的台鐵支線的真實時刻。",
+                    "購入できる台鉄の支線の実際の時刻。",
+                ),
+                CreditText(
+                    en = "Taiwan Railway Corporation, 2026: train timetables and level crossings, from TRA open data (ods.railway.gov.tw). " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
+                    zh = "國營臺灣鐵路股份有限公司 2026 年列車時刻表與平交道公開資料，取自臺鐵開放資料 ods.railway.gov.tw" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
+                    ja = "国営台湾鉄路股份有限公司、2026年：列車時刻表および踏切、台鉄オープンデータ（ods.railway.gov.tw）より。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                ),
+                listOf(
+                    CreditLink(CreditText("TRA open data", "臺鐵開放資料", "台鉄オープンデータ"), "https://ods.railway.gov.tw"),
+                    openGovernmentLicense,
+                ),
+            ),
+            DataSourceCreditEntry(
+                "nlsc",
+                CreditText("National Land Surveying and Mapping Center", "內政部國土測繪中心", "内政部国土測絵中心"),
+                CreditText(
+                    "Which stretches of the real lines you can buy are on bridges and viaducts or in tunnels.",
+                    "可以收購的真實路線哪些路段在橋上、高架上或隧道裡。",
+                    "購入できる実在の路線のどの区間が橋や高架、トンネルにあるか。",
+                ),
+                CreditText(
+                    en = "National Land Surveying and Mapping Center, Ministry of the Interior, 2026: Taiwan Railway, High Speed Railway and Mass Rapid Transit. " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.en,
+                    zh = "內政部國土測繪中心 2026 年臺灣鐵路、高速鐵路、捷運" + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.zh,
+                    ja = "台湾内政部国土測絵中心、2026年：台湾鉄路、高速鉄路、捷運。 " + TAIWAN_OPEN_GOVERNMENT_ATTRIBUTION.ja,
+                ),
+                listOf(
+                    CreditLink(CreditText("Taiwan Railway (data.gov.tw)", "臺灣鐵路（政府資料開放平臺）", "台湾鉄路（data.gov.tw）"), "https://data.gov.tw/dataset/73220"),
+                    CreditLink(CreditText("High Speed Railway (data.gov.tw)", "高速鐵路（政府資料開放平臺）", "高速鉄路（data.gov.tw）"), "https://data.gov.tw/dataset/73221"),
+                    CreditLink(CreditText("Mass Rapid Transit (data.gov.tw)", "捷運（政府資料開放平臺）", "捷運（data.gov.tw）"), "https://data.gov.tw/dataset/73222"),
+                    openGovernmentLicense,
+                ),
             ),
             DataSourceCreditEntry(
                 "taiwanCensus",
@@ -402,6 +572,30 @@ object DataSourceCreditsCatalog {
                 listOf(
                     link("Real-price registry", "不動產買賣實價登錄批次資料", "実価登録", "https://data.gov.tw/dataset/18703"),
                     CreditLink(CreditText("OpenAddresses"), "https://openaddresses.io"),
+                    openGovernmentLicense,
+                ),
+            ),
+            DataSourceCreditEntry(
+                "ridership",
+                CreditText("Riders by station", "各站運量", "駅別の利用者"),
+                CreditText(
+                    "How many people use each station of the TRA, the High Speed Rail and Taiwan’s metros a day: a real line you buy sends more trains, and builds larger stations, where more people ride.",
+                    "台鐵、高鐵與台灣各捷運每站每天進出多少人：收購真實路線時，人多的地方車站比較大、班次比較多。",
+                    "台鉄、高鉄、台湾の各MRTの駅の1日の利用者数：実在の路線を購入すると、利用者の多い所ほど駅が大きく、列車が多くなります。",
+                ),
+                CreditText(
+                    "Taiwan Railway Corporation, daily entries and exits by station; Taipei Rapid Transit Corporation, hourly entries and exits by station; Taichung Mass Rapid Transit Corporation, riders by station; Kaohsiung City Government, entries and exits by station of the Kaohsiung Metro: used under the Open Government Data License, version 1.0. Taiwan High Speed Rail Corporation, passengers entering and leaving each station; New Taipei Metro Corporation, daily riders by station; Taoyuan Metro Corporation, riders by station: from their published operating statistics.",
+                    "國營臺灣鐵路股份有限公司「臺鐵每日各站點進出站人數」、臺北大眾捷運股份有限公司「臺北捷運各站分時進出量統計」、臺中捷運股份有限公司「臺中捷運股份有限公司捷運各站旅運量」、高雄市政府「高雄都會區大眾捷運系統各站旅運量入站、出站」，依「政府資料開放授權條款第 1 版」使用；台灣高速鐵路股份有限公司「客運運輸情形：各站進出旅客人數」、新北大眾捷運股份有限公司「營運統計數據：每日全線各站運量統計表」、桃園大眾捷運股份有限公司「各站旅運量統計」，取自其公布的營運統計。",
+                    "台湾鉄路股份有限公司「台鉄毎日各站点進出站人数」、台北大衆捷運股份有限公司「台北捷運各站分時進出量統計」、台中捷運股份有限公司「捷運各站旅運量」、高雄市政府「高雄都会区大衆捷運系統各站旅運量」：Open Government Data License, version 1.0 に基づき利用。台湾高速鉄路股份有限公司「各站進出旅客人数」、新北大衆捷運股份有限公司「每日全線各站運量統計表」、桃園大衆捷運股份有限公司「各站旅運量統計」：各社が公表している営業統計によります。",
+                ),
+                listOf(
+                    CreditLink(CreditText("TRA entries and exits", "臺鐵各站進出站人數", "台鉄の駅別入場・出場"), "https://data.gov.tw/dataset/8792"),
+                    CreditLink(CreditText("Taipei Metro entries and exits", "臺北捷運各站進出量", "台北MRTの駅別入場・出場"), "https://data.gov.tw/dataset/128506"),
+                    CreditLink(CreditText("Taichung Metro riders by station", "臺中捷運各站旅運量", "台中MRTの駅別利用者"), "https://data.gov.tw/dataset/175718"),
+                    CreditLink(CreditText("Kaohsiung Metro entries and exits", "高雄捷運各站旅運量", "高雄MRTの駅別入場・出場"), "https://data.gov.tw/dataset/159641"),
+                    CreditLink(CreditText("High Speed Rail operating statistics", "高鐵客運運輸情形", "高鉄の営業統計"), "https://www.thsrc.com.tw/corp/9571df11-8524-4935-8a46-0d5a72e6bc7c"),
+                    CreditLink(CreditText("New Taipei Metro operating statistics", "新北捷運統計資料", "新北MRTの営業統計"), "https://www.ntmetro.com.tw/basic/?node=10145"),
+                    CreditLink(CreditText("Taoyuan Metro operating statistics", "桃園捷運統計資料", "桃園MRTの営業統計"), "https://www.tymetro.com.tw/tymetro-new/tw/_pages/about/statistics.html"),
                     openGovernmentLicense,
                 ),
             ),
@@ -457,6 +651,43 @@ object DataSourceCreditsCatalog {
                     openGovernmentLicense,
                 ),
             ),
+            // Decision 2406: iOS's 3D map section, what this app has of it: the landmarks' packs and the road bridges.
+            DataSourceCreditEntry(
+                "taipeiTempleModels",
+                CreditText("Taipei temple models", "臺北廟宇模型", "台北の寺廟モデル"),
+                CreditText(
+                    "The reference for the heights of Longshan Temple, Xingtian Temple, Zhinan Temple, six more of Taipei’s temples and a church in 3D maps. The 3D models are this game’s own.",
+                    "3D 地圖上龍山寺、行天宮、指南宮等十座臺北廟宇與教堂的高度參考。3D 模型由本遊戲自製。",
+                    "3D地図の龍山寺、行天宮、指南宮など台北の寺廟9か所と教会1か所の高さの参考資料。3Dモデルはこのゲームの自作です。",
+                ),
+                CreditText(
+                    "Department of Civil Affairs, Taipei City Government: Taipei religious buildings 3D models, consulted for heights and other measurements, used under the Open Government Data License, version 1.0.",
+                    "高度等尺寸參考臺北市政府民政局「臺北市宗教建築 3D 模型庫」，依政府資料開放授權條款第 1 版使用。",
+                    "高さなどの寸法は、台北市政府民政局「台北市宗教建築3Dモデル」を参考にしています。Open Government Data License, version 1.0 に基づき利用。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Taipei religious buildings 3D models", "臺北市宗教建築 3D 模型庫", "台北市宗教建築3Dモデル"), "https://data.gov.tw/dataset/121136"),
+                    openGovernmentLicense,
+                ),
+            ),
+            DataSourceCreditEntry(
+                "freewayBridges",
+                CreditText("Tallest freeway bridges", "國道最高橋梁", "国道の最も高い橋"),
+                CreditText(
+                    "How high the tallest freeway bridges stand on Taiwan’s 3D map.",
+                    "台灣的 3D 地圖上最高的幾座國道橋梁有多高。",
+                    "台湾の3D地図で、国道の最も高い橋の高さ。",
+                ),
+                CreditText(
+                    "Source: Freeway Bureau, Ministry of Transportation and Communications, the tallest bridges of the national freeways. Used under the Open Government Data License, version 1.0.",
+                    "資料來源：交通部高速公路局「國道最高橋梁資訊」。依「政府資料開放授權條款第 1 版」使用。",
+                    "出典：台湾交通部高速公路局「国道最高橋梁資訊」。Open Government Data License, version 1.0 に基づき利用。",
+                ),
+                listOf(
+                    CreditLink(CreditText("Dataset (data.gov.tw)", "資料集（政府資料開放平臺）", "データセット（data.gov.tw）"), "https://data.gov.tw/dataset/30616"),
+                    openGovernmentLicense,
+                ),
+            ),
         ),
     )
 
@@ -506,7 +737,7 @@ object DataSourceCreditsCatalog {
 
     private val openSource = DataSourceCreditSection(
         CreditSectionId.OPEN_SOURCE,
-        CreditText("Open-source software", "開放原始碼軟體", "オープンソースソフトウェア"),
+        CreditText("Open-source and third-party software", "開放原始碼與第三方軟體", "オープンソース・第三者のソフトウェア"),
         listOf(
             DataSourceCreditEntry(
                 "maplibre",
@@ -556,6 +787,25 @@ object DataSourceCreditsCatalog {
                 listOf(CreditLink(CreditText("AndroidX"), ANDROIDX_URL)),
                 listOf(APACHE_2),
             ),
+            // Decision 2448: not open source, so no licence text beside it: both terms are Google's own pages, as the libraries' POMs name them.
+            DataSourceCreditEntry(
+                "playAssetDelivery",
+                CreditText("Google Play Asset Delivery"),
+                CreditText(
+                    "Downloads the maps you choose from Google Play.",
+                    "從 Google Play 下載你選的地圖。",
+                    "選んだ地図を Google Play からダウンロードします。",
+                ),
+                CreditText(
+                    "© Google LLC, under the Play Core Software Development Kit Terms of Service; the Google Play services libraries it uses are under the Android Software Development Kit License.",
+                    "© Google LLC，依 Play Core Software Development Kit Terms of Service 使用；它用到的 Google Play 服務程式庫依 Android Software Development Kit License 使用。",
+                    "© Google LLC、Play Core Software Development Kit Terms of Service に基づき利用。これが使う Google Play 開発者サービスのライブラリは Android Software Development Kit License に基づき利用。",
+                ),
+                listOf(
+                    link("Play Core SDK terms", "Play Core SDK 條款", "Play Core SDK の利用規約", PLAY_CORE_TERMS_URL),
+                    link("Android SDK licence", "Android SDK 授權條款", "Android SDK のライセンス", ANDROID_SDK_TERMS_URL),
+                ),
+            ),
             DataSourceCreditEntry(
                 "swiftRuntime",
                 CreditText("Swift Runtime & FoundationEssentials"),
@@ -580,10 +830,10 @@ object DataSourceCreditsCatalog {
                 listOf(CreditLink(CreditText("LLVM"), LLVM_URL)),
                 listOf(LLVM_EXCEPTION),
             ),
-            // Decision 1957: as iOS's bundledLicences lists them, one row and one text for the three.
+            // Decision 1957 & 2465: as iOS's bundledLicences lists them, one row and one text for the MIT ports.
             DataSourceCreditEntry(
                 "mitNotices",
-                CreditText("Mini Tokyo 3D, ImmersiveMap, Slop New York"),
+                CreditText("Mini Tokyo 3D, ImmersiveMap, Slop New York, Hash without Sine"),
                 CreditText(
                     "Parts of the game's 3D maps, train movement and stations are based on these projects.",
                     "遊戲的 3D 地圖、列車行駛與車站，有一部分以這些專案為基礎。",
@@ -598,6 +848,7 @@ object DataSourceCreditsCatalog {
                     CreditLink(CreditText("Mini Tokyo 3D"), MINI_TOKYO_3D_URL),
                     CreditLink(CreditText("ImmersiveMap"), IMMERSIVE_MAP_URL),
                     CreditLink(CreditText("Slop New York"), SLOP_NEW_YORK_URL),
+                    CreditLink(CreditText("Hash without Sine"), HASH_WITHOUT_SINE_URL),
                 ),
                 listOf(MIT_NOTICES),
             ),
@@ -658,14 +909,23 @@ object DataSourceCreditsCatalog {
     fun networkOverviewCorner(regionId: String?, language: CreditLanguage, hasBaseMap: Boolean): String =
         map3DCorner(regionId, language).let { if (hasBaseMap) "© OpenMapTiles $it" else it }
 
-    /** iOS's `map3DPhoto`, per region: the short credit in the 3D map's corner. */
+    /**
+     * iOS's `map3DPhoto`, per region: the short credit in the 3D map's corner.
+     * Overture Maps is named where a map has something of it (decision 2065):
+     * not on Hong Kong's (decision 2406) nor Kansai's (decision 2448).
+     */
     fun map3DCorner(regionId: String?, language: CreditLanguage): String = when (regionSectionId(regionId)) {
         CreditSectionId.HONG_KONG -> CreditText(
-            "© OpenStreetMap · Overture Maps · LandsD / CSDI",
-            "© OpenStreetMap · Overture Maps · 地政總署 / CSDI",
-            "© OpenStreetMap · Overture Maps · 地政総署 / CSDI",
+            "© OpenStreetMap · LandsD / CSDI",
+            "© OpenStreetMap · 地政總署 / CSDI",
+            "© OpenStreetMap · 地政総署 / CSDI",
         )
-        CreditSectionId.KYUSHU, CreditSectionId.KANSAI -> CreditText(
+        CreditSectionId.KANSAI -> CreditText(
+            "© OpenStreetMap · GSI · PLATEAU",
+            "© OpenStreetMap · 國土地理院 · PLATEAU",
+            "© OpenStreetMap · 国土地理院 · PLATEAU",
+        )
+        CreditSectionId.KYUSHU -> CreditText(
             "© OpenStreetMap · GSI · PLATEAU · Overture Maps",
             "© OpenStreetMap · 國土地理院 · PLATEAU · Overture Maps",
             "© OpenStreetMap · 国土地理院 · PLATEAU · Overture Maps",

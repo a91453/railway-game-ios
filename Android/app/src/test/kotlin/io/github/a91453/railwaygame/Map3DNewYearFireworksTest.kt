@@ -60,8 +60,9 @@ class Map3DNewYearFireworksTest {
     private fun draw(
         mode: FireworkMode, stages: List<FireworkStage>, eye: FireworkPoint, now: Long,
         tier: Map3DRideTier? = null, buffer: FloatArray = FloatArray(engine.MOST_SPARKS * floats),
+        newYear: Long? = null,
     ): List<Spark> {
-        val count = engine.write(mode, stages, eye, now, tier, buffer)
+        val count = engine.write(mode, stages, eye, now, tier, buffer, newYear)
         return (0 until count).map {
             val i = it * floats
             Spark(buffer[i].toDouble(), buffer[i + 1].toDouble(), buffer[i + 2].toDouble(), buffer[i + 3], listOf(buffer[i + 4], buffer[i + 5], buffer[i + 6]), buffer[i + 7])
@@ -242,12 +243,12 @@ class Map3DNewYearFireworksTest {
         assertEquals(listOf(FireworkShow.TAIPEI_101), FireworkShow.entries.filter { it.tower != null })
     }
 
-    @Test fun inTheGala_everyShowWithin6km_plays() {
+    @Test fun inTheGala_everyShowWithin12km_plays() {
         fun playing(metres: Double) = engine.playing(FireworkMode.GALA, listOf(harbour), harbour.eye(metres)).size
-        assertEquals(listOf(1, 1, 0), listOf(0.0, 6_000.0, 6_000.5).map(::playing))
+        assertEquals(listOf(1, 1, 0), listOf(0.0, 12_000.0, 12_000.5).map(::playing))
         val between = FireworkPoint((tower.centre.x + dadaocheng.centre.x) / 2, 300.0, (tower.centre.z + dadaocheng.centre.z) / 2)
         assertEquals(listOf(FireworkShow.TAIPEI_101, FireworkShow.DADAOCHENG), engine.playing(FireworkMode.GALA, stages(CameraMapRegion.TAIWAN), between).map { it.show })
-        assertEquals("height counts too", 0, engine.playing(FireworkMode.GALA, listOf(harbour), harbour.centre.copy(y = harbour.centre.y + 6_001)).size)
+        assertEquals("height counts too", 0, engine.playing(FireworkMode.GALA, listOf(harbour), harbour.centre.copy(y = harbour.centre.y + 12_001)).size)
     }
 
     @Test fun aSurprise_isTheNearestWithin4500m_alone() {
@@ -392,6 +393,93 @@ class Map3DNewYearFireworksTest {
     }
 
     // endregion
+    // region Midnight (decision 2419)
+
+    private val newYear = at("2027-01-01T00:00:00")
+
+    @Test fun theNewYear_isTheDevicesOwnMidnight_knownNearItOnly() {
+        for (zone in zones) {
+            val midnight = at("2027-01-01T00:00:00", zone)
+            for (after in listOf(-60_000L, -15_000L, -1L, 0L, 59_999L, 120_000L)) assertEquals("$zone $after", midnight, engine.newYear(midnight + after, zone))
+            for (after in listOf(-60_001L, 120_001L, 86_400_000L)) assertNull("$zone $after", engine.newYear(midnight + after, zone))
+        }
+        for (wild in listOf(Long.MIN_VALUE, Long.MAX_VALUE)) assertNull("$wild", engine.newYear(wild, taipei))
+        assertNull("another month's midnight", engine.newYear(at("2027-02-01T00:00:00"), taipei))
+    }
+
+    /** 23:59:45 as any evening, 23:59:55 an empty sky, 00:00:15 the finale, 00:01:30 as any evening again. */
+    @Test fun aHushBeforeMidnight_theFinaleForAMinute_thenAsBefore() {
+        for (stage in everyStage) {
+            fun up(from: Long, until: Long, newYear: Long?) =
+                (from until until step 100L).map { engine.shells(FireworkMode.GALA, stage, this.newYear + it, newYear).map { shell -> shell.seed } }
+            assertTrue("${stage.show} the evening goes on", up(-40_000L, -10_000L, newYear).any { it.isNotEmpty() })
+            for ((now, kept) in up(-40_000L, -10_000L, null).zip(up(-40_000L, -10_000L, newYear))) assertTrue(now.containsAll(kept))
+            assertTrue("${stage.show} the hush", up(-10_000L, 0L, newYear).all { it.isEmpty() })
+            assertTrue("${stage.show} at the stroke", up(0L, 100L, newYear).single().size == 3)
+            assertTrue("${stage.show} never dark", up(0L, 54_000L, newYear).all { it.isNotEmpty() })
+            val usual = up(60_000L + 12_000L, 120_000L, null)
+            assertEquals("${stage.show} as before", usual, up(60_000L + 12_000L, 120_000L, newYear))
+            assertTrue(usual.any { it.isNotEmpty() })
+            // Denser than any evening's minute, and over when it is.
+            val finale = engine.finale(stage, newYear)
+            val evening = (firstSalvo until firstSalvo + 6).sumOf { engine.salvo(FireworkMode.GALA, stage, it).size }
+            assertTrue("${stage.show} ${finale.size} to $evening", finale.size >= evening * 3)
+            assertTrue(finale.all { it.launchMillis >= newYear && it.endMillis <= newYear + engine.FINALE_MILLIS })
+            assertEquals(finale.size, finale.map { it.seed }.toSet().size)
+        }
+    }
+
+    @Test fun theFinalesGreatWillows_openHighOverTheOthers() {
+        for (stage in everyStage) {
+            val finale = engine.finale(stage, newYear)
+            val (crowns, others) = finale.partition { it.scale > 1 }
+            assertEquals(4, crowns.size)
+            assertTrue(crowns.all { it.pattern == FireworkPattern.WILLOW })
+            assertEquals("the first at the stroke", newYear, crowns.first().launchMillis)
+            val high = others.filter { it.pattern != FireworkPattern.TOWER_CASCADE }.maxOf { it.bloom.y }
+            assertTrue(crowns.all { it.bloom.y > high + 50 })
+            assertEquals(stage === tower, others.any { it.pattern == FireworkPattern.TOWER_CASCADE })
+        }
+    }
+
+    /** From before the hush to after the finale, with the shows there are within sight of one another. */
+    @Test fun theFinale_keepsToTheBudget_andUsesIt() {
+        val taiwan = stages(CameraMapRegion.TAIWAN)
+        val kaohsiung = taiwan.filter { it.show.name.startsWith("KAOHSIUNG") }
+        val osaka = stages(CameraMapRegion.KANSAI).filter { it.show == FireworkShow.TEMPOZAN || it.show == FireworkShow.OSAKA_SAKURAJIMA }
+        for (stages in listOf(listOf(tower), listOf(tower, dadaocheng), listOf(harbour), osaka, kaohsiung)) for (away in listOf(800.0, 5_000.0, 7_000.0)) {
+            fun most(tier: Map3DRideTier?) = (-15_000L until 90_000L step 50L).maxOf { draw(FireworkMode.GALA, stages, stages[0].eye(away), newYear + it, tier, newYear = newYear).size }
+            val name = "${stages.map { it.show }} from $away m"
+            val full = most(null)
+            assertTrue("$name $full", full in 300..768)
+            assertTrue(name, most(Map3DRideTier.LIGHT) in 150..384)
+        }
+        for (stage in everyStage) for (step in 0 until 1_200) {
+            val shares = engine.shells(FireworkMode.GALA, stage, newYear + step * 50L, newYear).sumOf { if (it.scale > 1) 2L else 1L }
+            assertTrue("${stage.show} $shares at ${step * 50L}", shares <= engine.FINALE_SHARES)
+        }
+    }
+
+    @Test fun aShowFarOff_hasFewerSparks_onlyBesideANearerOne() {
+        val now = shell(tower, FireworkPattern.TOWER_CASCADE).bloomMillis + 900
+        val eye = tower.eye(9_000.0)
+        val alone = draw(FireworkMode.GALA, listOf(tower), eye, now).size
+        assertEquals("alone as many as near by", draw(FireworkMode.GALA, listOf(tower), tower.eye(900.0), now).size, alone)
+        val near = FireworkStage(FireworkShow.DADAOCHENG, listOf(eye), null)
+        val both = draw(FireworkMode.GALA, listOf(near, tower), eye, now).size - draw(FireworkMode.GALA, listOf(near), eye, now).size
+        assertTrue("$both of $alone", both < alone / 2)
+    }
+
+    @Test fun theFinalesBooms_areEachGivenOnce() {
+        val eye = harbour.eye(300.0)
+        val expected = engine.finale(harbour, newYear).map { it.bloomMillis }.sorted()
+        val heard = (newYear - 10_000L until newYear + engine.FINALE_MILLIS step 17L).flatMap {
+            engine.booms(FireworkMode.GALA, listOf(harbour), eye, it, it + 17, newYear)
+        }.map { it.bloomMillis }
+        assertEquals(expected, heard.sorted())
+    }
+
+    // endregion
     // region The sparks
 
     @Test fun off_nothingIsWritten_andNothingHeard() {
@@ -403,10 +491,10 @@ class Map3DNewYearFireworksTest {
         assertEquals(emptyList<FireworkBoomCue>(), engine.booms(FireworkMode.OFF, everyStage, harbour.centre, now - 1, now))
     }
 
-    @Test fun fartherThan6km_noSparks() {
+    @Test fun fartherThan12km_noSparks() {
         val now = shell(harbour, FireworkPattern.PEONY).bloomMillis + 100
-        assertTrue(draw(FireworkMode.GALA, listOf(harbour), harbour.eye(5_999.0), now).isNotEmpty())
-        assertEquals(0, draw(FireworkMode.GALA, listOf(harbour), harbour.eye(6_001.0), now).size)
+        assertTrue(draw(FireworkMode.GALA, listOf(harbour), harbour.eye(11_999.0), now).isNotEmpty())
+        assertEquals(0, draw(FireworkMode.GALA, listOf(harbour), harbour.eye(12_001.0), now).size)
         assertEquals("an eye that is no number", 0, draw(FireworkMode.GALA, listOf(harbour), FireworkPoint(Double.NaN, 0.0, 0.0), now).size)
     }
 

@@ -303,6 +303,21 @@ public enum GarageTrainStories {
                 Trilingual("Uses spiral loops and Z-shaped switchbacks to conquer steep grades", "以獨立山螺旋與之字形折返克服劇烈海拔落差", "ループ線とスイッチバックで急勾配を克服")
             ]
         ),
+        Story(
+            key: Map3DAlishanEvi.key,
+            tagline: Trilingual("The Forest Railway's New Mountain Train", "阿里山林鐵的新一代登山列車", "阿里山森林鉄道の新しい登山列車"),
+            summary: Trilingual(
+                "A red diesel locomotive and five new coaches with large windows, the last with a cab of its own, so the train can be pushed up the mountain and pulled back down.",
+                "紅色柴油機車搭配五節大車窗新客車，最後一節設有駕駛室，上山可由機車在後推進，下山再由機車在前牽引。",
+                "赤いディーゼル機関車と大きな窓の新しい客車5両。最後尾の客車に運転室があり、登りは機関車が後ろから押し、下りは先頭で引きます。"
+            ),
+            route: Trilingual("Chiayi – Fenqihu – Alishan", "嘉義 — 奮起湖 — 阿里山", "嘉義〜奮起湖〜阿里山"),
+            era: Trilingual("New Mountain Fleet", "新一代登山車隊", "新世代の登山車両"),
+            highlights: [
+                Trilingual("Runs on the forest railway's 762 mm narrow gauge", "行駛 762 mm 森林窄軌", "森林鉄道の762 mm軌間を走行"),
+                Trilingual("White lamps lead and red lamps follow whichever end is ahead", "不論哪一端在前，前端亮白燈、尾端亮紅燈", "どちらが先頭でも、前は白、後ろは赤の灯火")
+            ]
+        ),
         // MARK: Taiwan High-Speed & Metro
         Story(
             key: "highSpeed",

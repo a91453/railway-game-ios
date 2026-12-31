@@ -90,6 +90,18 @@ object GameCoreNative {
     const val STATUS_INVALID_TARGET = 3
     const val STATUS_FAILED = 4
     const val STATUS_LOCKED = 5
+    /** Decision 2441: the station's shops are at their top level, or stand already where new ones were asked for. */
+    const val STATUS_COMMERCE_MAXED_OUT = 6
+    /** Decision 2441: the station has no shops to upgrade or demolish. */
+    const val STATUS_NO_COMMERCE = 7
+    /** Decision 2475: the terms shown are no longer the ones in force. */
+    const val STATUS_STALE_QUOTE = 8
+    /** Decision 2475: a fare, price, amount or term GameCore does not take, or more than the bank lends. */
+    const val STATUS_INVALID_AMOUNT = 9
+    /** Decision 2475: free play borrows nothing. */
+    const val STATUS_NEEDS_MANAGEMENT = 10
+    /** Decision 2475: not with unlimited funds. */
+    const val STATUS_NEEDS_LIMITED_FUNDS = 11
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -101,6 +113,12 @@ object GameCoreNative {
         world: Long, centerX: Float, centerZ: Float, radius: Float,
         vertices: ByteBuffer, indices: ByteBuffer,
     ): Boolean
+
+    /** Decision 2403: the tunnels round there, which the mesh leaves out, as [Tunnels3D.of] reads them. */
+    @JvmStatic external fun tunnels3D(world: Long, centerX: Float, centerZ: Float, radius: Float): FloatArray?
+
+    /** Decision 2461: where every tunnel opens: x, y, z of the rails there, metres from the origin of [sceneMeshCopy]; empty with none. */
+    @JvmStatic external fun tunnelOpenings(world: Long): FloatArray?
 
     /**
      * Decision 2289: the station landmarks standing on the drawn land ([StationLandmark.pack]),
@@ -317,4 +335,80 @@ object GameCoreNative {
      * timetable or a paused one.
      */
     @JvmStatic external fun lineSetPeriodHeadways(world: Long, lineIndex: Int, peak: Int, offPeak: Int, low: Int): Int
+
+    // Decision 2441: a station's shops, by the station's own number ([StationDetail.stationId]), not its index.
+
+    /** How many longs [stationCommerceOffer] gives: `RG_STATION_COMMERCE_OFFER_STRIDE`. */
+    const val STATION_COMMERCE_OFFER_STRIDE = 4
+
+    /** `[level, nextLevel, nextPriceCents, affordable]` ([StationCommerceOffer.from]); `null` for no such station, a depot or a signal. */
+    @JvmStatic external fun stationCommerceOffer(world: Long, stationId: Long): LongArray?
+
+    /** Builds a convenience store there. Returns `[statusCode, priceCents]`. */
+    @JvmStatic external fun buildStationCommerce(world: Long, stationId: Long): LongArray?
+
+    /** Builds its shops up a level. Returns `[statusCode, priceCents]`. */
+    @JvmStatic external fun upgradeStationCommerce(world: Long, stationId: Long): LongArray?
+
+    /** Demolishes its shops; nothing comes back. Returns status code. */
+    @JvmStatic external fun demolishStationCommerce(world: Long, stationId: Long): Int
+
+    // Decision 2451: driving a train by hand, by the train's own number. [ManualDriveBridge] reads the JSON.
+
+    /** Whether the train is on the track and runs to a timetable (`rg_can_manual_drive`). */
+    @JvmStatic external fun canManualDrive(world: Long, trainId: Long): Boolean
+
+    /**
+     * The run to the train's next stop, taken over now ([ManualDriveTakeOver]); `null` while it stands at a
+     * stop, is under 300 m from its next one, or is no train of this world.
+     */
+    @JvmStatic external fun manualDriveTakeOverJson(world: Long, trainId: Long, assists: Boolean, protects: Boolean): ByteArray?
+
+    /**
+     * Metres from the take-over to where the track kept clear for the run last taken over ends; NaN when it is
+     * clear to the stop, or that run was not this train's to stop [stop] of trip [cycle].
+     */
+    @JvmStatic external fun manualDriveClearEnd(world: Long, trainId: Long, stop: Int, cycle: Long): Double
+
+    /**
+     * Settles a run driven by hand, [DrivenRun.toJson]'s bytes, and tells what came of it
+     * ([ManualDriveSettleAnswer]). A refusal is final: never asked again.
+     */
+    @JvmStatic external fun settleDrivenRunJson(world: Long, runJson: ByteArray): ByteArray?
+
+    /** The figures of the driving display ([DriverHudFacts]); `null` for no such train. */
+    @JvmStatic external fun driverHudJson(world: Long, trainId: Long, language: String): ByteArray?
+
+    // Decision 2475: the economy panel. Amounts are whole cents. [EconomyBridge] reads the JSON and words the terms.
+
+    /** Longs a step of [setDistanceFares] takes: `RG_FARE_BAND_STRIDE`. */
+    const val FARE_BAND_STRIDE = 3
+
+    /** The end of the last step, which has none: `RG_FARE_BAND_OPEN_END`. */
+    const val FARE_BAND_OPEN_END = -1L
+
+    /** The company's books ([EconomyDetail]). */
+    @JvmStatic external fun economyDetailJson(world: Long): ByteArray?
+
+    /** A term loan of [principal] for each term the bank offers it for ([TermLoanOffers]). */
+    @JvmStatic external fun termLoanQuotesJson(world: Long, principal: Long): ByteArray?
+
+    // Each command gives a `STATUS_*`; the world changes only on [STATUS_OK].
+
+    @JvmStatic external fun setFlatFare(world: Long, fare: Long): Int
+
+    /** `[from metres, to metres, fare]` a step. */
+    @JvmStatic external fun setDistanceFares(world: Long, bands: LongArray): Int
+
+    /** Sells none when not [onSale], whatever the price. */
+    @JvmStatic external fun setDayPass(world: Long, onSale: Boolean, price: Long): Int
+
+    @JvmStatic external fun borrowLoan(world: Long, amount: Long, shownOwed: Long, shownInterest: Long): Int
+
+    @JvmStatic external fun repayLoan(world: Long, amount: Long, shownOwed: Long): Int
+
+    @JvmStatic external fun takeTermLoan(world: Long, principal: Long, years: Long, shownId: Long, shownRate: Long, shownInterest: Long, shownDueDay: Long): Int
+
+    /** [STATUS_INVALID_TARGET] when it is no longer owed. */
+    @JvmStatic external fun repayTermLoan(world: Long, id: Long, shownElapsedDays: Long, shownInterest: Long): Int
 }

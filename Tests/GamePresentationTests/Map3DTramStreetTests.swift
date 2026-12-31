@@ -27,6 +27,7 @@ final class Map3DTramStreetTests: XCTestCase {
         trackZ: Int64 = 512,
         nodeHeightA: Int64 = 0,
         nodeHeightB: Int64 = 0,
+        platform: Int64 = 24,
         groundHeight: ((Int, Int) -> Int16)? = nil
     ) throws -> Map3DScene.Builder {
         var world = GameWorld(bounds: try WorldBounds(width: 65_536, height: 65_536), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
@@ -42,8 +43,8 @@ final class Map3DTramStreetTests: XCTestCase {
         let edge = try world.buildTrackEdge(from: a, to: b, structure: .automatic)
         let west = try world.buildStation(named: "West", at: PlanPoint(x: (startX + 25) * u, y: (trackZ + 8) * u)).id
         let east = try world.buildStation(named: "East", at: PlanPoint(x: (endX - 25) * u, y: (trackZ + 8) * u)).id
-        try world.addTrackPlatform(west, on: edge, from: 16 * u, to: 40 * u)
-        try world.addTrackPlatform(east, on: edge, from: (endX - startX - 40) * u, to: (endX - startX - 16) * u)
+        try world.addTrackPlatform(west, on: edge, from: 16 * u, to: (16 + platform) * u)
+        try world.addTrackPlatform(east, on: edge, from: (endX - startX - 16 - platform) * u, to: (endX - startX - 16) * u)
         let line = try world.createLine(named: "Line", stops: [west, east]).id
         try world.assignTrain(try world.purchaseTrain(named: "One", as: type).id, to: line)
         let snapshot = world.railwaySnapshot()
@@ -92,6 +93,28 @@ final class Map3DTramStreetTests: XCTestCase {
         XCTAssertFalse(baseColours.contains(Map3DTrackKind.lawn), "no grass lawn drawn on shared street asphalt")
         XCTAssertTrue(baseColours.contains(Map3DPalette.railTop), "embedded rail heads still drawn")
         XCTAssertGreaterThanOrEqual(builder.state.crossings.count(.tramOnRoad), 1)
+    }
+
+    /// Decision 2468: a street tram's platform too long for the stop model
+    /// ends short of a street that runs across it, keeping its longer part;
+    /// one in the middle of its own avenue, where nothing is clear of it,
+    /// and a railway's are laid whole.
+    func testAStreetTramsPlatformStopsShortOfAStreetAcrossIt() throws {
+        // The west platform is laid from 116 to 180 m, the east from 420 to 484 m.
+        let across = road([(165, 400), (165, 640)], kind: .minor)
+        let half = Float(Map3DBaseMap.RoadKind.minor.width(ramp: false)) / 2
+        func platforms(_ type: TrainType, _ roads: [Map3DBaseMap.Road]) throws -> [ClosedRange<Float>] {
+            let laid = try built(type, roads: roads, platform: 64).state.platforms.laidPlatforms
+            XCTAssertEqual(laid.map(\.tramStop), [false, false])
+            return laid.map { ($0.line.map(\.x).min() ?? 0)...($0.line.map(\.x).max() ?? 0) }
+        }
+        let cut = try platforms(.c, [across])
+        XCTAssertEqual(cut[0].lowerBound, 116, accuracy: 0.1)
+        XCTAssertLessThanOrEqual(cut[0].upperBound, 165 - half + 0.01, "clear of the street")
+        XCTAssertGreaterThan(cut[0].upperBound, 165 - half - 1.1, "and up to it")
+        XCTAssertEqual(cut[1].upperBound - cut[1].lowerBound, 64, accuracy: 0.1, "no street across it")
+        let whole = try platforms(.c, [road([(40, 512), (900, 512)], kind: .primary)]) + platforms(.emu3000, [across])
+        for platform in whole { XCTAssertEqual(platform.upperBound - platform.lowerBound, 64, accuracy: 0.1) }
     }
 
     /// Decision 1196: across a hillcrest / undulating roadbed, an embedded tram

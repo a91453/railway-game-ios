@@ -120,11 +120,6 @@ public struct LineServiceSummary: Hashable, Sendable {
 }
 
 extension GameWorld {
-    /// The name of station `id`, or "#id" if there is none.
-    func stationName(_ id: StationID) -> String {
-        station(id: id)?.name ?? "#\(id.rawValue)"
-    }
-
     /// What kind of service calls at `calls` of `line`, with its ends:
     /// "All stops A–D" for every stop, "Short working B–C" for a run of
     /// neighbouring stops short of the ends, "Non-stop A–D" when it calls

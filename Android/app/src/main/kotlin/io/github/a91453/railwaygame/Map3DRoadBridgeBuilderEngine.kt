@@ -11,6 +11,7 @@ import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadBed
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadGradeProfile
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadKind
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.RoadRiseResult
+import io.github.a91453.railwaygame.Map3DRoadBedEngine.StreetRegion
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.SwiftMath
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.TrackCover
 import io.github.a91453.railwaygame.Map3DRoadBedEngine.TrackPiece
@@ -26,15 +27,15 @@ import kotlin.math.sqrt
  * 1065 / 1196 / 1764 / 1790 / 1846 / 2342): bridge deck union-find, track/road/water/landmark clearances,
  * ramp distance Dijkstra, end dips, multi-level deck heights, track-crossing joins, spread ramps,
  * side-street joins, deck/piece/road rise queries, multi-level hand-over, and adjacent-road checks.
- * Swift's `bridgeDecks(of:frame:)` also lays the parapets' street lights when it is done
- * (`Map3DRoadParapetLamps.swift`, decision 2342): [Map3DRoadParapetLampsEngine], asked for once the decks are laid.
+ * As Swift's `bridgeDecks(of:frame:)` does, [Builder.bridgeDecks] lays the parapets' street lights when the
+ * decks are done (`Map3DRoadParapetLamps.swift`, decision 2342): [RoadBridges.parapetLights] (decision 2447).
  *
  * Decision 2362: the decks' expansion joints too (`Map3DRoadExpansionJoints.swift`, decision 2336, and
  * where `addRoadBridges(_:look:)` in `Map3DRoadBridgePiers.swift` asks for them).
  *
- * Decision 2384: decks held at their height over the sea. Swift also marks the narrow water under the
- * bridges there (`addChannels(under:others:into:)`), which only its road piers read: Android draws no
- * road piers, so it is not ported.
+ * Decision 2384: decks held at their height over the sea. Decision 2425: and the narrow water under the
+ * bridges (`addChannels(under:others:into:)`), which the road piers ([Map3DRoadBridgePiersEngine]) stand
+ * clear of; no deck's height reads it.
  *
  * Pure deterministic JVM 17 rules only — no `HashMap`/`HashSet`, no wall-clock or UUID APIs.
  */
@@ -70,6 +71,12 @@ internal object Map3DRoadBridgeBuilderEngine {
     const val OVER_WATER: Float = 6f
     const val WIDE_WATER: Double = 50.0
     const val WET_SPACING: Double = 10.0
+
+    /** Decision 2384: the longest run of water along a bridge its piers stand clear of, metres. */
+    const val NARROW_WATER: Double = 80.0
+
+    /** Decision 2384: how far each side of a bridge's line its narrow water is taken to reach, metres. */
+    const val CHANNEL_SIDE: Double = Map3DRoadBridgePiersEngine.TWIN_MERGE_REACH.toDouble() / 2.0
     const val DIP_CLEAR: Double = 10.0
     const val LINK_STEP: Float = 0.1f
     const val LINK_LANDS: Double = 20.0
@@ -293,6 +300,24 @@ internal object Map3DRoadBridgeBuilderEngine {
     data class RampWaySegment(val road: Int, val index: Int, val from: Double, val to: Double)
     data class RampWaysResult(val ways: List<RampWaySegment>, val merge: Double?)
 
+    /** Decision 2384: narrow water along a bridge's line from [a] to [b], as far as [CHANNEL_SIDE] each side of it. */
+    data class Channel(val a: Point, val b: Point)
+
+    /**
+     * Decision 2447: what `addRoadParapetLamps(_:)` adds to a scene: the [lamps] on the decks' parapets, their
+     * [meshes] by chunk, for the full detail alone, and the [pools] of their light on the decks after dark, a
+     * lamp's each. The pools are at the decks' heights already: whoever draws them lays none on the ground.
+     */
+    class ParapetLights(
+        val lamps: List<Map3DRoadParapetLampsEngine.Lamp>,
+        val meshes: Map<ChunkKey, Map3DRoadBedEngine.Mesh>,
+        val pools: List<Map3DRealGroundEngine.PoolEmit>,
+    ) {
+        companion object {
+            val NONE = ParapetLights(emptyList(), emptyMap(), emptyList())
+        }
+    }
+
     class RoadBridges(
         val pieces: MutableList<Piece> = mutableListOf(),
         val decks: MutableList<Deck> = mutableListOf(),
@@ -307,8 +332,29 @@ internal object Map3DRoadBridgeBuilderEngine {
         var openings: List<Opening> = emptyList(),
         val crossings: MutableMap<Crossing, Int> = LinkedHashMap(),
         val meetings: MutableList<Meeting> = mutableListOf(),
+        /** Decision 2384: the narrow water under the bridges, by the [CELL] squares each stretch reaches: where no pier stands. */
+        val channels: MutableMap<ChunkKey, MutableList<Channel>> = LinkedHashMap(),
+        /** Decision 2447: the street lights on the decks' parapets. */
+        var parapetLights: ParapetLights = ParapetLights.NONE,
     ) {
         val isEmpty: Boolean get() = pieces.isEmpty() && joins.isEmpty()
+
+        /** Exact port of `isOverNarrowWater(x:z:within:)` (decision 2384): whether ([x], [z]) lies in narrow water under a bridge, or [within] metres of it. */
+        fun isOverNarrowWater(x: Float, z: Float, within: Float): Boolean {
+            if (channels.isEmpty()) return false
+            val px = x.toDouble()
+            val pz = z.toDouble()
+            val room = within.toDouble()
+            return channels[key(px, pz)].orEmpty().any { channel ->
+                val dx = channel.b.x - channel.a.x
+                val dz = channel.b.z - channel.a.z
+                val length = sqrt(dx * dx + dz * dz)
+                if (!(length > 1e-6)) return@any false
+                val along = ((px - channel.a.x) * dx + (pz - channel.a.z) * dz) / length
+                val across = abs((px - channel.a.x) * dz - (pz - channel.a.z) * dx) / length
+                along >= -room && along <= length + room && across <= CHANNEL_SIDE + room
+            }
+        }
 
         fun runOn(from: Point, axis: Point, reach: Double, first: List<Int> = emptyList()): List<RoadSegRef> {
             fun dist(a: Point, b: Point): Double = sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z))
@@ -580,6 +626,8 @@ internal object Map3DRoadBridgeBuilderEngine {
         val hungLower: Float,
         val hungUpper: Float,
         val pointAt: (along: Float, across: Float) -> Vec3,
+        /** Decision 2447: from one anchorage to the other, where its road has no parapet lights. */
+        val stretch: Map3DRoadParapetLampsEngine.SuspensionStretch,
     )
 
     data class ArchBridgeInput(
@@ -675,6 +723,24 @@ internal object Map3DRoadBridgeBuilderEngine {
         return out
     }
 
+    /** Exact port of `waterRuns(_:)`: [wet] cut where two points lie more than a spacing and a half apart. */
+    fun waterRuns(wet: List<Point>): List<List<Point>> {
+        val runs = mutableListOf<MutableList<Point>>()
+        for (p in wet) {
+            val last = runs.lastOrNull()?.last()
+            if (last != null && sqrt((p.x - last.x) * (p.x - last.x) + (p.z - last.z) * (p.z - last.z)) <= WET_SPACING * 1.5) {
+                runs.last().add(p)
+            } else {
+                runs.add(mutableListOf(p))
+            }
+        }
+        return runs
+    }
+
+    /** Exact port of `narrowWater(_:)` (decision 2384): of [wet], the points in runs of [NARROW_WATER] or less. */
+    fun narrowWater(wet: List<Point>): List<Point> =
+        waterRuns(wet).filter { it.size.toDouble() * WET_SPACING <= NARROW_WATER }.flatten()
+
     fun ridesOver(a: Point, b: Point, level: Int, track: TrackPiece, room: Float): Boolean {
         val dx = b.x - a.x
         val dz = b.z - a.z
@@ -734,8 +800,11 @@ internal object Map3DRoadBridgeBuilderEngine {
         if (decks && bridges.segments[key] != null) return bridges
         if (ends && bridges.endCells[key] != null) return bridges
         if (joins && bridges.joinCells[key] != null) return bridges
-        return RoadBridges()
+        return NO_BRIDGES
     }
+
+    /** Only ever read: asked for at every point of every road with no bridge near. */
+    private val NO_BRIDGES = RoadBridges()
 
     // endregion
 
@@ -754,6 +823,7 @@ internal object Map3DRoadBridgeBuilderEngine {
         val suspensionBridges: () -> List<SuspensionBridgeInput> = { emptyList() },
         val archBridges: () -> List<ArchBridgeInput> = { emptyList() },
         val hangsFromCables: (Float, Float) -> Boolean = { _, _ -> false },
+        val streetsRegion: StreetRegion = StreetRegion.TAIWAN,
     ) {
         fun roadGround(at: Point, along: Dir? = null, onDeck: Boolean, beyond: Double = 0.5): Float =
             roadBed.level(at, along, onDeck, beyond) ?: drawnGround(at.x.toFloat(), at.z.toFloat())
@@ -1154,6 +1224,7 @@ internal object Map3DRoadBridgeBuilderEngine {
                 }
             }
 
+            addChannels(bridges, ::others, result)
             addJoins(map, result)
 
             if (worldPositionOfLatLon != null) {
@@ -1479,7 +1550,82 @@ internal object Map3DRoadBridgeBuilderEngine {
 
             spreadRamps(result)
             joinSideStreets(result)
+            roadBridges = result
+            addRoadParapetLamps(map.roads)
             return result
+        }
+
+        /** Exact port of `Map3DScene.Builder.addRoadParapetLamps(_:)` (decision 2342): the elevated [roads]' lights, and their light on the decks. */
+        private fun addRoadParapetLamps(roads: List<Road>) {
+            val lamps = Map3DRoadParapetLampsEngine.Builder(this, streetsRegion, suspensionBridges().map { it.stretch }).lamps(roads)
+            if (lamps.isEmpty()) return
+            roadBridges.parapetLights = ParapetLights(lamps, Map3DRoadParapetLampsEngine.meshes(lamps), Map3DRoadParapetLampsEngine.pools(lamps))
+        }
+
+        /**
+         * Exact port of `addChannels(under:others:into:)` (decision 2384): the narrow water under [bridges], each run
+         * from half a spacing before its first point over water to half a spacing past its last. A run cut where a tile
+         * ends is counted whole: what a bridge joined end to end ([others]) has of the same water is added to it, so a
+         * river's piers beside a tile's edge stay.
+         */
+        fun addChannels(bridges: List<Map3DRoadBedEngine.BridgeInput>, others: (Point, Int) -> List<Int>, result: RoadBridges) {
+            fun distance(a: Point, b: Point): Double = sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z))
+
+            /** How far the water at [end] goes on along the bridges met there, metres, no further than makes it wide. */
+            fun goesOn(end: Point, number: Int, seen: Set<Int>): Double {
+                var most = 0.0
+                for (other in others(end, number)) {
+                    if (other in seen) continue
+                    val points = bridges[other].points
+                    val runs = waterRuns(bridges[other].wet)
+                    val first = distance(points[0], end) <= JOIN
+                    val last = distance(points[points.size - 1], end) <= JOIN
+                    if (!first && !last) continue
+                    val run = (if (first) runs.firstOrNull() else runs.lastOrNull()) ?: continue
+                    if (!(distance(if (first) run[0] else run[run.size - 1], end) < WET_SPACING)) continue
+                    var length = run.size.toDouble() * WET_SPACING
+                    val far = if (first) points[points.size - 1] else points[0]
+                    if (length <= NARROW_WATER && distance(if (first) run[run.size - 1] else run[0], far) < WET_SPACING) {
+                        length += goesOn(far, other, seen + other)
+                    }
+                    most = SwiftMath.max(most, length)
+                }
+                return most
+            }
+            for ((number, bridge) in bridges.withIndex()) {
+                val points = bridge.points
+                for (run in waterRuns(narrowWater(bridge.wet))) {
+                    var length = run.size.toDouble() * WET_SPACING
+                    for ((wet, end) in listOf(run[0] to points[0], run[run.size - 1] to points[points.size - 1])) {
+                        if (distance(wet, end) < WET_SPACING) length += goesOn(end, number, setOf(number))
+                    }
+                    if (!(length <= NARROW_WATER)) continue
+                    // Along the bridge's own line, round its bends.
+                    val piece = Piece(kind = bridge.kind, points = points, deck = 0)
+                    val from = piece.travelled(run[0]) - WET_SPACING / 2.0
+                    val to = piece.travelled(run[run.size - 1]) + WET_SPACING / 2.0
+                    var travelled = 0.0
+                    for (index in 1 until points.size) {
+                        val a = points[index - 1]
+                        val b = points[index]
+                        val span = distance(a, b)
+                        val low = SwiftMath.max(from - travelled, 0.0)
+                        val high = SwiftMath.min(to - travelled, span)
+                        travelled += span
+                        if (!(span > 1e-6 && high > low)) continue
+                        fun at(along: Double): Point = Point(a.x + (b.x - a.x) * along / span, a.z + (b.z - a.z) * along / span)
+                        val channel = Channel(at(low), at(high))
+                        val pad = CHANNEL_SIDE + Map3DRoadBridgePiersEngine.WIDEST_REACH.toDouble()
+                        val west = key(SwiftMath.min(channel.a.x, channel.b.x) - pad, SwiftMath.min(channel.a.z, channel.b.z) - pad)
+                        val east = key(SwiftMath.max(channel.a.x, channel.b.x) + pad, SwiftMath.max(channel.a.z, channel.b.z) + pad)
+                        for (row in west.row..east.row) {
+                            for (column in west.column..east.column) {
+                                result.channels.getOrPut(ChunkKey(column, row)) { mutableListOf() }.add(channel)
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         fun levelRun(from: Point, outward: Point, rise: Float, reach: Double, bridges: RoadBridges): Float {
@@ -2095,13 +2241,14 @@ internal object Map3DRoadBridgeBuilderEngine {
                     if (length > 1e-6) {
                         val low = key(SwiftMath.min(a.x, b.x), SwiftMath.min(a.z, b.z))
                         val high = key(SwiftMath.max(a.x, b.x), SwiftMath.max(a.z, b.z))
-                        val seen = LinkedHashSet<Int>()
+                        // By 64 bits, as Swift's: 32 run over past the 21,474th bridge.
+                        val seen = LinkedHashSet<Long>()
                         for (row in low.row..high.row) {
                             for (column in low.column..high.column) {
                                 for ((other, at) in result.segments[ChunkKey(column, row)].orEmpty()) {
                                     if (other == number) continue
                                     val them = result.pieces[other]
-                                    if (them.deck != piece.deck || !seen.add(other * 100_000 + at)) continue
+                                    if (them.deck != piece.deck || !seen.add(other * 100_000L + at)) continue
                                     val c = them.points[at - 1]
                                     val d = them.points[at]
                                     val span = dist(c, d)
@@ -2793,7 +2940,7 @@ internal object Map3DRoadBridgeBuilderEngine {
 
         fun roadBeside(probe: Point, of: Point, at: Float, within: Float): Boolean {
             val k = key(probe.x, probe.z)
-            val bridges = if (roadBridges.segments[k] == null && roadBridges.groundCells[k] == null) RoadBridges() else roadBridges
+            val bridges = if (roadBridges.segments[k] == null && roadBridges.groundCells[k] == null) NO_BRIDGES else roadBridges
             fun covers(a: Point, b: Point, halfW: Float): Boolean =
                 SwiftMath.nearest(probe, a, b).distance <= halfW.toDouble() &&
                     SwiftMath.nearest(of, a, b).distance > SAME_LINE

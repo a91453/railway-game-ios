@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-imperial-sugar-factory: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-imperial-sugar-factory" : {
+      "hash" : "f49a6a81c06ccee8",
+      "triangles" : 5492
+    },
+    "tw-landmark-taichung-imperial-sugar-factory-far" : {
+      "hash" : "5f8e1f5e1cfca495",
+      "triangles" : 2398
+    }
+  }
+}

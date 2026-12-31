@@ -101,6 +101,26 @@ class NetworkRecords private constructor(
     /** Works the route map out the first time, a while on a large network: off the main thread. */
     fun workOutPoster(): PostcardSchematicPoster = poster.value
 
+    @Volatile private var geographic: PostcardGeographicPoster? = null
+
+    /** Decision 2413: the postcard's map of [style], once it was worked out; `null` until then. */
+    fun mapOrNull(style: PostcardMapStyle): PostcardPosterMap? = when (style) {
+        PostcardMapStyle.SCHEMATIC -> posterOrNull
+        PostcardMapStyle.GEOGRAPHIC -> geographic
+    }
+
+    /**
+     * Works out the map of the lines where they run the first time, a while on a
+     * large network: off the main thread. [readWater] is asked for the water of the
+     * game's region then, and not again.
+     */
+    @Synchronized
+    fun workOutGeographic(readWater: (WorldRegionInfo) -> NetworkOverviewWater?): PostcardGeographicPoster = geographic ?: run {
+        val geo = SceneGeoFrame.of(snapshot.region, snapshot.map.stations)
+        val water = if (geo == null) null else snapshot.region?.let(readWater)
+        PostcardGeographicPoster.of(schematicInput(), trackPieces(snapshot), geo, water, hasLegend = snapshot.lines.isNotEmpty())
+    }.also { geographic = it }
+
     /**
      * The stations and lines the route map is drawn from. A station's place in
      * GameCore's list stands in for its ID, which it is in the order of; the
@@ -180,12 +200,14 @@ class NetworkRecords private constructor(
             isOpenedOrBought = true,
         )
 
-        private fun trackMetres(snapshot: NetworkSnapshot): Double {
+        /** Every piece of track in the scene's metres, as x, y pairs. */
+        private fun trackPieces(snapshot: NetworkSnapshot): List<DoubleArray> {
             val map = snapshot.map
-            val tracks = NetworkOverviewMap.from(map, SceneGeoFrame.of(snapshot.region, map.stations), water = null)?.tracks.orEmpty()
-            return tracks.sumOf { piece ->
-                (2 until piece.size step 2).sumOf { hypot(piece[it] - piece[it - 2], piece[it + 1] - piece[it - 1]) }
-            }
+            return NetworkOverviewMap.from(map, SceneGeoFrame.of(snapshot.region, map.stations), water = null)?.tracks.orEmpty()
+        }
+
+        private fun trackMetres(snapshot: NetworkSnapshot): Double = trackPieces(snapshot).sumOf { piece ->
+            (2 until piece.size step 2).sumOf { hypot(piece[it] - piece[it - 2], piece[it + 1] - piece[it - 1]) }
         }
     }
 }

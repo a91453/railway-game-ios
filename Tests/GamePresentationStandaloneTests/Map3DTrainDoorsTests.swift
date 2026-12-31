@@ -526,6 +526,8 @@ final class Map3DTrainDoorsTests: XCTestCase {
         + [Map3DTEMU2000.key]
         // Decision 2347: the Finnish night train behind either locomotive.
         + finlandNight
+        // Decision 2450: Evi, on the Alishan Forest Railway.
+        + [Map3DAlishanEvi.key]
 
     /// Decision 2347: the Finnish night train's two sets.
     static let finlandNight = [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key]
@@ -554,8 +556,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
     /// MRT express's baggage car (decision 1342) and Hong Kong's Airport
     /// Express's (decision 2292), the locomotives at the
     /// head of the hauled, push-pull and Blue Train sets and the CT273's
-    /// tender (decision 1353), and the Finnish intercity's (decision 2310).
-    static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", Map3DFinlandSr2.key, Map3DFinlandSr3.key, "BLUE"]).map { "set-\($0)-head" })
+    /// tender (decision 1353), and the Finnish intercity's (decision 2310)
+    /// and Evi's (decision 2450).
+    static let noPassengerDoor: Set<String> = Set((hauled + ["pushPull", "pushPullE1000", Map3DFinlandSr2.key, Map3DFinlandSr3.key, "BLUE", Map3DAlishanEvi.key]).map { "set-\($0)-head" })
         .union(["set-taoyuanAirport2000-tail", "set-mtrAirportExpress-tail", "set-SUMMER-tender"])
         // Decision 2347: of the night train only the sleeping cars' doors open.
         .union(finlandNight.flatMap { key in ["head", "panto", "fourth", "centre", "tail"].map { "set-\(key)-\($0)" } })
@@ -662,8 +665,9 @@ final class Map3DTrainDoorsTests: XCTestCase {
         // decision 2306: the TEMU1000 adds 3 meshes and 4 doors on each of four roles.
         // decision 2310: the Finnish intercity adds 2 meshes and 4 doors on the coach and the control car of each of its two sets.
         // decision 2347: the Finnish sleeping car adds 1 mesh and 2 doors on each of the night train's two sets.
-        XCTAssertEqual(used.count, 284)
-        XCTAssertEqual(doors, 2432)
+        // decision 2450: Evi adds 2 meshes and 2 doors on each of two roles.
+        XCTAssertEqual(used.count, 286)
+        XCTAssertEqual(doors, 2436)
     }
 
     /// Decision 1347: whether `car`'s doors (each its left and right

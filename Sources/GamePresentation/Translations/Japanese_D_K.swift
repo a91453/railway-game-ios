@@ -267,6 +267,7 @@ Each day is settled at midnight: fares in, running costs, staff and energy out.	
 Each day: fares against costs. A losing line says why, with a fix beside each reason.	毎日、運賃収入と費用を比べます。赤字の路線には理由が表示され、理由ごとに改善ボタンが付きます。
 Each estimate assumes open roads and covers one section. No trains are rescheduled or fees charged.	道路が通行できると仮定し、区間ごとに試算します。実際のダイヤ変更や支払いはありません。
 Each lesson teaches one thing in a short game. Pass one to open the next. Free play has every tool from the start.	各レッスンは短いゲームで1つのことを教えます。クリアすると次が開きます。フリープレイでは最初からすべてのツールを使えます。
+Each line now keeps one colour on every map, list, train and bus, a new line shows its colour before it opens, and the 3D frame rate hides when switched off.	路線の自動配色が地図・一覧・列車・バスで同じになり、途中で変わらなくなりました。新しい路線の色は開業前に確認できます。フレームレートをオフにすると、3Dマップにも表示されません。
 Each line's own	路線ごと
 Each minute of delay feels like {0}.	遅延1分は体感で約{0}です。
 Each month the nearest road grows a little closer to this station. A station road joins it to the nearest road now.	最寄りの道路は毎月少しずつこの駅に近づきます。駅前道路を造るとすぐに最寄りの道路とつながります。
@@ -441,6 +442,7 @@ Fengyuan Miaodong Night Market	豊原廟東夜市
 Fenqihu	奮起湖
 Ferries	フェリー
 Ferries (daily)	フェリー（日次）
+Ferries at Gushan and Cijin in Kaohsiung now berth right at the front of each terminal's boarding pier.	高雄の鼓山と旗津で、フェリーが乗り場の正面の桟橋に着くようになりました。
 Ferries up close	フェリーを間近で
 Ferry Pier	フェリー乗り場
 Ferry fares	フェリー運賃
@@ -540,6 +542,7 @@ Following a departing plane in 3D, the camera now stays with it as it climbs awa
 Following a train at 1×, the camera now comes in close at ordinary train speeds, and for timetable trains you have not bought too.	1倍速で列車を追従するとき、普通の列車の速度でもカメラが近づくようになりました（未購入の時刻表列車も同様）。
 Following a train for a long time, or watching trains run into a big station, no longer gets slower and slower.	列車を長く追いかけたり、大きな駅に列車が入るのを見ていたりしても、だんだん重くならなくなりました。
 Following a train from behind or from the side, the camera now comes closer and wider the faster it goes, so the ground rushes past at speed. Reduce Motion turns this off.	列車を後方や横から追いかけるとき、速いほどカメラが近く広角になり、地面が流れるスピード感が出ます。「視差効果を減らす」がオンのときは変わりません。
+Following a train from outside, the camera now stays above hills and water, and under the road on the Kansai Airport bridge. On curves, the view from the cab and the windows tilts gently.	列車を車外から追うとき、カメラが山の斜面や水面に入り込まなくなり、関西空港連絡橋では道路の下を通ります。カーブでは、運転台と車窓の眺めがゆるやかに傾きます。
 Following a train from the cab at ten times speed on mountain lines such as the Hohi Line runs more smoothly.	豊肥本線などの山岳路線で、運転席視点の10倍速追従がなめらかになりました。
 Following a train in 3D lets go of the scenery left behind out of sight, and towns full of schools, clinics and factories use far less memory up close, so there is less stutter.	3Dで列車を追うとき後方の見えない景色を解放し、学校や診療所、工場の多い街の近景もメモリを大幅に節約するため、カクつきが減りました。
 Following a train on a sideways phone, the top row is no longer cut off or shifting, places show clearly, and Taiwan High Speed Rail's badge reads HSR.	横向き画面での列車追従時に上部バーが切れたり揺れたりする問題を修正し、現在地表示と台湾高鉄のHSRバッジを整えました。
@@ -563,10 +566,13 @@ Formosa Star's E500	環島之星のE500
 Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
+Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.	3D地図に4つのランドマークが加わりました。五重塔と御堂が並ぶ京都の仁和寺と奈良の興福寺、台湾の宜蘭設治紀念館、香港・上環の西港城です。
+Four new landmarks in Taichung on Taiwan's 3D map: the National Library of Public Information, the Imperial Sugar Company's lakeside office, the Green Museumbrary, and the shopping centre beside the Intercontinental Baseball Stadium.	台中に4つのランドマークが3Dで登場しました。国立公共資訊図書館、湖畔の旧帝国製糖台中営業所、美術館と図書館が一つになった台中緑美図、台中洲際野球場の隣のショッピングセンターです。
 Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
 Four new landmarks on the 3D maps: the Yingge Ceramics Museum and Tamsui's Lover's Bridge in New Taipei, Baishatun's Gongtian Temple with its gateway in Miaoli, and the brewery beside the JR line in Suita, Osaka.	3D地図に4つのランドマークが加わりました。新北の鶯歌陶磁博物館と淡水の情人橋、苗栗の白沙屯拱天宮と門、大阪・吹田のJR線沿いにあるビール工場です。
+Four old places stand in 3D: Hong Kong's Liu Man Shek Tong Ancestral Hall, the Old District Office North in Tai Po and the Sam Tung Uk Museum, and the Taipei Confucius Temple.	香港の廖万石堂、大埔の旧北区理民府、三棟屋博物館と、台北孔子廟の3Dモデルが地図に加わりました。
 Four-car metro	4両編成の地下鉄車両
 Free	空き
 Free play	フリープレイ
@@ -596,6 +602,7 @@ Friend's Network	友だちの路線網
 From	出発
 From Rovaniemi Airport	ロヴァニエミ空港発
 From a soy-sauce-factory town to home of a railway giant. It took you a while, but you made it.	醤油工場の町から、鉄道の巨人の本拠地へ。時間はかかったが、君はやり遂げたよ。
+From above, the Taiwan High Speed Rail 700T's windscreen, black mask and headlights now stand out clearly on the 3D map.	3Dマップの台湾高鉄700Tは先頭部がより見分けやすくなり、上から見てもフロントガラス、黒い前面、ヘッドライトがはっきり分かります。
 From another device	他の端末から
 From both ends at once	両端から同時に
 From my window I can't even count the towers anymore. Turns out a train really can bring a city with it.	窓から見えるビルは、もう数えきれん。鉄道は本当に都市を連れてくるんだな。
@@ -753,6 +760,7 @@ Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
 HSR	高速鉄道
+HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀
 Hagi Castle Ruins	萩城跡
 Hagi Castle Town	萩城下町
@@ -909,12 +917,14 @@ Hong Kong dollars	香港ドル
 Hong Kong urban line train	香港MTR市街地路線の車両
 Hong Kong's 3D map rebuilds Tian Tan Buddha & Po Lin Monastery, Che Kung Temple, the Central Wheel and three Central towers.	香港3D地図で天壇大仏と宝蓮禅寺、車公廟、香港観覧車、中環の高層ビル3棟を刷新しました。
 Hong Kong's 3D map: Two IFC, The Center and the Bank of China Tower in Central have new models, from their feet to their crowns and masts.	香港の3D地図で、中環の国際金融中心第2期、ザ・センター、中国銀行タワーを、足元から頂上のマストまで新しいモデルに作り直しました。
+Hong Kong's Airport Express and Tung Chung Line no longer weave across each other, and on the Kansai map Haruka passes over the JR Kyoto Line and the Hankyu Kyoto Line under it, as they really do.	香港のエアポート・エクスプレスと東涌線が互いに交差して描かれなくなり、京阪神の地図では実際どおり「はるか」がJR京都線の上を、阪急京都線が下を通ります。
 Hong Kong's Airport Express and Tung Chung line trains have new 3D models, with rounder noses, recessed windows and doors that open at stations.	香港のエアポート・エクスプレスと東涌線の列車の3Dモデルを一新しました。前面が丸みを帯び、窓に奥行きが付き、駅ではドアが開きます。
 Hong Kong's Convention and Exhibition Centre has a touched-up model.	香港コンベンション・アンド・エキシビション・センターのモデルを手直ししました。
 Hong Kong's East Rail line train has a rounder front, with curved silver cheeks and a curved coupler cover.	香港の東鉄線の列車が、より丸みのある前面になりました。両脇の銀色の部分と連結器カバーがなめらかな曲面です。
 Hong Kong's HSBC Main Building has a touched-up model.	香港のHSBC本店ビルのモデルを手直ししました。
 Hong Kong's Hung Hom Station now has its white wave-roof concourse and multi-storey car park north of Hong Kong Coliseum.	香港マップの紅磡駅に、白い波状屋根のコンコースと立体駐車場、高架デッキが香港コロシアム北側に加わりました。
 Hong Kong's Kai Tak Stadium now stands at Kai Tak Sports Park with its blue-to-lilac faceted oval bowl and closed white roof.	香港・啓徳スポーツパークに啓徳スタジアムが登場。青紫の多面体ファサードと白い開閉式屋根を再現しています。
+Hong Kong's Mid-Levels roads no longer sink under buildings or leave gaps between upper and lower roads.	香港・ミッドレベルの道路が建物に埋もれず、上下の道路の間にすき間もできなくなりました。
 Hong Kong's Penny's Bay branch line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港ペニーズ・ベイ支線の終着駅が、ヴィクトリア様式の鉄とガラスの駅舎になりました。
 Hong Kong's Penny's Bay resort line terminus now has its Victorian iron-and-glass station hall beside the fairy-tale park.	香港・ランタオ島の竹篙湾リゾート線終着駅に、童話パーク隣のヴィクトリア様式鋳鉄ガラス駅舎が加わりました。
 Hong Kong's Penny's Bay waterfront now has three resort hotels beside the fairy-tale park: Victorian, expedition courtyard and modern Art Deco.	香港ペニーズ・ベイの海沿いに、ヴィクトリア様式・探検家の中庭風・モダンなアール・デコ風のリゾートホテル3軒を追加しました。
@@ -1050,6 +1060,7 @@ In Build → Station, pick a 1-track, 2-track or 4-track template card, tap the 
 In Japanese, the lessons, challenge cards, stories and Help are now all in Japanese, starting places such as Osaka and Kobe read in Japanese, and several mistranslated words are fixed.	日本語表示で、レッスン、チャレンジカード、ストーリー、ヘルプがすべて日本語になり、大阪や神戸などの開始地点も日本語で表示され、いくつかの誤訳も直りました。
 In Kumamoto, Nagasaki and Kagoshima, street-tram rails now sit flush with the road, with trams, stops and wires following the surface; owned lines update automatically.	熊本・長崎・鹿児島の市電レールが路面と同じ高さに埋め込まれ、電車・電停・架線も路面に沿うようになりました。購入済み路線も自動反映されます。
 In Lines, each leg of a line has a route menu; the map button beside it outlines the path on the map, with arrows the way the trains go and the numbers of the tracks.	「路線」では各区間に経路メニューがあります。横の地図ボタンで経路が地図上に表示され、列車の進行方向の矢印と線路番号が示されます。
+In Photo Mode, Cutaway is now called Interior, and Clay Overview is now Model View.	撮影モードの「断面ビュー」は「内部表示」に、「白模型俯瞰」は「模型ビュー」に名前が変わりました。
 In Service	運行中
 In depot	留置中
 In depot / off track	車両基地／線路外
@@ -1068,6 +1079,7 @@ In the 3D view, the overhead line's masts on a viaduct stand on its deck instead
 In the 3D view, tunnels on flat ground have portals, side-by-side bridges have no railing between them, and ramps are no longer too steep.	3Dの道路：平地のトンネルに坑口ができ、並んだ橋の間に柵が立たなくなり、ランプが急すぎなくなりました。
 In the Lines panel, select the line and tap Add a Train.	路線パネルで路線を選び、「列車を追加」をタップしてください。
 In the Transit tool, switch to Roads and drag across the map where the road goes, then tap the button to lay it. Water and steep slopes can't take a road. To take up one of your roads, tap it in Roads and confirm. Only your own roads can be taken up, and a road a bus route runs on must wait until you change the route.	「交通」ツールで「道路」に切り替え、道路を通したい場所を地図上でドラッグして、ボタンをタップすると敷けます。水の上や急な斜面には道路を敷けません。自分の道路をはがすには、「道路」でその道路をタップして確認します。はがせるのは自分の道路だけで、バス路線が通る道路は路線を変えるまではがせません。
+In the demo city, Taiwan Railway's second track is laid on the same side as the real one.	デモの街で、台鉄の複線の 2 本目が実際と同じ側に敷かれるようになりました。
 In the early 1920s the Taiwan Electric Power Company laid a line from Ershui into the hills to carry materials for the Sun Moon Lake hydroelectric works; the Government-General bought it in 1927 and named it the Jiji Line. Lay it again, Ershui to Checheng, the longest branch of the Taiwan Railway: past Jiji's wooden station, wrecked by the 921 earthquake and rebuilt, to Checheng's timber village at its end, and fill its trains with visitors.	1920年代初め、台湾電力株式会社は日月潭水力発電所の工事資材を運ぶため、二水から山あいへ鉄道を敷きました。1927年に台湾総督府が買い取り、集集線と名付けます。二水から車埕まで、台鉄でいちばん長い支線をもう一度敷きましょう。921地震で壊れて再建された木造の集集駅を過ぎ、終点の木材の集落・車埕まで。列車を観光客でいっぱいにしましょう。
 In the garage, the train story card closes again with the phone held sideways, and the camera turns while the buttons are hidden.	車庫で端末を横向きにしても名車紹介カードを閉じられるようになり、ボタンを隠している間もカメラを回せます。
 In the list of real lines to buy, the Airport Express now says it shares the Tung Chung Line's tracks west of Tsing Yi under signalling rules.	買収できる実在路線の一覧に、信号ルールではエアポート・エクスプレスが青衣より西で東涌線と線路を共用することが表示されるようになりました。

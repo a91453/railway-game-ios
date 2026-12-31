@@ -27,7 +27,7 @@ enum Map3DHKNinaTower {
         // Lit at night (decision 2242): the white ribs, ledges and arches of
         // the tall tower; the windows of the bridge between the two glow.
         floodlit: [5], glowing: [11],
-        encoded: Map3DHKNinaTowerMesh.encoded,
+        source: .packed(Map3DHKNinaTowerMesh.self),
         // The kiosk by its southern wall.
         keeps: [(5.7, -55.2)],
         size: (187.01, 136.69, 322.40),

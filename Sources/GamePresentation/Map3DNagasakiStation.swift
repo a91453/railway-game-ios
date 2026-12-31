@@ -12,7 +12,7 @@
 // OpenStreetMap outlines (ODbL 1.0) and 2023 site photographs (the
 // private assets repository's `game-art-previews/docs/art/
 // jp-station-nagasaki-2026-12/revision-1`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (origin
 // 32.7523, 129.8691 shifted +52.36 m east and +8.87 m north in
 // ``RealWorldFrame`` metres). Decision 1213.
 
@@ -55,15 +55,11 @@ enum Map3DNagasakiStation {
         // as night-lit curtain glazing above ground floor on the concourse,
         // south lunettes, side clerestories, and east station tower.
         glass: [14],
-        encoded: encoded,
+        source: .packed(Map3DNagasakiStationMesh.self),
         // Decision 1020 & 1200: a fully elevated terminal station whose four
         // built-in island platforms (10.60 m over 9.50 m rails) replace all
         // generic non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all, ownsPlatforms: true),
         // 219.14 m east–west by 255.04 m north–south, 60.00 m tall.
         size: (219.14, 255.04, 60.00))
-}
-
-extension Map3DNagasakiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiStationMesh.encoded }
 }

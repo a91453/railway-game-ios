@@ -412,7 +412,7 @@ struct TrainDiagramView: View {
     }
 
     private func lineColor(_ diagram: TrainDiagram) -> Color {
-        Palette.lineColor(diagram.line, custom: diagram.color)
+        Palette.lineColor(diagram.line, custom: diagram.color, among: session.world.lines)
     }
 
     // MARK: Chart

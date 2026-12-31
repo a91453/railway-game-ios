@@ -1,71 +1,54 @@
-0.8.0 (185) 測試重點
+0.8.0 (187) 測試重點
 
 這版新增：
-- 鐵道護照：車站護照多了「鐵道護照」分頁。停靠城市裡的車站、拍下沿線地標明信片（共 49 張），就能點亮 15 枚各有圖案的城市印章；印章與明信片點開可看還差什麼、怎麼取景，明信片也能分享。
-- 拍照模式會提示取景，一鍵套用建議的焦距與曝光，多了 14、135、200 mm 焦距、正負 2 級曝光補償與九宮格構圖線，線不會拍進照片。
-- 新列車模型：台鐵 EMU800 與 EMU900 區間車、普悠瑪號、太魯閣號、芬蘭雙層城際與臥鋪車，車窗有深度，到站會開門。
-- 關西機場聯絡橋上，往機場的兩家列車共用一對軌道，先買哪一家都可以。
-- 臺中大慶、松竹的臺鐵站與捷運站有專屬模型並以空橋相連，北屯總站也換上專屬模型。
-- 新增 28 座地標，包括臺中科博館、九二一地震園區、瑞穗北回歸線標誌、鶯歌陶博館、淡水情人橋、二條城、京都鐵道博物館、鳥飼基地、新阿蘇大橋與蓬瀛仙館；羅瓦涅米教堂與燭火橋換新版。
-- 街道照各地區：車道寬、車種與路燈顏色不同，日本是冷白燈，多了大貨車與日本、芬蘭計程車；雨夜路面映出路燈，雪地是柔和的白光；高架道路有伸縮縫。設定多了「道路車流」四檔。
-- 跨年煙火增加到 25 處，淡水河口、日月潭、大嶼山、大阪灣與北極圈都有。
-- 路線頁與列車卡可直接加減車廂；公車、纜車、渡輪集中到「接駁」；京阪神新增 75 個觀光景點。
+- 跨年壓軸煙火與日本耶誕樹：跨年零點前 3D 地圖煙火會先靜場 10 秒再連放一分鐘壓軸，12 公里外也看得到；大阪梅田藍天大廈、京都車站前與福岡天神中央公園立起耶誕樹至 1 月 6 日。
+- 專屬車站候車旅客與高鐵隔音牆：臺中、高鐵左營、米原等 22 座專屬 3D 車站月台迎來候車旅客；台灣高鐵高架站直通股道與月台股道間新增中央防風隔音牆。
+- 28 座新車站與五區古蹟地標：臺鐵潭子站、中捷文心中清／豐樂公園站、臺東鐵道藝術村、林本源園邸、安平樹屋、屏東書院、桃園忠烈祠、鹿港天后宮、高雄三鳳宮；香港藍屋、文化博物館、將軍澳跨灣大橋、甘棠第、旗桿屋；日本九州鐵道紀念館、櫛田神社、杵築城、福岡聖福寺、京都銀閣寺、平安神宮、南禪寺水路閣、奈良春日大社／藥師寺／唐招提寺、紀三井寺、宮崎神宮；芬蘭羅瓦涅米市立圖書館與精修拉普蘭廳。
+- Android 版新玩法：支援手動駕駛連跑挑戰（整趟評級）與車站面板開店升級（便利商店、商店街、車站商場）。
 
 修好了：
-- 3D 地圖橫放時，按鈕、拍照列與建造提示不再互相蓋住。
-- 3D 地圖更省記憶體，畫面吃緊時先稍微降低解析度，第一張畫面更順，臺中遠景畫得更輕。
+- 3D 地圖收購九州等超長真實路線不再卡住或閃退，大幅降低記憶體與三角形用量。
+- 路線自動顏色在 2D、3D、清單、列車與公車處處一致不再亂跳，開線前就能看見顏色；關閉 3D 幀率後不再顯示。
+- 高鐵 700T 車頭層次更清晰（俯視也能分出前擋、面罩與頭燈），高鐵高架站渡線與側線改為淺色無碴道床，高雄鼓山與旗津渡輪正對碼頭靠泊。
+- 多座專屬 3D 車站月台更貼近列車並修正開門側；台灣高架站未購軌道保持水平不切站體；交叉路線上層橋墩不再立於下層軌道；關西與南海機場線於日根野／泉佐野共用月台。
+- 跟車外鏡頭不再穿入山坡與水面、過關西機場橋走公路下方且過彎微傾；建築變透明時一樓店面同步透明；夜間月台燈照亮月台不漏照下方街道；羅瓦涅米夜雪提亮；列車折返後車內廣播照常播報。
 
 請幫忙看：
-- 開舊存檔進 3D 地圖。
-- 鐵道護照的印章、詳情、分享與通知。
-- 新列車到站開門與夜裡的車窗。
-- 關西機場聯絡橋上兩家列車的進出。
-- 雨夜與雪地的路燈、「道路車流」各檔與跨年煙火。
-- 加減車廂的費用與月台長度提示。
+- 在 3D 地圖收購長距離真實路線（如九州日豐本線），確認切換順暢不卡頓閃退。
+- 檢查新開路線與既有路線的自動顏色在清單、地圖、列車與公車是否完全一致，以及 3D 幀率開關是否立即隱藏。
+- 觀察跨年煙火與日本耶誕樹、高鐵 700T 車頭層次、高鐵高架站隔音牆與淺色道床、鼓山旗津渡輪靠泊與專屬車站候車旅客。
 
-0.8.0 (185) テストのポイント
+0.8.0 (187) テストのポイント
 
 新しく追加：
-- 鉄道パスポート：駅スタンプ帳に新しいページが加わりました。都市の駅に停車し、沿線の絵はがき（全49枚）を撮ると、図柄の違う15の都市スタンプが色づきます。タップで残りの条件を確かめられ、絵はがきは共有もできます。
-- 撮影モードは構図を案内し、おすすめの焦点距離と露出をワンタップで設定でき、14・135・200 mm、±2 EV、写真に写らない三分割グリッドも加わりました。
-- 新しい列車モデル：台鉄EMU800・EMU900、普悠瑪号、太魯閣号、フィンランドの2階建てインターシティと寝台車。窓に奥行きがつき、駅ではドアが開きます。
-- 関西空港連絡橋では2社の空港行き列車が同じ線路を走ります。どちらを先に買ってもかまいません。
-- 台中の大慶と松竹に台鉄と台中MRTの専用駅モデルが登場し、空中通路でつながりました。北屯総站も専用モデルに。
-- ランドマーク28か所を追加：台中自然科学博物館、921地震園区、瑞穂の北回帰線、鶯歌陶磁博物館、淡水の情人橋、二条城、京都鉄道博物館、鳥飼車両基地、新阿蘇大橋、蓬瀛仙館など。ロヴァニエミの教会とろうそく橋も一新。
-- 街並みが地域ごとに：車線の幅、車の種類、街灯の色が変わり、日本は白い街灯、大型トラックと日本・フィンランドのタクシーも走ります。雨の夜は路面に街灯が映り、雪の道はやわらかな白い光に。高架道路に伸縮装置がつき、設定に「道路の交通量」4段階を追加。
-- 年越しの花火は25か所に増え、淡水河口、日月潭、大嶼山、大阪湾、北極圏でも上がります。
-- 路線のページと列車カードで両数を増減でき、バス・ロープウェイ・フェリーは「交通」に。京阪神に観光名所75か所。
+- 年越しフィナーレ花火と日本のクリスマスツリー：大晦日 0 時前に 10 秒の静寂から 1 分間の圧巻フィナーレが 12 km 先からも見えます。梅田スカイビル・京都駅前・天神中央公園に 1 月 6 日までツリーが登場。
+- 専用駅のホーム乗客と高鉄防音壁：台中・高鉄左営・米原など 22 の専用 3D 駅ホームに乗客が待機；台湾高鉄の高架駅に通過線とホーム線の間の防音壁を追加。
+- 新駅・五地域ランドマーク 28 件：潭子駅・台中 MRT 文心中清／豊楽公園駅・台東鉄道芸術村など台湾各地、香港の藍屋・文化博物館・将軍澳跨湾大橋ほか、日本の銀閣寺・平安神宮・南禅寺水路閣・春日大社・薬師寺・唐招提寺・紀三井寺・宮崎神宮・九州鉄道記念館・櫛田神社・杵築城・聖福寺、ロヴァニエミ市立図書館。
+- Android 版：連続区間チャレンジと駅ショップ建設・アップグレードに対応。
 
 修正：
-- 横向きの3Dマップで、ボタン、写真の列、建設中の案内が重ならなくなりました。
-- 3Dマップのメモリ使用量が減り、余裕がないときはコマ落ちの前に解像度を少し下げます。
+- 3D マップで長距離実路線を買収しても固まったり落ちたりしないよう修正。
+- 路線の自動色がマップ・一覧・列車・バスで統一され、開通前にも色を表示；3D フレームレート表示のオフ設定を反映。
+- 台湾高鉄 700T 先頭部の造形を明瞭化；高鉄高架駅の分岐器を明るいスラブ軌道に統一；高雄フェリーを桟橋正面に着岸するよう修正。
+- 専用 3D 駅のホーム隙間とドア開閉側、高架未買収線路の水平、交差橋脚の位置、関西・南海空港線の共用ホームを修正。
+- 列車追従カメラの地形干渉とカーブ傾斜、透過時の 1 階店舗、夜のホーム照明とロヴァニエミの雪の明るさ、折り返し後の車内放送を改善。
 
 確認をお願いしたいこと：
-- 古いセーブデータからの3Dマップ。
-- 鉄道パスポートのスタンプ、詳細、共有、通知。
-- 新しい列車の駅でのドアと夜の窓。
-- 関西空港連絡橋での2社の列車の出入り。
-- 雨の夜と雪の道の街灯、道路の交通量の各段階、年越しの花火。
-- 両数を変えるときの費用とホームの長さの案内。
+- 3D マップでの長距離路線買収の安定性、路線色の一貫性と 3D フレームレート切替。
+- 年越し花火・ツリー、700T 先頭部、高鉄防音壁、専用駅の乗客とドア側、フェリー着岸。
 
-What to Test in 0.8.0 (185)
+What to Test in 0.8.0 (187)
 New:
-- Railway passport: a new page in the station passport. Stop at a city's stations and photograph its landmark postcards (49 in all) to colour in 15 city stamps, each with its own emblem. Tap one to see what is left; postcards can be shared.
-- Photo mode guides each shot, sets lens and exposure in one tap, and adds 14, 135 and 200 mm, ±2 EV and a thirds grid kept out of the photo.
-- New models for the EMU800, EMU900, Puyuma, Taroko and Finland's double-deck intercity and sleeper, with recessed windows and opening doors.
-- Both companies' airport trains share one pair of tracks on the Kansai Airport bridge, whichever you buy first.
-- Taichung's Daqing and Songzhu get their own railway and metro stations linked by footbridges; Beitun Main too.
-- 28 new landmarks, among them Taichung's science & 921 museums, Ruisui marker, Nijo Castle, Kyoto Railway Museum, Torikai depot and Fung Ying Seen Koon. Rovaniemi's church and Candle Bridge are rebuilt.
-- Streets follow each region's lanes, vehicles and light colour: cool white in Japan, trucks, and taxis in Japan and Finland. Rainy roads reflect the lights, snow glows soft white, elevated roads get expansion joints, and Settings add four Street Traffic levels.
-- New Year fireworks rise at 25 places, now including Tamsui, Sun Moon Lake, Lantau, Osaka Bay and the Arctic Circle.
-- Change cars on a line's page or train card; buses, cable cars and ferries are under Transit; Kansai has 75 sights.
+- New Year finale fireworks (10-second hush then a 1-minute finale visible 12 km away) and Christmas trees by Umeda Sky Building, Kyoto Station and Tenjin Central Park through Jan 6.
+- Waiting passengers on 22 dedicated 3D stations, plus sound barriers between through and platform tracks at elevated Taiwan HSR stations.
+- 28 new 3D stations and landmarks across all five maps, including Tanzi, Wenxin Zhongqing, Fengle Park, Taitung Railway Art Village, Ginkaku-ji, Heian Shrine, Nanzen-ji Aqueduct, Kasugataisha, Yakushiji, Toshodaiji, Kimiidera, Miyazaki Shrine, Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Shofukuji, HK Blue House, Heritage Museum, Cross Bay Link, Kom Tong Hall, Flagstaff House and Rovaniemi City Library.
+- Android gains multi-stop manual-drive trip challenges and station shop building/upgrades.
 Fixed:
-- Sideways on the 3D map, buttons, the photo row and building hints no longer overlap.
-- The 3D map uses less memory and softens slightly before dropping frames.
+- Buying long real lines in 3D no longer freezes or closes the app.
+- Automatic line colours now stay consistent across maps, lists, trains and buses and appear before opening; switching off the 3D frame rate hides it.
+- Clearer THSR 700T cab front from above, matching pale concrete slabs at HSR crossovers/sidings, and Kaohsiung Gushan/Cijin ferries berthing right at the pier front.
+- Closer dedicated-station platforms and platform-side doors, level unbought elevated tracks in Taiwan, upper bridge piers off lower tracks, and shared airport-line platforms at Hineno and Izumisano.
+- Follow camera clears hills/water and tilts gently on curves; see-through buildings fade shopfronts too; night platform lights hit platforms; brighter Rovaniemi night snow; cab announcements resume after turn-back.
 Please check:
-- Older saves in 3D.
-- Passport stamps, details, sharing and notices.
-- Doors and night windows on the new trains.
-- Both companies' trains on the Kansai Airport bridge.
-- Street lights on rainy and snowy nights, Street Traffic levels and fireworks.
-- Cost and platform hints when changing cars.
+- Buying a long real line in 3D, consistent automatic line colours and the 3D frame rate toggle.
+- New Year fireworks, 700T cab front, HSR barriers/slabs, ferry berths and waiting passengers at dedicated stations.

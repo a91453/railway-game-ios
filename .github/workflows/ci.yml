@@ -47,11 +47,17 @@ name: CI
 # The number check (decision 830): when a pull request or a push changes a
 # file tools/golden-checks/doc_numbers.py reads (docs/, the tool, the save
 # version, the golden schema, the fixture directories; swift-shards.sh
-# doc_paths), and on every manual and nightly run, the doc-numbers job runs
-# `doc_numbers.py --check`, and the gate is red when it fails. It runs on a
+# doc_paths), and on every manual and nightly run, the changes job's
+# doc-numbers step runs `doc_numbers.py --check`, and the gate is red when it
+# fails (a job of its own until decision 2456). It runs on a
 # pull request that changes only docs too, where the Swift jobs skip: on
 # 2026-11-17 decision 826's file with three `### N.` headings reached main
 # because nothing ran the check.
+#
+# A draft pull request (decision 2433, .github/scripts/draft-ci-guard.py) runs
+# a light set of shards, or nothing when its title or a label says it is put
+# aside, and its gate is always red. Marking it ready, or the label full-ci
+# and a re-run, runs what is described above.
 #
 # The workflow always starts, so the "Swift CI (gate)" check always reports
 # (but on a cancelled push run of main, see the gate job):
@@ -77,7 +83,8 @@ on:
     # Not on labeled (until 2026-10-12 it was): adding any label started a
     # new run and cancelled the one in progress. To run a pull request in
     # full, add full-ci and re-run its run (decision 187).
-    types: [opened, synchronize, reopened]
+    # ready_for_review: a draft ran only a part (decision 2433).
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   # The nightly full run of main (decision 413), at 01:37 Taiwan time.
   schedule:
@@ -133,10 +140,20 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      swift: ${{ steps.detect.outputs.swift }}
-      tier: ${{ steps.detect.outputs.tier }}
-      matrix: ${{ steps.detect.outputs.matrix }}
-      docs: ${{ steps.detect.outputs.docs }}
+      # The draft step prints one of these only when it changes it for a
+      # draft (decision 2433).
+      swift: ${{ steps.draft.outputs.swift || steps.detect.outputs.swift }}
+      tier: ${{ steps.draft.outputs.tier || steps.detect.outputs.tier }}
+      matrix: ${{ steps.draft.outputs.matrix || steps.detect.outputs.matrix }}
+      docs: ${{ steps.draft.outputs.docs || steps.detect.outputs.docs }}
+      # full, draft_fast or wip_skip; empty when not a pull request.
+      draft-mode: ${{ steps.draft.outputs.mode }}
+      # Decision 2456: the number check's own result for the gate. `outcome`,
+      # never `conclusion`: that one is success whatever happened, because
+      # the step continues on error.
+      doc-numbers: ${{ steps.doc-numbers.outcome }}
+      # Whether a pull request changes what the stack-frames job lists.
+      frames: ${{ steps.frames.outputs.changed }}
     steps:
       # On a pull request depth 2 is enough: the checkout is the pull request
       # merged into its base, whose two parents are both fetched. A push to
@@ -147,6 +164,7 @@ jobs:
         with:
           fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
           filter: ${{ github.event_name == 'push' && 'blob:none' || '' }}
+          persist-credentials: false
 
       - name: Detect Swift-relevant changes
         id: detect
@@ -220,27 +238,56 @@ jobs:
             echo "Number check (doc_numbers.py --check): skipped, no changed file is one it reads." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
-  # Decision 830: the numbers docs/OVERVIEW.md §2 states, one decision per
-  # docs/decisions/<N>.md file, and the decision headings
-  # (tools/golden-checks/doc_numbers.py; its self-test first). Python's
-  # standard library only, on the runner's python3; some 10 seconds. The
-  # gate needs it, so a wrong number turns the required check red, on a
-  # pull request of docs alone too.
-  doc-numbers:
-    name: Decision and document numbers (doc_numbers.py)
-    needs: changes
-    if: needs.changes.outputs.docs == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Self-test the number tool
-        run: python3 -I tools/golden-checks/doc_numbers.py --selftest
-
-      - name: Check the numbers
+      # Decision 2433: what a draft runs of that. A failing step changes
+      # nothing, and the run is then a full one.
+      - name: Is it a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          SHARD_TIER: ${{ steps.detect.outputs.tier }}
+          SHARD_MATRIX_JSON: ${{ steps.detect.outputs.matrix }}
         run: |
-          set -o pipefail
+          decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
+          echo "$decision" | tee -a "$GITHUB_OUTPUT"
+          mode="$(sed -n 's/^mode=//p' <<<"$decision")"
+          [[ "$mode" == full ]] || echo "Draft pull request: $mode, the gate stays red (decision 2433)." >>"$GITHUB_STEP_SUMMARY"
+
+      # The stack-frames job's own question until decision 2456, asked here
+      # so that a "no" starts no runner. When git cannot tell, it runs.
+      - name: Does it change GameCore or GamePresentation?
+        id: frames
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- Sources/GameCore Sources/GamePresentation tools/stack-frames Package.swift; then
+            echo "No change to GameCore or GamePresentation: no stack frames to list." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "changed=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      # Decision 830: the numbers docs/OVERVIEW.md §2 states, one decision per
+      # docs/decisions/<N>.md file, and the decision headings
+      # (tools/golden-checks/doc_numbers.py; its self-test first). Python's
+      # standard library only, on the runner's python3. A step here since
+      # decision 2456: it takes a second, and as a job of its own it took a
+      # runner for 55, 49 of them the checkout. It continues on error so that
+      # a wrong number holds back neither the build nor the shards; the gate
+      # reads its outcome (the doc-numbers output) and is red, on a pull
+      # request of docs alone too. swift-shards-selftest.sh checks the wiring.
+      - name: Decision and document numbers (doc_numbers.py)
+        id: doc-numbers
+        if: (steps.draft.outputs.docs || steps.detect.outputs.docs) == 'true'
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python3 -I tools/golden-checks/doc_numbers.py --selftest
           if ! python3 -I tools/golden-checks/doc_numbers.py --check | tee "$RUNNER_TEMP/numbers.md"; then
             { echo "### doc_numbers.py --check found differences (decision 830)"; echo; cat "$RUNNER_TEMP/numbers.md"; } >>"$GITHUB_STEP_SUMMARY"
             echo "::error title=Document numbers::doc_numbers.py --check found differences; fix them before merging (the list is in this job's log and summary)."
@@ -260,6 +307,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Self-test the shard script
         run: .github/scripts/swift-shards-selftest.sh
@@ -293,6 +342,8 @@ jobs:
       cache-key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # The cache key's first part: the toolchain, so a new Swift never
       # builds on another's products.
@@ -386,6 +437,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -429,6 +481,8 @@ jobs:
         run: echo "JOB_STARTED=$(date +%s)" >>"$GITHUB_ENV"
 
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Swift version
         run: swift --version
@@ -529,6 +583,8 @@ jobs:
             rules: realistic
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -593,6 +649,8 @@ jobs:
             minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -671,6 +729,8 @@ jobs:
             minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -720,6 +780,8 @@ jobs:
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -765,19 +827,21 @@ jobs:
     name: Stack frames over 32 KB (reminder)
     needs: changes
     # Not for the release notes alone (decision 1017): string literals add
-    # no frames.
+    # no frames. Not for a draft (decision 2433), nor for a pull request that
+    # changes neither module (the changes job looks, decision 2456).
     if: >-
       needs.changes.outputs.swift == 'true' && needs.changes.outputs.tier != 'notes' &&
-      (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+      needs.changes.outputs.draft-mode != 'draft_fast' &&
+      ((github.event_name == 'pull_request' && needs.changes.outputs.frames == 'true') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     continue-on-error: true
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     steps:
-      # Depth 2: the pull request merged into its base, and the base.
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 2
+          persist-credentials: false
 
       - name: Name the cache entry
         id: key
@@ -813,18 +877,6 @@ jobs:
           path: .build
           key: ${{ steps.key.outputs.key }}
 
-      - name: Does it change GameCore or GamePresentation?
-        id: sources
-        if: github.event_name == 'pull_request'
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          if git diff --quiet HEAD^1 HEAD -- Sources/GameCore Sources/GamePresentation tools/stack-frames Package.swift; then
-            echo "No change to GameCore or GamePresentation: no frames to list." | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "changed=false" >>"$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >>"$GITHUB_OUTPUT"
-          fi
-
       # objdump and python3 are not in the Swift image; they come from the
       # Ubuntu archive, which a runner sometimes cannot reach (#2061 and
       # #2062: "Could not resolve archive.ubuntu.com"). This job is only a
@@ -833,7 +885,7 @@ jobs:
       # whose frames nobody looked at.
       - name: Tools
         id: tools
-        if: steps.sources.outputs.changed == 'true'
+        if: github.event_name == 'pull_request'
         run: |
           have_tools() { command -v objdump >/dev/null && command -v python3 >/dev/null; }
           install_tools() { apt-get update -qq && apt-get install -y -qq binutils python3-minimal >/dev/null; }
@@ -866,6 +918,7 @@ jobs:
         id: build
         if: steps.tools.outputs.ready == 'true'
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           log="$RUNNER_TEMP/stack-frames-build.log"
           # pipefail (this workflow's shell): the pipe fails with swift build's exit code.
           build() { swift build -c release --jobs 2 -Xswiftc -num-threads -Xswiftc 2 --target GamePresentation 2>&1 | tee "$log"; }
@@ -910,7 +963,7 @@ jobs:
   # pull request's head is not superseded and keeps its red gate.
   superseded:
     name: Superseded by a newer push?
-    needs: [changes, doc-numbers, selftest, swift-build, swift-current]
+    needs: [changes, selftest, swift-build, swift-current]
     if: ${{ cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -921,6 +974,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Look at the pull request's head
         id: look
@@ -932,7 +986,7 @@ jobs:
 
   gate:
     name: Swift CI (gate)
-    needs: [changes, doc-numbers, selftest, swift-build, swift-current, superseded]
+    needs: [changes, selftest, swift-build, swift-current, superseded]
     # A push run of main that was cancelled (by hand, or replaced while
     # waiting) has no verdict to give, so the gate is skipped there rather
     # than red on a commit where no test failed; the next push run tests its
@@ -955,6 +1009,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Check the Swift jobs
         env:
@@ -965,8 +1020,18 @@ jobs:
           BUILD: ${{ needs.swift-build.result }}
           CURRENT: ${{ needs.swift-current.result }}
           DOCS_NEEDED: ${{ needs.changes.outputs.docs }}
-          DOCS: ${{ needs.doc-numbers.result }}
+          DOCS: ${{ needs.changes.outputs.doc-numbers }}
         run: .github/scripts/swift-shards.sh gate
+
+      # Decision 2433: a draft did not run everything, so its gate is red,
+      # here, before the wait below: ios-build.yml holds its macOS jobs back
+      # for a draft and there is no run to wait for.
+      - name: A draft is never green
+        if: needs.changes.outputs.draft-mode == 'draft_fast' || needs.changes.outputs.draft-mode == 'wip_skip'
+        env:
+          DRAFT_MODE: ${{ needs.changes.outputs.draft-mode }}
+          TIER: ${{ needs.changes.outputs.tier }}
+        run: python3 -I .github/scripts/draft-ci-guard.py --gate
 
       # On a pull request the gate is also red until ios-build.yml's run of
       # the same commit has passed (decision 265): main's branch rule

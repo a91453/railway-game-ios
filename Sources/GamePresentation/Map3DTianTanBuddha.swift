@@ -49,7 +49,7 @@ enum Map3DTianTanBuddha {
         // Decision 2242: his robe, his face and hands (arcade, the buried
         // foot's colour too) and the six Devas; the terraces stay dark.
         floodlit: [0, 2, 4],
-        encoded: encoded,
+        source: .packed(Map3DTianTanBuddhaMesh.self),
         // The small tower west of the stairs (way 700634968), inside its box.
         keeps: [(-0.05, 37.44)],
         // Along its stairs: the track keeps clear of this.
@@ -67,8 +67,4 @@ enum Map3DTianTanBuddha {
             (-19.84, -60.20), (-14.02, -54.38), (-10.28, -47.05), (-9.00, -38.92), (-10.28, -30.80), (-14.02, -23.46), (-15.09, -22.13),
         ].map { ($0.0, $0.1, 32.50) }),
     ]
-}
-
-extension Map3DTianTanBuddha {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTianTanBuddhaMesh.encoded }
 }

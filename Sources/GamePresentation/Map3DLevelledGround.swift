@@ -52,7 +52,8 @@ struct Map3DLevelledGround: Sendable {
     }
 
     /// The cells (64 m, as ``Map3DScene/ChunkKey``) whose corners stay the
-    /// world's: the player's track's, whole network.
+    /// world's: the player's track's, whole network, but where it is deep
+    /// in a tunnel (``holding(_:corner:)``).
     let held: Set<Map3DScene.ChunkKey>
     /// Decision 1987: the cells under the terraced landmarks
     /// (``Map3DLandmarkRegistration/terraces``). Track in the cells next to
@@ -147,6 +148,26 @@ struct Map3DLevelledGround: Sendable {
         let r = row - firstRow, c = column - firstColumn
         guard r >= 0, c >= 0, r < rows, c < columns else { return water(row, column) }
         return wet[r * columns + c]
+    }
+
+    /// Decision 2468: how far under the ground, in metres, track must lie
+    /// not to hold it: as deep as a cell is across, past any station's box
+    /// or cutting and far past ``reach``.
+    static let deep: Float = 64
+
+    /// Decision 2468: the cells of track, each with its highest rail in
+    /// world units (`highest`), whose corners stay the world's: all but
+    /// those where the track is a tunnel more than ``deep`` under every
+    /// corner it would hold (``holds(row:column:)``). Nothing on the ground
+    /// there is laid from the rails, and a tunnel moved by two metres under
+    /// Hong Kong's Mid-Levels let go of a corner 90 m above it, whose
+    /// streets then tipped.
+    static func holding(_ highest: [Map3DScene.ChunkKey: Int64], corner: (Int, Int) -> Float) -> Set<Map3DScene.ChunkKey> {
+        let metre = Float(WorldCoordinate.unitsPerMetre)
+        return Set(highest.filter { cell, rail in
+            let top = Float(rail) / metre + deep
+            return (-1...2).contains { dr in (-1...2).contains { dc in corner(cell.row + dr, cell.column + dc) <= top } }
+        }.keys)
     }
 
     /// Whether corner (`row`, `column`) stays the world's: a cell round it

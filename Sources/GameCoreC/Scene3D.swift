@@ -61,7 +61,8 @@ public enum RGTrackBeat: UInt8, Sendable {
     case sleepers = 1
     /// The joints of a slab or a viaduct's deck, every 5 m.
     case slabs = 2
-    /// The rings of a tunnel's lining, every 6 m. No tunnel is drawn here yet.
+    /// The rings of a tunnel's lining, every 6 m. The lining is made round the followed
+    /// train (`Tunnels3D.kt`); the scene's mesh has the tunnels' mouths (``Scene3DTunnelMouths``).
     case rings = 3
 }
 
@@ -208,6 +209,7 @@ enum Scene3DPalette {
     static let roadAsphalt = rgb(0xD5D8E2)
     static let noiseBarrier = rgb(0xC2BEB5)
     static let noiseBarrierRib = rgb(0xA19E96)
+    static let portal = rgb(0x8B9096)
 }
 
 /// Cached static 3D scene mesh built from a `GameWorld`.
@@ -646,9 +648,11 @@ public enum Scene3DBuilder {
     /// within `radiusMetres` (clamped to `[500, 12000]`). Decision 2289: the
     /// stations under `stationLandmarks` keep what those leave them.
     /// Decision 2349: its curves lean as `cant` says, worked out from
-    /// `world` without one.
+    /// `world` without one. Decision 2461: its tunnels open as `tunnels` says,
+    /// likewise.
     public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float,
-                             stationLandmarks: [StationLandmarkSite] = [], cant: Map3DTrackCantField? = nil) -> Scene3DMesh {
+                             stationLandmarks: [StationLandmarkSite] = [], cant: Map3DTrackCantField? = nil,
+                             tunnels: Scene3DTunnelNetwork? = nil) -> Scene3DMesh {
         let origin = sceneOrigin(of: world)
         let radius = max(500.0, min(12_000.0, radiusMetres))
         var mesh = Scene3DMesh()
@@ -660,7 +664,7 @@ public enum Scene3DBuilder {
         let isTaipeiFocus = (centerX * centerX + centerZ * centerZ) < 7_000.0 * 7_000.0
 
         // 1. Terrain mesh: crisp 120 m grid over active region + wide horizon skirt.
-        addTerrain(
+        let terrain = addTerrain(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
             applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
         )
@@ -672,10 +676,15 @@ public enum Scene3DBuilder {
         }
 
         // 3. Real GameCore railway tracks, viaducts, piers, ballast & rails.
+        //    Decision 2461: and where their tunnels open, with the ground cut away there.
+        let network = tunnels ?? Scene3DTunnelNetwork(world: world)
+        var mouths = Scene3DTunnelMouths(network: network, terrain: terrain, origin: origin, centerX: centerX, centerZ: centerZ, reach: radius + 600)
         let trackBoxes = addTracks(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, cant: cant ?? Map3DTrackCantField(world: world), mesh: &mesh
+            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, cant: cant ?? Map3DTrackCantField(world: world),
+            network: network, mouths: mouths, mesh: &mesh
         )
+        mouths.draw(into: &mesh, centerX: centerX, centerZ: centerZ, reach: radius + 600)
 
         // 4. Real GameCore stations (explicit quad-track platforms when covered,
         //    otherwise standard platforms, yellow safety edge, Taiwanese blue canopies).
@@ -697,7 +706,7 @@ public enum Scene3DBuilder {
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
         applyTaipeiDecor: Bool, mesh: inout Scene3DMesh
-    ) {
+    ) -> Scene3DTerrain {
         // Detail grid around camera focus (step = 120 m, covering +/- 4.8 km = 80x80 cells = 6400 cells).
         let step: Float = 120.0
         let halfCells = 42
@@ -786,6 +795,7 @@ public enum Scene3DBuilder {
         mesh.addQuad(baseX - outer, skirtY, innerMaxZ, baseX - outer, skirtY, baseZ + outer, baseX + outer, skirtY, baseZ + outer, baseX + outer, skirtY, innerMaxZ, color: c)
         mesh.addQuad(baseX - outer, skirtY, innerMinZ, baseX - outer, skirtY, innerMaxZ, innerMinX, skirtY, innerMaxZ, innerMinX, skirtY, innerMinZ, color: c)
         mesh.addQuad(innerMaxX, skirtY, innerMinZ, innerMaxX, skirtY, innerMaxZ, baseX + outer, skirtY, innerMaxZ, baseX + outer, skirtY, innerMinZ, color: c)
+        return Scene3DTerrain(minX: minX, minZ: minZ, step: step, count: count, heights: heights)
     }
 
     private static func addTaipeiAvenues(
@@ -819,7 +829,7 @@ public enum Scene3DBuilder {
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
         quadSpecs: [QuadSceneLayoutSpec], applyTaipeiDecor: Bool,
-        cant: Map3DTrackCantField,
+        cant: Map3DTrackCantField, network: Scene3DTunnelNetwork, mouths: Scene3DTunnelMouths,
         mesh: inout Scene3DMesh
     ) -> [ClearBox] {
         var clearBoxes: [ClearBox] = []
@@ -845,6 +855,9 @@ public enum Scene3DBuilder {
         var quadSpans: [QuadSceneSpan] = []
         var lowerTracks: [[QuadSceneVec3]] = []
 
+        // Decision 2407: read once a viaduct asks for a pier.
+        lazy var pierTracks = pierTracks(world: world, origin: origin, centerX: centerX, centerZ: centerZ, reach: rLimit + 600)
+
         for edge in world.network.edges {
             guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
             // Quick bounding check against first & last points.
@@ -867,6 +880,7 @@ public enum Scene3DBuilder {
                     geometry: geom,
                     spec: member.spec,
                     slotIndex: member.slotIndex,
+                    stretches: network.stretches(of: edge),
                     world: world,
                     origin: origin,
                     cant: cant,
@@ -883,6 +897,7 @@ public enum Scene3DBuilder {
                     geometry: geom,
                     spec: auxSpec,
                     slotIndex: nil,
+                    stretches: network.stretches(of: edge),
                     world: world,
                     origin: origin,
                     cant: cant,
@@ -894,7 +909,7 @@ public enum Scene3DBuilder {
                 continue
             }
 
-            let spans = edge.sectionSpans
+            let spans = network.stretches(of: edge)
             func sectionKind(at distance: Int64) -> TrackSectionKind {
                 for span in spans where distance >= span.start && distance <= span.end {
                     return span.kind
@@ -903,8 +918,15 @@ public enum Scene3DBuilder {
             }
 
             // Subsample long curves to ~24 m segments to stay crisp & lean.
-            let pts = geom.points
-            let dists = geom.distances
+            var pts = geom.points
+            var dists = geom.distances
+            // Decision 2461: parted exactly where a tunnel opens and where its cutting ends.
+            let breaks = mouths.breaks(of: edge)
+            for distance in breaks {
+                guard let next = dists.firstIndex(where: { $0 >= distance }), dists[next] != distance else { continue }
+                pts.insert(geom.location(at: distance).position, at: next)
+                dists.insert(distance, at: next)
+            }
             var prevIdx = 0
             var pierAccum: Float = 18.0
             var nonQuadTrackLine: [QuadSceneVec3] = []
@@ -913,7 +935,7 @@ public enum Scene3DBuilder {
             for idx in 1..<pts.count {
                 let isEnd = idx == pts.count - 1
                 let dStep = Float(Double(dists[idx] - dists[prevIdx]) / unitsPerMetre)
-                if !isEnd && dStep < 22.0 { continue }
+                if !isEnd && dStep < 22.0 && !breaks.contains(dists[idx]) { continue }
 
                 let pA = pts[prevIdx], pB = pts[idx]
                 let ax = Float((Double(pA.x) - origin.x) / unitsPerMetre)
@@ -928,13 +950,16 @@ public enum Scene3DBuilder {
                 let along = alongEnd
                 alongEnd += ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)).squareRoot()
 
-                // Skip underground tunnels so they do not poke through Taipei streets.
+                // The track in a tunnel is made with its bore, round the followed train.
                 if kind == .tunnel { continue }
+                // Decision 2461: in a cutting that is dug, where its trains run; else on the ground.
+                let isLowered = mouths.isLowered(edge.id, at: midDist)
 
                 let gA = groundHeightMetres(world: world, worldX: Double(pA.x), worldY: Double(pA.y))
                 let gB = groundHeightMetres(world: world, worldX: Double(pB.x), worldY: Double(pB.y))
-                let ay = max(Float(Double(pA.z) / unitsPerMetre) + railLift, gA + 0.45)
-                let by = max(Float(Double(pB.z) / unitsPerMetre) + railLift, gB + 0.45)
+                let railA = Float(Double(pA.z) / unitsPerMetre) + railLift, railB = Float(Double(pB.z) / unitsPerMetre) + railLift
+                let ay = isLowered ? railA : max(railA, gA + 0.45)
+                let by = isLowered ? railB : max(railB, gB + 0.45)
 
                 if !quadSpecs.isEmpty {
                     if nonQuadTrackLine.isEmpty {
@@ -973,13 +998,18 @@ public enum Scene3DBuilder {
                         pierAccum += len
                         if pierAccum >= 38.0 {
                             pierAccum = 0
-                            let px = 0.5 * (ax + bx), pz = 0.5 * (az + bz)
-                            let pyTop = 0.5 * (ay + by) - 1.90
+                            // Decision 2407: off the track under it.
+                            let midX = 0.5 * (ax + bx), midZ = 0.5 * (az + bz), midTop = 0.5 * (ay + by) - 1.90
+                            let place = pierTracks.place(x: midX, z: midZ, top: midTop, forward: (dx / len, dz / len), room: len / 2)
+                            let px = midX + dx / len * place.moved, pz = midZ + dz / len * place.moved
+                            let pyTop = midTop + (by - ay) / len * place.moved
                             let pyBot = min(gA, gB) - 2.0
-                            if pyTop > pyBot + 1.0 {
-                                let yaw = atan2(dz, dx)
+                            let yaw = atan2(dz, dx)
+                            if pyTop > pyBot + 1.0, let legs = place.legs {
+                                mesh.addPierPortal(x: px, z: pz, top: pyTop, bottom: pyBot, forward: (dx / len, dz / len), yaw: yaw, legs: legs)
+                            } else if pyTop > pyBot + 1.0 {
                                 mesh.addBox(
-                                    cx: px, cz: pz, halfW: 0.9, halfD: 1.5,
+                                    cx: px, cz: pz, halfW: Scene3DPierTracks.pier.along, halfD: Scene3DPierTracks.pier.across,
                                     y0: pyBot, y1: pyTop, yaw: yaw,
                                     wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete,
                                     wallSurface: .concrete, roofSurface: .concrete
@@ -989,8 +1019,9 @@ public enum Scene3DBuilder {
                     }
                 } else {
                     // Surface / embankment ballast bed
-                    let botA = max(gA - 0.3, ay - 2.2)
-                    let botB = max(gB - 0.3, by - 2.2)
+                    let floor = Scene3DTunnelMouths.floorDrop
+                    let botA = isLowered ? min(max(gA - 0.3, ay - 2.2), ay - floor) : max(gA - 0.3, ay - 2.2)
+                    let botB = isLowered ? min(max(gB - 0.3, by - 2.2), by - floor) : max(gB - 0.3, by - 2.2)
                     mesh.addBeam(
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: botA,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: botB,
@@ -1148,6 +1179,7 @@ public enum Scene3DBuilder {
         geometry: TrackGeometry,
         spec: QuadSceneLayoutSpec,
         slotIndex: Int?,
+        stretches: [Map3DTunnelLayout.Stretch],
         world: GameWorld,
         origin: (x: Double, y: Double),
         cant: Map3DTrackCantField,
@@ -1156,13 +1188,6 @@ public enum Scene3DBuilder {
         clearBoxes: inout [ClearBox],
         mesh: inout Scene3DMesh
     ) {
-        let spans = edge.sectionSpans
-        let activeSpans: [(start: Int64, end: Int64, kind: TrackSectionKind)] = if spans.isEmpty {
-            [(0, geometry.length, edge.structure == .elevated ? .viaduct : (edge.structure == .bridge ? .bridge : (edge.structure == .tunnel ? .tunnel : .surface)))]
-        } else {
-            spans.map { ($0.start, $0.end, $0.kind) }
-        }
-
         let gauges = edge.gauge.rails.sorted { $0.millimetres > $1.millimetres }
         let effectiveGauges = gauges.isEmpty ? [spec.gauge] : gauges
         let railWidth = Float(Map3DTrackLayout.railWidthMetres)
@@ -1173,7 +1198,7 @@ public enum Scene3DBuilder {
         let isSlab = spec.isSlab(edge: edge.id)
         let bedBeat: RGTrackBeat = isSlab ? .slabs : .sleepers
 
-        for span in activeSpans {
+        for span in stretches {
             guard span.kind != .tunnel else { continue }
             let pts = QuadSceneTrackSampler.sample(
                 geometry, from: span.start, to: span.end,
@@ -1917,7 +1942,7 @@ public func worldSceneMesh(
         // Decision 2349: kept, so the trains stand as these rails do.
         box.drawnTrackCant = Map3DTrackCantField(world: box.world)
         mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres,
-                                    stationLandmarks: box.stationLandmarks, cant: box.drawnTrackCant)
+                                    stationLandmarks: box.stationLandmarks, cant: box.drawnTrackCant, tunnels: box.tunnels)
         box.cachedScene3D = mesh
         box.cachedScene3DKey = key
     }

@@ -66,9 +66,11 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(try formation("ntdlrt", "V"), .init(key: "danhaiLRT", cars: 2))
         XCTAssertEqual(try formation("ntalrt", "K"), .init(key: "ankengLRT", cars: 2))
         XCTAssertEqual(try formation("krtc", "C"), .init(key: "klrtCitadis", cars: 2))
-        // Decision 531: the forest railway its DL-38 and five coaches.
+        // Decision 531: the forest railway its DL-38 and five coaches;
+        // decision 2450: and Evi, the main line's odd-numbered trains.
         for line in try XCTUnwrap(Self.railways?.operations?.system(id: "afr")).lines {
-            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line), .init(key: "ALISHAN", cars: 6), line.id)
+            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line),
+                           .init(key: "ALISHAN", cars: 6, alternate: line.id == "AFR_MAIN" ? Map3DAlishanEvi.key : nil), line.id)
         }
         // Every set is one the game has.
         for system in try XCTUnwrap(Self.railways?.operations).orderedSystems {
@@ -408,5 +410,38 @@ final class Map3DRealTrainsTests: XCTestCase {
                       + " \(String(format: "%.2f", worst.cost * 1_000)) ms; \(String(format: "%.2f", total / Double(frames) * 1_000)) ms a frame on average")
             }
         }
+    }
+
+    /// Decision 2418 & 2460: round Qiaohe the Circular Line's two tracks lie
+    /// one over the other. There a train up the line's km (to New Taipei
+    /// Industrial Park) runs on the lower and one down it on the upper,
+    /// keeping at least 5.5 m vertical clearance and no > 3 m jump between
+    /// adjacent samples along the stacked corridor.
+    func testTheCircularLinesTrainsKeepToTheirDecks() throws {
+        let (_, scene) = try scene(latitude: 25.0046, longitude: 121.4902)
+        let real = try XCTUnwrap(scene.realTrains)
+        let index = try XCTUnwrap(real.traffic.lines.firstIndex { $0.system == "trtc" && $0.line.id == "Y" })
+        var stacked = 0
+        for track in real.tracks[index] {
+            var prev: (up: Map3DPoint, down: Map3DPoint)?
+            for sample in track.km.indices {
+                let up = track.lanes[0][sample], down = track.lanes[1][sample]
+                let inRange = up.x * up.x + up.z * up.z < 1_500 * 1_500
+                guard inRange, track.shown[0][sample], track.shown[1][sample] else {
+                    prev = nil
+                    continue
+                }
+                if let last = prev {
+                    XCTAssertLessThanOrEqual(abs(up.y - last.up.y), 3.0, "lower deck jump at \(track.km[sample]) km")
+                    XCTAssertLessThanOrEqual(abs(down.y - last.down.y), 3.0, "upper deck jump at \(track.km[sample]) km")
+                }
+                prev = (up, down)
+                guard Map3DRealTrains.Laid.across(up, down) <= Map3DRealTrains.stackAcross,
+                      abs(up.y - down.y) > Map3DRealTrains.stackRise else { continue }
+                XCTAssertGreaterThanOrEqual(down.y - up.y, 5.5, "\(track.km[sample]) km")
+                stacked += 1
+            }
+        }
+        XCTAssertGreaterThan(stacked, 15)
     }
 }

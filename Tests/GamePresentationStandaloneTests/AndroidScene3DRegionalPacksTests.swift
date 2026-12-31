@@ -26,9 +26,10 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         AndroidScene3DRegionPack.allCases.map { ($0, AndroidScene3DRegionalPacks.encode($0, world: world)) })
 
     /// Each pack well under Play Asset Delivery's 512 MB per-pack cap
-    /// (raised from 50 MiB in decision 2227 as regional packs now auto-derive
-    /// every live real-line train set alongside the growing landmark catalogue).
-    private static let budgetBytes = 80 * 1024 * 1024
+    /// (raised from 50 → 80 MiB in decision 2227 and to 100 MiB in decision 2395
+    /// as regional packs carry every live real-line train set alongside full-campus
+    /// heritage & station landmarks).
+    private static let budgetBytes = 100 * 1024 * 1024
 
     func testOnlyTheLiveRegionsHavePacks() {
         XCTAssertEqual(AndroidScene3DRegionPack.allCases.map(\.rawValue),
@@ -77,7 +78,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
 
     func testEveryPackHasLandmarksAndTrainsAndAMatchingManifest() throws {
         for region in AndroidScene3DRegionPack.allCases {
-            let manifest = AndroidScene3DRegionalPacks.manifest(for: region, world: Self.world)
+            let manifest = Self.manifests[region] ?? AndroidScene3DRegionalPacks.manifest(for: region, world: Self.world)
             let data = try XCTUnwrap(Self.packs[region])
             let summaries = try XCTUnwrap(AndroidScene3DPack.inspect(data))
             XCTAssertEqual(manifest.region, region)
@@ -106,8 +107,8 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         }
     }
 
-    func testTaiwanSouthLeavesNorthernTaiwanOut() {
-        let manifest = AndroidScene3DRegionalPacks.manifest(for: .taiwanSouth)
+    func testTaiwanSouthLeavesNorthernTaiwanOut() throws {
+        let manifest = try XCTUnwrap(Self.manifests[.taiwanSouth])
         XCTAssertTrue(manifest.anchors.allSatisfy { $0.latitude < AndroidScene3DRegionalPacks.taiwanSouthNorthEdge })
         for name in ["kaohsiungMainStation", "kaohsiung85SkyTower", "tw-taichung-opera", "tw-weiwuying", "tw-chihkan-tower"] {
             XCTAssertTrue(manifest.landmarkMeshNames.contains(name), name)
@@ -159,7 +160,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
                     "metroC341", "metroC371", "metroC381", "danhaiLRT", "ankengLRT", Map3DTrainSet.sanyingKey] {
             XCTAssertTrue(northTrainKeys.contains(key), "taipeiNorth lacks \(key)")
         }
-        for southOnly in ["kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", "BLUE"] {
+        for southOnly in ["kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", Map3DAlishanEvi.key, "BLUE"] {
             XCTAssertFalse(northTrainKeys.contains(southOnly), "taipeiNorth should not include southern-only \(southOnly)")
         }
         XCTAssertLessThan(north.byteCount, Self.budgetBytes)
@@ -188,7 +189,7 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
             .taiwanSouth: [
                 Map3DTHSR700T.key, "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
                 "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
-                "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN",
+                "kaohsiung", "taichungGreen", Map3DKaohsiungCAF.key, "klrtCitadis", "ALISHAN", Map3DAlishanEvi.key,
             ],
             .kansai: [
                 Map3DJRWest323.key, Map3DOsakaMetro30000.key, Map3DN700S.key, Map3DHankyu2300.key,
@@ -271,6 +272,29 @@ final class AndroidScene3DRegionalPacksTests: XCTestCase {
         for region in AndroidScene3DRegionPack.allCases {
             XCTAssertEqual(AndroidScene3DRegionalPacks.encode(region, world: Self.world), Self.packs[region], "\(region)")
         }
+    }
+
+    /// Decision 2481: in every download each triangle of each mesh is what it
+    /// was before its vertices were merged, corner by corner to the bit, and
+    /// the pack is a fifth smaller or more. And no train is without glass
+    /// but the Finnish night trains' car carriers, which have no window.
+    func testMergingLeavesEveryTriangleOfEveryDownloadAsItWas() {
+        var bare = Set<String>()
+        for region in Self.downloads {
+            let entries = AndroidScene3DRegionalPacks.entries(for: region)
+            let differences = Map3DParallel.map(entries.count) { AndroidScene3DPackTests.difference(entries[$0]) }
+            for (entry, difference) in zip(entries, differences) { XCTAssertNil(difference, "\(region) \(entry.name)") }
+            let before = entries.reduce(0) { $0 + $1.vertices.count * AndroidScene3DPack.vertexStrideBytes + $1.indices.count * 4 }
+            let after = Self.packs[region]?.count ?? .max
+            XCTAssertLessThan(Double(after), Double(before) * 0.8, "\(region)")
+            print("AndroidScene3DRegionalPacks \(region.rawValue): \(before) bytes of vertices and indices merged into a pack of \(after)")
+            for entry in entries where entry.defaultSurface == AndroidScene3DRegionalPacks.trainSurface
+                && !entry.vertices.contains(where: { $0.layer == Map3DVertex.trainGlass || $0.layer == Map3DVertex.trainGlassLit }) {
+                bare.insert(entry.name)
+            }
+        }
+        XCTAssertEqual(bare.sorted(), ["set-finlandNightFar-centre", "set-finlandNightFar-tail",
+                                       "set-finlandNightSr3Far-centre", "set-finlandNightSr3Far-tail"])
     }
 
     // MARK: The files (decision 1977)

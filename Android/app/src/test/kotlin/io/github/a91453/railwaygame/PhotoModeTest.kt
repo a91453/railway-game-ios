@@ -361,8 +361,9 @@ class PhotoModeTest {
         }
         val first = shoot(true, saved(RailPassportStore.SaveStatus.Written, taken, stamp))
         assertEquals(PhotoNotice.Kind.PASSPORT, first.kind)
-        assertEquals(2, first.text!!.lines().size)
-        assertTrue(first.text!!.startsWith("收集到明信片："))
+        val firstText = checkNotNull(first.text)
+        assertEquals(2, firstText.lines().size)
+        assertTrue(firstText.startsWith("收集到明信片："))
         assertEquals(1, mode.postcardsKept)
         // Again: it is in the passport already, so there is nothing to celebrate.
         val again = shoot(true, saved(RailPassportStore.SaveStatus.Unchanged))

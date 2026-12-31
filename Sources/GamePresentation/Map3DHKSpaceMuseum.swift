@@ -11,7 +11,7 @@
 // `docs/studio/lessons/hk-space-museum.md`), turned 4.2° anticlockwise so its
 // local +X axis aligns to its real 85.8° ENE Salisbury Road bearing and
 // written here by `tools/landmarks/glb_to_swift.py --turn 4.2 --centre`
-// (``encoded``). Decision 1816.
+// (M3MP). Decision 1816.
 
 import Map3DMeshData
 
@@ -38,11 +38,7 @@ enum Map3DHKSpaceMuseum {
         latitude: 22.2942168, longitude: 114.1718699,
         palette: palette,
         glass: [5], floodlit: [0],
-        encoded: encoded,
+        source: .packed(Map3DHKSpaceMuseumMesh.self),
         // 91.00 m by 67.21 m turned 4.2° anticlockwise (bearing 85.8°), 20.40 m to the dome apex.
         size: (93.13, 68.07, 20.40))
-}
-
-extension Map3DHKSpaceMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKSpaceMuseumMesh.encoded }
 }
