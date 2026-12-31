@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.a91453.railwaygame.BuyableLineSummary
+import io.github.a91453.railwaygame.GameSfxCue
+import io.github.a91453.railwaygame.LocalAudioEngine
 import io.github.a91453.railwaygame.OperationalAdvisorLanguage
 import io.github.a91453.railwaygame.RealLineAcquisitionEngine.RealBranchLine
 import io.github.a91453.railwaygame.RealLineAcquisitionText
@@ -54,6 +56,7 @@ internal val LocalRealLineSales = staticCompositionLocalOf<RealLineSales?> { nul
 @Composable
 internal fun ColumnScope.RealLineSalesSection(catalog: List<BuyableLineSummary>) {
     val sales = LocalRealLineSales.current ?: return
+    val audio = LocalAudioEngine.current
     val state by sales.state.collectAsStateWithLifecycle()
     val bundles = remember(state.bundles, catalog) { state.forSale(catalog) }
     if (bundles.isEmpty() && state.card == null && state.acquired == null && !state.preparing) return
@@ -80,7 +83,10 @@ internal fun ColumnScope.RealLineSalesSection(catalog: List<BuyableLineSummary>)
             if (card?.bundle == bundle) OfferCard(card, text, sales)
             else AlongActionButton(
                 text = text.seePriceText(), style = CtaStyle.SECONDARY, modifier = Modifier.fillMaxWidth(),
-                onClick = { sales.offer(bundle) },
+                onClick = {
+                    audio?.playSfx(GameSfxCue.WHOOSH)
+                    sales.offer(bundle)
+                },
             )
         }
     }

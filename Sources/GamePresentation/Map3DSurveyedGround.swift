@@ -112,6 +112,7 @@ enum Map3DSurveyedGrounds {
         Map3DNinnaji.ground,
         Map3DKofukuji.ground,
         Map3DHKWesternMarket.ground,
+        Map3DTaichungSugarFactory.ground,
     ]
 }
 

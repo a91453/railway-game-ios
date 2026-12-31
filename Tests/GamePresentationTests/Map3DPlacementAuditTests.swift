@@ -138,6 +138,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DTrackCover.swift",
         "Sources/GamePresentation/Map3DSceneTrack.swift",
         "Sources/GamePresentation/Map3DTramStreet.swift",
+        "Sources/GamePresentation/Map3DTrackKinds.swift",
         "Sources/GamePresentation/Map3DFrontage.swift",
         "Sources/GamePresentation/Map3DStations.swift",
         "Sources/GamePresentation/Map3DSceneAssembly.swift",

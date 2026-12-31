@@ -201,6 +201,9 @@ final class Map3DTaichungMuseumStadiumHuashanTests: XCTestCase {
                 before.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                 // One the map leaves out of itself is none of its doing.
                 guard Sites.triangles(before) > Sites.triangles(bare) else { continue }
+                // Nor is the shopping centre east of the ballpark, a landmark
+                // of its own since decision 2477.
+                if id == Self.stadium.landmark.id, Map3DScene.Builder.comes(Map3DPoint(144.24, 0, 29.76), within: 0, of: ring) { continue }
                 guard Sites.triangles(alone) > placed else {
                     // How much of it the model stands on, by metres.
                     let xs = ring.map(\.x), zs = ring.map(\.z)

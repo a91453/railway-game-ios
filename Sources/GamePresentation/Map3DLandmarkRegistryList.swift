@@ -471,5 +471,12 @@ extension Map3DLandmarkRegistry {
         Map3DHakataShofukuji.registration,
         Map3DHKFlagstaffHouse.registration,
         Map3DLukangTianhouTemple.registration,
+        Map3DTaiwanLiteratureMuseum.registration,
+        Map3DHKShaTinRacecourse.registration,
+        Map3DHKUMainBuilding.registration,
+        Map3DTaichungPublicLibrary.registration,
+        Map3DTaichungSugarFactory.registration,
+        Map3DTaichungGreenMuseumbrary.registration,
+        Map3DTaichungIntercontinentalMall.registration,
     ]
 }

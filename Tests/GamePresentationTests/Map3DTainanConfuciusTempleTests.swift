@@ -164,9 +164,11 @@ final class Map3DTainanConfuciusTempleTests: XCTestCase {
                 var alone = builder
                 alone.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                 guard Self.triangles(alone) > placed else {
-                    // (The Hayashi department store, 238 m from the temple, is
-                    // a landmark of its own.)
-                    if hypot(middle.x, middle.z) < 110 { gone.append(middle) }
+                    // (The Hayashi department store, 238 m from the temple, and
+                    // the National Museum of Taiwan Literature, decision 2473,
+                    // whose conservation centre is 99 m north of it, are
+                    // landmarks of their own.)
+                    if hypot(middle.x, middle.z) < 90 { gone.append(middle) }
                     continue
                 }
                 stays.append(ring)

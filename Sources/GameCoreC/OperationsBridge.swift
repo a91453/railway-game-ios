@@ -11,7 +11,7 @@ public let lineStopStride = 6
 public let stationDetailStride = 16
 public let stationArrivalStride = 8
 
-private func worldDayIndex(_ seconds: Int64) -> Int64 {
+func worldDayIndex(_ seconds: Int64) -> Int64 {
     let daySeconds = GameTime.secondsPerDay
     let quotient = seconds / daySeconds
     return (seconds < 0 && seconds % daySeconds != 0) ? quotient - 1 : quotient

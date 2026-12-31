@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2480: Android 1.0 permanent achievements (41 items) and career milestones in GoalsPanel. -->
+<resources>
+    <!-- Goals panel tabs -->
+    <string name="goals_tab_overview">目標與步驟</string>
+    <string name="goals_tab_career">生涯里程碑</string>
+    <string name="goals_tab_achievements_fmt">成就 %1$d/%2$d</string>
+
+    <!-- Career milestones tab -->
+    <string name="career_heading">長期生涯里程碑</string>
+    <string name="career_summary_fmt">已達成 %1$d / %2$d 項生涯里程碑</string>
+    <string name="career_subtitle_managed">沒有期限也不會失敗，照自己的步調經營鐵道事業。</string>
+    <string name="career_subtitle_free">自由經營模式，生涯里程碑僅供參考。</string>
+    <string name="career_status_reached">已達成</string>
+    <string name="career_status_in_progress">進行中</string>
+    <string name="career_source_cash_estimate">以現金扣除負債估計（不含軌道與建物等固定資產）。</string>
+    <string name="career_source_pending">即時進度追蹤將於後續更新開放。</string>
+    <string name="career_population_title">城市人口達 1,000,000 人</string>
+    <string name="career_population_detail">帶動沿線城鎮發展，讓地圖總人口達到 1,000,000 人。</string>
+    <string name="career_population_progress_fmt">%1$s / %2$s 人</string>
+    <string name="career_equity_title">公司淨值達 NT$ 30 億</string>
+    <string name="career_equity_detail">穩健累積資產，讓公司淨值達到 NT$ 30 億。</string>
+    <string name="career_equity_progress_fmt">%1$s / %2$s</string>
+    <string name="career_museum_title">鐵道博物館展滿</string>
+    <string name="career_museum_detail">興建鐵道博物館，並收滿 12 種不同車型展示。</string>
+    <string name="career_museum_progress_fmt">已展示 %1$d / %2$d 種車型</string>
+    <string name="career_profitable_title">全線黑字（至少 3 條營運路線）</string>
+    <string name="career_profitable_detail">同時營運至少 3 條客運路線，且所有營運中路線全數獲利。</string>
+    <string name="career_profitable_progress_fmt">獲利路線 %1$d / %2$d 條</string>
+    <string name="career_real_lines_title">收購整張地圖的真實路線</string>
+    <string name="career_real_lines_detail">在實景地圖上，收購地圖內所有可收購的真實鐵道路線。</string>
+    <string name="career_real_lines_progress_fmt">已收購 %1$d / %2$d 條真實路線</string>
+    <string name="career_real_lines_count_fmt">已收購真實路線：%1$d 條</string>
+
+    <!-- Achievements browser chrome -->
+    <string name="ach_heading">永久成就</string>
+    <string name="ach_summary_count_fmt">已解鎖 %1$d / %2$d 項</string>
+    <string name="ach_summary_points_fmt">%1$d / %2$d 分</string>
+    <string name="ach_points_badge_fmt">+%1$d 分</string>
+    <string name="ach_unlocked_date_fmt">已解鎖 %1$s</string>
+    <string name="ach_unlocked_label">已解鎖</string>
+    <string name="ach_locked_label">未解鎖</string>
+    <string name="ach_newly_unlocked_fmt">剛解鎖成就：%1$s</string>
+    <string name="ach_newly_unlocked_many_fmt">剛解鎖成就：%1$s等 %2$d 項</string>
+    <string name="ach_pending_tracking_note">自動評核將於後續更新開放；已解鎖紀錄會永久保留。</string>
+    <string name="ach_footer">進度會跨局永久保存於這台裝置上。</string>
+    <string name="ach_empty_filtered">目前篩選條件下尚無相符成就。</string>
+
+    <!-- Eligibility and storage notices -->
+    <string name="ach_note_unlimited_funds">資金無限的局不計成就。</string>
+    <string name="ach_note_eased_rules">收支規則比標準輕鬆時不計成就。</string>
+    <string name="ach_note_whole_taiwan">全台灣地圖不計成就。</string>
+    <string name="ach_note_whole_map">整張全開的地圖不計成就。</string>
+    <string name="ach_note_demo">示範地圖不計入成就。</string>
+    <string name="ach_note_tutorial">教學與練習課程不計入成就。</string>
+    <string name="ach_notice_newer_version">已儲存的成就紀錄由較新版本建立，目前已原封保留。</string>
+    <string name="ach_notice_damaged_reset">先前的成就紀錄無法讀取，已先移至一旁並重新開始累計。</string>
+    <string name="ach_notice_unreadable">目前無法讀取成就紀錄，已暫時保留原狀。</string>
+    <string name="ach_notice_write_failed">新解鎖的成就暫時無法寫入保存。</string>
+
+    <!-- Filters and categories -->
+    <string name="ach_filter_all">全部</string>
+    <string name="ach_filter_unlocked">已解鎖</string>
+    <string name="ach_filter_locked">未解鎖</string>
+    <string name="ach_cat_all_fmt">全部分類 %1$d/%2$d</string>
+    <string name="ach_cat_count_fmt">%1$s %2$d/%3$d</string>
+    <string name="ach_cat_ridership">運量</string>
+    <string name="ach_cat_network">路網</string>
+    <string name="ach_cat_company_city">城市與公司</string>
+    <string name="ach_cat_challenges">挑戰劇本</string>
+    <string name="ach_cat_tourism">觀光</string>
+    <string name="ach_cat_enterprise_finance">企業與車隊</string>
+
+    <!-- 41 Achievements (1:1 with iOS Achievements.swift) -->
+    <string name="ach_first_fare_title">第一筆票收</string>
+    <string name="ach_first_fare_detail">收到第一位旅客的車資</string>
+    <string name="ach_first_fare_how">蓋兩座車站、一條路線和一列車，第一位乘客就會付錢。</string>
+
+    <string name="ach_riders_1k_title">月台常客</string>
+    <string name="ach_riders_1k_detail">單日旅客 1,000 人次</string>
+    <string name="ach_riders_1k_how">車站蓋在城鎮中心，比蓋在邊緣更快坐滿。</string>
+
+    <string name="ach_riders_10k_title">鐵道魂</string>
+    <string name="ach_riders_10k_detail">單日旅客 10,000 人次</string>
+    <string name="ach_riders_10k_how">把兩個城鎮連起來：城鎮之間的旅次才坐得滿。</string>
+
+    <string name="ach_riders_100k_title">尖峰時刻</string>
+    <string name="ach_riders_100k_detail">單日旅客 100,000 人次</string>
+    <string name="ach_riders_100k_how">尖峰多開車，忙的路線加長編組。</string>
+
+    <string name="ach_riders_1m_title">百萬運量</string>
+    <string name="ach_riders_1m_detail">單日旅客 1,000,000 人次</string>
+    <string name="ach_riders_1m_how">長期目標：路網連到大地圖上的每一個城鎮。</string>
+
+    <string name="ach_track_10_title">十公里</string>
+    <string name="ach_track_10_detail">路網長度 10 km</string>
+    <string name="ach_track_10_how">每一條軌道都算，側線與複線也算。</string>
+
+    <string name="ach_track_50_title">跨越縣境</string>
+    <string name="ach_track_50_detail">路網長度 50 km</string>
+    <string name="ach_track_50_how">往下一個城鎮延伸，比在原地加線快。</string>
+
+    <string name="ach_track_200_title">千里鐵道</string>
+    <string name="ach_track_200_detail">路網長度 200 km</string>
+    <string name="ach_track_200_how">大約臺北到臺中的距離：一條城市之間的幹線。</string>
+
+    <string name="ach_track_1000_title">千公里俱樂部</string>
+    <string name="ach_track_1000_detail">路網長度 1,000 km</string>
+    <string name="ach_track_1000_how">長期目標：全台灣地圖，或一塊一塊買大的地圖。</string>
+
+    <string name="ach_long_line_title">一氣呵成</string>
+    <string name="ach_long_line_detail">一條 50 km 以上的路線（站間直線）</string>
+    <string name="ach_long_line_how">從每一站到下一站的直線距離加起來。</string>
+
+    <string name="ach_stopping_line_title">站站是風景</string>
+    <string name="ach_stopping_line_detail">一條停靠 20 站以上的路線</string>
+    <string name="ach_stopping_line_how">站站都停的路線，沿途城鎮都服務到。</string>
+
+    <string name="ach_early_bird_title">早鳥</string>
+    <string name="ach_early_bird_detail">一條 05:00 前就發出首班車的路線</string>
+    <string name="ach_early_bird_how">在路線的時刻表把營運時間提早。</string>
+
+    <string name="ach_night_owl_title">夜行者</string>
+    <string name="ach_night_owl_detail">一條跨午夜營運的路線</string>
+    <string name="ach_night_owl_how">把路線的收班時間設在 24:00 以後，或整天營運。</string>
+
+    <string name="ach_ring_line_title">繞圈圈</string>
+    <string name="ach_ring_line_detail">第一條營運中的環狀線</string>
+    <string name="ach_ring_line_how">建一條頭尾相接的路線，並派車行駛。</string>
+
+    <string name="ach_hub_title">轉乘樞紐</string>
+    <string name="ach_hub_detail">三條路線共用一站</string>
+    <string name="ach_hub_how">把第二、第三條路線接進最忙的車站。</string>
+
+    <string name="ach_high_speed_title">子彈列車</string>
+    <string name="ach_high_speed_detail">一列高鐵性能的列車</string>
+    <string name="ach_high_speed_how">在又長又直的軌道上，讓路線使用高鐵車種。</string>
+
+    <string name="ach_fleet_20_title">車隊成形</string>
+    <string name="ach_fleet_20_detail">擁有 20 列車</string>
+    <string name="ach_fleet_20_how">忙的路線在尖峰需要更多列車。</string>
+
+    <string name="ach_stations_25_title">車站巡禮</string>
+    <string name="ach_stations_25_detail">車站 25 座</string>
+    <string name="ach_stations_25_how">每一座車站都算。</string>
+
+    <string name="ach_stations_50_title">五十站</string>
+    <string name="ach_stations_50_detail">車站 50 座</string>
+    <string name="ach_stations_50_how">市區每一兩公里一站，城鎮之間站距拉長。</string>
+
+    <string name="ach_stations_100_title">百站達成</string>
+    <string name="ach_stations_100_detail">車站 100 座</string>
+    <string name="ach_stations_100_how">路網連到每一個城鎮。</string>
+
+    <string name="ach_first_building_title">建商起步</string>
+    <string name="ach_first_building_detail">第一棟公司建物</string>
+    <string name="ach_first_building_how">在車站旁蓋辦公大樓或住宅，每天收租。</string>
+
+    <string name="ach_first_freight_title">第一噸貨</string>
+    <string name="ach_first_freight_detail">第一次送達貨物</string>
+    <string name="ach_first_freight_how">開一條從工廠到需要貨物的車站的貨運路線。</string>
+
+    <string name="ach_city_planner_title">都市計畫</string>
+    <string name="ach_city_planner_detail">城市在你劃的分區蓋起 10 格</string>
+    <string name="ach_city_planner_how">建設 →「分區」：在成長中的車站旁劃空地，城市會先在那裡蓋你選的用途。</string>
+
+    <string name="ach_first_tile_title">開疆闢土</string>
+    <string name="ach_first_tile_detail">買下第一格地圖</string>
+    <string name="ach_first_tile_how">分區購買的地圖上，最佳單日運量會解鎖下一塊。</string>
+
+    <string name="ach_tower_title">站前大樓</string>
+    <string name="ach_tower_detail">車站 800 公尺內出現高樓</string>
+    <string name="ach_tower_how">服務好的車站，周圍的建物每晚會長高一級。</string>
+
+    <string name="ach_typhoon_season_title">安然度颱</string>
+    <string name="ach_typhoon_season_detail">颱風季結束時沒有負債</string>
+    <string name="ach_typhoon_season_how">11 月 1 日那天沒有借款，現金也不是負的。</string>
+
+    <string name="ach_challenge_gold_title">挑戰金牌</string>
+    <string name="ach_challenge_gold_detail">以金牌完成一項挑戰</string>
+    <string name="ach_challenge_gold_how">在金牌天數內達成所有目標。</string>
+
+    <string name="ach_pingxi_title">平溪線</string>
+    <string name="ach_pingxi_detail">完成平溪線劇本</string>
+    <string name="ach_pingxi_how">台灣鐵道史：平溪線的運煤與天燈節。</string>
+
+    <string name="ach_liu_mingchuan_title">劉銘傳鐵路</string>
+    <string name="ach_liu_mingchuan_detail">完成劉銘傳劇本</string>
+    <string name="ach_liu_mingchuan_how">台灣鐵道史：基隆到新竹，一個里程碑一個里程碑。</string>
+
+    <string name="ach_first_tourists_title">一日遊</string>
+    <string name="ach_first_tourists_detail">第一次把觀光客載到景點</string>
+    <string name="ach_first_tourists_how">在景點 800 m 內蓋車站，並讓客運路線停靠。</string>
+
+    <string name="ach_tourists_100k_title">觀光旺季</string>
+    <string name="ach_tourists_100k_detail">一年 100,000 位觀光客</string>
+    <string name="ach_tourists_100k_how">週末與連假人最多；先接星等高的景點。</string>
+
+    <string name="ach_souvenir_shop_title">名產名店</string>
+    <string name="ach_souvenir_shop_detail">一間名產店升到最高級</string>
+    <string name="ach_souvenir_shop_how">在觀光景點面板投資景點的名產店。</string>
+
+    <string name="ach_five_stars_title">五星景點</string>
+    <string name="ach_five_stars_detail">一處五星的景點</string>
+    <string name="ach_five_stars_how">4.5 星的景點把名產店升兩級。</string>
+
+    <string name="ach_first_subsidiary_title">多角經營</string>
+    <string name="ach_first_subsidiary_detail">開第一間百貨公司、飯店或遊樂園</string>
+    <string name="ach_first_subsidiary_how">營收跟著 800 m 內車站的旅客走。</string>
+
+    <string name="ach_all_businesses_title">企業集團</string>
+    <string name="ach_all_businesses_detail">百貨公司、飯店、遊樂園各一間</string>
+    <string name="ach_all_businesses_how">三種各一間；飯店要靠景點或城際車站的旅客。</string>
+
+    <string name="ach_business_profit_title">生意興隆</string>
+    <string name="ach_business_profit_detail">一間事業開業以來賺進 NT$ 3,000,000</string>
+    <string name="ach_business_profit_how">趁地區還沒發展，在熱鬧的車站旁先蓋。</string>
+
+    <string name="ach_mixed_fleet_title">車種齊全</string>
+    <string name="ach_mixed_fleet_detail">車隊有三種以上車種</string>
+    <string name="ach_mixed_fleet_how">依路線選車種：短程用輕軌，城鎮之間用快的車。</string>
+
+    <string name="ach_long_train_title">長編組</string>
+    <string name="ach_long_train_detail">一列 10 節以上的列車</string>
+    <string name="ach_long_train_how">擁擠的路線加長編組，或整條線一起改編組。</string>
+
+    <string name="ach_fleet_investment_title">車隊投資</string>
+    <string name="ach_fleet_investment_detail">車隊的購置成本達 NT$ 15,000,000</string>
+    <string name="ach_fleet_investment_how">列車與車廂的購置與改裝成本；賣掉的列車不算。</string>
+
+    <string name="ach_year_end_all_a_title">年終考核全 A</string>
+    <string name="ach_year_end_all_a_detail">年終考核每一項都是 A</string>
+    <string name="ach_year_end_all_a_how">營收與運量比前一年多一成以上、有賺錢、負債不到資產的三成。</string>
+
+    <string name="ach_profit_growth_3_title">連三年淨利成長</string>
+    <string name="ach_profit_growth_3_detail">連續三年淨利成長</string>
+    <string name="ach_profit_growth_3_how">每一年結算的稅後淨利都比前一年多。</string>
+</resources>

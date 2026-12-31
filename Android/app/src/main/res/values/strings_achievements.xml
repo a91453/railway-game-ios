@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2480: Android 1.0 permanent achievements (41 items) and career milestones in GoalsPanel. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Goals panel tabs -->
+    <string name="goals_tab_overview">Steps</string>
+    <string name="goals_tab_career">Career</string>
+    <string name="goals_tab_achievements_fmt">Achievements %1$d/%2$d</string>
+
+    <!-- Career milestones tab -->
+    <string name="career_heading">Long-Term Career Milestones</string>
+    <string name="career_summary_fmt" tools:ignore="PluralsCandidate">%1$d / %2$d milestones reached</string>
+    <string name="career_subtitle_managed">No deadline and no failure — run your railway at your own pace.</string>
+    <string name="career_subtitle_free">Free play mode — career milestones are shown for reference.</string>
+    <string name="career_status_reached">Reached</string>
+    <string name="career_status_in_progress">In progress</string>
+    <string name="career_source_cash_estimate">Estimated from cash minus loans (excludes fixed assets).</string>
+    <string name="career_source_pending">Live tracking coming in a future update.</string>
+    <string name="career_population_title">Population 1,000,000</string>
+    <string name="career_population_detail">Grow the map\'s towns to 1,000,000 residents.</string>
+    <string name="career_population_progress_fmt">%1$s / %2$s residents</string>
+    <string name="career_equity_title">Company equity NT$ 3,000,000,000</string>
+    <string name="career_equity_detail">Build a company with net worth of at least NT$ 3,000,000,000.</string>
+    <string name="career_equity_progress_fmt">%1$s / %2$s</string>
+    <string name="career_museum_title">Full railway museum</string>
+    <string name="career_museum_detail">Build a railway museum and exhibit 12 different train types.</string>
+    <string name="career_museum_progress_fmt" tools:ignore="PluralsCandidate">%1$d / %2$d train types on show</string>
+    <string name="career_profitable_title">All lines profitable (3+ lines)</string>
+    <string name="career_profitable_detail">Run at least 3 passenger lines with every operating line turning a profit.</string>
+    <string name="career_profitable_progress_fmt" tools:ignore="PluralsCandidate">%1$d / %2$d operating lines profitable</string>
+    <string name="career_real_lines_title">Acquire all real lines</string>
+    <string name="career_real_lines_detail">On a real-world map, acquire every real railway line available for sale.</string>
+    <string name="career_real_lines_progress_fmt" tools:ignore="PluralsCandidate">%1$d / %2$d real lines acquired</string>
+    <string name="career_real_lines_count_fmt">Real lines acquired: %1$d</string>
+
+    <!-- Achievements browser chrome -->
+    <string name="ach_heading">Permanent Achievements</string>
+    <string name="ach_summary_count_fmt" tools:ignore="PluralsCandidate">%1$d / %2$d unlocked</string>
+    <string name="ach_summary_points_fmt">%1$d / %2$d pts</string>
+    <string name="ach_points_badge_fmt">+%1$d pts</string>
+    <string name="ach_unlocked_date_fmt">Unlocked %1$s</string>
+    <string name="ach_unlocked_label">Unlocked</string>
+    <string name="ach_locked_label">Locked</string>
+    <string name="ach_newly_unlocked_fmt">Achievement unlocked: %1$s</string>
+    <string name="ach_newly_unlocked_many_fmt" tools:ignore="PluralsCandidate">Achievement unlocked: %1$s and %2$d more</string>
+    <string name="ach_pending_tracking_note">Auto-tracking coming in a future update; unlocked records stay saved.</string>
+    <string name="ach_footer">Saved permanently on this device across games.</string>
+    <string name="ach_empty_filtered">No achievements match this filter.</string>
+
+    <!-- Eligibility and storage notices -->
+    <string name="ach_note_unlimited_funds">Not counted with unlimited funds.</string>
+    <string name="ach_note_eased_rules">Not counted while money rules are easier than standard.</string>
+    <string name="ach_note_whole_taiwan">Not counted on the whole of Taiwan.</string>
+    <string name="ach_note_whole_map">Not counted on a map opened whole.</string>
+    <string name="ach_note_demo">Demo maps do not count towards achievements.</string>
+    <string name="ach_note_tutorial">Tutorials and lessons do not count towards achievements.</string>
+    <string name="ach_notice_newer_version">Saved achievement records were written by a newer version and are kept untouched.</string>
+    <string name="ach_notice_damaged_reset">Previous achievement records could not be read and were set aside; tracking started fresh.</string>
+    <string name="ach_notice_unreadable">Saved achievement records could not be read right now and are left untouched.</string>
+    <string name="ach_notice_write_failed">New unlocks could not be saved right now.</string>
+
+    <!-- Filters and categories -->
+    <string name="ach_filter_all">All</string>
+    <string name="ach_filter_unlocked">Unlocked</string>
+    <string name="ach_filter_locked">Locked</string>
+    <string name="ach_cat_all_fmt">All %1$d/%2$d</string>
+    <string name="ach_cat_count_fmt">%1$s %2$d/%3$d</string>
+    <string name="ach_cat_ridership">Ridership</string>
+    <string name="ach_cat_network">Network</string>
+    <string name="ach_cat_company_city">Company &amp; City</string>
+    <string name="ach_cat_challenges">Challenges</string>
+    <string name="ach_cat_tourism">Tourism</string>
+    <string name="ach_cat_enterprise_finance">Enterprise</string>
+
+    <!-- 41 Achievements (1:1 with iOS Achievements.swift) -->
+    <string name="ach_first_fare_title">First Fare</string>
+    <string name="ach_first_fare_detail">Take a passenger\'s first fare</string>
+    <string name="ach_first_fare_how">Build two stations, a line between them and a train: the first rider pays.</string>
+
+    <string name="ach_riders_1k_title">Regulars</string>
+    <string name="ach_riders_1k_detail">1,000 riders in a day</string>
+    <string name="ach_riders_1k_how">Stations in the middle of towns fill trains faster than ones at the edge.</string>
+
+    <string name="ach_riders_10k_title">Railway Soul</string>
+    <string name="ach_riders_10k_detail">10,000 riders in a day</string>
+    <string name="ach_riders_10k_how">Join two towns: trips between towns are what fill a line.</string>
+
+    <string name="ach_riders_100k_title">Rush Hour</string>
+    <string name="ach_riders_100k_detail">100,000 riders in a day</string>
+    <string name="ach_riders_100k_how">More trains at the peak and longer trains on the busy lines.</string>
+
+    <string name="ach_riders_1m_title">A Million a Day</string>
+    <string name="ach_riders_1m_detail">1,000,000 riders in a day</string>
+    <string name="ach_riders_1m_how">A long-term goal: a network that reaches every town on a large map.</string>
+
+    <string name="ach_track_10_title">Ten Kilometres</string>
+    <string name="ach_track_10_detail">Build 10 km of track</string>
+    <string name="ach_track_10_how">Each line\'s track counts, sidings and the second track too.</string>
+
+    <string name="ach_track_50_title">Across the County</string>
+    <string name="ach_track_50_detail">Build 50 km of track</string>
+    <string name="ach_track_50_how">Reach for the next town rather than doubling what you have.</string>
+
+    <string name="ach_track_200_title">A Thousand Li</string>
+    <string name="ach_track_200_detail">Build 200 km of track</string>
+    <string name="ach_track_200_how">About Taipei to Taichung: a trunk line between cities.</string>
+
+    <string name="ach_track_1000_title">The Thousand-Kilometre Club</string>
+    <string name="ach_track_1000_detail">Build 1,000 km of track</string>
+    <string name="ach_track_1000_how">A long-term goal; the whole of Taiwan or a large map bought tile by tile.</string>
+
+    <string name="ach_long_line_title">In One Go</string>
+    <string name="ach_long_line_detail">A line 50 km long, station to station</string>
+    <string name="ach_long_line_how">Measured in straight lines from each station to the next.</string>
+
+    <string name="ach_stopping_line_title">Every Station Is a View</string>
+    <string name="ach_stopping_line_detail">A line calling at 20 stations</string>
+    <string name="ach_stopping_line_how">A stopping service that serves every town along the way.</string>
+
+    <string name="ach_early_bird_title">Early Bird</string>
+    <string name="ach_early_bird_detail">A line whose first train leaves before 05:00</string>
+    <string name="ach_early_bird_how">Open the line\'s hours earlier in its timetable.</string>
+
+    <string name="ach_night_owl_title">Night Owl</string>
+    <string name="ach_night_owl_detail">A line that runs past midnight</string>
+    <string name="ach_night_owl_how">Close the line\'s hours after 24:00, or run it all day.</string>
+
+    <string name="ach_ring_line_title">Round and Round</string>
+    <string name="ach_ring_line_detail">Run a ring line</string>
+    <string name="ach_ring_line_how">Make a line whose last station is its first and send trains round it.</string>
+
+    <string name="ach_hub_title">Interchange</string>
+    <string name="ach_hub_detail">Three lines calling at one station</string>
+    <string name="ach_hub_how">Bring a second and a third line into your busiest station.</string>
+
+    <string name="ach_high_speed_title">Bullet Train</string>
+    <string name="ach_high_speed_detail">Run a train of the High Speed Rail\'s performance</string>
+    <string name="ach_high_speed_how">Choose the High Speed Rail for a line on long, straight track.</string>
+
+    <string name="ach_fleet_20_title">Fleet</string>
+    <string name="ach_fleet_20_detail">Own 20 trains</string>
+    <string name="ach_fleet_20_how">Busy lines need more trains at the peak.</string>
+
+    <string name="ach_stations_25_title">Station Tour</string>
+    <string name="ach_stations_25_detail">Build 25 stations</string>
+    <string name="ach_stations_25_how">Every station counts, each line\'s own and shared ones.</string>
+
+    <string name="ach_stations_50_title">Fifty Stations</string>
+    <string name="ach_stations_50_detail">Build 50 stations</string>
+    <string name="ach_stations_50_how">A stop every kilometre or two in town, farther apart between towns.</string>
+
+    <string name="ach_stations_100_title">A Hundred Stations</string>
+    <string name="ach_stations_100_detail">Build 100 stations</string>
+    <string name="ach_stations_100_how">A network that reaches every town.</string>
+
+    <string name="ach_first_building_title">Developer</string>
+    <string name="ach_first_building_detail">Put up the company\'s first building</string>
+    <string name="ach_first_building_how">Build an office or homes by a station: its rent comes every day.</string>
+
+    <string name="ach_first_freight_title">First Tonne</string>
+    <string name="ach_first_freight_detail">Deliver freight</string>
+    <string name="ach_first_freight_how">Run a freight line from a factory to a station that wants its goods.</string>
+
+    <string name="ach_city_planner_title">Town Planner</string>
+    <string name="ach_city_planner_detail">The town builds on 10 cells you zoned</string>
+    <string name="ach_city_planner_how">Build → Zoning: zone the empty land beside a growing station, and the town builds what you chose there first.</string>
+
+    <string name="ach_first_tile_title">New Ground</string>
+    <string name="ach_first_tile_detail">Buy a tile of the map</string>
+    <string name="ach_first_tile_how">On a map bought tile by tile, a best day of riders unlocks the next tile.</string>
+
+    <string name="ach_tower_title">Station Tower</string>
+    <string name="ach_tower_detail">A high-rise within 800 m of a station</string>
+    <string name="ach_tower_how">Well-served stations raise the buildings round them a density a night.</string>
+
+    <string name="ach_typhoon_season_title">Weathered the Storms</string>
+    <string name="ach_typhoon_season_detail">End the typhoon season with no debt</string>
+    <string name="ach_typhoon_season_how">On 1 November, no loan and cash not below zero.</string>
+
+    <string name="ach_challenge_gold_title">Gold Medal</string>
+    <string name="ach_challenge_gold_detail">Complete a challenge with gold</string>
+    <string name="ach_challenge_gold_how">Meet every goal within the gold days.</string>
+
+    <string name="ach_pingxi_title">Pingxi Line</string>
+    <string name="ach_pingxi_detail">Complete the Pingxi challenge</string>
+    <string name="ach_pingxi_how">Taiwan railway history: the Pingxi Line\'s coal and its lantern festival.</string>
+
+    <string name="ach_liu_mingchuan_title">Liu Mingchuan\'s Railway</string>
+    <string name="ach_liu_mingchuan_detail">Complete the Liu Mingchuan challenge</string>
+    <string name="ach_liu_mingchuan_how">Taiwan railway history: Keelung to Hsinchu, milestone by milestone.</string>
+
+    <string name="ach_first_tourists_title">Day Trippers</string>
+    <string name="ach_first_tourists_detail">Bring tourists to an attraction</string>
+    <string name="ach_first_tourists_how">Build a station within 800 m of an attraction and run a passenger line to it.</string>
+
+    <string name="ach_tourists_100k_title">Tourist Season</string>
+    <string name="ach_tourists_100k_detail">100,000 tourists in a year</string>
+    <string name="ach_tourists_100k_how">Weekends and holidays bring the most; reach the attractions with more stars.</string>
+
+    <string name="ach_souvenir_shop_title">Local Specialties</string>
+    <string name="ach_souvenir_shop_detail">A souvenir shop at its highest level</string>
+    <string name="ach_souvenir_shop_how">Invest in an attraction\'s souvenir shop from the attractions panel.</string>
+
+    <string name="ach_five_stars_title">Five Stars</string>
+    <string name="ach_five_stars_detail">An attraction rated five stars</string>
+    <string name="ach_five_stars_how">A 4.5-star attraction with its souvenir shop raised twice.</string>
+
+    <string name="ach_first_subsidiary_title">In Business</string>
+    <string name="ach_first_subsidiary_detail">Open a department store, hotel or amusement park</string>
+    <string name="ach_first_subsidiary_how">Its takings follow the riders of the stations within 800 m.</string>
+
+    <string name="ach_all_businesses_title">Group</string>
+    <string name="ach_all_businesses_detail">Run a department store, a hotel and an amusement park</string>
+    <string name="ach_all_businesses_how">One of each kind; hotels need an attraction or an intercity station nearby.</string>
+
+    <string name="ach_business_profit_title">Paying Business</string>
+    <string name="ach_business_profit_detail">A business that has made NT$ 3,000,000 since it opened</string>
+    <string name="ach_business_profit_how">Build beside a busy station before the district grows.</string>
+
+    <string name="ach_mixed_fleet_title">Mixed Fleet</string>
+    <string name="ach_mixed_fleet_detail">Trains of three types</string>
+    <string name="ach_mixed_fleet_how">Choose a type for each line: light rail for short hops, faster trains between towns.</string>
+
+    <string name="ach_long_train_title">Long Train</string>
+    <string name="ach_long_train_detail">A train of 10 cars or more</string>
+    <string name="ach_long_train_how">Add cars to the trains of a crowded line, or reform the whole line at once.</string>
+
+    <string name="ach_fleet_investment_title">Rolling Stock Investor</string>
+    <string name="ach_fleet_investment_detail">Spend NT$ 15,000,000 on trains</string>
+    <string name="ach_fleet_investment_how">What the fleet cost, conversions included; selling a train takes it off.</string>
+
+    <string name="ach_year_end_all_a_title">Straight A\'s</string>
+    <string name="ach_year_end_all_a_detail">A on every count of a year-end appraisal</string>
+    <string name="ach_year_end_all_a_how">Grow revenue and riders by a tenth on the year before, make a profit and keep debt under 30%% of assets.</string>
+
+    <string name="ach_profit_growth_3_title">Three Good Years</string>
+    <string name="ach_profit_growth_3_detail">Net profit up three years in a row</string>
+    <string name="ach_profit_growth_3_how">Each closed year\'s profit after tax above the year before\'s.</string>
+</resources>

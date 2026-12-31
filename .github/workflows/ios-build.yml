@@ -289,6 +289,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       # Decision 2433. A failing step holds nothing back.
       - name: Is it a draft?
@@ -524,6 +525,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -1172,6 +1174,8 @@ jobs:
     timeout-minutes: 103
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
@@ -1395,6 +1399,8 @@ jobs:
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode

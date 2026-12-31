@@ -94,6 +94,14 @@ object GameCoreNative {
     const val STATUS_COMMERCE_MAXED_OUT = 6
     /** Decision 2441: the station has no shops to upgrade or demolish. */
     const val STATUS_NO_COMMERCE = 7
+    /** Decision 2475: the terms shown are no longer the ones in force. */
+    const val STATUS_STALE_QUOTE = 8
+    /** Decision 2475: a fare, price, amount or term GameCore does not take, or more than the bank lends. */
+    const val STATUS_INVALID_AMOUNT = 9
+    /** Decision 2475: free play borrows nothing. */
+    const val STATUS_NEEDS_MANAGEMENT = 10
+    /** Decision 2475: not with unlimited funds. */
+    const val STATUS_NEEDS_LIMITED_FUNDS = 11
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -370,4 +378,37 @@ object GameCoreNative {
 
     /** The figures of the driving display ([DriverHudFacts]); `null` for no such train. */
     @JvmStatic external fun driverHudJson(world: Long, trainId: Long, language: String): ByteArray?
+
+    // Decision 2475: the economy panel. Amounts are whole cents. [EconomyBridge] reads the JSON and words the terms.
+
+    /** Longs a step of [setDistanceFares] takes: `RG_FARE_BAND_STRIDE`. */
+    const val FARE_BAND_STRIDE = 3
+
+    /** The end of the last step, which has none: `RG_FARE_BAND_OPEN_END`. */
+    const val FARE_BAND_OPEN_END = -1L
+
+    /** The company's books ([EconomyDetail]). */
+    @JvmStatic external fun economyDetailJson(world: Long): ByteArray?
+
+    /** A term loan of [principal] for each term the bank offers it for ([TermLoanOffers]). */
+    @JvmStatic external fun termLoanQuotesJson(world: Long, principal: Long): ByteArray?
+
+    // Each command gives a `STATUS_*`; the world changes only on [STATUS_OK].
+
+    @JvmStatic external fun setFlatFare(world: Long, fare: Long): Int
+
+    /** `[from metres, to metres, fare]` a step. */
+    @JvmStatic external fun setDistanceFares(world: Long, bands: LongArray): Int
+
+    /** Sells none when not [onSale], whatever the price. */
+    @JvmStatic external fun setDayPass(world: Long, onSale: Boolean, price: Long): Int
+
+    @JvmStatic external fun borrowLoan(world: Long, amount: Long, shownOwed: Long, shownInterest: Long): Int
+
+    @JvmStatic external fun repayLoan(world: Long, amount: Long, shownOwed: Long): Int
+
+    @JvmStatic external fun takeTermLoan(world: Long, principal: Long, years: Long, shownId: Long, shownRate: Long, shownInterest: Long, shownDueDay: Long): Int
+
+    /** [STATUS_INVALID_TARGET] when it is no longer owed. */
+    @JvmStatic external fun repayTermLoan(world: Long, id: Long, shownElapsedDays: Long, shownInterest: Long): Int
 }

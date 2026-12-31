@@ -253,7 +253,8 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
     ///   too, stays ballast. `driving` gives the edges a line runs on, asked only of
     ///   the lines that call on what was found.
     /// - But a depot's own track on the ground, its yard, keeps its
-    ///   ballast (decision 1908).
+    ///   ballast (decision 1908); a street tram's with a bridge along it
+    ///   too (decision 2468).
     ///
     /// The same way round as the high-speed viaducts' own track
     /// (``Map3DScene/Builder/highSpeedTrack(in:)``).
@@ -325,7 +326,13 @@ enum Map3DTrackKind: Int, Hashable, Sendable, CaseIterable {
             }
         }
         for station in world.stations where !station.isDepot { sidings.subtract(network.platforms(of: station.id).map(\.edge)) }
-        for id in sidings where network.edge(id)?.sectionSpans.allSatisfy(\.kind.isGroundLevel) ?? false { kinds[id] = nil }
+        // Decision 2468: a street tram's yard is one however it lies: a
+        // siding of 浦上車庫's bank that crosses a road on a bridge stood
+        // out as street track, with a tram stop in the air on it.
+        for id in sidings {
+            guard let spans = network.edge(id)?.sectionSpans else { continue }
+            if kinds[id] == .embedded ? spans.contains(where: \.kind.isGroundLevel) : spans.allSatisfy(\.kind.isGroundLevel) { kinds[id] = nil }
+        }
         return kinds
     }
 

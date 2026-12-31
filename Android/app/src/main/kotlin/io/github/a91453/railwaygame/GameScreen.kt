@@ -143,6 +143,7 @@ import io.github.a91453.railwaygame.data.DataSourceCreditsCatalog
 import io.github.a91453.railwaygame.ui.panels.AlongTrainBadge
 import io.github.a91453.railwaygame.ui.panels.BuildPanelLeaf
 import io.github.a91453.railwaygame.ui.panels.FinancePanelLeaf
+import io.github.a91453.railwaygame.ui.panels.FinanceWriteBindings
 import io.github.a91453.railwaygame.ui.panels.FleetOverviewContent
 import io.github.a91453.railwaygame.ui.panels.FleetStatusEmpty
 import io.github.a91453.railwaygame.ui.panels.FleetStatusFilterRow
@@ -319,6 +320,8 @@ private class OperationalHudProps(
     /** Decision 2223: the goals and the opening festival; `null` where there is no game to read. */
     val goals: GoalsPanelProps? = null,
     val passport: PassportPanelProps? = null,
+    /** Decision 2479: interactive finance books, fares, day pass, and loans. */
+    val financeWrite: FinanceWriteBindings? = null,
 )
 
 /** Decision 1842: [resolveNetworkOverviewLayout] for the HUD's window. */
@@ -798,6 +801,7 @@ fun GameScreen(
             session.markLaunchStable()
         }
     }
+    val audio = LocalAudioEngine.current
     // Decision 1938: time stands still while the player looks at what the real lines cost.
     val realLineCardOpen = isRunning && !hudHidden && activePanel == HudPanel.BUILD
     LaunchedEffect(session, realLineCardOpen) { session.setRealLineCardOpen(realLineCardOpen) }
@@ -805,6 +809,9 @@ fun GameScreen(
         if (hudHidden) hudHidden = false
         if (target == HudPanel.SETTINGS) settingsInitialTab = 0
         val next = if (activePanel == target) HudPanel.NONE else target
+        if (next != HudPanel.NONE && next != activePanel) {
+            audio?.playSfx(GameSfxCue.WHOOSH)
+        }
         activePanel = next
         if (next == HudPanel.LINES || next == HudPanel.STATIONS || next == HudPanel.FINANCE || next == HudPanel.BUILD) {
             session.requestOperationalRefresh()
@@ -829,7 +836,7 @@ fun GameScreen(
         manualDrive.setAssist(on)
     }
     // The one for as long as the game is, so that the HUD is not composed anew for it.
-    val manualDriveEntry = remember(manualDrive) {
+    val manualDriveEntry = remember(manualDrive, audio) {
         ManualDriveEntry(
             canDrive = manualDrive::canDrive,
             start = {
@@ -838,6 +845,7 @@ fun GameScreen(
                 networkOverviewStage = NetworkOverviewStage.CORNER
                 // Driven at 1×; the space bar afterwards goes on at that too.
                 lastActiveSpeed = Speed.X1
+                audio?.playSfx(GameSfxCue.WHOOSH)
                 manualDrive.start(stopAssist)
             },
         )
@@ -1194,7 +1202,6 @@ fun GameScreen(
                     )
                     if (!networkOverviewFull && !hudHidden) CurrentPlace2DHudSlot(currentPlace)
                 } else if (!recreating3DEngine) {
-                    val audio = LocalAudioEngine.current
                     val speedLines = remember { SpeedLinesState() }
                     FilamentMap3D(
                         regionFlow = session.region,
@@ -1486,6 +1493,22 @@ fun GameScreen(
                             passport = passportProps,
                         ),
                         passport = passportProps,
+                        financeWrite = remember(session) {
+                            FinanceWriteBindings(
+                                economyDetailFlow = session.economyDetail,
+                                termLoanOffersFlow = session.termLoanOffers,
+                                feedbackFlow = session.actionFeedback,
+                                onRefreshDetail = { session.refreshEconomyDetail() },
+                                onRequestTermLoanOffers = { principal -> session.requestTermLoanOffers(principal) },
+                                onSetFares = { rules -> session.setFares(rules) },
+                                onSetDayPass = { price -> session.setDayPass(price) },
+                                onBorrowRevolving = { shown -> session.borrowRevolvingLoan(shown) },
+                                onRepayRevolving = { amount, shownOwed -> session.repayRevolvingLoan(amount, shownOwed) },
+                                onTakeTermLoan = { shown, contractId -> session.takeTermLoan(shown, contractId) },
+                                onRepayTermLoan = { shown -> session.repayTermLoan(shown) },
+                                onDismissFeedback = { session.clearActionFeedback() },
+                            )
+                        },
                     )
                 }
 
@@ -1532,6 +1555,16 @@ fun GameScreen(
                     stations = current.map.stations,
                     regionalPackRoot = regionalPackRoot,
                     orbitFlow = cameraOrbitFlow,
+                )
+                // Decision 2478: edge-triggered SFX for actions, acquisitions, milestones, warnings and followed trains.
+                GameSfxEffects(
+                    audio = audio,
+                    session = session,
+                    speed = speed,
+                    notice = notice,
+                    openingNotice = openingFestival.notice,
+                    isFollowingTrain = isFollowingTrain,
+                    isDriving = isDriving,
                 )
                 val isMapBare = !hudHidden && !isDriving && activePanel == HudPanel.NONE && notice == null && graphicsNotice == null && pendingWorldSwitch == null
                 val openingNotice = openingFestival.notice
@@ -2424,6 +2457,7 @@ fun GameHudOverlay(
     networkRecords: NetworkRecordsProps? = null,
     goals: GoalsPanelProps? = null,
     passport: PassportPanelProps? = null,
+    financeWrite: FinanceWriteBindings? = null,
 ) {
     val liveFoldPosture = if (foldPostureOverride == null) rememberFoldPostureInfo() else foldPostureOverride
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -2504,6 +2538,7 @@ fun GameHudOverlay(
         networkRecords = networkRecords,
         goals = goals,
         passport = passport,
+        financeWrite = financeWrite,
     )
 
     AlongSafeHudBox(
@@ -4377,6 +4412,7 @@ private fun PanelBody(
             onOpenRecords = ops.networkRecords?.onOpenRecords,
             onOpenPostcard = ops.networkRecords?.onOpenPostcard,
             onOpenGoals = ops.goals?.onOpen,
+            financeWrite = ops.financeWrite,
         )
         HudPanel.SETTINGS -> SettingsPanelLeaf(
             saveSlotsFlow = ops.saveSlotsFlow,
@@ -5166,4 +5202,75 @@ private fun formatTrainsCompact(frame: WorldFrame?): String {
         frame.trains[it * GameCoreNative.TRAIN_STRIDE + 4].toInt() and 1 == 1
     }
     return pluralStringResource(R.plurals.trains_compact, frame.trainCount, frame.trainCount, moving)
+}
+
+/**
+ * Decision 2478: edge-triggered short sound effects for player actions,
+ * real-line acquisitions, milestones, warnings, and followed-train arrival
+ * chimes, departure door locks and 1× conventional approach horns. Never polls
+ * per frame and stays silent when no [AudioEngine] is provided.
+ */
+@Composable
+private fun GameSfxEffects(
+    audio: AudioEngine?,
+    session: GameSession,
+    speed: Speed,
+    notice: SessionNotice?,
+    openingNotice: OpeningNotice?,
+    isFollowingTrain: Boolean,
+    isDriving: Boolean,
+) {
+    if (audio == null) return
+    val currentSpeed by rememberUpdatedState(speed)
+    LaunchedEffect(session, audio) {
+        var lastNonce = session.actionFeedback.value?.nonce ?: -1L
+        session.actionFeedback.collect { feedback ->
+            if (feedback == null || feedback.nonce == lastNonce) return@collect
+            lastNonce = feedback.nonce
+            audio.playSfx(SfxCueRouter.cueForFeedback(feedback))
+        }
+    }
+    LaunchedEffect(session, audio) {
+        var previous = session.realLines.value
+        session.realLines.collect { current ->
+            SfxCueRouter.cueForRealLineTransition(previous, current)?.let(audio::playSfx)
+            previous = current
+        }
+    }
+    var lastBadgeMission by remember(session) { mutableStateOf<OpeningMission?>(null) }
+    LaunchedEffect(openingNotice, audio) {
+        val earned = openingNotice as? OpeningNotice.BadgeEarned ?: return@LaunchedEffect
+        if (earned.mission != lastBadgeMission) {
+            lastBadgeMission = earned.mission
+            audio.playSfx(GameSfxCue.GOAL_MET)
+        }
+    }
+    var lastNotice by remember(session) { mutableStateOf<SessionNotice?>(null) }
+    LaunchedEffect(notice, audio) {
+        if (notice != null && notice != lastNotice) {
+            audio.playSfx(GameSfxCue.WARNING)
+        }
+        lastNotice = notice
+    }
+    LaunchedEffect(session, audio, isFollowingTrain, isDriving) {
+        if (!isFollowingTrain || isDriving) return@LaunchedEffect
+        var previous: TrainFollowState? = null
+        var previousSecond: Long? = null
+        session.followedTrain.collect { current ->
+            val nowSecond = session.frame.value?.seconds
+            val line = current?.let { follow ->
+                session.lines.value.firstOrNull { it.index == follow.lineIndex }
+            }
+            SfxCueRouter.cueForFollowedTrainTransition(
+                previous = previous,
+                current = current,
+                previousGameSeconds = previousSecond,
+                currentGameSeconds = nowSecond,
+                speed = currentSpeed,
+                line = line,
+            )?.let(audio::playSfx)
+            previous = current
+            previousSecond = nowSecond
+        }
+    }
 }

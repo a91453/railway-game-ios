@@ -164,6 +164,7 @@ jobs:
         with:
           fetch-depth: ${{ github.event_name == 'push' && '0' || '2' }}
           filter: ${{ github.event_name == 'push' && 'blob:none' || '' }}
+          persist-credentials: false
 
       - name: Detect Swift-relevant changes
         id: detect
@@ -306,6 +307,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Self-test the shard script
         run: .github/scripts/swift-shards-selftest.sh
@@ -339,6 +342,8 @@ jobs:
       cache-key: ${{ steps.key.outputs.key }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       # The cache key's first part: the toolchain, so a new Swift never
       # builds on another's products.
@@ -432,6 +437,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -475,6 +481,8 @@ jobs:
         run: echo "JOB_STARTED=$(date +%s)" >>"$GITHUB_ENV"
 
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Swift version
         run: swift --version
@@ -575,6 +583,8 @@ jobs:
             rules: realistic
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -639,6 +649,8 @@ jobs:
             minutes: 60
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -717,6 +729,8 @@ jobs:
             minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -766,6 +780,8 @@ jobs:
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Download the build
         uses: actions/download-artifact@v8
@@ -824,6 +840,8 @@ jobs:
     container: ghcr.io/a91453/railway-game-swift:6.4-noble
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Name the cache entry
         id: key
@@ -956,6 +974,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Look at the pull request's head
         id: look
@@ -990,6 +1009,7 @@ jobs:
         with:
           sparse-checkout: .github/scripts
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Check the Swift jobs
         env:

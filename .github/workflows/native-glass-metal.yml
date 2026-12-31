@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Select Xcode
         uses: ./.github/actions/select-xcode
       - name: Check native build input discovery

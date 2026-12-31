@@ -79,6 +79,7 @@ jobs:
         with:
           sparse-checkout: .github/actions/select-xcode
           sparse-checkout-cone-mode: false
+          persist-credentials: false
 
       - name: Is the Mac online and free?
         id: pick

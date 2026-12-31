@@ -155,21 +155,28 @@ extension Map3DPlacementAuditBaseline {
     /// Decision 2255 (2026-12-27), roads held to their class's grade: D2 16 → 14,
     /// D5 12 → 10, D7 10 → 9, D10 75 → 68 and D11 123 → 103; the sample's D11
     /// 27 → 24.
+    ///
+    /// Decision 2468 (2026-12-30): D2 14 → 10, D5 10 → 8 and D11 99 → 95,
+    /// Nagasaki's (長崎站 8 → 4, 4 → 2 and 31 → 27): since decision 2445
+    /// Route 3's sidings lie in the street at 長崎站前. D6 19 → 18: its
+    /// islands, which that brought down to the road (21), stop short of
+    /// the side street they lay over (長崎站 9 → 6). R1 stays 54: the
+    /// Urakami depot's sidings are no tram stops (55).
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
         r4: 0,
         d1: 3,
-        d2: 14,
+        d2: 10,
         d3: 0,
         d4: 12,
-        d5: 10,
-        d6: 19,
+        d5: 8,
+        d6: 18,
         d7: 4,
         d8: 0,
         d9: 23,
         d10: 68,
-        d11: 99
+        d11: 95
     )
 }
