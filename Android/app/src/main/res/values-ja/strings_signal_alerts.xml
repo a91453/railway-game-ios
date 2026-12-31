@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 2504: 列車信号待ち・デッドロック・発車抑止の警告文言（iOS 既定日本語訳に逐語一致）。 -->
+    <string name="signal_alert_deadlock">デッドロック</string>
+    <string name="signal_alert_meet">行き違い</string>
+    <string name="signal_alert_stand_aside">待避</string>
+    <string name="signal_alert_following">追従中</string>
+    <string name="signal_alert_route">進路待ち</string>
+    <string name="signal_alert_waiting_to_leave">発車待ち</string>
+    <string name="signal_alert_deadlocked_count_fmt">デッドロック %1$d 本</string>
+    <string name="signal_alert_train_stuck_fmt">%1$s：立ち往生</string>
+    <plurals name="signal_alert_trains_waiting_fmt">
+        <item quantity="other">%1$d本待ち</item>
+    </plurals>
+    <plurals name="signal_alert_badge_count_fmt">
+        <item quantity="other">通知 %1$d件</item>
+    </plurals>
+
+    <string name="signal_wait_deadlocked_with_fmt">%1$sと互いに動けません</string>
+    <string name="signal_wait_meet_at_fmt">%1$sで%2$sと行き違い待ち</string>
+    <string name="signal_wait_stand_aside_for_fmt">%1$sで%2$sの通過待ち</string>
+    <string name="signal_wait_stand_aside_clear_fmt">%1$sで通過待ち（%2$sが進路を空けるまで）</string>
+    <string name="signal_wait_following_fmt">%1$sに続行</string>
+    <string name="signal_wait_clear_route_fmt">%1$sが進路を空けるのを待機</string>
+    <string name="signal_wait_platform_queue_fmt">%2$sのホーム待ちで%1$sの後ろに待機</string>
+    <string name="signal_wait_yield_turn_fmt">%1$sを先に行かせています</string>
+    <string name="signal_held_no_route_fmt">%1$sへ進めません：そこまでの線路を確認してください</string>
+    <string name="signal_held_depot_full_fmt">%1$sに空き留置線なし：ここで待機</string>
+
+    <string name="signal_holder_stopped_by_player">手動で停止中</string>
+    <string name="signal_holder_on_no_line">路線未割当</string>
+    <string name="signal_holder_out_of_hours">路線開業まで留置</string>
+    <string name="signal_holder_no_route_fmt">%1$sへ進めない</string>
+    <string name="signal_holder_depot_full_fmt">%1$sに空き留置線なし</string>
+    <string name="signal_wait_with_holder_still_fmt">%1$s（%2$s：%3$s）</string>
+
+    <string name="signal_alert_go_to_train">列車を見る</string>
+    <string name="signal_alert_a11y_go">そこへ移動します。</string>
+    <string name="signal_alert_a11y_expand">対応が必要なことを一覧にします。</string>
+    <string name="signal_alert_a11y_collapse">一覧を隠します。</string>
+</resources>
