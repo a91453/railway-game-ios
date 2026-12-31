@@ -585,7 +585,8 @@ class MapPackDownloadsEngineTest {
             rows.add("DESC|$di|${MapPackDownloadsEngine.describeMapPackFiles(map)}")
         }
         // Decision 2406: Hong Kong's three track files are 649 bytes longer (22,084,800 to 22,085,449); no other row moved.
-        rows.check(38, "981ac36dc3d60c67122735d3cb661fb62d35895ed0b22ed14ba75cb974325f95")
+        // Decision 2416: Kansai's timetables are 43,224 bytes shorter (66,441,685 to 66,398,461); no other row moved.
+        rows.check(38, "b91dd21bd47a892cc4b26f67ea09892f81d67dd45b4043431d2e87a03354d89a")
     }
 
     @Test

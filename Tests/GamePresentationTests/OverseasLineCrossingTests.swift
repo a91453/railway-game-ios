@@ -46,7 +46,9 @@ final class OverseasLineCrossingTests: XCTestCase {
         .init(upper: "jrwest:O", lower: "osakametro:M", latitude: 34.6510, longitude: 135.4980),
         .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6510, longitude: 135.4980),
         .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.7135, longitude: 135.4989),
-        .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6136, longitude: 135.5142),
+        // Haruka on its own track; bought after the Hanwa Line it runs on that
+        // line's (decision 2416), the next place here.
+        .init(upper: "jrwest:HRK", lower: "osakametro:M", latitude: 34.6136, longitude: 135.5142, sometimes: true),
         .init(upper: "jrwest:R", lower: "osakametro:M", latitude: 34.6137, longitude: 135.5143),
         // Tennoji and Teradacho: 2 over the ground.
         .init(upper: "jrwest:R", lower: "jrwest:O", latitude: 34.6465, longitude: 135.5175),

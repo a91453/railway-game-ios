@@ -274,10 +274,12 @@ final class TokyoCorridorEngineATests: XCTestCase {
         XCTAssertEqual(said, [
             "hkmtr:AEL beside hkmtr:TCL 25.0": 0.8, "hkmtr:DRL beside hkmtr:TCL -45.0": 0.8,
             "jrwest:HRK beside jrwest:A -20.0": 0.8, "jrwest:HRK beside jrwest:O 25.0": 0.8,
-            "jrwest:HRK beside jrwest:R 35.0": 0.92, "jrwest:HRK beside jrwest:S 30.0": 0.5,
-            "nankai:NKA beside jrwest:S 25.0": 0.5,
+            "jrwest:HRK beside jrwest:S 30.0": 0.5, "nankai:NKA beside jrwest:S 25.0": 0.5,
         ])
-        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S"], "in the order they are laid")
+        // Haruka runs on the Hanwa Line's own track (decision 2416); where it
+        // cannot, its lane beside that line is the one it had.
+        XCTAssertEqual(SharedCorridorSpec.harukaOnHanwa.besideHost, RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92))
+        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:S"], "in the order they are laid")
         XCTAssertEqual(RealBranchLine.lanes(of: "hkmtr:TCL"), [])
         // Hong Kong's are held to an island, as before, and Nankai's
         // Airport Line since decision 2049; Haruka is not.
@@ -286,9 +288,10 @@ final class TokyoCorridorEngineATests: XCTestCase {
 
     /// Each lane moves a way just inside its angle and leaves one just
     /// outside it, whichever line it is beside: the angle is the lane's.
-    func testALaneTurnsAsFarAsItSays() {
-        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:R" || $0.beside == "jrwest:S" })
-            + [RealLineLane(beside: "test:NEW", offset: 25), RealLineLane(beside: "test:NEW", offset: 25, turnCosine: cos(50 * .pi / 180))] {
+    func testALaneTurnsAsFarAsItSays() throws {
+        let besideHanwa = try XCTUnwrap(SharedCorridorSpec.harukaOnHanwa.besideHost)
+        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:S" })
+            + [besideHanwa, RealLineLane(beside: "test:NEW", offset: 25), RealLineLane(beside: "test:NEW", offset: 25, turnCosine: cos(50 * .pi / 180))] {
             let limit = acos(lane.turnCosine) * 180 / .pi
             XCTAssertGreaterThan(moved(turned: limit - 1, lane: lane), 5, "\(lane) at \(limit - 1)°")
             XCTAssertLessThan(moved(turned: limit + 1, lane: lane), 0.01, "\(lane) at \(limit + 1)°")
