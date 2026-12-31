@@ -1,5 +1,6 @@
 import Foundation
 @testable import GamePresentation
+@testable import GameText
 import XCTest
 
 /// Decision 1034: the game in Japanese. The table the translators filled,

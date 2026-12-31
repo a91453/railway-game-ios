@@ -113,6 +113,8 @@ enum Map3DSurveyedGrounds {
         Map3DKofukuji.ground,
         Map3DHKWesternMarket.ground,
         Map3DTaichungSugarFactory.ground,
+        Map3DRovaniemiHeritageMuseum.ground,
+        Map3DHKStAndrewsChurch.ground,
     ]
 }
 

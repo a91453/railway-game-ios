@@ -37,7 +37,7 @@ final class Map3DDecision2497LandmarksTests: XCTestCase {
         }
     }
 
-    private static let school = Place(Map3DHKKowloonBritishSchool.registration, (22.301582017895793, 114.17219715505217), (4_998, 2_198), foot: 18.4...19.3, buried: 0.8, own: 1)
+    private static let school = Place(Map3DHKKowloonBritishSchool.registration, (22.301582017895793, 114.17219715505217), (4_998, 2_198), foot: 18.3...18.6, buried: 1.2, own: 1)
     private static let shophouse = Place(Map3DHKLuiSengChun.registration, (22.32483048794985, 114.16505523628462), (4_980, 2_178), foot: 3.9...4.1, buried: 0.9, own: 1)
     private static let house = Place(Map3DHKMeiHoHouse.registration, (22.334013583224625, 114.16369267331406), (5_500, 2_396), foot: 12.7...12.9, buried: 0.9, own: 1)
     private static let mosque = Place(Map3DHKKowloonMosque.registration, (22.29872399423985, 114.1717182331718), (5_496, 2_398), foot: 9.4...9.9, buried: 0.9, own: 1)
@@ -184,9 +184,17 @@ final class Map3DDecision2497LandmarksTests: XCTestCase {
                 before.addFootprints(Map3DFootprints(buildings: [building]), clearOf: [], takenBy: [])
                 // One the map leaves out of itself is none of its doing.
                 guard Sites.triangles(before) > empty else { continue }
-                // Its own stand within its box; one further off is a neighbour.
+                // Its own stand within its box; one further off is a neighbour,
+                // unless it is another landmark's own (St Andrew's Church by
+                // the school).
                 if Sites.triangles(alone) > placed { stays.append(ring) } else if abs(middle.x) < landmark.size.x / 2, abs(middle.z) < landmark.size.y / 2 { gone.append("(\(middle.x), \(-middle.z))") } else {
-                    other.append("(\(middle.x), \(-middle.z))")
+                    let others = Map3DLandmarkRegistry.landmarks.contains {
+                        guard $0.map == landmark.map, $0.id != id else { return false }
+                        let at = frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)
+                        let spot = builder.point(x: at.x, y: at.y, height: 0) - middle
+                        return abs(spot.x) < $0.size.x / 2 && abs(spot.z) < $0.size.y / 2
+                    }
+                    if !others { other.append("(\(middle.x), \(-middle.z))") }
                 }
             }
             // Wall to wall with it, a neighbour's corner may be a hand's

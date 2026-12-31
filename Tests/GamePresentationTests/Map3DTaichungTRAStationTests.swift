@@ -70,7 +70,8 @@ final class Map3DTaichungTRAStationTests: XCTestCase {
     /// passage to the bus station and the hut by its steps. None of the others
     /// is under anything of it, the one 5 m south-east of it among those drawn;
     /// and the streets that run under it have no part of it lower than 4.5 m
-    /// over them.
+    /// over them. The shopping centre on Fuxing Road, a landmark of its own
+    /// 190 m to the south-east (decision 2492), is not drawn either.
     func testOnTheMap() throws {
         let world = try Self.world(east: 0, north: 0), frame = try XCTUnwrap(RealWorldFrame(world: world))
         var (builder, _) = try Map3DStationLandmarksTests.built(round: Self.station, world: world,
@@ -80,8 +81,9 @@ final class Map3DTaichungTRAStationTests: XCTestCase {
         try checkStreets(&builder, place, frame, "nothing")
         let (gone, drawn) = try checkBuildings(&builder, place, frame, "nothing")
         let own: [SIMD2<Float>] = [.init(1.2, -6.4), .init(-139.5, -74.0), .init(-32.2, 53.3), .init(-85.0, 22.4)]
-        XCTAssertEqual(gone.count, own.count, "\(gone)")
-        for middle in own { XCTAssertTrue(gone.contains { hypot($0.x - middle.x, $0.y - middle.y) < 1 }, "\(middle)") }
+        let mall = SIMD2<Float>(103.9, -148.0)
+        XCTAssertEqual(gone.count, own.count + 1, "\(gone)")
+        for middle in own + [mall] { XCTAssertTrue(gone.contains { hypot($0.x - middle.x, $0.y - middle.y) < 1 }, "\(middle)") }
         XCTAssertTrue(drawn.contains { hypot($0.x - 137.9, $0.y + 0.9) < 1 }, "the building south-east of it")
         XCTAssertGreaterThan(drawn.count, 20)
     }
