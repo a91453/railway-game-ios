@@ -51,7 +51,10 @@ internal class ManualDriveDesk(private val core: ManualDriveCore = ManualDriveBr
     fun settle(world: Long, run: DrivenRun): ManualDriveSettleAnswer? = core.settle(world, run)
 }
 
-/** A train's timetable out of a save: the one thing of a run the five functions do not tell. */
+/**
+ * A train's timetable out of a save, for a trip of several stops: which of its calls the world's train has been to
+ * meanwhile. Whether and when the train leaves the stop driven to comes with the run ([ManualDriveTakeOver.hasMoreStops]).
+ */
 internal object ManualDriveTimetable {
     private val SAVED_TRAINS = JsonOutline.of("world" to JsonOutline.of("trains" to JsonOutline.WHOLE))
 

@@ -53,7 +53,7 @@ class ManualDriveControllerTest {
         repeat(3) { pass(0.02) }
         assertEquals(Reading.Phase.DRIVING, reading.phase)
         assertEquals("told by GameCore at the first look", 1, game.core.takeOvers)
-        assertEquals("the save is for the timetable alone", 1, game.saves)
+        assertEquals("the save is not read for it", 0, game.saves)
     }
 
     @Test fun aRunIsDrivenToItsStop_countedOnce_andGoesOn() {
@@ -239,7 +239,7 @@ class ManualDriveControllerTest {
         game.later(by = 1)
         assertFalse("clear to the stop", protectedAfter(3))
         assertEquals(2, game.core.signals)
-        assertEquals("the save is not read for it", 1, game.saves)
+        assertEquals("the save is not read for it", 0, game.saves)
     }
 
     /** The list of trips looks at every train of the line; the run driven keeps its own signal. */
@@ -296,7 +296,6 @@ class ManualDriveControllerTest {
         val drive = controllerOf(game)
         drive.start(assists = true)
         assertEquals(Reading.Phase.DRIVING, drive.reading.phase)
-        assertEquals(1, game.saves)
         drive.driveToTheStop()
         assertTrue(drive.state.value!!.canContinue)
         // Going on, the player's train stays where they stopped it, though the game's own is still on its way.
@@ -310,6 +309,89 @@ class ManualDriveControllerTest {
             assertNull("the game's own is not told as the player's", drive.state.value!!.waitedFor)
         }
         assertEquals("the run driven is not asked for again", 1, game.core.takeOvers)
+        assertEquals("nor the save read at all", 0, game.saves)
+    }
+
+    // Decision 2511: whether the train goes on from its stop is told with the run
+
+    /** The world's train as it stands with its service over, or as it runs on [timetable]'s last leg. */
+    private fun saveWith(change: (Map<String, JsonValue>) -> Map<String, JsonValue>): ByteArray {
+        val whole = MiniJson.parseObject(fixture(island))!!
+        val world = whole.obj("world")!!
+        val trains = world.objects("trains")!!.map { if (it.long("id") == 1L) JsonValue.Object(change(it.members)) else it }
+        val changed = JsonValue.Object(world.members + ("trains" to JsonValue.Array(trains)))
+        return MultiRegionJson.encode(JsonValue.Object(whole.members + ("world" to changed))).encodeToByteArray()
+    }
+
+    private val lastLeg = saveWith { train ->
+        train + ("execution" to JsonValue.Object(mapOf("phase" to JsonValue.Text("travelling"), "stop" to JsonValue.Number(4))))
+    }
+    private val serviceOver = saveWith { it - setOf("execution", "times") }
+
+    @Test fun whereItsServiceEnds_noNextStopIsOffered_andNoSaveRead() {
+        val game = ManualDriveTestGame(lastLeg, 1)
+        val drive = controllerOf(game)
+        drive.takeHandle(game)
+        assertFalse(drive.state.value!!.hasMoreStops)
+        game.core.answer = ManualDriveSamples.bytes("settled")
+        drive.driveToTheStop()
+        val state = drive.state.value!!
+        assertEquals(Outcome.STOPPED, state.reading.result?.outcome)
+        assertFalse(state.canContinue || state.isSettling)
+        drive.goOn()
+        drive.driveAgain()
+        assertEquals("neither goes anywhere", Reading.Phase.OVER, drive.reading.phase)
+        assertEquals(0, game.saves)
+    }
+
+    /** Late, or on a timetable changed after the take-over: what was told of the stop then holds no more. */
+    @Test fun aTrainWhoseServiceIsOverMeanwhile_isNotWaitedForForEver() {
+        val game = Game(island, 1)
+        val drive = controllerOf(game)
+        drive.takeHandle(game)
+        drive.driveToTheStop()
+        assertTrue(drive.state.value!!.hasMoreStops)
+        drive.goOn()
+        assertEquals(Reading.Phase.WAITING, drive.reading.phase)
+        game.save = serviceOver
+        repeat(2) {
+            game.later(state = 0, waits = true, at = 9, by = 1)
+            drive.pass(0.1)
+        }
+        assertNull("given back", drive.state.value)
+        assertEquals(0, game.saves)
+    }
+
+    /** One without a service that was never driven is waited for, as before: its line may send it out. */
+    @Test fun aTrainNotSentOutYet_isWaitedFor() {
+        val game = ManualDriveTestGame(serviceOver, 1)
+        game.tell(state = 0, waits = true)
+        val drive = controllerOf(game)
+        drive.start(assists = true)
+        repeat(5) {
+            game.later(state = 0, waits = true, by = 1)
+            drive.pass(0.1)
+        }
+        assertEquals(Reading.Phase.WAITING, drive.reading.phase)
+    }
+
+    /** JSON without the two members: the next stop is offered, and the train looked at says when there is none. */
+    @Test fun aRunThatDoesNotTell_isDrivenAllTheSame() {
+        val game = ManualDriveTestGame(lastLeg, 1)
+        game.core.changes = { it.replace(Regex("\"(hasMoreStops|nextDepartureSecond)\":\\w+,"), "") }
+        val drive = controllerOf(game)
+        drive.takeHandle(game)
+        assertTrue(drive.state.value!!.hasMoreStops)
+        drive.driveToTheStop()
+        drive.goOn()
+        assertEquals(Reading.Phase.WAITING, drive.reading.phase)
+        game.save = serviceOver
+        repeat(2) {
+            game.later(state = 0, waits = true, by = 1)
+            drive.pass(0.1)
+        }
+        assertNull(drive.state.value)
+        assertEquals(0, game.saves)
     }
 
     /** The train is taken off the track, or its timetable away, while it is waited for: `rg_can_manual_drive` says no. */
