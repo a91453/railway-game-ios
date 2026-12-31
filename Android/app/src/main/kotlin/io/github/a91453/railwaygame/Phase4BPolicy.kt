@@ -78,6 +78,13 @@ enum class FeedbackKind {
     COMMERCE_MAXED_OUT,
     COMMERCE_NONE,
     COMMERCE_FAILED,
+    /** Decision 2515: a station expanded; how many can now wait is the feedback's number, or the people a day it needs. */
+    EXPANSION_BUILT,
+    EXPANSION_INSUFFICIENT_FUNDS,
+    EXPANSION_MAXED_OUT,
+    EXPANSION_TOO_QUIET,
+    EXPANSION_NOT_FULL,
+    EXPANSION_FAILED,
     SAVE_CREATED,
     SAVE_LOADED,
     /** Decision 1419: the save is loaded, its paused lines' file could not be read back with it. */

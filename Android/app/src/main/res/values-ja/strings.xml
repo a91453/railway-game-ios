@@ -215,10 +215,10 @@
     </plurals>
     <string name="station_pids_to_fmt">%1$s 行き</string>
     <string name="station_facility_heading">駅設備・日次利用</string>
-    <string name="station_expansion_label">駅規模</string>
-    <string name="station_expansion_none">標準</string>
+    <string name="station_expansion_label">駅の規模</string>
+    <string name="station_expansion_none">一般駅</string>
     <string name="station_expansion_concourse">コンコース拡張</string>
-    <string name="station_expansion_hall">大型ターミナル</string>
+    <string name="station_expansion_hall">大駅舎</string>
     <string name="station_commerce_label">駅ナカ店舗</string>
     <string name="station_commerce_none">未設置</string>
     <string name="station_commerce_store">コンビニ</string>
@@ -292,6 +292,12 @@
     <string name="feedback_commerce_maxed_out">この駅の店舗は最高レベルです。</string>
     <string name="feedback_commerce_none">この駅には店舗がありません。</string>
     <string name="feedback_commerce_failed_fmt">%1$s の店舗を変更できませんでした</string>
+    <string name="feedback_expansion_built_fmt">%1$sの待合定員が%2$s人になりました（%3$s）。</string>
+    <string name="feedback_expansion_insufficient_fmt">資金不足のため、%1$s を拡張できません</string>
+    <string name="feedback_expansion_maxed_out">この駅はすでに最大規模です。</string>
+    <string name="feedback_expansion_too_quiet_fmt">拡張には1日%1$s人の駅利用が必要です。</string>
+    <string name="feedback_expansion_not_full">最近この駅が満員になることが少ないため、拡張しても運べる人は増えません。</string>
+    <string name="feedback_expansion_failed_fmt">%1$s を拡張できませんでした</string>
     <string name="feedback_save_created_fmt">「%1$s」を保存しました</string>
     <string name="feedback_save_loaded_fmt">「%1$s」を読み込みました</string>
     <string name="feedback_save_loaded_paused_lines_fmt">「%1$s」を読み込みましたが、運休中の路線を完全には復元できませんでした。運行再開時に列車数と運行時間を確認してください。</string>

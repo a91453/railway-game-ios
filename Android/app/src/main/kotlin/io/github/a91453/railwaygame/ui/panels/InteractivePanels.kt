@@ -170,6 +170,16 @@ internal val COMMERCE_FEEDBACK_KINDS = setOf(
     FeedbackKind.COMMERCE_FAILED,
 )
 
+/** Decision 2515. */
+internal val EXPANSION_FEEDBACK_KINDS = setOf(
+    FeedbackKind.EXPANSION_BUILT,
+    FeedbackKind.EXPANSION_INSUFFICIENT_FUNDS,
+    FeedbackKind.EXPANSION_MAXED_OUT,
+    FeedbackKind.EXPANSION_TOO_QUIET,
+    FeedbackKind.EXPANSION_NOT_FULL,
+    FeedbackKind.EXPANSION_FAILED,
+)
+
 internal val FINANCE_FEEDBACK_KINDS = setOf(
     FeedbackKind.FINANCE_FARES_FLAT_UPDATED,
     FeedbackKind.FINANCE_FARES_DISTANCE_UPDATED,
@@ -258,6 +268,20 @@ private fun formatFeedbackMessage(feedback: InteractiveActionFeedback, locale: L
     FeedbackKind.COMMERCE_MAXED_OUT -> stringResource(R.string.feedback_commerce_maxed_out)
     FeedbackKind.COMMERCE_NONE -> stringResource(R.string.feedback_commerce_none)
     FeedbackKind.COMMERCE_FAILED -> stringResource(R.string.feedback_commerce_failed_fmt, feedback.subject)
+    FeedbackKind.EXPANSION_BUILT -> stringResource(
+        R.string.feedback_expansion_built_fmt,
+        feedback.subject,
+        AdvisorText.grouped(feedback.numericValue),
+        AdvisorText.moneyText(feedback.amountCents),
+    )
+    FeedbackKind.EXPANSION_INSUFFICIENT_FUNDS -> stringResource(R.string.feedback_expansion_insufficient_fmt, feedback.subject)
+    FeedbackKind.EXPANSION_MAXED_OUT -> stringResource(R.string.feedback_expansion_maxed_out)
+    FeedbackKind.EXPANSION_TOO_QUIET -> stringResource(
+        R.string.feedback_expansion_too_quiet_fmt,
+        AdvisorText.grouped(feedback.numericValue),
+    )
+    FeedbackKind.EXPANSION_NOT_FULL -> stringResource(R.string.feedback_expansion_not_full)
+    FeedbackKind.EXPANSION_FAILED -> stringResource(R.string.feedback_expansion_failed_fmt, feedback.subject)
     FeedbackKind.SAVE_CREATED -> stringResource(R.string.feedback_save_created_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED -> stringResource(R.string.feedback_save_loaded_fmt, feedback.subject)
     FeedbackKind.SAVE_LOADED_PAUSED_LINES_LOST -> stringResource(

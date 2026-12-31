@@ -864,6 +864,30 @@ static jint demolish_station_commerce(JNIEnv *env, jclass type, jlong world, jlo
     return rg_world_demolish_station_commerce(world_of(world), station_id);
 }
 
+// Decision 2515: a station's room to wait.
+static jlongArray station_expansion_offer(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t raw[RG_STATION_EXPANSION_OFFER_STRIDE] = {0};
+    int32_t n = rg_world_station_expansion_offer(world_of(world), station_id, raw, RG_STATION_EXPANSION_OFFER_STRIDE);
+    if (n != RG_STATION_EXPANSION_OFFER_STRIDE) return NULL;
+    jlong vals[RG_STATION_EXPANSION_OFFER_STRIDE];
+    for (int32_t i = 0; i < n; i++) vals[i] = (jlong)raw[i];
+    jlongArray result = (*env)->NewLongArray(env, (jsize)n);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, (jsize)n, vals);
+    return result;
+}
+
+// [status, new level, price paid].
+static jlongArray expand_station(JNIEnv *env, jclass type, jlong world, jlong station_id) {
+    (void)type;
+    int64_t level = 0, price = 0;
+    int32_t status = rg_world_expand_station(world_of(world), station_id, &level, &price);
+    jlong out[3] = {(jlong)status, (jlong)level, (jlong)price};
+    jlongArray result = (*env)->NewLongArray(env, 3);
+    if (result != NULL) (*env)->SetLongArrayRegion(env, result, 0, 3, out);
+    return result;
+}
+
 // Decision 2451: driving a train by hand.
 static jboolean can_manual_drive(JNIEnv *env, jclass type, jlong world, jlong train_id) {
     (void)env; (void)type;
@@ -1051,6 +1075,8 @@ static const JNINativeMethod methods[] = {
     {"buildStationCommerce", "(JJ)[J", (void *)build_station_commerce},
     {"upgradeStationCommerce", "(JJ)[J", (void *)upgrade_station_commerce},
     {"demolishStationCommerce", "(JJ)I", (void *)demolish_station_commerce},
+    {"stationExpansionOffer", "(JJ)[J", (void *)station_expansion_offer},
+    {"expandStation", "(JJ)[J", (void *)expand_station},
     {"canManualDrive", "(JJ)Z", (void *)can_manual_drive},
     {"manualDriveTakeOverJson", "(JJZZ)[B", (void *)manual_drive_take_over_json},
     {"manualDriveClearEnd", "(JJIJ)D", (void *)manual_drive_clear_end},

@@ -102,6 +102,12 @@ object GameCoreNative {
     const val STATUS_NEEDS_MANAGEMENT = 10
     /** Decision 2475: not with unlimited funds. */
     const val STATUS_NEEDS_LIMITED_FUNDS = 11
+    /** Decision 2515: the station has had both expansions. */
+    const val STATUS_EXPANSION_MAXED_OUT = 12
+    /** Decision 2515: too few people went through the station yesterday. */
+    const val STATUS_STATION_TOO_QUIET = 13
+    /** Decision 2515: the station has not been full on enough of the last days. */
+    const val STATUS_STATION_NOT_FULL = 14
 
     @JvmStatic external fun sceneMeshCounts(world: Long, centerX: Float, centerZ: Float, radius: Float): IntArray?
 
@@ -352,6 +358,17 @@ object GameCoreNative {
 
     /** Demolishes its shops; nothing comes back. Returns status code. */
     @JvmStatic external fun demolishStationCommerce(world: Long, stationId: Long): Int
+
+    // Decision 2515: a station's room to wait, by the station's own number too.
+
+    /** How many longs [stationExpansionOffer] gives: `RG_STATION_EXPANSION_OFFER_STRIDE`. */
+    const val STATION_EXPANSION_OFFER_STRIDE = 12
+
+    /** What `rg_world_station_expansion_offer` writes ([StationExpansionOffer.from]); `null` for no such station, a depot or a signal. */
+    @JvmStatic external fun stationExpansionOffer(world: Long, stationId: Long): LongArray?
+
+    /** Expands it a step, in the world as it is. Returns `[statusCode, newLevel, priceCents]`. */
+    @JvmStatic external fun expandStation(world: Long, stationId: Long): LongArray?
 
     // Decision 2451: driving a train by hand, by the train's own number. [ManualDriveBridge] reads the JSON.
 

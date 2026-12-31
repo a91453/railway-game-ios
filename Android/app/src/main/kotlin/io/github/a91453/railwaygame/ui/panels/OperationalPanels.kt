@@ -103,6 +103,8 @@ import io.github.a91453.railwaygame.SignalAlertTone
 import io.github.a91453.railwaygame.StationDepartureBoardPresenter
 import io.github.a91453.railwaygame.StationCommerceDetail
 import io.github.a91453.railwaygame.StationCommerceRequest
+import io.github.a91453.railwaygame.StationExpansionDetail
+import io.github.a91453.railwaygame.StationExpansionRequest
 import io.github.a91453.railwaygame.StationDetail
 import io.github.a91453.railwaygame.StationHolidayOpsPresenter
 import io.github.a91453.railwaygame.StationOperationKind
@@ -1555,6 +1557,7 @@ fun StationPanelLeaf(
     // Decision 2441: building, upgrading and demolishing them, and what became of it.
     feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
     onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onExpandStation: (StationExpansionRequest) -> Unit = {},
     onDismissFeedback: () -> Unit = {},
 ) {
     val detail by stationDetailFlow.collectAsStateWithLifecycle()
@@ -1578,6 +1581,7 @@ fun StationPanelLeaf(
             economy = economy,
             feedbackFlow = feedbackFlow,
             onStationCommerce = onStationCommerce,
+            onExpandStation = onExpandStation,
             onDismissFeedback = onDismissFeedback,
         )
     } else {
@@ -1725,6 +1729,7 @@ private fun StationDetailContent(
     economy: WorldEconomySummary? = null,
     feedbackFlow: StateFlow<InteractiveActionFeedback?> = EmptyDispatchFlows.feedback,
     onStationCommerce: (StationCommerceRequest) -> Unit = {},
+    onExpandStation: (StationExpansionRequest) -> Unit = {},
     onDismissFeedback: () -> Unit = {},
 ) {
     val c = AlongTheme.colors
@@ -2055,6 +2060,14 @@ private fun StationDetailContent(
             }
         }
 
+        // Decision 2515: the room to wait, before the shops as on iOS; where there is no card, the facilities name the level.
+        val expansion = remember(detail, economy) { StationExpansionDetail.of(detail, economy) }
+        expansion?.let {
+            StationExpansionDetailCard(it, OperationalAdvisorLanguage.of(locale.language), onRequest = onExpandStation) {
+                ActionFeedbackBanner(feedback = feedback, allowedKinds = EXPANSION_FEEDBACK_KINDS, onDismiss = onDismissFeedback)
+            }
+        }
+
         // Decision 2413: the shops' own card; where there is none, their level stands among the facilities.
         val commerce = remember(detail, economy) { StationCommerceDetail.of(detail, economy) }
         commerce?.let {
@@ -2090,11 +2103,13 @@ private fun StationDetailContent(
                     3 -> stringResource(R.string.station_commerce_mall)
                     else -> stringResource(R.string.station_commerce_none)
                 }
-                FinanceKeyValueRow(
-                    label = stringResource(R.string.station_expansion_label),
-                    value = expLabel,
-                    valueColor = c.textPrimary,
-                )
+                if (expansion == null) {
+                    FinanceKeyValueRow(
+                        label = stringResource(R.string.station_expansion_label),
+                        value = expLabel,
+                        valueColor = c.textPrimary,
+                    )
+                }
                 if (commerce == null) {
                     FinanceKeyValueRow(
                         label = stringResource(R.string.station_commerce_label),

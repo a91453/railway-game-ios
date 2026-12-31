@@ -169,6 +169,13 @@ data class StationDetail(
     val sceneZ: Float,
     /** Decision 2441: the shops' next level; `null` where there can be none. */
     val commerceOffer: StationCommerceOffer? = null,
+    /** Decision 2515: its room to wait and the next expansion; `null` where there can be none. */
+    val expansionOffer: StationExpansionOffer? = null,
+    /**
+     * Decision 2515: which of the session's worlds this was read from. A tap on the card is a command
+     * for that world: one waiting behind a new game or a save being opened must not change that game.
+     */
+    val worldEpoch: Long = 0L,
 )
 
 /** What stays steady between builds/loads: map anchor, track polylines, and stations. */
@@ -397,6 +404,9 @@ class GameSession internal constructor(
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
     private val headwayDesk = LineHeadwayDesk()
     private val commerceDesk = StationCommerceDesk()
+    private val expansionDesk = StationExpansionDesk()
+    /** Decision 2515: counts the worlds opened ([swapActiveWorld]); the GameCore thread's own. */
+    private var worldEpoch = 0L
     /** Decision 2479: finance detail, term-loan quotes, and write commands on the single GameCore thread. */
     private val economyDesk = FinanceWriteDesk(economyCore)
     internal val economyDetail: StateFlow<EconomyDetail?> = economyDesk.detail
@@ -1117,13 +1127,31 @@ class GameSession internal constructor(
      */
     fun changeStationCommerce(request: StationCommerceRequest) {
         enqueueCommand { ctx ->
-            val outcome = commerceDesk.apply(ctx.world, request)
+            val outcome = commerceDesk.apply(ctx.world, worldEpoch, request)
             if (outcome?.isDone == true) unsaved.markPlayerChange()
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
             if (outcome != null) {
                 emitFeedback(
                     outcome.kind, outcome.tone, subject = request.stationName,
                     amountCents = outcome.priceCents, numericValue = outcome.level,
+                )
+            }
+        }
+    }
+
+    /**
+     * Decision 2515: expands a station a step, in the world as it is, and says what became of it.
+     * The 3D map does not draw the expansion, so the land is not built anew.
+     */
+    fun expandStation(request: StationExpansionRequest) {
+        enqueueCommand { ctx ->
+            val outcome = expansionDesk.apply(ctx.world, worldEpoch, request)
+            if (outcome?.isDone == true) unsaved.markPlayerChange()
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (outcome != null) {
+                emitFeedback(
+                    outcome.kind, outcome.tone, subject = request.stationName,
+                    amountCents = outcome.priceCents, numericValue = outcome.number.toInt(),
                 )
             }
         }
@@ -1442,6 +1470,7 @@ class GameSession internal constructor(
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
         stationLandmarks = emptyList()
+        worldEpoch += 1L
         // Decision 2507: read anew, though the other world may stand at the same day.
         passportDay = -1L
         ctx.appliedSpeed = null
@@ -2176,6 +2205,8 @@ class GameSession internal constructor(
             sceneY = xyz[1],
             sceneZ = xyz[2],
             commerceOffer = commerceDesk.offer(world, metrics[0]),
+            expansionOffer = expansionDesk.offer(world, metrics[0]),
+            worldEpoch = worldEpoch,
         )
     }
 

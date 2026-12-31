@@ -291,12 +291,12 @@ class WorldSwitchGuardTest {
         assertEquals(2, Regex("""saveFirst = saveFirstAs\?\.let \{ name -> \{ saveBeforeSwitch\(ctx, name\) \} \}""").findAll(session).count())
         assertTrue(session.contains("fun needsConfirmBeforeSwitch(): Boolean = unsaved.switchGuard == WorldSwitchGuard.CONFIRM"))
         // What the player does counts as theirs; a tick of the clock does not.
-        assertEquals(11, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
+        assertEquals(12, Regex("""unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2214: a real line bought is one of them, once GameCore has taken it.
         val bought = session.substringAfter("internal fun acquireRealLines(").substringBefore("\n    }\n")
         assertTrue(bought.indexOf("?: return@enqueueCommand") in 0 until bought.indexOf("goOnIn(ctx, bought.world)"))
-        // Decision 2441: so are a station's shops, once GameCore has built or demolished them.
-        assertTrue("if (outcome?.isDone == true) unsaved.markPlayerChange()" in session)
+        // Decisions 2441 and 2515: so are a station's shops and its expansion, once GameCore has done it.
+        assertEquals(2, Regex("""if \(outcome\?\.isDone == true\) unsaved\.markPlayerChange\(\)""").findAll(session).count())
         // Decision 2464: and the first choice of how a line's trains look, which begins the game's record of them.
         assertTrue("trainAppearanceDesk.choose(id, lineId)?.madeRow == true) unsaved.markPlayerChange()" in session)
         // Decision 2455: and a run driven by hand, once GameCore has counted it; a refused one changes nothing.

@@ -25,6 +25,7 @@ internal fun StationCommerceLevel.nameInSentence(language: AdvisorLanguage): Str
 internal data class StationCommerceDetail(
     val stationId: Long,
     val stationName: String,
+    val worldEpoch: Long,
     /** `null` with no shops yet. */
     val level: StationCommerceLevel?,
     /** The people through the station today, so far. */
@@ -84,7 +85,7 @@ internal data class StationCommerceDetail(
         if (level != null) request(StationCommerceRequest.Action.DEMOLISH) else null
 
     private fun request(action: StationCommerceRequest.Action) =
-        StationCommerceRequest(stationId, stationName, level?.rawValue ?: 0, action)
+        StationCommerceRequest(stationId, stationName, level?.rawValue ?: 0, action, worldEpoch)
 
     /** How much more a day the next level makes, and when it pays back. */
     fun offerText(language: AdvisorLanguage): String? {
@@ -160,6 +161,7 @@ internal data class StationCommerceDetail(
             return StationCommerceDetail(
                 stationId = id,
                 stationName = station.name,
+                worldEpoch = station.worldEpoch,
                 level = level,
                 peopleToday = StationCommerceEngine.stationCommercePeople(world, id, TODAY),
                 yesterday = yesterday,
