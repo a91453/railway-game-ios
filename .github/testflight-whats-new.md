@@ -2,7 +2,7 @@
 
 這版新增：
 - 阿里山林鐵：新列車森里號（Evi）與經典 DL-38 交錯行駛，也能全線換成其中一款；還沒買下時，地圖上就有照時刻表行駛的真實班次，車站會列出下一班。
-- iPad 3D 地圖支援巧控鍵盤、觸控式軌跡板與 Apple Pencil：鍵盤能移動鏡頭、換工具、開車，長按 ⌘ 看快捷鍵；Pencil 點兩下換工具，Pencil Pro 可擠壓開環形選單、轉動筆桿控制電門。
+- iPad 3D 地圖支援巧控鍵盤、觸控式軌跡板與 Apple Pencil：鍵盤能移動鏡頭、換工具、開車，長按 Command 鍵看快捷鍵；Pencil 點兩下換工具，Pencil Pro 可擠壓開環形選單、轉動筆桿控制電門。
 - 手動駕駛進站與停站時，顯示左側、右側或雙側開門；Android 版先在部分有月台門的車站顯示。
 - 37 座新地標與車站：
   臺灣：高鐵新竹與臺鐵六家、臺鐵栗林與豐原、中捷四維國小／南屯／舊社／文心崇德／九張犁；國立公共資訊圖書館、帝國製糖廠營業所、臺中綠美圖、洲際棒球場旁購物廣場、復興路商場、臺北市孔廟、宜蘭設治紀念館、臺灣文學館、延平郡王祠、高雄市立美術館、東港東隆宮。
@@ -27,7 +27,7 @@
 
 新しく追加：
 - 阿里山森林鉄道：新しい列車「森里号（Evi）」が DL-38 と交互に走り、全列車をどちらかにそろえることもできます。買う前から時刻表どおりの列車が走り、駅で次の発車を確かめられます。
-- iPad の 3D 地図が Magic Keyboard、トラックパッド、Apple Pencil に対応：キーボードで視点移動・道具の切り替え・運転ができ、⌘ 長押しでショートカット一覧を表示。Pencil はダブルタップで道具を持ち替え、Pencil Pro はスクイーズで円形メニュー、軸の回転でノッチ操作ができます。
+- iPad の 3D 地図が Magic Keyboard、トラックパッド、Apple Pencil に対応：キーボードで視点移動・道具の切り替え・運転ができ、Command キーの長押しでショートカット一覧を表示。Pencil はダブルタップで道具を持ち替え、Pencil Pro はスクイーズで円形メニュー、軸の回転でノッチ操作ができます。
 - 手動運転で駅に近づくときと停車中に、ドアが開く側を表示。Android 版はホームドアのある一部の駅で表示します。
 - 新しいランドマークと駅が 37 か所：高鉄新竹駅・台鉄六家駅・栗林駅・豊原駅、台中 MRT 5 駅、台中緑美図、国立台湾文学館、延平郡王祠、東隆宮、香港の雷生春・美荷楼・沙田競馬場・香港大学本館、仁和寺、興福寺、島原城、ロヴァニエミのロルディ広場など。
 - Android 版：車内放送（駅名の音声は未収録）、買収前の実在列車の表示、信号待ち・デッドロック・発車できない列車のお知らせに対応。
@@ -49,7 +49,7 @@ What to Test in 0.9.0 (189)
 
 New:
 - Alishan Forest Railway: the new Evi (Senli) runs beside the classic DL-38, or pick one for every train. Its real timetabled trains run on the map before you buy it.
-- iPad 3D map: Magic Keyboard, trackpad and Apple Pencil. Hold ⌘ for the keys; double-tap the Pencil to switch tools; on Pencil Pro, squeeze for the tool ring and roll to move the throttle.
+- iPad 3D map: Magic Keyboard, trackpad and Apple Pencil. Hold the Command key to see the shortcuts; double-tap the Pencil to switch tools; on Pencil Pro, squeeze for the tool ring and roll to move the throttle.
 - Manual driving shows which side the doors open on (on Android, at some stations with platform screen doors).
 - 37 new landmarks and stations across Taiwan, Hong Kong, Japan and Rovaniemi, including HSR Hsinchu, Fengyuan, five Taichung Metro stations, Sha Tin Racecourse, Ninnaji, Shimabara Castle and Lordi's Square.
 - Android: cab announcements (station names not yet included), real trains on lines you have not bought, and alerts for trains that are waiting, deadlocked or unable to leave.
