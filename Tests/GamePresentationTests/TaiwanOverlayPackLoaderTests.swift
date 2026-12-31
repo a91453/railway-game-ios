@@ -417,7 +417,7 @@ final class TaiwanOverlayPackLoaderTests: XCTestCase {
     }
 
     func testNewerStudioStationsAlsoWinOverPackRailStations() {
-        let stations: [Map3DStudioStation] = [.changhua, .yuanlin, .douliu, .xinying, .fengyuan, .miaoli]
+        let stations: [Map3DStudioStation] = [.changhua, .yuanlin, .douliu, .xinying, .miaoli]
         let meshes = stations.enumerated().map { index, station in
             Self.boxMesh(id: UInt32(100 + index), station: TaiwanOverlaySpec.stationKey(station.rawValue), far: nil)
         } + [Self.boxMesh(id: 200, station: Self.freshStation, far: nil)]

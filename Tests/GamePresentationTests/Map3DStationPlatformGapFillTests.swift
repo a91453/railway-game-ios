@@ -32,9 +32,10 @@ final class Map3DStationPlatformGapFillTests: XCTestCase {
         "tw-station-hsr-taichung": (2, 2), "tw-station-hsr-tainan": (1, 1), "tw-station-hsr-yunlin": (2, 0),
         "tw-station-hsr-zuoying": (6, 1), "tw-station-kaohsiung-c11-love-pier": (2, 0), "tw-station-shalun": (1, 2),
         "tw-station-tmrt-beitun-main": (5, 0), "tw-station-tmrt-daqing": (1, 1), "tw-station-tmrt-fengle-park": (1, 1),
+        "tw-station-tmrt-jiushe": (2, 0), "tw-station-tmrt-jiuzhangli": (2, 0),
         "tw-station-tmrt-nantun": (1, 1), "tw-station-tmrt-siwei-elementary-school": (2, 0),
         "tw-station-tmrt-songzhu": (2, 0), "tw-station-tmrt-taichung-city-hall": (2, 0), "tw-station-tmrt-wenxin-zhongqing": (2, 0),
-        "tw-station-tmrt-wuri": (2, 0), "tw-station-tra-daqing": (2, 0), "tw-station-tra-lilin": (2, 0), "tw-station-tra-songzhu": (2, 0),
+        "tw-station-tmrt-wenxin-chongde": (2, 0), "tw-station-tmrt-wuri": (2, 0), "tw-station-tra-daqing": (2, 0), "tw-station-tra-fengyuan": (2, 0), "tw-station-tra-lilin": (2, 0), "tw-station-tra-songzhu": (2, 0),
         "tw-station-tra-taichung": (2, 0), "tw-station-tra-taitung": (4, 0), "tw-station-tra-tanzi": (2, 0),
         "tw-station-tra-wuri": (2, 0),
     ]

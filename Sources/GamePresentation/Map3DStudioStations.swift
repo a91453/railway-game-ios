@@ -753,55 +753,6 @@ enum Map3DXinyingStation {
     ]
 }
 
-/// Decision 1770: Fengyuan's 2016 elevated through-track station on the
-/// Mountain Line: the 120 m core of a 120.00 × 31.00 × 19.50 m viaduct hall
-/// (26.80 m viaduct width matching OpenStreetMap way/442202088), ten pairs of
-/// twin-column concrete towers on charcoal granite boots along both sides
-/// (west front asymmetric pairs with protruding silver cap boxes atop the
-/// shorter northern columns; east rear symmetric open H-frames), a ten-bay
-/// sawtooth folded-plate roof with slanted pale-teal skylights and bold
-/// exposed dark-grey steel trusses, and a 4.50 m deep four-peak origami
-/// red-brown timber entrance canopy with grand stairs and a glass elevator
-/// shaft on the west front; tracks and platforms pass straight through
-/// `X ±60.00, Y -12.50..+12.50, Z 7.55–13.80 m` (encoded with `--centimetres`,
-/// `perMetre: 100`).
-enum Map3DFengyuanStation {
-    /// GLB order: towerConcrete, towerCapSteel, trussDark, canopyTimber,
-    /// wallPanel, baseGranite, trackSlate, skylightTeal, paneSky.
-    static let meshPalette: [UInt32] = [
-        Map3DPalette.concrete, Map3DPalette.mtrSilver, Map3DPalette.slateRoofTile,
-        Map3DPalette.heritageBrick, Map3DPalette.concreteWalls[2], Map3DPalette.tymetroDark,
-        Map3DPalette.roofSlate, Map3DPalette.patinaGreen, Map3DPalette.paneSky,
-    ]
-
-    static let halfLength: Float = 60.0
-    /// Lateral centre of the elevated track/platform corridor (`Y ∈ [-12.50, +12.50]`).
-    static let trackCenterY: Float = 0
-    /// Half-width of the viaduct deck exclusion zone: the outer precast parapets at `|Y| = 13.40 m`.
-    static let pierHalfWidth: Float = 13.4
-    static let endPierAlong: Float = 62.0
-    /// Model `+X` compass bearing (`206.9°` SSW, towards Taichung), keeping `-Y` (`-left`)
-    /// facing WNW (`296.9°`) onto the west Zhongzheng Rd plaza, `+Y` (`+left`) facing ESE
-    /// (`116.9°`) onto the east transit plaza, and each west twin-tower's shorter cap-box
-    /// column (`-X`) north of its taller column (`+X`).
-    static let preferredForward = Map3DPoint(-0.4524, 0, 0.8918)
-    static let designDeckTop: Float = 7.5
-    static let deckDrop: Float = 0.4
-
-    /// Vertically stretches Fengyuan's twin-column towers, inner viaduct piers,
-    /// concourse cap piers and glass elevator shaft to match an elevated
-    /// track's `railTop` while keeping the street-level 1F concourse, grand
-    /// stairs, tower boots and west four-peak origami canopy plus frame
-    /// (`Z ≤ 5.70 m`) grounded, lifting the viaduct box (`Z ≥ 6.00 m`),
-    /// parapets, sawtooth roof, skylights and steel trusses rigidly as a unit.
-    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
-        let targetDeckTop = max(railTop - deckDrop, 6.5)
-        let delta = targetDeckTop - designDeckTop
-        if vertex.z <= 5.80 { return vertex.z }
-        return vertex.z + delta
-    }
-}
-
 /// Decision 1770: Miaoli's 2013 bridge-type station on the Mountain Line: an
 /// 82.80 × 114.45 × 15.20 m ground-level concourse spanning the tracks
 /// (`X -56.40..+26.40, Y -72.00..+42.45`, matching OpenStreetMap way/545658344),
@@ -902,7 +853,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case douliu = "station-tra_sched-d0fb15e0"
     case xinying = "station-tra_sched-37e750cd"
     /// Decision 1770.
-    case fengyuan = "station-tra_sched-388c1855"
     case miaoli = "station-tra_sched-dfa4984b"
 
     /// How far behind the origin the platform side's clear line is for
@@ -973,7 +923,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     var isThroughTrack: Bool {
         self == .dongshan || self == .chaozhou || self == .pingtung
             || self == .yuanlin || self == .douliu
-            || self == .fengyuan || self == .miaoli
+            || self == .miaoli
     }
 
     /// Whether the model's platform side is a straight wall short of the
@@ -994,12 +944,12 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
 
     /// Dongshan (x ±40 m), Fenglin (x ±38.75 m), Chaozhou (x ±48.68 m),
     /// Pingtung (x ±50 m), Changhua (x ±36.86 m), Yuanlin (x ±50 m),
-    /// Douliu (y ±33.04 m), Xinying (x ±38.10 m), Fengyuan (x ±60 m) and
+    /// Douliu (y ±33.04 m), Xinying (x ±38.10 m) and
     /// Miaoli (x −56.40..+26.40 m, y −72.00..+42.45 m) exceed the 32.7 m
     /// range of Int16 millimetres, so they use `--centimetres`.
     var perMetre: Float {
         switch self {
-        case .dongshan, .fenglin, .chaozhou, .pingtung, .changhua, .yuanlin, .douliu, .xinying, .fengyuan, .miaoli: 100
+        case .dongshan, .fenglin, .chaozhou, .pingtung, .changhua, .yuanlin, .douliu, .xinying, .miaoli: 100
         default: 1000
         }
     }
@@ -1050,12 +1000,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
                                trackCenterY: Map3DDouliuStation.trackCenterY,
                                preferredForward: Map3DDouliuStation.preferredForward,
                                groundLevel: true)
-        case .fengyuan:
-            ThroughTrackLayout(halfLength: Map3DFengyuanStation.halfLength,
-                               pierHalfWidth: Map3DFengyuanStation.pierHalfWidth,
-                               endPierAlong: Map3DFengyuanStation.endPierAlong,
-                               trackCenterY: Map3DFengyuanStation.trackCenterY,
-                               preferredForward: Map3DFengyuanStation.preferredForward)
         case .miaoli:
             ThroughTrackLayout(halfLength: Map3DMiaoliStation.halfLength,
                                pierHalfWidth: Map3DMiaoliStation.pierHalfWidth,
@@ -1075,7 +1019,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .chaozhou: Map3DChaozhouStation.stretchedZ(for: vertex, railTop: railTop)
         case .pingtung: Map3DPingtungStation.stretchedZ(for: vertex, railTop: railTop)
         case .yuanlin: Map3DYuanlinStation.stretchedZ(for: vertex, railTop: railTop)
-        case .fengyuan: Map3DFengyuanStation.stretchedZ(for: vertex, railTop: railTop)
         default: vertex.z
         }
     }
@@ -1140,7 +1083,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuanlin: "station-yuanlin"
         case .douliu: "station-douliu"
         case .xinying: "station-xinying"
-        case .fengyuan: "station-fengyuan"
         case .miaoli: "station-miaoli"
         }
     }
@@ -1184,7 +1126,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuanlin: Map3DYuanlinStation.meshPalette
         case .douliu: Map3DDouliuStation.meshPalette
         case .xinying: Map3DXinyingStation.meshPalette
-        case .fengyuan: Map3DFengyuanStation.meshPalette
         case .miaoli: Map3DMiaoliStation.meshPalette
         }
     }
@@ -1230,7 +1171,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuanlin: Map3DYuanlinStationMesh.bytes(name)
         case .douliu: Map3DDouliuStationMesh.bytes(name)
         case .xinying: Map3DXinyingStationMesh.bytes(name)
-        case .fengyuan: Map3DFengyuanStationMesh.bytes(name)
         case .miaoli: Map3DMiaoliStationMesh.bytes(name)
         }
         guard let data else { return nil }
@@ -1251,8 +1191,8 @@ extension StationKitBuilder {
 
 extension Map3DScene.Builder {
     /// Decision 945 (continued), Decision 1650 & Decision 1770: an elevated
-    /// through-track studio station (Dongshan, Chaozhou, Pingtung, Yuanlin,
-    /// Fengyuan) planned straddling its elevated tracks and platforms;
+    /// through-track studio station (Dongshan, Chaozhou, Pingtung,
+    /// Yuanlin) planned straddling its elevated tracks and platforms;
     /// Decision 1768 & Decision 1770: or a concourse spanning its tracks on
     /// the ground (Douliu, Miaoli).
     struct PlacedThroughTrackStudioStation {

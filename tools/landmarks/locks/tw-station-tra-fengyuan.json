@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tra-fengyuan: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tra-fengyuan" : {
+      "hash" : "65af858b37ac5553",
+      "triangles" : 6494
+    },
+    "tw-station-tra-fengyuan-far" : {
+      "hash" : "4f9323a0ba6ebfa8",
+      "triangles" : 2846
+    }
+  }
+}

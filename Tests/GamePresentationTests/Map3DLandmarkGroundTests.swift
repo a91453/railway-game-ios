@@ -526,6 +526,11 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // their floors, but for the museum's doorsteps and the ledge at the
         // foot of the shopping centre (`Map3DDecision2492LandmarksTests`).
         "fi-landmark-rovaniemi-heritage-museum", "hk-landmark-st-andrews-church", "tw-landmark-taichung-fuxing-mall",
+        // Decision 2498: this measure takes the ground at the middle for its
+        // floor. Lordi Square's site slopes 0.6 m, its paving with it; as the
+        // map draws it the paving is 0.19 m or more over the ground and the
+        // grass everywhere (`Map3DDecision2498SquareTests`).
+        "fi-landmark-lordi-square",
         // Decision 2497: this measure takes the ground at the middle for their
         // floor. The Former Kowloon British School and the Kowloon Mosque
         // stand on the slope of Kowloon Park, their footings and steps down
