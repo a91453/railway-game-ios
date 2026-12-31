@@ -409,6 +409,7 @@ struct Map3DPreviewScreen: View {
             BarsLayer(host: self, now: now)
             TrailingLayer(host: self, now: now)
             IPadProInputLayer(session: session, input: padInput, language: now.language)
+            if IPadProInput.isOffered { IPadNotchFlash(input: padInput) }
             PhotoLayer(host: self, now: now)
             CurtainLayer(host: self, now: now)
         }
@@ -2374,7 +2375,9 @@ struct Map3DPreviewScreen: View {
     /// Decision 1859: what one finger draws on the map, or `nil` where it
     /// moves it.
     private var mapDrawing: Map3DDrawing? {
-        guard quickBuildTool != nil, session.map3DOffersDrawing, let scene else { return nil }
+        guard quickBuildTool != nil, let scene else { return nil }
+        if IPadProInput.isOffered, session.pencilDrawsTrack { return pencilTrackDrawing(in: scene) }
+        guard session.map3DOffersDrawing else { return nil }
         return Map3DDrawing(
             fingerDraws: session.map3DFingerDraws,
             place: { [weak session = self.session] camera, point in
@@ -2382,6 +2385,27 @@ struct Map3DPreviewScreen: View {
                 return Map3DPick.pickGround(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: world)?.plan
             },
             draw: { [weak session = self.session] in session?.drawOnMap3D(from: $0, to: $1, $2) }
+        )
+    }
+
+    /// Decision 2506: on an iPad the pencil draws the next stretch of track;
+    /// a finger moves the map as before.
+    private func pencilTrackDrawing(in scene: Map3DScene) -> Map3DDrawing {
+        let stroke = padInput.stroke
+        return Map3DDrawing(
+            fingerDraws: false,
+            place: { [weak session = self.session] camera, point in
+                // Where a tap would be: on a viaduct's track where it is seen.
+                guard let world = session?.map3DWorld,
+                      let hit = Map3DPick.pick(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: world)
+                else { return nil }
+                stroke.tip = point
+                stroke.reach = Map3DTap.reach(at: hit.point, camera: camera)
+                return hit.plan
+            },
+            draw: { [weak session = self.session, weak padInput = self.padInput] in
+                padInput?.feel(session?.drawTrackWithPencil(from: $0, to: $1, reach: stroke.reach, $2), at: stroke.tip)
+            }
         )
     }
 
@@ -2397,6 +2421,11 @@ struct Map3DPreviewScreen: View {
         }
         guard let hit else { return }
         let reach = Map3DTap.reach(at: hit.point, camera: camera)
+        // Decision 2506: the pencil's taps are felt.
+        if session.pencilDrawsTrack, padInput.isPencilTouch {
+            padInput.feel(session.tapTrackWithPencil(at: session.map3DToolPlace(at: hit.plan, reach: reach), reach: reach), at: point)
+            return
+        }
         switch tool {
         case .remove:
             session.tapMap3DRemoval(at: hit.plan, reach: reach)
@@ -2424,9 +2453,11 @@ struct Map3DPreviewScreen: View {
             perform: perform,
             pencil: { pencilTools.result(of: $0) },
             roll: { [weak session = self.session] clicks in
-                guard let session else { return false }
-                return session.manualDrivePhase == nil ? session.turnBuildingLook(by: clicks) : session.moveManualDriveNotch(by: clicks)
+                guard let session else { return nil }
+                if session.manualDrivePhase != nil { return session.workHandle(by: clicks) }
+                return session.turnBuildingLook(by: clicks) ? IPadProFeedback(.throttleNotch) : nil
             },
+            hornSeconds: { [weak session = self.session] in session?.hornBlastSeconds ?? 1 },
             trackHeight: { [weak session = self.session] in session?.networkHeight ?? 0 },
             readout: readout(at:)
         )
@@ -2434,14 +2465,19 @@ struct Map3DPreviewScreen: View {
 
     /// The figures of the place under the pencil's tip or the pointer.
     private func readout(at point: CGPoint) -> HoverReadout? {
-        guard let scene, let camera = cameraLink.camera,
-              let hit = Map3DPick.pickGround(atX: Float(point.x), y: Float(point.y), camera: camera, scene: scene, world: session.map3DWorld)
-        else { return nil }
+        guard let scene, let camera = cameraLink.camera else { return nil }
+        // Decision 2506: laying track, the place a tap there would pick.
+        let x = Float(point.x), y = Float(point.y), world = session.map3DWorld
+        let hit = session.pencilDrawsTrack
+            ? Map3DPick.pick(atX: x, y: y, camera: camera, scene: scene, world: world)
+            : Map3DPick.pickGround(atX: x, y: y, camera: camera, scene: scene, world: world)
+        guard let hit else { return nil }
         return session.hoverReadout(at: hit.plan, reach: Map3DTap.reach(at: hit.point, camera: camera))
     }
 
-    /// What a key or the pencil asks for: what the buttons here do.
-    private func perform(_ action: IPadProAction) {
+    /// What a key or the pencil asks for: what the buttons here do. Returns
+    /// what the hand feels of it.
+    private func perform(_ action: IPadProAction) -> IPadProFeedback? {
         switch action {
         case .moveForward, .moveBack, .moveLeft, .moveRight, .turnLeft, .turnRight, .raiseView, .lowerView:
             // The camera's, which moves it itself.
@@ -2450,18 +2486,18 @@ struct Map3DPreviewScreen: View {
         case .speed(let speed): session.setSpeed(speed)
         case .tool(let tool):
             // Chosen again, it would let go of what is picked.
-            if quickBuildTool != tool { enterQuickBuild(tool) }
-        case .layer(let layer): session.chooseTrackLayer(layer)
+            if quickBuildTool == nil || session.takesOut(tool) { enterQuickBuild(tool) }
+        case .layer(let layer): return session.chooseTrackLayer(layer).map { IPadProFeedback($0) }
         case .undo: session.undo()
         case .redo: session.redo()
         case .cancel: stepBack()
         case .nextTrain:
-            guard let train = session.nextTrainToFollow else { return }
+            guard let train = session.nextTrainToFollow else { return nil }
             if quickBuildTool != nil { exitQuickBuild() }
             followTappedTrain(train)
-        case .power: session.moveManualDriveNotch(by: 1)
-        case .brake: session.moveManualDriveNotch(by: -1)
-        case .emergencyBrake: session.setManualDriveNotch(.emergency)
+        case .power: return session.workHandle(by: 1)
+        case .brake: return session.workHandle(by: -1)
+        case .emergencyBrake: return session.pullEmergencyBrake()
         case .horn: session.soundHorn()
         case .doors:
             if session.canWorkDrivenDoors {
@@ -2472,6 +2508,7 @@ struct Map3DPreviewScreen: View {
         case .headlights: feed.cab.toggleHeadlights()
         case .changeView: followView = followView.nextFromConsole
         }
+        return nil
     }
 
     /// Escape, or the pointer's second button: one thing put away at a

@@ -955,6 +955,7 @@ On Hong Kong’s 3D map, where each building stands, its outline and how tall it
 On Hong Kong’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	香港の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
+On iPad, the 3D map now takes both hands: press H, G or U to change the level while the Pencil draws track. Driving by hand, twist an Apple Pencil Pro to work the handle notch by notch, and hold Space to keep the horn sounding.	iPadの3D地図が両手で使えるようになりました。左手でH・G・Uを押して高架・地上・地下を切り替えながら、右手のPencilで線路を引けます。手動運転では、Apple Pencil Proの軸を回すとハンドルが1段ずつ動き、スペースキーを長押しすると警笛が鳴り続けます。
 On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.	iPadの3D地図が、キーボード、トラックパッド、Apple Pencilに対応しました。⌘を長押しするとショートカット一覧が出ます。Pencilのダブルタップで道具を持ち替え、列車の運転もキーボードでできます。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。

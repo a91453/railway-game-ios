@@ -2,7 +2,8 @@
 @testable import GamePresentation
 import XCTest
 
-/// Decision 2500: the iPad's keyboard, trackpad and pencil on the 3D map.
+/// Decisions 2500 and 2506: the iPad's keyboard, trackpad and pencil on the
+/// 3D map, and what the hand feels of them.
 @MainActor
 final class IPadProInputTests: XCTestCase {
     private typealias Binding = IPadProKeyBinding
@@ -341,6 +342,246 @@ final class IPadProInputTests: XCTestCase {
         let session = blankSession()
         XCTAssertFalse(session.moveManualDriveNotch(by: 1))
         XCTAssertFalse(session.canWorkDrivenDoors)
+    }
+
+    // MARK: Decision 2506: what the hand feels
+
+    func testTheHandleClicksOnceAMoveAndNotAtItsEnds() {
+        typealias Notch = ManualDrive.Notch
+        let up = IPadProFeedback(from: .neutral, to: Notch(step: 3))
+        XCTAssertEqual(up?.cue, .throttleNotch)
+        XCTAssertEqual(up?.notch?.mark, "P3")
+        XCTAssertEqual(IPadProFeedback(from: Notch(step: 1), to: .neutral)?.notch?.mark, "N")
+        XCTAssertEqual(IPadProFeedback(from: .neutral, to: Notch(step: -4))?.notch?.mark, "B4")
+        XCTAssertNil(IPadProFeedback(from: .fullPower, to: Notch.fullPower.moved(by: 1)), "nothing past full power")
+        XCTAssertNil(IPadProFeedback(from: .fullBrake, to: Notch.fullBrake.moved(by: -1)), "nor past B7")
+        XCTAssertEqual(IPadProFeedback(from: .neutral, to: .emergency)?.cue, .emergencyBrake)
+        XCTAssertNil(IPadProFeedback(from: .emergency, to: .emergency))
+        XCTAssertEqual(IPadProFeedback(from: .emergency, to: .fullBrake)?.cue, .throttleNotch)
+        XCTAssertNil(IPadProFeedback(.elevationSwitch).notch)
+    }
+
+    func testThePalettesToolsAreFeltAsThePencilComesOntoThem() {
+        XCTAssertEqual(IPadProHapticCue.sector(from: nil, to: .track), .radialSectorChange)
+        XCTAssertEqual(IPadProHapticCue.sector(from: .track, to: .station), .radialSectorChange)
+        XCTAssertNil(IPadProHapticCue.sector(from: .track, to: .track))
+        XCTAssertNil(IPadProHapticCue.sector(from: .track, to: nil))
+    }
+
+    private func drivingSession() throws -> GameSession {
+        let start = try makeWorld(width: 262_144, height: 32_768, balance: 1_000_000_000, speed: .x1)
+        var world = try LineBuilder.line(through: (0..<3).map { PlanPoint(x: 8_192 + Int64($0) * 64_000, y: 8_192) }, in: start)
+        world.setRealisticOperation(true)
+        let session = GameSession(world: world)
+        session.setMap3DOpen(true)
+        let train = try XCTUnwrap(world.trains.first).id
+        session.followTrain(train)
+        session.startManualDrive()
+        for _ in 0..<120 where session.manualDriveRun?.driving == nil {
+            session.advance(ticks: 50)
+            session.stepManualDrive(at: nil)
+        }
+        XCTAssertNotNil(session.manualDriveRun?.driving)
+        return session
+    }
+
+    func testTheDrivenHandleIsFeltNotchByNotchToItsEnds() throws {
+        XCTAssertNil(blankSession().workHandle(by: 1), "nobody drives")
+        XCTAssertNil(blankSession().pullEmergencyBrake())
+        let session = try drivingSession()
+        session.setManualDriveNotch(.neutral)
+        var barrel = PencilRollRatchet(), marks: [String] = []
+        _ = barrel.clicks(at: 0)
+        // The barrel turned 200° clockwise, 5° at a time: ten notches, of
+        // which the handle has only so many.
+        for step in 1...41 {
+            let clicks = barrel.clicks(at: (Double(step) * .pi / 36).remainder(dividingBy: 2 * .pi))
+            guard clicks != 0, let felt = session.workHandle(by: clicks) else { continue }
+            XCTAssertEqual(felt.cue, .throttleNotch)
+            marks.append(try XCTUnwrap(felt.notch).mark)
+        }
+        XCTAssertEqual(marks, (1...ManualDrive.Notch.fullPower.step).map { "P\($0)" }, "one cue a notch, none at the end")
+        XCTAssertEqual(session.workHandle(by: -40)?.notch, .fullBrake)
+        XCTAssertNil(session.workHandle(by: -1), "B7 is the end of the brake")
+        XCTAssertEqual(session.manualDriveRun?.driving?.drive.notch, .fullBrake)
+        XCTAssertEqual(session.pullEmergencyBrake()?.cue, .emergencyBrake)
+        XCTAssertNil(session.pullEmergencyBrake(), "felt once")
+        XCTAssertNil(session.workHandle(by: -1))
+        XCTAssertGreaterThanOrEqual(session.hornBlastSeconds, 0.45)
+    }
+
+    // MARK: Decision 2506: the horn's key
+
+    func testATapOfTheHornIsOneBlast() {
+        var horn = HornKey()
+        XCTAssertTrue(horn.press(at: 10, every: 1))
+        XCTAssertEqual(horn.phase, .tapped)
+        for frame in 1...10 { XCTAssertFalse(horn.hold(at: 10 + Double(frame) / 60, every: 0.1)) }
+        horn.release()
+        XCTAssertEqual(horn.phase, .up)
+        XCTAssertFalse(horn.hold(at: 12, every: 1), "let go, it blows no more")
+        XCTAssertTrue(horn.press(at: 12.5, every: 1), "a tap again, a blast again")
+    }
+
+    func testTheHornHeldBlowsOnWithoutOverlapping() {
+        for horn in TrainHorn.allCases {
+            let length = horn.blastSeconds
+            var key = HornKey(), blasts: [Double] = []
+            if key.press(at: 0, every: length) { blasts.append(0) }
+            for frame in 1...600 {
+                let now = Double(frame) / 60
+                // The keyboard's repeats and the frames ask together.
+                let repeats = now > 0.5 && frame.isMultiple(of: 5) && key.press(at: now, every: length)
+                if key.hold(at: now, every: length) || repeats { blasts.append(now) }
+            }
+            XCTAssertEqual(key.phase, .held)
+            XCTAssertGreaterThan(blasts.count, 4, "\(horn)")
+            for (a, b) in zip(blasts, blasts.dropFirst()) {
+                XCTAssertGreaterThanOrEqual(b - a, length, "\(horn)")
+                XCTAssertLessThan(b - a, length + 0.05, "\(horn) goes on")
+            }
+        }
+    }
+
+    func testAKeyboardThatOnlyRepeatsIsNoRunOfTaps() {
+        // Where nobody can say the key is still down, it is let go between
+        // the repeats.
+        var horn = HornKey(), blasts = 0
+        for index in 0..<60 {
+            if horn.press(at: 5 + Double(index) * 0.08, every: 1.07) { blasts += 1 }
+            horn.release()
+        }
+        XCTAssertLessThanOrEqual(blasts, 5, "4.8 seconds of repeats")
+        XCTAssertGreaterThanOrEqual(blasts, 1)
+    }
+
+    /// The lengths ``TrainHorn/blastSeconds`` says are the files' own.
+    func testABlastIsAsLongAsItsFile() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("RailwayGameApp/Resources/Audio")
+        for horn in TrainHorn.allCases {
+            let data = [UInt8](try Data(contentsOf: folder.appendingPathComponent("\(horn.resource.name).\(horn.resource.extension)")))
+            func number(at index: Int) -> Int { (0..<4).reduce(0) { $0 | Int(data[index + $1]) << (8 * $1) } }
+            var index = 12, bytesPerSecond = 0, seconds = 0.0
+            while index + 8 <= data.count {
+                let name = String(decoding: data[index..<index + 4], as: UTF8.self), size = number(at: index + 4)
+                if name == "fmt " { bytesPerSecond = number(at: index + 16) }
+                if name == "data" { seconds = Double(size) / Double(bytesPerSecond) }
+                index += 8 + size + size % 2
+            }
+            XCTAssertGreaterThan(seconds, 0, "\(horn)")
+            XCTAssertGreaterThanOrEqual(horn.blastSeconds, seconds, "\(horn) would sound over itself")
+            XCTAssertLessThan(horn.blastSeconds, seconds + 0.2, "\(horn) would stop between blasts")
+        }
+    }
+
+    // MARK: Decision 2506: two hands on one stretch
+
+    func testTheLeftHandChangesTheLevelUnderTheRightHandsStretch() throws {
+        let session = blankSession()
+        let there = PlanPoint(x: 9_216, y: 2_048)
+        XCTAssertNil(session.hoverCallout(at: there, reach: 512), "no tool out")
+        session.chooseMap3DTool(.track)
+        XCTAssertNil(session.hoverCallout(at: there, reach: 512), "nothing picked yet")
+        session.tapTrackWithPencil(at: PlanPoint(x: 1_024, y: 2_048), reach: 512)
+        let start = try XCTUnwrap(session.networkStart)
+        let ground = try XCTUnwrap(session.hoverCallout(at: there, reach: 512))
+        XCTAssertEqual(ground.layer, .ground)
+        XCTAssertNotNil(ground.figures)
+
+        XCTAssertEqual(session.chooseTrackLayer(.elevated), .elevationSwitch)
+        XCTAssertEqual(session.networkStart, start, "the start stays picked")
+        let elevated = try XCTUnwrap(session.hoverCallout(at: there, reach: 512))
+        XCTAssertEqual(elevated.layer, .elevated)
+        XCTAssertNotEqual(elevated.readout(in: .english), ground.readout(in: .english), "worked out again")
+        XCTAssertEqual(session.chooseTrackLayer(.underground), .elevationSwitch)
+        XCTAssertEqual(session.hoverCallout(at: there, reach: 512)?.layer, .underground)
+        XCTAssertEqual(session.chooseTrackLayer(.ground), .elevationSwitch)
+        XCTAssertNil(session.chooseTrackLayer(.ground), "there already: nothing to feel")
+        XCTAssertEqual(session.hoverCallout(at: there, reach: 512), ground)
+
+        XCTAssertFalse(session.takesOut(.track), "T with the track tool out lets go of nothing")
+        XCTAssertTrue(session.takesOut(.station))
+        XCTAssertEqual(session.networkStart, start)
+    }
+
+    func testTheKeysThatChangeTheRulerWorkItOutAgain() {
+        let changing: [IPadProAction] = [.tool(.track), .layer(.elevated), .layer(.ground), .layer(.underground), .undo, .redo, .cancel]
+        XCTAssertTrue(changing.allSatisfy(\.changesCallout))
+        let others: [IPadProAction] = [.moveForward, .turnLeft, .togglePause, .speed(.x1), .power, .horn, .doors, .changeView]
+        XCTAssertFalse(others.contains(where: \.changesCallout))
+    }
+
+    func testTheRulerSaysTheLevelThenTheFiguresOrTheProblem() {
+        let up = TrackStructure.clearance, figures = HoverReadout(text: "Radius 320 m · 27‰")
+        let metres = up / Int64(WorldCoordinate.unitsPerMetre)
+        XCTAssertEqual(IPadProHoverCallout(height: up, figures: figures).readout(in: .english).text, "Elevated +\(metres) m · Radius 320 m · 27‰")
+        XCTAssertEqual(IPadProHoverCallout(height: 0, figures: figures).readout(in: .traditionalChinese).text, "地面 · Radius 320 m · 27‰")
+        XCTAssertEqual(IPadProHoverCallout(height: -up, figures: nil).readout(in: .traditionalChinese).text, "地下 -\(metres) 公尺")
+        let problem = IPadProHoverCallout(height: up, figures: HoverReadout(text: "Too steep", isProblem: true)).readout(in: .english)
+        XCTAssertTrue(problem.isProblem)
+        XCTAssertEqual(problem.text, "Elevated +\(metres) m · Too steep")
+        for height in [up, 0, -up] {
+            let texts = [DisplayLanguage.english, .traditionalChinese, .japanese].map { IPadProHoverCallout(height: height, figures: nil).readout(in: $0).text }
+            XCTAssertNotEqual(texts[0], texts[1])
+            XCTAssertNotEqual(texts[0], texts[2], "no Japanese")
+        }
+    }
+
+    func testThePencilDrawsAStretchAndItsEndIsFelt() throws {
+        let session = blankSession()
+        let from = PlanPoint(x: 1_024, y: 2_048), to = PlanPoint(x: 9_216, y: 2_048)
+        XCTAssertNil(session.drawTrackWithPencil(from: from, to: to, reach: 256, .moved), "no tool out")
+        XCTAssertNil(session.networkStart)
+        session.chooseMap3DTool(.track)
+        XCTAssertTrue(session.pencilDrawsTrack)
+        XCTAssertFalse(session.map3DFingerDraws, "a finger still moves the map")
+        let before = session.world
+        session.drawTrackWithPencil(from: from, to: PlanPoint(x: 5_000, y: 2_600), reach: 256, .moved)
+        // The left hand's key in the middle of the stroke.
+        XCTAssertEqual(session.chooseTrackLayer(.elevated), .elevationSwitch)
+        XCTAssertEqual(session.drawTrackWithPencil(from: from, to: to, reach: 256, .ended), .trackSnap)
+        XCTAssertEqual(session.networkStart, .point(from))
+        XCTAssertEqual(session.networkEnd, .point(to))
+        XCTAssertEqual(session.networkHeight, TrackStructure.clearance)
+        XCTAssertEqual(session.world, before, "nothing is built until ✓")
+
+        // Built, the next stroke goes on from its end, begun in the open.
+        session.buildNetworkTrack()
+        let end = try XCTUnwrap(session.networkStart)
+        let on = PlanPoint(x: 14_000, y: 2_048)
+        session.drawTrackWithPencil(from: PlanPoint(x: 12_000, y: 6_000), to: on, reach: 256, .ended)
+        XCTAssertEqual(session.networkStart, end)
+        XCTAssertNotNil(session.networkEnd)
+        session.drawTrackWithPencil(from: on, to: PlanPoint(x: 13_000, y: 3_000), reach: 256, .moved)
+        session.drawTrackWithPencil(from: on, to: PlanPoint(x: 13_000, y: 3_000), reach: 256, .cancelled)
+        XCTAssertNotNil(session.networkEnd, "a stroke let go of puts the end back")
+    }
+
+    func testAStretchThatCannotBeBuiltIsFeltSo() throws {
+        let session = blankSession()
+        session.chooseMap3DTool(.track)
+        XCTAssertNil(session.tapTrackWithPencil(at: PlanPoint(x: 1_024, y: 2_048), reach: 16), "a start in the open")
+        // Too short to be track.
+        XCTAssertEqual(session.tapTrackWithPencil(at: PlanPoint(x: 1_060, y: 2_048), reach: 16), .trackInvalid)
+        XCTAssertEqual(session.tapTrackWithPencil(at: PlanPoint(x: 9_216, y: 2_048), reach: 16), .trackSnap)
+        XCTAssertNil(session.tapTrackWithPencil(at: PlanPoint(x: 9_216, y: 2_048), reach: 16), "the same end again")
+    }
+
+    func testJoiningTrackIsFeltOnceNotAllAlongIt() throws {
+        let session = blankSession()
+        session.chooseMap3DTool(.track)
+        session.tapNetwork(at: PlanPoint(x: 1_024, y: 2_048), reach: 128)
+        session.tapNetwork(at: PlanPoint(x: 9_216, y: 2_048), reach: 128)
+        session.buildNetworkTrack()
+        session.clearNetworkDraft()
+        XCTAssertEqual(session.tapTrackWithPencil(at: PlanPoint(x: 1_024, y: 2_048), reach: 128), .trackSnap, "a start on track")
+        session.clearNetworkDraft()
+        let from = PlanPoint(x: 1_024, y: 6_000)
+        session.networkSnapsToTrack = true
+        XCTAssertNil(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 3_300, y: 4_400), reach: 128, .moved))
+        XCTAssertEqual(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 5_000, y: 2_048), reach: 128, .moved), .trackSnap)
+        XCTAssertNil(session.drawTrackWithPencil(from: from, to: PlanPoint(x: 5_100, y: 2_048), reach: 128, .moved), "still on it")
     }
 
     // MARK: Three languages
