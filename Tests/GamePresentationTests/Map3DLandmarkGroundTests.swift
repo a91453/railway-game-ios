@@ -509,6 +509,15 @@ final class Map3DLandmarkGroundTests: XCTestCase {
         // over the lowest steps of its northern stairs only
         // (`Map3DDecision2473LandmarksTests`).
         "tw-landmark-national-museum-taiwan-literature", "hk-landmark-hku-main-building",
+        // Decision 2477: this measure takes the ground at the middle for their
+        // floor. Taichung's library, museumbrary and shopping centre stand
+        // on sites sloping one to three metres; the sugar company's office
+        // is by a lake whose shore is levelled only as the map draws it. As
+        // the map draws it the ground is over no paving of theirs, but for
+        // the lowest steps of the library's flights
+        // (`Map3DDecision2477LandmarksTests`).
+        "tw-landmark-taichung-nlpi", "tw-landmark-taichung-imperial-sugar-factory", "tw-landmark-taichung-green-museumbrary",
+        "tw-landmark-taichung-intercontinental-mall",
     ]).union(Map3DPlacementAuditLandmarksTests.stillSunk)
 
     /// The registered landmarks (no station) and how far the drawn ground
