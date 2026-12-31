@@ -78,6 +78,9 @@ func manualDriveTakeOverJSON(_ box: WorldBox, _ trainNumber: Int64, assists: Boo
         ("departureSecond", .optional(train.times?.departure?.seconds)),
         ("stop", .int(Int64(leg.stop))),
         ("cycle", .int(leg.cycle)),
+        // Decision 2511: past that stop.
+        ("hasMoreStops", .bool(found.hasMoreStops)),
+        ("nextDepartureSecond", .optional(found.nextDeparture?.seconds)),
         ("assists", .bool(assists)),
         ("protects", .bool(protects)),
         // The train.

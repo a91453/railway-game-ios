@@ -29,6 +29,14 @@ public struct DrivenRunTakeOver: Sendable {
     public let timetableSpeeds: [Double]
     /// The train's speed now, km/h.
     public let speedKMH: Double
+    /// Decision 2511: whether the train's service goes on from the stop
+    /// driven to, to another of its timetable.
+    public let hasMoreStops: Bool
+    /// When the timetable has it leave that stop, on the same clock as
+    /// ``GameWorld/clock`` (never a time of day); `nil` where its service
+    /// ends. It may leave later, never earlier: held up, or at the last stop
+    /// of a repeating timetable that starts again at the same station.
+    public let nextDeparture: GameTime?
 }
 
 extension GameWorld {
@@ -65,7 +73,8 @@ extension GameWorld {
     /// `nil` while it stands at a stop or is under
     /// ``DrivenRunTakeOver/shortestMetres`` from its next one.
     public func drivenRunTakeOver(of id: TrainID, behind: Int64) -> DrivenRunTakeOver? {
-        guard let train = train(id: id), let found = manualDriveTakeOver(of: id) else { return nil }
+        guard let train = train(id: id), case .travellingToStop(let stop, let cycle)? = train.execution,
+              let found = manualDriveTakeOver(of: id) else { return nil }
         let remaining = found.run.length - found.covered
         guard remaining >= DrivenRunTakeOver.shortestMetres * WorldCoordinate.unitsPerMetre,
               let track = DrivenRunTrack(train: train, in: self, remaining: remaining, behind: behind) else { return nil }
@@ -73,11 +82,13 @@ extension GameWorld {
             limit.end > found.covered
                 ? TrackSpeedLimit(start: limit.start - found.covered, end: limit.end - found.covered, speed: limit.speed) : nil
         }
+        let hasMoreStops = train.call(after: stop, cycle: cycle) != nil
         return DrivenRunTakeOver(
             train: train, track: track, limits: limits, scheduled: found.run.seconds - found.elapsed,
             grades: track.grades(length: Double(train.length)), rail: railCondition,
             timetableSpeeds: manualDriveTimetableSpeeds(of: found.run, for: train.performance, from: found.elapsed),
-            speedKMH: trainSpeedKMH(of: id)
+            speedKMH: trainSpeedKMH(of: id),
+            hasMoreStops: hasMoreStops, nextDeparture: hasMoreStops ? train.scheduledDeparture(of: stop, cycle: cycle) : nil
         )
     }
 }

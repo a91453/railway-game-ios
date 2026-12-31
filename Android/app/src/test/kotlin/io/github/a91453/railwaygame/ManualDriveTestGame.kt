@@ -42,10 +42,14 @@ internal class ManualDriveTestCore(private val game: ManualDriveTestGame) : Manu
         val train = game.trainOf(trainId) ?: return null
         val execution = train.execution as? ServiceDwellExecution.TravellingToStop ?: return null
         takeOvers += 1
+        val goesOn = ManualDriveTimetable.goesOnFrom(train, execution.stop)
         val json = ManualDriveSamples.with(
             "take-over-${ManualDriveSamples.ISLAND}", "trainId" to trainId, "atSecond" to game.seconds, "stop" to execution.stop.toLong(),
             "cycle" to execution.cycle, "departureSecond" to requireNotNull(train.times?.departure).seconds,
-        ).decodeToString().replace("\"assists\":true", "\"assists\":$assists").replace("\"protects\":true", "\"protects\":$protects")
+        ).decodeToString().replace("\"hasMoreStops\":true", "\"hasMoreStops\":$goesOn").replace(
+            Regex("\"nextDepartureSecond\":\\d+"),
+            "\"nextDepartureSecond\":${if (goesOn) ManualDriveTimetable.leaves(train, execution.stop, execution.cycle) else null}",
+        ).replace("\"assists\":true", "\"assists\":$assists").replace("\"protects\":true", "\"protects\":$protects")
         return ManualDriveTakeOver.parse(changes(json).encodeToByteArray())
     }
 
@@ -61,7 +65,11 @@ internal class ManualDriveTestCore(private val game: ManualDriveTestGame) : Manu
 
     override fun hud(world: Long, trainId: Long): DriverHudFacts? {
         val train = game.trainOf(trainId) ?: return null
-        val execution = train.execution ?: return null
+        // As `DriverReadout` has a train whose service is over: no stop, and nothing to say of one.
+        val execution = train.execution ?: return DriverHudFacts.parse(
+            ManualDriveSamples.with("hud-${ManualDriveSamples.ISLAND}", "trainId" to trainId).decodeToString()
+                .replace("\"place\":\"next\"", "\"place\":null").replace("\"stationId\":3", "\"stationId\":null").replace("\"黃竹坑\"", "null").encodeToByteArray(),
+        )
         val station = train.timetable[execution.stop].station.rawValue
         val place = if (execution is ServiceDwellExecution.WaitingAtStop) "at" else "next"
         val json = ManualDriveSamples.with("hud-${ManualDriveSamples.ISLAND}", "trainId" to trainId, "stationId" to station).decodeToString()

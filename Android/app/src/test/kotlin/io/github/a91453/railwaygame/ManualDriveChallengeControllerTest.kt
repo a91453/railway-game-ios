@@ -243,6 +243,37 @@ class ManualDriveChallengeControllerTest {
         assertEquals("nothing left to look at", Sheet.CARD, drive.challenge.value!!.sheet)
     }
 
+    /** Decision 2511: cut short at the stop just made, as the world's train may be; what the run told of it holds no more. */
+    @Test fun aServiceOverAtTheVeryStopDrivenToEndsTheTripToo() {
+        val game = game()
+        val drive = controllerOf(game)
+        drive.startTrip()
+        drive.driveToTheNextStop()
+        game.save = save(4, stands = true, later = 300)
+        repeat(3) {
+            game.tell(seconds = now + 300 + it, state = 0, waits = true, at = 12)
+            drive.pass()
+        }
+        assertEquals(End.COMPLETED, drive.challenge.value!!.card?.end)
+    }
+
+    /** When it leaves is told with the run, over midnight as at any time: the world's clock counts on. */
+    @Test fun theDepartureCountedDownToIsTheRunsOwn() {
+        val game = game()
+        val drive = controllerOf(game)
+        drive.startTrip()
+        val before = game.saves
+        drive.driveToTheNextStop()
+        game.save = save(2, stands = true, later = 100)
+        game.tell(seconds = 87_690, state = 0, waits = true, at = 12)
+        drive.pass()
+        assertEquals("Leaves in 0:12", drive.challengeHud.value!!.timeText(AdvisorLanguage.ENGLISH))
+        game.tell(seconds = 87_720, state = 0, waits = true, at = 12)
+        drive.pass()
+        assertEquals("held past it", "Waiting to leave", drive.challengeHud.value!!.timeText(AdvisorLanguage.ENGLISH))
+        assertEquals("the save is not read for it", before, game.saves)
+    }
+
     // Giving up
 
     @Test fun givingUpAsksFirst_andLeavesTheTrainWithThePlayer() {
@@ -386,7 +417,7 @@ class ManualDriveChallengeControllerTest {
         val before = game.saves
         drive.repeatChallenge(assists = false)
         drive.repeatChallenge(assists = true)
-        assertEquals("the trips read once, and the timetable of the run begun", before + 2, game.saves)
+        assertEquals("the trips read once, and nothing for the run begun", before + 1, game.saves)
         drive.pass()
         assertTrue(drive.challenge.value!!.isRunning)
         assertEquals("1/3", drive.challengeHud.value!!.numberText)

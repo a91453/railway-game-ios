@@ -31,7 +31,7 @@ internal interface ManualDrivePort {
     /** Counts [run] in the game, once; `null` when there is no answer. */
     suspend fun settle(run: DrivenRun): ManualDriveSettleAnswer?
 
-    /** The game as it is now, for its timetables; `null` when there is no answer in time. */
+    /** The game as it is now, for the timetables of a trip challenge alone; `null` when there is no answer in time. */
     suspend fun save(): ByteArray?
 
     /** Runs [work] away from the screen's thread. */
@@ -126,7 +126,7 @@ internal class ManualDriveController(
         /** The run that is not to be taken over: the one driven last, still on. */
         var passed: Sign? = null
 
-        /** Whether the train leaves again after its stop; `null` until its timetable is read. */
+        /** Whether the train leaves again after its stop; `null` when it has not been told. */
         var hasMoreStops: Boolean? = null
 
         /** The departure of the run driven last. */
@@ -137,12 +137,12 @@ internal class ManualDriveController(
         var isSettled = false
         var doors = Doors.NONE
 
-        /** The game seconds the timetable was last read at, and the signal ahead. */
+        /** The game seconds a trip's timetable was last read at, and the signal ahead. */
         var readAt: Long? = null
         var signalAt = 0L
         var looked: Look? = null
 
-        /** Looks at the train and the signal; and the timetable, which is let go on when the run ends. */
+        /** Looks at the train and the signal; and a trip's timetable. */
         var job: Job? = null
         var reading: Job? = null
 
@@ -361,13 +361,14 @@ internal class ManualDriveController(
             // Standing at a stop: whatever it runs next is new.
             run.held = null
             run.passed = null
+            // After a run, GameCore names no stop of a train whose service is over: there is no departure to wait
+            // for (iOS's `canWaitForDeparture`), whatever the timetable said when the run was taken over.
+            val isOver = run.driven != null && run.hud?.let { it.place == null } == true
             if (run.challenge != null) {
                 // Another stop than the one driven to last: one was missed, or the trip is over.
-                if (run.stoodAt != followed.currentStationIndex) readTimetable(run, followed.currentStationIndex, now)
-            } else if (run.hasMoreStops == false) {
+                if (isOver || run.stoodAt != followed.currentStationIndex) readTimetable(run, followed.currentStationIndex, now)
+            } else if (isOver || run.hasMoreStops == false) {
                 return end()
-            } else if (run.hasMoreStops == null && run.driven != null) {
-                readTimetable(run, followed.currentStationIndex, now)
             }
         }
         val sign = Sign(followed.lineIndex, followed.nextStationIndex)
@@ -420,18 +421,11 @@ internal class ManualDriveController(
         run.passed = sign
         run.stop = hud?.takeIf { it.place == DriverHudFacts.Place.NEXT }?.stationName?.takeIf(String::isNotBlank)
         run.signalAt = found.atSecond
-        // Where the world's train stands next, and when it is to leave again.
+        // Where the world's train stands next, and whether and when it is to leave again (decision 2511: told with the run).
         run.stoodAt = sign.nextStation
-        run.leavesAt = null
-        run.hasMoreStops = null
+        run.leavesAt = found.nextDepartureSecond
+        run.hasMoreStops = found.hasMoreStops
         run.reading?.cancel()
-        run.reading = scope.launch {
-            val train = readTrain(run) ?: return@launch
-            if (this@ManualDriveController.run !== run) return@launch
-            run.hasMoreStops = ManualDriveTimetable.goesOnFrom(train, found.stop)
-            run.leavesAt = ManualDriveTimetable.leaves(train, found.stop, found.cycle)
-            publish()
-        }
         relayNow()
         publish()
     }
@@ -452,12 +446,7 @@ internal class ManualDriveController(
         return false
     }
 
-    private suspend fun readTrain(run: Run): Train? {
-        val save = port.save() ?: return null
-        return port.away { ManualDriveTimetable.trainOf(save, run.trainId) }
-    }
-
-    /** The world's train stands at station [stationIndex]: whether and when it leaves, and which calls of a trip it has missed. */
+    /** On a trip, the world's train stands at another station than the one driven to, [stationIndex]: whether and when it leaves, and which calls it has missed. */
     private fun readTimetable(run: Run, stationIndex: Int, now: Long) {
         val last = run.readAt
         if (run.reading?.isActive == true || (last != null && now - last in 0 until READ_SECONDS)) return
@@ -480,7 +469,7 @@ internal class ManualDriveController(
 
     /** The world's train runs to no stop any more: its calls left are missed, or it is no longer there to drive. */
     private suspend fun takenBack(run: Run, trip: RunChallengeSession) {
-        val train = readTrain(run)
+        val train = port.save()?.let { save -> port.away { ManualDriveTimetable.trainOf(save, run.trainId) } }
         if (this.run !== run || run.challenge !== trip) return
         trip.catchUp(train, hasLine = (run.lineIndex ?: -1) >= 0)
         if (trip.end == RunChallengeSession.End.COMPLETED) finishChallenge(run, trip) else handBack()

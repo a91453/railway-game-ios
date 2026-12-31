@@ -832,7 +832,7 @@ class GameSession internal constructor(
 
     internal suspend fun signalAhead(run: ManualDriveTakeOver): ManualDriveSignal? = askGameCore { ctx -> manualDriveDesk.signal(ctx.world, run) }
 
-    /** The game written out, for what of a timetable only a save tells. */
+    /** The game written out, for the timetables of a trip challenge: a run driven stop by stop needs none (decision 2511). */
     internal suspend fun saveForTimetables(): ByteArray? = askGameCore { ctx -> saveBridge.saveWorld(ctx.world) }
 
     /** Decision 2405: counts a run driven by hand, in the world as it stands. Told once, whether or not the answer is still waited for. */
