@@ -333,8 +333,8 @@ final class Map3DStationDecksTests: XCTestCase {
     /// Taiwan Railway's, whose line is not on sale, and the metro's, each
     /// without the other.
     func testReportTaichungsTRA() throws {
-        try report(["tw-station-tra-daqing", "tw-station-tra-songzhu", "tw-station-tra-tanzi", "tw-station-tra-taichung", "tw-station-tra-wuri"],
-                   alone: ["大慶", "松竹", "潭子", "臺中", "烏日"].map { ("tra_sched", $0) }, in: Self.taiwan)
+        try report(["tw-station-tra-daqing", "tw-station-tra-songzhu", "tw-station-tra-tanzi", "tw-station-tra-lilin", "tw-station-tra-taichung", "tw-station-tra-wuri"],
+                   alone: ["大慶", "松竹", "潭子", "栗林", "臺中", "烏日"].map { ("tra_sched", $0) }, in: Self.taiwan)
     }
 
     /// Decision 2446: Liujia by itself, and with its line.
@@ -345,7 +345,8 @@ final class Map3DStationDecksTests: XCTestCase {
 
     func testReportTaichungsMetro() throws {
         try report(["tw-station-tmrt-daqing", "tw-station-tmrt-songzhu", "tw-station-tmrt-taichung-city-hall", "tw-station-tmrt-wuri",
-                    "tw-station-tmrt-beitun-main", "tw-station-tmrt-wenxin-zhongqing", "tw-station-tmrt-fengle-park"], lines: ["tmrt:TG"], in: Self.taiwan)
+                    "tw-station-tmrt-beitun-main", "tw-station-tmrt-wenxin-zhongqing", "tw-station-tmrt-fengle-park",
+                    "tw-station-tmrt-siwei-elementary-school", "tw-station-tmrt-nantun"], lines: ["tmrt:TG"], in: Self.taiwan)
     }
 
     func testReportTaiwansOthers() throws {

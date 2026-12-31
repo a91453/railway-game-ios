@@ -146,6 +146,7 @@ Light rail and tram street crossings no longer have railway barriers and bells, 
 Light rail stops on the 3D map have new low platforms, canopies and glass screens, and both tracks of Kaohsiung's light rail loop now run on grass.	3DマップのLRT駅に低床ホーム・屋根・ガラス風除けが付き、高雄LRT環状線は内外両線とも芝生軌道になりました。
 Light, like a printed route map.	明るい配色。印刷された路線図のように。
 Lihpao Racing Park	麗宝サーキット
+Lilin Station on Taiwan Railway's Taichung line and the Taichung Metro's Sihwei Elementary School and Nantun stations have their own 3D models: folded screens under a long roof, a raised silver roof with amber fins, and a waving yellow band.	台鉄の栗林駅と、台中MRTの四維小学校駅・南屯駅が専用の3Dモデルになりました。長い屋根の下の折れ板スクリーン、銀色の屋根と琥珀色のフィン、波打つ黄色い帯が見られます。
 Limit {0}	制限 {0}
 Limited budget	予算不足
 Limited express	特急
