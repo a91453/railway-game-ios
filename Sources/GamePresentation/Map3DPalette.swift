@@ -42,37 +42,16 @@ public enum Map3DPalette {
         case plain, yard, paved
         case forest, field, meadow, bareGround, marsh
 
-        /// A lot's ground: none for open ground, which draws its own park
-        /// or field. Decision 1006: none for a lot with a house or two
-        /// (``CitySkyline/thinFill``), whose ground is the land cover's.
-        init?(_ lot: CitySkyline.Lot) {
-            guard !lot.isOpenGround, lot.fill >= CitySkyline.thinFill else { return nil }
-            self = lot.use == .residential && lot.density <= 2 ? .yard : .paved
-        }
-
-        /// Decision 811: the land cover's ground: none for the built-up
-        /// land, water (the base map's lies on it) and what is not known.
-        init?(_ cover: LandCoverGrid.Cover) {
-            switch cover {
-            case .forest: self = .forest
-            case .cropland: self = .field
-            case .shrubland, .grassland: self = .meadow
-            case .bare: self = .bareGround
-            case .wetland: self = .marsh
-            case .unknown, .builtUp, .water: return nil
-            }
-        }
-
         var colour: UInt32 {
             switch self {
             case .plain: Map3DPalette.ground
             case .yard: Map3DPalette.yard
             case .paved: Map3DPalette.paved
             case .forest: Map3DPalette.forestFloor
-            case .field: Map3DPalette.cover(.farmland)
-            case .meadow: Map3DPalette.cover(.grass)
+            case .field: Map3DPalette.tone(of: .farmland)
+            case .meadow: Map3DPalette.tone(of: .grass)
             case .bareGround: Map3DPalette.paved
-            case .marsh: Map3DPalette.cover(.wetland)
+            case .marsh: Map3DPalette.tone(of: .wetland)
             }
         }
     }
@@ -197,10 +176,21 @@ public enum Map3DPalette {
     public static let playerRoof = Map3DColor.rgb(0xFFE2A6)
     public static let playerRim = Map3DColor.rgb(0x26385C)
 
+    /// Decision 2501: the land covers and the road classes a colour is given
+    /// to here, as the palette's own names, so it does not depend on the base
+    /// map; ``cover(_:)`` and ``road(_:)`` (`Map3DPaletteSources.swift`) take
+    /// ``Map3DBaseMap``'s.
+    enum Cover: Sendable {
+        case farmland, grass, sand, wetland, wood, park, water
+    }
+    enum Road: Sendable {
+        case service, minor, tertiary, secondary, primary, trunk, motorway
+    }
+
     /// Decision 234: the base map's land cover, a little deeper than the
     /// 2D map's (its `landcover` and `park`) so it reads on the lit
     /// ground. Decision 241: the 2D map's own colours, deepened alike.
-    static func cover(_ cover: Map3DBaseMap.Cover) -> UInt32 {
+    static func tone(of cover: Cover) -> UInt32 {
         switch cover {
         // Decision 393: decision 370's farm, as the game's own fields.
         case .farmland: farm
@@ -222,7 +212,7 @@ public enum Map3DPalette {
     /// 64, 66, 69, the smaller roads a step lighter), with the hue of the
     /// icon's navy #262C57 (CIE LCh h −67°) at chroma 6, so it still reads
     /// as asphalt; lit by its street lights after dark (``Map3DLook``).
-    static func road(_ kind: Map3DBaseMap.RoadKind) -> UInt32 {
+    static func tone(of kind: Road) -> UInt32 {
         switch kind {
         case .motorway, .trunk: rgb(0x9595A0)
         case .primary, .secondary: rgb(0x9B9AA5)

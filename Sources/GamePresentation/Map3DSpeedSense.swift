@@ -747,6 +747,14 @@ extension Map3DVertex {
     }
 }
 
+extension Map3DMesh {
+    /// Decision 1966: marks the corners from `start` on with the metres
+    /// along their tunnel, as `metres` gives them by where each stands.
+    mutating func markRings(from start: Int, metres: (Map3DPoint) -> Float) {
+        restyleVertices(from: start) { $0.markRing(at: metres($0.position)) }
+    }
+}
+
 extension Map3DFollow {
     /// Whether a train is followed, the player's or a real timetable's.
     public var isOnRails: Bool {
