@@ -65,14 +65,15 @@ extension Map3DScene {
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
          keepingChunks: Set<ChunkKey>? = nil,
-         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil) {
+         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
+         updatingRoadLife: ((inout Builder, Bool) -> Void)? = nil) {
         // Decision 1597: never cancelled, so it never throws.
         try! self.init(world: world, snapshot: snapshot, skyline: skyline, frame: frame, baseMap: baseMap, cityTiles: cityTiles,
                        footprints: footprintTiles, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
                        temples: temples, noBuild: noBuild, water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead,
                        instancingBoxes: instancingBoxes, facades: facades, studies: studies, vintageEdges: vintageEdges,
                        farBuildingsOnly: farBuildingsOnly, keepingChunks: keepingChunks, fieldEdges: fieldEdgeRequest,
-                       isCancelled: { false })
+                       updatingRoadLife: updatingRoadLife, isCancelled: { false })
     }
 
     /// Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the scene as
@@ -86,6 +87,7 @@ extension Map3DScene {
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
          keepingChunks: Set<ChunkKey>? = nil,
          fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
+         updatingRoadLife: ((inout Builder, Bool) -> Void)? = nil,
          isCancelled: () -> Bool) throws(Map3DSceneCancelled) {
         func checkCancelled() throws(Map3DSceneCancelled) {
             if isCancelled() { throw Map3DSceneCancelled() }
@@ -213,11 +215,21 @@ extension Map3DScene {
         drawnGround = builder.groundGrid()
         builder.time("ground grid")
         try checkCancelled()
+        // Decision 2489: capture road street-life segments on whole streaming
+        // scenes (never on per-block builds) so incremental rebuilds can
+        // re-evaluate only the roads touching rebuilt chunks.
+        builder.state.streets.recordsRoadSources = keepingChunks == nil && Map3DStreaming.streams(world)
         let taken = real.map { builder.addBaseMap($0) } ?? Builder.TakenGround()
+        builder.finishStreetLifeBatch(isOwnRoads: false)
+        updatingRoadLife?(&builder, false)
         builder.time("base map")
         try checkCancelled()
         // Decision 438: the player's own roads, which the base map has not.
-        if real != nil { builder.addOwnRoads(baseMap: baseMap, frame: worldFrame) }
+        if real != nil {
+            builder.addOwnRoads(baseMap: baseMap, frame: worldFrame)
+            builder.finishStreetLifeBatch(isOwnRoads: true)
+            updatingRoadLife?(&builder, true)
+        }
         // Decision 2360: what the roads' cuttings leave open beside buildings
         // and at their ends.
         if real != nil { builder.addRoadCutFaces() }
@@ -522,6 +534,7 @@ extension Map3DScene {
         builder.time("chunks")
         steps = builder.steps
         streetLife = builder.streetLife
+        streetLifeRoadBatches = builder.state.streets.roadBatches
         levelCrossings = builder.state.streets.crossings
     }
 }
