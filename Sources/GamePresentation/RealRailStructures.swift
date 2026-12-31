@@ -29,6 +29,10 @@ public struct RealRailStructures: Sendable, Equatable {
         public let kind: Kind
         /// Along the track, at least two.
         public let points: [RealRailways.Coordinate]
+        /// Decision 2162: the height its track is laid at, metres over the
+        /// map's datum, where a landmark carries it
+        /// (``Map3DLandmarkRailDeck/trackLevel(ofWay:system:)``).
+        var rail: Double?
     }
 
     public let structures: [Structure]
@@ -47,11 +51,22 @@ public struct RealRailStructures: Sendable, Equatable {
                 let system: String
                 let kind: Kind
                 let points: [[Double]]
+                let way: Way?
+            }
+
+            /// OpenStreetMap's way: a number, or in Taiwan's file the
+            /// reference site's name for a piece of it, which none is.
+            struct Way: Decodable {
+                let id: Int?
+
+                init(from decoder: any Decoder) throws {
+                    id = try? decoder.singleValueContainer().decode(Int.self)
+                }
             }
 
             let structures: [Structure]
         }
-        structures = try JSONDecoder().decode(File.self, from: data).structures.map { structure in
+        structures = try JSONDecoder().decode(File.self, from: data).structures.flatMap { structure -> [Structure] in
             let points = try structure.points.map { point -> RealRailways.Coordinate in
                 guard point.count == 2, (-180...180).contains(point[0]), (-90...90).contains(point[1]) else {
                     throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A structure's point is not [longitude, latitude]"))
@@ -61,7 +76,14 @@ public struct RealRailStructures: Sendable, Equatable {
             guard points.count >= 2 else {
                 throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A structure has fewer than two points"))
             }
-            return Structure(system: structure.system, kind: structure.kind, points: points)
+            let rail = structure.way?.id.flatMap { Map3DLandmarkRailDeck.trackLevel(ofWay: $0, system: structure.system) }
+            // Decision 2236: a way that begins on a viaduct on land is only
+            // level from where its landmark begins.
+            if rail != nil, structure.way?.id == Map3DSkyGateBridge.way, let parts = Map3DSkyGateBridge.cut(points) {
+                return [Structure(system: structure.system, kind: structure.kind, points: parts.before),
+                        Structure(system: structure.system, kind: structure.kind, points: parts.on, rail: rail)]
+            }
+            return [Structure(system: structure.system, kind: structure.kind, points: points, rail: rail)]
         }
     }
 
@@ -119,7 +141,7 @@ public struct RealRailStructures: Sendable, Equatable {
                 defer { run = []; length = 0 }
                 guard run.count >= 2, let start = run.min(), let end = run.max(), end - start >= Self.alongShare * length else { return }
                 guard (first == 0 && last == samples.count - 1) || end - start >= Self.shortestPart else { return }
-                found.append(TrackRise.Carried(range: start...end, kind: structure.kind, length: whole))
+                found.append(TrackRise.Carried(range: start...end, kind: structure.kind, length: whole, rail: structure.rail.map { $0 * RealWorldDemo.metre }))
             }
             if near == nil { near = WorldPath.Near(path, reach: reach) }
             for (index, sample) in samples.enumerated() {
@@ -136,14 +158,22 @@ public struct RealRailStructures: Sendable, Equatable {
         var merged: [TrackRise.Carried] = []
         for kind in [Kind.bridge, .tunnel] {
             for stretch in found.filter({ $0.kind == kind }).sorted(by: { $0.range.lowerBound < $1.range.lowerBound }) {
-                if let last = merged.last, last.kind == kind, stretch.range.lowerBound <= last.range.upperBound {
+                if let last = merged.last, last.kind == kind, last.rail == stretch.rail, stretch.range.lowerBound <= last.range.upperBound {
                     merged[merged.count - 1] = TrackRise.Carried(
                         range: last.range.lowerBound...max(last.range.upperBound, stretch.range.upperBound), kind: kind,
-                        length: max(last.length, stretch.length)
+                        length: max(last.length, stretch.length), rail: last.rail
                     )
                 } else {
                     merged.append(stretch)
                 }
+            }
+        }
+        // Decision 2254: the high-speed stations its viaducts carry.
+        let stands = HighSpeedStationHeights.stands(along: path, frame: frame, system: system, beside: reach - Self.reach)
+        if !stands.isEmpty {
+            merged = merged.map { stretch in
+                guard stretch.kind == .bridge, stretch.rail == nil else { return stretch }
+                return TrackRise.Carried(range: stretch.range, kind: .bridge, length: stretch.length, stands: stands.filter { stretch.range.contains($0.at) })
             }
         }
         return merged.sorted { $0.range.lowerBound < $1.range.lowerBound }

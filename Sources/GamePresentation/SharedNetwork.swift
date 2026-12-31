@@ -60,7 +60,10 @@ public struct SharedNetwork: Sendable {
         guard (size ?? 0) <= Self.maximumBytes else { throw .tooLarge }
         let data: Data
         do {
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
+            // CRASH-182: read, not mapped: the file is another app's, which
+            // may cut it short while it is decoded, and touching a mapped
+            // page past the new end stops the app.
+            data = try Data(contentsOf: url)
         } catch {
             throw .fileSystem
         }
@@ -134,6 +137,15 @@ public struct SharedNetwork: Sendable {
             let data = try JSONSerialization.data(withJSONObject: root)
             var made = try JSONDecoder().decode(SavedGame.self, from: data).world
             if let seed = made.cityRequests?.seed { made.setCityRequests(seed: seed) }
+            // Decision 2257: money rules are the player's own to set, and
+            // the government's contracts are drawn afresh.
+            made.setRuleModifiers(.standard)
+            if let depth = made.economyDepthState {
+                let express = made.freight?.facilities.filter(\.isExpress).map(\.station) ?? []
+                made.setEconomyDepth(false)
+                made.setEconomyDepth(true, seed: depth.seed, regionMultiplier: depth.regionMultiplier)
+                for station in express { try made.setFreightExpress(at: station, to: true) }
+            }
             return made
         } catch {
             throw .damaged

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "packName": "pack_kyushu",
+  "regionId": "fukuoka",
+  "deliveryType": "on-demand",
+  "m3daRegionKey": "kyushu",
+  "basemapFolders": [
+    "fukuoka",
+    "fukuoka-kagoshima",
+    "fukuoka-kumamoto",
+    "fukuoka-miyazaki",
+    "fukuoka-nagasaki",
+    "fukuoka-oita",
+    "fukuoka-saga",
+    "fukuoka-yamaguchi"
+  ]
+}

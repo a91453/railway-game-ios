@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// FUSE-FLATIRON: the local studio's three triangular flatiron buildings for
-/// acute street corners (`a91453/railway-assets-private-2`
+/// acute street corners (the private assets repository's
 /// `game-art-previews/docs/art/flatiron-buildings-2026-11/revision-1`, #820;
 /// lessons in `docs/studio/lessons/flatiron-buildings.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DFlatironBuildingsMesh``):
@@ -73,7 +73,7 @@ enum Map3DFlatironBuildings {
     /// Decodes `variant` (near or `far`); `nil` if the mesh fails to decode.
     static func model(_ variant: Variant, far: Bool = false) -> Map3DModelPack.Model? {
         let name = variant.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFlatironBuildingsMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -246,8 +246,4 @@ enum Map3DFlatironBuildings {
             mesh.appendTriangle(tri)
         }
     }
-}
-
-extension Map3DFlatironBuildings {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFlatironBuildingsMesh.encoded }
 }

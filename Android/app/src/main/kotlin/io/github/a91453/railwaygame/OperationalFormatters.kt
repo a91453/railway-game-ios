@@ -38,7 +38,11 @@ fun formatCompactMoney(
         signed && cents > 0L -> "+"
         else -> ""
     }
-    val dollars = abs(cents).toDouble() / 100.0
+    val dollars = if (cents == Long.MIN_VALUE) {
+        Long.MAX_VALUE.toDouble() / 100.0
+    } else {
+        abs(cents).toDouble() / 100.0
+    }
     val lang = locale.language.lowercase(Locale.ROOT)
     val body = when (lang) {
         "zh" -> when {
@@ -75,7 +79,12 @@ data class CameraOrbitalState(
     val viewportHeight: Int,
     val shiftX: Float = 0f,
     val shiftY: Float = 0f,
-)
+    /** Decision 1970: the lens it is drawn with, top to bottom; `null` for the one at rest. */
+    val verticalFovDeg: Double? = null,
+) {
+    /** The lens top to bottom, degrees: its own, or [computeAdaptiveVerticalFovDegrees] for the screen. */
+    fun lensDegrees(aspect: Double): Double = verticalFovDeg ?: computeAdaptiveVerticalFovDegrees(aspect)
+}
 
 data class ProjectedScreenPoint(
     val x: Float,
@@ -135,7 +144,7 @@ fun projectWorldPointToScreen(
     val vy = dx * ux + dy * uy + dz * uz
 
     val aspect = camera.viewportWidth.toDouble() / camera.viewportHeight.toDouble()
-    val vFovDeg = computeAdaptiveVerticalFovDegrees(aspect)
+    val vFovDeg = camera.lensDegrees(aspect)
     val tanHalfV = tan(Math.toRadians(vFovDeg) * 0.5)
     val tanHalfH = tanHalfV * aspect
     if (tanHalfV <= 1e-6 || tanHalfH <= 1e-6) return null

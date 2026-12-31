@@ -594,12 +594,13 @@ final class RealLineDepotEngineBTests: XCTestCase {
 
     // MARK: - The depots there were
 
-    /// Decision 1850 changes no depot on sale: none bought with a line today
-    /// has a second lead, and only those four behind the switch declare one.
-    func testOnlyTheFourDepotsBehindTheSwitchHaveASecondLead() {
+    /// Decision 1850 changes no depot on sale: only four declare a second
+    /// lead, and the one of them a purchase lays, Hineno's (decision 2416),
+    /// is laid with its first alone (``testHinenoKeepsItsFirstLeadOnly()``).
+    func testOnlyFourDepotsHaveASecondLeadAndHinenosAloneIsBought() {
         let second = RealLineDepotSite.onRealTracks.filter { $0.traced?.secondLead != nil }
         XCTAssertEqual(second.map(\.line).sorted(), ["jrwest:R", "krtc:C", "trtc:Y", "tymc:A"])
-        XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced?.secondLead == nil })
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.filter { $0.traced?.secondLead != nil }.map(\.line), ["jrwest:R"])
     }
 
     /// Those four laid on their real tracks: the second lead is one piece

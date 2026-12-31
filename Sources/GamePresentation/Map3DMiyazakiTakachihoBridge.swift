@@ -8,7 +8,7 @@
 // steel walkways, railings and the single track over them. No line of
 // the game runs over it. Modelled by the local studio from photographs,
 // the bridge's drawing, OSM way 639991508 and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/miyazaki-landmark-takachiho-bridge-2026-12/revision-2`,
 // #1026; lessons in `docs/studio/lessons/miyazaki-landmark-takachiho-bridge.md`).
 //
@@ -18,7 +18,7 @@
 // bridge (98.00 m west of pier P2), each its +x from the Nobeoka end (A1)
 // toward Takachiho (A2), 330.5° east of north along the outline's long
 // side; each is written by `glb_to_swift.py --centre --turn 119.5 --raise
-// 8.0` (``encoded``), raised by the 8 m its piers reach below the river
+// 8.0`, raised by the 8 m its piers reach below the river
 // bed.
 
 import Map3DMeshData
@@ -66,7 +66,8 @@ enum Map3DMiyazakiTakachihoBridge {
         latitude: 32.7066688, longitude: 131.3293588,
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
-        encoded: East.encoded,
+        floodlit: [2],
+        source: .packed(Map3DMiyazakiTakachihoBridgeEastMesh.self),
         size: size)
 
     /// The Takachiho half: from the middle of the main span, over piers
@@ -77,19 +78,7 @@ enum Map3DMiyazakiTakachihoBridge {
         latitude: 32.7080542, longitude: 131.3284274,
         baseHeight: railLevel, sink: railHeight,
         palette: palette,
-        encoded: West.encoded,
+        floodlit: [2],
+        source: .packed(Map3DMiyazakiTakachihoBridgeWestMesh.self),
         size: size)
-
-    /// The Nobeoka half's meshes.
-    enum East {}
-    /// The Takachiho half's meshes.
-    enum West {}
-}
-
-extension Map3DMiyazakiTakachihoBridge.East {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeEastMesh.encoded }
-}
-
-extension Map3DMiyazakiTakachihoBridge.West {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiTakachihoBridgeWestMesh.encoded }
 }

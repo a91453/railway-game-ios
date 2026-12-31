@@ -36,11 +36,7 @@ struct AchievementsView: View {
                     NavigationLink {
                         StationStampPassportView(language: language, records: stamps, railways: railways, placeNames: placeNames, world: world)
                     } label: {
-                        Label {
-                            Text(verbatim: StationStampPassport.summary(count: stamps.count, total: nil, in: language))
-                        } icon: {
-                            Image(systemName: "seal")
-                        }
+                        StationPassportLinkLabel(count: stamps.count, language: language)
                     }
                     .accessibilityIdentifier("achievements.stamps")
                 }
@@ -175,7 +171,7 @@ struct AchievementsSheet: View {
         NavigationStack {
             AchievementsView(
                 language: session.language, records: records, facts: facts,
-                note: GameMenuLayout.achievementsNote(unlimitedFunds: session.world.economy.unlimitedFunds, wholeTaiwan: session.world.isWholeTaiwan, wholeMap: session.world.wholeMapOpen, in: session.language),
+                note: GameMenuLayout.achievementsNote(unlimitedFunds: session.world.economy.unlimitedFunds, easedRules: session.world.ruleModifiers.easesTheGame, wholeTaiwan: session.world.isWholeTaiwan, wholeMap: session.world.wholeMapOpen, in: session.language),
                 stamps: stamps, railways: session.railways, placeNames: session.placeNames, world: session.world
             )
                 .toolbar {

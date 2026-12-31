@@ -1,7 +1,8 @@
 import Foundation
 import GameCore
 
-/// Decision 1414 (PREP-D1): the photo mode's four lens presets and five
+/// Decision 1414 (PREP-D1): the photo mode's lens presets (four, and
+/// decision 2315's 14, 135 and 200 mm) and five
 /// lights, named for the player, with what the camera needs to keep a
 /// subject the same size and the eye clear of the ground when the lens
 /// changes. Built on decision 1310's ``PhotoModeLight``: the angles are
@@ -10,6 +11,8 @@ import GameCore
 /// nothing here reads or writes a `GameWorld` command, its clock or its
 /// money.
 public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
+    /// 14 mm: wider than the eye takes in, the sky and all.
+    case ultraWide = 14
     /// 24 mm: wide, the whole scene.
     case wide = 24
     /// 35 mm: the street round the train, as a passer-by sees it.
@@ -18,6 +21,10 @@ public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
     case standard = 50
     /// 85 mm: a far train brought close, the background stacked behind.
     case telephoto = 85
+    /// 135 mm: one train or building out of the town round it.
+    case mediumTelephoto = 135
+    /// 200 mm: the far end of the line brought close.
+    case superTelephoto = 200
 
     /// The 35 mm equivalent focal length, millimetres.
     public var focalLength: Int { rawValue }
@@ -25,10 +32,13 @@ public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
     /// Decision 1310's lens of the same focal length.
     public var lens: PhotoModeLight.Lens {
         switch self {
+        case .ultraWide: .mm14
         case .wide: .mm24
         case .street: .mm35
         case .standard: .mm50
         case .telephoto: .mm85
+        case .mediumTelephoto: .mm135
+        case .superTelephoto: .mm200
         }
     }
 
@@ -75,11 +85,18 @@ public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
         return nearestGround * tanf(Self.lowestLook + verticalFieldOfView / 2)
     }
 
+    /// Decision 2315: the clearance ``camera(framing:ground:)`` keeps:
+    /// ``eyeClearance``, but for the 14 mm lens the 24 mm lens's. Its own,
+    /// 70 m, is higher than the nearest eye ever stands
+    /// (``Map3DCamera/nearest``), so every close view would be turned to
+    /// look straight down.
+    var framingClearance: Float { self == .ultraWide ? Self.wide.eyeClearance : eyeClearance }
+
     /// `camera` with this lens: farther or nearer so what it looks at
     /// stays the same size on the screen (from the lens it has now,
     /// within ``Map3DCamera/nearest`` and ``Map3DCamera/farthest``), at the
     /// tilt it has now (set outright, ``Map3DCamera/pitch``), then tilted toward straight down, two degrees at a time, until the eye
-    /// is ``eyeClearance`` over `ground` (the height at a scene x and z).
+    /// is ``framingClearance`` over `ground` (the height at a scene x and z).
     /// Where it looks and the way it faces do not change.
     public func camera(framing camera: Map3DCamera, ground: (_ x: Float, _ z: Float) -> Float) -> Map3DCamera {
         var goal = camera
@@ -92,7 +109,7 @@ public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
         let step: Float = 2 * .pi / 180
         while tilt > 0 {
             let eye = goal.eye
-            if eye.y >= ground(eye.x, eye.z) + eyeClearance { break }
+            if eye.y >= ground(eye.x, eye.z) + framingClearance { break }
             tilt = max(tilt - step, 0)
             goal.pitch = tilt
         }
@@ -110,20 +127,26 @@ public enum PhotoLensPreset: Int, CaseIterable, Hashable, Sendable {
     /// What the focal length is for, in a word or two.
     public func purpose(in language: DisplayLanguage) -> String {
         switch self {
+        case .ultraWide: language.text("Ultra-Wide", "超廣角")
         case .wide: language.text("Wide Landscape", "廣角風景")
         case .street: language.text("Street", "街景紀實")
         case .standard: language.text("Standard", "標準")
         case .telephoto: language.text("Telephoto Close-up", "長焦特寫")
+        case .mediumTelephoto: language.text("Medium Telephoto", "中望遠")
+        case .superTelephoto: language.text("Super Telephoto", "超望遠")
         }
     }
 
     /// What choosing it does, for VoiceOver.
     public func hint(in language: DisplayLanguage) -> String {
         switch self {
+        case .ultraWide: language.text("Fits a wide sweep of land and sky into one picture.", "把大片地景和天空一次收進畫面。")
         case .wide: language.text("Takes in the whole scene: the line, the town and the sky.", "把路線、街景和天空都收進畫面。")
         case .street: language.text("Shows the train with the street around it, as a passer-by sees it.", "拍下列車和周圍的街景，像路人看到的樣子。")
         case .standard: language.text("Sees about as much as your eyes do.", "看到的範圍和眼睛差不多。")
         case .telephoto: language.text("Brings a far train close and stacks the scenery behind it.", "把遠方的列車拉近，背景層層疊在後面。")
+        case .mediumTelephoto: language.text("Picks one train or building out from the town around it.", "從街景中單獨突顯一列車或一棟建築。")
+        case .superTelephoto: language.text("Brings the far distance close, with the scenery pressed together.", "把很遠的景物拉到眼前，前後景緊緊相疊。")
         }
     }
 }

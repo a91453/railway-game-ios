@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Modelled by the local studio on OpenStreetMap's outline (way 257770396,
 /// ODbL), its shape and heights read from photographs (the north side is a
 /// guess: no photograph shows it), and written here by
-/// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py --turn 0` (`Map3DKaohsiungOldStationMesh`).
 enum Map3DKaohsiungOldStation {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-kaohsiung-old-station", map: "taiwan",
@@ -21,14 +21,10 @@ enum Map3DKaohsiungOldStation {
                   Map3DPalette.commDarkRoof, Map3DPalette.rail, Map3DPalette.slateRoofTile, Map3DPalette.ballast,
                   Map3DPalette.concrete, Map3DPalette.stone, Map3DPalette.arcade, Map3DPalette.tymetroDark,
                   Map3DPalette.tymetroHardware],
-        glass: [12],
-        encoded: encoded,
+        glass: [12], floodlit: [1],
+        source: .packed(Map3DKaohsiungOldStationMesh.self),
         // The stone of its steps carried down where the plaza falls.
         plinth: Map3DPalette.stone,
         // With its eaves; the finial 15.96 m.
         size: (26.52, 30.97, 15.96))
-}
-
-extension Map3DKaohsiungOldStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungOldStationMesh.encoded }
 }

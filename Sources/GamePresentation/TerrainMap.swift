@@ -20,7 +20,7 @@ import GameCore
 /// Water is left undrawn: the map under it shows it. Presentation only;
 /// nothing here changes the world.
 ///
-/// Reference (`a91453/railway-reference-private` `05d7000`):
+/// Reference (the private reference repository `05d7000`):
 /// `Railway/site_archive_clean/rail-3d/integration/map3d.js`'s MapLibre
 /// `landscape-hillshade` layer: light from 315°, exaggeration 0.42, shadow
 /// `#5c785f`, highlight `#fff4d6` (``shadow``, ``highlight``). It has no

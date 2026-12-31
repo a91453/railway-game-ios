@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// Decision 929: Pingxi's station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-pingxi-rinan-2026-11/revision-3`,
 /// #304; lessons in `docs/studio/lessons/tw-stations-pingxi-rinan.md`),
 /// in place of the kit's brick `heritage` building it shared with a
@@ -54,7 +54,7 @@ extension Map3DPalette {
 }
 
 /// Decision 932: Jingtong's station, the Pingxi Line's terminus, from the
-/// local studio (`a91453/railway-assets-private-2`
+/// local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-jingtong-checheng-2026-11/revision-2`,
 /// #348; lessons in `docs/studio/lessons/tw-stations-jingtong-checheng.md`),
 /// in place of the Alishan line's `timber` recipe: white boarded walls
@@ -88,7 +88,7 @@ enum Map3DChechengStation {
 }
 
 /// Decision 937: Shanjia's station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-shanjia-shifen-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tw-stations-shanjia-shifen.md`), in
 /// place of the kit's brick `heritage` building: the old ochre station
@@ -124,7 +124,7 @@ enum Map3DShifenStation {
 }
 
 /// Decision 945: Hexing's station on the Neiwan Line, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-hexing-neiwan-2026-11/revision-3`,
 /// #381; lessons in `docs/studio/lessons/tw-stations-hexing-neiwan.md`), in
 /// place of the kit's `halt`: the white boarded house under its dark grey
@@ -159,7 +159,7 @@ enum Map3DNeiwanStation {
 
 /// Decision 945 (continued): Ershui's station, the Jiji Line's junction
 /// on the West Coast Line, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-ershui-shuili-2026-11/revision-2`,
 /// #807; lessons in `docs/studio/lessons/tw-stations-ershui-shuili.md`),
 /// in place of the kit's `regional` building: the 1933 flat-roofed
@@ -193,7 +193,7 @@ enum Map3DShuiliStation {
 }
 
 /// Decision 945 (continued): Ruifang's station, the Yilan / Pingxi / Shen'ao
-/// Line junction, from the local studio (`a91453/railway-assets-private-2`
+/// Line junction, from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-ruifang-2026-11/revision-2`,
 /// #829; lessons in `docs/studio/lessons/tw-stations-ruifang.md`), in place
 /// of the kit's `regional` building: the flat-roofed pink-brick station
@@ -211,7 +211,7 @@ enum Map3DRuifangStation {
 }
 
 /// Decision 945 (continued): Hsinchu's 1913 national-monument station, from
-/// the local studio (`a91453/railway-assets-private-2`
+/// the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-hsinchu-taichung-2026-12/revision-3`,
 /// #863; lessons in `docs/studio/lessons/tw-stations-hsinchu-taichung.md`),
 /// replacing both the kit's `hsinchu` recipe and the procedural `hsinchuTRA`
@@ -237,8 +237,8 @@ enum Map3DHsinchuStation {
 /// Decision 945 (continued): Old Taichung's 1917 Tatsuno-style red-brick
 /// national-monument station (with its 1949 left brick wing), from the same
 /// studio ticket (`#863`), replacing the kit's `taichung` recipe and the
-/// procedural old-station block inside `taichungTRA` (while keeping the 2016
-/// elevated hall): red brick with pale terrazzo horizontal bands, steep slate
+/// procedural old-station block inside `taichungTRA` (the 2016 elevated
+/// station is ``Map3DTaichungTRAStation``): red brick with pale terrazzo horizontal bands, steep slate
 /// hipped roof, symmetrical Baroque pediments, central verdigris clock spire,
 /// and front colonnade canopy (no lettering).
 enum Map3DTaichungOldStation {
@@ -258,7 +258,7 @@ enum Map3DTaichungOldStation {
 }
 
 /// Decision 945 (continued): Dongshan's 2008 elevated melon-canopy station on
-/// the Yilan Line, from the local studio (`a91453/railway-assets-private-2`
+/// the Yilan Line, from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-dongshan-chishang-2026-12/revision-2`,
 /// #861; lessons in `docs/studio/lessons/tw-stations-dongshan-chishang.md`):
 /// an 80 × 22 × 15.2 m elevated through-track structure with ten C-shaped
@@ -341,7 +341,7 @@ enum Map3DChishangStation {
 }
 
 /// Tainan's 1936 station, from the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-tainan-chiayi-2026-12/revision-3`,
 /// #883; lessons in `docs/studio/lessons/tw-stations-tainan-chiayi.md`),
 /// replacing the kit's `tainan` recipe and the procedural 1936 block of the
@@ -393,7 +393,7 @@ enum Map3DChiayiStation {
 }
 
 /// Beimen's 1912 station of the Alishan Forest Railway in Chiayi (北門驛, a
-/// city monument), from the local studio (`a91453/railway-assets-private-2`
+/// city monument), from the local studio (the private assets repository's
 /// `game-art-previews/docs/art/tw-stations-alishan-beimen-fenqihu-2026-12/revision-3`,
 /// #916; lessons in `docs/studio/lessons/tw-stations-alishan-beimen-fenqihu.md`;
 /// research in `docs/research/TW-6-CLASSIC-STATIONS-2026-12-01.md` §5),
@@ -753,55 +753,6 @@ enum Map3DXinyingStation {
     ]
 }
 
-/// Decision 1770: Fengyuan's 2016 elevated through-track station on the
-/// Mountain Line: the 120 m core of a 120.00 × 31.00 × 19.50 m viaduct hall
-/// (26.80 m viaduct width matching OpenStreetMap way/442202088), ten pairs of
-/// twin-column concrete towers on charcoal granite boots along both sides
-/// (west front asymmetric pairs with protruding silver cap boxes atop the
-/// shorter northern columns; east rear symmetric open H-frames), a ten-bay
-/// sawtooth folded-plate roof with slanted pale-teal skylights and bold
-/// exposed dark-grey steel trusses, and a 4.50 m deep four-peak origami
-/// red-brown timber entrance canopy with grand stairs and a glass elevator
-/// shaft on the west front; tracks and platforms pass straight through
-/// `X ±60.00, Y -12.50..+12.50, Z 7.55–13.80 m` (encoded with `--centimetres`,
-/// `perMetre: 100`).
-enum Map3DFengyuanStation {
-    /// GLB order: towerConcrete, towerCapSteel, trussDark, canopyTimber,
-    /// wallPanel, baseGranite, trackSlate, skylightTeal, paneSky.
-    static let meshPalette: [UInt32] = [
-        Map3DPalette.concrete, Map3DPalette.mtrSilver, Map3DPalette.slateRoofTile,
-        Map3DPalette.heritageBrick, Map3DPalette.concreteWalls[2], Map3DPalette.tymetroDark,
-        Map3DPalette.roofSlate, Map3DPalette.patinaGreen, Map3DPalette.paneSky,
-    ]
-
-    static let halfLength: Float = 60.0
-    /// Lateral centre of the elevated track/platform corridor (`Y ∈ [-12.50, +12.50]`).
-    static let trackCenterY: Float = 0
-    /// Half-width of the viaduct deck exclusion zone: the outer precast parapets at `|Y| = 13.40 m`.
-    static let pierHalfWidth: Float = 13.4
-    static let endPierAlong: Float = 62.0
-    /// Model `+X` compass bearing (`206.9°` SSW, towards Taichung), keeping `-Y` (`-left`)
-    /// facing WNW (`296.9°`) onto the west Zhongzheng Rd plaza, `+Y` (`+left`) facing ESE
-    /// (`116.9°`) onto the east transit plaza, and each west twin-tower's shorter cap-box
-    /// column (`-X`) north of its taller column (`+X`).
-    static let preferredForward = Map3DPoint(-0.4524, 0, 0.8918)
-    static let designDeckTop: Float = 7.5
-    static let deckDrop: Float = 0.4
-
-    /// Vertically stretches Fengyuan's twin-column towers, inner viaduct piers,
-    /// concourse cap piers and glass elevator shaft to match an elevated
-    /// track's `railTop` while keeping the street-level 1F concourse, grand
-    /// stairs, tower boots and west four-peak origami canopy plus frame
-    /// (`Z ≤ 5.70 m`) grounded, lifting the viaduct box (`Z ≥ 6.00 m`),
-    /// parapets, sawtooth roof, skylights and steel trusses rigidly as a unit.
-    static func stretchedZ(for vertex: Map3DVertex, railTop: Float) -> Float {
-        let targetDeckTop = max(railTop - deckDrop, 6.5)
-        let delta = targetDeckTop - designDeckTop
-        if vertex.z <= 5.80 { return vertex.z }
-        return vertex.z + delta
-    }
-}
-
 /// Decision 1770: Miaoli's 2013 bridge-type station on the Mountain Line: an
 /// 82.80 × 114.45 × 15.20 m ground-level concourse spanning the tracks
 /// (`X -56.40..+26.40, Y -72.00..+42.45`, matching OpenStreetMap way/545658344),
@@ -902,7 +853,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     case douliu = "station-tra_sched-d0fb15e0"
     case xinying = "station-tra_sched-37e750cd"
     /// Decision 1770.
-    case fengyuan = "station-tra_sched-388c1855"
     case miaoli = "station-tra_sched-dfa4984b"
 
     /// How far behind the origin the platform side's clear line is for
@@ -943,13 +893,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         self == .ruifang
     }
 
-    /// Decision 1779: whether the generic station-front shop street should be
-    /// omitted because the studio station's real-side forecourt opens directly
-    /// into mapped base-map residential streets (Neiwan Old Street, Ershui).
-    var suppressesShopStreet: Bool {
-        self == .neiwan || self == .ershui
-    }
-
     /// Decision 1779: OpenStreetMap real station building footprints (bounding
     /// rectangle corners in `(latitude, longitude)`, from
     /// `tools/station-alignment/data/taiwan.json`, © OpenStreetMap contributors,
@@ -980,7 +923,7 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     var isThroughTrack: Bool {
         self == .dongshan || self == .chaozhou || self == .pingtung
             || self == .yuanlin || self == .douliu
-            || self == .fengyuan || self == .miaoli
+            || self == .miaoli
     }
 
     /// Whether the model's platform side is a straight wall short of the
@@ -1001,12 +944,12 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
 
     /// Dongshan (x ±40 m), Fenglin (x ±38.75 m), Chaozhou (x ±48.68 m),
     /// Pingtung (x ±50 m), Changhua (x ±36.86 m), Yuanlin (x ±50 m),
-    /// Douliu (y ±33.04 m), Xinying (x ±38.10 m), Fengyuan (x ±60 m) and
+    /// Douliu (y ±33.04 m), Xinying (x ±38.10 m) and
     /// Miaoli (x −56.40..+26.40 m, y −72.00..+42.45 m) exceed the 32.7 m
     /// range of Int16 millimetres, so they use `--centimetres`.
     var perMetre: Float {
         switch self {
-        case .dongshan, .fenglin, .chaozhou, .pingtung, .changhua, .yuanlin, .douliu, .xinying, .fengyuan, .miaoli: 100
+        case .dongshan, .fenglin, .chaozhou, .pingtung, .changhua, .yuanlin, .douliu, .xinying, .miaoli: 100
         default: 1000
         }
     }
@@ -1057,12 +1000,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
                                trackCenterY: Map3DDouliuStation.trackCenterY,
                                preferredForward: Map3DDouliuStation.preferredForward,
                                groundLevel: true)
-        case .fengyuan:
-            ThroughTrackLayout(halfLength: Map3DFengyuanStation.halfLength,
-                               pierHalfWidth: Map3DFengyuanStation.pierHalfWidth,
-                               endPierAlong: Map3DFengyuanStation.endPierAlong,
-                               trackCenterY: Map3DFengyuanStation.trackCenterY,
-                               preferredForward: Map3DFengyuanStation.preferredForward)
         case .miaoli:
             ThroughTrackLayout(halfLength: Map3DMiaoliStation.halfLength,
                                pierHalfWidth: Map3DMiaoliStation.pierHalfWidth,
@@ -1082,7 +1019,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .chaozhou: Map3DChaozhouStation.stretchedZ(for: vertex, railTop: railTop)
         case .pingtung: Map3DPingtungStation.stretchedZ(for: vertex, railTop: railTop)
         case .yuanlin: Map3DYuanlinStation.stretchedZ(for: vertex, railTop: railTop)
-        case .fengyuan: Map3DFengyuanStation.stretchedZ(for: vertex, railTop: railTop)
         default: vertex.z
         }
     }
@@ -1147,7 +1083,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuanlin: "station-yuanlin"
         case .douliu: "station-douliu"
         case .xinying: "station-xinying"
-        case .fengyuan: "station-fengyuan"
         case .miaoli: "station-miaoli"
         }
     }
@@ -1191,7 +1126,6 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
         case .yuanlin: Map3DYuanlinStation.meshPalette
         case .douliu: Map3DDouliuStation.meshPalette
         case .xinying: Map3DXinyingStation.meshPalette
-        case .fengyuan: Map3DFengyuanStation.meshPalette
         case .miaoli: Map3DMiaoliStation.meshPalette
         }
     }
@@ -1199,48 +1133,47 @@ enum Map3DStudioStation: String, CaseIterable, Sendable {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = name + (far ? "-far" : "")
-        let text: String? = switch self {
-        case .pingxi: Map3DPingxiStation.encoded[name]
-        case .rinan: Map3DRinanStation.encoded[name]
-        case .shanjia: Map3DShanjiaStation.encoded[name]
-        case .shifen: Map3DShifenStation.encoded[name]
-        case .jingtong: Map3DJingtongStation.encoded[name]
-        case .checheng: Map3DChechengStation.encoded[name]
-        case .hexing: Map3DHexingStation.encoded[name]
-        case .neiwan: Map3DNeiwanStation.encoded[name]
-        case .ershui: Map3DErshuiStation.encoded[name]
-        case .shuili: Map3DShuiliStation.encoded[name]
-        case .ruifang: Map3DRuifangStation.encoded[name]
-        case .hsinchu: Map3DHsinchuStation.encoded[name]
-        case .taichungOld: Map3DTaichungOldStation.encoded[name]
-        case .dongshan: Map3DDongshanStation.encoded[name]
-        case .chishang: Map3DChishangStation.encoded[name]
-        case .tainan: Map3DTainanStation.encoded[name]
-        case .chiayi: Map3DChiayiStation.encoded[name]
-        case .beimen: Map3DBeimenStation.encoded[name]
-        case .zhuifen: Map3DZhuifenStation.encoded[name]
-        case .baoan: Map3DBaoanStation.encoded[name]
-        case .jiji: Map3DJijiStation.encoded[name]
-        case .guanshanOld: Map3DGuanshanOldStation.encoded[name]
-        case .fuli: Map3DFuliStation.encoded[name]
-        case .yuli: Map3DYuliStation.encoded[name]
-        case .ruisui: Map3DRuisuiStation.encoded[name]
-        case .guangfu: Map3DGuangfuStation.encoded[name]
-        case .fenglin: Map3DFenglinStation.encoded[name]
-        case .zhiben: Map3DZhibenStation.encoded[name]
-        case .fangliao: Map3DFangliaoStation.encoded[name]
-        case .chaozhou: Map3DChaozhouStation.encoded[name]
-        case .pingtung: Map3DPingtungStation.encoded[name]
-        case .taimali: Map3DTaimaliStation.encoded[name]
-        case .dawu: Map3DDawuStation.encoded[name]
-        case .changhua: Map3DChanghuaStation.encoded[name]
-        case .yuanlin: Map3DYuanlinStation.encoded[name]
-        case .douliu: Map3DDouliuStation.encoded[name]
-        case .xinying: Map3DXinyingStation.encoded[name]
-        case .fengyuan: Map3DFengyuanStation.encoded[name]
-        case .miaoli: Map3DMiaoliStation.encoded[name]
+        let data: Data? = switch self {
+        case .pingxi: Map3DPingxiStationMesh.bytes(name)
+        case .rinan: Map3DRinanStationMesh.bytes(name)
+        case .shanjia: Map3DShanjiaStationMesh.bytes(name)
+        case .shifen: Map3DShifenStationMesh.bytes(name)
+        case .jingtong: Map3DJingtongStationMesh.bytes(name)
+        case .checheng: Map3DChechengStationMesh.bytes(name)
+        case .hexing: Map3DHexingStationMesh.bytes(name)
+        case .neiwan: Map3DNeiwanStationMesh.bytes(name)
+        case .ershui: Map3DErshuiStationMesh.bytes(name)
+        case .shuili: Map3DShuiliStationMesh.bytes(name)
+        case .ruifang: Map3DRuifangStationMesh.bytes(name)
+        case .hsinchu: Map3DHsinchuStationMesh.bytes(name)
+        case .taichungOld: Map3DTaichungOldStationMesh.bytes(name)
+        case .dongshan: Map3DDongshanStationMesh.bytes(name)
+        case .chishang: Map3DChishangStationMesh.bytes(name)
+        case .tainan: Map3DTainanStationMesh.bytes(name)
+        case .chiayi: Map3DChiayiStationMesh.bytes(name)
+        case .beimen: Map3DBeimenStationMesh.bytes(name)
+        case .zhuifen: Map3DZhuifenStationMesh.bytes(name)
+        case .baoan: Map3DBaoanStationMesh.bytes(name)
+        case .jiji: Map3DJijiStationMesh.bytes(name)
+        case .guanshanOld: Map3DGuanshanOldStationMesh.bytes(name)
+        case .fuli: Map3DFuliStationMesh.bytes(name)
+        case .yuli: Map3DYuliStationMesh.bytes(name)
+        case .ruisui: Map3DRuisuiStationMesh.bytes(name)
+        case .guangfu: Map3DGuangfuStationMesh.bytes(name)
+        case .fenglin: Map3DFenglinStationMesh.bytes(name)
+        case .zhiben: Map3DZhibenStationMesh.bytes(name)
+        case .fangliao: Map3DFangliaoStationMesh.bytes(name)
+        case .chaozhou: Map3DChaozhouStationMesh.bytes(name)
+        case .pingtung: Map3DPingtungStationMesh.bytes(name)
+        case .taimali: Map3DTaimaliStationMesh.bytes(name)
+        case .dawu: Map3DDawuStationMesh.bytes(name)
+        case .changhua: Map3DChanghuaStationMesh.bytes(name)
+        case .yuanlin: Map3DYuanlinStationMesh.bytes(name)
+        case .douliu: Map3DDouliuStationMesh.bytes(name)
+        case .xinying: Map3DXinyingStationMesh.bytes(name)
+        case .miaoli: Map3DMiaoliStationMesh.bytes(name)
         }
-        guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: perMetre)
     }
 }
@@ -1258,8 +1191,8 @@ extension StationKitBuilder {
 
 extension Map3DScene.Builder {
     /// Decision 945 (continued), Decision 1650 & Decision 1770: an elevated
-    /// through-track studio station (Dongshan, Chaozhou, Pingtung, Yuanlin,
-    /// Fengyuan) planned straddling its elevated tracks and platforms;
+    /// through-track studio station (Dongshan, Chaozhou, Pingtung,
+    /// Yuanlin) planned straddling its elevated tracks and platforms;
     /// Decision 1768 & Decision 1770: or a concourse spanning its tracks on
     /// the ground (Douliu, Miaoli).
     struct PlacedThroughTrackStudioStation {
@@ -1361,148 +1294,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
-}
-
-extension Map3DBeimenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBeimenStationMesh.encoded }
-}
-
-extension Map3DChanghuaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChanghuaStationMesh.encoded }
-}
-
-extension Map3DChaozhouStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChaozhouStationMesh.encoded }
-}
-
-extension Map3DChechengStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChechengStationMesh.encoded }
-}
-
-extension Map3DChiayiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChiayiStationMesh.encoded }
-}
-
-extension Map3DChishangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChishangStationMesh.encoded }
-}
-
-extension Map3DDawuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDawuStationMesh.encoded }
-}
-
-extension Map3DDongshanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDongshanStationMesh.encoded }
-}
-
-extension Map3DDouliuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDouliuStationMesh.encoded }
-}
-
-extension Map3DErshuiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DErshuiStationMesh.encoded }
-}
-
-extension Map3DFangliaoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFangliaoStationMesh.encoded }
-}
-
-extension Map3DFenglinStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFenglinStationMesh.encoded }
-}
-
-extension Map3DFengyuanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFengyuanStationMesh.encoded }
-}
-
-extension Map3DFuliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFuliStationMesh.encoded }
-}
-
-extension Map3DGuangfuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuangfuStationMesh.encoded }
-}
-
-extension Map3DGuanshanOldStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuanshanOldStationMesh.encoded }
-}
-
-extension Map3DHexingStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHexingStationMesh.encoded }
-}
-
-extension Map3DHsinchuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHsinchuStationMesh.encoded }
-}
-
-extension Map3DJingtongStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJingtongStationMesh.encoded }
-}
-
-extension Map3DMiaoliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiaoliStationMesh.encoded }
-}
-
-extension Map3DNeiwanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNeiwanStationMesh.encoded }
-}
-
-extension Map3DPingtungStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPingtungStationMesh.encoded }
-}
-
-extension Map3DPingxiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPingxiStationMesh.encoded }
-}
-
-extension Map3DRinanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRinanStationMesh.encoded }
-}
-
-extension Map3DRuifangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRuifangStationMesh.encoded }
-}
-
-extension Map3DRuisuiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRuisuiStationMesh.encoded }
-}
-
-extension Map3DShanjiaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShanjiaStationMesh.encoded }
-}
-
-extension Map3DShifenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShifenStationMesh.encoded }
-}
-
-extension Map3DShuiliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShuiliStationMesh.encoded }
-}
-
-extension Map3DTaichungOldStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaichungOldStationMesh.encoded }
-}
-
-extension Map3DTaimaliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTaimaliStationMesh.encoded }
-}
-
-extension Map3DTainanStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTainanStationMesh.encoded }
-}
-
-extension Map3DXinyingStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXinyingStationMesh.encoded }
-}
-
-extension Map3DYuanlinStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYuanlinStationMesh.encoded }
-}
-
-extension Map3DYuliStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYuliStationMesh.encoded }
-}
-
-extension Map3DZhibenStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DZhibenStationMesh.encoded }
 }

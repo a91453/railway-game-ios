@@ -52,12 +52,25 @@ struct PopulationLegendView: View {
     /// The tallest it may be (``HUDMargins/legendMaximumHeight(mapHeight:top:bottom:buttons:minimum:)``):
     /// below its title, what does not fit scrolls (TestFlight 83.1).
     var maxHeight: CGFloat = .infinity
+    /// Decision 2238: renders a single-row ultra-compact capsule pill while
+    /// folded inside compact-height panels (such as landscape iPhone network
+    /// overview) so the folded legend does not steal two rows of map height.
+    var isCompactFolded = false
+    /// Decision 2238: uses a lightweight flat panel surface instead of live
+    /// Liquid Glass backdrop compositing when sitting over an opaque 2D canvas
+    /// inside a floating panel over the 3D Metal map.
+    var usesFlatSurface = false
     var onDismiss: (() -> Void)? = nil
     @State private var showsInfo = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// How tall the title row and what is below it are, for ``maxHeight``.
     @State private var titleHeight: CGFloat = 0
     @State private var contentHeight: CGFloat = 0
+    /// The card's margins over and under what is in it, and at its sides.
+    private static let margin: CGFloat = 8
+    private static let sideMargin: CGFloat = 10
+    /// Between the title row and what is under it.
+    private static let spacing: CGFloat = 6
 
     /// Decision 311: the building layer's switches, between where people
     /// are and coverage and among the hours, and whether a new line has
@@ -69,8 +82,102 @@ struct PopulationLegendView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        if isCompactFolded && isFolded && building == nil {
+            compactFoldedPill
+        } else {
+            standardCard
+        }
+    }
+
+    /// Decision 2238: single-row capsule pill for narrow/landscape folded
+    /// legends: expand chevron, title, inline colour gradient bar, and close
+    /// button in one slim row with 44 pt hit areas.
+    private var compactFoldedPill: some View {
+        HStack(spacing: 0) {
+            Button {
+                withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { isFolded = false }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "chevron.up")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text(verbatim: title)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    compactMiniSwatch
+                }
+                .padding(.leading, 10)
+                .padding(.trailing, onDismiss == nil ? 10 : 4)
+                .frame(minWidth: 44, minHeight: 34, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+            .padding(.vertical, -5)
+            .accessibilityLabel(Text(verbatim: language.text("Show the whole legend", "展開圖例")))
+            .accessibilityIdentifier("map.legend.fold")
+
+            if let onDismiss {
+                Button(action: onDismiss) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 44, height: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 5)
+                .contentShape(Rectangle())
+                .padding(.vertical, -5)
+                .accessibilityLabel(Text(verbatim: language.text("Close population legend", "關閉人口圖例")))
+            }
+        }
+        .modifier(LegendSurface(shape: Capsule(), flat: usesFlatSurface))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: "\(lowText), \(highText)"))
+        .accessibilityIdentifier("map.populationLegend")
+    }
+
+    @ViewBuilder
+    private var compactMiniSwatch: some View {
+        switch mode {
+        case .population:
+            LinearGradient(
+                stops: PopTravel.populationGradient.map { Gradient.Stop(color: Color($0.color), location: $0.position) },
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: 34, height: 8)
+            .clipShape(Capsule())
+        case .sectionFlow:
+            LinearGradient(
+                colors: stride(from: 0.0, through: 1.0, by: 0.25).map { Color(SectionFlow.color(ratio: $0)) } + [Color(SectionFlow.overloadedColor)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: 34, height: 8)
+            .clipShape(Capsule())
+            .accessibilityIdentifier("map.sectionFlowLegend")
+        case .coverage:
+            HStack(spacing: 2) {
+                Circle().fill(Color(CityMap.coveredColor)).frame(width: 8, height: 8)
+                Circle().fill(Color(CityMap.uncoveredColor)).frame(width: 8, height: 8)
+            }
+        case .travel, .movement, .potential, .landValue, .landUse, .zoning, .terrain:
+            EmptyView()
+        }
+    }
+
+    private var standardCard: some View {
+        VStack(alignment: .leading, spacing: Self.spacing) {
+            // Decision 1945: each of its buttons takes a finger's 44 points
+            // side by side, none over another: the row reaches into the
+            // card's margins over and beside it and the space under it, so
+            // the card grows by less than the row.
+            HStack(spacing: 0) {
                 Button {
                     withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { isFolded.toggle() }
                 } label: {
@@ -81,18 +188,18 @@ struct PopulationLegendView: View {
                         Text(verbatim: title)
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(Theme.textPrimary)
+                            .multilineTextAlignment(.leading)
                     }
                     // The whole title a finger can hit.
-                    .frame(minHeight: 28)
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
-                    .padding(.vertical, -8)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(verbatim: isFolded
                         ? language.text("Show the whole legend", "展開圖例")
                         : language.text("Fold the legend", "收合圖例")))
                 .accessibilityIdentifier("map.legend.fold")
-                Spacer(minLength: 4)
+                Spacer(minLength: 8)
                 if building != nil {
                     Button {
                         showsInfo = true
@@ -100,9 +207,8 @@ struct PopulationLegendView: View {
                         Image(systemName: "info.circle")
                             .font(.caption2)
                             .foregroundStyle(Theme.textSecondary)
-                            .frame(width: 28, height: 28)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
-                            .padding(-8)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: language.text("About this map", "關於這張圖")))
@@ -124,22 +230,22 @@ struct PopulationLegendView: View {
                         Image(systemName: "xmark.circle.fill")
                             .font(.caption2)
                             .foregroundStyle(Theme.textSecondary)
-                            // A target a finger can hit, without making the
-                            // title row taller.
-                            .frame(width: 28, height: 28)
+                            .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
-                            .padding(-8)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: language.text("Close population legend", "關閉人口圖例")))
                 }
             }
+            .padding(.top, -Self.margin)
+            .padding(.bottom, -Self.spacing)
+            .padding(.trailing, -Self.sideMargin)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
 
             // TestFlight 83.1: on a phone on its side the opened legend
             // reached up behind the status bar; what does not fit under
             // the title scrolls.
-            let room = maxHeight - titleHeight - 6 - 2 * 8
+            let room = maxHeight - titleHeight - Self.spacing - 2 * Self.margin
             if titleOnly && isFolded {
                 EmptyView()
             } else if contentHeight > room {
@@ -152,14 +258,12 @@ struct PopulationLegendView: View {
                 measuredContent
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .glassBackground(in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Theme.panelBorder, lineWidth: 1)
-        )
-        .frame(maxWidth: isFolded ? 180 : 260)
+        .padding(.horizontal, Self.sideMargin)
+        .padding(.vertical, Self.margin)
+        .modifier(LegendSurface(shape: RoundedRectangle(cornerRadius: 12, style: .continuous), flat: usesFlatSurface))
+        // Folded with both buttons (the building layer), a button wider, so
+        // its title keeps the room it had.
+        .frame(maxWidth: !isFolded ? 260 : building == nil ? 190 : 214)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: title))
         .accessibilityValue(Text(verbatim: "\(lowText), \(highText)"))
@@ -582,9 +686,15 @@ struct PopulationLegendView: View {
             .accessibilityIdentifier("map.popTravel.hour")
             Button(action: onTogglePlay) {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .frame(width: 28, height: 28)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.primary)
+                    .frame(width: 32, height: 32)
+                    .background(Theme.primary.opacity(0.14), in: Circle())
+                    // Drawn small, touched over a finger's 44 points.
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.plain)
             .accessibilityLabel(Text(verbatim: language.text("Play or pause", "播放或暫停")))
             .accessibilityIdentifier("map.popTravel.play")
         }
@@ -701,5 +811,25 @@ private struct ZoneOutlookSwatch: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 2))
         .accessibilityHidden(true)
+    }
+}
+
+/// Decision 2238: flat panel surface inside the network overview panel (avoids
+/// stacking live Liquid Glass backdrop blurs over the 3D Metal scene) while
+/// preserving ``View/glassBackground(in:interactive:)`` on the 2D map.
+private struct LegendSurface<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let flat: Bool
+
+    func body(content: Content) -> some View {
+        if flat {
+            content
+                .background(Theme.panel.opacity(0.94), in: shape)
+                .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 1))
+        } else {
+            content
+                .glassBackground(in: shape)
+                .overlay(shape.strokeBorder(Theme.panelBorder, lineWidth: 1))
+        }
     }
 }

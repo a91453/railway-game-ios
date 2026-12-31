@@ -56,6 +56,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +68,7 @@ import io.github.a91453.railwaygame.actionLabelMaxLines
 import io.github.a91453.railwaygame.isLargeFontScale
 import io.github.a91453.railwaygame.touchTargetFor
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.inkOn
 
 /**
  * Protects edge-floating HUD layers from Android system bars and display cutouts
@@ -341,13 +343,17 @@ fun AlongTouchTargetBox(
  * Tactile floating icon button with >=48dp hit target (decision 1406), crisp clipped silhouette
  * (avoiding square bounding-box halo artifacts inside sheets/cards), optional
  * subtle teal highlight ring, S-Pen/mouse hover feedback, and red badge.
+ *
+ * Decision 1955: [isActive] is null for a plain button. A tile that opens a panel or keeps a
+ * mode passes true or false, and TalkBack says whether it is chosen unless [saysSelection] is off.
  */
 @Composable
 fun AlongHudIconTile(
     glyph: AlongGlyph,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    isActive: Boolean = false,
+    isActive: Boolean? = null,
+    saysSelection: Boolean = isActive != null,
     circular: Boolean = false,
     elevated: Boolean = true,
     hasBadgeDot: Boolean = false,
@@ -360,22 +366,22 @@ fun AlongHudIconTile(
     val hovered by interactionSource.collectIsHoveredAsState()
     val shape = if (circular) CircleShape else RoundedCornerShape(12.dp)
     val baseBg = if (elevated) c.surfaceHud else c.surfaceInset
+    val lit = isActive == true
     val bg = when {
-        isActive -> c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
+        lit -> c.accentTeal.copy(alpha = if (c.isDark) 0.24f else 0.14f).compositeOver(baseBg)
         hovered -> c.accentTeal.copy(alpha = if (c.isDark) 0.14f else 0.08f).compositeOver(baseBg)
         else -> baseBg
     }
     val fg = when {
-        isActive -> c.accentTeal
-        hovered -> c.accentTeal
+        lit || hovered -> c.accentTealOnTint
         else -> c.textPrimary
     }
     val border = when {
-        isActive -> c.accentTeal
+        lit -> c.accentTeal
         hovered -> c.accentTeal.copy(alpha = 0.72f)
         else -> c.borderSubtle
     }
-    val borderWidth = if (isActive || hovered) 1.5.dp else 1.dp
+    val borderWidth = if (lit || hovered) 1.5.dp else 1.dp
     val hitSize = touchTargetFor(tileSize)
 
     Box(
@@ -386,6 +392,7 @@ fun AlongHudIconTile(
             .semantics {
                 this.contentDescription = contentDescription
                 role = Role.Button
+                if (saysSelection) selected = lit
             }
             .clickable(
                 interactionSource = interactionSource,
@@ -431,7 +438,7 @@ fun AlongHudIconTile(
             ) {
                 Text(
                     text = badgeCount.toString(),
-                    color = Color.White,
+                    color = inkOn(c.statusRed),
                     fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -503,7 +510,7 @@ fun AlongLineBadge(
     ) {
         Text(
             text = code,
-            color = Color.White,
+            color = inkOn(color),
             style = AlongTheme.typography.chipLabel.copy(
                 fontSize = if (compact) 10.sp else 11.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -813,7 +820,7 @@ fun AlongTrainConsistDiagram(
                 ) {
                     Text(
                         text = kind,
-                        color = if (isCab) Color.White else c.textSecondary,
+                        color = if (isCab) inkOn(accentColor) else c.textSecondary,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,

@@ -104,4 +104,44 @@ final class LineOpeningCeremonyTests: XCTestCase {
         XCTAssertNotNil(session.lineOpening, "the banner")
         XCTAssertNil(session.cameraRequest?.region, "the map stays")
     }
+
+    // MARK: - Decision 1890: "Watch in 3D"
+
+    private static let stages: [MapStage] = [.scene3D] + MapStage.Reason.allCases.map { .flat($0) }
+
+    /// Offered with the first opening since the game was opened, on the 2D
+    /// map the player chose; nowhere without 3D, nor over the 3D map.
+    func testTheBannerOffers3DOnlyWhereThePlayerChose2D() throws {
+        let session = try RealLineAcquisitionTests.game(round: "PINGXI")
+        let line = try XCTUnwrap(session.buyableRealLines.first { $0.network == "PINGXI" }, "on sale")
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: line)), session.message?.text ?? "")
+        session.lastLineAcquired = nil
+        session.dismissTrainArrival(all: true)
+        _ = advanceToOpening(session)
+        let opening = try XCTUnwrap(session.lineOpening)
+        XCTAssertTrue(opening.isFirstOfSession)
+        XCTAssertEqual(Self.stages.filter { opening.offers3DView(stage: $0, isMap3DOpen: false) }, [.scene3D, .flat(.playerPrefers2D)])
+        XCTAssertEqual(Self.stages.filter { opening.offers3DView(stage: $0, isMap3DOpen: true) }, [], "in 3D already")
+
+        // The next opening of the session has the plain banner.
+        session.dismissLineOpening()
+        session.holdCeremony(opening)
+        let second = try XCTUnwrap(session.lineOpening)
+        XCTAssertFalse(second.isFirstOfSession)
+        XCTAssertEqual(Self.stages.filter { second.offers3DView(stage: $0, isMap3DOpen: false) }, [])
+
+        // The button follows the train that opened the line.
+        XCTAssertEqual(session.watchLineOpeningIn3D(), opening.train)
+        XCTAssertNil(session.lineOpening, "the banner closes")
+        XCTAssertEqual(session.followedTrain?.id, opening.train)
+        XCTAssertEqual(session.world.line(id: opening.line)?.assignedTrains.contains(opening.train), true)
+        XCTAssertNil(session.watchLineOpeningIn3D(), "nothing without a banner")
+    }
+
+    func testTheButtonsWords() {
+        XCTAssertEqual(LineOpening.view3DText(in: .traditionalChinese), "在 3D 看")
+        for words in [LineOpening.view3DText, LineOpening.view3DHint] {
+            XCTAssertEqual(Set([DisplayLanguage.english, .traditionalChinese, .japanese].map(words)).count, 3)
+        }
+    }
 }

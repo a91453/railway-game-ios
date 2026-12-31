@@ -32,15 +32,15 @@ final class KansaiEveryLineTests: XCTestCase {
                         "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"]
 
     /// Decision 1881: the same sixteen lines in two halves that share no
-    /// track: the subway, JR, Hankyu and the Shinkansen; Hanshin, Kintetsu,
-    /// Keihan and Nankai. The Hanwa Line's bundle comes first in its half:
+    /// track. Decision 2386: JR, the Shinkansen and Nankai, whose airport
+    /// line bought last of the sixteen now comes onto the Kansai Airport
+    /// Line's track over Sky Gate Bridge; the subway, Hankyu, Hanshin,
+    /// Kintetsu and Keihan. The Hanwa Line's bundle comes first in its half:
     /// after the others its offer takes some eight times as long to work
-    /// out (that order is this part's, `first`). Hankyu comes before JR's
-    /// Kyoto and Kobe Lines there: on flat ground, with the Hanwa Line,
-    /// those and the Loop Line bought before it, Hankyu is refused.
+    /// out (that order is this part's, `first`).
     static let halves = [
-        ["jrwest:R", "jrwest:S", "jrwest:HRK", "osakametro:M", "hankyu:HK", "jrwest:A", "jrwest:O", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK"],
-        ["hanshin:HS", "hanshin:HSN", "kintetsu:A", "keihan:KH", "keihan:KHN", "nankai:NK", "nankai:NKA"],
+        ["jrwest:R", "jrwest:S", "jrwest:HRK", "jrwest:A", "jrwest:O", "sanyoshinkansen:SYK", "tokaidoshinkansen:TK", "nankai:NK", "nankai:NKA"],
+        ["osakametro:M", "hankyu:HK", "hanshin:HS", "hanshin:HSN", "kintetsu:A", "keihan:KH", "keihan:KHN"],
     ]
 
     func testEveryLineOnSaleIsBoughtOnTheRealGround() throws {
@@ -61,6 +61,7 @@ final class KansaiEveryLineTests: XCTestCase {
         XCTAssertEqual(session.world.ground.isMapped, !flat, "the ground as chosen", file: file, line: line)
         XCTAssertEqual(halves.flatMap { $0 }.sorted(), first.sorted(), "each line is in one half", file: file, line: line)
         XCTAssertEqual(try linesOnSharedTrack(of: halves, in: session.world), [], "the halves share no track", file: file, line: line)
+        try OverseasLineCrossingTests.checkCrossings(in: session.world, file: file, line: line)
         if ProcessInfo.processInfo.environment["EVERY_LINE"] != nil {
             try runsTheMorning(session.world, file: file, line: line)
         }
@@ -157,11 +158,11 @@ final class KansaiEveryLineTests: XCTestCase {
 /// of its own so the CI shards can deal it apart.
 @MainActor
 final class KansaiEveryLinePart2Tests: XCTestCase {
-    func testTheSubwayJRHankyuAndTheShinkansenRunTheMorning() throws {
+    func testJRTheShinkansenAndNankaiRunTheMorning() throws {
         try KansaiEveryLineTests.buysAndRunsHalf(0, flat: false)
     }
 
-    func testHanshinKintetsuKeihanAndNankaiRunTheMorning() throws {
+    func testTheSubwayHankyuHanshinKintetsuAndKeihanRunTheMorning() throws {
         try KansaiEveryLineTests.buysAndRunsHalf(1, flat: false)
     }
 }
@@ -181,11 +182,11 @@ final class KansaiEveryLineFlatTests: XCTestCase {
 /// of the sixteen lines played through the morning on flat ground.
 @MainActor
 final class KansaiEveryLineFlatPart2Tests: XCTestCase {
-    func testTheSubwayJRHankyuAndTheShinkansenRunTheMorning() throws {
+    func testJRTheShinkansenAndNankaiRunTheMorning() throws {
         try KansaiEveryLineTests.buysAndRunsHalf(0, flat: true)
     }
 
-    func testHanshinKintetsuKeihanAndNankaiRunTheMorning() throws {
+    func testTheSubwayHankyuHanshinKintetsuAndKeihanRunTheMorning() throws {
         try KansaiEveryLineTests.buysAndRunsHalf(1, flat: true)
     }
 }

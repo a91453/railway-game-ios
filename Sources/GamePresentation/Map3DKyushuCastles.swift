@@ -1,11 +1,11 @@
 // Decision 1018 (continued): Kokura Castle (小倉城) in Kitakyushu and
 // Karatsu Castle (唐津城) on its point over Karatsu Bay, on the Fukuoka
 // map: each keep on its stone wall, modelled by the local studio from
-// photographs and OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// photographs and OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/jp-castles-2026-11/revision-2`; lessons in
 // `docs/studio/lessons/jp-castles.md`), the studio's +x along each
 // outline's long side, and written here by `tools/landmarks/glb_to_swift.py
-// --centre --turn` (``encoded``). Their stone walls stand on the lowest
+// --centre --turn`. Their stone walls stand on the lowest
 // ground under them, as the real ones rise from the moat (Kokura) and the
 // point's foot (Karatsu): the ground under each outline falls some 8 to 9
 // metres, about the walls' height.
@@ -31,7 +31,8 @@ enum Map3DKokuraCastle {
         // than the turret's.
         latitude: 33.8844951, longitude: 130.8741605,
         palette: palette,
-        encoded: encoded,
+        floodlit: [2],
+        source: .packed(Map3DKokuraCastleMesh.self),
         size: (57.55, 50.46, 32.85))
 }
 
@@ -50,14 +51,7 @@ enum Map3DKaratsuCastle {
         // 22.5 m, its long side at 105.3°).
         latitude: 33.4535132, longitude: 129.9781934,
         palette: palette,
-        encoded: encoded,
+        floodlit: [2],
+        source: .packed(Map3DKaratsuCastleMesh.self),
         size: (31.15, 30.10, 30.50))
-}
-
-extension Map3DKaratsuCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaratsuCastleMesh.encoded }
-}
-
-extension Map3DKokuraCastle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKokuraCastleMesh.encoded }
 }

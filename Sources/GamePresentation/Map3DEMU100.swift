@@ -7,9 +7,9 @@ import Map3DMeshData
 /// roof, on the 1,067 mm gauge): the cream body with the yellow-orange
 /// band under its windows, the orange cab end with its two lamps on the
 /// roof, the grey roof and the folded pantograph, one palette colour a
-/// triangle (`a91453/railway-assets-private-2`,
+/// triangle (the private assets repository,
 /// `game-art-previews/docs/art/tra-emu100-2026-11/revision-2`), written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``). No company
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DEMU100Mesh``). No company
 /// mark, lettering or number is drawn.
 public enum Map3DEMU100 {
     /// The cars the game draws: the cab car and the middle car.
@@ -50,7 +50,7 @@ public enum Map3DEMU100 {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEMU100Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -87,8 +87,4 @@ extension Map3DTrainSet {
                         single: nil)
         }
     }
-}
-
-extension Map3DEMU100 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEMU100Mesh.encoded }
 }

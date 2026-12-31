@@ -9,16 +9,12 @@ import XCTest
 /// laying them on the main actor gave.
 @MainActor
 final class Map3DBusLayerTests: XCTestCase {
-    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    private static let tiles: Result<BaseMapTiles, Error> = Result {
-        try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"), options: .alwaysMapped))
-    }
     private static let morning = 8.0 * 3_600 + 180
 
     /// What a frame lays from: the world, its scene and the base map's roads.
-    private struct Laid {
+    private struct Laid: Sendable {
         var world: GameWorld
-        var scene: Map3DScene
+        let scene: Map3DScene
         var roads: BusRoads?
         let station: PlanPoint
         let route: BusRouteID
@@ -27,25 +23,85 @@ final class Map3DBusLayerTests: XCTestCase {
         var target: Map3DPoint { scene.point(worldX: Double(station.x), worldY: Double(station.y), height: 0) }
     }
 
+    // MARK: - Read-only maps, built once for the class (decision 2513)
+
+    /// The maps the tests lay their buses on. A scene reads neither the bus
+    /// routes nor the balance (decision 2476), so one laid on the map as it
+    /// opens serves every change of its routes.
+    private enum Map {
+        /// ``grid()``, its scene, and the same one's round another focus.
+        case grid, moved
+        /// The line of ``grid()`` with no road and no route.
+        case bare
+        /// ``taipei(_:)``.
+        case real
+    }
+
+    private typealias Crew = Map3DFarViewTests.Crew
+
+    /// The base map, the maps being built side by side and the one every
+    /// test on the grid looks at. Only read, but by ``tearDown()``.
+    private static var tiles: BaseMapTiles?
+    private static var crew: Crew?
+    private static var maps: [Map: Crew.Job<Laid>] = [:]
+
+    private static func baseMap() throws -> BaseMapTiles {
+        if let tiles { return tiles }
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let read = try BaseMapTiles(data: Data(contentsOf: root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"),
+                                               options: .alwaysMapped))
+        tiles = read
+        return read
+    }
+
+    /// `map`, a value of the test's own. The first ask starts all four.
+    private static func laid(_ map: Map) throws -> Laid {
+        if crew == nil {
+            let crew = Crew(), tiles = try baseMap()
+            maps = [
+                .grid: crew.job { try grid(isCancelled: $0) },
+                .moved: crew.job { try grid(focus: (x: 0, y: 0), isCancelled: $0) },
+                .bare: crew.job { try grid(roads: false, isCancelled: $0) },
+                .real: crew.job { try taipei(tiles, isCancelled: $0) },
+            ]
+            self.crew = crew
+        }
+        return try XCTUnwrap(maps[map]).get()
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            crew?.end()
+            crew = nil
+            maps = [:]
+            tiles = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// The new game's line between its first two towns, a road along the
     /// first station's row 24 cells east, and a route of two stops on it
-    /// (``Map3DBusesTests``'s).
-    private func gridMap(buses: Int = 2) throws -> Laid {
+    /// (``Map3DBusesTests``'s); or, without `roads`, the line alone.
+    private nonisolated static func grid(roads: Bool = true, focus: (x: Double, y: Double)? = nil, isCancelled: () -> Bool) throws -> Laid {
         let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
         var world = try newGameLine(through: [towns[0], towns[1]])
         let station = try XCTUnwrap(world.stations.first)
-        let home = CellPosition(containing: station.location)
-        let cells = (0...24).map { CellPosition(row: home.row, column: home.column + $0) }
-        try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
-        let route = try world.createBusRoute(to: station.id, stops: [cells[24], cells[14]], service: .every(minutes: 10), buses: buses)
-        return Laid(world: world, scene: Map3DScene(world: world), roads: nil, station: station.location, route: route.id)
+        var route = BusRouteID(rawValue: 1)
+        if roads {
+            let home = CellPosition(containing: station.location)
+            let cells = (0...24).map { CellPosition(row: home.row, column: home.column + $0) }
+            try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
+            route = try world.createBusRoute(to: station.id, stops: [cells[24], cells[14]], service: .every(minutes: 10), buses: 2).id
+        }
+        return Laid(world: world, scene: try Map3DScene(world: world, focus: focus, isCancelled: isCancelled), roads: nil,
+                    station: station.location, route: route)
     }
 
-    /// Taipei Station's neighbourhood with the base map, a route along the
-    /// row 20 cells east of a station, and the base map's bus roads
+    /// Taipei Station's neighbourhood with the base map, and a route along
+    /// the row 20 cells east of a station
     /// (``Map3DBusesTests/testOnARealMapGivenItsBusRoadsTheWayFollowsThem``'s).
-    private func realMap() throws -> Laid {
-        let tiles = try Self.tiles.get()
+    private nonisolated static func taipei(_ tiles: BaseMapTiles, isCancelled: () -> Bool) throws -> Laid {
         var world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
         let middle = PlanPoint(x: world.bounds.width / 2, y: world.bounds.height / 2)
         let station = try world.buildStation(named: "A", at: middle)
@@ -55,8 +111,18 @@ final class Map3DBusLayerTests: XCTestCase {
         try world.setRoads(cells, in: Array(Set(cells.map { LandBlock(cellRow: $0.row, column: $0.column) })))
         let route = try world.createBusRoute(to: station.id, stops: [cells[20], cells[10]], legMetres: [640, 640], service: .every(minutes: 10),
                                              buses: 2)
-        return Laid(world: world, scene: Map3DScene(world: world, baseMap: tiles),
-                    roads: BusRoads(tiles: tiles, frame: try XCTUnwrap(RealWorldFrame(world: world))), station: station.location, route: route.id)
+        return Laid(world: world, scene: try Map3DScene(world: world, baseMap: tiles, isCancelled: isCancelled), roads: nil,
+                    station: station.location, route: route.id)
+    }
+
+    private func gridMap() throws -> Laid { try Self.laid(.grid) }
+
+    /// With the base map's bus roads, not read yet: they keep what they read,
+    /// so every test has its own.
+    private func realMap() throws -> Laid {
+        var map = try Self.laid(.real)
+        map.roads = BusRoads(tiles: try Self.baseMap(), frame: try XCTUnwrap(RealWorldFrame(world: map.world)))
+        return map
     }
 
     private func ask(_ layer: Map3DBuses.Layer, _ laid: Laid) -> Map3DBuses? {
@@ -103,7 +169,7 @@ final class Map3DBusLayerTests: XCTestCase {
         XCTAssertTrue(buses.isLaid(from: map.signature, in: map.scene))
 
         // The same as laying them on the main actor, on fresh roads.
-        let roads = BusRoads(tiles: try Self.tiles.get(), frame: try XCTUnwrap(RealWorldFrame(world: map.world)))
+        let roads = BusRoads(tiles: try Self.baseMap(), frame: try XCTUnwrap(RealWorldFrame(world: map.world)))
         let direct = Map3DBuses(world: map.world, scene: map.scene, palette: .standard, roads: roads)
         XCTAssertEqual(direct.count, 1)
         assertSame(buses, direct, map)
@@ -176,8 +242,8 @@ final class Map3DBusLayerTests: XCTestCase {
         let map = try gridMap()
         let layer = Map3DBuses.Layer()
         _ = try await layDone(layer, map)
-        var moved = map
-        moved.scene = Map3DScene(world: map.world, focus: (x: 0, y: 0))
+        let moved = try Self.laid(.moved)
+        XCTAssertEqual(moved.world, map.world, "the same map")
         XCTAssertNotEqual(Map3DBuses.SceneKey(moved.scene), Map3DBuses.SceneKey(map.scene), "another scene")
         XCTAssertNil(ask(layer, moved), "the old scene's buses are not drawn in the new one")
         let laid = try await layDone(layer, moved)
@@ -198,10 +264,7 @@ final class Map3DBusLayerTests: XCTestCase {
     }
 
     func testNoRouteLaysNoBusAsBefore() async throws {
-        let towns = Land.townCentres(seed: 1, in: GameWorld.newGameBounds)
-        let world = try newGameLine(through: [towns[0], towns[1]])
-        let station = try XCTUnwrap(world.stations.first)
-        let map = Laid(world: world, scene: Map3DScene(world: world), roads: nil, station: station.location, route: BusRouteID(rawValue: 1))
+        let map = try Self.laid(.bare), world = map.world
         let layer = Map3DBuses.Layer()
         let buses = try await layDone(layer, map)
         XCTAssertEqual(buses.count, 0)
@@ -218,7 +281,7 @@ final class Map3DBusLayerTests: XCTestCase {
     /// (decision 424's second sequel, "量到的").
     func testHowLongItTakesOnARealMap() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["BUS_3D_REPORT"] != nil, "BUS_3D_REPORT=1 to measure")
-        let tiles = try Self.tiles.get()
+        let tiles = try Self.baseMap()
         var start = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0478, longitudeDegrees: 121.5170)))
         // Cash enough for twenty routes' buses.
         var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as? [String: Any])

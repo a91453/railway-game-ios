@@ -347,7 +347,7 @@ extension ManualDrive {
     /// would do.
     func assistAsked() -> Double? {
         guard assists, !isOver, notch.step <= 0, !notch.isEmergency, speed > 0, train.braking > 0 else { return nil }
-        let most = assistBraking(StopAssist.mostShare)
+        let most = steadyBraking(StopAssist.mostShare)
         let needed = assistNeeded()
         // Once it has the brake it keeps it to the stand: as hard as the
         // service brake goes if the point is nearer than it thought, and
@@ -357,7 +357,7 @@ extension ManualDrive {
             return needed >= train.braking * StopAssist.rollsShare ? -min(needed, most) : 0
         }
         guard let needed, remaining > 0, remaining <= StopBar.showMetres, needed >= train.braking * StopAssist.takesShare,
-              needed <= assistBraking(StopAssist.takesAtMostShare) else { return nil }
+              needed <= steadyBraking(StopAssist.takesAtMostShare) else { return nil }
         return -needed
     }
 
@@ -370,8 +370,10 @@ extension ManualDrive {
     }
 
     /// Decision 1234: `share` of the timetable's braking, m/s², and on a
-    /// wet rail no more than it takes without the wheels sliding.
-    private func assistBraking(_ share: Double) -> Double {
+    /// wet rail no more than it takes without the wheels sliding: what
+    /// the assist brakes with, and (decision 2383) what "stop ahead"
+    /// counts on (``isStopAhead``).
+    func steadyBraking(_ share: Double) -> Double {
         let brake = train.braking * share
         return grip(pulling: false).map { min(brake, $0 * Slip.holdShare) } ?? brake
     }
@@ -385,7 +387,7 @@ extension ManualDrive {
     var isTooFastForAssist: Bool {
         guard assists, !isAssisting, !isOver, !notch.isEmergency, speed > 0, train.braking > 0,
               remaining > 0, remaining <= StopBar.showMetres else { return false }
-        return assistNeeded().map { $0 > assistBraking(StopAssist.takesAtMostShare) } ?? true
+        return assistNeeded().map { $0 > steadyBraking(StopAssist.takesAtMostShare) } ?? true
     }
 
     /// Decision 1234: where the train would come to a stand slowing as

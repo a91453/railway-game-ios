@@ -50,4 +50,52 @@ final class Map3DEMU800Tests: XCTestCase {
         XCTAssertEqual(Map3DTrainSet.byKey["emu800"]?.far,"emu800Far")
         XCTAssertFalse(TrainPack.sets.contains("emu800"))
     }
+
+    /// Decision 2337: the cab's glass is a paint of its own, on the ED alone,
+    /// near and far, from ``Map3DEMU800/cabGlassFrom`` on; the saloon's is
+    /// behind it. At night the saloon's windows are lit and the cab's are not.
+    func testTheCabGlassIsItsOwnAndDarkAtNight() throws {
+        XCTAssertEqual(Map3DEMU800.meshPalette.count, 11)
+        XCTAssertEqual(Map3DEMU800.meshPalette[Map3DEMU800.glassIndex], Map3DTrainStyle.glass)
+        XCTAssertEqual(Map3DEMU800.meshPalette[Map3DEMU800.cabGlassIndex], Map3DTrainStyle.glass)
+        let pack = Map3DModelPack.standard, from = Map3DEMU800.cabGlassFrom
+        for name in ["set-emu800-head", "set-emu800-tail", "set-emu800Far-head", "set-emu800Far-tail"] {
+            XCTAssertEqual(Map3DTrainLights.cabReach(for: name), Map3DEMU800.cabReach, name)
+            let nose: Float = name.hasSuffix("head") ? 1 : -1
+            let index = try XCTUnwrap(pack.index(of: name), name), car = pack.models[index]
+            var cab = 0, saloon = 0
+            for first in stride(from: 0, to: car.vertices.count, by: 3) where car.vertices[first].layer == Map3DVertex.trainGlass {
+                let xs = car.vertices[first ..< first + 3].map { $0.x * nose }
+                XCTAssertTrue(xs.allSatisfy { $0 > from } || xs.allSatisfy { $0 < from }, name)
+                if xs[0] > from { cab += 1 } else { saloon += 1 }
+            }
+            XCTAssertGreaterThan(cab, 0, name)
+            XCTAssertGreaterThan(saloon, 0, name)
+            let panes = pack.models[try XCTUnwrap(pack.lights[index]?.windows, name)]
+            XCTAssertEqual(panes.triangleCount, saloon, name)
+            XCTAssertTrue(panes.vertices.allSatisfy { $0.x * nose < from }, name)
+        }
+    }
+
+    /// Decision 2337: three doorways a side on every car, two leaves each,
+    /// which come out and slide apart, and stand clear of the dark plate
+    /// behind them while they are shut.
+    func testEveryCarOpensThreeDoubleDoorsASide() throws {
+        let pack = Map3DModelPack.standard
+        for role in ["head", "car", "panto", "centre", "centreBack", "pantoBack", "carBack", "tail"] {
+            let name = "set-emu800-\(role)"
+            let doors = try XCTUnwrap(Map3DTrainDoors.definitions[name], name)
+            XCTAssertEqual(doors.filter { $0.side > 0 }.count, 3, name)
+            XCTAssertEqual(doors.filter { $0.side < 0 }.count, 3, name)
+            let rig = try XCTUnwrap(pack.index(of: name).flatMap { pack.doorRigs[$0] }, name)
+            XCTAssertEqual(rig.leaves.count, 12, name)
+            XCTAssertFalse(rig.slidesInside, name)
+            for leaf in rig.leaves {
+                XCTAssertEqual(abs(leaf.travel), 0.42 * 1.36, accuracy: 0.0001, name)
+                let inner = try XCTUnwrap(rig.mesh.vertices[leaf.vertices].map { abs($0.y) }.min(), name)
+                let plate = try XCTUnwrap(rig.backings[leaf.side].flatMap { rig.mesh.vertices[$0].map { abs($0.y) }.max() }, name)
+                XCTAssertGreaterThan(inner, plate + 0.01, name)
+            }
+        }
+    }
 }

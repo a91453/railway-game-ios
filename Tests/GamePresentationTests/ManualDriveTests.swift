@@ -301,28 +301,30 @@ final class ManualDriveTests: XCTestCase {
         XCTAssertFalse(ManualDrive.Reading.waiting.stopAhead)
     }
 
-    /// Decision 704: the lever. A notch a step from full power at the top
-    /// to the emergency brake at the bottom; a drag moves the handle from
-    /// where it stood to the nearest notch and no further than the ends.
+    /// Decision 704: the lever, pushed for power (decision 1964: the other
+    /// way up is ``ManualDriveLeverDirectionTests``'). A notch a step from
+    /// full power at the top to the emergency brake at the bottom; a drag
+    /// moves the handle from where it stood to the nearest notch and no
+    /// further than the ends.
     func testTheLeverStandsOnANotchAndADragEndsOnTheNearestOne() {
         typealias Lever = ManualDrive.Lever
         typealias Notch = ManualDrive.Notch
-        XCTAssertEqual(Lever.fraction(of: .fullPower), 0)
-        XCTAssertEqual(Lever.fraction(of: .emergency), 1)
-        XCTAssertEqual(Lever.fraction(of: .neutral), 5.0 / 13, accuracy: 1e-12)
+        XCTAssertEqual(Lever.fraction(of: .fullPower, direction: .pushForPower), 0)
+        XCTAssertEqual(Lever.fraction(of: .emergency, direction: .pushForPower), 1)
+        XCTAssertEqual(Lever.fraction(of: .neutral, direction: .pushForPower), 5.0 / 13, accuracy: 1e-12)
         let step = 1.0 / 13
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 0), .neutral)
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 0.49), .neutral, "less than half a notch: it stays")
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 0.51), Notch(step: -1))
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -step * 3), Notch(step: 3), "up is power")
-        XCTAssertEqual(Lever.notch(from: Notch(step: 2), dragged: step * 6.2), Notch(step: -4))
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 7), .fullBrake)
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 8), .emergency, "one notch past the last brake")
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 40), .emergency)
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -40), .fullPower)
-        XCTAssertEqual(Lever.notch(from: Notch(step: -2), dragged: .nan), Notch(step: -2))
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 0, direction: .pushForPower), .neutral)
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 0.49, direction: .pushForPower), .neutral, "less than half a notch: it stays")
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 0.51, direction: .pushForPower), Notch(step: -1))
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -step * 3, direction: .pushForPower), Notch(step: 3), "up is power")
+        XCTAssertEqual(Lever.notch(from: Notch(step: 2), dragged: step * 6.2, direction: .pushForPower), Notch(step: -4))
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 7, direction: .pushForPower), .fullBrake)
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: step * 8, direction: .pushForPower), .emergency, "one notch past the last brake")
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 40, direction: .pushForPower), .emergency)
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -40, direction: .pushForPower), .fullPower)
+        XCTAssertEqual(Lever.notch(from: Notch(step: -2), dragged: .nan, direction: .pushForPower), Notch(step: -2))
         for notch in Notch.all {
-            XCTAssertEqual(Lever.notch(from: .fullPower, dragged: Lever.fraction(of: notch)), notch)
+            XCTAssertEqual(Lever.notch(from: .fullPower, dragged: Lever.fraction(of: notch, direction: .pushForPower), direction: .pushForPower), notch)
         }
     }
 
@@ -960,22 +962,22 @@ final class ManualDriveTests: XCTestCase {
         let power = ManualDrive.Notch(step: 3), brake = ManualDrive.Notch(step: -2)
         // Pulled back from P3: neutral at three notches, and still neutral
         // where the first brake notch would otherwise have been taken.
-        XCTAssertEqual(Lever.notch(from: power, dragged: 2.4 * notch).mark, "P1")
-        XCTAssertEqual(Lever.notch(from: power, dragged: 3 * notch), .neutral)
-        XCTAssertEqual(Lever.notch(from: power, dragged: 3.6 * notch), .neutral, "past half a notch: caught")
-        XCTAssertEqual(Lever.notch(from: power, dragged: (3.5 + Lever.neutralCatch - 0.01) * notch), .neutral)
-        XCTAssertEqual(Lever.notch(from: power, dragged: (3.5 + Lever.neutralCatch + 0.01) * notch).mark, "B1", "pulled on, it goes into the brake")
-        XCTAssertEqual(Lever.notch(from: power, dragged: 5.2 * notch).mark, "B2", "the notches beyond are where they were")
+        XCTAssertEqual(Lever.notch(from: power, dragged: 2.4 * notch, direction: .pushForPower).mark, "P1")
+        XCTAssertEqual(Lever.notch(from: power, dragged: 3 * notch, direction: .pushForPower), .neutral)
+        XCTAssertEqual(Lever.notch(from: power, dragged: 3.6 * notch, direction: .pushForPower), .neutral, "past half a notch: caught")
+        XCTAssertEqual(Lever.notch(from: power, dragged: (3.5 + Lever.neutralCatch - 0.01) * notch, direction: .pushForPower), .neutral)
+        XCTAssertEqual(Lever.notch(from: power, dragged: (3.5 + Lever.neutralCatch + 0.01) * notch, direction: .pushForPower).mark, "B1", "pulled on, it goes into the brake")
+        XCTAssertEqual(Lever.notch(from: power, dragged: 5.2 * notch, direction: .pushForPower).mark, "B2", "the notches beyond are where they were")
         // The same coming up out of the brake.
-        XCTAssertEqual(Lever.notch(from: brake, dragged: -2 * notch), .neutral)
-        XCTAssertEqual(Lever.notch(from: brake, dragged: -2.7 * notch), .neutral)
-        XCTAssertEqual(Lever.notch(from: brake, dragged: -2.9 * notch).mark, "P1")
+        XCTAssertEqual(Lever.notch(from: brake, dragged: -2 * notch, direction: .pushForPower), .neutral)
+        XCTAssertEqual(Lever.notch(from: brake, dragged: -2.7 * notch, direction: .pushForPower), .neutral)
+        XCTAssertEqual(Lever.notch(from: brake, dragged: -2.9 * notch, direction: .pushForPower).mark, "P1")
         // From neutral itself, and among the notches of one side, nothing
         // is held.
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 0.51 * notch).mark, "B1")
-        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -0.51 * notch).mark, "P1")
-        XCTAssertEqual(Lever.notch(from: brake, dragged: 0.6 * notch).mark, "B3")
-        XCTAssertEqual(Lever.notch(from: power, dragged: -0.6 * notch).mark, "P4")
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: 0.51 * notch, direction: .pushForPower).mark, "B1")
+        XCTAssertEqual(Lever.notch(from: .neutral, dragged: -0.51 * notch, direction: .pushForPower).mark, "P1")
+        XCTAssertEqual(Lever.notch(from: brake, dragged: 0.6 * notch, direction: .pushForPower).mark, "B3")
+        XCTAssertEqual(Lever.notch(from: power, dragged: -0.6 * notch, direction: .pushForPower).mark, "P4")
         XCTAssertLessThan(Lever.neutralCatch, 0.5, "the first notch beyond still has room of its own")
         XCTAssertGreaterThan(Lever.neutralCatch, 0.2)
         // Reaching neutral is felt as before.

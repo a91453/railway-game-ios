@@ -1,6 +1,6 @@
 import Foundation
 
-/// Decision 615: the Sun Moon Lake Ropeway's cabins, Codex's studies
+/// Decision 615: the Sun Moon Lake Ropeway's cabins, the design studies
 /// (#1813, `tools/sunmoon-cabin-studies/produce.py`) in Swift: the shapes,
 /// sizes and colours are the producer's; native space as ``CableParts``
 /// (+x along the rope, +y left, +z up, metres, the origin on the rope).
@@ -207,7 +207,7 @@ extension Map3DCableCar {
     /// cabin in its three colours and the green crystal cabin.
     public enum SunMoonCabin: String, CaseIterable, Sendable { case red, yellow, blue, crystal }
 
-    /// Codex's palette for them (#1813); the glass a dark navy tint.
+    /// The studies' palette for them (#1813); the glass a dark navy tint.
     enum SunMoonPaint {
         static let blue = Map3DColor.rgb(0x5F8BC0)
         static let red = Map3DColor.rgb(0xC65A4E)

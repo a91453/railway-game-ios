@@ -51,34 +51,39 @@ extension Map3DScene.Builder {
 
     /// Decision 458 and 811: a wood's tree on the spot `seed` hashes, at
     /// (`x`, `z`) on ground `height`: a conifer for
-    /// ``coniferShare(atHeight:)`` of the spots, a broadleaf tree (the
-    /// street tree's model, larger) for the rest of ``woodShare``; `nil`
-    /// for a spot left open.
+    /// ``Map3DBiomeTrees/coniferShare(latitude:elevation:)`` of the trees, a
+    /// broadleaf tree (the street tree's model, larger) for the rest of
+    /// ``woodShare``; `nil` for a spot left open. Decision 2429: by the
+    /// spot's latitude too, fewer and lower toward the timberline.
     mutating func woodTree(seed: (Int32, Int32), x: Float, z: Float, height: Float, conifers: [Int], broadleaf: Int?) -> Map3DInstance? {
         func r(_ salt: Int32) -> Float { map3DRandom(seed.0, seed.1, salt: salt) }
         let draw = r(82), angle = r(84) * 2 * Float.pi
         let foot = Map3DPoint(x, height, z), forward = Map3DPoint(cosf(angle), 0, sinf(angle))
-        if draw < Self.coniferShare(atHeight: height) {
+        let size = r(85), sized = Map3DNatureTrees.sizesTrees(look)
+        let latitude = sceneLatitude(atZ: z), stunted = Map3DBiomeTrees.timberlineScale(latitude: latitude, elevation: height)
+        guard draw < Self.woodShare * Map3DBiomeTrees.timberlineDensity(latitude: latitude, elevation: height) else { return nil }
+        if draw < Self.woodShare * Map3DBiomeTrees.coniferShare(latitude: latitude, elevation: height) {
             // Most of them tall, the young ones fewest; spruce and cypress
             // mixed in on non-snow maps (decision 1204).
             let pick = r(83)
             if let unit = Map3DNatureTrees.forestConiferSpecies(snow: look.snow, random: pick),
                let model = Self.natureTreeModels[unit] {
                 let grounded = Map3DPoint(x, naturePlantFootY(x: x, z: z, radius: 0.45, maxTuck: 0.25), z)
-                return .prop(model, at: grounded, forward: forward, scale: 0.90 + 0.35 * r(85), tint: Map3DNatureTrees.neutralTint)
+                return .prop(model, at: grounded, forward: forward, scale: stunted * Map3DNatureTrees.treeScale(size, sized: sized, else: 0.90 + 0.35 * size), tint: Map3DNatureTrees.neutralTint)
             }
             let coniferPick = look.snow ? pick : pick / 0.65
             let model = conifers[coniferPick < 0.45 ? 0 : coniferPick < 0.8 ? 1 : 2]
-            return .prop(model, at: foot, forward: forward, scale: 0.8 + 0.45 * r(85), tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
+            return .prop(model, at: foot, forward: forward, scale: stunted * Map3DNatureTrees.treeScale(size, sized: sized, else: 0.8 + 0.45 * size), tint: Self.pick(Map3DSceneryProp.coniferGreens, r(86)))
         }
-        guard draw < Self.woodShare, let broadleaf else { return nil }
-        if let species = Map3DNatureTrees.forestBroadleafSpecies(region: look.streets, snow: look.snow, random: r(87)),
+        guard let broadleaf else { return nil }
+        if let species = Map3DBiomeTrees.forestBroadleafSpecies(region: look.streets, latitude: latitude, elevation: height, snow: look.snow, random: r(87)),
            let model = Self.natureTreeModels[species] {
             let grounded = Map3DPoint(x, naturePlantFootY(x: x, z: z, radius: 0.45, maxTuck: 0.25), z)
-            return .prop(model, at: grounded, forward: forward, scale: 0.95 + 0.35 * r(85), tint: Map3DNatureTrees.neutralTint)
+            return .prop(model, at: grounded, forward: forward, scale: stunted * Map3DNatureTrees.treeScale(size, sized: sized, else: 0.95 + 0.35 * size), tint: Map3DNatureTrees.neutralTint)
         }
         // A crown some 6 to 10 m up, wider than a street tree's.
-        return .prop(broadleaf, at: foot, forward: forward, scale: 1.25 + 0.55 * r(85), tint: Self.pick(Self.broadleafGreens, r(86)))
+        return .prop(broadleaf, at: foot, forward: forward, scale: stunted * Map3DNatureTrees.treeScale(size, sized: sized, times: 1.25, else: 1.25 + 0.55 * size),
+                     tint: Self.pick(Self.broadleafGreens, r(86)))
     }
 
     /// Decision 811: trees in the land cover's forests that the base map

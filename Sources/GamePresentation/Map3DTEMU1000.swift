@@ -2,17 +2,23 @@ import Foundation
 import Map3DMeshData
 
 /// The TEMU1000 (the Taroko): the operating set's cars and the static
-/// studies' units. Decision 906: the local studio's models
-/// (`a91453/railway-assets-private-2`
-/// `game-art-previews/docs/art/tra-temu1000-redo-2026-11/revision-4`,
-/// #223; lessons in `docs/studio/lessons/tra-temu1000-redo.md`), written
-/// in with `tools/train-models/glb_to_swift.py` (``encoded``) in place of
-/// the drawn recipe: a tall blunt round face, a dark window band through
-/// the doors to the car ends, the real train's orange band and two roof
-/// boxes a car, each car its real length. Model space: +x the front, +y
-/// the left, +z up, metres, the rail at z 0, the origin mid-car.
+/// studies' units. The models are the local studio's, kept in the private
+/// assets repository and written in with `tools/train-models/glb_to_swift.py`
+/// (``encoded``). Decision 2306: a nose without folds, the lamps and the
+/// windscreen set back, two plug doors a side with nodes of their own,
+/// raised single-arm pantographs. Decision 2370 reshaped the body: a
+/// long low egg of a nose, 4.2 m from the full section to the tip, its
+/// windscreen frame leaning back about 40 degrees; the upper head lamps in
+/// a small round-topped housing at the real train's height; full shoulders,
+/// 2.57 m wide at 3.45 m, either side of roof units 1.68 m wide; a dark
+/// window band through the doors to the car ends, the real train's orange
+/// band and two roof units a car, each car its real length. Model space:
+/// +x the front, +y the left, +z up, metres, the rail at z 0, the origin
+/// mid-car.
 public enum Map3DTEMU1000 {
     public enum Unit: String, CaseIterable, Sendable { case leading, middle, pantograph, trailing }
+    /// The operating set's key (its light one is `tarokoFar`).
+    static let key = "taroko"
     /// Each car's length from coupler face to coupler face (eight cars
     /// 166.99 m).
     public static let cabLength: Float = 21.995
@@ -32,11 +38,22 @@ public enum Map3DTEMU1000 {
     /// The colours of the mesh's palette indices, in the order the
     /// studio's material names were given to `glb_to_swift.py` (the
     /// brief's §4): white, band, windowBand, glass, mask, roofSilver,
-    /// roofCover, skirt, dark, headlamp, taillamp.
+    /// roofCover, skirt, dark, headlamp, taillamp, cab_glass.
+    /// Decision 2306: the last, the windscreen and the cab's side windows,
+    /// is the passenger glass's colour in a slot of its own.
     static let meshPalette: [UInt32] = [
         shell, band, Map3DTEMU2000.dark, passengerGlass, glass, Map3DTEMU2000.silver, Map3DPalette.stone,
-        Map3DPalette.tankSteel, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DPalette.tankSteel, Map3DPalette.dark, Map3DTrainStyle.headlamp, Map3DPalette.lantern, passengerGlass,
     ]
+    static let glassIndex = 3
+    static let cabGlassIndex = 11
+    /// Decision 2306: the cab cars' glass from 6 m before their middle on
+    /// is the cab's, dark at night: the last saloon glass, the front door's,
+    /// ends at 4.22 m and the cab's side window begins at 7.76 m.
+    static let cabGlassFrom: Float = 6
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``).
+    static let cabReach: Float = cabLength / 2 - cabGlassFrom
 
     public static func model(_ unit: Unit) -> Map3DModelPack.Model { model(unit, far: false) }
 
@@ -54,9 +71,9 @@ public enum Map3DTEMU1000 {
         case .pantograph: file = "temu1000-pantograph"
         }
         let name = "temu1000-\(unit.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[file + (far ? "-far" : "")], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 3,
-                                                       lamps: lamps ? [9, 10] : [])
+        guard let data = Map3DTEMU1000Mesh.bytes(file + (far ? "-far" : "")),
+              let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                                       cabGlass: cabGlassIndex, lamps: lamps ? [9, 10] : [])
         else { preconditionFailure("\(file): its mesh does not decode") }
         guard unit == .trailing else { return model }
         let turned = model.vertices.map { vertex -> Map3DVertex in

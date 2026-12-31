@@ -179,6 +179,13 @@ extension RealLineDepotSite {
     /// 118104847 and 966439375). Together with ``thsrYanchaoOnRealTracks``
     /// (6 tracks) and Zuoying Station's 7 platforms (3 overflow sets), stables
     /// all 30 overnight southern THSR sets.
+    ///
+    /// Decision 1985: without ``thsrYanchaoOnRealTracks`` its 21 tracks and
+    /// the station's do not hold the thirty, and the purchase falls back,
+    /// with no word of it, to the line's own yards: the two go into
+    /// ``boughtOnRealTracks`` together or not at all. Yanchao has no place
+    /// in ``all`` to take, so ``bought(with:onRealTracks:blockSections:)``
+    /// must then add it, as it does with the switch on.
     static let thsrZuoyingOnRealTracks = RealLineDepotSite(
         line: "thsr_sched:THSR", english: "Zuoying Depot", chinese: "左營機廠",
         junction: (22.691158, 120.311734),

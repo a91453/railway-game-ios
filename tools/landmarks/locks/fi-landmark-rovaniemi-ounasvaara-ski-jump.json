@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-landmark-rovaniemi-ounasvaara-ski-jump: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-landmark-rovaniemi-ounasvaara-ski-jump" : {
+      "hash" : "dc5f866c66c584a9",
+      "triangles" : 5288
+    },
+    "fi-landmark-rovaniemi-ounasvaara-ski-jump-far" : {
+      "hash" : "44b3f842c5fb10b7",
+      "triangles" : 1212
+    }
+  }
+}

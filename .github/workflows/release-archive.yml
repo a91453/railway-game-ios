@@ -59,6 +59,18 @@ name: Release Archive (unsigned)
 # has 90. The job stays on the hosted runner, as ios-build.yml's CIOPT-17
 # note says the archive does (pick-mac.yml: the Mac is only ever a
 # shortcut, and pull request code never runs beside the signing key).
+#
+# 2026-12-25: grown again. main's nightly runs took 70, 72 and 74 minutes
+# (2026-12-22 to 12-24) and two pull requests' were cancelled at 75 (one of
+# them decision 2173's, still compiling). The limit is now 100.
+#
+# 2026-12-30 (decision 2462): pull requests touching RailwayGameApp.swift,
+# QACommandRunner.swift or Localizable.xcstrings repeatedly spent ~100 minutes
+# on uncached Release compiles (frequently timing out at 100) while main's
+# nightly run and pre-release archives already verify them. Keep pull_request
+# triggers strictly on packaging/project/icon/privacy/entitlements/workflow
+# changes, and raise timeout-minutes from 100 to 130 so nightly and manual runs
+# finish reliably.
 
 on:
   workflow_dispatch:
@@ -73,11 +85,8 @@ on:
       # The layered app icon (decision 680) is a file beside the catalog.
       - RailwayGameApp/Resources/AppIcon.icon/**
       - RailwayGameApp/Resources/*.lproj/**
-      - RailwayGameApp/Resources/Localizable.xcstrings
       - RailwayGameApp/Resources/PrivacyInfo.xcprivacy
       - .github/scripts/check-app-localizations.sh
-      - RailwayGameApp/App/RailwayGameApp.swift
-      - RailwayGameApp/App/QACommandRunner.swift
       - RailwayGameApp/App/RailwayGame.entitlements
       - .github/workflows/release-archive.yml
 
@@ -98,9 +107,11 @@ jobs:
   archive:
     name: Release archive (generic iOS device, unsigned)
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 130
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Select Xcode
         uses: ./.github/actions/select-xcode

@@ -1,8 +1,9 @@
 import Foundation
 import GameCore
 
-// Decision 831 (SANTA-FLIGHT): on Christmas Eve, from 18:00 on 24 December
-// to 06:00 on 25 December by the device's own clock (the winter event's
+// Decision 831 (SANTA-FLIGHT): on Christmas Eve and Christmas Day, from
+// 18:00 on 24 December to the end of 25 December (decision 1954; to 06:00
+// before) by the device's own clock (the winter event's
 // calendar, ``WinterEvent/calendar(in:)``; changing the device's date is
 // not guarded against, decision 788), Santa Claus's reindeer sleigh flies
 // over the 3D map of a real-world game, as NORAD has tracked it every
@@ -25,7 +26,7 @@ import GameCore
 //
 // Decision 831, later (SANTA-SLEIGH-EGG): on the event's other days
 // (12/1–1/6 by the device's clock, ``WinterEvent/isOn(at:calendar:)``, but
-// Christmas Eve's night) it flies now and then the other way, home to
+// the show's own hours) it flies now and then the other way, home to
 // Rovaniemi: one pass every ``homeEvery`` seconds, all day, towards
 // Rovaniemi's way over the place looked at, and on the Rovaniemi map down
 // onto the airport's runway. An easter egg, not a way to open a map.
@@ -37,29 +38,30 @@ import GameCore
 public enum SantaFlight {
     // MARK: - When
 
-    /// It flies from this hour on 24 December to this hour on 25 December.
+    /// It flies from this hour on 24 December to the end of 25 December
+    /// (decision 1954).
     public static let firstHour = 18
-    public static let lastHour = 6
-    /// A pass begins every this many seconds of the night.
+    /// A pass begins every this many seconds of the show.
     public static let every: Double = 360
 
     /// On the event's other days a pass, flying home, begins every this
     /// many seconds from the device's midnight.
     public static let homeEvery: Double = 1_200
 
-    /// The night `date` falls in, from 18:00 on 24 December to 06:00 on
-    /// 25 December in `calendar`'s time zone; `nil` at any other time.
+    /// The show `date` falls in, from 18:00 on 24 December to the midnight
+    /// that ends 25 December in `calendar`'s time zone; `nil` at any other
+    /// time.
     public static func night(at date: Date, calendar: Calendar = WinterEvent.calendar()) -> (start: Date, end: Date)? {
         let parts = calendar.dateComponents([.year, .month, .day, .hour], from: date)
         guard let year = parts.year, parts.month == 12, let day = parts.day, let hour = parts.hour,
-              day == 24 && hour >= firstHour || day == 25 && hour < lastHour,
+              day == 24 && hour >= firstHour || day == 25,
               let start = calendar.date(from: DateComponents(year: year, month: 12, day: 24, hour: firstHour)),
-              let end = calendar.date(from: DateComponents(year: year, month: 12, day: 25, hour: lastHour))
+              let end = calendar.date(from: DateComponents(year: year, month: 12, day: 26))
         else { return nil }
         return (start, end)
     }
 
-    /// Where the night stands at a moment: which pass (0 the first, at
+    /// Where the show stands at a moment: which pass (0 the first, at
     /// 18:00) and how many seconds into it. With `home`, a pass of the
     /// event's other days, flying home to Rovaniemi, counted from the
     /// device's midnight.
@@ -75,7 +77,7 @@ public enum SantaFlight {
         }
     }
 
-    /// The moment of the sleigh's flying at `date`: Christmas Eve's night,
+    /// The moment of the sleigh's flying at `date`: the Christmas show,
     /// else the event's other days flying home; `nil` outside the event,
     /// and with `switchedOn` false (the settings' "Festive decorations").
     public static func moment(at date: Date, switchedOn: Bool = true, calendar: Calendar = WinterEvent.calendar()) -> Moment? {
@@ -102,9 +104,10 @@ public enum SantaFlight {
     /// How fast it flies, m/s (some 140 km/h); how high over the ground
     /// where the pass is centred, and at the least over any ground under
     /// it, metres; how far before and past that place it is drawn, metres.
+    /// Decision 1954: 110 m up, down among a city's skyline, not 250.
     public static let speed: Float = 40
-    public static let cruise: Float = 250
-    public static let clearance: Float = 120
+    public static let cruise: Float = 110
+    public static let clearance: Float = 55
     public static let reach: Float = 3_600
     /// Off the runway it climbs at 9°, as the aircraft do (``Map3DAircraft``).
     static let climb = Float(tan(9.0 * Double.pi / 180))
@@ -115,6 +118,35 @@ public enum SantaFlight {
     static let nearestFromRunway: Float = 1_000
     /// Flying home, it rolls this far along the runway once down, metres.
     static let rollOut: Float = 400
+    /// Decision 1954: over how far either side of where its climb reaches
+    /// its level (or its way down leaves it) it noses over, metres; and
+    /// how far before the runway it starts to flare.
+    static let roundOff: Float = 120
+    static let flare: Float = 300
+
+    /// Its height, and its slope up, `s` metres along a climb at ``climb``
+    /// that rounds off smoothly to `level`.
+    static func climbed(_ s: Float, to level: Float) -> (height: Float, slope: Float) {
+        let corner = level / climb, half = min(roundOff, corner / 2)
+        if s <= corner - half { return (max(s, 0) * climb, climb) }
+        if s >= corner + half || half <= 0 { return (level, 0) }
+        let into = s - (corner - half)
+        return (s * climb - climb * into * into / (4 * half), climb * (1 - into / (2 * half)))
+    }
+
+    /// Its height, and its slope down, `out` metres before it touches down:
+    /// the climb backwards, its last ``flare`` metres flattening out as an
+    /// aircraft's do (``Map3DAircraft/Kinematics/flareProgress(_:)``), so it
+    /// comes to the runway level.
+    static func descended(_ out: Float, from level: Float) -> (height: Float, slope: Float) {
+        let flare = min(self.flare, level / climb / 2)
+        guard out > 0, flare > 0 else { return (0, 0) }
+        guard out < flare else { return climbed(out, to: level) }
+        let x = Double(1 - out / flare)
+        let height = flare * climb * Float(1 - Map3DAircraft.Kinematics.flareProgress(x))
+        let steepness = 1 - x * x * x * x * x + 5 * (1 - x) * x * x * x * x
+        return (height, climb * Float(max(steepness, 0)))
+    }
 
     /// One pass's way through the scene: where it starts, the level way it
     /// flies, how far, and its height above `start` along it.
@@ -146,13 +178,12 @@ public enum SantaFlight {
         /// Its height over `start.y` `s` metres along, and its nose's pitch.
         public func height(at s: Float) -> (height: Float, pitch: Float) {
             if let landsAt {
-                let descent = (landsAt - s) * SantaFlight.climb
-                if descent <= 0 { return (0, 0) }
-                return descent < level ? (descent, -atan(SantaFlight.climb)) : (level, 0)
+                let (height, slope) = SantaFlight.descended(landsAt - s, from: level)
+                return (height, -atan(slope))
             }
             guard fromRunway else { return (level, 0) }
-            let climbed = s * SantaFlight.climb
-            return climbed < level ? (climbed, atan(SantaFlight.climb)) : (level, 0)
+            let (height, slope) = SantaFlight.climbed(s, to: level)
+            return (height, atan(slope))
         }
 
         /// Whether it is coming down onto the runway or rolling on it `s`
@@ -360,7 +391,7 @@ public enum SantaFlight {
 
     /// Within this of the ear the bells are at their loudest, metres; they
     /// fall as the reciprocal of the distance past it, and away to nothing
-    /// between ``silentFrom`` and ``silentAt``: a sleigh 250 m up is heard
+    /// between ``silentFrom`` and ``silentAt``: a sleigh 110 m up is heard
     /// from a camera looking down at its own street.
     static let fullWithin: Float = 120
     static let silentFrom: Float = 1_400

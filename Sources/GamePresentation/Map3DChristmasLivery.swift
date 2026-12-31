@@ -74,8 +74,9 @@ public enum Map3DChristmasLivery {
     /// Decision 1305: the EMU3000's second round brought its crown and
     /// windscreen forward, the real train's, its lower edge 0.89 m (far
     /// 0.91 m) behind the tip, yet a wreath on its front would lie on the
-    /// glass: its long nose from 0.85 m (no other cab's threshold moves:
-    /// the Nankai 50000's, at 0.93 m, keeps decision 806's wreath).
+    /// glass: its long nose from 0.85 m (0.97 m since decision 2286; no
+    /// other cab's threshold moves: the Nankai 50000's, at 0.93 m, keeps
+    /// decision 806's wreath).
     static let emu3000Nose: Float = 0.85
 
     /// The least distance behind the front of model `name`'s cab its
@@ -109,7 +110,7 @@ public enum Map3DChristmasLivery {
     static func wallTop(_ vertices: [Map3DVertex], minimum: Map3DPoint, maximum: Map3DPoint) -> Float {
         let half = max(abs(minimum.y), abs(maximum.y))
         var top: Float = 0
-        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(vertices[first].ny) >= sideward {
+        for first in stride(from: 0, to: vertices.count - 2, by: 3) where abs(Map3DTrainNormals.faceNormal(vertices, first).y) >= sideward {
             for at in first..<first + 3 where abs(vertices[at].y) >= half * 0.8 { top = max(top, vertices[at].z) }
         }
         return top > 0 ? top : minimum.z + (maximum.z - minimum.z) * 0.85
@@ -135,7 +136,7 @@ public enum Map3DChristmasLivery {
     /// Whether the triangle at `first` is a roof face the snow lies on.
     static func isRoof(_ vertices: [Map3DVertex], _ first: Int, top: Float) -> Bool {
         let a = vertices[first]
-        guard a.nz >= upward, a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, a.color >> 24 == 0xFF,
+        guard Map3DTrainNormals.faceNormal(vertices, first).z >= upward, a.layer == Map3DVertex.plain || a.layer == Map3DVertex.trainSteel, a.color >> 24 == 0xFF,
               !Map3DTrainLights.isGlass(a.color), !Map3DTrainLights.lensColours.contains(a.color) else { return false }
         let middle = (a.z + vertices[first + 1].z + vertices[first + 2].z) / 3
         guard middle >= top - roofUnder, middle <= top + roofOver else { return false }
@@ -205,10 +206,13 @@ struct Dresser {
     /// floor (under it, a box coloured as glass): their first corners, and
     /// how far each faces forward (model +x).
     private var glass: [(first: Int32, forward: Float)] = []
+    /// Decision 2173: the lower edge of the glass at either end that reaches
+    /// nearly to the floor, a tram's windscreen, or `nil` where none does.
+    private(set) var lowGlass: Float?
     /// The triangles over each half metre of the car's length.
     private var bins: [[Int32]]
-    private let low: Map3DPoint, high: Map3DPoint
-    private let half: Float, top: Float, bottom: Float
+    let low: Map3DPoint, high: Map3DPoint
+    let half: Float, top: Float, bottom: Float
     /// How far behind the front a long nose's windscreen starts (``Map3DChristmasLivery/Wear/nose``).
     private let nose: Float
     /// A car whose sides are red wears green ribbons and a gold bow.
@@ -235,8 +239,11 @@ struct Dresser {
             if [Map3DVertex.trainGlass, Map3DVertex.trainGlassLit].contains(v.layer), abs(v.ny) < Map3DChristmasLivery.sideward,
                min(a.z, b.z, c.z) >= minimum.z + (maximum.z - minimum.z) * 0.3 {
                 glass.append((Int32(first), v.nx))
+            } else if v.layer == Map3DVertex.trainGlass || v.layer == Map3DVertex.trainGlassLit, abs(v.nx) > 0.5,
+                      case let edge = min(a.z, b.z, c.z), edge >= bottom, max(a.x, b.x, c.x) > maximum.x - 1.5 || min(a.x, b.x, c.x) < minimum.x + 1.5 {
+                lowGlass = min(lowGlass ?? edge, edge)
             }
-            guard abs(v.ny) >= Map3DChristmasLivery.sideward, v.color >> 24 == 0xFF, !Map3DTrainLights.isGlass(v.color),
+            guard abs(Map3DTrainNormals.faceNormal(vertices, first).y) >= Map3DChristmasLivery.sideward, v.color >> 24 == 0xFF, !Map3DTrainLights.isGlass(v.color),
                   a.z >= bottom, a.z <= top else { continue }
             let area = (b - a).cross(c - a).length / 2
             let ch = Map3DChristmasLivery.channels(v.color)
@@ -249,7 +256,7 @@ struct Dresser {
     /// The surface farthest along `axis` (0 x, 1 y, 2 z; `sign` its way)
     /// over the point (`u`, `v`) of the other two axes, in their order;
     /// nothing farther than `limit`.
-    private func surface(axis: Int, sign: Float, _ u: Float, _ v: Float, below limit: Float = .infinity) -> Float? {
+    func surface(axis: Int, sign: Float, _ u: Float, _ v: Float, below limit: Float = .infinity) -> Float? {
         var best: Float?
         func parts(_ p: Map3DPoint) -> (Float, Float, Float) { axis == 0 ? (p.y, p.z, p.x) : axis == 1 ? (p.x, p.z, p.y) : (p.x, p.y, p.z) }
         func look(_ first: Int) {
@@ -274,33 +281,34 @@ struct Dresser {
     }
 
     /// The side wall's distance from the middle at (`x`, `z`), on the left (`s` 1) or the right (-1).
-    private func side(_ x: Float, _ z: Float, _ s: Float) -> Float? {
+    func side(_ x: Float, _ z: Float, _ s: Float) -> Float? {
         guard let y = surface(axis: 1, sign: s, x, z), y > half * 0.45 else { return nil }
         return y
     }
 
     /// The roof's height at (`x`, `y`), under what stands on it.
-    private func roof(_ x: Float, _ y: Float) -> Float? { surface(axis: 2, sign: 1, x, y, below: top + 0.5) }
+    func roof(_ x: Float, _ y: Float) -> Float? { surface(axis: 2, sign: 1, x, y, below: top + 0.5) }
 
     // MARK: Triangles
 
-    /// A triangle seen from the side `outward` points to.
-    private mutating func tri(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false) {
+    /// A triangle seen from the side `outward` points to; `plain` in its
+    /// own colour whichever way it turns (decision 2173).
+    mutating func tri(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false, plain: Bool = false) {
         var n = (b - a).cross(c - a)
         guard n.length > 0 else { return }
         let turned = n.x * outward.x + n.y * outward.y + n.z * outward.z < 0
         if turned { n = n * -1 }
         n = n * (1 / n.length)
         // A face is shaded by the way it turns, as the pack's own are (decision 439); a bulb is not.
-        let shown = lit ? colour : Map3DColor.shaded(colour, 0.8 + 0.2 * max(0, n.z))
+        let shown = lit || plain ? colour : Map3DColor.shaded(colour, 0.8 + 0.2 * max(0, n.z))
         for p in turned ? [a, c, b] : [a, b, c] {
             out.append(Map3DVertex(p, normal: n, color: shown, layer: lit ? Map3DVertex.glowing : Map3DVertex.plain))
         }
     }
 
-    private mutating func quad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false) {
-        tri(a, b, c, colour, outward: outward, lit: lit)
-        tri(a, c, d, colour, outward: outward, lit: lit)
+    mutating func quad(_ a: Map3DPoint, _ b: Map3DPoint, _ c: Map3DPoint, _ d: Map3DPoint, _ colour: UInt32, outward: Map3DPoint, lit: Bool = false, plain: Bool = false) {
+        tri(a, b, c, colour, outward: outward, lit: lit, plain: plain)
+        tri(a, c, d, colour, outward: outward, lit: lit, plain: plain)
     }
 
     /// A triangle seen from both sides.
@@ -383,6 +391,18 @@ struct Dresser {
         return x
     }
 
+    /// Decision 2173: where the roof behind a long nose at `nose` is as high
+    /// as over the car's middle.
+    func fullHeight(_ nose: Float) -> Float {
+        let level = (roof((low.x + high.x) / 2, 0) ?? top) - 0.12
+        var x = nose > 0 ? high.x : low.x
+        for _ in 0..<Int((high.x - low.x) * 2) {
+            if let z = roof(x, 0), z >= level { break }
+            x -= nose * 0.25
+        }
+        return x
+    }
+
     /// Two ribbons crossed over the roof behind the cab, as round a
     /// parcel, and a bow where they cross.
     mutating func addRibbons(nose: Float) {
@@ -458,12 +478,16 @@ struct Dresser {
     /// The windscreen's lower edge (``windscreen(nose:span:)``) of the cab
     /// at `nose` if it has a long nose: that edge at least
     /// ``Map3DChristmasLivery/longNose`` behind its front, where a wreath on
-    /// its front would lie on the glass; otherwise `nil`.
+    /// its front would lie on the glass; otherwise `nil`. Decision 2286:
+    /// glass that near the front only at the sides (the EMU3000's lamp
+    /// recesses, 0.56 m from its axis) leaves the smaller wreath its own
+    /// width: looked for again over that alone.
     func longNose(_ nose: Float) -> (x: Float, z: Float)? {
-        let front = nose > 0 ? high.x : -low.x
-        guard let edge = windscreen(nose: nose, span: half * Map3DChristmasLivery.wreath),
-              front - edge.x * nose >= self.nose else { return nil }
-        return edge
+        let front = nose > 0 ? high.x : -low.x, span = half * Map3DChristmasLivery.wreath
+        for span in [span, span * Map3DChristmasLivery.noseWreath] {
+            if let edge = windscreen(nose: nose, span: span), front - edge.x * nose >= self.nose { return edge }
+        }
+        return nil
     }
 
     /// A wreath on the cab's front: on a long nose (``longNose(_:)``) a
@@ -566,9 +590,9 @@ extension GameSession {
         guard christmasLiveryAvailable, world.lines.contains(where: { $0.id == line && !$0.isFreight }) else { return }
         var chosen = christmasLiveryChosen.filter { id in world.lines.contains { $0.id == id } }
         if on { chosen.insert(line) } else { chosen.remove(line) }
-        guard chosen != christmasLiveryChosen else { return }
-        christmasLiveryChosen = chosen
-        christmasLiveryChanged?(chosen)
+        // Decision 2173: one event's livery at a time.
+        if on { changeOpeningLivery(to: openingLiveryChosen.subtracting([line])) }
+        changeChristmasLivery(to: chosen)
     }
 
     /// Decision 795 (later): whether every passenger line wears the
@@ -585,8 +609,7 @@ extension GameSession {
     public func setChristmasLiveryOnAllPassengerLines(_ on: Bool) {
         guard christmasLiveryAvailable else { return }
         let chosen = on ? Set(world.lines.filter { !$0.isFreight }.map(\.id)) : []
-        guard chosen != christmasLiveryChosen else { return }
-        christmasLiveryChosen = chosen
-        christmasLiveryChanged?(chosen)
+        changeOpeningLivery(to: openingLiveryChosen.subtracting(chosen))
+        changeChristmasLivery(to: chosen)
     }
 }

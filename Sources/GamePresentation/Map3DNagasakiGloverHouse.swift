@@ -2,13 +2,13 @@
 // with its stone-flagged verandas and chimneys in Glover Garden, up the
 // hill from Ōura Church and the Ōura Tenshudō tram stop, on the Nagasaki
 // end of the Fukuoka map. Modelled by the local studio from photographs and
-// OSM way 253877520 (`a91453/railway-assets-private-2`
+// OSM way 253877520 (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-oura-glover-2026-12/revision-3`,
 // #930; lessons in `docs/studio/lessons/nagasaki-landmarks-oura-glover.md`),
 // turned 12° clockwise, its front bay into the outline's south lobe (the
 // turn that covers the most of the outline, 74 %), and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn -12 --raise 2.5`
-// (``encoded``, raised so the stone base down the hillside is its 0).
+// (raised so the stone base down the hillside is its 0).
 
 import Map3DMeshData
 
@@ -39,12 +39,9 @@ enum Map3DNagasakiGloverHouse {
         // under its outline, GSI 5 m DEM).
         sink: 2.5,
         palette: palette,
-        encoded: encoded,
+        glass: [7], floodlit: [1],
+        source: .packed(Map3DNagasakiGloverHouseMesh.self),
         // 34.0 m by 26.0 m turned 12° clockwise, 9.6 m to its chimneys over
         // its 2.5 m base.
         size: (36.25, 28.39, 12.10))
-}
-
-extension Map3DNagasakiGloverHouse {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiGloverHouseMesh.encoded }
 }

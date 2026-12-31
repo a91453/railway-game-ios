@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-statue-queen-victoria: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-statue-queen-victoria" : {
-      "hash" : "f44203ace9b85d34",
+      "hash" : "4d60c28c92a494d2",
       "triangles" : 2980
     },
     "hk-statue-queen-victoria-far" : {
-      "hash" : "b252e573dd3c03e4",
+      "hash" : "09be8d7bd9eea81c",
       "triangles" : 1150
     }
   }

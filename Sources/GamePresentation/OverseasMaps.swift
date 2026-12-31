@@ -1254,7 +1254,7 @@ extension RealBranchLine {
         ("keihan", "KH", "Keihan Main and Oto Lines", "京阪本線・鴨東線", nil, .metro, false),
         ("keihan", "KHN", "Keihan Nakanoshima Line", "京阪中之島線", nil, .metro, false),
         ("nankai", "NK", "Nankai Main Line", "南海本線", nil, .metro, false),
-        ("nankai", "NKA", "Nankai Airport Line", "南海空港線", nil, .metro, true),
+        ("nankai", "NKA", "Nankai Airport Line", "南海空港線", "nankai:NK", .metro, true),
     ]
 
     /// Decision 753: the lines of the cities outside Taiwan drawn along
@@ -1291,16 +1291,15 @@ extension RealBranchLine {
     /// Airport Line before merging onto its SharedCorridor past Hineno.
     /// Decision 1849: how far each may turn off the other's way, and whether
     /// it is held an island's width off at the stations both call at, are
-    /// said here (``RealLineLane``); none of these lines asks for the
-    /// island, each laid as it was.
+    /// said here (``RealLineLane``). Haruka asks for no island, laid as it
+    /// was; Nankai's Airport Line does since decision 2049.
     static let overseasCorridors: [String: [RealLineLane]] = [
         "jrwest:HRK": [
             RealLineLane(beside: "jrwest:A", offset: -20),
             RealLineLane(beside: "jrwest:O", offset: 25),
-            // Decision 1781: 35 m (was 30 m) keeps Haruka's 117 m platform
-            // clear of the Kansai Airport Line's diverging 156 m platform at
-            // Hineno (> 4 m horizontal separation instead of 3.24 m).
-            RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+            // Decision 2416: along the Hanwa Line it runs on that line's
+            // track; its lane there, 35 m off (decision 1781), is for a map
+            // without it (``SharedCorridorSpec/harukaOnHanwa``).
             RealLineLane(beside: "jrwest:S", offset: 30, turnCosine: 0.5),
         ],
         // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai
@@ -1309,8 +1308,20 @@ extension RealBranchLine {
         // the airport, the side it comes in from at Rinku Town, so it
         // never crosses JR's track. Haruka runs on JR's own track there
         // (``SharedCorridorSpec``), so the lane is the Airport Line's alone.
+        // Decision 2049: across an island from JR's track at Rinku Town and
+        // the airport, where the real two stand side by side; the whole
+        // lane there ran it through Rinku Gate Tower.
+        // Decision 2305: on JR's own drawing over the bridge, whichever is
+        // bought first, its two tracks either side of JR's at Rinku Town as
+        // the real station's are; the lane is for the airport island, and
+        // for a game whose JR track it cannot be joined to.
         "nankai:NKA": [
-            RealLineLane(beside: "jrwest:S", offset: 25, turnCosine: 0.5),
+            RealLineLane(
+                beside: "jrwest:S", offset: 25, turnCosine: 0.5, sharesIslands: true,
+                shared: RealLineLane.Shared(
+                    from: "臨空城", to: "關西機場", spreads: .init(900, 640), under: 10.2, closes: 450, opens: .init(2_350, 1_950), returns: .init(1_640, 1_340), over: 7.4
+                )
+            ),
         ],
     ]
 
@@ -1330,6 +1341,7 @@ extension RealBranchLine {
         !Self.lanes(of: id).isEmpty
             || Self.overseasLanes.values.contains { $0.beside == id }
             || Self.overseasCorridors.values.contains { $0.contains { $0.beside == id } }
+            || SharedCorridorSpec.declared.contains { $0.approach != nil && $0.host == id }
     }
 }
 

@@ -279,7 +279,8 @@ public struct TrainAppearanceCompatibilityRule: Sendable, Equatable, Hashable, C
     public var allowedTrainTypeCodes: [String]
     /// Passenger train appearances never apply to freight lines.
     public var allowsFreightLine: Bool
-    /// Picker applies to custom lines; acquired real lines keep their own stock.
+    /// Picker applies to custom lines; acquired real lines keep their own
+    /// stock, but the forest railway's (decision 2450).
     public var allowsAcquiredRealLineOverride: Bool
 
     public init(
@@ -315,9 +316,12 @@ public struct TrainAppearanceCompatibilityRule: Sendable, Equatable, Hashable, C
         allowedTrainTypeCodes: [TrainType.monorail.rawValue]
     )
 
+    /// Decision 2450: the forest railway's two trains, on a line laid by hand
+    /// or on the railway itself once bought.
     public static let mountainNarrowGaugeOnly = TrainAppearanceCompatibilityRule(
         allowedClasses: [.railway],
-        allowedTrainTypeCodes: [TrainType.alishan.rawValue]
+        allowedTrainTypeCodes: [TrainType.alishan.rawValue],
+        allowsAcquiredRealLineOverride: true
     )
 
     public func isCompatible(with target: TrainAppearanceLineTarget) -> Bool {
@@ -1152,9 +1156,26 @@ public enum TrainAppearanceOverrideRegistry {
             sourceRealLineID: "afr:AFR_ALISHAN",
             trainSetKey: "ALISHAN",
             title: TrainAppearanceLocalizedText(
-                english: "762 mm Forest Mountain Train",
-                traditionalChinese: "762 毫米森林登山列車",
-                japanese: "762mm 森林登山列車"
+                english: "Classic Alishan (DL-38)",
+                traditionalChinese: "經典阿里山號（DL-38）",
+                japanese: "クラシック阿里山号（DL-38）"
+            ),
+            formation: TrainAppearanceFormation(
+                standardCarCount: 6, minCars: 2, maxCars: 8,
+                gaugeMillimeters: 762, propulsion: .mountainNarrowGauge
+            ),
+            compatibility: .mountainNarrowGaugeOnly
+        ),
+        // Decision 2450.
+        TrainAppearanceOption(
+            id: "tw.mountain.evi762",
+            region: .taiwan,
+            sourceRealLineID: "afr:AFR_ALISHAN",
+            trainSetKey: Map3DAlishanEvi.key,
+            title: TrainAppearanceLocalizedText(
+                english: "Alishan Evi (Senli)",
+                traditionalChinese: "森里號（Evi）",
+                japanese: "森里号（Evi）"
             ),
             formation: TrainAppearanceFormation(
                 standardCarCount: 6, minCars: 2, maxCars: 8,

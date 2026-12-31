@@ -9,10 +9,10 @@
 // timber-slat soffit, and south-side curved promenade and shops.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-oita-2026-12/revision-1`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (origin
 // 33.2328, 131.6064 shifted -7.21 m east and +9.92 m north in
 // ``RealWorldFrame`` metres). Decision 1213.
 
@@ -59,15 +59,11 @@ enum Map3DOitaStation {
         // as night-lit curtain glazing on the 1F south arcade, south shops,
         // commercial podium, atrium headbox, hotel core, and north entrance.
         glass: [17],
-        encoded: encoded,
+        source: .packed(Map3DOitaStationMesh.self),
         // Decision 1020 & 1200: a fully elevated junction station whose four
         // built-in island platforms (10.60 m over 9.50 m rails) replace all
         // generic non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.5, suppressesPlatforms: .all, ownsPlatforms: true),
         // 302.40 m east–west by 211.19 m north–south, 89.00 m tall.
         size: (302.40, 211.19, 89.00))
-}
-
-extension Map3DOitaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOitaStationMesh.encoded }
 }

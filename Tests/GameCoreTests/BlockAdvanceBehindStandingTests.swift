@@ -258,7 +258,8 @@ final class BlockAdvanceBehindStandingTests: XCTestCase {
         var s = try scene(long: true)
         let candidate = try s.onLine(returningVia: [4, 3, 7, 6, 5, 1])
         let envelopes = s.world.authorityEnvelopes(of: candidate)
-        let limit = try XCTUnwrap(s.world.approachLimit(of: candidate, envelopes))
+        var paths = GameWorld.PathMemo()
+        let limit = try XCTUnwrap(s.world.approachLimit(of: candidate, envelopes, memo: &paths))
         XCTAssertEqual(limit, 2_048 + 9 * GameWorld.blockLength)
         XCTAssertGreaterThan(try XCTUnwrap(s.world.approachEnd(of: candidate, envelopes)), 1_344_000 + 18_432 + 2_048)
         guard case .held = s.world.reserving(candidate, following: true) else { return XCTFail("B blocks the approach") }

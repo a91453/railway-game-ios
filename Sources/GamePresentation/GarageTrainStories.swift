@@ -303,6 +303,21 @@ public enum GarageTrainStories {
                 Trilingual("Uses spiral loops and Z-shaped switchbacks to conquer steep grades", "以獨立山螺旋與之字形折返克服劇烈海拔落差", "ループ線とスイッチバックで急勾配を克服")
             ]
         ),
+        Story(
+            key: Map3DAlishanEvi.key,
+            tagline: Trilingual("The Forest Railway's New Mountain Train", "阿里山林鐵的新一代登山列車", "阿里山森林鉄道の新しい登山列車"),
+            summary: Trilingual(
+                "A red diesel locomotive and five new coaches with large windows, the last with a cab of its own, so the train can be pushed up the mountain and pulled back down.",
+                "紅色柴油機車搭配五節大車窗新客車，最後一節設有駕駛室，上山可由機車在後推進，下山再由機車在前牽引。",
+                "赤いディーゼル機関車と大きな窓の新しい客車5両。最後尾の客車に運転室があり、登りは機関車が後ろから押し、下りは先頭で引きます。"
+            ),
+            route: Trilingual("Chiayi – Fenqihu – Alishan", "嘉義 — 奮起湖 — 阿里山", "嘉義〜奮起湖〜阿里山"),
+            era: Trilingual("New Mountain Fleet", "新一代登山車隊", "新世代の登山車両"),
+            highlights: [
+                Trilingual("Runs on the forest railway's 762 mm narrow gauge", "行駛 762 mm 森林窄軌", "森林鉄道の762 mm軌間を走行"),
+                Trilingual("White lamps lead and red lamps follow whichever end is ahead", "不論哪一端在前，前端亮白燈、尾端亮紅燈", "どちらが先頭でも、前は白、後ろは赤の灯火")
+            ]
+        ),
         // MARK: Taiwan High-Speed & Metro
         Story(
             key: "highSpeed",
@@ -518,13 +533,13 @@ public enum GarageTrainStories {
         ),
         Story(
             key: Map3DMTRDisneylandLine.key,
-            tagline: Trilingual("Storybook Resort Shuttle", "滿載童趣窗框的度假專列", "ミッキー形の窓が並ぶ夢のリゾート列車"),
+            tagline: Trilingual("Storybook Resort Shuttle", "滿載童趣窗框的度假專列", "丸い耳の形の窓が並ぶ夢のリゾート列車"),
             summary: Trilingual(
-                "With signature Mickey-shaped windows, brass-toned interiors and plush velvet sofas, this 4-car automated shuttle turns the short hop from Sunny Bay to Disneyland Resort into part of the magic.",
-                "圓滾滾的米奇造型車窗配復古金棕配色與絨布沙發座，短短幾分鐘從欣澳開往迪士尼站，還沒進樂園就先沉浸在童話氛圍裡。",
-                "ミッキー形の窓とクラシックな内装、ベルベット調のソファ座席で、欣澳駅からリゾートへの数分間を魔法の空間に変えます。"
+                "With round-eared windows, brass-toned interiors and plush velvet sofas, this 4-car automated shuttle turns the short hop from Sunny Bay to the theme park at Penny's Bay into part of the fun.",
+                "圓滾滾的圓耳造型車窗配復古金棕配色與絨布沙發座，短短幾分鐘從欣澳開往竹篙灣，還沒進樂園就先沉浸在童話氛圍裡。",
+                "丸い耳の形の窓とクラシックな内装、ベルベット調のソファ座席で、欣澳駅から竹篙湾のテーマパークまでの数分間を夢のひとときに変えます。"
             ),
-            route: Trilingual("Sunny Bay – Disneyland Resort", "欣澳 — 迪士尼（迪士尼綫）", "欣澳〜ディズニーランド・リゾート"),
+            route: Trilingual("Sunny Bay – Penny's Bay Theme Park", "欣澳 — 竹篙灣主題樂園", "欣澳〜竹篙湾テーマパーク"),
             era: Trilingual("2005–Present", "2005 年通車・無人駕駛專列", "2005年〜運行中"),
             highlights: [
                 Trilingual("4-car driverless train with iconic shaped windows throughout", "四輛全自動無人駕駛編組，全車特色造型窗框", "4両編成の完全自動運転、象徴的なデザイン窓"),

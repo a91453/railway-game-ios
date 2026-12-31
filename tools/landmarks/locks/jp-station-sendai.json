@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-sendai: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-sendai" : {
+      "hash" : "0328bcd1e25e8d17",
+      "triangles" : 3500
+    },
+    "jp-station-sendai-far" : {
+      "hash" : "c305942333622f6f",
+      "triangles" : 1448
+    }
+  }
+}

@@ -77,14 +77,16 @@ extension Map3DScene.Builder {
             let origin = point(x: world(CityTileArea.Point(x: 0, z: 0)).x, y: world(CityTileArea.Point(x: 0, z: 0)).y, height: 0)
             var streets = Set<Map3DScene.ChunkKey>()
             if near {
-                addTileSigns(area, world: world)
                 let box = corners.map { point(x: $0.x, y: $0.y, height: 0) }
                 streets = streetCells(within: [(Map3DPoint(min(box[0].x, box[1].x), 0, min(box[0].z, box[1].z)),
                                                 Map3DPoint(max(box[0].x, box[1].x), 0, max(box[0].z, box[1].z)))])
             }
             // Decision 610: and the street fronts by the same streets.
-            state.facades.facadeStreets = near && state.facades.buildsFacades ? streets : nil
+            // Decision 2000: and Taiwan's shops, fronts or none.
+            state.facades.facadeStreets = near && (state.facades.buildsFacades || look.buildings == .taiwan) ? streets : nil
             defer { state.facades.facadeStreets = nil }
+            var suppressedOutlines: [[Map3DPoint]] = []
+            var keptOutlines: [[Map3DPoint]] = []
             for building in area.buildings {
                 let polygons = building.polygons.map { $0.map { $0.map(world) } }
                 let points = polygons.flatMap { $0.first ?? [] }
@@ -103,18 +105,54 @@ extension Map3DScene.Builder {
                 }) else { continue }
                 // Cleared for a building of the player's: its cells still
                 // keep no city lot.
-                let drawn = !rings.contains(where: { onPlacedGround($0.first ?? []) })
+                // Decision 2499 (aligned with decision 791 / 1928 / 879 in
+                // ``addFootprints``): nor on a landmark's ground or a
+                // replaced plot, unless explicitly kept by the landmark.
+                let spot = point(x: middle.x, y: middle.y, height: 0)
+                var kept = false
+                var blockedByLandmark = false
+                var replaced = inReplacedPlot(spot)
+                for (polygon, ring) in zip(polygons, rings) {
+                    guard let polyPoints = polygon.first, !polyPoints.isEmpty,
+                          let outline = ring.first, !outline.isEmpty else { continue }
+                    let polyMiddle = polygons.count == 1 ? spot : point(
+                        x: polyPoints.reduce(0) { $0 + $1.x } / Double(polyPoints.count),
+                        y: polyPoints.reduce(0) { $0 + $1.y } / Double(polyPoints.count),
+                        height: 0)
+                    if inReplacedPlot(polyMiddle) { replaced = true }
+                    if keptByLandmark(outline: outline) {
+                        kept = true
+                    } else if underLandmark(polyMiddle) || underLandmark(outline: outline) {
+                        blockedByLandmark = true
+                    }
+                }
+                let drawn = !rings.contains(where: { onPlacedGround($0.first ?? []) }) && !blockedByLandmark
                 // The cells under its whole outline, not only its corners;
                 // decision 723: and how much of each it covers.
                 for polygon in polygons { standing.formUnion(count(polygon, drawn: drawn, into: &cover)) }
-                guard drawn else { continue }
+                if !drawn || replaced {
+                    if near, blockedByLandmark || replaced {
+                        for ring in rings {
+                            if let outline = ring.first, outline.count >= 3 { suppressedOutlines.append(outline) }
+                        }
+                    }
+                    continue
+                }
+                if near, kept {
+                    for ring in rings {
+                        if let outline = ring.first, outline.count >= 3 { keptOutlines.append(outline) }
+                    }
+                }
                 let ground = self.ground(x: middle.x, y: middle.y)
+                let hangsAds = near && ((401...404).contains(building.usage) || building.usage == 413 || building.usage == 414) && building.height >= 12
                 addRealBuilding(rings, ground: ground, height: max(3, building.height), storeys: max(1, building.storeys),
-                                kind: RealKind(usage: building.usage))
-                if near, (401...404).contains(building.usage) || building.usage == 413 || building.usage == 414,
-                   building.height >= 12, let outline = rings.first?.first, outline.count >= 3 {
+                                kind: RealKind(usage: building.usage), ownAds: hangsAds)
+                if hangsAds, let outline = rings.first?.first, outline.count >= 3 {
                     addRealAds(outline, ground: ground, height: building.height, origin: origin, streets: streets)
                 }
+            }
+            if near {
+                addTileSigns(area, world: world, suppressed: suppressedOutlines, kept: keptOutlines)
             }
         }
         return standing
@@ -122,8 +160,10 @@ extension Map3DScene.Builder {
 
     /// Decision 352: `placeAds` on a real building of `outline` (scene
     /// points) standing `height` metres on `ground`, by how far it is
-    /// from `origin`, its station.
+    /// from `origin`, its station. Decision 2388: more where a station's
+    /// commerce reaches it.
     mutating func addRealAds(_ outline: [Map3DPoint], ground: Float, height: Float, origin: Map3DPoint, streets: Set<Map3DScene.ChunkKey>) {
+        guard let sheet = look.buildings.signs else { return }
         let first = outline[0], metre = Double(WorldCoordinate.unitsPerMetre)
         let east = originX / metre + Double(first.x), south = originY / metre + Double(first.z)
         let seed = (Int32(truncatingIfNeeded: Int((east * 10).rounded())), Int32(truncatingIfNeeded: Int((south * 10).rounded())))
@@ -132,7 +172,9 @@ extension Map3DScene.Builder {
         guard let wall = walls.filter(\.street).max(by: { $0.length < $1.length }) else { return }
         let middle = wall.start + wall.direction * (wall.length / 2)
         let distance = Map3DPoint(middle.x - origin.x, 0, middle.z - origin.z).length
-        for ad in Self.ads(walls: walls, foot: ground, height: height, chances: .real(distance: distance), r: r) {
+        let box = Self.orientedBox(outline), lift = quarterLift(at: box.centre)
+        let chances = AdChances.real(distance: distance).raised(to: .quarter(lift))
+        for ad in Self.ads(walls: walls, foot: ground, height: height, chances: chances, sheet: sheet, r: r) {
             addSign(ad.sign)
             addAdFrame(ad.sign, roof: ad.roof)
         }
@@ -141,9 +183,10 @@ extension Map3DScene.Builder {
     /// One real building: `polygons` (scene points, each polygon its
     /// outline then its holes) raised `height` metres from `ground`;
     /// decision 1113: with `oceanPark`, one of Ocean Park's own, in its
-    /// colours.
+    /// colours. Decision 2388: with `ownAds`, its billboards are its
+    /// caller's (``addRealAds(_:ground:height:origin:streets:)``).
     mutating func addRealBuilding(_ polygons: [[[Map3DPoint]]], ground: Float, height tall: Float, storeys: Int, kind given: RealKind,
-                                  oceanPark: Bool = false) {
+                                  oceanPark: Bool = false, ownAds: Bool = false) {
         guard let outline = polygons.first?.first, outline.count >= 3 else { return }
         // Seeded from where it stands on the map, not in the scene: the
         // scene's origin moves as track is laid, and the building must not.
@@ -190,6 +233,16 @@ extension Map3DScene.Builder {
         // whose storeys are fewer than its height holds.
         func floors(_ high: Float, _ storeys: Int) -> Int { max(storeys, Int(high / Self.tallestStorey)) }
 
+        // Decision 2388: near, how much a station's commerce brings it to
+        // life; 0 draws it as it always was.
+        let lift = isFar || oceanPark ? 0 : quarterLift(at: centre)
+        // Decision 2000: near, a home on a Taiwanese main street stands over
+        // a shop (its walls' colour and its height as before). Decision 2388:
+        // and some of a Japanese one by a station's commerce.
+        let overShop = !isFar && kind == .house && (look.buildings == .taiwan || (look.buildings == .japan && lift > 0))
+            && opensShop(outline, centre: centre, storeys: storeys, share: r(2_000), lift: lift)
+        let shopShare = 0.75 + 0.25 * lift, glassShare = 0.5 * (1 - lift)
+
         // Walls, roof and how the faces are painted, by use (decision 235's
         // colours; decision 231's faces).
         var wall: UInt32, roof = Self.pickRoof(r(1040), low: storeys <= 3), roofPaint: Map3DPaint? = Self.roofing
@@ -199,17 +252,22 @@ extension Map3DScene.Builder {
         let homeFacing = Self.homeMaterial(r(5))
         switch kind {
         case .shophouse:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             groundFloor = min(3.8, height / 2)
-            groundPaint = .bays(r(1) < 0.75 ? Self.pick(Map3DSurface.shops, r(2)) : .shutter, bay: 5.4, floors: 1)
+            groundPaint = .bays(r(1) < shopShare ? Self.pick(Map3DSurface.shops, r(2)) : .shutter, bay: 5.4, floors: 1)
             let upper = floors(height - groundFloor, upperFloors)
             upperPaint = (storeys <= 5 ? Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: upper)
                 : Map3DPaint.bays(Self.pick(Map3DSurface.flats, r(3)), bay: 3.2, floors: upper)).on(homeFacing)
+        case .house where overShop:
+            wall = Self.homeWall(seed, on: look.buildings)
+            groundFloor = min(3.8, height / 2)
+            groundPaint = .bays(r(1) < shopShare ? Self.pick(Map3DSurface.shops, r(2)) : .shutter, bay: 5.4, floors: 1)
+            upperPaint = Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: floors(height - groundFloor, upperFloors)).on(homeFacing)
         case .house:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             upperPaint = Map3DPaint.bays(r(3) < 0.45 ? .homeBalcony : .homeWindows, bay: 6, floors: floors(height, storeys)).on(homeFacing)
         case .flats:
-            wall = Self.pickWall(seed)
+            wall = Self.homeWall(seed, on: look.buildings)
             if r(1) < 0.5 {
                 groundFloor = min(4.2, height / 3)
                 groundPaint = .bays(Self.pick(Map3DSurface.shops, r(2)), bay: 5.4, floors: 1)
@@ -220,7 +278,7 @@ extension Map3DScene.Builder {
             let concrete = r(6) < 0.4
             wall = concrete ? Self.pick(Map3DPalette.cityConcreteWalls, seed) : Self.pick(Map3DPalette.cityOfficeWalls, seed)
             groundFloor = min(4.6, height / 3)
-            groundPaint = .bays(r(1) < 0.5 ? .officeGlass : Self.pick(Map3DSurface.shops, r(2)), bay: r(1) < 0.5 ? 3 : 5.4, floors: 1)
+            groundPaint = .bays(r(1) < glassShare ? .officeGlass : Self.pick(Map3DSurface.shops, r(2)), bay: r(1) < glassShare ? 3 : 5.4, floors: 1)
             upperPaint = Map3DPaint.bays(.officeGlass, bay: 3, floors: floors(height - groundFloor, upperFloors)).on(concrete ? .formConcrete : nil)
         case .industry:
             wall = Self.pick(Map3DPalette.shedWalls, seed)
@@ -295,18 +353,35 @@ extension Map3DScene.Builder {
         // floors and the bays of its narrow walls its own.
         let facadeLook = Map3DFacadeVariety.look(kind, storeys: storeys, hongKong: hongKong, nordic: nordic,
                                                  solid: hongKong ? r(6) >= 0.65 : r(6) < 0.4, r: r)
+        // Decision 2000: near, a Taiwanese ground floor has its shops only
+        // on the walls that look onto a street (the same rule as its street
+        // fronts'); its others, on a back lane or against a neighbour, a
+        // home's windows.
+        let shopStreets = !isFar && (look.buildings == .taiwan || overShop) && !isCoarse(key(of: centre)) ? state.facades.facadeStreets : nil
+        var backPaint: Map3DPaint? = switch kind {
+        case .shophouse, .house: .bays(.homeWindows, bay: 6, floors: 1).on(homeFacing)
+        case .flats: .bays(.flatWindows, bay: 3.2, floors: 1).on(homeFacing)
+        case .office: .bays(.officeGlass, bay: 3, floors: 1)
+        default: groundPaint
+        }
         var sidePaint: Map3DPaint?
         if let facadeLook {
             let detail = upperPaint?.detail
             upperPaint = facadeLook.paint(high: height - groundFloor, detail: detail)
             sidePaint = facadeLook.paint(high: height - groundFloor, detail: detail, side: true)
         }
+        // Decision 2000: near and far, windows that leave a Taiwanese
+        // home's tiles their colour.
+        if [.shophouse, .house, .flats].contains(kind) {
+            let own = { [wall, buildings = look.buildings] (paint: Map3DPaint?) in paint.map { Self.homeWindows($0, wall: wall, on: buildings) } }
+            (upperPaint, sidePaint, backPaint) = (own(upperPaint), own(sidePaint), own(backPaint))
+        }
         // Decision 764: a big low hall (an arena, a gym, a market) its own
         // walls and sheet-steel roof; and every city building's walls a
         // little lighter or darker by where it stands. Decision 765: and
         // every hall drawn with no windows.
         if kind == .hall || ([.shophouse, .office, .civic].contains(kind) && area >= 3000 && storeys <= 6) {
-            wall = Self.pick(Map3DPalette.hallWalls, seed)
+            wall = Self.hallWall(seed, on: look.buildings)
             roof = Self.pick(Map3DPalette.hallRoofs, r(1042))
             roofPaint = Self.metal
             snowedRoof = false
@@ -444,7 +519,12 @@ extension Map3DScene.Builder {
 
         // Decision 1015: a building's walls, which from afar are built
         // apart from its roof (``Map3DScene/Builder/farSizing``).
-        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int) {
+        // Decision 2316: and its ground floor's band apart from the walls
+        // over it; near, each wall's two together (`parts` both).
+        // Decision 2327: only the walls of one size class (`rank`), from
+        // afar (``farWallRank(_:_:lean:)``).
+        func addWalls(_ mesh: inout Map3DMesh, _ polygon: [[Map3DPoint]], _ number: Int, parts: RealWallParts = .all,
+                      rank: (lean: Float, only: Int)? = nil) {
             for (index, ring) in polygon.enumerated() where ring.count >= 3 {
                 // Outlines counter-clockwise and holes clockwise in x
                 // and z, so every wall faces away from the building.
@@ -457,6 +537,7 @@ extension Map3DScene.Builder {
                 let longestWall = sidePaint == nil ? 0 : ring.indices.map { (ring[($0 + 1) % ring.count] - ring[$0]).length }.max() ?? 0
                 for (at, a) in ring.enumerated() {
                     let b = ring[(at + 1) % ring.count]
+                    if let rank, Self.farWallRank(ring, at, lean: rank.lean) != rank.only { continue }
                     let low = Map3DPoint(0, ground + wallBottom, 0)
                     var bottom = (a: Map3DPoint(a.x, 0, a.z) + low, b: Map3DPoint(b.x, 0, b.z) + low)
                     // BUILDING-FOOT-SKIRT: where the ground falls away
@@ -482,10 +563,19 @@ extension Map3DScene.Builder {
                     }
                     if groundFloor > 0 {
                         let up = Map3DPoint(0, groundFloor + sunk, 0)
-                        mesh.addQuad(bottom.b, bottom.a, bottom.a + up, bottom.b + up, color: wall, paint: plain(groundPaint))
-                        let top = Map3DPoint(0, eaves + sunk, 0)
-                        mesh.addQuad(bottom.b + up, bottom.a + up, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
-                    } else {
+                        if parts.contains(.groundFloor) {
+                            // Decision 2000: away from the ring, whichever way
+                            // it was given (counter-clockwise by now).
+                            let onStreet = shopStreets.map { streets in
+                                Map3DPoint(b.z - a.z, 0, a.x - b.x).normalized.map { Self.facesStreet(streets, middle: (a + b) * 0.5, normal: $0) } ?? false
+                            } ?? true
+                            mesh.addQuad(bottom.b, bottom.a, bottom.a + up, bottom.b + up, color: wall, paint: plain(onStreet ? groundPaint : backPaint))
+                        }
+                        if parts.contains(.above) {
+                            let top = Map3DPoint(0, eaves + sunk, 0)
+                            mesh.addQuad(bottom.b + up, bottom.a + up, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
+                        }
+                    } else if parts.contains(.above) {
                         let top = Map3DPoint(0, eaves - wallBottom + sunk, 0)
                         mesh.addQuad(bottom.b, bottom.a, bottom.a + top, bottom.b + top, color: wall, paint: plain(upperPaint))
                     }
@@ -523,8 +613,9 @@ extension Map3DScene.Builder {
         }
 
         // BUILDING-FOOT-SKIRT: `sunk`, how far a box drawn from afar
-        // reaches down past the floor.
-        func addBody(_ mesh: inout Map3DMesh, sunk: Float) {
+        // reaches down past the floor. Decision 2316: `parts`, a box's
+        // ground floor and the rest of the building.
+        func addBody(_ mesh: inout Map3DMesh, sunk: Float, parts: RealWallParts = .all) {
             if rectangle {
                 // Its front faces along, as wide as the box; its flanks as
                 // long. A face under 2 m is left plain, as a wall is.
@@ -532,12 +623,15 @@ extension Map3DScene.Builder {
                 func plain(_ side: Float, _ paint: Map3DPaint?) -> Map3DPaint? { side < Self.plainBelow(paint) ? nil : paint }
                 var bottom = Map3DPoint(box.centre.x, ground - sunk, box.centre.z), upper = height + sunk
                 if groundFloor > 0 {
-                    mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: groundFloor + sunk, top: roof,
-                                side: wall, frontPaint: plain(box.width, groundPaint), flankPaint: plain(box.length, groundPaint), capped: false,
-                                shaded: false)
+                    if parts.contains(.groundFloor) {
+                        mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: groundFloor + sunk, top: roof,
+                                    side: wall, frontPaint: plain(box.width, groundPaint), flankPaint: plain(box.length, groundPaint), capped: false,
+                                    shaded: false)
+                    }
                     bottom.y = ground + groundFloor
                     upper = height - groundFloor
                 }
+                guard parts.contains(.above) else { return }
                 // Decision 817: its narrow ends' bays a tower's own.
                 let ends = box.width < box.length * Map3DFacadeVariety.narrowShare ? sidePaint ?? upperPaint : upperPaint
                 mesh.addBox(base: bottom, forward: box.along, length: box.length, width: box.width, height: upper, top: roof, side: wall,
@@ -604,14 +698,24 @@ extension Map3DScene.Builder {
                 break
             }
         }
-        if rectangle, drop > 0, sizesFar {
+        // Decision 2316: the height a ground floor's band counts as from
+        // afar, its own, as its walls count theirs (decision 1015): some
+        // 3 m, so it goes before the walls over it, from 2.9 km out,
+        // where it is under a point across.
+        let bandSizing = groundFloor * Map3DFarDetail.heightSeen
+        if rectangle, drop > 0 || groundFloor > 0, sizesFar {
             // Left out from afar by the size it had standing on its floor
-            // (decision 709): its foundation makes it no larger a thing.
+            // (decision 709): its foundation makes it no larger a thing,
+            // nor its ground floor laid apart a smaller one.
             var stood = Map3DMesh()
             addBody(&stood, sunk: 0)
             farSizing = stood.extent(fromVertex: 0, fromBox: 0, heightShare: Map3DFarDetail.heightSeen)
         }
-        mesh(at: centre) { addBody(&$0, sunk: rectangle ? drop : 0) }
+        mesh(at: centre) { addBody(&$0, sunk: rectangle ? drop : 0, parts: rectangle ? .above : .all) }
+        if rectangle, groundFloor > 0 {
+            farSizing = bandSizing
+            mesh(at: centre) { addBody(&$0, sunk: drop, parts: .groundFloor) }
+        }
         if rectangle { farSizing = nil }
         // Decision 1015: from afar (looking straight down), a building's
         // walls show only as far as the view leans them, so they are left
@@ -619,9 +723,22 @@ extension Map3DScene.Builder {
         // stays while its outline is large enough; a house's roof clutter
         // goes by its own size.
         if far, !rectangle {
-            farSizing = (eaves - wallBottom) * Map3DFarDetail.heightSeen
-            mesh(at: centre) { mesh in
-                for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number) }
+            // Decision 2327: and a narrow one by its width.
+            let lean = (eaves - wallBottom) * Map3DFarDetail.heightSeen
+            let ranks = Set(polygons.lazy.joined().filter { $0.count >= 3 }.flatMap { ring in
+                ring.indices.map { Self.farWallRank(ring, $0, lean: lean) }
+            })
+            for rank in ranks.sorted(by: >) {
+                farSizing = Map3DFarDetail.sizes[rank]
+                mesh(at: centre) { mesh in
+                    for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .above, rank: (lean, rank)) }
+                }
+            }
+            if groundFloor > 0 {
+                farSizing = bandSizing
+                mesh(at: centre) { mesh in
+                    for (number, polygon) in polygons.enumerated() { addWalls(&mesh, polygon, number, parts: .groundFloor) }
+                }
             }
             farSizing = nil
         }
@@ -639,9 +756,10 @@ extension Map3DScene.Builder {
             var street = FrontStreetLevel(height: groundFloor)
             switch kind {
             // Decision 812: no arcade where shops open on the pavement.
-            case .shophouse: street.arcade = look.buildings.hasArcades; street.shops = hongKong || r(1) < 0.75
+            case .shophouse: street.arcade = look.buildings.hasArcades; street.shops = hongKong || r(1) < shopShare
+            case .house where overShop: street.arcade = look.buildings.hasArcades; street.shops = r(1) < shopShare
             case .flats: street.arcade = groundFloor > 0 && look.buildings.hasArcades; street.shops = groundFloor > 0
-            case .office: street.shops = r(1) >= 0.5
+            case .office: street.shops = r(1) >= glassShare
             default: break
             }
             let small = box.length > 4 && box.width > 3.2 && box.length < 30 && box.width < 16
@@ -649,12 +767,25 @@ extension Map3DScene.Builder {
             // Decision 1136: none on a pitched roof or under a room over
             // the whole of it.
             addRealFacade(outline, centre: centre, ground: ground, height: height, storeys: storeys, kind: kind, wall: wall, street: street,
-                          rooms: !cluttered && !pitched && !roomed && look.buildings.hasArcades, r: r)
+                          rooms: !cluttered && !pitched && !roomed && look.buildings.hasArcades, lift: lift, r: r)
+        }
+        // Decision 2388: and its billboards and rooftop board there.
+        if lift > 0, !ownAds, !canopy, !hipped, overShop || [.shophouse, .flats, .office].contains(kind), !isCoarse(key(of: centre)) {
+            addQuarterAds(outline, ground: ground, height: height, lift: lift, flat: !pitched && !roomed, r: r)
         }
         // Decision 232: the shadow round its foot, wider under a taller
         // one (none under a canopy, whose box is mostly open ground).
         guard !canopy else { return }
         addShadow(centre: centre, forward: box.along, length: box.length, width: box.width, spread: min(6, 2 + height * 0.08), darkness: 0.32)
+    }
+
+    /// Decision 2316: a real building's walls in two: its ground floor's
+    /// band (the shop fronts of a floor some 4 m high) and what is over it
+    /// (all of them where it has no such band).
+    struct RealWallParts: OptionSet {
+        let rawValue: UInt8
+        static let groundFloor = RealWallParts(rawValue: 1), above = RealWallParts(rawValue: 2)
+        static let all: RealWallParts = [.groundFloor, .above]
     }
 
     // MARK: Foundations (BUILDING-FOOT-SKIRT)
@@ -781,6 +912,22 @@ extension Map3DScene.Builder {
         if case let .bays(bay, _)? = paint?.fit { return max(2, bay / 2) }
         return 2
     }
+
+    /// Decision 2327: the size class from afar of `ring`'s wall from
+    /// corner `at`: how far its height leans (`lean`, decision 1015), or
+    /// ``narrowWall`` times its width where that is less, so a jog's wall
+    /// goes once it is under a point across, not with the tower it is on.
+    /// A piece of a curve counts as the curve.
+    static func farWallRank(_ ring: [Map3DPoint], _ at: Int, lean: Float) -> Int {
+        let a = ring[at], b = ring[(at + 1) % ring.count], width = (b - a).length * narrowWall
+        guard width < lean, !isCurvePiece(ring[(at + ring.count - 1) % ring.count], a, b, ring[(at + 2) % ring.count]) else {
+            return Map3DFarDetail.rank(size: lean)
+        }
+        return Map3DFarDetail.rank(size: width)
+    }
+    /// The smallest thing a level draws is about a point and a half across
+    /// (``Map3DFarDetail``): a wall goes at half of that.
+    static let narrowWall: Float = 2
 
     /// Decision 765: whether the wall from `a` to `b`, between the walls
     /// from `before` and to `after`, is a piece of a curve: it turns no

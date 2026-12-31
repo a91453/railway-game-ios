@@ -45,12 +45,12 @@ enum Map3DTrainOwnGlassList {
         "set-STEAMFar-tail", // Decision 957.
         "set-redCommuter", // Decision 956: the Keikyu New 1000, near and far.
         "set-keikyuNew1000", // Decision 986: the same cars at 18 m.
-        "set-kyushuN700", // Decision 977: the Kyushu Shinkansen's N700 series.
+        "set-kyushuN700", // Decisions 977 and 2276: the Kyushu Shinkansen's N700 series, near and far.
         "set-n700s-", // Decision 979: the N700S.
         "set-n700st-", // N700ST-PAINT: the N700S in the N700ST's paint.
-        "set-highSpeed-", // Decision 988: the 700T, the owner's old 700 series.
+        "set-highSpeed", // Decision 2260: the 700T, near and far.
         "set-series700-", // Decision 989: the 700 series in its own paint.
-        "set-kyushu800", // Decision 978: the Kyushu Shinkansen's 800 series.
+        "set-kyushu800", // Decisions 978 and 2269: the Kyushu Shinkansen's 800 series, near and far.
         "set-n700sKamome", // Decision 998 (continued): the N700S Kamome; decision 1327, near and far.
         "set-kyushu885", // Decision 1028 (continued): the Relay Kamome's 885 series; decision 1327, near and far.
         "set-kyushu787", // Decision 1028 (continued): and its 787 series; decision 1323, near and far.
@@ -163,6 +163,9 @@ enum Map3DTrainOwnGlassList {
         "set-kumamotoTram1200", // Decision 1843: Kumamoto City Tram 1200 / 1350 type, near and far.
         "set-nagasakiTram300", // Decision 1843: Nagasaki Electric Tramway 200 / 211 / 300 type, near and far.
         "set-kyushu305", // Decision 1843: JR Kyushu 305 series, near and far.
+        "set-metroC381", // Decision 2245.
+        "c381-", // Decision 2245.
+        "set-alishanEvi", // Decision 2450: Evi, near and far.
     ]
 
     /// Every studio car checked face by face (`Map3DTrainOwnGlassTests`):
@@ -183,10 +186,10 @@ enum Map3DTrainOwnGlassList {
         { far in Map3DFukuokaNanakumaLine.Unit.allCases.map { Map3DFukuokaNanakumaLine.model($0, far: far) } }, // Decision 893.
         { far in Map3DSteamCoach.Unit.allCases.map { Map3DSteamCoach.model($0, far: far) } }, // Decision 957: the steam train's wooden coaches.
         { far in [Map3DRedCommuter.cab(far: far), Map3DRedCommuter.middle(far: far)] }, // Decision 956: the Keikyu New 1000.
-        { far in far ? [] : Map3DKyushuN700.Unit.allCases.map { Map3DKyushuN700.model($0) } }, // Decision 977: near only.
+        { far in Map3DKyushuN700.Unit.allCases.map { Map3DKyushuN700.model($0, far: far) } }, // Decision 2276.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700S.model($0) } }, // Decision 979: near only.
         { far in far ? [] : Map3DN700S.Unit.allCases.map { Map3DN700ST.model($0) } }, // N700ST-PAINT: near only.
-        { far in far ? [] : Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0) } }, // Decision 978: near only.
+        { far in Map3DKyushu800.Unit.allCases.map { Map3DKyushu800.model($0, far: far) } }, // Decision 2269.
         { far in Map3DN700SKamome.Unit.allCases.map { Map3DN700SKamome.model($0, far: far) } }, // Decision 1327: near and far.
         { far in Map3DKyushu885.Unit.allCases.map { Map3DKyushu885.model($0, far: far) } }, // Decision 1327: near and far.
         { far in Map3DKyushu787.Unit.allCases.map { Map3DKyushu787.model($0, far: far) } }, // Decision 1323: the 787 series, near and far.
@@ -277,6 +280,8 @@ enum Map3DTrainOwnGlassList {
         { far in [Map3DKumamotoTram1200.model(far: far)] }, // Decision 1843.
         { far in [Map3DNagasakiTram300.model(far: far)] }, // Decision 1843.
         { far in Map3DKyushu305.Unit.allCases.map { Map3DKyushu305.model($0, far: far) } }, // Decision 1843.
+        { far in Map3DC381.Unit.allCases.map { Map3DC381.model($0, far: far) } }, // Decision 2245.
+        { far in [Map3DAlishanEvi.model(.middle, far: far), Map3DAlishanEvi.model(.tail, far: far)] }, // Decision 2450: the locomotive has no window lit.
     ]
 
     /// Decision 1550: use exact names here because the 315's mid-panto
@@ -284,6 +289,8 @@ enum Map3DTrainOwnGlassList {
     static let darkNeverGlassExact: Set<String> = [
         "jrcentral-315-cab", "jrcentral-315-cab-far",
         "jrcentral-315-mid", "jrcentral-315-mid-far",
+        "c381-dm", "c381-t", "c381-m", "c381-rear", // Decision 2245.
+        "c381-dm-far", "c381-t-far", "c381-m-far", "c381-rear-far", // Decision 2245.
     ]
 
     /// The studio cars whose dark faces were never taken for glass, so
@@ -304,6 +311,7 @@ enum Map3DTrainOwnGlassList {
     /// bogies, its windows' frames steel; the PPT1000's (decision 1131)
     /// its underframe, bogies and gangways.
     static let darkNeverGlass: [String] = [
+        "evi-", // Decision 2450: Evi's blacks and greys are no shade of glass, its cab glass at the lamps' end.
         "mtr-tuen-ma",
         "keikyu-new1000",
         "kyushu-n700",

@@ -3,10 +3,10 @@ import Map3DMeshData
 
 /// Decision 1116: the Kagoshima City Tram's three low-floor trams, the
 /// 1000, 7500 and 7000 types, as the local studio modelled them from
-/// photographs (`a91453/railway-assets-private-2`,
+/// photographs (the private assets repository,
 /// `game-art-previews/docs/art/kagoshima-tram-fleet-2026-12/revision-2`,
 /// its `tools/build.py`; lessons in `docs/studio/lessons/kagoshima-tram-fleet.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DKagoshimaTramMesh``).
 /// Decision 1119's Kagoshima lines run them (``lineKey``,
 /// ``unit(number:)``; KAGOSHIMA-TRAM-MODEL), and the garage shows them.
 ///
@@ -89,7 +89,7 @@ public enum Map3DKagoshimaTram {
     /// from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKagoshimaTramMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -127,8 +127,4 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
-}
-
-extension Map3DKagoshimaTram {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTramMesh.encoded }
 }

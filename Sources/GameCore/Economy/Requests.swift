@@ -283,6 +283,17 @@ extension GameWorld {
         }
     }
 
+    /// Decision 2172: the company is managed again, its accounts last open
+    /// on the day of `opened` (`nil`: never). Free play has no midnight to
+    /// read and clear the day's calls, so calls counted before today are
+    /// forgotten: they are not today's.
+    mutating func forgetEarlierRequestCalls(lastOpened opened: GameTime?) {
+        guard let requests = cityRequests, opened.map({ dayIndex(of: $0) != dayIndex(of: clock.now) }) ?? true else { return }
+        for index in requests.active.indices where !requests.active[index].callsToday.isEmpty {
+            cityRequests!.active[index].callsToday = [:]
+        }
+    }
+
     /// `tons` of building materials were brought by rail to `station`.
     mutating func countRequestMaterials(_ tons: Int64, at station: StationID) {
         guard tons > 0, let requests = cityRequests else { return }
@@ -486,7 +497,7 @@ extension GameWorld {
               requests.results.count <= CityRequests.keptResults
         else { return "The city offers at most three requests of different kinds, and keeps twenty results." }
         let ids = requests.offers.map(\.id) + requests.active.map(\.id)
-        guard Set(ids).count == ids.count, ids.allSatisfy({ (1..<requests.nextID).contains($0) }),
+        guard Set(ids).count == ids.count, ids.allSatisfy({ $0 >= 1 && $0 < requests.nextID }),
               zip(requests.active, requests.active.dropFirst()).allSatisfy({ $0.id < $1.id })
         else { return "City requests are numbered once each, below the next ID." }
         let today = dayIndex(of: clock.now)

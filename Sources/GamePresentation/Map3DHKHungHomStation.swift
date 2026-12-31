@@ -8,12 +8,12 @@
 // elevated concrete station podium (way/224509062 north half, truncated strictly
 // at local Y = -95.00 m to stay clear of Hong Kong Coliseum). Modelled from
 // scratch by the local studio from OpenStreetMap footprints (ODbL 1.0) and
-// street photographs (`a91453/railway-assets-private-2`
+// street photographs (the private assets repository's
 // `game-art-previews/docs/art/hk-hung-hom-station-2026-12/revision-1`; lessons
 // in `docs/studio/lessons/hk-hung-hom-station.md`), turned 5.2° clockwise so its
 // local +Y axis aligns to the real 5.2° NNE podium bearing (+X at 95.2° ESE) and
 // written here by `tools/landmarks/glb_to_swift.py --turn -5.2 --centre`
-// (``encoded``). Decision 1826.
+// (M3MP). Decision 1826.
 
 import Map3DMeshData
 
@@ -39,7 +39,8 @@ enum Map3DHKHungHomStation {
         // `--turn -5.2 --centre` shift is (0.00 m east, 0.00 m north).
         latitude: 22.302946, longitude: 114.181895,
         palette: palette,
-        encoded: encoded,
+        glass: [5, 6], floodlit: [3],
+        source: .packed(Map3DHKHungHomStationMesh.self),
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~5.88 m across the 150.00 × 190.00 m podium footprint (11.08–16.96 m).
         // Stand the station podium on the highest drawnGround under its foot
@@ -48,8 +49,4 @@ enum Map3DHKHungHomStation {
         // 150.00 m by 190.00 m turned 5.2° clockwise (bearing 5.2° NNE),
         // 46.80 m to the north-west car park roof plant room.
         size: (166.60, 202.82, 46.80))
-}
-
-extension Map3DHKHungHomStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKHungHomStationMesh.encoded }
 }

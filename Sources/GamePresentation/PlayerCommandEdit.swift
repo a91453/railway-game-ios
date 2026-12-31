@@ -17,6 +17,13 @@ extension PlayerCommand {
         /// Switches take time to throw (decision 756).
         case setSwitchInterlocking(Bool)
         case setDisruptions(Disruptions?)
+        /// Decision 2257: the world's money rules (decision 1800), and the
+        /// deeper economy (decision 1802) with what its contracts are drawn
+        /// from and its region's multiplier.
+        case setWorldRules(WorldRuleModifiers)
+        case setEconomyDepth(Bool, seed: UInt32, regionMultiplier: Int64)
+        case acceptGovernmentContract(Int)
+        case declineGovernmentContract(Int)
         case setPassengerRoutingMode(PassengerRoutingMode)
         case setEconomyMode(EconomyMode)
         case setFareRules(FareRules)
@@ -44,6 +51,8 @@ extension PlayerCommand {
         /// put back where it stood (decision 960), on a line back on its
         /// service.
         case refitTrain(TrainID, TrainType?)
+        /// The same with another number of cars (decision 2303).
+        case refitTrainCars(TrainID, cars: Int)
         /// A train of a type with its cars bought off the track (decision
         /// 960: the train types opened from the fleet).
         case purchaseTrainOfType(name: String, TrainType?, cars: Int)
@@ -117,6 +126,8 @@ extension PlayerCommand {
         /// map, whose roads are read with its land) (decision 428).
         case turnOnRoads(towns: [PlanPoint])
         case setFreightProduct(StationID, CargoKind)
+        /// Decision 2257: a yard sends its goods as express, or not.
+        case setFreightExpress(StationID, Bool)
         /// A depot, or an ordinary station again (decision 209).
         case setStationDepot(StationID, Bool)
         /// The arrival chime the station rings, `nil` for automatic
@@ -135,8 +146,14 @@ extension PlayerCommand {
 
         // MARK: Lines
         /// A line, and the real line's target headways where it is one.
-        case createLine(name: String, stops: [StationID], targets: TargetHeadways?)
-        case duplicateLine(LineID, name: String)
+        /// Decision 2452: and the colour it opens in, `nil` for its ID's own,
+        /// as a command recorded before has.
+        case createLine(name: String, stops: [StationID], targets: TargetHeadways?, color: LineColor? = nil)
+        /// Decision 2452: `color` is the one the original is drawn in where
+        /// the player gave it none, so that the copy, whose ID is another, is
+        /// that colour too; `nil` for the original's, as a command recorded
+        /// before has.
+        case duplicateLine(LineID, name: String, color: LineColor? = nil)
         case removeLine(LineID)
         /// A line removed and its trains sold (decision 327).
         case removeLineSellingTrains(LineID)
@@ -323,6 +340,10 @@ extension GameSession {
         case .setTrafficControl(let enabled): try world.setTrafficControl(enabled)
         case .setSwitchInterlocking(let enabled): world.setSwitchInterlocking(enabled)
         case .setDisruptions(let disruptions): world.setDisruptions(disruptions)
+        case .setWorldRules(let modifiers): world.setRuleModifiers(modifiers)
+        case .setEconomyDepth(let enabled, let seed, let multiplier): world.setEconomyDepth(enabled, seed: seed, regionMultiplier: multiplier)
+        case .acceptGovernmentContract(let id): try world.acceptGovernmentContract(id)
+        case .declineGovernmentContract(let id): try world.declineGovernmentContract(id)
         case .setPassengerRoutingMode(let mode): world.setPassengerRoutingMode(mode)
         case .setEconomyMode(let mode):
             // Decision 497 (P2-5, B): a managed company switching to free
@@ -354,6 +375,8 @@ extension GameSession {
             if let line = world.assignedLine(of: id) {
                 outcome.highSpeed = try world.planAtHighSpeedWhenRunByHighSpeedSets(line)
             }
+        case .refitTrainCars(let id, let cars):
+            try Self.refit(id, toCars: cars, in: &world)
         case .purchaseTrainOfType(let name, let type, let cars):
             let train: Train
             if let type { train = try world.purchaseTrain(named: name, as: type) } else { train = try world.purchaseTrain(named: name) }
@@ -478,6 +501,7 @@ extension GameSession {
         case .setAirRouteSize(let id, let size): try world.setAirRouteSize(id, to: size)
         case .sellAirRoute(let id): try world.sellAirRoute(id)
         case .setFreightProduct(let id, let kind): try world.setFreightProduct(at: id, to: kind)
+        case .setFreightExpress(let id, let enabled): try world.setFreightExpress(at: id, to: enabled)
         case .setStationDepot(let id, let isDepot): try world.setStationDepot(id, to: isDepot)
         case .setStationChime(let id, let chime): try world.setStationChime(id, to: chime)
         case .setStationDepartureMelody(let id, let melody): try world.setStationDepartureMelody(id, to: melody)
@@ -486,11 +510,15 @@ extension GameSession {
         case .removePlayerMelody(let id): try world.removePlayerMelody(id)
         case .setStationPlayerMelody(let id, let melody): try world.setStationPlayerMelody(id, to: melody)
 
-        case .createLine(let name, let stops, let targets):
+        case .createLine(let name, let stops, let targets, let color):
             let line = try world.createLine(named: name, stops: stops)
             if let targets { try world.setLineTargetHeadways(line.id, to: targets, pattern: nil) }
+            if let color { try world.setLineColor(line.id, to: color) }
             outcome.line = line
-        case .duplicateLine(let id, let name): outcome.line = try world.duplicateLine(id, named: name)
+        case .duplicateLine(let id, let name, let color):
+            let copy = try world.duplicateLine(id, named: name)
+            if let color { try world.setLineColor(copy.id, to: color) }
+            outcome.line = copy
         case .removeLine(let id): try world.removeLine(id)
         case .removeLineSellingTrains(let id): outcome.number = try Self.removeLineSellingTrains(id, in: &world)
         case .renameLine(let id, let name): try world.renameLine(id, to: name)

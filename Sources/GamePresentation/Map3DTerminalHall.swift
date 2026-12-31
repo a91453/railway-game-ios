@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 /// FUSE-TERMINAL-HALL: the local studio's vaulted terminal hall
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/terminal-hall-2026-11/revision-2`, #819;
 /// lessons in `docs/studio/lessons/terminal-hall.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DTerminalHallMesh``):
@@ -29,7 +29,7 @@ enum Map3DTerminalHall {
     /// Decodes `terminal-hall-dome` (near) or `terminal-hall-dome-far` (far).
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = far ? "terminal-hall-dome-far" : "terminal-hall-dome"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DTerminalHallMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -92,7 +92,7 @@ enum Map3DTerminalHall {
 }
 
 /// FUSE-TERMINAL-HALL: the local studio's flagship commercial station building
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/terminal-hall-2026-11/revision-2`, #819;
 /// lessons in `docs/studio/lessons/terminal-hall.md`), written in with
 /// `tools/train-models/glb_to_swift.py --centimetres`
@@ -115,7 +115,7 @@ enum Map3DStationCommercialBuilding {
     /// `station-building-commercial-far` (far) at 1 cm precision.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = far ? "station-building-commercial-far" : "station-building-commercial"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DStationCommercialBuildingMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
     }
 }
@@ -152,12 +152,4 @@ extension StationKitBuilder {
         guard let model = flagship.model(far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DStationCommercialBuilding {
-    static var encoded: [String: String] { Map3DMeshData.Map3DStationCommercialBuildingMesh.encoded }
-}
-
-extension Map3DTerminalHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTerminalHallMesh.encoded }
 }

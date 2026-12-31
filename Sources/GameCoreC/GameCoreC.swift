@@ -30,6 +30,8 @@ final class WorldBox {
         /// Decision 1366: deterministic signature of active quad-track groups,
         /// member edge topology/splits and covered platforms (`0` on non-quad worlds).
         let quadSignature: UInt64
+        /// Decision 2349: what of the lines the track's cant comes from.
+        let cantSignature: Map3DTrackCantSignature
     }
 
     var world: GameWorld
@@ -37,6 +39,14 @@ final class WorldBox {
     let sceneOrigin: (x: Double, y: Double)
     var cachedScene3D: Scene3DMesh?
     var cachedScene3DKey: Scene3DCacheKey?
+    /// Decision 2349: how the rails of the last scene mesh lean, for the
+    /// trains on them (``rg_world_car_poses_3d_v1``); level before one.
+    var drawnTrackCant = Map3DTrackCantField()
+    /// Decision 2461: the world's tunnels as drawn, worked out once until its track changes.
+    private var cachedTunnels: Scene3DTunnelNetwork?
+    /// Decision 2289: the station landmarks the app has stood on the land; the
+    /// drawing's own, never saved.
+    var stationLandmarks: [StationLandmarkSite] = []
     var cachedLineHeadway: [Int: (level: ServiceLevel?, assignedCount: Int, minutes: Int64?)] = [:]
     var cachedStationSceneXYZ: [Float]?
     var cachedSaveData: Data?
@@ -51,6 +61,12 @@ final class WorldBox {
     /// mutated since it was loaded; a paused lines' file is read only beside
     /// the unmutated save it was written with.
     var loadedSaveFingerprint: String?
+    /// Decision 1980: how many turnouts the followed train has crossed; the
+    /// bridge's own, never saved.
+    var followedTurnouts = FollowedTurnoutCounter()
+    /// Decision 2451: the track of the run last taken over by hand, for
+    /// ``rg_manual_drive_clear_end``; the bridge's own, never saved.
+    var drivenRunTrack: DrivenRunTrack?
 
     init(world: GameWorld) {
         self.world = world
@@ -74,7 +90,15 @@ final class WorldBox {
         return encoded
     }
 
+    var tunnels: Scene3DTunnelNetwork {
+        if let cachedTunnels { return cachedTunnels }
+        let made = Scene3DTunnelNetwork(world: world)
+        cachedTunnels = made
+        return made
+    }
+
     func invalidateGeometryAndTelemetryCaches() {
+        cachedTunnels = nil
         cachedScene3D = nil
         cachedScene3DKey = nil
         cachedStationSceneXYZ = nil

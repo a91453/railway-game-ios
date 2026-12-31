@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark fi-landmark-rovaniemi-aalto-center: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "fi-landmark-rovaniemi-aalto-center" : {
+      "hash" : "e0e3e0292729fabb",
+      "triangles" : 2632
+    },
+    "fi-landmark-rovaniemi-aalto-center-far" : {
+      "hash" : "e1eb2422c4e64afb",
+      "triangles" : 744
+    }
+  }
+}

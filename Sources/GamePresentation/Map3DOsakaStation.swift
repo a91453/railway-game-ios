@@ -17,7 +17,7 @@
 // を加工して作成`), reviewed by another maker (the private assets
 // repository's `game-art-previews/docs/art/jp-station-osaka-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-osaka.md` there). Written here
-// by `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``): the
+// by `tools/landmarks/glb_to_swift.py --turn 0 --centre`: the
 // studio built it on east, north and up round the station's point
 // (34.7025, 135.4961111), its rails 7.00 m over its foot; `--centre`
 // moved its footprint's middle 67.07 m west and 0.44 m south of that.
@@ -62,17 +62,13 @@ enum Map3DOsakaStation {
         latitude: 34.7024960, longitude: 135.4953782,
         palette: palette,
         glass: [16],
-        encoded: encoded,
+        source: .packed(Map3DOsakaStationMesh.self),
         // Its six JR platforms are its own, on its 7.00 m viaduct: every
         // generic platform slab of the game's Osaka is left out.
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest (the drawn ground rises 1.0 m across it).
         plinth: Map3DPalette.concrete,
         // 365.62 m east–west by 291.88 m north–south, 153.11 m tall.
         size: (365.62, 291.88, 153.11))
-}
-
-extension Map3DOsakaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOsakaStationMesh.encoded }
 }

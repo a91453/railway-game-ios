@@ -39,7 +39,7 @@
 #                                    replaced by a newer push (superseded)
 #
 # Shards (a test ID is `Module.Class/method`, as `swift test list` prints it):
-#   campaigns-1 .. campaigns-13   the long property, differential and mutation
+#   campaigns-1 .. campaigns-16   the long property, differential and mutation
 #                                campaigns, and the golden scenarios, named
 #                                below
 #   rest                         every test that no campaign shard names: the
@@ -1120,25 +1120,72 @@ set -euo pipefail
 #   rest         -> campaigns-12  KansaiRailwaysDayTests 741
 #   rest         -> campaigns-13  SharedStationLayoutKansaiTests 574
 #   campaigns-6  -> campaigns-12  Map3DSceneRebuildTests 198
+# Decision 2068 (CIOPT-45, 2026-12-25): On nightly 51675829346 and Build 180
+# push 51574321015, campaigns-8 reached 37.5 min (Map3DFarViewTests 1,015 s vs
+# weight 633) and rest-3 reached 36.6 min (Map3DScreenDoorsTests 91 s vs weight
+# 2, plus 4 unweighted >=60 s classes). Move three medium classes out of
+# campaigns-8 to the three lightest campaign shards and update 23 weights:
+#   campaigns-8  -> campaigns-13  NorthLinkLineSaleTests 192
+#   campaigns-8  -> campaigns-4   RealRailwayTracingTests 157
+#   campaigns-8  -> campaigns-12  LoopsStraightBesidePlatformsTests 146
+# Decision 2165 (CIOPT-46, 2026-12-25): the full run 51778586329 (e0d4cf170)
+# had campaigns-10 at 1,738 s of tests (job 33.7 minutes, the second longest).
+# Over the seven full runs 51494541404, 51574321015, 51611124856, 51618900871,
+# 51672256831, 51675829346 and 51778586329 it is the heaviest campaign,
+# 1,494 s on a median runner. Its one class of 150-250 s goes to campaigns-11
+# (1,141 s there; 817 in 51778586329, on a runner 1.4 times faster).
+# campaigns-13 is lighter still (802 s) but its weights add up to 1,667, and
+# with this class to 1,872, past the self-test's 1.25 times the average:
+#   campaigns-10 -> campaigns-11  Map3DSceneMemoryTests 224 (median 191)
+# Decision 2307 (CIOPT-49, 2026-12-27): campaigns-7 was the heaviest campaign
+# (1,687 s on a median runner over five full runs, the average 1,251). One
+# GamePresentation class, whose weight had said 35, goes to the lightest:
+#   campaigns-7 -> campaigns-13  Map3DPlacementAuditOverheadLineTests 167
+# Decision 2360 (CIOPT-51, 2026-12-29): sixteen campaigns. On run 52324543916
+# campaigns-6 and rest-6 reached the 45 minutes on runners 2.2 and 2.8 times
+# slower than the median (the slowest two of 671 jobs; every other one was
+# within 1.4), which no weight evens out. The heaviest of thirteen took 1,585 s of
+# tests on a median runner (campaigns-8); the heaviest of sixteen takes 1,148 s,
+# and Map3DFarViewTests alone, 1,083 s, keeps it from going much lower. 26
+# classes move, all to the three new campaigns. That is 28 Swift shards, and 29
+# jobs at a time with the build's save.
+# Decision 2449 (CIOPT-52, 2026-12-30): campaigns-2 was the heaviest campaign
+# by CLASS_WEIGHTS (1,177, the average 1,061) and held two of the three
+# heaviest shared-station classes (Kyushu's 206, Sanyo's 163). One goes to campaigns-16, the lightest but one
+# (campaigns-15 weighs 894): 1,014 and 1,061. The heaviest is now campaigns-1
+# (1,137), and Map3DFarViewTests alone (1,083) keeps it from going much lower:
+#   campaigns-2  -> campaigns-16  SharedStationLayoutSanyoTests 163
+# Decision 2465 (CIOPT-53, 2026-12-31): after recalibrating CLASS_WEIGHTS,
+# campaigns-7 rose to 1,304 (Map3DStreetLife 240, Map3DNextDeparture 100,
+# Map3DBuildReturn 85) and campaigns-9 to 1,179 (Map3DPlatformClearance 105),
+# while campaigns-3 dropped to 899 (PingtungLineSale 562 -> 380). Moving all
+# three into campaigns-3 brings campaigns-7 to 1,119, campaigns-9 to 1,074 and
+# campaigns-3 to 1,189 (vs campaigns-10 at 1,287 if it took the two from -7),
+# keeping the heaviest campaign (campaigns-5, 1,193) at 1.12x the 1,063 average:
+#   campaigns-9  -> campaigns-3   Map3DPlatformClearanceTests 105
+#   campaigns-7  -> campaigns-3   Map3DNextDepartureTests 100, Map3DBuildReturnTests 85
 classes_of() {
   case "$1" in
     campaigns-1) echo "KernelDifferentialTests ScheduledOvertakeTrackLastPropertyTests BusReadAheadTests RoadDrawRealMapTests NightSkipTests RoadsTurnOnTests CityRequestsTests TraceDragCostTests BusRouteTests HongKongMapTests RovaniemiRailwaysTests HongKongBuildingsTests HongKongRailwaysTests HongKongBoughtAgainTests HongKongHarbourFerryTests RealLineListingTests HongKongSharedTrackBuyOrderTests TimetableCheckupTests Map3DStreamingPaceTests Map3DPlacementAuditLandmarksTests Map3DTrackKindsTests TimetableCheckupTaiwanTests UndergroundStationsTests KansaiHanwaKankuClearanceTests QuadBindingPlannerTests ServiceRepeatingPropertyTests KansaiWave2ADayTests RealUndergroundTests" ;;
-    campaigns-2) echo "KansaiWave2BKeihanNankaiTests Map3DBuildingsTests Map3DSurfaceTests ScheduledOvertakeTrackMiddlePropertyTests VerticalRailwayPropertyTests OnboardingTests Map3DChuKuangPassengerTests Map3DPPIntegrationTests Map3DStationsTests SingleTrackCapacityPropertyTests PolicyTests PingxiChallengeTests RealLineRebuildTests Map3DStationExteriorsTests LineDispatchPropertyTests BoardingPropertyTests Map3DSceneryPropsTests ThsrExpressThroughAndSpeedTests SharedStationLayoutSanyoTests ServicePropertyTests RealLineQuadTrackTests QuadTrackLaneTests Map3DQuadAcceptanceHarnessTests Map3DNightAndGroundTests RealLineBoughtAgainKansaiTests SharedStationLayoutKyushuTests" ;;
-    campaigns-3) echo "DemoRealLinesTrackTests ScheduledTrafficSecondHalfPropertyTests Map3DBoxInstanceTests EconomySecondHalfPropertyTests Map3DPropsTests RealWorldDataLoadTests FlexDispatchPropertyTests Map3DC341Tests LessonGuideTests RealRoadCellsTests RealWorldExpansionTests Map3DTEMU2000Tests CityGrowthTests WenhuLineTests TrainPortraitTests Map3DCoachesTests BoughtLineGroundTests ServiceLinePropertyTests SharedStationLayoutHongKongTests LiujiaLineTrainsTests Map3DQuadZeroDiffHarnessTests RealLineQuadMainTracksTests SanyoShinkansenOldMapTests PingtungLineSaleTests" ;;
-    campaigns-4) echo "KansaiWave2AInterchangeTests QuadWalkTests KeihanQuadLayoutTests NetworkServicePropertyTests TrafficFollowingPropertyTests Map3DRealTracksTests Map3DC341IntegrationTests TRADemoTests RealBusesTests NetworkSectionPropertyTests Map3DEMU500Tests RealWorldDemoRoadsTests Map3DRoadBridgeTests CoverageGridTests Map3DLandmarksTests Map3DModelPackLockTests Map3DStationLandmarksTests RealLineDualGroundTests RealLineDepotCensusTests DemoRealLinesEverySystemTests QuadCarPosesTests SharedStationLayoutShinkansenTests ThsrEndPlatformsTests" ;;
+    campaigns-2) echo "KansaiWave2BKeihanNankaiTests Map3DBuildingsTests Map3DSurfaceTests ScheduledOvertakeTrackMiddlePropertyTests VerticalRailwayPropertyTests OnboardingTests Map3DChuKuangPassengerTests Map3DPPIntegrationTests Map3DStationsTests SingleTrackCapacityPropertyTests PolicyTests PingxiChallengeTests RealLineRebuildTests Map3DStationExteriorsTests LineDispatchPropertyTests BoardingPropertyTests Map3DSceneryPropsTests ThsrExpressThroughAndSpeedTests ServicePropertyTests RealLineQuadTrackTests QuadTrackLaneTests Map3DQuadAcceptanceHarnessTests Map3DNightAndGroundTests RealLineBoughtAgainKansaiTests SharedStationLayoutKyushuTests" ;;
+    campaigns-3) echo "DemoRealLinesTrackTests ScheduledTrafficSecondHalfPropertyTests EconomySecondHalfPropertyTests RealWorldDataLoadTests FlexDispatchPropertyTests Map3DC341Tests LessonGuideTests RealRoadCellsTests RealWorldExpansionTests Map3DTEMU2000Tests CityGrowthTests TrainPortraitTests Map3DCoachesTests BoughtLineGroundTests ServiceLinePropertyTests SharedStationLayoutHongKongTests Map3DQuadZeroDiffHarnessTests RealLineQuadMainTracksTests SanyoShinkansenOldMapTests PingtungLineSaleTests Map3DPlatformClearanceTests Map3DNextDepartureTests Map3DBuildReturnTests" ;;
+    campaigns-4) echo "KansaiWave2AInterchangeTests QuadWalkTests KeihanQuadLayoutTests NetworkServicePropertyTests TrafficFollowingPropertyTests Map3DRealTracksTests Map3DC341IntegrationTests TRADemoTests RealBusesTests NetworkSectionPropertyTests Map3DEMU500Tests RealWorldDemoRoadsTests Map3DRoadBridgeTests CoverageGridTests Map3DLandmarksTests Map3DModelPackLockTests Map3DStationLandmarksTests RealLineDualGroundTests RealLineDepotCensusTests DemoRealLinesEverySystemTests QuadCarPosesTests RealRailwayTracingTests" ;;
     campaigns-5) echo "GoldenScenarioTests Map3DDetailTests SeededStreetPlanTests DeadlockPropertyTests Map3DBreezyBlueIntegrationTests Map3DTaichungGreenTests Map3DTaipeiLandmarksTests PassengerRouteSearchTests SanyingLineFreezeTests RealLineOfferPreparingTests Map3DEstateKitTests RealLineStockTests HongKongTungChungDayTests RealLineDepotAdditionTests LandCoverGridTests KyushuShinkansenSouthTests ThsrTaichungPlatformsTests NippoLineTests HongKongDepotTests KagoshimaTramTests KansaiHanwaKankuTests RealLineLaneRoundTripTests QuadFleetDepotTests QuadRolloutGateTests ShinkansenThroughRunsTests" ;;
-    campaigns-6) echo "Map3DTests DanhaiBlueThenGreenSimpleDayTests Map3DStreetsTests EconomyPropertyTests DanhaiGreenLineDayTests NewGameSavePropertyTests MetroStructuresTests FrameTimeBenchTests Map3DTrainLabelsTests TurnbackTests WeeklyPunctualityTests Map3DLotGroundTests Map3DEMU800Tests Map3DBusLayerTests Map3DPlacementAuditTests RealLineBoughtAgainTests KitakyushuMonorailSaleTests OsakaLoopLineTests HongKongEveryLineTests KaohsiungLightRailDayTests QuadExtensionsTests Map3DKansaiStationsTests" ;;
-    campaigns-7) echo "HighSpeedDemoTests Map3DStreetLifeTests Map3DBuildReturnTests HighSpeedDemoBatchTests Map3DTrainSetTests Map3DNextDepartureTests DanhaiDepotTests Map3DC371C381Tests ScreenshotSceneTests DemoRealLinesTests WorldStateMachineTests ReplayFixtureTests Map3DMeshSimplifierTests TraceOverlapTests Map3DRoadTunnelTests KyushuShinkansenTests RealLineBoughtAgainHongKongTests RealLineGradeCapTests Map3DPlacementAuditOverheadLineTests ScreenshotStreetFrontsTests HohiLineTests SharedStationLayoutTests TaitungLineSaleTests QuadConnectionsTests Map3DRealBuildingsTests KansaiWave2BDayTests Map3DStreamingTests HighSpeedDemoDayTests" ;;
-    campaigns-8) echo "ReservationShortcutTests ScheduledOvertakeTrackFinalPropertyTests AnkengLineTests LocalPassTests OccupiedRoutingPropertyTests Map3DEMU900IntegrationTests BusRoadsRealMapTests LineAccountsTests LessonTests LoopLineBoardingTests Map3DFarViewTests Map3DSignTests TrafficControlPropertyTests Map3DParksTests QuadRunPlanTests QuadRoutePanelTests NorthLinkLineSaleTests SaveMutationSecondHalfTests LoopsStraightBesidePlatformsTests KansaiWave2BInterchangeTests RealRailwayTracingTests" ;;
-    campaigns-9) echo "SaveMutationTests Map3DPlatformClearanceTests ScheduledTrafficPropertyTests DanhaiBothLinesDayTests SanyingLineRealisticDayTests ContinuousTrackPropertyTests DeadlockSearchCostTests LineLossFixesTests NetworkPostcardTests LoadJourneyCacheTests WaterGridTests BusStopLabelsRealMapTests Map3DTrainShapeRefreshTests TaoyuanAirportLineTests FukuokaRailwaysTests RealLineBoughtAgainKyushuTests RealLineBundleTests SanyoThroughDeadlockTests KansaiHanwaKankuDayTests Map3DCoarseChunkTests KansaiShinOsakaTests" ;;
-    campaigns-10) echo "ServiceRepeatingSecondHalfPropertyTests BusOneWayAndTunnelRealMapTests PassengerPlanKeyTests Map3DTEMU1000Tests ScheduledOvertakeTrackPropertyTests TRADemoDayTests CommandLogTests RealWorldDemoTests ScheduledTrafficTests SparseCityLandTests WholeTaiwanTests Map3DFreightTrainTests Map3DKaohsiungLRTTests Map3DModelTests WenhuUndergroundTests SingleTrackLengthTests Map3DHSRStudioStationTests SharedStationLayoutAirportLinesTests YilanLineSaleTests Map3DPlacementAuditAirfieldTests KyushuShinkansenOldMapTests Map3DKyushuLandmarksTests Map3DRealGroundTests PlatformNameBoardStylesTests Map3DTrackLayoutTests QuadTrackPhase2BD2RenderTests KansaiStationAlignmentOsakaTests KansaiShinkansenThroughTests Map3DSceneMemoryTests" ;;
-    campaigns-11) echo "KansaiWave2AHanshinKintetsuTests SanyingLineSimpleDayTests Map3DRealTrainsTests Map3DEMU800IntegrationTests TimetablePropertyTests Map3DTourismEMU500Tests Map3DShadowTests Map3DEMU3000Tests Map3DStationKitTests SharedNetworkTests LineRoutePreferencePropertyTests MoneyTextSourceTests DemoSightsAndTransfersTests KumamotoTramTests Map3DCableStayedBridgeTests Map3DFrontageTests HongKongSharedCorridorTests HongKongCorridorBoughtAgainTests Map3DBusesTests AirRoutesTests KansaiStationAlignmentShinOsakaTests KansaiStationAlignmentKyotoTests SanyoShinkansenTests RealLineAcquisitionTests" ;;
-    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests QuadTrackPhase2BD3PlatformsOverheadTests QuadTrackPhase2BD5VehiclePoseTests QuadTrackBindingTests QuadLayoutParityTests KansaiQuadInterchangeTests Map3DStreetScootersTests KansaiRailwaysDayTests Map3DSceneRebuildTests" ;;
-    campaigns-13) echo "LinePatternPropertyTests PassengerCheckOnceTests Map3DTrainOcclusionTests Map3DChuKuangIntegrationTests Map3DOpenEveryStartTests IdleTrainDeadlockTests SanyingDepotTests TurnbackPropertyTests TrafficSpeedTests SavedGameTests NewGameBalanceTests KansaiEveryLineFlatTests KansaiEveryLinePart2Tests SharedStationLayoutKansaiTests" ;;
+    campaigns-6) echo "Map3DTests DanhaiBlueThenGreenSimpleDayTests Map3DStreetsTests EconomyPropertyTests DanhaiGreenLineDayTests NewGameSavePropertyTests MetroStructuresTests FrameTimeBenchTests Map3DTrainLabelsTests TurnbackTests WeeklyPunctualityTests Map3DLotGroundTests Map3DEMU800Tests Map3DBusLayerTests RealLineBoughtAgainTests KitakyushuMonorailSaleTests OsakaLoopLineTests KaohsiungLightRailDayTests QuadExtensionsTests Map3DKansaiStationsTests" ;;
+    campaigns-7) echo "Map3DStreetLifeTests HighSpeedDemoBatchTests Map3DTrainSetTests DanhaiDepotTests Map3DC371C381Tests ScreenshotSceneTests DemoRealLinesTests WorldStateMachineTests ReplayFixtureTests Map3DMeshSimplifierTests TraceOverlapTests Map3DRoadTunnelTests RealLineBoughtAgainHongKongTests RealLineGradeCapTests ScreenshotStreetFrontsTests HohiLineTests SharedStationLayoutTests QuadConnectionsTests Map3DRealBuildingsTests KansaiWave2BDayTests Map3DStreamingTests HighSpeedDemoDayTests" ;;
+    campaigns-8) echo "ScheduledOvertakeTrackFinalPropertyTests AnkengLineTests LocalPassTests OccupiedRoutingPropertyTests BusRoadsRealMapTests LineAccountsTests LessonTests LoopLineBoardingTests Map3DFarViewTests QuadRunPlanTests QuadRoutePanelTests" ;;
+    campaigns-9) echo "SaveMutationTests ScheduledTrafficPropertyTests DanhaiBothLinesDayTests SanyingLineRealisticDayTests ContinuousTrackPropertyTests DeadlockSearchCostTests LineLossFixesTests NetworkPostcardTests WaterGridTests BusStopLabelsRealMapTests Map3DTrainShapeRefreshTests TaoyuanAirportLineTests FukuokaRailwaysTests RealLineBundleTests SanyoThroughDeadlockTests KansaiHanwaKankuDayTests Map3DCoarseChunkTests KansaiShinOsakaTests" ;;
+    campaigns-10) echo "ServiceRepeatingSecondHalfPropertyTests BusOneWayAndTunnelRealMapTests PassengerPlanKeyTests Map3DTEMU1000Tests ScheduledOvertakeTrackPropertyTests TRADemoDayTests CommandLogTests RealWorldDemoTests ScheduledTrafficTests SparseCityLandTests WholeTaiwanTests Map3DFreightTrainTests Map3DKaohsiungLRTTests Map3DModelTests WenhuUndergroundTests SingleTrackLengthTests SharedStationLayoutAirportLinesTests Map3DPlacementAuditAirfieldTests KyushuShinkansenOldMapTests Map3DKyushuLandmarksTests PlatformNameBoardStylesTests Map3DTrackLayoutTests QuadTrackPhase2BD2RenderTests KansaiStationAlignmentOsakaTests KansaiShinkansenThroughTests" ;;
+    campaigns-11) echo "KansaiWave2AHanshinKintetsuTests SanyingLineSimpleDayTests Map3DRealTrainsTests Map3DEMU800IntegrationTests TimetablePropertyTests Map3DTourismEMU500Tests Map3DShadowTests Map3DEMU3000Tests Map3DStationKitTests SharedNetworkTests LineRoutePreferencePropertyTests MoneyTextSourceTests DemoSightsAndTransfersTests KumamotoTramTests Map3DCableStayedBridgeTests Map3DFrontageTests HongKongSharedCorridorTests HongKongCorridorBoughtAgainTests Map3DBusesTests AirRoutesTests KansaiStationAlignmentShinOsakaTests SanyoShinkansenTests RealLineAcquisitionTests" ;;
+    campaigns-12) echo "DanhaiBlueThenGreenRealisticDayTests Map3DHandoffTests PassengerPropertyTests RealWorldDemoGroundTests Map3DSceneKitTests Map3DEMU900Tests LandImportTests Map3DTrainMaterialTests OneRowPerGameTests KansaiEveryLineTests QuadTrackPhase2BD3PlatformsOverheadTests QuadTrackPhase2BD5VehiclePoseTests QuadTrackBindingTests QuadLayoutParityTests KansaiQuadInterchangeTests KansaiRailwaysDayTests LoopsStraightBesidePlatformsTests" ;;
+    campaigns-13) echo "LinePatternPropertyTests PassengerCheckOnceTests Map3DTrainOcclusionTests Map3DChuKuangIntegrationTests Map3DOpenEveryStartTests IdleTrainDeadlockTests SanyingDepotTests TurnbackPropertyTests TrafficSpeedTests SavedGameTests NewGameBalanceTests KansaiEveryLineFlatTests KansaiEveryLinePart2Tests SharedStationLayoutKansaiTests NorthLinkLineSaleTests Map3DPlacementAuditOverheadLineTests" ;;
+    campaigns-14) echo "OverseasGradeSeparationTests Map3DSceneRebuildTests Map3DPlacementAuditTests RealLineBoughtAgainKyushuTests SharedStationLayoutShinkansenTests LiujiaLineTrainsTests Map3DStreetScootersTests LoadJourneyCacheTests ReservationShortcutTests" ;;
+    campaigns-15) echo "Map3DSceneMemoryTests KansaiWave2BInterchangeTests KansaiStationAlignmentKyotoTests Map3DRealGroundTests YilanLineSaleTests ThsrEndPlatformsTests Map3DSignTests Map3DEMU900IntegrationTests HongKongEveryLineTests" ;;
+    campaigns-16) echo "HighSpeedDemoTests TaitungLineSaleTests Map3DPropsTests KyushuShinkansenTests SaveMutationSecondHalfTests WenhuLineTests Map3DParksTests TrafficControlPropertyTests Map3DBoxInstanceTests SharedStationLayoutSanyoTests" ;;
     *) return 1 ;;
   esac
 }
-CAMPAIGN_SHARDS=(campaigns-1 campaigns-2 campaigns-3 campaigns-4 campaigns-5 campaigns-6 campaigns-7 campaigns-8 campaigns-9 campaigns-10 campaigns-11 campaigns-12 campaigns-13)
+CAMPAIGN_SHARDS=(campaigns-1 campaigns-2 campaigns-3 campaigns-4 campaigns-5 campaigns-6 campaigns-7 campaigns-8 campaigns-9 campaigns-10 campaigns-11 campaigns-12 campaigns-13 campaigns-14 campaigns-15 campaigns-16)
 # Decision 620 (2026-11-07): rest is two jobs, rest-1 and rest-2, each
 # half of rest's classes dealt by CLASS_WEIGHTS as selected_part deals a
 # selection. rest had grown from 470 s of tests (2026-11-04) to 1,270 s
@@ -1155,7 +1202,19 @@ CAMPAIGN_SHARDS=(campaigns-1 campaigns-2 campaigns-3 campaigns-4 campaigns-5 cam
 # ~41 min on a slow runner (~4,951 s total across rest); five parts bring
 # each part to ~944-1,034 s (~20-21 min fast, ~25-27 min slow), giving 18
 # Swift shards (20 full-tier jobs, two GameCore PRs = 40 <= account limit).
-REST_PARTS=5
+# Decision 2165 (CIOPT-46, 2026-12-25): six. On run 51778586329 the five took
+# 1,124-1,906 s of tests (rest-5's job 37.2 minutes, the longest of all), some
+# 1,410 s each on a median runner; six bring that to about 1,180. That is 19
+# Swift shards, and 20 jobs at a time with the build's save beside them.
+# Decision 2355 (CIOPT-50, 2026-12-28): twelve. On run 52282627720 rest-1,
+# rest-3 and rest-6 reached the test step's 45 minutes, all on runners 1.3
+# times slower than the median, 150-190 s of tests short of the end. rest is
+# some 11,800 s of tests on a median runner (2,166 s in the heaviest of six
+# parts), so even weights leave six at about 2,000. Twelve take 934-1,076 s:
+# jobs of about 22 minutes, 29 at 1.3 times. That is 25 Swift shards, and 26
+# jobs at a time with the build's save: two full tiers no longer fit in the
+# account's 40, and the second waits for part of its shards.
+REST_PARTS=12
 REST_SHARDS=()
 for ((part = 1; part <= REST_PARTS; part++)); do REST_SHARDS+=("rest-$part"); done
 SHARDS=("${CAMPAIGN_SHARDS[@]}" "${REST_SHARDS[@]}")
@@ -1208,328 +1267,14 @@ selected_pattern() {
   echo "${alternatives[*]}"
 }
 
-# Seconds of tests per class, for dealing a selection out into parts
-# (selected_part): every class that took 2 s or more, the slowest of its
-# three times in the full-tier runs 41370019390, 41374181013 and
-# 41376957404 (2026-11-02, the first with GameCore and GameCoreTests built
-# -O, decision 544 continued),
-# rounded; heaviest first. A partial tier is not only GamePresentation's
-# classes, as a fixture directory or an edited test file adds GameCore
-# ones, so both modules are listed. Any other class counts
-# CLASS_WEIGHT_DEFAULT (the 551 classes under 2 s took 0.3 s each on
-# average). Only the proportions matter: a stale or missing weight moves a
-# class to another part, never out of the selection. The debug weights
-# before (decisions 404, 405 and the 2026-10-23 measurement) are in this
-# file's history.
-# Decision 563 (CIOPT-6, 2026-11-03): every class measured at 2 s or more in
-# four GamePresentation pull request tiers (runs 41623817021, 41638327376,
-# 41646101866, 41650455897) and the full run 41646134590 takes the slowest
-# of those times; the others keep the times above. WenhuLineTests (139 s),
-# Map3DModelPackLockTests (100 s) and 14 more had no weight, and two of
-# them in one part made selected-1 or selected-5 take 460-510 s of tests
-# while others took 180-250; dealt by these weights the same runs' parts
-# come to 341-375 s.
-# Decision 620 (CIOPT, 2026-11-07): every class of rest measured at 2 s or
-# more in the full runs 41928730361, 42124703223, 42211389525, 42303936063
-# and 42317048280 and the pull request run 42343885098 that had no weight
-# or a lower one takes the slowest of those times (none was lowered).
-# KaohsiungLightRailDayTests took 428 s; decision 620 made its traffic plan
-# about 30 % faster (364 -> 255 s locally), so it weighs 300.
-# Decision 639: the slower of the full runs 42414041231 and 42444099325:
-# KaohsiungLightRailDayTests 148 (it took 103 and 148 s, later 187, which
-# it now weighs; its 300 had put
-# rest's next three heaviest classes in rest-2 together, 13.8 minutes),
-# Map3DStationExteriorsTests (new) 231, Map3DModelPackLockTests 152,
-# TaoyuanAirportLineTests 107, Map3DSceneRebuildTests 88.
-# Decision 679 (CIOPT-7, 2026-11-11): RealLineRebuildTests (66-106 s) and
-# RealLineListingTests (58-100 s), new since decision 639 and the only two
-# classes the full runs 42915103667 and 42954245069 and the pull request
-# run 42949150339 named as having no weight, take the slowest of those
-# times. Without one, RealLineRebuildTests fell in rest-1 beside
-# Map3DStationExteriorsTests: 754-759 s of tests on a slow runner while
-# rest-2 took 450-584.
-# Decision 719 (CIOPT-8, 2026-11-13): the classes of rest-1 and rest-2 at
-# 5 s or more with no weight in the full runs 43345319124, 43395636723 and
-# 43406085807 take the slowest of their times (28 classes, from
-# HongKongMapTests 184 down); TrainNightLightsReadBackTests 10 -> 18.
-# Map3DStationExteriorsTests 231 -> 94: it took 74 and 94 s in those runs
-# (decision 679 made its track faster), and at 231 it stood alone against
-# rest's other heavy classes, 433 s in one part and 609 in the other.
-# 2026-11-15 (CI-SPEED-2): HongKongMapTests (638 s in selected-3 of run
-# 43666349107, 502 in campaigns-1 of 43671486441) split in four; each
-# takes its tests' times in campaigns-1 times 1.27 (638/502), rounded:
-# HongKongSharedTrackBuyOrderTests 320, HongKongTungChungDayTests 140,
-# HongKongEveryLineTests 130, HongKongMapTests 50.
-# 2026-11-18 (CIOPT-10, decision 719's later note): rest's parts took
-# 439-782 s of tests on the full runs 43992341049, 43998595808,
-# 44085363286, 44203604168 and the GameCore pull request run 44182350239
-# (rest-1 16.4 minutes there, the other jobs 5.4-9.6), against campaign
-# medians of 223-322 s. Ten of rest's heaviest classes (slowest of those
-# five runs) went to six campaigns with room: RovaniemiRailwaysTests (30),
-# HongKongBuildingsTests (28) and HongKongRailwaysTests (27) to -1 beside
-# HongKongMapTests (324 s at most); Map3DStationExteriorsTests (123) to
-# -2 (278); HongKongDepotTests (110, new, no weight) to -3 (294);
-# RealLineDepotAdditionTests (31) and LandCoverGridTests (26) to -5 (342);
-# Map3DRoadTunnelTests (68, weighed 7) to -7 (300); WenhuUndergroundTests
-# (44) and SingleTrackLengthTests (35) to -10 (303). rest keeps some
-# 700 s of tests on the slowest run. Sixteen classes of 13 s or more with
-# no weight take the slowest of their times, and eleven whose weight was
-# off by more than twice take theirs (Map3DRoadTunnelTests 7 -> 68,
-# Map3DSceneryPropsTests 26 -> 58, SavedGameTests 2 -> 29 and so on).
-# Decision 844 (TIMETABLE-CHECKUP, 2026-11-18): the pull request
-# checkup's two classes, new, take their local debug times (63 and 56 s)
-# times about 1.3: TimetableCheckupTests 80, TimetableCheckupTaiwanTests
-# 75 (TimetableCheckupTests 100 since EAL-LMC-PEAK-GAP added the Lok Ma
-# Chau branch's day, 15 s). TimetableCheckupFullTests skips without TIMETABLE_CHECKUP (its
-# nightly jobs in ci.yml set it), so it weighs the default. They stay in rest
-# (some 700 s after CIOPT-10, so about 855 s in its two parts).
-# 2026-11-21 (CIOPT-11, decision 719's later note): main 6a9e23d's nightly
-# run 44835852885 put rest-1 at 24.1 minutes (1,230 s of tests) and rest-2
-# at 15.7 (739 s), against campaign medians of 330 s (219-682). Six classes
-# had no weight: SharedStationLayoutTests 281 and RealLineBoughtAgainTests
-# 270 (both in rest-1), RealLineBundleTests 101, HongKongBoughtAgainTests
-# 69, FukuokaRailwaysTests 68, RealUndergroundTests 64; and
-# Map3DRealBuildingsTests took 80 against its 39. They take those times.
-# The three heaviest leave rest for the three shortest campaigns:
-# SharedStationLayoutTests to -5 (219 -> about 500), RealLineBoughtAgainTests
-# to -4 (230 -> 500), RealLineBundleTests to -6 (276 -> 377). rest keeps
-# about 1,316 s of tests, some 660 in each part, beside campaigns-3's 682.
-# 2026-11-29 (PLACEMENT-AUDIT): Map3DPlacementAuditTests, new, takes what its
-# first pull request run measured (81 s in rest-1, run 46254668863): the
-# sample of two regions a country; the whole audit skips without
-# PLACEMENT_AUDIT (ci.yml's nightly job sets it).
-# 2026-11-30 (THSR-PLATFORMS, decision 1060): ThsrTaichungPlatformsTests (388 s
-# in selected-6, run 46287502859, pushing the shard over 30 minutes) had no weight.
-# 2026-12-01 (after 157): main's push run 46680815903 (6151c3b, Kyushu
-# Shinkansen to Kagoshima-Chuo, #2989) timed rest-2 out at 30 minutes with
-# no failure, and rest-1 passed at 31 minutes of job: the Kyushu line made
-# Map3DStationLandmarksTests take 595 s (weight 40) and
-# ShinkansenThroughRunsTests 566 s (no weight), each in a rest part. They
-# go to the two campaigns with the fewest seconds in that run:
-# Map3DStationLandmarksTests to -4 (531 s -> about 1,126) and
-# ShinkansenThroughRunsTests to -6 (608 -> about 1,174), under -5's 1,358.
-# Map3DTrackKindsTests takes its 102 s. rest keeps about 2,000 s, some
-# 1,000 in each part. Why those classes grew is CIOPT's to find.
-# The same pull request's run 46702535244 then timed out campaigns-1
-# (SharedStationLayoutKyushuTests, 657 s on main's run, weight 289) and
-# rest-2 again (1,608 s of tests before the limit, ThsrExpressThroughAndSpeedTests
-# 317 s with no weight). SharedStationLayoutKyushuTests goes to -8 (697 s ->
-# about 1,354, that job 13 minutes) and ThsrExpressThroughAndSpeedTests to
-# -2 (865 -> about 1,182, 11.5 minutes); both take their measured weights.
-# 2026-12-02 (KS-OLD-SAVE-SOUTH, #3016): its run 46741397986 timed
-# selected-9 out at 30 minutes with no failure: SanyoShinkansenTests took
-# 610 s (weight 64; 424 s in #2989's selected run, since it buys the
-# Kyushu Shinkansen to Kagoshima-Chuo and plays its day). It takes 610,
-# RealLineBoughtAgainKyushuTests the 277 s of #2989's run, and
-# KyushuShinkansenOldMapTests, new, about 1.5 times the 105 s it took on
-# a 4-core cloud session.
-# Decision 1570 (CIOPT-36, 2026-12-15): the full run 49468910886's times
-# (rounded to the second), as one run's times keep rest's parts in
-# proportion: every class of rest it timed at 5 s or more takes its time
-# (SharedStationLayoutKansaiTests 1150 -> 520 and KansaiRailwaysDayTests
-# 950 -> 720, a little above their 480 and 693 s; KansaiStationTrackAlignmentTests
-# 120 -> 185, MapPackSaveGuardTests 112 -> 134, Map3DCableCarTests 5 -> 16 ...);
-# a campaign class takes its time when it is off by a quarter or more and
-# by 5 s or more (KansaiEveryLineFlatTests 1303 -> 1331, KansaiEveryLineTests
-# 1304 -> 1258, SharedStationLayoutKyushuTests 274 -> 430, KansaiHanwaKankuTests
-# 290 -> 390, TaitungLineSaleTests 600 -> 175 ...); and the nine classes of
-# 5 s or more with no weight take theirs (KumamotoTramCrossingTests 61,
-# which the run warned about, HKFootbridgesAndSlopesTests 47, SantaFlightTests
-# 12, Map3DChuKuangPassengerTests 11, Map3DMeshSimplifierTests 7,
-# Map3DStreamingMemoryGuardTests 6, Map3DTEMU2000Tests 6, OverseasStartLandTests
-# 6, Map3DEMU3000Tests 5, on the last line). A class of rest the run timed
-# under 5 s keeps its weight. The table and its reasons: docs/decisions/1570.md.
-# Decision 1593 (CIOPT-37, 2026-12-15): the slower of the nightly
-# 49551000589 and main's push 49541629028 (both 771da7bc4), as the note at
-# the top says. Every class of 300 s or more takes it (Map3DStationLandmarksTests
-# 711 -> 1054, KansaiRailwaysDayTests 720 -> 958, Map3DFarViewTests 810 -> 1009,
-# KansaiEveryLineTests 1258 -> 1428 ...; 15), so selected deals each of the
-# three 1,000-second classes a part of its own; a class of 20-300 s takes
-# it when it is off by a quarter or more (91); a class weighed 10 or more
-# that both runs timed under its weight / 1.8 and under 20 s comes down
-# (15); and the three classes of 10 s or more with no weight take theirs
-# (Map3DAonami1000Tests 14, Map3DFerriesTests 12, Map3DYellowTitTests 12, on
-# the last line). SingleTrackCapacityPropertyTests, ServicePropertyTests,
-# HighSpeedDemoTests and LineLossFixesTests, which the self-test reads, keep
-# theirs. The table: docs/decisions/1593.md.
-# Decision 1803 (CIOPT-41, 2026-12-22): refreshed 10 existing weights and
-# added 15 previously unweighted classes (>= 20 s and >= 25% off in #3842
-# run 50950478795, taking max(fast, slow / 1.32) for rest-3), moving newly
-# added heavy rest classes (RealLineTimetableRefreshTests 271,
-# RealDepotOSMAlignmentTests 234, RealDepotPhase2g2iAlignmentTests 143,
-# Map3DShinTosuStationTests 129, etc.) out of the 1 s default.
-# The table: docs/decisions/1803.md.
-# Decision 1832 (CIOPT-40, 2026-12-22): the 78 classes added since decision
-# 1686 that had no weight take one, and so do 13 older ones of 2 s or more
-# (GamePresentation and GameCore; 1 is the default written out). 80 stale
-# weights take their measured time: off by a quarter or more at 20 s or more,
-# or by 10 s at 300 s or more. Times are medians over 11 runs with each job's
-# runner speed (0.7-1.6x) divided out. A RealDepot* class that is quick or
-# skips needs its own entry, or it takes the prefix default of 200
-# (RealDepotKitPlacementTests 12, RealDepotPhase2gAlignmentTests 3,
-# RealDepotTrackDumpTests 1). The four classes the self-test reads keep
-# theirs. The table: docs/decisions/1832.md.
-# Decision 1881 (CIOPT-44, 2026-12-23): KansaiEveryLineTests and
-# KansaiEveryLineFlatTests, each now two classes: their seconds in CI
-# (604, 555 and 374 s), times what decision 1889 left of each on one 4-core
-# machine (0.65, 0.67 and 0.85). MinquanWestLayoutTests (60-80 s) and
-# RealLineTerminalThroatDeadlockTests (66-75 s), new, had none.
-CLASS_WEIGHTS="HongKongSharedTrackBuyOrderTests:69 HongKongHarbourFerryTests:126 KyushuShinkansenTests:117
-  Map3DSceneLayerRegistryTests:15 HongKongBaseMapTests:40 Map3DModelCatalogTests:4 Map3DCableStayedBridgeTests:49
-  DepotLadderSpacingTests:8 Map3DGroundTintTests:7 RoadLookRealTests:6 StationSecondNameTests:3
-  Map3DLevelCrossingDeckTests:7 Map3DXRayRealTests:11 Map3DNightTests:7 Map3DRegionLookTests:15
-  HongKongLandCoverTests:7 TrainRosterTests:8 ScreenDoorAlignmentTests:5 Map3DRoundaboutTests:8
-  TermLoanBoardTests:6 Map3DBlockMemoTests:4 FairSingleTrackTests:4 Map3DRoofContrastTests:7
-  Map3DScreenDoorsTests:2 Map3DGuanduBridgeTests:8 Map3DNorthernMapTests:11 SharedStationLayoutTests:56
-  RealLineBoughtAgainTests:44 SharedStationLayoutShinkansenTests:127 SharedStationLayoutHongKongTests:37
-  SharedStationLayoutKyushuTests:321 RealLineBoughtAgainHongKongTests:39 RealLineBoughtAgainKyushuTests:161
-  SanyoShinkansenTests:184 KyushuShinkansenOldMapTests:77 NippoLineTests:259 KagoshimaTramTests:36
-  SanyoShinkansenOldMapTests:76 KumamotoTramTests:63 Map3DStreetScootersTests:38 Map3DStationLandmarksTests:870
-  StationAlignmentReportTests:28 RelayKamomeTests:24 Map3DKyushuLandmarksTests:116 NishiKyushuShinkansenTests:17
-  RealLineBundleTests:95 HongKongBoughtAgainTests:23 PlatformNameBoardStylesTests:54 UndergroundStationsTests:44
-  Map3DHSRStudioStationTests:25 Map3DStreamingPaceTests:33 TrainPortraitTests:32 Map3DHKWestKowloonTests:11
-  Map3DSuspensionBridgeTests:22 FukuokaRailwaysTests:89 RealUndergroundTests:63 TimetableCheckupTests:47
-  TimetableCheckupTaiwanTests:44 HongKongDepotTests:102 RovaniemiRailwaysTests:23 HongKongBuildingsTests:64
-  LandCoverGridTests:16 Map3DChristmasLiveryTests:15 Map3DWinterLightsTests:20 RovaniemiBuildingsTests:22
-  TerminalPlatformWaitTests:12 HolderUpdateTests:13 Map3DCityPaletteTests:20 SpacingRingTests:8
-  FerryFollowTests:15 HongKongAirportTests:19 TrafficMeetIndexTests:18 RoadJoinDrawRealMapTests:2
-  HongKongTungChungDayTests:26 Map3DFarViewTests:633 HongKongEveryLineTests:44 HongKongMapTests:39
-  DemoRealLinesEverySystemTests:75 WenhuUndergroundTests:40 AirportLineWholeIslandTests:18
-  HongKongRailwaysTests:17 Map3DCablewaysTests:4 Map3DNearestTrackTests:25 SingleLineThreeTrainsTests:14
-  AirCollectionTests:11 DemoRealLinesTrainTypeTests:3 Map3DCoachesTests:60 AirRoutesTests:122
-  TrafficPlanKeptTests:9 Map3DStationExteriorBatch2MapTests:6 Map3DAircraftLayerTests:5 Map3DAirfieldsTests:37
-  Map3DRoadTunnelTests:19 Map3DFarSightTests:4 NewTrainArrivalTests:5 Map3DStationExteriorsTests:77
-  Map3DSceneMemoryTests:172 KaohsiungLightRailDayTests:69 WenhuLineTests:83 SaveMutationSecondHalfTests:75
-  RealLineRebuildTests:29 RealLineListingTests:116 TaoyuanAirportLineTests:42 Map3DSceneRebuildTests:198
-  Map3DBusesTests:142 RealLineAcquisitionTests:88 SaveMutationTests:80 Map3DBusLayerTests:125
-  HighSpeedDemoTests:169 LiujiaLineTrainsTests:57 HighSpeedDemoDayTests:45 ServicePropertyTests:48
-  ServiceRepeatingPropertyTests:47 Map3DStreetLifeTests:104 TrafficControlPropertyTests:45
-  LinePatternPropertyTests:28 SingleTrackLengthTests:37 Map3DPlatformClearanceTests:24 LineDispatchPropertyTests:74
-  Map3DCoarseChunkTests:37 Map3DModelTests:40 GoldenScenarioTests:138 TrafficFollowingPropertyTests:34
-  Map3DC341IntegrationTests:10 Map3DTests:59 ServiceLinePropertyTests:57 Map3DStreetsTests:41
-  Map3DBuildReturnTests:29 NetworkServicePropertyTests:28 DemoRealLinesTrackTests:12 BoardingPropertyTests:53
-  SanyingLineSimpleDayTests:15 Map3DRealBuildingsTests:113 Map3DTrainSetTests:11 PassengerCheckOnceTests:26
-  ServiceRepeatingSecondHalfPropertyTests:38 Map3DSurfaceTests:49 RealLineDepotAdditionTests:26
-  DanhaiBothLinesDayTests:26 OldStationCrossoverTests:20 DemoSightsAndTransfersTests:28 HighSpeedDemoBatchTests:23
-  Map3DNightAndGroundTests:81 ScheduledTrafficPropertyTests:27 SeededStreetPlanTests:19 DanhaiBlueThenGreenSimpleDayTests:18
-  Map3DBuildingsTests:21 Map3DHandoffTests:13 DanhaiBlueThenGreenRealisticDayTests:20 Map3DC341Tests:18
-  Map3DStreamingTests:67 ReservationShortcutTests:26 SanyingLineRealisticDayTests:14 DanhaiGreenLineDayTests:10
-  EconomyPropertyTests:26 Map3DEMU900IntegrationTests:18 Map3DSceneryPropsTests:61 Map3DEMU700IntegrationTests:6
-  FollowBusTests:30 KernelDifferentialTests:17 Map3DRealGroundTests:89 ScheduledOvertakeTrackMiddlePropertyTests:16
-  Map3DEMU800IntegrationTests:8 Map3DPropsTests:118 Map3DTrainOcclusionTests:34 PassengerPlanKeyTests:27
-  AmbientRealTrainsTests:10 Map3DPPIntegrationTests:9 RealLineRunningSideTests:7 ScheduledTrafficSecondHalfPropertyTests:33
-  Map3DEMU500Tests:8 TimetablePropertyTests:14 DeadlockPropertyTests:19 EconomySecondHalfPropertyTests:27
-  Map3DNextDepartureTests:24 RealRailwayTracingTests:116 Map3DDuplexSteamTests:1 VerticalRailwayPropertyTests:18
-  BusOneWayAndTunnelRealMapTests:51 Map3DSignTests:32 ScheduledOvertakeTrackLastPropertyTests:12
-  ScreenshotLandmarkTests:5 TRADemoTests:21 DanhaiDepotTests:20 DoubleTrackDeadlockTests:6
-  Map3DChuKuangIntegrationTests:5 Map3DTourismEMU500Tests:8 NewGameSavePropertyTests:17 RealWorldDataLoadTests:58
-  WorldSharedAcrossTasksTests:24 ContinuousTrackPropertyTests:15 FollowBusVisibleTests:13
-  Map3DDetailTests:19 Map3DShadowTests:21 ScheduledOvertakeTrackFinalPropertyTests:14 AnkengLineTests:8
-  Map3DBoxInstanceTests:21 Map3DC371C381Tests:19 Map3DCableCarTests:16 Map3DFrontageTests:46
-  Map3DKaohsiungLRTTests:3 Map3DTrainMaterialTests:6 OnboardingTests:12 Map3DTaichungGreenTests:3
-  MetroStructuresTests:3 ScreenshotStreetFrontsTests:35 TRADemoDayTests:9 BusReadAheadTests:9
-  CommandLogTests:12 Map3DE500Tests:4 RealBusesTests:6 ScheduledOvertakeTrackPropertyTests:12
-  Map3DBreezyBlueIntegrationTests:4 Map3DOpenEveryStartTests:16 PassengerPropertyTests:11
-  RealWorldDemoGroundTests:4 DeadlockSearchCostTests:10 Map3DRealTracksTests:9 Map3DRoundhouseStockTests:2
-  LineLossFixesTests:9 Map3DInterchangeStreetTests:27 Map3DTaipeiLandmarksTests:15 RealWorldDemoTests:4
-  RoadDrawRealMapTests:6 ScreenshotSceneTests:46 FrameTimeBenchTests:10 IdleTrainDeadlockTests:8
-  Map3DParksTests:46 Map3DRealTrainsTests:13 Map3DSceneKitTests:15 Map3DTrainLabelsTests:7
-  NetworkPostcardTests:8 NetworkSectionPropertyTests:8 NightSkipTests:6 SanyingDepotTests:4
-  CablewayToolTests:30 DemoRealLinesTests:4 FerryPierSnapTests:7 LessonGuideTests:6 LiveOvertakeTests:7
-  LocalPassTests:7 Map3DRealDispatchTests:9 Map3DStationKitTests:7 Map3DStationsTests:10
-  OccupiedRoutingPropertyTests:7 PassengerRouteSearchTests:15 QuestionMemoTests:3 RoadsTurnOnTests:6
-  SharedNetworkTests:4 FlexDispatchPropertyTests:6 RealWorldDemoRoadsTests:2 WorldStateMachineTests:6
-  BusRoadsRealMapTests:4 FerryCijinShoreTests:14 RealWorldExpansionTests:9 SparseCityLandTests:5
-  TurnbackPropertyTests:5 TurnbackTests:5 BusMotionTests:2 LandImportTests:9 LineRoutePreferencePropertyTests:4
-  LoadJourneyCacheTests:36 Map3DEstateKitTests:2 Map3DRoadBridgeTests:3 PolicyTests:5 RealLineOfferPreparingTests:2
-  RealRoadCellsTests:5 SanyingLineFreezeTests:2 ScheduledTrafficTests:4 TrafficSpeedTests:4
-  WeeklyPunctualityTests:2 WholeTaiwanTests:6 AchievementsTests:2 BusStopLabelsRealMapTests:3
-  CityRequestsTests:3 CoverageGridTests:7 Map3DLotGroundTests:7 MoneyTextSourceTests:6 ReplayFixtureTests:3
-  SingleTrackCapacityPropertyTests:3 TraceDragCostTests:2 WaterGridTests:6 AsyncRenderClosureSourceTests:4
-  BusRouteTests:2 CabinFollowTests:13 CablewayTests:2 CityGrowthTests:2 DemoAtTests:2 LessonTests:2
-  LineAccountsTests:2 LineRoutePreferenceTests:2 LongLegReplayTests:2 LoopLineBoardingTests:2
-  Map3DFreightTrainTests:2 Map3DSunMoonCabinTests:2 Map3DTaipeiMetro461Tests:2 MapTrainCarsOnTrackTests:2
-  MonthlyReportTests:2 NewsSessionTests:3 RealTRAScheduleTests:3 SavedGameTests:22 ScheduledOvertakeTrackTests:2
-  StationCommerceCardTests:2 TraceOverlapTests:2 TrafficControlTests:2 TrainSessionPropertyTests:2
-  TrainTripLogTests:2 Map3DTrackKindsTests:34 ThsrExpressThroughAndSpeedTests:50 ShinkansenThroughRunsTests:304
-  Map3DFarSets420Tests:4 HeldDepartureMemoTests:11 Map3DPlacementAuditTests:88 SharedStationLayoutSanyoTests:273
-  ThsrEndPlatformsTests:90 BoughtLineGroundTests:31 SharedStationLayoutAirportLinesTests:20
-  RealLineGradeCapTests:74 LoopsStraightBesidePlatformsTests:161 Map3DPlacementAuditAirfieldTests:47
-  Map3DPlacementAuditLandmarksTests:46 Map3DRoadStackRampTests:25 Map3DPlacementAuditOverheadLineTests:35
-  CatalogLineStockTests:14 Map3DOmuraDepotTests:17 ThsrTaichungPlatformsTests:111 YilanLineSaleTests:118
-  NorthLinkLineSaleTests:116 TaitungLineSaleTests:175 Map3DSunMoonLandmarksTests:8 CurrentPlaceNameTests:3 ThsrDemoPlatformsAndViaductDeckTests:22
-  HohiLineTests:30 AlishanSaleTests:26 YilanLineExpressRunsTests:22 NagasakiTramTests:23 MapGrowthLayoutTests:24
-  Map3DLandmarkRegistryTests:22 Map3DPushPullTests:11 Map3DLandmarkPlinthTests:35 OverseasStartLandJapanTests:15
-  FukuokaGroundTests:24 GameCoreCTests:12 Map3DLandmarkGroundTests:13 JapanBusRoadsTests:10
-  Map3DRoadBedTests:24 TrafficCoreKeptTests:10 MapPackDownloadsTests:8 TickPerf1235Tests:3
-  KansaiRailwaysTests:6 RealLineBoughtAgainKansaiTests:143 Map3DPaintLUTTests:7 KansaiShinOsakaTests:456
-  KansaiEveryLineTests:410 KansaiEveryLinePart2Tests:360 KitakyushuMonorailSaleTests:260 SanyoThroughDeadlockTests:73 KansaiEveryLineFlatTests:390 KansaiEveryLineFlatPart2Tests:330
-  Map3DKansaiStationsTests:455 HongKongSharedCorridorTests:84 HongKongCorridorBoughtAgainTests:112
-  RealLineDualGroundTests:38 Map3DClosedMeshCCWTests:13 KansaiWave2AHanshinKintetsuTests:47
-  KansaiWave2AInterchangeTests:30 KansaiWave2ADayTests:118 OsakaLoopLineTests:64 KansaiShinkansenThroughTests:349
-  KansaiHanwaKankuTests:312 KansaiHanwaKankuClearanceTests:394 KansaiHanwaKankuDayTests:248
-  RealLineStoreysTests:20 HongKongEveryLineFlatTests:13 LandPriceGridTests:9 AlishanWholeLineTraceTests:4
-  AmbientAndTimbreAudioTests:3 AutoServiceTests:3 CabStationAudioLibraryTests:2 CityTitleReportTests:2
-  CoachCatalogTests:6 CoverageSummaryTests:2 CrowdSurgeAdviceTests:3 DiscoverableEntriesTests:3
-  ExplorationBountyTests:2 FukuokaBuildingsTests:9 GameLoopTests:2 GarageDioramaTests:1 HakozakiThroughTests:7
-  JourneyTraceReuseTests:3 KansaiAirportsTests:8 KyushuStreetLevelsTests:2 LineOpeningCeremonyTests:3
-  LineRemovalTrainsTests:9 LongTracedLineTests:3 ManualDriveSessionTests:2 ManualDriveStopTests:2
-  ManualDriveTests:2 Map3DBikeParkingTests:7 Map3DCablewayClearanceTests:10 Map3DClassicStationsTests:17
-  Map3DCoachLiveryTests:1 Map3DCrossroadsClusterTests:2 Map3DDR3100Tests:3 Map3DDepotShedHeightTests:2
-  Map3DFieldEdgesSceneWiringTests:38 QuadTrackBindingTests:1 QuadLayoutParityTests:1 Map3DFinlandStreetTests:1 Map3DFinlandTrains2Tests:1
-  Map3DFukuokaLandmarksTests:2 Map3DFukuokaTanksTests:2 Map3DGroundGridSeamTests:8 Map3DHKAirportTests:13
-  Map3DHKDreamParkTests:5 Map3DHongKongLandmarksTests:5 Map3DHongKongVehiclesTests:1 Map3DJapanRoadsideRestaurantTests:2
-  Map3DKansaiModelsTests:2 Map3DKumamotoTramTests:4 Map3DLandmarkGroundPlateTests:4 Map3DModelPackSizeTests:4
-  Map3DModelPackSlimTests:4 Map3DModelVertexFileTests:10 Map3DPengwanBridgeTests:2 Map3DPlacementAuditBuildingsTests:2
-  Map3DPlacementAuditCablewaysTests:3 Map3DPlacementAuditWaterTests:4 Map3DPlatformFootTests:5
-  Map3DPlayerScreenDoorsTests:2 Map3DQuadZeroDiffHarnessTests:57 Map3DR100IntegrationTests:5
-  Map3DRoadRampGradeTests:3 Map3DRovaniemiStationWinterTests:7 Map3DSanying466Tests:5 Map3DSeeThroughTests:7
-  Map3DSnowSceneTests:8 Map3DStationExteriorBatch1Tests:4 Map3DStationExteriorFootprintsTests:4
-  Map3DStudioStationsTests:3 Map3DTrainDoorsTests:3 Map3DTrainOwnGlassListTests:2 Map3DTrainOwnGlassTests:7
-  Map3DTrussBridgesTests:6 Map3DTunnelTests:3 MapPackSaveGuardTests:100 MelodyWorkshopTests:6
-  ModeShiftTextTests:4 MountainTraceTests:2 OverseasMapStationTests:2 OverseasPlaceNamesTests:2
-  OverseasSightsTests:4 OverseasStartLandHongKongTests:4 PerFrameMemoTests:4 PhotoSpotsTests:6
-  PlaceNamingTests:2 PlatformNameBoardLongNamesTests:2 PopTravelTests:3 PopulationGridTests:2
-  RealCoachesTests:3 RealLineQuadMainTracksTests:6 RealLineQuadTrackTests:4 RealLineTrackProfileTests:3
-  RealRailwayGameplayTests:2 RovaniemiEveryLineFlatTests:5 RovaniemiEveryLineTests:4 RunAttributionTests:63
-  SightVisitorsTests:6 TaiwanStreetLevelsTests:2 TamsuiShellsBoughtTests:2 ThsrSaleTests:13
-  TimetableCheckupAllBoughtTests:8 TracePreviewDrawnOnceTests:2 TrackGeometryProblemTests:2
-  TrainPaintTests:7 TrainPurchaseEstimateTests:2 TrainTypePickTests:3 WorldPathNearTests:2
-  KansaiWave2BKeihanNankaiTests:145 KansaiWave2BInterchangeTests:119 KansaiWave2BDayTests:192
-  KansaiStationAlignmentKyotoTests:341 KansaiStationAlignmentOsakaTests:86 KansaiStationAlignmentShinOsakaTests:71 SharedStationLayoutKansaiTests:574 KansaiRailwaysDayTests:741
-  KansaiStationTrackAlignmentTests:114 Map3DOsakaAbenoHarukasTests:67 Map3DCableNightLightsTests:16 AnswerAuditTests:15 LanguageChoiceTests:1 Map3DCityBusTests:1
-  Map3DBusRegistryTests:1 CollectionShowcaseTests:11 Map3DEMU800Tests:3 Map3DRoadMarkingTests:1 LineRunIndexTests:10 Phase5ABridgeTests:14 RealLineDepotCensusTests:43
-  HKFootbridgesAndSlopesTests:47 KumamotoTramCrossingTests:61 Map3DChuKuangPassengerTests:11 Map3DEMU3000Tests:5 Map3DMeshSimplifierTests:7 Map3DStreamingMemoryGuardTests:6 Map3DTEMU2000Tests:6 OverseasStartLandTests:6 SantaFlightTests:1
-  Map3DAonami1000Tests:14 Map3DFerriesTests:12 Map3DYellowTitTests:12
-  CircularLineTests:92 KaohsiungOrangeLineTests:46 KaohsiungRedLineTests:182 SouthLinkLineSaleTests:119 PingtungLineSaleTests:720
-  RealLineTimetableRefreshTests:271 RealDepotOSMAlignmentTests:360 RealDepotPhase2g2iAlignmentTests:143 Map3DShinTosuStationTests:129 Map3DShinShimonosekiStationTests:64
-  Map3DHyugashiStationTests:61 Map3DMiyazakiAirportStationTests:59 RealDepotPhase2hAlignmentTests:44 RegionalStarterLoanTests:226 TaiwanTrunkExpressRunsTests:38
-  AppStoreIAPWiringTests:34 Map3DShinSuizenjiStationTests:34 TaichungGreenLineTests:32 Map3DRoadBridgeSlopSynthesisTests:26 AndroidScene3DRegionalPacksTests:22
-  Map3DStudioStationPlacementTests:292 RealDepotTaiwanWaveE1AlignmentTests:219 XinzuoyingSurfaceGeometryTests:155 Map3DModelPackBatchedTests:84
-  RealLinePlatformLengthTests:31 Map3DHongKongCableStayedBridgeTests:30 Map3DAsoStationTests:28 MapPackHotReloadTests:21 RealDepotKitPlacementTests:12
-  GradedVerticalClearancePresentationTests:7 AdvisorTelemetryBridgeTests:6 Map3DYeouidoShaderTests:6 Map3DShadowProxySubgridTests:5
-  EconomyDepthTests:4 Map3DFukuokaTrainsTests:4 AirRoutesPaywallTests:3 Map3DKaohsiungTests:3 Map3DKyotoTogetsukyoTests:3 Map3DKyotoTojiPagodaTests:3
-  Map3DMinquanWestStationTests:3 MapPackIntegrityAndQueueTests:3 OneRowPerGameTests:3 RealDepotPhase2gAlignmentTests:3
-  JapanCorridorAnnouncementTests:2 Map3DBikeParkingSceneTests:2 ModeShiftTests:2 PrivacyManifestTests:2 SaveSyncTests:2 TaiwanOverlayPackLoaderTests:2
-  WorldRuleModifiersTests:2 AppStoreStoreKitReviewGuardTests:1 BusSaveHardeningTests:1 ColorBlindRouteContrastTests:1
-  DataSourceCreditsIndependentDisclaimerTests:1 DataSourceCreditsOfflineLicenseTests:1 DepotBerthChangeAnySidingTests:1
-  DynamicTypeAndBuildBarA11yTests:1 EmptyRunTurnBackTests:1 FrameTimeMemoryLimitSourceTests:1 GameAudioMemoryReleaseTests:1
-  GameLauncherQueuedSaveTests:1 GameWorldLayoutBudgetTests:1 GradedVerticalClearanceTests:1 HeightGridZeroCopyTests:1 LargerTextChromeCapTests:1
-  LauncherPreferencesTests:1 LineBadgeColorblindContrastTests:1 Map3DHKSpaceMuseumTests:1 Map3DJREastE2330Tests:1 Map3DJREastE2331000Tests:1
-  Map3DJREastE2333000Tests:1 Map3DJREastE235Tests:1 Map3DKeihan13000Tests:1 Map3DKeihan3000Tests:1 Map3DKeikyu2100Tests:1 Map3DKeio5000Tests:1
-  Map3DKyushu783Tests:1 Map3DKyushuKawasemiYamasemiTests:1 Map3DMemoryAndVertexManifestTests:1 Map3DModelBufferBudgetTests:1 Map3DNankai12000Tests:1
-  Map3DOdakyu5000Tests:1 Map3DPlacementAuditKansaiTests:1 Map3DRealPOIBuildingsTests:1 Map3DRealPOIsPlacementTests:1 Map3DRealTrainsJapanStockTests:1
-  Map3DRoadLeapCutTests:1 Map3DStreamingMemoryThresholdTests:1 Map3DTokyoMetro1000Tests:1 Map3DTokyoMetro2000Tests:1 Map3DTokyu2020Tests:1
-  Map3DTunnel6mClearanceTests:1 MapPackBoundaryAndNightSkipTests:1 MapPackCopyBudgetTests:1 MapPackRetryFuseTests:1 MapUnlockCopyTrademarkTests:1
-  MiniMapVoiceOverTests:1 MultiRegionNewWorldTests:1 OnboardingPolish1782Tests:1 PMTilesOverflowTests:1 RailDiscovery4RegionsAlignmentTests:1
-  RailNoiseTests:1 RealDepotTrackDumpTests:1 RealLineJapaneseNamesTests:1 RealLineStockNamesTests:1 RovaniemiDiscoveryAlignmentTests:1
-  SaveAutosaveSelfCheckAndPrivacyTests:1 ShowcaseJapaneseCoverageTests:1 StationNamesAndVoiceOverHygieneTests:1 TaiwanOverlayRoadLODTests:1
-  TandemDepotStablingTests:1
-  MinquanWestLayoutTests:80 RealLineTerminalThroatDeadlockTests:75"
-CLASS_WEIGHT_DEFAULT=1
-# Decision 1803 (CIOPT-41): a class no weight names yet takes its family's
-# default: the real-depot alignment classes take 40-300 s each.
-CLASS_WEIGHT_PREFIXES="RealDepot:200"
+# The weights (CLASS_WEIGHTS, CLASS_WEIGHT_DEFAULT, CLASS_WEIGHT_PREFIXES) and
+# where they come from are a file of their own, so that a pull request that
+# weighs a class does not touch this one (decision 2449).
+WEIGHTS_FILE="$(dirname "${BASH_SOURCE[0]}")/swift-shards-weights.sh"
+# shellcheck source=/dev/null
+source "$WEIGHTS_FILE"
+# One line of words: macOS's awk refuses a -v value with a line end in it.
+CLASS_WEIGHTS="${CLASS_WEIGHTS//$'\n'/ }"
 
 # With SELECTED_PART=k/n, the test IDs on stdin of the k-th of n parts. Each
 # class stays in one part; the classes, heaviest first (CLASS_WEIGHTS; ties
@@ -1896,9 +1641,9 @@ time_warnings() {
     ((secs >= CLASS_WARN_SECONDS)) || break
     weight="$(tr -s ' \n' '\n' <<<"$CLASS_WEIGHTS" | sed -n "s/^$class:\\([0-9]*\\)$/\\1/p")"
     if [[ -z "$weight" ]]; then
-      echo "::warning title=$class has no weight::$class took $secs s in $shard and has no CLASS_WEIGHTS entry (.github/scripts/swift-shards.sh, decision 404)."
+      echo "::warning title=$class has no weight::$class took $secs s in $shard and has no CLASS_WEIGHTS entry (.github/scripts/swift-shards-weights.sh, decision 404)."
     elif ((secs > 2 * weight)); then
-      echo "::warning title=$class weight out of date::$class took $secs s in $shard; CLASS_WEIGHTS says $weight (.github/scripts/swift-shards.sh, decision 404)."
+      echo "::warning title=$class weight out of date::$class took $secs s in $shard; CLASS_WEIGHTS says $weight (.github/scripts/swift-shards-weights.sh, decision 404)."
     fi
   done <"$times"
 }
@@ -2127,7 +1872,7 @@ relevant_paths() {
       # among the GamePresentation tests read them as text; the plan says
       # which (none when no test does).
       RailwayGameApp/*) echo true; return ;;
-      .github/workflows/ci.yml | .github/scripts/swift-shards.sh | .github/scripts/swift-shards-selftest.sh) echo true; return ;;
+      .github/workflows/ci.yml | .github/scripts/swift-shards.sh | .github/scripts/swift-shards-weights.sh | .github/scripts/swift-shards-selftest.sh) echo true; return ;;
       # A tool's file a test reads (the tourism catalogue, the railways'
       # OSM exceptions).
       tools/*) if grep -rqF -- "$path" Tests 2>/dev/null; then echo true; return; fi ;;
@@ -2206,10 +1951,13 @@ push_base() {
 #                 the CI scripts and ci.yml, any other Sources/ or Tests/
 #                 directory, a deleted or renamed test file, and a GameCore
 #                 test file that other test files use (single_owner_classes).
-#   presentation  every GamePresentationTests test: Sources/GamePresentation,
-#                 Tests/GamePresentationTests, and RailwayGameApp/Resources
-#                 (the app's bundled data, which only those tests read). No
-#                 GameCore test can see GamePresentation.
+#   presentation  every GamePresentation test, both modules of them
+#                 (PRESENTATION_MODULES): Sources/GamePresentation,
+#                 Tests/GamePresentationTests,
+#                 Tests/GamePresentationStandaloneTests, and
+#                 RailwayGameApp/Resources (the app's bundled data, which
+#                 only those tests read). No GameCore test can see
+#                 GamePresentation.
 #   fixtures      the test classes that read GoldenScenarios/, SaveFixtures/
 #                 or ReplayFixtures/ (fixture_readers), for a change there.
 #                 A file of the app outside RailwayGameApp/Resources (its
@@ -2248,6 +1996,13 @@ push_base() {
 # take it, so the broad tier on main catches what the names missed.
 
 TIERS=(none tests-only fixtures presentation full)
+
+# GamePresentation's test modules, two since decision 1967: on Linux SwiftPM
+# writes one test_entry_point.swift for each test target, and type-checking
+# the one of 1,568 classes took 14 to 16 GB, all a runner has. Every rule
+# below takes the two together. affected-tests.py names them too.
+PRESENTATION_MODULES=(GamePresentationStandaloneTests GamePresentationTests)
+PRESENTATION_TESTS="${PRESENTATION_MODULES[*]/%/.*}"
 
 tier_rank() {
   local i
@@ -2505,25 +2260,25 @@ fixture_readers() {
 # The tier of one changed path, and the tests it selects below full:
 # prints "<tier>[ <test>...]".
 path_plan() {
-  local path="$1" classes dir
+  local path="$1" classes dir readers
   case "$path" in
     Package.swift | Package.resolved | Sources/GameCore/* | .github/scripts/* | .github/workflows/ci.yml)
       echo full ;;
-    Sources/GamePresentation/* | Sources/Map3DMeshData/* | Tests/GamePresentationTests/*)
-      echo "presentation GamePresentationTests.*" ;;
+    Sources/GamePresentation/* | Sources/Map3DMeshData/* | Tests/GamePresentationTests/* | Tests/GamePresentationStandaloneTests/*)
+      echo "presentation $PRESENTATION_TESTS" ;;
     RailwayGameApp/Resources/*)
       # Only the GamePresentation tests read the app's bundled data; if a
       # GameCore test ever does, this is full.
       if grep -l -F 'RailwayGameApp' Tests/GameCoreTests/*.swift 2>/dev/null | while read -r f; do code_lines "$f"; done | grep -q -F 'RailwayGameApp'; then
         echo full
       else
-        echo "presentation GamePresentationTests.*"
+        echo "presentation $PRESENTATION_TESTS"
       fi ;;
     RailwayGameApp/*)
       # The app's code, shaders and project (decision 1269): the test
       # classes that read it as text, as app_plans found them; every
       # GamePresentation test when that could not be worked out.
-      echo "${APP_PLANS[$path]:-presentation GamePresentationTests.*}" ;;
+      echo "${APP_PLANS[$path]:-presentation $PRESENTATION_TESTS}" ;;
     GoldenScenarios/* | SaveFixtures/* | ReplayFixtures/*)
       dir="${path%%/*}"
       if [[ -z "${FIXTURE_PLANS[$dir]:-}" ]]; then
@@ -2548,10 +2303,11 @@ path_plan() {
       # Most of tools/ is only run by hand, but a test may read a tool's
       # file (TourismSessionTests the tourism catalogue, RealRailwaysTests
       # the railways' OSM exceptions): those tests' module then runs.
-      if grep -rlF -- "$path" Tests 2>/dev/null | grep -qv '^Tests/GamePresentationTests/'; then
+      readers="$(grep -rlF -- "$path" Tests 2>/dev/null || true)"
+      if grep -qvE '^(Tests/GamePresentation(Standalone)?Tests/|$)' <<<"$readers"; then
         echo full
-      elif grep -rqF -- "$path" Tests/GamePresentationTests 2>/dev/null; then
-        echo "presentation GamePresentationTests.*"
+      elif [[ -n "$readers" ]]; then
+        echo "presentation $PRESENTATION_TESTS"
       else
         echo none
       fi ;;
@@ -2590,7 +2346,11 @@ app_plans() {
 # CIOPT-31 (2026-12-10): raised from 12 to 20 after total GamePresentation
 # weight grew past 23,800 s (~33 min/shard at 12 parts, hitting the 30-min cap
 # on 48526550549 / 48536231079); 20 parts keeps every shard around 1,200 s.
-PRESENTATION_PARTS=20
+# Decision 2355 (CIOPT-50, 2026-12-28): 24. In the ten runs of 20 parts since
+# decision 2307, 69 of 200 jobs took over 30 minutes, the longest 45.9. With
+# every weight up to date 20 parts are still 1,279-1,409 s of tests each on a
+# median runner; 24 are 1,039-1,170.
+PRESENTATION_PARTS=24
 pr_plan() {
   local path line tier rank best=0 tests="" edited="" plans files app
   code_cache
@@ -2711,7 +2471,10 @@ affected_plan() {
 # into it) turns on the release-notes tier of decision 1017: when
 # release-notes-only.py says only the release notes changed, the tier is
 # `notes` and NOTES_TESTS alone run.
-NOTES_TESTS="WhatsNewTests ReviewL19FixTests"
+# Decision 2307: with the Japanese of those lines, so also the classes that
+# read the whole translation tables (10 s more, most of it the currency scan);
+# swift-shards-selftest.sh fails when one that does is not named here.
+NOTES_TESTS="WhatsNewTests ReviewL19FixTests JapaneseGameTests JapaneseTutorialCoverageTests MoneyTextSourceTests PhotoDriveKansaiPolishTests TranslationTableTests"
 ci_decide() {
   local files swift=true tier=full matrix plan tests parts k sep docs=true
   files="$(cat)"
@@ -2726,7 +2489,8 @@ ci_decide() {
       elif [[ "${EVENT:-}" == pull_request && -n "${NOTES_BASE:-}" ]] \
         && python3 -I "$(dirname "${BASH_SOURCE[0]}")/release-notes-only.py" --base "$NOTES_BASE" | grep -q -x 'notes=true'; then
         # Decision 1017: only the release notes changed (the entries of
-        # WhatsNew.swift, WhatsNewNext's lines, the What to Test text, docs):
+        # WhatsNew.swift, WhatsNewNext's lines, their Japanese (decision
+        # 2307), the What to Test text, docs):
         # the build still compiles them, and only the tests that read them
         # run.
         echo "Only the release notes changed (release-notes-only.py): $NOTES_TESTS." >&2
@@ -2833,7 +2597,9 @@ head_full_run() {
 #   CURRENT       the test jobs' combined result (failure if any job failed,
 #                 cancelled if any was cancelled, skipped if none ran)
 #   DOCS_NEEDED   the detection's docs output (decision 830)
-#   DOCS          the number check's result (doc_numbers.py --check)
+#   DOCS          the number check's result (doc_numbers.py --check): the
+#                 outcome of the changes job's doc-numbers step, which is not
+#                 in CHANGES (decision 2456)
 # Passes only when the detection succeeded, the number check passed when it
 # was needed (and skipped when not), and either the build and every test job
 # of the tier succeeded or none was needed and none ran. The number check
@@ -2843,7 +2609,7 @@ ci_gate() {
   echo "changes: ${CHANGES:-}; Swift needed: ${SWIFT_NEEDED:-}; tier: ${TIER:-}; self-test: ${SELFTEST:-}; build: ${BUILD:-}; Swift 6.4: ${CURRENT:-}; numbers needed: ${DOCS_NEEDED:-}; numbers: ${DOCS:-}"
   [[ "${CHANGES:-}" == success ]] || die "The change detection did not succeed (${CHANGES:-no result})."
   if [[ "${DOCS_NEEDED:-}" == true ]]; then
-    [[ "${DOCS:-}" == success ]] || die "The number check (doc_numbers.py --check) did not succeed (${DOCS:-no result}): see its job's log."
+    [[ "${DOCS:-}" == success ]] || die "The number check (doc_numbers.py --check) did not succeed (${DOCS:-no result}): see the Changes job's log and summary."
     echo "The number check (doc_numbers.py --check) passed."
   elif [[ "${DOCS_NEEDED:-}" == false ]]; then
     [[ "${DOCS:-}" == skipped ]] || die "The number check was not needed but did not skip (${DOCS:-no result})."

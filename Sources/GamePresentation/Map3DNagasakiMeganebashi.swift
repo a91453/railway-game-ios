@@ -4,13 +4,13 @@
 // Fukuoka map: its dark andesite spandrels, the projecting voussoir rings,
 // the pierced stone railings, the cutwater with its steps on the
 // upstream (north-east) side. Modelled by the local studio from
-// photographs and OSM way 496841322 (`a91453/railway-assets-private-2`
+// photographs and OSM way 496841322 (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-megane-dejima-2026-12/revision-2`,
 // #940; lessons in `docs/studio/lessons/nagasaki-landmarks-megane-dejima.md`),
 // its +x turned onto the way's line (309.8° east of north, the cutwater to
 // the north-east, upstream) and written here by
-// `tools/landmarks/glb_to_swift.py --turn 140.2 --raise 2.0` (``encoded``,
-// raised by the 2 m its piers and abutments reach under the water).
+// `tools/landmarks/glb_to_swift.py --turn 140.2 --raise 2.0`
+// (raised by the 2 m its piers and abutments reach under the water).
 
 import Map3DMeshData
 
@@ -39,12 +39,9 @@ enum Map3DNagasakiMeganebashi {
         // The deck's ends 4.6 m over the water, raised 2.0 m.
         deck: 6.6,
         palette: palette,
-        encoded: encoded,
+        floodlit: [2, 3],
+        source: .packed(Map3DNagasakiMeganebashiMesh.self),
         // 22.0 m by 5.25 m turned 140.2°; the railings 6.3 m over the
         // water, the piers' foot 2.0 m under it.
         size: (19.78, 17.60, 8.30))
-}
-
-extension Map3DNagasakiMeganebashi {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiMeganebashiMesh.encoded }
 }

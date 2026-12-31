@@ -27,8 +27,11 @@ final class CallingLoopPlatformTests: XCTestCase {
 
     /// `named`: Local names X's loop for its call there; `endsAtX`: Local
     /// ends at X; `otherLeaves`: when Other, on X's loop, leaves it (none
-    /// on the loop when `nil`).
-    private func makeScene(named: Bool, endsAtX: Bool = false, otherLeaves: Int64?) throws -> Scene {
+    /// on the loop when `nil`). `highSpeed` (decision 2354): both lines are
+    /// high-speed lines, and X's loop lies left of the main as Local runs,
+    /// its platform a little before the main's, so the shortest way to X
+    /// ends on the loop.
+    private func makeScene(named: Bool, endsAtX: Bool = false, otherLeaves: Int64?, highSpeed: Bool = false) throws -> Scene {
         var world = try GameWorld(
             bounds: WorldBounds(width: 262_144, height: 16_384), economy: GameEconomy(balance: 100_000_000, costs: testCosts),
             clock: GameClock(now: GameTime(minutes: 600), speed: .normal)
@@ -36,8 +39,8 @@ final class CallingLoopPlatformTests: XCTestCase {
         // Every turnout within 1 in 16 of straight on (see `TrackNodeEnd`).
         let p = try world.buildTrackNode(at: WorldCoordinate(x: 1_024, y: 8_192))
         let j1 = try world.buildTrackNode(at: WorldCoordinate(x: 82_944, y: 8_192))
-        let l1 = try world.buildTrackNode(at: WorldCoordinate(x: 103_424, y: 9_216))
-        let l2 = try world.buildTrackNode(at: WorldCoordinate(x: 144_384, y: 9_216))
+        let l1 = try world.buildTrackNode(at: WorldCoordinate(x: 103_424, y: highSpeed ? 7_168 : 9_216))
+        let l2 = try world.buildTrackNode(at: WorldCoordinate(x: 144_384, y: highSpeed ? 7_168 : 9_216))
         let j2 = try world.buildTrackNode(at: WorldCoordinate(x: 164_864, y: 8_192))
         let q = try world.buildTrackNode(at: WorldCoordinate(x: 246_784, y: 8_192))
         try world.buildTrackEdge(from: p, to: j1)   // e1
@@ -54,12 +57,17 @@ final class CallingLoopPlatformTests: XCTestCase {
         // The main's platform ends before the loop's, so the shortest way
         // reaches it first.
         try world.addTrackPlatform(x, on: .edge(2), from: try length(2) / 2 - 12_288, to: try length(2) / 2 - 4_096)
-        try world.addTrackPlatform(x, on: .edge(4), from: try length(4) / 2 - 4_096, to: try length(4) / 2 + 4_096)
+        let loopEnds = try length(4) / 2 + (highSpeed ? -6_144 : 4_096)
+        try world.addTrackPlatform(x, on: .edge(4), from: loopEnds - 8_192, to: loopEnds)
         try world.addTrackPlatform(qStation, on: .edge(6), from: try length(6) - 10_240, to: try length(6) - 2_048)
         try world.setTrafficControl(false)
         let stops = endsAtX ? [pStation, x] : [pStation, x, qStation]
         let localLine = try world.createLine(named: "Local", stops: stops).id
         let times = [at(605), LineRunTime(arrival: 610 * 60, departure: 611 * 60)] + (endsAtX ? [] : [at(615)])
+        if highSpeed {
+            world.setKeepLeft(true)
+            try world.setLinePerformance(localLine, to: .highSpeed)
+        }
         try world.setLineRuns(localLine, to: [LineRun(from: 0, to: stops.count - 1, times: times)])
         if named, let loop = world.network.platforms(of: x).first(where: { $0.edge == .edge(4) }) {
             try world.setLineRoutePreferences(localLine, to: [LineRoutePreference(from: 0, to: 1, platform: loop)])
@@ -77,7 +85,7 @@ final class CallingLoopPlatformTests: XCTestCase {
         if let otherLeaves {
             let otherLine = try world.createLine(named: "Other", stops: [x, qStation]).id
             try world.setLineRuns(otherLine, to: [LineRun(from: 0, to: 1, times: [at(otherLeaves), at(otherLeaves + 4)])])
-            _ = try train("O", on: 4, at: try length(4) / 2 + 4_096, line: otherLine)
+            _ = try train("O", on: 4, at: loopEnds, line: otherLine)
         }
         return Scene(world: world, local: local, x: x)
     }
@@ -111,6 +119,40 @@ final class CallingLoopPlatformTests: XCTestCase {
     /// on the through track the shortest way reaches first.
     func testWithoutAPlatformNamedItStandsOnTheFreeLoop() throws {
         XCTAssertEqual(try standing(makeScene(named: false, otherLeaves: nil)), .edge(4))
+    }
+
+    /// Decision 2354: the same where the loop lies left of the through
+    /// track, as the High Speed Rail's do, and the shortest way ends on it:
+    /// the loop is not taken for the through track, so Local, whose loop
+    /// comes free in time, keeps to it.
+    func testOnAHighSpeedLineItKeepsToALoopLeftOfTheThroughTrack() throws {
+        let scene = try makeScene(named: true, otherLeaves: 606, highSpeed: true)
+        XCTAssertTrue(scene.world.lines[0].isHighSpeed)
+        XCTAssertTrue(scene.world.isPassingLoop(edge: .edge(4)))
+        XCTAssertFalse(scene.world.isPassingLoop(edge: .edge(2)))
+        XCTAssertEqual(try standing(scene), .edge(4))
+        XCTAssertEqual(try standing(makeScene(named: false, otherLeaves: nil, highSpeed: true)), .edge(4))
+        XCTAssertEqual(try standing(makeScene(named: true, otherLeaves: 620, highSpeed: true)), .edge(2), "the loop is taken")
+    }
+
+    /// Decision 2354: sent to the through track as a train without a
+    /// service stood on its loop, a train of a high-speed line goes to the
+    /// loop after all when that comes free on its way.
+    func testOnAHighSpeedLineItGoesBackToALoopThatComesFree() throws {
+        var scene = try makeScene(named: true, otherLeaves: nil, highSpeed: true)
+        let other = try scene.world.purchaseTrain(named: "O").id
+        let end = try XCTUnwrap(scene.world.trackEdge(.edge(4))?.length) / 2 - 6_144
+        try scene.world.placeTrain(other, at: .onEdge(TrackTraversal(edge: .edge(4), direction: .forward), offset: end))
+        XCTAssertEqual(try standing(scene), .edge(2), "the loop stays taken")
+        try scene.world.advance(ticks: 6)
+        XCTAssertEqual(scene.world.train(id: scene.local)?.movement.remainingEdges.last, .edge(2), "bound for the through track")
+        try scene.world.unplaceTrain(other)
+        try scene.world.advance(ticks: 4)
+        scene.world.setSpeed(.x10)
+        try scene.world.advance(ticks: 30)
+        XCTAssertEqual(scene.world.stationsStoppedAt(by: scene.local), [scene.x], "Local is at X")
+        guard case .onEdge(let traversal, _)? = scene.world.train(id: scene.local)?.position else { return XCTFail("Local is on the track") }
+        XCTAssertEqual(traversal.edge, .edge(4))
     }
 
     /// Where its run ends nothing passes it: it stands at the nearest, as

@@ -12,10 +12,10 @@ import Map3DMeshData
 /// cars, their shape, doors, windows, lamps, hoods and lengths untouched),
 /// their paint cut again by the local studio from the Taiwan High Speed
 /// Rail's drawing of 2025-08 and a photograph of the first train painted,
-/// 2026-04 (`railway-assets-private-2`
+/// 2026-04 (the private assets repository's
 /// `game-art-previews/docs/art/n700st-paint-2026-11/revision-2/`, its
 /// `tools/n700st.py`), and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): a white nose with a
+/// `tools/train-models/glb_to_swift.py` (``Map3DN700STMesh``): a white nose with a
 /// black mask round the driver's windows, an oval seen from the side and
 /// from the front (revision 2, the owner: 「正面卻不是」); by the cab car's first
 /// doors a large orange block, from the skirt up to under the windows, its
@@ -64,7 +64,7 @@ public enum Map3DN700ST {
     /// `unit`'s car in this paint, its cab (if it has one) at +x; `nil` if
     /// its mesh does not decode.
     public static func model(_ unit: Map3DN700S.Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[name(unit)], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DN700STMesh.bytes(name(unit)) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name(unit), palette: meshPalette, glass: glassIndex)
     }
 
@@ -102,8 +102,4 @@ extension Map3DTrainSet {
                         pantograph: pantograph, middleBack: middle.turned, pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DN700ST {
-    static var encoded: [String: String] { Map3DMeshData.Map3DN700STMesh.encoded }
 }

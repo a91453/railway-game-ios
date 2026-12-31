@@ -10,8 +10,25 @@ public enum CabAnnouncerMode: Sendable {
     /// Enabled by default; respects the player's Sound Effects switch and volume.
     public static let defaultEnabled = true
     /// Fastest simulation speed at which spoken announcements remain intelligible
-    /// (real time `1×` and `10×`; suppressed at `60×`, `600×`, `1200×`, `6000×` and pause).
+    /// (real time `1×` full broadcast and `10×` compact single-language next-stop
+    /// callout; suppressed at `60×`, `600×`, `1200×`, `6000×` and pause).
     public static let maximumSpeed: GameSpeed = .x10
+    /// Decision 2393: shortest real-time leg duration (seconds) that still speaks
+    /// a compact `10×` callout; shorter hops skip speech so voices never clip.
+    public static let compactMinimumRealSeconds: Double = 3.0
+    /// Decision 2393: fallback minimum leg distance (metres) for compact `10×`
+    /// callouts when no timetable `run` duration is present (e.g. manual drive).
+    public static let compactMinimumLegMetres: Double = 350.0
+    /// Decision 2393: in compact `10×` mode, do not start a fresh callout inside
+    /// the final 30% of the leg so it always finishes cleanly before arrival.
+    public static let compactRemainingShareFloor: Double = 0.30
+
+    /// Decision 2393: whether `speed` uses compact single-language, once-per-stop
+    /// callouts (`10×`) instead of full bilingual departure + approaching scripts (`1×`).
+    public static func isCompact(speed: GameSpeed) -> Bool {
+        speed.tenthsPerTick > GameSpeed.x1.tenthsPerTick
+            && speed.tenthsPerTick <= maximumSpeed.tenthsPerTick
+    }
 
     /// Follow camera views that hear in-train announcements: cab, passenger
     /// window, and chase views (behind / above-behind). External spectator views
@@ -271,16 +288,94 @@ public enum CabAnnouncer: Sendable {
         }
     }
 
+    /// Decision 2393: concise next-stop text spoken in compact `10×` mode
+    /// (single sentence, ~1.5–2 s delivery, no welcome/destination/transfers).
+    public static func compactScript(
+        stationName: String,
+        isTerminus: Bool,
+        in language: DisplayLanguage
+    ) -> String {
+        let rawStation = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let station = CabAnnouncerPronunciation.spoken(rawStation, for: language)
+        switch language {
+        case .traditionalChinese:
+            return isTerminus ? "下一站是終點站，\(station)。" : "下一站，\(station)。"
+        case .english:
+            return isTerminus ? "The next stop is \(station), the terminal station." : "Next stop, \(station)."
+        case .japanese:
+            return isTerminus ? "次は、終点、\(station)です。" : "次は、\(station)です。"
+        }
+    }
+
+    /// Decision 2393: concise single-language PA segments spoken in compact `10×`
+    /// mode, reusing only existing pre-recorded next-stop phrases (~1.5–2 s).
+    public static func compactSegments(
+        stationName: String,
+        isTerminus: Bool,
+        language: CabSpeechLanguage
+    ) -> [CabSpeechSegment] {
+        let rawStation = stationName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !rawStation.isEmpty else { return [] }
+        let prefixPause = CabSpeechSegment.pause(milliseconds: CabSpeechTiming.prefixToStationMs)
+        switch language {
+        case .jaJP:
+            return [
+                .phrase(isTerminus ? .jaNextTerminus : .jaNext),
+                prefixPause,
+                stationSegment(rawStation, language: .jaJP),
+                prefixPause,
+                .phrase(.jaDesu),
+            ]
+        case .zhTW:
+            return [
+                .phrase(isTerminus ? .zhTwNextTerminus : .zhTwNext),
+                prefixPause,
+                stationSegment(rawStation, language: .zhTW),
+            ]
+        case .zhHK:
+            return [
+                .phrase(isTerminus ? .zhHkNextTerminus : .zhHkNext),
+                prefixPause,
+                stationSegment(rawStation, language: .zhHK),
+            ]
+        case .fiFI:
+            return [
+                .phrase(isTerminus ? .fiNextTerminus : .fiNext),
+                prefixPause,
+                stationSegment(rawStation, language: .fiFI),
+            ]
+        case .enUS:
+            if isTerminus {
+                return [
+                    .phrase(.enNextIs),
+                    prefixPause,
+                    stationSegment(rawStation, language: .enUS),
+                    prefixPause,
+                    .phrase(.enTerminalStation),
+                ]
+            }
+            return [
+                .phrase(.enNext),
+                prefixPause,
+                stationSegment(rawStation, language: .enUS),
+            ]
+        }
+    }
+
     /// Stateless evaluation for a single snapshot of `world`.
     /// Returns a ``CabAnnouncement`` when the followed train is within either
     /// the departure or approaching trigger window, or `nil` otherwise.
+    /// Decision 2393: when `compact` is `nil`, automatically switches to compact
+    /// single-language once-per-stop mode at `10×` (skipping legs shorter than
+    /// 3 real seconds).
     public static func evaluate(
         following train: Train?,
         in world: GameWorld,
         view: Map3DFollow.View?,
         language: DisplayLanguage,
         enabled: Bool = true,
-        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil
+        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil,
+        compact: Bool? = nil
     ) -> CabAnnouncement? {
         guard enabled,
               let train,
@@ -303,6 +398,7 @@ public enum CabAnnouncer: Sendable {
             return nil
         }
 
+        let isCompact = compact ?? CabAnnouncerMode.isCompact(speed: world.clock.speed)
         let baseApproach = train.performance.isHighSpeed ? highSpeedApproachMetres : approachMetres
         let total = max(progress.totalMetres, progress.coveredMetres + progress.remainingMetres)
         let effectiveApproach = total > 0 ? min(baseApproach, total * 0.40) : baseApproach
@@ -312,7 +408,25 @@ public enum CabAnnouncer: Sendable {
             : departureWindowMetres
 
         let phase: CabAnnouncement.Phase
-        if progress.remainingMetres <= effectiveApproach && progress.remainingMetres >= minimumRemainingMetres {
+        if isCompact {
+            let speedFactor = max(
+                1.0,
+                Double(world.clock.speed.tenthsPerTick) / Double(GameSpeed.x1.tenthsPerTick)
+            )
+            if drivenProgress == nil, let run = train.times?.run {
+                if Double(run.seconds) / speedFactor < CabAnnouncerMode.compactMinimumRealSeconds {
+                    return nil
+                }
+            } else if total < CabAnnouncerMode.compactMinimumLegMetres {
+                return nil
+            }
+            let remainingFloor = max(minimumRemainingMetres, total * CabAnnouncerMode.compactRemainingShareFloor)
+            if progress.coveredMetres >= effectiveDepartureStart && progress.remainingMetres > remainingFloor {
+                phase = .departure
+            } else {
+                return nil
+            }
+        } else if progress.remainingMetres <= effectiveApproach && progress.remainingMetres >= minimumRemainingMetres {
             phase = .approaching
         } else if progress.coveredMetres >= effectiveDepartureStart
             && progress.coveredMetres <= maxDepartureCover
@@ -330,7 +444,8 @@ public enum CabAnnouncer: Sendable {
         let destinationName = destinationStation?.name
         let transfers = transferInfo(at: targetStationID, excluding: lineID, in: world)
         let region = RailDiscoveryRegion.detect(for: world)
-        let speechLanguages = CabSpeechLanguage.languagePair(for: region, displayLanguage: language)
+        let fullSpeechLanguages = CabSpeechLanguage.languagePair(for: region, displayLanguage: language)
+        let speechLanguages = isCompact ? Array(fullSpeechLanguages.prefix(1)) : fullSpeechLanguages
         let systemID = lineID.flatMap { id in
             world.acquisitions
                 .first { $0.kind == .railway && $0.line == id }
@@ -340,7 +455,7 @@ public enum CabAnnouncer: Sendable {
         }
         var stationCoordinates: [String: CabStationAudioContext.Coordinate] = [:]
         if let frame = RealWorldFrame(world: world) {
-            if let destinationStation, destinationStation.name != station.name {
+            if !isCompact, let destinationStation, destinationStation.name != station.name {
                 let destCoord = frame.coordinate(
                     worldX: Double(destinationStation.point.x),
                     worldY: Double(destinationStation.point.y)
@@ -361,54 +476,66 @@ public enum CabAnnouncer: Sendable {
             systemID: systemID,
             stationCoordinates: stationCoordinates
         )
-        // Decision 1698: resolve service and transfer line names per PA speech
-        // language so bilingual announcements never leak UI-language tokens
-        // (e.g. English "Express" or Chinese line names) into the other track.
-        var serviceNamesByLanguage: [CabSpeechLanguage: String] = [:]
-        var transferLinesByLanguage: [CabSpeechLanguage: [String]] = [:]
-        for speechLang in speechLanguages {
-            if let localizedService = announcementServiceLabel(
-                of: train,
-                lineID: lineID,
-                in: world,
-                for: speechLang
-            ) {
-                serviceNamesByLanguage[speechLang] = localizedService
+        let plannedSegments: [CabSpeechSegment]
+        let text: String
+        let announcedTransfers: [String]
+        if isCompact {
+            plannedSegments = speechLanguages.first.map {
+                compactSegments(stationName: station.name, isTerminus: terminusFlag, language: $0)
+            } ?? []
+            text = compactScript(stationName: station.name, isTerminus: terminusFlag, in: language)
+            announcedTransfers = []
+        } else {
+            // Decision 1698: resolve service and transfer line names per PA speech
+            // language so bilingual announcements never leak UI-language tokens
+            // (e.g. English "Express" or Chinese line names) into the other track.
+            var serviceNamesByLanguage: [CabSpeechLanguage: String] = [:]
+            var transferLinesByLanguage: [CabSpeechLanguage: [String]] = [:]
+            for speechLang in speechLanguages {
+                if let localizedService = announcementServiceLabel(
+                    of: train,
+                    lineID: lineID,
+                    in: world,
+                    for: speechLang
+                ) {
+                    serviceNamesByLanguage[speechLang] = localizedService
+                }
+                transferLinesByLanguage[speechLang] = transferInfo(
+                    at: targetStationID,
+                    excluding: lineID,
+                    in: world,
+                    for: speechLang
+                ).lines
             }
-            transferLinesByLanguage[speechLang] = transferInfo(
-                at: targetStationID,
-                excluding: lineID,
-                in: world,
-                for: speechLang
-            ).lines
+            plannedSegments = segments(
+                phase: phase,
+                serviceNamesByLanguage: serviceNamesByLanguage,
+                destinationName: destinationName,
+                stationName: station.name,
+                isTerminus: terminusFlag,
+                transferLinesByLanguage: transferLinesByLanguage,
+                hasRealTransfer: transfers.hasRealTransfer,
+                languages: speechLanguages
+            )
+            text = script(
+                phase: phase,
+                serviceName: serviceName,
+                destinationName: destinationName,
+                stationName: station.name,
+                isTerminus: terminusFlag,
+                transferLines: transfers.lines,
+                hasRealTransfer: transfers.hasRealTransfer,
+                in: language
+            )
+            announcedTransfers = transfers.lines
         }
-        let plannedSegments = segments(
-            phase: phase,
-            serviceNamesByLanguage: serviceNamesByLanguage,
-            destinationName: destinationName,
-            stationName: station.name,
-            isTerminus: terminusFlag,
-            transferLinesByLanguage: transferLinesByLanguage,
-            hasRealTransfer: transfers.hasRealTransfer,
-            languages: speechLanguages
-        )
-        let text = script(
-            phase: phase,
-            serviceName: serviceName,
-            destinationName: destinationName,
-            stationName: station.name,
-            isTerminus: terminusFlag,
-            transferLines: transfers.lines,
-            hasRealTransfer: transfers.hasRealTransfer,
-            in: language
-        )
         return CabAnnouncement(
             key: CabAnnouncement.Key(trainID: train.id, cycle: cycle, stopIndex: stopIndex, phase: phase),
             text: text,
             voiceLanguage: voiceLanguage(for: language),
             stationName: station.name,
             isTerminus: terminusFlag,
-            transferLines: transfers.lines,
+            transferLines: announcedTransfers,
             segments: plannedSegments,
             speechLanguages: speechLanguages,
             stationAudioContext: stationAudioContext
@@ -1366,10 +1493,15 @@ public enum CabAnnouncer: Sendable {
 }
 
 /// Stateful per-session deduplicator wrapping ``CabAnnouncer/evaluate(following:in:view:language:enabled:drivenProgress:)``
-/// so consecutive frames never repeat or spam the same `(trainID, cycle, stopIndex, phase)`.
+/// so consecutive frames never repeat or spam the same `(trainID, cycle, stopIndex, phase)`
+/// of one run.
 public struct CabAnnouncerPlanner: Equatable, Sendable {
     private var announcedKeys: Set<CabAnnouncement.Key> = []
     private var activeTrainID: TrainID?
+    /// When the run under way leaves its first stop. Every run of a real line
+    /// is a timetable of its own that starts at stop 0 of cycle 0 again, so
+    /// its keys are those of the run before it (decision 2412).
+    private var activeRunStart: GameTime?
 
     public init() {}
 
@@ -1377,20 +1509,24 @@ public struct CabAnnouncerPlanner: Equatable, Sendable {
     public mutating func reset() {
         announcedKeys.removeAll(keepingCapacity: false)
         activeTrainID = nil
+        activeRunStart = nil
     }
 
     /// Evaluates the current train state and returns a new ``CabAnnouncement``
-    /// only if its `(trainID, cycle, stopIndex, phase)` has not already been spoken.
+    /// only if its `(trainID, cycle, stopIndex, phase)` has not already been spoken in this run.
     public mutating func nextAnnouncement(
         following train: Train?,
         in world: GameWorld,
         view: Map3DFollow.View?,
         language: DisplayLanguage,
         enabled: Bool = true,
-        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil
+        drivenProgress: (coveredMetres: Double, remainingMetres: Double)? = nil,
+        compact: Bool? = nil
     ) -> CabAnnouncement? {
-        if train?.id != activeTrainID {
+        let runStart = train?.timetable.first?.departure
+        if train?.id != activeTrainID || runStart != activeRunStart {
             activeTrainID = train?.id
+            activeRunStart = runStart
             announcedKeys.removeAll(keepingCapacity: true)
         }
         guard let announcement = CabAnnouncer.evaluate(
@@ -1399,7 +1535,8 @@ public struct CabAnnouncerPlanner: Equatable, Sendable {
             view: view,
             language: language,
             enabled: enabled,
-            drivenProgress: drivenProgress
+            drivenProgress: drivenProgress,
+            compact: compact
         ) else {
             return nil
         }

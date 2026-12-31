@@ -1893,6 +1893,39 @@ public struct GameWorld: Equatable, Sendable {
     ///   station and the clearing together.
     @discardableResult
     public mutating func buildStation(named name: String, at point: PlanPoint) throws(GameError) -> Station {
+        let station = try addStation(named: name, at: point)
+        // Phase 6b: a managed company's new station draws its ridership
+        // from the land, and takes its share from its neighbours.
+        refreshLandDemand()
+        return station
+    }
+
+    /// Builds the stations `plans` describe, in order, as one command
+    /// (decision 1919): each as ``buildStation(named:at:)`` would, except
+    /// that the land is shared out among the stations once, when all of
+    /// them stand, not again after each: a line bought with forty stations
+    /// shared the whole map's land out forty times, and only the last
+    /// counted. All or nothing. Returns the new stations in order.
+    ///
+    /// - Throws: what ``buildStation(named:at:)`` throws for the first plan
+    ///   it refuses.
+    @discardableResult
+    public mutating func buildStations(_ plans: [(name: String, point: PlanPoint)]) throws(GameError) -> [Station] {
+        guard !plans.isEmpty else { return [] }
+        var after = self
+        var built: [Station] = []
+        for plan in plans {
+            built.append(try after.addStation(named: plan.name, at: plan.point))
+        }
+        after.refreshLandDemand()
+        self = after
+        return built
+    }
+
+    /// ``buildStation(named:at:)`` without sharing the land out again: the
+    /// caller does (``refreshLandDemand()``) before the world is anyone
+    /// else's.
+    mutating func addStation(named name: String, at point: PlanPoint) throws(GameError) -> Station {
         guard Self.isValidName(name) else { throw .invalidName }
         guard bounds.contains(point) else { throw .outOfBounds(point) }
         // Decision 160: on the company's own ground.
@@ -1913,9 +1946,6 @@ public struct GameWorld: Equatable, Sendable {
         stations.append(station)
         acquireAsset(.station, owner: id, cost: price)
         recordMisbuildPayment(.station, owner: id, paid: price)
-        // Phase 6b: a managed company's new station draws its ridership
-        // from the land, and takes its share from its neighbours.
-        refreshLandDemand()
         return station
     }
 
@@ -3362,6 +3392,9 @@ public struct GameWorld: Equatable, Sendable {
         }
         copy.isRing = original.isRing
         copy.color = original.color
+        // Decision 2205: and its code and its own dwell.
+        copy.code = original.code
+        copy.dwellSeconds = original.dwellSeconds
         // Decision 155: a freight line's copy carries freight too.
         copy.isFreight = original.isFreight
         // Decision 564: and keeps to the same side.

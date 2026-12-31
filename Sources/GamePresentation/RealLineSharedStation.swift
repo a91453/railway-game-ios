@@ -100,13 +100,14 @@ extension RealLineLaying {
     /// an island station, decision 748), a loop on the right, and an
     /// overtaking station's second loop outside the second track (decision
     /// 605). SHARED-STATION-THROUGH.
-    static func throughStationExtent(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout) -> ClosedRange<Double> {
+    /// Decision 2386: without the real station's loops where not `real`.
+    static func throughStationExtent(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout, real: Bool = true) -> ClosedRange<Double> {
         // Decision 1307: a four-track station's, all four.
         if let quad = quadStationExtent(of: line.id, name: name) { return quad }
         // Decision 1360: the second track where it runs past the station
         // (on a line of single and double stretches, its double run's).
         let second = !line.hasSecondTrack(at: name) ? 0 : line.islandStations.contains(name) ? RealLineAcquisition.islandSpacing : HighSpeedDemo.trackOffset
-        let sides = throughStationSides(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout)
+        let sides = throughStationSides(of: line, name: name, tracks: tracks, overtakes: overtakes, layout: layout, real: real)
         let left = second + (sides.filter(\.2).map { -$0.0 }.max() ?? 0)
         return -left...max(0, sides.filter { !$0.2 }.map(\.0).max() ?? 0)
     }
@@ -117,8 +118,8 @@ extension RealLineLaying {
     /// (decision 605) one outside each track; decision 995, the real
     /// station's (``RealBranchLine/realLoops(system:network:name:end:)``).
     /// As many as it has beyond its line's tracks.
-    static func throughStationSides(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout) -> [(Double, Int, Bool)] {
-        if let real = RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) { return real }
+    static func throughStationSides(of line: RealBranchLine, name: String, tracks: Int, overtakes: Bool, layout: RealLineLayout, real: Bool = true) -> [(Double, Int, Bool)] {
+        if real, let real = RealBranchLine.realLoops(system: line.system, network: line.network, name: name, end: false) { return real }
         let offset = layout.loopOffset
         let loops = overtakes ? 2 : tracks - (line.hasSecondTrack(at: name) ? 2 : 1)
         let sides = overtakes ? [(offset, 1, false), (-offset, 1, true)] : [(offset, 1, false)]

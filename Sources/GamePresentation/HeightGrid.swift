@@ -71,6 +71,9 @@ public struct HeightGrid: Sendable {
             }
             return found
         }
+
+        /// The rows it holds now.
+        var heldRows: Set<Int> { lock.withLock { Set(rows.keys) } }
     }
 
     /// Reads the app's heights file. Throws for a file out of shape: the
@@ -178,6 +181,79 @@ public struct HeightGrid: Sendable {
             }
         }
         return heights.count == columns ? heights : nil
+    }
+
+    /// Decision 2363: the highest height in each square of `side` × `side`
+    /// cells, for the squares `rows` down from the grid's north edge and
+    /// `columns` across from its west edge, row by row. A square past the
+    /// grid's end counts only the cells it has, and is 0 with none; a row
+    /// that does not decode counts as 0, as ``Reader`` reads it.
+    ///
+    /// Each row goes from the file's bytes straight into its squares and
+    /// is kept nowhere: 90 km of the grid is some 1,560 rows, three times
+    /// what ``RowMemo`` holds, and would push out the rows the blocks near
+    /// the camera are read from.
+    public func blockMaxima(rows wantedRows: Range<Int>, columns wantedColumns: Range<Int>, side: Int = 4) -> [Int16] {
+        precondition(side > 0, "A square has at least one cell a side")
+        let across = wantedColumns.count
+        var maxima = [Int16](repeating: .min, count: wantedRows.count * across)
+        guard !maxima.isEmpty else { return [] }
+        var line = [Int16](repeating: .min, count: across)
+        storage.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            for (down, blockRow) in wantedRows.enumerated() {
+                for row in max(blockRow * side, 0)..<max(min((blockRow + 1) * side, rows), max(blockRow * side, 0)) {
+                    for index in 0..<across { line[index] = .min }
+                    let isWhole = Self.forEachRun(raw, from: bodyStart + offsets[row], to: bodyStart + offsets[row + 1], columns: columns) { run, height in
+                        let first = max(run.lowerBound / side, wantedColumns.lowerBound)
+                        let last = min((run.upperBound - 1) / side, wantedColumns.upperBound - 1)
+                        guard first <= last else { return }
+                        for block in first...last where line[block - wantedColumns.lowerBound] < height {
+                            line[block - wantedColumns.lowerBound] = height
+                        }
+                    }
+                    for index in 0..<across {
+                        let height = isWhole ? line[index] : 0
+                        if maxima[down * across + index] < height { maxima[down * across + index] = height }
+                    }
+                }
+            }
+        }
+        for index in maxima.indices where maxima[index] == .min { maxima[index] = 0 }
+        return maxima
+    }
+
+    /// Decision 2363: ``decode(_:from:to:columns:)`` without the array:
+    /// each run of columns at one height, from the west, to `body`. False
+    /// for a row that does not come to `columns` heights (`body` may have
+    /// had its start by then).
+    @inline(__always)
+    static func forEachRun(_ raw: UnsafeRawBufferPointer, from start: Int, to end: Int, columns: Int, _ body: (Range<Int>, Int16) -> Void) -> Bool {
+        var index = start, column = 0, height = 0
+        func varint() -> Int? {
+            var value = 0, shift = 0
+            while index < end, shift < 35 {
+                let byte = raw[index]
+                index += 1
+                value |= Int(byte & 0x7F) << shift
+                if byte < 0x80 { return value }
+                shift += 7
+            }
+            return nil
+        }
+        while index < end {
+            guard let value = varint() else { return false }
+            var count = 1
+            if value == 0 {
+                guard let run = varint(), run > 0 else { return false }
+                count = run
+            } else {
+                height += (value >> 1) ^ -(value & 1)
+            }
+            guard column + count <= columns, Int(Int16.min)...Int(Int16.max) ~= height else { return false }
+            body(column..<(column + count), Int16(height))
+            column += count
+        }
+        return column == columns
     }
 
     /// Reads rows as asked, each once.

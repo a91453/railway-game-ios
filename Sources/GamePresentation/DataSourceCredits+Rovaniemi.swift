@@ -43,7 +43,9 @@ extension DataSourceCredits {
                     ]
                 ),
                 // Decisions 799 and 1009: the pack's buildings, the
-                // National Land Survey's with OpenStreetMap's uses.
+                // National Land Survey's with OpenStreetMap's uses; decision
+                // 2083: and the survey's laser scanning (2011, 2022) the
+                // heights are measured by.
                 DataSourceCredit(
                     id: "rovaniemiBuildings",
                     title: language.text("Rovaniemi’s buildings", "羅瓦涅米的建物"),
@@ -52,8 +54,8 @@ extension DataSourceCredits {
                         "羅瓦涅米地圖上，3D 地圖裡建物的外形、用途與高度，以及測量局沒有的用途與新建物。"
                     ),
                     notice: language.text(
-                        "Contains data from the National Land Survey of Finland Topographic Database and Buildings 3D (2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.",
-                        "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫與 3D 建物（2022）的資料，依創用 CC 姓名標示 4.0 授權使用。用途與新建物：© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。沒有實測也沒有記錄的樓層數是本遊戲的估計。"
+                        "Contains data from the National Land Survey of Finland Topographic Database, Buildings 3D (2022) and Laser scanning data (2011 and 2022), under the Creative Commons Attribution 4.0 licence. Uses and newer buildings: © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are neither measured nor recorded are this game’s estimate.",
+                        "含芬蘭國土測量局（Maanmittauslaitos）地形資料庫、3D 建物（2022）與雷射掃描資料（2011、2022）的資料，依創用 CC 姓名標示 4.0 授權使用。用途與新建物：© OpenStreetMap 貢獻者，依開放資料庫授權（ODbL）1.0 使用，資料到 2026 年 12 月。沒有實測也沒有記錄的樓層數是本遊戲的估計。"
                     ),
                     links: [
                         nationalLandSurveyLicence(in: language),

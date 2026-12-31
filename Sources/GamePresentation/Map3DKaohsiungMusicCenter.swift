@@ -37,7 +37,7 @@ enum Map3DKaohsiungMusicCenter {
     /// turned back by it here: standing, they are the studio's again.
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tw-kaohsiung-music-center" : "tw-kaohsiung-music-center-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DKaohsiungMusicCenterMesh.bytes(name),
               let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: glass)
         else { return LandmarkMesh(full: full) }
         return mesh.turned(-Map3DTaipeiLandmark.kaohsiungMusicCenter.rotation)

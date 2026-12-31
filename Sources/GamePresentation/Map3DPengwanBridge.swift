@@ -3,12 +3,12 @@
 // the one plane of gold stays fanned along the median, and the 20 m
 // leaf at its north-west end raised 75° over the open channel, as it
 // stands for the boats. Modelled by the local studio from photographs,
-// the highway bureau's figures and OpenStreetMap (`a91453/railway-assets-private-2`
+// the highway bureau's figures and OpenStreetMap (the private assets repository's
 // `game-art-previews/docs/art/tw-pengwan-bridge-2026-11/revision-3`, #653;
 // lessons in `docs/studio/lessons/tw-pengwan-bridge.md`), the 232 m
 // straight of the bridge only (not its curved approaches), its +x toward
 // the opening end, and written here by `tools/landmarks/glb_to_swift.py
-// --centre --turn 134.7 --raise 5.5` (``encoded``): turned onto
+// --centre --turn 134.7 --raise 5.5` (`Map3DPengwanBridgeMesh`): turned onto
 // OpenStreetMap's ways, and raised by the 5.5 m its piers reach under the
 // water, which ``registration``'s `sink` lowers again, so the water at
 // its middle is the bay's.
@@ -36,7 +36,8 @@ enum Map3DPengwanBridge {
         latitude: 22.4493010, longitude: 120.4545770,
         sink: 5.5,
         palette: palette,
-        encoded: encoded,
+        floodlit: [0, 3],
+        source: .packed(Map3DPengwanBridgeMesh.self),
         // 232 m by 29.6 m turned 134.7°: its footprint's box east and
         // north; the tower 72 m over the water, the piers' feet 5.5 m
         // under it.
@@ -50,8 +51,4 @@ enum Map3DPengwanBridge {
         half: 116, width: 14.8,
         // Its road's top over the water at its middle.
         top: 17.5)
-}
-
-extension Map3DPengwanBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPengwanBridgeMesh.encoded }
 }

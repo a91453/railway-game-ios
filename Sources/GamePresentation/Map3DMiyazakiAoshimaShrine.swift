@@ -4,13 +4,13 @@
 // worship hall with its white walls, silver copper roof, curved eaves and
 // karahafu front, the main hall behind it, and the subtropical betel-palm
 // forest wrapping the three sides behind. Modelled by the local studio
-// from photographs and OSM way 486892124 (`a91453/railway-assets-private-2`
+// from photographs and OSM way 486892124 (the private assets repository's
 // `game-art-previews/docs/art/miyazaki-landmark-aoshima-shrine-2026-12/revision-1`,
 // #1021; lessons in `docs/studio/lessons/miyazaki-landmark-aoshima-shrine.md`),
 // its approach toward -y, turned here so it faces 145° (south-east), down
 // the approach to the beach as the shrine does (OSM footway 683097485 and
 // the buildings' walls), and written by `tools/landmarks/glb_to_swift.py
-// --centre --turn 35 --raise 4.5` (``encoded``, raised by the 4.5 m its
+// --centre --turn 35 --raise 4.5` (raised by the 4.5 m its
 // ground reaches below its sand).
 
 import Map3DMeshData
@@ -64,12 +64,9 @@ enum Map3DMiyazakiAoshimaShrine {
         // (GSI 5 m DEM: 4.05 m of fall over the precinct).
         sink: 4.5,
         palette: palette,
-        encoded: encoded,
+        floodlit: [0, 1, 2, 8],
+        source: .packed(Map3DMiyazakiAoshimaShrineMesh.self),
         // The 60 m by 50 m precinct and forest turned 35°; 11.4 m to the
         // forest's top over the 4.5 m below its sand.
         size: (65.50, 64.03, 15.90))
-}
-
-extension Map3DMiyazakiAoshimaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMiyazakiAoshimaShrineMesh.encoded }
 }

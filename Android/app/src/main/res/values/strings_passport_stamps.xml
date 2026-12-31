@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2507: the passport's station stamps and exploration missions. What the pages count is worded by StationPassportPresenter. -->
+<resources>
+    <string name="passport_tab_stamps">Stamps</string>
+    <string name="passport_tab_missions">Missions</string>
+    <string name="passport_open_stamps">See the station stamps</string>
+    <string name="passport_stamps_subtitle">Stamps, region badges and your rank</string>
+    <string name="passport_missions_subtitle">Scenic lines to explore</string>
+    <string name="passport_stamps_regions">Region badges</string>
+    <string name="passport_stamps_next">Closest to the next level</string>
+    <string name="passport_stamps_collected">Collected stamps</string>
+    <string name="passport_stamps_empty">No stamps yet: on a real-world map, run trains that carry passengers to real stations.</string>
+    <string name="passport_stamps_more">Show more</string>
+    <string name="passport_stamps_footer">A real station your trains carried passengers at gets its stamp the next day, or at once when you ride a train there in the Rail-Level view. Kept on this device, in every new game too.</string>
+    <string name="passport_missions_footer">Featured stations you reach and missions you finish stay done, in every new game too.</string>
+</resources>

@@ -371,8 +371,14 @@ struct ChartLegend: View {
     let colors: [Color]
     var dashedLast = false
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: 12) {
+        // Decision 1956: one under the other at the accessibility sizes.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             ForEach(names.indices, id: \.self) { index in
                 HStack(spacing: 4) {
                     if dashedLast, index == names.count - 1 {

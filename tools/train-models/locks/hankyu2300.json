@@ -44,43 +44,43 @@
       "triangles" : 64
     },
     "set-hankyu2300-car" : {
-      "hash" : "cac6026f82aad405",
+      "hash" : "61fe1dbb781259e3",
       "triangles" : 2396
     },
     "set-hankyu2300-centre" : {
-      "hash" : "58c562f7331ab287",
+      "hash" : "447e82e1f0432bea",
       "triangles" : 2884
     },
     "set-hankyu2300-head" : {
-      "hash" : "8699798ebe2ba228",
+      "hash" : "30ea9861fd04d941",
       "triangles" : 3818
     },
     "set-hankyu2300-panto" : {
-      "hash" : "87e0464419e2986b",
+      "hash" : "63705a2301a65819",
       "triangles" : 2764
     },
     "set-hankyu2300-tail" : {
-      "hash" : "9a2f42da4beea5b7",
+      "hash" : "e0a72d07a6ba5a9b",
       "triangles" : 3818
     },
     "set-hankyu2300Far-car" : {
-      "hash" : "592852496e1f0709",
+      "hash" : "c8b69019e9bc19c9",
       "triangles" : 996
     },
     "set-hankyu2300Far-centre" : {
-      "hash" : "6829d57ec853ab1",
+      "hash" : "cdae3310066a0960",
       "triangles" : 940
     },
     "set-hankyu2300Far-head" : {
-      "hash" : "90de0a8def0164ee",
+      "hash" : "547fd6957ac8013d",
       "triangles" : 1536
     },
     "set-hankyu2300Far-panto" : {
-      "hash" : "150125bb0cb6a0fd",
+      "hash" : "7ddb6f6533c96e7b",
       "triangles" : 1140
     },
     "set-hankyu2300Far-tail" : {
-      "hash" : "ea6550f97ad7a407",
+      "hash" : "c7a58f9844af7c92",
       "triangles" : 1536
     }
   }

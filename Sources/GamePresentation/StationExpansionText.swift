@@ -55,9 +55,10 @@ public struct StationExpansionCard: Hashable, Sendable {
         self.people = people
         fullDays = world.stationFullDays(of: id)
         if let next = world.nextStationExpansion(of: id) {
-            offer = Offer(expansion: next, price: next.price, threshold: next.threshold,
+            let price = world.ruleModifiers.constructionCost(next.price)
+            offer = Offer(expansion: next, price: price, threshold: next.threshold,
                           open: people >= next.threshold, full: world.stationWasFullLately(id),
-                          affordable: world.economy.canAfford(next.price))
+                          affordable: world.economy.canAfford(price))
         } else {
             offer = nil
         }
@@ -133,10 +134,11 @@ extension GameSession {
     /// Expands station `id` a step.
     public func expandStation(at id: StationID) {
         guard let station = world.station(id: id), let next = world.nextStationExpansion(of: id) else { return }
+        let price = world.ruleModifiers.constructionCost(next.price)
         perform(.edit(.expandStation(id))) { _, _, _ in
             language.text(
-                "\(station.name) now holds \(next.capacity.groupedText) waiting, for \(next.price.moneyText).",
-                "\(station.name)擴建完成，可容納 \(next.capacity.groupedText) 人候車，花費 \(next.price.moneyText)。"
+                "\(station.name) now holds \(next.capacity.groupedText) waiting, for \(price.moneyText).",
+                "\(station.name)擴建完成，可容納 \(next.capacity.groupedText) 人候車，花費 \(price.moneyText)。"
             )
         }
     }

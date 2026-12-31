@@ -2,103 +2,63 @@ import Foundation
 import GameCore
 
 // The high-speed demo (ARCHITECTURE decision 170, the owner's idea): the
-// real Taiwan High Speed Rail, Nangang to Zuoying, built as the game's own
-// track on its real alignment over the whole of Taiwan, with its twelve
-// stations, its high-speed sets and the real day's trains running (decision
-// 197), so that high-speed rail (decision 168) can be tried on a device at once, not
-// after laying 350 km of track by hand. It is built like ``RealWorldDemo``,
-// the Pingxi Line's: the real railways' own centre line (``RealRailways``),
-// projected onto the world, fitted with cubic edges, and ordinary
-// `GameWorld` commands that charge their usual costs; the game starts with
-// what they cost on top of a new game's money.
+// real Taiwan High Speed Rail, Nangang to Zuoying, over the whole of Taiwan
+// with its real day's trains running, so that high-speed rail (decision 168)
+// can be tried on a device at once, not after laying 350 km of track by hand.
+//
+// Decision 2354: it is the line as the player buys it (decision 993,
+// ``RealLineAcquisition``), so its track, stations, depots, trains and
+// timetable are the bought line's and change with it. Until then the demo
+// laid the line out by itself (decisions 197 to 2290).
+//
+// ``Layout`` below is how the TRA demo (decision 240, ``TRADemo``) is laid
+// out: a real line's own centre line (``RealRailways``), projected onto the
+// world, fitted with cubic edges, and ordinary `GameWorld` commands that
+// charge their usual costs; the game starts with what they cost on top of a
+// new game's money.
 
-/// A whole-Taiwan game with the Taiwan High Speed Rail built and running
-/// (decision 170), on the real day's timetable (decision 197).
+/// A whole-Taiwan game with the Taiwan High Speed Rail bought and running
+/// (decisions 170 and 2354), and the layout of a real line's demo
+/// (``Layout``, ``RealLineDemoSpec``), which the TRA demo is built with.
 ///
-/// - The track is double, as on the real line, flat and on the ground (the
-///   game's track, not the real viaducts and tunnels; decision 281 lays it
-///   at their heights once its day runs over them): the down track
-///   (southbound) is one line of cubic edges on the real alignment, the up
-///   track (northbound) runs ``trackOffset`` beside it and joins it by a
-///   turnout short of each end's yard, where the sets turn back.
-/// - The twelve stations stand where the real ones do. Each between the
-///   ends has four platforms for a set of twelve cars (16 m each): one on
-///   each through track and one on a loop beside each, outside it, as the
-///   real stations have side platforms and through tracks. Taichung has a
-///   second loop beside each, for the sets that turn back there; Taipei and
-///   Taichung a crossover beyond each end, where those sets go over to the
-///   other way's track. Each end has the real station's platform tracks
-///   (decision 228, ``endPlatformTracks``, from OpenStreetMap): Nangang
-///   six, Zuoying eight, the down track's and tracks beside it.
-/// - Three depots stand where the real ones do (decision 221,
-///   ``realDepots``, from OpenStreetMap): Nangang's sidings beyond its
-///   station, Wuri's south of Taichung and Zuoying's north of its station,
-///   each a ladder of dead-end sidings beside the down track, one for each
-///   set that stands there at night (``Depot``); Zuoying's reached by its
-///   own track from its station's throat (decision 281). Every line keeps its sets
-///   in them: a set goes into the nearest when no run wants it for two
-///   hours, and comes out in time for its next run.
+/// The high-speed demo is a new whole-Taiwan game under realistic rules, the
+/// only ones the line is sold with, that buys `thsr_sched:THSR` for nothing.
+/// What the demo has its own way, and a bought line does not:
+///
+/// - It pays no monthly fee (``RealLineLaying/waivesMonthlyFee``) and the
+///   city asks it for nothing.
+/// - Its trips pay the real fares (decision 325, ``HighSpeedFares``).
+/// - Traffic control is off (decision 197): a minute of the line under it
+///   takes some forty times as long to work out, more than a step at the
+///   normal speed has. Off, the sets of real runs keep apart by decision
+///   228's rules, and the day's 202 runs all go.
+///
+/// A line's demo laid out by ``Layout``:
+///
+/// - The track is double: the down track (southbound) is one line of cubic
+///   edges on the real alignment, the up track (northbound) runs
+///   ``trackOffset`` beside it and joins it by a turnout short of each
+///   end's yard, where the sets turn back.
+/// - Each station between the ends has four platforms: one on each through
+///   track and one on a loop beside each, outside it; one where many sets
+///   turn back has a second loop beside each, and a crossover beyond each
+///   end. Each end has the real station's platform tracks (decision 228,
+///   ``endTrackSides(_:)``).
+/// - Its depots stand where the real ones do (decision 221,
+///   ``RealLineDemoSpec/depots``), each a ladder of dead-end sidings beside
+///   the down track (``Depot``).
 /// - A station's platforms are staggered (decision 197), each
 ///   ``platformStagger`` beyond the one before, north to south: the down
 ///   through track's, the down loop's, the up loop's, the up through
 ///   track's. A set that cannot have the whole way to the platform its line
 ///   names, or has no way of its line's to it, goes to the nearest
-///   (decisions 57 and 61): so always one on its way's own track, never the
-///   other's reached along the wrong track, which the stagger keeps further
-///   than any difference the curves make between the two tracks' lengths;
-///   and the through track's first, as an express, whose way of a hundred
-///   kilometres is seldom all free, follows the set ahead to it.
-/// - Three lines, each the real day's trains of one kind as runs (decision
-///   133, ``HighSpeedTimetable``): the all-stops line calls at all twelve,
-///   the nine-stop and five-stop lines at theirs. A run calls at every stop
-///   of its line between its ends, so each kind is a line of its own; each
-///   line has its positioning runs and its own sets, at midnight where its
-///   first runs leave.
-/// - Every leg says where it runs (``run(in:language:timetable:stations:platforms:ends:through:depots:)``):
-///   southbound on the down track, northbound on the up track, so each way
-///   keeps to its own track and the trains of the two ways meet only where
-///   a set turns back. Every set calls on the loops, as at the real side
-///   platforms, but the expresses at Taipei and Banqiao, whose island
-///   platforms serve the through tracks (``islandStations``); an express
-///   passes a station on its through track (decision 228). A set that
-///   calls goes to another free loop, or keeps its own when the set on it
-///   leaves in time, and stops on the through track only when every loop
-///   of its way there is taken over its time (decision 518).
-/// - Its trains are high-speed sets (`TrainType.highSpeed`, twelve cars
-///   rated 80 each), planned at `PERF_HSR`; the lines are high-speed lines
-///   (decision 168), so their stations draw the people round them and their
-///   riders pay by the kilometre.
-/// - Traffic control is off (decision 197): under it the real day cannot
-///   be run. A set takes the whole of its way to its next stop before it
-///   leaves, follows a set ahead only on the shortest way and never one
-///   that stops on its way; an express's way runs 30 to 180 km past
-///   stations where other sets stand, so it seldom leaves on time, and on
-///   the real day 97 of the 191 runs were dropped and the rest ran one and
-///   a half to two hours late, at some 40 minutes of computing a game day.
-///   Off, the sets of real runs keep apart by decision 228's rules: a set
-///   takes a platform no other is due on while it is there, stops behind
-///   the set ahead, waits for one coming the other way on the track they
-///   share, and lets a faster one pass at a station. The depots, the
-///   crossovers and the staggered platforms are what traffic control would
-///   need when its rules allow it.
+///   (decisions 57 and 61): so always one on its way's own track.
+/// - Each kind of train is a line of its own (decision 133,
+///   ``HighSpeedTimetable``), whose every leg says where it runs
+///   (``run(in:language:spec:timetable:stations:platforms:ends:through:depots:)``):
+///   southbound on the down track, northbound on the up track.
+/// - Traffic control is off (decision 197), as in the high-speed demo.
 public enum HighSpeedDemo {
-    /// Cars of every set.
-    static let cars = 12
-    /// A platform takes a car more than the set has.
-    static let platformLength = Int64(cars + 1) * Train.carLength
-    /// How far the track may stray from the real alignment, and how long
-    /// an edge may be (``RealWorldDemo/TrackPlan``): the real line is
-    /// straight or curves gently, and every edge costs the game its time to
-    /// build (each is checked against all before it), so the edges are long
-    /// and the fit loose.
-    static let tolerance = 10.0 * RealWorldDemo.metre
-    static let longestEdge = 4_000.0 * RealWorldDemo.metre
-    /// How far an edge's straight grade may stray from the heights the
-    /// real structures ask for (decision 281): the 2 m between the 10 m
-    /// over the ground a viaduct stands at and the 8 m above which the game
-    /// builds one (``TrackRise/carriedHeight``), so half the edges of the
-    /// TRA demo's 1 m, each checked against all before it.
-    static let heightFit = 2.0 * RealWorldDemo.metre
     /// How far apart the two tracks' centre lines are: the real line's
     /// 4.5 m and a little, clear of the game's 4 m
     /// (``RailwayNetwork/trackSpacing``) on every curve.
@@ -141,24 +101,11 @@ public enum HighSpeedDemo {
     /// a right angle on the High Speed Rail.
     static let platformStagger = Int64(10 * WorldCoordinate.unitsPerMetre)
 
-    /// How many platform tracks each end has (decision 228): the real
-    /// stations' from OpenStreetMap (`tools/hsr-platforms/hsr_platforms.json`,
-    /// ODbL 1.0): Nangang's six tracks between three island platforms,
-    /// Zuoying's six beside its three of its eight. One is the down
-    /// track's; the others lie beside it, ``endTrackSides``.
-    static let endPlatformTracks = (north: 6, south: 8)
-
-    /// The stations between the ends whose real platforms are islands
-    /// serving every track (`tools/hsr-platforms/hsr_platforms.json`):
-    /// Taipei and Banqiao, by index. The others have side platforms beside
-    /// their loops and through tracks without (decision 228).
-    static let islandStations: Set<Int> = [1, 2]
-
     /// How many of an end's tracks beside the down track lie on each side
     /// of it (decision 228): east first, then west, nested, the outermost
-    /// leaving the down track a ramp before the one inside it. Nangang's
-    /// run through and join the down track again beyond the platform, by
-    /// its depot; Zuoying's end with the line, past the platform.
+    /// leaving the down track a ramp before the one inside it. The north
+    /// end's run through and join the down track again beyond the platform;
+    /// the south end's end with the line, past the platform.
     static func endTrackSides(_ tracks: Int) -> (east: Int, west: Int) {
         (tracks / 2, (tracks - 1) / 2)
     }
@@ -166,54 +113,6 @@ public enum HighSpeedDemo {
     /// How the stations are numbered by the real data: the High Speed Rail's
     /// station names, north to south.
     static let stationNames = ["南港", "台北", "板橋", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南", "左營"]
-
-    /// What the demo is built from (decision 240: the TRA demo is built
-    /// the same way, from its own).
-    static let spec = RealLineDemoSpec(
-        path: { railways, frame in
-            // The line's pieces, in the data's order, each beginning where
-            // the one before ends.
-            railways.lines.filter { $0.name == "高鐵" }.sorted { $0.id < $1.id }.flatMap { line in
-                line.points.map { WorldVector(frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude)) }
-            }
-        },
-        stationNames: stationNames,
-        stationIDPrefix: "thsr_sched|",
-        schedule: "thsr",
-        kinds: HighSpeedTimetable.kinds.map {
-            RealLineDemoSpec.Kind(
-                english: $0.english, chinese: $0.chinese, stops: $0.stops, models: nil,
-                type: .highSpeed, cars: cars, performance: .highSpeed, set: ("THSR", "高鐵")
-            )
-        },
-        endTrackSides: (endTrackSides(endPlatformTracks.north), endTrackSides(endPlatformTracks.south)),
-        islandStations: islandStations,
-        depots: realDepots,
-        tolerance: tolerance,
-        longestEdge: longestEdge,
-        landAt: landAt,
-        opensAt: opensAt,
-        // Decision 281: Zuoying's depot reached by its own track. Up on its
-        // viaducts and down in its tunnels, as the real line is: decision
-        // 283 keeps a set late out of Nangang from meeting one coming in on
-        // the track they share.
-        followsRealStructures: true,
-        heightFit: heightFit,
-        depotLeads: true,
-        // Decision 325: its trips pay the real fares.
-        fares: HighSpeedFares.standard,
-        // Decision 741: island platforms as the High Speed Rail's station
-        // plans have them: Taipei and Banqiao between the ends, three at
-        // Zuoying. Decision 1060: Taichung's two islands between its inner
-        // and outer loops (`outerIslandPlatforms`), with the two through
-        // tracks in the middle left without platforms, matching bought THSR.
-        // Not yet Nangang (its paired tracks hold a set late out of it, and
-        // the late set then stands on Taoyuan's through track: decision
-        // 518's loop rule; docs/handoff/ISLAND-PLATFORM.md).
-        islandPlatforms: [1, 2],
-        outerIslandPlatforms: [6],
-        endIslands: (north: 0, south: 3)
-    )
 
     /// The world's frame: Taiwan's, as the whole-Taiwan game lays it.
     static var frame: RealWorldFrame {
@@ -224,10 +123,11 @@ public enum HighSpeedDemo {
     /// decision 240).
     public enum Failure: Error, Hashable, Sendable {
         /// The railways have no High Speed Rail line, or not its twelve
-        /// stations (the TRA demo: not its line or stations).
+        /// stations, or it cannot be laid (the TRA demo: not its line or
+        /// stations).
         case noHighSpeedRail
         /// The railways have no day of High Speed Rail trains
-        /// (`thsr-schedule.json`).
+        /// (`metro_runs.json`; the TRA demo: none of its own).
         case noTimetable
         /// Decision 661: the depots have no room for the sets standing at
         /// night (a station's sets fit in no depot that keeps their line),
@@ -237,37 +137,115 @@ public enum HighSpeedDemo {
     }
 
     /// The minute of the first day the game opens at: 07:00, an hour after
-    /// the first sets leave (at 05:50), when the first sets of each line are
-    /// on their way.
+    /// the first sets leave, when the morning's first trains are on their
+    /// way.
     static let opensAt: Int64 = 7 * 60
     /// The minute the land round the stations is read in, before the first
     /// set leaves.
     static let landAt: Int64 = 5 * 60 + 30
 
-    /// The demo: a new whole-Taiwan game with the railway built, running
-    /// from 07:00. `population`, `places`, `water` and `coverage` are the
-    /// app's real-world data; the land round the high-speed stations is read
-    /// in from them (``GameSession/readLand(roundStationsOf:population:places:water:coverage:)``).
+    /// The demo: a new whole-Taiwan game with the railway bought (decision
+    /// 2354), running from 07:00. `population`, `places`, `water` and
+    /// `coverage` are the app's real-world data; the land round the
+    /// high-speed stations is read in from them
+    /// (``GameSession/readLand(roundStationsOf:population:places:water:coverage:)``).
     /// Without the population the stations have no hinterland, and so no
     /// intercity trips.
     ///
-    /// - Throws: ``Failure/noHighSpeedRail`` when `railways` has no High
-    ///   Speed Rail, ``Failure/noTimetable`` when it has no day of its
-    ///   trains.
+    /// - Throws: ``Failure/noTimetable`` when `railways` has no day of the
+    ///   High Speed Rail's trains, ``Failure/noHighSpeedRail`` when it has
+    ///   not its line or stations, or the line cannot be laid.
     public static func make(
         in language: DisplayLanguage, railways: RealRailways, population: PopulationGrid? = nil, places: PlaceGrid? = nil,
         water: WaterGrid? = nil, coverage: CoverageGrid? = nil, heights: HeightGrid? = nil, eventSeed: UInt32 = 1
     ) throws(Failure) -> GameWorld {
-        try make(
-            spec, in: language, railways: railways, population: population, places: places, water: water, coverage: coverage, heights: heights,
+        var world = try bought(
+            in: language, railways: railways, population: population, places: places, water: water, coverage: coverage, heights: heights,
             eventSeed: eventSeed
         )
+        do throws(GameError) {
+            // Until the first sets leave nothing runs and no one is waiting,
+            // so the night passes before the land's people are read in; the
+            // game then opens later in the morning.
+            world.setSpeed(.fast)
+            try world.advance(ticks: Int(landAt / 10))
+            GameSession.readLand(roundStationsOf: &world, population: population, places: places, water: water, coverage: coverage)
+            try world.advance(ticks: Int((opensAt - landAt) / 10))
+            world.setSpeed(.normal)
+        } catch {
+            preconditionFailure("The high-speed demo no longer runs: \(error)")
+        }
+        return world
     }
 
-    /// A demo of `spec`'s line (decision 240): built as the high-speed
-    /// demo is, and opened at `spec`'s minute of the first day; over the
-    /// ground of `heights` where `spec` follows the real structures
-    /// (decision 279).
+    /// The demo at midnight, before its first set leaves: the High Speed
+    /// Rail bought as ``RealLineLaying`` lays it on a new whole-Taiwan game
+    /// that has its price on top of a new game's money, and the demo's own
+    /// rules (``HighSpeedDemo``).
+    static func bought(
+        in language: DisplayLanguage, railways: RealRailways, population: PopulationGrid? = nil, places: PlaceGrid? = nil,
+        water: WaterGrid? = nil, coverage: CoverageGrid? = nil, heights: HeightGrid? = nil, eventSeed: UInt32 = 1
+    ) throws(Failure) -> GameWorld {
+        let empty = newBuyersWorld(paying: .zero, eventSeed: eventSeed, grounded: heights != nil)
+        guard railways.metroRuns[RealBranchLine.taiwanHighSpeedRail] != nil else { throw .noTimetable }
+        guard let rail = RealBranchLine.urbanLines.first(where: { "\($0.system):\($0.network)" == RealBranchLine.taiwanHighSpeedRail }),
+              let line = RealBranchLine.onSale(rail, in: empty, railways: railways), line.stops == stationNames,
+              let frame = RealWorldFrame(world: empty) else { throw .noHighSpeedRail }
+        var laying = RealLineLaying(
+            world: empty, railways: railways, traces: RealRailwayTraces(railways: railways, frame: frame, bounds: empty.bounds), language: language,
+            population: population, places: places, water: water, coverage: coverage, heights: heights
+        )
+        laying.sharesCorridors = RealLineLaying.gameSharesCorridors
+        laying.depotsOnRealTracks = RealLineLaying.gameDepotsOnRealTracks
+        laying.waivesMonthlyFee = true
+        let offer = laying.offer(for: line)
+        guard let acquisition = offer.acquisition, let price = offer.price else { throw .noHighSpeedRail }
+        var world = newBuyersWorld(paying: price.total, eventSeed: eventSeed, grounded: heights != nil)
+        do throws(GameError) {
+            if let built = offer.trial?.built(on: world) {
+                world = built
+            } else {
+                _ = try laying.build(acquisition, in: &world)
+            }
+            // Decision 325: the real fare between each two stations.
+            let stations = (world.acquisition(of: line.id)?.line).flatMap { world.line(id: $0) }?.stops ?? []
+            // The line runs from its last station to its first.
+            let ids = Array(stations.reversed())
+            guard ids.count == stationNames.count else { throw .invalidFareRules }
+            try world.setHighSpeedFares(ids.indices.flatMap { i in
+                ids.indices.filter { $0 > i }.map { j in HighSpeedFare(between: ids[i], and: ids[j], fare: HighSpeedFares.standard[i][j]) }
+            })
+            // Decision 197: see ``HighSpeedDemo``.
+            try world.setTrafficControl(false)
+        } catch {
+            preconditionFailure("The high-speed demo no longer builds: \(error)")
+        }
+        return world
+    }
+
+    /// The new whole-Taiwan game the High Speed Rail is bought in: the
+    /// launcher's (``GameLauncher/startWholeTaiwan()``) under realistic
+    /// rules, with `cost` on top of its money; but that the city asks it for
+    /// nothing (decision 183).
+    static func newBuyersWorld(paying cost: Money, eventSeed: UInt32, grounded: Bool) -> GameWorld {
+        var options = NewGameOptions()
+        options.rules = .realistic
+        var world = GameWorld.newWholeTaiwanGame(balance: options.startingBalance + cost, eventSeed: eventSeed)
+        options.apply(to: &world)
+        world.setCityRequests(seed: nil)
+        if grounded {
+            do throws(GameError) {
+                try world.mapGround()
+            } catch {
+                preconditionFailure("The high-speed demo's ground does not read: \(error)")
+            }
+        }
+        return world
+    }
+
+    /// A demo of `spec`'s line (decision 240), laid out by ``Layout`` and
+    /// opened at `spec`'s minute of the first day; over the ground of
+    /// `heights` where `spec` follows the real structures (decision 279).
     static func make(
         _ spec: RealLineDemoSpec, in language: DisplayLanguage, railways: RealRailways, population: PopulationGrid?, places: PlaceGrid?,
         water: WaterGrid?, coverage: CoverageGrid?, heights: HeightGrid?, eventSeed: UInt32
@@ -278,7 +256,7 @@ public enum HighSpeedDemo {
         world.setKeepLeft(spec.keepLeft)
         do throws(GameError) {
             try layout.build(in: &world, language: language)
-            // Until the first sets leave (the High Speed Rail's at 05:50)
+            // Until the first sets leave
             // nothing runs and no one is waiting, so the night passes
             // before the land's people are read in; the game then opens
             // later in the morning.
@@ -293,7 +271,7 @@ public enum HighSpeedDemo {
         return world
     }
 
-    /// The world the demo is built in: a new whole-Taiwan game with `cost`,
+    /// The world a `spec`'s demo is built in: a new whole-Taiwan game with `cost`,
     /// what the layout costs, on top of its money, and its land read in as
     /// it is needed; with `ground` (decision 279), that ground read.
     static func newWorld(paying cost: Money, eventSeed: UInt32, ground: [GroundBlock] = []) -> GameWorld {
@@ -439,37 +417,10 @@ public enum HighSpeedDemo {
         }
     }
 
-    /// The High Speed Rail's depots the demo keeps its sets in: Nangang's
-    /// sidings beyond its station (towards Xizhi), Liujia's south of
-    /// Hsinchu, Wuri's south of Taichung and Zuoying's north of its
-    /// station.
-    ///
-    /// Decision 618: the real line has no depot at its north end (decision
-    /// 280): beyond Nangang's platforms, two dead-end sidings of some
-    /// 1,300 m run on east, one off each main track, room for four sets
-    /// each; the nearest base is Liujia's by Hsinchu, eight tracks of some
-    /// 420 m, a set each (`tools/hsr-depots/hsr_depots.json`, ODbL 1.0).
-    /// A siding of the game's takes one set, so Nangang's two are laid as
-    /// eight, four off each track. A set goes in at night to the depot it
-    /// reaches soonest (decision 280), so the north end's eleven sets at
-    /// night would leave three on Nangang's platforms: the five-stop
-    /// expresses keep theirs at Liujia instead, the other two lines at
-    /// Nangang (eight at night, seven on the first).
-    static let realDepots = [
-        RealDepot(english: "Nangang Sidings", chinese: "南港留置線", latitude: 25.054203, longitude: 121.615057, sidings: 8, lines: ["THSR All Stops", "THSR Nine Stops"]),
-        RealDepot(english: "Liujia Depot", chinese: "六家基地", latitude: 24.798603, longitude: 121.042793, sidings: 8, lines: ["THSR Five Stops"], trackLength: 420 * RealWorldDemo.metre),
-        RealDepot(english: "Wuri Depot", chinese: "烏日機廠", latitude: 24.093566, longitude: 120.624164),
-        RealDepot(english: "Zuoying Depot", chinese: "左營機廠", latitude: 22.696992, longitude: 120.318536),
-    ]
-
     /// The sidings a depot has beyond one for each set that stands there on
     /// the first night: one to spare. Over a week the sets stand each night
     /// where they stood the first.
     static let spareSidings = 1
-
-    /// How long each siding of a depot runs beside the down track past its
-    /// ladder: a set's platform with a margin either side, and a ramp.
-    static let sidingRun = Double(platformLength) + 2 * RealWorldDemo.platformMargin + rampLength
 
     /// A depot as laid out (decision 221): a ladder of dead-end sidings
     /// beside the down track, on the side OpenStreetMap has the real one,
@@ -571,7 +522,7 @@ public enum HighSpeedDemo {
         /// at 0 m.
         let ground: [GroundBlock]
 
-        init(railways: RealRailways, spec: RealLineDemoSpec = HighSpeedDemo.spec, heights: HeightGrid? = nil) throws(Failure) {
+        init(railways: RealRailways, spec: RealLineDemoSpec, heights: HeightGrid? = nil) throws(Failure) {
             self.spec = spec
             let frame = HighSpeedDemo.frame
             let points = spec.path(railways, frame)
@@ -796,7 +747,8 @@ public enum HighSpeedDemo {
             func island(_ station: Int) -> Double { spec.islandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
             func outerIsland(_ station: Int) -> Double { spec.outerIslandPlatforms.contains(station) ? HighSpeedDemo.islandGap : 0 }
             loops = Dictionary(uniqueKeysWithValues: between.map { station in
-                let at = loopNodes(platforms[station]).map(index), out = offset + island(station)
+                let at = loopNodes(platforms[station]).map(index)
+                let out = offset + island(station)
                 return (station, (
                     down: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [0, -out, -out, 0]),
                     up: RealWorldDemo.TrackPlan(beside: plan, at: at, offsets: [offset, offset + out, offset + out, offset])
@@ -1201,7 +1153,7 @@ public enum HighSpeedDemo {
     /// Where a station's platforms lie along `path`, staggered: centred on
     /// the point of the path nearest the station, moved in from either end
     /// of the path so it keeps clear of it.
-    static func platformZone(on path: WorldPath, at point: WorldVector, length: Int64 = platformLength) -> ClosedRange<Double> {
+    static func platformZone(on path: WorldPath, at point: WorldVector, length: Int64) -> ClosedRange<Double> {
         let half = Double(length + 3 * platformStagger) / 2
         let room = half + RealWorldDemo.platformMargin
         let middle = min(max(path.project(point), room), path.length - room)
@@ -1226,7 +1178,7 @@ public enum HighSpeedDemo {
     /// loop it passes where the loop is on the inside of a curve, a little
     /// shorter.
     static func run(
-        in world: inout GameWorld, language: DisplayLanguage, spec: RealLineDemoSpec = spec, timetable: HighSpeedTimetable, stations: [StationID], platforms: [Int: Built.Platforms],
+        in world: inout GameWorld, language: DisplayLanguage, spec: RealLineDemoSpec, timetable: HighSpeedTimetable, stations: [StationID], platforms: [Int: Built.Platforms],
         ends: [Int: [TrackPlatform]], through: Through, depots: [Built.Depot]
     ) throws(GameError) {
         // Traffic control is off (see ``HighSpeedDemo``).
@@ -1341,11 +1293,17 @@ extension RealWorldDemo.TrackPlan {
     /// (decision 202) tells them apart by the side they lead to, not by the
     /// rounding of tangents of different lengths (the Wenhu Line's trains
     /// toward the zoo took the other way's track and stood head to head).
-    init(beside plan: RealWorldDemo.TrackPlan, at indices: [Int], offsets: [Double], following: Bool = false) {
+    /// `slopes`, how fast the offset grows at each node where a ramp has
+    /// nodes along it (decision 2305): the track runs on through them the
+    /// way it is going, not back along `plan`'s at each; none, along `plan`'s.
+    init(beside plan: RealWorldDemo.TrackPlan, at indices: [Int], offsets: [Double], slopes: [Double] = [], following: Bool = false) {
         let distances = indices.map { plan.distances[$0] }
-        let nodes = zip(indices, offsets).map { index, offset in
-            let node = plan.nodes[index], direction = node.direction.unit
-            return (point: (WorldVector(node.point) + direction.normal * offset).plan, direction: direction)
+        let nodes = indices.indices.map { place in
+            let node = plan.nodes[indices[place]], direction = node.direction.unit, slope = slopes.isEmpty ? 0 : slopes[place]
+            return (
+                point: (WorldVector(node.point) + direction.normal * offsets[place]).plan,
+                direction: slope == 0 ? direction : (direction + direction.normal * slope).unit
+            )
         }
         path = plan.path
         structure = plan.structure

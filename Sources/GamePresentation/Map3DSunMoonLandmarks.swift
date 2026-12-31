@@ -3,7 +3,7 @@ import GameCore
 import Map3DMeshData
 
 // Decision 879: the owner's earlier Sun Moon Lake on Taiwan's 3D map. Its
-// models are the owner's own (`a91453/railway-reference-private`,
+// models are the owner's own (the private reference repository,
 // `OpenWorld/reference_snapshot/play/assets/sunmoon/`: the Shuishe pier,
 // a tour boat, the Wenwu temple and a lakeside pavilion, made in Blender),
 // stood as `play/src/sunmoon-main.js` stands them (its `assetParts`: the
@@ -28,8 +28,8 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
 
         /// The model in full close by, or its far model (none: empty).
         func mesh(full: Bool) -> LandmarkMesh {
-            guard full || hasFar, let text = Map3DSunMoonLandmark.encodedMeshes[rawValue + (full ? "" : "-lod1")],
-                  let data = Data(base64Encoded: text), let mesh = Map3DSunMoonLandmark.decoded(Array(data), full: full)
+            guard full || hasFar, let data = Map3DSunMoonLandmarkMeshes.bytes(rawValue + (full ? "" : "-lod1")),
+                  let mesh = Map3DSunMoonLandmark.decoded(Array(data), full: full)
             else { return LandmarkMesh(full: full) }
             return mesh
         }
@@ -115,11 +115,8 @@ struct Map3DSunMoonLandmark: Sendable, Equatable {
     ///   `[-58, -44, -30]` at z 18 beside a pier at x -42, z 35; 3 m
     ///   farther out here, where the Blender pier's head, longer than the
     ///   scene's first boxes, would stand in the middle boat).
-    /// - Wenwu Temple's middle hall (OpenStreetMap's way 799608745) was
-    ///   formerly placed here as the legacy `wenwu-temple`; all three halls
-    ///   (``Map3DWenwuFrontHall``, ``Map3DWenwuMainHall``, ``Map3DWenwuRearHall``)
-    ///   are now registered studio landmarks so they stand in a row up the hill
-    ///   without overlapping the legacy model.
+    /// - Wenwu Temple was formerly placed here as `wenwu-temple`; it is now a
+    ///   registered landmark, its whole precinct in one (``Map3DWenwuTemple``).
     /// - The pavilion: at 梅荷園 on the shore west of the pier
     ///   (OpenStreetMap's node 3605024438), as the earlier scene's stood
     ///   66 m west of its pier, turned 0.5 rad from it, on a base as wide as
@@ -305,7 +302,7 @@ extension Map3DScene.Builder {
                         }
                     }
                 }
-                keptColours.formUnion([Map3DPalette.stone, Map3DPalette.granite])
+                keepLandmarkColours([Map3DPalette.stone, Map3DPalette.granite], at: centre)
             }
             // In full only in the closest detail (the pier and the temple
             // are 10,000 and 15,000 triangles); its far model in its
@@ -314,7 +311,7 @@ extension Map3DScene.Builder {
             for (level, full) in [(Target.close, true), (.standIn, !landmark.model.hasFar), (.far, false)] {
                 target = level
                 let mesh = models[full]!.placed(origin: centre, ground: ground, rotation: rotation)
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: centre)
                 self.mesh(at: centre) { $0.append(mesh) }
             }
             if landmark.model == .pier { addPierRamp(pier: centre, front: landmark.front, water: ground - landmark.lift) }
@@ -377,7 +374,7 @@ extension Map3DScene.Builder {
                             top: timber, side: timber)
             }
         }
-        keptColours.insert(timber)
+        keepLandmarkColours([timber], at: pier)
     }
 
     /// Decision 879: how far along `front` a pier anchored at `anchor`
@@ -398,5 +395,5 @@ extension Map3DScene.Builder {
 }
 
 extension Map3DSunMoonLandmark {
-    static var encodedMeshes: [String: String] { Map3DMeshData.Map3DSunMoonLandmarkMeshes.encodedMeshes }
+    static var encodedMeshes: [String: String] { Map3DSunMoonLandmarkMeshes.encodedMeshes }
 }

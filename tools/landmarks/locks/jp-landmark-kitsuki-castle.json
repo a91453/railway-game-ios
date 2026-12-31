@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kitsuki-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kitsuki-castle" : {
+      "hash" : "863d050556b76fca",
+      "triangles" : 4448
+    },
+    "jp-landmark-kitsuki-castle-far" : {
+      "hash" : "e46aa814a0204cc6",
+      "triangles" : 1944
+    }
+  }
+}

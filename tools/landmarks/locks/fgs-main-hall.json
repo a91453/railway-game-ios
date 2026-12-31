@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark fgs-main-hall: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "fgs-main-hall" : {
-      "hash" : "724ef2bdb24e1971",
-      "triangles" : 1760
+      "hash" : "ed4c0c574fd28b2a",
+      "triangles" : 11944
     },
     "fgs-main-hall-far" : {
-      "hash" : "97d411fca13549f4",
-      "triangles" : 772
+      "hash" : "3ced12da47374f7a",
+      "triangles" : 4480
     }
   }
 }

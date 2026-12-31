@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-npm-southern-branch: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-npm-southern-branch" : {
+      "hash" : "d3833eb2693f0407",
+      "triangles" : 4870
+    },
+    "tw-landmark-npm-southern-branch-far" : {
+      "hash" : "26a1ffcfcc1b1bb5",
+      "triangles" : 2190
+    }
+  }
+}

@@ -190,11 +190,15 @@ extension GameWorld {
             let distance = travelShare(of: before, from: start, memo: &memo)(span)
             guard distance > 0 else { continue }
             let travel = travelling(before, distance: distance, memo: &memo)
-            // Decision 248: what it has gone of its allowance.
-            if let allowance = spacingAllowances[trains[index].id], allowance.left != .max {
-                spacingAllowances[trains[index].id]?.left = allowance.left - min(distance, allowance.left)
-            }
             guard travel.position != position || travel.cursor != movement.cursor else { continue }
+            // Decision 248: what it has gone of its allowance. Decision
+            // 2205: the way it went, not the way it was offered, so that a
+            // train that cannot move, or comes to the end of its way, has
+            // the same left however the minute's seconds are stepped.
+            if let allowance = spacingAllowances[before.id], allowance.left != .max {
+                let gone = wayGone(from: position, to: travel.position, entering: movement.edges[movement.cursor..<travel.cursor])
+                spacingAllowances[before.id]?.left = allowance.left - min(gone, allowance.left)
+            }
             switch (position, travel.position) {
             case (.onEdge(let traversal, _), .onEdge(_, let reached)):
                 trains[index].trailEdges = networkTrail(
@@ -218,6 +222,17 @@ extension GameWorld {
             moved = true
         }
         return moved
+    }
+
+    /// The units a train's head went from `position` to `reached`, entering
+    /// the edges `entered` on its way.
+    private func wayGone(from position: TrainPosition, to reached: TrainPosition, entering entered: ArraySlice<TrackEdgeID>) -> Int64 {
+        switch (position, reached) {
+        case (.onEdge(let traversal, let offset), .onEdge(_, let end)):
+            guard !entered.isEmpty else { return end - offset }
+            let first = network.edge(traversal.edge)!.length - offset
+            return entered.dropLast().reduce(first + end) { $0 + network.edge($1)!.length }
+        }
     }
 
     /// Stage W2c: every travelling service's train that could not follow its
@@ -495,7 +510,7 @@ extension GameWorld {
             guard let (held, envelopes) = authority(of: train, memo: &memo) else { continue }
             // Decision 294: a long leg of a line with runs, no farther than
             // its approach allows yet.
-            let limit = approachLimit(of: train, holding: held, envelopes)
+            let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths)
             if let limit, held >= limit { continue }
             // Decision 1199 (TICK-PERF): only build `followingCover` when it is
             // actually read (whole-route check when `limit == nil`, or
@@ -555,7 +570,7 @@ extension GameWorld {
         let foulingEnds = foulingEndsTable(memo: &memo.paths)
         return zip(trains, authorities).contains { train, authority in
             guard let (held, envelopes) = authority else { return false }
-            let limit = approachLimit(of: train, holding: held, envelopes)
+            let limit = approachLimit(of: train, holding: held, envelopes, memo: &memo.paths)
             if let limit, held >= limit { return false }
             let reach = min(reachToExtend(envelopes, beyond: held) ?? .max, limit ?? .max)
             let clear = clearOfBlocked(blockedTrack(except: train.id, holders: holders), foulingEnds: foulingEnds)
@@ -570,7 +585,7 @@ extension GameWorld {
     /// not beside it: standing without a service where its path ends,
     /// standing for such a call, or travelling to one it stops for there
     /// (see ``stopsOn(_:_:fouling:)``). Such a train is no train to follow
-    /// (see ``isLeading(_:onto:for:)``): it comes no nearer until that
+    /// (see ``isLeading(_:onto:for:memo:)``): it comes no nearer until that
     /// train has gone, or it could stand on the only way that train has
     /// out, as THSR 31 did in Zuoying's throat behind THSR 19.
     func approachesStandingTrain(_ train: Train, along route: TrackCover, holders: TrackHolders) -> Bool {
@@ -651,7 +666,7 @@ extension GameWorld {
         // are asked. After `span` a train may have come to the end of its
         // route (see ``secondsUntilARouteEnds(from:within:memo:)``), and one
         // that has no longer leads the way (see
-        // ``isLeading(_:onto:for:)``): a departure that could follow it a
+        // ``isLeading(_:onto:for:memo:)``): a departure that could follow it a
         // second earlier may not then.
         let last = span - 1
         guard last >= 1, frees(after: last) else { return nil }

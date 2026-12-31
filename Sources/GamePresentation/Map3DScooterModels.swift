@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1037: the riding scooters (機車) from the local studio's
-/// models (`a91453/railway-assets-private-2`
+/// models (the private assets repository's
 /// `game-art-previews/docs/art/scooter-old-2026-11/revision-2`; lessons in
 /// `docs/studio/lessons/scooter-old.md`), made for the game in Blender by
 /// script, no brand marks, no delivery platform's colours: the 125 cc
@@ -54,7 +54,7 @@ enum Map3DScooterModels {
         guard let parts = parts(of: model) else { return nil }
         var vertices: [Map3DVertex] = []
         for part in parts {
-            guard let text = encoded[part], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+            guard let data = Map3DScooterMesh.bytes(part),
                   let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: part, palette: palette, lamps: lamps) else { return nil }
             vertices += model == .stepScooterPair ? mesh.vertices.filter { $0.color != Map3DScooter.topCase } : mesh.vertices
         }
@@ -62,8 +62,4 @@ enum Map3DScooterModels {
         let high = vertices.reduce(Map3DPoint(-.infinity, -.infinity, -.infinity)) { Map3DPoint(max($0.x, $1.x), max($0.y, $1.y), max($0.z, $1.z)) }
         return Map3DModelPack.Model(name: model.modelName, vertices: vertices, minimum: low, maximum: high)
     }
-}
-
-extension Map3DScooterModels {
-    static var encoded: [String: String] { Map3DMeshData.Map3DScooterMesh.encoded }
 }

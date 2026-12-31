@@ -287,6 +287,45 @@ final class PassengerPlanKeyTests: XCTestCase {
         XCTAssertNil(taker[down])
     }
 
+    /// Decision 2168: a part is told apart by the platforms its calls stand
+    /// at and by what changing between them costs, its own stations' only.
+    func testAPlatformChangeElsewhereKeepsAPartsRoutes() throws {
+        let ids = (1...6).map { StationID(rawValue: $0) }
+        func platform(_ station: Int, _ edge: Int) -> TrackPlatform {
+            TrackPlatform(station: ids[station], edge: .edge(edge), start: 0, end: 1_024)
+        }
+        func path(_ line: Int, _ from: Int, _ to: Int, _ platforms: [TrackPlatform?]) -> PassengerRouteGraph.ServicePath {
+            PassengerRouteGraph.ServicePath(line: LineID(rawValue: line), pattern: nil, direction: .outbound,
+                                            stations: [ids[from], ids[to]], runSeconds: [120], headway: 600, isRing: false).at(platforms)
+        }
+        /// Two lines meeting at the second station and two at the fifth.
+        func graph(north: Int = 2, south: Int = 5, northWalk: Int64 = 4, southWalk: Int64 = 4) -> PassengerRouteGraph {
+            func pair(_ station: Int, _ a: Int, _ b: Int) -> PassengerRouteGraph.PlatformPair {
+                PassengerRouteGraph.PlatformPair(from: platform(station, a), to: platform(station, b))
+            }
+            return PassengerRouteGraph(paths: [path(1, 0, 1, [nil, platform(1, 1)]), path(2, 1, 2, [platform(1, north), nil]),
+                                               path(3, 3, 4, [nil, platform(4, 4)]), path(4, 4, 5, [platform(4, south), nil])],
+                                       platformChanges: [pair(1, 1, north): PlatformChange(kind: .sameLevel, walkSeconds: northWalk),
+                                                         pair(4, 4, south): PlatformChange(kind: .sameLevel, walkSeconds: southWalk)])
+        }
+        let parts = PassengerRouteMemo.components(of: graph()).parts
+        XCTAssertEqual(parts.map(\.platformChanges.count), [1, 1], "each part has its own station's change")
+        let up = PassengerRouteMemo.Pair(origin: ids[0], destination: ids[2])
+        let down = PassengerRouteMemo.Pair(origin: ids[3], destination: ids[5])
+        let found = [PassengerRouteChoice(route: PassengerRoute(legs: [], rideMinutes: 4, waitMinutes: 5, transferSeconds: 0, walkSeconds: 0), weight: 1)]
+        for (step, moved) in [("platform", graph(south: 6)), ("change", graph(southWalk: 40))] {
+            var memo = PassengerRouteMemo()
+            memo.use(graph())
+            memo[up] = found
+            memo[down] = found
+            memo.use(moved)
+            XCTAssertNotNil(memo[up], "\(step): the north part is unchanged")
+            XCTAssertNil(memo[down], "\(step): the south part changed")
+            memo.use(graph())
+            XCTAssertNotNil(memo[down], "\(step): put back, its routes are kept")
+        }
+    }
+
     /// Decision 470: a world whose routes are kept part by part through
     /// edits to one of two separate networks is the world whose routes are
     /// worked out afresh at every tick.

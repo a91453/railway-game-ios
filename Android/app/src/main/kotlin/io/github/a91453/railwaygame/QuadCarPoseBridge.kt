@@ -184,6 +184,17 @@ data class CarPose3DV1(
     val isProxyModel: Boolean
         get() = (flags and FLAG_PROXY_MODEL) != 0
 
+    /**
+     * Decision 2349: the cant of the track under the car, mm, positive leaning left along
+     * it: what `Map3DTrackCantField` laid its rails with (`RGCarPose3DV1.signedCantMm`).
+     */
+    val signedCantMm: Double
+        get() = (flags.toShort().toInt() shr CANT_SHIFT) / 4.0
+
+    /** Decision 2349: how the car stands on that track, looking to its front; `null` on level track. */
+    internal val lean: Map3DTrackCantEngine.Pose? =
+        CANT_SYSTEMS[(flags ushr CANT_SPAN_SHIFT) and 3]?.let { Map3DTrackCantEngine.pose(signedCantMm, it) }
+
     /** Midpoint of front and back ends, in scene metres. */
     val centerX: Float get() = (frontX + backX) * 0.5f
     val centerY: Float get() = (frontY + backY) * 0.5f
@@ -214,6 +225,16 @@ data class CarPose3DV1(
         const val FLAG_MODEL_FLIPPED = 1 shl 0
         const val FLAG_REVERSED_TRAVEL = 1 shl 1
         const val FLAG_PROXY_MODEL = 1 shl 2
+        const val CANT_SPAN_SHIFT = 3
+        const val CANT_SHIFT = 5
+
+        /** What the cant is measured over, by its number: 1,120, 1,500 and 1,600 mm; none on level track. */
+        private val CANT_SYSTEMS = arrayOf(
+            null,
+            Map3DTrackCantEngine.CantProfile.tra,
+            Map3DTrackCantEngine.CantProfile.metro,
+            Map3DTrackCantEngine.CantProfile.finlandVR,
+        )
 
         /**
          * Decodes one 36-byte pose record from [buffer] at [byteOffset] without

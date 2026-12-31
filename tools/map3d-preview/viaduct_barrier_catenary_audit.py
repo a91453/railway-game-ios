@@ -702,7 +702,7 @@ TAMPERS = [
     ("decision heading", "decision", "（MAP3D-VIADUCT-BARRIER-CATENARY-SPEC）", "（MAP3D-SPEC）"),
     ("decision case row", "decision", "| C08 | S07 |", "| C08 | S06 |"),
     ("decision constant row", "decision", "| `hoodTurnoutClearM` | 20 |", "| `hoodTurnoutClearM` | 25 |"),
-    ("decision matrix row", "decision", "| highSpeed | `absorptiveWall240cm` | `absorptiveWall240cm` | `semiEnclosedHood360cm` |", "| highSpeed | `absorptiveWall240cm` | `semiEnclosedHood360cm` | `semiEnclosedHood360cm` |"),
+    ("decision matrix row", "decision", "| highSpeed | `lowParapet110cm` | `absorptiveWall240cm` | `semiEnclosedHood360cm` |", "| highSpeed | `lowParapet110cm` | `semiEnclosedHood360cm` | `semiEnclosedHood360cm` |"),
     ("decision hood row", "decision", "| 洞門 260 | 5000 | 34 |", "| 洞門 260 | 5000 | 30 |"),
     ("decision pending dropped", "decision", "- pending: `hoodPlatformClearM`\n", ""),
     ("decision forbidden word", "decision", "## 舊版功能與外部專案查核", "## 舊版功能與外部專案查核 " + FORBIDDEN[7]),

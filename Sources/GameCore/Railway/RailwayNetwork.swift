@@ -371,15 +371,17 @@ public struct RailwayNetwork: Hashable, Sendable {
     }
 
     /// Decision 687: the platform at `index` of ``platforms`` becomes
-    /// `platform`, on the same edge, which the caller has checked fits it
-    /// and overlaps no other.
+    /// `platform`, which the caller has checked fits its edge and overlaps
+    /// no other. Decision 2205: on another edge than the old one, both are
+    /// cut anew.
     mutating func replacePlatform(at index: Int, with platform: TrackPlatform) {
         let old = platforms.remove(at: index)
         removeIndexedPlatform(old)
         platforms.insert(platform, at: platforms.firstIndex { platform < $0 } ?? platforms.count)
         insertIndexedPlatform(platform)
         recutSpans(of: platform.edge)
-        updateFouling(edges: [platform.edge])
+        if old.edge != platform.edge { recutSpans(of: old.edge) }
+        updateFouling(edges: [old.edge, platform.edge])
     }
 
     /// Decision 1199: maintains ``platformsByEdge`` and ``platformsByStation``

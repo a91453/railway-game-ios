@@ -1,11 +1,11 @@
 // Tsurumaru Castle Goromon (鶴丸城跡御樓門), the 2020 reconstructed two-storey
 // castle gate with namako-kabe plasterwork, copper shachihoko and low flanking
 // stone walls on the Fukuoka map. Modelled by the local studio from photographs
-// and OSM way 810023057 (`a91453/railway-assets-private-2`
+// and OSM way 810023057 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 55.4° anticlockwise (+x along 34.6°, -y facing the moat and stone bridge)
-// and written by `tools/landmarks/glb_to_swift.py --centre --turn 55.4` (``encoded``).
+// and written by `tools/landmarks/glb_to_swift.py --centre --turn 55.4`.
 
 import Map3DMeshData
 
@@ -30,10 +30,7 @@ enum Map3DKagoshimaTsurumaruGoromon {
         // 130.5556703; `--centre` shift 0.00 m).
         latitude: 31.5982947, longitude: 130.5556703,
         palette: palette,
-        encoded: encoded,
+        floodlit: [6],
+        source: .packed(Map3DKagoshimaTsurumaruGoromonMesh.self),
         size: (20.50, 26.22, 20.00))
-}
-
-extension Map3DKagoshimaTsurumaruGoromon {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaTsurumaruGoromonMesh.encoded }
 }

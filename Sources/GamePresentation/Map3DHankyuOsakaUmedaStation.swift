@@ -15,7 +15,7 @@
 // `game-art-previews/docs/art/jp-station-hankyu-osaka-umeda-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-hankyu-osaka-umeda.md`
 // there). No company mark or lettering is drawn. Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``): the
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre`: the
 // studio built it on east, north and up round (34.70523, 135.4983945),
 // its footprint's middle, its rails 9.00 m over its foot.
 
@@ -59,14 +59,10 @@ enum Map3DHankyuOsakaUmedaStation {
         latitude: 34.7052300, longitude: 135.4983945,
         palette: palette,
         glass: [17],
-        encoded: encoded,
+        source: .packed(Map3DHankyuOsakaUmedaStationMesh.self),
         // All ten of its platforms are its own, on its 9.00 m deck: every
         // generic platform slab of the game's Osaka-umeda is left out.
-        station: Map3DStationLandmark(railHeight: 9.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 9.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // 144.33 m east–west by 275.26 m north–south, 76.95 m tall.
         size: (144.33, 275.26, 76.95))
-}
-
-extension Map3DHankyuOsakaUmedaStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHankyuOsakaUmedaStationMesh.encoded }
 }

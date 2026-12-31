@@ -5,19 +5,25 @@ import Map3DMeshData
 // Decision 791: Hong Kong's landmark towers on its 3D map. Their shapes
 // are the Lands Department's surveyed models (3D Visualisation Map,
 // non-textured individualised models), cut down and painted by the local
-// studio in Blender (`a91453/railway-assets-private`,
+// studio in Blender (the author's studio asset library,
 // `game-art-previews/docs/art/hk-landmarks-2026-11/revision-11/`);
 // `tools/landmarks/glb_to_swift.py --legacy hongkong` writes them into
 // `Map3DHongKongLandmarkMeshes.swift`. Decision 793 adds the bank
 // headquarters at 1 Queen's Road Central, which the studio made again
-// (and fixed in 793's later note: `railway-assets-private-2`,
+// (and fixed in 793's later note: the same library,
 // `hk-landmark-hsbc-fix-2026-12/revision-2/`);
 // decision 798 the Convention and Exhibition Centre in Wan Chai, its
 // curved roofs rebuilt piece by piece from the surveyed one (fixed in
-// 798's later note: `railway-assets-private-2`,
+// 798's later note: the same library,
 // `hk-landmark-hkcec-fix-2026-12/revision-2/`). Decision 1339 replaces
 // the other eight's meshes with the studio's repaired round
-// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood. Decision
+// (`hk-landmarks-fix-2026-12/revision-2/`), each where it stood; six of
+// them were made again and are registered, the Tsim Sha Tsui Clock Tower
+// (decision 2220, ``Map3DHKTSTClockTower``), the Cultural Centre
+// (decision 2231, ``Map3DHKCulturalCentre``), Two IFC, The Center and
+// the Bank of China Tower (decision 2253, ``Map3DHKTwoIFC``,
+// ``Map3DHKTheCenter``, ``Map3DHKBankOfChinaTower``), and Central Plaza
+// (decision 2390, ``Map3DHKCentralPlaza``). Decision
 // 895: the registered landmarks (``Map3DLandmarkRegistration``, Fukuoka's
 // since then) are placed here the same way, after these; Hong Kong's stay
 // in this enum until they are made again.
@@ -26,14 +32,8 @@ import Map3DMeshData
 /// z up, the middle of its footprint at the origin), stood where it is.
 enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     case internationalCommerceCentre = "international-commerce-centre"
-    case twoIFC = "two-ifc"
-    case centralPlaza = "central-plaza"
-    case bankOfChinaTower = "bank-of-china-tower"
     case cheungKongCenter = "cheung-kong-center"
     case hsbcMainBuilding = "hsbc-main-building"
-    case theCenter = "the-center"
-    case tsimShaTsuiClockTower = "tsim-sha-tsui-clock-tower"
-    case culturalCentre = "cultural-centre"
     case conventionCentre = "convention-centre"
 
     /// Where the middle of its footprint stands: the surveyed model's, from
@@ -41,28 +41,16 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     var latitude: Double {
         switch self {
         case .internationalCommerceCentre: 22.303338
-        case .twoIFC: 22.2853515
-        case .centralPlaza: 22.2801147
-        case .bankOfChinaTower: 22.2792662
         case .cheungKongCenter: 22.279541
         case .hsbcMainBuilding: 22.2802842
-        case .theCenter: 22.2846127
-        case .tsimShaTsuiClockTower: 22.2935845
-        case .culturalCentre: 22.2937068
         case .conventionCentre: 22.2830975
         }
     }
     var longitude: Double {
         switch self {
         case .internationalCommerceCentre: 114.1602056
-        case .twoIFC: 114.1592872
-        case .centralPlaza: 114.1735806
-        case .bankOfChinaTower: 114.16157
         case .cheungKongCenter: 114.1605384
         case .hsbcMainBuilding: 114.1595382
-        case .theCenter: 114.1547296
-        case .tsimShaTsuiClockTower: 114.1695373
-        case .culturalCentre: 114.1702111
         case .conventionCentre: 114.1730512
         }
     }
@@ -73,14 +61,8 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     var baseHeight: Float {
         switch self {
         case .internationalCommerceCentre: 28.98
-        case .twoIFC: 7.28
-        case .centralPlaza: 4.03
-        case .bankOfChinaTower: 7.11
         case .cheungKongCenter: 7.32
         case .hsbcMainBuilding: 3.96
-        case .theCenter: 3.35
-        case .tsimShaTsuiClockTower: 4.32
-        case .culturalCentre: 3.97
         case .conventionCentre: 3.99
         }
     }
@@ -95,10 +77,10 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
         Map3DPalette.dark,                // glassDark
         Map3DPalette.cityOfficeWalls[4],  // mullionWhite
         Map3DPalette.steel,               // steelGrey
-        Map3DPalette.gold,                // goldBand (Central Plaza's gold)
+        Map3DPalette.gold,                // goldBand (Central Plaza's, before decision 2390)
         Map3DPalette.cityOfficeWalls[3],  // podiumStone
         Map3DPalette.cityRoofs[1].color,  // roofGrey
-        Map3DPalette.heritageBrick,       // brickRed (Tsim Sha Tsui Clock Tower)
+        Map3DPalette.heritageBrick,       // brickRed
         Map3DPalette.concrete,            // graniteLight
         Map3DPalette.houseWalls[6].color, // tilePink: the houses' pink (#D9B9A2)
         Map3DPalette.tankSteel,           // mast
@@ -111,7 +93,7 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     /// The model in full close by, or the studio's far model.
     func model(full: Bool) -> LandmarkMesh {
         let name = rawValue + (full ? "" : "-far")
-        guard let text = Self.encodedMeshes[name], let data = Data(base64Encoded: text),
+        guard let data = Map3DHongKongLandmarkMeshes.bytes(name),
               let mesh = Self.decoded(Array(data), full: full) else { return LandmarkMesh(full: full) }
         return mesh
     }
@@ -130,6 +112,13 @@ enum Map3DHongKongLandmark: String, CaseIterable, Sendable {
     }
 }
 
+/// Near and far representations of a landmark, guaranteeing both detail levels
+/// at compile time without force-unwrapping a `[Bool: ...]` dictionary.
+private struct LandmarkDetailPair<Value> {
+    var near: Value
+    var far: Value
+}
+
 extension Map3DScene.Builder {
     /// Decision 976: the ground the landmarks take, kept while the scene is
     /// built (``LayerStates/landmarks``).
@@ -140,16 +129,28 @@ extension Map3DScene.Builder {
         /// OLD-PORT-AUDIT: the ground each of the cities' landmarks
         /// covers (``LandmarkPlan``), where no footprint is drawn.
         var landmarkPlans: [LandmarkPlan] = []
+        /// Decision 2033: of those, the ones no tree or street furniture of
+        /// the map's stands on (``Map3DLandmarkRegistration/clearsProps``).
+        var propFreePlans: [LandmarkPlan] = []
+        /// Decision 2079: the ground the landmarks take from the houses
+        /// along the roads.
+        var cover = LandmarkCover()
         /// Decision 879: the squares a model stands on in the place of one
-        /// real building (the Wenwu temple's middle hall): the footprint
+        /// real building (Sun Moon Lake's pavilion): the footprint
         /// whose middle is within one is not drawn again, but counts as
         /// built, so the houses along the roads round it stay
         /// (``landmarkPlots`` keeps them off its cells).
         var replacedPlots: [PlacedSquare] = []
+        /// Decision 1928: points inside the real buildings drawn though a
+        /// landmark stands in them (``Map3DLandmarkRegistration/keeps``).
+        var keptSpots: [Map3DPoint] = []
         /// Decision 1020: where each station landmark stands and whether
         /// it does, asked once of the whole network
         /// (``stationLandmarkPlace(_:snapshot:frame:)``).
         var stationPlaces: [String: StationLandmarkPlace] = [:]
+        /// Decision 2162: the rail decks of the landmarks that stand
+        /// (``railDecks(_:frame:)``), `nil` until asked.
+        var railDecks: [PlacedRailDeck]?
         /// Decision 1109: how high each registered landmark that is no
         /// station stands (its ``LandmarkFooting/ground``), by its id,
         /// for what is laid to it (Ocean Park's cable car's rope at its
@@ -158,6 +159,27 @@ extension Map3DScene.Builder {
         /// Decision 1113: Ocean Park's grounds, world points, whose own
         /// buildings are drawn in its colours (``Map3DOceanParkRides/grounds``).
         var oceanParkGrounds: [[(x: Double, y: Double)]] = []
+        /// Decision 2054: the colours each landmark keeps out of the model
+        /// look, by the one chunk it stands in, not in
+        /// ``Map3DScene/Builder/keptColours``: a chunk built without the
+        /// landmark's would draw them otherwise than the whole scene.
+        var keptColours: [ChunkKey: Set<UInt32>] = [:]
+    }
+
+    /// Decision 2054: keeps `colours` out of the model look in the chunk
+    /// `scene` is in only: that of a landmark standing there.
+    mutating func keepLandmarkColours(_ colours: some Sequence<UInt32>, at scene: Map3DPoint) {
+        state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours)
+        // Decision 2357: and as they were before the mark, for what else in
+        // the chunk is of the same colours.
+        state.landmarks.keptColours[key(of: scene), default: []].formUnion(colours.lazy.filter { $0 >> 24 == Map3DSkylineBeacons.mark }.map { $0 | 0xFF00_0000 })
+    }
+
+    /// Decision 2054: the colours the look leaves as they are in chunk
+    /// `key`: the whole scene's and its own landmarks'.
+    func keptColours(in key: ChunkKey) -> Set<UInt32> {
+        guard let own = state.landmarks.keptColours[key] else { return keptColours }
+        return keptColours.union(own)
     }
 
     /// Decision 791: Hong Kong's landmarks where they stand, and after
@@ -192,33 +214,69 @@ extension Map3DScene.Builder {
             ring.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
         }
         for landmark in landmarks {
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            guard contains(x: place.x, y: place.y) else { continue }
-            var models = [true: landmark.model(true), false: landmark.model(false)]
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
+            guard contains(x: place.x, y: place.y) else {
+                // Decision 2079: drawn by another block, but its ground may
+                // reach into this one.
+                if let registration = landmark.registration { coverGround(ofLandmarkBeyond: registration, snapshot: snapshot, frame: frame) }
+                continue
+            }
+            var models = LandmarkDetailPair(near: landmark.model(true), far: landmark.model(false))
             let anchor = point(x: place.x, y: place.y, height: 0)
-            var meshes: [Bool: Map3DMesh] = [:]
+            let meshes: LandmarkDetailPair<Map3DMesh>
+            // Decision 1989: what its chunk holds of one drawn as an
+            // instance of a shared mesh: the base under its foot, if any.
+            var isShared = false
+            var sharedBases: LandmarkDetailPair<Map3DMesh>?
             if let station = landmark.registration, station.station != nil {
                 // Decision 1020: its rails on the drawn ones, cut clear of
                 // the trains' room.
                 let stood = stationLandmarkPlace(station, snapshot: snapshot, frame: frame)
                 guard stood.stands else { continue }
-                for full in [true, false] { meshes[full] = stood.mesh(models[full]!) }
+                meshes = LandmarkDetailPair(near: stood.mesh(models.near), far: stood.mesh(models.far))
             } else {
                 let centre = anchor
                 let body = landmark.registration?.body.map { $0.map { Map3DPoint(centre.x + $0.x, 0, centre.z - $0.y) } }
-                    ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models[true]!), origin: centre, rotation: 0)
-                guard isClearOfTrack(body) else { continue }
-                let footing = landmarkFooting(of: models[true]!, body: body, centre: centre, baseHeight: landmark.baseHeight,
+                    ?? LandmarkMesh.corners(Map3DHongKongLandmark.body(of: models.near), origin: centre, rotation: 0)
+                // Decision 1987: nor one whose terraces were not cut.
+                // Decision 2162: one the track runs on, where it does.
+                if landmark.registration?.railDeck != nil {
+                    guard railDecks(snapshot, frame: frame).contains(where: { $0.landmark == landmark.id }) else { continue }
+                } else {
+                    guard isClearOfTrack(body), state.terraces.stands[landmark.id] ?? true else { continue }
+                }
+                let footing = landmarkFooting(of: models.near, body: body, centre: centre, baseHeight: landmark.baseHeight,
                                               sink: landmark.sink, deck: landmark.deck, registration: landmark.registration)
                 if let plinth = footing.plinth {
-                    for full in [true, false] { models[full]!.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour) }
+                    models.near.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+                    models.far.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
                 }
-                for full in [true, false] {
-                    // Decision 1165: a grove laid on the ground tree by tree.
-                    if landmark.registration?.drapes == true {
-                        meshes[full] = laidGrove(models[full]!, centre: centre)
-                    } else {
-                        meshes[full] = models[full]!.placed(origin: centre, ground: footing.ground, rotation: 0)
+                // Decision 2237: a bridge's piers down to the ground.
+                if landmark.deck != nil {
+                    models.near = reachingGround(models.near, centre: centre, ground: footing.ground)
+                    models.far = reachingGround(models.far, centre: centre, ground: footing.ground)
+                }
+                // Decision 1165: a grove laid on the ground tree by tree.
+                if landmark.registration?.drapes == true {
+                    let nearMesh = laidGrove(models.near, centre: centre)
+                    let farMesh = laidGrove(models.far, centre: centre)
+                    meshes = LandmarkDetailPair(near: nearMesh, far: farMesh)
+                } else {
+                    meshes = LandmarkDetailPair(
+                        near: models.near.placed(origin: centre, ground: footing.ground, rotation: 0),
+                        far: models.far.placed(origin: centre, ground: footing.ground, rotation: 0)
+                    )
+                }
+                if let name = landmark.registration?.sharedMesh,
+                   addSharedLandmark(name, foot: Map3DPoint(centre.x, footing.ground, centre.z), turn: 0, at: anchor) {
+                    isShared = true
+                    if let plinth = footing.plinth {
+                        func plinthMesh(full: Bool) -> Map3DMesh {
+                            var base = LandmarkMesh(full: full)
+                            base.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
+                            return base.placed(origin: centre, ground: footing.ground, rotation: 0)
+                        }
+                        sharedBases = LandmarkDetailPair(near: plinthMesh(full: true), far: plinthMesh(full: false))
                     }
                 }
                 if landmark.registration != nil { state.landmarks.placedGround[landmark.id] = footing.ground }
@@ -228,13 +286,31 @@ extension Map3DScene.Builder {
                 }
             }
             let saved = target
-            for (level, full) in [(Target.near, true), (.far, false)] {
+            for (level, placed, ownBase) in [(Target.near, meshes.near, sharedBases?.near), (.far, meshes.far, sharedBases?.far)] {
                 target = level
-                let mesh = meshes[full]!
-                keptColours.formUnion(mesh.vertices.map(\.color))
+                var mesh = placed
+                if Map3DSkylineBeacons.holds(landmark.id) { mesh = Map3DSkylineBeacons.marked(mesh) }
+                // Decision 1987: the walls round its terraces' cuts.
+                if let walls = state.terraces.walls[landmark.id] { mesh.append(walls) }
+                keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
                 // In the chunk of its real middle, whether or not it was
                 // moved, as every block puts it.
-                self.mesh(at: anchor) { $0.append(mesh) }
+                if isShared {
+                    if let base = ownBase { self.mesh(at: anchor) { $0.append(base) } }
+                } else if level == .far {
+                    // Decision 2502: each piece of it left out from afar by
+                    // its own size, as a building's walls (decision 2327),
+                    // but never the most of what is seen of it.
+                    let sized = (sizesFar, farSizing)
+                    sizesFar = true
+                    for part in mesh.bySize(heightShare: Map3DFarDetail.heightSeen) {
+                        farSizing = Map3DFarDetail.sizes[part.rank]
+                        self.mesh(at: anchor) { $0.append(part.mesh) }
+                    }
+                    (sizesFar, farSizing) = sized
+                } else {
+                    self.mesh(at: anchor) { $0.append(mesh) }
+                }
             }
             target = saved
             // OLD-PORT-AUDIT: the ground the model itself covers, not the
@@ -242,13 +318,20 @@ extension Map3DScene.Builder {
             // 13 real buildings beside it undrawn).
             // Decision 1165: a grove stands in no building's place (its
             // trees keep clear of every outline the map has).
-            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes[false]!)) }
+            if landmark.registration?.drapes != true { state.landmarks.landmarkPlans.append(LandmarkPlan(meshes.far)) }
+            if landmark.registration?.clearsProps == true { state.landmarks.propFreePlans.append(LandmarkPlan(meshes.far)) }
+            // Decision 2079: and the ground no house along a road is laid on,
+            // its near model's and a grove's too.
+            coverGround(under: meshes.near)
             // Decision 1018 (continued 4): the real buildings it stands in
             // the place of whose outlines reach beyond it.
             let reach = Map3DLandmarkRegistration.replacedReach
             for spot in landmark.registration?.replaces ?? [] {
                 let x = anchor.x + spot.east, z = anchor.z - spot.north
                 state.landmarks.replacedPlots.append(PlacedSquare(minX: x - reach, minZ: z - reach, maxX: x + reach, maxZ: z + reach))
+            }
+            for spot in landmark.registration?.keeps ?? [] {
+                state.landmarks.keptSpots.append(Map3DPoint(anchor.x + spot.east, 0, anchor.z - spot.north))
             }
             built.insert(landmark.id)
         }
@@ -269,19 +352,32 @@ extension Map3DScene.Builder {
         // On its podium where the ground is lower than its foot; one
         // sunk into a hillside (decision 913) with its floor on the
         // ground at its middle, its foot that far below.
-        var found = sink > 0 ? drawnGround(x: centre.x, z: centre.z)
-            : body.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
+        // Decision 2162: one the track runs on where it was surveyed, as
+        // its track is.
+        if registration?.railDeck != nil { return LandmarkFooting(ground: baseHeight - sink, plinth: nil) }
         // BRIDGE-LANDMARK-DECK: a road bridge's deck level with the
-        // ground at its ends, where the roads come onto it.
-        if let deck, let ends = Self.deckEnds(of: model, deck: deck) {
-            let heights = ends.map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
-            found = heights.reduce(0, +) / Float(heights.count) - deck
+        // ground at its ends, where the roads come onto it: decision 2237,
+        // the banks' the roads are laid on, not the water's edge.
+        var level: Float?
+        if let deck, let ends = registration?.levelDeckEnds ?? Self.deckEnds(of: model, deck: deck) {
+            level = bridgeFoot(deck: deck, ends: ends, centre: centre)
         }
+        return Self.standing(of: model, body: body, centre: centre, baseHeight: baseHeight, sink: sink, deck: deck, level: level,
+                             registration: registration) { drawnGround(x: $0, z: $1) }
+    }
+
+    /// The same over the ground `ground` gives at a scene point (x, z), a
+    /// bridge's foot at `level`: decision 2357's, which stands one where
+    /// nothing is built.
+    static func standing(of model: LandmarkMesh, body: [Map3DPoint], centre: Map3DPoint, baseHeight: Float, sink: Float, deck: Float? = nil,
+                         level: Float? = nil, registration: Map3DLandmarkRegistration?, ground drawnGround: (Float, Float) -> Float) -> LandmarkFooting {
+        var found = level ?? (sink > 0 ? drawnGround(centre.x, centre.z)
+            : body.map { drawnGround($0.x, $0.z) }.min() ?? 0)
         var plinth: (ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)?
         // LANDMARK-PLINTH: on the highest ground under its foot, on
         // a base down to the lowest.
         if let colour = registration?.plinth, sink == 0, deck == nil, let foot = model.footOutline() {
-            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(centre.x + $0.x, centre.z - $0.y) }
             if let high = heights.max(), let low = heights.min() {
                 found = high
                 plinth = (foot.ring, foot.z, foot.z - (high - low) - LandmarkMesh.plinthTuck, colour)
@@ -291,7 +387,7 @@ extension Map3DScene.Builder {
             // its own accord where its uphill side would be sunk; and
             // (decision 798's later note, 2026-12-05) Hong Kong's made
             // before the registry, over their surveyed foot.
-            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(x: centre.x + $0.x, z: centre.z - $0.y) }
+            let heights = LandmarkMesh.plinthSamples(foot.ring, step: 2).map { drawnGround(centre.x + $0.x, centre.z - $0.y) }
             if let footing = LandmarkMesh.defaultFooting(heights: heights, standing: registration == nil ? max(found, baseHeight) : found) {
                 found = footing.floor
                 plinth = (foot.ring, foot.z, foot.z - footing.depth, LandmarkMesh.plinthStone)
@@ -307,7 +403,7 @@ extension Map3DScene.Builder {
         let top = model.vertices.filter { abs($0.z - deck) <= 0.5 }.map { (x: $0.x, y: $0.y) }
         guard let first = top.min(by: { ($0.x, $0.y) < ($1.x, $1.y) }) else { return nil }
         func far(from p: (x: Float, y: Float)) -> (x: Float, y: Float) {
-            top.max { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) }!
+            top.max { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) } ?? p
         }
         let one = far(from: first)
         return [one, far(from: one)]
@@ -321,9 +417,14 @@ extension Map3DScene.Builder {
     /// other).
     func landmarkDecks(frame: RealWorldFrame) -> [LandmarkPlan] {
         Map3DLandmarkRegistry.landmarks.compactMap { landmark in
-            guard landmark.deck != nil else { return nil }
-            let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            guard contains(x: place.x, y: place.y) else { return nil }
+            // Decision 2162: and a railway's bridge with a road in it, where
+            // it stands.
+            let deck = landmark.deck != nil || Map3DLandmarkGroups.carriesRoads.contains(landmark.id)
+            guard deck || state.landmarks.railDecks?.contains(where: { $0.landmark == landmark.id }) == true else { return nil }
+            let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
+            // Decision 2237: a road's bridge also where only its middle is
+            // beyond the region, or the block beside it drew the map's.
+            guard deck ? reaches(landmark, at: place) : contains(x: place.x, y: place.y) else { return nil }
             let centre = point(x: place.x, y: place.y, height: 0)
             return LandmarkPlan(landmark.model(full: false).placed(origin: centre, ground: 0, rotation: 0))
         }
@@ -343,6 +444,20 @@ extension Map3DScene.Builder {
     func underLandmark(outline: [Map3DPoint]) -> Bool {
         guard !state.landmarks.landmarkPlans.isEmpty, !outline.isEmpty else { return false }
         return state.landmarks.landmarkPlans.contains { plan in outline.filter(plan.covers).count * 3 >= outline.count }
+    }
+
+    /// Decision 1928: whether the surveyed building of `outline` is drawn
+    /// though a landmark stands in it (``Map3DLandmarkRegistration/keeps``).
+    func keptByLandmark(outline: [Map3DPoint]) -> Bool {
+        guard !state.landmarks.keptSpots.isEmpty else { return false }
+        let ring = outline.map { (x: Double($0.x), y: Double($0.z)) }
+        return state.landmarks.keptSpots.contains { Map3DOceanParkRides.contains(ring, x: Double($0.x), y: Double($0.z)) }
+    }
+
+    /// Decision 879 / 2499: whether scene point `spot` stands inside a
+    /// landmark's ``LandmarkState/replacedPlots`` square.
+    func inReplacedPlot(_ spot: Map3DPoint) -> Bool {
+        state.landmarks.replacedPlots.contains { $0.minX <= spot.x && spot.x <= $0.maxX && $0.minZ <= spot.z && spot.z <= $0.maxZ }
     }
 }
 
@@ -379,6 +494,12 @@ struct LandmarkPlan: Sendable, Equatable {
                 }
             }
         }
+    }
+
+    /// Decision 2033: whether the model stands over `point`'s own cell.
+    func holds(_ point: Map3DPoint) -> Bool {
+        let column = Int(((point.x - minX) / Self.cell).rounded(.down)), row = Int(((point.z - minZ) / Self.cell).rounded(.down))
+        return column >= 0 && column < columns && row >= 0 && row < rows && covered[row * columns + column]
     }
 
     /// Whether the model stands over `point`'s cell or one beside it.
@@ -427,4 +548,80 @@ extension Map3DBaseMap {
 
 extension Map3DHongKongLandmark {
     static var encodedMeshes: [String: String] { Map3DMeshData.Map3DHongKongLandmarkMeshes.encodedMeshes }
+}
+
+extension Map3DMesh {
+    /// Decision 2502: its pieces (the triangles that meet at their corners,
+    /// to a centimetre) put together by their own size's class
+    /// (``Map3DFarDetail/rank(size:)``), the largest first: from afar a
+    /// landmark's railings and mullions are left out where a house's walls
+    /// as small are. The largest of them, down to the class with which they
+    /// make `kept` of what is seen of it from above, are
+    /// ``Map3DFarDetail/always``: a landmark, however small, is never gone
+    /// from the map.
+    func bySize(heightShare: Float, kept: Float = 0.9) -> [(rank: Int, mesh: Map3DMesh)] {
+        struct Corner: Hashable { let x, y, z: Int32 }
+        var parents: [Int] = [], corners: [Corner: Int] = [:]
+        corners.reserveCapacity(vertices.count)
+        func root(_ of: Int) -> Int {
+            var at = of
+            while parents[at] != at {
+                parents[at] = parents[parents[at]]
+                at = parents[at]
+            }
+            return at
+        }
+        func centimetres(_ metres: Float) -> Int32 { Int32((metres * 100).rounded()) }
+        let ids = vertices.map { vertex -> Int in
+            let corner = Corner(x: centimetres(vertex.x), y: centimetres(vertex.y), z: centimetres(vertex.z))
+            if let id = corners[corner] { return id }
+            corners[corner] = parents.count
+            parents.append(parents.count)
+            return parents.count - 1
+        }
+        for at in stride(from: 0, to: indices.count - 2, by: 3) {
+            let first = root(ids[Int(indices[at])])
+            parents[root(ids[Int(indices[at + 1])])] = first
+            parents[root(ids[Int(indices[at + 2])])] = first
+        }
+        var bounds: [Int: (low: Map3DPoint, high: Map3DPoint)] = [:]
+        for index in indices {
+            let point = vertices[Int(index)].position, piece = root(ids[Int(index)])
+            let known = bounds[piece] ?? (point, point)
+            bounds[piece] = (Map3DPoint(min(known.low.x, point.x), min(known.low.y, point.y), min(known.low.z, point.z)),
+                             Map3DPoint(max(known.high.x, point.x), max(known.high.y, point.y), max(known.high.z, point.z)))
+        }
+        let ranks = bounds.mapValues { bound -> Int in
+            let size = bound.high - bound.low
+            return Map3DFarDetail.rank(size: max(size.x, size.y * heightShare, size.z))
+        }
+        var parts = Array(repeating: (vertices: [Map3DVertex](), indices: [UInt32]()), count: Map3DFarDetail.ranks)
+        var moved = Array(repeating: UInt32.max, count: vertices.count)
+        for index in indices {
+            let rank = ranks[root(ids[Int(index)])] ?? 0
+            if moved[Int(index)] == .max {
+                moved[Int(index)] = UInt32(parts[rank].vertices.count)
+                parts[rank].vertices.append(vertices[Int(index)])
+            }
+            parts[rank].indices.append(moved[Int(index)])
+        }
+        let sized = parts.indices.reversed().filter { !parts[$0].indices.isEmpty }
+            .map { (rank: $0, mesh: Map3DMesh(vertices: parts[$0].vertices, indices: parts[$0].indices)) }
+        let whole = areaFromAbove
+        var shown: Float = 0
+        return sized.map { part in
+            let isKept = shown < whole * kept || part.rank == sized.first?.rank
+            shown += part.mesh.areaFromAbove
+            return (isKept ? Map3DFarDetail.always : part.rank, part.mesh)
+        }
+    }
+
+    /// The area of its triangles laid flat, in square metres.
+    var areaFromAbove: Float {
+        stride(from: 0, to: indices.count - 2, by: 3).reduce(into: Float(0)) { area, at in
+            let corner = vertices[Int(indices[at])].position
+            let one = vertices[Int(indices[at + 1])].position - corner, other = vertices[Int(indices[at + 2])].position - corner
+            area += abs(one.x * other.z - one.z * other.x) / 2
+        }
+    }
 }

@@ -18,7 +18,8 @@ struct ManualDriveRun: Sendable {
     typealias Placement = (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)
     var heldStop: Placement?
     var placement: Placement? {
-        driving.map { ($0.track, $0.drive.distance, $0.length, $0.drive.course.stop) } ?? heldStop
+        // Decisions 1915 and 2383: driven in whole steps, and drawn between them.
+        driving.map { ($0.track, $0.drive.distance + $0.drive.speed * $0.drive.pendingSeconds, $0.length, $0.drive.course.stop) } ?? heldStop
     }
     /// When the run was last stepped, on the map's clock.
     var stepped: Double?
@@ -31,24 +32,24 @@ struct ManualDriveRun: Sendable {
     /// Decision 1234: the world's time the signal ahead was last read at:
     /// it is read again only once the world has gone on.
     var signalRead: GameTime?
+    /// Decision 1915: the trip the run is part of, whose drive it then is.
+    var challenge: RunChallengeSession?
 }
 
 extension ManualDrive.Rail {
     /// Decision 1234: the rail's grip in `world` today, from its weather
-    /// (``MapWeather``): dry under a clear sky, wet in rain, worse in a
-    /// thunderstorm or a typhoon, and worst when it falls on a map under
-    /// snow (``Map3DRegionLook/snow``).
-    public init(world: GameWorld) {
-        let sky = MapWeather(world: world).sky
-        self.init(sky: sky, snow: sky != .clear && Map3DRegionLook(world: world).snow)
-    }
+    /// (``GameWorld/railCondition``).
+    public init(world: GameWorld) { self.init(world.railCondition) }
 
     /// The rail's grip under `sky`, on a map under snow or not.
-    public init(sky: MapWeather.Sky, snow: Bool) {
-        switch sky {
-        case .clear: self = .dry
-        case .rain: self = snow ? .snow : .wet
-        case .thunderstorm, .typhoon: self = snow ? .snow : .storm
+    public init(sky: MapWeather.Sky, snow: Bool) { self.init(RailCondition(sky: sky, snow: snow)) }
+
+    init(_ condition: RailCondition) {
+        self = switch condition {
+        case .dry: .dry
+        case .wet: .wet
+        case .storm: .storm
+        case .snow: .snow
         }
     }
 }
@@ -76,39 +77,6 @@ extension ManualDrive {
     }
 }
 
-extension GameWorld {
-    /// Decision 686: how far train `id` is into its run to its next stop:
-    /// the run, the world units it has covered and the whole seconds since
-    /// it set off; `nil` unless it runs to a stop of its timetable.
-    func manualDriveTakeOver(of id: TrainID) -> (run: ServiceRun, covered: Int64, elapsed: Int64)? {
-        guard let train = train(id: id), case .travellingToStop? = train.execution, train.position != nil,
-              let run = train.times?.run, let curve = runCurve(of: run, for: train.performance) else { return nil }
-        let elapsed = max(0, clock.now.seconds - run.start.seconds)
-        guard elapsed < run.seconds else { return nil }
-        return (run, min(run.length, curve.distance(at: elapsed * 1000)), elapsed)
-    }
-
-    /// Decision 1234: the speed the timetable's train runs `run` at in
-    /// each second from `elapsed` seconds into it to its arrival, m/s
-    /// (``ManualDrive/allowance(train:course:speeds:)``).
-    func manualDriveTimetableSpeeds(of run: ServiceRun, for performance: TrainPerformance, from elapsed: Int64) -> [Double] {
-        guard elapsed >= 0, elapsed < run.seconds, let curve = runCurve(of: run, for: performance) else { return [] }
-        var last = curve.distance(at: elapsed * 1_000)
-        return ((elapsed + 1)...run.seconds).map { second in
-            let now = curve.distance(at: second * 1_000)
-            defer { last = now }
-            return Double(now - last) / Double(WorldCoordinate.unitsPerMetre)
-        }
-    }
-
-    /// Decision 686: whether train `id` can be driven by hand: it runs to
-    /// a timetable (a stop to drive to, and an arrival to keep).
-    public func canManualDrive(_ id: TrainID) -> Bool {
-        guard let train = train(id: id), train.position != nil else { return false }
-        return train.execution != nil || assignedLine(of: id) != nil
-    }
-}
-
 extension ManualDriveRun {
     /// A one-off timetable ending here has no departure to wait for.
     func canWaitForDeparture(of train: Train) -> Bool {
@@ -124,45 +92,39 @@ extension ManualDriveRun {
         return departure
     }
 
-    /// A run is taken over only with this much of it left, in metres: less,
-    /// and the next one is waited for.
-    static let shortestMetres: Int64 = 300
+    /// ``DrivenRunTakeOver/shortestMetres``.
+    static let shortestMetres = DrivenRunTakeOver.shortestMetres
 
     /// The track and the run for `train` taken over now in `world`, or
     /// `nil` while it stands at a stop or is too near its next one.
     static func takeOver(
         _ id: TrainID, in world: GameWorld, assists: Bool = false, protects: Bool = false
     ) -> (track: ManualDriveTrack, drive: ManualDrive, length: Double)? {
-        guard let train = world.train(id: id), let found = world.manualDriveTakeOver(of: id) else { return nil }
-        let units = WorldCoordinate.unitsPerMetre
-        let remaining = found.run.length - found.covered
-        guard remaining >= shortestMetres * units, let track = ManualDriveTrack(train: train, in: world, remaining: remaining) else { return nil }
-        let limits = found.run.limits.compactMap { limit -> ManualDrive.Limit? in
-            guard limit.end > found.covered else { return nil }
-            return ManualDrive.Limit(start: Double(limit.start - found.covered) / Double(units), end: Double(limit.end - found.covered) / Double(units),
-                                     speed: Double(limit.speed) / 3.6)
-        }
+        guard let train = world.train(id: id), let found = world.drivenRunTakeOver(of: id, behind: TrainTrackReach.behind(for: train)) else { return nil }
+        let units = Double(WorldCoordinate.unitsPerMetre)
+        let limits = found.limits.map { ManualDrive.Limit(start: Double($0.start) / units, end: Double($0.end) / units, speed: Double($0.speed) / 3.6) }
         // Decision 1234: the way's grades under the train, and the rail's
         // grip in today's weather; the timetable's arrival is put back
         // by what the train's power curve, the climbs and a wet rail
         // take over the timetable's own train, so it can still be kept.
         // Decision 1401: and pulls and brakes as its kind does.
         let performance = ManualDrive.Train(train.performance, type: train.type)
-        let scheduled = Double(found.run.seconds - found.elapsed)
-        let timetable = ManualDrive.Course(stop: track.stopMetres, limits: limits, scheduled: scheduled,
-                                           grades: track.grades(length: Double(train.length)), rail: ManualDrive.Rail(world: world))
-        let allowance = ManualDrive.allowance(train: performance, course: timetable,
-                                              speeds: world.manualDriveTimetableSpeeds(of: found.run, for: train.performance, from: found.elapsed))
+        let scheduled = Double(found.scheduled)
+        let timetable = ManualDrive.Course(stop: found.track.stopMetres, limits: limits, scheduled: scheduled,
+                                           grades: found.grades, rail: ManualDrive.Rail(found.rail))
+        let allowance = ManualDrive.allowance(train: performance, course: timetable, speeds: found.timetableSpeeds)
         let course = ManualDrive.Course(stop: timetable.stop, limits: limits, scheduled: scheduled + allowance, grades: timetable.grades,
                                         rail: timetable.rail)
-        var drive = ManualDrive(train: performance, course: course, speed: world.trainSpeedKMH(of: id) / 3.6,
-                                assists: assists, protects: protects)
-        // On a wet rail the timetable's train, which brakes as on a dry
-        // one, may be nearer its stop than this one can still stop from:
-        // then the next run is waited for.
-        if course.rail != .dry, let allowed = drive.pattern(), drive.speed > allowed.speed { return nil }
-        drive.setSignal(track.clearEnd(in: world))
-        return (track, drive, Double(train.length))
+        var drive = ManualDrive(train: performance, course: course, speed: found.speedKMH / 3.6, assists: assists, protects: protects)
+        // The timetable's train, which brakes the same on any rail and
+        // any fall, may be nearer its stop than this one can still stop
+        // from: then the next run is waited for. Decision 2383: on a dry
+        // rail too, where a fall, or a limit it is slowing for, puts it
+        // over ATS-P's curve: taken over there, the player was braked at
+        // once, and marked for it.
+        if let allowed = drive.pattern(), drive.speed > allowed.speed { return nil }
+        drive.setSignal(found.track.clearEnd(in: world))
+        return (ManualDriveTrack(found.track), drive, Double(train.length))
     }
 }
 
@@ -220,33 +182,38 @@ extension GameSession {
         return true
     }
 
-    private func beginManualDrive(_ run: ManualDriveRun) {
+    func beginManualDrive(_ run: ManualDriveRun) {
         manualDriveRun = run
         manualDriveReading = .waiting
         manualDrivePhase = .waiting
         manualDriveHeading = ManualDrive.Heading(world.map3DDriverHUD(of: run.train, in: language))
         manualDriveSettlement = nil
+        // Decision 2173: an opening mission.
+        noteOpeningDeed(.drove)
         stepManualDrive(at: nil)
     }
 
     /// Decision 686: gives the handle back: the map draws the world's
     /// train again.
     public func endManualDrive() {
+        dropManualDriveChallenge()
         guard manualDriveRun != nil || manualDriveReading != nil else { return }
         manualDriveRun = nil
         manualDriveReading = nil
         manualDrivePhase = nil
         manualDriveHeading = nil
         manualDriveSettlement = nil
+        manualDriveDoorSides = []
+        manualDriveDoorPlace = nil
         railEventDetector.reset()
         updateFollowSounds()
     }
 
-    /// Decision 686: moves the handle a step towards power (`up`) or
-    /// towards the brake.
-    public func moveManualDriveNotch(up: Bool) {
+    /// Decision 686: moves the handle a step towards power or towards the
+    /// brake, whichever way up the lever is (decision 1964).
+    public func moveManualDriveNotch(towardsPower: Bool) {
         guard let notch = manualDriveRun?.driving?.drive.notch else { return }
-        setManualDriveNotch(up ? notch.raised : notch.lowered)
+        setManualDriveNotch(towardsPower ? notch.raised : notch.lowered)
     }
 
     /// Decision 710: turns the stopping assist on or off for the run
@@ -254,7 +221,7 @@ extension GameSession {
     public func setManualDriveAssist(_ on: Bool) {
         guard manualDriveRun != nil else { return }
         manualDriveRun?.assists = on
-        manualDriveRun?.driving?.drive.setAssist(on)
+        manualDriveRun?.move({ $0.setAssist(on) }, { $0.setAssist(on) })
         publishManualDrive()
     }
 
@@ -264,13 +231,13 @@ extension GameSession {
     public func setManualDriveProtection(_ on: Bool) {
         guard manualDriveRun != nil else { return }
         manualDriveRun?.protects = on
-        manualDriveRun?.driving?.drive.setProtection(on)
+        manualDriveRun?.move({ $0.setProtection(on) }, { $0.setProtection(on) })
         publishManualDrive()
     }
 
     public func setManualDriveNotch(_ notch: ManualDrive.Notch) {
         guard let old = manualDriveRun?.driving?.drive.notch else { return }
-        manualDriveRun?.driving?.drive.set(notch)
+        manualDriveRun?.move({ $0.set(notch) }, { $0.set(notch) })
         if let current = manualDriveRun?.driving?.drive.notch {
             for cue in ManualDrive.notchCues(from: old, to: current) {
                 playSound?(cue)
@@ -291,7 +258,7 @@ extension GameSession {
         guard var run = manualDriveRun else { return nil }
         guard followedTrainID == run.train, let train = world.train(id: run.train), train.position != nil,
               run.lineCheckedAt == commandRevision || world.assignedLine(of: run.train) == run.line else {
-            endManualDrive()
+            handBackManualDrive()
             return nil
         }
         run.lineCheckedAt = commandRevision
@@ -299,7 +266,9 @@ extension GameSession {
         if let time { run.stepped = time }
         if run.driving == nil {
             if train.times?.departure?.seconds != run.leg?.legStartTick { run.heldStop = nil }
-            if let departure = run.newDeparture(of: train),
+            if run.challenge != nil {
+                if run.departOnChallenge(with: train, in: world) { railEventDetector.reset() }
+            } else if let departure = run.newDeparture(of: train),
                let driving = ManualDriveRun.takeOver(run.train, in: world, assists: run.assists, protects: run.protects) {
                 run.driving = driving
                 run.leg = .init(trainID: run.train, legSequence: run.shift.legCount + 1, legStartTick: departure.seconds)
@@ -314,15 +283,18 @@ extension GameSession {
             // ends, read again once the world has gone on.
             if run.signalRead != world.clock.now, let driving = run.driving, !driving.drive.isOver {
                 run.signalRead = world.clock.now
-                run.driving?.drive.setSignal(driving.track.clearEnd(in: world))
+                let clear = driving.track.clearEnd(in: world)
+                run.move({ $0.setSignal(clear) }, { $0.setSignal(clear) })
             }
             // A second of the game for each of the clock's at 1×, and no
             // more whatever the clock runs at (a night being skipped).
             let rate = min(world.clock.speed.tenthsPerTick, Map3DFollowSpeed.driving.tenthsPerTick)
-            run.driving?.drive.advance(seconds: passed * Double(rate) / Double(GameSpeed.x1.tenthsPerTick))
+            let seconds = passed * Double(rate) / Double(GameSpeed.x1.tenthsPerTick)
+            run.move({ $0.advance(seconds: seconds) }, { $0.advance(seconds: seconds) })
         }
         manualDriveRun = run
         settleManualDrive()
+        stepManualDriveChallenge()
         publishManualDrive()
         if let driving = run.driving, let playSound {
             let manualState = RailEventDetector.ManualState(

@@ -3,12 +3,14 @@ import Map3DMeshData
 
 /// TEMU2000: the operating Puyuma's cars since decision 484 and the static
 /// studies' units; decision 905: the local studio's models in place of
-/// #1456's recipe. Model space: +x the front, +y the left, +z up, metres,
-/// the rail at z 0.
+/// #1456's recipe; decision 2301: its second models. Model space: +x the
+/// front, +y the left, +z up, metres, the rail at z 0.
 public enum Map3DTEMU2000 {
     public enum Unit: String, CaseIterable, Sendable {
         case leading, tema, tep, temb, trailing
     }
+    /// The operating set's key (its light one is `puyumaFar`).
+    static let key = "puyuma"
     public static let bodyWidth: Float = 2.900
     public static let leadingOverallLength: Float = 22.095
     public static let intermediateOverallLength: Float = 20.700
@@ -24,13 +26,11 @@ public enum Map3DTEMU2000 {
 
     public static func model(_ unit: Unit) -> Map3DModelPack.Model { model(unit, far: false) }
 
-    /// Decision 905: the local studio's units
-    /// (`a91453/railway-assets-private-2`
-    /// `game-art-previews/docs/art/tra-temu2000-fix-2026-11/revision-5`,
-    /// #994, revision-4's cars with fewer triangles; lessons in
-    /// `docs/studio/lessons/tra-temu2000-fix.md`),
-    /// written in with `tools/train-models/glb_to_swift.py`
-    /// (``encoded``): `temu2000-leading`, `-tem` (both TEMA and TEMB) and
+    /// Decision 2301: the local studio's units, kept in the private assets
+    /// repository: a nose without folds, the lamps in recessed pods, the
+    /// windscreen set back, single-leaf doors with pockets, in place of
+    /// decision 905's cars; written in with `tools/train-models/glb_to_swift.py`
+    /// (``Map3DTEMU2000Mesh``): `temu2000-leading`, `-tem` (both TEMA and TEMB) and
     /// `-tep`, each with its `-far` version drawn from 500 m out. The
     /// trailing cab is the leading one turned round (its x and y negated:
     /// no sine, the same to the bit on Linux and on a Mac).
@@ -46,60 +46,43 @@ public enum Map3DTEMU2000 {
         case .tep: file = "temu2000-tep"
         }
         let name = "temu2000-\(unit.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[file + (far ? "-far" : "")], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: 4,
-                                                       lamps: lamps ? [9, 10] : [])
+        guard let data = Map3DTEMU2000Mesh.bytes(file + (far ? "-far" : "")),
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
+                                                       cabGlass: cabGlassIndex, lamps: lamps ? [9, 10] : [])
         else { preconditionFailure("\(file): its mesh does not decode") }
-        guard unit == .leading || unit == .trailing else { return decoded }
-        let model = windscreen(of: decoded)
-        guard unit == .trailing else { return model }
-        let turned = model.vertices.map { vertex -> Map3DVertex in
+        guard unit == .trailing else { return decoded }
+        let turned = decoded.vertices.map { vertex -> Map3DVertex in
             var vertex = vertex
             (vertex.x, vertex.y, vertex.nx, vertex.ny) = (-vertex.x, -vertex.y, -vertex.nx, -vertex.ny)
             return vertex
         }
         return Map3DModelPack.Model(name: name, vertices: turned,
-                                    minimum: Map3DPoint(-model.maximum.x, -model.maximum.y, model.minimum.z),
-                                    maximum: Map3DPoint(-model.minimum.x, -model.minimum.y, model.maximum.z))
+                                    minimum: Map3DPoint(-decoded.maximum.x, -decoded.maximum.y, decoded.minimum.z),
+                                    maximum: Map3DPoint(-decoded.minimum.x, -decoded.minimum.y, decoded.maximum.z))
     }
-
-    /// Decision 905: the studio drew the cab's windscreen in the black
-    /// mask's material, not the glass's (the real car's windscreen sits in
-    /// its black face). Its faces of the mask facing forward, within
-    /// ``windscreenReach`` of the front and over ``windscreenFloor``, are
-    /// the cab's window glass (``Map3DVertex/trainGlass``), so its glass
-    /// shines and the Christmas wreath (decision 806) finds the windscreen
-    /// and stays under it; the mask's lower nose and its band along the
-    /// side windows stay as they are.
-    static func windscreen(of model: Map3DModelPack.Model) -> Map3DModelPack.Model {
-        var vertices = model.vertices
-        let front = model.maximum.x
-        for first in stride(from: 0, to: vertices.count - 2, by: 3) {
-            let face = vertices[first ..< first + 3]
-            guard face.allSatisfy({ $0.color == dark && $0.layer == Map3DVertex.plain }), vertices[first].nx > 0.3,
-                  vertices[first].nz >= Map3DTrainMaterial.lowestNormal,
-                  face.allSatisfy({ $0.x > front - windscreenReach && $0.z > windscreenFloor }) else { continue }
-            for index in first ..< first + 3 { vertices[index].layer = Map3DVertex.trainGlass }
-        }
-        return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
-    }
-
-    /// Metres back from the cab's front, and up from the rail, that its
-    /// windscreen lies within: the black of the mask over 2.2 m (the
-    /// headlamps' and the nose's black are lower), in the front 5 m.
-    static let windscreenReach: Float = 5
-    static let windscreenFloor: Float = 2.2
 
     /// The colours of the mesh's palette indices, in the order the
     /// studio's material names were given to `glb_to_swift.py` (the
     /// brief's §4, each the game's own): white, red, band, mask, glass,
-    /// roofSilver, roofCover, dark, arcGrey, headlamp, taillamp. The roof
+    /// roofSilver, roofCover, dark, arcGrey, headlamp, taillamp, cab_glass.
+    /// Decision 2301: the last, the windscreen, the cab's quarter windows
+    /// and crew doors' windows, is the glass's colour in a slot of its own,
+    /// so nothing has to be found by its place any more. The roof
     /// (the studio's `roofSilver`) is the body's white, as on the real cars
     /// (photos at Dalin 2013 and Kasadera 2015; decision 905's later note).
     static let meshPalette: [UInt32] = [
         white, red, band, dark, glass, white, Map3DPalette.stone, Map3DPalette.dark, Map3DPalette.arcade,
-        Map3DTrainStyle.headlamp, Map3DPalette.lantern,
+        Map3DTrainStyle.headlamp, Map3DPalette.lantern, glass,
     ]
+    static let glassIndex = 4
+    static let cabGlassIndex = 11
+    /// Decision 2301: the cab cars' glass from 7.1 m before their middle on
+    /// is the cab's, dark at night: the last saloon window ends at 6.75 m and
+    /// the crew door's begins at 7.49 m.
+    static let cabGlassFrom: Float = 7.1
+    /// How far from a lamp end the night's lit windows stop
+    /// (``Map3DTrainLights/cabReach(for:)``).
+    static let cabReach: Float = leadingOverallLength / 2 - cabGlassFrom
 
     /// Symmetric official TED–TEMA–TEP–TEMB–TEMB–TEP–TEMA–TED order.
     /// The negative-X TED is reversed in its own geometry, so both cabs face out.
@@ -124,8 +107,4 @@ public enum Map3DTEMU2000 {
         }
         return .flat(named: "temu2000-formation", from: builder.mesh)
     }
-}
-
-extension Map3DTEMU2000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTEMU2000Mesh.encoded }
 }

@@ -276,6 +276,39 @@ public enum StationStampPassport {
         return language.text("Station stamps \(shown)", "車站紀念章 \(shown)")
     }
 
+    /// The link to the passport, from the achievements and the goals
+    /// (decision 2304): it names the local food, which is otherwise only
+    /// found inside.
+    public static func entryTitle(in language: DisplayLanguage) -> String {
+        language.text("Station passport and local food", "車站護照與街區美食")
+    }
+
+    /// Under ``entryTitle(in:)``: how many stamps, and what else is there.
+    public static func entryDetail(count: Int, in language: DisplayLanguage) -> String {
+        guard count > 0 else {
+            return language.text("No stamps yet · See the food along the lines", "還沒有紀念章 · 查看沿線美食")
+        }
+        return language.text(
+            "\(count) \(count == 1 ? "stamp" : "stamps") · See the food along the lines", "已收集 \(count) 枚紀念章 · 查看沿線美食"
+        )
+    }
+
+    /// Whether the player has opened the districts and their food, kept on
+    /// the device (decision 2304).
+    public static let districtsSeenKey = "stampPassportDistrictsSeen"
+
+    /// Decision 2304: whether the passport points at the districts' page: to
+    /// a player whose passport opens at the stamps and who has never looked
+    /// at it.
+    public static func pointsAtDistricts(seen: Bool, stamps: Int, showing arrangement: Arrangement) -> Bool {
+        !seen && stamps > 0 && arrangement != .districts
+    }
+
+    /// What it says there.
+    public static func districtsPointer(in language: DisplayLanguage) -> String {
+        language.text("Local food is here: see what the stations along the lines are known for", "街區美食在這裡：看看沿線車站的在地美食")
+    }
+
     /// What the passport says under its pages.
     public static func footer(in language: DisplayLanguage) -> String {
         language.text(
@@ -286,15 +319,42 @@ public enum StationStampPassport {
 
     /// How the passport lists its stamps (decision 353, the reference's
     /// two tabs, `时间` and `城市`, in `voyager-collection.js`): pages in
-    /// the order collected, or a list by county or city.
+    /// the order collected, or a list by county or city; and (decision 2261)
+    /// the districts along the lines with their local food; and (decision
+    /// 2322) the railway passport, its city stamps and postcards.
     public enum Arrangement: String, CaseIterable, Hashable, Sendable {
-        case date, county
+        case date, county, districts, passport
+
+        /// The one a passport opens at: the districts while it has no stamp,
+        /// which show a new player what there is to collect.
+        public static func first(stamps: Int) -> Arrangement {
+            stamps == 0 ? .districts : .date
+        }
 
         public func title(in language: DisplayLanguage) -> String {
             switch self {
             case .date: language.text("By date", "依時間")
             case .county: language.text("By county", "依縣市")
+            case .districts:
+                switch language {
+                case .english: "Local food"
+                case .traditionalChinese: "街區美食"
+                case .japanese: "沿線グルメ"
+                }
+            case .passport:
+                switch language {
+                case .english: "Passport"
+                case .traditionalChinese: "鐵道護照"
+                case .japanese: "パスポート"
+                }
             }
+        }
+
+        /// The title on the passport's switch: the districts' with how many
+        /// of all their stations are open (decision 2304), once they are read.
+        public func title(opened: StationDistrictJournalPresenter.Opened?, in language: DisplayLanguage) -> String {
+            guard self == .districts, let opened else { return title(in: language) }
+            return "\(title(in: language)) \(opened.served)/\(opened.total)"
         }
     }
 

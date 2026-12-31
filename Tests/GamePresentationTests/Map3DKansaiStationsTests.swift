@@ -34,6 +34,43 @@ final class Map3DKansaiStationsTests: XCTestCase {
         return session
     }
 
+    // MARK: - Each purchase made once (decision 2435)
+
+    /// A game begun at `start` with `order` bought.
+    private struct Purchases: Hashable {
+        let start: Int
+        let flat: Bool
+        let order: [String]
+    }
+
+    /// The games this class's tests look at, only read once made.
+    private static var shared: [Purchases: GameSession] = [:]
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            shared = [:]
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// ``session(start:buying:flat:)``'s game, made once for the class:
+    /// the last line of `order` is bought in a copy of the game that has
+    /// the ones before it.
+    private static func bought(start: Int = 0, _ order: [String], flat: Bool = false) throws -> GameSession {
+        let key = Purchases(start: start, flat: flat, order: order)
+        if let made = shared[key] { return made }
+        let made: GameSession
+        if let last = order.last {
+            made = try bought(start: start, Array(order.dropLast()), flat: flat).copy()
+            _ = try SharedStationLayoutTests.buy([last], on: made)
+        } else {
+            made = try session(start: start, buying: [], flat: flat)
+        }
+        shared[key] = made.kept()
+        return made
+    }
+
     /// How `landmark` stands in `session`'s world, measured.
     struct Measured {
         let place: Map3DScene.Builder.StationLandmarkPlace
@@ -76,17 +113,18 @@ final class Map3DKansaiStationsTests: XCTestCase {
     }
 
     /// Every check of one landmark standing over `stationName` with
-    /// `order` bought.
+    /// `order` bought. `sinking` is how far its foot goes under its middle
+    /// by design, where that is under its floor (its `sink`).
     @discardableResult
     func verify(_ landmark: Map3DLandmarkRegistration, over stationName: String, start: Int = 0, buying order: [String], flat: Bool = false,
-                file: StaticString = #filePath, line: UInt = #line) throws -> Measured {
+                sinking: Float = 0, file: StaticString = #filePath, line: UInt = #line) throws -> Measured {
         let said = order.joined(separator: ", ") + (flat ? ", flat" : "")
-        let session = try Self.session(start: start, buying: order, flat: flat)
+        let session = try Self.bought(start: start, order, flat: flat)
         let m = try Self.measure(landmark, in: session)
         Self.report(landmark, said, m)
         XCTAssertTrue(m.place.stands, "\(landmark.id) [\(said)] stands (share \(m.place.share))", file: file, line: line)
         XCTAssertTrue(m.built, "\(landmark.id) [\(said)] built", file: file, line: line)
-        XCTAssertLessThan(m.sunk, Map3DLandmarkGroundTests.sunk, "\(landmark.id) [\(said)]: the ground over its floor", file: file, line: line)
+        XCTAssertLessThan(m.sunk - sinking, Map3DLandmarkGroundTests.sunk, "\(landmark.id) [\(said)]: the ground over its floor", file: file, line: line)
         XCTAssertLessThan(m.nearCut, 0.01, file: file, line: line)
         XCTAssertLessThan(m.farCut, 0.01, file: file, line: line)
         if let model = landmark.station?.railHeight, let rails = m.place.rails {
@@ -124,7 +162,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
     func testTheyStandOnTheGroundBeforeAnyLineIsBought() throws {
         for (landmark, start) in [(Map3DOsakaStation.registration, 0), (Map3DShinOsakaStation.registration, 0),
                                   (Map3DHankyuOsakaUmedaStation.registration, 0), (Map3DKyotoStation.registration, 1)] {
-            let m = try Self.measure(landmark, in: try Self.session(start: start, buying: []))
+            let m = try Self.measure(landmark, in: try Self.bought(start: start, []))
             Self.report(landmark, "nothing bought", m)
             XCTAssertTrue(m.built, landmark.id)
             XCTAssertNil(m.place.rails, landmark.id)
@@ -146,7 +184,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
     func testTheSouthStandsOnTheGroundBeforeAnyLineIsBought() throws {
         for (landmark, start) in Self.south {
             for flat in [false, true] {
-                let m = try Self.measure(landmark, in: try Self.session(start: start, buying: [], flat: flat))
+                let m = try Self.measure(landmark, in: try Self.bought(start: start, [], flat: flat))
                 Self.report(landmark, "nothing bought" + (flat ? ", flat" : ""), m)
                 XCTAssertTrue(m.built, landmark.id)
                 XCTAssertTrue(m.place.stands, landmark.id)
@@ -164,7 +202,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
     /// subway's being underground.
     func testTheSouthStandsOverTheMidosujiLine() throws {
         for flat in [false, true] {
-            let session = try Self.session(buying: [Self.midosuji], flat: flat)
+            let session = try Self.bought([Self.midosuji], flat: flat)
             for (landmark, start) in Self.south where start == 0 {
                 let m = try Self.measure(landmark, in: session)
                 Self.report(landmark, Self.midosuji + (flat ? ", flat" : ""), m)
@@ -251,13 +289,41 @@ final class Map3DKansaiStationsTests: XCTestCase {
             let qx = ax + dx * t - p.0, qz = az + dz * t - p.1
             return (qx * qx + qz * qz).squareRoot()
         }
+        /// Decision 2435: `items` in their order, 64 at a time, each lot
+        /// with the box on the ground that holds it: two lots are looked
+        /// at only where their boxes are nearer than the least so far.
+        struct Lot {
+            let items: Range<Int>
+            var low = (Float.infinity, Float.infinity), high = (-Float.infinity, -Float.infinity)
+
+            func apart(from other: Lot) -> Float {
+                let dx = max(low.0 - other.high.0, other.low.0 - high.0, 0), dz = max(low.1 - other.high.1, other.low.1 - high.1, 0)
+                return (dx * dx + dz * dz).squareRoot()
+            }
+        }
+        func lots(_ count: Int, _ corners: (Int) -> [(Float, Float)]) -> [Lot] {
+            stride(from: 0, to: count, by: 64).map { start in
+                var lot = Lot(items: start..<min(start + 64, count))
+                for corner in lot.items.flatMap(corners) {
+                    lot.low = (min(lot.low.0, corner.0), min(lot.low.1, corner.1))
+                    lot.high = (max(lot.high.0, corner.0), max(lot.high.1, corner.1))
+                }
+                return lot
+            }
+        }
         var best = Float.greatestFiniteMagnitude
         for (mesh, plan, other) in [(a, bPlan, b), (b, aPlan, a)] {
             let points = mesh.vertices.map(\.position)
             if points.contains(where: { plan.covers($0) }) { return 0 }
             let otherEdges = edges(other)
-            for point in points {
-                for edge in otherEdges { best = min(best, distance(flat(point), edge)) }
+            let pointLots = lots(points.count) { [flat(points[$0])] }, edgeLots = lots(otherEdges.count) { [otherEdges[$0].0, otherEdges[$0].1] }
+            let pairs = pointLots.indices.flatMap { i in edgeLots.indices.map { (apart: pointLots[i].apart(from: edgeLots[$0]), points: i, edges: $0) } }
+            // A centimetre over what rounding could take from a box's distance.
+            for pair in pairs.sorted(by: { $0.apart < $1.apart }) {
+                guard pair.apart <= best + 0.01 else { break }
+                for point in pointLots[pair.points].items {
+                    for edge in edgeLots[pair.edges].items { best = min(best, distance(flat(points[point]), otherEdges[edge])) }
+                }
             }
         }
         return best
@@ -266,7 +332,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
     /// Osaka Station and Hankyu's Osaka-umeda stand apart; Kyoto Station
     /// stands clear of Kyoto Tower (decision 1274) across the plaza.
     func testTheyStandClearOfTheirNeighbours() throws {
-        let session = try Self.session(buying: [])
+        let session = try Self.bought([])
         let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
         var (builder, _) = try Map3DStationLandmarksTests.built(round: Map3DOsakaStation.registration, world: session.world,
                                                                  heights: session.heights, reach: 800)
@@ -280,7 +346,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
         print("KANSAI-STATION apart: jp-station-osaka to jp-station-hankyu-osaka-umeda \(osakaUmeda) m")
         XCTAssertGreaterThan(osakaUmeda, 5)
 
-        let kyotoSession = try Self.session(start: 1, buying: [])
+        let kyotoSession = try Self.bought(start: 1, [])
         let kyotoFrame = try XCTUnwrap(RealWorldFrame(world: kyotoSession.world))
         var (kyotoBuilder, _) = try Map3DStationLandmarksTests.built(round: Map3DKyotoStation.registration, world: kyotoSession.world,
                                                                       heights: kyotoSession.heights)
@@ -300,7 +366,7 @@ final class Map3DKansaiStationsTests: XCTestCase {
     /// Shin-Imamiya and Tennoji, some 1.3 km apart) stand apart, and
     /// Shin-Imamiya clear of Tsutenkaku (decision 1274) across Shinsekai.
     func testTheSouthStandsClearOfItsNeighbours() throws {
-        let session = try Self.session(buying: [])
+        let session = try Self.bought([])
         let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
         var (builder, _) = try Map3DStationLandmarksTests.built(round: Map3DShinImamiyaStation.registration, world: session.world,
                                                                  heights: session.heights, reach: 1_500)

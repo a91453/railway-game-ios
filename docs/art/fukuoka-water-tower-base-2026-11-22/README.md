@@ -20,4 +20,4 @@ node tools/model-look/shoot.mjs --model 改後.m3dmodel --before 改前.m3dmodel
 
 `.m3dmodel` 是把 `Map3DFukuokaTanksMesh.swift` 的編碼解開、照 `waterPalette` 上色寫成的（一次性的腳本，沒有進 repo）。畫法是 `tools/station-kit/renderer.js`，不是 Metal；實機等 TestFlight。
 
-來源：模型是作者自己的舊版內容（SwiftRailMac 的給水塔 `item_2cedf43508c08f24c37b0c88`）。
+來源：模型是作者自己的舊版內容（給水塔 `item_2cedf43508c08f24c37b0c88`）。

@@ -7,9 +7,9 @@ import Map3DMeshData
 /// back beside the closed one (``Map3DFinlandCarCarrier``), as the local
 /// studio modelled it in Blender from photographs (26.40 m between
 /// buffers, on the 1,524 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-car-carrier-gfot-2026-11/revision-2`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFinlandCarCarrierGfotMesh``).
 /// No company mark, lettering or car on its decks is drawn. The night
 /// train's last car but one (``Map3DTrainSet/finlandNight(sr3:far:)``).
 public enum Map3DFinlandCarCarrierGfot {
@@ -32,11 +32,7 @@ public enum Map3DFinlandCarCarrierGfot {
     /// its mesh does not decode. It has no glass.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
+        guard let data = Map3DFinlandCarCarrierGfotMesh.bytes(name) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true)
     }
-}
-
-extension Map3DFinlandCarCarrierGfot {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandCarCarrierGfotMesh.encoded }
 }

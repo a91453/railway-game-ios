@@ -298,10 +298,10 @@ extension GameWorld {
     }
 
     /// What is wrong with the trip log, or `nil`: each trip well formed and
-    /// of a train ID handed out, ordered by train and then by when they
+    /// of a train ID handed out (from 1), ordered by train and then by when they
     /// were sent out, and only a train's last trip running.
     func tripLogProblem(trainIDsBelow next: Int) -> String? {
-        guard tripLog.allSatisfy({ $0.isValid && $0.train.rawValue < next }) else {
+        guard tripLog.allSatisfy({ $0.isValid && $0.train.rawValue >= 1 && $0.train.rawValue < next }) else {
             return "Every trip in the log must be well formed, of a train ID handed out."
         }
         for (earlier, later) in zip(tripLog, tripLog.dropFirst()) {

@@ -30,10 +30,11 @@ final class Map3DLandmarkPlinthTests: XCTestCase {
 
     /// LANDMARK-PLINTH-DEFAULT (decision 1053): a landmark that asked for
     /// no base takes one of its own accord where its uphill side would be
-    /// in the ground: Kumamoto castle's keep (5 m from one side to the
-    /// other on the map's ground) and Kokura castle's (3.7 m).
+    /// in the ground: Karatsu castle's keep (6.5 m from one side to the
+    /// other on the map's ground) and Kokura castle's (5.4 m). Kumamoto
+    /// castle's keep, one of the two until decision 2118, has a sink now.
     func testALandmarkThatAskedForNoneTakesOneOnASlope() throws {
-        for id in ["kumamoto-castle-keep", "jp-castles-kokura"] {
+        for id in ["jp-castles-karatsu", "jp-castles-kokura"] {
             let landmark = try XCTUnwrap(Map3DLandmarkRegistry.registration(id))
             XCTAssertNil(landmark.plinth)
             XCTAssertTrue(landmark.takesDefaultPlinth)

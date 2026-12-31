@@ -38,6 +38,13 @@ struct RealLineDepotTrace: Sendable {
     struct Berth: Sendable {
         let way: Int64
         let nodes: [Int]
+        /// Decision 1994: where in ``nodes`` a train turns back, for a track
+        /// the lead does not reach (`nil` for one it does): the switch on
+        /// another berth's track, a headshunt's, that this one leaves
+        /// backwards. The nodes up to it are the headshunt's; a train runs
+        /// past it to the headshunt's far end, turns round and comes back
+        /// over it onto this track (``GameWorld/depotYard(_:length:paths:)``).
+        var turnsBackAt: Int? = nil
     }
 
     /// Decision 1798: a second real lead connecting a double-ended depot to
@@ -73,6 +80,22 @@ struct RealLineDepotTrace: Sendable {
         var out = RealLineDepotTrace(root: root, nodes: nodes + lead.nodes, berths: berths)
         out.secondLead = lead
         out.secondLeadNodes = nodes.count..<(nodes.count + lead.nodes.count)
+        out.approachNodes = approachNodes
+        return out
+    }
+
+    /// Decision 2298: the way the line takes from its end station to the
+    /// real lead, where the station's model has its trackways: where those
+    /// nodes stand in ``nodes``, past every berth's, as the second lead's
+    /// do. Empty where it goes straight to the lead's first node.
+    private(set) var approachNodes: Range<Int> = 0..<0
+
+    /// Decision 2298: this depot with the line's way to its lead.
+    func with(approach way: [Node]) -> RealLineDepotTrace {
+        var out = RealLineDepotTrace(root: root, nodes: nodes + way, berths: berths)
+        out.secondLead = secondLead
+        out.secondLeadNodes = secondLeadNodes
+        out.approachNodes = nodes.count..<(nodes.count + way.count)
         return out
     }
 
@@ -394,11 +417,24 @@ extension RealLineDepotLayout {
         /// take), on along the real lead that far, short of the yard's
         /// first switch. `nil` where the real lead does not start ahead
         /// of the station or its first switch stands within the loops.
+        /// Decision 2298: where the depot has an approach
+        /// (``RealLineDepotTrace/approachNodes``), along that first, and
+        /// onto the real lead at its first node past it.
         static func runOn(of trace: RealLineDepotTrace, real: [WorldVector], from end: WorldVector, leaving way: WorldVector, least: Double) -> [WorldVector]? {
             guard let nodes = trace.berths.first?.nodes, nodes.count > 1 else { return nil }
             let shared = lead(of: trace)
             let root = real[nodes[0]], onward = (real[nodes[1]] - root).unit
             guard (root - end).dot(way) > shortest else { return nil }
+            let approach = trace.approachNodes.map { real[$0] }
+            if let last = approach.last {
+                var points = approach
+                var run = zip([end] + approach, approach).reduce(0) { $0 + ($1.1 - $1.0).length }
+                for node in nodes.prefix(shared) where run < least && (real[node] - last).dot(way) > shortest / 2 {
+                    run += (real[node] - points[points.count - 1]).length
+                    points.append(real[node])
+                }
+                return run >= least ? points : nil
+            }
             let handle = 0.4 * (root - end).length
             var points = (1...16).map { step -> WorldVector in
                 let t = Double(step) / 16, u = 1 - t
@@ -605,6 +641,20 @@ extension RealLineDepotLayout {
             parent[k] = best
             split[k] = runs[k][shared(best, k) - 1]
         }
+        // Decision 1994: whether way `k` runs back on itself where it leaves
+        // the one before it, a headshunt; a berth that parts from another
+        // past there leaves it onward, as any other does.
+        let isTurnedBack = trace.berths.map { $0.turnsBackAt != nil }
+        func leavesBackwards(_ k: Int) -> Bool { k > 0 && isTurnedBack[k] && !isTurnedBack[parent[k]] }
+        // It parts there at the switch its trace names, and nowhere else.
+        guard (0..<count).allSatisfy({ k in
+            guard let at = trace.berths[k].turnsBackAt else { return true }
+            let nodes = trace.berths[k].nodes
+            return k > 0 && nodes.indices.contains(at) && (!leavesBackwards(k) || ways[k][shared(parent[k], k) - 1].id == nodes[at])
+        }) else { return nil }
+        // The part of way `j` that may come near way `k`'s own track: past
+        // what they share; all of it for one that runs back beside the lead.
+        func ownPart(_ j: Int, beside k: Int) -> Int { isTurnedBack[k] && !isTurnedBack[j] ? 0 : max(0, shared(j, k) - 1) }
         let need = Traced.need(length)
         let lastSwitch = (0..<count).map { k in
             ((0..<count).filter { $0 > k && parent[$0] == k }.map { split[$0] } + [k > 0 ? split[k] : 0]).max()!
@@ -616,7 +666,7 @@ extension RealLineDepotLayout {
         // the furthest point clear of every other berth by at least 4.5 m.
         let clearMargin = Traced.apart + 0.5 * metre
         for k in 0..<count {
-            let others = (0..<count).filter { $0 != k }.map { j in ways[j].dropFirst(max(0, shared(j, k) - 1)).map(\.point) }
+            let others = (0..<count).filter { $0 != k }.map { j in ways[j].dropFirst(ownPart(j, beside: k)).map(\.point) }
             guard !others.isEmpty else { continue }
             func distToOthers(_ at: WorldVector) -> Double {
                 others.flatMap { way in zip(way, way.dropFirst()).map { at.distance(toSegment: $0, $1) } }.min() ?? .infinity
@@ -671,7 +721,7 @@ extension RealLineDepotLayout {
         var tandemEnd = (0..<count).map { runs[$0][runs[$0].count - 1] }
         if tandem {
             for k in 0..<count {
-                let others = (0..<count).filter { $0 != k }.map { j in ways[j].dropFirst(max(0, shared(j, k) - 1)).map(\.point) }
+                let others = (0..<count).filter { $0 != k }.map { j in ways[j].dropFirst(ownPart(j, beside: k)).map(\.point) }
                 let end = runs[k][runs[k].count - 1]
                 func clearBack(from cap: Double) -> Double {
                     let far = point(k, cap)
@@ -733,7 +783,7 @@ extension RealLineDepotLayout {
             // from it, past its prefix shared with way `k`.
             func nearest(_ j: Int, to at: WorldVector, past k: Int) -> (along: Double, away: Double) {
                 var best = (along: 0.0, away: Double.infinity)
-                for i in max(0, shared(j, k) - 1)..<(ways[j].count - 1) {
+                for i in ownPart(j, beside: k)..<(ways[j].count - 1) {
                     let a = ways[j][i].point, b = ways[j][i + 1].point, span = (b - a).length
                     guard span > 0 else { continue }
                     let t = min(1, max(0, (at - a).dot(b - a) / (span * span)))
@@ -1020,6 +1070,10 @@ extension RealLineDepotLayout {
             var leaves: [(child: Int, node: Int)] = []
             for child in children {
                 if split[child] - chosen[chosen.count - 1] >= (tandem ? Traced.ladder : gap) { chosen.append(split[child]) }
+                // Decision 1994: a track that leaves backwards does so at its
+                // own switch: from one nearer the lead it would run on to
+                // its own first and then back over itself.
+                if leavesBackwards(child), split[child] - chosen[chosen.count - 1] > metre { return nil }
                 leaves.append((child, chosen.count - 1))
             }
             // Decision 1850: where its second lead joins it, a switch too;
@@ -1094,7 +1148,10 @@ extension RealLineDepotLayout {
                     laid.append(Laid(s: s, at: RealLineAcquisition.NodeAt(piece: piece, node: n), point: point(k, s), tangent: way))
                 }
             }
-            for (child, node) in leaves { attached[child] = laid[index[node]] }
+            for (child, node) in leaves {
+                let at = laid[index[node]]
+                attached[child] = leavesBackwards(child) ? Laid(s: at.s, at: at.at, point: at.point, tangent: at.tangent * -1) : at
+            }
             var curves: [TrackCurve] = []
             for (edgeIndex, (a, b)) in zip(laid, laid.dropFirst()).enumerated() {
                 let isStraightEdge = edgeIndex == berthAt && straight

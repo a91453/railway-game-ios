@@ -10,14 +10,14 @@ import Map3DMeshData
 // has a model of its own of the trees round it, as Aoshima Shrine's
 // forest is part of its own (decision 1141). Modelled by the local studio
 // from OSM, GSI and Terrarium elevation and photographs
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/landmark-groves-2026-12/batch1/revision-1`,
 // #1068, `batch2/revision-1`, #1076, and `batch3/revision-1`, #1079; lessons in `docs/studio/lessons/landmark-groves.md`): rounded
 // crowns in three tiers on low banks of forest floor, none in the
 // building's outline, its approach or its forecourt, none on a road,
 // path, building or water OpenStreetMap has, at most 30 m out from the
 // building. Each is written by `tools/landmarks/glb_to_swift.py --turn 0
-// --centre --raise <its depth>` (``encoded``) and registered on its own
+// --centre --raise <its depth>` and registered on its own
 // middle, beside its building's registration; it lies on the map's ground
 // tree by tree (``Map3DLandmarkRegistration/drapes``).
 
@@ -52,7 +52,7 @@ enum Map3DYutokuInariGrove {
         // Its banks 1.42 m under the ground at the shrine's posts.
         sink: 1.42,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DYutokuInariGroveMesh.self),
         // 46.7 m by 87.2 m; 44.95 m to the tallest crown over the 1.42 m
         // below.
         size: (46.70, 87.19, 46.37),
@@ -72,27 +72,30 @@ enum Map3DOitaUsaJinguGrove {
         // below the ground at the shrine's middle.
         sink: 17.04,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DOitaUsaJinguGroveMesh.self),
         // 85.0 m by 77.7 m; 10.1 m to the tallest crown over the 17.04 m
         // below.
         size: (85.01, 77.70, 27.13),
         drapes: true)
 }
 
-/// Ci'en Pagoda's grove: all round the hilltop but the white steps and
-/// forecourt to the north and the footpath and steps up from the south
-/// and west.
+/// Ci'en Pagoda's grove: all round the hilltop but the footpath up from
+/// the south and west. Decision 2294: without the trees where the pagoda's
+/// three terraces and its steps now stand (nine near, six far), its forest
+/// floor drawn back from them; the rest where it was, the woods on the lake's
+/// side with it, before the terraces' foundations.
 enum Map3DCienPagodaGrove {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-cien-pagoda-grove", map: "taiwan",
-        // The pagoda's middle (``Map3DCienPagoda``), moved 0.15 m west
-        // and 0.85 m south: `--centre`'s shift of the grove.
+        // The first pagoda's middle (decision 928), moved 0.15 m west and
+        // 0.85 m south, `--centre`'s shift of the grove: 2.77 m south of
+        // the pagoda's now (``Map3DCienPagoda``).
         latitude: 23.8419448, longitude: 120.9207995,
         // Its banks down to 1 m under the lowest ground under it, 19.18 m
         // below the hilltop at the pagoda's middle.
         sink: 19.18,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DCienPagodaGroveMesh.self),
         // 87.5 m by 85.7 m; 15.1 m to the tallest crown over the 19.18 m
         // below.
         size: (87.50, 85.70, 34.27),
@@ -112,31 +115,32 @@ enum Map3DZhinanTempleGrove {
         // below the ground at the temple's middle.
         sink: 15.78,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DZhinanTempleGroveMesh.self),
         // 112.6 m by 112.0 m; 39.9 m to the tallest crown over the 15.78 m
         // below.
         size: (112.59, 112.00, 55.66),
         drapes: true)
 }
 
-/// Sun Moon Lake's Wenwu Temple's grove, round its three halls from its
-/// middle hall: on the west, the hill behind to the north and the east;
-/// none on the south, toward the lake, the archway and the forecourt.
+/// Sun Moon Lake's Wenwu Temple's grove, round its precinct
+/// (``Map3DWenwuTemple``): on the west, the hill behind to the north and the
+/// east; none on the south, toward the lake, the archway and the forecourt.
+/// Decision 2282: without the trees and banks that stood where the whole
+/// precinct now does (five near, four far); the rest where they were.
 enum Map3DWenwuMainHallGrove {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-wenwu-main-hall-grove", map: "taiwan",
-        // The middle hall's middle (``Map3DWenwuMainHall``), moved 0.72 m
-        // west and 22.81 m north: `--centre`'s shift of the grove, which
-        // has none on the lake's side.
-        latitude: 23.8701449, longitude: 120.9276739,
+        // The middle hall's middle, moved 2.53 m east and 22.81 m north:
+        // `--centre`'s shift of the grove, which has none on the lake's side.
+        latitude: 23.8701449, longitude: 120.9277058,
         // Its banks down to 1 m under the lowest ground under it, 15.88 m
         // below the ground at the middle hall.
         sink: 15.88,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
-        // 143.0 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
+        source: .packed(Map3DWenwuMainHallGroveMesh.self),
+        // 136.5 m by 92.5 m; 31.0 m to the tallest crown over the 15.88 m
         // below.
-        size: (143.04, 92.48, 46.85),
+        size: (136.54, 92.48, 46.85),
         drapes: true)
 }
 
@@ -153,7 +157,7 @@ enum Map3DYamaguchiRurikojiPagodaGrove {
         // below the ground at the pagoda.
         sink: 1.45,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DYamaguchiRurikojiPagodaGroveMesh.self),
         // 73.8 m by 43.9 m; 31.4 m to the tallest crown over the 1.45 m
         // below.
         size: (73.84, 43.92, 32.84),
@@ -174,7 +178,7 @@ enum Map3DKaratsuCastleGrove {
         // below the ground at the keep.
         sink: 15.50,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DKaratsuCastleGroveMesh.self),
         // 69.1 m by 87.0 m; 11.8 m to the tallest crown over the 15.50 m
         // below.
         size: (69.05, 87.03, 27.26),
@@ -197,7 +201,7 @@ enum Map3DMunakataTaishaGrove {
         // below the ground at the halls.
         sink: 2.25,
         palette: Map3DLandmarkGroves.palette,
-        encoded: encoded,
+        source: .packed(Map3DMunakataTaishaGroveMesh.self),
         // 78.5 m by 66.1 m; 17.9 m to the tallest crown over the 2.25 m
         // below.
         size: (78.49, 66.08, 20.13),
@@ -482,28 +486,8 @@ extension Map3DCienPagodaGrove {
     static var encoded: [String: String] { Map3DMeshData.Map3DCienPagodaGroveMesh.encoded }
 }
 
-extension Map3DKaratsuCastleGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaratsuCastleGroveMesh.encoded }
-}
-
-extension Map3DMunakataTaishaGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMunakataTaishaGroveMesh.encoded }
-}
-
-extension Map3DOitaUsaJinguGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOitaUsaJinguGroveMesh.encoded }
-}
-
 extension Map3DWenwuMainHallGrove {
     static var encoded: [String: String] { Map3DMeshData.Map3DWenwuMainHallGroveMesh.encoded }
-}
-
-extension Map3DYamaguchiRurikojiPagodaGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiRurikojiPagodaGroveMesh.encoded }
-}
-
-extension Map3DYutokuInariGrove {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYutokuInariGroveMesh.encoded }
 }
 
 extension Map3DZhinanTempleGrove {

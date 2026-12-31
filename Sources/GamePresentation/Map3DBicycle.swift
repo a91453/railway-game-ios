@@ -9,12 +9,12 @@ import Map3DMeshData
 /// Their shapes follow the owner's Meshy models (`meshy-batch-2026-10`'s
 /// `bicycle` and `public-bike`, text-to-3D, so the data-source page says
 /// they are generated), rebuilt for the game by the local studio
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/meshy-bicycles-2026-11/revision-1`, #256;
 /// lessons in `docs/studio/lessons/meshy-bicycles.md`): tyres, tubes and
 /// handlebars about twice as thick as real ones, so that a bicycle a few
 /// pixels long still reads as two wheels. Written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): +x its front wheel,
+/// `tools/train-models/glb_to_swift.py` (``Map3DBicycleMesh``): +x its front wheel,
 /// +y its left, standing upright on its two wheels' feet.
 public enum Map3DBicycle {
     /// The models, by their names in ``Map3DModelPack``.
@@ -38,7 +38,7 @@ public enum Map3DBicycle {
 
     /// `unit`'s model; `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DBicycleMesh.bytes(unit.rawValue) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: palette)
     }
 
@@ -80,8 +80,4 @@ public enum Map3DBicycle {
             Parked(unit: unit, ahead: rackAhead + offset, fromBack: rackFromBack, across: true)
         }
     }
-}
-
-extension Map3DBicycle {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBicycleMesh.encoded }
 }

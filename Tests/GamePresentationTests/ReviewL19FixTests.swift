@@ -178,7 +178,9 @@ final class ReviewL19FixTests: XCTestCase {
         // Cancelled, never ended; the handle is at B5 when the next begins.
         let next = Drag.began(atX: 22, y: 130, on: brake, held: first)
         XCTAssertEqual(next.notch, brake)
-        XCTAssertEqual(ManualDrive.Lever.notch(from: next.notch, dragged: 0.01), brake)
+        for direction in ManualDrive.LeverDirection.allCases {
+            XCTAssertEqual(ManualDrive.Lever.notch(from: next.notch, dragged: 0.01, direction: direction), brake)
+        }
     }
 
     // MARK: - P3-16

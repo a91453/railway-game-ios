@@ -25,9 +25,9 @@ final class Map3DStreamingTests: XCTestCase {
     /// Chunks built a block at a time are the chunks the whole scene
     /// builds, vertex for vertex: round Taichung Station, with the real
     /// ground, buildings, temples and railways (its viaduct) and a line of
-    /// the player's across it. All but the closest detail: the park,
-    /// temple and commercial kits' scenes keep to a scene's budget, so a
-    /// block may give a park another scene (each stands in one chunk).
+    /// the player's across it. All but the closest detail: the temples keep
+    /// to a scene's budget, so a block may draw one the whole scene leaves
+    /// out (each stands in one chunk).
     func testChunksBuiltApartAreTheWholeScenes() throws {
         let resources = Map3DRealTrainsTests.resources
         let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1372, longitudeDegrees: 120.6869)))
@@ -67,6 +67,10 @@ final class Map3DStreamingTests: XCTestCase {
             XCTAssertEqual(chunk.mesh.vertices, same.mesh.vertices, "\(key)")
             XCTAssertEqual(chunk.mesh.indices, same.mesh.indices, "\(key)")
             XCTAssertEqual(chunk.baseIndexCount, same.baseIndexCount, "\(key)")
+            // Decision 2348: and its simple ground.
+            XCTAssertEqual(chunk.farGround.vertices, same.farGround.vertices, "\(key)")
+            XCTAssertEqual(chunk.farGround.indices, same.farGround.indices, "\(key)")
+            XCTAssertEqual(chunk.farLevels, same.farLevels, "\(key)")
             XCTAssertEqual(chunk.far.vertices, same.far.vertices, "\(key)")
             // Decision 455: and the simplified city's boxes.
             XCTAssertEqual(chunk.farBoxes, same.farBoxes, "\(key)")
@@ -79,6 +83,8 @@ final class Map3DStreamingTests: XCTestCase {
             XCTAssertEqual(chunk.facade.indices, same.facade.indices, "\(key)")
             // Decision 1437: and the kit layouts drawn as instances.
             XCTAssertEqual(chunk.cityKits, same.cityKits, "\(key)")
+            // Decision 1989: and the landmarks.
+            XCTAssertEqual(chunk.landmarks, same.landmarks, "\(key)")
             fronts += chunk.facade.triangleCount
         }
         // A busy place: the city, the station and the track are there.

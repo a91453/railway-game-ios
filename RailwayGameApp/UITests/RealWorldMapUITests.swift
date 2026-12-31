@@ -669,12 +669,25 @@ final class RealWorldMapUITests: XCTestCase {
         }
         XCTAssertTrue(double.appears(within: 10), "No Make double track on the track card")
         double.waitUntilSettled()
+        // Decision 1904: whole in the card, nothing of the map's own on it.
+        let details = app.descendants(matching: .any)["details.card"].firstMatch
+        XCTAssertTrue(details.frame.contains(double.frame), "Make double track is cut off: \(double.frame), card \(details.frame)")
+        for name in ["stationMaster", "stationMaster.title", "map.nextStep"] {
+            let button = app.buttons[name]
+            if button.exists {
+                XCTAssertFalse(button.frame.intersects(details.frame), "\(name) stands on the track card: \(button.frame), card \(details.frame)")
+            }
+        }
         double.tap()
 
         let words = app.staticTexts["map.build.catchment"]
         XCTAssertTrue(words.appears(within: 10), "No words on the upgrade's pill")
-        let details = app.descendants(matching: .any)["details.card"].firstMatch
         XCTAssertTrue(details.appears(within: 5), "The track card closed")
+        for name in ["inspector.track.doubleSide", "inspector.track.doubleRun"] {
+            let choice = app.segmentedControls[name]
+            XCTAssertTrue(choice.appears(within: 5), "No \(name) on the track card")
+            XCTAssertTrue(details.frame.contains(choice.frame), "\(name) is cut off: \(choice.frame), card \(details.frame)")
+        }
         let cardEdge = details.frame.minX
         let cancel = app.buttons["map.build.cancel"]
         for (name, element) in [("words", words), ("✓", confirm), ("✕", cancel)] {

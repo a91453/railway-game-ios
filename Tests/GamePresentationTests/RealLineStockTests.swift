@@ -127,6 +127,11 @@ final class RealLineStockTests: XCTestCase {
                  evenKey: Map3DKumamotoTram.key, oddKey: Map3DKumamotoTram1200.key,
                  evenNameZh: "熊本市電低地板電車", oddNameZh: "熊本市電 1200／1350 形",
                  lineNameZh: "熊本市電", lineNameEn: "Kumamoto City Tram", lineNameJa: "熊本市電"),
+            // Decision 2450: the forest railway's classic train and Evi.
+            Case(realLine: "afr:AFR_ALISHAN",
+                 evenKey: "ALISHAN", oddKey: Map3DAlishanEvi.key,
+                 evenNameZh: "阿里山林鐵登山列車", oddNameZh: "森里號（Evi）",
+                 lineNameZh: "阿里山號 DL-38／森里號（Evi）", lineNameEn: "Alishan DL-38 / Evi (Senli)", lineNameJa: "阿里山号 DL-38／森里号（Evi）"),
         ]
 
         let track = TestLine(tiles: 7, row: 1)

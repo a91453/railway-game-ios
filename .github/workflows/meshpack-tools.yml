@@ -1,0 +1,71 @@
+# The 3D map's mesh packs (decisions 2367, 2372, 2374 and 2465): the Python
+# writer and reader against the file the Swift reader's tests open, every pack
+# the game carries and the Swift file beside it, every mesh file still in
+# Swift, the mesh writers/readers and Android packing scripts covered by
+# tools/meshpack tests, and how affected-tests.py and lessons-link.yml take a
+# changed pack. Standard library only; no secrets, no macOS.
+name: Mesh pack tools
+
+on:
+  pull_request:
+    paths:
+      - "tools/meshpack/**"
+      - "Sources/Map3DMeshData/**"
+      - "Sources/GamePresentation/Map3DFukuokaTower.swift"
+      - "tools/train-models/glb_to_swift.py"
+      - "tools/landmarks/glb_to_swift.py"
+      - "tools/landmarks/ground_plate.py"
+      - "tools/landmarks/storey_glb_to_swift.py"
+      - "tools/landmarks/drop_parts.py"
+      - "tools/landmarks/ocean_park_wheel_far.py"
+      - "tools/rail-depots/depot_kit_check.py"
+      - "tools/jp-plateau/audit_lod1_footprints.py"
+      - "tools/landmark-survey/style_audit.py"
+      - "Android/cutaway/pack_station_mesh.py"
+      - "Android/sleigh/pack_sleigh_mesh.py"
+      - "Android/street/pack_street_vehicles.py"
+      - "Android/street/buses.bin"
+      - ".github/scripts/affected-tests.py"
+      - ".github/workflows/lessons-link.yml"
+      - ".github/workflows/meshpack-tools.yml"
+  push:
+    branches: [main]
+    paths:
+      - "tools/meshpack/**"
+      - "Sources/Map3DMeshData/**"
+      - "Sources/GamePresentation/Map3DFukuokaTower.swift"
+      - "tools/train-models/glb_to_swift.py"
+      - "tools/landmarks/glb_to_swift.py"
+      - "tools/landmarks/ground_plate.py"
+      - "tools/landmarks/storey_glb_to_swift.py"
+      - "tools/landmarks/drop_parts.py"
+      - "tools/landmarks/ocean_park_wheel_far.py"
+      - "tools/rail-depots/depot_kit_check.py"
+      - "tools/jp-plateau/audit_lod1_footprints.py"
+      - "tools/landmark-survey/style_audit.py"
+      - "Android/cutaway/pack_station_mesh.py"
+      - "Android/sleigh/pack_sleigh_mesh.py"
+      - "Android/street/pack_street_vehicles.py"
+      - "Android/street/buses.bin"
+      - ".github/scripts/affected-tests.py"
+      - ".github/workflows/lessons-link.yml"
+      - ".github/workflows/meshpack-tools.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meshpack-tools-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  meshpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Tests
+        run: python3 -I -B -m unittest discover -s tools/meshpack -p 'test_*.py' -v

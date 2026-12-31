@@ -19,10 +19,10 @@
 // twin canopy outlines `BldA[153]`/`BldA[154]` and `RailCL` 10.2° NNE
 // Shinkansen axis), OpenStreetMap footprints (ODbL 1.0, clearing east-side
 // apartment `way/388983641` by 1.55 m), and Wikimedia Commons site
-// photographs (`a91453/railway-assets-private-2`
+// photographs (the private assets repository's
 // `game-art-previews/docs/art/jp-station-shin-shimonoseki-2026-12/revision-1`,
 // lessons in `docs/studio/lessons/jp-station-shin-shimonoseki.md`). Written
-// here by `tools/landmarks/glb_to_swift.py --turn 79.8 --centre` (``encoded``)
+// here by `tools/landmarks/glb_to_swift.py --turn 79.8 --centre`
 // so the model aligns its local `+X` axis (10.2° NNE along Sanyo Shinkansen)
 // and centres its asymmetric east/west canopy envelope (-23.45 m to +22.00 m,
 // shifted +0.71 m east and -0.13 m north in ``RealWorldFrame`` metres from
@@ -62,7 +62,7 @@ enum Map3DShinShimonosekiStation {
         // Both `paneSky` (8) and `commPanelGlass` (9) are strictly vertical
         // curtain-wall / lobby glazing lit at night (no roof skylights).
         glass: [8, 9],
-        encoded: encoded,
+        source: .packed(Map3DShinShimonosekiStationMesh.self),
         // Decision 1020: elevated Sanyo Shinkansen through-station hall whose
         // track deck sits at 10.00 m and twin platform canopy trusses clear
         // 16.90 m with a full-length open-air central slot, leaving the game's
@@ -71,8 +71,4 @@ enum Map3DShinShimonosekiStation {
         station: Map3DStationLandmark(railHeight: 10.3),
         // 64.21 m east–west by 116.31 m north–south (110.00 × 45.45 m rotated to 10.2°), 18.80 m tall.
         size: (64.21, 116.31, 18.80))
-}
-
-extension Map3DShinShimonosekiStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DShinShimonosekiStationMesh.encoded }
 }

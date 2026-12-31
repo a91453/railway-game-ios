@@ -1,14 +1,13 @@
 import Foundation
 import GameCore
 
-// Decision 625: the eleven exterior studies of #1904
+// Decision 625: the exterior studies of #1904
 // (`Map3DStationExteriorBatch1`) on the 3D map. On a real-world map, a
 // station of the game built as one of their stations' recipes
 // (decision 321) whose platforms lie at the real station has the study
 // stood where OpenStreetMap has the real buildings, turned as they are,
 // instead of the kit's building beside its platforms; so does any other
-// station of the game whose platforms lie within it (Liujia beside HSR
-// Hsinchu, Xinwuri beside HSR Taichung). The real buildings stand round
+// station of the game whose platforms lie within it. The real buildings stand round
 // real track, and the game's track and platforms need not lie where the
 // real ones do or as high: every part of the study that comes within a
 // train's room of the track or a platform's of a platform is left out,
@@ -19,20 +18,20 @@ import GameCore
 
 extension Map3DStationExteriorBatch1 {
     /// The study for a station of the kit's `profile`: the kit gives each of
-    /// the eleven stations (and those built with them) a profile of its own.
+    /// the stations (and those built with them) a profile of its own.
+    /// Decisions 2235, 2244, 2248 and 2273: the high-speed Zuoying, Taichung,
+    /// Taoyuan and Tainan have none; they are landmarks (``Map3DZuoyingStation``,
+    /// ``Map3DTaichungHSRStation``, ``Map3DTaoyuanHSRStation``,
+    /// ``Map3DTainanHSRStation``); so is Taitung since decision 2385
+    /// (``Map3DTaitungTRAStation``), and the high-speed Hsinchu with Liujia
+    /// since decision 2446 (``Map3DHsinchuHSRStation``).
     static func study(for profile: Map3DStationKit.Profile) -> Station? {
         switch profile {
         case .taichung: .taichungTRA
         case .hsinchu: .hsinchuTRA
         case .hualien: .hualienTRA
-        case .taitung: .taitungTRA
         case .banqiao: .banqiaoTRA
         case .nangang: .nangangTRA
-        case .hsrTaoyuan: .taoyuanHSR
-        case .hsrHsinchu: .hsinchuHSR
-        case .hsrTaichung: .taichungHSR
-        case .hsrTainan: .tainanHSR
-        case .zuoying: .zuoyingHSR
         default: nil
         }
     }
@@ -44,14 +43,8 @@ extension Map3DStationExteriorBatch1 {
         case .taichungTRA: (24.13732601, 120.68671829)
         case .hsinchuTRA: (24.80160443, 120.97165154)
         case .hualienTRA: (23.992764, 121.60093265)
-        case .taitungTRA: (22.79349185, 121.12276045)
         case .banqiaoTRA: (25.0144511, 121.4640451)
         case .nangangTRA: (25.0528905, 121.60664345)
-        case .taoyuanHSR: (25.01347985, 121.214539)
-        case .hsinchuHSR: (24.8083231, 121.04001555)
-        case .taichungHSR: (24.1112536, 120.61474665)
-        case .tainanHSR: (22.92464555, 120.28626105)
-        case .zuoyingHSR: (22.68726485, 120.3074864)
         }
     }
 
@@ -59,19 +52,12 @@ extension Map3DStationExteriorBatch1 {
     /// ``origin(of:)``.
     static func outlines(of station: Station) -> [[(Float, Float)]] {
         switch station {
-        case .taichungTRA: [mainFootprint, oldFootprint]
+        case .taichungTRA: [oldFootprint]
         case .hsinchuTRA: [hsinchuFootprint]
         case .hualienTRA: [frontHallFootprint, rearHallFootprint, ticketHallFootprint, crossHallFootprint, welcomeUmbrellaFootprint,
                            platformNorthFootprint, platformMiddleFootprint, platformSouthFootprint]
-        case .taitungTRA: [taitungHallFootprint, taitungPlatformAFootprint, taitungPlatformBFootprint, taitungPlatformCFootprint,
-                           taitungPorticoFootprint]
         case .banqiaoTRA: [banqiaoMainFootprint, banqiaoCircularLineFootprint, banqiaoTowerSouthFootprint, banqiaoTowerNorthFootprint]
         case .nangangTRA: [nangangMainFootprint, nangangBlockCFootprint, nangangBlockBFootprint, nangangEastFootprint, nangangBlockAFootprint]
-        case .taoyuanHSR: [taoyuanHSRFootprint, taoyuanA18Footprint]
-        case .hsinchuHSR: [hsinchuHSRFootprint, liujiaFootprint]
-        case .taichungHSR: [xinwuriFootprint, taichungHSRFootprint, taichungLinkEWFootprint, taichungLinkNSFootprint, taichungMRTFootprint]
-        case .tainanHSR: [tainanHSRFootprint, tainanPlatformWestFootprint, tainanPlatformEastFootprint, shalunFootprint]
-        case .zuoyingHSR: [zuoyingHSRFootprint, xinzuoyingFootprint]
         }
     }
 
@@ -109,25 +95,21 @@ extension Map3DStationExteriorBatch1 {
 enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     case batch1(Map3DStationExteriorBatch1.Station)
     case batch2(Map3DStationExteriorBatch2.Station)
-    /// Decision 929: the local studio's model of a high-speed station.
-    case studio(Map3DHSRStudioStation)
 
     typealias LevelOfDetail = Map3DStationExteriorBatch1.LevelOfDetail
 
     static let allCases: [Self] = Map3DStationExteriorBatch1.Station.allCases.map(Self.batch1)
         + Map3DStationExteriorBatch2.Station.allCases.map(Self.batch2)
-        + Map3DHSRStudioStation.allCases.map(Self.studio)
 
     var rawValue: String {
         switch self {
         case .batch1(let station): station.rawValue
         case .batch2(let station): "b2-" + station.rawValue
-        case .studio(let station): "studio-" + station.rawValue
         }
     }
 
     /// The study for a station of the kit's `profile`: the first batch's
-    /// eleven, and the second batch's Keelung, Chiayi and Tainan (the kit
+    /// five, and the second batch's Keelung, Chiayi and Tainan (the kit
     /// gives them a profile of their own). The forest and sugar railways'
     /// stations share the kit's timber and halt profiles with many
     /// others, so they stand for a station only whose platforms lie
@@ -151,7 +133,6 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
             // The second batch keeps (longitude, latitude).
             let (longitude, latitude) = Map3DStationExteriorBatch2.origin(of: station)
             return (latitude, longitude)
-        case .studio(let station): return station.origin
         }
     }
 
@@ -163,7 +144,6 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     var outlines: [[(Float, Float)]] {
         switch self {
         case .batch1(let station): return Map3DStationExteriorBatch1.outlines(of: station)
-        case .studio(let station): return station.outlines
         case .batch2(let station):
             typealias B = Map3DStationExteriorBatch2
             switch station {
@@ -196,7 +176,6 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
         switch self {
         case .batch1(let station): Map3DStationExteriorBatch1.mesh(for: station, detail: detail)
         case .batch2(let station): Map3DStationExteriorBatch2.mesh(for: station, detail: detail == .near ? .near : .far)
-        case .studio(let station): station.mesh(far: detail != .near)
         }
     }
 
@@ -208,13 +187,11 @@ enum Map3DExteriorStudy: Hashable, Sendable, CaseIterable {
     func sceneMesh(detail: LevelOfDetail) -> Map3DMesh {
         switch self {
         case .batch1(let station): return Map3DStationExteriorBatch1.sceneMesh(for: station, detail: detail)
-        case .batch2, .studio:
-            // Decision 929: a studio model's lamp band glows as it is.
-            let glows = if case .studio = self { true } else { false }
+        case .batch2:
             let study = mesh(detail: detail)
             let vertices = study.vertices.map { v in
                 let position = Map3DPoint(v.x, v.y, -v.z), normal = Map3DPoint(v.nx, v.ny, -v.nz)
-                let layer = v.layer != Map3DVertex.glowing || glows ? v.layer : abs(normal.y) < 0.55 ? Map3DVertex.floodlit : Map3DVertex.plain
+                let layer = v.layer != Map3DVertex.glowing ? v.layer : abs(normal.y) < 0.55 ? Map3DVertex.floodlit : Map3DVertex.plain
                 return Map3DVertex(position, normal: normal, color: v.color, u: v.u, v: v.v, layer: layer)
             }
             var indices: [UInt32] = []

@@ -47,7 +47,9 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         // Decision 1730: and one beside the line measured no worse under
         // either rules, named here (docs/decisions/1730.md).
         // Decision 1754: the Wenhu Line's two and Danhai's.
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠"])
+        // Decision 1990: Kumamoto General's at Tomiai.
+        // Decision 2416: Hineno's.
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所", "日根野支所"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
@@ -116,112 +118,157 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         }
     }
 
+    // MARK: - Lines with several depots (decision 2435)
+
+    /// Lines bought together, the depots on their real tracks or not.
+    private struct Purchase: Hashable {
+        let lines: [String]
+        let onRealTracks: Bool
+    }
+
+    /// What this class bought for more than one of its depots (the THSR's
+    /// three, the Kyushu Shinkansen's three ...), only read from then on,
+    /// and the depots of ``sites`` still to be checked on it: let go with
+    /// the last of them, or with the class.
+    private static var shared: [Purchase: (bought: Bought, waiting: Set<String>)] = [:]
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            shared = [:]
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// The depot named `name` as ``bought(_:onRealTracks:file:line:)``
+    /// gives it, its lines bought once for all their depots. Entries of
+    /// ``sites`` with the same lines open the same game.
+    private static func boughtOnce(_ name: String, onRealTracks: Bool, file: StaticString, line: UInt) throws -> Bought {
+        let entry = try XCTUnwrap(sites[name], "\(name) is not one of \(sites.keys.sorted())", file: file, line: line)
+        let key = Purchase(lines: entry.lines, onRealTracks: onRealTracks)
+        let depots = Set(sites.filter { $0.value.lines == entry.lines }.keys)
+        guard depots.count > 1 else { return try bought(entry, onRealTracks: onRealTracks, file: file, line: line) }
+        let held = try shared[key] ?? (bought(entry, onRealTracks: onRealTracks, file: file, line: line), depots)
+        let waiting = held.waiting.subtracting([name])
+        shared[key] = waiting.isEmpty ? nil : (held.bought, waiting)
+        return try held.bought.with(entry.site, file: file, line: line)
+    }
+
+    /// ``assertStandsOnItsRealTracks(_:bought:ownYards:file:line:)`` of a depot
+    /// of ``sites``.
+    private func check(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        try Self.assertStandsOnItsRealTracks(
+            name, bought: Self.boughtOnce(name, onRealTracks: true, file: file, line: line),
+            ownYards: { try Self.boughtOnce(name, onRealTracks: false, file: file, line: line) }, file: file, line: line
+        )
+    }
+
     func testChaozhouStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("chaozhou")
+        try check("chaozhou")
     }
 
     func testAnkengStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("ankeng")
+        try check("ankeng")
     }
 
     func testDaliaoStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("daliao")
+        try check("daliao")
     }
 
     func testBeitunStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("beitun")
+        try check("beitun")
     }
 
     func testHakataGeneralStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("hakataGeneral")
+        try check("hakataGeneral")
     }
 
     func testTorikaiStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("torikai")
+        try check("torikai")
     }
 
     func testKaohsiungSouthStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("kaohsiungSouth")
+        try check("kaohsiungSouth")
     }
 
     func testKaohsiungNorthStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("kaohsiungNorth")
+        try check("kaohsiungNorth")
     }
 
     func testNeihuStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("neihu")
+        try check("neihu")
     }
 
     func testMuzhaStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("muzha")
+        try check("muzha")
     }
 
     func testDanhaiStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("danhai")
+        try check("danhai")
     }
 
     func testTaitungStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("taitung")
+        try check("taitung")
     }
 
     func testHualienStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("hualien")
+        try check("hualien")
     }
 
     func testSanxiaStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("sanxia")
+        try check("sanxia")
     }
 
     func testHinenoStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("hineno")
+        try check("hineno")
     }
 
     func testSaidaijiStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("saidaiji")
+        try check("saidaiji")
     }
 
     func testQingpuStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("qingpu")
+        try check("qingpu")
     }
 
     func testLuzhuStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("luzhu")
+        try check("luzhu")
     }
 
     func testTomiaiStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("tomiai")
+        try check("tomiai")
     }
 
     func testSendaiStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("sendai")
+        try check("sendai")
     }
 
     func testKlrtStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("klrt")
+        try check("klrt")
     }
 
     func testShisizhangStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("shisizhang")
+        try check("shisizhang")
     }
 
     func testThsrWuriStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("thsrWuri")
+        try check("thsrWuri")
     }
 
     func testThsrZuoyingStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("thsrZuoying")
+        try check("thsrZuoying")
     }
 
     func testThsrYanchaoStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("thsrYanchao")
+        try check("thsrYanchao")
     }
 
     func testYilanDepotStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("yilanDepot")
+        try check("yilanDepot")
     }
 
     func testYilanSuaoxinStandsOnItsRealTracks() throws {
-        try Self.assertStandsOnItsRealTracks("yilanSuaoxin")
+        try check("yilanSuaoxin")
     }
 
     /// Decision 1694's check of the depot `name`: each of its platforms'
@@ -231,8 +278,11 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
     /// tunnel as far under); the lead leaving the line within 50 m of the
     /// real switch; and the placement audit's rules of grade and of
     /// floating or buried platforms.
-    static func assertStandsOnItsRealTracks(_ name: String, file: StaticString = #filePath, line: UInt = #line) throws {
-        let bought = try Self.bought(name, file: file, line: line)
+    /// `already`, checked as it was bought there instead of with every
+    /// depot of its line on its real tracks; `ownYards`, the line with the
+    /// game's own yards, bought here when not given.
+    static func assertStandsOnItsRealTracks(_ name: String, bought already: Bought? = nil, ownYards: (() throws -> Bought)? = nil, file: StaticString = #filePath, line: UInt = #line) throws {
+        let bought = try already ?? Self.bought(name, file: file, line: line)
         let world = bought.world, frame = bought.frame
         let trace = try XCTUnwrap(bought.site.traced, "\(name) has a trace", file: file, line: line)
         let units = Double(WorldCoordinate.unitsPerMetre)
@@ -316,7 +366,7 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
             // Decision 1714: on a line of several depots, not what it has
             // with the game's own yard here too (the Kyushu Shinkansen's
             // lead at Tomiai, 100 km from Hakata's).
-            let own = try Self.bought(entry, onRealTracks: false, file: file, line: line)
+            let own = try ownYards?() ?? Self.bought(entry, onRealTracks: false, file: file, line: line)
             let known = Map3DPlacementAuditTests.overGrade(world: own.world, snapshot: own.world.railwaySnapshot(), grades: grades)
             steep.removeAll(where: known.contains)
         }
@@ -335,6 +385,13 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         let session: GameSession
         /// The ruling grade of each line bought.
         let grades: [String: Double]
+
+        /// The same purchase, kept to be looked at for its depot `site`.
+        @MainActor
+        func with(_ site: RealLineDepotSite, file: StaticString = #filePath, line: UInt = #line) throws -> Bought {
+            let depot = try XCTUnwrap(world.stations.first { $0.isDepot && $0.name == site.chinese }, "\(site.chinese) is laid", file: file, line: line)
+            return Bought(world: world, frame: frame, site: site, depot: depot.id, session: session.kept(), grades: grades)
+        }
     }
 
     /// The depot named `name` (``sites``) on its real tracks, its line

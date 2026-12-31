@@ -101,6 +101,26 @@ extension RealLineDepotTrace {
         ]
     )
 
+    /// Decision 2298: the line's way north out of Beitun Main Station, down
+    /// the middle trackway of its model (``Map3DBeitunMainStation``), whose
+    /// platforms and plant rooms stand beside five tracks fanning out from
+    /// here, then back to the real lead 208 m on: at most 8 m from it, the
+    /// yard and its berths on their real tracks.
+    private static let beitunApproach = [
+        Node(24.1891411, 120.7086376, .surface),
+        Node(24.1892378, 120.7086150, .surface),
+        Node(24.1893451, 120.7086000, .surface),
+        Node(24.1894545, 120.7085945, .surface),
+        Node(24.1895651, 120.7085958, .surface),
+        Node(24.1896766, 120.7086009, .surface),
+        Node(24.1897608, 120.7086077, .surface),
+        Node(24.1898688, 120.7085955, .surface),
+        Node(24.1900254, 120.7085513, .surface),
+        Node(24.1902450, 120.7084998, .surface),
+        Node(24.1904302, 120.7084597, .surface),
+        Node(24.1905516, 120.7084231, .surface),
+    ]
+
     /// taiwan.pbf (358066549 bytes, sha256 72567ec424c361e137611df33c8898a6d747fe0e4bc8c61f6dfd410f421f0406),
     /// from node 4960911437: way 506315933 (117 m of 1200), way 506315964 (136 m of 893), way 1595832860 (136 m of 890), way 506315961 (136 m of 884), way 1595832863 (136 m of 882), way 506315957 (135 m of 875), way 506315958 (135 m of 873), way 506315959 (135 m of 870), way 506315953 (135 m of 863), way 506315954 (135 m of 862), way 506315952 (135 m of 861), way 506315951 (135 m of 859), way 506315949 (135 m of 852), way 506315948 (135 m of 851), way 506315946 (135 m of 850), way 1595832878 (135 m of 849).
     static let beitun = RealLineDepotTrace(
@@ -350,7 +370,7 @@ extension RealLineDepotTrace {
             Berth(way: 506315946, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 148, 190, 191, 192, 193, 194, 195, 196, 215, 216, 217, 218, 219, 220, 221]),
             Berth(way: 1595832878, nodes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 148, 190, 191, 192, 193, 194, 195, 196, 215, 216, 222, 223, 224]),
         ]
-    )
+    ).with(approach: beitunApproach)
 
     /// taiwan.pbf (358066549 bytes, sha256 72567ec424c361e137611df33c8898a6d747fe0e4bc8c61f6dfd410f421f0406),
     /// from node 7444071601: way 596563786 (286 m of 2614), way 710709313 (326 m of 2971), way 596563807 (430 m of 2011), way 596563818 (487 m of 2123), way 596563826 (679 m of 2166), way 838283790 (382 m of 2614), way 596563858 (483 m of 2107), way 660882683 (518 m of 2560), way 660882682 (317 m of 2613), way 838281835 (382 m of 2489), way 596563838 (551 m of 2227), way 596563855 (422 m of 2228).
@@ -1199,9 +1219,11 @@ extension RealLineDepotSite {
     /// tracks are about 4 m apart, which is as near as the game lets two
     /// trains stand, so not every one is taken. Trains reach it only
     /// through Chaozhou, as the real ones do: one from Fangliao turns
-    /// round at Chaozhou to take the lead. An empty run cannot turn round
-    /// on its way yet, so the line is bought with ``chaozhou`` until one
-    /// can (``onRealTracks``).
+    /// round at Chaozhou to take the lead (decision 1701). Decision 1978:
+    /// still behind the switch (``onRealTracks``), the line bought with
+    /// ``chaozhou``: without block sections 82 of a day's 239 runs are not
+    /// sent, for 25; with them the day is better but for the most trains
+    /// in a deadlock at once, 4 for 3 (docs/decisions/1978.md).
     ///
     /// Kept in `RealLineDepotTraces.swift` (outside `RealLineDepot.swift`)
     /// so `taiwan_contracts.py` only sees the active default depots in
@@ -1307,6 +1329,10 @@ extension RealLineDepotSite {
     /// curve, the game lays a berth straight where its track bends less
     /// than a metre, and tracks 4.0 to 4.5 m apart came nearer than two
     /// trains may; no eighth is 4.3 m clear of seven.
+    /// Decision 1990: still behind the switch: sent out to Shin-Osaka with
+    /// no run to take, a Nozomi set stands at a platform there with its way
+    /// back held, and the trains behind it with it; 392 of the second day's
+    /// runs are not sent (docs/decisions/1990.md).
     static let torikaiOnRealTracks = RealLineDepotSite(
         line: "tokaidoshinkansen:TK", english: "Torikai Depot", chinese: "鳥飼車輛基地",
         junction: (34.769706, 135.564106),

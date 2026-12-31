@@ -8,7 +8,7 @@ import Map3DMeshData
 /// 488045301 and 488045302) and track lines (ODbL), its heights read from
 /// photographs (within a metre), and written here by
 /// `tools/landmarks/glb_to_swift.py --turn 0 --raise 0.25 --centre`
-/// (``encoded``): its feet reach 0.25 m into the ground.
+/// (`Map3DLovePierStationMesh`): its feet reach 0.25 m into the ground.
 enum Map3DLovePierStation {
     static let registration = Map3DLandmarkRegistration(
         id: "tw-station-kaohsiung-c11-love-pier", map: "taiwan",
@@ -24,15 +24,11 @@ enum Map3DLovePierStation {
                   Map3DPalette.cityRoof, Map3DPalette.commPanelGlass, Map3DPalette.commPanelGlass, Map3DPalette.commPanelGlass,
                   Map3DPalette.commPanelGlass, Map3DPalette.tymetroHardware, Map3DPalette.arcade],
         // The platforms' glass fences and the lift towers' upper panes.
-        glass: [9, 11],
-        encoded: encoded,
+        glass: [9, 11], floodlit: [0],
+        source: .packed(Map3DLovePierStationMesh.self),
         // Its rails 6.15 m over the street, its own platforms 0.35 m over
         // them; it stands on the real tracks, which the game's follow (one
         // each side of its middle), and is not moved off them.
         station: Map3DStationLandmark(railHeight: 6.40, suppressesPlatforms: .elevated, maxShift: 0, ownsPlatforms: true),
         size: (46.56, 32.59, 17.15))
-}
-
-extension Map3DLovePierStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLovePierStationMesh.encoded }
 }

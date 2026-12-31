@@ -1,7 +1,7 @@
 package io.github.a91453.railwaygame
 
 /**
- * Decision 1814 (Duet 188 A2): pure Kotlin policy and startup coordinator for
+ * Decision 1814: pure Kotlin policy and startup coordinator for
  * Filament 3D native-crash recovery and safe degradation to 2D when both 3D
  * backends fail to initialize.
  *

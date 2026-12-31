@@ -1,5 +1,5 @@
 // Stage V4a, decision 60. overtakeTrackFree / motion.sidingsFor at
-// railway-reference-private 25229af. Station names and dispatch path IDs
+// the private reference repository 25229af. Station names and dispatch path IDs
 // become directional berths and span/fouling resources on the player's map.
 extension GameWorld {
     struct TrafficTrack {

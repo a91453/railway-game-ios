@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Decision 2479: interactive finance panel (zh-Hant, Taiwan usage). -->
+    <string name="finance_tab_overview">總覽與報表</string>
+    <string name="finance_tab_fares">票價與週遊券</string>
+    <string name="finance_tab_loans">貸款與合約</string>
+
+    <string name="finance_detail_loading">正在讀取公司帳本…</string>
+    <string name="finance_detail_retry">重新讀取帳本</string>
+
+    <!-- 負債與未結算小時 -->
+    <string name="finance_term_loans_label">定期貸款</string>
+    <plurals name="finance_term_loans_summary_fmt">
+        <item quantity="other">進行中 %1$d 筆 · 到期共付 %2$s</item>
+    </plurals>
+    <string name="finance_combined_debt_label">總負債</string>
+    <string name="finance_pending_hour_fmt">本小時未結算：%1$s · %2$s 人次</string>
+
+    <!-- 財務報表與週期 -->
+    <string name="finance_reports_heading">財務報表</string>
+    <string name="finance_period_day">今日</string>
+    <string name="finance_period_week">本週</string>
+    <string name="finance_period_month">本月</string>
+    <string name="finance_period_year">本年</string>
+    <string name="finance_statement_income">損益表</string>
+    <string name="finance_statement_cashflow">現金流量</string>
+    <string name="finance_col_item">項目</string>
+    <string name="finance_col_current">本期</string>
+    <string name="finance_col_previous">上期</string>
+
+    <string name="finance_row_fare_revenue">客運票收</string>
+    <string name="finance_row_freight_revenue">貨運收入</string>
+    <string name="finance_row_property_revenue">業外與商場收入</string>
+    <string name="finance_row_operating_cost">列車營運成本</string>
+    <string name="finance_row_maintenance_cost">維護保養</string>
+    <string name="finance_row_energy_cost">電力與燃料</string>
+    <string name="finance_row_staff_cost">人事費用</string>
+    <string name="finance_row_property_cost">業外與聯運成本</string>
+    <string name="finance_row_operating_profit">營業利益</string>
+    <string name="finance_row_interest_cost">貸款利息</string>
+    <string name="finance_row_depreciation">折舊與除帳</string>
+    <string name="finance_row_realized_gain">資產處分損益</string>
+    <string name="finance_row_tax_cost">營利所得稅</string>
+    <string name="finance_row_net_profit">稅後淨利</string>
+    <string name="finance_row_operating_cf">營業現金流</string>
+    <string name="finance_row_investing_cf">投資現金流</string>
+    <string name="finance_row_financing_cf">融資現金流</string>
+    <string name="finance_row_net_cf">淨現金變動</string>
+
+    <!-- 近期帳本 -->
+    <string name="finance_ledger_heading">近期帳本</string>
+    <string name="finance_ledger_empty">尚無已結算帳目。</string>
+    <string name="finance_ledger_time_fmt">第 %1$d 天 · %2$02d:%3$02d</string>
+    <string name="finance_ledger_hourly_net">每小時鐵道結算</string>
+    <string name="finance_ledger_daily_energy">每日電力與燃料</string>
+    <string name="finance_ledger_daily_staff">每日人事費用</string>
+    <string name="finance_ledger_daily_interest">每日貸款利息</string>
+    <string name="finance_ledger_daily_property">建物租金與維護</string>
+    <string name="finance_ledger_building_demolition">建物拆除費用</string>
+    <string name="finance_ledger_daily_tax">每日所得稅</string>
+    <string name="finance_ledger_hourly_freight">貨運結算</string>
+    <string name="finance_ledger_daily_subsidiary">子公司損益</string>
+    <string name="finance_ledger_daily_tourism">觀光設施損益</string>
+    <string name="finance_ledger_monthly_subsidy">每月補助款</string>
+    <string name="finance_ledger_daily_depot">機廠維護</string>
+    <string name="finance_ledger_daily_station_commerce">車站商場損益</string>
+    <string name="finance_ledger_daily_day_pass">一日週遊券結算</string>
+    <string name="finance_ledger_daily_buses">接駁公車損益</string>
+    <string name="finance_ledger_daily_bus_subsidy">公車補助</string>
+    <string name="finance_ledger_daily_cableways">纜車損益</string>
+    <string name="finance_ledger_daily_ferries">渡輪損益</string>
+    <string name="finance_ledger_daily_air_routes">航線損益</string>
+    <string name="finance_ledger_driven_run">手動駕駛獎勵</string>
+    <string name="finance_ledger_annual_income_tax">年度所得稅</string>
+    <string name="finance_ledger_annual_house_tax">年度房屋稅</string>
+    <string name="finance_ledger_annual_land_tax">年度地價稅</string>
+    <string name="finance_ledger_daily_station_upkeep">車站維護</string>
+    <string name="finance_ledger_daily_line_fee">路權使用費</string>
+    <string name="finance_ledger_hourly_export">貨物外銷</string>
+    <string name="finance_ledger_daily_storage">倉儲租金</string>
+    <string name="finance_ledger_daily_underground">地下街與電扶梯</string>
+
+    <!-- 票價設定 -->
+    <string name="finance_fares_heading">票價設定</string>
+    <string name="finance_fares_current_flat_fmt">現行：單一票價 %1$s</string>
+    <string name="finance_fares_current_distance_fmt">現行：里程階梯（%1$s 起）</string>
+    <string name="finance_fares_baseline_fmt">城市基準票價：%1$s</string>
+    <string name="finance_fares_mode_flat">單一票價</string>
+    <string name="finance_fares_mode_distance">里程階梯</string>
+    <string name="finance_fares_flat_value_fmt">單一票價：%1$s</string>
+    <string name="finance_fares_band_start_fmt">起跳票價：%1$s</string>
+    <string name="finance_fares_band_range_fmt">%1$s–%2$s km</string>
+    <string name="finance_fares_band_open_fmt">%1$s km 以上</string>
+    <string name="finance_fares_demand_fmt">預估運量留存：%1$d%%</string>
+    <string name="finance_fares_apply_flat_fmt">套用單一票價 %1$s</string>
+    <string name="finance_fares_apply_distance_fmt">套用里程階梯（%1$s 起）</string>
+    <string name="finance_fares_reset_default">恢復預設</string>
+    <string name="finance_fares_decrease_a11y">調降票價</string>
+    <string name="finance_fares_increase_a11y">調升票價</string>
+    <string name="finance_fares_free_play_note">自由模式不收車資，設定僅供檢視參考。</string>
+
+    <!-- 一日週遊券 -->
+    <string name="finance_day_pass_heading">一日週遊券</string>
+    <string name="finance_day_pass_on_sale_fmt">販售中 · %1$s</string>
+    <string name="finance_day_pass_off_sale">未販售</string>
+    <string name="finance_day_pass_desc">來看景點的遊客可買一張票暢搭一整天，並順道走訪車站周邊設施。</string>
+    <string name="finance_day_pass_unavailable">經營模式且地圖包含景點時才可販售一日週遊券。</string>
+    <string name="finance_day_pass_price_fmt">週遊券售價：%1$s</string>
+    <string name="finance_day_pass_suggested_fmt">建議售價：%1$s</string>
+    <string name="finance_day_pass_today_fmt">今日預估：售出 %1$s 張 · 差額 %2$s · 多搭 %3$s 趟</string>
+    <string name="finance_day_pass_today_none">今日此售價尚無人購買。</string>
+    <string name="finance_day_pass_sell_fmt">以 %1$s 販售</string>
+    <string name="finance_day_pass_stop">停售週遊券</string>
+    <string name="finance_day_pass_decrease_a11y">調降週遊券售價</string>
+    <string name="finance_day_pass_increase_a11y">調升週遊券售價</string>
+
+    <!-- 循環貸款 -->
+    <string name="finance_revolving_heading">循環貸款</string>
+    <string name="finance_revolving_balance_label">目前借款餘額</string>
+    <string name="finance_revolving_limit_label">借款上限</string>
+    <string name="finance_revolving_rate_label">利率與日息</string>
+    <string name="finance_revolving_rate_value_fmt">年利率 %1$s · 日息 %2$s</string>
+    <string name="finance_revolving_next_quote_fmt">下一階借入 %1$s，每日增加利息 %2$s</string>
+    <string name="finance_revolving_borrow_fmt">借入 %1$s</string>
+    <string name="finance_revolving_repay_heading">快捷償還</string>
+    <string name="finance_revolving_repay_step_fmt">還 1 階（%1$s）</string>
+    <string name="finance_revolving_repay_10_fmt">還 10%%（%1$s）</string>
+    <string name="finance_revolving_repay_half_fmt">還半數（%1$s）</string>
+    <string name="finance_revolving_repay_full_fmt">全額清償（%1$s）</string>
+    <string name="finance_revolving_quote_drifted">借款報價已變動，已刷新最新條件，請檢視後再次點擊確認。</string>
+    <string name="finance_unlimited_notice">無限資金模式：已停用借還款操作。</string>
+    <string name="finance_free_play_loan_notice">自由模式：無法借入貸款。</string>
+    <string name="finance_revolving_maxed_notice">循環貸款已達借款上限。</string>
+
+    <!-- 定期貸款 -->
+    <string name="finance_term_heading">定期貸款</string>
+    <plurals name="finance_term_credit_fmt">
+        <item quantity="other">可借上限 %1$s · 尚餘 %2$d 筆額度</item>
+    </plurals>
+    <string name="finance_term_blocked_free">自由模式無法簽訂新定期貸款。</string>
+    <string name="finance_term_blocked_full">進行中定期貸款合約數已達上限，請先清償既有合約。</string>
+    <string name="finance_term_blocked_no_credit">目前沒有剩餘可貸額度，提升公司淨值可增加額度。</string>
+    <string name="finance_term_principal_fmt">借款本金：%1$s</string>
+    <string name="finance_term_decrease_a11y">減少定期貸款本金</string>
+    <string name="finance_term_increase_a11y">增加定期貸款本金</string>
+    <string name="finance_term_loading_quotes">正在查詢銀行報價…</string>
+    <string name="finance_term_refresh_quotes">重新整理報價</string>
+    <string name="finance_term_quotes_stale">遊戲日期或可貸額度已變動，簽約前請先重新整理最新報價。</string>
+    <plurals name="finance_term_years_fmt">
+        <item quantity="other">%1$d 年期</item>
+    </plurals>
+    <string name="finance_term_option_meta_fmt">年利率 %1$s · 總利息 %2$s（折合月息 %3$s）</string>
+    <string name="finance_term_option_due_fmt">%2$s到期一次還 %1$s</string>
+    <string name="finance_term_sign_action">簽約借入</string>
+    <string name="finance_term_confirm_title_fmt">確認簽訂 %1$s 定期貸款？</string>
+    <string name="finance_term_confirm_body_fmt">立即撥款 %1$s，並於 %3$s 一次還本付息 %2$s。提前還清須付違約金。</string>
+    <string name="finance_term_confirm_button">確認簽約</string>
+    <string name="finance_term_contracts_heading_fmt" tools:ignore="PluralsCandidate">進行中合約（%1$d 筆）</string>
+    <string name="finance_term_contracts_empty">目前沒有進行中的定期貸款合約。</string>
+    <string name="finance_term_contract_terms_fmt">年利率 %1$s · %2$s到期 · 到期付 %3$s</string>
+    <string name="finance_term_contract_early_fmt">今天提前還清：%1$s（已計利息 %2$s＋違約金 %3$s）</string>
+    <string name="finance_term_contract_shortfall_fmt">現金不足，尚差 %1$s</string>
+    <string name="finance_term_repay_action_fmt">提前還清 %1$s</string>
+    <string name="finance_term_repay_confirm_title">確認提前還清這筆定期貸款？</string>
+    <string name="finance_term_repay_confirm_button_fmt">支付 %1$s</string>
+    <string name="finance_action_cancel">取消</string>
+
+    <!-- 操作回饋 -->
+    <string name="finance_feedback_flat_fare_fmt">已更新單一票價為 %1$s</string>
+    <string name="finance_feedback_distance_fare_fmt">已更新里程階梯票價（%1$s 起）</string>
+    <string name="finance_feedback_day_pass_on_fmt">已啟用一日週遊券（售價 %1$s）</string>
+    <string name="finance_feedback_day_pass_off">已停售一日週遊券</string>
+    <string name="finance_feedback_loan_borrowed_fmt">已借入循環貸款 %1$s</string>
+    <string name="finance_feedback_loan_repaid_fmt">已償還循環貸款 %1$s</string>
+    <string name="finance_feedback_term_signed_fmt">已簽訂 %2$s 定期貸款 %1$s</string>
+    <string name="finance_feedback_term_repaid_fmt">已提前還清定期貸款（共付 %1$s）</string>
+    <string name="finance_feedback_quote_stale">報價已過期（日期或借貸狀態已變動），已自動更新最新條件，請重新確認。</string>
+    <string name="finance_feedback_insufficient_funds">現金不足，無法完成這筆還款。</string>
+    <string name="finance_feedback_loan_settled">這筆定期貸款已結清。</string>
+    <string name="finance_feedback_invalid_amount">金額或票價超出允許範圍，未執行變更。</string>
+    <string name="finance_feedback_needs_management">此操作僅限經營模式使用。</string>
+    <string name="finance_feedback_unlimited_funds">無限資金模式下不可進行借還款。</string>
+    <string name="finance_feedback_failed">財務操作未成功，請稍後再試。</string>
+</resources>

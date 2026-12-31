@@ -86,9 +86,18 @@ final class Map3DStationExteriorBatch2MapTests: XCTestCase {
         for profile in [Map3DStationKit.Profile.timber, .heritage, .halt, .regional, .elevated] {
             XCTAssertNil(Map3DExteriorStudy.study(for: profile), "\(profile)")
         }
-        // Decision 929: and the studio's four high-speed stations.
-        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 24)
-        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 24)
+        // Decision 2235: without Zuoying's, a station landmark now.
+        XCTAssertNil(Map3DExteriorStudy.study(for: .zuoying))
+        // Decision 2244: without Taichung's high-speed one, a station landmark now.
+        XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTaichung))
+        // Decision 2248: without HSR Taoyuan's, a station landmark now.
+        XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTaoyuan))
+        // Decision 2273: without HSR Tainan's, a station landmark now.
+        XCTAssertNil(Map3DExteriorStudy.study(for: .hsrTainan))
+        // Decisions 2290 and 2377: nor HSR Miaoli's, Changhua's, Yunlin's and Chiayi's.
+        // Decision 2385: nor Taitung's; decision 2446: nor HSR Hsinchu's.
+        XCTAssertEqual(Map3DExteriorStudy.allCases.count, 14)
+        XCTAssertEqual(Set(Map3DExteriorStudy.allCases.map(\.rawValue)).count, 14)
     }
 
     /// Each study's outlines, on the ground round its origin, and the

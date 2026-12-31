@@ -108,14 +108,14 @@ final class Map3DModelPackLockTests: XCTestCase {
     }
 
     /// The standard pack's models with each running car's lamps and
-    /// windows' model and each destination sign, one line a model in
+    /// windows' model, one line a model in
     /// `tools/train-models/pack.lock.txt` (MODEL-PACK-PINS-SPLIT,
     /// 2026-11-25). It took over from the whole pack's digests of names,
     /// hashes, lamps and signs, which every pull request that added a
     /// model rewrote and so conflicted on (their history is in git). A
     /// model's bits are its hash in `hashes.lock.json`
     /// (`testEveryModelIsAsLocked`); here its lamps by their hash and its
-    /// windows and sign by their model's name, not by index, so a model
+    /// windows by their model's name, not by index, so a model
     /// added anywhere changes no other model's line. The registered trains
     /// (``Map3DTrainRegistry``) are left out: their lock files pin them
     /// (`testEveryRegisteredTrainIsAsLocked`). The file is `merge=union`
@@ -142,14 +142,13 @@ final class Map3DModelPackLockTests: XCTestCase {
     static let packLockHeader = """
         # One line a model of Map3DModelPack.standard the train registry does not own, sorted
         # (Map3DModelPackLockTests.testTheOrderAndTheLampsAreAsBefore): its name, then
-        # "lamps <windows' model or -> <hash>" for a running car and "sign <sign>" for one with
-        # a destination sign. merge=union (.gitattributes): add your models' lines, change no other.
+        # "lamps <windows' model or -> <hash>" for a running car.
+        # merge=union (.gitattributes): add your models' lines, change no other.
 
         """
 
     /// One line a model of `pack` the registry does not own, sorted: its
-    /// name, then ` lamps <windows' model or -> <hash>` for a running car
-    /// and ` sign <sign>` for one with a destination sign.
+    /// name, then ` lamps <windows' model or -> <hash>` for a running car.
     static func packLines(_ pack: Map3DModelPack) -> [String] {
         pack.models.indices.compactMap { index -> String? in
             let name = pack.models[index].name
@@ -161,7 +160,6 @@ final class Map3DModelPackLockTests: XCTestCase {
                 let lamps = Map3DModelPack.Model(name: "", vertices: vertices, minimum: .zero, maximum: .zero)
                 line += " lamps \(car.windows.map { pack.models[$0].name } ?? "-") \(hash(lamps))"
             }
-            if let sign = pack.headSigns[index] { line += " sign \(sign)" }
             return line
         }.sorted()
     }

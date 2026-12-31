@@ -30,6 +30,9 @@ struct LinesPanel: View {
     /// Decision 1848: over the 3D map a new line's stations are picked with
     /// this panel put away, the map's draft bar in its place.
     @Environment(\.onMap3D) private var onMap3D
+    /// Decision 1947: the 3D map's network overview, which a line's page
+    /// opens at its line; `nil` on the 2D map, which has none.
+    @Environment(NetworkOverviewState.self) private var overview: NetworkOverviewState?
     @State private var patternFirst = 0
     @State private var patternLast = 1
     @State private var patternExpress = false
@@ -140,6 +143,8 @@ struct LinesPanel: View {
     /// Decision 201, later: whether the card about track numbers and
     /// routes has been seen.
     @AppStorage(RouteHint.seenKey) private var routeHintSeen = false
+    /// Decision 1890: whether the line about trains' appearances was seen.
+    @AppStorage(TrainAppearanceHint.seenKey) private var appearanceHintSeen = false
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -153,124 +158,319 @@ struct LinesPanel: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollViewReader { proxy in
-                Form {
-                    if listsLinesFirst {
-                        // Decision 196 (TestFlight 54.1): with lines made and
-                        // none being picked, the lines come first. Decision
-                        // 481: a short list, its search, filter and sort
-                        // pinned above it, the network's switches, Advanced,
-                        // a new line and the lines for sale as rows over
-                        // it; a line's own settings on its own page.
-                        // Decision 486: on a short panel, the controls in
-                        // one row over the lines that scrolls away with
-                        // them; decision 498: the lines there before the
-                        // other rows, so opening the panel shows some.
-                        ForEach(controlsStyle.parts, id: \.self) { part in
-                            listPart(part)
-                        }
-                    } else {
-                        // Decision 100: a new line first, where the panel beside
-                        // the map (decision 106) shows it while stations are
-                        // picked on the map. Decision 508: in its place, while
-                        // there are not two stations to pick, what is missing
-                        // and the button to Build.
-                        if let need = session.linesPanelFirstLineNeed, need.action == .build {
-                            firstLineSection(need)
-                        } else {
-                            draftSection
-                        }
-                        if session.world.lines.isEmpty, session.tutorial == nil {
-                            Section { blueprintLink }
-                        }
-                        // Decision 101: a line without trains offers them next.
-                        if let line = session.selectedLine {
-                            trainsSection(line)
-                            lineFeedbackSections(line)
-                        }
-                        // Decision 336: with no line made too.
-                        buyableLinesSection
-                        // Decision 759: the air routes, on their own page.
-                        if session.showsAirRoutes {
-                            Section { airRoutesLink }
-                        }
-                        networkSection
-                        if showsAdvanced {
-                            serviceDaySection
-                        }
-                        linesSection
-                        advancedSection
-                        if let line = session.selectedLine {
-                            serviceHoursSection(line)
-                            realRebuildSection(line)
-                            depotSection(line)
-                            lineSection(line)
-                            operatingSection(line)
-                            loadSection(line)
-                            stopsSection(line)
-                            servicesSections(line)
-                        }
-                    }
-                }
-                .hardTopScrollEdge()
-                // Decision 486: a short panel's rows take more of its width.
-                .contentMargins(.horizontal, listsLinesFirst && controlsStyle == .inline ? 8 : nil, for: .scrollContent)
-                // Decision 498: and less room between its sections, so the
-                // first lines show under the controls' row.
-                .listSectionSpacing(listsLinesFirst && controlsStyle == .inline ? .compact : .default)
-                // Decision 481: what finds and orders the lines stays at the
-                // top while the list scrolls under it; decision 486: not on
-                // a short panel, where it left one line in view.
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    if listsLinesFirst, controlsStyle == .pinned {
-                        listControls
-                    }
-                }
-                .onChange(of: searchOpened) { _, opened in
-                    guard opened else { return }
-                    Task { @MainActor in
-                        await Task.yield()
-                        searchFocused = true
-                    }
-                }
-                // The tutorial's targets in the form report their place on the
-                // screen themselves (`tutorialPanelTarget(_:)`); the overlay
-                // counts them only inside the panel.
-                // Decision 188: the button a tutorial step asks for is scrolled
-                // into view, below the fold on a phone once stations are picked.
-                .onChange(of: RevealKey(session), initial: true) { _, key in
-                    guard let target = key.target else { return }
-                    Task { @MainActor in
-                        await Task.yield()
-                        withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
-                    }
-                }
-                // Decision 481, later: Back from a line's page leaves the
-                // list where that line is, its group unfolded.
-                .onChange(of: returningTo) { _, line in
-                    guard let line else { return }
-                    returningTo = nil
-                    if let group = session.world.line(id: line).map({ session.world.lineGroup(of: $0) }), foldedGroups.contains(group) {
-                        var folded = foldedGroups
-                        folded.remove(group)
-                        storedFoldedGroups = LineGroup.stored(folded)
-                    }
-                    Task { @MainActor in
-                        await Task.yield()
-                        proxy.scrollTo(Self.rowAnchor(line), anchor: .center)
-                    }
-                }
-                // Decision 299: the first station added (or picking begun)
-                // moves the new line's form from under the lines to the top;
-                // the panel follows it there rather than staying where the
-                // button was, among the selected line's stops.
-                .onChange(of: listsLinesFirst) { was, now in
-                    guard was, !now else { return }
-                    Task { @MainActor in
-                        await Task.yield()
-                        withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(Self.draftAnchor, anchor: .center) }
-                    }
+                Form { FormParts(host: self) }
+                    .modifier(FormFace(host: self))
+                    .modifier(FormScrolls(host: self, proxy: proxy))
+            }
+            .modifier(RootPage(host: self))
+        }
+        .modifier(PathWatches(host: self))
+        .modifier(PanelWatches(host: self))
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct FormParts: View {
+        let host: LinesPanel
+        var body: some View { host.formParts }
+    }
+
+    private struct FormFace: ViewModifier {
+        let host: LinesPanel
+        func body(content: Content) -> some View { host.formFace(content) }
+    }
+
+    private struct FormScrolls: ViewModifier {
+        let host: LinesPanel
+        let proxy: ScrollViewProxy
+        func body(content: Content) -> some View { host.formScrolls(content, proxy) }
+    }
+
+    private struct RootPage: ViewModifier {
+        let host: LinesPanel
+        func body(content: Content) -> some View { host.rootPage(content) }
+    }
+
+    private struct PathWatches: ViewModifier {
+        let host: LinesPanel
+        func body(content: Content) -> some View { host.pathWatches(content) }
+    }
+
+    private struct PanelWatches: ViewModifier {
+        let host: LinesPanel
+        func body(content: Content) -> some View { host.panelWatches(content) }
+    }
+
+    private struct DraftPart: View {
+        let host: LinesPanel
+        var body: some View { host.draftSection }
+    }
+
+    private struct TrainsPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.trainsSection(line) }
+    }
+
+    private struct FeedbackPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.lineFeedbackSections(line) }
+    }
+
+    private struct BuyablePart: View {
+        let host: LinesPanel
+        var body: some View { host.buyableLinesSection }
+    }
+
+    private struct NetworkPart: View {
+        let host: LinesPanel
+        var body: some View { host.networkSection }
+    }
+
+    private struct ServiceDayPart: View {
+        let host: LinesPanel
+        var body: some View { host.serviceDaySection }
+    }
+
+    private struct LinesPart: View {
+        let host: LinesPanel
+        var body: some View { host.linesSection }
+    }
+
+    private struct AdvancedPart: View {
+        let host: LinesPanel
+        var body: some View { host.advancedSection }
+    }
+
+    private struct HoursPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.serviceHoursSection(line) }
+    }
+
+    private struct RealRebuildPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.realRebuildSection(line) }
+    }
+
+    private struct DepotPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.depotSection(line) }
+    }
+
+    private struct SettingsPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.lineSection(line) }
+    }
+
+    private struct OperatingPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.operatingSection(line) }
+    }
+
+    private struct LoadPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.loadSection(line) }
+    }
+
+    private struct StopsPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.stopsSection(line) }
+    }
+
+    private struct ServicesPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.servicesSections(line) }
+    }
+
+    private struct SummaryPart: View {
+        let host: LinesPanel
+        let line: ServiceLine
+        var body: some View { host.lineSummarySection(line) }
+    }
+
+    private struct InlineControlsPart: View {
+        let host: LinesPanel
+        var body: some View { host.inlineControlsSection }
+    }
+
+    private struct ListedPart: View {
+        let host: LinesPanel
+        var body: some View { host.listedLines }
+    }
+
+    private struct EntriesPart: View {
+        let host: LinesPanel
+        var body: some View { host.entriesSection }
+    }
+
+    private struct ListControlsPart: View {
+        let host: LinesPanel
+        var body: some View { host.listControls }
+    }
+
+    private struct LinePage: View {
+        let host: LinesPanel
+        var body: some View { host.lineDetailPage }
+    }
+
+    private struct NetworkPage: View {
+        let host: LinesPanel
+        var body: some View { host.networkPage }
+    }
+
+    private struct ForSalePage: View {
+        let host: LinesPanel
+        var body: some View { host.forSalePage }
+    }
+
+    private struct AirRoutesListPage: View {
+        let host: LinesPanel
+        var body: some View { host.airRoutesPage }
+    }
+
+    /// The first page's sections.
+    @ViewBuilder
+    private var formParts: some View {
+        if listsLinesFirst {
+            // Decision 196 (TestFlight 54.1): with lines made and
+            // none being picked, the lines come first. Decision
+            // 481: a short list, its search, filter and sort
+            // pinned above it, the network's switches, Advanced,
+            // a new line and the lines for sale as rows over
+            // it; a line's own settings on its own page.
+            // Decision 486: on a short panel, the controls in
+            // one row over the lines that scrolls away with
+            // them; decision 498: the lines there before the
+            // other rows, so opening the panel shows some.
+            ForEach(controlsStyle.parts, id: \.self) { part in
+                listPart(part)
+            }
+        } else {
+            // Decision 100: a new line first, where the panel beside
+            // the map (decision 106) shows it while stations are
+            // picked on the map. Decision 508: in its place, while
+            // there are not two stations to pick, what is missing
+            // and the button to Build.
+            if let need = session.linesPanelFirstLineNeed, need.action == .build {
+                firstLineSection(need)
+            } else {
+                DraftPart(host: self)
+            }
+            if session.world.lines.isEmpty, session.tutorial == nil {
+                Section { blueprintLink }
+            }
+            // Decision 101: a line without trains offers them next.
+            if let line = session.selectedLine {
+                TrainsPart(host: self, line: line)
+                FeedbackPart(host: self, line: line)
+            }
+            // Decision 336: with no line made too.
+            BuyablePart(host: self)
+            // Decision 759: the air routes, on their own page.
+            if session.showsAirRoutes {
+                Section { airRoutesLink }
+            }
+            NetworkPart(host: self)
+            if showsAdvanced {
+                ServiceDayPart(host: self)
+            }
+            LinesPart(host: self)
+            AdvancedPart(host: self)
+            if let line = session.selectedLine {
+                HoursPart(host: self, line: line)
+                RealRebuildPart(host: self, line: line)
+                DepotPart(host: self, line: line)
+                SettingsPart(host: self, line: line)
+                OperatingPart(host: self, line: line)
+                LoadPart(host: self, line: line)
+                StopsPart(host: self, line: line)
+                ServicesPart(host: self, line: line)
+            }
+        }
+    }
+
+    private func formFace(_ content: some View) -> some View {
+        content
+            .hardTopScrollEdge()
+            // Decision 486: a short panel's rows take more of its width.
+            .contentMargins(.horizontal, listsLinesFirst && controlsStyle == .inline ? 8 : nil, for: .scrollContent)
+            // Decision 498: and less room between its sections, so the
+            // first lines show under the controls' row.
+            .listSectionSpacing(listsLinesFirst && controlsStyle == .inline ? .compact : .default)
+            // Decision 481: what finds and orders the lines stays at the
+            // top while the list scrolls under it; decision 486: not on
+            // a short panel, where it left one line in view.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if listsLinesFirst, controlsStyle == .pinned {
+                    ListControlsPart(host: self)
                 }
             }
+    }
+
+    /// What scrolls the form by itself.
+    private func formScrolls(_ content: some View, _ proxy: ScrollViewProxy) -> some View {
+        content
+            .onChange(of: searchOpened) { _, opened in
+                guard opened else { return }
+                Task { @MainActor in
+                    await Task.yield()
+                    searchFocused = true
+                }
+            }
+            // The tutorial's targets in the form report their place on the
+            // screen themselves (`tutorialPanelTarget(_:)`); the overlay
+            // counts them only inside the panel.
+            // Decision 188: the button a tutorial step asks for is scrolled
+            // into view, below the fold on a phone once stations are picked.
+            .onChange(of: RevealKey(session), initial: true) { _, key in
+                guard let target = key.target else { return }
+                Task { @MainActor in
+                    await Task.yield()
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(target, anchor: .center) }
+                }
+            }
+            // Decision 481, later: Back from a line's page leaves the
+            // list where that line is, its group unfolded.
+            .onChange(of: returningTo) { _, line in
+                guard let line else { return }
+                returningTo = nil
+                if let group = session.world.line(id: line).map({ session.world.lineGroup(of: $0) }), foldedGroups.contains(group) {
+                    var folded = foldedGroups
+                    folded.remove(group)
+                    storedFoldedGroups = LineGroup.stored(folded)
+                }
+                Task { @MainActor in
+                    await Task.yield()
+                    proxy.scrollTo(Self.rowAnchor(line), anchor: .center)
+                }
+            }
+            // Decision 299: the first station added (or picking begun)
+            // moves the new line's form from under the lines to the top;
+            // the panel follows it there rather than staying where the
+            // button was, among the selected line's stops.
+            .onChange(of: listsLinesFirst) { was, now in
+                guard was, !now else { return }
+                Task { @MainActor in
+                    await Task.yield()
+                    withAnimation(MotionRule.change.layout(reduceMotion: reduceMotion)) { proxy.scrollTo(Self.draftAnchor, anchor: .center) }
+                }
+            }
+    }
+
+    /// The first page's bars, its alerts and the pages over it.
+    private func rootPage(_ content: some View) -> some View {
+        content
             // On the tutorial's line steps picking starts by itself (the
             // reference's `openUI`), without the status line's how-to, which
             // would shrink the form: the card says it.
@@ -287,10 +487,10 @@ struct LinesPanel: View {
             .lineModals(of: self, active: !listsLinesFirst)
             .navigationDestination(for: LinesPanelPage.self) { page in
                 switch page {
-                case .line: lineDetailPage
-                case .network: networkPage
-                case .forSale: forSalePage
-                case .airRoutes: airRoutesPage
+                case .line: LinePage(host: self)
+                case .network: NetworkPage(host: self)
+                case .forSale: ForSalePage(host: self)
+                case .airRoutes: AirRoutesListPage(host: self)
                 case .blueprint:
                     if let initial = BlueprintMultilineDraftAdvisor.initial {
                         BlueprintMultilinePanel(session: session, initial: initial)
@@ -322,66 +522,73 @@ struct LinesPanel: View {
             .safeAreaInset(edge: .bottom) {
                 StatusBanner(session: session, announces: false)
             }
-        }
-        // Decision 481: a line opened anywhere (a row, the map, a report)
-        // shows on its own page; Back to the list closes it.
-        .onChange(of: session.openedLine?.id) { _, opened in
-            if opened == nil { linePage = .overview }
-            let wanted = LinesPanelPage.path(path, opened: opened != nil)
-            guard wanted != path else { return }
-            // Reduce Motion: the page is there at once, with no slide
-            // (motion skill §3).
-            var transaction = Transaction()
-            transaction.disablesAnimations = reduceMotion
-            withTransaction(transaction) { path = wanted }
-        }
-        .onChange(of: path) { was, now in
-            let left = was.contains(.line) && !now.contains(.line) ? session.openedLineID : nil
-            session.linesPanelPathChanged(to: now)
-            if let left {
-                returningTo = left
+    }
+
+    private func pathWatches(_ content: some View) -> some View {
+        content
+            // Decision 481: a line opened anywhere (a row, the map, a report)
+            // shows on its own page; Back to the list closes it.
+            .onChange(of: session.openedLine?.id) { _, opened in
+                if opened == nil { linePage = .overview }
+                let wanted = LinesPanelPage.path(path, opened: opened != nil)
+                guard wanted != path else { return }
+                // Reduce Motion: the page is there at once, with no slide
+                // (motion skill §3).
+                var transaction = Transaction()
+                transaction.disablesAnimations = reduceMotion
+                withTransaction(transaction) { path = wanted }
             }
-        }
-        // Decision 481: on the panel, not its first page, which disappears
-        // under a line's page.
-        .task(id: modeShiftKey) {
-            await workOutModeShift(modeShiftKey)
-        }
-        .onAppear { sortLinesNow() }
-        .onChange(of: lineSort) { sortLinesNow() }
-        // The pattern's stops are indices into the selected line's:
-        // another line starts from its own first two.
-        .onChange(of: session.selectedLineID) {
-            lineRemoval = nil
-            refitType = nil
-            patternFirst = 0
-            patternLast = 1
-            patternExpress = false
-        }
-        // A stop removed from the line can leave either index past its
-        // last stop: the picker would show none, and adding the pattern
-        // would be refused.
-        .onChange(of: session.selectedLine?.stops.count) { _, count in
-            guard let count, patternFirst >= count || patternLast >= count else { return }
-            patternFirst = 0
-            patternLast = min(1, max(0, count - 1))
-        }
-        // Decision 201: folding the route menus away ends their preview.
-        .onChange(of: showsAdvanced) { _, shown in
-            if !shown { session.endRoutePreviews() }
-        }
-        // Decision 376: lesson 6's guide waits for the switch.
-        .onChange(of: showsAdvanced, initial: true) { _, shown in
-            session.linesAdvancedDidChange(isShown: shown)
-        }
-        // Taps on the 2D map select again once the panel is closed. Decision
-        // 1848: on the 3D map picking goes on; its draft bar ends it.
-        .onDisappear {
-            if !onMap3D { session.stopPickingLineStops() }
-            // Decision 201: the map stops showing a leg once the
-            // menu it came from is closed.
-            session.endRoutePreviews()
-        }
+            .onChange(of: path) { was, now in
+                let left = was.contains(.line) && !now.contains(.line) ? session.openedLineID : nil
+                session.linesPanelPathChanged(to: now)
+                if let left {
+                    returningTo = left
+                }
+            }
+            // Decision 481: on the panel, not its first page, which disappears
+            // under a line's page.
+            .task(id: modeShiftKey) {
+                await workOutModeShift(modeShiftKey)
+            }
+    }
+
+    private func panelWatches(_ content: some View) -> some View {
+        content
+            .onAppear { sortLinesNow() }
+            .onChange(of: lineSort) { sortLinesNow() }
+            // The pattern's stops are indices into the selected line's:
+            // another line starts from its own first two.
+            .onChange(of: session.selectedLineID) {
+                lineRemoval = nil
+                refitType = nil
+                patternFirst = 0
+                patternLast = 1
+                patternExpress = false
+            }
+            // A stop removed from the line can leave either index past its
+            // last stop: the picker would show none, and adding the pattern
+            // would be refused.
+            .onChange(of: session.selectedLine?.stops.count) { _, count in
+                guard let count, patternFirst >= count || patternLast >= count else { return }
+                patternFirst = 0
+                patternLast = min(1, max(0, count - 1))
+            }
+            // Decision 201: folding the route menus away ends their preview.
+            .onChange(of: showsAdvanced) { _, shown in
+                if !shown { session.endRoutePreviews() }
+            }
+            // Decision 376: lesson 6's guide waits for the switch.
+            .onChange(of: showsAdvanced, initial: true) { _, shown in
+                session.linesAdvancedDidChange(isShown: shown)
+            }
+            // Taps on the 2D map select again once the panel is closed. Decision
+            // 1848: on the 3D map picking goes on; its draft bar ends it.
+            .onDisappear {
+                if !onMap3D { session.stopPickingLineStops() }
+                // Decision 201: the map stops showing a leg once the
+                // menu it came from is closed.
+                session.endRoutePreviews()
+            }
     }
 
     /// The panel's Done, on every page of its stack.
@@ -421,9 +628,9 @@ struct LinesPanel: View {
     @ViewBuilder
     private func listPart(_ part: LinesListPart) -> some View {
         switch part {
-        case .controls: inlineControlsSection
-        case .lines: listedLines
-        case .entries: entriesSection
+        case .controls: InlineControlsPart(host: self)
+        case .lines: ListedPart(host: self)
+        case .entries: EntriesPart(host: self)
         }
     }
 
@@ -533,7 +740,7 @@ struct LinesPanel: View {
             // The page's title already names it (IPHLAND: on a phone on
             // its side the two stood one under the other).
             trafficSection(titled: false)
-            serviceDaySection
+            ServiceDayPart(host: self)
         }
         .panelTitle(NetworkSwitches.title(in: session.language))
         .toolbar { doneItem }
@@ -544,7 +751,7 @@ struct LinesPanel: View {
 
     private var forSalePage: some View {
         Form {
-            buyableLinesSection
+            BuyablePart(host: self)
         }
         .panelTitle(NetworkSwitches.forSaleTitle(count: 0, in: session.language))
         .toolbar { doneItem }
@@ -650,18 +857,18 @@ struct LinesPanel: View {
     @ViewBuilder
     private func lineDetailSection(_ section: LineDetailSection, of line: ServiceLine) -> some View {
         switch section {
-        case .summary: lineSummarySection(line)
-        case .feedback: lineFeedbackSections(line)
-        case .operations: operatingSection(line)
-        case .load: loadSection(line)
-        case .trains: trainsSection(line)
-        case .depots: depotSection(line)
-        case .stops: stopsSection(line)
-        case .services: servicesSections(line)
+        case .summary: SummaryPart(host: self, line: line)
+        case .feedback: FeedbackPart(host: self, line: line)
+        case .operations: OperatingPart(host: self, line: line)
+        case .load: LoadPart(host: self, line: line)
+        case .trains: TrainsPart(host: self, line: line)
+        case .depots: DepotPart(host: self, line: line)
+        case .stops: StopsPart(host: self, line: line)
+        case .services: ServicesPart(host: self, line: line)
         case .settings:
-            serviceHoursSection(line)
-            lineSection(line)
-        case .realRebuild: realRebuildSection(line)
+            HoursPart(host: self, line: line)
+            SettingsPart(host: self, line: line)
+        case .realRebuild: RealRebuildPart(host: self, line: line)
         }
     }
 
@@ -763,6 +970,23 @@ struct LinesPanel: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("line.summary.serviceHours")
+            if let overview, NetworkOverviewLineLink.shows(line.id, on: overview.map) {
+                Button {
+                    overview.open(on: screen, line: line.id)
+                } label: {
+                    Label {
+                        Text(verbatim: NetworkOverviewLineLink.overviewTitle(in: session.language))
+                    } icon: {
+                        Image(systemName: "map")
+                    }
+                    .font(.subheadline)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(Text(verbatim: NetworkOverviewLineLink.overviewLabel(line: line.name, in: session.language)))
+                .accessibilityIdentifier("line.summary.networkOverview")
+            }
             if let metrics {
                 lineMetrics(metrics)
             }
@@ -861,11 +1085,13 @@ struct LinesPanel: View {
     /// how.
     private func firstLineHeading(_ need: FirstLineNeed) -> some View {
         let language = session.language
+        // Decision 2303: the 3D map's Build by its own name.
+        let detail = need.detail(in: language)
         return VStack(alignment: .leading, spacing: 6) {
             Text(verbatim: need.title(in: language))
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
-            Text(verbatim: need.detail(in: language))
+            Text(verbatim: onMap3D ? MapStageHUD.namingTheDocksBuild(detail, in: language) : detail)
                 .font(.footnote)
                 .foregroundStyle(Theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -879,6 +1105,7 @@ struct LinesPanel: View {
     /// goes there: Build, its track tools chosen.
     private func firstLineSection(_ need: FirstLineNeed) -> some View {
         let language = session.language
+        let title = need.buttonTitle(in: language)
         return Section {
             firstLineHeading(need)
             Button {
@@ -892,7 +1119,7 @@ struct LinesPanel: View {
                 }
             } label: {
                 Label {
-                    Text(verbatim: need.buttonTitle(in: language))
+                    Text(verbatim: onMap3D ? MapStageHUD.namingTheDocksBuild(title, in: language) : title)
                         .fontWeight(.semibold)
                 } icon: {
                     Image(systemName: need.buttonSymbol)
@@ -1239,7 +1466,7 @@ struct LinesPanel: View {
                 lineGroupSection(rows)
             }
         } else {
-            linesSection
+            LinesPart(host: self)
         }
     }
 
@@ -2120,15 +2347,23 @@ struct LinesPanel: View {
                 .accessibilityIdentifier("line.code")
                 Spacer()
                 // Decision 184, later: a menu the ticks leave alone.
+                // Decision 2452: kept by the colour the line is drawn in, so
+                // that the palette, the system's setting and the other
+                // lines' colours show in it at once.
                 let language = session.language
-                TickStable(StableKey(line.id, line.color, language, linePalette)) {
+                let drawn = LinePalette.current.drawnColor(of: line.id, custom: line.color, among: session.world.lines)
+                TickStable(StableKey(line.id, line.color, language, drawn)) {
                     Menu {
                         Button {
                             session.setSelectedLineColor(nil)
                         } label: {
-                            Text(verbatim: language.text("Automatic", "自動"))
+                            Label {
+                                Text(verbatim: language.text("Automatic", "自動"))
+                            } icon: {
+                                Image(systemName: line.color == nil ? "checkmark.circle.fill" : "circle")
+                            }
                         }
-                        ForEach(LineColor.presets, id: \.self) { color in
+                        ForEach(LineBadge.menuColors(current: line.color), id: \.self) { color in
                             Button {
                                 session.setSelectedLineColor(color)
                             } label: {
@@ -2224,9 +2459,51 @@ struct LinesPanel: View {
                     }
                 }
             }
+            // Decision 2173: the opening livery, once unlocked, for good.
+            if session.openingLiveryAvailable, !line.isFreight {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle(isOn: Binding(
+                        get: { session.wearsOpeningLivery(line.id) },
+                        set: { session.setOpeningLivery($0, for: line.id) }
+                    )) {
+                        Label {
+                            Text(verbatim: session.language.text("Opening livery", "套用開業紀念塗裝"))
+                        } icon: {
+                            Image(systemName: "party.popper.fill")
+                        }
+                    }
+                    .accessibilityIdentifier("line.openingLivery")
+                    Text(verbatim: session.language.text(
+                        "Paints this line's trains navy with a gold line and a round headmark.",
+                        "這條路線的列車換成深藍車身、金色腰線，車頭掛上圓形紀念牌。"
+                    ))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    if session.world.lines.filter({ !$0.isFreight }).count > 1 {
+                        let all = session.allPassengerLinesWearOpeningLivery
+                        Button {
+                            session.setOpeningLiveryOnAllPassengerLines(!all)
+                        } label: {
+                            Text(verbatim: all
+                                ? session.language.text("Take It Off Every Line", "全部路線取消")
+                                : session.language.text("Put It on Every Passenger Line", "全部客運路線套用"))
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityIdentifier("line.openingLivery.all")
+                    }
+                }
+            }
             // Decision 1834: another appearance for the line's trains, on
             // this device only.
             if session.offersTrainAppearance(on: line.id) {
+                if session.showsTrainAppearanceHint(on: line.id, seen: appearanceHintSeen, isAutomatedTest: AutomatedRun.isOn) {
+                    Text(verbatim: TrainAppearanceHint.text(in: session.language))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .onDisappear { appearanceHintSeen = true }
+                        .accessibilityIdentifier("line.trainAppearance.hint")
+                }
                 trainAppearanceRow(line.id)
             }
             // Decision 49: a ring's trains go on from its last stop to the
@@ -2717,6 +2994,7 @@ struct LinesPanel: View {
             ?? TrainAppearanceOverrideRegistry.defaultAppearanceTitle.text(in: language)
         return VStack(alignment: .leading, spacing: 4) {
             Button {
+                appearanceHintSeen = true
                 appearanceChoosing = TrainAppearanceChoosing(id: line)
             } label: {
                 HStack(spacing: 8) {
@@ -3141,6 +3419,10 @@ struct LinesPanel: View {
             Text(verbatim: language.text("Now: ", "目前：") + memo.trainsRowText(line.id, of: session))
                 .font(.subheadline.monospacedDigit())
                 .accessibilityIdentifier("line.headway.now")
+            // Decision 2303: longer or shorter trains of the same type,
+            // where the line's trains are counted.
+            TrainCarsEditor(session: session, scope: .line(line.id), identifier: "line.cars")
+                .id(line.id)
             // Decision 1344: what one more train would buy, before buying it.
             Button {
                 showsCapacity = true
@@ -5224,7 +5506,7 @@ private struct LineProfileSheet: View {
     private func content(_ chart: LineProfileChart, language: DisplayLanguage) -> some View {
         let readout = chart.readout(at: queried, name: { session.world.station(id: $0)?.name ?? "#\($0.rawValue)" }, in: language)
         let serviceLine = session.world.line(id: line)
-        let lineColor = serviceLine.map { Palette.lineColor($0.id, custom: $0.color) } ?? Theme.chartBlue
+        let lineColor = serviceLine.map { Palette.lineColor($0.id, custom: $0.color, among: session.world.lines) } ?? Theme.chartBlue
         Text(verbatim: chart.summary(in: language))
             .font(.footnote.monospacedDigit())
             .foregroundStyle(Theme.textSecondary)

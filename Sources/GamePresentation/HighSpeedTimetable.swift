@@ -44,15 +44,6 @@ struct HighSpeedTimetable: Sendable {
         var sets: Int { overnight.count }
     }
 
-    /// The demo's three lines, by the stations they call at, from the
-    /// real day's commonest kinds of train: 32 call at all twelve, 58 at
-    /// nine and 28 at five.
-    static let kinds: [(english: String, chinese: String, stops: [Int])] = [
-        ("THSR All Stops", "高鐵 各站停車", Array(0..<12)),
-        ("THSR Nine Stops", "高鐵 九站停車", [0, 1, 2, 3, 4, 6, 9, 10, 11]),
-        ("THSR Five Stops", "高鐵 五站停車", [0, 1, 2, 6, 11]),
-    ]
-
     /// How soon a set that ends a run may take the next: ten minutes.
     static let turnaround: Int64 = 10 * 60
     /// How far ahead a set's own line is looked at to tell whether it is
@@ -80,7 +71,7 @@ struct HighSpeedTimetable: Sendable {
     /// own); a kind with models takes only the trains of those models. A
     /// stop a train passes is timed at its passing time when the data has
     /// one (the TRA's), as the High Speed Rail's has none.
-    init(schedule: RealDailySchedule, names: [String], distances: [Double], kinds: [RealLineDemoSpec.Kind] = HighSpeedDemo.spec.kinds) {
+    init(schedule: RealDailySchedule, names: [String], distances: [Double], kinds: [RealLineDemoSpec.Kind]) {
         // The real trains, each as its calls by station index, and the
         // seconds it passes the stations it does not call at.
         var trains: [[Train]] = kinds.map { _ in [] }

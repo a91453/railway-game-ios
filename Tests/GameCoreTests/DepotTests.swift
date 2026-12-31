@@ -271,6 +271,20 @@ final class DepotTests: XCTestCase {
         XCTAssertEqual(resting.accounts.depotHours, [], "cleared as the day is settled")
     }
 
+    /// Decision 2194: the day's depot fee is whole dollars under any
+    /// maintenance modifier, as the hour's upkeep is: two sidings at 333
+    /// thousandths are NT$799.20, booked as NT$799.
+    func testTheDepotFeeIsWholeDollarsUnderAModifier() throws {
+        var world = try makeWorld(minutes: 0)
+        try world.setTrainMovementRate(id(1), to: 0)
+        world.setEconomyMode(.management)
+        world.setRuleModifiers(WorldRuleModifiers(maintenanceCostMultiplierPermille: 333))
+        try world.advance(ticks: 1_441)
+        let row = try XCTUnwrap(world.accounts.entries.last { $0.kind == .dailyDepot })
+        XCTAssertEqual(row.amount, Money(-79_900))
+        XCTAssertEqual(row.breakdown, [LedgerLine(item: .depotUpkeep, amount: Money(-79_900))])
+    }
+
     // MARK: - Saves
 
     func testADepotIsSavedAndReadBack() throws {

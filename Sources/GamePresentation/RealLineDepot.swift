@@ -122,8 +122,19 @@ struct RealLineDepotSite: Sendable {
     /// no room between the station's loops and the second track's ramp
     /// (Taitung's, 240 m past the station; Hualien's, 200 m short of it):
     /// one turnout where the real one stands, off the track on the lead's
-    /// side, and none either side. `false`: as the depots of before.
+    /// side, and none either side. Decision 1991: but one crossover past
+    /// it, away from the yard, where one fits
+    /// (``RealLineDepotLayout/throatCrossover(at:way:onFirst:ramp:isDouble:isClear:)``).
+    /// `false`: as the depots of before.
     var throatTurnout = false
+    /// Decision 2416: how much further from its switch than others', in
+    /// metres, the crossover past it stands on its real tracks beside a
+    /// double track, where another line leaves the line at its usual place:
+    /// Hineno's, past the Kansai Airport Line's turnouts, which had no room
+    /// there. Between the switch and it the line's own crossovers may stand:
+    /// there the airport line's trains cross to their own side of the line.
+    /// 0: at its usual place, as the depots of before.
+    var farCrossoverFurther = 0.0
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -727,7 +738,7 @@ struct RealLineDepotSite: Sendable {
 
     /// THSR-SALE (decision 993): the High Speed Rail's depot past Nangang,
     /// its north end, on from its track there along the real line's way
-    /// east, where the real Nangang sidings (南港留置線, ``HighSpeedDemo/realDepots``)
+    /// east, where the real Nangang sidings (南港留置線)
     /// lie. Its sidings hold the ten sets that stand at the north end
     /// overnight (`tools/real-timetables/extract_thsr_runs.py`), one each.
     static let thsrNangang = RealLineDepotSite(
@@ -739,7 +750,7 @@ struct RealLineDepotSite: Sendable {
 
     /// THSR-SALE (decision 993): the High Speed Rail's Wuri depot
     /// (高鐵烏日基地, landuse way 88380574), beside the line south-east of
-    /// Taichung, as the high-speed demo has it (``HighSpeedDemo/realDepots``).
+    /// Taichung.
     /// Its leads (高鐵烏日基地側線, ways 102655872, 103309102) leave the line
     /// some 1.4 km south of Taichung station, at (24.0988, 120.6147) on
     /// way 199770401, and run south-east to the yard, whose stabling
@@ -1073,9 +1084,19 @@ struct RealLineDepotSite: Sendable {
     /// Danhai's. Decision 1754: those three too, a purchase they are
     /// refused with laid with the line's own yards instead
     /// (``RealLineLaying/laysRealDepots``; docs/decisions/1754.md).
+    /// Decision 1990: and Kumamoto General's at Tomiai, measured no worse
+    /// under either rules without Sendai Sidings' real tracks beside it
+    /// (docs/decisions/1990.md).
+    /// Decision 1985: seven more of Taiwan's measured again, none added:
+    /// the Red Line's two, the light rail's and Shisizhang run worse under
+    /// either rules; the High Speed Rail's three run fewer trains late, but
+    /// one more waits for another at once (docs/decisions/1985.md).
+    /// Decision 2416: and Hineno's, whose line's timetable now starts and
+    /// ends its trains at Hineno station: its real lead opens that way only.
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
-        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks,
+        neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
+        hinenoOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the
@@ -1219,6 +1240,47 @@ enum RealLineDepotLayout {
     /// Decision 1119: `ramp` the crossovers' (``RealLineDepotSite/crossoverRamp``).
     static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength) -> [Double] {
         return [j - gap - ramp, j - gap, j, j + 2 * armReach, j + 2 * armReach + gap, j + 2 * armReach + gap + ramp]
+    }
+
+    /// Decision 2386: a station by a depot's turnouts, along the line: its
+    /// whole stretch, its platforms', and its loops (from where each leaves
+    /// the line to where it rejoins it, on which side and off which track).
+    struct Throat {
+        let span: ClosedRange<Double>, platforms: ClosedRange<Double>
+        let loops: [(a: Double, b: Double, offset: Double, onSecond: Bool)]
+    }
+
+    /// Decision 2386: those marks for a lead that leaves the line at `j` on
+    /// its `side` (above 0 the first track's), clear of `stations`; `nil`
+    /// where they are not. A station's whole stretch is kept clear, but where
+    /// its loops all lie on the other side of the line from the lead (Hineno's
+    /// two, for the airport line: they made its stretch 106 m longer toward
+    /// the depot, over the crossover beside the real switch, and no depot was
+    /// laid) only its platforms are, with a whole edge between the marks and
+    /// where a loop joins the line. An end of a crossover nearer than that is
+    /// moved onto the loop's own, away from the switch, and shares its node.
+    /// With `further` (``RealLineDepotSite/farCrossoverFurther``) the
+    /// crossover past the switch that much further from it.
+    static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength, side: Double, clearOf stations: [Throat], further: Double = 0) -> [Double]? {
+        var marks = marks(at: j, ramp: ramp)
+        if further > 0 {
+            for index in [4, 5] { marks[index] += further }
+            // Nothing of a real lead is past its switch: next to the crossover.
+            marks[3] = marks[4] - gap
+        }
+        for station in stations where station.span.overlaps(marks[0]...marks[marks.count - 1]) {
+            guard !station.loops.isEmpty, station.loops.allSatisfy({ $0.onSecond == (side > 0) && $0.offset * side < 0 }) else { return nil }
+            let joins = station.loops.flatMap { [$0.a, $0.b] }
+            for index in marks.indices where index < 2 || index > 3 {
+                let mark = marks[index]
+                marks[index] = joins.filter { abs($0 - mark) < gap && abs($0 - j) >= abs(mark - j) }.min { abs($0 - mark) < abs($1 - mark) } ?? mark
+            }
+            let margin = RealWorldDemo.platformMargin
+            guard !((station.platforms.lowerBound - margin)...(station.platforms.upperBound + margin)).overlaps(marks[0]...marks[marks.count - 1]),
+                  zip(marks, marks.dropFirst()).allSatisfy({ $1 - $0 >= gap }),
+                  marks.allSatisfy({ mark in joins.allSatisfy { $0 == mark || abs($0 - mark) >= gap } }) else { return nil }
+        }
+        return marks
     }
 
     /// How a yard's sidings leave the lead: siding 0 is the lead straight

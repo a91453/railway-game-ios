@@ -87,6 +87,37 @@ final class WaitingForNoTripTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(loaded)), loaded, "and saves again as it loaded")
     }
 
+    /// Decision 2194: where only passengers changing trains waited, the
+    /// station keeps no record once they are sent away: the world loaded
+    /// saves and loads again (a record with nothing in it is refused).
+    func testAStationOnlyTransfersWaitedAtKeepsNoRecord() throws {
+        var (world, line, ids) = try world(runs: callingEverywhere)
+        let (middle, b, east) = (ids[2], ids[3], ids[4])
+        // Out from Middle to East, then back from East to B, where no train
+        // going back calls any more.
+        let legs = [("outbound", middle, east), ("inbound", east, b)].map {
+            ["line": line.rawValue, "direction": $0.0, "from": $0.1.rawValue, "to": $0.2.rawValue] as [String: Any]
+        }
+        func journey(at leg: Int) throws -> PassengerJourney {
+            let object: [String: Any] = ["origin": middle.rawValue, "destination": b.rawValue, "legs": legs, "current": leg]
+            return try JSONDecoder().decode(PassengerJourney.self, from: JSONSerialization.data(withJSONObject: object))
+        }
+        try world.setLineRuns(line, to: backPassingAAndB)
+        world.passengers = []
+        var origin = StationPassengers(station: middle), transfer = StationPassengers(station: east)
+        origin.release(4, along: try journey(at: 0), at: GameTime(minutes: 419))
+        XCTAssertEqual(origin.abandonGroups { _ in false }.map(\.count), [4], "they ride to East")
+        _ = transfer.enqueueTransfer(4, along: try journey(at: 1), at: GameTime(minutes: 419), readyAt: GameTime(minutes: 419))
+        world.passengers = [origin, transfer]
+        XCTAssertNotNil(world.passengerProblem())
+
+        let loaded = try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world))
+
+        XCTAssertEqual(loaded.passengers.map(\.station), [middle], "nothing is left to keep at East")
+        XCTAssertEqual(loaded.passengerLedger(of: middle).abandoned, 4)
+        XCTAssertEqual(try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(loaded)), loaded, "and saves again as it loaded")
+    }
+
     /// A save the check refuses for anything else is still refused.
     func testOtherProblemsAreStillRefused() throws {
         var (world, _, ids) = try world(runs: callingEverywhere)

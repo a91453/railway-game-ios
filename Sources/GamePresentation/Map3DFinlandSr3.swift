@@ -4,12 +4,13 @@ import Map3DMeshData
 /// FINLAND-TRAINS-2: the Finnish Sr3 electric locomotive (green and white,
 /// the livery it runs in now), as the local studio modelled it in Blender
 /// from photographs and the published dimensions (19.05 m over buffers,
-/// 3.02 m wide, 4.40 m to its lowered pantographs, Bo'Bo' on the 1,524 mm
-/// gauge): a cab at each end with a flat, folded face, the white band
-/// across the green body, six grey grilles and two dark ones on the roof,
-/// the pantographs' lower arms dark red, one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/finland-sr3-loco-2026-11/revision-2`),
+/// 3.02 m wide, 4.40 m to its lowered front pantograph, Bo'Bo' on the
+/// 1,524 mm gauge). Decision 2310: its second model, whose back
+/// pantograph stands on the 6.1 m wire in the mesh itself (decision 1951's
+/// height), the cabs' folded faces with their windscreens and lamps set
+/// in, the white band across the green body, six grey grilles and two dark
+/// ones along the roof's edges, the pantographs' lower arms dark red, one
+/// palette colour a triangle (kept in the private assets repository),
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``). No
 /// company mark, lettering or number is drawn. As the Sr2's
 /// (``Map3DFinlandSr2``), its cab windows are dark and mirror the sky,
@@ -36,14 +37,14 @@ public enum Map3DFinlandSr3 {
     static let maskIndex = 4
 
     /// How far from the middle the cab windows start, metres: the cab
-    /// side windows from 7.3 m, the doors' windows and frames inside 6.9 m.
+    /// side windows from 7.27 m, the doors' windows inside 6.81 m.
     static let cabWindows: Float = 7.1
 
     /// The locomotive; `far`, the light version drawn from 500 m out.
     /// `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandSr3Mesh.bytes(name) else { return nil }
         guard let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: maskIndex) else { return nil }
         // Only the cabs' dark windows mirror the sky: the doors' windows
         // and frames, the same dark, stay plain.
@@ -59,8 +60,8 @@ public enum Map3DFinlandSr3 {
 
 extension Map3DFinlandSr3 {
     /// Decision 782: its intercity set, near and far, its showcase row
-    /// and its cars' triangles (the Sr3 4,816 near and 2,200 far, the
-    /// coach 6,736 and 3,076, the control car 7,104 and 3,362) and lengths
+    /// and its cars' triangles (the Sr3 7,272 near and 2,916 far, the
+    /// coach 5,234 and 2,180, the control car 6,900 and 2,840) and lengths
     /// (the Sr3 19.05 m, the coach 26.40 m, the control car 27.40 m).
     static let registration = Map3DTrainRegistration(
         id: "finlandIntercitySr3",
@@ -69,7 +70,7 @@ extension Map3DFinlandSr3 {
             Map3DShowcase.Entry(key, "Finnish intercity, Sr3 electric", "芬蘭城際列車（Sr3 電力機車）", .finland,
                                 cars: Map3DFinlandSr2.cars, most: 10, gauge: 1.524),
         ],
-        triangles: 2_200...7_200, length: 19.0...27.45)
+        triangles: 2_100...7_280, length: 19.0...27.45)
 }
 
 extension Map3DFinlandSr3 {

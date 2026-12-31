@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 933: a small station in Hong Kong
 /// (``Map3DRegionLook/Buildings/hongKong``) is the local studio's
-/// new-town station of the East Rail line (`a91453/railway-assets-private-2`
+/// new-town station of the East Rail line (the private assets repository's
 /// `game-art-previews/docs/art/station-generic-hk-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/station-generic-hk.md`), not Taiwan's
 /// white-tiled one: pale painted concrete under a flat roof, a thick
@@ -51,7 +51,7 @@ enum Map3DHongKongStation {
                       walls: UInt32 = Map3DHongKong.civicWalls[1]) -> Map3DModelPack.Model? {
         guard models.contains(model) else { return nil }
         let name = "station-generic-hk-" + model.rawValue + (far && model.hasFar ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHongKongStationMesh.bytes(name) else { return nil }
         var palette = meshPalette
         palette[1] = walls
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette)
@@ -127,8 +127,4 @@ extension StationKitBuilder {
             add(canopy, at: Map3DPoint(canopyX, 0.25, -x), angle: -Float.pi / 2)
         }
     }
-}
-
-extension Map3DHongKongStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongStationMesh.encoded }
 }

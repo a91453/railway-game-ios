@@ -4,11 +4,11 @@ import Map3DMeshData
 /// Kowloon Cultural District: a block that steps out storey by storey to
 /// its roof (an upturned measure), ringed by pale bands with dark joints,
 /// a brown cut in each face. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/hk-west-kowloon-museums-2026-11/revision-1`,
 /// #282; lessons in `docs/studio/lessons/hk-west-kowloon-museums.md`), its
 /// long faces to the harbour and to the north, and written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``).
+/// `tools/landmarks/glb_to_swift.py` (M3MP).
 enum Map3DHKPalaceMuseum {
     static let registration = Map3DLandmarkRegistration(
         id: "hk-palace-museum", map: "hongkong",
@@ -21,11 +21,8 @@ enum Map3DHKPalaceMuseum {
         // the cuts), roofStorey, hall_lit (a strip of light in each cut).
         palette: [Map3DPalette.limestoneWarm, Map3DPalette.arcade, Map3DPalette.timber, Map3DDepotFacilities.glass,
                   Map3DPalette.mtrCharcoal, Map3DPalette.tunnelLamp],
-        encoded: encoded,
+        glass: [3], floodlit: [2], glowing: [5],
+        source: .packed(Map3DHKPalaceMuseumMesh.self),
         // 96.8 m by 82.8 m at its roof (76 m by 62 m at the ground), 45 m high.
         size: (96.80, 82.80, 45.0))
-}
-
-extension Map3DHKPalaceMuseum {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKPalaceMuseumMesh.encoded }
 }

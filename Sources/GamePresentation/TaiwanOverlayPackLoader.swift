@@ -23,6 +23,10 @@ public enum ExtraMapPack: String, CaseIterable, Hashable, Sendable {
     /// The folder its files are downloaded to.
     public var folder: String { rawValue }
 
+    /// Decision 2074: its folder in the downloaded assets, laid out as a
+    /// city's (``OverseasMap/assetPackFolderPath``).
+    public var assetPackFolderPath: String { "MapPacks/" + folder }
+
     /// The map it adds to (``Map3DLandmarkRegistration/map``).
     public var map: String { "taiwan" }
 }
@@ -578,20 +582,39 @@ public enum TaiwanOverlayPackStore {
     /// Counts each change of what the readers answer, for a scene's key.
     public static var changes: Int { read { snapshot in snapshot.changes } }
 
+    /// Decision 2074: posted, on the caller's thread, when ``changes`` moved
+    /// or a pack was loaded or let go, so an open screen looks again.
+    public static let changed = Notification.Name("TaiwanOverlayPackStore.changed")
+
     /// Sets the switch and the pack (`nil` for none). The landmarks and road
     /// LOD spatial index are built here, once, outside the lock.
     public static func configure(enabled: Bool, pack: LoadedOverlay?) {
         let registrations = enabled ? pack.map(Self.registrations) ?? [] : []
         let roadLODIndex = enabled ? pack.map { RoadLODIndex($0.roadLOD) } ?? .empty : .empty
         box.lock.lock()
-        defer { box.lock.unlock() }
-        let wasActive = box.snapshot.isEnabled && box.snapshot.pack != nil
+        let hadPack = box.snapshot.pack != nil
+        let wasActive = box.snapshot.isEnabled && hadPack
         let isActive = enabled && pack != nil
-        if wasActive != isActive || (isActive && box.snapshot.pack != pack) { box.snapshot.changes += 1 }
+        let redraws = wasActive != isActive || (isActive && box.snapshot.pack != pack)
+        if redraws { box.snapshot.changes += 1 }
         box.snapshot.isEnabled = enabled
         box.snapshot.pack = pack
         box.snapshot.registrations = registrations
         box.snapshot.roadLODIndex = roadLODIndex
+        box.lock.unlock()
+        // Outside the lock: whoever hears it reads the store.
+        if redraws || hadPack != (pack != nil) { NotificationCenter.default.post(name: changed, object: nil) }
+    }
+
+    /// Decision 2074: the switch's name in the settings, which show it only
+    /// while ``loadedPack`` is there.
+    public static func settingTitle(in language: DisplayLanguage) -> String {
+        language.text("Taiwan Detailed Building Heights", "台灣進階建物高度圖層")
+    }
+
+    /// Decision 2074: what the switch does, under its name.
+    public static func settingNote(in language: DisplayLanguage) -> String {
+        language.text("On the map of Taiwan, buildings in 3D stand closer to their real heights.", "台灣地圖上的 3D 建物，高度更接近真實。")
     }
 
     /// L1 while on, else `nil`.
@@ -608,7 +631,7 @@ public enum TaiwanOverlayPackStore {
     public static var activeLandmarks: [TaiwanOverlayMesh] {
         read { snapshot in
             guard snapshot.isEnabled, let pack = snapshot.pack else { return [] }
-            return TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: TaiwanOverlayRailCorridor.studioStationKeys)
+            return TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: builtStationKeys)
                 + pack.cityLandmarks
         }
     }
@@ -662,10 +685,15 @@ public enum TaiwanOverlayPackStore {
         }
     }
 
+    /// The stations with a building of their own: the studio's, and Fengyuan's,
+    /// a station landmark since decision 2498.
+    static let builtStationKeys = TaiwanOverlayRailCorridor.studioStationKeys
+        .union([TaiwanOverlaySpec.stationKey("station-tra_sched-388c1855")])
+
     /// L2 (less the stations the studio has built) and L3 as landmarks of
     /// Taiwan's map, within the budget.
     static func registrations(_ pack: LoadedOverlay) -> [Map3DLandmarkRegistration] {
-        let rail = TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: TaiwanOverlayRailCorridor.studioStationKeys)
+        let rail = TaiwanOverlayRailCorridor.drawable(pack.railCorridor, studioStations: builtStationKeys)
         let sources = rail.map { mesh in (prefix: "taiwan-plus-rail-", mesh: mesh) }
             + pack.cityLandmarks.map { mesh in (prefix: "taiwan-plus-city-", mesh: mesh) }
         var out: [Map3DLandmarkRegistration] = []

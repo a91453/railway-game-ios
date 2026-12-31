@@ -4,11 +4,11 @@ import Map3DMeshData
 /// Decision 1164: JR Kyushu's KiHa 200 and KiHa 220 diesel railcars, the
 /// red local trains of the Hohi Line east of Higo-Ozu and of JR Kyushu's
 /// other unwired lines, made new by the local studio from photographs
-/// (`railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/kyushu-kiha200-220-2026-12/revision-1/`,
 /// #1062, its `tools/build.py`; reviewed twice; the owner's old catalogue
 /// has neither) and written here by `tools/train-models/glb_to_swift.py`
-/// (``encoded``, millimetres). Decision 1328: the studio's second round
+/// (``Map3DKyushuKiha200Mesh``, millimetres). Decision 1328: the studio's second round
 /// (`revision-2`, reviewed, with the KiHa 220's destination boxes made
 /// narrower and lower) in its place: each pair of side windows split by
 /// a thin dark mullion, and the cab's five windows a material of their
@@ -63,7 +63,7 @@ public enum Map3DKyushuKiha200 {
     ]
 
     /// The palette index of the door panels: steel again, kept as its own
-    /// index in ``encoded`` so that a door's faces can be told from the
+    /// index in ``Map3DKyushuKiha200Mesh`` so that a door's faces can be told from the
     /// grilles'.
     static let doorIndex = 1
 
@@ -109,7 +109,7 @@ public enum Map3DKyushuKiha200 {
     /// 500 m out (decision 420). `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuKiha200Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex,
                                                cabGlass: cabGlassIndex)
     }
@@ -171,8 +171,4 @@ extension Map3DTrainSet {
             return Cars(head: lit(back: false), middle: nil, tail: nil, single: lit(back: true))
         }
     }
-}
-
-extension Map3DKyushuKiha200 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuKiha200Mesh.encoded }
 }

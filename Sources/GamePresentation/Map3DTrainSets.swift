@@ -214,11 +214,11 @@ public struct Map3DTrainSet: Sendable {
             Map3DEMU3000.trainSet(),
             Map3DEMU3000.trainSet(far:true),
             // Decision 408: the 700T, each car its own length, the
-            // pantographs on cars 4 and 9. Decision 988: the owner's old
-            // 700 series cars painted as the real train
-            // (``Map3DTHSR700T``), in the place of the recipe's cars and
-            // their far set (decision 422).
+            // pantographs on cars 4 and 9. Decision 2260: the studio's
+            // cars (``Map3DTHSR700T``), and their light version from 500 m
+            // out.
             highSpeed700T(),
+            highSpeed700T(far: true),
             // Decision 408's second high-speed set, the N700S-G, and
             // its far set (decision 422) were here until decision 979:
             // the owner's old N700S, a registered train, has its place.
@@ -398,9 +398,6 @@ public struct Map3DTrainSet: Sendable {
         // Decision 979: the N700S-G's keys, as the N700S that has its
         // place.
         "n700sG": Map3DN700S.key, "n700sGFar": Map3DN700S.key,
-        // Decision 988: the recipe's 700T's far set's key, as the 700T that
-        // has its place.
-        Map3DTHSR700T.formerFarKey: Map3DTHSR700T.key,
     ]
 
     /// How far from the eye a car of `key` is drawn with its model, in
@@ -412,10 +409,9 @@ public struct Map3DTrainSet: Sendable {
         named(key).map { nearOnly.contains($0.key) } == true ? tramReach : Map3DTrains.modelReach
     }
 
-    /// Decision 408: and the 700T, 5,600 to 9,100 a car (its ``far`` set
-    /// between), until decision 988, whose 700T, 1,300 to 1,800 a car, is
-    /// drawn as far as any model; the N700S-G too until decision 979,
-    /// whose N700S, two to three thousand a car, is too.
+    /// Decision 408: and the 700T, 3,700 to 9,500 a car since decision 2260
+    /// (its ``far`` set); the N700S-G too until decision 979, whose N700S,
+    /// two to three thousand a car, is drawn as far as any model.
     /// Decision 420: and the Taroko and the EMU800 (their far sets).
     /// Decision 426: and the Puyuma (its far set).
     /// Decision 427: and the push-pull Tze-Chiang's E1000 look.
@@ -441,15 +437,15 @@ public struct Map3DTrainSet: Sendable {
     static let nearOnly: Set<String> = Set(Map3DTrainRegistry.sets.filter { $0.far != nil }.map(\.key)).union(["E200CK", "R100CK", "R200CK", "E500CK", "MINGRI", "STAR", "pushPull", "pushPullE1000", "greenTram", "SUMMER", "BLUE", "emu3000",
                                 "taroko", "emu800", "emu500", "puyuma", "metroC341", "emu900", "emu700", "metroC371", "metroC381", "circular610", "sanying",
                                 "kaohsiung", "taichungGreen", "danhaiLRT", "ankengLRT", "klrtCAF", "klrtCitadis", "ALISHAN", freightKey, Map3DRedCommuter.key,
-                                "HAIFENG", "SHANLAN", "dieselRailcar", "dieselExpress", wenhuVAL256Key, wenhu370Key, taoyuanAirport1000Key, taoyuanAirport2000Key])
+                                "HAIFENG", "SHANLAN", Map3DTHSR700T.key, "dieselRailcar", "dieselExpress", wenhuVAL256Key, wenhu370Key, taoyuanAirport1000Key, taoyuanAirport2000Key])
 
     /// Decision 408: the set a train of `key` numbered `number` is drawn
     /// as: half the high-speed trains, the odd-numbered, the N700S-G
     /// (decision 979: the owner's old N700S, ``Map3DN700S``), the rest the
     /// 700T. Decision 338 (second later): while it is in `locked` (the
-    /// train pack's), every one of them the 700T (decision 988: with no
-    /// far set). Decision 427: every push-pull Tze-Chiang, odd
-    /// or even, the E1000 look unless `locked` has `pushPullE1000`.
+    /// train pack's), every one of them the 700T. Decision 427:
+    /// every push-pull Tze-Chiang, odd or even, the E1000 look unless
+    /// `locked` has `pushPullE1000`.
     /// Decision 432: and half the Taiwan Railway local trains, the
     /// odd-numbered, the EMU500; not locked, the train pack's has no part
     /// in it. Decision 435: the local trains split three ways instead, by
@@ -701,7 +697,7 @@ public struct Map3DTrainSet: Sendable {
             var builder = StationKitBuilder()
             builder.add(locomotive, at: Map3DPoint(half, 0, 0))
             builder.add(locomotive, at: Map3DPoint(-half, 0, 0), angle: .pi)
-            let head = litLenses(.flat(named: key, from: builder.mesh), front: true)
+            let head = litLenses(.flat(named: key, from: builder.mesh, keepsCurves: true), front: true)
             func coach(_ role: Map3DBreezyBlueCoaches.Role) -> Map3DModelPack.Model { Map3DBreezyBlueCoaches.model(role, far: far) }
             return Cars(head: head, middle: coach(.mixed), tail: breezyBlueTail(far: far), single: nil,
                         pantograph: coach(.exhibition), fourth: coach(.rotatingSeat))
@@ -721,6 +717,7 @@ public struct Map3DTrainSet: Sendable {
         var vertices = coach.vertices
         for start in stride(from: 0, to: vertices.count, by: 3) where Map3DBreezyBlueCoaches.isMarkerLamp(coach, at: start) {
             guard vertices[start].x < 0 else { continue }
+            Map3DTrainNormals.flatten(&vertices, start) // a lamp is flat (decision 2268)
             for i in start ..< start + 3 {
                 vertices[i].color = Map3DPalette.lantern
                 vertices[i].layer = Map3DVertex.glowing
@@ -958,7 +955,7 @@ public struct Map3DTrainSet: Sendable {
                 Map3DEMU900.model(role, reversed: reversed, light: far)
             }
             // Decision 904: the studio's cab with its own lamps, near and
-            // (since its later note, revision-3) the light units' too.
+            // in the light units.
             func cab(front: Bool) -> Map3DModelPack.Model {
                 Map3DEMU900.litCab(part(.ed, reversed: !front), front: front)
             }
@@ -1023,13 +1020,13 @@ public struct Map3DTrainSet: Sendable {
     /// Decision 461: #1323's C381 units, laid and lit as the C341's: DM T
     /// M M T DM, the cabs 23.71 m. `far`: ``Map3DC381/model(_:far:)``'s
     /// light units. The scene kit's generic car this key drew before is
-    /// `metroGeneric`'s now.
+    /// `metroGeneric`'s now. Decision 2245: the studio's cars, their lamps
+    /// lit by their own lenses (``Map3DC381/mesh(_:far:running:)``).
     static func metroC381(far: Bool = false) -> Map3DTrainSet {
         Map3DTrainSet(key: far ? "metroC381Far" : "metroC381", cycle: [.middle, .centre], ownLengths: true,
                       far: far ? nil : "metroC381Far") {
-            func part(_ unit: Map3DC381.Unit) -> Map3DModelPack.Model { Map3DC381.model(unit, far: far) }
-            return Cars(head: lit(part(.dm), front: true), middle: part(.t), tail: lit(part(.rear), front: false), single: nil,
-                        centre: part(.m))
+            func part(_ unit: Map3DC381.Unit) -> Map3DModelPack.Model { Map3DC381.mesh(unit, far: far, running: true) }
+            return Cars(head: part(.dm), middle: part(.t), tail: part(.rear), single: nil, centre: part(.m))
         }
     }
 
@@ -1391,7 +1388,7 @@ public struct Map3DTrainSet: Sendable {
                                           reach: (index < cuts.count ? reach : 0, index > 0 ? reach : 0)), at: .zero)
                 if let lamps, index == 0 { builder.cabLamps(lamps, atX: lamps.x, colour: Map3DTrainStyle.headlamp) }
                 if let lamps, index == cuts.count { builder.cabLamps(lamps, atX: -lamps.x, colour: Map3DPalette.lantern) }
-                let model = Map3DModelPack.Model.flat(named: key, from: builder.mesh)
+                let model = Map3DModelPack.Model.flat(named: key, from: builder.mesh, keepsCurves: true)
                 return Map3DModelPack.Model(name: key, vertices: model.vertices, minimum: Map3DPoint(back, model.minimum.y, model.minimum.z),
                                             maximum: Map3DPoint(front, model.maximum.y, model.maximum.z))
             }
@@ -1547,7 +1544,7 @@ extension Map3DModelPack.Model {
         var cuts: [(plane: Float, outward: Float, reach: Float, segments: [Segment])] = [(back, -1, reach.back, []), (front, 1, reach.front, [])]
         for start in stride(from: 0, to: self.vertices.count, by: 3) {
             var polygon = Array(self.vertices[start..<start + 3])
-            let normal = Map3DPoint(polygon[0].nx, polygon[0].ny, polygon[0].nz)
+            let normal = Map3DTrainNormals.faceNormal(self.vertices, start)
             for c in cuts.indices {
                 let plane = cuts[c].plane, outward = cuts[c].outward
                 var kept: [Map3DVertex] = [], crossing: [Map3DPoint] = []
@@ -1564,6 +1561,8 @@ extension Map3DModelPack.Model {
                     v.x = plane
                     v.y = p.y + (q.y - p.y) * t
                     v.z = p.z + (q.z - p.z) * t
+                    let turned = Map3DTrainNormals.between(p, q, at: t)
+                    (v.nx, v.ny, v.nz) = (turned.x, turned.y, turned.z)
                     kept.append(v)
                     crossing.append(v.position)
                 }

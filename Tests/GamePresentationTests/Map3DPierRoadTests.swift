@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// Decision 1052 (the road audit of 2026-11-29, `a91453/railway-assets-private-2`
+/// Decision 1052 (the road audit of 2026-11-29, the private assets repository's
 /// `docs/audits/road-height-placement-2026-11-29/`, D3): a viaduct's pier
 /// stood every span wherever that fell, 25 of them in a road's lanes in the
 /// audit's scenes. A pier that would stand in a carriageway is moved along

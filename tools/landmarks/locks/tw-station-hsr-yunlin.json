@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-yunlin: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-yunlin" : {
+      "hash" : "5cc7dbba04a544ec",
+      "triangles" : 8276
+    },
+    "tw-station-hsr-yunlin-far" : {
+      "hash" : "02ce5401770799ff",
+      "triangles" : 3604
+    }
+  }
+}

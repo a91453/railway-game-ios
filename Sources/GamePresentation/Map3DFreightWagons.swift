@@ -147,10 +147,10 @@ public enum Map3DFreightWagons {
 /// The local studio's hopper wagon of Taiwan Railway's stone trains
 /// (石斗車, the 35B1000 and 35B1300 kinds), modelled in Blender from
 /// photographs and checked against them over five rounds
-/// (`a91453/railway-assets-private`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/freight-hopper-2026-11/revision-5`), one
 /// palette colour a triangle, and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): a black open hopper
+/// `tools/train-models/glb_to_swift.py` (``Map3DFreightHopperMesh``): a black open hopper
 /// 12 m over the couplers, its two heaps of stone standing 0.27 m over the
 /// sides, the discharge chutes under it, a hand brake wheel on the front
 /// end. It has no glass, so nothing on it lights at night but the last
@@ -182,8 +182,8 @@ enum Map3DFreightHopper {
     static func model(_ wagon: Map3DFreightWagons.Wagon, far: Bool) -> Map3DModelPack.Model? {
         guard let file = file(wagon) else { return nil }
         let name = file + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette) else { return nil }
+        guard let data = Map3DFreightHopperMesh.bytes(name),
+              let mesh = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, smooth: true) else { return nil }
         return Map3DTrainSet.litLenses(mesh, front: false)
     }
 }
@@ -261,8 +261,4 @@ extension StationKitBuilder {
                  inside: inside, color: Map3DColor.shaded(stone, 0.85))
         }
     }
-}
-
-extension Map3DFreightHopper {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFreightHopperMesh.encoded }
 }

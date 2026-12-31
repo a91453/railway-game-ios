@@ -175,7 +175,12 @@ extension TimetableCheckupBudgets {
         // - realistic: 1 not sent (was 1), 35 late (was 39), 13 late out of
         //   a depot (was 14), peak gap +30.7 min (121.7 vs 91.0 at 屏東 19:49).
         "tra:屏東線 simple": .init(notSent: 26, late: 93, lateOutOfDepot: 15, peakGapMinutes: 34),
-        "tra:屏東線 realistic": .init(notSent: 1, late: 35, lateOutOfDepot: 13, peakGapMinutes: 31),
+        // Decision 2439, realistic: 1 → 3 not sent, 35 → 32 late, 13 → 11 of
+        // them out of a depot, +31 → +14. A train that stops on its way keeps
+        // the curve limits its leg set off with, so the trains meet in another
+        // order; the 09:57 (25 minutes late before) and the 16:42 now pass
+        // the 30 minutes after which a run is not sent.
+        "tra:屏東線 realistic": .init(notSent: 3, late: 32, lateOutOfDepot: 11, peakGapMinutes: 14),
         // Decision 1646: first budgets for the four Taiwan metro lines opened
         // in decisions 1607 (`tmrt:TG`), 1617 (`krtc:KO`) and 1640 (`krtc:KR`,
         // `trtc:Y`), measured on nightlies 49932453291–50390229847 and `main`
@@ -227,9 +232,12 @@ extension TimetableCheckupBudgets {
         "trtc:BR simple": .init(notSent: 6, late: 179, lateOutOfDepot: 21, peakGapMinutes: 10),
         // Decision 1845: 96 → 76 late, measured since the line has its real
         // depots (decision 1754).
-        "trtc:BR realistic": .init(notSent: 0, late: 76, lateOutOfDepot: 0, peakGapMinutes: 6),
+        // Decision 2439: 76 → 84 late: late trains keep the curve limits when
+        // they set off again on their way (decision 2205).
+        "trtc:BR realistic": .init(notSent: 0, late: 84, lateOutOfDepot: 0, peakGapMinutes: 6),
         "trtc:Y simple": .init(notSent: 0, late: 16, lateOutOfDepot: 3, peakGapMinutes: 4),
-        "trtc:Y realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 6, peakGapMinutes: 4),
+        // Decision 2439: +4 → +7 for the same reason; 13 late, below the 21.
+        "trtc:Y realistic": .init(notSent: 0, late: 21, lateOutOfDepot: 6, peakGapMinutes: 7),
         // Decision 1646: `tymc:A simple` tightened 5 / 123 / 8 / +32 →
         // 5 / 107 / 8 / +14 (333 runs, worst 27.7 min, peak gap +14.0 min,
         // 22.0 against 8.0 at 台北車站 08:27; stable across nightlies
@@ -238,7 +246,8 @@ extension TimetableCheckupBudgets {
         // runs 2, 9, 12, 16, 20, 233, 236, worst 23.7 min, peak gap +3.7 min,
         // 18.7 against 15.0 at 環北站 19:32).
         "tymc:A simple": .init(notSent: 5, late: 107, lateOutOfDepot: 8, peakGapMinutes: 14),
-        "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 4, peakGapMinutes: 4),
+        // Decision 2439: 4 → 5 late out of a depot, for the same reason.
+        "tymc:A realistic": .init(notSent: 0, late: 7, lateOutOfDepot: 5, peakGapMinutes: 4),
     ]
 
     /// Taiwan's lines that share a station, bought together (2026-11-18).

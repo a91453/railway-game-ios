@@ -196,8 +196,8 @@ extension Map3DScene.Builder {
     /// planned in a road's lanes (another road's, where two run close or
     /// meet askew), stepped out to their edge, at most twice and
     /// ``laneStep`` each; beside a filled road's wall, on a plinth this
-    /// draws. `nil` where it cannot stand: deep in a road, or in a
-    /// cutting.
+    /// draws. `nil` where it cannot stand: deep in a road, in a cutting,
+    /// or (decision 2288) in the base map's water.
     mutating func furnitureFoot(at p: Map3DBaseMap.Point, onDeck: Bool) -> Map3DPoint? {
         var at = p
         for _ in 0...2 {
@@ -209,6 +209,7 @@ extension Map3DScene.Builder {
                 continue
             }
             let foot = Map3DPoint(Float(at.x), side.height, Float(at.z))
+            guard !isOverWater(foot) else { return nil }
             if side.ground != nil { addFurniturePlinth(under: foot, onDeck: onDeck) }
             return foot
         }

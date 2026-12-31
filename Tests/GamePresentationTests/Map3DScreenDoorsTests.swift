@@ -106,12 +106,119 @@ final class Map3DScreenDoorsTests: XCTestCase {
         // Malformed system-only key and other Japanese lines remain nil.
         for line in [
             "fksubway", "jrkyushu:RK", "jrkyushu:HH", "kyushushinkansen:KS",
-            "sanyoshinkansen:SY", "jrwest:O", "hankyu:HK", "osakametro:M",
+            "sanyoshinkansen:SY", "jrwest:O", "hankyu:HK",
             "kumamotocity:A", "nagasakitram:1", "kagoshimatram:1", "kitakyushumonorail:KM",
         ] {
             XCTAssertNil(doors(line, "博多"), line)
             XCTAssertNil(doors(line, "博多", underground: true), line)
         }
+    }
+
+    // MARK: Decision 1959
+
+    func testTheHighSpeedRailHasGatesAtTaipeiOnly() throws {
+        for underground in [false, true] {
+            for name in ["台北", "Taipei"] {
+                let result = doors("thsr_sched:THSR", name, underground: underground)
+                XCTAssertEqual(result, .gate(1.2), name)
+                XCTAssertEqual(result?.full, false)
+            }
+            for name in ["南港", "板橋", "桃園", "新竹", "苗栗", "台中", "彰化", "雲林", "嘉義", "台南", "左營", "Hsinchu", "Banqiao"] {
+                XCTAssertNil(doors("thsr_sched:THSR", name, underground: underground), name)
+            }
+        }
+        // Not the TRA's Taipei, nor another high-speed railway.
+        XCTAssertNil(doors("tra:宜蘭線", "臺北", underground: true))
+        XCTAssertNil(doors("tokaidoshinkansen:TK", "新大阪"))
+        // By the names the railway's data gives a bought station.
+        try assertNamed(try BundledRealData.railways(), system: "thsr_sched", line: "thsr_sched:THSR", gated: ["台北"])
+    }
+
+    func testOsakaMetroHasGatesAtEveryStation() throws {
+        let railways = try XCTUnwrap(KansaiRailwaysTests.open.railways)
+        let stops = try XCTUnwrap(railways.metroRuns["osakametro:M"]).stops
+        XCTAssertEqual(stops.count, 20)
+        XCTAssertEqual(railways.metroRuns.keys.filter { $0.hasPrefix("osakametro:") }, ["osakametro:M"], "the one line on sale")
+        for stop in stops {
+            for underground in [false, true] {
+                let result = doors("osakametro:M", stop, underground: underground)
+                XCTAssertEqual(result, .gate(1.3), stop)
+                XCTAssertEqual(result?.full, false)
+            }
+        }
+        XCTAssertNil(doors("osakametro", "梅田", underground: true), "no line")
+    }
+
+    func testTheOsakaLoopLineHasGatesAtFiveStationsOnItsOwnPlatforms() throws {
+        for name in ["大阪", "京橋", "鶴橋", "新今宮"] { XCTAssertEqual(doors("jrwest:O", name), .gate(1.3), name) }
+        XCTAssertEqual(doors("jrwest:O", "西九條"), .gate(1.1))
+        try assertNamed(try XCTUnwrap(KansaiRailwaysTests.open.railways), system: "jrwest", line: "jrwest:O",
+                        gated: ["大阪", "京橋", "鶴橋", "新今宮", "西九條"])
+        // The other lines at those stations.
+        for line in ["jrwest:A", "jrwest:R", "jrwest:S", "jrwest:HRK", "keihan:KH", "kintetsu:A", "nankai:NK", "hanshin:HSN"] {
+            for name in ["大阪", "京橋", "鶴橋", "新今宮", "西九條", "天王寺", "新大阪"] {
+                XCTAssertNil(doors(line, name), "\(line) \(name)")
+            }
+        }
+    }
+
+    /// Each stop of `line` has gates only when it is one of `gated`,
+    /// whichever language the game that bought it names it in.
+    private func assertNamed(_ railways: RealRailways, system: String, line: String, gated: Set<String>) throws {
+        let stops = try XCTUnwrap(railways.metroRuns[line], line).stops
+        XCTAssertTrue(gated.isSubset(of: stops), "\(line): \(gated.subtracting(stops)) not on it")
+        for stop in stops {
+            let real = try XCTUnwrap(railways.stations.first { $0.id == "\(system)|\(stop)" }, stop)
+            for language in [DisplayLanguage.traditionalChinese, .english, .japanese] {
+                let name = real.name(in: language)
+                XCTAssertEqual(doors(line, name) != nil, gated.contains(stop), "\(line) \(name)")
+            }
+        }
+    }
+
+    /// The gates reach the platforms of the line as it is bought, with
+    /// openings for its trains' doors.
+    @MainActor
+    func testTheHighSpeedRailBoughtHasItsGates() throws {
+        let taiwan = try ThsrSaleTests.game(at: 25.047882, 121.517219)
+        taiwan.perform { (world: inout GameWorld) throws(GameError) -> String in
+            world.setUnlimitedFunds(true)
+            return ""
+        }
+        _ = try SharedStationLayoutTests.buy([ThsrSaleTests.id], on: taiwan)
+        try assertBought(taiwan.world, [ThsrSaleTests.id: ["台北": 1.2]])
+    }
+
+    /// And of Kansai's two, bought together.
+    @MainActor
+    func testTheOsakaLinesBoughtHaveTheirGates() throws {
+        let kansai = try KansaiRailwaysTests.kansai(rules: .realistic)
+        let midosuji = try XCTUnwrap(kansai.railways?.metroRuns["osakametro:M"]).stops
+        _ = try SharedStationLayoutTests.buy(["jrwest:O", "osakametro:M"], on: kansai)
+        try assertBought(kansai.world, [
+            "jrwest:O": ["大阪": 1.3, "京橋": 1.3, "鶴橋": 1.3, "新今宮": 1.3, "西九條": 1.1],
+            "osakametro:M": Dictionary(uniqueKeysWithValues: midosuji.map { ($0, Float(1.3)) }),
+        ])
+    }
+
+    /// `world`'s platforms of each line have the gates `expected` gives
+    /// by station, and no others.
+    private func assertBought(_ world: GameWorld, _ expected: [String: [String: Float]], file: StaticString = #filePath, line: UInt = #line) throws {
+        let plan = Doors.Plan(world: world)
+        var seen: [String: Set<String>] = [:]
+        for platform in world.railwaySnapshot().platforms {
+            let edge = platform.platform.edge
+            guard let station = world.station(id: platform.platform.station), !station.isDepot,
+                  let real = plan.realLine(edge: edge, station: station.id), let heights = expected[real] else { continue }
+            let found = plan.doors(edge: edge, station: station.id, underground: false)
+            XCTAssertEqual(found?.height, heights[station.name], "\(real) \(station.name)", file: file, line: line)
+            guard found != nil else { continue }
+            seen[real, default: []].insert(station.name)
+            let metres = Double(platform.platform.end - platform.platform.start) / Double(WorldCoordinate.unitsPerMetre)
+            let pieces = Doors.pieces(length: Float(metres), formations: plan.trains(edge: edge, station: station.id), stands: plan.stands(edge: edge))
+            XCTAssertTrue(pieces.contains(where: \.door), "\(real) \(station.name): no openings in \(metres) m", file: file, line: line)
+        }
+        XCTAssertEqual(seen, expected.mapValues { Set($0.keys) }, file: file, line: line)
     }
 
     // MARK: Along the platform

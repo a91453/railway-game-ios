@@ -264,6 +264,9 @@ extension Map3DScene.Builder {
         /// The corners a water cell touches, at the bank's height
         /// (``bankGround(x:z:)``); NaN at a corner none does.
         var banks = CornerHeights()
+        /// Decision 2259: the base map's shorelines, for how near one its
+        /// water's vertices are. Set before its areas are laid.
+        var shore = Map3DWaterShore()
     }
 
     /// Decision 1057: `fields`' runways' cells are land whatever the
@@ -318,7 +321,7 @@ extension Map3DScene.Builder {
     func bankCorner(row: Int, column: Int) -> Float {
         guard let levelling else { return steadyCorner(row: row, column: column) }
         let dry: (Int, Int) -> Bool = { _, _ in false }
-        guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, lastRow: levelling.lastRow,
+        guard !Map3DLevelledGround.holds(row: row, column: column, held: levelling.held, terraced: levelling.terraced, lastRow: levelling.lastRow,
                                          lastColumn: levelling.lastColumn, wet: dry) else { return steadyCorner(row: row, column: column) }
         return Map3DLevelledGround.levelled(row: row, column: column, fixed: Map3DFixedLevels(), raw: levelling.rawCorner, wet: dry)
     }

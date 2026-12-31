@@ -144,6 +144,9 @@ public enum StoryMoment: Hashable, Sendable {
     /// (decision 788): week `week` of season `season` began on the
     /// device's calendar, and the station master says its mission.
     case winterWeek(season: Int, week: Int)
+    /// Decision 2173: nor this: the opening festival (``OpeningEvent``) of
+    /// `year` began on the device's calendar.
+    case openingFestival(year: Int)
 
     /// Whether it is how the challenge ended.
     var isEnding: Bool {
@@ -158,7 +161,7 @@ public enum StoryMoment: Hashable, Sendable {
     /// (``StoryMoment/day(of:in:today:)``).
     var recurs: Bool {
         switch self {
-        case .festivalAnnounced, .festivalBegins, .festivalOver, .yearClosed, .cashBelowZero, .completed, .failed, .winterWeek: true
+        case .festivalAnnounced, .festivalBegins, .festivalOver, .yearClosed, .cashBelowZero, .completed, .failed, .winterWeek, .openingFestival: true
         case .day, .firstProfitableDay, .ridersGoalMet, .milestone, .riders, .progress: false
         }
     }
@@ -406,7 +409,7 @@ extension StoryMoment {
                 return firstDay { $0.fareTrips * 100 >= target * percent }
             }
         case .firstProfitableDay: firstDay { StationMasterAdvice.operatingResult(on: $0) > .zero }
-        case .progress, .festivalAnnounced, .festivalBegins, .festivalOver, .yearClosed, .cashBelowZero, .completed, .failed, .winterWeek: nil
+        case .progress, .festivalAnnounced, .festivalBegins, .festivalOver, .yearClosed, .cashBelowZero, .completed, .failed, .winterWeek, .openingFestival: nil
         }
         return day.flatMap { $0 > state.startDay ? $0 : nil }
     }

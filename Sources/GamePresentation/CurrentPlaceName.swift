@@ -19,12 +19,13 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
     }
 
     /// Resolution detail for camera-focus place lookups (Decision 1238,
-    /// `MAP3D-HSR-COARSE-PLACE-NAME`).
+    /// `MAP3D-HSR-COARSE-PLACE-NAME`). The maps show
+    /// ``shownGranularity``; a finer name is there for who asks for it.
     public enum Granularity: Hashable, Sendable {
         /// Station -> road -> nearby settlement/ward -> township (`0.2 s / 25 m`).
         case detailed
         /// Station -> containing township/district, skipping roads and rural
-        /// hamlets/wards (`1.0 s / 500 m`) for high-speed rail travel.
+        /// hamlets/wards (`1.0 s / 500 m`).
         case coarse
     }
 
@@ -79,48 +80,12 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
     /// Minimum camera focus movement in metres before re-querying in
     /// ``Granularity/coarse`` mode (Decision 1238).
     public static let coarseMinimumMoveMetres = 500.0
-    /// Speed threshold in km/h above which a followed or manually driven train
-    /// switches to ``Granularity/coarse`` place names (Decision 1238).
-    public static let coarseSpeedThresholdKMH = 160.0
-
-    /// Decision 1238 (`MAP3D-HSR-COARSE-PLACE-NAME`): picks ``Granularity/coarse``
-    /// when following or manually driving a high-speed train (or any train
-    /// currently running at ≥ ``coarseSpeedThresholdKMH`` km/h), and
-    /// ``Granularity/detailed`` for conventional rail, metro, light rail, other
-    /// vehicles and free browsing.
-    public static func granularity(
-        following follow: Map3DFollow?,
-        in world: GameWorld,
-        manualDriveSpeedKMH: Double? = nil
-    ) -> Granularity {
-        guard let subject = follow?.subject else { return .detailed }
-        switch subject {
-        case .train(let id):
-            if let train = world.train(id: id) {
-                if train.type?.isHighSpeed == true || train.performance.isHighSpeed {
-                    return .coarse
-                }
-                if let lineID = world.assignedLine(of: id), world.line(id: lineID)?.isHighSpeed == true {
-                    return .coarse
-                }
-            }
-            let speedKMH = manualDriveSpeedKMH ?? world.trainSpeedKMH(of: id)
-            return speedKMH >= coarseSpeedThresholdKMH ? .coarse : .detailed
-        case .realTrain(let id):
-            return isHighSpeedRealSystem(id.system) ? .coarse : .detailed
-        case .bus, .cabin, .ferry, .aircraft:
-            return .detailed
-        }
-    }
-
-    private static func isHighSpeedRealSystem(_ system: String) -> Bool {
-        switch system.lowercased() {
-        case "thsr", "thsr_sched", "kyushushinkansen", "sanyoshinkansen", "tokaidoshinkansen":
-            true
-        default:
-            false
-        }
-    }
+    /// How fine the names shown are, whatever the camera follows and while it
+    /// is moved by hand: ``Granularity/coarse``. Decision 1903 (the owner):
+    /// a station, or else the township or district, as a high-speed train had
+    /// alone before (decision 1238); a road or a hamlet every few seconds was
+    /// hard to read and differed from one place to the next.
+    public static let shownGranularity = Granularity.coarse
 
     /// Resolves the best station, street or place name at the world point
     /// `(worldX, worldY)` (in world units, 64 units per metre).
@@ -133,7 +98,7 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
         language: DisplayLanguage,
         stationReachMetres: Double = defaultStationReachMetres,
         streetReachMetres: Double = defaultStreetReachMetres,
-        granularity: Granularity = .detailed
+        granularity: Granularity = shownGranularity
     ) -> CurrentPlaceName? {
         var hint: Int?
         return resolve(
@@ -159,7 +124,7 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
         language: DisplayLanguage,
         stationReachMetres: Double = defaultStationReachMetres,
         streetReachMetres: Double = defaultStreetReachMetres,
-        granularity: Granularity = .detailed,
+        granularity: Granularity = shownGranularity,
         townshipHintIndex: inout Int?
     ) -> CurrentPlaceName? {
         let frame = RealWorldFrame(world: world)
@@ -201,7 +166,7 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
         language: DisplayLanguage,
         stationReachMetres: Double = defaultStationReachMetres,
         streetReachMetres: Double = defaultStreetReachMetres,
-        granularity: Granularity = .detailed
+        granularity: Granularity = shownGranularity
     ) -> CurrentPlaceName? {
         var hint: Int?
         return resolve(
@@ -223,7 +188,7 @@ public struct CurrentPlaceName: Equatable, Hashable, Sendable {
         language: DisplayLanguage,
         stationReachMetres: Double = defaultStationReachMetres,
         streetReachMetres: Double = defaultStreetReachMetres,
-        granularity: Granularity = .detailed,
+        granularity: Granularity = shownGranularity,
         townshipHintIndex: inout Int?
     ) -> CurrentPlaceName? {
         // 2. Nearest real railway station within reach.
@@ -425,7 +390,7 @@ public struct CurrentPlaceNameTracker: Sendable {
         at time: Double,
         language: DisplayLanguage,
         stationCount: Int = 0,
-        granularity: CurrentPlaceName.Granularity = .detailed,
+        granularity: CurrentPlaceName.Granularity = CurrentPlaceName.shownGranularity,
         force: Bool = false
     ) -> Bool {
         guard !force,
@@ -454,7 +419,7 @@ public struct CurrentPlaceNameTracker: Sendable {
         railways: RealRailways?,
         placeNames: PlaceNames?,
         language: DisplayLanguage,
-        granularity: CurrentPlaceName.Granularity = .detailed,
+        granularity: CurrentPlaceName.Granularity = CurrentPlaceName.shownGranularity,
         force: Bool = false
     ) -> Bool {
         guard shouldUpdate(

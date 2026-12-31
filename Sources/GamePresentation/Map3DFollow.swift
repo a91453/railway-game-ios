@@ -238,6 +238,79 @@ public struct Map3DFollow: Hashable, Sendable {
         /// vehicle's travel direction (`share = 1`) instead of easing, eliminating
         /// lag during high-speed aircraft take-off and landing phases.
         public var tightFollow: Bool
+        /// Decision 1954: how far under level the view from behind looks, in
+        /// radians; `nil` for the view's own tilt (``View/tilt``). An
+        /// aircraft high up is looked at from further above
+        /// (``Map3DAircraft/lookDown(atHeight:)``), so the city under it
+        /// stays in the view.
+        public var lookDown: Float?
+        /// Decision 1954: ``Map3DCamera/skyReach`` while this is followed.
+        public var skyReach: Float
+        /// Decision 1954: the camera set outright, whatever the view: a
+        /// vehicle that places its own (``SantaSleighDrone``).
+        public var rig: Rig?
+        /// Decision 1966: the fastest this train runs, metres a second, for
+        /// how fast its speed feels (``Map3DSpeedSense/blended(speed:maxSpeed:from:)``);
+        /// `nil` where it is not known.
+        public var maxSpeed: Float? = nil
+        /// Decision 2258: the train's cars, front to back, and its seats,
+        /// for a seat in one of them (``Map3DFollow/windowSeat``); empty
+        /// and `nil` for any other vehicle.
+        public var cars: [Car] = []
+        public var seats: Map3DWindowSeatConsist? = nil
+
+        /// Decision 2258: one car on the rail: its two ends, and the drawn
+        /// ground over its middle.
+        public struct Car: Equatable, Sendable {
+            public var front: Map3DPoint
+            public var back: Map3DPoint
+            public var ground: Float?
+            public var inTunnel: Bool
+            /// Decision 2349: how it leans with the track of a curve,
+            /// looking to its front; `nil` standing level.
+            public var lean: Map3DTrackCant.Pose?
+
+            public init(front: Map3DPoint, back: Map3DPoint, ground: Float? = nil, inTunnel: Bool = false, lean: Map3DTrackCant.Pose? = nil) {
+                self.front = front
+                self.back = back
+                self.ground = ground
+                self.inTunnel = inTunnel
+                self.lean = lean
+            }
+
+            /// Decision 2349: from its middle on the rail to a place `across`
+            /// out to `out` (level, square to it) and `height` over the
+            /// rail, moved as the car leans, so an eye just outside its side
+            /// stays there.
+            static func place(across: Float, to out: Map3DPoint, height: Float, facing way: Map3DPoint, lean: Map3DTrackCant.Pose?) -> Map3DPoint {
+                guard let lean, let right = Map3DPoint(-way.z, 0, way.x).normalized else { return out * across + Map3DPoint(0, height, 0) }
+                let side: Float = out.dot(right) < 0 ? -1 : 1
+                let to = lean.placing(Map3DTrackCant.CrossSection(lateral: Double(side * across), height: Double(height)))
+                return right * Float(to.lateral) + Map3DPoint(0, Float(to.height), 0)
+            }
+        }
+
+        /// Decision 1954: a camera a vehicle places itself: `offset` from
+        /// `anchor`, facing `heading`, `lookDown` under level, through
+        /// `lens`. A pinch moves it along `offset` when it `zooms`.
+        public struct Rig: Equatable, Sendable {
+            public var anchor: Map3DPoint
+            public var offset: Map3DPoint
+            /// Radians clockwise from north.
+            public var heading: Float
+            public var lookDown: Float
+            public var lens: Float
+            public var zooms: Bool
+
+            public init(anchor: Map3DPoint, offset: Map3DPoint, heading: Float, lookDown: Float, lens: Float, zooms: Bool) {
+                self.anchor = anchor
+                self.offset = offset
+                self.heading = heading
+                self.lookDown = lookDown
+                self.lens = lens
+                self.zooms = zooms
+            }
+        }
 
         /// Decision 583: where the window view sits in a vehicle.
         public struct Window: Equatable, Sendable {
@@ -262,7 +335,15 @@ public struct Map3DFollow: Hashable, Sendable {
         public init(forward: Map3DPoint, nose: Map3DPoint, rail: Map3DPoint, middle: Map3DPoint? = nil, length: Float = 0,
                     ground: Float? = nil, inTunnel: Bool = false, eyeHeight: Float? = nil,
                     bodyHeight: Float = Map3DTrains.carHeight, window: Window? = nil, cabLookDown: Float? = nil,
-                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false) {
+                    speed: Float = 0, cabVariant: Map3DCabVariant? = nil, curvature: Float? = nil, tightFollow: Bool = false,
+                    lookDown: Float? = nil, skyReach: Float = 0, rig: Rig? = nil, maxSpeed: Float? = nil,
+                    cars: [Car] = [], seats: Map3DWindowSeatConsist? = nil) {
+            self.maxSpeed = maxSpeed
+            self.cars = cars
+            self.seats = seats
+            self.lookDown = lookDown
+            self.skyReach = skyReach
+            self.rig = rig
             self.cabLookDown = cabLookDown
             self.bodyHeight = bodyHeight
             self.window = window
@@ -311,6 +392,14 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Decision 1142 (FOLLOW-WINDOW-SIDE): which side of a train the
     /// window view looks out of; the left by default (decision 578).
     public var windowSide: WindowSide = .left
+    /// Decision 2258: the seat of a train the window view looks out from,
+    /// in its own car, turned with that car through a curve; `nil` looks
+    /// out of the middle of the train on ``windowSide``, as before.
+    public var windowSeat: Map3DPassengerWindowSeatSelection? = nil
+    /// Decision 1966: a train's cab view from low over the rails
+    /// (``lowCabEyeHeight``) rather than the driver's seat; no other view
+    /// and no other vehicle heeds it (``standsLow``).
+    public var lowCab: Bool = false
     /// Decision 403 (續): where the station view stands; `nil` follows
     /// from behind instead.
     public var lookout: Lookout?
@@ -481,13 +570,15 @@ public struct Map3DFollow: Hashable, Sendable {
     /// Mini Tokyo 3D turns the camera 2 % of the way to the train's heading
     /// each frame at 60 frames a second (`bearingFactor: .02`), and on a
     /// slower screen as far as the frames it missed would have
-    /// (`1 − (1 − factor)^frameRateFactor`, at most two frames).
+    /// (`1 − (1 − factor)^frameRateFactor`; decision 2421: at most four
+    /// frames, not Mini Tokyo 3D's two, so at 15 to 30 frames a second a
+    /// curve turns the view as fast as at 60).
     public static let headingShareAFrame: Float = 0.02
 
     /// The share of the way to the train's heading the camera turns in
     /// `elapsed` seconds.
     public static func headingShare(elapsed seconds: Double) -> Float {
-        let frames = min(max(seconds.isFinite ? seconds : 0, 0) * 60, 2)
+        let frames = min(max(seconds.isFinite ? seconds : 0, 0) * 60, 4)
         return 1 - powf(1 - headingShareAFrame, Float(frames))
     }
 
@@ -604,6 +695,64 @@ public struct Map3DFollow: Hashable, Sendable {
         return next
     }
 
+    /// Decision 1954: the camera a vehicle places itself (``Pose/Rig``),
+    /// `scale` times as far from it, with a level horizon.
+    static func camera(on rig: Pose.Rig, scale: Float, from camera: Map3DCamera) -> Map3DCamera {
+        var next = camera
+        next.heading = rig.heading
+        let tilt = .pi / 2 - rig.lookDown
+        next.pitch = tilt
+        next.lens = rig.lens
+        next.roll = 0
+        // An upright view shows less to its sides: from further off.
+        let view = camera.viewport
+        let narrow = rig.zooms && view.width > 0 && view.height > view.width ? min(view.height / view.width, 2) : 1
+        let offset = rig.offset * (scale * narrow)
+        next.distance = min(max(offset.length, Map3DCamera.nearest), Map3DCamera.farthest)
+        let eye = rig.anchor + offset
+        next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
+        return next
+    }
+
+    /// Decision 2258: the car ``windowSeat`` is in and the seat's place in
+    /// it; `nil` with no seat picked, for another vehicle, and before the
+    /// train's cars are drawn.
+    func seatRide(in head: Pose) -> (car: Pose.Car, place: Map3DWindowSeatConsist.Place)? {
+        guard let windowSeat, train != nil, let seats = head.seats, !head.cars.isEmpty else { return nil }
+        let place = seats.place(of: windowSeat)
+        return (head.cars[min(place.car, head.cars.count - 1)], place)
+    }
+
+    /// Decision 2258: the window view from a seat: along its own car's rails
+    /// and square to them, not to the train's front, so on a curve the eye
+    /// stays at that car's side. Over the ground at that car.
+    static func camera(in ride: (car: Pose.Car, place: Map3DWindowSeatConsist.Place), from camera: Map3DCamera, reduceMotion: Bool = false) -> Map3DCamera {
+        let (car, place) = ride
+        let along = car.front - car.back
+        guard let way = along.normalized, let level = Map3DPoint(along.x, 0, along.z).normalized else { return camera }
+        var next = camera
+        let out = Map3DPoint(level.z, 0, -level.x) * (place.side == .left ? 1 : -1)
+        let tilt = .pi / 2 - place.lookDown - cantLookDown(car.lean, toLeft: place.side == .left, reduceMotion: reduceMotion)
+        next.heading = heading(of: out)
+        next.pitch = tilt
+        next.lens = cabLens
+        next.distance = Map3DCamera.nearest
+        next.roll = 0
+        // A car drawn shorter than its seats were laid out for keeps them
+        // off its ends.
+        let most = max(0, along.length / 2 - Float(Map3DPassengerWindowSeatRegistry.endClearanceGuardMm) / 1_000)
+        var eye = (car.front + car.back) * 0.5 + way * min(max(place.ahead, -most), most)
+        eye = eye + Pose.Car.place(across: place.across, to: out, height: place.height, facing: along, lean: car.lean)
+        if let ground = car.ground, !car.inTunnel { eye.y = max(eye.y, ground + place.height) }
+        next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
+        return next
+    }
+
+    /// Decision 1976: whether the marker posts beside the followed train's
+    /// track (decision 1971) are worked out: only from its cab, the one view
+    /// they are drawn from, and never with Reduce Motion.
+    public func wantsMarkerPosts(reduceMotion: Bool) -> Bool { view == .cab && isOnRails && !reduceMotion }
+
     /// The camera following the train whose front is at `head`, `elapsed`
     /// seconds after `camera`: looking at the rail under the front, from
     /// the view's tilt and distance, turned after the train from where
@@ -611,15 +760,19 @@ public struct Map3DFollow: Hashable, Sendable {
     /// covers the train (``Map3DTrains/Head/ground``), at the ground over
     /// it instead, so the camera stays out of the ground (decision 359).
     public func camera(following head: Map3DTrains.Head, from camera: Map3DCamera, elapsed: Double,
-                       turnsAtOnce: Bool = false, reduceMotion: Bool = false) -> Map3DCamera {
-        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce, reduceMotion: reduceMotion)
+                       turnsAtOnce: Bool = false, reduceMotion: Bool = false, lensSpeed: Float? = nil) -> Map3DCamera {
+        self.camera(following: head.pose, from: camera, elapsed: elapsed, turnsAtOnce: turnsAtOnce, reduceMotion: reduceMotion, lensSpeed: lensSpeed)
     }
 
     /// The same for any followed vehicle (``Pose``). Decision 1160: with
-    /// `reduceMotion`, no ``speedFeel(speed:most:)``.
+    /// `reduceMotion`, no ``speedFeel(speed:most:)``. Decision 1976: the
+    /// cab's lens opens by `lensSpeed` (m/s) where given, an eased speed,
+    /// else by the pose's own; nothing else reads it.
     public func camera(following head: Pose, from camera: Map3DCamera, elapsed: Double, turnsAtOnce: Bool = false,
-                       reduceMotion: Bool = false) -> Map3DCamera {
+                       reduceMotion: Bool = false, lensSpeed: Float? = nil) -> Map3DCamera {
         var next = camera
+        next.skyReach = head.skyReach
+        if let rig = head.rig { return Self.camera(on: rig, scale: rig.zooms ? scale : 1, from: next) }
         if view == .side {
             // Turned after the train as from behind, its heading read back
             // from the way the camera faces.
@@ -635,7 +788,7 @@ public struct Map3DFollow: Hashable, Sendable {
             let widen = reduceMotion ? 1 : Self.speedFeel(speed: head.speed, most: Self.speedFeelSide)
             let k = Self.sideScale(length: head.length, viewport: camera.viewport) * (lookScale ?? scale) / widen
             let eye = target + left * (Self.sideAcross * k) - forward * (Self.sideBack * k) + Map3DPoint(0, Self.sideUp * k, 0)
-            var result = Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: camera)
+            var result = Self.camera(at: eye, looking: target, lens: Self.widened(Self.watchLens, by: widen), from: next)
             result.roll = 0
             return result
         }
@@ -653,17 +806,22 @@ public struct Map3DFollow: Hashable, Sendable {
             // Decision 583: a cabin's seat is its own (``Pose/window``).
             // Review L9-8: a bus keeps right, so its window is the right one.
             // Decision 1142: a train's is the side the player chose.
+            // Decision 2258: or the seat they picked, in its own car.
+            if let ride = seatRide(in: head) { return Self.camera(in: ride, from: next, reduceMotion: reduceMotion) }
             let forward = head.forward
             let toLeft: Float = bus != nil ? -1 : windowSide == .left ? 1 : -1
             let left = Map3DPoint(forward.z, 0, -forward.x) * toLeft
             let seat = head.window ?? Pose.Window(across: Self.windowEyeAcross, height: Self.windowEyeHeight, lookDown: Self.windowLookDown)
-            let tilt = .pi / 2 - seat.lookDown
+            // Decision 2349: leaning with the train's middle car.
+            let lean = head.cars.isEmpty ? nil : head.cars[head.cars.count / 2].lean
+            let tilt = .pi / 2 - seat.lookDown - Self.cantLookDown(lean, toLeft: toLeft > 0, reduceMotion: reduceMotion)
             next.heading = Self.heading(of: left)
             next.pitch = tilt
             next.lens = Self.cabLens
             next.distance = Map3DCamera.nearest
             next.roll = 0
-            var eye = (head.middle ?? head.rail) + left * seat.across + Map3DPoint(0, seat.height, 0) + forward * seat.ahead
+            var eye = (head.middle ?? head.rail) + Pose.Car.place(across: seat.across, to: left, height: seat.height, facing: forward, lean: lean)
+                + forward * seat.ahead
             if let ground = head.ground, !head.inTunnel { eye.y = max(eye.y, ground + seat.height) }
             next.target = eye + next.forward * (next.distance * sinf(tilt)) - Map3DPoint(0, next.distance * cosf(tilt), 0)
             return next
@@ -680,6 +838,9 @@ public struct Map3DFollow: Hashable, Sendable {
             next.distance = Map3DCamera.nearest
             switch subject {
             case .train, .realTrain:
+                // Decision 1966: wider the faster it runs, past 50 km/h.
+                next.lens = Map3DSpeedSense.cabLens(speed: lensSpeed ?? head.speed, maxSpeed: head.maxSpeed, viewport: camera.viewport,
+                                                     reduceMotion: reduceMotion)
                 let curvature: Float
                 if let explicit = head.curvature {
                     curvature = explicit
@@ -689,13 +850,15 @@ public struct Map3DFollow: Hashable, Sendable {
                 } else {
                     curvature = 0
                 }
-                let targetRoll = Self.targetCurveLean(curvature: curvature, speed: head.speed)
+                // Decision 2421: or half the lean of the track under the
+                // front car, whichever is more: they are the same curve's.
+                let targetRoll = Self.cabLean(curve: Self.targetCurveLean(curvature: curvature, speed: head.speed), cant: head.cars.first?.lean)
                 next.roll = Self.smoothedCurveLean(current: camera.roll, target: targetRoll, elapsed: elapsed,
-                                                   snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion)
+                                                   snap: turnsAtOnce && head.curvature != nil, reduceMotion: reduceMotion, most: Self.mostCabLean)
             default:
                 next.roll = 0
             }
-            let height = head.eyeHeight ?? Self.cabEyeHeight
+            let height = standsLow ? Self.lowCabEyeHeight : head.eyeHeight ?? Self.cabEyeHeight
             var eye = head.nose + head.forward * Self.cabLead + Map3DPoint(0, height, 0)
             // Decision 359: over the ground where it covers the track (a
             // deep cutting), not in it; decision 359 (續): in a tunnel, in
@@ -714,6 +877,7 @@ public struct Map3DFollow: Hashable, Sendable {
         // none built yet: from above and behind, not from behind low, so
         // the view is the ground's, never a gap.
         next.pitch = (view == .station ? View.aboveBack : view).tilt
+        if view == .back, let lookDown = head.lookDown { next.pitch = .pi / 2 - lookDown }
         let wanted = Self.heading(of: head.forward)
         let share: Float = (turnsAtOnce || head.tightFollow) ? 1 : Self.headingShare(elapsed: elapsed)
         next.heading = Map3DCamera.turnFromNorth(camera.heading + Map3DCamera.turnFromNorth(wanted - camera.heading) * share)
@@ -878,17 +1042,48 @@ public struct Map3DFollow: Hashable, Sendable {
 
     /// Decision 1210: exponentially smoothed curve lean roll from `current`
     /// toward `target` over `elapsed` seconds; returns `0` immediately when
-    /// `reduceMotion` is enabled.
+    /// `reduceMotion` is enabled. Decision 2421: held to `most` either way.
     public static func smoothedCurveLean(current: Float, target: Float, elapsed: Double,
-                                         snap: Bool = false, reduceMotion: Bool = false) -> Float {
+                                         snap: Bool = false, reduceMotion: Bool = false, most: Float = maxCurveLean) -> Float {
         guard !reduceMotion else { return 0 }
-        let clampedTarget = target.isFinite ? min(max(target, -maxCurveLean), maxCurveLean) : 0
+        let clampedTarget = target.isFinite ? min(max(target, -most), most) : 0
         if snap { return clampedTarget }
-        let clampedCurrent = current.isFinite ? min(max(current, -maxCurveLean), maxCurveLean) : 0
+        let clampedCurrent = current.isFinite ? min(max(current, -most), most) : 0
         guard elapsed.isFinite, elapsed > 0 else { return clampedCurrent }
         let dt = Float(min(elapsed, 0.25))
         let alpha = 1 - expf(-dt / curveLeanTimeConstant)
         return clampedCurrent + (clampedTarget - clampedCurrent) * alpha
+    }
+
+    // MARK: - The track's cant (decision 2421)
+
+    /// Decision 2421: how much of the track's lean (decision 2344) the view
+    /// from inside a train takes: half, so a curve is felt and the horizon
+    /// does not swing as far as the car really does.
+    public static let cantShare: Float = 0.5
+    /// The most the cab's view leans: ``cantShare`` of the 8° the track's
+    /// lean is held to. The steepest real cant (180 mm) is 6.9°, so 3.4°.
+    public static let mostCabLean: Float = 4 * .pi / 180
+
+    /// Decision 2421: the cab's lean on a curve, as ``Map3DCamera/roll``:
+    /// ``cantShare`` of the track's under the front car (`cant`, positive to
+    /// the left), or the speed's (`curve`, decision 1210) where that is
+    /// more. Never the two together: both stand for the same curve.
+    public static func cabLean(curve: Float, cant: Map3DTrackCant.Pose?) -> Float {
+        guard let cant else { return curve }
+        let lean = -Float(cant.rollRadians) * cantShare
+        return abs(lean) > abs(curve) ? lean : curve
+    }
+
+    /// Decision 2421: how much further under level a window looks in a car
+    /// leaning with its track, in radians: the car turns about the way it
+    /// runs, so out of its side the horizon stays level and moves up or down
+    /// the glass: up on the inside of the curve (more of the ground), down
+    /// on the outside (more of the sky). ``cantShare`` of the lean; 0 with
+    /// Reduce Motion.
+    public static func cantLookDown(_ cant: Map3DTrackCant.Pose?, toLeft: Bool, reduceMotion: Bool) -> Float {
+        guard let cant, !reduceMotion else { return 0 }
+        return Float(cant.rollRadians) * cantShare * (toLeft ? 1 : -1)
     }
 
     private static func smoothstep(_ low: Float, _ high: Float, _ x: Float) -> Float {
@@ -1169,7 +1364,10 @@ public struct Map3DFlight: Hashable, Sendable {
         let goalRoll: Float = goal.pitch == nil ? 0 : goal.roll
         guard t < 1 else {
             var done = goal
-            if done.pitch == nil { done.roll = 0 }
+            if done.pitch == nil {
+                done.roll = 0
+                done.skyReach = 0
+            }
             return done
         }
         let e = t * t * (3 - 2 * t)
@@ -1180,6 +1378,9 @@ public struct Map3DFlight: Hashable, Sendable {
         camera.heading = Map3DCamera.turnFromNorth(start.heading + Map3DCamera.turnFromNorth(goal.heading - start.heading) * stage.turn)
         camera.pitch = start.tilt + (goal.tilt - start.tilt) * stage.tilt
         camera.roll = start.roll + (goalRoll - start.roll) * e
+        // Decision 1954: the far plane comes in with the camera, not at a step.
+        let goalReach: Float = goal.pitch == nil ? 0 : goal.skyReach
+        camera.skyReach = start.skyReach + (goalReach - start.skyReach) * e
         // Decision 337: into or out of the cab view's wider lens.
         if start.lens != nil || goal.lens != nil {
             camera.lens = start.fieldOfViewTall + (goal.fieldOfViewTall - start.fieldOfViewTall) * e

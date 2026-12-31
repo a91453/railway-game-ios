@@ -84,7 +84,7 @@ CI：`.github/workflows/kansai-map-tools.yml`，改到這個資料夾、`MultiRe
 
 - **門戶連續**：每座首波門戶的那段軌道，端點離決策 1245 的座標 15 m 內（實測 0.0 與 4.0 m）、在門戶那裡的走向和門戶的方向角差 10° 內（79.5° 對 80°、95.0° 對 95°）、那裡是隧道、限速等於門戶的交接限速（275、285 km/h），另一頭正好接在線的端點站上。`BorderPortalCatalog` 的座標要是改了，這裡會紅。
 - **範圍**：三座門戶都在範圍內至少 0.04°（約 3.6 公里以上），所有站與線都在範圍內。
-- **分包**：照府縣切的檔和九州的分包一樣（`basemap.pmtiles`、`buildings.pmtiles`、`road_levels.dat`，決策 1229），資產包名 `mappack-<資料夾>`，每包一個自己的起點且起點在該府縣的範圍裡。
+- **分包**：照府縣切的檔和九州的分包一樣（`basemap.pmtiles`、`buildings.pmtiles`、`road_levels.dat`，決策 1229；`basemap.pmtiles` 第 0–8 級全在底包，決策 2186），資產包名 `mappack-<資料夾>`，每包一個自己的起點且起點在該府縣的範圍裡。
 - **長度**：量到的長度和線自己的長度差 3% 內（實測都在 0.6% 內）。
 - **環狀線**：站各列一次、線形頭尾同一點、`loop`／`loopLen`（高雄環狀輕軌的格式）；相鄰兩站至少 200 m。
 
@@ -119,6 +119,7 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 |---|---|---|
 | `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |
 | `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶；八尾無 IATA 碼僅入不可建地），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與街道高度（`road_levels.dat`，`build_kansai_road_levels.py`，決策 1280）是另外的工具。**決策 1271 已首次完整實跑九步並交付 6 個府縣包** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`shapely`、`osmium-tool`（`osmium` 指令） |
+| `hanwa_overtake_diagram.py` | 試排（決策 2416）：阪和線與遙在天王寺—日根野共用一對軌道時，把超車排進時刻表的一天班次，並用另一套算法檢查。只寫 `hanwa_overtake_plan.json`，不寫地圖包，遊戲不讀 | 無 |
 
 ### 每月換新的 OSM（每月 28 日）
 

@@ -11,7 +11,7 @@
 // (`relation/13900176`, `way/1037933569`, ODbL 1.0) and photographs
 // (`hk-kai-tak-stadium-2026-12/revision-1`; lessons in
 // `docs/studio/lessons/hk-kai-tak-stadium.md`), already aligned to true north and
-// written here by `tools/landmarks/glb_to_swift.py --centre` (``encoded``).
+// written here by `tools/landmarks/glb_to_swift.py --centre` (M3MP).
 // Decision 1841.
 
 import Map3DMeshData
@@ -42,7 +42,8 @@ enum Map3DHKKaiTakStadium {
         // EventVenueCatalog `hk01` (22.322213, 114.197356).
         latitude: 22.3222132, longitude: 114.1973556,
         palette: palette,
-        encoded: encoded,
+        glass: [6, 7], floodlit: [3],
+        source: .packed(Map3DHKKaiTakStadiumMesh.self),
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // ~2.98 m across the 225.80 × 280.80 m stadium footprint (5.00–7.98 m,
         // smoothed from construction-era DTM excavation/spoil relief). Stand
@@ -53,8 +54,4 @@ enum Map3DHKKaiTakStadium {
         // 225.80 m east-west by 280.80 m north-south (true-north axis),
         // 55.00 m to the closed retractable roof seam apex.
         size: (225.80, 280.80, 55.00))
-}
-
-extension Map3DHKKaiTakStadium {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKKaiTakStadiumMesh.encoded }
 }

@@ -10,12 +10,14 @@ Packed	混雑
 Page	ページ
 Paid when due	期日一括払い
 Paid {0}{1}	購入額 {0}{1}
+Paints this line's trains navy with a gold line and a round headmark.	この路線の列車を紺色の車体と金色の帯に変え、先頭に丸いヘッドマークを付けます。
 Paints this line's trains red with a white band and a gold line.	この路線の列車を、白帯と金色のラインが入った赤い塗装にします。
 Parallel to the track	線路と平行
 Park	公園
 Parks & Civic	公園・公共
 Parks are no longer built in nature reserves, national parks or on water.	公園が自然保護区・国立公園・水上に造られなくなりました。
 Part of this stretch already has a second track. Choose “This piece only” to double the piece picked.	この区間の一部はすでに複線です。「この区間のみ」を選び、選んだ区間だけを複線化してください。
+Parts shown	表示する部分
 Pass lesson {0} to open it.	レッスン{0}をクリアすると開きます。
 Passenger Information Desk	旅客案内卓
 Passenger load	輸送量
@@ -31,6 +33,7 @@ Passengers chart	旅客数のグラフ
 Passengers enter, change trains and arrive.	乗客は入場、乗り換え、到着ができます。
 Passengers now plan journeys across the network and change trains.	乗客が路線網全体で経路を考え、乗り換えるようになりました。
 Passengers now take only a line that serves both their stations.	乗客は両方の駅に停まる路線にだけ乗るようになりました。
+Passengers now wait on the platforms of 22 stations with their own 3D models, such as Taichung, HSR Zuoying and Maibara.	台中、高鉄左営、米原など、専用の3Dモデルがある22駅のホームで、乗客が列車を待つようになりました。
 Passengers of 2025 and flights of the year to March 2026: Fukuoka City, from the Ministry of Land, Infrastructure, Transport and Tourism’s airport figures. Flights to Taiwan: Civil Aviation Administration, Ministry of Transportation and Communications (Taiwan), Civil Aviation Statistics annual report 2025. Position: OpenStreetMap contributors. The game is not affiliated with Fukuoka International Airport.	2025年の旅客数と2025年度（2026年3月まで）の便数：国土交通省の空港統計を福岡市がまとめたもの。台湾行きの路線：台湾交通部民用航空局『民航統計年報』2025年。位置：OpenStreetMap contributors。本ゲームは福岡国際空港株式会社とは関係ありません。
 Passengers waiting for a train there leave.	そこで列車を待っている乗客は去ります。
 Passers-by change with the place and the hour, and there are as many scooters as each place has: many in Taiwan, few in Japan and Hong Kong, none in Finland.	通行人は場所と時間帯で変わり、バイクの数も土地ごとです。台湾は多く、日本と香港は少なく、フィンランドにはいません。
@@ -46,15 +49,20 @@ Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, t
 Pattern {0} ({1}) calls at {2}. Remove that pattern first: in the Lines panel, turn on Advanced and tap Remove This Pattern under it.	停車パターン{0}（{1}）が{2}に停車します。先にそのパターンを削除してください：路線パネルで「詳細設定」をオンにし、その下の「この停車パターンを削除」をタップします。
 Pause	一時停止
 Pause for important events	重要なイベントで一時停止
+Pause or Resume	一時停止・再開
 Pause ticket sales into the closed section.	運転見合わせ区間への乗車券の発売を一時停止します。
 Paused	一時停止中
+Paused until tomorrow	明日まで一時停止
 Paused while you build, so every edit can be undone. Leave the tool or press play to go on.	建設中は一時停止し、すべての編集を取り消せます。ツールを離れるか再生を押すと再開します。
 Paused: {0}.	一時停止中：{0}。
 Pay {0}	{0}を支払う
 Payback period	投資回収期間
 Payback takes more than 20 years.	投資回収に20年以上かかります。
 Pays back in about {0} days	約{0}日で回収
+Pays {0}	達成で {0}
 Pays {0} when due	期日に{0}支払い
+Pays {0}% of each day's loss, up to {1} in all	毎日の赤字の{0}%を補助、合計で最大 {1}
+Pays {0}% of the price of the clean trains bought for it, {1} to {2}	このために買った低排出車両の価格の{0}%、{1}〜{2}
 Peace Memorial Day	和平記念日
 Peak	ピーク
 Peak Tram car (2022)	ピークトラムの車両（2022年）
@@ -62,6 +70,7 @@ Peak trains	ピーク時列車
 Peak/Off-peak (no night)	ピーク／オフピーク（夜間なし）
 Peak/Off-peak + Night	ピーク／オフピーク＋夜間
 Penghu Airport	澎湖空港
+Penny's Bay Theme Park	竹篙湾テーマパーク
 People	人数
 People and Riders	人口と利用者
 People served	サービス人口
@@ -72,10 +81,14 @@ Persons engaged by Tertiary Planning Unit	小規劃統計区（TPU）別の就�
 Phase 1	第1期
 Phase 2	第2期
 Phase 2 excludes stations and track already built in Phase 1.	第1期で建設済みの駅と線路は第2期の費用に含みません。
+Philosopher's Path	哲学の道
 Photo Mode	撮影モード
+Photo Mode shows how to frame each postcard, sets the lens and exposure in one tap, and adds 14, 135 and 200 mm lenses, ±2 EV and a thirds grid.	撮影モードが絵はがきの構図を案内し、焦点距離と露出をワンタップで設定できます。14・135・200 mmのレンズ、±2 EV、三分割グリッドも加わりました。
 Photo mode can set the light of the hour and the lens, and has a trackside camera that waits by the line ahead of the train you follow.	撮影モードで時間帯の光とレンズを選べるようになり、追いかけている列車の前方で待ち構える沿線撮影カメラも使えます。
 Pick 1-, 2- or 4-track station templates with toggleable crossovers, and get automatic slowdown to 10× when 60×+ runs into stuck trains or full stations.	1・2・4番線の駅テンプレートと渡り線切替に対応し、60倍速以上で詰まりや満員・資金難が起きると自動で10倍速に減速します。
 Pick From and To, turn on Non-stop to skip the stops between, then tap Add.	「発」と「着」を選び、「直通」をオンにすると間の駅を通過します。最後に「追加」をタップします。
+Pick a car and a window seat to look out from.	車両と窓側の席を選んで、そこから車窓を眺めます。
+Pick a different track to join.	別の線路につないでください。
 Pick a seed	シードを指定
 Pick a spot in the town. The ring shows who lives within a walk.	町の中の場所を選びましょう。円の中は、駅まで歩いて行ける範囲に住む人です。
 Pick an optional long-term career goal in New Game Options to trigger a one-time credits celebration when reached.	新規ゲーム設定で長期経営目標を選べるようになり、達成時に一度だけ祝福演出とスタッフロールが流れ、その後も続けられます。
@@ -93,6 +106,7 @@ Pick two different levels to join.	異なる2つの階を選んでください�
 Pick two different stations.	異なる2駅を選んでください。
 Pick two stations to compare.	比べる駅を2つ選んでください。
 Picked	選択済み
+Picks one train or building out from the town around it.	街並みの中から、列車や建物を1つ際立たせます。
 Pier {0}	桟橋 {0}
 Pinch Closer for 3D	ピンチで寄って3D
 Pinch closer to tilt the map, and push two fingers up to tilt it more. Drag to move, two fingers to turn.	ピンチで寄ると地図が傾き、2本指で上にスワイプするとさらに傾きます。ドラッグで移動、2本指で回転。
@@ -101,9 +115,11 @@ Pinch or tap − to zoom, drag to move. Blocks: green homes, blue shops, orange 
 Pinch to move closer or farther.	ピンチで寄る・離れる。
 Pinch to zoom; drag to see other hours.	ピンチで拡大縮小、ドラッグで他の時間帯を表示します。
 Pinch with two fingers: the camera comes closer or stands farther back, and keeps following.	2本指でピンチします。カメラが近づいたり離れたりしながら、追従を続けます。
+Pinglin Tea Town	坪林茶郷
 Pingtung Line	屏東線
 Pingxi Line	平渓線
 Pingxi Line: Sky Lanterns	平渓線：天灯の空
+Pingxi Sky Lanterns	平渓天灯
 Pink	ピンク
 Place	地名
 Place Name (Lands Department)	地名データ（地政総署）
@@ -112,6 +128,7 @@ Placed {0} at {1}, on {2} going {3}.	{0}を{1}、{2}に{3}向きで置きまし�
 Placed {0} at {1}, platform {2}, on {3} going {4}.	{0}を{1}の{2}番線、{3}に{4}向きで置きました。
 Placing buildings in 3D far from where you opened the 3D map no longer gets stuck as a cyan box, and appears right away.	3Dマップを開いた場所から離れた街区に建物を建てても水色の箱のまま残らず、すぐ立体で表示されるようになりました。
 Plan buses on full closure, or below {0}% capacity if repairs exceed {1} min and trains cannot turn back. First bus after {2} min.	全面運休時、または輸送力が{0}%未満で復旧に{1}分を超え、折り返せない場合はバス代行を推奨します。初便は{2}分後の見込みです。
+Plan on a Blueprint	計画案をつくる
 Planned	計画
 Planned trips a day	1日の計画旅客数
 Planning the line and its price…	路線と価格を計画中…
@@ -136,11 +153,13 @@ Platforms	ホーム
 Platforms on the 3D map stand on the ground or on their viaduct instead of floating, and the side of a cutting no longer runs into a platform.	3D地図のホームが宙に浮かず、地面か高架の上に載るようになりました。切通しの法面もホームに食い込まなくなりました。
 Play	試聴
 Play Again	もう一度
+Play Timelapse	タイムラプスを再生
 Play at your own pace with no long-term milestone.	長期目標を設けず、自分のペースで自由に経営します。
 Play or pause	再生・一時停止
 Play the arrival bell	到着ベルを再生
 Play the departure melody	発車メロディを再生
 Play {0}	{0}を再生
+Playback Speed	再生速度
 Playground	遊び場
 Polished 3D field edges so neighboring farmland plots meet cleanly without overlapping lines.	3Dの農地境界を見直し、隣り合う田畑の畦が重なってちらつかないように整えました。
 Pond garden	池のある庭園
@@ -157,6 +176,8 @@ Power {0}	力行{0}
 Practice only. No buses will be dispatched and no fees charged.	訓練用の試算です。実際の配車や支払いはありません。
 Prefecture Packs ({0}/{1})	各県の地図パック（{0}/{1}）
 Preparing the map…	地図を準備中…
+Press again to pay {0}	もう一度押すと {0} を支払います
+Press again: no refund	もう一度押して確定（返金なし）
 Preview bar 1 of {0}	{0}の1小節目を試聴
 Preview undo	取り消しをプレビュー
 Preview {0}	{0}を試聴
@@ -178,8 +199,10 @@ Profit is this line's fares less its own running costs, before interest, buildin
 Project PLATEAU: Kitakyushu City (2020)	Project PLATEAU：北九州市（2020）
 Project PLATEAU: Kurume City (2020)	Project PLATEAU：久留米市（2020）
 Project PLATEAU: Kyoto City (2025)	Project PLATEAU：京都市（2025）
+Project PLATEAU: Nobeoka City (2023)	Project PLATEAU：延岡市（2023）
 Project PLATEAU: Osaka City (2025)	Project PLATEAU：大阪市（2025）
 Project PLATEAU: Sasebo City (2022)	Project PLATEAU：佐世保市（2022）
+Project PLATEAU: Shunan City (2024)	Project PLATEAU：周南市（2024）
 Project PLATEAU: Takeo City (2022)	Project PLATEAU：武雄市（2022）
 Project PLATEAU: Tosu City (2025)	Project PLATEAU：鳥栖市（2025）
 Promoted to Assistant Stationmaster.	助役に昇格しました。
@@ -204,7 +227,10 @@ Public	公共
 Public holidays of	祝日の地域
 Public holidays raise demand on every line, announced a week ahead. Rain lowers it, a typhoon (announced days ahead) cuts it at the stations in its path, and fuel spells change the day's energy cost. Light is half as strong as Standard. Applies to this game only.	祝日は全路線の需要を増やし、1週間前に発表されます。雨は需要を減らし、台風（数日前に発表）は進路上の駅の需要を大きく下げ、燃料価格の変動はその日のエネルギー費を変えます。「軽め」は「標準」の半分の強さです。このゲームにのみ適用されます。
 Public holidays raise passenger numbers, and typhoons and fuel price spells change them for a few days. The station master warns you days ahead. Choose how strongly they bite when you start a new game (New Game options) or later in Settings.	祝日は乗客を増やし、台風や燃料価格の変動は数日間それを変えます。駅長が何日か前に知らせてくれます。影響の強さは、ニューゲームを始めるとき（ニューゲームの設定）か、あとで「設定」で選べます。
+Puli Winery	埔里酒造
 Punctuality	定時率
+Punctuality bonuses so far {0}	定時運行ボーナスの累計 {0}
+Punctuality goal	定時の目標
 Purchase for {0}	{0}で購入
 Purchase restored. Every region is open.	購入を復元しました。すべての地域が開放されています。
 Purchases	購入
@@ -218,15 +244,27 @@ Pushing back from its stand	プッシュバック中
 Put It on Every Line With This Train	同じ列車の全路線に適用
 Put It on Every Passenger Line	全旅客路線に適用
 Put a platform here	ここにホームを置く
+Put back together	元に戻す
 Put up	建てる
 Puts the 3D buttons away so the flat map runs smoothly on older devices.	3Dボタンをしまい、古い端末でも2D地図をなめらかにします。
 Puts the controls away and lets the camera move between your trains, stations and lines, and the real trains running on the map. Tap the screen to come back.	操作ボタンを隠し、あなたの列車・駅・路線や地図上を走る実在の列車の間をカメラが巡ります。画面をタップすると戻ります。
 Puts the platform on the nearest track, named {0}.	最寄りの線路にホームを置き、駅名を{0}にします。
 Puts the trackside camera away and follows the train again.	沿線撮影カメラをしまい、また列車を追いかけます。
+Puxin Ranch	埔心牧場
+Qiaotou Sugar Factory	橋頭製糖工場
+Qiding Beach	崎頂海水浴場
+Qigu Salt Mountain	七股塩山
 Qimei Airport	七美空港
+Qingjing	清境
 Qingming	清明節
+Qingshui Cliff	清水断崖
+Qingtiangang	陽明山・擎天崗
+Qingxiu Temple	吉安慶修院
+Qishan Old Street	旗山老街
+Qixingtan	七星潭
 Quadruple track	複々線
 Quarter	4分音符
+Queen Elizabeth Stadium	クイーン・エリザベス・スタジアム
 Queue clears in {0} min.	約{0}分で待ち列が解消する見込みです。
 Queued behind {0} for a platform at {1}	{1}のホーム待ちで{0}の後ろに待機
 Quiet	空いている
@@ -242,6 +280,7 @@ Quote updated: rate or terms changed. Refreshed to {0} at {1} (due {2}, {3} in a
 Quote updated: the date moved on. Refreshed to {0} at {1} (due {2}, {3} in all). Confirm again to borrow.	見積もりが更新されました：日付が進んだため、{0}（年利{1}・{2}返済・合計{3}）に更新しました。もう一度確認してください。
 Radius {0} m	半径 {0} m
 Rail Discovery	鉄道巡礼
+Rail-Level	レール目線
 Railway	鉄道
 Railway Data	鉄道データ
 Railway Station	鉄道駅
@@ -257,15 +296,19 @@ Railways: the track, where stations and platforms stand, single or double track,
 Railways: © OpenStreetMap · {0}	鉄道：© OpenStreetMap · {0}
 Rain	雨
 Rain and thunder recordings	雨と雷の録音
+Rainbow Village	彩虹眷村
 Raise	上げる
 Raise 1 m	1 m上げる
+Raise View	視点を高くする
 Raise track 8 m	線路を8 m上げる
 Raise {0} {1}	{0}を{1}上げる
 Ran past the stop	オーバーラン
 Random each game	毎回ランダム
 Range	範囲
+Rank {0}	{0}位
+Raohe Night Market	饒河街夜市
 Rapid	快速
-Raster Grids on Land Utilization	Raster Grids on Land Utilization
+Raster Grids on Land Utilization	土地利用ラスターデータ（Raster Grids on Land Utilization）
 Rate a year	年利
 Rate {0} / min	レート {0}／分
 Re-form the line's trains	路線の列車を組み替える
@@ -284,6 +327,7 @@ Real island stations	実際は島式ホームの駅
 Real lines acquired	買収した実在路線
 Real lines for sale	買収できる実在路線
 Real lines for sale ({0})	購入できる実在路線（{0}）
+Real mountain ridges now ring the 3D map's horizon, fading into the haze as they get farther away.	3D マップの地平線に本物の山並みが重なって見えるようになりました。遠くの山ほど霞んで見えます。
 Real station {0}	実在の駅 {0}
 Real time	実時間
 Real timetable · {0}–{1}	実際のダイヤ · {0}〜{1}
@@ -304,9 +348,13 @@ Rebuild as real	実際の配線に改良
 Rebuild for {0}	改築（{0}）
 Rebuild the line as real?	この路線を実在どおりに改築しますか？
 Rebuild {0} {1} ({2})	{0}駅を改築（{2}）
+Rebuilt Taipei classics: National Theater and Concert Hall, Sun Yat-sen Memorial Hall, Shin Kong Tower, Taipei Fine Arts Museum, Children's Park and nine historic temples.	台北の定番名所を一新：両庁院、国父紀念館、新光ライフタワー、台北市立美術館、児童新楽園、龍山寺など9つの寺社・教会が登場。
 Rebuilt: {0} has its passing tracks and the express trains run.	改良完了：{0}に待避線ができ、急行が走ります。
 Recent	最近
 Red	赤
+Red Line	レッドライン
+Red Line platforms	レッドラインのホーム
+Red Line to Orange Line	レッドラインからオレンジラインへ
 Redid the edit.	編集をやり直しました。
 Redo	やり直す
 Redo is off during the tutorial.	チュートリアル中はやり直せません。
@@ -314,6 +362,8 @@ Reference photograph	参考写真
 Reference train · {0}	参考車両・{0}
 Refined Japanese railway terminology and regional IC card labels, added a tutorial skip resume hint, and fixed horizontal photo bar and save summary edge cases.	メニューの日本語鉄道用語と地域別ICカード表記を整え、チュートリアル省略後の再開案内を追加し、横向き写真バーやセーブ概要の境界処理を修正しました。
 Refreshed the HUD, economy panel, build rail, follow bar and Settings appearance cards; opening a panel in 3D gently shifts the camera aside.	HUD・収支パネル・建設レール・列車追従バーと設定の外観カードを刷新し、3Dでパネルを開くとカメラが滑らかに譲るようになりました。
+Refund for building by mistake	建て間違いの返金
+Refund within (game time)	返金の期限（ゲーム内時間）
 Regional examples only. Speeds and distances are game estimates.	この地域の代表例です。速度と距離はゲーム内の試算値です。
 Regional sight limit {0} km/h	この地域の見通し運転の上限 {0} km/h
 Registered Man-made Slopes	登録人工斜面
@@ -374,15 +424,18 @@ Repayment quote expired: cannot repay early now.	繰上返済の見積もりの�
 Repayment quote updated: paying today now costs {0}. Confirm again to repay.	繰上返済の見積もりが更新されました：本日の返済額は合計{0}です。もう一度確認してください。
 Repayment quote updated: today's total is {0}, {1} short of cash.	繰上返済の見積もりが更新されました：本日の返済額は{0}で、現金が{1}不足しています。
 Repeated station	駅の重複
+Replace What You're Drawing?	作成中の計画案を入れ替えますか？
 Replacement buses and train turnbacks during a closure	運転見合わせ区間のバス代行輸送と両端での折り返し運転の試算
 Replay it from the game menu. Next, extend your line to the next town.	ゲームメニューからいつでも見直せます。次は路線を隣の町まで延ばしましょう。
 Report a Problem	問題を報告
 Report a Problem writes a note with the version, your device, how long each lesson took and, from a game, what is in it, for Mail, Messages or any app you choose. If the game lately froze or closed unexpectedly, the note also says when and where, and how smoothly the map moved lately; that is kept only on this device. From a game you may also attach its save and what you did since, so the problem can be played again; you see what it holds before you send it. Nothing is sent until you send it. {0}	「問題を報告」は、バージョン、端末、各レッスンにかかった時間（ゲーム中に開いた場合はゲームの状況も）を書いたメモを作ります。メール、メッセージ、好きなアプリで送れます。最近ゲームが固まったり予期せず終了したりした場合は、その日時と場所、最近の地図の動きのなめらかさも書かれます。この記録はこの端末にだけ保存されます。ゲーム中は、セーブデータとその後の操作を添付して問題を再現できるようにすることもでき、送信前に内容を確認できます。あなたが送信するまで何も送られません。{0}
 Reports	レポート
+Repulse Bay	レパルスベイ
 Request given up: {0}. The city trusts you a star less.	依頼を断念しました：{0}。都市の信頼が星1つ下がりました。
 Request taken on: {0}.	依頼を引き受けました：{0}。
 Request turned down: {0}.	依頼を断りました：{0}。
 Reserved	保留地
+Reset	リセット
 Resets the camera to face north.	カメラを真北向きに戻します。
 Residential	住宅
 Residential Building	住宅建物
@@ -443,6 +496,8 @@ Ridership growth	利用者の伸び
 Rides along in a cabin on the 3D map.	3D地図でゴンドラに同乗します。
 Rides along on a boat on the 3D map.	3D地図で船に同乗します。
 Riding	乗車中
+Riding along in 3D, pick your car and window seat, and see which side has the sea or the sunset.	3Dの車窓の視点で、車両と窓側の席を選べるようになりました。海側や夕日側がどちらかもわかります。
+Riding in 3D window view, pick your car and window seat with sea-side and sunset-side indicators.	3D車窓ビューで号車と窓側席を選べるようになり、海側と夕日側も表示されます。
 Right Window	右側の車窓
 Right: {0}	右：{0}
 Ring	環状
@@ -472,12 +527,17 @@ Round trip {0} min: {1} {2}, {3}	往復{0}分：{1}本、{3}
 Round trip {0} · legs {1}	往復 {0} · 各区間 {1}
 Round trip, back through the first stop	往復（始発駅を通って戻る）
 Route	進路待ち
+Route length	路線の総延長
 Route length, one way	路線長（片道）
 Routes	路線
 Rovaniemi	ロヴァニエミ
 Rovaniemi Airport	ロヴァニエミ空港
+Rovaniemi Church	ロヴァニエミ教会
+Rovaniemi Local Heritage Museum	ロヴァニエミ郷土博物館
 Rovaniemi in Finnish Lapland and the country round it, from Muurola to Kemijärvi, about 107 by 55 km, all open from the start. You can buy the line to Kemijärvi and the main line to Muurola.	フィンランド・ラップランドのロヴァニエミとその周辺、ムーロラからケミヤルヴィまでの約107×55 km。最初から全域が開いています。ケミヤルヴィ方面の路線とムーロラ方面の本線を買収できます。
+Rovaniemi on the 3D map: rebuilt Santa Claus Village with the Arctic Circle line, double-deck Ounaskoski Bridge and Kemijärvi Station.	ロヴァニエミを強化：北極圏ライン付きサンタクロース村を刷新し、オウナスコスキ併用橋とケミヤルヴィ駅を追加。
 Rovaniemi station now has its snowy 1954 station building and VR double-deck car-carrier loading ramp.	ロヴァニエミ駅が雪化粧の1954年駅舎になり、東側構内にVR2階建てカートレイン積込スロープを追加しました。
+Rovaniemi's church and the Lumberjack's Candle Bridge have new 3D models.	ロヴァニエミの教会とろうそく橋が新しい3Dモデルになりました。
 Rovaniemi–Muurola	ロヴァニエミ〜ムーロラ
 Rovaniemi’s Railways	ロヴァニエミの鉄道
 Rovaniemi’s buildings	ロヴァニエミの建物
@@ -486,6 +546,7 @@ Rovaniemi’s people	ロヴァニエミの人口
 Rovaniemi’s street levels	ロヴァニエミの道路の高さ
 Rovaniemi’s terrain	ロヴァニエミの地形
 Rovaniemi’s weather	ロヴァニエミの天気
+Ruisui Hot Springs	瑞穂温泉
 Rules	ルール
 Run All Day	終日運行
 Run All Day runs all night; off, set the first and last train. Resting costs less.	「終日運行」がオンだと夜通し走ります。オフにすると始発と終電を設定できます。夜に休ませると費用が下がります。
@@ -502,6 +563,8 @@ Run the simulation again before undoing.	取り消しの前にもう一度試算
 Run the train's timetable	列車を時刻表どおり運行
 Run trains more often to cut the wait.	列車を増発して待ち時間を短くしましょう。
 Run two trains on one line	1路線で列車を2本運行
+Run your first line for a day or more, then watch your network grow here.	最初の路線を1日以上運行すると、路線網が成長する様子をここで見られます。
+Run your first passenger line to set your network's records.	最初の旅客路線を開業すると、路線網の記録が表示されます。
 Run {0} by hand	手動運転 {0}回目
 Run {0} by hand · best {1} points	手動運転 {0}回目 · ベスト{1}点
 Run {0} every {1} min? Its trains already reach; each departure costs its running cost.	{0}を{1}分間隔にしますか？今の列車で足ります。発車ごとに運行費がかかります。
@@ -510,11 +573,13 @@ Run {0} trains	{0}本運行する
 Run {0} {1}, every {2} min (the others go to no line)	{0}本運行、{2}分間隔（残りは路線外へ）
 Run-ahead margin {0} s · Extra wait {1} s	先行余裕 {0}秒・追加待ち時間 {1}秒
 Running	運行中
+Running and upkeep	運行と維持
 Running cost {0} a day	運行費 1日{0}
 Running costs	運行費用
 Running costs paid	運行費の支払
 Running empty	回送中
 Running normally	平常運転
+Running now: you take over at once	走行中：開始するとすぐに運転を引き継ぎます
 Running on time: delays cost this trip nothing.	定時運行中：遅延による体感時間の損失はありません。
 Running trains	運行
 Running {0} over {1}, due {2}	{1}を{0}で走行、{2}着予定
@@ -523,17 +588,34 @@ Runs as its line is planned.	路線の設定どおりに走ります。
 Runs its whole real timetable. Move the first or last train to leave out the earliest or latest trains; the others keep their times.	実際のダイヤ通りに全便運行します。始発や終電を動かすと、最も早い便や遅い便を運休にできます。ほかの便の時刻は変わりません。
 Runs off the map	地図の外に出る
 Runs today, {0}	本日運行 {0}
+Rural branch subsidy	地方支線の運行補助
+Rurikoji Five-storied Pagoda	瑠璃光寺五重塔
 Rush {0}	ラッシュ {0}
+Ryoan-ji Temple	龍安寺
 S	南
 SE	南東
 SW	南西
+Saga Balloon Museum	佐賀バルーンミュージアム
+Saga Castle History Museum	佐賀城本丸歴史館
 Saidaiji Depot	西大寺検車区
+Saikai Bridge	西海橋
 Sails today, 7:00–{0}:00	本日運航 7:00〜{0}:00
+Saitobaru Burial Mounds	西都原古墳群
+Sakitsu Village	崎津集落
+Sakurai Futamigaura	桜井二見ヶ浦
+Sakurajima	桜島
 Same as {0}	{0}と同じ
 Same level as {0}	{0}と同じ階
 Sample cash	シナリオの現金
+Sandbox, no costs	サンドボックス（費用なし）
+Sandiao Cape Lighthouse	三貂角灯台
 Sandiaoling · end of electrification	三貂嶺・電化区間終端
+Sanjusangen-do	三十三間堂
+Santa Claus Village	サンタクロース村
 Santa's sleigh	サンタのそり
+Sanxia Old Street	三峡老街
+Sanxiantai	三仙台
+Sanyi Wood Carving Street	三義木彫街
 Sanying Line	三鶯線
 Sanying Line train	三鶯線の車両
 Sanyo	山陽
@@ -543,6 +625,7 @@ Sasebo Station on Kyushu's map now has its own 3D station building and elevated 
 Save	保存
 Save As	名前を付けて保存
 Save As…	名前を付けて保存…
+Save Blueprint	計画案を保存
 Save Bus Route	バス路線を保存
 Save Current View	現在の視点を保存
 Save Options	セーブのオプション
@@ -555,13 +638,16 @@ Save v{0} · No migration needed	セーブデータ v{0} · 移行不要
 Save v{0} · Unsupported version	セーブデータ v{0} · 非対応のバージョン
 Save v{0} · Update the app to open it.	セーブデータ v{0} · 読み込むにはアプリを更新してください。
 Save, Export or Go Back	保存・書き出し・戻る
+Saved Blueprints	保存した計画案
 Saved Spots	保存済みの視点
 Saved the game as "{0}".	「{0}」として保存しました。
 Saved the game.	保存しました。
 Saved to Photos	写真に保存しました
+Saved “{0}”.	「{0}」を保存しました。
 Saves	セーブデータ
 Saves made while a passenger waited for a train that never stops there load again.	停車しない列車を待つ乗客がいる状態で保存したセーブデータも、再び読み込めるようになりました。
 Saves the 3D view as a picture to share.	3Dの画面を共有用の写真として保存します。
+Saves the 3D view as a picture to share. Hold for Photo Mode.	3Dの画面を共有用の写真として保存します。長押しで撮影モードを開けます。
 Saves the 3D view, without the buttons, to Photos.	3Dの画面をボタンなしで写真に保存します。
 Saves the game, exports it as a file, opens the tutorial or the settings, or goes back to the start screen.	ゲームの保存、ファイルへの書き出し、チュートリアルや設定を開く、タイトルに戻るができます。
 Saves to review · {0} of {1}	要確認 {0} 件（全 {1} 件）
@@ -575,8 +661,10 @@ School · about {0} {1} ride here today, in the morning and home after school	�
 Scores come after the line's first full day of running.	評価は路線の運行開始から丸1日たつと表示されます。
 Screen Pace Test	画面描画テスト
 Screen pace test on {0}:	{0}の画面ペーステスト：
+Sea and sunset side	海と夕日側
 Sea bridge	海上橋
 Sea bridge at grade	地平の海上橋
+Sea side	海側
 Seafoam Green	シーフォームグリーン
 Search Lines	路線を検索
 Search lines or stations	路線・駅を検索
@@ -597,7 +685,9 @@ Secretary	秘書
 Section	区間
 Section Chief	区長
 See Details	確認
+See inside, storey by storey: take the station apart, cut through it, follow a way to change lines.	駅の中を階ごとに見られます。広げたり、切ったり、乗り換えの道のりをたどったりできます。
 See the Legal link at the bottom left of the map for its notices.	ライセンス表示は地図左下の「法的情報」をご覧ください。
+See the Trip Report	成績表を見る
 See the exhibits	展示を見る
 See the game's trains up close: turn them round, change the time of day and take photos.	ゲームの列車を間近で：回転、時間帯の変更、撮影ができます。
 See the train types	車種一覧を見る
@@ -631,6 +721,7 @@ Sell {0}?	{0}を売却しますか？
 Sell · {0}	売却 · {0}
 Send {0} Here	{0}をここへ送る
 Sends	発送
+Sengan-en	仙巌園
 Senior Stationmaster	首席駅長
 Sent {0} to {1}, {2} along the track.	{0}を{1}へ送りました（線路沿いに{2}）。
 Series 20	20系
@@ -669,13 +760,16 @@ Service tracks	種別ごとの走行線
 Set First & Last Train	始発と終電を設定
 Set by {0}	価格を決める駅：{0}
 Set for {0}	{0}に設定
+Set the prices, the income and the refund yourself.	費用・収入・返金を自分で決めます。
 Set when a line runs, how often and where it stops.	路線の運行時間、運転間隔、停車駅を設定します。
 Sets outbound and inbound melodies for this line; station overrides take priority.	この路線の往路と復路の発車メロディを設定します。駅の個別設定が優先されます。
 Sets the camera up again by the track, ahead of where the train is now.	いまの列車の位置より前方の線路脇に、カメラを据え直します。
 Sets the camera up by the track ahead of the train and turns it with the train as it passes.	列車の前方の線路脇にカメラを据え、通過する列車をカメラが追いかけます。
+Sets the exposure back to 0 EV.	露出を0 EVに戻します。
 Sets the fastest its trains are planned to run.	この路線の列車の計画上の最高速度を設定します。
 Sets when its trips start and end over the day.	1日のうち旅客がいつ出発・到着するかを決めます。
 Settings	設定
+Settings add four Street Traffic levels for the 3D map, and elevated roads have expansion joints every three or four spans.	設定に3Dマップの「道路の交通量」4段階が加わり、高架道路には3から4径間ごとに伸縮装置がつきました。
 Settled at the end of each hour. Staff, energy and the rest of the day's costs are paid at midnight.	毎時の終わりに精算されます。人件費、エネルギーなど1日の費用は深夜0時に支払われます。
 Seven Nagoya-area trains debut in the showcase: JR Central 315 and 313, Nagoya Subway N1000 and 2000, Aonami 1000, Kintetsu 5200, and Meitetsu 2000.	車両展示に名古屋圏の7形式が登場：JR東海315・313系、名古屋市営N1000・2000形、あおなみ線1000形、近鉄5200系、名鉄2000系。
 Seven-section blue tram	7車体連接の青い路面電車
@@ -684,6 +778,7 @@ Several lines end near {0}: tap one to make this its depot.	{0}の近くで終�
 Shalun Line	沙崙線
 Shan-Lan sightseeing train	山嵐号
 Shandao Temple	善導寺
+Shanshang Water Museum	山上花園水道博物館
 Shaping the ground	地形を作成中
 Share Network	路線網を共有
 Share Photo	写真を共有
@@ -693,16 +788,34 @@ Shared	共通
 Shared: {0}	共通：{0}
 Shares tracks with the Tung Chung Line west of Tsing Yi under signalling rules	信号ルールでは青衣より西で東涌線と線路を共用
 Shenao Line	深澳線
+Shengxing Station	勝興駅
+Shenkeng Old Street	深坑老街
+Shennong Street	神農街
 Shift Report	乗務総評
 Shift stop {0}	乗務{0}駅目
 Shift: 1 stop · {0} points	この乗務：1駅 · {0}点
 Shift: {0} stops · {1} points	この乗務：{0}駅 · {1}点
+Shigang Dam	石岡ダム
+Shikaumi Shrine	志賀海神社
+Shilin Night Market	士林夜市
+Shimabara Castle	島原城
+Shimabara Castle in Nagasaki and Koxinga's Shrine in Tainan now stand on the map as full 3D models, the shrine with its halls, gates and garden.	長崎の島原城と台南の延平郡王祠が、地図に3Dモデルで登場しました。延平郡王祠は社殿や門、庭園まで見られます。
+Shimen Reservoir	石門ダム
+Shimogamo Shrine	下鴨神社
 Shimonoseki → Moji AC/DC dead section	下関 → 門司 交直デッドセクション
+Shinchi Chinatown	新地中華街
 Shinkansen	新幹線
 Shinkansen departures	新幹線の発車案内
 Shinkansen trains no longer wait at Hakata for one that is still far down the line, so fewer Kyushu Shinkansen runs are late or missing.	新幹線列車が遠方の先行列車を待って博多駅で足止めされなくなり、九州新幹線の遅延や運休が減りました。
+Shinsaibashi-suji Shopping Street	心斎橋筋商店街
+Shirakawa Spring	白川水源
+Shiroyama Observatory	城山展望台
 Shisizhang Depot	十四張車両基地
+Shitennoji Temple	四天王寺
+Shitiping	石梯坪
+Shoka Sonjuku	松下村塾
 Shop	商店
+Shopfronts	店舗
 Shoppers ride your trains to it at dawn and home before ten; its stall rents are its income. Closed on Mondays.	買い物客が夜明けにあなたの列車で訪れ、10時前に帰ります。屋台の賃料が収入です。月曜定休。
 Shopping	商業
 Shops	商業
@@ -731,6 +844,7 @@ Show Tutorial: {0}	チュートリアルを表示：{0}
 Show Underground	地下を表示
 Show fewer stops	停留所を折りたたむ
 Show me	現地を見る
+Show on Network Overview	路線網マップでこの路線を見る
 Show on map	地図で見る
 Show on map first	先に地図で見る
 Show on the map	地図で見る
@@ -739,8 +853,10 @@ Show the comparison	比較を表示
 Show the layer buttons	レイヤーボタンを表示
 Show the overview map	ミニマップを表示
 Show the whole legend	凡例をすべて表示
+Show the whole station	駅全体を表示
 Show where people live	人口分布を表示
 Show {0} more stops	残り {0} か所の停留所を表示
+Show {0} on the network overview	路線網マップで{0}を見る
 Show: {0}	表示：{0}
 Showing next {0} of {1} departures	直近 {0} 本を表示中（全 {1} 本）
 Shown	表示中
@@ -749,12 +865,16 @@ Shows every line again.	すべての路線をもう一度表示します。
 Shows every step and how to do it.	すべてのステップとやり方を表示します。
 Shows every type of train your company has owned. The more types, the more visitors ride your trains to it and buy tickets. One per map.	会社がこれまでに保有したすべての車種を展示します。車種が多いほど、あなたの列車で訪れて入場券を買う人が増えます。1地図に1つまで。
 Shows fares, running costs and the ledger.	運賃、運行費用、収支明細を表示します。
+Shows it on the map.	マップ上の位置を表示します。
 Shows its price	価格を見る
 Shows its sections.	この項目を表示します。
+Shows only the map, for a screenshot. Tap the map to bring the controls back.	地図だけを表示します。スクリーンショットに便利です。地図をタップすると元に戻ります。
 Shows or hides each ride.	各乗車区間を表示・非表示にします。
+Shows or hides the budget.	予算を表示または非表示にします。
 Shows or hides this group's lines.	このグループの路線を表示・折りたたみます。
 Shows or hides where many people are, or where your stations reach.	人の多い場所や、駅が届く範囲を表示・非表示にします。
 Shows the forecast of the next seven days.	今後7日間の予報を表示します。
+Shows the inside of nearby depot buildings. Tap inside one for live figures.	カメラ近くの車両基地の内部を表示します。建物の中をタップするとリアルタイムの運行状況を確認できます。
 Shows the service lines and their timetables.	路線とその時刻表を表示します。
 Shows the station's details.	駅の詳細を表示します。
 Shows the track, train and building tools at the map's edge.	地図の端に線路・列車・建物ツールを表示します。
@@ -765,6 +885,8 @@ Shows up to {0} trains at once. To add another, take one off first.	一度に最
 Shows your railway, trains and town in 3D.	あなたの鉄道、列車、町を3Dで表示します。
 Shows {0} {1} of train: {2}.{3}	展示中の列車 {0}形式：{2}。{3}
 Shun Feng 166	順風166号
+Sicao Green Tunnel	四草緑色トンネル
+Sichongxi Hot Springs	四重渓温泉
 Side	側
 Side platform	相対式ホーム
 Side streets meeting bridge ramps now slope smoothly up to meet the ramp instead of dropping off at a step.	高架や跨線橋のランプにつながる側道が滑らかな坂で接続され、交差点に段差ができなくなりました。
@@ -810,7 +932,9 @@ Sits in a car and looks out of the window.	車内に座って窓の外を眺め�
 Sits in the cabin and looks out of the window.	客室に座り、窓の外を眺めます。
 Six Kagoshima landmarks added: Sengan-en, Tsurumaru Castle Gate, Terukuni Shrine, Sakurajima Ferry, Aquarium and City Hall.	鹿児島に6つのランドマーク（仙巌園・鶴丸城御楼門・照国神社・桜島フェリーターミナル・いおワールドかごしま水族館・市役所）を追加しました。
 Six company side-business buildings, terminal concourse halls, flagship station towers, and three flatiron corner buildings got new 3D looks.	6種の副業ビル、ドーム型頭端駅コンコース、商業旗艦駅ビル、3種の鋭角三角ビルが新しい3Dモデルになりました。
+Six landmarks in Kyushu and Kyoto now stand as full 3D models: the Kyushu Railway History Museum, Kushida Shrine, Kitsuki Castle, Ginkaku-ji, Heian Shrine and the Nanzen-ji aqueduct.	九州鉄道記念館、櫛田神社、杵築城、京都の銀閣寺と平安神宮、南禅寺水路閣が、境内や敷地ごと3Dモデルになりました。
 Six-line network	6路線の計画
+Sizihwan	西子湾
 Skip	スキップ
 Skip all	すべてスキップ
 Skip quiet nights automatically	静かな夜を自動スキップ
@@ -819,6 +943,7 @@ Skip to Morning · {0}	朝までスキップ · {0}
 Skipping to {0} · Stop	{0}までスキップ中 · 停止
 Sky Blue	スカイブルー
 Sky Lantern Festival: day {0} of each year, {1} days, crowds at Shifen and Pingxi	天灯祭り：毎年{0}日目から{1}日間、十分と平渓に人が押し寄せます
+Sky100	スカイ100
 Skyline	スカイライン
 Slate face, teal line	灰紫の前面、青緑の帯
 Slowed down so you can inspect this alert.	確認しやすいよう自動減速しました。
@@ -827,9 +952,12 @@ Small city	小都市
 Small station bell	小駅のベル
 Small town	小さな町
 Smallest first	少ない順
+Smangus	司馬庫斯
 Smoothed 3D minimap camera updates, tidied compact train diagram and fleet layouts, and improved advisor panel loading and currency display.	3Dミニマップのカメラ更新を滑らかにし、小型画面のダイヤや車両一覧の配置、各案内パネルの読み込みと通貨表示を改善しました。
+Snow on Rovaniemi's 3D map is brighter at night, no longer as dark as bare ground.	ロヴァニエミの3D地図で夜の雪景色が明るくなり、雪のない地面と同じ暗さではなくなりました。
 Soft, intimate felt hammers for night runs	夜行や普通列車に合う柔らかなフェルト音
-Softens city buildings and ground into warm architectural clay while keeping tracks, trains, stations and water vivid.	街の建物や地面を柔らかな白模型に抑え、線路・列車・駅・水辺の色を鮮やかに際立たせます。
+Sofukuji Temple	崇福寺
+Sogi Falls	曽木の滝
 Solar Noon	太陽正午
 Sold outside	域外販売収入
 Sold outside (hourly)	域外販売（毎時）
@@ -841,7 +969,9 @@ Some of the map of {0} could not be removed. Try again later.	{0}の地図の一
 Some prefectures of {0} are still downloading. Their land fills in once they arrive.	{0}の一部の県はまだダウンロード中です。届き次第、その地域の地面が表示されます。
 Some riders find a scooter quicker. More trains will win them back.	スクーターの方が速いと感じる乗客もいます。増発すれば取り戻せます。
 Some saves could not be put in your iCloud yet. They are all still on this device.	一部のセーブデータをまだiCloudに保存できていません。すべてこの端末には残っています。
+Songbailing Shoutian Temple	松柏嶺受天宮
 Songkran	ソンクラーン
+Songzhu's two stations in Taichung have their own 3D models: the Taiwan Railway station's long wavy silver roof with thirteen round skylights, the metro station's two-winged roof and tall station house, and the covered bridge that joins them.	台中・松竹の2つの駅に専用の3Dモデルが登場。台鉄の駅は13の丸い天窓が並ぶ銀色の波形の大屋根、台中MRTの駅は左右に分かれた屋根と背の高い駅舎を再現し、2つの駅は屋根付きの連絡橋でつながっています。
 Sort	並べ替え
 Sort Again Now	今すぐ並べ替え
 Sort by	並べ替え
@@ -859,16 +989,21 @@ Source: Tourism Administration, Ministry of Transportation and Communications, m
 Source: Väylävirasto (Finnish Transport Infrastructure Agency) / Digiroad (CC BY 4.0) and the National Land Survey of Finland Elevation model 2 m, 08/2023 (CC BY 4.0). Smoothed along each street.	出典：Väylävirasto（フィンランド運輸インフラ庁）／Digiroad（CC BY 4.0）および National Land Survey of Finland Elevation model 2 m, 08/2023（CC BY 4.0）。各道路に沿って平滑化しています。
 South	南
 South-Link Line	南廻線
+Southern Branch of the Palace Museum	故宮南院
+Southern Taiwan landmarks rebuilt: Fo Guang Shan Buddha Museum with eight pagodas, Chihkan Tower garden and Dragon & Tiger Pagodas.	南台湾の名所を刷新：高雄・仏光山仏陀記念館の八塔、台南・赤崁楼の庭園全域、蓮池潭の龍虎塔。
+Southernmost station	最南端の駅
 Souvenir sales	土産物店売上
 Souvenir shop at its top level (2).	土産物店は最高レベル（2）です。
 Souvenir shop level {0} · {1}	土産物店をレベル{0}に · {1}
 Souvenir shop upkeep	土産物店維持費
 Souvenir shops (daily)	土産物店（日次）
 Spare {0}	予備{0}
+Sparse	少なめ
 Speaks cabin announcements without a chime	チャイムを鳴らさず音声案内のみ再生します
 Speaks next-stop and arrival announcements while following a train. Tap to mute.	列車に追従している間、次の停車駅と到着の車内放送を再生します。タップしてミュートします。
 Special	特殊
 Special Class	特等駅
+Special track	特殊な軌道
 Speed	速度
 Speed limit	制限速度
 Speed limit {0} km/h	制限速度 {0} km/h
@@ -884,9 +1019,13 @@ Spotted	目撃済み
 Spotted Liveries	目撃塗装コレクション
 Spotted {0} / {1} liveries	目撃済み {0} / {1} 種塗装
 Spotter TV	スポッターTV
+Spread out	広げる
+Spread the storeys	階を広げる
 Staff	人件費
 Staff (daily)	人件費（日次）
+Stairs and lifts	階段とエレベーター
 Stall alley	屋台通り
+Stamps Along the Line	沿線スタンプめぐり
 Stand	駐機スポット
 Stand aside	待避
 Standard	標準
@@ -899,6 +1038,7 @@ Standing aside at {0} for {1}	{0}で{1}の通過待ち
 Standing aside at {0} until {1} clears the route	{0}で通過待ち（{1}が進路を空けるまで）
 Standing by the door, riding on	ドア付近に立って乗り続ける客
 Stands still today: {0}	本日運休：{0}
+Stanley Market	スタンレーマーケット
 Star Ferry · about {0} m across Victoria Harbour, 8 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、8分
 Star Ferry · about {0} m across Victoria Harbour, 9 minutes	スターフェリー · ビクトリア・ハーバーを渡る約{0} m、9分
 Start	開始
@@ -918,11 +1058,13 @@ Start crossover	始点側渡り線
 Start from	元にするメロディ
 Start in {0} on your first real-world map?	最初の実在の地図に{0}を選びますか？
 Start in {0} on your first real-world map? Real lines here cost more than starting cash, so you'll need to build your own line or borrow first, or start with Taiwan, Hong Kong, or Rovaniemi (always available).	最初の実在の地図に{0}を選びますか？この地域の実在路線は初期資金より高額なため、最初は自前で路線を敷くか融資を受ける必要があります。台湾・香港や、いつでも遊べるロヴァニエミから始めることもできます。
+Start the Challenge	チャレンジ開始
 Started slowly ({0}) at {1}	{1}に起動が遅延（{0}）
 Starting cash	初期資金
 Starting with this version, new players pick one region to play free and open the rest with {0}. You've played since the early versions, so every region is already open for you. No purchase is needed.	このバージョンから、新しいプレイヤーは1地域を無料で選び、ほかの地域は「{0}」で開放するしくみになりました。早いバージョンから遊んでいただいているので、すべての地域が開放されています。購入は不要です。
 Starts a new shift from this train's next departure.	この列車の次の発車から新しい乗務を始めます。
 Starts once the map downloading now has finished.	いまダウンロード中の地図が終わると始まります。
+Starts this train's next trip.	この列車の次の運用から始めます。
 Starts with {0}. 	開始資金{0}。
 Statement	財務諸表
 Station	駅
@@ -931,11 +1073,13 @@ Station B	B駅
 Station Bell	駅ベル
 Station Chimes	駅チャイム
 Station Clerk	駅員
+Station Cutaway	駅立体断面図
 Station Size	駅の規模
 Station Sounds	駅の音
 Station arcade	駅ナカ商店街
 Station chimes ring when a train arrives. Other effects: building, changing tools, income and warnings.	列車が着くと駅のチャイムが鳴ります。その他の効果音：建設、ツール切り替え、収入、警告。
 Station chimes ring when a train arrives. Other effects: building, changing tools, income and warnings. In silent mode the game makes no sound.	列車が着くと駅のチャイムが鳴ります。その他の効果音：建設、ツール切り替え、収入、警告。消音モードではゲームの音は鳴りません。
+Station hall	駅ホール
 Station mall	駅ビル
 Station master	駅長
 Station on a double-track stretch	複線区間の駅
@@ -950,6 +1094,7 @@ Station order, names and times: MOTC TDX. Colour: MOTC TDX.	駅順、駅名、�
 Station order, names, timetable and fares: MOTC TDX. Colour: the orange of the High Speed Rail’s logo.	駅順、駅名、時刻表、運賃：交通部 TDX。路線色：高鉄ロゴのオレンジ。
 Station pages now include an expandable Off-Station Bus Feeders card listing nearby company, coach and city bus stops; tap any stop to jump to it on the map.	駅ページに周辺の自社バス・高速バス・路線バス停を一覧する「駅外バス連絡」カードを追加し、タップで地図へ移動できます。
 Station panels now show a 24-hour ridership strip highlighting busy and quiet hours with a plain-language tip.	駅パネルに24時間利用者バーを追加し、混雑帯と閑散帯をひと目で把握できるアドバイスを表示します。
+Station passport and local food	駅スタンプ帳と沿線グルメ
 Station shop takings	駅の店舗売上
 Station shop upkeep	駅の店舗維持費
 Station shops	駅ナカ店舗
@@ -988,6 +1133,7 @@ Stations ready. Open Lines and join them into a line.	駅の準備ができま�
 Stations served: {0}	営業中の駅：{0}駅
 Stations tapped for a new line after its ends, or added to a line, go where the track passes them, so the line still shows and its trains call there.	起点と終点の後に選んだ駅や路線に追加した駅は、線路の通る順に入るので、路線は表示されたままで列車も停車します。
 Stations under signal control: {0}	信号制御下の駅：{0}駅
+Stations: {0} · Track: {1} · Lines: {2}	駅 {0} · 線路 {1} · 路線 {2}
 Stations: {0}. Lines: {1}.	駅 {0}、路線 {1}。
 Stations: {0}. Lines: {1}. Showing the {2}.	駅 {0}、路線 {1}。{2}を表示中。
 Station…	駅…
@@ -1010,6 +1156,7 @@ Stop Picking	選択をやめる
 Stop Spotter TV	スポッターTVを終了
 Stop ahead {0}	停止位置まで{0}
 Stop being a depot	車両基地を解除
+Stop by Stop	駅ごと
 Stop driving	運転を終える
 Stop expanding the map	地図の拡張を終える
 Stop following	追従をやめる
@@ -1020,6 +1167,7 @@ Stop sending {0}'s trains to the {1} {2}? They stay at the line's ends overnight
 Stop the service of every train that calls here or carries its passengers first; take a line's train off its line to stop it.	先に、この駅に停まる列車やこの駅の乗客を乗せた列車の運行を止めてください。路線の列車は路線から外すと止められます。
 Stop the train's timetable	列車の時刻表運行を止める
 Stop {0}	停留所 {0}
+Stop {0} of {1}: {2}	{1}駅中{0}駅目：{2}
 Stopped	運休
 Stopped at	停車中
 Stopped at {0}	{0}に停車
@@ -1033,6 +1181,7 @@ Stopping assist	停車アシスト
 Stopping assist helped	停車アシスト使用
 Stopping position	停止位置
 Stopping trains' tracks	緩行線
+Stopping zone ±{0} m	停止範囲 ±{0} m
 Stopping: best {0}, worst {1}	停止：最良 {0}、最悪 {1}
 Stopping: {0}	停止：{0}
 Stops	停車駅
@@ -1052,12 +1201,19 @@ Stops, their names and the timetable: Kumamoto City Transportation Bureau’s GT
 Storage rent	保管料
 Storage rent (daily)	保管料（日次）
 Storage rent {0} a day: trains have brought {1} t of building materials that lie here, and each ton beyond {2} t pays rent.	保管料 1日{0}：列車で運ばれた建材が{1} tここに残っていて、{2} tを超える分に保管料がかかります。
+Storeys shown	表示する階
 Straight	直線
 Straight on from the track	線路からまっすぐ延長
+Streamlined train noses and roofs are now smooth curves without dark ripples, and colour bands blend cleanly.	3D列車の先頭部と屋根が滑らかな曲面になり、流線形ノーズの暗い波模様が消え、帯の境目も自然になりました。
+Streamlined trains such as the 700T and the 500 Series have clean, even noses on the 3D map, with no more dark ripples.	3D地図の流線形車両（700Tや500系など）は先頭部の色がむらなくきれいになり、黒っぽい波模様が出なくなりました。
 Street	街角スナップ
+Street Traffic	道路の交通量
 Street bus stop	路上バス停
+Street exits	地上の出入口
 Street lights, poles, signals, bus stops and roadside trees on the 3D map stand on the pavement or the ground, no longer in the air or in the road.	3D地図の街灯、電柱、信号機、バス停、街路樹が歩道や地面の上に立ち、宙に浮いたり車道に立ったりしなくなりました。
+Street traffic: how many cars and scooters drive along the city's streets. Your own buses always run.	道路の交通量：街の道路を走る車やバイクの多さです。自分のバスはいつでも走ります。
 Street trams stop at low open-air stops, some building materials trains now run silver cement wagons from cement silo yards, and Ōmura depot stands beside the Nishi-Kyushu Shinkansen.	路面電車は屋根のない低い電停に停まり、一部の建材列車は銀色のセメント貨車になってセメントサイロの貨物駅から出発し、西九州新幹線の横には大村車両基地が建ちました。
+Streets follow each region's lanes, vehicles and street-light colour, with trucks and Japanese and Finnish taxis; rainy roads reflect the lights.	街並みが地域ごとの車線、車種、街灯の色になり、大型トラックや日本とフィンランドのタクシーも走ります。雨の夜は路面に街灯が映ります。
 Stretch {0} can't be built as drawn: {1}	第{0}区間はこの引き方では建設できません：{1}
 Structure	構造
 Structure comparison	構造の比較
@@ -1065,15 +1221,24 @@ Stuck trains	立ち往生列車
 Students ride your trains to it on school days. Families move in nearby, and land around it is worth more.	登校日には学生があなたの列車で通います。近くに家族が移り住み、周辺の地価も上がります。
 Style	スタイル
 Style — {0}	スタイル — {0}
+Su'ao Cold Spring	蘇澳冷泉
 Subsidiaries (daily)	子会社（日次）
 Subsidiary costs	子会社費用
 Subsidiary sales	子会社売上
 Subsidies so far {0}	補助金累計 {0}
 Subsidies so far {0} (due on the 1st: {1})	補助金累計 {0}（1日入金：{1}）
+Suizenji Jojuen	水前寺成趣園
+Suma Seaside Park	須磨海浜公園
+Sumiyoshi Taisha	住吉大社
+Sun Messe Nichinan	サンメッセ日南
+Sun Moon Lake	日月潭
 Sun Moon Lake Ropeway	日月潭ロープウェイ
 Sun Moon Lake's Wenwu Temple middle hall (Wusheng Hall) now has its own studio-built 3D model, completing all three halls up the hillside.	日月潭・文武廟の中殿「武聖殿」が専用の3D建築モデルになり、山の斜面に並ぶ前殿・中殿・後殿の三殿が揃いました。
+Sun Yat-sen Memorial Hall	国父紀念館
 Sunny Concourse	陽だまりのホーム
 Sunset Amber	サンセットアンバー
+Sunset side	夕日側
+Super Telephoto	超望遠
 Support	サポート・お問い合わせ
 Surface	地平
 Surroundings	周辺と土地

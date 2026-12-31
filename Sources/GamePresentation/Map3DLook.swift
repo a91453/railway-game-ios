@@ -55,6 +55,8 @@ public enum Map3DLook {
     static let functional: Set<UInt32> = Set(Map3DProp.signalLights.flatMap { [$0.lit, $0.unlit] } + [
         Map3DProp.signalHousing, Map3DPedestrianSignal.housing,
         Map3DScene.Builder.barrierRed, Map3DScene.Builder.barrierBlack, Map3DPalette.crossingHatch,
+        // Decision 2313: the cool white and the sodium street lights' heads.
+        Map3DLampLight.coolLED.head, Map3DLampLight.sodium.head,
     ])
 
     /// Colours the look gives a colour of its own rather than a pale one.

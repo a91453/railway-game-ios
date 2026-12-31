@@ -168,6 +168,57 @@ class Phase5ABridgeTest {
         assertNull(TrainFollowState.fromFields(DoubleArray(4), 4))
     }
 
+    /** Decision 1980: a followed train's fields with [turnouts] as the last. */
+    private fun followFields(turnouts: Double) =
+        DoubleArray(GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE) { if (it == 0) 7.0 else 1.0 }.also { it[16] = turnouts }
+
+    @Test
+    fun trainFollowState_readsTheTurnoutsCrossed() {
+        val counted = GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE
+        assertEquals(0, TrainFollowState.fromFields(followFields(0.0), counted)!!.turnoutsCrossed)
+        val state = TrainFollowState.fromFields(followFields(12.0), counted)!!
+        assertEquals(12, state.turnoutsCrossed)
+        // The fields before it stay where they were.
+        assertEquals(7L, state.trainId)
+        assertTrue(state.isWaitingAtStation)
+        assertEquals(Int.MAX_VALUE, TrainFollowState.fromFields(followFields(Int.MAX_VALUE.toDouble()), counted)!!.turnoutsCrossed)
+    }
+
+    @Test
+    fun trainFollowState_hasNoTurnoutsWhenTheyWereNotWritten() {
+        val stride = GameCoreNative.TRAIN_FOLLOW_STRIDE
+        // The shorter answer, in a buffer of its own length and in a longer one with an old count left in it.
+        assertEquals(0, TrainFollowState.fromFields(DoubleArray(stride), stride)!!.turnoutsCrossed)
+        assertEquals(0, TrainFollowState.fromFields(followFields(9.0), stride)!!.turnoutsCrossed)
+    }
+
+    @Test
+    fun trainFollowState_takesNoTurnoutsFromWhatIsNoCount() {
+        for (wrong in listOf(-1.0, -0.5, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, 1e12)) {
+            val state = TrainFollowState.fromFields(followFields(wrong), GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE)!!
+            assertEquals("$wrong", 0, state.turnoutsCrossed)
+            assertEquals(7L, state.trainId)
+        }
+    }
+
+    @Test
+    fun theStridesAreTheHeadersOwn() {
+        val header = StringsAndWiringTestSources.repositoryFile("Sources/GameCoreJNI/include/GameCoreC.h").readText()
+        assertTrue(header.contains("#define RG_TRAIN_FOLLOW_STRIDE ${GameCoreNative.TRAIN_FOLLOW_STRIDE}\n"))
+        assertTrue(header.contains("#define RG_TRAIN_FOLLOW_COUNTED_STRIDE ${GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE}\n"))
+    }
+
+    @Test
+    fun onlyTheFollowedTrainIsCounted() {
+        val session = StringsAndWiringTestSources.source("GameSession.kt")
+        // One buffer with room for the count, read for the followed train and to end its count.
+        assertEquals(1, Regex("TRAIN_FOLLOW_COUNTED_STRIDE").findAll(session).count())
+        assertTrue(session.contains("val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE)"))
+        assertTrue(session.contains("GameCoreNative.trainFollow(ctx.world, id, followBuf)"))
+        assertTrue(session.contains("GameCoreNative.trainFollow(ctx.world, GameCoreNative.NO_TRAIN, followBuf)"))
+        assertEquals(2, Regex("trainFollow\\([^)]*, followBuf\\)").findAll(session).count())
+    }
+
     @Test
     fun worldRegionInfo_namesAKnownRegionOnly() {
         val kansai = WorldRegionInfo.from(

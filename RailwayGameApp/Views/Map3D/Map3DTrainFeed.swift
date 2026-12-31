@@ -11,8 +11,13 @@ final class Map3DTrainFeed {
     private var motion = TrainMotion()
     private var heights = Map3DTrains.Heights()
     private var palette: LinePalette = .standard
+    /// Decision 2452: the colour each line is drawn in where the palette
+    /// gives it another than its own, as the 2D map draws it.
+    private var lineColours: [LineID: Int] = [:]
     /// Decision 259: the stations' crowds, as the world's passengers say.
     private var activity = Map3DStreetLife.Activity()
+    /// Decision 2330: the streets with the traffic the player chose.
+    private let traffic = Map3DStreetLife.DensityLayer()
     /// Decision 314: what the trains' labels say.
     private var labels = Map3DTrainLabels(infos: [:])
     /// Playable 3D (Step 1): the latest player train heads drawn by the Metal
@@ -94,6 +99,10 @@ final class Map3DTrainFeed {
     var buried = false
     /// Decision 795: the lines whose trains wear the Christmas livery.
     private var christmas: Set<LineID> = []
+    /// Decision 2173: and those in the opening livery.
+    private var opening: Set<LineID> = []
+    /// Decision 2173: the opening's fireworks going up now.
+    private var openingShow: Map3DOpeningShow?
     /// Decision 983: the paint each line's trains wear, by family.
     private var paints: [LineID: [String: String]] = [:]
     /// Decision 1834: the ``GameSession/trainAppearanceRevision`` whose
@@ -123,6 +132,12 @@ final class Map3DTrainFeed {
     /// (``GameAudio/setSleighBells(_:)``).
     private var santaSky = SantaFlight.Sky()
     private var santaDrawn: Map3DAircraft.Drawn?
+    /// Decision 1954 (SANTA-DRONE): the sleigh the player flies; and the
+    /// pass flying meanwhile, which is not drawn again after it.
+    let santaDrone = Map3DSantaDroneControl()
+    private var santaPassed: Map3DAircraft.FlightID?
+    /// Decision 2016: the event's dates, read once a second as it flies.
+    private var santaEvent = SantaSleighDrone.Event()
     var sleighBells: ((SantaFlight.Sound?) -> Void)?
     /// Decision 1180: triggers when an opposing train sweeps past the followed train at speed.
     var onPassingTrain: (@MainActor () -> Void)?
@@ -135,6 +150,19 @@ final class Map3DTrainFeed {
     private var lastSteamTravel: [Int: Double] = [:]
     private var allowsTrainSimAudio = false
     private var manualDriveSpeedMPS: Float?
+    /// Decision 2500: the headlights and doors of the train driven by hand,
+    /// as its driver's keys leave them.
+    var cab = CabSwitches()
+    /// Decision 1966: the followed train's top speed, m/s, and at 1× its
+    /// speed by its own running curve, read with the tick.
+    /// Decision 2258: and its seats.
+    private var followedReading: (train: TrainID, maxSpeed: Float, speed: Float?, seats: Map3DWindowSeatConsist?)?
+    /// Decision 1971: the marker posts beside the followed train's track.
+    private var opticalFlow = Map3DOpticalFlow()
+    /// Decision 2375: what the trains' lit destination signs say and where
+    /// on each car they are, and the set whose cars are being measured now.
+    private var boards = Map3DTrainBoardKeeper()
+    private var measuring: String?
     private var isCabAudio = false
     private var cachedPlatformCount: Int?
     private var cachedFirstPlatformPoint: Map3DPoint?
@@ -175,16 +203,24 @@ final class Map3DTrainFeed {
         heights = session.map3DTrainHeights()
         wearAppearances(of: session)
         self.palette = palette
+        lineColours = palette.mapColours(for: world.lines)
         christmas = session.christmasLiveryLines
+        opening = session.openingLiveryLines
         paints = session.trainPaints
         activity = Map3DStreetLife.Activity(world: world)
         labels = Map3DTrainLabels(world: world)
         allowsTrainSimAudio = !world.clock.isPaused && world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         manualDriveSpeedMPS = session.manualDriveReading.map { Float($0.speed) / 3.6 }
+        followedReading = followedTrain.flatMap { world.train(id: $0) }.map { train in
+            (train.id, Float(train.performance.topSpeed) / 3.6,
+             world.clock.speed == .x1 ? Float(world.trainSpeedKMH(of: train.id)) / 3.6 : nil,
+             Map3DWindowSeatConsist(train: train, in: world))
+        }
         isCabAudio = session.isCabView
         if cutawaySession !== session { cutawayReading = nil }
         cutawaySession = session
         cutawayMinute = world.clock.now.minute
+        boards.worldChanged()
     }
 
     /// Decision 1834: the trains of the lines given another appearance
@@ -264,7 +300,7 @@ final class Map3DTrainFeed {
         let trucks = Map3DGarbageTruck.frame(in: scene.streetLife, camera: camera, clock: busClock, glides: busGlides, now: now,
                                              still: UIAccessibility.isReduceMotionEnabled, budget: budget)
         garbageTruckSound?(Map3DGarbageTruck.sound(of: trucks, camera: camera))
-        sleighBells?(SantaFlight.sound(of: santaDrawn, camera: camera))
+        sleighBells?(santaDrone.isFlying ? santaDrone.bells : SantaFlight.sound(of: santaDrawn, camera: camera))
         if allowsTrainSimAudio {
             nearbyStationAmbience?(PlatformAmbienceSound.ofCamera(
                 camera,
@@ -281,54 +317,140 @@ final class Map3DTrainFeed {
         if let world = busWorld, let clock = busClock, Map3DSignalTiming.changes(at: world.clock.runningSpeed) {
             signals = Double(clock.day * GameTime.secondsPerDay) + clock.second(at: now, glides: busGlides)
         }
-        return scene.streetLife.frame(target: camera.target, distance: camera.distance, time: time,
-                                      still: UIAccessibility.isReduceMotionEnabled, lights: lights, detail: detail, activity: activity,
-                                      buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals,
-                                      useFarPassengerLOD: true)
+        // Decision 2330: with the traffic the player chose in Settings.
+        let streets = traffic.streets(scene.streetLife, density: .chosen())
+        return streets.frame(target: camera.target, distance: camera.distance, time: time,
+                             still: UIAccessibility.isReduceMotionEnabled, lights: lights, detail: detail, activity: activity,
+                             buses: buses, limits: budget.limits(routeBuses: buses.instances.count), signals: signals,
+                             useFarPassengerLOD: true)
     }
 
     /// The trains seen from `eye`, `ringed` with its ring (decision 334),
     /// their far models and boxes from `reach` (decision 417), and rigid-body
-    /// micro-animations governed by `microAnim` (Phase 4b).
+    /// micro-animations governed by `microAnim` (Phase 4b). Decision 1976:
+    /// the marker posts only with `markerPosts` (``Map3DFollow/wantsMarkerPosts(reduceMotion:)``).
     func frame(in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint, target: Map3DPoint? = nil, ringed: TrainID?,
                reach: Map3DModelReach, lit: Bool = true, microAnim: Map3DMicroAnim.Budget = .off,
-               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init()) -> Map3DTrains.Frame {
+               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(), markerPosts: Bool = false) -> Map3DTrains.Frame {
         let now = Date().timeIntervalSinceReferenceDate
         let progress = motion.isMoving ? motion.progress(at: now) : 1
         // Decision 1834: an appearance chosen, restored, bought or lost
         // since the last tick, at once, paused too.
         if let session = cutawaySession, session.trainAppearanceRevision != appearanceRevision { wearAppearances(of: session) }
-        // Decision 686: the train driven by hand where the player has
-        // driven it, at its track's heights there.
-        var motion = motion, heights = heights
         let driven = manualDrive?(now)
-        if let driven {
-            motion = motion.driving(on: driven.track, metres: driven.metres)
-            heights = heights.driving(on: driven.track, metres: driven.metres, length: driven.length)
-        }
+        // Decision 2432: each step has a function of its own, never inlined,
+        // in the order drawn: in one, every step's copies of the models, the
+        // world and the scene stood on the main thread's stack together.
         // Decision 1864: a train the camera cannot show is not laid, but for
         // those the camera moves to or turns after: it reads where they are
         // from this frame before it moves.
         let sight = target.flatMap { Map3DTrains.Sight(eye: eye, target: $0) }
-        let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
-        var frame = Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
-                                      ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, christmas: christmas,
-                                      paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
-                                      streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
+        var frame = laidTrains(in: scene, models: models, eye: eye, ringed: ringed, reach: reach, lit: lit, microAnim: microAnim,
+                               streamedPlatforms: streamedPlatforms, sight: sight, driven: driven, progress: progress, now: now)
+        // Decision 2500: the driver's own switches, on the driven train.
+        if let driven { frame.work(cab, on: driven.track.train, at: now) }
         if !frame.steamLocomotives.isEmpty {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }
+        readFollowedSpeed(into: &frame, driven: driven)
+        // Decision 2503: the side the doors open on at the stop the player
+        // drives to, by the platforms this frame opens the drawn doors to.
+        if let session = cutawaySession, session.manualDrivePhase != nil {
+            session.readManualDriveDoorSides(in: scene, motion: motion, heights: heights, models: models, streamedPlatforms: streamedPlatforms)
+        }
+        addTrackMarks(to: &frame, in: scene, streamedPlatforms: streamedPlatforms, markerPosts: markerPosts, driven: driven)
+        addRealTrains(to: &frame, in: scene, models: models, eye: eye, reach: reach, sight: sight, now: now)
+        hearPassingTrains(in: frame, isDriven: driven != nil, now: now)
+        addCableways(to: &frame, in: scene, models: models, eye: eye, target: target, reach: reach, now: now)
+        addFerries(to: &frame, in: scene, models: models, eye: eye, target: target, reach: reach, now: now)
+        addMuseum(to: &frame, in: scene, models: models, eye: eye, reach: reach)
+        addAircraft(to: &frame, in: scene, models: models, eye: eye, reach: reach, lit: lit, now: now)
+        addSanta(to: &frame, in: scene, models: models, eye: eye, target: target, lit: lit)
+        addCoaches(to: &frame, in: scene, models: models, eye: eye, reach: reach, now: now)
+        addSceneDetails(to: &frame, in: scene, models: models, eye: eye, reach: reach, now: now)
+        addMicroAnimations(to: &frame, in: scene, models: models, eye: eye, reach: reach, lit: lit, microAnim: microAnim, now: now)
+        // Decision 1615: and the cutaway buildings beside the depots near
+        // the eye, their roofs lifting off as the photo mode opens them.
+        addCutaways(in: scene, to: &frame, eye: eye)
+        addYellowTit(to: &frame, in: scene, models: models, eye: eye, target: target, lit: lit, now: now)
+        return frame
+    }
+
+    // MARK: The steps of a frame (decision 2432)
+
+    /// The run the player drives by hand, as ``manualDrive`` says it.
+    private typealias Driven = (track: ManualDriveTrack, metres: Double, length: Double, stop: Double)
+
+    /// The player's trains between ticks.
+    @inline(never)
+    private func laidTrains(in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint, ringed: TrainID?, reach: Map3DModelReach, lit: Bool,
+                            microAnim: Map3DMicroAnim.Budget, streamedPlatforms: Map3DTrainDoors.StreamedPlatforms,
+                            sight: Map3DTrains.Sight?, driven: Driven?, progress: Double, now: Double) -> Map3DTrains.Frame {
+        // Decision 686: the train driven by hand where the player has
+        // driven it, at its track's heights there.
+        var motion = motion, heights = heights
+        if let driven {
+            motion = motion.driving(on: driven.track, metres: driven.metres)
+            heights = heights.driving(on: driven.track, metres: driven.metres, length: driven.length)
+        }
+        // Decision 1864: those the camera moves to or turns after are laid all
+        // the same.
+        let keeping = Set([followedTrain, lastFollowedTrain, driven?.track.train].compactMap { $0 })
+        return Map3DTrains.frame(motion, progress: progress, heights: heights, in: scene, models: models, eye: eye, palette: palette,
+                                 lineColours: lineColours, ringed: ringed, reach: reach, buried: buried, headlamp: followedTrain, headlampOff: driven != nil && cab.headlightsOff, christmas: christmas,
+                                 opening: opening, paints: paints, second: now, lit: lit, microAnim: microAnim, steamTravel: lastSteamTravel,
+                                 streamedPlatforms: streamedPlatforms, sight: sight, keeping: keeping)
+    }
+
+    /// The speed of the train followed.
+    @inline(never)
+    private func readFollowedSpeed(into frame: inout Map3DTrains.Frame, driven: Driven?) {
+        // Decision 1966: how fast the train followed runs and can run. One
+        // driven by hand is laid where it is with no glide, so its drawn
+        // speed was 0 however fast it went; and at 1× a glide's length over
+        // the second it took wavers by the tick, which a camera would show.
+        if let followedTrain, let head = frame.heads.firstIndex(where: { $0.train == followedTrain }) {
+            if let reading = followedReading, reading.train == followedTrain {
+                frame.heads[head].maxSpeed = reading.maxSpeed
+                frame.heads[head].seats = reading.seats
+                if let speed = reading.speed, frame.heads[head].speed > 0 { frame.heads[head].speed = speed }
+            }
+            if driven?.track.train == followedTrain, let live = cutawaySession?.manualDriveLiveSpeedKMH {
+                frame.heads[head].speed = Float(live) / 3.6
+            }
+        }
+    }
+
+    /// The marker posts beside the track and the driven train's stopping point.
+    @inline(never)
+    private func addTrackMarks(to frame: inout Map3DTrains.Frame, in scene: Map3DScene,
+                               streamedPlatforms: Map3DTrainDoors.StreamedPlatforms, markerPosts: Bool, driven: Driven?) {
+        // Decision 1976: for no train where they are not drawn, which gives
+        // none at once and lets go of those put up.
+        let postsAhead = markerPosts ? followedTrain.flatMap { id in frame.heads.first { $0.train == id } } : nil
+        frame.flowPosts = opticalFlow.posts(ahead: postsAhead, in: scene, streamed: streamedPlatforms)
         // Decision 710: and the mark at its stopping point.
         if let driven { driven.track.addStopMark(to: &frame, at: driven.stop, in: scene) }
+    }
+
+    /// The real timetables' trains.
+    @inline(never)
+    private func addRealTrains(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                               reach: Map3DModelReach, sight: Map3DTrains.Sight?, now: Double) {
         // Decision 339: and the real timetables' trains, on their own track.
         if let real = scene.realTrains, let clock = realClock {
             realModels = models
             real.add(to: &frame, second: clock.second(at: now, glides: realGlides), day: clock.today, dayBefore: clock.dayBefore,
                      models: models, eye: eye, reach: reach, sight: sight)
         }
+    }
+
+    /// Tells of a train that sweeps past the one followed.
+    @inline(never)
+    private func hearPassingTrains(in frame: Map3DTrains.Frame, isDriven: Bool, now: Double) {
         // Decision 1180: detect close opposite-direction passing trains at speed.
         let playerTargets = frame.heads.map { head in
-            let knownSpeed: Float? = head.train == followedTrain && driven != nil
+            let knownSpeed: Float? = head.train == followedTrain && isDriven
                 ? manualDriveSpeedMPS
                 : (head.speed > 0 ? head.speed : nil)
             return TrainPassingTarget(
@@ -349,8 +471,12 @@ final class Map3DTrainFeed {
         ) {
             onPassingTrain?()
         }
-        // Decision 436: the cab cars' lit destination signs, close up.
-        Map3DHeadSign.add(to: &frame, signs: models?.headSigns ?? [:], eye: eye)
+    }
+
+    /// The cable cars.
+    @inline(never)
+    private func addCableways(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                              target: Map3DPoint?, reach: Map3DModelReach, now: Double) {
         // Decision 575 續 (CABLEMAP): and the cable cars' halls, towers,
         // ropes and cabins, on the buses' clock.
         if let models, let laid = laidCableways(in: scene), let second = cableSecond(at: now) {
@@ -359,6 +485,12 @@ final class Map3DTrainFeed {
             frame.instances += laid.frame(second: second, eye: eye, target: target ?? eye, pack: models, reach: reach.farModel,
                                           following: followedCabin, ahead: ahead).instances
         }
+    }
+
+    /// The ferries.
+    @inline(never)
+    private func addFerries(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                            target: Map3DPoint?, reach: Map3DModelReach, now: Double) {
         // Decision 585 PR-3 (FERRY3): and the ferries' piers and boats, on
         // the same clock.
         if let models, let laid = laidFerries(in: scene), let second = cableSecond(at: now) {
@@ -367,6 +499,12 @@ final class Map3DTrainFeed {
             frame.instances += laid.frame(second: second, eye: eye, target: target ?? eye, pack: models, reach: reach.farModel,
                                           following: followedFerry, ahead: ahead).instances
         }
+    }
+
+    /// The railway museum's exhibits.
+    @inline(never)
+    private func addMuseum(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                           reach: Map3DModelReach) {
         // Decision 696: and the railway museum's exhibits on its display
         // tracks.
         if let world = busWorld, world.railwayMuseum != nil {
@@ -376,6 +514,12 @@ final class Map3DTrainFeed {
             }
             museum?.add(to: &frame, pack: models, eye: eye, reach: reach)
         }
+    }
+
+    /// The aircraft.
+    @inline(never)
+    private func addAircraft(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                             reach: Map3DModelReach, lit: Bool, now: Double) {
         // Decision 699: and the aircraft at the airports' stands, landing
         // and leaving, on the same clock; none flies with Reduce Motion.
         // Decision 702: the one the camera follows drawn whole, and the
@@ -386,30 +530,58 @@ final class Map3DTrainFeed {
             laid.aircraft.add(to: &frame, pack: models, second: second, traffic: laid.traffic, eye: eye, reach: reach.farModel,
                               still: still, following: followedAircraft, blink: still ? nil : now, lit: lit)
         }
+    }
+
+    /// Santa's sleigh.
+    @inline(never)
+    private func addSanta(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                          target: Map3DPoint?, lit: Bool) {
         // Decision 831: and Santa's sleigh on Christmas Eve, each pass over
         // where the camera looked as it began.
         santaDrawn = santa(in: scene, target: target ?? eye)
         if let models, let santaDrawn { SantaFlight.add(santaDrawn, to: &frame, pack: models, lit: lit) }
+    }
+
+    /// The real coaches and the coach stops.
+    @inline(never)
+    private func addCoaches(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                            reach: Map3DModelReach, now: Double) {
         // Decision 708: and the real coaches on the roads and the coach
         // stops, on the same clock.
         if let models, let world = busWorld, !world.coachStops.isEmpty, let second = cableSecond(at: now),
            let routes = Self.readCoachRoutes(), let laid = coaches.coaches(world: world, in: scene, routes: routes) {
             laid.add(to: &frame, pack: models, second: second, eye: eye, reach: reach.farModel)
         }
+    }
+
+    /// The winter lights, the reindeer and Ocean Park's cable car.
+    @inline(never)
+    private func addSceneDetails(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                                 reach: Map3DModelReach, now: Double) {
         // Decision 794: and the winter event's trees and lights, while it
         // shows its decorations (its dates and the settings' switch).
         if let models, !scene.winterLights.isEmpty {
             let switchedOn = UserDefaults.standard.object(forKey: WinterEvent.decorationsKey) as? Bool ?? true
             scene.winterLights.add(to: &frame, pack: models, eye: eye, reach: reach.farModel, at: Date(), switchedOn: switchedOn)
         }
-        // Decision 840: and the Santa Claus village's reindeer, all year.
-        if let models { scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel) }
+        // Decision 840: and the Santa Claus village's reindeer, all year;
+        // walking by the player's clock, still with Reduce Motion (1954).
+        if let models {
+            scene.reindeerHerd.add(to: &frame, pack: models, eye: eye, reach: reach.farModel,
+                                   second: UIAccessibility.isReduceMotionEnabled ? nil : now)
+        }
         // Decision 1109: and Ocean Park's cable car, its cabins on the wall
         // clock, still with Reduce Motion.
         if let models {
             scene.oceanParkCableway.add(to: &frame, pack: models, eye: eye, second: UIAccessibility.isReduceMotionEnabled ? 0 : now,
                                         reach: reach.farModel)
         }
+    }
+
+    /// The turning rides and the freight yards' cranes.
+    @inline(never)
+    private func addMicroAnimations(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                                    reach: Map3DModelReach, lit: Bool, microAnim: Map3DMicroAnim.Budget, now: Double) {
         // Decision 1110 & Phase 4b: landmarks' turning rides and trackside
         // rigid-body micro-animations sharing the frame's Map3DMicroAnim budget.
         var microBudget = microAnim
@@ -429,15 +601,43 @@ final class Map3DTrainFeed {
                 reach: reach.farModel
             )
         }
-        // Decision 1615: and the cutaway buildings beside the depots near
-        // the eye, their roofs lifting off as the photo mode opens them.
-        addCutaways(in: scene, to: &frame, eye: eye)
+    }
+
+    /// The station master's yellow tit.
+    @inline(never)
+    private func addYellowTit(to frame: inout Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, eye: Map3DPoint,
+                              target: Map3DPoint?, lit: Bool, now: Double) {
         // Decision 889: and now and then by day the station master's yellow
         // tit, landing on the platform the camera looks at.
         if let models, let tit = yellowTit(in: scene, eye: eye, target: target ?? eye, daytime: !lit, at: now) {
             Map3DYellowTit.add(tit, to: &frame, pack: models)
         }
-        return frame
+    }
+
+    /// Decision 2375: the lit destination signs of `frame`'s cars near the
+    /// eye, the player's and the real timetables'. A set's cars are measured
+    /// the first time one is near, off the main actor and one set at a time;
+    /// its signs show once that is done.
+    func trainBoards(of frame: Map3DTrains.Frame, in scene: Map3DScene, models: Map3DModelPack?, railways: RealRailways?) -> [Map3DTrainBoard] {
+        guard let models else { return [] }
+        let clock = realClock
+        let near = boards.boards(of: frame, pack: models, sources: Map3DTrainBoardKeeper.Sources(
+            world: cutawaySession?.map3DWorld, railways: railways, real: clock == nil ? nil : scene.realTrains,
+            day: clock?.today ?? RealServiceDay(weekday: 1), dayBefore: clock?.dayBefore ?? RealServiceDay(weekday: 0)
+        ))
+        if measuring == nil, let set = boards.nextToMeasure() {
+            measuring = set
+            Task.detached(priority: .utility) { [weak self] in
+                let signs = Map3DTrainBoardAnchors.anchors(ofSet: set)
+                await self?.measured(signs)
+            }
+        }
+        return near
+    }
+
+    private func measured(_ signs: [String: [Map3DTrainBoardAnchor]]) {
+        boards.take(signs)
+        measuring = nil
     }
 
     /// Decision 1615: the cutaway buildings within
@@ -574,12 +774,107 @@ final class Map3DTrainFeed {
     /// Decision 831: Santa's sleigh now, on a real-world map on Christmas
     /// Eve, and now and then on the event's other days, flying home; a
     /// pass that begins now flies over `target`.
+    ///
+    /// Decision 1954: or the one the player flies, in place of the passes.
     private func santa(in scene: Map3DScene, target: Map3DPoint) -> Map3DAircraft.Drawn? {
-        guard let world = busWorld, world.geoAnchor != nil else { return nil }
-        return santaSky.sleigh(at: Date(), origin: (scene.originX, scene.originY), switchedOn: Self.festive,
-                               still: UIAccessibility.isReduceMotionEnabled) { home in
+        guard let world = busWorld else { return nil }
+        let date = Date()
+        if santaDrone.isFlying {
+            santaEvent.look(at: date, festive: Self.festive)
+            if santaEvent.isOffered {
+                santaPassed = santaEvent.pass
+                // Decision 2016: it waits while the game is paused, by the
+                // speed just chosen though a tick still holds it.
+                let speed = (cutawaySession?.shownClock ?? world.clock).speed
+                return santaDrone.step(to: date.timeIntervalSinceReferenceDate, at: speed, in: scene, world: world,
+                                       still: UIAccessibility.isReduceMotionEnabled)
+            }
+            // The event is over, or its decorations were switched off.
+            santaDrone.end()
+            let tell = aircraftChanged
+            Task { @MainActor in tell?(nil, SantaSleighDrone.flight) }
+        }
+        guard world.geoAnchor != nil else { return nil }
+        let drawn = santaSky.sleigh(at: date, origin: (scene.originX, scene.originY), switchedOn: Self.festive,
+                                    still: UIAccessibility.isReduceMotionEnabled) { home in
             SantaFlight.track(world: world, scene: scene, over: target, home: home)
         }
+        return drawn?.flight == santaPassed ? nil : drawn
+    }
+
+    /// Decision 2013: the New Year's fireworks now, as the shader reads
+    /// them, seen from `camera` in a light as dark as `night`.
+    func fireworks(in scene: Map3DScene, camera: Map3DCamera, night: Float, light: Bool) -> [Float] {
+        guard let world = busWorld else { return [] }
+        let height = { (x: Float, z: Float) in scene.drawnGround.height(x: x, z: z, world: world) }
+        if let show = openingFireworks(from: camera, ground: height) {
+            return show.stars(at: Date(), night: night, light: light, eye: camera.eye).flatMap(\.floats)
+        }
+        guard night > 0 else { return [] }
+        return Map3DNewYearFireworks.stars(
+            at: Self.fireworksDate, gameSecond: world.clock.now.seconds, switchedOn: Self.festive, still: UIAccessibility.isReduceMotionEnabled,
+            night: night, light: light, eye: camera.eye,
+            places: { Map3DNewYearFireworks.places(in: world, origin: (scene.originX, scene.originY)) },
+            ground: height
+        ).flatMap(\.floats)
+    }
+
+    /// Decision 2173: the opening's fireworks now, begun over what `camera`
+    /// looks at as they are asked for (``GameSession/celebrateOpening()``);
+    /// asked for again while some are up, the next go up after them. With
+    /// Reduce Motion on or the decorations off, none.
+    private func openingFireworks(from camera: Map3DCamera, ground: (Float, Float) -> Float) -> Map3DOpeningShow? {
+        let now = Date()
+        if let show = openingShow, show.isOver(at: now) { openingShow = nil }
+        guard Self.festive, !UIAccessibility.isReduceMotionEnabled else {
+            openingShow = nil
+            _ = cutawaySession?.takeOpeningShow()
+            return nil
+        }
+        if openingShow == nil, cutawaySession?.takeOpeningShow(at: now) == true {
+            openingShow = Map3DOpeningShow(at: now, camera: camera, ground: ground)
+        }
+        return openingShow
+    }
+
+    /// Now; for a screenshot (`-screenshot-new-year`, Debug builds only)
+    /// 20:00 on New Year's Eve, on from when the app opened.
+    private static var fireworksDate: Date {
+        #if DEBUG
+        if let newYear = screenshotNewYear { return newYear.eve.addingTimeInterval(Date().timeIntervalSince(newYear.opened)) }
+        #endif
+        return Date()
+    }
+
+    #if DEBUG
+    private static let screenshotNewYear: (eve: Date, opened: Date)? = ProcessInfo.processInfo.arguments.contains("-screenshot-new-year")
+        ? WinterEvent.calendar().date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 20)).map { ($0, Date()) } : nil
+    #endif
+
+    /// Decision 1954: the player takes the sleigh of `flight` over where it
+    /// is in the air; false when it is not drawn now.
+    func takeSantaReins(of flight: Map3DAircraft.FlightID, in scene: Map3DScene) -> Bool {
+        guard let world = busWorld, !santaDrone.isFlying, flight.santa != nil, let drawn = santaDrawn, drawn.flight == flight else { return false }
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        santaDrone.fly(SantaSleighDrone(
+            takingOver: Double(drawn.ground.x) + scene.originX / metre, z: Double(drawn.ground.z) + scene.originY / metre,
+            y: Double(drawn.ground.y + drawn.height),
+            ground: Double(scene.drawnGround.height(x: drawn.ground.x, z: drawn.ground.z, world: world)),
+            heading: Double(atan2f(drawn.forward.x, -drawn.forward.z)), pitch: Double(drawn.pitch)
+        ))
+        return true
+    }
+
+    /// Decision 1954: calls the sleigh up over the place `camera` looks at,
+    /// facing the way it does.
+    func launchSantaDrone(from camera: Map3DCamera, in scene: Map3DScene) -> Bool {
+        guard let world = busWorld, !santaDrone.isFlying else { return false }
+        let metre = Double(WorldCoordinate.unitsPerMetre), target = camera.target
+        santaDrone.fly(SantaSleighDrone(
+            x: Double(target.x) + scene.originX / metre, z: Double(target.z) + scene.originY / metre,
+            ground: Double(scene.drawnGround.height(x: target.x, z: target.z, world: world)), heading: Double(camera.heading)
+        ))
+        return true
     }
 
     /// Decision 702 (FOLLOW-AIR): the aircraft of flight `id` now, while
@@ -598,6 +893,8 @@ final class Map3DTrainFeed {
     /// (the camera stays where it is). ``aircraftChanged`` is told what
     /// it is doing when that changes, after this frame.
     func aircraftPose(_ id: Map3DAircraft.FlightID, in scene: Map3DScene) -> Map3DFollow.Pose? {
+        // Decision 1954: the sleigh the player flies places its own camera.
+        if id == SantaSleighDrone.flight { return santaDrone.pose }
         let found = aircraftFollowed(id, in: scene)
         // Decision 713: while the airfields are laid again (the scene was
         // built anew round another place), it is not gone: the camera
@@ -615,8 +912,10 @@ final class Map3DTrainFeed {
     /// the finger at (`x`, `y`), if any.
     func aircraft(atX x: Float, y: Float, camera: Map3DCamera, in scene: Map3DScene, tight: Bool = false) -> Map3DAircraft.Followed? {
         // Decision 831: Santa's sleigh first: there is one, in the sky.
-        if let santa = santaSky.followable(atX: x, y: y, camera: camera, at: Date(), switchedOn: Self.festive,
-                                           still: UIAccessibility.isReduceMotionEnabled, within: Map3DBuses.tapReach) {
+        if !santaDrone.isFlying,
+           let santa = santaSky.followable(atX: x, y: y, camera: camera, at: Date(), switchedOn: Self.festive,
+                                           still: UIAccessibility.isReduceMotionEnabled, within: Map3DBuses.tapReach),
+           santa.flight != santaPassed {
             return santa
         }
         guard let second = cableSecond(at: Date().timeIntervalSinceReferenceDate), let laid = laidAircraft(in: scene, second: second) else { return nil }
@@ -675,22 +974,40 @@ final class Map3DTrainFeed {
     /// they or the scene change; `nil` with none.
     private func laidFerries(in scene: Map3DScene) -> Map3DFerries? {
         guard let world = busWorld, !world.ferryRoutes.isEmpty else { return nil }
-        if ferries?.routes != world.ferryRoutes || ferriesScene?.x != scene.originX || ferriesScene?.y != scene.originY {
-            ferries = Map3DFerries(world: world, scene: scene)
-            ferriesScene = (scene.originX, scene.originY)
-        }
+        if !areFerriesLaid(for: world, in: scene) { layFerries(of: world, in: scene) }
         return ferries
+    }
+
+    @inline(never)
+    private func areFerriesLaid(for world: GameWorld, in scene: Map3DScene) -> Bool {
+        guard ferries?.routes == world.ferryRoutes, let ferriesScene, ferriesScene.x == scene.originX, ferriesScene.y == scene.originY else { return false }
+        return true
+    }
+
+    @inline(never)
+    private func layFerries(of world: GameWorld, in scene: Map3DScene) {
+        ferries = Map3DFerries(world: world, scene: scene)
+        ferriesScene = (scene.originX, scene.originY)
     }
 
     /// Decision 575 續: the cable cars laid in `scene`, laid again when
     /// they or the scene change; `nil` with none.
     private func laidCableways(in scene: Map3DScene) -> Map3DCableways? {
         guard let world = busWorld, !world.cableways.isEmpty else { return nil }
-        if cableways?.cableways != world.cableways || cablewaysScene?.x != scene.originX || cablewaysScene?.y != scene.originY {
-            cableways = Map3DCableways(world: world, scene: scene)
-            cablewaysScene = (scene.originX, scene.originY)
-        }
+        if !areCablewaysLaid(for: world, in: scene) { layCableways(of: world, in: scene) }
         return cableways
+    }
+
+    @inline(never)
+    private func areCablewaysLaid(for world: GameWorld, in scene: Map3DScene) -> Bool {
+        guard cableways?.cableways == world.cableways, let cablewaysScene, cablewaysScene.x == scene.originX, cablewaysScene.y == scene.originY else { return false }
+        return true
+    }
+
+    @inline(never)
+    private func layCableways(of world: GameWorld, in scene: Map3DScene) {
+        cableways = Map3DCableways(world: world, scene: scene)
+        cablewaysScene = (scene.originX, scene.originY)
     }
 
     /// The game second the cable cars are drawn at (the buses' clock).

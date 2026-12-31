@@ -488,6 +488,25 @@ final class UndergroundMallTests: XCTestCase {
         XCTAssertNil(world.invariantViolation())
     }
 
+    /// Decision 2194: every amount is whole dollars under any modifier. Six
+    /// bays at 333 thousandths are NT$799.20 and the two links NT$233.10.
+    func testTheDayIsWholeDollarsUnderAModifier() throws {
+        var world = try world()
+        try world.buildUndergroundMall(from: a, to: b, path: street(0, 1), style: .shops)
+        try world.addVerticalLink(at: a, from: .ground, to: .b1, kind: .escalator)
+        try world.addVerticalLink(at: b, from: .ground, to: .b1, kind: .accessibleLift)
+        world.setRuleModifiers(WorldRuleModifiers(revenueMultiplierPermille: 777, maintenanceCostMultiplierPermille: 333))
+        try world.advance(ticks: 1_441)
+        let row = try XCTUnwrap(world.accounts.entries.last { $0.kind == .dailyUnderground })
+        XCTAssertEqual(row.breakdown.dropFirst(), [
+            LedgerLine(item: .undergroundMallUpkeep, amount: Money(-79_900)),
+            LedgerLine(item: .verticalLinkUpkeep, amount: Money(-23_300)),
+        ])
+        XCTAssertGreaterThan(row.breakdown[0].amount, .zero)
+        XCTAssertEqual(row.breakdown[0].amount.amount % 100, 0)
+        XCTAssertEqual(row.amount.amount % 100, 0)
+    }
+
     /// Free play keeps no books: nothing is settled and nothing recorded.
     func testFreePlaySettlesNothing() throws {
         var world = try world()

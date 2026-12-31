@@ -7,7 +7,7 @@ import Map3DMeshData
 /// general ground station: its three station buildings, its 20 m
 /// platform canopies and its platform-end railing. The local studio
 /// turned them into the game's palette at half their old size (the old
-/// version drew its buildings larger than life; `a91453/railway-assets-private-2`
+/// version drew its buildings larger than life; the private assets repository's
 /// `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
 /// #662), and then drew the buildings and the canopies again in a shape
 /// of their own (owner, 2026-11-28: like the old ones, not the same; r3,
@@ -133,7 +133,7 @@ enum Map3DOldGroundStation {
     /// have far versions); `nil` if its mesh does not decode.
     static func model(_ name: String, far: Bool = false) -> Map3DModelPack.Model? {
         let key = name + (far && Building(rawValue: name) != nil ? "-far" : "")
-        guard let text = encoded[key], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DOldGroundStationMesh.bytes(key) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: "old-port-station-ground-" + key, palette: meshPalette)
     }
 
@@ -159,8 +159,4 @@ extension StationKitBuilder {
         guard let model = Map3DOldGroundStation.model(building.rawValue, far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DOldGroundStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldGroundStationMesh.encoded }
 }

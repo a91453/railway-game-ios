@@ -291,13 +291,13 @@ data class MiniMapCameraPose(
          * looks along `(sin yaw, −cos yaw)` in (east, south): heading = yaw.
          * Its pitch is the eye's elevation above the horizon, so iOS's tilt
          * (0 = straight down) is `90° − pitch`. The vertical field of view is
-         * [computeAdaptiveVerticalFovDegrees], the one the controller projects with.
+         * [CameraOrbitalState.lensDegrees], the one the controller projects with.
          */
         fun fromOrbit(orbit: CameraOrbitalState): MiniMapCameraPose? {
             val width = max(orbit.viewportWidth, 1).toDouble()
             val height = max(orbit.viewportHeight, 1).toDouble()
             val aspect = width / height
-            val vFov = Math.toRadians(computeAdaptiveVerticalFovDegrees(aspect))
+            val vFov = Math.toRadians(orbit.lensDegrees(aspect))
             val tiltFromVertical = Math.toRadians(90.0 - orbit.pitchDeg)
             return fromCamera(
                 targetX = orbit.targetX,
@@ -527,9 +527,11 @@ val FOLLOW_CARD_MAX_WIDTH_DP: Dp = 304.dp
 
 /**
  * How tall the followed train's card may be: its padding, gap and 48 dp button
- * row, and up to three lines of text, which grow with the font scale.
+ * row, and up to three lines of text, which grow with the font scale. Decision
+ * 2405: with large text the driving button has a row of its own.
  */
-fun followCardReserve(fontScale: Float): Dp = 74.dp + 46.dp * plannedFontScale(fontScale)
+fun followCardReserve(fontScale: Float): Dp =
+    74.dp + 46.dp * plannedFontScale(fontScale) + if (isLargeFontScale(fontScale)) 54.dp else 0.dp
 
 /**
  * Decision 1838: whether the small map is open. While a train is

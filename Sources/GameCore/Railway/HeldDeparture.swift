@@ -123,7 +123,7 @@ extension GameWorld {
     /// has no siding left for it (see ``depotHasRoom(_:for:)``).
     private func fullDepot(for train: Train, of line: ServiceLine, memo: inout DispatchMemo) -> StationID? {
         guard let depot = emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead?.to,
-              !depotHasRoom(depot, for: train) else { return nil }
+              !depotHasRoom(depot, for: train, paths: &memo.directions.paths) else { return nil }
         // Decision 556, continued (TYMCLIST9): a line with runs sends a
         // train in a waiting service's way into another depot with room
         // instead, when it can reach one (``otherDepotRun(of:for:besides:memo:)``).

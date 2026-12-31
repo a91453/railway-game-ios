@@ -41,7 +41,9 @@ let package = Package(
         // Decision 1220: generated Base64 3D mesh data separated from
         // GamePresentation so editing presentation code does not recompile
         // ~239k lines of static mesh strings.
-        .target(name: "Map3DMeshData"),
+        // Decision 2367: `Packs` holds meshes as binary `M3MP` packs, read in
+        // place through `Bundle.module` (Map3DMeshPack).
+        .target(name: "Map3DMeshData", resources: [.copy("Packs")]),
         // Decision 415's amendment: the next build's news, a text file each,
         // read by WhatsNewTests and moved into the code at a release.
         // Decision 1228: five-language common cab announcer audio phrases (87 `.m4a`
@@ -49,10 +51,31 @@ let package = Package(
         // resolve them cleanly through `Bundle.module`.
         // Decision 1240: Taiwan real station-name `.m4a` clips (1,034 files)
         // bundled under `Resources/CabStations` via `Bundle.module`.
+        // Decision 2483: leaf module holding `DisplayLanguage`,
+        // `DisplayTextTemplate`, `TranslationTable` and the Japanese shards
+        // (GamePresentation split Phase 1). Kept under
+        // `Sources/GamePresentation/Translations` so CI tiering, release-notes
+        // fast lane, translation tools and cross-platform checks keep their
+        // existing paths.
+        .target(
+            name: "GameText",
+            path: "Sources/GamePresentation/Translations",
+            swiftSettings: presentation
+        ),
+        // Decision 2508: what every 3D model and landmark is built on (the
+        // mesh, the colours, a landmark's registration), GamePresentation
+        // split Phase 3b. Under `Sources/GamePresentation/Map3DKit` for the
+        // reasons GameText is under `Translations`.
+        .target(
+            name: "Map3DKit",
+            dependencies: ["Map3DMeshData"],
+            path: "Sources/GamePresentation/Map3DKit",
+            swiftSettings: presentation
+        ),
         .target(
             name: "GamePresentation",
-            dependencies: ["GameCore", "Map3DTrackLayout", "Map3DMeshData"],
-            exclude: ["WhatsNewNext"],
+            dependencies: ["GameText", "Map3DKit", "GameCore", "Map3DTrackLayout", "Map3DMeshData"],
+            exclude: ["WhatsNewNext", "Translations", "Map3DKit"],
             resources: [.copy("Resources/CabAnnouncer"), .copy("Resources/CabStations")],
             swiftSettings: presentation
         ),
@@ -68,6 +91,12 @@ let package = Package(
         ),
         .testTarget(name: "GameCoreCTests", dependencies: ["GameCoreC", "GamePresentation"]),
         .testTarget(name: "GameCoreTests", dependencies: ["GameCore"], swiftSettings: coreTests),
-        .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation"]),
+        // Decision 1967: GamePresentation's tests are two targets. On Linux
+        // SwiftPM writes one test_entry_point.swift a target, and type-checking
+        // it took 14 to 16 GB at 1,568 classes (about 2.7 GB at 800): keep each
+        // under 1,000 classes. A test file that uses no other test file's
+        // helpers goes in the second.
+        .testTarget(name: "GamePresentationTests", dependencies: ["GamePresentation", "GameText"]),
+        .testTarget(name: "GamePresentationStandaloneTests", dependencies: ["GamePresentation", "GameText"]),
     ]
 )

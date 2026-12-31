@@ -148,10 +148,8 @@ class Car:
         self.lo, self.hi = lo, hi
         self.half_width = max(abs(lo[2]), abs(hi[2]))
 
-    def _from_swift(self, name, text, palette):
-        """`glb_to_swift.py` 寫的一節（base64）：毫米整數點、三角形與色票序號；遊戲軸轉回 GLB 軸。"""
-        import base64
-        data = base64.b64decode("".join(text.split()))
+    def _from_swift(self, name, data, palette):
+        """`glb_to_swift.py` 寫的一節：毫米整數點、三角形與色票序號；遊戲軸轉回 GLB 軸。"""
         count = struct.unpack_from("<H", data, 0)[0]
         points = np.array(struct.unpack_from(f"<{count * 3}h", data, 2), float).reshape(-1, 3) / 1000
         points = np.stack([points[:, 0], points[:, 2], -points[:, 1]], 1)
@@ -675,12 +673,15 @@ def gauge(car: Car, gauge_m: float):
 # --- 主程式 ----------------------------------------------------------------------
 
 def swift_cars(path: Path):
-    """`Map3D…Mesh.swift` 裡的每一節（`"名字": \"\"\" … \"\"\"`）。"""
+    """`Map3D…Mesh.swift` 的每一節；網格已搬進 `Packs/` 的從包讀，照名字排（決策 2374）。"""
     import re
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "meshpack"))
+    import meshpack
     text = path.read_text()
     palette = re.search(r"// Palette order: (.*)\.", text).group(1).split(", ")
-    return [Car(None, swift=(m.group(1), m.group(2), palette))
-            for m in re.finditer(r'"([^"]+)": """\n(.*?)"""', text, re.S)]
+    meshes = meshpack.load_mesh_file(path)
+    names = sorted(meshes) if Path(meshpack.pack_path(path)).exists() else meshes
+    return [Car(None, swift=(name, meshes[name], palette)) for name in names]
 
 
 def main(argv=None):

@@ -106,7 +106,7 @@ struct Map3DFixedLevels: Sendable {
     private var corners: [Map3DScene.ChunkKey: Corner] = [:]
     private var cells: [Map3DScene.ChunkKey: Int] = [:]
 
-    var isEmpty: Bool { levels.isEmpty }
+    var isEmpty: Bool { levels.isEmpty && corners.isEmpty }
 
     /// Registers `level`. A corner or a cell two levels claim is the
     /// water's before the ground's, and of two of a kind the one
@@ -125,6 +125,14 @@ struct Map3DFixedLevels: Sendable {
                 corners[corner] = Corner(height: level.height(x: Double(column) * cell, y: Double(row) * cell), kind: level.kind)
             }
         }
+    }
+
+    /// Decision 2061: fixes one corner of the ground at `height` without a
+    /// level over the cells round it: they stay ordinary ground, whose roads
+    /// are smoothed as everywhere. A corner a level holds is left the level's.
+    mutating func fix(row: Int, column: Int, height: Float) {
+        let corner = Map3DScene.ChunkKey(column: column, row: row)
+        if corners[corner] == nil { corners[corner] = Corner(height: height, kind: .ground) }
     }
 
     /// What the 64 m grid's corner (`row`, `column`) is fixed at; `nil`

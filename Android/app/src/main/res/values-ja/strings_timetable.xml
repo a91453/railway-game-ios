@@ -13,7 +13,9 @@
     <string name="timetable_edit_shorter_a11y_fmt">%1$s：運転間隔を短くする</string>
     <string name="timetable_edit_longer_a11y_fmt">%1$s：運転間隔を長くする</string>
     <string name="timetable_edit_limit_fmt">この路線では%1$d分間隔が最短です。</string>
-    <string name="timetable_edit_trains_fmt">%1$d編成必要ですが、現在は%2$d編成です。増備するとこの間隔で運転できます。</string>
+    <plurals name="timetable_edit_trains_fmt">
+        <item quantity="other">%1$d編成必要ですが、現在は%2$d編成です。増備するとこの間隔で運転できます。</item>
+    </plurals>
     <string name="timetable_edit_paused">運休中です。運行を再開すると運転間隔を変更できます。</string>
     <string name="timetable_edit_refused">運転間隔を変更できませんでした。もう一度お試しください。</string>
 </resources>

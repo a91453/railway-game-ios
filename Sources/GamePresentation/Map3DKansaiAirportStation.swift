@@ -11,8 +11,8 @@
 // by another maker (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kansai-airport-2026-12/revision-2`,
 // lessons in `docs/studio/lessons/jp-station-kansai-airport.md` there).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-// (``encoded``): the studio built it on east, north and up round
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`:
+// the studio built it on east, north and up round
 // (34.43607, 135.24347), its rails on its foot; `--centre` moved its
 // footprint's middle 6.32 m west and 15.48 m south of that.
 
@@ -49,19 +49,15 @@ enum Map3DKansaiAirportStation {
         latitude: 34.4359309, longitude: 135.2434012,
         palette: palette,
         glass: [12],
-        encoded: encoded,
+        source: .packed(Map3DKansaiAirportStationMesh.self),
         // Its rails on its foot, on the ground as it was built; both its
         // island platforms are its own, so the game's station there (JR's
         // and Nankai's, the only lines under it) leaves its slabs out.
         // The airside shuttle is no station of the game's.
-        station: Map3DStationLandmark(suppressesPlatforms: .all),
+        station: Map3DStationLandmark(suppressesPlatforms: .all, ownsPlatforms: true, hasSheetPlatforms: true),
         // On the highest ground under it, a concrete base down to the
         // lowest.
         plinth: Map3DPalette.concrete,
         // 194.33 m east–west by 170.68 m north–south, 24.40 m tall.
         size: (194.33, 170.68, 24.40))
-}
-
-extension Map3DKansaiAirportStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKansaiAirportStationMesh.encoded }
 }

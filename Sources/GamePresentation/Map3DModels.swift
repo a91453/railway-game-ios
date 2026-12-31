@@ -70,9 +70,6 @@ public struct Map3DModelPack: Sendable {
     private var names = Names()
     /// Decision 338: the sets drawn as they were before them (``TrainPack``).
     public var locked: Set<String> = []
-    /// Decision 436: the destination signs of the cab cars that carry one,
-    /// by model index (``Map3DHeadSign/add(to:signs:eye:)``).
-    public private(set) var headSigns: [Int: Map3DHeadSign] = [:]
     /// Decision 449: each running car's lamps and windows' model, by model
     /// index (``Map3DTrainLights/add(to:pack:lights:)``).
     public private(set) var lights: [Int: Map3DTrainLights.Car] = [:]
@@ -116,8 +113,7 @@ public struct Map3DModelPack: Sendable {
     }
 
     /// Decision 608: the pack with every model's name, vertex count and
-    /// bounds, its locked sets, lamps and destination signs, but no
-    /// vertices.
+    /// bounds, its locked sets and lamps, but no vertices.
     public func withoutVertices() -> Map3DModelPack {
         var pack = self
         pack.models = models.map(\.withoutVertices)
@@ -491,7 +487,6 @@ public struct Map3DModelPack: Sendable {
         } else {
             self.models = models
         }
-        headSigns = Map3DHeadSign.anchors(in: models)
         paintFamilies = TrainPaintFamily.families(of: self.models)
         pedestrianModels = Set(self.models.indices.filter { Map3DPaintLUT.pedestrianModelNames.contains(self.models[$0].name) })
     }
@@ -499,7 +494,6 @@ public struct Map3DModelPack: Sendable {
     init(models: [Model], lights: [Int: Map3DTrainLights.Car] = [:]) {
         self.models = models
         self.lights = lights
-        headSigns = Map3DHeadSign.anchors(in: models)
         paintFamilies = TrainPaintFamily.families(of: self.models)
         pedestrianModels = Set(self.models.indices.filter { Map3DPaintLUT.pedestrianModelNames.contains(self.models[$0].name) })
     }
@@ -1202,7 +1196,7 @@ struct Map3DTrainBuilder {
 public struct Map3DInstance: Sendable {
     public let model: Int
     /// Column by column.
-    public let transform: [Float]
+    public private(set) var transform: [Float]
     public let stripe: (Float, Float, Float)
     /// Decision 429: a signal's junction's offset (``Map3DSignalTiming``),
     /// for the renderer to draw its light; 0 for any other. Not read by
@@ -1211,10 +1205,15 @@ public struct Map3DInstance: Sendable {
     /// Decision 721: 1 for a train's car, which the night does not dim
     /// (``Map3DNight``); 0 for anything else.
     public var lit: Float = 0
-    /// Decision 795: a car in the Christmas livery, drawn with its model's
-    /// repainted vertices (``Map3DModelPack/christmas``). Not read by the
+    /// Decision 2173: the event livery it wears, drawn with its model's
+    /// dressed vertices (``Map3DModelPack/christmas``). Not read by the
     /// shader.
-    public var christmas = false
+    public var livery = Map3DCarLivery.own
+    /// Decision 795: whether that is the Christmas livery.
+    public var christmas: Bool {
+        get { livery == .christmas }
+        set { livery = newValue ? .christmas : .own }
+    }
     /// Decision 983: the paint the player chose for its line
     /// (``TrainPaintFamily/paint(slot:)`` of ``Map3DModelPack/paintFamily(of:)``),
     /// or a pedestrian's garment variation slot (``Map3DPedestrian/outfitSlot(pick:)``);
@@ -1232,6 +1231,9 @@ public struct Map3DInstance: Sendable {
     public var doorOpening: Float = 0
     public var doorSides: Map3DTrainDoors.Sides = []
     var doorLight: UInt32 = 0
+
+    /// Decision 2061: moves it down by `depth` metres.
+    mutating func lower(by depth: Float) { transform[13] -= depth }
 
     /// The 20 floats the shader reads: the last 1, plus ``lit``.
     public var floats: [Float] {
@@ -1273,36 +1275,52 @@ public struct Map3DInstance: Sendable {
     }
 }
 
-/// Draw-call batch for instanced cars/models grouped by `(model, christmas)`
+/// Decision 2173: the livery an event puts over a car's own paint.
+public enum Map3DCarLivery: UInt8, Hashable, Sendable {
+    case own
+    /// ``Map3DChristmasLivery``.
+    case christmas
+    /// ``Map3DOpeningLivery``.
+    case opening
+}
+
+/// Draw-call batch for instanced cars/models grouped by `(model, livery)`
 /// so custom `TrainPaint` variations merge into 1 Draw Call per model.
 public struct Map3DInstanceBatch: Equatable, Sendable {
     public let model: Int
-    public let christmas: Bool
+    public let livery: Map3DCarLivery
     public let first: Int
     public let count: Int
 }
 
 extension Map3DInstance {
-    /// Sorts instanced models by `(model, christmas)` without splitting on
+    /// Sorts instanced models by `(model, livery)` without splitting on
     /// `paint`, because `TrainPaint` swaps run per instance on the GPU.
-    public static func sortedByModelAndChristmas(_ instances: [Map3DInstance]) -> [Map3DInstance] {
-        instances.sorted {
-            $0.model != $1.model ? $0.model < $1.model : !$0.christmas && $1.christmas
+    public static func sortedByModelAndLivery(_ instances: [Map3DInstance]) -> [Map3DInstance] {
+        var sorted = instances
+        sortByModelAndLivery(&sorted)
+        return sorted
+    }
+
+    /// Decision 2364: the same in place, for a list kept from frame to frame.
+    public static func sortByModelAndLivery(_ instances: inout [Map3DInstance]) {
+        instances.sort {
+            $0.model != $1.model ? $0.model < $1.model : $0.livery.rawValue < $1.livery.rawValue
         }
     }
 
-    /// Groups pre-sorted instances into Draw Call batches by `(model, christmas)`.
+    /// Groups pre-sorted instances into Draw Call batches by `(model, livery)`.
     public static func carDrawBatches(inSorted sorted: [Map3DInstance]) -> [Map3DInstanceBatch] {
         var batches: [Map3DInstanceBatch] = []
         var first = 0
         while first < sorted.count {
             let model = sorted[first].model
-            let christmas = sorted[first].christmas
+            let livery = sorted[first].livery
             var last = first
-            while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].christmas == christmas {
+            while last + 1 < sorted.count, sorted[last + 1].model == model, sorted[last + 1].livery == livery {
                 last += 1
             }
-            batches.append(Map3DInstanceBatch(model: model, christmas: christmas, first: first, count: last - first + 1))
+            batches.append(Map3DInstanceBatch(model: model, livery: livery, first: first, count: last - first + 1))
             first = last + 1
         }
         return batches
@@ -1476,15 +1494,14 @@ extension Map3DModelPack.Model: Codable {
 extension Map3DModelPack {
     /// Decision 1678: everything the app keeps of a pack once its vertices
     /// are in the mapped file (what ``withoutVertices()`` leaves): each
-    /// model's name, vertex count and bounds, the locked sets, the cab
-    /// cars' signs, the lamps, the doors' rigs, the Christmas wear, the
+    /// model's name, vertex count and bounds, the locked sets, the
+    /// lamps, the doors' rigs, the Christmas wear, the
     /// paint families and the pedestrians. Kept in the manifest beside
     /// the file (``Map3DModelManifest``), so a later launch has the pack
     /// without making its vertices again.
     public struct Slim: Codable, Sendable {
         var models: [Model]
         var locked: [String]
-        var headSigns: [Int: Map3DHeadSign]
         var lights: [Int: Map3DTrainLights.Car]
         var doorRigs: [Int: Map3DTrainDoors.Rig]
         var christmas: [Int: Map3DChristmasLivery.Wear]
@@ -1495,7 +1512,7 @@ extension Map3DModelPack {
     /// This pack without its vertices, as it is kept.
     public var slim: Slim {
         let bare = withoutVertices()
-        return Slim(models: bare.models, locked: bare.locked.sorted(), headSigns: bare.headSigns, lights: bare.lights,
+        return Slim(models: bare.models, locked: bare.locked.sorted(), lights: bare.lights,
                     doorRigs: bare.doorRigs, christmas: bare.christmas, paintFamilies: bare.paintFamilies,
                     pedestrianModels: bare.pedestrianModels.sorted())
     }
@@ -1504,7 +1521,6 @@ extension Map3DModelPack {
     public init(slim: Slim) {
         self.init(models: slim.models)
         locked = Set(slim.locked)
-        headSigns = slim.headSigns
         lights = slim.lights
         doorRigs = slim.doorRigs
         christmas = slim.christmas

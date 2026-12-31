@@ -122,12 +122,18 @@ extension Map3DViaduct.Pier {
     /// Decision 1052: half its foot along the line and across it, metres,
     /// under tracks `spread` apart. Decision 1417: under `tracks` of them,
     /// three or four, a column's and a round column's wider by
-    /// ``widening(spread:tracks:)``.
-    func foot(spread: Float, tracks: Int = 2) -> (along: Float, across: Float) {
+    /// ``widening(spread:tracks:)``. Decision 2392: tall piers (> 12 m column)
+    /// scale their foot to match ``Map3DViaduct/tallPierScale(columnHeight:)``.
+    func foot(spread: Float, tracks: Int = 2, columnHeight: Float = 0) -> (along: Float, across: Float) {
+        let tallScale = Map3DViaduct.tallPierScale(columnHeight: columnHeight)
         switch self {
-        case let .wall(along, across, _): (along / 2, (across + spread) / 2)
-        case let .column(along, across, _): (along / 2, (across + Self.widening(spread: spread, tracks: tracks)) / 2)
-        case let .round(radius, _): (radius, radius + Self.widening(spread: spread, tracks: tracks) / 2)
+        case let .wall(along, across, _): return (along * tallScale / 2, (across + spread) / 2)
+        case let .column(along, across, _):
+            let colScale = 1 + (tallScale - 1) * 0.7
+            return (along * colScale / 2, (across * colScale + Self.widening(spread: spread, tracks: tracks)) / 2)
+        case let .round(radius, _):
+            let scaled = radius * tallScale
+            return (scaled, scaled + Self.widening(spread: spread, tracks: tracks) / 2)
         }
     }
 
@@ -197,7 +203,8 @@ extension Map3DScene.Builder {
     /// `across`) clear of every carriageway and of the track on the
     /// ground, as far out from `top`, metres; `nil` when either side has
     /// none within ``Map3DPierRoads/portalReach``.
-    func portalLegs(under top: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, roads: Map3DPierRoads) -> (left: Float, right: Float)? {
+    /// Decision 2407: clear of a lower line's deck too, `offTrack`.
+    func portalLegs(under top: Map3DPoint, forward: Map3DPoint, across: Map3DPoint, roads: Map3DPierRoads, offTrack: Bool) -> (left: Float, right: Float)? {
         func clear(_ p: Map3DPoint) -> Bool {
             guard roads.depth(of: p, forward: forward, halfAlong: Map3DPierRoads.leg, halfAcross: Map3DPierRoads.leg) == nil else { return false }
             // Not on the track on the ground beside the viaduct.
@@ -209,7 +216,8 @@ extension Map3DScene.Builder {
                                                   Map3DBaseMap.Point(x: Double(piece.b.x), z: Double(piece.b.z)))
                 if on.distance < Double(Self.bedBottom / 2 + Map3DPierRoads.leg) { return false }
             }
-            return true
+            // Decision 2407: nor through a lower line's deck.
+            return !offTrack || !trackCover.standsOnTrack(p, forward: forward, halfAlong: Map3DPierRoads.leg, halfAcross: Map3DPierRoads.leg)
         }
         var found: [Float] = []
         for sign in [Float(-1), 1] {

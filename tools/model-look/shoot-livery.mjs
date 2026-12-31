@@ -37,7 +37,7 @@ const server=createServer((req,res)=>{const path=new URL(req.url,'http://x').pat
  try{const data=readFileSync(resolve(option.dir,'.'+path));res.setHeader('Content-Type','application/octet-stream');res.end(data);}catch{res.writeHead(404);res.end();}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
-const names={plain:'原塗裝',a1:'A1 緞帶',a2:'A2 雪頂',a3:'A3 腰帶＋雪頂',mix:'A2＋頭車緞帶',...(manifest.labels||{})};
+const names={plain:'原塗裝',a1:'A1 緞帶',a2:'A2 雪頂',a3:'A3 腰帶＋雪頂',mix:'A2＋頭車緞帶',opening:'開業紀念塗裝',...(manifest.labels||{})};
 try{
  for(const kind of ['table','nose','game'])for(const night of [false,true]){
   if(option.only&&option.only!==kind)continue;

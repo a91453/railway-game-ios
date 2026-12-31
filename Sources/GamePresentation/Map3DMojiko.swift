@@ -3,11 +3,11 @@
 // (1914), the red brick Former Moji Customs House (1912) on the harbour and
 // the half-timbered Former Moji Mitsui Club (1921). Modelled by the local
 // studio from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-mojiko-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-mojiko.md`), the studio's +x along each outline's
 // long side, and written here by `tools/landmarks/glb_to_swift.py --centre
-// --turn` (``encoded``).
+// --turn`.
 //
 // Each stands at the middle of its OpenStreetMap outline's box (the
 // studio's origin) moved by the offset the converter printed: the middle of
@@ -32,7 +32,8 @@ enum Map3DMojikoStation {
         // 2.04 m south, to the turned model's footprint middle.
         latitude: 33.9451280, longitude: 130.9614742,
         palette: palette,
-        encoded: encoded,
+        glass: [6], floodlit: [1],
+        source: .packed(Map3DMojikoStationMesh.self),
         // Decision 1020: a station's building, under the one rule of the
         // station landmarks.
         station: Map3DStationLandmark(),
@@ -53,7 +54,8 @@ enum Map3DMojikoCustoms {
         // 2.41 m north.
         latitude: 33.9477331, longitude: 130.9635841,
         palette: palette,
-        encoded: encoded,
+        glass: [7], floodlit: [2],
+        source: .packed(Map3DMojikoCustomsMesh.self),
         size: (38.55, 29.12, 14.00))
 }
 
@@ -72,18 +74,7 @@ enum Map3DMojikoMitsuiClub {
         // 0.13 m north.
         latitude: 33.9457279, longitude: 130.9625731,
         palette: palette,
-        encoded: encoded,
+        glass: [6], floodlit: [2],
+        source: .packed(Map3DMojikoMitsuiClubMesh.self),
         size: (33.60, 35.38, 13.50))
-}
-
-extension Map3DMojikoCustoms {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoCustomsMesh.encoded }
-}
-
-extension Map3DMojikoMitsuiClub {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoMitsuiClubMesh.encoded }
-}
-
-extension Map3DMojikoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMojikoStationMesh.encoded }
 }

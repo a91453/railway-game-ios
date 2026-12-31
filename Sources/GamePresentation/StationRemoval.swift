@@ -17,7 +17,7 @@ extension GameSession {
             message = StatusMessage(kind: .failure, text: language.text("Select a station on the map first.", "請先在地圖上選擇車站。"))
             return
         }
-        let lines = world.lines
+        let before = world, lines = before.lines
         do throws(GameError) {
             try performCommand(.edit(.removeStation(station.id)))
         } catch {
@@ -34,7 +34,7 @@ extension GameSession {
         let gone = lines.filter { world.line(id: $0.id) == nil }.map(\.name)
         dropSelectionOfMissing()
         playSound?(.demolished)
-        message = StatusMessage(kind: .success, text: gone.isEmpty
+        message = StatusMessage(kind: .success, text: (gone.isEmpty
             ? language.text(
                 "Demolished \(station.name). Its lines no longer call there.",
                 "已拆除 \(station.name)。路線不再停靠這站。"
@@ -42,6 +42,6 @@ extension GameSession {
             : language.text(
                 "Demolished \(station.name). Too few stops were left on \(gone.joined(separator: ", ")), so the line went too.",
                 "已拆除 \(station.name)。\(gone.joined(separator: "、")) 剩下的車站不足，路線也一併刪除。"
-            ))
+            )) + world.misbuildRefundText(since: before, in: language))
     }
 }

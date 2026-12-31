@@ -10,7 +10,7 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Decision 1814 (Duet 188 A2): pure JVM unit tests for [VulkanFallbackPolicy],
+ * Decision 1814: pure JVM unit tests for [VulkanFallbackPolicy],
  * [GraphicsStartupProbeTracker], GLES failure 2D fallback, QA intent precedence,
  * and trilingual/wiring invariants. Decision 1829: the backend the probe names,
  * the 2D map after an OpenGL ES 3.0 crash, and a scene that fails on Vulkan.

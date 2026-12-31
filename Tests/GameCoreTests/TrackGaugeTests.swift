@@ -118,6 +118,16 @@ final class TrackGaugeTests: XCTestCase {
         XCTAssertNil(TrackGauge.ofRealLine("nowhere:X"))
     }
 
+    /// Decision 2194: a name with nothing before its first colon, or with
+    /// a second colon right after it, names no real line.
+    func testAMisspeltRealLineHasNoGauge() {
+        for name in ["", ":", ":tra", "::thsr", ":kintetsu:F", "kintetsu::F", "fksubway::N", "tra::PINGXI"] {
+            XCTAssertNil(TrackGauge.ofRealLine(name), name)
+        }
+        XCTAssertEqual(TrackGauge.ofRealLine("kintetsu:F"), .cape)
+        XCTAssertEqual(TrackGauge.ofRealLine("fksubway:N"), .standard)
+    }
+
     /// Kansai's systems (decision 1265), with and without a line code.
     func testAKansaiLinesGauge() {
         for name in ["tokaidoshinkansen", "tokaidoshinkansen:TK", "hokurikushinkansen", "hokurikushinkansen:HK"] {

@@ -18,10 +18,10 @@
 // 北九州市（2020）（国土交通省／北九州市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）
 // を加工して作成`), checked against OpenStreetMap footprints and all 75 game +
-// OSM railway corridors (`a91453/railway-assets-private-2`
+// OSM railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-kokura-2026-12/revision-1`, lessons
 // in `docs/studio/lessons/jp-station-kokura.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (without `--centre`)
 // so the model stays aligned to the PLATEAU origin (33.8869182, 130.8832203).
 // Decision 1200.
 
@@ -57,7 +57,7 @@ enum Map3DKokuraStation {
         // Only `windowPane` (9) and `curtainPane` (10) are vertical glass lit
         // at night; ground-floor shadowed portal/colonnade plinths use `arcadeShadow`.
         glass: [9, 10],
-        encoded: encoded,
+        source: .packed(Map3DKokuraStationMesh.self),
         // Decision 1020 & 1200: an elevated station landmark whose built-in
         // Shinkansen island platforms sit at 13.25 m and monorail portal
         // clears 18.60 m over 12.00 m beam tops, while conventional platforms
@@ -69,11 +69,8 @@ enum Map3DKokuraStation {
         // line 10.70 m over the foot (beam tops 12.00 m, less the running
         // surface's 1.3 m; decision 1259 §4).
         station: Map3DStationLandmark(railHeight: 12.3, suppressesPlatforms: .elevated,
-                                      guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70)),
+                                      guideway: .init(x: -104.521, z: 15.101, bearing: 14.036, line: 10.70),
+                                      ownsPlatforms: true, clearsGroundPlatforms: true),
         // 401.63 m east–west by 197.60 m north–south, 58.46 m tall.
         size: (401.63, 197.60, 58.46))
-}
-
-extension Map3DKokuraStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKokuraStationMesh.encoded }
 }

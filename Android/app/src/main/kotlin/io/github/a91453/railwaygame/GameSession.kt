@@ -3,8 +3,11 @@ package io.github.a91453.railwaygame
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayChange
 import io.github.a91453.railwaygame.ui.panels.LineHeadwayDesk
 import io.github.a91453.railwaygame.ui.panels.LineHeadwaySnapshot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withTimeoutOrNull
+import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -25,6 +28,8 @@ class StationPlace(
     val sceneY: Float = 0f,
     val sceneZ: Float = 0f,
     val index: Int = 0,
+    /** Decision 2504: GameCore `StationID` when known (`0L` in standalone fixtures). */
+    val id: Long = 0L,
 )
 
 /** World operational financial & passenger summary (updated ~1 Hz + on selection). */
@@ -66,6 +71,7 @@ data class LineSummary(
     val id: Long,
     val name: String,
     val code: String,
+    /** The player's colour, or the app's own for the line's ID ([LineBadge.colorOf]). */
     val colorRgb: Int,
     val isRing: Boolean,
     val isFreight: Boolean,
@@ -91,6 +97,8 @@ data class LineSummary(
     val serviceLevel: ServiceLevelKind,
     /** The app's own code for a line whose [code] is blank ([LineBadge]), `null` for none. */
     val automaticCode: String? = null,
+    /** Decision 2518: which of the session's worlds this was read from, as [StationDetail.worldEpoch]; what is pressed on it is for that world. */
+    val worldEpoch: Long = 0L,
 ) {
     val liveOnTimePermille: Long?
         get() = if (activeTrains > 0) (((activeTrains - lateTrains).coerceAtLeast(0)) * 1000L) / activeTrains else null
@@ -161,6 +169,15 @@ data class StationDetail(
     val sceneX: Float,
     val sceneY: Float,
     val sceneZ: Float,
+    /** Decision 2441: the shops' next level; `null` where there can be none. */
+    val commerceOffer: StationCommerceOffer? = null,
+    /** Decision 2515: its room to wait and the next expansion; `null` where there can be none. */
+    val expansionOffer: StationExpansionOffer? = null,
+    /**
+     * Decision 2515: which of the session's worlds this was read from. A tap on the card is a command
+     * for that world: one waiting behind a new game or a save being opened must not change that game.
+     */
+    val worldEpoch: Long = 0L,
 )
 
 /** What stays steady between builds/loads: map anchor, track polylines, and stations. */
@@ -191,10 +208,12 @@ class WorldFrame(
      * gave none, and the map then places every car from the train's head.
      */
     val carPoses: CarPoseFrame? = null,
+    /** Decision 2331: whether today is a day of rain, a thunderstorm or a typhoon on the map (of snow, on a map under snow). */
+    val rains: Boolean = false,
 )
 
 /** Static 3D scene mesh built by GameCoreC around ([centerX], [centerZ]), ready for Filament. */
-class Scene3DMeshData(
+class Scene3DMeshData internal constructor(
     val vertexCount: Int,
     val indexCount: Int,
     val vertices: ByteBuffer,
@@ -202,7 +221,22 @@ class Scene3DMeshData(
     val centerX: Float,
     val centerZ: Float,
     val buildNanos: Long,
-)
+    /** Decision 2035: the platforms with screen doors in the world it was built of, as they are now. */
+    internal val screenDoors: StateFlow<ScreenDoorPlan> = MutableStateFlow(ScreenDoorPlan.EMPTY),
+    /** Decision 2289: by a station landmark's name, the scene height of the drawn rails its own go on; none for one on the ground. */
+    internal val stationRails: Map<String, Float> = emptyMap(),
+    /** Decision 2403: the tunnels round there, which the mesh leaves out; `null` with none. */
+    internal val tunnels: Tunnels3D? = null,
+) {
+    /** Decision 2331: how many of the [indices], the last ones, are the roads' ([NightStreets3D.moveRoadsLast]). */
+    internal var roadIndexCount: Int = 0
+
+    /** Decision 2403: the roads that run on decks, for their lamps and joints; GameCoreC draws none yet. */
+    internal val elevatedRoads: List<Map3DRoadBedEngine.Road> = emptyList()
+
+    /** Decision 2403: its roads laid in its ground, `null` without any. Takes a while the first time: off the main thread. */
+    internal val roadLand: RoadLand3D? by lazy { RoadLand3D.of(this) }
+}
 
 /** How fast game time runs: [tenthsPerTick] tenths of a game second each tenth of a second. */
 enum class Speed(val tenthsPerTick: Int) {
@@ -251,6 +285,20 @@ internal class FollowedTrainTracker {
 }
 
 /**
+ * Decision 2437: the stack of the thread that runs GameCore. A thread made without a size gets
+ * about 1 MiB on 64-bit Android, the main thread some 8 MiB. Swift keeps large values in its stack
+ * frames, and advancing a world has run out of the 512 KiB of a Mac's worker threads in debug
+ * builds (decisions 1210 and 1641), so 1 MiB leaves a large network little room. Running out is a
+ * crash in native code: no `catch` sees it, and the game ends without its last save. Memory is
+ * only taken for the pages that are used, so the larger size costs address space alone.
+ */
+internal const val GAMECORE_THREAD_STACK_BYTES = 4L * 1024 * 1024
+
+/** Decision 2437: starts the thread every call of a world goes through, as `kotlin.concurrent.thread` would but for its stack. */
+internal fun gameCoreThread(work: () -> Unit): Thread =
+    Thread(null, work, "GameCore", GAMECORE_THREAD_STACK_BYTES).apply { start() }
+
+/**
  * A game: GameCore's world on a thread of its own, a tick every tenth of a
  * second as on iOS. The world never leaves that thread; the screen reads
  * [state], [frame] and [scene3d].
@@ -260,7 +308,7 @@ internal class FollowedTrainTracker {
  * what changed when the app leaves the screen ([autosaveIfChanged]) and once
  * more when it closes.
  */
-class GameSession(
+class GameSession internal constructor(
     private val save: () -> ByteArray,
     initialSpeed: Speed = Speed.X10,
     private val initialAdvanceTicks: Int = 0,
@@ -270,6 +318,23 @@ class GameSession(
     /** The autosave's name in the player's language, read when it is written. */
     private val autosaveName: () -> String = { "Autosave" },
     private val saveBridge: SaveBridge = NativeSaveBridge,
+    /** Decision 2214: the map's real railways; `null` while no map brings any, and none is for sale. */
+    realLineSource: RealLineSource? = null,
+    /** Decision 2314: the local-food passport's file; `null` collects nothing. */
+    passportFile: File? = null,
+    /** Decision 2323: the railway passport's file, and the real stations it counts; `null` collects nothing. */
+    railPassportFile: File? = null,
+    private val realStations: RealStationReader? = null,
+    /** Decision 2507: the station stamps' and missions' file; `null` collects nothing. */
+    stationStampFile: File? = null,
+    /** Decision 2464: the device's record of the trains' appearances; without one a choice lasts as long as the app. */
+    trainAppearanceStore: TrainAppearancePreferenceStore = InMemoryTrainAppearancePreferenceStore(),
+    /** Decision 2479: company books and financial write commands (injectable for JVM tests). */
+    economyCore: EconomyCore = EconomyBridge,
+    /** Decision 2491: optional real-railway files for ambient unbought real trains (`null`: zero-overhead no-op). */
+    private val realRailwayFiles: RealRailwayFiles? = null,
+    /** Decision 2504: read-only signal waits, deadlocks and held departures (injectable for JVM tests). */
+    private val deadlockCore: DeadlockCore = DeadlockBridge,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -277,8 +342,29 @@ class GameSession(
     val frame: StateFlow<WorldFrame?> = _frame
     private val _speed = MutableStateFlow(initialSpeed)
     val speed: StateFlow<Speed> = _speed
+    /** Decision 1938: kept here and not by the screen, so that no redrawn screen forgets a pause. Main thread. */
+    private val realLineCardPause = RealLineCardPause()
     private val _scene3d = MutableStateFlow<Scene3DMeshData?>(null)
     val scene3d: StateFlow<Scene3DMeshData?> = _scene3d
+
+    /** Decision 2035: told with each [scene3d], a moment after it. Read anew only when a line is built or a world opens. */
+    private val screenDoors = MutableStateFlow(ScreenDoorPlan.EMPTY)
+    /** Decision 2491: canonical + alias-expanded acquired real line IDs (prevents ambient unbought overlap). */
+    private val _acquiredRealLineIds = MutableStateFlow<Set<String>>(emptySet())
+    val acquiredRealLineIds: StateFlow<Set<String>> = _acquiredRealLineIds
+    /** Decision 2491: unbought real-train 2D/3D frame projector and sticky idle-follow selector. */
+    private val unboughtTrainsRuntime = UnboughtRealTrainsRuntime()
+    internal val unboughtTrainMarkers2D: StateFlow<List<UnboughtTrain2DMarker>> = unboughtTrainsRuntime.markers2D
+    internal val unboughtTrainConsists3D: StateFlow<List<UnboughtTrain3DConsist>> = unboughtTrainsRuntime.consists3D
+    internal val idleFollowSelection: StateFlow<IdleFollowSelection?> = unboughtTrainsRuntime.idleFollowSelection
+    internal val idleFollowConsist: StateFlow<UnboughtTrain3DConsist?> = unboughtTrainsRuntime.idleFollowConsist
+    @Volatile private var idleFollowActive: Boolean = false
+    @Volatile private var idleFollowFocusX: Double = 0.0
+    @Volatile private var idleFollowFocusZ: Double = 0.0
+    /** Map whose ambient unbought real-train traffic is loaded or loading. GameCore thread's own. */
+    private var unboughtTrafficMapLoaded: RealRailwayMap? = null
+    /** Decision 2331: the world's rainy days, read once a world; `null` until then. The GameCore thread's alone. */
+    private var mapRain: MapRain? = null
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
     val economy: StateFlow<WorldEconomySummary?> = _economy
     private val _lines = MutableStateFlow<List<LineSummary>>(emptyList())
@@ -318,15 +404,83 @@ class GameSession(
     private val _advisorTelemetry = MutableStateFlow<LiveAdvisorTelemetry?>(null)
     val advisorTelemetry: StateFlow<LiveAdvisorTelemetry?> = _advisorTelemetry
     /** Decision 1870: the selected line's headway in each period, asked and changed on the GameCore thread. */
-    private val headwayDesk = LineHeadwayDesk()
+    private val headwayDesk = LineHeadwayDesk(worldEpoch = { worldEpoch })
+    private val commerceDesk = StationCommerceDesk()
+    private val expansionDesk = StationExpansionDesk()
+    /** Decision 2515: counts the worlds opened ([swapActiveWorld]); the GameCore thread's own. */
+    private var worldEpoch = 0L
+    /**
+     * Decision 2518: the world whose lines, books and stations the screen was given last. It trails
+     * [worldEpoch] while another is being put on the screen: what is pressed meanwhile, without
+     * saying itself what it was read from, was still pressed on the one before.
+     */
+    @Volatile private var shownWorldEpoch = 0L
+    /** Decision 2479: finance detail, term-loan quotes, and write commands on the single GameCore thread. */
+    private val economyDesk = FinanceWriteDesk(economyCore) { worldEpoch }
+    internal val economyDetail: StateFlow<EconomyDetail?> = economyDesk.detail
+    internal val termLoanOffers: StateFlow<TermLoanOffers?> = economyDesk.termLoanOffers
+
+    /** Decision 2485: insolvency countdown, high-speed cash-crisis slowdown, and free-play lock state. */
+    private val insolvencyMonitor = InsolvencyMonitor()
+    private val _insolvencyBanner = MutableStateFlow<InsolvencyBannerState?>(null)
+    val insolvencyBanner: StateFlow<InsolvencyBannerState?> = _insolvencyBanner
+    private val _isFreePlayLocked = MutableStateFlow(false)
+    val isFreePlayLockedFlow: StateFlow<Boolean> = _isFreePlayLocked
+    /** Last game day whose scenario insolvency snapshot was refreshed from GameCore. GameCore thread's own. */
+    private var insolvencyScenarioDay: Long = Long.MIN_VALUE
+
+    /** Whether switching to free play is locked because an active challenge is running (iOS `isFreePlayLocked`). */
+    val isFreePlayLocked: Boolean get() = _isFreePlayLocked.value
+
+    /** Decision 2504: throttled read-only signal alerts, HUD banner state, and 2D map markers. */
+    private val signalAlertDebouncer = SignalAlertDebouncer()
+    private val _signalAlerts = MutableStateFlow<SignalAlertsSnapshot?>(null)
+    internal val signalAlerts: StateFlow<SignalAlertsSnapshot?> = _signalAlerts
+    private val _signalAlertState = MutableStateFlow(SignalAlertPresentationState.EMPTY)
+    internal val signalAlertState: StateFlow<SignalAlertPresentationState> = _signalAlertState
+    private val _signalAlertMarkers2D = MutableStateFlow<List<SignalAlertMapMarker>>(emptyList())
+    internal val signalAlertMarkers2D: StateFlow<List<SignalAlertMapMarker>> = _signalAlertMarkers2D
+
+    /** Decision 2455: runs driven by hand, asked of GameCore on its thread alone; there before [loop], which looks at it every tick. */
+    private val manualDriveDesk = ManualDriveDesk()
     val lineHeadways: StateFlow<LineHeadwaySnapshot> = headwayDesk.snapshot
     private val _trainLines = MutableStateFlow<Map<Long, Int>>(emptyMap())
     val trainLines: StateFlow<Map<Long, Int>> = _trainLines
+    /** Decision 2376: what the lit destination signs of the 3D map's drawn trains say, by the train's number; read once a second. */
+    private val _trainBoards = MutableStateFlow<Map<Long, TrainBoardSays>>(emptyMap())
+    internal val trainBoards: StateFlow<Map<Long, TrainBoardSays>> = _trainBoards
+    /** The GameCore thread's own; before [loop]. */
+    private val trainBoardDirectory = TrainBoardDirectory()
+    /**
+     * Decision 1962: each train on the track's service, by the train's number
+     * ([TrainServiceDirectory]); read only while a screen collects it.
+     */
+    private val _trainServices = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    val trainServices: StateFlow<Map<Long, Int>> = _trainServices
+
+    private val onTimeTrainLook = OnTimeTrainLook()
+    private val _lineOnTime = MutableStateFlow(false)
+
+    /** Decision 2223: whether a line has a train out on time, looked at once a second while this is collected. */
+    val lineOnTime: StateFlow<Boolean> = _lineOnTime
 
     /** Decision 1842: every line's stops, by line id, as [requestNetworkLineStops] last read them; empty until it is asked. */
     private val _networkLineStops = MutableStateFlow<Map<Long, MiniMapLineStops>>(emptyMap())
     val networkLineStops: StateFlow<Map<Long, MiniMapLineStops>> = _networkLineStops
+
+    /** Decision 2034: the network as [requestNetworkSnapshot] last read it; `null` until it is asked, and while it is read. */
+    private val _networkSnapshot = MutableStateFlow<NetworkSnapshot?>(null)
+    val networkSnapshot: StateFlow<NetworkSnapshot?> = _networkSnapshot
+
+    /** Decision 1950: what the network overview's layers read from the running game, while one of them is shown. */
+    private val _networkAnalysis = MutableStateFlow(NetworkAnalysis())
+    val networkAnalysis: StateFlow<NetworkAnalysis> = _networkAnalysis
+
+    /** Decision 1950: the layer the open network overview shows; `null` for none, and nothing is read for it. */
+    @Volatile
+    private var networkAnalysisLayer: NetworkOverviewLayer? = null
     private val trainLineDirectory = TrainLineDirectory()
+    private val trainServiceDirectory = TrainServiceDirectory()
     @Volatile private var trainLinesDue = true
     /** Decision 1421: the saves a cold start marks while it reads them; none for a look at the bundled game. */
     private val launchGuard: SaveSlotRepository? get() = saveRepository.takeIf { continueSavedGame }
@@ -339,7 +493,50 @@ class GameSession(
         var mapRevision: Long,
         var lastSceneRequest: Scene3DRequest,
         var appliedSpeed: Speed?,
-    )
+        private val readLoadLine: (world: Long, lineIndex: Int) -> LoadLine?,
+    ) {
+        /** Decision 1950: the stations a passenger may use, by index. */
+        val passengerStations: List<Int> get() = stations.filter { !it.isDepot }.map { it.index }
+
+        /** Decision 1950. */
+        val analysis = NetworkAnalysisReader(AnalysisSource())
+
+        /** [GameCoreNative]'s answers for [analysis], of the world of the moment. */
+        private inner class AnalysisSource : NetworkAnalysisSource {
+            private val follow = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
+            private val metrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
+            private val xyz = FloatArray(3)
+            private val lines = HashMap<Int, LoadLine>()
+            private var linesOf = Pair(-1L, -1L)
+
+            override fun train(id: Long): TrainPlace? =
+                TrainFollowState.fromFields(follow, GameCoreNative.trainFollow(world, id, follow))
+                    // One running empty to its depot or its first station carries no one.
+                    ?.takeIf { !it.isDeadheading }
+                    ?.let { TrainPlace(it.lineIndex, it.currentStationIndex, it.nextStationIndex) }
+
+            override fun arrivals(station: Int): List<TrainLoad> {
+                val rows = GameCoreNative.stationArrivals(world, station, MOST_ARRIVALS) ?: return emptyList()
+                return List(rows.size / GameCoreNative.STATION_ARRIVAL_STRIDE) { row ->
+                    val base = row * GameCoreNative.STATION_ARRIVAL_STRIDE
+                    TrainLoad(rows[base], permille = rows[base + 5], cars = rows[base + 6].toInt())
+                }
+            }
+
+            override fun isClosed(station: Int): Boolean =
+                GameCoreNative.stationDetail(world, station, metrics, xyz) &&
+                    StationOperationKind.fromCode(metrics[2].toInt()) == StationOperationKind.CLOSED
+
+            override fun line(index: Int): LoadLine? {
+                // A line built or taken away changes the map with it.
+                if (linesOf != Pair(world, mapRevision)) {
+                    lines.clear()
+                    linesOf = Pair(world, mapRevision)
+                }
+                return lines[index] ?: readLoadLine(world, index)?.also { lines[index] = it }
+            }
+        }
+    }
 
     private val wakeLock = ReentrantLock()
     private val wakeCondition = wakeLock.newCondition()
@@ -355,8 +552,23 @@ class GameSession(
     /** Decision 1712: the trains whose per-car poses each tick reads (the 3D map's drawn trains). */
     @Volatile private var carPoseTrainIds: IntArray = IntArray(0)
     private val carPoseSource = CarPoseSource()
+    /** Decision 2289: the station landmarks GameCoreC holds, in its order. The GameCore thread's own; before [loop], which reads it. */
+    private var stationLandmarks: List<RegionalLandmarkAnchor> = emptyList()
 
-    @Volatile private var loop = thread(name = "GameCore") { run() }
+    /** Decision 2314: the sights reached and the passport's files. Before [loop], which shows it the followed train. */
+    private val passportDesk = PassportDesk(
+        passportFile?.takeIf { continueSavedGame }?.let(::StationPassportJournalStore),
+        railPassportFile?.takeIf { continueSavedGame }?.let(::RailPassportStore),
+        stationStampFile?.takeIf { continueSavedGame }?.let(::StationStampRecordsStore),
+    )
+    /** The game day the passport was last read on, -1 for not yet in this world. GameCore thread; before [loop]. */
+    private var passportDay = -1L
+    internal val passport: StateFlow<PassportDesk.State> = passportDesk.state
+
+    /** Decision 2314: the player looks from the followed train, not at it. */
+    @Volatile var isRidingAtRailLevel: Boolean = false
+
+    @Volatile private var loop = gameCoreThread { run() }
 
     private fun wakeLoop() {
         wakeLock.withLock { wakeCondition.signalAll() }
@@ -367,6 +579,16 @@ class GameSession(
         pendingCommands.add(block)
         wakeLoop()
     }
+
+    /**
+     * Decision 2518: a command of the player's for the world counted [epoch], the one they pressed it
+     * on: left undone where a new game or a save has taken its place before its turn ([forWorldOnly]).
+     * Every command that changes the game goes through here or, as the stations' do and [askGameCore],
+     * compares [worldEpoch] itself. [enqueueCommand] alone is for reading or saving the world as it
+     * is, for opening another, and for what belongs to the device.
+     */
+    private fun enqueueForWorld(epoch: Long = shownWorldEpoch, block: (LoopContext) -> Unit) =
+        enqueueCommand(forWorldOnly(epoch, { worldEpoch }, block))
 
     private fun emitFeedback(
         kind: FeedbackKind,
@@ -423,15 +645,319 @@ class GameSession(
         if (closed || _state.value !is SessionState.Failed) return
         val ended = loop
         _state.value = SessionState.Loading
-        loop = thread(name = "GameCore") {
+        loop = gameCoreThread {
             ended.join()
             run()
         }
     }
 
+    /** The player's choice of speed. */
     fun setSpeed(speed: Speed) {
+        realLineCardPause.playerChoseSpeed()
+        _insolvencyBanner.value = insolvencyMonitor.onManualSpeedChange(speed)
         _speed.value = speed
         wakeLoop()
+    }
+
+    /** Decision 2485: clears the cash-crisis high-speed slowdown header while keeping `10x` speed. */
+    fun dismissInsolvencySlowdownNotice() {
+        _insolvencyBanner.value = insolvencyMonitor.dismissSlowdown()
+    }
+
+    /** Decision 2485: restores the pre-slowdown speed (`60x` / `600x`) and clears the slowdown header. */
+    fun resumeSpeedAfterInsolvencySlowdown() {
+        val resumed = insolvencyMonitor.consumeResumeSpeed() ?: return
+        _insolvencyBanner.value = resumed.second
+        setSpeed(resumed.first)
+    }
+
+    /**
+     * Decision 2485: evaluates switching company economy mode against iOS's five anti-escape guards
+     * using live GameCore state (mode, active scenario lock, cash balance, revolving loan, and
+     * active term loans outstanding). Returns `null` if the session closes or times out first.
+     */
+    internal suspend fun evaluateFreePlaySwitch(requestedMode: EconomyMode): FreePlaySwitchCheck? =
+        askGameCore { ctx ->
+            val detail = economyDesk.refreshDetail(ctx.world)
+            val summary = readEconomySummary(ctx.world)
+            val currentMode = detail?.mode ?: when (summary?.managementMode) {
+                true -> EconomyMode.MANAGEMENT
+                false -> EconomyMode.FREE
+                null -> return@askGameCore null
+            }
+            val balanceCents = detail?.cash?.amount ?: summary?.balanceCents ?: 0L
+            val revolvingLoanCents = detail?.loan?.owed?.amount ?: summary?.loanCents ?: 0L
+            val termDebt = detail?.let(FinanceWritePresenter::debtSummary)
+            InsolvencyGuard.evaluateFreePlaySwitch(
+                currentMode = currentMode,
+                requestedMode = requestedMode,
+                isScenarioActive = insolvencyMonitor.isFreePlayLocked,
+                balanceCents = balanceCents,
+                revolvingLoanCents = revolvingLoanCents,
+                termLoansOutstandingCents = termDebt?.termLoanTotalDueCents ?: 0L,
+                hasActiveTermLoans = (termDebt?.termLoanCount ?: 0) > 0,
+            )
+        }
+
+    /** Decision 1938: pauses the game while the real lines' prices are open, and gives back the speed it ran at. */
+    fun setRealLineCardOpen(open: Boolean) {
+        _speed.value = realLineCardPause.cardChanged(open, _speed.value)
+        wakeLoop()
+        // Decision 2214: what is for sale is worked out when the player comes to look.
+        enqueueCommand { ctx -> if (open) realLineDesk.look(ctx.world) else realLineDesk.close() }
+    }
+
+    /** Decision 2214: buying real lines; the long work runs on a thread that ends when there is none. */
+    private val realLineDesk = RealLineDesk(
+        realLineSource, saveBridge,
+        background = { work -> thread(name = "RealLines", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val realLines: StateFlow<RealLineDesk.State> = realLineDesk.state
+
+    internal fun offerRealLines(bundle: List<RealLineAcquisitionEngine.RealBranchLine>) = enqueueForWorld { ctx ->
+        realLineDesk.offer(ctx.world, bundle, ctx.mapRevision)
+    }
+
+    internal fun closeRealLineOffer() = enqueueCommand { realLineDesk.close() }
+
+    internal fun dismissRealLineAcquired() = enqueueCommand { realLineDesk.dismissAcquired() }
+
+    /** Lets go of the worlds built for the prices shown, where the device has no room for them. */
+    fun memoryRunsShort(tier: DeviceMemoryTier) = enqueueCommand { realLineDesk.memoryRunsShort(tier) }
+
+    /** Buys the lines on the card, first borrowing what is short when [borrowing]. */
+    internal fun acquireRealLines(borrowing: Boolean) = enqueueForWorld { ctx ->
+        val bought = realLineDesk.acquire(ctx.world, borrowing) ?: return@enqueueForWorld
+        goOnIn(ctx, bought.world)
+        rebuildWorldGeometry(ctx)
+        refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
+        emitFeedback(
+            FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS,
+            subject = (listOf(bought.acquired) + bought.acquired.with).joinToString("・") { it.name }, amountCents = bought.price.amount,
+        )
+        realLineDesk.look(ctx.world)
+    }
+
+    /** The same game with a change of the player's in it, not another save: what they follow and have open stays. */
+    private fun goOnIn(ctx: LoopContext, world: Long) {
+        GameCoreNative.free(ctx.world)
+        ctx.world = world
+        // Decision 2289: nor have the landmarks standing on it gone.
+        GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stationLandmarks))
+        ctx.appliedSpeed = null
+        unsaved.markPlayerChange()
+        trainAppearanceDesk.readAgain()
+        ctx.analysis.clear()
+        trainLinesDue = true
+    }
+
+    /** Decision 2314: how many cars a line's trains have; its plans are worked out on a thread of their own. */
+    private val trainCarsDesk = TrainCarsDesk(
+        saveBridge,
+        background = { work -> thread(name = "TrainCars", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val trainCars: StateFlow<TrainCarsDesk.State> = trainCarsDesk.state
+
+    internal fun openTrainCars(lineId: Long) = enqueueForWorld { ctx -> trainCarsDesk.open(ctx.world, lineId) }
+
+    internal fun lookAgainAtTrainCars() = enqueueCommand { ctx -> trainCarsDesk.lookAgain(ctx.world) }
+
+    internal fun closeTrainCars() = enqueueCommand { trainCarsDesk.close() }
+
+    internal fun pressTrainCars(scope: TrainCarsPlan.Scope, cars: Int) = enqueueForWorld { ctx ->
+        goOnIn(ctx, trainCarsDesk.press(ctx.world, scope, cars) ?: return@enqueueForWorld)
+        // The build panel is shut while a line's page is open; it asks what is for sale when it opens.
+        realLineDesk.worldChanged()
+        refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        readScreenDoors(ctx.world)
+    }
+
+    /** Decision 2479: refreshes detailed books (reports, ledger, fares, day pass, loans) on the GameCore thread. */
+    internal fun refreshEconomyDetail() {
+        enqueueCommand { ctx -> economyDesk.refreshDetail(ctx.world) }
+    }
+
+    /** Decision 2479: fetches 1–10 year term-loan quotes for [principalCents] on the GameCore thread. */
+    internal fun requestTermLoanOffers(principalCents: Long, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> economyDesk.requestTermLoanOffers(ctx.world, principalCents) }
+    }
+
+    /** Decision 2479: applies flat or distance [FareRules] atomically on the GameCore thread. */
+    internal fun setFares(rules: FareRules, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.setFares(world, rules) } }
+    }
+
+    /** Decision 2479: enables/updates (`price != null`) or disables (`null`) day pass sales. */
+    internal fun setDayPass(price: Money?, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.setDayPass(world, price) } }
+    }
+
+    /** Decision 2479: borrows one revolving loan step against the [shown] quote snapshot. */
+    internal fun borrowRevolvingLoan(shown: LoanStepQuoteSnapshot, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.borrowRevolving(world, shown) } }
+    }
+
+    /** Decision 2479: repays [amount] of the revolving loan against [shownOwed] to prevent stale/duplicate repayments. */
+    internal fun repayRevolvingLoan(amount: Money, shownOwed: Money, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.repayRevolving(world, amount, shownOwed) } }
+    }
+
+    /** Decision 2479: signs a term loan matching [shown] and [contractId] with stale-quote protection. */
+    internal fun takeTermLoan(shown: TermLoanQuoteSnapshot, contractId: Long, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.takeTermLoan(world, shown, contractId) } }
+    }
+
+    /** Decision 2479: pays off an active term loan early matching [shown] with stale-quote protection. */
+    internal fun repayTermLoan(shown: TermLoanRepaymentSnapshot, worldEpoch: Long) {
+        enqueueForWorld(worldEpoch) { ctx -> runEconomyWrite(ctx) { world -> economyDesk.repayTermLoan(world, shown) } }
+    }
+
+    private fun runEconomyWrite(ctx: LoopContext, execute: (Long) -> FinanceWriteOutcome) {
+        val outcome = execute(ctx.world)
+        if (outcome.mutated) {
+            unsaved.markPlayerChange()
+            realLineDesk.worldChanged()
+        }
+        refreshOperationalTelemetry(
+            ctx.world,
+            ctx.stations,
+            includeCatalog = outcome.mutated,
+            refreshEconomyDetail = false,
+        )
+        emitFeedback(
+            kind = outcome.feedbackKind,
+            tone = outcome.feedbackTone,
+            amountCents = outcome.amountCents,
+            numericValue = outcome.numericValue,
+        )
+    }
+
+    /** Decision 2464: how each line's trains are drawn; kept on the device, by game. */
+    private val trainAppearanceDesk = TrainAppearanceDesk(
+        saveBridge, trainAppearanceStore,
+        background = { work -> thread(name = "TrainAppearance", isDaemon = true) { work() } },
+        post = { answer -> enqueueCommand { answer() } },
+    )
+    internal val trainAppearance: StateFlow<TrainAppearanceDesk.State> = trainAppearanceDesk.state
+
+    internal fun watchTrainAppearance(isOpen: Boolean) = enqueueCommand { ctx -> trainAppearanceDesk.watch(ctx.world, isOpen) }
+
+    /** What the player's maps let the trains be drawn as; the game itself and its saves never ask. */
+    internal fun setTrainAppearanceAccess(access: TrainAppearanceAccess) = enqueueCommand { trainAppearanceDesk.setAccess(access) }
+
+    /** Draws the trains of [line] as the appearance [id], or as their own again with `null`. */
+    internal fun chooseTrainAppearance(line: LineSummary, id: String?) = enqueueForWorld(line.worldEpoch) {
+        if (id == null) trainAppearanceDesk.restoreDefault(line.id)
+        // The save says which record is this game's: one just begun is worth saving since.
+        else if (trainAppearanceDesk.choose(id, line.id)?.madeRow == true) unsaved.markPlayerChange()
+    }
+
+    internal suspend fun lookAtDrivenTrain(trainId: Long, assists: Boolean, wantsRun: Boolean): ManualDriveLook? =
+        askGameCore { ctx -> manualDriveDesk.look(ctx.world, trainId, assists, wantsRun) }
+
+    internal suspend fun signalAhead(run: ManualDriveTakeOver): ManualDriveSignal? = askGameCore { ctx -> manualDriveDesk.signal(ctx.world, run) }
+
+    /** The game written out, for the timetables of a trip challenge: a run driven stop by stop needs none (decision 2511). */
+    internal suspend fun saveForTimetables(): ByteArray? = askGameCore { ctx -> saveBridge.saveWorld(ctx.world) }
+
+    /** Decision 2405: counts a run driven by hand, in the world as it stands. Told once, whether or not the answer is still waited for. */
+    internal suspend fun settleDrivenRun(run: DrivenRun): ManualDriveSettleAnswer? = askGameCore { ctx ->
+        manualDriveDesk.settle(ctx.world, run).also { answer ->
+            if (answer is ManualDriveSettleAnswer.Settled) {
+                unsaved.markPlayerChange()
+                realLineDesk.worldChanged()
+                refreshOperationalTelemetry(ctx.world, ctx.stations)
+            }
+        }
+    }
+
+    /**
+     * What [ask] answers on the GameCore thread; `null` when the game closes first or is too long about
+     * it. Decision 2518: `null` too, at once and unasked, when another world was opened meanwhile: it
+     * was asked of a train or a run of the one before.
+     */
+    private suspend fun <T : Any> askGameCore(ask: (LoopContext) -> T?): T? {
+        if (closed) return null
+        val answer = CompletableDeferred<T?>()
+        val epoch = shownWorldEpoch
+        enqueueCommand { ctx -> answer.complete(if (worldEpoch == epoch) ask(ctx) else null) }
+        return withTimeoutOrNull(ASK_MILLIS) { answer.await() }
+    }
+
+    internal fun openPassport() = enqueueCommand { ctx -> readPassport(ctx) }
+
+    /** Decision 2325: whether the pictures taken in this game fill the railway passport. */
+    internal val keepsPostcards: Boolean get() = passportDesk.keepsPostcards
+
+    /**
+     * Decision 2325: keeps the postcards a picture is, on the GameCore thread, where the passport is.
+     * Gives `null` where nothing is collected, or when the game closes first.
+     */
+    internal suspend fun keepPostcards(ids: List<String>): RailPassportStore.SaveResult? {
+        if (closed) return null
+        val answer = CompletableDeferred<RailPassportStore.SaveResult?>()
+        enqueueCommand { answer.complete(passportDesk.keepPostcards(ids)) }
+        return withTimeoutOrNull(KEEP_POSTCARDS_MILLIS) { answer.await() }
+    }
+
+    /**
+     * Decision 2314: every station as the passport asks of it; as it is opened, and once a game day.
+     * Decision 2507: returns whose stops of yesterday are still to be counted.
+     */
+    private fun readPassport(ctx: LoopContext): PassportDesk.Tally? {
+        val lines = _lines.value
+        val carries = lines.filter { !it.isFreight && it.assignedTrains > 0 }.mapTo(HashSet()) { it.index }
+        val metrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
+        val region = _region.value
+        val stopsOfLine = HashMap<Int, MutableList<Long>>()
+        val places = ArrayList<ExplorationBountyStation>()
+        val stations = ctx.stations.mapNotNull { place ->
+            if (!GameCoreNative.stationDetail(ctx.world, place.index, metrics, null)) return@mapNotNull null
+            // Neither a depot nor a signal (bits 1 and 2), and not closed.
+            val isStation = (metrics[1] and 3L) == 0L
+            val isOpen = isStation && StationOperationKind.fromCode(metrics[2].toInt()) != StationOperationKind.CLOSED
+            val calling = GameCoreNative.stationLines(ctx.world, place.index)
+            calling?.forEach { stopsOfLine.getOrPut(it) { ArrayList() } += place.index.toLong() }
+            places += ExplorationBountyStation(place.index.toLong(), place.name, !isStation, isStation && !isOpen, metrics[12], metrics[13])
+            PassportStation(
+                place.name, place.latitude, place.longitude,
+                takesVisitors = isOpen && calling?.any { it in carries } == true,
+                servedYesterday = isOpen && metrics[12] + metrics[13] > 0L,
+                id = place.id,
+                passengersYesterday = metrics[12] + metrics[13],
+            )
+        }
+        return passportDesk.look(
+            region?.regionId, (region?.anchorLatitudeE7 ?: 0L) / 1e7,
+            stations,
+            // Decision 2323: looked at again once they are in.
+            realStations?.stations(region?.regionId) { enqueueCommand(::readPassport) },
+            ExplorationBountyWorldSnapshot(
+                StationMissions.countryCode(region?.regionId), (region?.anchorLongitudeE7 ?: 0L) / 1e7, places,
+                lines.map { ExplorationBountyLine(it.id, stopsOfLine[it.index].orEmpty(), it.isFreight, it.assignedTrains > 0, it.hasRuns) },
+            ),
+        )
+    }
+
+    /**
+     * Decision 2507: the first look at a new game day. Where the day before was played to its end in
+     * this world, its stops are counted: GameCore's save is written here, on its thread, and read
+     * through on another.
+     */
+    private fun passportDayBegins(ctx: LoopContext, day: Long) {
+        val ended = passportDay.takeIf { it >= 0L && day == it + 1 }
+        passportDay = day
+        val tally = readPassport(ctx) ?: return
+        if (ended == null) return
+        val freight = _lines.value.filter { it.isFreight }.mapTo(HashSet()) { it.id }
+        val save = saveBridge.saveWorld(ctx.world)
+        thread(name = "PassportStops", isDaemon = true) {
+            val stops = StationCallLog.stops(save, ended, freight) ?: return@thread
+            enqueueCommand { passportDesk.count(tally, stops) }
+        }
     }
 
     /** Selects a line index to stream detailed stop, dispatch & train status for (~1 Hz + immediate). */
@@ -450,6 +976,28 @@ class GameSession(
         _networkLineStops.value = _lines.value.fold(emptyMap()) { known, line ->
             withMiniMapLineStops(known, readLineDetail(ctx.world, line))
         }
+    }
+
+    /** Decision 2034: reads the whole network once, as the records or the postcard open; what was read before goes at once. */
+    fun requestNetworkSnapshot() {
+        _networkSnapshot.value = null
+        enqueueCommand { ctx ->
+            val map = (_state.value as? SessionState.Running)?.map ?: return@enqueueCommand
+            _networkSnapshot.value = NetworkSnapshot.read(
+                map = map,
+                region = _region.value,
+                seconds = GameCoreNative.seconds(ctx.world),
+                economy = readEconomySummary(ctx.world),
+                lines = readLineSummaries(ctx.world),
+                stopsOf = { GameCoreNative.lineStops(ctx.world, it) },
+                capacityOf = { GameCoreNative.lineCapacityJson(ctx.world, it) },
+            )
+        }
+    }
+
+    /** Decision 1950: reads for [layer] from now on, a little every tick; `null` stops it. */
+    fun setNetworkAnalysisLayer(layer: NetworkOverviewLayer?) {
+        networkAnalysisLayer = layer
     }
 
     /** Selects a station index to stream flow, facility, serving-line and PIDS arrival details for. */
@@ -471,11 +1019,24 @@ class GameSession(
         wakeLoop()
     }
 
+    /**
+     * Decision 2289: the landmarks the 3D map has stood on its land. Where the stations' own among
+     * them are others than before, the land is built anew without the generic stations they take the
+     * place of; told the same again, nothing is done.
+     */
+    fun setDrawnLandmarks(landmarks: List<RegionalLandmarkAnchor>) = enqueueCommand { ctx ->
+        val stations = landmarks.filter { it.station != null }.sortedBy { it.name }
+        if (GameCoreNative.setSuppressedStations(ctx.world, StationLandmark.pack(stations)) == 1) {
+            stationLandmarks = stations
+            buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
+        }
+    }
+
     /** Purchases & constructs a real Taiwan catalog corridor atomically on the GameCore thread. */
-    fun buyCatalogLine(key: String, displayName: String, onBuiltLineIndex: ((Int) -> Unit)? = null) {
-        enqueueCommand { ctx ->
+    fun buyCatalogLine(line: BuyableLineSummary, displayName: String, onBuiltLineIndex: ((Int) -> Unit)? = null) {
+        enqueueForWorld(line.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
-            val result = GameCoreNative.buyLine(ctx.world, key)
+            val result = GameCoreNative.buyLine(ctx.world, line.key)
             val status = result?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val spent = result?.getOrNull(1) ?: 0L
             val lineIdx = result?.getOrNull(2)?.toInt() ?: -1
@@ -483,6 +1044,7 @@ class GameSession(
                 GameCoreNative.STATUS_OK -> {
                     rebuildWorldGeometry(ctx)
                     refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+                    readScreenDoors(ctx.world)
                     emitFeedback(FeedbackKind.LINE_BUILT, FeedbackTone.SUCCESS, subject = displayName, amountCents = spent)
                     if (lineIdx >= 0) onBuiltLineIndex?.invoke(lineIdx)
                 }
@@ -501,91 +1063,130 @@ class GameSession(
         }
     }
 
-    /** Suspends or resumes service on [lineIndex] via real GameWorld service controls. */
-    fun setLineOperating(lineIndex: Int, operating: Boolean, lineName: String) {
-        enqueueCommand { ctx ->
+    /** Suspends or resumes service on [line] via real GameWorld service controls. */
+    fun setLineOperating(line: LineSummary, operating: Boolean) {
+        enqueueForWorld(line.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
-            val status = GameCoreNative.lineSetOperating(ctx.world, lineIndex, operating)
+            val status = GameCoreNative.lineSetOperating(ctx.world, line.index, operating)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
             if (status == GameCoreNative.STATUS_OK) {
                 emitFeedback(
                     kind = if (operating) FeedbackKind.DISPATCH_RESUMED else FeedbackKind.DISPATCH_SUSPENDED,
                     tone = if (operating) FeedbackTone.SUCCESS else FeedbackTone.WARNING,
-                    subject = lineName,
+                    subject = line.name,
                 )
             } else {
-                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = line.name)
             }
         }
     }
 
-    /** Buys, places, and assigns one consist to [lineIndex] atomically. */
-    fun addTrainToLine(lineIndex: Int, lineName: String) {
-        enqueueCommand { ctx ->
+    /** Buys, places, and assigns one consist to [line] atomically. */
+    fun addTrainToLine(line: LineSummary) {
+        enqueueForWorld(line.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
-            val res = GameCoreNative.lineAddTrain(ctx.world, lineIndex)
+            val res = GameCoreNative.lineAddTrain(ctx.world, line.index)
             val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val cost = res?.getOrNull(1) ?: 0L
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
             when (status) {
                 GameCoreNative.STATUS_OK -> emitFeedback(
-                    FeedbackKind.DISPATCH_TRAIN_ADDED, FeedbackTone.SUCCESS, subject = lineName, amountCents = cost,
+                    FeedbackKind.DISPATCH_TRAIN_ADDED, FeedbackTone.SUCCESS, subject = line.name, amountCents = cost,
                 )
                 GameCoreNative.STATUS_INSUFFICIENT_FUNDS -> emitFeedback(
-                    FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS, FeedbackTone.ERROR, subject = lineName,
+                    FeedbackKind.DISPATCH_INSUFFICIENT_FUNDS, FeedbackTone.ERROR, subject = line.name,
                 )
-                else -> emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+                else -> emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = line.name)
             }
         }
     }
 
-    /** Unassigns, removes from track, and sells one consist from [lineIndex] atomically. */
-    fun removeTrainFromLine(lineIndex: Int, lineName: String) {
-        enqueueCommand { ctx ->
+    /** Unassigns, removes from track, and sells one consist from [line] atomically. */
+    fun removeTrainFromLine(line: LineSummary) {
+        enqueueForWorld(line.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
-            val res = GameCoreNative.lineRemoveTrain(ctx.world, lineIndex)
+            val res = GameCoreNative.lineRemoveTrain(ctx.world, line.index)
             val status = res?.getOrNull(0)?.toInt() ?: GameCoreNative.STATUS_FAILED
             val refund = res?.getOrNull(1) ?: 0L
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
             if (status == GameCoreNative.STATUS_OK) {
                 emitFeedback(
-                    FeedbackKind.DISPATCH_TRAIN_REMOVED, FeedbackTone.SUCCESS, subject = lineName, amountCents = refund,
+                    FeedbackKind.DISPATCH_TRAIN_REMOVED, FeedbackTone.SUCCESS, subject = line.name, amountCents = refund,
                 )
             } else {
-                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = line.name)
             }
         }
     }
 
     /** Updates target headway in minutes for headway-based lines. */
-    fun setLineHeadway(lineIndex: Int, headwayMinutes: Int, lineName: String) {
-        enqueueCommand { ctx ->
+    fun setLineHeadway(line: LineSummary, headwayMinutes: Int) {
+        enqueueForWorld(line.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
-            val status = GameCoreNative.lineSetHeadway(ctx.world, lineIndex, headwayMinutes)
+            val status = GameCoreNative.lineSetHeadway(ctx.world, line.index, headwayMinutes)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
             if (status == GameCoreNative.STATUS_OK) {
                 emitFeedback(
-                    FeedbackKind.DISPATCH_HEADWAY_UPDATED, FeedbackTone.SUCCESS, subject = lineName, numericValue = headwayMinutes,
+                    FeedbackKind.DISPATCH_HEADWAY_UPDATED, FeedbackTone.SUCCESS, subject = line.name, numericValue = headwayMinutes,
                 )
             } else {
-                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = lineName)
+                emitFeedback(FeedbackKind.DISPATCH_FAILED, FeedbackTone.ERROR, subject = line.name)
             }
         }
     }
 
     /** Decision 1870: sets one period's headway of a line; the card says what became of it. */
     fun setLinePeriodHeadway(change: LineHeadwayChange) {
-        enqueueCommand { ctx ->
+        enqueueForWorld(change.worldEpoch) { ctx ->
             unsaved.markPlayerChange()
             headwayDesk.apply(ctx.world, change)
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = false)
         }
     }
 
-    /** Exports real `SavedGame` JSON from GameCore and writes it to [SaveSlotRepository]. */
+    /**
+     * Decision 2441: builds, upgrades or demolishes a station's shops, and says what became of it.
+     * The 3D map draws no shops, so the land is not built anew.
+     */
+    fun changeStationCommerce(request: StationCommerceRequest) {
+        enqueueCommand { ctx ->
+            val outcome = commerceDesk.apply(ctx.world, worldEpoch, request)
+            if (outcome?.isDone == true) unsaved.markPlayerChange()
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (outcome != null) {
+                emitFeedback(
+                    outcome.kind, outcome.tone, subject = request.stationName,
+                    amountCents = outcome.priceCents, numericValue = outcome.level,
+                )
+            }
+        }
+    }
+
+    /**
+     * Decision 2515: expands a station a step, in the world as it is, and says what became of it.
+     * The 3D map does not draw the expansion, so the land is not built anew.
+     */
+    fun expandStation(request: StationExpansionRequest) {
+        enqueueCommand { ctx ->
+            val outcome = expansionDesk.apply(ctx.world, worldEpoch, request)
+            if (outcome?.isDone == true) unsaved.markPlayerChange()
+            refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            if (outcome != null) {
+                emitFeedback(
+                    outcome.kind, outcome.tone, subject = request.stationName,
+                    amountCents = outcome.priceCents, numericValue = outcome.number.toInt(),
+                )
+            }
+        }
+    }
+
+    /**
+     * Exports real `SavedGame` JSON from GameCore and writes it to [SaveSlotRepository]. Decision 2518:
+     * the game it was pressed in, never the next one under that game's name and day.
+     */
     fun saveCurrentGame(slotName: String, isAutosave: Boolean = false) {
         val repo = saveRepository ?: return
-        enqueueCommand { ctx ->
+        enqueueForWorld { ctx ->
             val saved = saveWorldToSlot(ctx, repo, slotName, isAutosave)
             if (saved != null) {
                 // The world as it is lies on the disk: leaving now writes no second copy.
@@ -613,7 +1214,9 @@ class GameSession(
             trainCount = eco?.trainCount ?: 0,
         )
         // Decision 1283: the paused lines' file names this very save; writeSlot reads it before the world changes.
-        return writeSlot(repo, saveBridge, ctx.world, slotName, isAutosave, stats)
+        val gameRow = if (isAutosave) trainAppearanceDesk.row else trainAppearanceDesk.rowForSaveByHand()
+        return writeSlot(repo, saveBridge, ctx.world, slotName, isAutosave, stats, gameRow)
+            ?.also { if (!isAutosave) trainAppearanceDesk.savedByHand(it.gameRow) }
     }
 
     /**
@@ -687,15 +1290,17 @@ class GameSession(
      */
     fun loadSaveSlot(slot: SaveSlotSummary, saveFirstAs: String? = null, onLoaded: (() -> Unit)? = null) {
         val repo = saveRepository ?: return
+        val leaving = shownWorldEpoch
         enqueueCommand { ctx ->
             var opened: OpenedSave? = null
             val outcome = switchWorld(
-                saveFirst = saveFirstAs?.let { name -> { saveBeforeSwitch(ctx, name) } },
+                // Decision 2518: the game to keep, not one opened since: asked for twice, the first took it away.
+                saveFirst = saveFirstAs?.takeIf { worldEpoch == leaving }?.let { name -> { saveBeforeSwitch(ctx, name) } },
                 // Decision 1419: a save that cannot be read, or has no map, leaves the game as it is.
                 open = { openSlot(repo, slot, saveBridge) },
                 swap = { save ->
                     opened = save
-                    swapActiveWorld(ctx, save.world, fresh = false)
+                    swapActiveWorld(ctx, save.world, fresh = false, gameRow = save.slot.gameRow)
                 },
             )
             val loaded = opened
@@ -724,6 +1329,7 @@ class GameSession(
         enqueueCommand { _ ->
             if (repo.deleteSlot(slot.id)) {
                 _saveSlots.value = repo.listSlots()
+                trainAppearanceDesk.deleted(slot.id, _saveSlots.value)
                 emitFeedback(FeedbackKind.SAVE_DELETED, FeedbackTone.WARNING, subject = slot.name)
             } else {
                 emitFeedback(FeedbackKind.SAVE_FAILED, FeedbackTone.ERROR, subject = slot.name)
@@ -785,9 +1391,11 @@ class GameSession(
     }
 
     private fun startNewWorld(label: String, saveFirstAs: String?, onStarted: (() -> Unit)?, create: () -> Long?) {
+        val leaving = shownWorldEpoch
         enqueueCommand { ctx ->
             val outcome = switchWorld(
-                saveFirst = saveFirstAs?.let { name -> { saveBeforeSwitch(ctx, name) } },
+                // Decision 2518: as in [loadSaveSlot].
+                saveFirst = saveFirstAs?.takeIf { worldEpoch == leaving }?.let { name -> { saveBeforeSwitch(ctx, name) } },
                 open = { create()?.takeIf { it != 0L } },
                 swap = { world -> swapActiveWorld(ctx, world, fresh = true) },
             )
@@ -808,8 +1416,35 @@ class GameSession(
      * following with `null`. Read-only: the world does not change.
      */
     fun followTrain(trainId: Long?) {
+        if (trainId != null) {
+            idleFollowActive = false
+            unboughtTrainsRuntime.clearIdleFollow()
+        }
         followTracker.followTrain(trainId)
         wakeLoop()
+    }
+
+    /**
+     * Decision 2491: enables or disables sticky idle follow on unbought ambient real trains
+     * when no player train is currently selected/on track, anchored around `(focusSceneX, focusSceneZ)`.
+     */
+    fun setIdleFollowUnbought(
+        active: Boolean,
+        focusSceneX: Double = idleFollowFocusX,
+        focusSceneZ: Double = idleFollowFocusZ,
+    ) {
+        idleFollowActive = active
+        if (focusSceneX.isFinite()) idleFollowFocusX = focusSceneX
+        if (focusSceneZ.isFinite()) idleFollowFocusZ = focusSceneZ
+        if (!active) {
+            unboughtTrainsRuntime.clearIdleFollow()
+        } else if (followTracker.followedTrainId == null && unboughtTrainsRuntime.hasTraffic) {
+            unboughtTrainsRuntime.updateIdleFollow(
+                enabled = true,
+                focusSceneX = idleFollowFocusX,
+                focusSceneZ = idleFollowFocusZ,
+            )
+        }
     }
 
     /**
@@ -861,10 +1496,26 @@ class GameSession(
         buildScene3D(ctx.world, ctx.lastSceneRequest)?.let { _scene3d.value = it }
     }
 
-    private fun swapActiveWorld(ctx: LoopContext, newWorld: Long, fresh: Boolean) {
+    private fun swapActiveWorld(ctx: LoopContext, newWorld: Long, fresh: Boolean, gameRow: String? = null) {
         GameCoreNative.free(ctx.world)
         ctx.world = newWorld
+        stationLandmarks = emptyList()
+        worldEpoch += 1L
+        // Decision 2507: read anew, though the other world may stand at the same day.
+        passportDay = -1L
         ctx.appliedSpeed = null
+        realLineDesk.worldChanged()
+        trainCarsDesk.close()
+        economyDesk.reset()
+        insolvencyMonitor.reset()
+        _insolvencyBanner.value = null
+        _isFreePlayLocked.value = false
+        insolvencyScenarioDay = Long.MIN_VALUE
+        signalAlertDebouncer.reset()
+        _signalAlerts.value = null
+        _signalAlertState.value = SignalAlertPresentationState.EMPTY
+        _signalAlertMarkers2D.value = emptyList()
+        trainAppearanceDesk.opened(gameRow)
         selectedLineIndex = null
         selectedStationIndex = null
         followTracker.followTrain(null)
@@ -873,14 +1524,31 @@ class GameSession(
         // Decision 1421: one just begun, or a save read back; its trains' lines are asked anew.
         unsaved.worldOpened(fresh)
         if (trainLineDirectory.clear()) _trainLines.value = emptyMap()
+        trainBoardDirectory.clear()
+        _trainBoards.value = emptyMap()
         trainLinesDue = true
+        if (trainServiceDirectory.clear()) _trainServices.value = emptyMap()
+        onTimeTrainLook.clear()
+        _lineOnTime.value = false
         _networkLineStops.value = emptyMap()
+        _networkSnapshot.value = null
+        ctx.analysis.clear()
+        _networkAnalysis.value = NetworkAnalysis()
         _selectedLineDetail.value = null
         _selectedLineDispatch.value = null
         _selectedStationDetail.value = null
         ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
+        screenDoors.value = ScreenDoorPlan.EMPTY
+        _acquiredRealLineIds.value = emptySet()
+        unboughtTrafficMapLoaded = null
+        unboughtTrainsRuntime.resetForWorldSwap()
+        mapRain = null
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+        // Decision 2518: from here on the screen has this world's lines and books, not the last one's.
+        shownWorldEpoch = worldEpoch
+        readScreenDoors(ctx.world)
+        ensureUnboughtTrafficLoaded(_region.value)
     }
 
     private fun run() {
@@ -904,6 +1572,11 @@ class GameSession(
             mapRevision = 0L,
             lastSceneRequest = initialReq,
             appliedSpeed = null,
+            readLoadLine = { world, index ->
+                _lines.value.firstOrNull { it.index == index }?.let { line ->
+                    LoadLine(readLineDetail(world, line).stops.map { it.stationIndex }, line.isRing, line.isFreight)
+                }
+            },
         )
         var running = false
         var closedInOrder = false
@@ -919,6 +1592,7 @@ class GameSession(
             // else on the screen (an earlier save, the bundled game) is not.
             if (opened.isNewestSaveAsWritten) unsaved.markSaved() else unsaved.mark()
             unsaved.worldOpened(fresh = opened.slot == null)
+            trainAppearanceDesk.opened(opened.slot?.gameRow)
             opened.notice?.let { _notice.value = it }
             running = true
             _region.value = readRegion(ctx.world)
@@ -936,18 +1610,41 @@ class GameSession(
             }
 
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
+            readScreenDoors(ctx.world)
+            ensureUnboughtTrafficLoaded(_region.value)
             operationalDirty = false
 
             var capacity = 64
             var buffer = trainBuffer(capacity)
             var buffer3d = train3dBuffer(capacity)
             val lightingBuf = FloatArray(GameCoreNative.LIGHTING_3D_FLOATS)
-            val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
+            // Decision 1980: the followed train alone is read with its turnouts, which counts them;
+            // every other question (trainLineBuf, the analysis) keeps the shorter buffer.
+            val followBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_COUNTED_STRIDE)
+            var countsTurnouts = false
             val trainLineBuf = DoubleArray(GameCoreNative.TRAIN_FOLLOW_STRIDE)
             // Decision 1421: a train's line index is field 8 of what trainFollow writes.
             val lineIndexOfTrain: (Long) -> Int? = { id ->
                 if (GameCoreNative.trainFollow(ctx.world, id, trainLineBuf) > TRAIN_FOLLOW_LINE_FIELD) {
                     trainLineBuf[TRAIN_FOLLOW_LINE_FIELD].toInt()
+                } else {
+                    null
+                }
+            }
+            // Decision 1962: how late a train runs is field 12, -1 for a train without a service.
+            val serviceOfTrain: (Long) -> Int? = { id ->
+                if (GameCoreNative.trainFollow(ctx.world, id, trainLineBuf) > TRAIN_FOLLOW_LATENESS_FIELD) {
+                    FleetStatusMath.lateMinutes(trainLineBuf[TRAIN_FOLLOW_LATENESS_FIELD])
+                } else {
+                    null
+                }
+            }
+            // Decision 2223: how many seconds late a train of a line runs, `null` for one of none or without a service.
+            val latenessOfTrain: (Long) -> Double? = { id ->
+                if (GameCoreNative.trainFollow(ctx.world, id, trainLineBuf) > TRAIN_FOLLOW_LATENESS_FIELD &&
+                    trainLineBuf[TRAIN_FOLLOW_LINE_FIELD] >= 0
+                ) {
+                    trainLineBuf[TRAIN_FOLLOW_LATENESS_FIELD].takeIf { it >= 0 }
                 } else {
                     null
                 }
@@ -996,8 +1693,9 @@ class GameSession(
                 val carPoses = carPoseSource.fetch(ctx.world, carPoseTrainIds, scene3DRegionFor(_region.value))
                 val tod = GameCoreNative.timeOfDay(ctx.world)
                 GameCoreNative.lighting3d(ctx.world, lightingBuf)
+                val seconds = GameCoreNative.seconds(ctx.world)
                 _frame.value = WorldFrame(
-                    seconds = GameCoreNative.seconds(ctx.world),
+                    seconds = seconds,
                     timeOfDaySeconds = tod,
                     lighting3d = lightingBuf.copyOf(),
                     tenthsPerTick = speed.tenthsPerTick,
@@ -1008,12 +1706,63 @@ class GameSession(
                     advanceNanos = advanced - start,
                     readNanos = read - advanced,
                     carPoses = carPoses,
+                    rains = mapRain?.falls(seconds) == true,
                 )
 
-                followTracker.followedTrainId?.let { id ->
+                // Decision 2491: project unbought ambient real trains (strict zero-overhead no-op when absent).
+                if (unboughtTrainsRuntime.hasTraffic) {
+                    val wantIdleFollow = idleFollowActive && followTracker.followedTrainId == null && safe3d == 0
+                    val pace = if (foreground && speed != Speed.PAUSED) speed.tenthsPerTick.toDouble() else 0.0
+                    unboughtTrainsRuntime.step(
+                        gameSeconds = seconds,
+                        timeOfDaySeconds = tod,
+                        region = _region.value,
+                        stations = ctx.stations,
+                        idleFollowEnabled = wantIdleFollow,
+                        focusSceneX = idleFollowFocusX,
+                        focusSceneZ = idleFollowFocusZ,
+                        pace = pace,
+                    )
+                }
+
+                val followedId = followTracker.followedTrainId
+                if (followedId == null && countsTurnouts) {
+                    // The same train followed again later is counted anew.
+                    GameCoreNative.trainFollow(ctx.world, GameCoreNative.NO_TRAIN, followBuf)
+                    countsTurnouts = false
+                }
+                var ridden: TrainFollowState? = null
+                followedId?.let { id ->
+                    countsTurnouts = true
                     val written = GameCoreNative.trainFollow(ctx.world, id, followBuf)
                     val snapshot = TrainFollowState.fromFields(followBuf, written)
+                        ?.copy(canDriveByHand = manualDriveDesk.canDrive(ctx.world, id))
                     followTracker.publishIfMatching(id, snapshot)
+                    ridden = snapshot
+                }
+                // Decision 2314.
+                val carriesPassengers = ridden?.let { train ->
+                    !train.isDeadheading && _lines.value.firstOrNull { it.index == train.lineIndex }?.isFreight != true
+                } ?: true
+                passportDesk.observe(_region.value?.regionId, ridden?.trainId, isRidingAtRailLevel, carriesPassengers) {
+                    ridden?.takeIf { it.isWaitingAtStation }?.currentStationIndex?.let { at ->
+                        ctx.stations.getOrNull(at)?.let { place -> at to PassportStation(place.name, place.latitude, place.longitude) }
+                    }
+                }
+                val day = GameCoreNative.seconds(ctx.world) / SECONDS_PER_DAY
+                if (day != passportDay) {
+                    // What yesterday brought is known now.
+                    passportDayBegins(ctx, day)
+                }
+                // Decision 2485: midnight scenario judgement updates `insolventDays` and `outcome`.
+                // Only serialized once per game day while an active challenge is running.
+                if (day != insolvencyScenarioDay) {
+                    insolvencyScenarioDay = day
+                    if (insolvencyMonitor.currentScenario?.isActive == true) {
+                        insolvencyMonitor.setScenario(InsolvencyScenarioReader.parse(saveBridge.saveWorld(ctx.world)))
+                        _isFreePlayLocked.value = insolvencyMonitor.isFreePlayLocked
+                        _economy.value?.let { updateInsolvencyState(it) }
+                    }
                 }
 
                 telemetryTicks += 1
@@ -1024,11 +1773,34 @@ class GameSession(
                         _trainLines.value = trainLineDirectory.snapshot()
                     }
                 }
+                // Decision 1962: only while the train panel is open, a few trains each tick.
+                val servicesChanged = if (_trainServices.subscriptionCount.value > 0) {
+                    trainServiceDirectory.update(trains3d, safe3d, serviceOfTrain)
+                } else {
+                    trainServiceDirectory.clear()
+                }
+                if (servicesChanged) _trainServices.value = trainServiceDirectory.snapshot()
+                if (telemetryTicks >= TELEMETRY_DIVISOR && _lineOnTime.subscriptionCount.value > 0) {
+                    _lineOnTime.value = onTimeTrainLook.look(trains3d, safe3d, latenessOfTrain)
+                }
                 if (operationalDirty || telemetryTicks >= TELEMETRY_DIVISOR) {
+                    if (operationalDirty) trainBoardDirectory.clear()
+                    readTrainBoards(ctx, trainLineBuf)
                     val includeCatalog = operationalDirty
                     operationalDirty = false
                     telemetryTicks = 0
                     refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = includeCatalog)
+                }
+
+                networkAnalysisLayer?.takeIf { foreground }?.let { layer ->
+                    val until = System.nanoTime() + ANALYSIS_NANOS
+                    ctx.analysis.step(
+                        layer = layer,
+                        seconds = GameCoreNative.seconds(ctx.world),
+                        trainIds = { List(safe3d) { row -> trainIdAt(trains3d, row) } },
+                        stationIndices = ctx.passengerStations,
+                        mayAsk = { System.nanoTime() < until },
+                    )?.let { _networkAnalysis.value = it }
                 }
 
                 // A tick every tenth of a second; wakes immediately if an interactive command arrives.
@@ -1071,12 +1843,75 @@ class GameSession(
         val vertices = ByteBuffer.allocateDirect(vCount * GameCoreNative.VERTEX_3D_BYTES).order(ByteOrder.nativeOrder())
         val indices = ByteBuffer.allocateDirect(iCount * Int.SIZE_BYTES).order(ByteOrder.nativeOrder())
         if (!GameCoreNative.sceneMeshCopy(world, req.centerX, req.centerZ, req.radius, vertices, indices)) return null
+        val tunnels = Tunnels3D.of(GameCoreNative.tunnels3D(world, req.centerX, req.centerZ, req.radius), GameCoreNative.tunnelOpenings(world))
         val elapsed = System.nanoTime() - t0
-        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed)
+        return Scene3DMeshData(vCount, iCount, vertices, indices, req.centerX, req.centerZ, elapsed, screenDoors, stationRails(world), tunnels)
+            .also { it.roadIndexCount = NightStreets3D.moveRoadsLast(vertices, indices, iCount) }
+    }
+
+    /** Decision 2289: [Scene3DMeshData.stationRails] of the land just built. */
+    private fun stationRails(world: Long): Map<String, Float> {
+        if (stationLandmarks.isEmpty()) return emptyMap()
+        val heights = GameCoreNative.suppressedStationRails(world) ?: return emptyMap()
+        return stationLandmarks.map { it.name }.zip(heights.asIterable()).filter { it.second.isFinite() }.toMap()
+    }
+
+    /** Decision 2035: after [refreshCatalogLines], whose names tell the lines built from the catalog. */
+    private fun readScreenDoors(world: Long) {
+        val hasLines = _lines.value.isNotEmpty()
+        // Decision 2331: the weather's seed is in the same save, and never changes while the world is open.
+        val save = if (hasLines || mapRain == null) GameCoreNative.saveWorld(world) else null
+        if (mapRain == null) mapRain = MapRain.of(save)
+        if (save != null) {
+            insolvencyMonitor.setScenario(InsolvencyScenarioReader.parse(save))
+            _isFreePlayLocked.value = insolvencyMonitor.isFreePlayLocked
+            insolvencyScenarioDay = GameCoreNative.seconds(world).floorDiv(SECONDS_PER_DAY)
+            _economy.value?.let { updateInsolvencyState(it) }
+        }
+        screenDoors.value = if (!hasLines) ScreenDoorPlan.EMPTY else ScreenDoorPlan.of(
+            save,
+            _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
+        )
+        // Decision 2491: keep acquired real line IDs synchronized with GameCore acquisitions & owned catalog lines.
+        val acquired = AcquiredRealLineIdsReader.read(save, _buyableLines.value)
+        _acquiredRealLineIds.value = acquired
+        unboughtTrainsRuntime.setAcquiredRealLineIds(acquired)
+    }
+
+    /** Decision 2491: loads the active region's bundled/PAD real-railway timetables off the GameCore thread. */
+    private fun ensureUnboughtTrafficLoaded(region: WorldRegionInfo?) {
+        val files = realRailwayFiles ?: return
+        val map = UnboughtRealTrainsDataLoader.mapFor(region)
+        if (map == null || region == null) {
+            unboughtTrafficMapLoaded = null
+            unboughtTrainsRuntime.setTraffic(null)
+            return
+        }
+        if (map == unboughtTrafficMapLoaded) return
+        unboughtTrafficMapLoaded = map
+        val targetRegion = region
+        val epoch = worldEpoch
+        thread(name = "UnboughtRealTrains", isDaemon = true) {
+            val built = runCatching {
+                val data = RealRailwayData.read(
+                    taiwan = map == RealRailwayMap.TAIWAN,
+                    own = { name -> files.read(map, name) },
+                    installed = { name -> files.read(RealRailwayMap.TAIWAN, name) },
+                )
+                UnboughtRealTrainsDataLoader.buildTraffic(data, targetRegion)
+            }.getOrNull()
+            // Decision 2518: another world of the same map may lie elsewhere on it, and reads its own.
+            enqueueForWorld(epoch) { _ ->
+                if (unboughtTrafficMapLoaded == map) {
+                    unboughtTrainsRuntime.setTraffic(built)
+                }
+            }
+        }
     }
 
     private fun stations(world: Long): List<StationPlace> {
         val place = DoubleArray(3)
+        val detailMetrics = LongArray(GameCoreNative.STATION_DETAIL_STRIDE)
         val scenePos = GameCoreNative.stationsScenePos(world) ?: FloatArray(0)
         return (0 until GameCoreNative.stationCount(world)).mapNotNull { index ->
             GameCoreNative.station(world, index, place)?.let { name ->
@@ -1084,6 +1919,7 @@ class GameSession(
                 val sx = if (p + 2 < scenePos.size) scenePos[p] else 0f
                 val sy = if (p + 2 < scenePos.size) scenePos[p + 1] else 0f
                 val sz = if (p + 2 < scenePos.size) scenePos[p + 2] else 0f
+                val stationId = if (GameCoreNative.stationDetail(world, index, detailMetrics, null)) detailMetrics[0] else 0L
                 StationPlace(
                     name = String(name, Charsets.UTF_8),
                     longitude = place[0],
@@ -1093,6 +1929,7 @@ class GameSession(
                     sceneY = sy,
                     sceneZ = sz,
                     index = index,
+                    id = stationId,
                 )
             }
         }
@@ -1102,10 +1939,16 @@ class GameSession(
         world: Long,
         stations: List<StationPlace>,
         includeCatalog: Boolean = false,
+        refreshEconomyDetail: Boolean = economyDesk.hasDetailSubscribers,
     ) {
-        readEconomySummary(world)?.let { _economy.value = it }
+        readEconomySummary(world)?.let { summary ->
+            _economy.value = summary
+            updateInsolvencyState(summary)
+        }
+        if (refreshEconomyDetail) economyDesk.refreshDetail(world)
         val linesSnapshot = readLineSummaries(world)
         _lines.value = linesSnapshot
+        trainAppearanceDesk.lines(world, linesSnapshot, _region.value?.regionId)
 
         val lineIdx = selectedLineIndex
         if (lineIdx != null && lineIdx in linesSnapshot.indices) {
@@ -1134,8 +1977,30 @@ class GameSession(
             airFreight = { GameCoreNative.airFreightJson(world) },
         )
 
+        // Decision 2504: throttled (1 Hz + post-mutation) signal waits, deadlocks
+        // and held departures through DeadlockBridge (decision 2484).
+        val signalSnapshot = readSignalAlerts(world)
+        _signalAlerts.value = signalSnapshot
+        val signalPresentation = signalAlertDebouncer.update(
+            snapshot = signalSnapshot,
+            stations = stations,
+            lines = linesSnapshot,
+            geoFrame = SceneGeoFrame.of(_region.value, stations),
+        )
+        _signalAlertState.value = signalPresentation
+        _signalAlertMarkers2D.value = signalPresentation.mapMarkers
+
         if (includeCatalog || _buyableLines.value.isEmpty()) {
             refreshCatalogLines(world)
+        }
+    }
+
+    private fun readSignalAlerts(world: Long): SignalAlertsSnapshot? {
+        if (world == 0L) return null
+        return try {
+            deadlockCore.signalAlerts(world)
+        } catch (_: LinkageError) {
+            null
         }
     }
 
@@ -1187,6 +2052,7 @@ class GameSession(
                 initialTrains = metrics[5].toInt(),
                 carsPerTrain = metrics[6].toInt(),
                 defaultHeadwayMinutes = metrics[7].toInt(),
+                worldEpoch = worldEpoch,
             )
         }
     }
@@ -1205,6 +2071,21 @@ class GameSession(
             canAffordAddTrain = raw[6] != 0L,
             assignedTrainCount = raw[7].toInt(),
         )
+    }
+
+    private fun updateInsolvencyState(summary: WorldEconomySummary) {
+        val result = insolvencyMonitor.update(
+            balanceCents = summary.balanceCents,
+            unlimitedFunds = summary.unlimitedFunds,
+            economyMode = if (summary.managementMode) EconomyMode.MANAGEMENT else EconomyMode.FREE,
+            currentSpeed = _speed.value,
+            guardrailEnabled = foreground,
+        )
+        if (result.stepDownTo != null) {
+            _speed.value = result.stepDownTo
+            wakeLoop()
+        }
+        _insolvencyBanner.value = result.banner
     }
 
     private fun readEconomySummary(world: Long): WorldEconomySummary? {
@@ -1249,7 +2130,9 @@ class GameSession(
                 id = metrics[0],
                 name = name,
                 code = code,
-                colorRgb = metrics[1].toInt(),
+                // Decision 2452: the app's own for a line the player gave
+                // none, as iOS, so every screen draws the line in one colour.
+                colorRgb = LineBadge.colorOf(metrics[0], metrics[1].toInt()),
                 isRing = (flags and 1L) != 0L,
                 isFreight = (flags and 2L) != 0L,
                 isHighSpeed = (flags and 4L) != 0L,
@@ -1272,9 +2155,26 @@ class GameSession(
                 recordedPunctualityPermille = metrics[17],
                 runCount = metrics[18].toInt(),
                 serviceLevel = ServiceLevelKind.fromCode(metrics[19].toInt()),
+                worldEpoch = worldEpoch,
             )
         }
         return LineBadge.withAutomaticCodes(lines)
+    }
+
+    /** Decision 2376: none while the 3D map draws no train. */
+    private fun readTrainBoards(ctx: LoopContext, buffer: DoubleArray) {
+        val trainIds = carPoseTrainIds
+        val regionId = _region.value?.regionId
+        _trainBoards.value = if (trainIds.isEmpty()) emptyMap() else trainBoardDirectory.read(
+            trainIds = trainIds,
+            region = RegionalBasemapMap.of(regionId),
+            lines = _lines.value,
+            stations = ctx.stations,
+            // Read anew once they are in, as the passport is: whoever asks first has them read.
+            real = realStations?.stations(regionId) { enqueueCommand(::readPassport) },
+            trainOf = { id -> TrainFollowState.fromFields(buffer, GameCoreNative.trainFollow(ctx.world, id, buffer)) },
+            stopsOf = { line -> GameCoreNative.lineStops(ctx.world, line) },
+        )
     }
 
     private fun readLineDetail(world: Long, summary: LineSummary): LineDetail {
@@ -1340,6 +2240,9 @@ class GameSession(
             sceneX = xyz[0],
             sceneY = xyz[1],
             sceneZ = xyz[2],
+            commerceOffer = commerceDesk.offer(world, metrics[0]),
+            expansionOffer = expansionDesk.offer(world, metrics[0]),
+            worldEpoch = worldEpoch,
         )
     }
 
@@ -1353,7 +2256,18 @@ class GameSession(
         const val TICK_NANOS = 100_000_000L
         const val TELEMETRY_DIVISOR = 10
         const val MAX_STATION_ARRIVALS = 8
+        const val SECONDS_PER_DAY = 86_400L
         /** Where [GameCoreNative.trainFollow] writes the train's line index. */
         const val TRAIN_FOLLOW_LINE_FIELD = 8
+        /** Where [GameCoreNative.trainFollow] writes how late the train runs, in seconds. */
+        const val TRAIN_FOLLOW_LATENESS_FIELD = 12
+        /** Decision 1950: how long a tick reads for the network overview's layer, past its last question. */
+        const val ANALYSIS_NANOS = 3_000_000L
+        /** Decision 1950: how many of a station's trains it reads; the most the C interface gives. */
+        const val MOST_ARRIVALS = 64
+        /** Decision 2325: how long the photo mode waits to hear of the postcards it handed over. */
+        const val KEEP_POSTCARDS_MILLIS = 10_000L
+        /** Decision 2405: how long the driving screen waits for the GameCore thread. */
+        const val ASK_MILLIS = 20_000L
     }
 }

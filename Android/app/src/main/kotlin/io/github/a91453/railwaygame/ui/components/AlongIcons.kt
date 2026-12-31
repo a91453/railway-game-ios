@@ -37,6 +37,9 @@ enum class AlongGlyph {
     Check,
     ChevronRight,
     MapPin,
+
+    /** Decision 2314: the sights, iOS's `star.fill`. */
+    Star,
     Wrench,
     Bus,
     Elevation,
@@ -46,6 +49,16 @@ enum class AlongGlyph {
     WholeView,
     Plus,
     Minus,
+    People,
+
+    /** Decision 2325: the photo mode, iOS's `camera.fill`. */
+    PhotoCamera,
+
+    /** Decision 2333: the photo mode's composition lines, iOS's `squareshape.split.3x3`. */
+    PhotoGrid,
+
+    /** Decision 2504: triangular warning sign, iOS's `MapGlyph.warning`. */
+    Warning,
 }
 
 @Composable
@@ -165,6 +178,48 @@ fun AlongGlyphIcon(
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.50f, h * 0.86f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.82f, h * 0.32f), strokeWidth * 0.85f)
                 drawLine(tint, Offset(w * 0.50f, h * 0.50f), Offset(w * 0.18f, h * 0.32f), strokeWidth * 0.85f)
+            }
+            AlongGlyph.PhotoCamera -> {
+                val body = Path().apply {
+                    moveTo(w * 0.14f, h * 0.32f)
+                    lineTo(w * 0.32f, h * 0.32f)
+                    lineTo(w * 0.40f, h * 0.20f)
+                    lineTo(w * 0.60f, h * 0.20f)
+                    lineTo(w * 0.68f, h * 0.32f)
+                    lineTo(w * 0.86f, h * 0.32f)
+                    lineTo(w * 0.86f, h * 0.80f)
+                    lineTo(w * 0.14f, h * 0.80f)
+                    close()
+                }
+                drawPath(body, tint, style = stroke)
+                drawCircle(tint, radius = w * 0.14f, center = Offset(w * 0.50f, h * 0.55f), style = stroke)
+            }
+            AlongGlyph.PhotoGrid -> {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(w * 0.12f, h * 0.12f),
+                    size = Size(w * 0.76f, h * 0.76f),
+                    cornerRadius = CornerRadius(w * 0.14f, w * 0.14f),
+                    style = stroke,
+                )
+                for (share in listOf(0.373f, 0.627f)) {
+                    drawLine(tint, Offset(w * share, h * 0.12f), Offset(w * share, h * 0.88f), strokeWidth * 0.75f)
+                    drawLine(tint, Offset(w * 0.12f, h * share), Offset(w * 0.88f, h * share), strokeWidth * 0.75f)
+                }
+            }
+            AlongGlyph.Star -> {
+                val path = Path().apply {
+                    for (point in 0 until 10) {
+                        // Point up, the inner corners of a regular five-pointed star between its tips.
+                        val angle = Math.toRadians(36.0 * point - 90.0)
+                        val radius = w * if (point % 2 == 0) 0.44f else 0.18f
+                        val x = w * 0.5f + radius * kotlin.math.cos(angle).toFloat()
+                        val y = h * 0.53f + radius * kotlin.math.sin(angle).toFloat()
+                        if (point == 0) moveTo(x, y) else lineTo(x, y)
+                    }
+                    close()
+                }
+                drawPath(path, tint)
             }
             AlongGlyph.Target -> {
                 drawCircle(tint, radius = w * 0.30f, center = Offset(w * 0.5f, h * 0.5f), style = stroke)
@@ -342,11 +397,36 @@ fun AlongGlyphIcon(
             AlongGlyph.Minus -> {
                 drawLine(tint, Offset(w * 0.22f, h * 0.50f), Offset(w * 0.78f, h * 0.50f), strokeWidth, StrokeCap.Round)
             }
+            AlongGlyph.People -> {
+                // One person before another.
+                drawCircle(tint, radius = w * 0.13f, center = Offset(w * 0.39f, h * 0.33f), style = stroke)
+                val p = Path().apply {
+                    moveTo(w * 0.14f, h * 0.80f)
+                    cubicTo(w * 0.14f, h * 0.50f, w * 0.64f, h * 0.50f, w * 0.64f, h * 0.80f)
+                    close()
+                    moveTo(w * 0.62f, h * 0.22f)
+                    cubicTo(w * 0.77f, h * 0.24f, w * 0.77f, h * 0.43f, w * 0.62f, h * 0.45f)
+                    moveTo(w * 0.72f, h * 0.59f)
+                    cubicTo(w * 0.82f, h * 0.63f, w * 0.86f, h * 0.71f, w * 0.86f, h * 0.80f)
+                }
+                drawPath(p, tint, style = stroke)
+            }
             AlongGlyph.Spark -> {
                 drawLine(tint, Offset(w * 0.50f, h * 0.14f), Offset(w * 0.50f, h * 0.86f), strokeWidth, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.14f, h * 0.50f), Offset(w * 0.86f, h * 0.50f), strokeWidth, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.26f, h * 0.26f), Offset(w * 0.74f, h * 0.74f), strokeWidth * 0.8f, StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.74f, h * 0.26f), Offset(w * 0.26f, h * 0.74f), strokeWidth * 0.8f, StrokeCap.Round)
+            }
+            AlongGlyph.Warning -> {
+                val triangle = Path().apply {
+                    moveTo(w * 0.50f, h * 0.16f)
+                    lineTo(w * 0.86f, h * 0.82f)
+                    lineTo(w * 0.14f, h * 0.82f)
+                    close()
+                }
+                drawPath(triangle, tint, style = stroke)
+                drawLine(tint, Offset(w * 0.50f, h * 0.39f), Offset(w * 0.50f, h * 0.60f), strokeWidth, StrokeCap.Round)
+                drawCircle(tint, radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.71f))
             }
         }
     }

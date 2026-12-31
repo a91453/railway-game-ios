@@ -127,6 +127,10 @@ public struct Map3DSurfaceWeather: Sendable {
     public private(set) var shelter: Map3DShelter
     public private(set) var wind: Map3DFoliage.Wind
     private var last: (time: Double, gameSecond: Int64?)?
+    /// Decision 2419: whether the map lies under snow all winter
+    /// (``Map3DSnowGround``, Rovaniemi's), whatever falls now: its ground
+    /// is not dimmed as far by night (``Map3DNight/snowDim``).
+    public var liesUnderSnow = false
 
     public init() {
         surface = .dry
@@ -173,14 +177,15 @@ public struct Map3DSurfaceWeather: Sendable {
     public static let uniformOffset = 144
 
     /// The rows the shaders read after decision 357's: the surfaces' (how
-    /// wet, how much snow, how much the shelter is trusted, 0), then the
+    /// wet, how much snow, how much the shelter is trusted, whether the
+    /// map lies under snow: ``liesUnderSnow``), then the
     /// two a draw of trees fills (``Map3DFoliage/uniforms(_:nearTree:foliage:)``),
     /// all 0 for the frame: 12 floats. With no depth map drawn this frame
     /// (`mapDrawn` false: underground, far out, a quality without one)
     /// nothing is sheltered.
     public func rows(mapDrawn: Bool) -> [Float] {
         let shown = surface.shown
-        return [shown.wetness, shown.snowCover, mapDrawn ? shelter.shelterShare : 0, 0] + [Float](repeating: 0, count: Map3DFoliage.uniformFloats)
+        return [shown.wetness, shown.snowCover, mapDrawn ? shelter.shelterShare : 0, liesUnderSnow ? 1 : 0] + [Float](repeating: 0, count: Map3DFoliage.uniformFloats)
     }
 }
 
@@ -220,6 +225,8 @@ public enum Map3DWetSurface {
     /// Fresh snow's colour, the palette's pavement white a step bluer
     /// (``Map3DSnowGround/field`` is the ground's).
     public static let snowColour: UInt32 = 0xEDF2F8
+    /// ``snowColour``'s red, green and blue, 0 to 1.
+    static let snowTint = SIMD3<Float>(0xED, 0xF2, 0xF8) / 255
     /// How much of the snow each surface holds: the open ground and the
     /// roofs most, the roads less (traffic), the track's bed least, so the
     /// line still shows on the white; a rail's top none.
@@ -255,6 +262,31 @@ public enum Map3DWetSurface {
         }
         return most * wet * (1 - kept * night) * (1 + (nightShare - 1) * night)
     }
+
+    /// Decision 2313: how a road under a street light gives its light back.
+    public struct LampReflection: Equatable, Sendable {
+        /// The light's own colour, dry, wet or under snow.
+        public let colour: UInt32
+        /// How much of the light a wet road mirrors toward the eye, 0 to 1.
+        public let mirror: Float
+        /// How much of it the ground scatters every way, 0 to 1.
+        public let scatter: Float
+    }
+
+    /// Decision 2313: a road's reflection of a street light `light` (the
+    /// region's, ``Map3DStreetRegion/mainLampLight``, or an old stretch's
+    /// sodium; with none told, the warm white every map had), `wet` and
+    /// under `snow` 0 to 1. Snow mirrors nothing and scatters most of the
+    /// light, so a street under it is lit softly.
+    public static func lampReflection(_ light: Map3DLampLight = .warmLED, wet: Float, snow: Float = 0) -> LampReflection {
+        let wet = min(max(wet, 0), 1), snow = min(max(snow, 0), 1)
+        let dry = roadScatter * (1 - smoothDarkening * nightShare * wet)
+        return LampReflection(colour: light.colour, mirror: sheenShare * wet * (1 - snow), scatter: dry + (snowScatter - dry) * snow)
+    }
+
+    /// How much light asphalt and fresh snow scatter (their albedos).
+    static let roadScatter: Float = 0.12
+    static let snowScatter: Float = 0.80
 
     /// How much of the sky a wet smooth face mirrors, 0 to 1, seen at
     /// `cosine` of the angle from straight on.

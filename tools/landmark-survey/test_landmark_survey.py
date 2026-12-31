@@ -450,8 +450,8 @@ class StyleAudit(unittest.TestCase):
     def test_style_audit_synthetic_repo(self):
         with tempfile.TemporaryDirectory() as d:
             src = Path(d) / "Sources" / "GamePresentation"
-            src.mkdir(parents=True)
-            (src / "Map3DPalette.swift").write_text(
+            (src / "Map3DKit").mkdir(parents=True)
+            (src / "Map3DKit" / "Map3DPalette.swift").write_text(
                 "public enum Map3DPalette {\n"
                 "    public static let paneSky = Map3DColor.rgb(0x7A93A6)\n"
                 "}\n",

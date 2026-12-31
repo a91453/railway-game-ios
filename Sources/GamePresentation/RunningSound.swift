@@ -36,6 +36,20 @@ public struct RunningSound: Hashable, Sendable {
             }
         }
 
+        /// Decision 1968: where the first of the rail joints made into the
+        /// loop is, in seconds (measured in the file; every 1.6 s after
+        /// it), `nil` for a loop with none. The app patches them over
+        /// (``SpeedAcousticEngine/withoutRecordedJoints(_:sampleRate:firstJoint:)``)
+        /// and beats out the real ones by the ground covered.
+        public var firstJointSeconds: Double? {
+            switch self {
+            case .electric: 0.260
+            case .diesel: 0.242
+            case .dieselCoast: 0.274
+            case .highSpeed, .dieselIdle: nil
+            }
+        }
+
         /// The speed at which the loop plays at full volume and its
         /// highest rate, in km/h: about the top speed of the trains it
         /// stands for.
@@ -106,6 +120,9 @@ public struct RunningSound: Hashable, Sendable {
     /// Decision 1180: low-frequency bridge rumble layered underneath while
     /// crossing a `.bridge` track section at speed, `nil` otherwise.
     public internal(set) var bridge: Bridge? = nil
+    /// Decision 1968: how fast and over what the train runs, for its rail
+    /// joints, wind and structure; `nil` for a loop on its own.
+    public internal(set) var acoustics: RunningAcoustics? = nil
 
     /// Below this the train is about to stand: nothing plays.
     static let quietBelowKMH = 5.0
@@ -205,28 +222,92 @@ public struct RunningSound: Hashable, Sendable {
         }
     }
 
-    static func of(following train: Train?, in world: GameWorld, driven: (kmh: Double, drive: GameWorld.TrainDrive?)? = nil, onBridge: Bool? = nil) -> RunningSound? {
+    static func of(following train: Train?, in world: GameWorld, driven: (kmh: Double, drive: GameWorld.TrainDrive?)? = nil, onBridge: Bool? = nil,
+                   inCab: Bool = false) -> RunningSound? {
         guard let train, !world.clock.isPaused,
               world.clock.speed.tenthsPerTick <= GameSpeed.x60.tenthsPerTick
         else { return nil }
         let kmh = driven?.kmh ?? world.trainSpeedKMH(of: train.id)
-        let bridge = (onBridge ?? isOnBridge(train: train, in: world)) ? Bridge.of(atKMH: kmh) : nil
+        let crossesBridge = onBridge ?? isOnBridge(train: train, in: world)
+        let bridge = crossesBridge ? Bridge.of(atKMH: kmh) : nil
+        // Decision 1968: driven by hand, the train is not where the
+        // world's is; all that is known is whether it is on a bridge.
+        let section: TrackSectionKind = crossesBridge ? .bridge : driven == nil ? sectionKind(under: train, in: world) ?? .surface : .surface
         if isDiesel(train, in: world) {
             let powering = driven.map { $0.drive == .powering || $0.drive == .holding } ?? !world.trainIsSlowing(train.id)
             var diesel = ofDiesel(atKMH: kmh, powering: powering)
             diesel.bridge = bridge
+            diesel.acoustics = RunningAcoustics(train, atKMH: kmh, on: section, traction: .none, drive: nil)
+            diesel.acoustics?.inCab = inCab
             return diesel
         }
         let wheels: Loop = train.performance.isHighSpeed ? .highSpeed : .electric
         let drive = driven.map(\.drive) ?? world.trainDrive(train.id)
-        let motor = hasMotors(train, in: world) ? MotorSound.of(drive, atKMH: kmh, under: wheels) : nil
+        let hasMotors = hasMotors(train, in: world)
+        let motor = hasMotors ? MotorSound.of(drive, atKMH: kmh, under: wheels) : nil
+        var acoustics = RunningAcoustics(train, atKMH: kmh, on: section, traction: hasMotors ? .of(train) : .none, drive: drive)
+        acoustics.inCab = inCab
         guard var sound = of(wheels, atKMH: kmh) else {
             // Below 5 km/h, the motors alone.
-            return motor.map { RunningSound(loop: wheels, volume: 0, rate: 1, motor: $0, bridge: bridge) }
+            return motor.map { RunningSound(loop: wheels, volume: 0, rate: 1, motor: $0, bridge: bridge, acoustics: acoustics) }
         }
         sound.motor = motor
         sound.bridge = bridge
+        sound.acoustics = acoustics
         return sound
+    }
+
+    /// Decision 1968: what carries the track under `train`'s head, `nil`
+    /// off the track.
+    static func sectionKind(under train: Train, in world: GameWorld) -> TrackSectionKind? {
+        guard case .onEdge(let traversal, let offset)? = train.position,
+              let edge = world.network.edge(traversal.edge) else { return nil }
+        let along = traversal.direction == .forward ? offset : edge.length - offset
+        let spans = edge.sectionSpans
+        return (spans.first { $0.start <= along && along < $0.end } ?? spans.last)?.kind
+    }
+}
+
+extension RunningAcoustics {
+    /// Decision 1968: `train` running at `kmh` on a stretch of `section`.
+    /// High-speed trains, metros and guideway trains run on slab or welded
+    /// rail wherever they are; any other on 25 m rails on the ground, and
+    /// on welded rail on a viaduct, a bridge or in a tunnel.
+    init(_ train: Train, atKMH kmh: Double, on section: TrackSectionKind, traction: VVVFTractionClass, drive: GameWorld.TrainDrive?) {
+        // By its type as well as how it runs, whether or not it has motors.
+        let kind = VVVFTractionClass.of(train)
+        let isHighSpeed = kind == .highSpeed, isMetro = kind == .metro
+        speedKMH = Int(min(max(SpeedAcousticEngine.finite(kmh), 0), 1_000).rounded())
+        surface = switch section {
+        case .tunnel: isMetro ? .undergroundMetro : .longTunnel
+        case .bridge: .steelTrussBridge
+        case .viaduct: .slabViaduct
+        case .surface, .embankment, .cutting: isHighSpeed ? .slabViaduct : .ballastOpen
+        }
+        joints = section.structure == .surface && !isHighSpeed && !isMetro ? .jointed25m : .weldedCWR
+        self.traction = traction
+        motors = SpeedAcousticEngine.tractionModulation(traction, speedKMH: kmh, drive: drive)
+    }
+}
+
+extension VVVFTractionClass {
+    /// The class `train` belongs to, were it to have motors
+    /// (``RunningSound/hasMotors(_:in:)``): by its type, or how it runs
+    /// when it has none. The guideway trains count as metros.
+    static func of(_ train: Train) -> VVVFTractionClass {
+        if train.performance.isHighSpeed { return .highSpeed }
+        if let type = train.type {
+            switch type.spec.family {
+            case .highSpeed: return .highSpeed
+            case .metro, .special: return .metro
+            case .railway: return ["EMU3000", "EMU100", "TAROKO", "PUYUMA", "PUSHPULL"].contains(type.rawValue) ? .express : .commuterEMU
+            }
+        }
+        switch PerformancePreset(matching: train.performance) {
+        case .metro?, .metroC381?: return .metro
+        case .semiExpress?, .express?, .emu3000?, .pushPull?, .taroko?, .puyuma?, .emu100?: return .express
+        default: return .commuterEMU
+        }
     }
 }
 

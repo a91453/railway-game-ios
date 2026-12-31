@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Decision 1870: a line's headway in each period of the day. -->
     <string name="timetable_edit_heading">Headway by time of day</string>
     <string name="timetable_edit_runs_heading">Trains by time of day</string>
-    <string name="timetable_edit_runs_fmt">%1$d today, both ways</string>
+    <!-- Decision 1986: no noun after the number, so it reads the same for one and for many. -->
+    <string name="timetable_edit_runs_fmt" tools:ignore="PluralsCandidate">%1$d today, both ways</string>
     <string name="timetable_edit_automatic">Automatic</string>
     <string name="timetable_edit_automatic_fmt">Automatic · %1$d min</string>
     <string name="timetable_edit_none">No trains</string>
@@ -13,7 +14,10 @@
     <string name="timetable_edit_shorter_a11y_fmt">%1$s: shorter headway</string>
     <string name="timetable_edit_longer_a11y_fmt">%1$s: longer headway</string>
     <string name="timetable_edit_limit_fmt">This line can run a train every %1$d min at best.</string>
-    <string name="timetable_edit_trains_fmt">Needs %1$d trains, and the line has %2$d. Add trains to keep this headway.</string>
+    <plurals name="timetable_edit_trains_fmt">
+        <item quantity="one">Needs %1$d train, and the line has %2$d. Add trains to keep this headway.</item>
+        <item quantity="other">Needs %1$d trains, and the line has %2$d. Add trains to keep this headway.</item>
+    </plurals>
     <string name="timetable_edit_paused">The line is suspended. Resume it to change its headway.</string>
     <string name="timetable_edit_refused">The headway was not changed. Please try again.</string>
 </resources>

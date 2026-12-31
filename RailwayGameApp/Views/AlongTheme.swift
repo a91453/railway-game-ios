@@ -11,7 +11,7 @@ enum AlongAppearance: String, CaseIterable, Sendable {
 }
 
 /// Colour tokens bridging the deep Slate Cockpit hierarchy (`#0A121A`–`#182B3E`)
-/// with AlongTheLine's signature railway identity (`#262C57` ink, `#0D766A`/`#38C6B4`
+/// with AlongTheLine's signature railway identity (`#262C57` ink, `#0D766A`/`#45D3C0`
 /// railway teal, `#FFC86B` warm station gold, and `#EEF1F6`/`#FAFBFD` daylight paper).
 ///
 /// Semantic discipline:
@@ -19,6 +19,11 @@ enum AlongAppearance: String, CaseIterable, Sendable {
 /// - Railway Teal (`accentTeal`): selected states, active tab underlines, and focused toggles.
 /// - Status colours (`statusGreen`, `statusOrange`, `statusRed`, `statusNeutral`) pair
 ///   text tokens with dedicated tinted pill backgrounds keeping WCAG AA contrast.
+///
+/// Decision 1945: ``Theme``'s dark colours are these, token for token, and the dark
+/// teal is the app's own tint (the `AccentColor` asset, the icon's and the map's track
+/// teal), so a screen that uses both shows one dark palette. `ThemeContrastTests` holds
+/// the two together and every text colour to 4.5:1 on every surface here.
 struct AlongColors: Sendable {
     let canvasBackdrop: Color
     let surfaceHud: Color
@@ -54,12 +59,14 @@ struct AlongColors: Sendable {
         Color.alongDynamic(light: light, dark: dark)
     }
 
-    /// Fixed dark palette matching Android's ``SlateCockpitDarkColors``.
+    /// Fixed dark palette: Android's ``SlateCockpitDarkColors``, but for the teal, the
+    /// red and the tertiary text decision 1945 changed.
     static let slateCockpitDark = AlongColors { _, dark in
         Color.along(argb: dark)
     }
 
-    /// Fixed light palette matching Android's ``DaylightTransitLightColors``.
+    /// Fixed light palette: Android's ``DaylightTransitLightColors``, but for the
+    /// tertiary text decision 1945 darkened to 4.5:1.
     static let daylightTransitLight = AlongColors { light, _ in
         Color.along(argb: light)
     }
@@ -75,8 +82,8 @@ struct AlongColors: Sendable {
         divider = resolve(0xFFE0E6EE, 0x66465565)
         textPrimary = resolve(0xFF262C57, 0xFFFFFFFF)
         textSecondary = resolve(0xFF4A517B, 0xFFD3DEE9)
-        textTertiary = resolve(0xFF676F98, 0xFF8192A5)
-        accentTeal = resolve(0xFF0D766A, 0xFF38C6B4)
+        textTertiary = resolve(0xFF5F6790, 0xFF92A3B5)
+        accentTeal = resolve(0xFF0D766A, 0xFF45D3C0)
         onAccentTeal = resolve(0xFFFFFFFF, 0xFF0A121A)
         accentAmber = resolve(0xFFFFC86B, 0xFFFFC86B)
         onAccentAmber = resolve(0xFF262C57, 0xFF111F2C)
@@ -84,7 +91,7 @@ struct AlongColors: Sendable {
         onAccentGoldCta = resolve(0xFF181E38, 0xFF0D1822)
         statusGreen = resolve(0xFF1E7334, 0xFF60DC99)
         statusGreenBg = resolve(0xFFDDF5E4, 0xFF105B33)
-        statusRed = resolve(0xFFC62828, 0xFFFF6E6E)
+        statusRed = resolve(0xFFC62828, 0xFFFF8080)
         statusRedBg = resolve(0xFFFDE5E5, 0xFF6B1E22)
         statusOrange = resolve(0xFF9A5200, 0xFFFEBB7E)
         statusOrangeBg = resolve(0xFFFFEBD6, 0xFF5A3718)
@@ -103,9 +110,9 @@ enum TransitLineColors {
     static let songshanGreen = Color.along(argb: 0xFF008659)
     static let traNavy = Color.along(argb: 0xFF2A589C)
     static let thsrOrange = Color.along(argb: 0xFFEB6834)
-    static let trackTealDark = Color.along(argb: 0xFF38C6B4)
+    static let trackTealDark = Color.along(argb: 0xFF45D3C0)
     static let trackTealLight = Color.along(argb: 0xFF0D766A)
-    /// Dynamic railway track teal resolving between light `#0D766A` and dark `#38C6B4`.
+    /// Dynamic railway track teal resolving between light `#0D766A` and dark `#45D3C0`.
     static let trackTeal = AlongColors.dynamic.accentTeal
 }
 

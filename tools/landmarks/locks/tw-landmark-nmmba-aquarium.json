@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-nmmba-aquarium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-nmmba-aquarium" : {
+      "hash" : "faea18ae1e93b847",
+      "triangles" : 5538
+    },
+    "tw-landmark-nmmba-aquarium-far" : {
+      "hash" : "e1160590a0f093fe",
+      "triangles" : 2196
+    }
+  }
+}

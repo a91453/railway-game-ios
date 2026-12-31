@@ -8,11 +8,11 @@ import Map3DMeshData
 /// there with no models of their own.
 ///
 /// - The utility poles were modelled by the local studio from photographs
-///   (`a91453/railway-assets-private-2`
+///   (the private assets repository's
 ///   `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
 ///   replacing the earlier version's 「電柱」 (401–405), and written here
 ///   by `tools/train-models/glb_to_swift.py` (`to_game_swift.py --table
-///   poleEncoded`, ``poleEncoded``) in the game's colours: a tapered
+///   poleEncoded`, ``Map3DJapanPoleMesh``) in the game's colours: a tapered
 ///   concrete pole 10 m tall with two galvanised crossarms, V-braces,
 ///   step bolts and six white porcelain insulators; one (9.2 m) with a
 ///   cylindrical transformer and cut-out toward the model's left (the
@@ -22,11 +22,11 @@ import Map3DMeshData
 ///   curved arm reaching toward the model's left (the road, as
 ///   ``Map3DProp/lamp``'s), lit after dark on its downward lens alone.
 /// - The pedestrian signals were modelled by the local studio from
-///   photographs (`a91453/railway-assets-private-2`
+///   photographs (the private assets repository's
 ///   `game-art-previews/docs/art/jp-street-signals-2026-11/revision-2`,
 ///   whose head is dark as Japan's are; the first round's was pale)
 ///   and written here by `tools/train-models/glb_to_swift.py`
-///   (``encoded``): a slim post 2.95 m tall and a dark head of two
+///   (``Map3DJapanStudioMesh``): a slim post 2.95 m tall and a dark head of two
 ///   squares, the red figure standing over the green one walking, each
 ///   under its hood, no countdown. Its face looks toward its left (as
 ///   ``Map3DPedestrianSignal``'s), as the studio drew it.
@@ -54,8 +54,8 @@ public enum Map3DJapanStreet {
         /// A pedestrian signal's face.
         var isWalk: Bool { self == .walkStop || self == .walkDark || self == .walkWalk }
 
-        /// A pedestrian signal or bus stop (``encoded``, ``studioPalette``),
-        /// rather than a utility pole (``poleEncoded``, ``polePalette``).
+        /// A pedestrian signal or bus stop (``Map3DJapanStudioMesh``, ``studioPalette``),
+        /// rather than a utility pole (``Map3DJapanPoleMesh``, ``polePalette``).
         var isStudios: Bool { isWalk || self == .busStop }
     }
 
@@ -122,8 +122,7 @@ public enum Map3DJapanStreet {
     /// `unit`'s model; `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
         let name = unit.rawValue
-        guard let text = unit.isStudios ? encoded[name] : poleEncoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = unit.isStudios ? Map3DJapanStudioMesh.bytes(name) : Map3DJapanPoleMesh.bytes(name),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: unit.isStudios ? studioPalette : polePalette)
         else { return nil }
         let vertices = model.vertices.map { vertex -> Map3DVertex in
@@ -133,9 +132,4 @@ public enum Map3DJapanStreet {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
     }
-}
-
-extension Map3DJapanStreet {
-    static var poleEncoded: [String: String] { Map3DMeshData.Map3DJapanPoleMesh.poleEncoded }
-    static var encoded: [String: String] { Map3DMeshData.Map3DJapanStudioMesh.encoded }
 }

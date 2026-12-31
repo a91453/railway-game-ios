@@ -6,9 +6,9 @@ import Map3DMeshData
 /// the 1960s), as the local studio modelled it in Blender from
 /// photographs and the published dimensions (19.50 m a car, 2.67 m wide,
 /// the 1,067 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-kaizuka-line-2026-11/revision-3`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFukuokaKaizukaLineMesh``).
 ///
 /// A yellow body with a red band at the waist, broken at the doors and
 /// round the flat front, three windows a front, the lamps in an oval
@@ -59,7 +59,7 @@ public enum Map3DFukuokaKaizukaLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFukuokaKaizukaLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, lamps: lampIndices)
     }
 }
@@ -97,8 +97,4 @@ extension Map3DTrainSet {
             return Cars(head: model(.motor), middle: nil, tail: model(.trailer).turned, single: nil)
         }
     }
-}
-
-extension Map3DFukuokaKaizukaLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaKaizukaLineMesh.encoded }
 }

@@ -57,13 +57,7 @@ extension StationKitBuilder {
         case .formosa,.centralPark,.underground:
             underground(profile:p,variant:v)
         case .elevated: elevated(variant:v)
-        case .lightRail:
-            box(0,0,0,38,17,0.20,Map3DPalette.plaza)
-            track(-18,18,0,at:0.2)
-            for z: Float in [-5.3,5.3] {
-                var local=StationKitBuilder();local.platform(length:30,width:3,height:0.35,roof:true)
-                add(.flat(named:"platform",from:local.mesh),at:Map3DPoint(0,0.2,z))
-            }
+        case .lightRail: lightRailStation()
         case .regional,.halt:
             let tier=station.tier,small=p == .halt
             let width: Float=small ? 10+Float(v) : 22+Float(4-tier)*5+Float(v)

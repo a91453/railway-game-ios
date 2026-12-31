@@ -103,7 +103,9 @@ extension GameWorld {
     /// (``turnsBack(_:)``), or stands without a service where it did,
     /// having come from a depot (`outOfDepot`) or from a stop.
     func isTurningBack(_ train: Train, of line: ServiceLine, outOfDepot: Bool) -> Bool {
-        guard turnsBack(train), (station(id: train.timetable[0].station)?.isDepot == true) == outOfDepot else { return false }
+        guard turnsBack(train), (station(id: train.timetable[0].station)?.isDepot == true) == outOfDepot,
+              // Decision 1994: not one turning back inside its depot.
+              yard(ofRun: train) == nil else { return false }
         if train.execution != nil { return train.isDeadheading }
         return isStopped(train, at: train.timetable[1].station) && !isInDepot(train, of: line)
     }
@@ -158,7 +160,8 @@ extension GameWorld {
     func turnBackDepotEntry(of line: ServiceLine, index: Int, memo: inout DispatchMemo) -> (trip: LineTrip, leaving: Train?)? {
         let train = trains[index]
         let before = trainsTurningBack(of: line, besides: train, outOfDepot: false)
-        let depots = line.depots.filter { depotSidingsLeft($0, for: train) > before }
+        var depots: [StationID] = []
+        for depot in line.depots where depotSidingsLeft(depot, for: train, paths: &memo.directions.paths) > before { depots.append(depot) }
         guard let trip = turnBackRun(of: line, for: train, to: depots, paths: &memo.directions.paths), let run = trip.deadhead, let bound = run.bound else { return nil }
         if isTrafficControlEnabled {
             let eligible = turnBackBerths(at: run.to, for: [bound], length: train.length, paths: &memo.directions.paths)
@@ -184,7 +187,12 @@ extension GameWorld {
     /// bound there have no siding yet (``depotUse(_:besides:)``): a siding
     /// takes one train on its way at a time, so that the one bound for
     /// its far slot is there first.
-    func depotSidingsLeft(_ station: StationID, for train: Train) -> Int {
+    ///
+    /// Decision 1994: at a depot where some sidings are reached only by
+    /// turning back inside it, those too, one train after another
+    /// (``yardSidingsLeft(_:_:for:)``).
+    func depotSidingsLeft(_ station: StationID, for train: Train, paths: inout PathMemo) -> Int {
+        if let yard = depotYard(station, length: train.length, paths: &paths) { return yardSidingsLeft(station, yard, for: train) }
         if hasTandemSidings(station, length: train.length) {
             return tandemBerths(station, for: train).left
         }
@@ -234,7 +242,9 @@ extension GameWorld {
             // Decision 1725: the first that is not boxed in on its siding.
             var first: (index: Int, trip: LineTrip)?
             for id in line.trains {
-                guard let index = trainIndexFast(of: id), trains[index].execution == nil, trains[index].movement.rate > 0, isStopped(trains[index], at: depot) else { continue }
+                guard let index = trainIndexFast(of: id), trains[index].execution == nil, trains[index].movement.rate > 0, isStopped(trains[index], at: depot),
+                      // Decision 1994: one inside comes forward first.
+                      !standsInside(trains[index], depot: depot, paths: &memo.directions.paths) else { continue }
                 guard let trip = turnBackRun(of: line, for: trains[index], to: [station], paths: &memo.directions.paths) else { break }
                 if isBoxedIn(trains[index], at: depot, turned: trip.turnsFirst) { continue }
                 first = (index, trip)
@@ -262,7 +272,7 @@ extension GameWorld {
             var run: LineTrip.DeadheadRun?
             if isTurningBack(train, of: line, outOfDepot: true), !isStopped(train, at: station) {
                 run = emptyRun(of: line, for: train, to: [station], paths: &memo.directions.paths)?.deadhead
-            } else if let depot = depots.first(where: { isStopped(train, at: $0) }) {
+            } else if let depot = depots.first(where: { isStopped(train, at: $0) }), !standsInside(train, depot: depot, paths: &memo.directions.paths) {
                 let trip = turnBackRun(of: line, for: train, to: [station], paths: &memo.directions.paths)
                 // Decision 1725: as ``turnBackPullOut(of:to:soon:ready:memo:)``
                 // passes over one boxed in on its siding.

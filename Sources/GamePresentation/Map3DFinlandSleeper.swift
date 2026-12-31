@@ -4,10 +4,9 @@ import Map3DMeshData
 /// FINLAND-TRAINS-2: the Finnish night train's double-deck sleeping car
 /// (the green and white livery), as the local studio modelled it in
 /// Blender from photographs (26.40 m between couplers, 3.20 m wide, 5.20 m
-/// tall its whole length, on the 1,524 mm gauge): the compartments' wide
-/// windows on one side, the corridor's narrow ones on the other, one
-/// palette colour a triangle (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/finland-sleeper-double-deck-2026-11/revision-6`),
+/// tall its whole length, on the 1,524 mm gauge): the two sides not alike,
+/// wide windows upstairs and narrow ones below on the right (-y), the other
+/// way about on the left, one low door a side, one palette colour a triangle,
 /// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
 /// No company mark, lettering or the doors' pictures is drawn.
 public enum Map3DFinlandSleeper {
@@ -32,7 +31,7 @@ public enum Map3DFinlandSleeper {
     /// its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandSleeperMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -40,7 +39,7 @@ public enum Map3DFinlandSleeper {
 extension Map3DFinlandSleeper {
     /// Decision 782: the night train's sets (behind the Sr2 and behind the
     /// Sr3), near and far, its showcase row and its cars' triangles (the
-    /// sleeping car 6,790 near and 2,904 far, the Sr2 11,644 and 4,116, the
+    /// sleeping car 5,872 near and 2,184 far, the Sr2 11,644 and 4,116, the
     /// Sr3 4,816 and 2,200, decision 914's closed car carrier 4,560 and
     /// 2,190, decision 916's open one 5,336 and 2,448, decision 930's
     /// restaurant car 5,568 and 2,700 and luggage car 6,846 and 3,162) and
@@ -57,7 +56,7 @@ extension Map3DFinlandSleeper {
             Map3DShowcase.Entry(sr3Key, "Finnish night train, double-deck sleepers (Sr3)", "芬蘭夜車（雙層臥鋪車，Sr3）", .finland,
                                 cars: Map3DFinlandSr2.cars, fixed: true, gauge: 1.524),
         ],
-        triangles: 2_190...11_700, length: 19.0...26.75)
+        triangles: 2_130...11_710, length: 19.0...26.75)
 }
 
 extension Map3DTrainSet {

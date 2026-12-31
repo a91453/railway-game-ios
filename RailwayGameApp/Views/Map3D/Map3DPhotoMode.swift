@@ -86,6 +86,19 @@ final class Map3DPhotoModeState {
 
     private var notices = 0
 
+    /// Decision 2322: the postcard the camera is nearest to taking and the
+    /// next step to it, `nil` with none about; whether its tip is open; and
+    /// how many times one was kept, which changes what comes next.
+    private(set) var postcard: RailPassportPhotoEvaluator.Guidance?
+    private(set) var showsPostcardTip = false
+    private(set) var postcardsTaken = 0
+
+    /// Decision 2333: the composition lines over the map, off at first. A
+    /// player's way of looking, not the picture's look: Reset leaves them,
+    /// and they are as they were left when the mode opens again, until the
+    /// 3D map closes.
+    private(set) var grid = PhotoCompositionGrid.off
+
     func open(language: DisplayLanguage, mapView: Map3DMetalView? = nil) {
         cancelPreview()
         stopTrackside()
@@ -96,6 +109,7 @@ final class Map3DPhotoModeState {
         isOpen = true
         showsControls = true
         closeCutaway()
+        guide(to: nil)
         tour = PhotoTour()
         followView = nil
         say(language.text("Tap the map to hide these buttons, and again to bring them back.", "點一下地圖可以收起這些按鈕，再點一下叫回來。"), symbol: "hand.tap.fill")
@@ -127,11 +141,13 @@ final class Map3DPhotoModeState {
         cancelPreview()
         stopTrackside()
         if let cameraReturn { giveCameraBack(cameraReturn) }
+        if cameraReturn == .whole { grid = .off }
         look = nil
         sun = nil
         mapView = nil
         // Decision 1615: the buildings closed again and their card gone.
         closeCutaway()
+        guide(to: nil)
         defer {
             isOpen = false
             followView = nil
@@ -157,6 +173,7 @@ final class Map3DPhotoModeState {
         }
         let light = look.frame(on: sun)
         preview?.lighting = light.lighting(at: world.clock.now, place: Map3DSunPlace(world: world), on: sun)
+        preview?.exposure = light.exposure
         preview?.lens = light.lens
         preview?.renderStyle = light.style
         preview?.inkConfig = light.inkConfig
@@ -218,6 +235,11 @@ final class Map3DPhotoModeState {
     func choose(_ light: PhotoModeLook.Light, at live: GameTime) {
         guard let sun, look?.light != light else { return }
         look?.choose(light, at: live, on: sun)
+    }
+
+    /// Decision 2315: draws the frames at `exposure`, whichever light is chosen.
+    func choose(_ exposure: PhotoExposureBias) {
+        look?.exposure = exposure
     }
 
     /// Decision 1310's minute of the player's own.
@@ -397,6 +419,11 @@ final class Map3DPhotoModeState {
         showsControls = true
     }
 
+    /// Decision 2333: none, the thirds, the thirds and a cross, and round again.
+    func changeGrid() {
+        grid = grid.next
+    }
+
     /// The mode follows a train from `view`, or (`nil`) no longer does.
     func follows(from view: Map3DFollow.View?) {
         followView = view
@@ -415,6 +442,31 @@ final class Map3DPhotoModeState {
         saved += 1
         say(language.text("Saved to Photos", "已存到照片"), symbol: "checkmark.circle.fill")
     }
+
+    /// Decision 2322: `camera` as its picture is drawn: the lens chosen is
+    /// lent to each frame, and a followed train's camera has its own between.
+    func drawn(_ camera: Map3DCamera) -> Map3DCamera {
+        var camera = camera
+        if let lens = look?.lens { camera.lens = Map3DCamera.fieldOfView(for: lens.lens) }
+        return camera
+    }
+
+    /// Decision 2322: a tip stays open while its postcard is the one near.
+    func guide(to next: RailPassportPhotoEvaluator.Guidance?) {
+        if next?.spot != postcard?.spot { showsPostcardTip = false }
+        if next != postcard { postcard = next }
+    }
+
+    func togglePostcardTip() {
+        showsPostcardTip.toggle()
+    }
+
+    /// Decision 2322: a picture just taken filled the passport (or could
+    /// not be kept in it), and `text` says how.
+    func keptPostcard(_ text: String, isKept: Bool) {
+        postcardsTaken += 1
+        say(text, symbol: isKept ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+    }
 }
 
 /// Decision 1310. Map3DView refreshes the live lighting on every tick.
@@ -424,6 +476,7 @@ final class Map3DPhotoModeState {
 private final class Map3DPhotoPreview {
     private weak var view: Map3DMetalView?
     var lighting: Map3DLighting?
+    var exposure: PhotoExposureBias = .zero
     var lens: PhotoModeLight.Lens?
     var renderStyle: Map3DPhotoRenderStyle = .standard
     var inkConfig: Map3DIsometricInkConfig = .standard
@@ -438,7 +491,9 @@ private final class Map3DPhotoPreview {
         link.addAction(to: .beforeCADisplayLinkDispatch) { [weak self] _, _ in
             guard let self, let view = self.view else { return }
             frame = PhotoModeLight.Frame()
-            if let lighting { frame?.apply(lighting, to: &view.lighting) }
+            if lighting != nil || exposure != .zero {
+                frame?.apply(lighting, exposure: exposure, to: &view.lighting)
+            }
             if renderStyle != .standard {
                 frame?.apply(renderStyle, inkConfig: inkConfig, to: &view.photoRenderStyle, inkConfig: &view.isometricInkConfig)
             }
@@ -587,7 +642,11 @@ struct Map3DPhotoBar: View {
     /// Decision 1651 (`YEO-4`): optional Architectural Clay / Transit Overview toggle.
     let showsClayOverview: Bool
     let toggleClayOverview: () -> Void
+    /// Decision 2322: the postcard near a camera and the next step to it;
+    /// `nil` in a game that fills no railway passport.
+    let findPostcard: Map3DPostcardGuide.Finder?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     /// Decision 1340: what the trackside buttons ask of the screen.
     enum Trackside {
@@ -598,6 +657,13 @@ struct Map3DPhotoBar: View {
         /// Put it away and follow the train again.
         case stop
     }
+
+    /// How wide the spots and the shutter's row are at most.
+    static let controlsWidth: CGFloat = 420
+
+    /// Decision 2322: on a phone held sideways an open tip takes the place
+    /// of the rows under it: there is no room for both over the shutter.
+    private var tipTakesTheRows: Bool { verticalSizeClass == .compact && state.showsPostcardTip && state.postcard != nil }
 
     var body: some View {
         let language = session.language
@@ -613,7 +679,13 @@ struct Map3DPhotoBar: View {
                         }
                 }
                 VStack(spacing: 10) {
-                    if let sun = state.sun, let look = state.look {
+                    if let findPostcard, isReady {
+                        Map3DPostcardGuide(state: state, language: language, find: findPostcard) { spot in
+                            chooseLens(spot.recommendedLens)
+                            state.choose(spot.recommendedEV)
+                        }
+                    }
+                    if let sun = state.sun, let look = state.look, !tipTakesTheRows {
                         Map3DPhotoSettings(state: state, session: session, look: look, sun: sun, language: language,
                                            chooseLens: chooseLens, chooseStyle: chooseStyle,
                                            rotateIsometric: rotateIsometric, toggleCutaway: toggleCutaway,
@@ -621,14 +693,17 @@ struct Map3DPhotoBar: View {
                                            toggleClayOverview: toggleClayOverview, reduceMotion: reduceMotion)
                             .disabled(!isReady)
                     }
-                    ViewThatFits(in: .horizontal) {
-                        spots(language: language, named: true)
-                        spots(language: language, named: false)
-                        // Decision 1340: with the trackside buttons, the
-                        // narrowest phones scroll the symbols.
-                        ScrollView(.horizontal, showsIndicators: false) {
+                    if !tipTakesTheRows {
+                        ViewThatFits(in: .horizontal) {
+                            spots(language: language, named: true)
                             spots(language: language, named: false)
+                            // Decision 1340: with the trackside buttons, the
+                            // narrowest phones scroll the symbols.
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                spots(language: language, named: false)
+                            }
                         }
+                        .frame(maxWidth: Self.controlsWidth)
                     }
                     HStack(spacing: 0) {
                         Button(action: leave) {
@@ -639,7 +714,9 @@ struct Map3DPhotoBar: View {
                         }
                         .accessibilityLabel(Text(verbatim: language.text("Leave Photo Mode", "離開拍照模式")))
                         .accessibilityIdentifier("map3D.photoMode.close")
-                        Spacer(minLength: 12)
+                        // Decision 2333: both sides as wide, so the shutter
+                        // stays in the middle with two buttons after it.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         Button(action: shoot) {
                             Image(systemName: "camera.fill")
                                 .font(.title2)
@@ -653,11 +730,14 @@ struct Map3DPhotoBar: View {
                         .accessibilityLabel(Text(verbatim: language.text("Take Photo", "拍照")))
                         .accessibilityHint(Text(verbatim: language.text("Saves the 3D view, without the buttons, to Photos.", "把現在的 3D 畫面存到「照片」，不含按鈕。")))
                         .accessibilityIdentifier("map3D.photoMode.shutter")
-                        Spacer(minLength: 12)
-                        Map3DPhotoPauseButton(session: session)
+                        HStack(spacing: 8) {
+                            Map3DPhotoGridButton(grid: state.grid, language: language, change: state.changeGrid)
+                            Map3DPhotoPauseButton(session: session)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .trailing)
                     }
+                    .frame(maxWidth: Self.controlsWidth)
                 }
-                .frame(maxWidth: 420)
                 .transition(.card(from: .bottom, reduceMotion: reduceMotion))
             } else {
                 // Nothing drawn: the way back for VoiceOver, where a tap on
@@ -672,7 +752,13 @@ struct Map3DPhotoBar: View {
             }
         }
         .frame(maxWidth: .infinity)
+        // Decision 1941: as the map's other bars; at the accessibility
+        // sizes the time slider and the menus hid half of the picture.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(CGFloat(HUDMargins.edge))
+        // Decision 2333: under the buttons and there without them, over all
+        // of the map's view, whose shape the picture has.
+        .background { if state.grid != .off { Map3DPhotoGrid(grid: state.grid).ignoresSafeArea() } }
         .onChange(of: session.map3DWorld.clock.now.date, initial: true) { _, _ in
             state.updateDay(in: session.map3DWorld)
         }
@@ -826,6 +912,53 @@ struct Map3DPhotoBar: View {
     }
 }
 
+/// Decision 2333: the composition lines over the 3D map, for the eye alone:
+/// a finger and VoiceOver go through them to the map, and the shutter saves
+/// the map's own drawing, which they are no part of.
+private struct Map3DPhotoGrid: View {
+    let grid: PhotoCompositionGrid
+
+    var body: some View {
+        let grid = grid
+        let strokes = PhotoCompositionGrid.strokes.map { (Palette.rgb($0.rgb).opacity($0.opacity), CGFloat($0.width)) }
+        Canvas { @Sendable context, size in
+            var path = Path()
+            for line in grid.lines(width: size.width, height: size.height) {
+                path.move(to: CGPoint(x: line.x1 * size.width, y: line.y1 * size.height))
+                path.addLine(to: CGPoint(x: line.x2 * size.width, y: line.y2 * size.height))
+            }
+            for (color, width) in strokes {
+                context.stroke(path, with: .color(color), lineWidth: width)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Decision 2333: changes the composition lines, one kind at a tap.
+private struct Map3DPhotoGridButton: View {
+    let grid: PhotoCompositionGrid
+    let language: DisplayLanguage
+    let change: () -> Void
+
+    var body: some View {
+        let isOn = grid != .off
+        Button(action: change) {
+            Image(systemName: "squareshape.split.3x3")
+                .font(.headline)
+                .foregroundStyle(isOn ? Theme.primary : Theme.textPrimary)
+                .frame(width: 44, height: 44)
+                .glassBackground(in: Circle(), interactive: true)
+                .overlay { if isOn { Circle().strokeBorder(Theme.primary, lineWidth: 2) } }
+        }
+        .accessibilityLabel(Text(verbatim: PhotoCompositionGrid.name(in: language)))
+        .accessibilityValue(Text(verbatim: grid.title(in: language)))
+        .accessibilityHint(Text(verbatim: PhotoCompositionGrid.hint(in: language)))
+        .accessibilityIdentifier("map3D.photoMode.grid")
+    }
+}
+
 /// Keep the menus stable as the game ticks. Read the clock only when the
 /// player chooses a light, starting a custom time from the light they see.
 /// Decision 1598: the menus offer decision 1414's lens presets and lights
@@ -845,6 +978,11 @@ private struct Map3DPhotoSettings: View {
     let showsClayOverview: Bool
     let toggleClayOverview: () -> Void
     let reduceMotion: Bool
+
+    /// How wide the row of menus is at most: all of it in one line on a
+    /// phone held sideways, leaving the map beside it to the fingers
+    /// (decision 2315: 80 points more, for the exposure).
+    private static let rowWidth: CGFloat = 680
 
     private struct Key: Equatable, Sendable {
         let look: PhotoModeLook
@@ -871,6 +1009,7 @@ private struct Map3DPhotoSettings: View {
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
             .glassBackground(in: Capsule())
+            .frame(maxWidth: Map3DPhotoBar.controlsWidth)
         }
         // Keep one row even at compact height. The menus contain ForEach,
         // so keep them out of ViewThatFits measurement (CRASH-101).
@@ -878,13 +1017,20 @@ private struct Map3DPhotoSettings: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) { controls(light) }
             }
+            // Decision 1913: its five or more buttons are a little wider
+            // than ``Map3DPhotoBar/controlsWidth``, which cut the last one's
+            // edge off on a phone held sideways. The row has its own width;
+            // where it still scrolls (upright) its ends stand clear of the
+            // edge.
+            .contentMargins(.horizontal, 4, for: .scrollContent)
             .defaultScrollAnchor(.center, for: .alignment)
             .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
             .font(.subheadline.weight(.semibold))
+            .frame(maxWidth: Self.rowWidth)
         }
     }
 
-    /// The time-of-day and lens menus, and Cancel while either is set.
+    /// The time-of-day and lens menus, the exposure, and Reset while any is set.
     @ViewBuilder
     private func controls(_ light: PhotoModeLook) -> some View {
         let timeOfDay = language.text("Time of Day", "時段")
@@ -943,6 +1089,8 @@ private struct Map3DPhotoSettings: View {
         .accessibilityValue(Text(verbatim: light.lens?.title(in: language) ?? language.text("Default", "預設")))
         .accessibilityIdentifier("map3D.photoMode.lens")
 
+        exposureDial(light.exposure)
+
         let renderStyleTitle = language.text("Render Style", "畫面風格")
         Menu {
             Section {
@@ -983,9 +1131,9 @@ private struct Map3DPhotoSettings: View {
             .accessibilityIdentifier("map3D.photoMode.isoTurn")
         }
 
-        // Decision 1615: the depots' cutaway buildings near the camera,
-        // their roofs lifted off.
-        let cutawayTitle = language.text("Cutaway", "掀頂剖視")
+        // Decision 1615 / 2391: the depots' cutaway buildings near the camera,
+        // presented with plain player-facing copy.
+        let cutawayTitle = language.text("Interior", "透視")
         Button(action: toggleCutaway) {
             Label {
                 Text(verbatim: cutawayTitle)
@@ -1001,8 +1149,8 @@ private struct Map3DPhotoSettings: View {
             .overlay { if showsCutaway { Capsule().strokeBorder(Theme.primary, lineWidth: 2) } }
         }
         .accessibilityLabel(Text(verbatim: cutawayTitle))
-        .accessibilityHint(Text(verbatim: language.text("Lifts the roofs off the depot buildings near the camera. Tap inside one for its live figures.",
-                                                        "掀開鏡頭附近機廠建築的屋頂，點建築內部看即時營運數字。")))
+        .accessibilityHint(Text(verbatim: language.text("Shows the inside of nearby depot buildings. Tap inside one for live figures.",
+                                                        "顯示鏡頭附近機廠的內部構造，點建築內部看即時營運數字。")))
         .accessibilityAddTraits(showsCutaway ? .isSelected : [])
         .accessibilityIdentifier("map3D.photoMode.cutaway")
 
@@ -1030,10 +1178,56 @@ private struct Map3DPhotoSettings: View {
 
         if light.isChanged {
             Button { state.reset(reduceMotion: reduceMotion) } label: {
-                menuLabel(language.text("Cancel", "取消"))
+                // Decision 1941: "Cancel" beside the way out read as
+                // leaving the mode; the identifier stays the tests'.
+                menuLabel(language.text("Reset", "重設"))
             }
             .accessibilityIdentifier("map3D.photoMode.cancel")
         }
+    }
+
+    /// Decision 2315: a third of a stop darker or brighter at a tap, and
+    /// the figure between them, which goes back to 0 EV.
+    private func exposureDial(_ exposure: PhotoExposureBias) -> some View {
+        let darker = exposure.adjusted(by: -1), brighter = exposure.adjusted(by: 1)
+        return HStack(spacing: 0) {
+            Button { state.choose(darker) } label: {
+                Image(systemName: "minus")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(darker == exposure)
+            .accessibilityLabel(Text(verbatim: language.text("Decrease Exposure", "降低曝光")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityIdentifier("map3D.photoMode.exposureDown")
+            Button { state.choose(.zero) } label: {
+                // As wide as the widest figure, so the buttons beside it
+                // stay under the finger.
+                Text(verbatim: "+0.0 EV")
+                    .hidden()
+                    .overlay { Text(verbatim: exposure.text) }
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                    .foregroundStyle(exposure == .zero ? Theme.textPrimary : Theme.primary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(verbatim: language.text("Exposure Compensation", "曝光補償")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityHint(Text(verbatim: language.text("Sets the exposure back to 0 EV.", "把曝光調回 0 EV。")))
+            .accessibilityIdentifier("map3D.photoMode.exposure")
+            Button { state.choose(brighter) } label: {
+                Image(systemName: "plus")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .disabled(brighter == exposure)
+            .accessibilityLabel(Text(verbatim: language.text("Increase Exposure", "提高曝光")))
+            .accessibilityValue(Text(verbatim: exposure.text))
+            .accessibilityIdentifier("map3D.photoMode.exposureUp")
+        }
+        .glassBackground(in: Capsule(), interactive: true)
     }
 
     /// What a light does, or why the day does not have it.
@@ -1105,7 +1299,9 @@ private struct Map3DPhotoNotice: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .glassBackground(in: Capsule())
+        // Decision 2322: a postcard's news takes two lines or more; one
+        // line is as round as a capsule.
+        .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityIdentifier("map3D.photoMode.notice")
     }
 }
@@ -1330,9 +1526,9 @@ struct CameraSpotsSheet: View {
                         categoryChip(category, title: category.title(in: language), symbol: category.symbolName)
                     }
                 }
-                .padding(.vertical, 2)
             }
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            // The chips' own 44 points are the row's height.
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
 
             if let onStartTour, !curatedSpots.isEmpty {
                 Button {
@@ -1380,7 +1576,7 @@ struct CameraSpotsSheet: View {
                 ForEach(curatedSpots) { spot in
                     let onMap = spot.isWithinMap(world: world)
                     let bookmarked = frame.map { RailDiscovery.isBookmarked(spot, in: spots, frame: $0) } ?? false
-                    HStack(alignment: .top, spacing: 10) {
+                    HStack(alignment: .top, spacing: 4) {
                         Button {
                             guard let frame else { return }
                             onJump(spot.cameraSpot(in: frame, language: language))
@@ -1432,7 +1628,8 @@ struct CameraSpotsSheet: View {
                                 Image(systemName: bookmarked ? "bookmark.fill" : "bookmark")
                                     .font(.subheadline)
                                     .foregroundStyle(bookmarked ? Theme.primary : Theme.textSecondary)
-                                    .frame(width: 32, height: 32)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
                             .disabled(bookmarked || isFull)
@@ -1465,7 +1662,10 @@ struct CameraSpotsSheet: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(active ? Theme.primary : Theme.primary.opacity(0.10), in: Capsule())
-            .foregroundStyle(active ? Color.white : Theme.primary)
+            .foregroundStyle(active ? Theme.onPrimary : Theme.primary)
+            // Decision 1941: drawn as small as before, touched over 44.
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -1648,7 +1848,9 @@ struct CameraSpotsSheet: View {
                 .padding(.vertical, 16)
             } else {
                 ForEach(spots) { spot in
-                    HStack(spacing: 10) {
+                    // Decision 1941: Rename and Delete are each 44 points
+                    // and side by side, so neither takes the other's touch.
+                    HStack(spacing: 0) {
                         Button {
                             onJump(spot)
                             dismiss()
@@ -1682,7 +1884,8 @@ struct CameraSpotsSheet: View {
                         } label: {
                             Image(systemName: "pencil")
                                 .font(.subheadline)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text(verbatim: language.text("Rename", "重新命名")))
@@ -1692,7 +1895,8 @@ struct CameraSpotsSheet: View {
                         } label: {
                             Image(systemName: "trash")
                                 .font(.subheadline)
-                                .frame(width: 32, height: 32)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(Text(verbatim: language.text("Delete", "刪除")))
@@ -1742,11 +1946,15 @@ struct RailDiscoveryTourCapsule: View {
 
     var body: some View {
         if let spot = tour.currentSpot {
-            HStack(spacing: 10) {
+            // Decision 1941: four buttons of 44 points each, the last three
+            // side by side: their symbols stand as far apart as when they
+            // were 30 to 36 points with 10 between, and no two touch areas meet.
+            HStack(spacing: 4) {
                 Button(action: onPrevious) {
                     Image(systemName: "chevron.left")
                         .font(.headline)
-                        .frame(width: 36, height: 36)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .accessibilityLabel(Text(verbatim: language.text("Previous Spot", "上一站景點")))
                 .accessibilityIdentifier("railDiscovery.tour.previous")
@@ -1770,35 +1978,40 @@ struct RailDiscoveryTourCapsule: View {
                 }
                 .frame(maxWidth: 260, alignment: .leading)
 
-                Button(action: onBookmark) {
-                    Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
-                        .font(.subheadline)
-                        .foregroundStyle(isBookmarked ? Theme.primary : Theme.textPrimary)
-                        .frame(width: 34, height: 34)
-                }
-                .disabled(isBookmarked || !canBookmark)
-                .accessibilityLabel(Text(verbatim: isBookmarked
-                    ? language.text("Bookmarked", "已收藏")
-                    : language.text("Bookmark Spot", "收藏至鏡位")))
-                .accessibilityIdentifier("railDiscovery.tour.bookmark")
+                HStack(spacing: 0) {
+                    Button(action: onBookmark) {
+                        Image(systemName: isBookmarked ? "bookmark.fill" : "bookmark")
+                            .font(.subheadline)
+                            .foregroundStyle(isBookmarked ? Theme.primary : Theme.textPrimary)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .disabled(isBookmarked || !canBookmark)
+                    .accessibilityLabel(Text(verbatim: isBookmarked
+                        ? language.text("Bookmarked", "已收藏")
+                        : language.text("Bookmark Spot", "收藏至鏡位")))
+                    .accessibilityIdentifier("railDiscovery.tour.bookmark")
 
-                Button(action: onNext) {
-                    Image(systemName: "chevron.right")
-                        .font(.headline)
-                        .frame(width: 36, height: 36)
-                }
-                .accessibilityLabel(Text(verbatim: language.text("Next Spot", "下一站景點")))
-                .accessibilityIdentifier("railDiscovery.tour.next")
+                    Button(action: onNext) {
+                        Image(systemName: "chevron.right")
+                            .font(.headline)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(Text(verbatim: language.text("Next Spot", "下一站景點")))
+                    .accessibilityIdentifier("railDiscovery.tour.next")
 
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(.caption.weight(.bold))
-                        .frame(width: 30, height: 30)
+                    Button(action: onClose) {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel(Text(verbatim: language.text("End Tour", "結束巡禮")))
+                    .accessibilityIdentifier("railDiscovery.tour.close")
                 }
-                .accessibilityLabel(Text(verbatim: language.text("End Tour", "結束巡禮")))
-                .accessibilityIdentifier("railDiscovery.tour.close")
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .padding(.vertical, 8)
             .glassBackground(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
             .accessibilityIdentifier("railDiscovery.tour.capsule")

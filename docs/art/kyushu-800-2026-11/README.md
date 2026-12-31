@@ -13,7 +13,7 @@
 
 白車身、整片紅車頂、窗下一條紅細線、灰裙板、深色轉向架、兩節之間一圈深色的全周幌；車頭是長鼻、黑色駕駛室窗罩、車鼻兩肩各一個直立燈罩（上兩顆白頭燈、最下面一顆紅尾燈）、鼻尖下一條黑線。色票平塗，不畫文字與標誌。
 
-- 來源：作者舊版 SwiftRailMac 的模型（作者自己的內容），舊版型錄的「800系『つばめ』」：車頭 `d7f7f5e4`、中間車 `652fb052`。不用加資料來源頁。原始 GLB 與貼圖不進這個公開庫。
+- 來源：作者舊版的模型（作者自己的內容），舊版型錄的「800系『つばめ』」：車頭 `d7f7f5e4`、中間車 `652fb052`。不用加資料來源頁。原始 GLB 與貼圖不進這個公開庫。
 - 對照的真車照片：Wikimedia Commons 的七張（CC BY-SA，作者與授權記在私有素材庫 `game-art-previews/docs/art/kyushu-shinkansen-6car-2026-11/SOURCE.md`），只拿來比形狀與顏色，不當貼圖、不放進這個公開庫。尺寸照日文 Wikipedia「新幹線800系電車」的規格（2026-11-25 讀）。
 - 轉換：`tools/texture-palette/kyushu_800.py` 把貼圖切成色票面（車頭 2,606 面、中間車 2,061 面；每扇門在 GLB 裡自己一個 node），再由 `tools/train-models/glb_to_swift.py` 寫成 `Sources/GamePresentation/Map3DKyushu800Mesh.swift`。材質順序寫在 `Map3DKyushu800.swift`。
 - 用在：九州新幹線（`kyushushinkansen`）車次是奇數的列車，六節（偶數的是決策 977 的 N700 系八節）；車庫在「日本」類。

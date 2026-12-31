@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-wenhua-senior-high: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-wenhua-senior-high" : {
+      "hash" : "48b7312c2844f1c6",
+      "triangles" : 8488
+    },
+    "tw-station-tmrt-wenhua-senior-high-far" : {
+      "hash" : "0bf8f0d0787dd8ab",
+      "triangles" : 3720
+    }
+  }
+}

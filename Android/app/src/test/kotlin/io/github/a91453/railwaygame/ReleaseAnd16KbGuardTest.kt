@@ -47,7 +47,9 @@ class ReleaseAnd16KbGuardTest {
     fun releaseBuildTypeNamesTheRulesAndCarriesNoKey() {
         val gradle = File(appDir, "build.gradle.kts").readText()
         val release = block(block(gradle, "buildTypes"), "getByName(\"release\")")
-        assertTrue(release.contains("isMinifyEnabled = false"))
+        // Decision 2509: R8 minification and resource shrinking are enabled for release builds.
+        assertTrue(release.contains("isMinifyEnabled = true"))
+        assertTrue(release.contains("isShrinkResources = true"))
         assertTrue(release.contains("proguardFiles(getDefaultProguardFile(\"proguard-android-optimize.txt\"), \"proguard-rules.pro\")"))
         // No key here: the release key is given from outside at release time
         // (decision 1739 reads it from the environment; ReleaseBundleWiringTest).
@@ -85,5 +87,21 @@ class ReleaseAnd16KbGuardTest {
         }
         // The APKs are checked after both are built.
         assertTrue(job.indexOf("check-apk-16kb.py \"\$RUNNER_TEMP/app-debug-opengl.apk\"") > job.indexOf("cp app/build/outputs/apk/debug/app-debug.apk \"\$RUNNER_TEMP/app-debug-opengl.apk\""))
+    }
+
+    @Test
+    fun decision2265_aSwiftSourceTheTestsReadRunsThemAgain() {
+        val gradle = File(appDir, "build.gradle.kts").readText()
+        val inputs = block(gradle, "tasks.withType<Test>().configureEach").substringBefore(".withPropertyName(\"filesTheTestsRead\")")
+        for ((folder, patterns) in listOf(
+            "GameCore" to """"**/*.swift"""",
+            "GameCoreC" to """"**/*.swift", "**/*.h", "**/*.c"""",
+            "GameCoreJNI" to """"**/*.h", "**/*.c"""",
+            "Map3DTrackLayout" to """"**/*.swift"""",
+            "GamePresentation" to """"*.swift", "Translations/*.swift", "Map3DKit/*.swift"""",
+        )) {
+            val line = "fileTree(repository.resolve(\"Sources/$folder\")) { include($patterns) },"
+            assertTrue("the tests' inputs lack $line", inputs.contains(line))
+        }
     }
 }

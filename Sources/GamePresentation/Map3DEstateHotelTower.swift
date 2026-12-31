@@ -2,10 +2,10 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 398's sequel (2026-11-29): the player's tower hotel (the
-/// hotel's first look), the local studio's (`a91453/railway-assets-private-2`,
+/// hotel's first look), the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/estate-hotel-tower-2026-11/revision-2`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
-/// (``encoded``): a slab of eleven floors of rooms, eight bays a floor,
+/// (``Map3DEstateHotelTowerMesh``): a slab of eleven floors of rooms, eight bays a floor,
 /// a glass top floor, on a three-storey podium with a glass lobby and a
 /// white canopy over the drive (29.0 × 29.0 m, 48.5 m high to its plant
 /// room, 1,184 triangles); and its far version (180).
@@ -15,7 +15,7 @@ import Map3DMeshData
 /// shop. Three colour groups by the building's number (``groups``); the
 /// resort and the hot-spring inn stay decision 398's kit models.
 enum Map3DEstateHotelTower {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DEstateHotelTowerMesh``.
     static let name = "estate-hotel-tower"
     static let farName = "estate-hotel-tower-far"
 
@@ -43,11 +43,7 @@ enum Map3DEstateHotelTower {
     /// The model called `name` in colour group `group`; `nil` if it does
     /// not decode.
     static func model(_ name: String, group: Int) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEstateHotelTowerMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette(group: group), perMetre: 100)
     }
-}
-
-extension Map3DEstateHotelTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEstateHotelTowerMesh.encoded }
 }

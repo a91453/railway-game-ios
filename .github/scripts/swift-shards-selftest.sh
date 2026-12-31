@@ -14,7 +14,8 @@ mkdir "$work/bin"
 unset GITHUB_STEP_SUMMARY SWIFT_EXTRA_ARGS SWIFT_TEST_LIST_FILE
 
 # A package that names every class the campaign shards name, plus ordinary
-# ones, including a GamePresentation class with "PropertyTests" in its name.
+# ones, including a GamePresentation class with "PropertyTests" in its name
+# and GamePresentation's second test module (decision 1967).
 make_list() {
   local class
   {
@@ -25,6 +26,9 @@ make_list() {
     printf 'GamePresentationTests.SessionTests/testC\n'
     printf 'GamePresentationTests.TrainSessionPropertyTests/testD\n'
     printf 'GamePresentationTests.LayoutTests/testE\n'
+    printf 'GamePresentationStandaloneTests.PostcardTests/testF\n'
+    # A class for every rest part, so that none of them is empty (decision 2355).
+    "$script" shards | sed -n 's/^rest-\([0-9]*\)$/GameCoreTests.RestPart\1Tests\/testG/p'
   } >"$1"
 }
 make_list "$work/list.txt"
@@ -546,6 +550,67 @@ for case in "none:no job of ci.yml runs" "pr:never on a pull request" "map:leave
   fi
 done
 
+# Decision 2456: the number check is a step of ci.yml's changes job that
+# continues on error, so the gate only sees it through the job's doc-numbers
+# output, and the stack-frames job runs on a pull request only when the frames
+# output says so. A slip in either would lose a check without a red run.
+changes_wiring() {
+  python3 -I - "$1" <<'PY'
+import re, sys
+
+jobs = {}
+for part in re.split(r"\n(?=  [a-z][a-z0-9-]*:\n)", open(sys.argv[1], encoding="utf-8").read()):
+    jobs[part.split(":", 1)[0].strip()] = part
+changes, gate, frames = (jobs.get(name, "") for name in ("changes", "gate", "stack-frames"))
+steps = {}
+for step in re.split(r"\n(?=      - )", changes):
+    found = re.search(r"^        id: (\S+)$", step, re.M)
+    if found:
+        steps[found.group(1)] = step
+numbers = steps.get("doc-numbers", "")
+wanted = [
+    ("the changes job has no doc-numbers step", numbers),
+    ("the doc-numbers step does not run --selftest", "doc_numbers.py --selftest\n" in numbers),
+    ("the doc-numbers step does not run --check", "doc_numbers.py --check |" in numbers and "exit 1\n" in numbers),
+    ("the doc-numbers step does not run when docs is true",
+     "\n        if: (steps.draft.outputs.docs || steps.detect.outputs.docs) == 'true'\n" in numbers),
+    ("the doc-numbers step would hold back the build and the shards", "\n        continue-on-error: true\n" in numbers),
+    ("the doc-numbers output is not the step's outcome", "\n      doc-numbers: ${{ steps.doc-numbers.outcome }}\n" in changes),
+    ("the gate does not read the doc-numbers output", "\n          DOCS: ${{ needs.changes.outputs.doc-numbers }}\n" in gate),
+    ("the frames output is not the frames step's answer",
+     "frames" in steps and "\n      frames: ${{ steps.frames.outputs.changed }}\n" in changes),
+    ("the stack-frames job does not read the frames output", "needs.changes.outputs.frames == 'true'" in frames),
+]
+errors = [what for what, holds in wanted if not holds]
+if errors:
+    print("FAIL ci.yml's changes job: " + "; ".join(errors))
+    sys.exit(1)
+print("ok   says  the number check in ci.yml's changes job reaches the gate, and its frames output the stack-frames job")
+PY
+}
+changes_wiring "$ci_yml" || failures=$((failures + 1))
+# And the check can fail: ci.yml with one slip each.
+while IFS= read -r line; do
+  slip="${line%% => *}" want="${line#* => }"
+  sed "$slip" "$ci_yml" >"$work/changes-wiring.yml"
+  if out="$(changes_wiring "$work/changes-wiring.yml")"; then
+    echo "FAIL ci.yml changed by '$slip' must fail the check: $out"
+    failures=$((failures + 1))
+  elif [[ "$out" == "FAIL ci.yml's changes job: $want" ]]; then
+    echo "ok   says  $want"
+  else
+    echo "FAIL ci.yml changed by '$slip' must say only '$want': $out"
+    failures=$((failures + 1))
+  fi
+done <<'SLIPS'
+s/steps\.doc-numbers\.outcome/steps.doc-numbers.conclusion/ => the doc-numbers output is not the step's outcome
+s/DOCS: .*outputs\.doc-numbers.*/DOCS: skipped/ => the gate does not read the doc-numbers output
+s/doc_numbers\.py --check |/true |/ => the doc-numbers step does not run --check
+s/doc_numbers\.py --selftest/doc_numbers.py/ => the doc-numbers step does not run --selftest
+s/if: (steps\.draft\.outputs\.docs.*/if: false/ => the doc-numbers step does not run when docs is true
+s/needs\.changes\.outputs\.frames == 'true'/false/ => the stack-frames job does not read the frames output
+SLIPS
+
 # swift test --parallel (decision 404): SWIFT_TEST_WORKERS > 1 asks for it,
 # with --verbose so XCTest's lines still reach the log; 1 and unset do not.
 rm -f "$work/args"
@@ -588,7 +653,7 @@ fi
 relevant() { printf '%s\n' "$@" | "$script" relevant; }
 for path in Package.swift Sources/GameCore/World/GameWorld.swift Sources/GameCoreC/GameCoreC.swift Tests/GameCoreTests/X.swift \
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml .github/scripts/swift-shards.sh \
-  .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
+  .github/scripts/swift-shards-weights.sh .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   RailwayGameApp/Resources/RealRailways/tra_pingxi_runs.json RailwayGameApp/Views/MapView.swift \
   RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/App/GameAudio.swift \
   RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
@@ -706,7 +771,7 @@ WHY='GITHUB_REPOSITORY is not set' expect_full_run "" "no repository name: test 
 # through it, a class another reads a save fixture through, a class that is
 # not directly an XCTestCase, and one named only in another file's comments.
 tree="$work/tree"
-mkdir -p "$tree/Tests/GameCoreTests" "$tree/Tests/GamePresentationTests"
+mkdir -p "$tree/Tests/GameCoreTests" "$tree/Tests/GamePresentationTests" "$tree/Tests/GamePresentationStandaloneTests"
 cat >"$tree/Tests/GameCoreTests/PropertySupport.swift" <<'SWIFT'
 import XCTest
 
@@ -868,7 +933,8 @@ expect_plan() {
     failures=$((failures + 1))
   fi
 }
-present='GamePresentationTests.*'
+# Both of GamePresentation's test modules (decision 1967).
+present='GamePresentationStandaloneTests.* GamePresentationTests.*'
 # The pull requests of 2026-10-12, as they changed the files.
 pr398=(Sources/GameCore/Freight/Freight.swift Tests/GameCoreTests/FreightTests.swift docs/ARCHITECTURE.md)
 pr401=(Tests/GameCoreTests/FlexDispatchPropertyTests.swift)
@@ -911,6 +977,20 @@ expect_plan full "" "the package, the CI scripts and ci.yml" Package.resolved .g
 expect_plan presentation "$present" "a Map3DMeshData file" Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift
 expect_plan full "" "another test module" Tests/OtherTests/X.swift
 expect_plan presentation "$present" "a tool's file a GamePresentation test reads" tools/tourism-spots/taiwan_attractions.json
+# GamePresentation's second test module (decision 1967): its files, and a
+# tool's file only it reads, run both modules, as the first one's do.
+cat >"$tree/Tests/GamePresentationStandaloneTests/PostcardTests.swift" <<'SWIFT'
+import XCTest
+
+final class PostcardTests: XCTestCase {
+    func testTheCards() { _ = "tools/postcards/cards.json" }
+}
+SWIFT
+expect_plan presentation "$present" "a file of GamePresentation's second test module" Tests/GamePresentationStandaloneTests/PostcardTests.swift
+expect_plan presentation "$present" "a deleted file of the second test module" Tests/GamePresentationStandaloneTests/GoneTests.swift
+expect_plan presentation "$present" "a tool's file only the second test module reads" tools/postcards/cards.json
+expect_plan full "" "a campaign file beside the second test module" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift \
+  Tests/GamePresentationStandaloneTests/PostcardTests.swift
 expect_plan tests-only ServiceRepeatingPropertyTests "one campaign file" Tests/GameCoreTests/ServiceRepeatingPropertyTests.swift
 expect_plan full "" "a file of two campaigns, which one job cannot hold" Tests/GameCoreTests/ScheduledTrafficPropertyTests.swift
 expect_plan tests-only DeadlockPropertyTests "another campaign file" Tests/GameCoreTests/DeadlockPropertyTests.swift
@@ -970,6 +1050,15 @@ expect_plan presentation "ShaderScanTests ViewsScanTests" "the Metal shaders onl
 expect_plan presentation SpeakerScanTests "an app file a test names from its folder" RailwayGameApp/App/Speaker.swift
 expect_plan presentation ProjectScanTests "the Xcode project only" RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj
 expect_plan presentation PackScanTests "an app file a test reads through an interpolated path" RailwayGameApp/AssetPacks/kansai.json
+# A reader in the second test module keeps the tier presentation, not full.
+cat >"$tree/Tests/GamePresentationStandaloneTests/IconScanTests.swift" <<'SWIFT'
+import XCTest
+
+final class IconScanTests: XCTestCase {
+    func testTheIcon() { _ = "RailwayGameApp/App/AppIcon.icon" }
+}
+SWIFT
+expect_plan presentation IconScanTests "an app file the second test module reads (decision 1967)" RailwayGameApp/App/AppIcon.icon
 expect_plan none "" "an app file no test reads" RailwayGameApp/App/GameAudio.swift
 expect_plan none "" "unrelated docs" docs/foo.md
 expect_plan presentation "ShaderScanTests SpeakerScanTests ViewsScanTests" "app files and docs together" \
@@ -984,7 +1073,7 @@ for path in Package.swift Sources/GameCore/World/GameWorld.swift Tests/GameCoreT
   GoldenScenarios/line-dispatch.json SaveFixtures/v1-demo-90-minutes.json ReplayFixtures/kernel.json .github/workflows/ci.yml \
   .github/scripts/swift-shards-selftest.sh RailwayGameApp/Resources/RealWorld/taiwan_places.json \
   Sources/GamePresentation/GameSession.swift Sources/Map3DMeshData/Map3DFukuokaDomeMesh.swift \
-  Tests/GamePresentationTests/FinanceHistoryTests.swift \
+  Tests/GamePresentationTests/FinanceHistoryTests.swift Tests/GamePresentationStandaloneTests/PostcardTests.swift \
   tools/tourism-spots/taiwan_attractions.json RailwayGameApp/Views/MapView.swift \
   RailwayGameApp/Views/Map3D/Map3DShaders.metal RailwayGameApp/RailwayGame.xcodeproj/project.pbxproj; do
   tier="$(cd "$tree" && echo "$path" | "$script" plan 2>/dev/null | sed -n 's/^tier=//p')"
@@ -1030,14 +1119,15 @@ else
   echo "FAIL selected parts with GameCore classes: $parts"
   failures=$((failures + 1))
 fi
-# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41): rest's five parts split
-# rest exactly, each class in one part, a weighted class in a part of its own.
-printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
+# Decision 620 / 1452 (CIOPT-35) / 1803 (CIOPT-41) / 2165 (CIOPT-46) / 2355
+# (CIOPT-50): rest's twelve parts split rest exactly, each class in one part, a weighted class in a
+# part of its own.
+printf 'M.A/t\nM.B/t\nM.C/t\nM.D/t\nM.E/t\nM.F/t\nM.G/t\nM.H/t\nM.I/t\nM.J/t\nM.K/t\nM.L/t\nM.AirportLineWholeIslandTests/t1\nM.AirportLineWholeIslandTests/t2\nM.%s/t\n' "$("$script" classes | head -1)" >"$work/rest.txt"
 rest_part_count="$("$script" shards | grep -c '^rest-')"
 rest_all="$(SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select rest | sort | tr '\n' ' ')"
 rest_parts="$(for k in $(seq 1 "$rest_part_count"); do SWIFT_TEST_LIST_FILE="$work/rest.txt" "$script" select "rest-$k" | tr '\n' ' '; echo; done)"
 rest_union="$(tr ' ' '\n' <<<"$rest_parts" | sed '/^$/d' | sort | tr '\n' ' ')"
-if [[ "$rest_part_count" -eq 5 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.E/t \nM.B/t \nM.C/t \nM.D/t ' && "$rest_union" == "$rest_all" ]]; then
+if [[ "$rest_part_count" -eq 12 && "$rest_parts" == $'M.AirportLineWholeIslandTests/t1 M.AirportLineWholeIslandTests/t2 \nM.A/t M.L/t \nM.B/t \nM.C/t \nM.D/t \nM.E/t \nM.F/t \nM.G/t \nM.H/t \nM.I/t \nM.J/t \nM.K/t ' && "$rest_union" == "$rest_all" ]]; then
   echo "ok   pass  rest's parts split rest by the classes' weights"
 else
   echo "FAIL rest parts (count=$rest_part_count): $rest_parts (rest: $rest_all)"
@@ -1055,6 +1145,18 @@ else
   echo "FAIL prefix default weight parts: $prefix_parts"
   failures=$((failures + 1))
 fi
+# Decision 2355 (CIOPT-50) & 2465 (CIOPT-53): so does a Map3DDecision*
+# landmark class (130), under an explicit weight
+# (Map3DDecision2324LandmarksTests, 272) and over a mid-weight class
+# (Map3DBeitunMainStationTests, 94) and the default.
+printf 'M.Map3DDecision2324LandmarksTests/t\nM.Map3DDecisionFooTests/t\nM.Map3DBeitunMainStationTests/t\nM.Z/t\n' >"$work/landmark-weights.txt"
+landmark_parts="$(for k in 1 2 3; do SELECTED_TESTS='M.*' SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/landmark-weights.txt" "$script" select selected | tr '\n' ' '; echo; done)"
+if [[ "$landmark_parts" == $'M.Map3DDecision2324LandmarksTests/t \nM.Map3DDecisionFooTests/t \nM.Map3DBeitunMainStationTests/t M.Z/t ' ]]; then
+  echo "ok   pass  prefix default weight covers a landmark class no weight names yet"
+else
+  echo "FAIL landmark prefix weight parts: $landmark_parts"
+  failures=$((failures + 1))
+fi
 # Decision 1832 (CIOPT-40): the classes added since decision 1686 are
 # weighted, so a slow one fills a part of its own, and a RealDepot* class that
 # is quick or skips counts what it takes, not the prefix default of 200.
@@ -1066,17 +1168,70 @@ else
   echo "FAIL new classes' parts: $new_parts"
   failures=$((failures + 1))
 fi
-# Every CLASS_WEIGHTS entry is Class:seconds and names its class once (of two
-# entries deal_part takes the last, and time_warnings reads both).
-weight_entries="$(sed -n '/^CLASS_WEIGHTS="/,/"$/p' "$script" | sed -e 's/^CLASS_WEIGHTS="//' -e 's/"$//' | tr -s ' ' '\n' | sed '/^$/d')"
-weight_bad="$(grep -v -x -E '[A-Za-z0-9_]+:[1-9][0-9]*' <<<"$weight_entries" || true)"
-weight_twice="$(cut -d: -f1 <<<"$weight_entries" | sort | uniq -d)"
-if [[ "$(wc -l <<<"$weight_entries")" -gt 500 && -z "$weight_bad" && -z "$weight_twice" ]]; then
-  echo "ok   pass  CLASS_WEIGHTS names each class once, with its seconds"
+# The weights are a data file of their own (decision 2449): every line of its
+# table is Class:seconds, names its class once (of two entries deal_part takes
+# the last, and time_warnings reads both) and stands in the order of the
+# names, so two pull requests that add a class each seldom touch the same place.
+# weights_problems <file>: what is wrong with its table, or nothing.
+weights_problems() {
+  local entries bad twice order
+  entries="$(sed -n '/^CLASS_WEIGHTS="$/,/^"$/p' "$1" | sed -e '1d' -e '$d')"
+  [[ "$(wc -l <<<"$entries")" -gt 500 ]] || echo "fewer than 500 weights"
+  bad="$(grep -v -x -E '[A-Za-z0-9_]+:[1-9][0-9]*' <<<"$entries" || true)"
+  [[ -z "$bad" ]] || echo "not Class:seconds: $(tr '\n' ' ' <<<"$bad")"
+  twice="$(cut -d: -f1 <<<"$entries" | LC_ALL=C sort | uniq -d)"
+  [[ -z "$twice" ]] || echo "named twice: $(tr '\n' ' ' <<<"$twice")"
+  order="$(cut -d: -f1 <<<"$entries" | LC_ALL=C sort -c 2>&1 || true)"
+  [[ -z "$order" ]] || echo "out of order (LC_ALL=C sort by name): $order"
+}
+weights_file="$(dirname "$script")/swift-shards-weights.sh"
+problems="$(weights_problems "$weights_file")"
+if [[ -z "$problems" ]]; then
+  echo "ok   pass  CLASS_WEIGHTS names each class once, in order, with its seconds"
 else
-  echo "FAIL CLASS_WEIGHTS: malformed [$(tr '\n' ' ' <<<"$weight_bad")] twice [$(tr '\n' ' ' <<<"$weight_twice")]"
+  echo "FAIL $weights_file: $problems"
   failures=$((failures + 1))
 fi
+# The check sees each mistake: a table with it is refused, for that reason.
+broken_weights() {
+  local what="$1" why="$2" got
+  got="$(weights_problems "$work/broken-weights.sh")"
+  if [[ "$got" == "$why"* && "$(wc -l <<<"$got")" -eq 1 ]]; then
+    echo "ok   fail  $what"
+  else
+    echo "FAIL $what: expected '$why', got '$got'"
+    failures=$((failures + 1))
+  fi
+}
+sed 's/^HighSpeedDemoTests:.*/HighSpeedDemoTests: 169/' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a weight in another form is refused" "not Class:seconds: HighSpeedDemoTests: 169"
+awk '{ print } /^HighSpeedDemoTests:/ { print "HighSpeedDemoTests:1" }' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a class weighed twice is refused" "named twice: HighSpeedDemoTests"
+awk '/^"$/ { print "AaaTests:1" } { print }' "$weights_file" >"$work/broken-weights.sh"
+broken_weights "a weight added at the end, out of order, is refused" "out of order"
+# The file only sets the three names, and the shard script no longer does, so
+# there is one place to edit; the script deals by what the file says.
+# shellcheck disable=SC2016 # expanded by the inner bash
+weights_set="$(env -i "$BASH" -c 'before="$(compgen -v)"; source "$1"; comm -13 <(sort <<<"$before") <(compgen -v | sort) | grep -v -x -E "before|_|BASH_.*|PIPESTATUS" | tr "\n" " "' _ "$weights_file")"
+if [[ "$weights_set" == "CLASS_WEIGHTS CLASS_WEIGHT_DEFAULT CLASS_WEIGHT_PREFIXES " ]] &&
+  ! grep -q -E '^CLASS_WEIGHT(S|_DEFAULT|_PREFIXES)="?[A-Za-z0-9]' "$script"; then
+  echo "ok   pass  the weights are set in swift-shards-weights.sh alone"
+else
+  echo "FAIL swift-shards-weights.sh sets [$weights_set], or swift-shards.sh sets a weight itself"
+  failures=$((failures + 1))
+fi
+weight_entries="$(sed -n '/^CLASS_WEIGHTS="$/,/^"$/p' "$weights_file" | sed -e '1d' -e '$d')"
+# ios-build.yml and ui-gate.py leave out the shard scripts by name; the
+# weights must stay among them, or a weight alone would start the macOS build.
+# Its paths-ignore pattern is swift-shards*.sh.
+ios_pattern="$(sed -n -E 's/^ *- "(\.github\/scripts\/swift-shards[^"]*)"$/\1/p' "$(dirname "$script")/../workflows/ios-build.yml")"
+# shellcheck disable=SC2254 # the pattern is one on purpose
+case ".github/scripts/${weights_file##*/}" in
+  ${ios_pattern:-none}) echo "ok   pass  a change of the weights alone does not start the iOS build" ;;
+  *)
+    echo "FAIL ios-build.yml's paths-ignore ('$ios_pattern') does not cover ${weights_file##*/}"
+    failures=$((failures + 1)) ;;
+esac
 # The campaigns are named by hand, so nothing evens them out: by their weights
 # none may go past the campaigns' average by more than a quarter (campaigns-3
 # was 1.38 times it before decision 1832, and 10 s from its time limit).
@@ -1092,9 +1247,59 @@ else
   echo "FAIL campaigns' weights (campaigns, heaviest, its weight, average): $campaign_loads. Move a class to a lighter campaign in classes_of."
   failures=$((failures + 1))
 fi
+# Decision 2449 (CIOPT-52): these two shared-station classes together made
+# campaigns-2 the heaviest campaign. Each is named once, and not together.
+campaigns_of() { sed -n -E 's/^ *(campaigns-[0-9]+)\) echo "([^"]*)".*/\1 \2 /p' "$script" | grep " $1 " | cut -d' ' -f1; }
+sanyo_shard="$(campaigns_of SharedStationLayoutSanyoTests)"
+kyushu_shard="$(campaigns_of SharedStationLayoutKyushuTests)"
+if [[ "$sanyo_shard" =~ ^campaigns-[0-9]+$ && "$kyushu_shard" =~ ^campaigns-[0-9]+$ && "$sanyo_shard" != "$kyushu_shard" ]]; then
+  echo "ok   pass  the Sanyo and Kyushu shared-station classes are in two campaigns ($sanyo_shard, $kyushu_shard)"
+else
+  echo "FAIL SharedStationLayoutSanyoTests is in [$sanyo_shard], SharedStationLayoutKyushuTests in [$kyushu_shard]"
+  failures=$((failures + 1))
+fi
 SELECTED_TESTS='GoneTests' WHY='GoneTests has no tests' expect fail "a selected class that does not exist fails" "$script" run selected
 SELECTED_TESTS='UnitTests GamePresentationTests.*' expect pass "a selection runs exactly its tests" "$script" run selected
 SELECTED_TESTS='GamePresentationTests.*' SELECTED_PART=1/2 expect pass "a part of a selection runs exactly its tests" "$script" run selected
+# Decision 1967: the presentation tier's selection is both modules. Each runs,
+# neither name catches the other, the parts split the two exactly, and a
+# test of the second that does not run fails the job.
+SELECTED_TESTS="$present" expect pass "both GamePresentation test modules run exactly their tests" "$script" run selected
+SELECTED_TESTS='GamePresentationStandaloneTests.*' expect pass "the second GamePresentation test module runs alone" "$script" run selected
+FAKE_MODE=drop SELECTED_TESTS='GamePresentationStandaloneTests.*' WHY='not the tests the shard selects' \
+  expect fail "a test of the second module that does not run fails the selection" "$script" run selected
+grep -v '^GamePresentationStandaloneTests\.' "$work/list.txt" >"$work/one-module.txt"
+SWIFT_TEST_LIST_FILE="$work/one-module.txt" SELECTED_TESTS="$present" WHY='Module GamePresentationStandaloneTests has no tests' \
+  expect fail "the second module missing from the build fails the selection" "$script" run selected
+presentation_ids="$(grep -E '^GamePresentation(Standalone)?Tests\.' "$work/list.txt" | sort)"
+part_ids="$(for k in 1 2 3; do SELECTED_TESTS="$present" SELECTED_PART="$k/3" SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select selected; done | sort)"
+first_ids="$(SELECTED_TESTS='GamePresentationTests.*' SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select selected | sort)"
+rest_ids="$(SWIFT_TEST_LIST_FILE="$work/list.txt" "$script" select rest | grep -c '^GamePresentationStandaloneTests\.')"
+if [[ "$part_ids" == "$presentation_ids" && "$first_ids" == "$(grep '^GamePresentationTests\.' <<<"$presentation_ids")" && "$rest_ids" == 1 ]]; then
+  echo "ok   pass  parts split the two GamePresentation test modules exactly, and rest runs the second's classes"
+else
+  echo "FAIL parts of the two GamePresentation test modules: $(tr '\n' ' ' <<<"$part_ids"); the first alone: $(tr '\n' ' ' <<<"$first_ids"); of the second in rest: $rest_ids"
+  failures=$((failures + 1))
+fi
+# The real package: every GamePresentation test target of Package.swift is one
+# the two scripts know, so a third one cannot be left out of the tier.
+root="$(cd "$(dirname "$script")/../.." && pwd)"
+package_modules="$(sed -n -E 's/^ *\.testTarget\(name: "(GamePresentation[A-Za-z0-9]*)".*/\1/p' "$root/Package.swift" | sort | tr '\n' ' ')"
+shard_modules="$(sed -n -E 's/^PRESENTATION_MODULES=\((.*)\)$/\1/p' "$script" | tr ' ' '\n' | sort | tr '\n' ' ')"
+python_modules="$(sed -n -E 's/^PRESENTATION_MODULES = \((.*)\)$/\1/p' "$(dirname "$script")/affected-tests.py" | tr -d '", ' | sed 's/Tests/Tests\n/g' | sed '/^$/d' | sort | tr '\n' ' ')"
+if [[ -n "$package_modules" && "$package_modules" == "$shard_modules" && "$package_modules" == "$python_modules" ]]; then
+  echo "ok   says  the scripts name every GamePresentation test target ($package_modules)"
+else
+  echo "FAIL GamePresentation's test targets: Package.swift has '$package_modules', swift-shards.sh '$shard_modules', affected-tests.py '$python_modules'"
+  failures=$((failures + 1))
+fi
+# A warning, not a failure: a test target near the size whose
+# test_entry_point.swift no runner can type-check (decision 1967's table).
+target_classes() { grep -rhE '^(@[A-Za-z]+ +)*((public|open|final) +)*class +[A-Za-z0-9_]+ *: *XCTestCase' "$1" | wc -l | tr -d ' '; }
+for module in "$root"/Tests/*Tests; do
+  count="$(target_classes "$module")"
+  ((count < 1000)) || echo "::warning title=${module##*/} has $count test classes::Type-checking a test target's entry point on Linux takes about 2.7 GB at 800 classes, 6.4 at 1,200 and 14 to 16 at 1,568 (decision 1967). Put new test files in another target, or split this one."
+done
 FAKE_MODE=drop SELECTED_TESTS='UnitTests' WHY='not the tests the shard selects' expect fail "a selected test that does not run fails the selection" "$script" run selected
 
 # ci.yml's decision (decide): a push to main and a manual run are full
@@ -1127,8 +1332,8 @@ expect_decision() {
 }
 expect_decision true full full "a push to main of GameCore" EVENT=push LISTED=true -- Sources/GameCore/World/GameWorld.swift
 # A push to main runs the tier of its files, as a pull request does (decision 413).
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationTests.*","part":"20/20"}' \
-  "a push to main of GamePresentation runs it in 20 parts" EVENT=push LISTED=true -- "${pr414[@]}"
+expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+  "a push to main of GamePresentation runs it in 24 parts" EVENT=push LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a push to main of one test file runs its classes" EVENT=push LISTED=true -- "${pr401[@]}"
 expect_decision true presentation 'GamePresentationTests' "a push to main does not read labels" EVENT=push LISTED=true \
@@ -1138,8 +1343,8 @@ expect_decision true full full "a push to main whose files could not be listed" 
 expect_decision true full full "a manual run" EVENT=workflow_dispatch LISTED=false --
 expect_decision true full full "the nightly run" EVENT=schedule LISTED=false --
 expect_decision true full full "the nightly run, even with files listed" EVENT=schedule LISTED=true -- "${pr414[@]}"
-expect_decision true presentation '{"shard":"selected-20","tests":"GamePresentationTests.*","part":"20/20"}' \
-  "a pull request of GamePresentation runs it in 20 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
+expect_decision true presentation '{"shard":"selected-24","tests":"GamePresentationStandaloneTests.* GamePresentationTests.*","part":"24/24"}' \
+  "a pull request of GamePresentation runs it in 24 parts" EVENT=pull_request LISTED=true -- "${pr414[@]}"
 expect_decision true tests-only '{"include":[{"shard":"selected","tests":"FlexDispatchPropertyTests","part":"1/1"}]}' \
   "a pull request of one campaign file" EVENT=pull_request LISTED=true -- "${pr401[@]}"
 expect_decision true full full "a pull request labelled full-ci" EVENT=pull_request LISTED=true LABELS="full-ci" -- "${pr414[@]}"
@@ -1171,6 +1376,23 @@ else
   sed 's/^/     | /' "$work/notes-selftest.txt" | grep -v '| ok ' | tail -10
   failures=$((failures + 1))
 fi
+notes_tests="$(sed -n 's/^NOTES_TESTS="\(.*\)"$/\1/p' "$script")"
+# Decision 2307: that tier also takes the Japanese of the release notes'
+# lines, so every test class that reads the whole translation tables, by
+# their files or row by row, is in it.
+checkout="$(cd "$(dirname "$script")/../.." && pwd)"
+table_readers="$(cd "$checkout" && grep -rlE 'GamePresentation/Translations|japaneseSource|japanese\.entries|table\.entries' \
+  Tests/GamePresentationTests Tests/GamePresentationStandaloneTests | sed -e 's|.*/||' -e 's|\.swift$||' | sort)"
+table_missing=""
+for class in $table_readers WhatsNewTests MoneyTextSourceTests; do
+  [[ " $notes_tests " == *" $class "* ]] || table_missing+=" $class"
+done
+if [[ "$(wc -w <<<"$table_readers")" -ge 3 && -z "$table_missing" ]]; then
+  echo "ok   pass  the notes tier runs the tests of the whole translation tables"
+else
+  echo "FAIL NOTES_TESTS lacks:$table_missing (readers found: $(tr '\n' ' ' <<<"$table_readers"))"
+  failures=$((failures + 1))
+fi
 notes="$work/notes-repo"
 mkdir -p "$notes/Sources/GamePresentation/WhatsNewNext/new"
 notes_file() {
@@ -1198,7 +1420,7 @@ expect_notes() {
   shift 2
   got="$(cd "$notes" && git diff --no-renames --name-only HEAD^1 HEAD | env "$@" "$script" decide 2>"$work/err.txt")" || got="exit $?"
   tier="$(sed -n 's/^tier=//p' <<<"$got")"
-  if [[ "$want" == notes && "$tier" == notes && "$got" == *'"tests":"WhatsNewTests ReviewL19FixTests","part":"1/1"'* && "$got" == *swift=true* ]] \
+  if [[ "$want" == notes && "$tier" == notes && "$got" == *"\"tests\":\"$notes_tests\",\"part\":\"1/1\""* && "$got" == *swift=true* ]] \
     || [[ "$want" == not-notes && -n "$tier" && "$tier" != notes ]]; then
     echo "ok   pass  decide: $what -> ${tier}"
   else
@@ -1211,6 +1433,23 @@ expect_notes notes "a pull request of the release notes alone" EVENT=pull_reques
 expect_notes not-notes "the release notes without NOTES_BASE" EVENT=pull_request LISTED=true
 expect_notes not-notes "the release notes labelled full-ci" EVENT=pull_request LISTED=true LABELS=full-ci NOTES_BASE=HEAD^1
 expect_notes not-notes "a push to main of the release notes" EVENT=push LISTED=true NOTES_BASE=HEAD^1
+# The same with the line's Japanese in its table (decision 2307); what else
+# in a table is refused is release-notes-only.py's own cases.
+mkdir -p "$notes/Sources/GamePresentation/Translations"
+japanese_file() {
+  printf '%s\n' 'extension TranslationTable {' '    static let japaneseSource_A_C = #"""' "$@" '"""#' '}' \
+    >"$notes/Sources/GamePresentation/Translations/Japanese_A_C.swift"
+}
+git -C "$notes" checkout -q -b japanese HEAD^1
+japanese_file $'Build\t建設'
+git -C "$notes" add -A
+git -C "$notes" -c user.name=t -c user.email=t@t commit -q --amend -m base
+git -C "$notes" checkout -q - -- Sources/GamePresentation/WhatsNew.swift
+japanese_file $'A.\t甲です。' $'Build\t建設'
+git -C "$notes" add -A
+git -C "$notes" -c user.name=t -c user.email=t@t commit -q -m release
+expect_notes notes "the release notes with their Japanese" EVENT=pull_request LISTED=true NOTES_BASE=HEAD^1
+git -C "$notes" checkout -q -
 cp "$work/notes-code.swift" "$notes/Sources/GamePresentation/WhatsNew.swift"
 git -C "$notes" -c user.name=t -c user.email=t@t commit -q -a --amend -m release
 expect_notes not-notes "the release notes beside code outside the entries" EVENT=pull_request LISTED=true NOTES_BASE=HEAD^1
@@ -1349,6 +1588,24 @@ expect_decision true affected "\"tests\":\"CatalogueTests $smoke TrainPackTests\
 expect_decision true affected "\"tests\":\"GoldenScenarioTests ReplayFixtureTests SavedGameTests SourceScanTests\"" \
   "a test that reads a source folder by its path runs when a file in it changes" \
   EVENT=pull_request LISTED=true -- Sources/GamePresentation/Scan/Scanned.swift
+# Decision 1967: names are followed between GamePresentation's two test
+# modules' files and its sources alike, and the broad tier the selection is
+# weighed against is both modules.
+cat >"$tree/Tests/GamePresentationStandaloneTests/PackPostcardTests.swift" <<'SWIFT'
+@testable import GamePresentation
+import XCTest
+
+final class PackPostcardTests: XCTestCase {
+    func testTheCatalogue() { XCTAssertNotNil(Catalogue.self) }
+}
+SWIFT
+expect_decision true affected "\"tests\":\"GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+  "a changed file of the second GamePresentation test module runs its classes" \
+  EVENT=pull_request LISTED=true -- Tests/GamePresentationStandaloneTests/PackPostcardTests.swift
+expect_decision true affected "\"tests\":\"CatalogueTests GoldenScenarioTests PackPostcardTests ReplayFixtureTests SavedGameTests\"" \
+  "a source file reaches the tests that name it in both GamePresentation test modules" \
+  EVENT=pull_request LISTED=true -- Sources/GamePresentation/Catalogue.swift
+rm "$tree/Tests/GamePresentationStandaloneTests/PackPostcardTests.swift"
 # Decision 1012's later note (CIOPT-17 item 2): a full tier is not narrowed,
 # so a GameCore change runs every shard on its pull request, even when its
 # names reach only a few tests (here none but the smoke ones).
@@ -1470,6 +1727,32 @@ if [[ -z "$ios_sync_err" ]]; then
   echo "ok   pass  ios-build.yml paths-ignore and change-key exclude lists match"
 else
   echo "FAIL ios-build.yml paths-ignore sync: $ios_sync_err"
+  failures=$((failures + 1))
+fi
+
+# Decision 2307: android-probe.yml starts its emulator for the test files the
+# emulator runs (and all of GameCoreTests), and for no other test file. Read
+# from the workflow: each class its `run` job names, wherever its file is.
+probe_err="$(cd "$(dirname "$script")/../.." && python3 -I - <<'PY' 2>&1
+import re, subprocess
+text = open(".github/workflows/android-probe.yml", encoding="utf-8").read()
+tests = re.search(r"\n          tests='([^']+)'\n", text)
+run = re.search(r"\n  run:\n(.*?)\n  [a-z][a-z-]*:\n", text, re.S)
+assert tests and run, "the tests pattern or the run job is gone"
+named = set(re.findall(r"\b(?:GameCoreTests|GamePresentation(?:Standalone)?Tests)\.(\w+)", run.group(1)))
+assert len(named) >= 6, f"the run job names only {sorted(named)}"
+files = subprocess.run(["git", "ls-files", "Tests"], check=True, capture_output=True, text=True).stdout.split("\n")[:-1]
+started = {path for path in files if re.search(tests.group(1), path)}
+wanted = {path for path in files if path.startswith("Tests/GameCoreTests/") or path.endswith(tuple(f"/{name}.swift" for name in named))}
+lost = named - {path.rsplit("/", 1)[-1].removesuffix(".swift") for path in files}
+assert not lost, f"no file of its own for {sorted(lost)}"
+assert started == wanted, f"not started: {sorted(wanted - started)}; started for nothing: {sorted(started - wanted)}"
+PY
+)" || probe_err+=" (failed)"
+if [[ -z "$probe_err" ]]; then
+  echo "ok   pass  android-probe.yml starts the emulator for the tests it runs there"
+else
+  echo "FAIL android-probe.yml's tests pattern: $probe_err"
   failures=$((failures + 1))
 fi
 

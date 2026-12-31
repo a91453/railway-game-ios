@@ -52,51 +52,51 @@
       "triangles" : 64
     },
     "set-jrWest323-car" : {
-      "hash" : "cd1c5db7bdd67db9",
+      "hash" : "88a680de978449f5",
       "triangles" : 2948
     },
     "set-jrWest323-centre" : {
-      "hash" : "a67d49e8ecb965b9",
+      "hash" : "fffb06fd055db16d",
       "triangles" : 2948
     },
     "set-jrWest323-fourth" : {
-      "hash" : "1bf3524ee2df5745",
+      "hash" : "1bd46e4acf3c4ed7",
       "triangles" : 3132
     },
     "set-jrWest323-head" : {
-      "hash" : "34bbb6ad4432dd00",
+      "hash" : "d6eab3bc6e215219",
       "triangles" : 4344
     },
     "set-jrWest323-panto" : {
-      "hash" : "3c6391af10a54e20",
+      "hash" : "38988e252c48a413",
       "triangles" : 3316
     },
     "set-jrWest323-tail" : {
-      "hash" : "4e15201652d25d09",
+      "hash" : "d390bb8a878384ad",
       "triangles" : 4528
     },
     "set-jrWest323Far-car" : {
-      "hash" : "9cae8b3753a8f158",
+      "hash" : "af9b1942bf5290ea",
       "triangles" : 1300
     },
     "set-jrWest323Far-centre" : {
-      "hash" : "c3f764da570d8028",
+      "hash" : "c94c092a072977fa",
       "triangles" : 1300
     },
     "set-jrWest323Far-fourth" : {
-      "hash" : "b76d8b829987a40d",
+      "hash" : "4bef39913d6dcdaa",
       "triangles" : 1348
     },
     "set-jrWest323Far-head" : {
-      "hash" : "93c299b42a9af8a0",
+      "hash" : "7b9d09fadf6571e0",
       "triangles" : 1878
     },
     "set-jrWest323Far-panto" : {
-      "hash" : "380c8c5630b7ada9",
+      "hash" : "c7a5fe74df37c6ac",
       "triangles" : 1396
     },
     "set-jrWest323Far-tail" : {
-      "hash" : "4ea5d7210bc92387",
+      "hash" : "1f58392b1ae179d6",
       "triangles" : 1926
     }
   }

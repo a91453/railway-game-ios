@@ -3,7 +3,7 @@ import Foundation
 /// Decision 1092 (`REF-TRA-OFFICIAL-CROSSINGS`): Taiwan Railway's 384 active
 /// official level crossings, sourced from TRA open data (`ods.railway.gov.tw`,
 /// Taiwan Open Government Data License 1.0, credited in ``DataSourceCredits``),
-/// via `a91453/railway-reference-private`
+/// via the private reference repository's
 /// `Railway/rail-reference/regions/taiwan/source/data/crossings.json`.
 ///
 /// Used by ``Map3DScene/Builder/addRealLevelCrossings()`` on Taiwan real-world

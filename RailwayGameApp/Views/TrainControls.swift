@@ -30,76 +30,87 @@ struct TrainControls: View {
                 // same row as the picture, under the name (owner,
                 // 2026-11-24: one block, the figures on one line).
                 identity(of: train)
-                // Stage C2: its own timetable. Decision 196, later
-                // (2026-10-16): shown whether or not the lines panel's
-                // Advanced is on; a row saying where to turn it on would
-                // take the same room and one more trip.
-                Button {
-                    screen.panel = .timetable
-                } label: {
-                    Label(session.world.timetableSummary(of: train.id, in: session.language) ?? String(localized: "Timetable"), systemImage: "calendar.badge.clock")
-                        .font(.footnote)
-                        .monospacedDigit()
-                }
-                .accessibilityHint(Text(verbatim: session.language.text("Shows the train's own timetable: its stops, times and whether it repeats.", "顯示列車自己的時刻表：停靠站、時刻與是否重複。")))
-                .accessibilityIdentifier("train.timetable")
-                // Decision 327: a train on no line is sold from here too,
-                // taken off the track first.
-                if session.world.canSellTrainWhereItStands(train.id) {
-                    Button(role: .destructive) {
-                        sellingTrain = train
+                // Decision 1946: three rows of text, each touched over 44
+                // points and laid one against the next.
+                VStack(alignment: .leading, spacing: 0) {
+                    // Stage C2: its own timetable. Decision 196, later
+                    // (2026-10-16): shown whether or not the lines panel's
+                    // Advanced is on; a row saying where to turn it on would
+                    // take the same room and one more trip.
+                    Button {
+                        screen.panel = .timetable
                     } label: {
-                        Label {
-                            Text(verbatim: session.language.text(
-                                "Sell \(session.world.trainSaleQuote(train.id).moneyText)",
-                                "出售 \(session.world.trainSaleQuote(train.id).moneyText)"
-                            ))
-                        } icon: {
-                            Image(systemName: "dollarsign.circle")
-                        }
-                        .font(.footnote)
+                        Label(session.world.timetableSummary(of: train.id, in: session.language) ?? String(localized: "Timetable"), systemImage: "calendar.badge.clock")
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .touchSized()
                     }
-                    .accessibilityIdentifier("train.sell")
-                    .confirmationDialog(
-                        Text(verbatim: sellingTrain.map { session.language.text("Sell \($0.name)?", "出售 \($0.name)？") } ?? ""),
-                        isPresented: Binding(get: { sellingTrain != nil }, set: { if !$0 { sellingTrain = nil } }),
-                        titleVisibility: .visible,
-                        presenting: sellingTrain
-                    ) { selling in
+                    .accessibilityHint(Text(verbatim: session.language.text("Shows the train's own timetable: its stops, times and whether it repeats.", "顯示列車自己的時刻表：停靠站、時刻與是否重複。")))
+                    .accessibilityIdentifier("train.timetable")
+                    // Decision 327: a train on no line is sold from here too,
+                    // taken off the track first.
+                    if session.world.canSellTrainWhereItStands(train.id) {
                         Button(role: .destructive) {
-                            session.sellTrain(selling.id)
+                            sellingTrain = train
                         } label: {
-                            Text(verbatim: session.language.text(
-                                "Sell for \(session.world.trainSaleQuote(selling.id).moneyText)",
-                                "以 \(session.world.trainSaleQuote(selling.id).moneyText) 出售"
-                            ))
+                            Label {
+                                Text(verbatim: session.language.text(
+                                    "Sell \(session.world.trainSaleQuote(train.id).moneyText)",
+                                    "出售 \(session.world.trainSaleQuote(train.id).moneyText)"
+                                ))
+                            } icon: {
+                                Image(systemName: "dollarsign.circle")
+                            }
+                            .font(.footnote)
+                            .touchSized()
                         }
-                    } message: { selling in
-                        Text(verbatim: selling.position == nil
-                            ? session.language.text(
-                                "Brings \(session.world.trainSaleQuote(selling.id).moneyText).",
-                                "可取回 \(session.world.trainSaleQuote(selling.id).moneyText)。"
-                            )
-                            : session.language.text(
-                                "Takes it off the track and brings \(session.world.trainSaleQuote(selling.id).moneyText).",
-                                "會先把它移出軌道，可取回 \(session.world.trainSaleQuote(selling.id).moneyText)。"
-                            ))
+                        .accessibilityIdentifier("train.sell")
+                        .confirmationDialog(
+                            Text(verbatim: sellingTrain.map { session.language.text("Sell \($0.name)?", "出售 \($0.name)？") } ?? ""),
+                            isPresented: Binding(get: { sellingTrain != nil }, set: { if !$0 { sellingTrain = nil } }),
+                            titleVisibility: .visible,
+                            presenting: sellingTrain
+                        ) { selling in
+                            Button(role: .destructive) {
+                                session.sellTrain(selling.id)
+                            } label: {
+                                Text(verbatim: session.language.text(
+                                    "Sell for \(session.world.trainSaleQuote(selling.id).moneyText)",
+                                    "以 \(session.world.trainSaleQuote(selling.id).moneyText) 出售"
+                                ))
+                            }
+                        } message: { selling in
+                            Text(verbatim: selling.position == nil
+                                ? session.language.text(
+                                    "Brings \(session.world.trainSaleQuote(selling.id).moneyText).",
+                                    "可取回 \(session.world.trainSaleQuote(selling.id).moneyText)。"
+                                )
+                                : session.language.text(
+                                    "Takes it off the track and brings \(session.world.trainSaleQuote(selling.id).moneyText).",
+                                    "會先把它移出軌道，可取回 \(session.world.trainSaleQuote(selling.id).moneyText)。"
+                                ))
+                        }
+                    }
+                    // Item 2: the type of its cars, as the reference's
+                    // `TRAIN_TYPES` (what a car carries, and its doors).
+                    // Decision 915: chosen in the train types over the
+                    // whole screen, in place of a 23-row menu. Decision
+                    // 960: on the track too, changed when it waits for its
+                    // next trip.
+                    TrainTypeButton(session: session, train: train.id, type: train.type)
+                    // Decision 2303: and how many it has, on the track too.
+                    // Off it, its cars stand over the Place button.
+                    if train.position != nil {
+                        TrainCarsButton(session: session, train: train)
+                            .id(train.id)
                     }
                 }
                 if train.position == nil {
                     // Decision 588: the cars and the platform stand over
                     // the Place button, in the card's foot, which stays in
                     // view (``TrainPlacementChoices``).
-                    // Item 2: the type of its cars, as the reference's
-                    // `TRAIN_TYPES` (what a car carries, and its doors).
-                    // Decision 915: chosen in the train types over the
-                    // whole screen, in place of a 23-row menu.
-                    TrainTypeButton(session: session, train: train.id, type: train.type)
                     headingPicker
                 } else {
-                    // Decision 960: on the track too, changed when it
-                    // waits for its next trip.
-                    TrainTypeButton(session: session, train: train.id, type: train.type)
                     HStack {
                         VStack(alignment: .leading, spacing: 0) {
                             Label(session.world.trainSpeedText(of: train.id), systemImage: "speedometer")
@@ -124,6 +135,7 @@ struct TrainControls: View {
                                     : session.language.text("Resume train", "恢復列車"),
                                 systemImage: train.movement.rate > 0 ? "pause.fill" : "play.fill"
                             )
+                            .touchSized()
                         }
                         .accessibilityIdentifier("train.motion")
                     }
@@ -141,7 +153,8 @@ struct TrainControls: View {
         }
     }
 
-    /// The selected train, a menu to choose another, and the buy button.
+    /// The selected train, a menu to choose another, and the buy button,
+    /// all drawn 44 points high (decision 1946).
     private var header: some View {
         HStack(spacing: 8) {
             if let train = session.selectedTrain {
@@ -172,6 +185,7 @@ struct TrainControls: View {
                 .foregroundStyle(Theme.textPrimary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
+                .frame(minHeight: 44)
                 .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -193,7 +207,7 @@ struct TrainControls: View {
                     HStack(spacing: 4) {
                         Image(systemName: "plus")
                             .font(.caption.weight(.bold))
-                        Text("Buy · \(session.world.economy.costs.train.moneyText)")
+                        Text("Buy · \(session.world.chargedCosts.train.moneyText)")
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                     }
@@ -203,9 +217,10 @@ struct TrainControls: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
+                .frame(minHeight: 44)
             }
             .buttonStyle(ThemeProminentButtonStyle())
-            .accessibilityLabel(Text(verbatim: session.language.text("Buy a train for \(session.world.economy.costs.train.moneyText)", "花 \(session.world.economy.costs.train.moneyText) 購買列車")))
+            .accessibilityLabel(Text(verbatim: session.language.text("Buy a train for \(session.world.chargedCosts.train.moneyText)", "花 \(session.world.chargedCosts.train.moneyText) 購買列車")))
             // The step that asks for it keeps the card off it.
             .tutorialTarget(.buyTrain)
         }
@@ -294,7 +309,9 @@ struct TrainControls: View {
                         .foregroundStyle(session.isFollowing(train.id) ? Theme.primary : Theme.textPrimary)
                         .clipShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    // 12 points above and below it: within the card's 8 and
+                    // the 8 under the header, and beside the text's lines.
+                    .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 44, height: 21)))
                     .accessibilityIdentifier("train.follow")
                 }
             }
@@ -360,6 +377,7 @@ struct TrainControls: View {
                         systemImage: "plus.circle"
                     )
                     .font(.footnote.weight(.semibold))
+                    .borderedTouchSized()
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("train.runAllAssigned")
@@ -417,7 +435,8 @@ struct TrainControls: View {
                 } label: {
                     Text(heading.abbreviation(in: session.language))
                         .font(.subheadline.weight(.bold))
-                        .frame(width: 36, height: 28)
+                        // And the style's 4 above and below.
+                        .frame(width: 44, height: 36)
                 }
                 .buttonStyle(ThemeSelectableButtonStyle(isActive: isActive))
                 .accessibilityLabel(Text(verbatim: session.language.text("Face \(heading.name(in: session.language))", "面向\(heading.name(in: session.language))")))
@@ -453,12 +472,14 @@ struct TrainControls: View {
         } label: {
             Label("Reverse", systemImage: "arrow.uturn.backward")
                 .font(.subheadline)
+                .borderedTouchSized()
         }
         Button {
             session.unplaceSelectedTrain()
         } label: {
             Label("Take Off", systemImage: "xmark.circle")
                 .font(.subheadline)
+                .borderedTouchSized()
         }
         .accessibilityLabel(Text(verbatim: session.language.text("Take the train off the track", "把列車移出軌道")))
         serviceCommand
@@ -475,6 +496,7 @@ struct TrainControls: View {
                 } label: {
                     Label("Off Line", systemImage: "minus.circle")
                         .font(.subheadline)
+                        .borderedTouchSized()
                 }
                 .accessibilityLabel(Text(verbatim: session.language.text("Take the train off its line", "把列車移出路線")))
             } else if train.execution != nil {
@@ -483,6 +505,7 @@ struct TrainControls: View {
                 } label: {
                     Label("Stop", systemImage: "stop.circle")
                         .font(.subheadline)
+                        .borderedTouchSized()
                 }
                 .accessibilityLabel(Text(verbatim: session.language.text("Stop the train's timetable", "停止列車的時刻表")))
             } else if !train.timetable.isEmpty {
@@ -491,6 +514,7 @@ struct TrainControls: View {
                 } label: {
                     Label("Run", systemImage: "play.circle")
                         .font(.subheadline)
+                        .borderedTouchSized()
                 }
                 .accessibilityLabel(Text(verbatim: session.language.text("Run the train's timetable", "讓列車依時刻表運行")))
             }
@@ -590,6 +614,7 @@ private struct TrainPickerMenu: View, Equatable {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
+            .frame(minHeight: 44)
             .background(Theme.chip, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -629,6 +654,7 @@ private struct LineAssignMenu: View, Equatable {
                 Image(systemName: "point.3.connected.trianglepath.dotted")
             }
             .font(.subheadline)
+            .borderedTouchSized()
         }
         .accessibilityIdentifier("train.assignLine")
     }
@@ -659,7 +685,7 @@ private struct TrainTypeButton: View {
             }
             .font(.footnote)
             .monospacedDigit()
-            .frame(minHeight: 44)
+            .touchSized()
         }
         .accessibilityIdentifier("train.type")
         .accessibilityLabel(Text(verbatim: Train.typeText(type, in: language)))
@@ -671,6 +697,170 @@ private struct TrainTypeButton: View {
             RollingStockCatalogView(session: session, train: train)
                 .coversTheMap(session)
         }
+    }
+}
+
+/// Decision 2303: how many cars a train on the track has, and, unfolded,
+/// changing it where the train stands.
+private struct TrainCarsButton: View {
+    let session: GameSession
+    let train: Train
+    @State private var isOpen = false
+
+    var body: some View {
+        let language = session.language
+        VStack(alignment: .leading, spacing: 0) {
+            Button {
+                isOpen.toggle()
+            } label: {
+                Label {
+                    Text(verbatim: language.text("Cars: \(train.cars) (change)", "編組：\(train.cars) 節（調整車廂數）"))
+                } icon: {
+                    Image(systemName: isOpen ? "chevron.down" : "plusminus")
+                }
+                .font(.footnote)
+                .monospacedDigit()
+                .touchSized()
+            }
+            .accessibilityAddTraits(isOpen ? .isSelected : [])
+            .accessibilityIdentifier("train.consist")
+            if isOpen {
+                TrainCarsEditor(session: session, scope: .train(train.id), identifier: "train.consist")
+            }
+        }
+    }
+}
+
+/// Decision 2303: how many cars a line's trains, or one train, have, with −
+/// and + beside it; once another number is chosen, what it makes of them,
+/// what it costs and the button that does it, which asks again in its place
+/// for a costly one (``TrainCarsConfirmation``).
+struct TrainCarsEditor: View {
+    let session: GameSession
+    let scope: TrainCarsPlan.Scope
+    /// The start of its controls' identifiers.
+    let identifier: String
+    /// The cars asked for; `nil` while the player has asked for none.
+    @State private var target: Int?
+    @State private var confirmation = TrainCarsConfirmation()
+
+    var body: some View {
+        let language = session.language
+        if let plan = session.world.trainCarsPlan(for: scope, to: target) {
+            VStack(alignment: .leading, spacing: 4) {
+                TrainCarsStepper(plan: plan, language: language, isChosen: target != nil, identifier: identifier) { target = $0 }
+                if target == nil {
+                    if let note = plan.onTripText(in: language) { TrainCarsNote(text: note) }
+                } else if plan.asksForChange {
+                    TrainCarsPreview(
+                        plan: plan, language: language, isWaiting: confirmation.isWaiting(for: plan), identifier: identifier
+                    ) {
+                        if confirmation.press(plan) { session.changeCars(plan) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// The number of cars between its − and +, each touched over 44 points.
+private struct TrainCarsStepper: View {
+    let plan: TrainCarsPlan
+    let language: DisplayLanguage
+    let isChosen: Bool
+    let identifier: String
+    let choose: (Int) -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        // At the accessibility sizes the words take the row above.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+        layout {
+            Text(verbatim: language.text("Cars a train", "編組車廂數"))
+                .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 4) {
+                step(to: plan.target - 1, symbol: "minus", label: language.text("One car fewer", "少一節"), id: "less")
+                Text(verbatim: plan.countText(chosen: isChosen, in: language))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(minWidth: 56)
+                    .accessibilityIdentifier("\(identifier).count")
+                step(to: plan.target + 1, symbol: "plus", label: language.text("One car more", "多一節"), id: "more")
+            }
+        }
+    }
+
+    private func step(to cars: Int, symbol: String, label: String, id: String) -> some View {
+        Button {
+            choose(cars)
+        } label: {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.bold))
+                .frame(width: 34, height: 34)
+                .background(Theme.chip, in: Circle())
+                .touchSized()
+        }
+        // Not the row's own button: a form's row would take both.
+        .buttonStyle(.borderless)
+        .disabled(!(Train.minimumCars...Train.maximumCars).contains(cars))
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: plan.countText(chosen: isChosen, in: language)))
+        .accessibilityIdentifier("\(identifier).\(id)")
+    }
+}
+
+/// What the cars asked for do, cost and cannot do, and the button for it.
+private struct TrainCarsPreview: View {
+    let plan: TrainCarsPlan
+    let language: DisplayLanguage
+    let isWaiting: Bool
+    let identifier: String
+    let apply: () -> Void
+
+    var body: some View {
+        Text(verbatim: plan.changeText(in: language))
+            .font(.footnote.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(plan.isAffordable ? Theme.textPrimary : Theme.error)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("\(identifier).plan")
+        if let scope = plan.scopeText(in: language) { TrainCarsNote(text: scope) }
+        if let platform = plan.platformText(in: language) {
+            Label {
+                Text(verbatim: platform)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .font(.footnote)
+            .foregroundStyle(Theme.warning)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("\(identifier).platform")
+        }
+        Button(action: apply) {
+            Text(verbatim: plan.actionTitle(confirming: isWaiting, in: language))
+                .font(.subheadline.weight(.semibold))
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 44)
+        }
+        .buttonStyle(ThemeProminentButtonStyle(isPurchase: isWaiting))
+        .disabled(plan.changing == 0)
+        .accessibilityIdentifier("\(identifier).apply")
+    }
+}
+
+/// A line of small words under the cars.
+private struct TrainCarsNote: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote)
+            .monospacedDigit()
+            .foregroundStyle(Theme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

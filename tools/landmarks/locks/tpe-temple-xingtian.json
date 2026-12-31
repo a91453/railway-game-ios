@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tpe-temple-xingtian: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tpe-temple-xingtian" : {
-      "hash" : "7f4ab9ad70b646c5",
-      "triangles" : 2188
+      "hash" : "212d662b95fee3ed",
+      "triangles" : 4196
     },
     "tpe-temple-xingtian-far" : {
-      "hash" : "c65bd532e265b51c",
-      "triangles" : 543
+      "hash" : "d06688ac6d02fdbf",
+      "triangles" : 1786
     }
   }
 }

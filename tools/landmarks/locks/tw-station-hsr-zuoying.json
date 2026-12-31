@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-hsr-zuoying: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-hsr-zuoying" : {
+      "hash" : "f0b2867b8b8a76c3",
+      "triangles" : 9412
+    },
+    "tw-station-hsr-zuoying-far" : {
+      "hash" : "f15d4c4c029b0986",
+      "triangles" : 3848
+    }
+  }
+}

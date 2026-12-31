@@ -118,9 +118,15 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DRoadBridge.swift",
         "Sources/GamePresentation/Map3DRoadBridgeBuilder.swift",
         "Sources/GamePresentation/Map3DRoadBridgePiers.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints+HongKong.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints+Kansai.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints+Kyushu.swift",
+        "Sources/GamePresentation/Map3DRoadOverpassControlPoints+Rovaniemi.swift",
         "Sources/GamePresentation/Map3DRoadBed.swift",
         "Sources/GamePresentation/StreetLevelGrid.swift",
         "Sources/GamePresentation/Map3DRoadGrade.swift",
+        "Sources/GamePresentation/Map3DRoadSlope.swift",
         "Sources/GamePresentation/Map3DRoadTunnels.swift",
         "Sources/GamePresentation/Map3DRoadMarkings.swift",
         "Sources/GamePresentation/Map3DRealGround.swift",
@@ -132,6 +138,7 @@ final class Map3DPlacementAuditTests: XCTestCase {
         "Sources/GamePresentation/Map3DTrackCover.swift",
         "Sources/GamePresentation/Map3DSceneTrack.swift",
         "Sources/GamePresentation/Map3DTramStreet.swift",
+        "Sources/GamePresentation/Map3DTrackKinds.swift",
         "Sources/GamePresentation/Map3DFrontage.swift",
         "Sources/GamePresentation/Map3DStations.swift",
         "Sources/GamePresentation/Map3DSceneAssembly.swift",
@@ -374,7 +381,11 @@ final class Map3DPlacementAuditTests: XCTestCase {
         throws -> (session: GameSession, grades: [String: Double]) {
         let session: GameSession
         switch country {
-        case .taiwan: session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+        case .taiwan:
+            session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+            // Decision 2255: with the water and the surveyed streets the game loads.
+            session.water = try WaterGrid(data: RealWorldDataLoadTests.file("taiwan_water", "json"))
+            session.heights?.streetLevels = try StreetLevelGrid(data: RealWorldDataLoadTests.file("taiwan_road_levels", "dat"))
         case .hongKong: session = try TimetableCheckupAllBoughtTests.hongKong(rules: .realistic)
         case .japan: session = try FukuokaRailwaysTests.fukuoka(start: start, balance: Money(10_000_000_000_000))
         case .finland: session = try TimetableCheckupAllBoughtTests.rovaniemi(rules: .realistic)

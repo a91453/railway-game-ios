@@ -96,9 +96,11 @@ extension TranslationTable {
  {0} more {1} off the track, not assigned to the line: traffic control lets only one train wait at {2}'s platform. Once it is free, place {3} at {4} and assign {5} to {6}.	ほか{0}本は線路外で、路線に未割り当て：運行管理により、{2}のホームで待てるのは1本だけです。ホームが空いたら{4}に置き、{6}に割り当ててください。
  {0} more {1} off the track, not assigned to the line: {2} too long to stand at {3}. Fewer cars would fit.	ほか{0}本は線路外で、路線に未割り当て：編成が長すぎて{3}に停まれません。両数を減らせば停まれます。
  {0} now runs {1}.	{0}は{1}本運行になりました。
+ {0} of the price came back: {1}.	費用の{0}が戻りました：{1}。
  {0} of them go on by your trains and {1} come by your trains to catch a coach.	うち{0}人があなたの列車に乗り継ぎ、{1}人があなたの列車で来てバスに乗ります。
  {0} of them {1} off the track, not assigned: 	うち{0}本は線路外で未割り当て：
  {0} of them {1} off the track, not assigned: there is no room at the line's first stop.	うち{0}本は線路外で未割り当て：路線の最初の停車駅に空きがありません。
+ {0} on a trip {1}.	運行中の{0}編成はそのままです。
  {0} opens at {1}.	{0}は{1}に運行開始します。
  {0} passing loops went in on its single track, so its trains pass each other there.	単線に待避線を{0}か所追加し、列車がそこで行き違います。
  {0} ran no trains, so it now runs {1} at every level.	{0}は列車を運行していなかったため、各時間帯で{1}本運行します。
@@ -140,6 +142,7 @@ extension TranslationTable {
 , new offers	、新しい依頼あり
 , next stop {0}	、次は{0}
 , not shown	、未表示
+, over the limit	、速度超過
 , passed after {0}	、{0}でクリア
 , pulling down {0} city building{1}	（市内の建物を{0}棟解体）
 , shown {0}	、表示 {0}
@@ -171,12 +174,14 @@ extension TranslationTable {
 1 car	1両
 1 cell	1マス
 1 cell zoned	用途地域 1マス
+1 day	1日
 1 island loop · 2 tracks	交換用 島式 1面2線
 1 island · 2 tracks	島式 1面2線
 1 leg on set tracks	指定進路 1区間
 1 of them is too far from a station to be built.	そのうち1マスは駅から遠すぎるため、建物が建ちません。
 1 platform, {0}	ホーム1面、{0}
 1 resident.	住民 1人。
+1 rider	1人
 1 save from your other device is downloading.	別の端末のセーブ1件をダウンロード中です。
 1 save from your other device needs a newer version of the game: update the app to get it.	別の端末のセーブ1件は新しいバージョンのゲームが必要です。アプリをアップデートすると同期できます。
 1 save is waiting to go up to iCloud; it goes when you are online.	1件のセーブがiCloudへのアップロード待ちです。オンラインになるとアップロードされます。
@@ -192,6 +197,7 @@ extension TranslationTable {
 1,435 mm (metro, light rail, mini-Shinkansen)	1,435 mm（地下鉄、ライトレール、ミニ新幹線）
 1,435 mm high-speed (wide trains)	1,435 mm 高速鉄道（新幹線の車体幅）
 1,524 mm (Finland)	1,524 mm（フィンランド）
+1.0 Founding Station Master	1.0 初代駅長
 1.877 km · 2 stations, over a hill	1.877 km · 2駅、山越え
 10 times real time	実時間の10倍
 100-seat regional jet	100席のリージョナルジェット機
@@ -210,6 +216,7 @@ extension TranslationTable {
 2 islands · 4 tracks	島式 2面4線
 2 sides · 2 tracks	相対式 2面2線
 2-track style	2線ホーム形式
+2020 LiDAR survey	2020年 LiDAR 測量
 2021 Population Census	2021年人口センサス
 24-hour ridership	24時間の利用者推移
 25.3 m long · 170 passengers	全長25.3 m · 定員170人
@@ -233,7 +240,7 @@ extension TranslationTable {
 3D Pedestrian Network, Lands Department, Government of the Hong Kong SAR, via the CSDI Portal (Common Spatial Data Infrastructure), used under the CSDI Portal Terms and Conditions of Use; the Government and the Lands Department keep their intellectual property rights in the data. Simplified for the game.	3D Pedestrian Network、香港特別行政区政府地政総署、CSDI Portal（Common Spatial Data Infrastructure）経由、CSDI Portal の利用規約に基づき利用。データの知的財産権は香港特別行政区政府および地政総署に帰属します。ゲーム用に簡略化しています。
 3D Photo	3D写真
 3D Quality	3Dの画質
-3D Visualisation Map	3D Visualisation Map
+3D Visualisation Map	3D可視化地図（3D Visualisation Map）
 3D circling	3D周回
 3D cities refresh streetscape buildings, and the Hong Kong map pack adds footbridges and retaining slopes.	3Dの街並みの建物を一新し、香港マップパックに歩道橋と法面を追加しました。
 3D cities upgrade street furniture, market and park props, emergency and works vehicles, harbor boats and gantry cranes, shops, civic halls, and residential and Nordic houses.	3Dの街並みで街路小物、市場や公園の設備、緊急・工事車両、港湾の船舶やガントリークレーン、商店・公共施設・住宅と北欧民家を刷新しました。
@@ -247,7 +254,9 @@ extension TranslationTable {
 3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.	3Dマップと写真モードに建物の断面ビューを追加。展示に名鉄2200系が加わり、関西・名古屋の5形式の台車も精密化しました。
 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
+3D model of the station. Choose storeys, cuts and walks with the controls that follow.	駅の3Dモデル。続く操作項目で、階・断面・道のりを選べます。
 3D now builds model packs in batches with an LRU GPU buffer budget for 4–6 GB devices, and reports include MetricKit memory stats.	3Dは初回モデルパック分割生成とGPUバッファLRU回収で4〜6 GB端末のメモリ消費を抑え、不具合報告にMetricKit指標を添付します。
+3D photos, network postcards and the map's corner now credit the data sources of the map you are playing.	3D写真・路線網ポストカード・地図の隅の出典表記を、現在プレイ中のマップに合わせて表示するよう修正しました。
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
 3D routes add landscape ambience, tunnel, crossing and curve rail SFX, and four shared melody voices selectable in Settings.	3Dマップに沿線の自然環境音やトンネル・踏切・カーブの走行音を追加し、設定で4種類のメロディ音色を選べるようになりました。
 3D scene builds (oldest first):	3Dシーン構築（古い順）：
@@ -269,12 +278,15 @@ extension TranslationTable {
 7:20–23:00, every 8 minutes at the peak · HK$5.0 on weekdays, the lower deck for bicycles only	7:20〜23:00、ピーク時8分間隔 · 平日HK$5.0、下層は自転車専用
 8 passengers a cabin, 5 in a crystal cabin	1台8人、クリスタルキャビンは5人
 800m Catchment Population	800m圏人口
+85 Sky Tower	高雄85ビル
 86 cabins · 8 passengers a cabin	ゴンドラ86台 · 1台8人
 90 days	90日
+921 Earthquake Museum	921地震教育園区
 : 	：
 : cash has been below zero at midnight	：深夜0時に現金がマイナスでした
 : {0} of {1} runs ({2} after a fresh start)	：{0}／{1}回（コールドスタート後{2}回）
 ; 	；
+; about {0} at last week's loss	。先週の赤字なら約 {0}
 ; longest {0} at {1} s	；最長 {0}（{1}秒時点）
 ; longest {0} at {1} s ({2})	；最長 {0}（{1}秒時点、{2}）
 ; median {0}, p95 {1}, p99 {2}	；中央値 {0}、p95 {1}、p99 {2}
@@ -293,6 +305,7 @@ extension TranslationTable {
 {0} +{1} more	{0} ほか{1}
 {0} - Fork	{0} - 分岐
 {0} / {1} calls a day	1日{0}/{1}回停車
+{0} / {1} days in a row	{0}／{1}日連続
 {0} / {1} operating lines profitable	運行路線の黒字 {0} / {1} 本
 {0} / {1} real lines acquired	実在路線 {0} / {1} 本を買収済み
 {0} / {1} residents	住民 {0}/{1}人
@@ -391,6 +404,7 @@ extension TranslationTable {
 {0} high-rises	高層ビル{0}棟
 {0} hit a record: +{1}%	{0}が過去最高：+{1}%
 {0} hotel{1} within 800 m	800 m以内のホテル {0}軒
+{0} hour{1}	{0}時間
 {0} in depot	車両基地に{0}本
 {0} in hand	受託中 {0}件
 {0} intervals	間隔{0}件
@@ -410,6 +424,7 @@ extension TranslationTable {
 {0} is now a depot.	{0}を車両基地にしました。
 {0} is now a stop of {1}.	{0}を{1}の停車駅にしました。
 {0} is now {1}.	{0}は{1}になりました。
+{0} is on a trip: change its cars when it waits for its next one.	{0}は運行中です。駅で次の便を待っているときに両数を変更してください。
 {0} is on a trip: change its type when it waits for its next one.	{0}は運行中です：次の便を待っているときに車種を変更してください。
 {0} is open	{0}開業
 {0} is outside the map.	{0}は地図の外です。
@@ -426,6 +441,7 @@ extension TranslationTable {
 {0} jobs	雇用{0}人
 {0} km	{0} km
 {0} km and more	{0} km以上
+{0} km in a straight line	直線距離 {0} km
 {0} km · {1} min a flight · {2} a passenger · {3} seats a day	{0} km · 1便{1}分 · 1人{2} · 1日{3}席
 {0} km/h · {1} s · single track up to {2} pairs/h	{0} km/h・通過に{1}秒・単線で毎時最大{2}往復
 {0} km² ({1} × {2} km)	{0} km²（{1} × {2} km）
@@ -442,6 +458,9 @@ extension TranslationTable {
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m on the level, {1} m by lift, no stairs	水平に{0}m、エレベーターで{1}m、階段なし
+{0} m on the level, {1} m up and down	水平に{0}m、上下に{1}m
+{0} m up	地上{0} m
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m
 {0} meets · {1} overtakes	行き違い{0} · 追い越し{1}
@@ -510,6 +529,8 @@ extension TranslationTable {
 {0} of {1} periods in profit	{1}期間中{0}期間が黒字
 {0} of {1} runs	{0}／{1}回
 {0} of {1} serves {2}. Take it off the line and stop its service first.	{1}の{0}が{2}に停車しています。先に路線から外し、運行を停止してください。
+{0} of {1} stops driven, so no grade.	{1}駅中{0}駅まで運転、評価なし。
+{0} off the mark on average	停止位置とのずれ 平均{0}
 {0} older ones not shown.	これより古い{0}件は表示していません。
 {0} on the ground	{0}は地平
 {0} on {1}	{0}（{1}）
@@ -539,6 +560,7 @@ extension TranslationTable {
 {0} residents.	住民 {0}人。
 {0} riders	{0}人
 {0} riders a day	1日の利用者{0}人
+{0} riders in all	累計利用者 {0}人
 {0} riders/km	{0}人／km
 {0} riding · {1}%	乗車 {0}人 · {1}%
 {0} rings its own bell again: {1}.	{0}は自動のベルに戻りました：{1}。
@@ -564,6 +586,7 @@ extension TranslationTable {
 {0} seats	{0}席
 {0} seats · domestic flights and the islands	{0}席 · 国内線と離島便
 {0} seats · short hops to the small islands	{0}席 · 離島への短距離便
+{0} seconds	{0}秒
 {0} shares the single track between {1} and {2} with {3}, with no place to pass: a train may turn back early at {4}. A passing loop lets them pass.	{0}は{1}〜{2}間の単線を{3}と共用し、行き違う場所がありません：列車が{4}で早めに折り返すことがあります。待避線を造ると行き違えます。
 {0} short	{0}手前
 {0} short of the price.	価格まであと{0}足りません。
@@ -642,6 +665,7 @@ extension TranslationTable {
 {0} {1} reach an end of the line	{0}本が路線の端に到達できません
 {0} {1} trains here: untick it on the line panel first.	{0}の列車がここに留置されています：先に路線パネルでチェックを外してください。
 {0} {1} underground	{0}は地下{1}
+{0} {1} · See the food along the lines	スタンプ{0}個 · 沿線グルメを見る
 {0} {1}, most from {2} ({3})	{0} {1}、最多は{2}（{3}）
 {0} {1}, {2} along	{0} {1}、起点から{2}
 {0} {1}: a problem	{0} {1}：問題の報告
@@ -701,6 +725,8 @@ extension TranslationTable {
 {0}'s trains now go to the depot {1} too: each goes back to the nearest.	{0}の列車は車両基地{1}にも行きます：各列車は最寄りの車両基地に戻ります。
 {0}'s trains now stay at its ends.	{0}の列車は両端の駅に留置されます。
 {0}'s trains run on this line's track. Remove {1} first.	{0}の列車がこの路線の線路を走っています。先に{1}を削除してください。
+{0}'s yard sends express cargo.	{0}の貨物ヤードは宅配貨物を送ります。
+{0}'s yard sends ordinary goods again.	{0}の貨物ヤードは普通の貨物に戻りました。
 {0}'s yard sends {1}.	{0}のヤードは{1}を出荷します。
 {0}'s {1} m of track are laid again level, with a passing track beside each platform, and the express trains run again, passing the stations they pass in real life and overtaking at {2}. For {3}.	{0}前後の線路{1} mを平坦に敷き直し、各ホームの脇に待避線を設けます。急行が復活し、実際どおり駅を通過して{2}で追い越します。{3}。
 {0}'s {1} trains have no place to pass on the single track between {2} and {3}: they stand waiting for each other. A passing loop there lets them pass.	{0}の列車{1}本は、{2}〜{3}間の単線で行き違う場所がなく、互いに待ち続けています。そこに待避線を造ると行き違えます。
@@ -757,6 +783,11 @@ extension TranslationTable {
 {0}: {1}.	{0}：{1}。
 {0}; joins {1} of road already there, free	{0}、既存の道路{1}に接続（無料）
 {0}; other way: {1}	{0}、逆方向は{1}
+{0}° E	東経{0}°
+{0}° N	北緯{0}°
+{0}° S	南緯{0}°
+{0}° W	西経{0}°
+{0}–{1} cars	{0}–{1}両
 {0}–{1} to {2}: {3} riders / capacity {4}{5}	{0}–{1} {2}方面：{3}人／定員{4}{5}
 {0}’s platform now takes {1} ({2}).	{0}のホームは{1}（{2}）対応になりました。
 {0}’s platform now takes {1} ({2}){3}.	{0}のホームは{1}（{2}）対応になりました{3}。
@@ -769,6 +800,7 @@ extension TranslationTable {
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026; the tiles and the tool that makes them come with the app. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。タイルと、それを作るツールはアプリに同梱しています。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to November 2026. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0).	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年11月までのデータです。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。
 © OpenMapTiles © OpenStreetMap contributors. The map data is © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; the tiles and the tool that makes them come with the app, and a complete machine-readable copy under the same licence is available by writing to {0}. The tiles’ layers follow the OpenMapTiles schema (CC BY 4.0). Labels in Noto Sans, © The Noto Project Authors, under the SIL Open Font License 1.1, which comes with the app.	© OpenMapTiles © OpenStreetMap contributors。地図データは © OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。タイルと、それを作るツールはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {0} 宛てにご連絡いただければ提供します。タイルのレイヤーは OpenMapTiles スキーマ（CC BY 4.0）に従います。文字は Noto Sans、© The Noto Project Authors、SIL Open Font License 1.1 に基づき利用（ライセンスはアプリに同梱）。
+© OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Outlines, uses and measured heights of the buildings OpenStreetMap does not have, and measured heights of those it has without storeys: MLIT’s 3D city models, 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Where neither has a building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s and Huis Ten Bosch’s 3D shapes: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Tokuyama Station’s 3D shape: 3D都市モデル（Project PLATEAU）周南市（2024）（国土交通省／周南市）（https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024）を加工して作成. Nobeoka Station’s 3D shape: 3D都市モデル（Project PLATEAU）延岡市（2023）（国土交通省／延岡市）（https://www.geospatial.jp/ckan/dataset/plateau-45203-nobeoka-shi-2023）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。OpenStreetMap にない建物の形状・用途・実測の高さと、OpenStreetMap にあって階数のない建物の実測の高さ：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成。どちらにもない建物：Overture Maps Foundation（overturemaps.org）buildings、リリース 2026-12-16.0（ODbL 1.0）。形状は Microsoft ML Building Footprints（ODbL 1.0）と Qian Shi et al., East Asian buildings, Zenodo, 2023（CC BY 4.0）によります。武雄温泉駅の3D形状：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米駅の3D形状：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉駅の3D形状：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖駅の3D形状：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保駅とハウステンボスの3D形状：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。徳山駅の3D形状：3D都市モデル（Project PLATEAU）周南市（2024）（国土交通省／周南市）（https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024）を加工して作成。延岡駅の3D形状：3D都市モデル（Project PLATEAU）延岡市（2023）（国土交通省／延岡市）（https://www.geospatial.jp/ckan/dataset/plateau-45203-nobeoka-shi-2023）を加工して作成。記録も実測もない階数は本ゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Storeys that are not recorded are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。記録のない階数はゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0, data to December 2026. Where OpenStreetMap has no building: Overture Maps Foundation (overturemaps.org), buildings, release 2026-12-16.0 (ODbL 1.0), its outlines from Microsoft ML Building Footprints (ODbL 1.0) and Qian Shi et al., East Asian buildings, Zenodo, 2023 (CC BY 4.0). Heights measured by MLIT’s 3D city models: 「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成. Takeo-Onsen Station’s 3D shape: 3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成. Kurume Station’s 3D shape: 3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成. Kokura Station’s 3D shape: 3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成. Tosu Station’s 3D shape: 3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成. Sasebo Station’s 3D shape: 3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成. Storeys that are neither recorded nor measured are this game’s estimate.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用、2026年12月までのデータです。OpenStreetMap にない建物：Overture Maps Foundation（overturemaps.org）buildings、リリース 2026-12-16.0（ODbL 1.0）。形状は Microsoft ML Building Footprints（ODbL 1.0）と Qian Shi et al., East Asian buildings, Zenodo, 2023（CC BY 4.0）によります。実測の高さ：「3D都市モデル（Project PLATEAU）」（国土交通省）を加工して作成。武雄温泉駅の3D形状：3D都市モデル（Project PLATEAU）武雄市（2022）（国土交通省／武雄市）（https://www.geospatial.jp/ckan/dataset/plateau-41206-takeo-shi-2022）を加工して作成。久留米駅の3D形状：3D都市モデル（Project PLATEAU）久留米市（2020）（国土交通省／久留米市）（https://www.geospatial.jp/ckan/dataset/plateau-40203-kurume-shi-2020）を加工して作成。小倉駅の3D形状：3D都市モデル（Project PLATEAU）北九州市（2020）（国土交通省／北九州市）（https://www.geospatial.jp/ckan/dataset/plateau-40100-kitakyushu-shi-2020）を加工して作成。鳥栖駅の3D形状：3D都市モデル（Project PLATEAU）鳥栖市（2025）（国土交通省／鳥栖市）（https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025）を加工して作成。佐世保駅の3D形状：3D都市モデル（Project PLATEAU）佐世保市（2022）（国土交通省／佐世保市）（https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）を加工して作成。記録も実測もない階数は本ゲームの推定です。
 © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0. The data files the game derives from it come with the app, and a complete machine-readable copy under the same licence is available by writing to {0}.	© OpenStreetMap contributors、Open Database License (ODbL) 1.0 に基づき利用。ゲームがこれから作ったデータファイルはアプリに同梱しています。同じライセンスの完全な機械可読コピーは {0} 宛てにご連絡いただければ提供します。

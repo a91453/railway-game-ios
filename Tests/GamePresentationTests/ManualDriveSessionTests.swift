@@ -109,7 +109,7 @@ final class ManualDriveSessionTests: XCTestCase {
 
         // Full power, never braked: the player's train runs away from the
         // timetable's and past the stop.
-        session.moveManualDriveNotch(up: true)
+        session.moveManualDriveNotch(towardsPower: true)
         XCTAssertEqual(session.manualDriveReading?.notch.mark, "P1")
         session.setManualDriveNotch(.fullPower)
         _ = run(plain, from: &other, ticks: Int(time * 10)) { false }

@@ -40,7 +40,8 @@ struct Map3DVertexIn {
     float3 texture [[attribute(3)]];
 };
 
-// Track 4a packed scene chunk vertex (32 bytes, down from 40 bytes, -20%):
+// Track 4a packed vertex of the models drawn as instances (32 bytes, down
+// from 40 bytes, -20%):
 // position float3 (0), 16-bit octahedral normal short2Normalized (12),
 // RGBA8 color uchar4Normalized (16), Float32 UV float2 (20), short layer (28).
 struct Map3DPackedVertexIn {
@@ -49,6 +50,15 @@ struct Map3DPackedVertexIn {
     float4 color [[attribute(2)]];
     float2 uv [[attribute(3)]];
     short layer [[attribute(4)]];
+};
+
+// Decision 2302: a scene chunk's vertex (Map3DCompactVertex, 24 bytes):
+// the same less its place on a texture, with 1 in layer.y when it has one.
+struct Map3DCompactVertexIn {
+    float3 position [[attribute(0)]];
+    float2 octNormal [[attribute(1)]];
+    float4 color [[attribute(2)]];
+    short2 layer [[attribute(3)]];
 };
 
 static inline float3 map3dDecodeOctNormal(float2 e) {
@@ -67,7 +77,8 @@ static inline float3 map3dDecodeOctNormal(float2 e) {
 // rules (Map3DLighting.nightWindowRows: per surface layer, two to a row, the
 // share lit and the brightest glass), then decision 356's reflections
 // (Map3DReflection.rows): the strength (0 leaves them out), the ripples'
-// seconds and how much of the sun shows; the zenith; the glint's colour.
+// seconds and how much of the sun shows; the zenith; the glint's colour
+// (decision 2259: the two rows' w the level way toward a low sun, x and z).
 // Decision 357: then the sun's shadow map (Map3DSunShadow.rows): from the
 // scene to the map, then its strength (0 leaves it out), a texel of it, the
 // normal's offset in metres and the depth's bias.
@@ -91,7 +102,8 @@ struct Map3DUniforms {
     // (Map3DSurfaceWeather.rows): how wet they are (x), how much fresh snow
     // lies on them (y), and how far the depth map is trusted as the rain's
     // shelter (z: the map is then drawn from straight above, not from the
-    // sun, and sunShadow.x is 0).
+    // sun, and sunShadow.x is 0). Decision 2419: w is 1 on a map that lies
+    // under snow all winter (Rovaniemi's), 0 on any other.
     float4 surface;
     // Decision 1285: for a draw of trees (Map3DFoliage.rows), how far its
     // top sways now, in metres (x), the sway's seconds (y), the model's
@@ -108,9 +120,12 @@ struct Map3DUniforms {
     // own place (Map3DCamera.Relative.origin): viewProjection is for a
     // position less this, so 300 km from the map's origin a corner keeps a
     // float's whole seven digits for what is near the eye.
+    // Decision 1909: w, how far round the camera's target the ground is
+    // built, in metres (Map3DGrade.edgeReach; 0: no fade at its edge).
     float4 cameraOrigin;
     // Decision 1233: xy, that place's x and z less whole patternWrap metres
     // (Map3DCamera.Relative.wrapped), for the ground's repeating patterns.
+    // Decision 1909: zw, from the eye to the camera's target, x and z.
     float4 patternOrigin;
     // Decision 1605 (Isometric Ink photo filter, Decision 1589 uniforms):
     // inkOutline = (thicknessPx [0 when standard], depthEdgeThreshold, normalEdgeThreshold, celBands)
@@ -120,6 +135,15 @@ struct Map3DUniforms {
     // Decision 1651 (YEO-4, Architectural Clay / Transit Overview mode):
     // clayOverview = (strength [0 when off], clayTintR, clayTintG, clayTintB)
     float4 clayOverview;
+    // Decision 1966 (Map3DSpeedSense.trackRow): the followed train's speed
+    // in metres a second (x), how long the shutter stands open in seconds
+    // (y), how strong the track's rhythm is (z; 0: none, the track as it
+    // was) and how much stronger with the eye low over the rails (w).
+    float4 trackSpeed;
+    // Decision 2326 (Map3DStreetLight.row): the light the region's street
+    // lights give its roads this night, dry, wet or under snow (rgb), and
+    // how much of a lamp a wet road mirrors (w; 0 dry and under snow).
+    float4 streetLamp;
     // Decision 1233 (nearTreeClearance): for a draw of trees, how near the
     // eye a tree is gone (x) and from how far it stands whole (y), in metres
     // from its trunk, and the model's height (z); all 0 for any other draw.
@@ -148,8 +172,19 @@ struct Map3DVertexOut {
     float plane [[flat]];
     // Decision 721: 1 for a train (Map3DInstance.lit), which the night
     // does not dim; 0 for anything else.
+    // Decision 2357: skylineLit for a landmark of the skyline.
+    // Decision 2365: mountainLit for the mountains round the map.
     float lit [[flat]];
 };
+
+constant float skylineLit = -1.0;
+constant float mountainLit = -2.0;
+// Decision 2365: how far into the fog the ink look takes a mountain to be:
+// wholly, as all else that far off is. Less, and its few steps of brightness
+// cut the soft slopes into dark patches.
+constant float mountainInkFog = 1.0;
+static inline bool map3dIsSkyline(float lit) { return lit < -0.5 && lit > -1.5; }
+static inline bool map3dIsMountain(float lit) { return lit < -1.5; }
 
 // Decision 1233: where `world` of the scene falls in the view, counted
 // from the eye: less the eye's place first (a float takes one near it from
@@ -216,19 +251,28 @@ vertex Map3DVertexOut map3dVertex(Map3DVertexIn in [[stage_in]], constant Map3DU
     return out;
 }
 
-vertex Map3DVertexOut map3dPackedVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+// Decision 2302: a chunk's meshes. The places on a texture are a table of
+// the first so many vertices' (Map3DCompactMesh.places), read by the
+// vertex's own number; a vertex without one is at (0, 0) and reads nothing.
+vertex Map3DVertexOut map3dCompactVertex(Map3DCompactVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                         const device float2 *places [[buffer(4)]], uint number [[vertex_id]]) {
     float3 normal = map3dDecodeOctNormal(in.octNormal);
     Map3DVertexOut out;
     out.position = map3dClip(uniforms, in.position);
-    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer));
+    out.position = map3dApplyRoadDepthBias(out.position, float(in.layer.x));
     out.color = half3(in.color.rgb);
     out.normal = normal;
     out.world = in.position;
     out.wrapped = map3dWrapped(uniforms, in.position);
-    out.surfaceAt = in.uv;
-    out.layer = float(in.layer);
+    out.surfaceAt = in.layer.y != 0 ? places[number] : float2(0.0);
+    out.layer = float(in.layer.x);
     out.plane = dot(in.position, normal);
     out.lit = 0.0;
+    // Decision 2357: a landmark of the skyline (Map3DSkylineBeacons.mark, an
+    // alpha of 254 of 255; every other vertex of a chunk is opaque).
+    if (in.color.a > 0.9941 && in.color.a < 0.9980) { out.lit = skylineLit; }
+    // Decision 2365: a mountain (Map3DHorizonRings.marker, 253 of 255).
+    if (in.color.a > 0.9902 && in.color.a < 0.9941) { out.lit = mountainLit; }
     return out;
 }
 
@@ -466,6 +510,63 @@ static inline float map3dHorizonFade(float far, float fogNear, float fogFar, flo
     return farShare * grazing;
 }
 
+// Decision 2357: the fog on a landmark of the skyline, seen past the built
+// ground: `land`, what anything else there has, or where that is less the
+// air's alone. Matches Map3DSkylineBeacons.fog (clearTo, airScale,
+// fadesFrom, farthest; mistSlope, ownAir) and Android's
+// Map3DSkylineBeaconsEngine; change the three together. `visibility` is
+// the day's (shade.w), 0 where the layer is off.
+constant float4 skylineAir = {1500.0, 7250.0, 11000.0, 12000.0};
+constant float3 skylineFoot = {0.03, 1000.0, 2500.0};
+
+static inline float map3dSkylineFog(float land, float far, float rayY, float visibility) {
+    if (visibility <= 0.0) { return land; }
+    float seen = far / visibility;
+    float clear = exp(-max(seen - skylineAir.x, 0.0) / skylineAir.y) * (1.0 - smoothstep(skylineAir.z, skylineAir.w, seen));
+    clear *= 1.0 - smoothstep(0.0, skylineFoot.x, -rayY);
+    return land - max(land - (1.0 - clear), 0.0) * smoothstep(skylineFoot.y, skylineFoot.z, far);
+}
+
+// Decision 2259: the air toward a low sun, as Map3DWaterAtmosphereOptical
+// holds the same numbers: the sine of the sun's height up to which it glows
+// whole and from which not at all; the lobe's power and strength, the wide
+// one of the sky's own round its sun (map3dSkyFragment), so the far ground
+// and the sky behind it meet; its colour.
+constant float2 sunScatterHeights = {0.12, 0.34};
+constant float2 sunScatterLobe = {12.0, 0.18};
+constant float3 sunScatterColour = {1.0, 0.82, 0.60};
+
+// The level way toward `sun`, as long as the air toward it glows.
+static inline float2 map3dSunScatterWay(float3 sun, float shown) {
+    float level = length(sun.xz);
+    if (level <= 1e-4 || shown <= 0.0) { return float2(0.0); }
+    float low = 1.0 - smoothstep(sunScatterHeights.x, sunScatterHeights.y, sun.y);
+    return sun.xz / level * (min(shown, 1.0) * low * pow(level, sunScatterLobe.x));
+}
+
+// What it adds to the fog's colour along `way`.
+static inline float3 map3dSunScatter(float3 way, float2 toward) {
+    float strength = length(toward);
+    if (strength <= 1e-4) { return float3(0.0); }
+    float facing = max(dot(way.xz, toward) / strength, 0.0);
+    return sunScatterColour * (pow(facing, sunScatterLobe.x) * sunScatterLobe.y * strength);
+}
+
+// Decision 1909 (YEO-1): the last fifth of the ground built round the
+// camera's target dissolves too, at slopes map3dHorizonFade leaves alone
+// (a leaning view from high up sees that edge 14 degrees down). Matches
+// Map3DGrade.edgeFade (edgeStartShare, edgeSlopeRange); change both together.
+constant float3 horizonEdgeFade = {0.80, 0.42, 0.55};
+
+static inline float map3dEdgeFade(float3 world, float far, float rayY, constant Map3DUniforms &uniforms) {
+    float reach = uniforms.cameraOrigin.w;
+    if (reach <= 0.0) { return 0.0; }
+    float out = distance(world.xz - uniforms.eye.xz, uniforms.patternOrigin.zw);
+    float edge = smoothstep(reach * horizonEdgeFade.x, reach, out);
+    float clearOfEye = smoothstep(horizonFadeDistances.x, horizonFadeDistances.x + horizonFadeDistances.z, far);
+    return edge * clearOfEye * (1.0 - smoothstep(horizonEdgeFade.y, horizonEdgeFade.z, abs(rayY)));
+}
+
 // FP16 (2026-12-03): in half precision, and without its two pow() where
 // the shoulder leaves the colour alone. Taken into linear light (2.2),
 // tinted and taken back (1 / 2.2), a colour comes out as itself times the
@@ -602,7 +703,11 @@ static inline float map3dRoadPoolOverhead(float3 world, constant Map3DUniforms &
 // stockLit of their colour), so the player's line is the lightest thing
 // on the dark ground. Map3DNight in GamePresentation holds the same
 // numbers; tools/map3d-preview draws the same.
+// Decision 2419: on a map under snow what faces the sky falls to
+// nightDimSnow only (snow gives the sky and the town their light back);
+// the walls to nightDim as everywhere.
 constant float nightDim = 0.42;
+constant float nightDimSnow = 0.52;
 constant float trackLit = 0.30;
 constant float stockLit = 0.30;
 // The dimming and the track's and trains' light come in together and
@@ -620,7 +725,9 @@ constant float fogGradeMix = 0.50;
 constant float3 amberPoolTint = {1.0, 0.72, 0.34};
 constant float poolAmberMix = 0.55;
 constant float poolAlphaBoost = 0.18;
-constant float streetAmberMix = 0.65;
+// Decision 2326 (Map3DStreetLight.amberShare): only a warm light turns amber
+// late at night; one with more blue than red (Japan's 4500 K) stays white.
+static inline half map3dAmberShare(half3 light) { return light.b > light.r ? 0.0h : 1.0h; }
 
 // Decision 357: `sunSeen` the share of the sun that reaches it.
 // Decision 370: `soft`, the model look's light (the city, its trains and
@@ -667,7 +774,7 @@ static inline half3 map3dApplyIsometricInk(half3 finalColour, float3 world, floa
 }
 
 half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 world, float sunSeen, constant Map3DUniforms &uniforms,
-               bool soft = false, float kept = 1.0) {
+               bool soft = false, float kept = 1.0, bool skyline = false) {
     half3 light;
     if (soft) {
         half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * (1.0 - (1.0 - sunSeen) * 0.55));
@@ -676,7 +783,8 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
         half sky = half(0.85 - 0.05 * uniforms.shade.y);
         light = half3(sky + 0.02h * half(max(normal.y, 0.0)) + 0.15h * sun) * mix(half3(0.94h, 0.96h, 1.0h), half3(1.0h, 0.99h, 0.97h), sun);
         light *= half3((uniforms.ambientSky.rgb + uniforms.sunColor.rgb * 0.5) / float3(0.925, 0.871, 0.806));
-        light *= half(mix(1.0, mix(nightDim, 1.0, kept), map3dNightFall(uniforms.shade.y)));
+        float dimmed = mix(nightDim, nightDimSnow, uniforms.surface.w * smoothstep(0.35, 0.8, normal.y));
+        light *= half(mix(1.0, mix(dimmed, 1.0, kept), map3dNightFall(uniforms.shade.y)));
     } else {
         half sun = half(max(dot(normal, uniforms.sunDirection.xyz), 0.0) * sunSeen);
         half3 ambient = half3(mix(uniforms.ambientGround.rgb, uniforms.ambientSky.rgb, normal.y * 0.5 + 0.5));
@@ -694,9 +802,15 @@ half4 map3dLit(half3 base, half3 glow, half4 mirrored, float3 normal, float3 wor
     // Decision 1651 (YEO-1): smooth low-elevation horizon fade so distant
     // buildings, terrain and bridges dissolve seamlessly into sky horizon.
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, way.y));
+    // Decision 1909 (YEO-1): and at the edge of the ground that is built.
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(world, far, way.y, uniforms));
+    // Decision 2357: but a landmark of the skyline shows past both.
+    if (skyline) { fog = map3dSkylineFog(fog, far, way.y, uniforms.shade.w); }
     float3 gradedFog = uniforms.fogColor.rgb * mix(float3(1.0), uniforms.colourGrade.rgb, fogGradeMix);
     float horizonMatch = smoothstep(horizonFadeTail.x, horizonFadeTail.y, fog);
-    half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch));
+    // Decision 2259: and toward a low sun the fog glows as the sky there.
+    half3 fogTint = half3(mix(gradedFog, uniforms.fogColor.rgb, horizonMatch)
+                          + map3dSunScatter(way, float2(uniforms.zenith.w, uniforms.glint.w)));
     half fogged = half(fog);
     half glowKeep = (1.0h - fogged * 0.7h) * half(1.0 - smoothstep(horizonFadeTail.z, horizonFadeTail.w, fog));
     half3 finished = map3dFinish(mix(lit, fogTint, fogged) + glow * glowKeep);
@@ -750,6 +864,59 @@ static float2 map3dRipple(float2 p, float t, float footprint) {
     return slope * 0.045;
 }
 
+// Decision 2259: the water by how near the shore it is (a water vertex's u:
+// 1 on the shoreline, 0 at sea and on water nobody marked, which stays as it
+// was), as Map3DWaterAtmosphereOptical holds the same numbers. How deep it
+// is taken to be out at sea, in metres, and the share of the light a metre
+// takes; the shallows' colour, and how far the shoreline turns to it, how
+// much flatter its ripples lie and how much less of the sky it mirrors.
+constant float waterUnmarked = 0.001;
+constant float2 waterDepth = {12.0, 0.16};
+constant float3 waterShallow = {0.651, 0.918, 0.859};
+constant float3 waterShallowShares = {0.85, 0.45, 0.40};
+// The foam: from which proximity it lies, the metres the proximity falls to
+// 1 / e in, how far off the shore the line comes in to and how much farther
+// it draws back; half its width, its strength, a breath's seconds and the
+// strength left when drawn back; from how far off it fades and is gone; the
+// night's share; its colour. Then two long waves along the shore (which way,
+// radians a metre, phase), and how far they put the breath out of step
+// (radians) and the line out of true (metres).
+constant float4 foamShore = {0.55, 80.0, 4.5, 5.5};
+constant float4 foamLine = {2.2, 0.72, 5.0, 0.45};
+constant float2 foamFar = {180.0, 650.0};
+constant float foamNight = 0.70;
+constant float3 foamColour = {0.965, 0.985, 0.980};
+constant float4 foamWaves[2] = {{0.83, 0.56, 0.045, 0.0}, {-0.48, 0.88, 0.13, 2.1}};
+constant float2 foamWander = {1.2, 0.8};
+
+// How much of the shallows shows: what comes back up through the water,
+// less what is left of it at the deepest.
+static inline float map3dShallowShare(float proximity) {
+    float least = exp(-waterDepth.x * waterDepth.y);
+    return (exp(-waterDepth.x * (1.0 - saturate(proximity)) * waterDepth.y) - least) / (1.0 - least);
+}
+
+// How much of the foam's white covers the water at `p` (the wrapped place,
+// as map3dRipple's), `far` metres from the eye.
+static inline float map3dShoreFoam(float proximity, float2 p, float t, float far, constant Map3DUniforms &uniforms) {
+    if (proximity <= foamShore.x) { return 0.0; }
+    float seen = (1.0 - smoothstep(foamFar.x, foamFar.y, far)) * (1.0 - foamNight * map3dNightFall(uniforms.shade.y))
+        * (1.0 - saturate(uniforms.clayOverview.x));
+    if (seen <= 0.0) { return 0.0; }
+    float step = 2.0 * M_PI_F / patternWrap;
+    float2 wander;
+    for (int i = 0; i < 2; i++) {
+        float4 w = foamWaves[i];
+        wander[i] = sin(dot(round(w.xy * w.z / step) * step, p) + w.w);
+    }
+    // The proximity taken back to metres off the shore.
+    float metres = -foamShore.y * log(min(proximity, 1.0));
+    float breath = 0.5 + 0.5 * sin(2.0 * M_PI_F * t / foamLine.z + wander.x * foamWander.x);
+    float off = (metres - foamShore.z - foamShore.w * breath - foamWander.y * wander.y) / foamLine.x;
+    return foamLine.y * exp(-off * off) * (1.0 - (1.0 - foamLine.w) * breath) * (0.8 + 0.2 * wander.x * wander.y)
+        * smoothstep(foamShore.x, 1.0, proximity) * seen;
+}
+
 // Decision 450 (Map3DReflection): a train's glass's share of the window
 // Fresnel; a stainless body's mirror at head on, more toward the edge, and
 // how much its own colour tints what it mirrors; its sheen's two lobes
@@ -776,6 +943,9 @@ constant float roadLamp = 0.5;
 // as exp(-d² / roadPool.z) of the metres from it.
 constant float3 roadPool = {0.08, 1.6, 28.0};
 constant float roadPoolCell = 24.0;
+// Decision 2364: less exp(-12² / roadPool.z), so a pool ends 12 m (half a
+// square) from its lamp, and a lamp no nearer than that adds nothing.
+constant float roadPoolCut = 0.005842;
 // Decision 1299: blend narrow road markings back into road asphalt between
 // 0.15 and 0.45 m/px so distant crosswalks and centre lines do not shimmer.
 constant float2 roadMarkFadeRange = {0.15, 0.45};
@@ -801,15 +971,16 @@ constant float3 windowWarm = {1.0, 0.784, 0.420};
 constant float3 nightWindowsFar = {0.25, 0.7, 1.4};
 
 // Decision 721: how much of the street lights' light reaches `at` on a
-// road: the nearest pools of the nine squares round it. Map3D phone
-// performance, step 5 (2026-12-03): exp falls as the distance grows, so the
-// brightest pool is the nearest lamp's: the nine squared distances, their
-// least, and one exp, not nine (the same light).
+// road. Map3D phone performance, step 5 (2026-12-03): exp falls as the
+// distance grows, so the brightest pool is the nearest lamp's: the squared
+// distances, their least, and one exp. Decision 2364: of the four squares
+// nearest `at`, not the nine round it: a lamp in any other is half a square
+// or more away, where its pool has ended (roadPoolCut).
 float map3dRoadPool(float2 at) {
-    float2 g = at / roadPoolCell, cell = floor(g);
+    float2 g = at / roadPoolCell, cell = floor(g - 0.5);
     float nearest = 1.0e30;
-    for (int i = -1; i <= 1; i++) {
-        for (int j = -1; j <= 1; j++) {
+    for (int i = 0; i <= 1; i++) {
+        for (int j = 0; j <= 1; j++) {
             float2 c = cell + float2(float(i), float(j));
             // Decision 1233: `at` is the wrapped place; the square's own
             // number within a repeat (312 of 24 m) says where its pool is.
@@ -818,7 +989,7 @@ float map3dRoadPool(float2 at) {
             nearest = min(nearest, dot(off, off));
         }
     }
-    return roadPool.x + roadPool.y * exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z);
+    return roadPool.x + roadPool.y * max(exp(-nearest * (roadPoolCell * roadPoolCell) / roadPool.z) - roadPoolCut, 0.0);
 }
 
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
@@ -1044,6 +1215,146 @@ static inline Map3DClayShaded map3dApplyClayOverview(half3 base, half3 glow, hal
     return result;
 }
 
+// Decision 1966: the rhythm of the track running past under the cab, as
+// Map3DSpeedSense holds the same numbers: every how many metres a sleeper,
+// a slab's joint and a tunnel's ring come; how much lighter and darker they
+// make it; from how far off they fade; the marks a face with no texture
+// carries as its u (its v the metres along the track) and the whole repeats
+// a tunnel's painted wall adds to its own; the shares of each harmonic, a
+// sleeper's soft band and a joint's thin line.
+constant float3 trackBeatPeriods = {0.6, 5.0, 6.0};
+constant float trackBeatStrength = 0.08;
+constant float2 trackBeatFade = {18.0, 45.0};
+constant float2 trackBeatMarks = {1029.0, 1030.0};
+constant float trackBeatWall = 1024.0;
+constant float2 trackShutterHolds = {0.45, 0.667};
+constant float4 sleeperHarmonics = {0.8, 0.2, 0.0, 0.0};
+constant float4 jointHarmonics = {0.34, 0.28, 0.22, 0.16};
+
+// How much of a wave is left when `cycles` of it run past while the shutter
+// is open: sinc, what a box that long leaves of it; and nothing from where a
+// 60 Hz screen's own frames would show it running backwards.
+static inline float map3dShutter(float cycles) {
+    float u = abs(cycles);
+    float sinc = u < 1e-4 ? 1.0 : sin(M_PI_F * u) / (M_PI_F * u);
+    return sinc * (1.0 - smoothstep(trackShutterHolds.x, trackShutterHolds.y, u));
+}
+
+// Decision 2326 (Map3DStreetLight): a wet road by night. How high over the
+// road a mirrored lamp hangs, how far from its foot its picture may lie, and
+// the square of the picture's length across the line of sight beside along
+// it; the picture's spread, its strength and the share of it seen from
+// straight above; how much a wet lamp pool's own middle brightens. Under
+// snow: how much of the pools' light lies evenly between them, and that
+// light; how much of a pool's light the snow scatters in its own white.
+constant float3 glintLamp = {8.0, 20.0, 0.15};
+constant float3 lampGlint = {7.0, 2.4, 0.3};
+constant float poolGlint = 0.9;
+constant float2 snowPool = {0.6, 0.33};
+constant float snowLampScatter = 0.8;
+
+// How much of a lamp's picture a wet road shows, seen at `cosine` of the
+// angle from straight on.
+static inline float map3dLampGlint(float mirror, float cosine) {
+    float away = 1.0 - saturate(cosine);
+    return mirror * (lampGlint.z + (1.0 - lampGlint.z) * away * away);
+}
+
+// map3dRoadPool (x) and the same lamps' pictures in the wet road (y), long
+// toward the eye: the pictures lie where the line of sight, mirrored in the
+// road, comes to a lamp's height. The nine squares, round half way there, are
+// hashed once for both.
+static float2 map3dWetRoadPool(float2 at, float3 toEye) {
+    float level = max(length(toEye.xz), 1e-4);
+    float2 way = -toEye.xz / level;
+    float reach = min(glintLamp.x * level / max(toEye.y, 0.05), glintLamp.y) / roadPoolCell;
+    float2 g = at / roadPoolCell, cell = floor(g + way * (reach * 0.5));
+    float nearest = 1.0e30, seen = 1.0e30;
+    for (int i = -1; i <= 1; i++) {
+        for (int j = -1; j <= 1; j++) {
+            float2 c = cell + float2(float(i), float(j));
+            float2 own = map3dWrappedCell(c, patternWrap / roadPoolCell);
+            float2 off = g - (c + float2(hash12(own + 3.1), hash12(own + 7.7)));
+            nearest = min(nearest, dot(off, off));
+            float along = dot(off, way) + reach, across = off.x * way.y - off.y * way.x;
+            seen = min(seen, along * along * glintLamp.z + across * across);
+        }
+    }
+    float2 metres = float2(nearest, seen) * (roadPoolCell * roadPoolCell);
+    return float2(roadPool.x + roadPool.y * max(exp(-metres.x / roadPool.z) - roadPoolCut, 0.0), lampGlint.y * exp(-metres.y / lampGlint.x));
+}
+
+// Decision 2419: how much of a road's face at `world` fresh snow covers, as
+// map3dWeathered lays it: none under a bridge.
+static inline float map3dRoadSnow(float3 world, float3 normal, constant Map3DUniforms &uniforms, depth2d<float> sunShadow, bool enableSunShadow) {
+    if (uniforms.surface.y <= 0.0) { return 0.0; }
+    return uniforms.surface.y * map3dOpenSky(world, uniforms, sunShadow, enableSunShadow) * snowHeld.z * smoothstep(0.35, 0.8, normal.y);
+}
+
+// The street lights' light on a road's face of colour `base`: in pools; on
+// a wet road (`mirrors`: reflections are drawn) the lamps' pictures in it
+// too, in the lamps' colour and not the road's; under snow spread evenly,
+// on the snow's own colour as far as it lies on the road here (decision
+// 2419: `snow`, map3dRoadSnow; the asphalt's under it before).
+static inline half3 map3dRoadLight(half3 base, half3 streetLight, float2 at, float3 toEye, float overhead, bool mirrors, float snow,
+                                   constant Map3DUniforms &uniforms) {
+    base = mix(base, half3(snowColour), half(snow));
+    if (mirrors && uniforms.streetLamp.w > 0.0 && uniforms.shade.y > 0.0) {
+        float2 pool = map3dWetRoadPool(at, toEye);
+        return streetLight * (base * half(pool.x * overhead) + half(pool.y * map3dLampGlint(uniforms.streetLamp.w, toEye.y) * overhead));
+    }
+    float pool = mix(map3dRoadPool(at), snowPool.y, uniforms.surface.y * snowPool.x);
+    return base * streetLight * half(pool * overhead);
+}
+
+// Decision 1966: how bright the track is here for its rhythm (x), and how
+// much of the ballast texture's own detail the shutter leaves (y): 1 and 1
+// on anything else. `at` where it falls in its texture and `foot` how far a
+// pixel reaches there: each wave goes before a pixel holds a whole one, so
+// it never crawls far off.
+static inline float2 map3dTrackBeat(float layer, float2 at, float2 foot, float normalY, float3 world, constant Map3DUniforms &uniforms) {
+    float period = 0.0, turns = 0.0, footprint = 0.0;
+    bool sleepers = layer > 1.5 && layer < 2.5;
+    if (sleepers) {
+        if (normalY < 0.7) { return float2(1.0); }
+        // Four sleepers to a repeat of the texture, the first's middle half
+        // a sleeper's way in.
+        period = trackBeatPeriods.x;
+        turns = at.y * 4.0 - 0.5;
+        footprint = foot.y * 4.0;
+    } else if ((layer > -1.5 && layer < -0.5) || (layer < -19.5 && layer > -20.5)) {
+        if (abs(at.x - trackBeatMarks.x) < 0.01) {
+            period = trackBeatPeriods.y;
+        } else if (abs(at.x - trackBeatMarks.y) < 0.01) {
+            period = trackBeatPeriods.z;
+        } else {
+            return float2(1.0);
+        }
+        turns = at.y / period;
+        footprint = foot.y / period;
+    } else if (layer > 2.5 && layer < 3.5 && at.x > trackBeatWall * 0.5 && abs(normalY) < 0.7) {
+        period = trackBeatPeriods.z;
+        turns = at.x;
+        footprint = foot.x;
+    } else {
+        return float2(1.0);
+    }
+    float cycles = uniforms.trackSpeed.x * uniforms.trackSpeed.y / period;
+    float grain = sleepers ? mix(1.0, max(map3dShutter(cycles), 0.0), uniforms.trackSpeed.z) : 1.0;
+    float fade = 1.0 - smoothstep(trackBeatFade.x, trackBeatFade.y, distance(world, uniforms.eye.xyz));
+    if (fade <= 0.0) { return float2(1.0, grain); }
+    turns -= floor(turns);
+    float4 harmonics = sleepers ? sleeperHarmonics : jointHarmonics;
+    float wave = 0.0;
+    for (int i = 0; i < 4; i++) {
+        float n = float(i + 1);
+        wave += harmonics[i] * cos(2.0 * M_PI_F * n * turns) * map3dShutter(n * cycles) * (1.0 - smoothstep(0.25, 0.75, n * footprint));
+    }
+    // A sleeper is lighter than its ballast, a joint darker than its slab.
+    float delta = (sleepers ? wave : -wave) * trackBeatStrength * (1.0 + uniforms.trackSpeed.w) * uniforms.trackSpeed.z * fade;
+    return float2(1.0 + delta, grain);
+}
+
 // FP16 (2026-12-03): the face's colour, its own light and what it mirrors
 // in half precision; where it is, the textures' coordinates, the hashes,
 // the sun's shadow and the glints' sharp lobes (pow up to 1400) in float.
@@ -1052,6 +1363,14 @@ static inline Map3DClayShaded map3dApplyClayOverview(half3 base, half3 glow, hal
 static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture2d_array<half> surfaces,
                                    depth2d<float> sunShadow, bool enableSunShadow, bool shadowSingleTap,
                                    bool enableReflections, bool enableDetailTex, bool enableSurfaceArray) {
+    // Decision 2365: a mountain's light and air are in its colour already
+    // (Map3DHorizonRings.vertices): only the picture's finish and the ink.
+    if (map3dIsMountain(in.lit)) {
+        return half4(map3dApplyIsometricInk(map3dFinish(in.color), in.world, in.normal, mountainInkFog, uniforms), 1.0h);
+    }
+    // Decision 2357: lit as any building is, but for the fog.
+    bool skyline = map3dIsSkyline(in.lit);
+    in.lit = max(in.lit, 0.0);
     constexpr sampler repeating(address::repeat, filter::linear, mip_filter::linear, max_anisotropy(4));
     half3 base = in.color;
     // Decision 229 續: light of its own at night, added after the fog.
@@ -1066,10 +1385,11 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     float roadPixelMetres = max(length(dfdx(in.wrapped)), length(dfdy(in.wrapped)));
     float roadMarkFade = smoothstep(roadMarkFadeRange.x, roadMarkFadeRange.y, roadPixelMetres);
     half3 streetLight = half3(0.0h);
+    bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
+    float3 toEye = normalize(uniforms.eye.xyz - in.world);
     if (enableSurfaceArray) {
         float sky = dot(uniforms.ambientSky.rgb, float3(0.2126, 0.7152, 0.0722));
-        float3 lampColour = mix(float3(1.0, 0.84, 0.60), amberPoolTint, uniforms.colourGrade.w * streetAmberMix);
-        streetLight = half3(lampColour * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
+        streetLight = half3(uniforms.streetLamp.rgb * roadLamp * lights * (1.0 - smoothstep(roadLampSky.x, roadLampSky.y, sky)));
         bool isPlainRoad = in.layer < -10.5 && in.layer > -11.5;
         bool isRoadMarking = in.layer < -20.5 && in.layer > -21.5;
         if (isPlainRoad || isRoadMarking) {
@@ -1077,8 +1397,17 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 base = mix(base, half3(roadMarkFadeAsphalt), half(roadMarkFade));
             }
             float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-            glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
+            glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors,
+                                   map3dRoadSnow(in.world, normalize(in.normal), uniforms, sunShadow, enableSunShadow), uniforms);
         }
+    }
+    // Decision 1966: the track's rhythm, before the night's light is laid on
+    // its colour. The derivatives are taken here, under the uniforms alone.
+    float trackGrain = 1.0;
+    if (enableSurfaceArray && uniforms.trackSpeed.z > 0.0) {
+        float2 beat = map3dTrackBeat(in.layer, in.surfaceAt, fwidth(in.surfaceAt), in.normal.y, in.world, uniforms);
+        base *= half(beat.x);
+        trackGrain = beat.y;
     }
     // Decision 721: what the night leaves lit: a train, and the line's
     // own plain faces (Map3DVertex.nightLit: a slab track's bed, a
@@ -1090,19 +1419,30 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     // Decision 356: what the glass or water mirrors, and its share.
     half4 mirrored = half4(0.0h);
     float3 normal = normalize(in.normal);
-    bool mirrors = enableReflections && uniforms.mirror.x > 0.0;
-    float3 toEye = normalize(uniforms.eye.xyz - in.world);
+    // Decision 2259: the shallows along a shore, and the foam on them.
+    float shallow = 0.0, foam = 0.0;
+    if (enableSurfaceArray && in.layer < -2.5 && in.layer > -3.5 && in.surfaceAt.x > waterUnmarked) {
+        shallow = map3dShallowShare(in.surfaceAt.x);
+        // In the ink look by hue alone: a step of brightness in its few
+        // bands would draw a hard edge along the shallows.
+        float3 grey = float3(0.2126, 0.7152, 0.0722);
+        float even = uniforms.inkOutline.x > 0.0 ? dot(float3(base), grey) / dot(waterShallow, grey) : 1.0;
+        base = mix(base, half3(waterShallow * even), half(shallow * waterShallowShares.x));
+        if (mirrors) { foam = map3dShoreFoam(in.surfaceAt.x, in.wrapped, uniforms.mirror.y, distance(in.world, uniforms.eye.xyz), uniforms); }
+        base = mix(base, half3(foamColour), half(foam));
+    }
     // Decision 357: the sun's share, also on what glints in it.
     float sunSeen;
     if (enableSurfaceArray && mirrors && in.layer < -2.5 && in.layer > -3.5) {
         // Water: tilted by its ripples, the sky by Fresnel's share, and
         // the sun's glint on them (sample shadow once with rippled normal).
         float2 slope = map3dRipple(in.wrapped, uniforms.mirror.y, length(fwidth(in.wrapped)));
+        slope *= 1.0 - waterShallowShares.y * shallow;
         normal = normalize(float3(-slope.x, 1.0, -slope.y));
         sunSeen = map3dSunSeenImpl(in.world, normal, uniforms, sunShadow, enableSunShadow, shadowSingleTap);
         float3 r = reflect(-toEye, normal);
         float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(toEye, normal), 0.0), 4.0);
-        mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x));
+        mirrored = half4(map3dSeen(float3(r.x, abs(r.y), r.z), uniforms), half(fresnel * uniforms.mirror.x * (1.0 - waterShallowShares.z * shallow) * (1.0 - foam)));
         float s = max(dot(r, uniforms.sunDirection.xyz), 0.0);
         glow += half3(uniforms.glint.rgb * ((pow(s, 600.0) * 2.0 + pow(s, 60.0) * 0.2) * uniforms.mirror.z * uniforms.mirror.x * sunSeen));
     } else {
@@ -1202,6 +1542,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
             // hatched squares on the slopes.
             bool wall = abs(normal.y) < 0.7 && (packed % 64u) != 0u;
             float contrast = wall ? 0.60 : 0.35;
+            contrast *= trackGrain;
             tinted *= half(mix(1.0, clamp(dot(float3(texel.rgb), float3(0.2126, 0.7152, 0.0722)) * 2.0, 0.6, 1.2), contrast));
             if (enableDetailTex) {
                 uint material = packed / 64u;
@@ -1238,7 +1579,8 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
                 half3 painted = mix(texel.rgb, in.color, texel.a);
                 base = mix(painted, in.color, half(roadMarkFade));
                 float overhead = lights > 0.0 ? map3dRoadPoolOverhead(in.world, uniforms, sunShadow, enableSunShadow) : 1.0;
-                glow += base * streetLight * (map3dRoadPool(in.wrapped) * overhead);
+                glow += map3dRoadLight(base, streetLight, in.wrapped, toEye, overhead, mirrors,
+                                       map3dRoadSnow(in.world, normal, uniforms, sunShadow, enableSunShadow), uniforms);
             }
             // A lit window: its glass (untinted and dark enough, or a shop's
             // whole front) where the hash of its bay, floor and face says so.
@@ -1296,7 +1638,7 @@ static inline half4 map3dShadeCore(Map3DVertexOut in, constant Map3DUniforms &un
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, kept, skyline);
 }
 
 // Decision 1678: whether a fragment that is not drawn may be discarded
@@ -1358,7 +1700,8 @@ fragment half4 map3dRevealFragment(Map3DVertexOut in [[stage_in]], constant Map3
                                    constant float &reveal [[buffer(3)]],
                                    texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                    bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }
@@ -1414,7 +1757,7 @@ half4 map3dFarShade(Map3DVertexOut in, constant Map3DUniforms &uniforms, texture
     base = clay.base;
     glow = clay.glow;
     mirrored = clay.mirrored;
-    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0);
+    return map3dLit(base, glow, mirrored, normal, in.world, sunSeen, uniforms, true, 0.0, map3dIsSkyline(in.lit));
 }
 
 fragment half4 map3dFarFragment(Map3DVertexOut in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]],
@@ -1427,7 +1770,8 @@ fragment half4 map3dFarRevealFragment(Map3DVertexOut in [[stage_in]], constant M
                                       constant float &reveal [[buffer(3)]],
                                       texture2d_array<half> surfaces [[texture(0)]], depth2d<float> sunShadow [[texture(1)]],
                                       bool frontFacing [[front_facing]]) {
-    bool gone = kEnableRevealDither && reveal < map3dBayer4x4(in.position.xy);
+    // Decision 2357: a landmark of the skyline was there before its chunk.
+    bool gone = kEnableRevealDither && !map3dIsSkyline(in.lit) && reveal < map3dBayer4x4(in.position.xy);
     if (gone && map3dDiscardsBeforeShading(uniforms)) { discard_fragment(); }
     half4 colour = map3dApplyBackfaceTint(map3dFarShade(in, uniforms, surfaces, sunShadow), frontFacing);
     if (gone) { discard_fragment(); }
@@ -1532,8 +1876,8 @@ vertex float4 map3dSunDepthVertex(Map3DVertexIn in [[stage_in]], constant float4
     return sun * float4(in.position, 1.0);
 }
 
-vertex float4 map3dPackedSunDepthVertex(Map3DPackedVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
-    if (map3dIsTransparentGlass(float(in.layer)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
+vertex float4 map3dCompactSunDepthVertex(Map3DCompactVertexIn in [[stage_in]], constant float4x4 &sun [[buffer(1)]]) {
+    if (map3dIsTransparentGlass(float(in.layer.x)) && !map3dLooksDown(sun)) { return float4(2.0, 2.0, 2.0, 1.0); }
     return sun * float4(in.position, 1.0);
 }
 
@@ -1616,6 +1960,68 @@ vertex float4 map3dSunDepthBoxVertex(uint index [[vertex_id]], uint instance [[i
     return sun * float4(map3dBoxCorner(box, index / 4, boxCorners[index]), 1.0);
 }
 
+// Decision 1971: a marker post beside the track of the train followed, as
+// Map3DSpeedSense.FlowPost writes it (32 bytes): the middle of its foot and
+// how tall it stands; the level way the train passes it (xy: the scene's x
+// and z) and how much of its height shows (z). Drawn by map3dOpaqueFragment,
+// so the sun, the fog, the rain and the snow take it as they do the track.
+struct Map3DFlowPost {
+    float4 footHeight;
+    float4 way;
+};
+static_assert(sizeof(Map3DFlowPost) == 32, "Map3DFlowPost must match Swift FlowPost.floats (32 bytes)");
+
+// Half its size across and along the track; the plate that shines back: half
+// its width, its foot and its top under the post's, and how far it stands
+// off the face the train comes to; the two colours.
+constant float2 flowPostHalf = {0.12, 0.06};
+constant float4 flowPlate = {0.085, 0.34, 0.06, 0.015};
+constant half3 flowPostColour = {0.84h, 0.85h, 0.84h};
+constant half3 flowPlateColour = {0.95h, 0.58h, 0.16h};
+// How much of the plate's colour is left to shine by when the city's lights
+// are on: a faint return, not a lamp.
+constant float flowPlateNight = 0.4;
+// Two triangles of a face: across and up, 0 or 1.
+constant float2 flowCorners[6] = {{0, 0}, {1, 0}, {1, 1}, {0, 0}, {1, 1}, {0, 1}};
+
+vertex Map3DVertexOut map3dFlowPostVertex(uint index [[vertex_id]], uint instance [[instance_id]], constant Map3DUniforms &uniforms [[buffer(1)]],
+                                          constant Map3DFlowPost *posts [[buffer(2)]]) {
+    Map3DFlowPost post = posts[instance];
+    uint face = index / 6;
+    float2 at = flowCorners[index % 6];
+    float3 ahead = float3(post.way.x, 0.0, post.way.y), right = float3(-post.way.y, 0.0, post.way.x);
+    float height = post.footHeight.w * post.way.z;
+    // Faces 0 to 3 its sides, from the one the train comes to round to its
+    // right; 4 its top; 5 the plate.
+    float3 normal = face == 1 ? right : face == 2 ? ahead : face == 3 ? -right : face == 4 ? float3(0.0, 1.0, 0.0) : -ahead;
+    float3 place;
+    if (face == 4) {
+        place = right * ((at.x * 2.0 - 1.0) * flowPostHalf.x) + ahead * ((at.y * 2.0 - 1.0) * flowPostHalf.y) + float3(0.0, height, 0.0);
+    } else if (face == 5) {
+        // As the train comes to it, its right is the train's.
+        float up = max(height - mix(flowPlate.y, flowPlate.z, at.y), 0.0);
+        place = right * ((at.x * 2.0 - 1.0) * flowPlate.x) - ahead * (flowPostHalf.y + flowPlate.w) + float3(0.0, up, 0.0);
+    } else {
+        float3 side = cross(float3(0.0, 1.0, 0.0), normal);
+        bool wide = (face & 1u) == 0u;
+        place = normal * (wide ? flowPostHalf.y : flowPostHalf.x) + side * ((at.x * 2.0 - 1.0) * (wide ? flowPostHalf.x : flowPostHalf.y))
+            + float3(0.0, height * at.y, 0.0);
+    }
+    float3 world = post.footHeight.xyz + place;
+    Map3DVertexOut out;
+    out.position = map3dClip(uniforms, world);
+    out.color = face == 5 ? flowPlateColour * half(mix(1.0, flowPlateNight, uniforms.shade.y)) : flowPostColour;
+    out.normal = normal;
+    out.world = world;
+    out.wrapped = map3dWrapped(uniforms, world);
+    out.surfaceAt = float2(0.0);
+    // The plate gives light of its own at night (Map3DVertex.glowing).
+    out.layer = face == 5 ? -2.0 : -1.0;
+    out.plane = dot(world, normal);
+    out.lit = 0.0;
+    return out;
+}
+
 // Decision 232: the soft shadows on the ground, drawn last over what is
 // already drawn, their darkness in the vertex's alpha. A cool dark tint
 // rather than black, faded with the fog like everything else.
@@ -1636,7 +2042,7 @@ vertex Map3DShadowOut map3dShadowVertex(Map3DVertexIn in [[stage_in]], constant 
     return out;
 }
 
-vertex Map3DShadowOut map3dPackedShadowVertex(Map3DPackedVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
+vertex Map3DShadowOut map3dCompactShadowVertex(Map3DCompactVertexIn in [[stage_in]], constant Map3DUniforms &uniforms [[buffer(1)]]) {
     Map3DShadowOut out;
     out.position = map3dClip(uniforms, in.position);
     out.darkness = half(in.color.a);
@@ -1672,10 +2078,16 @@ fragment half4 map3dShadowFragment(Map3DShadowOut in [[stage_in]], constant Map3
     float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
     float rayY = (in.world.y - uniforms.eye.y) / max(far, 1e-3);
     fog = 1.0 - (1.0 - fog) * (1.0 - map3dHorizonFade(far, uniforms.fog.x, uniforms.fog.y, rayY));
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dEdgeFade(in.world, far, rayY, uniforms));
     if (any(in.light > 0.0h)) {
         half warm = half(uniforms.colourGrade.w);
-        half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix));
-        half alpha = min(in.darkness * (1.0h + warm * half(poolAlphaBoost)), 0.92h) * half(uniforms.shade.y * (1.0 - fog));
+        // Decision 2326 (Map3DStreetLight.pool): a cool lamp's pool stays
+        // cool; under snow it is the snow's white with a trace of the
+        // lamp's; on a wet road its middle shines in the lamp's own colour.
+        half3 poolColour = mix(in.light, half3(amberPoolTint), warm * half(poolAmberMix) * map3dAmberShare(in.light));
+        poolColour = mix(poolColour, half3(snowColour), half(uniforms.surface.y * snowLampScatter));
+        half shine = in.darkness * in.darkness * half(poolGlint * map3dLampGlint(uniforms.streetLamp.w, -rayY));
+        half alpha = min(in.darkness * (1.0h + warm * half(poolAlphaBoost)) + shine, 0.92h) * half(uniforms.shade.y * (1.0 - fog));
         return half4(poolColour, alpha);
     }
     float heightGuard = (kEnableShadowHeightGuard && uniforms.sunShadow.x > 0.0)
@@ -1800,7 +2212,9 @@ fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUn
     // Decision 349: the haze on the ground (a ray that meets nothing taken
     // 60 km), in the fog's colour, and the picture's finish, as on the city.
     half haze = half(map3dHaze(sky.stars.y, d, 60000.0, sky.stars.z, sky.stars.w));
-    colour = mix(colour, half3(sky.horizon.rgb), haze);
+    // Decision 2259: the haze glows toward a low sun as the ground's fog.
+    half3 hazeTint = half3(sky.horizon.rgb + map3dSunScatter(d, map3dSunScatterWay(sky.sun.xyz, sky.sun.w)));
+    colour = mix(colour, hazeTint, haze);
     return half4(map3dFinish(colour), 1.0h);
 }
 
@@ -1812,7 +2226,8 @@ fragment half4 map3dSkyFragment(Map3DSkyOut in [[stage_in]], constant Map3DSkyUn
 // (red + green * 256 + blue * 65536) and the minutes after noon it goes
 // dark. Beside them, as Map3DSign.clock writes it: the seconds the screens
 // run on, the minutes after noon now, and how far from the eye signs are
-// drawn. The atlas (Map3DSigns.png, Map3DSignAtlas): 8 by 8 cells.
+// drawn. The atlas (Map3DSigns.png, or Japan's Map3DSignsJapan.png, cell for
+// cell alike: Map3DSignSheet, Map3DSignAtlas): 8 by 8 cells.
 struct Map3DSignIn {
     float4 middle;
     float4 right;
@@ -2053,6 +2468,127 @@ fragment half4 map3dSignGlowFragment(Map3DSignGlowOut in [[stage_in]]) {
     return half4(in.colour * half(glow), 0.0h);
 }
 
+// Decision 2375: the trains' lit destination signs, each an instance as
+// Map3DTrainBoardInstance lays it out (64 bytes): its middle, half its width
+// toward the reader's right and half its height up, metres; the places of
+// its text on the picture of dots (a byte each, 256 by 16 dots a place, four
+// places a row); the letters' colour and the one behind the kind of service;
+// which columns show; how far a text that runs along has run and how many
+// columns it is round (0: it stands still); the columns the service's colour
+// is behind; and out of 255 how strongly its letters and its plain face
+// show, how many of its dots are lit and how bright it is.
+struct Map3DTrainBoardIn {
+    packed_float3 middle;
+    uint slots;
+    packed_float3 right;
+    uint letters;
+    packed_float3 up;
+    uint service;
+    ushort first;
+    ushort count;
+    ushort scroll;
+    ushort round;
+    ushort wordFrom;
+    ushort wordTo;
+    packed_uchar4 shares;
+};
+
+struct Map3DTrainBoardOut {
+    float4 position [[position]];
+    // In dots from the sign's top left as read.
+    float2 at;
+    half3 letters [[flat]];
+    half3 service [[flat]];
+    half3 fogTint [[flat]];
+    half fog [[flat]];
+    // As Map3DTrainBoardIn's shares, 0 to 1.
+    half4 shares [[flat]];
+    uint slots [[flat]];
+    // first, count, scroll, round; then wordFrom, wordTo.
+    uint4 columns [[flat]];
+    uint2 word [[flat]];
+};
+
+// The board between its dots, a dot that is not lit (some 6 %), and how much
+// of a dot's square its lamp covers.
+constant half3 boardPanel = {0.012h, 0.012h, 0.014h};
+constant half3 boardUnlit = {0.060h, 0.058h, 0.055h};
+constant float boardLamp = 0.67;
+// From how many dots a pixel the letters give way to the plain face, whatever
+// the distance: a sign seen along its train.
+constant float2 boardCrowded = {3.0, 6.0};
+constant float boardRows = 16.0;
+
+vertex Map3DTrainBoardOut map3dTrainBoardVertex(uint corner [[vertex_id]], uint instance [[instance_id]],
+                                                constant Map3DUniforms &uniforms [[buffer(1)]],
+                                                constant Map3DTrainBoardIn *boards [[buffer(2)]]) {
+    Map3DTrainBoardIn board = boards[instance];
+    // A strip: bottom left, bottom right, top left, top right as read.
+    float2 at = float2((corner & 1u) ? 1.0 : 0.0, (corner & 2u) ? 1.0 : 0.0);
+    float3 middle = float3(board.middle);
+    float3 world = middle + float3(board.right) * (at.x * 2.0 - 1.0) + float3(board.up) * (at.y * 2.0 - 1.0);
+    Map3DTrainBoardOut out;
+    out.position = map3dClip(uniforms, world);
+    out.at = float2(at.x * float(board.count), (1.0 - at.y) * boardRows);
+    out.letters = half3(unpack_unorm4x8_to_float(board.letters).rgb);
+    out.service = half3(unpack_unorm4x8_to_float(board.service).rgb);
+    // Its light comes through the fog better than what the sun lights does.
+    float3 way = middle - uniforms.eye.xyz;
+    float far = length(way);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    fog = 1.0 - (1.0 - fog) * (1.0 - map3dHaze(uniforms.eye.y, way / max(far, 1e-3), far, uniforms.fog.z, uniforms.fog.w));
+    out.fog = half(fog * 0.7);
+    out.fogTint = half3(uniforms.fogColor.rgb);
+    out.shares = half4(float4(uchar4(board.shares)) / 255.0);
+    out.slots = board.slots;
+    out.columns = uint4(board.first, board.count, board.scroll, board.round);
+    out.word = uint2(board.wordFrom, board.wordTo);
+    return out;
+}
+
+// One place of the sign, `at` in dots: its lamp's colour or the board's
+// between them.
+static half3 map3dBoardLamp(float2 at, Map3DTrainBoardOut in, texture2d<half> dots) {
+    float2 inside = abs(fract(at) - 0.5);
+    half lamp = half(1.0 - smoothstep(0.16, 0.24, length(max(inside - 0.22, 0.0))));
+    uint column = in.columns.x + uint(at.x);
+    if (in.columns.w > 0u) { column = (column + in.columns.z) % in.columns.w; }
+    uint place = (in.slots >> (8u * min(column >> 8u, 3u))) & 0xFFu;
+    half lit = dots.read(uint2((place % 4u) * 256u + (column & 255u), (place / 4u) * 16u + uint(at.y))).r;
+    bool named = column >= in.word.x && column < in.word.y;
+    half3 off = named ? in.service : boardUnlit;
+    half3 on = named ? half3(1.0h) : in.letters;
+    return mix(boardPanel, mix(off, on, lit), lamp);
+}
+
+// Neither the sun's light nor the shadows, the ink look's lines nor the clay
+// look's grey: a sign is its own light in all of them.
+fragment half4 map3dTrainBoardFragment(Map3DTrainBoardOut in [[stage_in]], texture2d<half> dots [[texture(2)]]) {
+    float2 across = dfdx(in.at), down = dfdy(in.at);
+    float count = float(in.columns.y);
+    // From farther off: as bright as its dots are on average.
+    half named = half(float(in.word.y - in.word.x) / max(in.columns.w > 0u ? float(in.columns.w) : count, 1.0));
+    half3 plain = mix(mix(boardUnlit, in.letters, in.shares.z), mix(in.service, half3(1.0h), in.shares.z), saturate(named));
+    plain = mix(boardPanel, plain, half(boardLamp));
+    half crowded = half(smoothstep(boardCrowded.x, boardCrowded.y, max(length(across), length(down))));
+    half letters = in.shares.x * (1.0h - crowded);
+    half face = in.shares.y + in.shares.x * crowded;
+    half3 colour = plain * face;
+    if (letters > 0.0h) {
+        // Sixteen places over the pixel, so dots smaller than it do not flicker.
+        half3 sum = half3(0.0h);
+        float2 end = float2(count, boardRows) - 1e-3;
+        for (int i = 0; i < 16; i++) {
+            float2 step = (float2(float(i & 3), float(i >> 2)) + 0.5) / 4.0 - 0.5;
+            sum += map3dBoardLamp(clamp(in.at + across * step.x + down * step.y, float2(0.0), end), in, dots);
+        }
+        colour += sum / 16.0h * letters;
+    }
+    half shown = letters + face;
+    colour = mix(colour * in.shares.w, in.fogTint * shown, in.fog);
+    return half4(map3dFinish(colour / max(shown, 0.004h)) * shown, shown);
+}
+
 
 // PERF_3D_RAIN (2026-10-30): decision 320's rain streaks, drawn last over
 // the frame instead of by a SwiftUI Canvas on the main thread. Each streak
@@ -2146,6 +2682,45 @@ vertex Map3DRainOut map3dRainVertex(uint corner [[vertex_id]], uint instance [[i
 
 fragment half4 map3dRainFragment(Map3DRainOut in [[stage_in]]) {
     return in.colour;
+}
+
+// Decision 1971: air past the edges of the picture from a train's cab above
+// 120 km/h, one triangle over the screen (map3dSkyVertex) drawn after the
+// scene and before the cab's interior, so its posts and desk stand in front.
+// Laid out as Map3DSpeedSense.airRows writes it.
+struct Map3DAirUniforms {
+    float4 flow;     // x = the most it covers, y = lines run past (0..airCells), z = width over height, w = a pixel's height (the screen's is 2)
+    float4 centre;   // xy = where the track ahead vanishes, z = no nearer the middle than this, w = in full from here
+    float4 colour;   // rgb
+};
+
+// The ways out from the middle a line may take and the share of them that
+// has one at a time; how many lines run past before the count starts over;
+// how much farther out a whole turn of a line reaches (in natural logs).
+constant float airWays = 84.0;
+constant float airShare = 0.34;
+constant float airCells = 64.0;
+constant float airTurn = 0.9;
+
+fragment half4 map3dAirFragment(Map3DSkyOut in [[stage_in]], constant Map3DAirUniforms &air [[buffer(3)]]) {
+    // Clear round the picture's middle and round where the track vanishes.
+    float2 from = in.screen - air.centre.xy;
+    float mask = smoothstep(air.centre.z, air.centre.w, min(length(in.screen), length(from)));
+    if (mask <= 0.0) { return half4(0.0h); }
+    float2 at = float2(from.x * air.flow.z, from.y);
+    float reach = length(at);
+    float turn = (atan2(at.y, at.x) / (2.0 * M_PI_F) + 0.5) * airWays;
+    float way = min(floor(turn), airWays - 1.0);
+    // What runs past goes outward: the same line is farther out later.
+    float run = air.flow.y - log(max(reach, 1e-4)) / airTurn + hash12(float2(way, 3.7));
+    float cell = floor(run), along = run - cell;
+    cell -= airCells * floor(cell / airCells);
+    float on = step(1.0 - airShare, hash12(float2(way + 11.3, cell)));
+    float middle = 0.3 + 0.4 * hash12(float2(way + 29.1, cell + 5.0));
+    float off = abs(turn - way - middle) * (2.0 * M_PI_F / airWays) * reach;
+    float wide = max(0.004 * reach, air.flow.w);
+    float streak = (1.0 - smoothstep(0.4 * wide, 1.4 * wide, off)) * smoothstep(0.05, 0.45, along) * (1.0 - smoothstep(0.6, 0.95, along));
+    return half4(half3(air.colour.rgb), half(min(air.flow.x * mask * on * streak, air.flow.x)));
 }
 
 // MARK: - 3D Cab Interior, Animated Wipers & Windshield Raindrops (Decision 1186)
@@ -2410,4 +2985,52 @@ fragment half4 map3dSteamPuffFragment(Map3DSteamPuffOut in [[stage_in]],
     colour = mix(colour, half3(uniforms.fogColor.rgb), fog * 0.75h);
     half alpha = density * in.colourOpacity.a * (1.0h - fog * 0.85h);
     return half4(clamp(colour, 0.0h, 1.0h), clamp(alpha, 0.0h, 1.0h));
+}
+
+// Decision 2013 (Map3DNewYearFireworks): the fireworks' stars, each an
+// instance of a small spindle of eight triangles, long the way it flies,
+// bright at its tip and clear at its tail, laid over what is behind it (the
+// pipeline tests the depth and writes none). Laid out as Map3DNewYearFireworks.Star.floats
+// writes it: its middle and half its width; from its middle to its tip and
+// how bright; its colour.
+struct Map3DFireworkStar {
+    float4 middle;
+    float4 along;
+    float4 colour;
+};
+
+struct Map3DFireworkOut {
+    float4 position [[position]];
+    half4 colour;
+};
+
+vertex Map3DFireworkOut map3dFireworkVertex(uint vertexID [[vertex_id]], uint instance [[instance_id]],
+                                            const device Map3DFireworkStar *stars [[buffer(0)]],
+                                            constant Map3DUniforms &uniforms [[buffer(1)]]) {
+    Map3DFireworkStar star = stars[instance];
+    // Triangle 0 to 3 round the tip, 4 to 7 round the tail; its corner 0 is
+    // the end, 1 and 2 two neighbours of the four round the middle.
+    uint triangle = vertexID / 3u, corner = vertexID % 3u;
+    float end = triangle < 4u ? 1.0 : -1.0;
+    float3 ahead = normalize(star.along.xyz);
+    float3 aside = normalize(cross(ahead, abs(ahead.y) < 0.9 ? float3(0.0, 1.0, 0.0) : float3(1.0, 0.0, 0.0)));
+    float3 across = cross(ahead, aside);
+    uint side = (triangle + corner) % 4u;
+    float3 rim = side == 1u ? aside : side == 2u ? across : side == 3u ? -aside : -across;
+    float3 world = star.middle.xyz + (corner == 0u ? star.along.xyz * end : rim * star.middle.w + star.along.xyz * 0.45);
+    float far = distance(world, uniforms.eye.xyz);
+    float fog = smoothstep(uniforms.fog.x, uniforms.fog.y, far);
+    float bright = corner == 0u && end < 0.0 ? 0.0 : 1.0;
+    Map3DFireworkOut out;
+    out.position = map3dClip(uniforms, world);
+    // Never cut by the far plane (0): at its nearest side, behind all else.
+    out.position.z = max(out.position.z, out.position.w * 1e-7);
+    // Laid over the picture, not added to it: the night sky would turn a
+    // gold star green.
+    out.colour = half4(half3(star.colour.rgb), 0.85h) * half(star.along.w * bright * (1.0 - fog * 0.5));
+    return out;
+}
+
+fragment half4 map3dFireworkFragment(Map3DFireworkOut in [[stage_in]]) {
+    return in.colour;
 }

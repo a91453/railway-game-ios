@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 929: a small station in Finland
 /// (``Map3DRegionLook/Buildings/nordic``, the Rovaniemi map) is the local
-/// studio's Finnish country station (`a91453/railway-assets-private-2`
+/// studio's Finnish country station (the private assets repository's
 /// `game-art-previews/docs/art/station-generic-finland-2026-11/revision-3`,
 /// #302; lessons in `docs/studio/lessons/station-generic-finland.md`), not
 /// Taiwan's flat-roofed one: yellow boards with dark seams, white corner
@@ -34,7 +34,7 @@ enum Map3DFinlandStation {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "station-generic-finland" + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandStationMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -55,8 +55,4 @@ extension StationKitBuilder {
         guard let model = Map3DFinlandStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + Map3DFinlandStation.backWall, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DFinlandStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandStationMesh.encoded }
 }

@@ -2,7 +2,7 @@ import Foundation
 
 /// Decision 585 PR-3 (FERRY3): the two ferries and the floating pier of
 /// decision 579's studies in Swift, near and far, for the 3D map
-/// (``Map3DFerries``). Translated from Codex's producer
+/// (``Map3DFerries``). Translated from the studies' producer
 /// `tools/ferry-studies/produce.py` (decision 579): the shapes, sizes,
 /// colours, glowing lamps and triangle counts are its; the app does not load
 /// its `.m3dmodel` or GLB files.

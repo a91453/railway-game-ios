@@ -3,13 +3,13 @@ import Map3DMeshData
 
 /// TRA Chu-Kuang automatic-door coach (the 10400–10600 shells), its
 /// 1-end at +X. Decision 1137: the local studio's coach
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tra-e500-chukuang-2026-12/revision-1`,
 /// #1007, reviewed by another family; decision 1302: its `revision-3`,
 /// #1355, the same coach as the reviewed second round, with silver window
 /// frames, its aluminium transoms and three-tone bands; lessons in
 /// `docs/studio/lessons/tra-e500-chukuang.md`), written in with
-/// `tools/train-models/glb_to_swift.py` (``encoded``), in place of
+/// `tools/train-models/glb_to_swift.py` (``Map3DChuKuangPassengerMesh``), in place of
 /// #1306's drawn recipe. Metres, +Y left, +Z up, the rail at z 0;
 /// 20.000 x 2.885 x 3.797 m, two two-axle bogies, a recessed door at each
 /// end of each side.
@@ -70,14 +70,10 @@ public enum Map3DChuKuangPassenger {
     public static func model(far: Bool = false, paint: Paint = .chuKuang) -> Map3DModelPack.Model {
         let file = "tra-chukuang-coach" + (far ? "-far" : "")
         let livery = paint == .chuKuang ? "" : paint == .formosaStar ? "star-" : paint == .mingRi ? "mingri-" : "painted-"
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DChuKuangPassengerMesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: "chukuang-" + livery + "standard" + (far ? "-far" : ""),
                                                        palette: meshPalette(paint), glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         return model
     }
-}
-
-extension Map3DChuKuangPassenger {
-    static var encoded: [String: String] { Map3DMeshData.Map3DChuKuangPassengerMesh.encoded }
 }

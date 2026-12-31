@@ -5,7 +5,7 @@ description: 畫面怎麼做、怎麼審：觸控範圍與字級（Dynamic Type�
 
 # 畫面的做法與審查：公開的程式規則
 
-完整的介面審查清單、截圖驗收流程、回饋稽核表、Liquid Glass 與 SwiftUI 陷阱及取捨紀錄，2026-12-06 搬至私有庫 `a91453/railway-assets-private-2`（`../railway-assets-private-2/docs/studio/skills/ui-review.md`）。**做或改任何畫面之前先讀那一份**；畫風與動態另見 [art-style](../art-style/SKILL.md)、[motion](../motion/SKILL.md) 與 `docs/UI_THEME.md`。
+完整的介面審查清單、截圖驗收流程、回饋稽核表、Liquid Glass 與 SwiftUI 陷阱及取捨紀錄，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/ui-review.md`。**做或改任何畫面之前先讀那一份**；畫風與動態另見 [art-style](../art-style/SKILL.md)、[motion](../motion/SKILL.md) 與 `docs/UI_THEME.md`。
 
 ## 公開程式規則與檢查
 

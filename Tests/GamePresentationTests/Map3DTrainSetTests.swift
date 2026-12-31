@@ -80,34 +80,35 @@ final class Map3DTrainSetTests: XCTestCase {
                     // decision 1302: its second round, 3,204.
                     : name == set.middleName && ["pushPull", "pushPullE1000"].contains(set.key) ? 3_200...3_210
                     // Decision 1140: the studio's EMU3000 (far: the generic
-                    // ceiling); decision 1305: its second round, 5,368 a cab
-                    // and 3,578 to 3,720 the others near.
-                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 5_368...5_368:3_578...3_720)
-                    // Decision 1106: the studio's EMU800 near units, 3,584 a cab and 2,720 to 3,436 the others;
+                    // ceiling); decision 2286: made again, 7,378 a cab
+                    // and 3,656 to 3,664 the others near.
+                    : set.key == "emu3000" ? ([set.headName,set.tailName].contains(name) ? 7_378...7_378:3_656...3_664)
+                    // Decision 2337: the studio's second EMU800, 6,998 a cab, 4,712 the EM and 5,912 the EP;
                     // #1312's EMU500, 4,500 a cab (and the EM) and 2,800 to 2,950 the others.
-                    : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 3_584...3_584 : 2_720...3_436)
-                    // Decision 904: the studio's cab, 4,682 (its later note,
-                    // revision-3); decision 1106: its middle cars, 3,640 the
-                    // EM and 4,208 the EP.
-                    : set.key == "emu900" ? ([set.headName, set.tailName].contains(name) ? 4_682...4_682 : 3_640...4_208)
+                    : set.key == "emu800" ? ([set.headName, set.tailName].contains(name) ? 6_998...6_998 : 4_712...5_912)
+                    // Decision 2319: the studio's second EMU900, 6,758 a cab, 4,184 the EM and 4,692 the EP.
+                    : set.key == "emu900" ? ([set.headName, set.tailName].contains(name) ? 6_758...6_758 : 4_184...4_692)
                     // Decision 1106: the studio's EMU700, 4,506 a cab and 3,652 to 4,192 the others near, its far cab 1,996.
                     : set.key == "emu700" ? ([set.headName, set.tailName].contains(name) ? 4_506...4_506 : 3_652...4_192)
                     : set.key == "emu700Far" && [set.headName, set.tailName].contains(name) ? 1_996...1_996
                     : set.key == "emu500" ? (name == set.middleName || name == set.middleBackName || [set.headName, set.tailName].contains(name) ? 4_400...4_700 : 2_800...2_950)
                     // Decision 988: the 700T is the owner's old 700 series, 2,212
                     // a cab car and 1,600 to 1,684 the others (after bogie-refresh-2026-11).
-                    : set.key == "highSpeed" ? Map3DTHSR700T.triangles
-                    // Decision 461: #1323's C371 and C381 cabs, 5,358 and 6,976.
-                    : ["metroC371", "metroC381"].contains(set.key) && [set.headName, set.tailName].contains(name) ? 5_300...7_000
+                    : ["highSpeed", "highSpeedFar"].contains(set.key) ? Map3DTHSR700T.triangles
+                    // Decision 461: #1323's C371 cab, 5,358; decision 2246: 5,810
+                    // with the shared bogies, and the C341's 4,522 (3,894 before).
+                    // The C381 cab uses its own studio mesh (5,470 triangles).
+                    : set.key == "metroC371" && [set.headName, set.tailName].contains(name) ? 5_800...5_900
+                    : set.key == "metroC381" && [set.headName, set.tailName].contains(name) ? 5_400...5_600
+                    : set.key == "metroC341" && [set.headName, set.tailName].contains(name) ? 4_500...4_600
                     // Decision 466: #1422's Sanying cabs, 4,306 each.
                     : set.key == "sanying" ? 4_200...4_400
-                    // Decision 906: the studio's Taroko, 5,240 a cab and 2,840 to
-                    // 3,036 the others near, 1,384 to 1,952 far.
-                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_300...5_300
-                    // Decision 905: the studio's Puyuma (its revision-5, fewer
-                    // triangles), 5,064 a cab and 3,020 to 3,216 the others
-                    // near, 1,312 to 2,498 far.
-                    : ["puyuma", "puyumaFar"].contains(set.key) ? 1_300...5_100
+                    // Decision 2370: the reshaped Taroko, 7,372 a cab and 4,132
+                    // to 4,432 the others near, 1,856 to 3,216 far.
+                    : ["taroko", "tarokoFar"].contains(set.key) ? 1_800...7_400
+                    // Decision 2301: the studio's second Puyuma, 6,690 a cab and
+                    // 3,956 to 4,080 the others near, 1,624 to 2,848 far.
+                    : ["puyuma", "puyumaFar"].contains(set.key) ? 1_600...6_700
                     // Decision 483: #1454's Kaohsiung cabs, 5,790 each; #1437's Taichung Green cabs, 4,804.
                     : set.key == "kaohsiung" && [set.headName, set.tailName].contains(name) ? 5_700...5_900
                     : set.key == "taichungGreen" ? 4_700...4_900
@@ -124,9 +125,10 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["BLUE", "BLUEFar"].contains(set.key) ? 1_500...15_000
                     // Decision 825: the E200 drawn from photographs, 5,784
                     // near (5,296 since decision 1143) and 1,132 far; decision
-                    // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218.
+                    // 1146 (rounded corners and roof, hub caps gone): 4,894 and 1,218;
+                    // decision 2246 (the shared bogies): 5,418 and 1,590.
                     : name == set.headName && set.key == "E200CK" ? 4_800...6_000
-                    : name == set.headName && set.key == "E200CKFar" ? 1_000...1_300
+                    : name == set.headName && set.key == "E200CKFar" ? 1_500...1_600
                     // Decision 1130: the studio's R200, 3,836 near and 1,724 far;
                     // decision 1302: its second round, 5,364 and 2,548.
                     : name == set.headName && (["R200CK", "R200CKFar"] + Self.freight).contains(set.key) ? 2_500...5_400
@@ -157,8 +159,8 @@ final class Map3DTrainSetTests: XCTestCase {
                 // the N700S's 25 m is its registration's),
                 // Decision 988: the owner's old 700 series as the 700T, 25 m,
                 // its cab cars the real 27 m; no far set.
-                let alishan = ["ALISHAN", "ALISHANFar"].contains(set.key)
-                let length: ClosedRange<Float> = registered?.length ?? (set.key == "highSpeed" ? 24.9...27.1
+                let alishan = ["ALISHAN", "ALISHANFar", Map3DAlishanEvi.key, Map3DAlishanEvi.key + "Far"].contains(set.key)
+                let length: ClosedRange<Float> = registered?.length ?? (["highSpeed", "highSpeedFar"].contains(set.key) ? 24.9...27.1
                     // Decision 433: and #1323's C341 units, 23.6 and 23.7 m with their couplers.
                     // Decision 461: and its C371 and C381 units, 23.6 and 23.9 m; the
                     // 610's 16.7 and 17.6 m.
@@ -188,7 +190,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : alishan ? (name.hasSuffix("-head") ? 8.8...9.0 : 12.9...13.1) : 17...22.5)
                 XCTAssertTrue(length.contains(model.length), "\(name): \(model.length) m long")
                 // Decision 531: the 762 mm gauge's cars 2.2 to 2.3 m wide, the
-                // coaches' grab bars 2.32 m.
+                // coaches' grab bars 2.32 m; decision 2450: Evi's 2.16 and 2.24 m.
                 // Decision 893: the Nanakuma line's small linear-motor cars, 2.49 m wide and 3.145 m high.
                 let nanakuma = ["fukuokaNanakumaLine", "fukuokaNanakumaLineFar"].contains(set.key)
                 // Decision 930: the maglev car 3.70 m wide over the arms that wrap its guideway.
@@ -243,7 +245,7 @@ final class Map3DTrainSetTests: XCTestCase {
                     : ["STEAM", "STEAMFar"].contains(set.key) ? 3.38...4.7
                     // Decision 408: #1201's E200 and the 700T's pantographs (decision 422: far too;
                     // decision 989: the 700 series', the 700T's own).
-                    : ["E200CK", "E200CKFar", "highSpeed", "n700s", Map3DN700A.key, Map3DN700A.key + "Far", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
+                    : ["E200CK", "E200CKFar", "highSpeed", "highSpeedFar", "n700s", Map3DN700A.key, Map3DN700A.key + "Far", Map3DN700ST.key, Map3DN700SKamome.key, Map3DN700SKamome.key + "Far", Map3DSeries700.key, "emu3000", "emu3000Far"].contains(set.key) ? 3.4...4.9
                     // Decision 432: and the EMU800's and EMU500's pantographs, 5.2 and 5.0 m;
                     // decision 435: and the EMU900's, 5.18 m.
                     // Decision 554: and #1539's EP's, 5.0 m.
@@ -253,6 +255,17 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DKyushu883.key, Map3DKyushu883.key + "Far"].contains(set.key) ? 3.6...5.0
                     // Decision 1327: the 885 series' pantograph cars, raised to 4.85 m.
                     : [Map3DKyushu885.key, Map3DKyushu885.key + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2169: the 500 series' pantograph cars 2 and 7, raised to 4.74 m.
+                    : [Map3DShinkansen500.key, Map3DShinkansen500.key + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2292: Hong Kong's airport railway, 3.7 m to the roof, the raised pantograph's strip at 4.85 m.
+                    : [Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.expressKey + "Far",
+                       Map3DMTRAirportLine.tungChungKey, Map3DMTRAirportLine.tungChungKey + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2269: the 800 series' pantograph cars 2 and 5, raised to 4.90 m.
+                    : [Map3DKyushu800.key, Map3DKyushu800.key + "Far"].contains(set.key) ? 3.6...4.9
+                    // Decision 2276: the Kyushu N700's pantograph cars 2 and 7, raised to 4.58 m.
+                    : [Map3DKyushuN700.key, Map3DKyushuN700.key + "Far"].contains(set.key) ? 3.6...4.6
+                    // Decision 2190: the Nankai 50000's cars 2 and 5, their two pantographs raised to 4.95 m.
+                    : [Map3DNankai50000.key, Map3DNankai50000.key + "Far"].contains(set.key) ? 3.6...5.0
                     // Decision 1323: the 787 series' pantograph cars, raised to 4.85 m.
                     : [Map3DKyushu787.key, Map3DKyushu787.key + "Far"].contains(set.key) ? 3.6...4.9
                     // Decision 1274: the Hankyu 2300's pantograph cars, their two pantographs raised to 4.77 m.
@@ -282,14 +295,20 @@ final class Map3DTrainSetTests: XCTestCase {
                     : [Map3DNankai8300.key, Map3DNankai8300.key + "Far",
                        Map3DNankai12000.key, Map3DNankai12000.key + "Far",
                        Map3DKyushu305.key, Map3DKyushu305.key + "Far"].contains(set.key) ? 3.6...4.7
+                    // Decision 2306: the Taroko's cars 3 and 6, their single-arm pantographs raised to 4.84 m.
+                    : [Map3DTEMU1000.key, Map3DTEMU1000.key + "Far"].contains(set.key) ? 4.0...4.85
                     // Decision 1555: Mu-Sky's raised pantographs on cars 3 and 4.
                     : muSky ? 3.9...4.6
                     // Decision 1602: the 2200 series' raised pantographs on cars 1, 4 and 6.
                     : meitetsu2200 ? 3.9...4.6
                     // Decision 1291: the Keihan 8000's car 1 and car 7, their two pantographs raised to 4.70 m.
                     : [Map3DKeihan8000.key, Map3DKeihan8000.key + "Far"].contains(set.key) ? 3.6...4.8
-                    // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.70 m.
-                    : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.8
+                    // Decision 2240: the 281 series' cars 2 and 5, their WPS27D pantographs raised to 4.95 m.
+                    : [Map3DJRWest281.key, Map3DJRWest281.key + "Far"].contains(set.key) ? 3.5...5.0
+                    // Decision 2301: the Puyuma's cars 3 and 6, their single-arm pantographs raised to 4.83 m.
+                    : [Map3DTEMU2000.key, Map3DTEMU2000.key + "Far"].contains(set.key) ? 4.0...4.85
+                    // Decision 1294: the Kintetsu 80000's pantograph cars, raised to 4.87 m (decision 2228).
+                    : [Map3DKintetsu80000.key, Map3DKintetsu80000.key + "Far"].contains(set.key) ? 3.6...4.95
                     // Decision 1554: both middle cars carry a PT48 raised to 4.70 m.
                     // Decision 1588: the 2610's cars 2 and 4 raise PT42s to 4.70 m, cars 1 and 3 reach 4.03 m.
                     : [Map3DKintetsu5200.key, Map3DKintetsu5200.key + "Far",
@@ -307,6 +326,8 @@ final class Map3DTrainSetTests: XCTestCase {
                     // Decision 930: the night train's restaurant car a single-deck one, 3.97 m.
                     : name == set.pantographName && set.key.hasPrefix("finlandNight") ? 3.9...4.0
                     : name != set.headName && set.key.hasPrefix("finland") ? 5.1...5.3
+                    // Decision 1951: their locomotives, the back pantograph raised to the 6.1 m wire.
+                    : set.key.hasPrefix("finland") ? 6.08...6.12
                     // Decision 930: a straddling car with the skirts that reach
                     // down beside its beam, 5.08 m, and a suspended car with its
                     // bogies' housing on its roof, 4.72 m, each standing on the rail.

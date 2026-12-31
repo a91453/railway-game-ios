@@ -214,8 +214,23 @@ extension Map3DSceneMemoryTests {
         // dropping back at its road class's side-street grade (5–11 %)
         // along its bends, 269 (ramps 289 → 179, a deck and the ground
         // 46 → 47, two decks 43).
-        XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 80, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
-        XCTAssertLessThanOrEqual(all.count, 270, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
+        // Decision 2256: a high road over a low viaduct instead of under
+        // it, and a link road level with its main road while it lies on
+        // it, 260 (from 268: two decks 44 → 36, a deck and the ground
+        // 49 → 48, ramps 175 → 176).
+        // Decision 2342 (LINK-ON-LINK): a link road level with the link or
+        // the main road it lies on, 228 (from 246: two decks 36 → 20, a
+        // deck and the ground 45 → 43, ramps 165).
+        // Decision 2354: the demo is the line as bought, so the squares are
+        // others, not the roads: 241 (two decks 15, a deck and the ground
+        // 51, ramps 175) in 184 squares, from 228 in 198. In the 180 squares
+        // both lines run through, 205 from 207 (12 from 15, 40 as before,
+        // 153 from 152). The four squares it alone runs through, by the
+        // Zuoying depot and round Taichung, have 36 (3, 11, 22), and the 18
+        // it no longer does had 21.
+        XCTAssertLessThanOrEqual(kinds[.decks] ?? 0, 17, "\(kinds[.decks] ?? 0) sites where two decks meet 0.5–4.5 m apart")
+        XCTAssertLessThanOrEqual(kinds[.deckAndGround] ?? 0, 53, "\(kinds[.deckAndGround] ?? 0) sites where a deck and a road on the ground meet 0.5–4.5 m apart")
+        XCTAssertLessThanOrEqual(all.count, 243, "\(all.count) sites where two roads' surfaces meet 0.5–4.5 m apart, worst \(all.first?.gap ?? 0) m")
     }
 }
 

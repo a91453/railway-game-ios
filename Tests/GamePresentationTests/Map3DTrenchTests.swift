@@ -43,7 +43,9 @@ final class Map3DTrenchTests: XCTestCase {
     func testOnlyUrbanRailCuttingsLoseTheGrassSlopes() throws {
         let plain = Map3DTrenches.Section(rail: Map3DPoint(0, 0, 0), across: Map3DPoint(0, 0, 1), floor: (3, 3), rim: (6, 6))
         XCTAssertEqual(plain.profile, .sloped)
-        let sloped: [(Double, Double)?] = [nil, (24.1372, 120.6869), (66.4980, 25.7053), (33.5973, 130.4481),
+        // Decision 2422: Taichung's high-speed station, Shin-Tosu and Moji
+        // lie outside the circles; Taichung and Fukuoka Airport within.
+        let sloped: [(Double, Double)?] = [nil, (24.1121, 120.6158), (66.4980, 25.7053), (33.3705, 130.4909), (33.9046, 130.9330),
                                           (34.8913, 135.6792), (22.46, 114.25)]
         for place in sloped {
             let cut = try cuttingBuilder(at: place).trackCover.trenches
@@ -53,7 +55,7 @@ final class Map3DTrenchTests: XCTestCase {
             XCTAssertEqual(deep.rim.plus, 10.7, accuracy: 0.001)
             XCTAssertNotNil(cut.piece(at: .init(x: 512, z: 520)))
         }
-        for place in [(22.30, 114.17), (34.70, 135.50), (34.99, 135.76), (34.69, 135.19)] {
+        for place in [(22.30, 114.17), (34.70, 135.50), (34.99, 135.76), (34.69, 135.19), (24.1372, 120.6869), (33.5973, 130.4481)] {
             let cut = try cuttingBuilder(at: place).trackCover.trenches
             let deep = try XCTUnwrap(cut.runs.joined().first { abs($0.rail.x - 512) < 64 })
             XCTAssertEqual(deep.profile, .walled)
@@ -65,10 +67,89 @@ final class Map3DTrenchTests: XCTestCase {
         }
     }
 
-    /// The edge of the 8 km circle falls within this one level stretch.
-    /// The cut follows each sample, even with the same map anchor.
+    /// Decision 2422: the eleven circles, to the last digit (the values a
+    /// port to another platform has to hold too).
+    func testUrbanCoresHoldTheirPlacesAndRadii() {
+        let held: [(streets: Map3DStreetRegion, places: [(Double, Double, Float)])] = [
+            (.hongKong, [(22.3037, 114.1650, 8_000)]),
+            (.japan, [(34.7027, 135.4970, 8_000), (34.9858, 135.7587, 8_000), (34.6946, 135.1953, 8_000),
+                      (33.5895973, 130.4203736, 8_000), (33.8869182, 130.8832203, 3_000)]),
+            (.taiwan, [(25.0478, 121.5170, 7_000), (25.0143, 121.4637, 2_500), (25.0550, 121.6346, 800),
+                       (24.13732601, 120.68671829, 4_000), (22.639446, 120.302565, 7_000)]),
+            (.finland, []),
+        ]
+        for (streets, places) in held {
+            let now = Map3DTrackCover.urbanPlaces(streets)
+            XCTAssertEqual(now.count, places.count, "\(streets)")
+            for (a, b) in zip(now, places) { XCTAssertTrue(a == b, "\(streets): \(a), not \(b)") }
+        }
+    }
+
+    /// Whether the middle of the cutting is walled with the map's middle at
+    /// `place`.
+    private func isWalled(at place: (Double, Double)) throws -> Bool {
+        let cut = try cuttingBuilder(at: place).trackCover.trenches
+        return try XCTUnwrap(cut.runs.joined().first { abs($0.rail.x - 512) < 64 }).profile == .walled
+    }
+
+    /// Decision 2422: the tunnel mouths west of Banqiao, outside Taipei's
+    /// own circle, and the two between Nangang and Xizhi.
+    func testTheWesternAndEasternTaipeiPortalsAreWalled() throws {
+        for place in [(25.00382, 121.45269), (25.05449, 121.63313), (25.05542, 121.63597)] {
+            XCTAssertTrue(try isWalled(at: place), "\(place)")
+        }
+    }
+
+    /// Decision 2422: the Sanyo Shinkansen's first tunnel mouth in the hills
+    /// east of Hakata, some 8.7 km out, keeps its banks.
+    func testMountainPortalsStayGrass() throws {
+        XCTAssertFalse(try isWalled(at: (33.649407, 130.481784)))
+    }
+
+    /// Decision 2422: a tram's track in the street grows no walls in a city
+    /// (Kaohsiung's circular light rail), where a railway beside it does.
+    func testStreetTracksGrowNoWalls() throws {
+        var builder = try cuttingBuilder(at: (22.639446, 120.302565))
+        let line = [Map3DPoint(480, 20, 512), Map3DPoint(544, 20, 512)]
+        for embedded in [false, true] {
+            let cut = Map3DTrackCover.trenches([(line, [0...1], (false, false), [(false, false), (false, false)], embedded)], builder: &builder)
+            XCTAssertTrue(cut.runs[0].allSatisfy { $0.profile == (embedded ? .sloped : .walled) }, "embedded: \(embedded)")
+        }
+    }
+
+    /// Decision 2422: what a wall leaves of a street along the cutting that
+    /// a bank took: 0.4 m of coping out from the floor in place of the
+    /// whole depth, on both sides.
+    func testWalledCutsTakeLessStreet() throws {
+        for depth: Float in [2, 4, 7.8] {
+            func taken(at place: (Double, Double)?) throws -> Double {
+                var builder = try cuttingBuilder(at: place)
+                let rail = 20 - depth + Map3DTrenches.floorDrop + Map3DScene.Builder.bedDrop
+                let line = [Map3DPoint(480, rail, 512), Map3DPoint(544, rail, 512)]
+                builder.trackCover.trenches = Map3DTrackCover.trenches(
+                    [(line, [0...1], (false, false), [(false, false), (false, false)], false)], builder: &builder)
+                // 40 m of street, wider than the widest cut.
+                let street: [Map3DBaseMap.Point] = [.init(x: 492, z: 498), .init(x: 532, z: 498), .init(x: 532, z: 526), .init(x: 492, z: 526)]
+                let left = try XCTUnwrap(builder.outsideTrenches(street)).reduce(0) { $0 + abs(Map3DScene.Builder.area($1)) }
+                return (abs(Map3DScene.Builder.area(street)) - left) / 40
+            }
+            let bank = try taken(at: nil), wall = try taken(at: (25.0478, 121.5170))
+            XCTAssertLessThan(wall, bank)
+            XCTAssertEqual(wall, 6.6, accuracy: 6.6 * 0.05, "\(depth) m deep")
+            let given = 2 * Double(depth - Map3DTrenches.wallThickness)
+            XCTAssertEqual(bank - wall, given, accuracy: given * 0.05, "\(depth) m deep")
+        }
+    }
+
+    /// The edge of a circle falls within this one level stretch: Hong Kong's,
+    /// 8 km, and (decision 2422) the smallest, 800 m between Nangang and
+    /// Xizhi. The cut follows each sample, even with the same map anchor.
     func testOneCuttingCanLeaveTheCity() throws {
-        var builder = try cuttingBuilder(at: (22.3037, 114.2427))
+        for place in [(22.3037, 114.2427), (25.0550, 121.6425)] { try leavesTheCity(at: place) }
+    }
+
+    private func leavesTheCity(at place: (Double, Double)) throws {
+        var builder = try cuttingBuilder(at: place)
         let cut = builder.trackCover.trenches
         let run = try XCTUnwrap(cut.runs.first { sections in
             sections.first?.profile == .walled && sections.last?.profile == .sloped
@@ -285,7 +366,8 @@ final class Map3DTrenchTests: XCTestCase {
 /// same demo (a minute or two of a CI job), so it is opened once.
 extension Map3DSceneMemoryTests {
     /// The owner's view: the high-speed demo with the app's base map and
-    /// heights, round its deepest cutting (some 20 m, south of Miaoli):
+    /// heights, round its deepest cutting with the most track in it (some
+    /// 17 m, south of Changhua; before decision 2354 one south of Miaoli):
     /// along every trench there, nothing of the ground, the land or the
     /// roads over the bed but a road bridging it, clear of a train. Before
     /// decision 375 the ground lay over nearly all of it.
@@ -294,7 +376,7 @@ extension Map3DSceneMemoryTests {
         let tiles = try BaseMapTiles(data: Data(contentsOf: Map3DTrenchTests.root.appendingPathComponent("RailwayGameApp/Resources/BaseMap/taiwan.pmtiles"),
                                                 options: .alwaysMapped))
         let snapshot = world.railwaySnapshot()
-        let origin = (x: 179_006 * Map3DScene.Builder.metre, y: 68_767 * Map3DScene.Builder.metre)
+        let origin = (x: 139_131 * Map3DScene.Builder.metre, y: 156_686 * Map3DScene.Builder.metre)
         let grid = Map3DStreaming(originX: origin.x, originY: origin.y, map: WorldRegion(bounds: world.bounds))
         var builder = Map3DScene.Builder(originX: origin.x, originY: origin.y, region: WorldRegion(minX: origin.x, minY: origin.y,
                                          maxX: origin.x + 1, maxY: origin.y + 1), world: world, heights: HighSpeedDemoTests.heights)
@@ -346,8 +428,9 @@ extension Map3DSceneMemoryTests {
         // no trees on the hills, the cutting is shallower and shorter in
         // these four chunks: 53 sections before, 46 now. Decision 1045's
         // taut profile (planned above the sea) keeps the line nearer level
-        // and cuts less deep into the hill: 30.
-        XCTAssertGreaterThan(sections, 25, "the cutting is round here")
+        // and cuts less deep into the hill: 30. Decision 2354: the line as
+        // bought has none there, and 79 at the place south of Changhua.
+        XCTAssertGreaterThan(sections, 70, "the cutting is round here")
         XCTAssertTrue(covered.isEmpty, "\(covered.count) points over the bed of \(sections * 3), first \(covered.prefix(3))")
         print("Map3DSceneMemoryTests: \(sections) sections, \(bridged) points under a road's bridge, \(chunks.count) chunks")
     }

@@ -275,6 +275,32 @@ final class PassengerTransferTests: XCTestCase {
         try assertConservedAndSaveable(world)
     }
 
+    /// Decision 2194: a station where only transferring passengers of the
+    /// pattern waited keeps no record once they have left: a save refuses
+    /// one with nothing in it.
+    func testRemovingAPatternLeavesNoEmptyRecordAtATransfer() throws {
+        var world = try world()
+        let line = LineID(rawValue: 2)
+        let pattern = try world.addLinePattern(line, calling: [0, 1])
+        try world.setLineTrainsInService(line, to: .none)
+        try world.setLineTrainsInService(line, to: TrainsInService(peak: 1, offPeak: 1, low: 1), pattern: pattern)
+        let route = try XCTUnwrap(world.passengerRoutes(from: a, to: c).first { $0.legs.count == 2 && $0.legs[1].pattern == pattern })
+        let journey = try XCTUnwrap(PassengerJourney(origin: a, route: route))
+        world.passengers[0].release(5, along: journey, at: GameTime(minutes: -1))
+        XCTAssertEqual(world.passengers[0].abandonGroups { _ in false }.map(\.count), [5], "they ride to B")
+        var transfer = StationPassengers(station: b)
+        _ = transfer.enqueueTransfer(5, along: try XCTUnwrap(journey.next), at: GameTime(minutes: -1), readyAt: GameTime(minutes: -1))
+        XCTAssertEqual(world.passengers.map(\.station), [a])
+        world.passengers.append(transfer)
+
+        world.reindexPassengerJourneys(on: line, removing: pattern)
+
+        XCTAssertFalse(world.passengers.contains(where: \.isEmpty))
+        XCTAssertEqual(world.passengers.map(\.station), [a])
+        XCTAssertEqual(world.passengers.first?.abandoned, 5)
+        XCTAssertEqual(try JSONDecoder().decode([StationPassengers].self, from: JSONEncoder().encode(world.passengers)), world.passengers)
+    }
+
     func testBreakingTheTrackAbandonsThePlannedQueue() throws {
         var world = try world()
         let journey = try XCTUnwrap(PassengerJourney(origin: a, route: XCTUnwrap(world.passengerRoutes(from: a, to: c).first)))

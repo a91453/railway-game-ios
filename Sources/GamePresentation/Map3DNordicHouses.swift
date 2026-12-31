@@ -3,10 +3,10 @@ import Map3DMeshData
 
 /// NORDIC-HOUSES: Finland's wooden houses and blocks of flats, as the
 /// local studio modelled them in Blender from photographs (Rovaniemi,
-/// Oulu and Helsinki; `a91453/railway-assets-private-2`,
+/// Oulu and Helsinki; the private assets repository,
 /// `game-art-previews/docs/art/nordic-houses-2026-11/revision-3`), one
 /// material a colour the game gives each building, written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``):
+/// `tools/train-models/glb_to_swift.py` (``Map3DNordicHousesMesh``):
 ///
 /// - `nordic-house-a`: a house of a floor and a half under a pitched roof,
 ///   an attic window in each gable, a small porch at one end
@@ -27,7 +27,7 @@ import Map3DMeshData
 /// it, near, in its own wall and roof colours (decision 802's); afar, as a
 /// box as high as its roof (``roofTop``); any other, as the box it was.
 enum Map3DNordicHouses {
-    /// The models, by their names in ``encoded``, and their bodies' size
+    /// The models, by their names in ``Map3DNordicHousesMesh``, and their bodies' size
     /// (along x and y, without the porches and balconies), metres.
     enum Unit: String, CaseIterable, Sendable {
         case houseA = "nordic-house-a"
@@ -83,7 +83,7 @@ enum Map3DNordicHouses {
         var models: [Unit: Map3DModelPack.Model] = [:]
         let indices = Material.allCases.map { UInt32($0.rawValue) }
         for unit in Unit.allCases {
-            guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+            guard let data = bytes(unit.rawValue),
                   let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: indices)
             else { continue }
             models[unit] = model
@@ -99,7 +99,7 @@ enum Map3DNordicHouses {
         let indices = Material.allCases.map { UInt32($0.rawValue) }
         for unit in Unit.allCases {
             let farName = unit.rawValue + Map3DWaveB3Residential.farSuffix
-            guard let text = encoded[farName], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+            guard let data = bytes(farName),
                   let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: farName, palette: indices)
             else { continue }
             models[unit] = model
@@ -217,7 +217,8 @@ extension Map3DMesh {
 }
 
 extension Map3DNordicHouses {
-    static let encoded: [String: String] =
-        Map3DMeshData.Map3DNordicHousesMesh.encoded
-            .merging(Map3DWaveB3Residential.nordicEncoded) { existing, _ in existing }
+    /// The mesh `name`: the first five houses', then Wave B3-C's.
+    private static func bytes(_ name: String) -> Data? {
+        Map3DNordicHousesMesh.bytes(name) ?? Map3DWaveB3ResidentialMesh.bytes(name)
+    }
 }

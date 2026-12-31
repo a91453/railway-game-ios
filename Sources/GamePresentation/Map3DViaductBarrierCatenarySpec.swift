@@ -6,9 +6,10 @@
 //
 // Rules and data only, in whole numbers: metres (`m`), centimetres (`cm`),
 // curve radius in metres and speed in km/h. Nothing here draws a mesh or
-// adds a model: the viaducts of decision 407 (Map3DViaducts.swift), the
-// tunnel portals (Map3DTunnels.swift) and the overhead line's 40 m masts
-// (Map3DOverheadLine.swift) are untouched and do not read this file yet.
+// adds a model. Decision 1937: the viaducts draw the barrier matrix's
+// barriers up to 2.4 m (Map3DViaductBarriers.swift) and the overhead line's
+// masts stand `baseSpanM` apart (Map3DOverheadLine.swift); the tunnel
+// portals (Map3DTunnels.swift) do not read the hoods yet.
 // The engine is Map3DViaductBarrierCatenaryEngine.swift;
 // tools/map3d-preview/viaduct_barrier_catenary_audit.py recomputes the
 // sixteen standard cases from this file with the same integer formulas.
@@ -228,7 +229,7 @@ enum Map3DViaductBarrierCatenaryRegistry {
         VBCBarrierMatrixRow(lineClass: .elevatedTrunk, sensitivity: .industrialOpen, barrier: .lowParapet110cm, source: .gameDefault),
         VBCBarrierMatrixRow(lineClass: .elevatedTrunk, sensitivity: .generalResidential, barrier: .absorptiveWall240cm, source: .gameDefault),
         VBCBarrierMatrixRow(lineClass: .elevatedTrunk, sensitivity: .hospitalSchoolDense, barrier: .semiEnclosedHood360cm, source: .gameDefault),
-        VBCBarrierMatrixRow(lineClass: .highSpeed, sensitivity: .industrialOpen, barrier: .absorptiveWall240cm, source: .gameDefault),
+        VBCBarrierMatrixRow(lineClass: .highSpeed, sensitivity: .industrialOpen, barrier: .lowParapet110cm, source: .gameDefault),
         VBCBarrierMatrixRow(lineClass: .highSpeed, sensitivity: .generalResidential, barrier: .absorptiveWall240cm, source: .gameDefault),
         VBCBarrierMatrixRow(lineClass: .highSpeed, sensitivity: .hospitalSchoolDense, barrier: .semiEnclosedHood360cm, source: .gameDefault),
     ]
@@ -317,7 +318,7 @@ enum Map3DViaductBarrierCatenaryRegistry {
         VBCStandardCase(id: "C01", scenario: "S01", speedOverrideKmh: nil, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
                         expected: "barrier(L=semiEnclosedHood360cm@360cm/clr450/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(n/a) ; catenary(portalGantry,span=55m,sag=0cm,masts=21,posts=42,anchors=none)"),
         VBCStandardCase(id: "C02", scenario: "S02", speedOverrideKmh: nil, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
-                        expected: "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)"),
+                        expected: "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=34m,table=34m,want=34m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)"),
         VBCStandardCase(id: "C03", scenario: "S03", speedOverrideKmh: nil, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
                         expected: "barrier(n/a) ; hood(len=0m,table=0m,want=0m,why=notRequired) ; catenary(thirdRail,masts=0,posts=0,anchors=none)"),
         VBCStandardCase(id: "C04", scenario: "S04", speedOverrideKmh: nil, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
@@ -343,7 +344,7 @@ enum Map3DViaductBarrierCatenaryRegistry {
         VBCStandardCase(id: "C14", scenario: "S11", speedOverrideKmh: nil, radiusOverrideM: 261, turnoutOverrideM: nil, heightCapOverrideCm: nil,
                         expected: "barrier(n/a) ; hood(n/a) ; catenary(cantileverSingle,span=25m,sag=30cm,masts=9,posts=9,anchors=none)"),
         VBCStandardCase(id: "C15", scenario: "S02", speedOverrideKmh: 250, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
-                        expected: "barrier(L=absorptiveWall240cm@240cm/clr330/matrix,R=absorptiveWall240cm@240cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)"),
+                        expected: "barrier(L=lowParapet110cm@110cm/clr330/matrix,R=lowParapet110cm@110cm/clr330/matrix) ; hood(len=22m,table=22m,want=22m,why=fit) ; catenary(portalGantry,span=55m,sag=0cm,masts=11,posts=22,anchors=none)"),
         VBCStandardCase(id: "C16", scenario: "S12", speedOverrideKmh: nil, radiusOverrideM: nil, turnoutOverrideM: nil, heightCapOverrideCm: nil,
                         expected: "barrier(n/a) ; hood(len=12m,table=34m,want=22m,why=platformEnd) ; catenary(portalGantry,span=55m,sag=0cm,masts=5,posts=10,anchors=none)"),
     ]

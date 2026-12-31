@@ -1,11 +1,11 @@
 // Sengan-en Goten (仙巖園御殿), the 1884 single-storey shoin-zukuri residence
 // facing Kinko Bay and Sakurajima on the Kagoshima end of the Fukuoka map.
 // Modelled by the local studio from photographs and OSM relation 9476167
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-historic-landmarks-2026-12/revision-3`;
 // lessons in `docs/studio/lessons/kagoshima-historic-landmarks.md`), turned
 // 1.3° clockwise (+x along 91.3°, -y facing south toward the garden) and
-// written by `tools/landmarks/glb_to_swift.py --centre --turn -1.3` (``encoded``).
+// written by `tools/landmarks/glb_to_swift.py --centre --turn -1.3`.
 
 import Map3DMeshData
 
@@ -25,10 +25,7 @@ enum Map3DKagoshimaSenganenGoten {
         // 130.5801096) plus `--centre` shift (+0.07 m east, +0.08 m north).
         latitude: 31.6187946, longitude: 130.5801103,
         palette: palette,
-        encoded: encoded,
+        floodlit: [1],
+        source: .packed(Map3DKagoshimaSenganenGotenMesh.self),
         size: (74.47, 36.23, 6.20))
-}
-
-extension Map3DKagoshimaSenganenGoten {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaSenganenGotenMesh.encoded }
 }

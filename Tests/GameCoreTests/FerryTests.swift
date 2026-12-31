@@ -137,6 +137,35 @@ final class FerryTests: XCTestCase {
         XCTAssertEqual(trips(world, a), 400)
     }
 
+    /// Decision 2205: a boat that comes round slower than the day it sails
+    /// never leaves: the route draws no land, and leaves it to the buses. A
+    /// route that sails on a weekend alone (12 hours on a weekday are too
+    /// few, 13 enough) draws it.
+    func testARouteNoBoatLeavesOnDrawsNoLand() throws {
+        var world = try world()
+        world.enableRoads()
+        try world.setRoads((5...30).map { CellPosition(row: 8, column: $0) }, in: [LandBlock(row: 0, column: 0), LandBlock(row: 0, column: 1)])
+        let bus = try world.createBusRoute(to: a, stops: [CellPosition(row: 8, column: 26)], service: .every(minutes: 10), buses: 2)
+        let calls = [6, 11, 16, 21, 26].map { CellPosition(row: 6, column: $0) }
+        let far = try world.createFerryRoute(piers: calls, legMetres: [30_000, 30_000, 30_000, 30_000], service: .every(minutes: 15), boats: 1)
+        XCTAssertEqual(far.headway, 1_216)
+        XCTAssertEqual((0..<7).map { far.dailyDepartures(onDay: $0) }, Array(repeating: 0, count: 7))
+        XCTAssertEqual(world.ferryRoute(id: far.id)?.feederTrips, 0)
+        XCTAssertEqual(world.ferryRoute(id: far.id)?.localTrips, 0)
+        XCTAssertEqual(world.busRoute(id: bus.id)?.feederTrips, 200, "the bus keeps the land")
+        XCTAssertEqual(trips(world, a), 600)
+        try world.setFerryBoats(far.id, to: 2)
+        XCTAssertEqual(world.ferryRoute(id: far.id)?.feederTrips, 200)
+        XCTAssertEqual(world.busRoute(id: bus.id)?.feederTrips, 0)
+        try world.removeFerryRoute(far.id)
+
+        let weekend = try world.createFerryRoute(piers: calls, legMetres: [20_000, 20_000, 20_000, 13_400], service: .every(minutes: 15), boats: 1)
+        XCTAssertEqual(weekend.headway, 750)
+        XCTAssertEqual(weekend.dailyDepartures(onDay: 1), 0)
+        XCTAssertEqual(weekend.dailyDepartures(onDay: 5), 1)
+        XCTAssertEqual(world.ferryRoute(id: weekend.id)?.feederTrips, 200)
+    }
+
     /// REVIEW-L10, L10-2 (decision 587, continued, as a city bus
     /// route's): a depot is no transfer. C, a station of no line on the
     /// first pier, is nearer it than A is: the route meets C; once C is a

@@ -220,7 +220,8 @@ struct PassengerRouteGraph: Equatable {
             && lhs.platformChanges == rhs.platformChanges
     }
 
-    init(paths: [ServicePath], walks: [StationID: [Walk]] = [:], closed: Set<StationID> = []) {
+    init(paths: [ServicePath], walks: [StationID: [Walk]] = [:], closed: Set<StationID> = [],
+         platformChanges: [PlatformPair: PlatformChange] = [:]) {
         var included: [ServicePath] = []
         var calls: [StationID: [PassengerRouteNode]] = [:]
         for path in paths {
@@ -230,8 +231,8 @@ struct PassengerRouteGraph: Equatable {
         stopsAt = calls
         self.walks = walks
         self.closed = closed
-        platformChanges = [:]
-        lookup = Lookup(paths: included, stopsAt: calls, walks: walks, closed: closed)
+        self.platformChanges = platformChanges
+        lookup = Lookup(paths: included, stopsAt: calls, walks: walks, closed: closed, changes: platformChanges)
     }
 
     /// The graph of `world` at its clock's time, or at `time` (decision
@@ -549,7 +550,8 @@ extension GameWorld {
 ///
 /// A search from a station reads only the part of the graph it can reach:
 /// its paths (in the graph's order, which breaks exact ties), the walks
-/// between its stations and which of them are closed; not the paths'
+/// between its stations, which of them are closed and what changing
+/// between the platforms its calls stand at costs; not the paths'
 /// daily capacities, and not the other parts. So the choices from an
 /// origin are a pure function of its part (a ``Component``), and keeping
 /// them while that part is unchanged gives exactly what working them out
@@ -574,6 +576,9 @@ struct PassengerRouteMemo: Equatable, Sendable {
         let headway: Int64
         let isRing: Bool
         let dwellSeconds: Int64
+        /// Decision 2168: which calls stand at which named platform, as the
+        /// cost of a change is looked up by them (decision 912).
+        let platforms: [TrackPlatform?]
 
         init(_ path: PassengerRouteGraph.ServicePath) {
             line = path.line
@@ -584,6 +589,7 @@ struct PassengerRouteMemo: Equatable, Sendable {
             headway = path.headway
             isRing = path.isRing
             dwellSeconds = path.dwellSeconds
+            platforms = path.platforms
         }
     }
 
@@ -593,6 +599,10 @@ struct PassengerRouteMemo: Equatable, Sendable {
         let paths: [Path]
         let walks: [StationID: [PassengerWalk]]
         let closed: Set<StationID>
+        /// Decision 2168: the changes between named platforms at its own
+        /// stations only, so that a platform moved in another part, or a
+        /// track laid there, leaves this one's choices kept.
+        let platformChanges: [PassengerRouteGraph.PlatformPair: PlatformChange]
     }
 
     /// How many graphs back a part last used is kept.
@@ -729,7 +739,14 @@ struct PassengerRouteMemo: Equatable, Sendable {
             if let list = graph.walks[station] { walks[part][station] = list }
             if graph.closed.contains(station) { closed[part].insert(station) }
         }
-        let parts = paths.indices.map { Component(paths: paths[$0], walks: walks[$0], closed: closed[$0]) }
+        var changes = Array(repeating: [PassengerRouteGraph.PlatformPair: PlatformChange](), count: paths.count)
+        for (pair, change) in graph.platformChanges {
+            // Both platforms of a pair are the station's their calls are at.
+            if let part = partOf[pair.from.station] { changes[part][pair] = change }
+        }
+        let parts = paths.indices.map {
+            Component(paths: paths[$0], walks: walks[$0], closed: closed[$0], platformChanges: changes[$0])
+        }
         return (parts, partOf)
     }
 }

@@ -15,12 +15,13 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
         let bought = try RealDepotOSMAlignmentTests.bought("hineno")
         let trace = try XCTUnwrap(bought.site.traced)
         let platforms = bought.world.network.platforms(of: bought.depot)
-        XCTAssertEqual(platforms.count, 18)
+        XCTAssertEqual(platforms.count, 19)
         XCTAssertEqual(
             Set(trace.berths.map(\.way)),
             [157351437, 157351441, 157351417, 157351431, 157351414, 157351424,
              157351423, 157351421, 157351420, 157351413, 157351429, 157351426,
-             157351419, 157351430, 157351440, 157351415, 157351427, 157351412]
+             157351419, 157351430, 157351440, 157351415, 157351427, 157351412,
+             157351418]
         )
 
         // Every platform lies inside the real Hineno Depot railway land
@@ -46,6 +47,44 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
                 )
             }
         }
+    }
+
+    /// Decision 2386: Hineno's two loops for the airport line and the depot's
+    /// crossovers share the throat: the station keeps its four platforms and
+    /// the depot its nineteen (decision 2416).
+    func testHinenoKeepsTheAirportLinesLoopsBesideItsDepot() throws {
+        let bought = try RealDepotOSMAlignmentTests.bought("hineno"), world = bought.world
+        let station = try XCTUnwrap(world.stations.first { $0.name == "日根野" })
+        XCTAssertEqual(world.network.platforms(of: station.id).count, 4)
+        XCTAssertEqual(world.network.platforms(of: bought.depot).count, 19)
+        XCTAssertTrue(world.deadlockedTrains().isEmpty)
+    }
+
+    /// Decision 2386: where a depot's crossovers may stand in a station's
+    /// throat; `RealLineAcquisitionEngineTest.depotCrossoversInAStationsThroat`
+    /// (Android) has the same rows.
+    func testACrossoverStandsInAThroatOnlyAcrossFromItsLoops() {
+        let metre = RealLineAcquisition.metre
+        func marks(side: Double = -1, span: ClosedRange<Double>, platforms: ClosedRange<Double> = 690...846, loops: [(Double, Double, Double, Bool)]) -> [Double]? {
+            func along(_ range: ClosedRange<Double>) -> ClosedRange<Double> { range.lowerBound * metre...range.upperBound * metre }
+            let station = RealLineDepotLayout.Throat(span: along(span), platforms: along(platforms), loops: loops.map { ($0.0 * metre, $0.1 * metre, $0.2 * metre, $0.3) })
+            return RealLineDepotLayout.marks(at: 1_000 * metre, side: side, clearOf: [station])?.map { $0 / metre }
+        }
+        let plain: [Double] = [870, 970, 1_000, 1_140, 1_170, 1_270]
+        // Clear of it, whatever loops it has.
+        XCTAssertEqual(marks(span: 674...862, loops: []), plain)
+        // In a throat with no loops, or with one on the lead's own side.
+        XCTAssertNil(marks(span: 674...968, loops: []))
+        XCTAssertNil(marks(span: 674...968, loops: [(674, 918, 11, false), (674, 968, -11, true)]))
+        XCTAssertNil(marks(side: 1, span: 674...968, loops: [(674, 918, 11, false)]))
+        // Hineno's: across from both loops, its second end on the outer's.
+        XCTAssertEqual(marks(span: 674...968, loops: [(674, 918, 11, false), (674, 968, 18, false)]), [870, 968, 1_000, 1_140, 1_170, 1_270])
+        XCTAssertEqual(marks(side: 1, span: 674...968, loops: [(674, 968, -11, true)]), [870, 968, 1_000, 1_140, 1_170, 1_270])
+        // Past the turnout as well, away from it.
+        XCTAssertEqual(marks(span: 1_172...1_600, platforms: 1_300...1_456, loops: [(1_172, 1_600, 11, false)]), [870, 970, 1_000, 1_140, 1_172, 1_270])
+        // Never nearer the turnout, nor over the platforms.
+        XCTAssertNil(marks(span: 674...972, loops: [(674, 972, 11, false)]))
+        XCTAssertNil(marks(span: 674...968, platforms: 690...856, loops: [(674, 968, 11, false)]))
     }
 
     func testSaidaijiStandsOnItsRealTracksWithinFifteenMetres() throws {
@@ -89,7 +128,7 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
 
     func testHinenoAndSaidaijiTracesAreTreesWithNonOverlappingSidings() throws {
         let cases: [(site: RealLineDepotSite, root: Int64, berths: Int, cars: Int)] = [
-            (RealLineDepotSite.hinenoOnRealTracks, 1695506193, 18, 8),
+            (RealLineDepotSite.hinenoOnRealTracks, 1695506193, 19, 8),
             (RealLineDepotSite.saidaijiOnRealTracks, 4452228786, 9, 8),
         ]
         for entry in cases {
@@ -120,16 +159,18 @@ final class RealDepotPhase2hAlignmentTests: XCTestCase {
         }
     }
 
-    func testHinenoAndSaidaijiStayBehindSwitchByDefault() throws {
-        for (line, chinese) in [("jrwest:R", "日根野支所"), ("kintetsu:A", "西大寺檢車區")] {
+    /// Saidaiji's real tracks wait behind the switch; Hineno's are what a
+    /// purchase lays (decision 2416).
+    func testSaidaijiStaysBehindSwitchAndHinenoIsBoughtOnRealTracks() throws {
+        for (line, chinese, bought) in [("jrwest:R", "日根野支所", true), ("kintetsu:A", "西大寺檢車區", false)] {
             XCTAssertTrue(RealLineDepotSite.onRealTracks.contains { $0.line == line && $0.chinese == chinese }, line)
-            XCTAssertFalse(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, line)
-            let defaultSites = RealLineDepotSite.bought(with: line, onRealTracks: false)
-            XCTAssertEqual(defaultSites.count, 1, line)
-            XCTAssertNil(defaultSites[0].traced, line)
+            XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.contains { $0.line == line && $0.chinese == chinese }, bought, line)
+            for blockSections in [true, false] {
+                let defaultSites = RealLineDepotSite.bought(with: line, onRealTracks: false, blockSections: blockSections)
+                XCTAssertEqual(defaultSites.map { $0.traced != nil }, [bought], line)
+            }
             let switchedSites = RealLineDepotSite.bought(with: line, onRealTracks: true)
-            XCTAssertEqual(switchedSites.count, 1, line)
-            XCTAssertNotNil(switchedSites[0].traced, line)
+            XCTAssertEqual(switchedSites.map { $0.traced != nil }, [true], line)
         }
         XCTAssertEqual(RealLineDepotSite.saidaijiOnRealTracks.stablesFor, "大阪難波")
     }

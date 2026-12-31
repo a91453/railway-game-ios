@@ -3,11 +3,11 @@
 // bracing, the four main cables hung between them over the 193 m of
 // timber deck, the red handrails over the white railings, the wind cables
 // spread under it. Modelled by the local studio from photographs and
-// OpenStreetMap (`a91453/railway-assets-private-2`
+// OpenStreetMap (the private assets repository's
 // `game-art-previews/docs/art/tw-bitan-bridge-2026-11/revision-2`, #651;
 // lessons in `docs/studio/lessons/tw-bitan-bridge.md`), its +x toward the
 // east bank, and written here by `tools/landmarks/glb_to_swift.py
-// --centre --turn 4.7 --raise 7` (``encoded``): turned onto
+// --centre --turn 4.7 --raise 7` (`Map3DBitanBridgeMesh`): turned onto
 // OpenStreetMap's way, and raised by the 7 m its abutments reach down
 // the banks.
 
@@ -32,12 +32,9 @@ enum Map3DBitanBridge {
         latitude: 24.9563720, longitude: 121.5360047,
         deck: 7.0,
         palette: palette,
-        encoded: encoded,
+        floodlit: [0],
+        source: .packed(Map3DBitanBridgeMesh.self),
         // 198 m by 5.2 m turned 4.7°; the towers' saddles 20.5 m over
         // the deck, the abutments' foot 7 m under it.
         size: (197.76, 21.40, 27.50))
-}
-
-extension Map3DBitanBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBitanBridgeMesh.encoded }
 }

@@ -36,6 +36,34 @@ final class ContinuousTrackTests: XCTestCase {
 
     // MARK: - Geometry
 
+    /// Decision 2183: a part of a slanted edge whose ends round to one place
+    /// is still a line of two points; for the clearance rules, which divide by
+    /// a piece's length, it has no piece.
+    func testThePointsOfAShortSlantedPartAreTwo() throws {
+        let slant = try XCTUnwrap(TrackGeometry(from: WorldCoordinate(x: 0, y: 0), to: WorldCoordinate(x: 100, y: 100), curve: .straight))
+        XCTAssertEqual(slant.length, 141)
+        // 100 × 70 ÷ 141 = 49.6 and 100 × 71 ÷ 141 = 50.4, both rounded to 50.
+        let from = slant.location(at: 70).position, to = slant.location(at: 71).position
+        XCTAssertEqual([from, to], [WorldCoordinate(x: 50, y: 50), WorldCoordinate(x: 50, y: 50)])
+        XCTAssertEqual(slant.points(from: 70, to: 71), [from, to])
+        XCTAssertEqual(slant.stretch(from: 70, to: 71).points, [from])
+        XCTAssertEqual(slant.stretch(from: 70, to: 71).distances, [70])
+        XCTAssertEqual(slant.points(from: 0, to: 141), slant.points)
+        // Along an axis a unit is a unit.
+        let level = try XCTUnwrap(TrackGeometry(from: WorldCoordinate(x: 0, y: 0), to: WorldCoordinate(x: 100, y: 0), curve: .straight))
+        XCTAssertEqual(level.points(from: 70, to: 71), [WorldCoordinate(x: 70, y: 0), WorldCoordinate(x: 71, y: 0)])
+        for geometry in [slant, level] {
+            for start in 0..<geometry.length {
+                for end in (start + 1)...min(geometry.length, start + 3) {
+                    let points = geometry.points(from: start, to: end)
+                    XCTAssertEqual(points.first, geometry.location(at: start).position)
+                    XCTAssertEqual(points.last, geometry.location(at: end).position)
+                    XCTAssertEqual(points.count, 2)
+                }
+            }
+        }
+    }
+
     func testAStraightEdgeRunsAtAnyHeadingWithAnExactIntegerLength() throws {
         var world = try makeWorld()
         let a = try node(512, 512, in: &world)

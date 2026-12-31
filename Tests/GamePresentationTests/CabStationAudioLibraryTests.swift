@@ -80,7 +80,7 @@ final class CabStationAudioLibraryTests: XCTestCase {
             )
             XCTAssertEqual(resolvedURL.lastPathComponent, directURL.lastPathComponent, entry.file)
         }
-        XCTAssertEqual(totalAudioBytes, 8_605_519)
+        XCTAssertEqual(totalAudioBytes, 8_731_219)
 
         // Verify 100% of stations in Taiwan's station_names.json resolve cleanly.
         let stationNamesData = try BundledRealData.file("station_names", "json")
@@ -108,11 +108,11 @@ final class CabStationAudioLibraryTests: XCTestCase {
         let library = try makeLibrary(cacheDir: cacheDir)
 
         let expectations: [(region: RailDiscoveryRegion, city: OverseasMap, localLang: CabSpeechLanguage, count: Int, audioBytes: Int64)] = [
-            (.kyushu, .fukuoka, .jaJP, 472, 4_493_387),
-            // Decision 1303: Kansai's 134 stations (99 initial + 35 Hanwa/Kanku), in Japanese and English.
-            (.kansai, .kansai, .jaJP, 268, 2_147_677),
-            (.hongKong, .hongKong, .zhHK, 194, 1_510_593),
-            (.rovaniemi, .rovaniemi, .fiFI, 8, 57_617),
+            (.kyushu, .fukuoka, .jaJP, 472, 4_155_853),
+            // Decision 2297: Kansai's 272 stations (134 JR/Metro/Hankyu + 138 Hanshin/Kintetsu/Keihan/Nankai), in Japanese and English.
+            (.kansai, .kansai, .jaJP, 544, 4_309_515),
+            (.hongKong, .hongKong, .zhHK, 194, 1_360_286),
+            (.rovaniemi, .rovaniemi, .fiFI, 8, 59_824),
         ]
 
         for item in expectations {
@@ -144,19 +144,20 @@ final class CabStationAudioLibraryTests: XCTestCase {
             }
             XCTAssertEqual(regionBytes, item.audioBytes, "\(item.region)")
 
-            // Check every station, including spoken forms for names added after the recorded pack.
+            // Check every station resolves to pre-recorded audio across all five regions (decision 2297),
+            // while still verifying spoken-name overrides for Kansai private-rail stations.
             let pack = try XCTUnwrap(HongKongRailwaysTests.pack(item.city))
             struct OverseasNamesFile: Decodable {
                 let systems: [String: [String: [String: String]]]
             }
             let names = try JSONDecoder().decode(OverseasNamesFile.self, from: pack.file("station_names", "json"))
-            let newSystems: Set<String> = item.city == .kansai ? ["hanshin", "kintetsu", "keihan", "nankai"] : []
-            let recorded = Set(names.systems.filter { !newSystems.contains($0.key) }.flatMap { $0.value.keys })
-            var spoken = Set<String>()
+            let kansaiPrivateSystems: Set<String> = item.city == .kansai ? ["hanshin", "kintetsu", "keihan", "nankai"] : []
+            let nonPrivate = Set(names.systems.filter { !kansaiPrivateSystems.contains($0.key) }.flatMap { $0.value.keys })
+            var spokenChecked = Set<String>()
             for (systemID, stations) in names.systems {
                 for (stationName, labels) in stations {
-                    if newSystems.contains(systemID), !recorded.contains(stationName) {
-                        spoken.insert(stationName)
+                    if kansaiPrivateSystems.contains(systemID), !nonPrivate.contains(stationName) {
+                        spokenChecked.insert(stationName)
                         let ja = CabSpeechLanguage.jaJP.spokenName(stationName)
                         let en = CabSpeechLanguage.enUS.spokenName(stationName)
                         XCTAssertTrue(ja.contains { !$0.isASCII }, stationName)
@@ -165,7 +166,6 @@ final class CabStationAudioLibraryTests: XCTestCase {
                             XCTAssertEqual(CabSpeechLanguage.jaJP.spokenName(label), ja, stationName)
                             XCTAssertEqual(CabSpeechLanguage.enUS.spokenName(label), en, stationName)
                         }
-                        continue
                     }
                     let context = CabStationAudioContext(region: item.region, systemID: systemID)
                     XCTAssertNotNil(
@@ -179,8 +179,8 @@ final class CabStationAudioLibraryTests: XCTestCase {
                 }
             }
             // Hanshin's and Kintetsu's 55 (decision 1333), Keihan's 44 and
-            // Nankai's 39 (decision 1349).
-            XCTAssertEqual(spoken.count, item.city == .kansai ? 55 + 44 + 39 : 0)
+            // Nankai's 39 (decision 1349) are all now pre-recorded in Kansai's pack (decision 2297).
+            XCTAssertEqual(spokenChecked.count, item.city == .kansai ? 55 + 44 + 39 : 0)
         }
 
         // Verify cache reuse and automatic re-extraction if the cached file's size or content mismatches.

@@ -214,15 +214,20 @@ final class Map3DWinterLightsTests: XCTestCase {
         // Decision 918: then the parked bicycles.
         let bicycles = Map3DBicycle.Unit.allCases.map(\.rawValue) + Map3DPedestrian.drawn.map(\.name)
         XCTAssertEqual(Array(names[firstJapanStreet + japanStreet.count..<firstJapanStreet + japanStreet.count + bicycles.count]), bicycles)
-        // Decision 941: then the level crossings' boom.
-        XCTAssertEqual(names[firstJapanStreet + japanStreet.count + bicycles.count], Map3DCrossingGate.boomName)
+        // Decisions 941 and 1912: then the level crossings' boom, post and
+        // relay cabinet, each with its version from afar.
+        let crossings = Map3DCrossingGate.drawn.map(\.name)
+        let firstCrossings = firstJapanStreet + japanStreet.count + bicycles.count
+        XCTAssertEqual(crossings.count, 16, "decision 1936: Taiwan's and Finland's own too")
+        XCTAssertEqual(Array(names[firstCrossings..<firstCrossings + crossings.count]), crossings)
         // Decision 949: then the bicycle rack and shed.
-        XCTAssertEqual(Array(names[firstJapanStreet + japanStreet.count + bicycles.count + 1..<firstJapanStreet + japanStreet.count + bicycles.count + 3]),
-                       Map3DBikeParking.Unit.allCases.map(\.rawValue))
+        let parking = Map3DBikeParking.Unit.allCases.map(\.rawValue)
+        let firstParking = firstCrossings + crossings.count
+        XCTAssertEqual(Array(names[firstParking..<firstParking + parking.count]), parking)
         // Decision 1037: then the second batch of people, the route bus
         // still last.
         let secondPeople = Map3DPedestrian.secondDrawn.map(\.name)
-        let firstSecond = firstJapanStreet + japanStreet.count + bicycles.count + 3
+        let firstSecond = firstParking + parking.count
         XCTAssertEqual(Array(names[firstSecond..<firstSecond + secondPeople.count]), secondPeople)
         // Decision 1110: then the landmarks' parts that turn; decision
         // 1109: then Ocean Park's cable car, the route bus still last.
@@ -281,16 +286,56 @@ final class Map3DWinterLightsTests: XCTestCase {
         }
     }
 
+    /// Decision 2419: Kansai's and Kyushu's trees stand on the very spots
+    /// they were surveyed at, at their real heights, in the scene as it is
+    /// drawn there: clear of the map's roads, its track, its landmarks
+    /// and every real building's outline.
+    func testKansaisAndKyushusTreesStandWhereTheRealOnesDo() throws {
+        let kansai = GameWorld.newOverseasGame(try KansaiRailwaysTests.ground()), kyushu = GameWorld.newOverseasGame(try FukuokaRailwaysTests.ground())
+        let metre = Double(WorldCoordinate.unitsPerMetre), reach = 96 * metre
+        let taiwanBase = try Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped)
+        let taiwanBuildings = try Data(contentsOf: HongKongBuildingsTests.taiwan, options: .alwaysMapped)
+        for (name, map, world, decor, metres) in [("umeda-wonder-square", OverseasMap.kansai, kansai, Map3DWinterDecor.treeLarge, Float(25)),
+                                                  ("kyoto-station", .kansai, kansai, .treeMedium, 7), ("tenjin-central-park", .fukuoka, kyushu, .treeMedium, 12)] {
+            let ground = try map == .kansai ? KansaiRailwaysTests.ground() : FukuokaRailwaysTests.ground()
+            let frame = try XCTUnwrap(RealWorldFrame(world: world)), plaza = try XCTUnwrap(Map3DWinterLights.plazas.first { $0.name == name })
+            let place = frame.worldPosition(latitude: plaza.latitude, longitude: plaza.longitude)
+            let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+            let file = try XCTUnwrap(XCTUnwrap(HongKongRailwaysTests.pack(map)).buildingsFile, name)
+            let footprints = try FootprintTiles(data: taiwanBuildings, cities: [Data(contentsOf: file, options: .alwaysMapped)])
+            let scene = Map3DScene(world: world, snapshot: nil, skyline: nil, frame: (region, place.x, place.y),
+                                   baseMap: try BaseMapTiles(data: taiwanBase, cities: ground.baseMaps), cityTiles: [], footprints: footprints,
+                                   heights: ground.heights, landCover: ground.landCover, lineBands: nil, railways: nil, temples: nil, water: ground.water)
+            let trees = scene.winterLights.placements.filter { $0.decor != .lightString }
+            XCTAssertEqual(trees.map(\.decor), [decor], name)
+            let tree = try XCTUnwrap(trees.first, name)
+            XCTAssertLessThan(Map3DPoint(tree.point.x, 0, tree.point.z).length, 0.1, "\(name): not moved")
+            let height = try XCTUnwrap(XCTUnwrap(decor.model).vertices.map(\.z).max()) * tree.scale
+            XCTAssertEqual(height, metres, accuracy: metres * 0.06, name)
+            // No real building within its planter.
+            let near = Map3DFootprints(tiles: footprints, frame: frame, region: region).buildings.compactMap { building -> (Float, String)? in
+                guard let ring = building.rings.first else { return nil }
+                let corners = ring.map { Map3DPoint(Float(($0.x - place.x) / metre), 0, Float(($0.y - place.y) / metre)) }
+                let edges = zip(corners, corners.dropFirst() + corners.prefix(1)).map { a, b -> Float in
+                    let way = b - a, share = way.dot(way) > 0 ? min(max(-(a.dot(way)) / way.dot(way), 0), 1) : 0
+                    return (a + way * share).length
+                }
+                return (edges.min() ?? .infinity, "\(corners.count) corners")
+            }.min { $0.0 < $1.0 }
+            XCTAssertGreaterThan(near?.0 ?? .infinity, plaza.foot * tree.scale, "\(name): \(String(describing: near))")
+        }
+    }
+
     /// XMAS-TREE-SIZE: a big station's tree is drawn as big as its plaza
-    /// has room for: on the demo's plazas, shops across them, 12 m (the
-    /// 15 m one's planter would reach the shops' awnings); on a plaza with
-    /// nothing across, 15 m; and a frame draws it at its size.
+    /// has room for: on the demo's plazas, nothing across them since the
+    /// made-up shops went (decision 2388), 15 m; a house across it, 12 m;
+    /// and a frame draws it at its size.
     func testAStationsTreeIsAsBigAsItsPlaza() throws {
         let trees = Self.demo.winterLights.placements.filter { $0.decor == .treeMedium }
         XCTAssertFalse(trees.isEmpty)
         XCTAssertTrue(trees.allSatisfy { Map3DWinterLights.stationTreeScales.contains($0.scale) }, "\(trees.map(\.scale))")
-        XCTAssertTrue(trees.allSatisfy { $0.scale == 2 }, "\(trees.map(\.scale))")
-        // With nothing across the plaza, the biggest; a shop across it,
+        XCTAssertTrue(trees.allSatisfy { $0.scale == 2.5 }, "\(trees.map(\.scale))")
+        // With nothing across the plaza, the biggest; a house across it,
         // 12 m; the plaza no deeper than the model's own planter, 6 m.
         let banqiao = try XCTUnwrap(GeoAnchor(latitudeDegrees: 25.0141, longitudeDegrees: 121.4637))
         let world = GameWorld.newGame(anchor: banqiao)
@@ -303,7 +348,7 @@ final class Map3DWinterLightsTests: XCTestCase {
             builder.state.stations.stationFronts = [(centre: .zero, forward: Map3DPoint(1, 0, 0), depth: 20, wide: 40, top: 10, big: true, strings: [])]
             builder.state.stations.houseFootprints = [[Map3DPoint(-10, 0, -20), Map3DPoint(10, 0, -20), Map3DPoint(10, 0, 20), Map3DPoint(-10, 0, 20)]]
             if let near {
-                builder.state.shops.shopFootprints = [[Map3DPoint(10 + near, 0, -3), Map3DPoint(30, 0, -3), Map3DPoint(30, 0, 3), Map3DPoint(10 + near, 0, 3)]]
+                builder.state.stations.houseFootprints.append([Map3DPoint(10 + near, 0, -3), Map3DPoint(30, 0, -3), Map3DPoint(30, 0, 3), Map3DPoint(10 + near, 0, 3)])
             }
             builder.addWinterDecor(frame: nil)
             return builder.state.winter.winterDecor.first { $0.decor == .treeMedium }?.scale

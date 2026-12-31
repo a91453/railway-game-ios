@@ -18,6 +18,7 @@ extension Map3DScene {
             // line whose box is clear of the region is not read point by
             // point, and its timetable is made into runs once.
             let shared = builder.shared, key = Map3DSharedBuild.RealKey(railways, frame: frame)
+            let near = Map3DBaseMap.Bounds(minX: region.minX - margin, minZ: region.minY - margin, maxX: region.maxX + margin, maxZ: region.maxY + margin)
             let traffic = RealTrainTraffic(operations: operations, bought: Set(world.acquisitions.map(\.realLine)), mayBeNear: { line, system in
                 shared.box(of: line, system: system, key: key, frame: frame)
                     .meets(minX: region.minX - margin, minY: region.minY - margin, maxX: region.maxX + margin, maxY: region.maxY + margin)
@@ -26,12 +27,20 @@ extension Map3DScene {
             }, isNear: { coordinate in
                 let at = frame.worldPosition(latitude: coordinate.latitude, longitude: coordinate.longitude)
                 return at.x >= region.minX - margin && at.x <= region.maxX + margin && at.y >= region.minY - margin && at.y <= region.maxY + margin
+            }, crossesNear: { a, b in
+                // Decision 2275: a straight stretch through there, its
+                // points kilometres either side.
+                let from = frame.worldPosition(latitude: a.latitude, longitude: a.longitude)
+                let to = frame.worldPosition(latitude: b.latitude, longitude: b.longitude)
+                return Builder.clipSegment(.init(x: from.x, z: from.y), .init(x: to.x, z: to.y), to: near) != nil
             })
             // Decision 402: the real tracks, clear of the lines the
             // player bought.
-            let bought = world.acquisitions.compactMap { acquisition -> (system: String, shape: [RealRailways.Coordinate])? in
-                let parts = acquisition.realLine.split(separator: ":", maxSplits: 1).map(String.init)
-                guard acquisition.kind == .railway, parts.count == 2, let line = operations.system(id: parts[0])?.lines.first(where: { $0.id == parts[1] }) else { return nil }
+            // Decision 2463: each along the lines it is laid along.
+            let railwaysBought = Set(world.acquisitions.filter { $0.kind == .railway }.map(\.realLine))
+            let bought = RealTrainTraffic.realLines(ofBought: railwaysBought).sorted().compactMap { id -> (system: String, shape: [RealRailways.Coordinate])? in
+                let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
+                guard parts.count == 2, let line = operations.runningLines(inSystem: parts[0]).first(where: { $0.id == parts[1] }) else { return nil }
                 return (parts[0], line.shape)
             }
             return Map3DRealTrains(traffic: traffic, structures: railways.structures, railTracks: railways.tracks,
@@ -56,14 +65,15 @@ extension Map3DScene {
          water: WaterGrid? = nil, trackCover: Map3DTrackCover? = nil, detail: Map3DPoint? = nil, detailAhead: Map3DPoint? = nil, instancingBoxes: Bool = true, facades: Bool = true,
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
          keepingChunks: Set<ChunkKey>? = nil,
-         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil) {
+         fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
+         updatingRoadLife: ((inout Builder, Bool) -> Void)? = nil) {
         // Decision 1597: never cancelled, so it never throws.
         try! self.init(world: world, snapshot: snapshot, skyline: skyline, frame: frame, baseMap: baseMap, cityTiles: cityTiles,
                        footprints: footprintTiles, heights: heights, landCover: landCover, lineBands: lineBands, railways: railways,
                        temples: temples, noBuild: noBuild, water: water, trackCover: trackCover, detail: detail, detailAhead: detailAhead,
                        instancingBoxes: instancingBoxes, facades: facades, studies: studies, vintageEdges: vintageEdges,
                        farBuildingsOnly: farBuildingsOnly, keepingChunks: keepingChunks, fieldEdges: fieldEdgeRequest,
-                       isCancelled: { false })
+                       updatingRoadLife: updatingRoadLife, isCancelled: { false })
     }
 
     /// Decision 1597 (REVIEW-L55 P2-4, decision 1451's H2c): the scene as
@@ -77,6 +87,7 @@ extension Map3DScene {
          studies: WorldRegion? = nil, vintageEdges: Set<TrackEdgeID> = [], farBuildingsOnly: Bool = false,
          keepingChunks: Set<ChunkKey>? = nil,
          fieldEdges fieldEdgeRequest: Map3DFieldEdges.Request? = nil,
+         updatingRoadLife: ((inout Builder, Bool) -> Void)? = nil,
          isCancelled: () -> Bool) throws(Map3DSceneCancelled) {
         func checkCancelled() throws(Map3DSceneCancelled) {
             if isCancelled() { throw Map3DSceneCancelled() }
@@ -90,12 +101,14 @@ extension Map3DScene {
         let worldFrame = RealWorldFrame(world: world)
 
         var builder = Builder(originX: originX, originY: originY, region: region, world: world, heights: heights)
+        signSheet = builder.look.buildings.signs
         builder.detail = detail
         builder.detailAhead = detailAhead
         // Decision 1057: the whole map's water, for its level.
         builder.state.water.grid = water
         // Decision 1095 (FUSE-LINE-ERA): vintage-styled track edges.
         builder.state.track.vintageEdges = vintageEdges
+        builder.state.platforms.lineColours = lineBands?.colours ?? [:]
         builder.studyRegion = studies
         builder.state.facades.buildsFacades = facades
         // Decision 876: a part of a scene, built with the scene's track
@@ -109,6 +122,11 @@ extension Map3DScene {
         // Decision 732: Hong Kong's streets on its map.
         builder.streetLife.region = builder.look.streets
         builder.state.streets.taipeiOutline = Map3DStreetScooters.taipei(in: worldFrame, region: builder.look.streets)
+        // Decision 2336: Japan's two maps told apart as the credits do
+        // (decision 2065), and Finland's summer by the game's date.
+        builder.state.streets.kyushu = world.geoAnchor.map { Map3DTrafficArea.isKyushu($0, region: builder.look.streets) } ?? false
+        let day = GameDate.floorDivide(world.clock.now.seconds, GameTime.secondsPerDay)
+        builder.state.streets.summer = builder.look.streets == .finland && Map3DTrafficArea.isFinnishSummer(month: GameDate(day: day).month)
         // Decision 1176: the surveyed levels the roads' beds aim at.
         if let grid = heights?.streetLevels, let worldFrame {
             builder.state.streets.levels = Map3DStreetLevels(grid: grid, frame: worldFrame, originX: originX, originY: originY)
@@ -116,6 +134,8 @@ extension Map3DScene {
         let snapshot = snapshot ?? world.railwaySnapshot()
         // Decision 1057: a runway's cells are no water's.
         if baseMap != nil, let worldFrame, let fields = noBuild?.airfields { builder.keepRunwaysDry(fields, frame: worldFrame, under: snapshot) }
+        // Decision 2022: nor a surveyed level site's.
+        if baseMap != nil, let worldFrame { builder.keepLevelledSitesDry(frame: worldFrame, under: snapshot) }
         // Decision 737: the ground levelled before anything is laid on it.
         builder.levelGround(under: snapshot)
         // Decision 1056: the airfields' ground at their runways' planes.
@@ -133,9 +153,17 @@ extension Map3DScene {
                                 names: builder.look.streets.hasStreetNameSigns)
             // BRIDGE-LANDMARK-DECK: a landmark bridge's road on its own
             // deck, not the map's bridge too.
+            // Decision 2162: and a railway bridge's, where the track is on it.
+            _ = builder.railDecks(snapshot, frame: frame)
             real = real?.leavingOut(builder.landmarkDecks(frame: frame))
+            // Decision 2236: Sky Gate Bridge R's two carriageways on its deck.
+            if let deck = builder.skyGateDeck { real = real?.carried(on: deck) }
             // Decision 1110 (continued): a park's back lanes are its models' paths.
             real = real?.leavingOutServiceRoads(within: builder.levelledSiteSquares(frame: frame))
+            // Decision 2328: and a shrine's approach its model's, up its steps.
+            real = real?.cuttingServiceRoads(at: builder.surveyedPaths(frame: frame))
+            // Decision 2022: a pond on under the island a landmark brings.
+            real = real?.runningLakes(under: builder.levelledSiteIslands(frame: frame))
             // Decision 834: the motorways held to their grade, their
             // cuttings cut out of the ground laid next.
             builder.state.roadGrade = builder.gradeMotorways(of: real!)
@@ -160,6 +188,11 @@ extension Map3DScene {
             Map3DUndergroundStations(snapshot, point: builder.point, cover: builder.trackCover, stopping: stopping)
         }
         builder.planUndergroundExits(snapshot, frame: worldFrame)
+        // Decision 1987: a hillside landmark's terraces, cut out of the
+        // ground before it is laid.
+        builder.planLandmarkTerraces(snapshot, frame: worldFrame)
+        // Decision 2041: a pond of theirs lower than the map's lake.
+        real = real?.sinkingLakes(in: builder.state.terraces.ponds)
         builder.time("track cover")
         try checkCancelled()
         if let real {
@@ -182,17 +215,33 @@ extension Map3DScene {
         drawnGround = builder.groundGrid()
         builder.time("ground grid")
         try checkCancelled()
+        // Decision 2489: capture road street-life segments on whole streaming
+        // scenes (never on per-block builds) so incremental rebuilds can
+        // re-evaluate only the roads touching rebuilt chunks.
+        builder.state.streets.recordsRoadSources = keepingChunks == nil && Map3DStreaming.streams(world)
         let taken = real.map { builder.addBaseMap($0) } ?? Builder.TakenGround()
+        builder.finishStreetLifeBatch(isOwnRoads: false)
+        updatingRoadLife?(&builder, false)
         builder.time("base map")
         try checkCancelled()
         // Decision 438: the player's own roads, which the base map has not.
-        if real != nil { builder.addOwnRoads(baseMap: baseMap, frame: worldFrame) }
+        if real != nil {
+            builder.addOwnRoads(baseMap: baseMap, frame: worldFrame)
+            builder.finishStreetLifeBatch(isOwnRoads: true)
+            updatingRoadLife?(&builder, true)
+        }
+        // Decision 2360: what the roads' cuttings leave open beside buildings
+        // and at their ends.
+        if real != nil { builder.addRoadCutFaces() }
         builder.mark("own roads")
         // Decision 699: the airports' runways, taxiways and aprons, over
         // the base map's ground and roads.
         var runways = Set<ChunkKey>()
         if let airfields, let worldFrame { runways = builder.addAirfields(airfields, frame: worldFrame) }
         builder.mark("airfields")
+        // Decision 2162: the track on a landmark's deck, asked before it is
+        // laid.
+        if let worldFrame { _ = builder.railDecks(snapshot, frame: worldFrame) }
         let cleared = builder.addTrack(snapshot)
         builder.addTrenches()
         if let lineBands { builder.addLineBands(lineBands, snapshot: snapshot) }
@@ -220,10 +269,15 @@ extension Map3DScene {
         // track; on ground no real building, temple, scene or city lot
         // takes.
         let landmarks = worldFrame.map { builder.addTaipeiLandmarks(frame: $0) } ?? [:]
+        // Decision 1998: 美麗島's four glass entrances, a landmark with or
+        // without a line there; before the stations, which lay none again.
+        if let worldFrame { builder.addFormosaEntrances(frame: worldFrame) }
         // Decision 791: Hong Kong's landmark towers, clear of the track.
         // Decision 1020: the station landmarks over the track that runs
         // through them.
         if let worldFrame { builder.addHongKongLandmarks(frame: worldFrame, snapshot: snapshot) }
+        // Decision 581, later: the locomotives in the Changhua Roundhouse.
+        if let worldFrame { builder.addRoundhouseStock(frame: worldFrame) }
         // Decision 1109: and Ocean Park's cable car between its two
         // stations, where both stand.
         oceanParkCableway = builder.addOceanParkCableway(frame: worldFrame)
@@ -232,6 +286,8 @@ extension Map3DScene {
         if let worldFrame { builder.addSunMoonLandmarks(frame: worldFrame) }
         // Decision 1033: 西螺大橋 and 大樹舊鐵橋, span by span.
         if let worldFrame { builder.addTrussBridges(frame: worldFrame) }
+        // Decision 2236: Sky Gate Bridge R, joint by joint.
+        if let worldFrame { builder.addSkyGateBridge(frame: worldFrame) }
         // Decision 869: the suspension bridges' towers and cables.
         builder.addSuspensionBridges()
         // Decision 625: the real stations' exterior studies, as landmarks,
@@ -239,9 +295,6 @@ extension Map3DScene {
         let exteriors = worldFrame.map { builder.addStationExteriors(snapshot, frame: $0) } ?? [:]
         let landmarkCells = landmarks.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) }
             .union(exteriors.values.reduce(into: Set<ChunkKey>()) { $0.formUnion($1) })
-        // Decision 441: the Changhua Roundhouse's turntable; no street
-        // furniture or city lot on it, but the real buildings round it stay.
-        let turntable = worldFrame.map { builder.addRoundhouseTurntable(frame: $0) } ?? []
         // Decision 321: the stations' canopies and buildings from the
         // station kit, a plaza where a building stands; Taipei's and
         // Kaohsiung's are the landmarks, where they stand (decision 370,
@@ -269,9 +322,9 @@ extension Map3DScene {
         // (``onTrack(_:)``, ``underRailway(_:)``). Their cells still
         // keep no city lot.
         let realClear = stationCells.subtracting(builder.state.stations.outlineOnlyCells).union(runways)
-        // What the track, the stations, the runways, the landmarks and
-        // the turntable take: no prop, bush or forest tree on it.
-        let builtOn = stations.union(landmarkCells).union(turntable)
+        // What the track, the stations, the runways and the landmarks
+        // take: no prop, bush or forest tree on it.
+        let builtOn = stations.union(landmarkCells)
         builder.indexTrackOutline()
         // Decision 263: on a map not of the real world, seeded streets
         // between the lots, clear of the track and the platforms but where
@@ -281,8 +334,6 @@ extension Map3DScene {
         try checkCancelled()
         seededStreets = SeededStreetPlan(edges: builder.state.streets.streetEdges)
         stationExteriors = builder.state.exteriors.stationExteriors
-        // Decision 322: the shops, clear of the streets.
-        builder.addShopStreets()
         // Decision 1035: the shops under the player's viaducts by its
         // elevated stations, clear of the streets now laid.
         builder.addViaductShops()
@@ -320,6 +371,7 @@ extension Map3DScene {
         // where the track, a station or a landmark is are taken away.
         builder.addConifers(clearOf: builder.state.realTrains.realTrackCells)
         builder.removeProps(on: builtOn)
+        builder.removePropsOnLandmarks()
         // Decision 458: the bushes on the stations' plazas and the grass
         // beside the line.
         builder.addStationBushes()
@@ -341,7 +393,8 @@ extension Map3DScene {
         // The cells no real building is laid on, of the tiles' or the
         // footprints', and those no lot of the game's own city is.
         let clearOfReal = realClear.union(landmarkCells)
-        let clearOfCity = stations.union(builder.state.realTrains.realTrackCells)
+        // Decision 1998: nor on 美麗島's entrances.
+        let clearOfCity = stations.union(builder.state.realTrains.realTrackCells).union(builder.formosaCells)
         // Decision 385: the airports' own buildings; decision 389: only
         // with no footprints, which have them.
         func addAirportBuildings() {
@@ -357,7 +410,7 @@ extension Map3DScene {
         // afar. MAP3D-NEAR-FAR-ONE-LOOP: both by the same calls with the
         // same arguments, each written once, so one is not changed
         // without the other. What stands in the full city alone (the
-        // temples, the kits' scenes, the forests' trees) is laid in the
+        // temples, the station hubs, the forests' trees) is laid in the
         // first pass, which also works out the cells both keep clear.
         // When `farBuildingsOnly` is set (fast high-speed rescue), skip the
         // expensive `.near` extrusion pass and run only `.far` instanced boxes
@@ -367,6 +420,9 @@ extension Map3DScene {
             footprints = Map3DFootprints(tiles: tiles, frame: worldFrame, region: builder.region)
             builder.state.lowRise.lowRise = Map3DLowRise(tiles: tiles, frame: worldFrame)
         }
+        // Decision 2388: where a station's commerce brings the real
+        // buildings to life.
+        builder.planStationQuarters(snapshot)
         let targets: [Builder.Target] = farBuildingsOnly ? [.far] : [.near, .far]
         for target in targets {
             let full = target == .near
@@ -395,31 +451,14 @@ extension Map3DScene {
                 }
                 builder.mark("temples")
                 // Decision 1891: the raised concourse and its bridge beside
-                // the big stations expanded to a hall, before the scenes
-                // across the forecourt.
+                // the big stations expanded to a hall.
                 let hubs = builder.addStationHubKit(snapshot, clearOf: standing)
                 standing.formUnion(hubs)
                 scenes.formUnion(hubs)
                 builder.mark("station hubs")
-                // Decision 331: the commercial kit's scenes before the big
-                // stations, on no real building or temple.
-                let commerce = builder.addStationCommerce(clearOf: standing)
-                standing.formUnion(commerce)
-                scenes.formUnion(commerce)
                 builder.target = .near
-                builder.mark("station commerce")
-                // Decision 331: the park kit's scenes in the real parks, on
-                // no station, real building, temple or commercial scene; no
-                // city lot on them.
-                if let real {
-                    let parks = builder.addParks(real, clearOf: stations.union(standing))
-                    standing.formUnion(parks)
-                    scenes.formUnion(parks)
-                    builder.target = .near
-                }
-                builder.mark("parks")
                 // Decision 389: the footprints' buildings, on no station,
-                // landmark, real building, temple or kit's scene; no city
+                // landmark, real building or temple; no city
                 // lot on them.
                 if let frame, let tiles = footprintTiles {
                     footprints = Map3DFootprints(tiles: tiles, frame: frame, region: builder.region)
@@ -439,11 +478,11 @@ extension Map3DScene {
                 // Decision 723: the cells the real buildings cover little
                 // of, which the houses along the roads are laid on, between
                 // them.
-                thinlyBuilt = builder.thinlyBuilt(but: scenes.union(taken.whole).union(turntable))
-                cityTaken = taken.whole.union(standing).union(turntable)
+                thinlyBuilt = builder.thinlyBuilt(but: scenes.union(taken.whole))
+                cityTaken = taken.whole.union(standing)
             } else {
                 if farBuildingsOnly {
-                    cityTaken = taken.whole.union(standing).union(turntable)
+                    cityTaken = taken.whole.union(standing)
                 }
                 // After the footprints here, as before: no scene has both,
                 // and what each layer added (decision 709) stays as it was.
@@ -468,6 +507,9 @@ extension Map3DScene {
         // Decision 1210: retain pre-clearance spots before clipping drops
         // ground/truncated segments so incremental rebuilds stay reversible.
         unclippedStreetLifeSpots = builder.streetLife.spots
+        // Decision 2061: the trees over a landmark's ravine down on its
+        // slopes.
+        builder.seatPropsOnTerraceBeds()
         // Decision 1210: final railway structure-gauge clearance pass over
         // vegetation props and pedestrian / platform crowd spots.
         builder.clearPropsAndStreetLifeOffTracks()
@@ -492,6 +534,7 @@ extension Map3DScene {
         builder.time("chunks")
         steps = builder.steps
         streetLife = builder.streetLife
+        streetLifeRoadBatches = builder.state.streets.roadBatches
         levelCrossings = builder.state.streets.crossings
     }
 }

@@ -44,6 +44,7 @@ import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.components.StatusTone
 import io.github.a91453.railwaygame.ui.components.TaiwanMap2DBackdrop
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import io.github.a91453.railwaygame.ui.theme.SlateCockpitDarkColors
 
 /**
  * Screen 4A Mockup: Start / New Game / Map Corridor Selection Modal
@@ -357,7 +358,7 @@ fun SettingsAppearanceModalScreen(
                         subtitle = "深海藍調高對比",
                         swatchBg = Color(0xFF111F2C),
                         swatchSplitRight = null,
-                        swatchAccent = Color(0xFF38C6B4),
+                        swatchAccent = SlateCockpitDarkColors.accentTeal,
                         selected = selectedThemeChoice == ThemeSelectionPreview.DARK,
                         modifier = Modifier.weight(1f),
                     )

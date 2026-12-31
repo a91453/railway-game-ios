@@ -244,8 +244,7 @@ extension RealTrainTraffic {
         let key = place.hasPrefix("-") ? String(place.dropFirst()) : place
         switch line.schedule {
         case .daily(let runs):
-            guard let index = Int(key), let numbers = runs.numbers, numbers.indices.contains(index) else { return nil }
-            return numbers[index]
+            return runs.name(ofKey: key)
         case .week:
             return AmbientRealTrains.traNumber(ofPlace: key)
         default:
@@ -288,20 +287,22 @@ extension Map3DRealTrains {
                                        train: traffic.trainName(of: line, place: place.key), locked: models?.locked ?? [])
         let way: Double = RealTrainRun.way(from: place.km, to: place.towardKm, ringKm: isRing ? ring : nil) >= 0 ? 1 : -1
         let (cars, length) = Self.cars(of: formation, hasModels: models?.models(forType: formation.key) != nil, models: models)
+        // Decision 2463: last car first, as it is drawn, where pushed.
+        let laid = Self.isPushed(line, km: place.km, way: way) ? Self.lastFirst(cars) : cars
         var front = place.km + way * length / 2
         if !isRing { front = min(max(front, 0), ring) }
         let bound = legs[index][place.key.hasPrefix("-") ? String(place.key.dropFirst()) : place.key]
         func at(_ km: Double) -> Map3DPoint? {
             railPoint(line: index, atKm: km, way: way, ring: isRing ? ring : nil, bound: bound)
         }
-        guard let first = cars.first, let a = at(front), let b = at(front - way * first.length) else { return nil }
+        guard let first = laid.first, let a = at(front), let b = at(front - way * first.length) else { return nil }
         var ahead = a - b
         ahead.y = 0
         guard let forward = ahead.normalized else { return nil }
         var bases: [Map3DPoint] = []
         var secondForward: Map3DPoint?
         var secondSpan: Float = 0
-        for (carIndex, car) in cars.enumerated() {
+        for (carIndex, car) in laid.enumerated() {
             let start = front - way * car.start
             if let p = at(start), let q = at(start - way * car.length) {
                 bases.append((p + q) * 0.5)
@@ -332,6 +333,15 @@ extension Map3DRealTrains {
         return Map3DFollow.Pose(forward: forward, nose: a, rail: (a + b) * 0.5, middle: middle,
                                 length: Float(length * 1_000), speed: speed,
                                 cabVariant: Map3DCabModels.variant(forModelKey: formation.key),
-                                curvature: curvature)
+                                curvature: curvature,
+                                maxSpeed: Self.topSpeed(formation: formation.key, system: line.system, line: line.line.id))
+    }
+
+    /// Decision 1966: the fastest a real train runs, metres a second: its
+    /// set's where the game sells it, else the kind its line runs; `nil`
+    /// for neither.
+    static func topSpeed(formation: String, system: String, line: String) -> Float? {
+        let type = TrainType(rawValue: formation) ?? DemoRealLines.trainType(ofLine: "\(system)|\(line)", system: system)
+        return type?.performance.map { Float($0.topSpeed) / 3.6 }
     }
 }

@@ -3,11 +3,11 @@
 // them in its north inner enclosure: the main hall (主祭殿) raised on its
 // posts, three floors under its thatched roof, and the watchtower
 // (物見櫓) on its six legs. Modelled by the local studio from
-// photographs and OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// photographs and OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/jp-yoshinogari-2026-11/revision-2`, #654;
 // lessons in `docs/studio/lessons/jp-yoshinogari.md`), the studio's +x
 // along each ridge, and written here by `tools/landmarks/glb_to_swift.py
-// --centre --turn --raise 0.6` (``encoded``): raised by the 0.6 m its
+// --centre --turn --raise 0.6`: raised by the 0.6 m its
 // posts reach into the ground, which each registration's `sink` lowers
 // again. Its colours are the palette's: the thatch the city's dark brown
 // roof, the weathered wood ballast's grey and the arcade's.
@@ -29,7 +29,7 @@ enum Map3DYoshinogariSanctuary {
         latitude: 33.3268654, longitude: 130.3863193,
         sink: 0.6,
         palette: palette,
-        encoded: encoded,
+        source: .packed(Map3DYoshinogariSanctuaryMesh.self),
         size: (16.96, 16.34, 17.10))
 }
 
@@ -45,14 +45,6 @@ enum Map3DYoshinogariWatchtower {
         latitude: 33.3272774, longitude: 130.3864404,
         sink: 0.6,
         palette: palette,
-        encoded: encoded,
+        source: .packed(Map3DYoshinogariWatchtowerMesh.self),
         size: (8.09, 8.17, 12.60))
-}
-
-extension Map3DYoshinogariSanctuary {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYoshinogariSanctuaryMesh.encoded }
-}
-
-extension Map3DYoshinogariWatchtower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYoshinogariWatchtowerMesh.encoded }
 }

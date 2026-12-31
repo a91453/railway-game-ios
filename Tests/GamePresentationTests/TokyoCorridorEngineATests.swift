@@ -274,20 +274,24 @@ final class TokyoCorridorEngineATests: XCTestCase {
         XCTAssertEqual(said, [
             "hkmtr:AEL beside hkmtr:TCL 25.0": 0.8, "hkmtr:DRL beside hkmtr:TCL -45.0": 0.8,
             "jrwest:HRK beside jrwest:A -20.0": 0.8, "jrwest:HRK beside jrwest:O 25.0": 0.8,
-            "jrwest:HRK beside jrwest:R 35.0": 0.92, "jrwest:HRK beside jrwest:S 30.0": 0.5,
-            "nankai:NKA beside jrwest:S 25.0": 0.5,
+            "jrwest:HRK beside jrwest:S 30.0": 0.5, "nankai:NKA beside jrwest:S 25.0": 0.5,
         ])
-        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:R", "jrwest:S"], "in the order they are laid")
+        // Haruka runs on the Hanwa Line's own track (decision 2416); where it
+        // cannot, its lane beside that line is the one it had.
+        XCTAssertEqual(SharedCorridorSpec.harukaOnHanwa.besideHost, RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92))
+        XCTAssertEqual(RealBranchLine.lanes(of: "jrwest:HRK").map(\.beside), ["jrwest:A", "jrwest:O", "jrwest:S"], "in the order they are laid")
         XCTAssertEqual(RealBranchLine.lanes(of: "hkmtr:TCL"), [])
-        // Only Hong Kong's are held to an island, as before.
-        XCTAssertEqual(Set(RealBranchLine.declaredLanes.filter { $0.value.contains(where: \.sharesIslands) }.keys), ["hkmtr:AEL", "hkmtr:DRL"])
+        // Hong Kong's are held to an island, as before, and Nankai's
+        // Airport Line since decision 2049; Haruka is not.
+        XCTAssertEqual(Set(RealBranchLine.declaredLanes.filter { $0.value.contains(where: \.sharesIslands) }.keys), ["hkmtr:AEL", "hkmtr:DRL", "nankai:NKA"])
     }
 
     /// Each lane moves a way just inside its angle and leaves one just
     /// outside it, whichever line it is beside: the angle is the lane's.
-    func testALaneTurnsAsFarAsItSays() {
-        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:R" || $0.beside == "jrwest:S" })
-            + [RealLineLane(beside: "test:NEW", offset: 25), RealLineLane(beside: "test:NEW", offset: 25, turnCosine: cos(50 * .pi / 180))] {
+    func testALaneTurnsAsFarAsItSays() throws {
+        let besideHanwa = try XCTUnwrap(SharedCorridorSpec.harukaOnHanwa.besideHost)
+        for lane in RealBranchLine.lanes(of: "jrwest:HRK").filter({ $0.beside == "jrwest:S" })
+            + [besideHanwa, RealLineLane(beside: "test:NEW", offset: 25), RealLineLane(beside: "test:NEW", offset: 25, turnCosine: cos(50 * .pi / 180))] {
             let limit = acos(lane.turnCosine) * 180 / .pi
             XCTAssertGreaterThan(moved(turned: limit - 1, lane: lane), 5, "\(lane) at \(limit - 1)°")
             XCTAssertLessThan(moved(turned: limit + 1, lane: lane), 0.01, "\(lane) at \(limit + 1)°")
@@ -355,7 +359,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         }
     }
 
-    /// Not asked for, as no line of several lanes on sale does, it keeps
+    /// Not asked for, as Haruka does not in any of its lanes, it keeps
     /// its whole lane at the shared stations too.
     func testALaneThatDoesNotAskKeepsItsOffset() throws {
         let order = [Self.west, Self.east, Self.long]
@@ -426,6 +430,8 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// light rail's two moved with decision 1845: both main tracks run to
     /// the platforms at Kanding and at Fisherman's Wharf (Fisherman's Wharf
     /// restored its two overnight loops on level 2 in decision 1897).
+    /// Decision 2409 moved `ntdlrt:V`'s Hongshulin real platform from the
+    /// Red Line MRT platform back to the light-rail platform.
     func testTaiwansSharedStationsAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "NEIWAN", side: 1 << 21, heights: true),
@@ -437,7 +443,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
         try laidAsBefore(
             RealLineAcquisitionTests.game(round: "ntdlrt:V", side: 1 << 21, heights: true),
             [
-                ("ntdlrt:V", "eaa9e7f8d2914a08"),
+                ("ntdlrt:V", "55921c1db3c1afd7"),
                 ("ntdlrt:VB", "fb35a0b8f471a413"),
             ]
         )
@@ -447,22 +453,29 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// Airport Express first: the lanes held to an island.
     /// The Tung Chung Line bought first is as laid since decision 1846,
     /// merged beside this one, which lowered its depot's leads at Siu Ho
-    /// Wan by half a metre.
+    /// Wan by half a metre. Decision 2406 drew the Airport Express on its own
+    /// one of the pair of tracks, and its bridges and tunnels, which both
+    /// lines are laid by, with it: no node of the two lines moved more than
+    /// 3 units (5 cm), nor 1 up or down. The Disneyland Line's did not move.
+    /// Decision 2409 moved Sunny Bay's `hkmtr:DRL` real platform from the
+    /// Tung Chung Line to platform 3. Decision 2493 moved the Tung Chung
+    /// Line's second track out round Olympic's platforms; the other two
+    /// lines' tracks did not move in either order.
     func testHongKongsLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:TCL", "d46db7c7b6e2ab11"),
-                ("hkmtr:AEL", "269ce57650b2733"),
-                ("hkmtr:DRL", "d52ca00048114b81"),
+                ("hkmtr:TCL", "ebd52f96bd4e06ee"),
+                ("hkmtr:AEL", "14d38f7be904973e"),
+                ("hkmtr:DRL", "668af68cfadf7284"),
             ]
         )
         try laidAsBefore(
             HongKongMapTests.hongKong(),
             [
-                ("hkmtr:AEL", "d4922c8798d92e63"),
-                ("hkmtr:TCL", "ad69287e3a9f2c5d"),
-                ("hkmtr:DRL", "9fb545ea8073dafb"),
+                ("hkmtr:AEL", "5422566c3cc34138"),
+                ("hkmtr:TCL", "14511326d0028258"),
+                ("hkmtr:DRL", "da239c388b36d0e3"),
             ]
         )
     }
@@ -482,12 +495,18 @@ final class TokyoCorridorEngineATests: XCTestCase {
     /// The Haruka's four lanes, the Nankai Airport Line's one, and the
     /// lines of Shin-Osaka's viaducts, each laid with nothing bought (the
     /// whole map, bought in turn, takes minutes: decision 1849 has it).
+    /// The Nankai Airport Line's moved with decision 2049, which holds it
+    /// to an island beside the Kansai Airport Line at Rinku Town and the
+    /// airport. The Haruka's moved with decision 2236, which lays it level at
+    /// 10 m on Sky Gate Bridge R and brings its viaduct down to it, and with
+    /// decision 2459, which lays it over the JR Kyoto Line at Senrioka; the
+    /// other two are as they were.
     func testKansaisStoreysAndLanesAreLaidAsBefore() throws {
         try laidAsBefore(
             RealLineDualGroundTests.game(.kansai, flat: false, everything: true),
             [
-                ("jrwest:HRK", "79c5f3a2351ed571"),
-                ("nankai:NKA", "ea7e8ff54666622a"),
+                ("jrwest:HRK", "e6e6a9bc5fedc032"),
+                ("nankai:NKA", "183b371f701715ff"),
                 ("osakametro:M", "5b9bbfe04b4b850d"),
                 ("tokaidoshinkansen:TK", "456724fc9bd591f"),
             ],
@@ -495,12 +514,14 @@ final class TokyoCorridorEngineATests: XCTestCase {
         )
     }
 
-    /// Rovaniemi in both orders.
+    /// Rovaniemi in both orders. `vr:KJA` moved with decision 2162, which
+    /// runs it single-track across the Ounaskoski road-and-rail bridge
+    /// (`RealLineTerminalThroatsLapland`); `vr:MUL` is as it was.
     func testRovaniemisSharedStationIsLaidAsBefore() throws {
         try laidAsBefore(
             RovaniemiRailwaysTests.rovaniemi(),
             [
-                ("vr:KJA", "506b454df885729a"),
+                ("vr:KJA", "e841814a1f0531c0"),
                 ("vr:MUL", "ecc42abc45d25f2c"),
             ]
         )
@@ -508,7 +529,7 @@ final class TokyoCorridorEngineATests: XCTestCase {
             RovaniemiRailwaysTests.rovaniemi(),
             [
                 ("vr:MUL", "e1c25a45e042cec"),
-                ("vr:KJA", "f3c6689be82c2869"),
+                ("vr:KJA", "2085026b1f11f205"),
             ]
         )
     }

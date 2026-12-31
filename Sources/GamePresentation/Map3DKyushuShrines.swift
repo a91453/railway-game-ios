@@ -3,11 +3,11 @@
 // stage over the hillside, and Aoi Aso (青井阿蘇神社) with its thatched
 // halls, a National Treasure. Modelled by the local studio from
 // photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-shrines-2026-11/revision-3`; lessons in
 // `docs/studio/lessons/jp-shrines.md`), the studio's +x along each
 // outline's long side, and written here by
-// `tools/landmarks/glb_to_swift.py --centre --turn` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn`.
 //
 // Each stands at the middle of its OpenStreetMap outline's box (the
 // studio's origin) moved by the offset the converter printed.
@@ -33,7 +33,8 @@ enum Map3DMunakataTaisha {
         // buildings here on it.
         latitude: 33.8311251, longitude: 130.5143013,
         palette: palette,
-        encoded: encoded,
+        floodlit: [4],
+        source: .packed(Map3DMunakataTaishaMesh.self),
         size: (29.66, 31.26, 11.50))
 }
 
@@ -53,7 +54,8 @@ enum Map3DYutokuInari {
         // 0.39 m north.
         latitude: 33.0738546, longitude: 130.1077502,
         palette: palette,
-        encoded: encoded,
+        floodlit: [2, 6],
+        source: .packed(Map3DYutokuInariMesh.self),
         size: (25.07, 33.32, 29.00))
 }
 
@@ -73,18 +75,7 @@ enum Map3DAoiAsoShrine {
         // 0.29 m south.
         latitude: 32.2134651, longitude: 130.7528825,
         palette: palette,
-        encoded: encoded,
+        floodlit: [6],
+        source: .packed(Map3DAoiAsoShrineMesh.self),
         size: (27.32, 41.03, 12.60))
-}
-
-extension Map3DAoiAsoShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAoiAsoShrineMesh.encoded }
-}
-
-extension Map3DMunakataTaisha {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMunakataTaishaMesh.encoded }
-}
-
-extension Map3DYutokuInari {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYutokuInariMesh.encoded }
 }

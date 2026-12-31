@@ -330,14 +330,16 @@ extension Map3DScene.Builder {
         /// Decision 882: an underground island's half, whether its line
         /// runs as its box's furniture modules do (decision 860).
         var modulesForward: Bool?
-        /// Decision 1033: a street tram's stop, the studio's model, with
+        /// Decision 1033: a street tram's stop (decision 1905: or a light
+        /// rail's), the studio's model, with
         /// no canopy, props or footbridge of the game's.
         var tramStop = false
         /// Height plan, phase 3: on the ground, how far its left and
         /// right walls hang from its top at each point of ``line``, down
         /// to the ground under them
         /// (``Map3DScene/Builder/platformDrops(along:shifts:halves:depth:)``);
-        /// `nil` on a viaduct or a bridge, in a tunnel, and a tram stop.
+        /// `nil` on a viaduct or a bridge, in a tunnel, and a tram stop but
+        /// for a light rail's on a base down to the ground (decision 1905).
         var drops: (left: [Float], right: [Float])?
         /// Phase 3: on a viaduct or a bridge, whether the deck is widened
         /// under it (``Map3DScene/Builder/addPlatformDeck(under:shifts:halves:side:look:at:)``).
@@ -1176,7 +1178,8 @@ extension Map3DScene.Builder {
             guard recipe.profile != .lightRail else { continue }
             let extra = gameStation.expansion?.rawValue ?? 0
             // Decision 1884: 美麗島's own entrances (``addFormosaEntrances(frame:)``).
-            let exits = recipe.profile == .formosa ? [] : planExitsForStation(id: id, path: longest, extra: extra, surfaceTrackPoints: surfaceTrackPoints)
+            var exits = recipe.profile == .formosa ? [] : planExitsForStation(id: id, path: longest, extra: extra, surfaceTrackPoints: surfaceTrackPoints)
+            if recipe.profile == .centralPark, let frame { exits.removeAll { isCentralParkExit($0.point, frame: frame) } }
             plannedExits[id] = exits
             for exit in exits {
                 let along = Map3DPoint(exit.forward.x, 0, exit.forward.z).normalized ?? Map3DPoint(1, 0, 0)
@@ -1193,6 +1196,16 @@ extension Map3DScene.Builder {
         }
         state.underground.exits = plannedExits
         state.underground.exitCuts = Map3DTrenches(cutouts: cutouts)
+    }
+
+    /// Decision 2385: whether a plain exit at `exit` would stand where
+    /// 中央公園's Exit 1 does, which is a landmark of its own: within 3 m of
+    /// its outline's box.
+    private func isCentralParkExit(_ exit: Map3DPoint, frame: RealWorldFrame) -> Bool {
+        let landmark = Map3DCentralParkEntrance.registration
+        let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let middle = point(x: place.x, y: place.y, height: 0)
+        return abs(exit.x - middle.x) < landmark.size.x / 2 + 3 && abs(exit.z - middle.z) < landmark.size.y / 2 + 3
     }
 
     private mutating func planExitsForStation(id: StationID, path: Map3DStreetLife.Path, extra: Int,
@@ -1269,8 +1282,9 @@ extension Map3DScene.Builder {
     }
 
     /// An underground station's exits at street level, a viaduct's stair
-    /// entrances beside it, 美麗島's glass entrances, 中央公園's wave
-    /// roof; a light-rail stop has its canopies alone.
+    /// entrances beside it, 美麗島's glass entrances (中央公園's roof is a
+    /// landmark, ``Map3DCentralParkEntrance``); a light-rail stop has its
+    /// canopies alone.
     private mutating func addEntrances(_ station: Map3DStationKit.Station, id: StationID, platforms: [LaidPlatform], path: Map3DStreetLife.Path,
                                        middle: (point: Map3DPoint, along: Map3DPoint, right: Map3DPoint), frame: RealWorldFrame?) {
         guard station.profile != .lightRail else { return }
@@ -1298,7 +1312,8 @@ extension Map3DScene.Builder {
             // Decision 1241: r4 modular glass underground entrances (near and far
             // in station colours) grounded smoothly onto 64 m sloped terrain.
             // Decision 1884: 美麗島's are its own four, where the real ones
-            // are; the general ones would stand in its crossroads.
+            // are; the general ones would stand in its crossroads. Decision
+            // 1998: the scene has laid them already, and lays none twice.
             if station.profile == .formosa, let frame {
                 addFormosaEntrances(frame: frame)
                 break
@@ -1334,27 +1349,18 @@ extension Map3DScene.Builder {
                     state.stations.exitLights.append((canopyCenter + left * ySide + Map3DPoint(0, 2.75, 0), along))
                 }
             }
-            if station.profile == .centralPark {
-                var kit = StationKitBuilder()
-                kit.supportedRoof(x: 0, y: 6.8, z: 0, length: 39 + Float(station.seed % 7) * 2, width: 26, rise: 2.2, wave: true,
-                                  color: Map3DPalette.gymGreen, base: 0)
-                pieces.append((kit.mesh, middle.point, middle.along))
-            }
         }
-        // 中央公園's roof, the last piece, has none.
-        let lit = station.profile == .centralPark ? pieces.count - 1 : pieces.count
-        for (number, piece) in pieces.enumerated() {
+        for piece in pieces {
             let foot = Map3DPoint(piece.at.x, drawnGround(x: piece.at.x, z: piece.at.z), piece.at.z)
             target = .near
             mesh(at: foot) { $0.append(piece.mesh, at: foot, forward: piece.forward) }
-            // WINTER-LIGHTS-2: the lights along an exit's canopy.
-            guard number < lit else { continue }
             // Decision 949: a bicycle rack beside some of them, away from
             // the track (each exit's right).
             if let bounds = piece.mesh.bounds {
                 addExitBikeRack(exit: foot, forward: piece.forward, width: 2 * max(-bounds.min.z, bounds.max.z),
                                 length: 2 * max(-bounds.min.x, bounds.max.x))
             }
+            // WINTER-LIGHTS-2: the lights along an exit's canopy.
             let along = Map3DPoint(piece.forward.x, 0, piece.forward.z).normalized ?? Map3DPoint(1, 0, 0), right = along.cross(.up)
             for string in Map3DWinterLights.exitStrings {
                 state.stations.exitLights.append((foot + along * string.x + right * string.z + Map3DPoint(0, string.y, 0), along))

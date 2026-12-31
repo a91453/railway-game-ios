@@ -36,6 +36,7 @@ every system in the pack's format:
 The pack uses estimated all-stop trips. ON_SALE determines which lines
 receive runs. For a trial pack, --held also includes any held lines.
 """
+import collections
 import importlib.util
 import json
 import os
@@ -44,6 +45,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kansai_contracts as kc  # noqa: E402  (puts tools/map_pack_common on the path)
+import hanwa_overtake_diagram as hanwa  # noqa: E402
 import pack_manifest  # noqa: E402
 
 STAGED = os.path.join(HERE, "staged")
@@ -353,7 +355,7 @@ LINE_RECOVERY = {"hanshin:HS": {"大阪梅田": 300, "元町": 220}}
 # Shin-Osaka, Osaka or Tennoji, which counted alone would lay them one
 # track: a change of timetable, not of the line a player has bought.
 TRACKS_AT_LEAST = {"sanyoshinkansen:SYK": {"新神戶": 3, "新大阪": 3},
-                   "jrwest:HRK": {"新大阪": 2, "大阪": 2, "天王寺": 2}}
+                   "jrwest:HRK": {"新大阪": 2, "大阪": 2, "天王寺": 2}, "jrwest:R": {"天王寺": 5, "和歌山": 5}}
 
 TIMES_NOTE = ("No open timetable ({operator} publishes no GTFS and its timetable pages may not be reused): each day's "
               "trips are laid out from headways, first and last trains this project estimated "
@@ -560,13 +562,20 @@ def write_times(pack):
     """`<system>_times.json` for each system of `pack`."""
     operators = {section["system"]: section["operator"] for _, section in sections()}
     counts = {}
+    # Decision 2416: two lines on one pair of tracks, timed together.
+    shared = hanwa.trips()
     for system in systems():
         network = read(pack, f"{system}.json")
         lines = {}
         for line in network["lines"]:
             key = f"{system}:{line['id']}"
             trips = ring_trips(line, SERVICE[key]) if line.get("loop") else day_trips(line, SERVICE[key])
+            stands = []
+            if key in shared:
+                trips, stands = shared[key]
             lines[line["id"]] = {"days": ["每日"] * 7, "holiday": "每日", "sets": {"每日": trips}}
+            if stands:
+                lines[line["id"]]["stands"] = {"每日": stands}
             counts[key] = len(trips)
         write(pack, f"{system}_times.json", {
             "system": system.upper(), "estimated": True,
@@ -577,6 +586,33 @@ def write_times(pack):
 
 
 # MARK: - 3. The runs
+
+def with_positioning(tool, text, key, empty):
+    """`metro_runs.json`'s `text` with line `key`'s empty runs those of
+    `empty` (decision 2416: timed with the lines it shares track with, not
+    as soon as a set is free); refused where a set is then missing or does
+    not end the day where one begins it."""
+    data = json.loads(text)
+    line = next(line for line in data["lines"] if line["id"] == key)
+    line["runs"] = [run for run in line["runs"] if not run.get("positioning")] + [
+        {"train": "回送", "type": "回送", "calls": calls, "days": list(range(7)), "positioning": True} for calls in empty]
+    line["runs"].sort(key=lambda run: (run["calls"][0][2], run["calls"][0][0]))
+    # Two tracks at each station as before (decisions 1385 and 1746).
+    line["tracks"] = dict.fromkeys(line["stops"], 2)
+    branch = tool.branch_tool()
+    start = collections.Counter(line["overnight"])
+    for day in range(7):
+        idle, stuck = branch.play(line["runs"], day, start)
+        if stuck or collections.Counter({s: len(t) for s, t in idle.items() if t}) != start:
+            sys.exit(f"{key}: weekday {day}: its sets do not begin and end the day at {dict(start)}")
+    # One run a line, as the tool writes them.
+    parts = []
+    for line in data["lines"]:
+        head = json.dumps({k: v for k, v in line.items() if k != "runs"}, ensure_ascii=False, separators=(",", ":"))
+        parts.append(head[:-1] + ',"runs":[\n' + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in line["runs"]) + "\n]}")
+    head = json.dumps({k: v for k, v in data.items() if k != "lines"}, ensure_ascii=False, separators=(",", ":"))
+    return head[:-1] + ',"lines":[\n' + ",\n".join(parts) + "\n]}\n"
+
 
 def runs(pack, lines=RUN_LINES, out=None):
     """`metro_runs.json`, by `extract_metro_runs.py` with Kansai's lines
@@ -596,12 +632,13 @@ def runs(pack, lines=RUN_LINES, out=None):
     # first train the same way reaches it.
     tool.OUT_BEFORE_FIRST = True
     tool.MAX_END_OVERNIGHT = dict(getattr(tool, "MAX_END_OVERNIGHT", {}), **MAX_END_OVERNIGHT)
+    tool.OVERNIGHT_AT = dict(hanwa.OVERNIGHT)
     tool.TRACKS_AT_LEAST = dict(tool.TRACKS_AT_LEAST, **TRACKS_AT_LEAST)
     tool.GAME_DWELL_LINES = set(GAME_DWELL_LINES)
     # Decision 1693: the lines whose times hold the game's station already.
     tool.GAME_DWELL_IN_TIMES = {key for key, svc in SERVICE.items() if svc.get("game")}
     tool.LINE_RECOVERY = dict(LINE_RECOVERY)
-    tool.DEPOT_BESIDE = set(GAME_DWELL_LINES)
+    tool.DEPOT_BESIDE = set(GAME_DWELL_LINES) | {"jrwest:R"}
     name = os.path.basename(out) if out else "metro_runs.json"
     if out is None:
         for key, why in LEFT_OUT.items():
@@ -613,6 +650,8 @@ def runs(pack, lines=RUN_LINES, out=None):
     tool.main(pack, out)
     with open(out, encoding="utf-8") as f:
         text = f.read()
+    if "jrwest:HRK" in lines:
+        text = with_positioning(tool, text, "jrwest:HRK", hanwa.positioning())
     head, rest = text.split(',"lines":[', 1)
     head = json.dumps({
         "source": "Trips laid out from headways this project estimated and times between stations worked out from "
@@ -663,7 +702,7 @@ def sources_of(name, prefecture=None):
     if base in RAIL_SOURCES:
         return RAIL_SOURCES[base]
     if base in GROUND_SOURCES:
-        return pack_manifest.with_prefecture(base, GROUND_SOURCES[base], prefecture)
+        return pack_manifest.with_prefecture(name, GROUND_SOURCES[base], prefecture)
     if base.endswith("_times.json"):
         return TIMES_SOURCES
     if base.endswith(".json") and base[:-5] in systems():

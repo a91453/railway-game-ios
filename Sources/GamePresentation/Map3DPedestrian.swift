@@ -8,11 +8,11 @@ import Map3DMeshData
 /// and a traveller pulling a suitcase, each standing and mid-stride.
 ///
 /// Made with Meshy (AI-generated, the owner's plan) and rebuilt for the
-/// game by the local studio (`a91453/railway-assets-private-2`
+/// game by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/pedestrians-2026-11/revision-4`, #257;
 /// lessons in `docs/studio/lessons/pedestrians.md`), each a closed body of
 /// at most 360 triangles; written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): +x the way the
+/// `tools/train-models/glb_to_swift.py` (``Map3DPedestrianMesh``): +x the way the
 /// figure faces, +y its left, the middle of its feet at the origin.
 ///
 /// Each figure close to the eye is one of the six, the same one every
@@ -76,8 +76,7 @@ public enum Map3DPedestrian {
     public static func model(_ kind: Kind, walking: Bool) -> Map3DModelPack.Model? {
         let name = name(kind, walking: walking)
         let second = kind.isSecondBatch
-        guard let text = second ? Map3DPedestrianBatch2.encoded[name] : encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = second ? Map3DPedestrianBatch2Mesh.bytes(name) : Map3DPedestrianMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: second ? Map3DPedestrianBatch2.palette : palette)
     }
 
@@ -203,12 +202,4 @@ enum Map3DPedestrianBatch2 {
         Map3DPalette.sidewalk, Map3DPalette.platformEdge, Map3DPalette.lantern, Map3DPalette.terrazzo, Map3DStreetLife.shirts[9],
         Map3DPalette.timber, Map3DPalette.tankSteel, Map3DPalette.lantern, Map3DPalette.steel,
     ]
-}
-
-extension Map3DPedestrian {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPedestrianMesh.encoded }
-}
-
-extension Map3DPedestrianBatch2 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPedestrianBatch2Mesh.encoded }
 }

@@ -13,12 +13,16 @@ import Map3DMeshData
 /// `Z = 0`, horizontally centred) using a unified 13-slot palette drawn 100%
 /// from ``Map3DPalette`` with zero custom hex colours.
 ///
+/// Decision 2336: after them, in the same buffers, the regions' lorries and
+/// Japan's and Finland's taxis, built by ``Map3DRegionalVehicles``.
+///
 /// Rendered via dedicated lazily-uploaded GPU prototype buffers (indices
 /// `0..<prototypes.count`), keeping ``Map3DModelPack/standard`` and its hash
 /// locks completely untouched.
 public enum Map3DStreetVehiclesWaveB1 {
-    /// All nine vehicle archetypes delivered in Wave B1 (7 dual-LOD special,
-    /// logistics & heavy vehicles plus 2 far-only passenger car LODs).
+    /// The nine vehicle archetypes delivered in Wave B1 (7 dual-LOD special,
+    /// logistics & heavy vehicles plus 2 far-only passenger car LODs), and
+    /// decision 2336's six regional ones.
     public enum Kind: String, CaseIterable, Sendable {
         /// Three-axle cab-over fire truck (`8.20 × 2.45 × 3.20 m`).
         case fireTruck = "veh-fire-truck"
@@ -43,6 +47,18 @@ public enum Map3DStreetVehiclesWaveB1 {
         /// Far-only tall-box compact kei car LOD (`3.40 × 1.48 × 1.76 m`, 100 tris,
         /// instance-tinted) paired with ``Map3DStreetModel/keiWagon``.
         case compactFar = "car-compact-far"
+        /// Decision 2336: Japan's taxi, a lit lamp on its roof and green
+        /// commercial number plates.
+        case japanTaxi = "car-taxi-japan"
+        /// Finland's taxi, a yellow TAKSI light on its roof.
+        case finlandTaxi = "car-taxi-finland"
+        /// The regions' lorries (大型貨車): Taiwan's bed under a tarpaulin,
+        /// Japan's four-tonne van body, Hong Kong's box with a tail lift
+        /// and Finland's long four-axle box.
+        case heavyTruckTaiwan = "veh-heavy-truck-taiwan"
+        case heavyTruckJapan = "veh-heavy-truck-japan"
+        case heavyTruckHongKong = "veh-heavy-truck-hong-kong"
+        case heavyTruckFinland = "veh-heavy-truck-finland"
 
         /// The 7 dual-LOD special, logistics and heavy road vehicles.
         public static let specialKinds: [Kind] = [
@@ -52,6 +68,12 @@ public enum Map3DStreetVehiclesWaveB1 {
 
         /// The 2 far-only lightweight passenger car LODs.
         public static let farPassengerKinds: [Kind] = [.sedanFar, .compactFar]
+
+        /// Decision 2336: the regions' own taxis and lorries.
+        public static let regionalKinds: [Kind] = [
+            .japanTaxi, .finlandTaxi,
+            .heavyTruckTaiwan, .heavyTruckJapan, .heavyTruckHongKong, .heavyTruckFinland,
+        ]
 
         /// Whether this kind ships a dedicated near-distance mesh in addition to `-far`.
         public var hasNearModel: Bool { !isFarPassengerLOD }
@@ -67,6 +89,7 @@ public enum Map3DStreetVehiclesWaveB1 {
             switch self {
             case .logisticsVan, .boxTruck, .sedanFar, .compactFar: true
             case .fireTruck, .ambulance, .semiFlatbed, .towTruck, .dumpTruck: false
+            case .japanTaxi, .finlandTaxi, .heavyTruckTaiwan, .heavyTruckJapan, .heavyTruckHongKong, .heavyTruckFinland: true
             }
         }
 
@@ -75,10 +98,11 @@ public enum Map3DStreetVehiclesWaveB1 {
             switch self {
             case .fireTruck, .ambulance, .towTruck, .dumpTruck: true
             case .logisticsVan, .boxTruck, .semiFlatbed, .sedanFar, .compactFar: false
+            case .japanTaxi, .finlandTaxi, .heavyTruckTaiwan, .heavyTruckJapan, .heavyTruckHongKong, .heavyTruckFinland: false
             }
         }
 
-        /// Key inside ``Map3DMeshData/Map3DStreetVehiclesWaveB1Mesh/encoded``.
+        /// Key inside ``Map3DMeshData/Map3DStreetVehiclesWaveB1Mesh``.
         /// Far-only passenger kinds always resolve to their `-far` key.
         public func meshKey(far: Bool) -> String {
             if isFarPassengerLOD { return rawValue }
@@ -97,6 +121,8 @@ public enum Map3DStreetVehiclesWaveB1 {
             case .dumpTruck: (7.20, far ? 2.40 : 2.45, 3.05)
             case .sedanFar: (4.63, 1.78, 1.44)
             case .compactFar: (3.40, 1.48, 1.76)
+            case .japanTaxi, .finlandTaxi, .heavyTruckTaiwan, .heavyTruckJapan, .heavyTruckHongKong, .heavyTruckFinland:
+                Map3DRegionalVehicles.size(self) ?? (0, 0, 0)
             }
         }
 
@@ -115,12 +141,17 @@ public enum Map3DStreetVehiclesWaveB1 {
             case .towTruck: 15
             case .fireTruck: 15
             case .semiFlatbed: 17
-            case .sedanFar, .compactFar: 9
+            case .sedanFar, .compactFar, .japanTaxi, .finlandTaxi: 9
+            // Decision 2336: room beside Hong Kong's 7 m minibus too.
+            case .heavyTruckJapan: 13
+            case .heavyTruckTaiwan: 14
+            case .heavyTruckHongKong: 15
+            case .heavyTruckFinland: 16
             }
         }
     }
 
-    /// Descriptor for one of the 16 encoded GLB meshes in prototype-buffer order.
+    /// Descriptor for one mesh in prototype-buffer order.
     public struct Prototype: Equatable, Sendable {
         public let kind: Kind
         public let far: Bool
@@ -161,8 +192,14 @@ public enum Map3DStreetVehiclesWaveB1 {
     /// and emergency/utility roof beacons (`12`).
     public static let lampIndices: Set<Int> = [10, 11, 12]
 
-    /// All 16 encoded prototypes in deterministic index order (`0..<16`).
-    public static let prototypes: [Prototype] = [
+    /// Every prototype in deterministic index order: the 16 encoded, then
+    /// decision 2336's regional ones, each near and far.
+    public static let prototypes: [Prototype] = encodedPrototypes + Kind.regionalKinds.flatMap { kind in
+        [false, true].map { Prototype(kind: kind, far: $0, meshKey: kind.meshKey(far: $0)) }
+    }
+
+    /// The 16 encoded prototypes (`0..<16`).
+    static let encodedPrototypes: [Prototype] = [
         Prototype(kind: .fireTruck, far: false, meshKey: "veh-fire-truck"),
         Prototype(kind: .fireTruck, far: true, meshKey: "veh-fire-truck-far"),
         Prototype(kind: .ambulance, far: false, meshKey: "veh-ambulance"),
@@ -181,7 +218,7 @@ public enum Map3DStreetVehiclesWaveB1 {
         Prototype(kind: .compactFar, far: true, meshKey: "car-compact-far"),
     ]
 
-    /// Stable prototype index (`0..<16`) for `kind` at near or far LOD.
+    /// Stable index in ``prototypes`` for `kind` at near or far LOD.
     /// Far-only passenger kinds always map to their single far prototype.
     public static func prototypeIndex(for kind: Kind, far: Bool) -> Int {
         switch kind {
@@ -194,15 +231,21 @@ public enum Map3DStreetVehiclesWaveB1 {
         case .dumpTruck: far ? 13 : 12
         case .sedanFar: 14
         case .compactFar: 15
+        case .japanTaxi: far ? 17 : 16
+        case .finlandTaxi: far ? 19 : 18
+        case .heavyTruckTaiwan: far ? 21 : 20
+        case .heavyTruckJapan: far ? 23 : 22
+        case .heavyTruckHongKong: far ? 25 : 24
+        case .heavyTruckFinland: far ? 27 : 26
         }
     }
 
     /// Decodes `kind` at near or far LOD (`+X` forward, `+Y` left, `+Z` up,
     /// wheels grounded at `Z = 0`), with glowing lamps on slots `10, 11, 12`.
     public static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model {
+        if let regional = Map3DRegionalVehicles.model(kind, far: far) { return regional }
         let key = kind.meshKey(far: far)
-        guard let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DStreetVehiclesWaveB1Mesh.bytes(key),
               let decoded = Map3DRedCommuter.decodedMesh(
                   [UInt8](data),
                   named: key,
@@ -224,10 +267,12 @@ public enum Map3DStreetVehiclesWaveB1 {
 
     // MARK: - Street Traffic Pool & LOD
 
-    /// Sparse share of eligible private-car slots replaced by a Wave B1 special,
-    /// logistics, or heavy vehicle (~2–5% of all drawn vehicles depending on
-    /// scooter density).
-    public static let specialShare: Float = 0.06
+    /// Decision 2336: how often a van's or a lorry's place draws one of Wave
+    /// B1's (about one in five has it, the places beside a bus and behind
+    /// another draw giving theirs up). Each stands in for its own kind, so
+    /// the place's mix (``Map3DTrafficMix``) stays as the table says; before,
+    /// they took one private car in seventeen of any kind.
+    public static let specialShare: Float = 0.4
 
     /// Eye-to-vehicle distance (metres) beyond which dual-LOD Wave B1 vehicles
     /// switch from their near mesh to their `-far` mesh.
@@ -247,14 +292,9 @@ public enum Map3DStreetVehiclesWaveB1 {
     }
 
     /// Whether a base ``Map3DStreetModel`` slot may be substituted by a Wave B1
-    /// special/logistics/heavy vehicle (regular private vehicles only — never
-    /// buses, scooters, taxis, minibuses, or pedestrians).
-    public static func isEligibleBaseModel(_ model: Map3DStreetModel) -> Bool {
-        switch model {
-        case .car, .suv, .van, .keiWagon, .keiTruck: true
-        default: false
-        }
-    }
+    /// special/logistics/heavy vehicle. Decision 2336: a van's alone (a
+    /// lorry's stands in as one), any private car's before.
+    public static func isEligibleBaseModel(_ model: Map3DStreetModel) -> Bool { model == .van }
 
     /// Instance tint colour for a Wave B1 vehicle drawn from existing
     /// ``Map3DStreetLife/carPaints`` (excluding Taiwan taxi yellow) or neutral
@@ -271,56 +311,33 @@ public enum Map3DStreetVehiclesWaveB1 {
     }
 
     /// Road-aware, spacing-safe selection among the 7 special/logistics/heavy
-    /// kinds for `lane`. Depends only on geometric lane attributes (`half`,
-    /// `stops`) and `spacing` — never on `lane.buses` — so toggling bus service
-    /// on a lane never perturbs non-bus slots.
+    /// kinds for `lane`: the two vans, or (`heavyTruck`) the five lorries.
+    /// Depends only on geometric lane attributes (`half`, `stops`) and
+    /// `spacing` — never on `lane.buses` — so toggling bus service on a lane
+    /// never perturbs non-bus slots.
     public static func specialKind(
         for lane: Map3DStreetLife.Lane,
         spacing: Float,
         roll: Float,
-        variant: Float
+        variant: Float,
+        heavyTruck: Bool = false
     ) -> Kind? {
         guard roll < specialShare else { return nil }
         let table: [(kind: Kind, weight: Float)]
-        if lane.half >= 5.0 {
+        if !heavyTruck {
+            table = [(.logisticsVan, 88), (.ambulance, 12)]
+        } else if lane.half >= 5.0 {
             // Motorways, expressways and wide trunk arterials (`width >= 10 m`).
-            table = [
-                (.logisticsVan, 26),
-                (.boxTruck, 24),
-                (.semiFlatbed, 16),
-                (.dumpTruck, 12),
-                (.towTruck, 10),
-                (.ambulance, 7),
-                (.fireTruck, 5),
-            ]
+            table = [(.boxTruck, 30), (.semiFlatbed, 25), (.dumpTruck, 22), (.towTruck, 15), (.fireTruck, 8)]
         } else if lane.half >= 4.0 {
             // Primary and secondary urban arterials (no 13.2 m articulated flatbed).
-            table = [
-                (.logisticsVan, 36),
-                (.boxTruck, 28),
-                (.ambulance, 11),
-                (.towTruck, 9),
-                (.dumpTruck, 9),
-                (.fireTruck, 7),
-            ]
+            table = [(.boxTruck, 45), (.dumpTruck, 25), (.towTruck, 18), (.fireTruck, 12)]
         } else {
-            // Tertiary and minor neighbourhood streets: compact delivery & medical only.
-            table = [
-                (.logisticsVan, 60),
-                (.ambulance, 20),
-                (.boxTruck, lane.half >= 3.5 ? 20 : 0),
-            ]
+            // Tertiary streets: the 6.4 m box truck; none on narrower ones.
+            table = lane.half >= 3.5 ? [(.boxTruck, 1)] : []
         }
-        var eligible: [(kind: Kind, weight: Float)] = []
-        var totalWeight: Float = 0
-        for entry in table where entry.weight > 0 {
-            guard spacing >= entry.kind.minimumSpacing else { continue }
-            if entry.kind == .semiFlatbed, !lane.stops.isEmpty { continue }
-            eligible.append(entry)
-            totalWeight += entry.weight
-        }
-        guard totalWeight > 0 else { return nil }
-        var cursor = min(max(variant, 0), 0.999_999) * totalWeight
+        let eligible = table.filter { spacing >= $0.kind.minimumSpacing && ($0.kind != .semiFlatbed || lane.stops.isEmpty) }
+        var cursor = min(max(variant, 0), 0.999_999) * eligible.reduce(0) { $0 + $1.weight }
         for entry in eligible {
             if cursor < entry.weight { return entry.kind }
             cursor -= entry.weight
@@ -328,43 +345,31 @@ public enum Map3DStreetVehiclesWaveB1 {
         return eligible.last?.kind
     }
 
-    /// Deterministic per-slot Wave B1 special-vehicle substitution for
-    /// ``Map3DStreetLife``. Never occupies a bus-candidate slot or a slot
+    /// Deterministic per-slot Wave B1 special vehicle for a van's place on
+    /// ``Map3DStreetLife``'s roads or (`heavyTruck`) a lorry's; `nil` for an
+    /// ordinary one. Never occupies a bus-candidate slot or a slot
     /// immediately adjacent to a bus-candidate slot, and never places two
-    /// Wave B1 special vehicles back-to-back.
+    /// back-to-back.
     public static func streetSelection(
         index: Int,
         count: Int,
         lane: Map3DStreetLife.Lane,
         direction: Float,
         spacing: Float,
-        baseModel: Map3DStreetModel
+        baseModel: Map3DStreetModel,
+        heavyTruck: Bool = false
     ) -> (kind: Kind, tint: UInt32)? {
         guard count > 0, isEligibleBaseModel(baseModel) else { return nil }
         func draw(_ slot: Int, _ salt: Int32) -> Float {
             map3DRandom(lane.seed.0 &+ Int32(slot), lane.seed.1 &+ Int32(direction), salt: salt)
         }
-        // Keep clear of bus-candidate slots (and neighbours) independent of `lane.buses`.
-        guard draw(index, 5) >= Map3DStreetLife.busShare else { return nil }
-        if count > 1 {
-            let prev = (index + count - 1) % count
-            let next = (index + 1) % count
-            guard draw(prev, 5) >= Map3DStreetLife.busShare,
-                  draw(next, 5) >= Map3DStreetLife.busShare else { return nil }
-        }
         let roll = draw(index, 1666)
         guard roll < specialShare else { return nil }
-        if count > 1 {
-            let prev = (index + count - 1) % count
-            if draw(prev, 1666) < specialShare { return nil }
-        }
-        guard let kind = specialKind(for: lane, spacing: spacing, roll: roll, variant: draw(index, 1667)) else {
-            return nil
-        }
+        // Keep clear of bus-candidate slots (and neighbours) independent of `lane.buses`.
+        let previous = (index + count - 1) % count, next = (index + 1) % count
+        guard ![index, previous, next].contains(where: { draw($0, 5) < Map3DStreetLife.busShare }) else { return nil }
+        if count > 1, draw(previous, 1666) < specialShare { return nil }
+        guard let kind = specialKind(for: lane, spacing: spacing, roll: roll, variant: draw(index, 1667), heavyTruck: heavyTruck) else { return nil }
         return (kind, fleetTint(for: kind, pick: draw(index, 1668)))
     }
-}
-
-extension Map3DStreetVehiclesWaveB1 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DStreetVehiclesWaveB1Mesh.encoded }
 }

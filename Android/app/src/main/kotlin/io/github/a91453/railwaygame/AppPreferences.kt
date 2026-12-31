@@ -3,6 +3,7 @@ package io.github.a91453.railwaygame
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * 3D Filament rendering performance tier persisted in [AppPreferencesStore]
@@ -44,12 +45,16 @@ fun parseRenderTier3D(raw: String?): RenderTier3D = when (raw?.trim()?.lowercase
  */
 const val CLAY_OVERVIEW_DEFAULT = false
 
+/** Decision 2017: the festive decorations are shown until the player turns them off, as on iOS (decision 788). */
+const val FESTIVE_DECORATIONS_DEFAULT = true
+
 /**
  * Lightweight SharedPreferences persistence for Android display theme, 3D power tier,
  * 3D graphics backend compatibility mode & 3D startup probe marker (decisions 1814 & 1829),
  * optional telemetry overlay, the 3D corner small map's open state, the 3D
- * map's clay overview, the first five minutes' coach steps already done, and
- * the music's switch and volume.
+ * map's clay overview and street traffic, the festive decorations, the first five minutes' coach
+ * steps already done, the music's and the trains' sounds' switches and volumes,
+ * the name and the map on the postcard, the stopping assist of a train driven by hand, and the opening festival's badges.
  */
 class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     private val prefs: SharedPreferences =
@@ -59,7 +64,7 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         parseThemePreference(prefs.getString(KEY_THEME, null))
 
     fun saveThemePreference(preference: ThemePreference) {
-        prefs.edit().putString(KEY_THEME, themePreferenceToStorageKey(preference)).apply()
+        prefs.edit { putString(KEY_THEME, themePreferenceToStorageKey(preference)) }
     }
 
     fun loadRenderTier3D(defaultTier: RenderTier3D = RenderTier3D.AUTO): RenderTier3D {
@@ -68,14 +73,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     }
 
     fun saveRenderTier3D(tier: RenderTier3D) {
-        prefs.edit().putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)).apply()
+        prefs.edit { putString(KEY_RENDER_TIER, renderTierToStorageKey(tier)) }
     }
 
     fun loadShowDevTelemetry(defaultValue: Boolean = false): Boolean =
         prefs.getBoolean(KEY_DEV_TELEMETRY, defaultValue)
 
     fun saveShowDevTelemetry(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DEV_TELEMETRY, enabled).apply()
+        prefs.edit { putBoolean(KEY_DEV_TELEMETRY, enabled) }
     }
 
     /** Decision 1672: whether the 3D map's corner small map is open (open on first launch). */
@@ -83,7 +88,15 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_MINI_MAP_3D_EXPANDED, defaultValue)
 
     fun saveMiniMap3DExpanded(expanded: Boolean) {
-        prefs.edit().putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded).apply()
+        prefs.edit { putBoolean(KEY_MINI_MAP_3D_EXPANDED, expanded) }
+    }
+
+    /** Decision 1950: the network overview's layer, by [NetworkOverviewLayer.key]; none on first launch. */
+    fun loadNetworkOverviewLayer(): NetworkOverviewLayer? =
+        NetworkOverviewLayer.fromKey(prefs.getString(KEY_NETWORK_OVERVIEW_LAYER, null))
+
+    fun saveNetworkOverviewLayer(layer: NetworkOverviewLayer?) {
+        prefs.edit { putString(KEY_NETWORK_OVERVIEW_LAYER, layer?.key) }
     }
 
     /** Decision 1712 (YEO-4): whether the 3D map shows the clay overview (off on first launch). */
@@ -91,7 +104,22 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_CLAY_OVERVIEW, defaultValue)
 
     fun saveClayOverview(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_CLAY_OVERVIEW, enabled).apply()
+        prefs.edit { putBoolean(KEY_CLAY_OVERVIEW, enabled) }
+    }
+
+    /** Decision 2017: whether the festive decorations are shown (on at first launch); kept on the device and never in a save. */
+    fun loadFestiveDecorations(defaultValue: Boolean = FESTIVE_DECORATIONS_DEFAULT): Boolean =
+        prefs.getBoolean(KEY_FESTIVE_DECORATIONS, defaultValue)
+
+    fun saveFestiveDecorations(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_FESTIVE_DECORATIONS, enabled) }
+    }
+
+    /** Decision 2330: the 3D map's street traffic (standard on first launch); kept on the device and never in a save. */
+    fun loadTrafficDensity(): Map3DTrafficDensity = parseTrafficDensity(prefs.getString(KEY_TRAFFIC_DENSITY, null))
+
+    fun saveTrafficDensity(density: Map3DTrafficDensity) {
+        prefs.edit { putString(KEY_TRAFFIC_DENSITY, trafficDensityToStorageKey(density)) }
     }
 
     /**
@@ -102,14 +130,21 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
     fun loadStarterFreeMap(): IapRegion? = NewRegionPicker.parseFreeMap(prefs.getString(KEY_STARTER_FREE_MAP, null))
 
     fun saveStarterFreeMap(region: IapRegion) {
-        prefs.edit().putString(KEY_STARTER_FREE_MAP, region.rawValue).apply()
+        prefs.edit { putString(KEY_STARTER_FREE_MAP, region.rawValue) }
+    }
+
+    /** Decision 2464: whether the line page's tip about bought trains' looks was seen (iOS `hints.trainAppearance.seen`). */
+    fun loadTrainAppearanceTipSeen(): Boolean = prefs.getBoolean(KEY_TRAIN_APPEARANCE_TIP_SEEN, false)
+
+    fun saveTrainAppearanceTipSeen() {
+        prefs.edit { putBoolean(KEY_TRAIN_APPEARANCE_TIP_SEEN, true) }
     }
 
     /** Decision 1748: the first five minutes' coach steps already done or dismissed. */
     fun loadCoachStepsDone(): Set<CoachStep> = FirstFiveMinCoach.parse(prefs.getString(KEY_COACH_STEPS_DONE, null))
 
     fun saveCoachStepsDone(done: Set<CoachStep>) {
-        prefs.edit().putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)).apply()
+        prefs.edit { putString(KEY_COACH_STEPS_DONE, FirstFiveMinCoach.serialize(done)) }
     }
 
     /** Decision 1814 (A2): whether 3D Compatibility Mode (OpenGL ES 3.0) is enabled. */
@@ -117,14 +152,14 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         prefs.getBoolean(KEY_PREFER_OPENGL_3D, defaultValue)
 
     override fun savePreferOpenGL3D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_PREFER_OPENGL_3D, enabled).apply()
+        prefs.edit { putBoolean(KEY_PREFER_OPENGL_3D, enabled) }
     }
 
     /** Decision 1829: open on the 2D map, until the player switches back to 3D. */
     override fun loadStartIn2D(): Boolean = prefs.getBoolean(KEY_START_IN_2D_AFTER_CRASH, false)
 
     override fun saveStartIn2D(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled).apply()
+        prefs.edit { putBoolean(KEY_START_IN_2D_AFTER_CRASH, enabled) }
     }
 
     /**
@@ -156,7 +191,74 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         MusicSettings(on = prefs.getBoolean(KEY_MUSIC_ON, true)).withVolume(prefs.getFloat(KEY_MUSIC_VOLUME, 1f))
 
     fun saveMusicSettings(settings: MusicSettings) {
-        prefs.edit().putBoolean(KEY_MUSIC_ON, settings.on).putFloat(KEY_MUSIC_VOLUME, settings.volume).apply()
+        prefs.edit {
+            putBoolean(KEY_MUSIC_ON, settings.on)
+            putFloat(KEY_MUSIC_VOLUME, settings.volume)
+        }
+    }
+
+    /** Decision 1972: the trains' sounds' switch and volume (on and full on first launch). */
+    fun loadTrainSoundSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_TRAIN_SOUNDS_ON, true)).withVolume(prefs.getFloat(KEY_TRAIN_SOUNDS_VOLUME, 1f))
+
+    fun saveTrainSoundSettings(settings: MusicSettings) {
+        prefs.edit {
+            putBoolean(KEY_TRAIN_SOUNDS_ON, settings.on)
+            putFloat(KEY_TRAIN_SOUNDS_VOLUME, settings.volume)
+        }
+    }
+
+    /** Decision 2478: the interface, station and cab sound effects' switch and volume (on and 0.8 on first launch). */
+    fun loadSfxSettings(): MusicSettings =
+        MusicSettings(on = prefs.getBoolean(KEY_SFX_ON, true))
+            .withVolume(prefs.getFloat(KEY_SFX_VOLUME, DEFAULT_SFX_VOLUME))
+
+    fun saveSfxSettings(settings: MusicSettings) {
+        prefs.edit {
+            putBoolean(KEY_SFX_ON, settings.on)
+            putFloat(KEY_SFX_VOLUME, settings.volume)
+        }
+    }
+
+    /** Decision 2034: the company's name the player last wrote on the postcard, as on iOS (`postcard.companyName`). */
+    fun loadPostcardCompanyName(): String = prefs.getString(KEY_POSTCARD_COMPANY_NAME, null).orEmpty()
+
+    fun savePostcardCompanyName(name: String) {
+        prefs.edit { putString(KEY_POSTCARD_COMPANY_NAME, name) }
+    }
+
+    /** Decision 2413: which map the postcard shows, as on iOS (`postcard.mapStyle`); the route map until the player chooses. */
+    fun loadPostcardMapStyle(): PostcardMapStyle = PostcardMapStyle.fromKey(prefs.getString(KEY_POSTCARD_MAP_STYLE, null))
+
+    fun savePostcardMapStyle(style: PostcardMapStyle) {
+        prefs.edit { putString(KEY_POSTCARD_MAP_STYLE, style.key) }
+    }
+
+    /** Decision 2405: whether the stopping assist is on when a train is driven by hand (on at first, as iOS's `manualDriveStopAssist`). */
+    fun loadManualDriveStopAssist(): Boolean = prefs.getBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, true)
+
+    fun saveManualDriveStopAssist(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_MANUAL_DRIVE_STOP_ASSIST, enabled) }
+    }
+
+    /** Decision 2440: the best result of each manual driving trip, as iOS keeps them (`manualDriveChallenge.best.v1`). */
+    internal val manualDriveChallenge: ManualDriveChallengeStore = object : ManualDriveChallengeStore {
+        override fun read(): String? = prefs.getString(ManualDriveChallengeRecords.KEY, null)
+
+        override fun write(text: String) = prefs.edit { putString(ManualDriveChallengeRecords.KEY, text) }
+    }
+
+    /** Decision 2223: the opening festival's badges, and the year it was last told of; every game's, and never in a save. */
+    internal val openingEvent: OpeningEventStore = object : OpeningEventStore {
+        override fun readRecords(): String? = prefs.getString(KEY_OPENING_EVENT, null)
+
+        override fun writeRecords(text: String) = prefs.edit { putString(KEY_OPENING_EVENT, text) }
+
+        override fun setAside(text: String) = prefs.edit { putString(KEY_OPENING_EVENT_DAMAGED, text) }
+
+        override fun readToldYear(): String? = prefs.getString(KEY_OPENING_EVENT_TOLD, null)
+
+        override fun writeToldYear(year: String) = prefs.edit { putString(KEY_OPENING_EVENT_TOLD, year) }
     }
 
     private companion object {
@@ -165,14 +267,28 @@ class AppPreferencesStore(context: Context) : GraphicsBackendPreferenceStore {
         const val KEY_RENDER_TIER = "render_tier_3d"
         const val KEY_DEV_TELEMETRY = "show_dev_telemetry"
         const val KEY_MINI_MAP_3D_EXPANDED = "mini_map_3d_expanded"
+        const val KEY_NETWORK_OVERVIEW_LAYER = "network_overview_layer"
         const val KEY_CLAY_OVERVIEW = "clay_overview_3d"
+        const val KEY_FESTIVE_DECORATIONS = "festive_decorations"
+        const val KEY_TRAFFIC_DENSITY = "traffic_density_3d"
         const val KEY_STARTER_FREE_MAP = "iap_starter_free_map"
         const val KEY_COACH_STEPS_DONE = "first_five_min_coach_done"
+        const val KEY_TRAIN_APPEARANCE_TIP_SEEN = "hints_train_appearance_seen"
         const val KEY_PREFER_OPENGL_3D = "prefer_opengl_3d"
         const val KEY_START_IN_2D_AFTER_CRASH = "start_in_2d_after_3d_crash"
         const val KEY_3D_STARTUP_PROBE = "startup_probe_3d"
         const val KEY_MUSIC_ON = "music_on"
         const val KEY_MUSIC_VOLUME = "music_volume"
+        const val KEY_TRAIN_SOUNDS_ON = "train_sounds_on"
+        const val KEY_TRAIN_SOUNDS_VOLUME = "train_sounds_volume"
+        const val KEY_SFX_ON = "sfx_on"
+        const val KEY_SFX_VOLUME = "sfx_volume"
+        const val KEY_POSTCARD_COMPANY_NAME = "postcard_company_name"
+        const val KEY_POSTCARD_MAP_STYLE = "postcard_map_style"
+        const val KEY_MANUAL_DRIVE_STOP_ASSIST = "manual_drive_stop_assist"
+        const val KEY_OPENING_EVENT = "opening_event"
+        const val KEY_OPENING_EVENT_DAMAGED = "opening_event_damaged"
+        const val KEY_OPENING_EVENT_TOLD = "opening_event_told"
         /** Decision 1814's marker, read once more after an update and then removed. */
         const val KEY_VULKAN_STARTUP_PROBE_PENDING = "vulkan_startup_probe_pending"
     }

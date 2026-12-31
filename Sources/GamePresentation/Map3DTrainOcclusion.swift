@@ -111,6 +111,27 @@ public enum Map3DTrainOcclusion {
         return applying(shades(of: model), to: model)
     }
 
+    /// Decision 2285: how much further a box that lies along the axes
+    /// reaches towards a face of this normal than towards an upright one:
+    /// |x| + |y| + |z| of the normal, one long. 1 for a side, a roof or a
+    /// floor, √2 for a slope of 45°, √3 for one that slopes three ways.
+    static func sway(_ x: Float, _ y: Float, _ z: Float) -> Float {
+        let length = (x * x + y * y + z * z).squareRoot()
+        return length > 1e-6 ? (abs(x) + abs(y) + abs(z)) / length : 1
+    }
+
+    /// Decision 2285: how far along a corner's normal its box is held, from
+    /// the corner to the box's middle. The box's sides are rounded to the
+    /// cubes, so it is up to half a cube larger each way; its nearest corner
+    /// stays a quarter of a cube off the face, whichever way the face
+    /// looks. Held a fixed distance out, as before, a box over a sloping
+    /// nose dug its corner back into the nose's own cubes, in one place and
+    /// not in the next, and the nose came out in waves. An upright face's
+    /// is what it was to the bit: half + ¾ cell.
+    static func standoff(half: Float, cell: Float, sway: Float) -> Float {
+        (half + cell * 0.5) * sway + cell * 0.25
+    }
+
     static func applying(_ shade: [Float], to model: Map3DModelPack.Model) -> Map3DModelPack.Model {
         var vertices = model.vertices
         for index in vertices.indices {
@@ -170,14 +191,17 @@ public enum Map3DTrainOcclusion {
         let sums: [Int32]
 
         init(_ model: Map3DModelPack.Model, cell: Float, neighbours: Bool) {
-            // As far as a box reaches out from a corner.
-            let reach = 2 * (Map3DTrainOcclusion.scales.max() ?? 1) + cell
+            // As far as a box reaches out from an upright face's corner; and
+            // decision 2285: the three cubes more it may from a slope's
+            // (``standoff(half:cell:sway:)``). Whole cubes, taken off last,
+            // so the cubes lie where they did, to the bit.
+            let reach = 2 * (Map3DTrainOcclusion.scales.max() ?? 1) + cell, spare = 3 * cell
             let lengthwise = reach + (neighbours ? Map3DTrainOcclusion.gangway : 0)
             // The ground's cubes are the lowest layer, under the rail.
-            let origin = Map3DPoint(model.minimum.x - lengthwise, model.minimum.y - reach, min(model.minimum.z, 0) - cell)
-            let nx = Int(((model.maximum.x + lengthwise - origin.x) / cell).rounded(.up))
-            let ny = Int(((model.maximum.y + reach - origin.y) / cell).rounded(.up))
-            let nz = Int(((model.maximum.z + reach - origin.z) / cell).rounded(.up))
+            let origin = Map3DPoint(model.minimum.x - lengthwise - spare, model.minimum.y - reach - spare, min(model.minimum.z, 0) - cell)
+            let nx = Int(((model.maximum.x + lengthwise + spare - origin.x) / cell).rounded(.up))
+            let ny = Int(((model.maximum.y + reach + spare - origin.y) / cell).rounded(.up))
+            let nz = Int(((model.maximum.z + reach + spare - origin.z) / cell).rounded(.up))
             (self.origin, self.cell, self.nx, self.ny, self.nz) = (origin, cell, nx, ny, nz)
             var cubes = [Int32](repeating: 0, count: nx * ny * nz)
             cubes.withUnsafeMutableBufferPointer { cubes in
@@ -250,7 +274,8 @@ public enum Map3DTrainOcclusion {
         }
 
         /// Each vertex of `vertices`: the mean of the boxes' shades, a box
-        /// ``scales`` half a side held out from it along its normal.
+        /// ``scales`` half a side held out from it along its normal
+        /// (``standoff(half:cell:sway:)``).
         func shades(_ vertices: [Map3DVertex]) -> [Float] {
             let sx = nx + 1, sy = ny + 1, plane = sx * sy
             let (nx, ny, nz, cell) = (nx, ny, nz, cell)
@@ -262,8 +287,9 @@ public enum Map3DTrainOcclusion {
                     for index in 0..<v.count {
                         let vertex = v[index]
                         var total: Float = 0
+                        let sway = Map3DTrainOcclusion.sway(vertex.nx, vertex.ny, vertex.nz)
                         for half in scales {
-                            let out = half + cell * 0.75
+                            let out = Map3DTrainOcclusion.standoff(half: half, cell: cell, sway: sway)
                             let cx = vertex.x + vertex.nx * out, cy = vertex.y + vertex.ny * out, cz = vertex.z + vertex.nz * out
                             let i0 = min(max(Int(((cx - half - ox) / cell).rounded()), 0), nx)
                             let i1 = min(max(Int(((cx + half - ox) / cell).rounded()), 0), nx)

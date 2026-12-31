@@ -383,7 +383,7 @@ public enum Map3DScenicCategory: String, CaseIterable, Hashable, Codable, Sendab
 /// - `bearingDegrees` (clockwise from geographic north) is wrapped into
 ///   `[0, 360)`.
 /// - `pitchDegrees` (tilt from straight down, where `0°` is nadir) is clamped
-///   to ``safePitchDegreesRange`` (`0°...60°`, matching
+///   to ``safePitchDegreesRange`` (`0°...60°`; two fingers lean further,
 ///   ``Map3DCamera/mostLean``) so the eye always remains at least 30 m above
 ///   target ground (`60 * cos(60°) = 30 m == PhotoSpots.skylineClearance`)
 ///   and within full shadow and ground-draw reach without clipping the
@@ -398,8 +398,9 @@ public struct Map3DScenicCameraPose: Equatable, Hashable, Codable, Sendable {
     public static let safeDistanceRange: ClosedRange<Double> =
         Double(Map3DCamera.nearest)...Double(Map3DCamera.farthest)
 
-    /// Legal tilt range from straight down (`0°`) to ``Map3DCamera/mostLean``
-    /// (`60°`), preventing terrain clipping and horizon over-tilt.
+    /// Legal tilt range from straight down (`0°`) to `60°`, preventing
+    /// terrain clipping and horizon over-tilt. Decision 1913 let two fingers
+    /// lean the map to 80° (``Map3DCamera/mostLean``); the presets stay here.
     public static let safePitchDegreesRange: ClosedRange<Double> = 0.0...60.0
 
     /// Guaranteed minimum eye elevation above the target point after clamping:

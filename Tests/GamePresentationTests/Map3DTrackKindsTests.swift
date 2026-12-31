@@ -215,3 +215,69 @@ final class Map3DTrackKindsTests: XCTestCase {
         XCTAssertEqual(Map3DTrackKindSignature(world: laid.world), Map3DTrackKindSignature(world: try self.laid(.a).world))
     }
 }
+
+/// Decision 1908: a ring has a track for each way round, and both are the
+/// kind its trains run on: the Kaohsiung light rail's inner track lay in a
+/// lawn and its outer one on ballast.
+@MainActor
+final class Map3DRingTrackKindsTests: XCTestCase {
+    func testBothTracksOfTheKaohsiungLightRailLieInALawn() throws {
+        let session = try RealLineAcquisitionTests.game(round: "krtc:C", side: 1 << 21, heights: true)
+        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == "krtc:C" })
+        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let world = session.world
+        let line = try XCTUnwrap(world.lines.first)
+        let kinds = Map3DTrackKind.edges(in: world)
+        XCTAssertEqual(Set(kinds.values), [.embedded])
+
+        // Each way round has a track of its own, both of them embedded.
+        func track(_ way: RingDirection) throws -> Set<TrackEdgeID> {
+            Set(GameWorld.legEdges(of: try XCTUnwrap(world.ringJourney(line.id, way: way))).flatMap(\.edges))
+        }
+        let inner = try track(.inner), outer = try track(.outer)
+        XCTAssertFalse(outer.subtracting(inner).isEmpty)
+        XCTAssertEqual(inner.union(outer).filter { kinds[$0] != .embedded }, [])
+        let stops = world.stations.filter { !$0.isDepot }
+        XCTAssertEqual(stops.count, 38)
+        for stop in stops {
+            let platforms = world.trackPlatforms(of: stop.id)
+            XCTAssertGreaterThanOrEqual(platforms.count, 2, stop.name)
+            XCTAssertTrue(platforms.allSatisfy { kinds[$0.edge] == .embedded }, stop.name)
+        }
+
+        // As drawn round each stop clear of the depot, whose yard keeps its
+        // ballast: every track on the ground in its own lawn, none on
+        // ballast, and on a viaduct paving and no lawn.
+        let depot = WorldVector(try XCTUnwrap(world.stations.first(where: \.isDepot)).location)
+        let snapshot = world.railwaySnapshot()
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        // The scenes' samples and kinds are the world's, worked out once.
+        let shared = Map3DSharedBuild()
+        var ground = 0, raised = 0
+        for stop in stops where (WorldVector(stop.location) - depot).length > 1_500 * metre {
+            let x = Double(stop.location.x), y = Double(stop.location.y), reach = 150 * metre
+            var builder = Map3DScene.Builder(
+                originX: x, originY: y, region: WorldRegion(minX: x - reach, minY: y - reach, maxX: x + reach, maxY: y + reach),
+                world: world, heights: session.heights
+            )
+            builder.shared = shared
+            _ = builder.addTrack(snapshot)
+            let colours = Dictionary(grouping: builder.meshes.values.flatMap(\.vertices), by: \.color)
+            XCTAssertNil(colours[Map3DPalette.ballast], stop.name)
+            func beside(_ point: Map3DPoint, _ colour: UInt32) -> Bool {
+                (colours[colour] ?? []).contains {
+                    abs($0.y - point.y) < 0.5
+                        && (($0.x - point.x) * ($0.x - point.x) + ($0.z - point.z) * ($0.z - point.z)).squareRoot() < Map3DTrackKind.embeddedWidth / 2 + 0.1
+                }
+            }
+            for (points, kind) in builder.state.track.trackLines where kind != .tunnel {
+                let middle = points[points.count / 2]
+                XCTAssertEqual(beside(middle, Map3DTrackKind.lawn), kind.isGroundLevel, "\(stop.name) \(kind)")
+                XCTAssertEqual(beside(middle, Map3DTrackKind.paving), !kind.isGroundLevel, "\(stop.name) \(kind)")
+                if kind.isGroundLevel { ground += 1 } else { raised += 1 }
+            }
+        }
+        XCTAssertGreaterThan(ground, 50)
+        XCTAssertGreaterThan(raised, 0, "its viaduct")
+    }
+}

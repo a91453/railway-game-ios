@@ -44,43 +44,43 @@
       "triangles" : 68
     },
     "set-meitetsu3500-car" : {
-      "hash" : "670ef91486dd045e",
+      "hash" : "2ee451b5b345eb4",
       "triangles" : 3544
     },
     "set-meitetsu3500-centre" : {
-      "hash" : "7da7790216415067",
+      "hash" : "1fb8dd732c9d6abc",
       "triangles" : 3544
     },
     "set-meitetsu3500-head" : {
-      "hash" : "a0e742954598fcf5",
+      "hash" : "dacd64007bfa886",
       "triangles" : 3914
     },
     "set-meitetsu3500-panto" : {
-      "hash" : "670ef91486dd045e",
+      "hash" : "2ee451b5b345eb4",
       "triangles" : 3544
     },
     "set-meitetsu3500-tail" : {
-      "hash" : "bef1e1eb33b97171",
+      "hash" : "10159dd24e8df1a",
       "triangles" : 3914
     },
     "set-meitetsu3500Far-car" : {
-      "hash" : "d2966a3a299ad84b",
+      "hash" : "e31043da806b4959",
       "triangles" : 1392
     },
     "set-meitetsu3500Far-centre" : {
-      "hash" : "d53716ec010a3bf7",
+      "hash" : "7747542ae3dc38a7",
       "triangles" : 1392
     },
     "set-meitetsu3500Far-head" : {
-      "hash" : "50249558097eeab0",
+      "hash" : "8d3d7d9106745d52",
       "triangles" : 1766
     },
     "set-meitetsu3500Far-panto" : {
-      "hash" : "d2966a3a299ad84b",
+      "hash" : "e31043da806b4959",
       "triangles" : 1392
     },
     "set-meitetsu3500Far-tail" : {
-      "hash" : "7f0d287208bfe6df",
+      "hash" : "cde0f99ae7fd8ed4",
       "triangles" : 1766
     }
   }

@@ -139,19 +139,23 @@ public struct ExplorationStop: Hashable, Sendable {
     public let nameEN: String
     public let nameJA: String
 
+    /// - Parameter stationName: the Chinese name of the station on the map,
+    ///   where the stop is shown by another (decision 2065: the theme
+    ///   park's trademark); its key and its first alias.
     public init(
         nameZH: String,
         nameEN: String,
         nameJA: String,
+        stationName: String? = nil,
         extraAliases: [String] = []
     ) {
-        let canonical = RealRailways.stationKey(nameZH)
+        let canonical = RealRailways.stationKey(stationName ?? nameZH)
         self.key = canonical
         self.nameZH = nameZH
         self.nameEN = nameEN
         self.nameJA = nameJA
         var unique: [String] = []
-        for raw in [nameZH, nameEN, nameJA] + extraAliases {
+        for raw in [stationName ?? nameZH, nameEN, nameJA] + extraAliases {
             let normalized = RealRailways.stationKey(raw)
             if !normalized.isEmpty && !unique.contains(normalized) {
                 unique.append(normalized)
@@ -548,19 +552,24 @@ public enum ExplorationBounty {
             id: "hk-harbour-airport-branch",
             region: .hongKong,
             symbolName: "airplane.departure",
-            titleZH: "渡海機場與迪士尼支線探索",
+            titleZH: "渡海機場與竹篙灣支線探索",
             titleEN: "Harbour, Airport & Resort Branch",
             titleJA: "維多利亜港・空港＆リゾート支線",
-            descriptionZH: "橫越維港與大嶼山跨海走廊，於香港、九龍、青衣、機場、欣澳與迪士尼六站中達成任四站。",
-            descriptionEN: "Cross Victoria Harbour out to Lantau by serving or stamping 4 of 6 stations from Hong Kong to Disneyland Resort.",
-            descriptionJA: "ビクトリアハーバーからランタオ島へ渡り、香港・九龍・青衣・空港・欣澳・ディズニーの6駅から4駅を達成しよう。",
+            descriptionZH: "橫越維港與大嶼山跨海走廊，於香港、九龍、青衣、機場、欣澳與竹篙灣主題樂園六站中達成任四站。",
+            descriptionEN: "Cross Victoria Harbour out to Lantau by serving or stamping 4 of 6 stations from Hong Kong to Penny's Bay Theme Park.",
+            descriptionJA: "ビクトリアハーバーからランタオ島へ渡り、香港・九龍・青衣・空港・欣澳・竹篙湾テーマパークの6駅から4駅を達成しよう。",
             requirement: .stations([
                 ExplorationStop(nameZH: "香港", nameEN: "Hong Kong", nameJA: "香港"),
                 ExplorationStop(nameZH: "九龍", nameEN: "Kowloon", nameJA: "九龍"),
                 ExplorationStop(nameZH: "青衣", nameEN: "Tsing Yi", nameJA: "青衣"),
                 ExplorationStop(nameZH: "機場", nameEN: "Airport", nameJA: "空港", extraAliases: ["香港國際機場"]),
                 ExplorationStop(nameZH: "欣澳", nameEN: "Sunny Bay", nameJA: "欣澳"),
-                ExplorationStop(nameZH: "迪士尼", nameEN: "Disneyland Resort", nameJA: "ディズニーリゾート"),
+                // Decision 2065: shown by its bay; matched, as before, by
+                // the names the map's station and the players' stamps have.
+                ExplorationStop(
+                    nameZH: "竹篙灣主題樂園", nameEN: "Penny's Bay Theme Park", nameJA: "竹篙湾テーマパーク",
+                    stationName: "迪士尼", extraAliases: ["Disneyland Resort", "ディズニーリゾート"]
+                ),
             ], target: 4)
         ),
         ExplorationBountyMission(

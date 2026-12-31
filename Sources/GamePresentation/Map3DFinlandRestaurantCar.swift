@@ -6,9 +6,9 @@ import Map3DMeshData
 /// with a green band, as the local studio modelled it in Blender from
 /// photographs (26.40 m between couplers, 3.20 m wide, 3.97 m tall, on the
 /// 1,524 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/finland-restaurant-car-2026-11/revision-2`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFinlandRestaurantCarMesh``).
 /// No company mark, lettering or picture is drawn. A car in the middle of
 /// the night train (``Map3DTrainSet/finlandNight(sr3:far:)``).
 public enum Map3DFinlandRestaurantCar {
@@ -28,11 +28,7 @@ public enum Map3DFinlandRestaurantCar {
     /// its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandRestaurantCarMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
-}
-
-extension Map3DFinlandRestaurantCar {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandRestaurantCarMesh.encoded }
 }

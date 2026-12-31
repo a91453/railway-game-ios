@@ -36,35 +36,35 @@
       "triangles" : 88
     },
     "set-mtrSouthIslandLine-car" : {
-      "hash" : "34b4e02a40db9ae8",
+      "hash" : "23e650d72140eaee",
       "triangles" : 4090
     },
     "set-mtrSouthIslandLine-head" : {
-      "hash" : "8e604a84d024ef68",
+      "hash" : "69a98461a628ebaa",
       "triangles" : 7180
     },
     "set-mtrSouthIslandLine-panto" : {
-      "hash" : "34b4e02a40db9ae8",
+      "hash" : "23e650d72140eaee",
       "triangles" : 4090
     },
     "set-mtrSouthIslandLine-tail" : {
-      "hash" : "d1498db6a2d57a4f",
+      "hash" : "aee9b2d313221374",
       "triangles" : 7180
     },
     "set-mtrSouthIslandLineFar-car" : {
-      "hash" : "335c9c1d395adbee",
+      "hash" : "e1d1d92c91f8eac9",
       "triangles" : 1828
     },
     "set-mtrSouthIslandLineFar-head" : {
-      "hash" : "1872fe4337fd6e70",
+      "hash" : "477ab494fdaa8565",
       "triangles" : 3292
     },
     "set-mtrSouthIslandLineFar-panto" : {
-      "hash" : "335c9c1d395adbee",
+      "hash" : "e1d1d92c91f8eac9",
       "triangles" : 1828
     },
     "set-mtrSouthIslandLineFar-tail" : {
-      "hash" : "e306b66eaf8a1294",
+      "hash" : "2735b627c48bc837",
       "triangles" : 3292
     }
   }

@@ -337,10 +337,11 @@ final class WenhuLineTests: XCTestCase {
         let offer = session.realLineOffer(for: line)
         XCTAssertNil(offer.problem, offer.problem ?? "")
         let acquisition = try XCTUnwrap(offer.acquisition)
-        // Decision 1754: the demo's trains are longer than their real
-        // cars, so Muzha's real tracks hold 16 of the 22: bought with the
-        // line's own yards, as before.
-        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [22, 22])
+        // Decision 2354: the demo's trains are as long as their real cars,
+        // as a new realistic game's, so the line is bought with the real
+        // yards' tracks (decision 1754), as in one: Muzha's 8 and Neihu's
+        // 11, where it had its own two yards of 22 before.
+        XCTAssertEqual(([acquisition.depot].compactMap(\.self) + (acquisition.moreDepots ?? [])).map(\.platforms.count), [8, 11])
         // Built on a funded copy: GameCore takes it.
         var built = session.world.pricingCopy()
         XCTAssertNoThrow(try session.build(acquisition, in: &built, recording: false))

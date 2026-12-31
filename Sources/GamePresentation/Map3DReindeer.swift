@@ -7,7 +7,7 @@ import Map3DMeshData
 /// Rovaniemi's farms, standing, grazing and pulling a visitor's wooden
 /// sled. Modelled in Blender from photographs (Commons; Finnish forest
 /// and tundra reindeer in their winter coat), one palette colour a
-/// triangle (`a91453/railway-assets-private`,
+/// triangle (the private assets repository,
 /// `game-art-previews/docs/art/reindeer-2026-11/revision-4`), and written
 /// here by `tools/train-models/glb_to_swift.py` (``encoded``).
 ///
@@ -61,7 +61,7 @@ public enum Map3DReindeer {
     /// version. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DReindeerMesh.bytes(name),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: unit == .sleigh ? sleighPalette : meshPalette)
         else { return nil }
         guard unit == .sleigh else { return model }

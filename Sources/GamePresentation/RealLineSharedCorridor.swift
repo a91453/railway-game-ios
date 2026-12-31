@@ -191,8 +191,33 @@ struct SharedCorridorSpec: Hashable, Sendable {
     /// the other line's platforms.
     let calls: [String]
     let overtaking: [Overtaking]
+    /// Decision 2305: whether the four tracks of the two lines stand at both
+    /// ends of the stretch with one line's two outside the other's
+    /// (``RealLineLane/Shared``), so each of the line's tracks comes onto
+    /// the other's of its own way by a turnout and none crosses another:
+    /// ``RealLineLaying/corridorTurnouts(first:second:way:tracks:)``, not
+    /// the flying junction.
+    let joinsByTurnouts: Bool
+    /// Decision 2305: whether it is laid so under the simple rules too: two
+    /// lines whose real track is one, laid on one drawing, have no other
+    /// ground to lie on.
+    let sharesUnderSimpleRules: Bool
+    /// Decision 2305: the lane the line is laid in where it cannot be laid on
+    /// the other's track, which stands on its own real way (bought first).
+    /// `nil` for a line whose way is clear of the other's.
+    let besideHost: RealLineLane?
+    /// Decision 2386: the lane the line comes up to the other's track in: one
+    /// more of the line's (``RealLineLaying/lanesBesideHosts(of:)``), as
+    /// ``besideHost`` is where the other is not bought.
+    let approach: RealLineLane?
+    /// Decision 2386: whether it comes onto the other's track from under its
+    /// viaduct (``RealLineLaying/corridorJunction(first:second:way:tracks:isBelow:)``).
+    let mergesFromBelow: Bool
 
-    init(line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = []) {
+    init(
+        line: String, host: String, merge: Junction, diverge: Junction, tracks: Int = 2, calls: [String] = [], overtaking: [Overtaking] = [],
+        joinsByTurnouts: Bool = false, sharesUnderSimpleRules: Bool = false, mergesFromBelow: Bool = false, besideHost: RealLineLane? = nil, approach: RealLineLane? = nil
+    ) {
         self.line = line
         self.host = host
         self.merge = merge
@@ -200,6 +225,11 @@ struct SharedCorridorSpec: Hashable, Sendable {
         self.tracks = tracks
         self.calls = calls
         self.overtaking = overtaking
+        self.joinsByTurnouts = joinsByTurnouts
+        self.sharesUnderSimpleRules = sharesUnderSimpleRules
+        self.besideHost = besideHost
+        self.approach = approach
+        self.mergesFromBelow = mergesFromBelow
     }
 }
 
@@ -237,11 +267,39 @@ extension SharedCorridorSpec {
         calls: ["新地中華街"]
     )
 
+    /// Decision 2386: Limited Express Haruka on the Hanwa Line's track, from
+    /// where the two are drawn together past Tennoji through Hineno, whose
+    /// platforms it calls at, and on over the junction the Kansai Airport
+    /// Line leaves there, as the real one runs. Out of the cutting at Tennoji
+    /// it comes up from under the Hanwa Line's viaduct. Decision 2416: the
+    /// Hanwa Line's trains stand aside for it on the loops of
+    /// ``RealBranchLine/hanwaPassingStations``; without the Hanwa Line it
+    /// keeps its own two tracks 35 m beside (`besideHost`, decision 1781).
+    static let harukaOnHanwa = SharedCorridorSpec(
+        line: "jrwest:HRK", host: "jrwest:R", merge: .tracesMeet(after: "天王寺", before: "美章園"), diverge: .past("日根野"),
+        calls: ["日根野"], mergesFromBelow: true, besideHost: RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+        approach: RealLineLane(beside: "jrwest:R", offset: 15, turnCosine: 0.92)
+    )
+
     /// Decision 1303: Limited Express Haruka running on the Kansai Airport
     /// Line's track from past Hineno across Sky Gate Bridge into Kansai
     /// Airport Tracks 3–4, passing Rinku Town without calling.
     static let harukaOnKanku = SharedCorridorSpec(
         line: "jrwest:HRK", host: "jrwest:S", merge: .past("日根野"), diverge: .lineEnd
+    )
+
+    /// Decision 2305: Nankai's Airport Line and JR's Kansai Airport Line on
+    /// the one pair of tracks of Sky Gate Bridge R's lower deck, from past
+    /// Rinku Town to short of Kansai Airport, each its own platforms at both
+    /// stations: whichever is bought second runs on the track of the first
+    /// (Haruka on JR's, as before).
+    static let nankaiOnKanku = SharedCorridorSpec(
+        line: "nankai:NKA", host: "jrwest:S", merge: .past("臨空城"), diverge: .before("關西機場"),
+        joinsByTurnouts: true, sharesUnderSimpleRules: true
+    )
+    static let kankuOnNankai = SharedCorridorSpec(
+        line: "jrwest:S", host: "nankai:NKA", merge: .past("臨空城"), diverge: .before("關西機場"),
+        joinsByTurnouts: true, sharesUnderSimpleRules: true, besideHost: RealLineLane(beside: "nankai:NKA", offset: -25, turnCosine: 0.5)
     )
 
     /// Decision 1823: the Zhonghe–Xinlu Line's Xinzhuang branch on the
@@ -253,11 +311,22 @@ extension SharedCorridorSpec {
     )
 
     /// The real stretches of shared track.
-    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnKanku]
+    static let declared = [airportExpressOnTungChung, nagasakiRoute5OnRoute3, nagasakiRoute5OnRoute1, harukaOnHanwa, harukaOnKanku, nankaiOnKanku, kankuOnNankai]
 
     /// The stretches line `line` runs on another's track, in its order.
     static func declared(of line: String) -> [SharedCorridorSpec] {
         declared.filter { $0.line == line }
+    }
+
+    /// Decision 2386: where it ends past a station the line calls at on the
+    /// other's platforms, the same stretch ending before that station, where
+    /// the line then has platforms of its own; `nil` for any other.
+    var leavingBeforeItsLastCall: SharedCorridorSpec? {
+        guard case .past(let name) = diverge, calls.last == name else { return nil }
+        return SharedCorridorSpec(
+            line: line, host: host, merge: merge, diverge: .before(name), tracks: tracks, calls: calls.dropLast(), overtaking: overtaking,
+            joinsByTurnouts: joinsByTurnouts, sharesUnderSimpleRules: sharesUnderSimpleRules, mergesFromBelow: mergesFromBelow, besideHost: besideHost, approach: approach
+        )
     }
 
     /// The stations its junctions are named by: the shared track begins

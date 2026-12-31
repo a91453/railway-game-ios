@@ -37,7 +37,7 @@ public enum Map3DEMU700 {
     static let glassIndex = 4
 
     /// Decision 1106: the studio's mesh `role` is drawn with
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tra-emu700-2026-12/revision-2`, reviewed
     /// three times; lessons in `docs/studio/lessons/tra-emu700.md`): the
     /// EMC700, its cab at +x, the EP700, its pantograph toward +x, and the
@@ -47,11 +47,10 @@ public enum Map3DEMU700 {
     }
 
     /// `role`'s studio car, near or `far`, written in with
-    /// `tools/train-models/glb_to_swift.py` (``encoded``). `nil` if its
+    /// `tools/train-models/glb_to_swift.py` (``Map3DEMU700Mesh``). `nil` if its
     /// mesh does not decode.
     static func studioCar(_ role: Role, far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[studioName(role, far: far)],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEMU700Mesh.bytes(studioName(role, far: far)) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -387,8 +386,4 @@ private struct EMU700Recipe {
         let boxes:[Float]=role == .et ? [-3.7,-1.6,1.0,3.4] : (role == .ep ? [-3.7,-0.8,2.3] : [-3.6,-1.1,1.5,3.5])
         for x in boxes {kit.box(x,0.48,0,1.35,1.60,0.50,steel)}
     }
-}
-
-extension Map3DEMU700 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEMU700Mesh.encoded }
 }

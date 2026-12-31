@@ -2,13 +2,13 @@
 // beside Fenqihu station: the forest railway's one timber engine shed, a
 // county monument (2009) restored in 2024, where its steam engines are
 // shown. Modelled by the local studio from the heritage record's
-// measurements (`a91453/railway-assets-private-2`
+// measurements (the private assets repository's
 // `game-art-previews/docs/art/tw-stations-alishan-beimen-fenqihu-2026-12/revision-3`,
 // #916; lessons in `docs/studio/lessons/tw-stations-alishan-beimen-fenqihu.md`;
 // research in `docs/research/TW-6-CLASSIC-STATIONS-2026-12-01.md` §6),
 // turned 40.41° anticlockwise as OpenStreetMap's way 444356451 lies, and
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn 40.41`
-// (``encoded``).
+// (`Map3DFenqihuGarageMesh`).
 
 import Map3DMeshData
 
@@ -33,7 +33,8 @@ enum Map3DFenqihuGarage {
         // record has it.
         latitude: 23.5057190, longitude: 120.6955451,
         palette: palette,
-        encoded: encoded,
+        glass: [5],
+        source: .packed(Map3DFenqihuGarageMesh.self),
         // The model's rectangle (X ±21.5 m, Y ±8.75 m) turned: the
         // Alishan line runs some 6 m clear of its north-west wall, inside
         // its box east and north.
@@ -43,8 +44,4 @@ enum Map3DFenqihuGarage {
         // tracks are.
         // 43.0 × 17.5 m turned 40.41° anticlockwise, 7.0 m to the ridge.
         size: (44.09, 41.20, 7.0))
-}
-
-extension Map3DFenqihuGarage {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFenqihuGarageMesh.encoded }
 }

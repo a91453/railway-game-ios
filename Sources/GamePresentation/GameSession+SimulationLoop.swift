@@ -424,6 +424,8 @@ extension GameSession {
                 onMidnight?()
             }
         }
+        // Decision 2173: the opening festival's missions, each game hour.
+        if world.clock.now.seconds / 3_600 != worldBefore.clock.now.seconds / 3_600 { noteOpeningDeed(nil) }
         // Decision 305: the night's skip goes on, ends or starts.
         meter.measure(.stepNightSkip) { continueNightSkip(aheadOffTheMainActor: fromLoop) }
     }

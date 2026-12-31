@@ -262,6 +262,16 @@ extension GameWorld {
         return journey(of: line, service: service)
     }
 
+    /// Decision 1908: the lap of ring `id` the way `way`:
+    /// ``lineJourney(_:pattern:)`` is its ``RingDirection/inner`` lap
+    /// alone, which on a double-track ring runs on one of its two tracks.
+    /// `nil` if the line does not exist, is no ring or cannot be driven
+    /// that way. Pure.
+    public func ringJourney(_ id: LineID, way: RingDirection) -> LineJourney? {
+        guard let line = line(id: id), line.isRing else { return nil }
+        return journey(of: line, service: 0, direction: way)
+    }
+
     /// The journey of `line`'s service `service` (see
     /// ``ServiceLine/serviceCount``), as ``lineJourney(_:pattern:)``
     /// finds it.
@@ -523,6 +533,9 @@ extension GameWorld {
             legs.append(LineLeg(from: from, to: to, path: path, seconds: legSeconds))
             placement = self.placement(placement, after: path)
         }
-        return LineJourney(start: start.position, legs: legs, roundTripSeconds: seconds, isRing: true, dwellSeconds: dwell)
+        return LineJourney(
+            start: start.position, legs: legs, roundTripSeconds: seconds, isRing: true,
+            dwellSeconds: dwell, terminalDwellSeconds: terminalDwellSeconds(of: line)
+        )
     }
 }

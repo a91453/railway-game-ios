@@ -51,6 +51,92 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertEqual(offer(.removed, true, false), .none)
     }
 
+    // MARK: - Decision 2266: a pack that waits for tomorrow's copy budget
+
+    /// Short of the budget, it is not a download that cannot be used; one
+    /// refused with budget left still is.
+    func testAPackShortOfTheCopyBudgetIsPausedNotUnusable() {
+        for refusal in [MapPackDownloads.Refusal.noManifest, .incomplete("basemap.pmtiles"), .differsFromBundled, .damaged("heights.dat")] {
+            XCTAssertEqual(MapPackStatus.notTaken(refusal, outOfCopyBudget: false), .refused(refusal))
+            XCTAssertEqual(MapPackStatus.notTaken(refusal, outOfCopyBudget: true), .copyPaused)
+        }
+        let paused = MapPackStatus.copyPaused
+        let words = [DisplayLanguage.english, .traditionalChinese, .japanese].map { paused.text(in: $0, carried: false) }
+        XCTAssertEqual(words, ["Paused until tomorrow", "暫停，明天繼續", "明日まで一時停止"])
+        XCTAssertEqual(paused.text(in: .traditionalChinese, carried: true), "使用內建資料")
+        for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+            XCTAssertNotEqual(paused.text(in: language, carried: false), MapPackStatus.refused(.noManifest).text(in: language, carried: false))
+        }
+        XCTAssertEqual(
+            OverseasMap.kansai.notDownloadedText(paused, in: .traditionalChinese),
+            "今日地圖複製額度已達上限，\(OverseasMap.kansai.pickerName(in: .traditionalChinese))的地圖還不能用，請明天再試。這張地圖上的存檔都會留著。"
+        )
+        XCTAssertEqual(
+            OverseasMap.kansai.notDownloadedText(paused, in: .english, canTap: true),
+            "Today's map copy limit is reached, so the map of \(OverseasMap.kansai.pickerName(in: .english)) can't be used yet. Try again tomorrow. Your saves on it are kept."
+        )
+        XCTAssertEqual(MapPackChoices.offer(.kansai, status: paused, carried: false, playing: false), .retry)
+        XCTAssertEqual(MapPackChoices.offer(MapPackPart(city: .kansai, folder: "kansai-hyogo"), status: paused, carried: false, playing: false), .retry)
+        XCTAssertEqual(MapPackChoices.offer(.kansai, status: paused, carried: true, playing: false), .none)
+        XCTAssertTrue(paused.canBeAsked)
+        XCTAssertFalse(paused.isWaiting)
+    }
+
+    /// The two reasons to wait until tomorrow have their own words, and
+    /// neither stands beside a download under way.
+    func testTheRowSaysWhyItWaitsAndNeverWhileItDownloads() {
+        let zh = DisplayLanguage.traditionalChinese
+        let limit = MapPackCopyBudget.dailyCopyLimitNote(in: zh), retries = MapPackCopyBudget.exhaustedNote(in: zh)
+        XCTAssertNotEqual(limit, retries)
+        XCTAssertFalse(limit.contains("重試"))
+        func note(_ status: MapPackStatus, budget: Bool, retries: Bool) -> String? {
+            MapPackChoices.pauseNote(status: status, copyBudgetExceeded: budget, retryLimitReached: retries, in: zh)
+        }
+        for budget in [false, true] {
+            for spent in [false, true] {
+                XCTAssertNil(note(.downloading, budget: budget, retries: spent))
+                XCTAssertEqual(note(.copyPaused, budget: budget, retries: spent), limit)
+                XCTAssertEqual(note(.earlier, budget: budget, retries: spent), budget ? limit : spent ? retries : nil)
+                XCTAssertEqual(note(.refused(.noManifest), budget: budget, retries: spent), budget ? limit : spent ? retries : nil)
+            }
+        }
+    }
+
+    /// 0.8.0 (182): Kyoto's row said "Downloading" and "try again tomorrow"
+    /// at once. A download that begins again clears what stopped the last.
+    func testADownloadThatBeginsAgainClearsWhatStoppedTheLast() {
+        let kyoto = MapPackPart(city: .kansai, folder: "kansai-kyoto"), hyogo = MapPackPart(city: .kansai, folder: "kansai-hyogo")
+        addTeardownBlock { MapPackDownloads.forget(.kansai) }
+        let zh = DisplayLanguage.traditionalChinese
+        MapPackDownloads.note(.kansai, .copyPaused)
+        for part in [kyoto, hyogo] { MapPackDownloads.note(part, .copyPaused) }
+        MapPackDownloads.noteCopyBudgetExceeded(.kansai, true)
+        MapPackDownloads.noteRetryLimitReached(.kansai, true)
+        for part in [kyoto, hyogo] {
+            MapPackDownloads.noteCopyBudgetExceeded(part, true)
+            MapPackDownloads.noteRetryLimitReached(part, true)
+        }
+        XCTAssertEqual(MapPackChoices.pauseNote(kyoto, status: MapPackDownloads.status(kyoto), in: zh), MapPackCopyBudget.dailyCopyLimitNote(in: zh))
+
+        MapPackDownloads.note(kyoto, .downloading)
+        XCTAssertFalse(MapPackDownloads.isCopyBudgetExceeded(kyoto))
+        XCTAssertFalse(MapPackDownloads.isRetryLimitReached(kyoto))
+        XCTAssertNil(MapPackChoices.pauseNote(kyoto, status: MapPackDownloads.status(kyoto), in: zh))
+        XCTAssertTrue(MapPackDownloads.isCopyBudgetExceeded(hyogo), "another prefecture's stays")
+        XCTAssertTrue(MapPackDownloads.isRetryLimitReached(hyogo))
+        // The budget found used up again meanwhile is not said until it stops.
+        MapPackDownloads.noteCopyBudgetExceeded(kyoto, true)
+        XCTAssertNil(MapPackChoices.pauseNote(kyoto, status: MapPackDownloads.status(kyoto), in: zh))
+        MapPackDownloads.note(kyoto, .copyPaused)
+        XCTAssertNotNil(MapPackChoices.pauseNote(kyoto, status: MapPackDownloads.status(kyoto), in: zh))
+
+        XCTAssertTrue(MapPackDownloads.isCopyBudgetExceeded(.kansai))
+        XCTAssertTrue(MapPackDownloads.isRetryLimitReached(.kansai))
+        MapPackDownloads.note(.kansai, .downloading)
+        XCTAssertFalse(MapPackDownloads.isCopyBudgetExceeded(.kansai))
+        XCTAssertFalse(MapPackDownloads.isRetryLimitReached(.kansai))
+    }
+
     /// What the player reads: the row, the button, the question, and what
     /// a save on a removed map says.
     func testTheWords() {
@@ -173,6 +259,9 @@ final class MapPackChoicesTests: XCTestCase {
         XCTAssertTrue(looks(.earlier, nil, now), "not looked again since the launch")
         XCTAssertFalse(looks(.earlier, now.addingTimeInterval(-599), now))
         XCTAssertTrue(looks(.earlier, now.addingTimeInterval(-600), now))
+        // Decision 2266: the copy budget may have started over.
+        XCTAssertTrue(looks(.copyPaused, nil, now))
+        XCTAssertFalse(looks(.copyPaused, now.addingTimeInterval(-599), now))
         for status in [MapPackStatus.downloaded, .downloading, .notAsked, .removed, .bundled, .failed("offline"), .refused(.noManifest)] {
             XCTAssertFalse(looks(status, nil, now), "\(status)")
         }

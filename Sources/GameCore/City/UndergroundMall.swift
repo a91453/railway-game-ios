@@ -523,8 +523,8 @@ extension GameWorld {
             }
         }
         return UndergroundMallDay(
-            walkers: walkers, takings: ruleModifiers.revenue(UndergroundRules.takings(walkers: walkers, bays: mall.style == .shops ? mall.bays : 0)),
-            upkeep: ruleModifiers.maintenanceCost(mall.upkeep)
+            walkers: walkers, takings: Self.wholeDollars(ruleModifiers.revenue(UndergroundRules.takings(walkers: walkers, bays: mall.style == .shops ? mall.bays : 0)).amount),
+            upkeep: Self.wholeDollars(ruleModifiers.maintenanceCost(mall.upkeep).amount)
         )
     }
 
@@ -717,8 +717,11 @@ extension GameWorld {
             malls = malls + result.upkeep
         }
         for link in ledger.stations.flatMap(\.links) {
-            links = links + ruleModifiers.maintenanceCost(link.kind.upkeep)
+            links = links + link.kind.upkeep
         }
+        // Decision 2194: in whole dollars at the world's modifier, as the
+        // depots' sidings are.
+        links = Self.wholeDollars(ruleModifiers.maintenanceCost(links).amount)
         guard takings > .zero || malls > .zero || links > .zero else { return }
         write(LedgerEntry(
             kind: .dailyUnderground, time: time, amount: takings - malls - links,

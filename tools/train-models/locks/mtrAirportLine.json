@@ -1,127 +1,127 @@
 {
   "comment" : "Decision 782: the models of the registered train mtrAirportLine (Map3DMTRAirportLine): FNV-1a of every vertex field (tools/train-models/export.swift --lock), and its cars' lamps and windows (Map3DModelPackLockTests). A changed value is a deliberate model change the PR must justify.",
   "lampCount" : 16,
-  "lamps" : "b19c9ed5ca0b8e4a",
+  "lamps" : "1755a8bdb6c944ee",
   "models" : {
     "light-set-mtrAirportExpress-car" : {
-      "hash" : "3464a2e2d3883c95",
-      "triangles" : 72
+      "hash" : "b4e3ca2d22f00529",
+      "triangles" : 280
     },
     "light-set-mtrAirportExpress-head" : {
-      "hash" : "249a9669bffc24ad",
-      "triangles" : 60
+      "hash" : "daaf32ac6ee92277",
+      "triangles" : 280
     },
     "light-set-mtrAirportExpress-panto" : {
-      "hash" : "3464a2e2d3883c95",
-      "triangles" : 72
+      "hash" : "b4e3ca2d22f00529",
+      "triangles" : 280
     },
     "light-set-mtrAirportExpressFar-car" : {
-      "hash" : "a033775dad0bd899",
-      "triangles" : 64
+      "hash" : "226c3ec34f90534d",
+      "triangles" : 28
     },
     "light-set-mtrAirportExpressFar-head" : {
-      "hash" : "1b03155ccc468731",
-      "triangles" : 52
+      "hash" : "99fac8ab0cdc9a59",
+      "triangles" : 28
     },
     "light-set-mtrAirportExpressFar-panto" : {
-      "hash" : "a033775dad0bd899",
-      "triangles" : 64
+      "hash" : "226c3ec34f90534d",
+      "triangles" : 28
     },
     "light-set-mtrTungChung-car" : {
-      "hash" : "299cc8183674df95",
-      "triangles" : 64
+      "hash" : "50ebfe101df1f09f",
+      "triangles" : 296
     },
     "light-set-mtrTungChung-head" : {
-      "hash" : "514471bbb4495421",
-      "triangles" : 60
+      "hash" : "d1b371b36d9e548f",
+      "triangles" : 296
     },
     "light-set-mtrTungChung-panto" : {
-      "hash" : "299cc8183674df95",
-      "triangles" : 64
+      "hash" : "50ebfe101df1f09f",
+      "triangles" : 296
     },
     "light-set-mtrTungChung-tail" : {
-      "hash" : "8d6236cee1733521",
-      "triangles" : 60
+      "hash" : "c5eabfcbf3b3248f",
+      "triangles" : 296
     },
     "light-set-mtrTungChungFar-car" : {
-      "hash" : "609be11b96549",
-      "triangles" : 24
+      "hash" : "4c112e8562859a3d",
+      "triangles" : 56
     },
     "light-set-mtrTungChungFar-head" : {
-      "hash" : "9ccc1edcbbf2fd81",
-      "triangles" : 20
+      "hash" : "37aa28b336b57285",
+      "triangles" : 56
     },
     "light-set-mtrTungChungFar-panto" : {
-      "hash" : "609be11b96549",
-      "triangles" : 24
+      "hash" : "4c112e8562859a3d",
+      "triangles" : 56
     },
     "light-set-mtrTungChungFar-tail" : {
-      "hash" : "fc788afaf0498781",
-      "triangles" : 20
+      "hash" : "a9c6ee9b04c0f085",
+      "triangles" : 56
     },
     "set-mtrAirportExpress-car" : {
-      "hash" : "9c9fc414c0d677cb",
-      "triangles" : 4446
+      "hash" : "944eeaed976935a1",
+      "triangles" : 3420
     },
     "set-mtrAirportExpress-head" : {
-      "hash" : "a670fc45adae921f",
-      "triangles" : 4859
+      "hash" : "9114e42f64b00ae4",
+      "triangles" : 5892
     },
     "set-mtrAirportExpress-panto" : {
-      "hash" : "2d3e47687984718a",
-      "triangles" : 4550
+      "hash" : "8d3946e94ce36d95",
+      "triangles" : 3564
     },
     "set-mtrAirportExpress-tail" : {
-      "hash" : "5e03130521098c66",
-      "triangles" : 5475
+      "hash" : "32d4ba8dd14ca05f",
+      "triangles" : 4636
     },
     "set-mtrAirportExpressFar-car" : {
-      "hash" : "fb1618cd5ecf56e",
-      "triangles" : 1738
+      "hash" : "36415f57829569da",
+      "triangles" : 1288
     },
     "set-mtrAirportExpressFar-head" : {
-      "hash" : "336a153b22216d9a",
-      "triangles" : 1719
+      "hash" : "8690b071faf6b30e",
+      "triangles" : 2462
     },
     "set-mtrAirportExpressFar-panto" : {
-      "hash" : "7918e1901eda9bcd",
-      "triangles" : 1794
+      "hash" : "ceb8e3e2b80b97e8",
+      "triangles" : 1372
     },
     "set-mtrAirportExpressFar-tail" : {
-      "hash" : "4b0cfc62fff3ddbe",
-      "triangles" : 1019
+      "hash" : "7debbfd7c0600b8d",
+      "triangles" : 1942
     },
     "set-mtrTungChung-car" : {
-      "hash" : "e02e52f69ecddc9b",
-      "triangles" : 7322
+      "hash" : "32256143a25e84d9",
+      "triangles" : 4100
     },
     "set-mtrTungChung-head" : {
-      "hash" : "5231fe927d9c4f75",
-      "triangles" : 7701
+      "hash" : "2b31e53e63d00cef",
+      "triangles" : 6448
     },
     "set-mtrTungChung-panto" : {
-      "hash" : "ae9442e5cb51382a",
-      "triangles" : 7426
+      "hash" : "f4b8d0a47a246211",
+      "triangles" : 4244
     },
     "set-mtrTungChung-tail" : {
-      "hash" : "e45ccaf73e97b712",
-      "triangles" : 7701
+      "hash" : "718a35025fa03f81",
+      "triangles" : 6448
     },
     "set-mtrTungChungFar-car" : {
-      "hash" : "d236919189690ad2",
-      "triangles" : 1518
+      "hash" : "cd58d0feb0f05d96",
+      "triangles" : 1824
     },
     "set-mtrTungChungFar-head" : {
-      "hash" : "72349b2d811b082a",
-      "triangles" : 1527
+      "hash" : "fb362cf7bee939f2",
+      "triangles" : 2882
     },
     "set-mtrTungChungFar-panto" : {
-      "hash" : "541e8ca616d59e0",
-      "triangles" : 1574
+      "hash" : "232827486b530eff",
+      "triangles" : 1908
     },
     "set-mtrTungChungFar-tail" : {
-      "hash" : "f1fc95cc82ef08c7",
-      "triangles" : 1527
+      "hash" : "8d850729111958b8",
+      "triangles" : 2882
     }
   }
 }

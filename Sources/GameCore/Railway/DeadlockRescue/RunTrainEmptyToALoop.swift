@@ -3,7 +3,7 @@
 
 extension GameWorld {
     /// Decision 1674: after ``runTrainEmptyToDepot(in:memo:)``, with block
-    /// sections. The first train, in the order they are kept, of a line
+    /// sections or without (decision 1911). The first train, in the order they are kept, of a line
     /// with runs and depots that has no service, stands at a stop of its
     /// line in the way of a train of the deadlock `stuck`, and that its
     /// line would send into a depot but for its way there, sets off empty
@@ -13,7 +13,7 @@ extension GameWorld {
     /// Never inlined, as ``departureIgnoringFollowerClaims(in:memo:)``.
     @inline(never)
     mutating func runTrainEmptyToALoop(in stuck: [TrainID: (candidate: Train, departs: Bool)], memo: inout DispatchMemo) -> TrainID? {
-        guard isTrafficControlEnabled, blockSections else { return nil }
+        guard isTrafficControlEnabled else { return nil }
         for index in trains.indices {
             let train = trains[index]
             guard train.execution == nil, train.position != nil, train.movement.rate > 0,

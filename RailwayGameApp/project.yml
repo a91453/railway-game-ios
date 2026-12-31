@@ -25,7 +25,7 @@ settings:
     # The app's version, here so that the map pack downloader extension
     # (decision 776) carries the same one: App Store Connect refuses an
     # extension whose version is not the app's.
-    MARKETING_VERSION: "0.8.0"
+    MARKETING_VERSION: "0.9.0"
     CURRENT_PROJECT_VERSION: "1"
 
 packages:
@@ -164,6 +164,9 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Saves a postcard or a photo of your railway to Photos when you choose to save it.
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: "YES"
+        # Decision 2500: a trackpad's pinch, turn, scroll and second button
+        # come as themselves, not as made-up fingers.
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: "YES"
         # Decision 106: a phone plays on its side, as builder games do.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: >-
           UIInterfaceOrientationLandscapeLeft

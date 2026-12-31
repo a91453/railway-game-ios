@@ -112,9 +112,11 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
             XCTAssertFalse(tail.isEmpty, key)
             XCTAssertTrue(tail.allSatisfy { $0.x < -4 && $0.color == Map3DPalette.lantern }, "\(key) tail")
             for index in 1...6 { XCTAssertTrue(lit(laid[index]).isEmpty, "\(key) car \(index + 1)") }
-            // Decision 1106: the studio's cab has its headlamp and taillamp
-            // lenses as separate parts, more of the white than the red.
+            // The cab has four white lenses and two red ones, parts of their
+            // own, all on the nose, near and far.
             XCTAssertGreaterThan(head.count, tail.count, key)
+            XCTAssertTrue(head.allSatisfy { $0.x > 8.5 }, "\(key) head")
+            XCTAssertTrue(tail.allSatisfy { $0.x < -8.5 }, "\(key) tail")
         }
     }
 
@@ -272,14 +274,14 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     /// `Map3DModelPackLockTests.hash`: `export.swift`'s FNV-1a.
     private func hash(_ model: Map3DModelPack.Model) -> String { Map3DModelPackLockTests.hash(model) }
 
-    /// The EMU800 is the studio's (decision 1106, tra-emu800-2026-12
-    /// revision 2), near and far; the `light` car is the far one, and the
-    /// EMA and EMB are one body. (Hashes and triangle counts.)
+    /// The EMU800 is the studio's second one (decision 2337), near and far;
+    /// the `light` car is the far one, and the EMA and EMB are one body.
+    /// (Hashes and triangle counts.)
     func testTheEMU800NearAndFarCarsAreAsTheyWere() {
-        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (3_584, "e1266ebe9f9f76d2"), .ema: (2_720, "2c285266377f1251"),
-                                                       .ep: (3_436, "f86786f416603802"), .emb: (2_720, "2c285266377f1251")]
-        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (1_750, "db2ab8f42c9ca9a9"), .ema: (1_332, "5b1a273af6538639"),
-                                                      .ep: (1_600, "4ea244779171a557"), .emb: (1_332, "5b1a273af6538639")]
+        let near: [Map3DEMU800.Role: (Int, String)] = [.ed: (6_998, "e05b077f8b7e2bcb"), .ema: (4_712, "c8a4cb67e46c791f"),
+                                                       .ep: (5_912, "5c4ea15c6675df4c"), .emb: (4_712, "c8a4cb67e46c791f")]
+        let far: [Map3DEMU800.Role: (Int, String)] = [.ed: (2_208, "367f4f7b64e195d5"), .ema: (1_468, "4712272382bfd094"),
+                                                      .ep: (1_808, "75766b32b432f27d"), .emb: (1_468, "4712272382bfd094")]
         for role in Map3DEMU800.Role.allCases {
             let n = Map3DEMU800.model(role), f = Map3DEMU800.model(role, far: true)
             XCTAssertEqual(n.triangleCount, near[role]?.0, "\(role)")
@@ -313,14 +315,12 @@ final class Map3DEMU800IntegrationTests: XCTestCase {
     func testTheTriangleBudget() throws {
         func total(_ key: String, count: Int = 8) throws -> Int { try cars(key, count).reduce(0) { $0 + $1.triangleCount } }
         // The cars of the old set: #900's recipe, near and far, as main drew it.
-        let oldNearCar = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90)
-            .build().middle?.triangleCount ?? 0
-        XCTAssertGreaterThan(oldNearCar, 0)
+        // Decision 2246: 800 and 812 more now, with the shared bogies and underfloor equipment.
+        let old = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90).build()
+        XCTAssertEqual(old.head.triangleCount, 3_267)
+        XCTAssertEqual(old.middle?.triangleCount, 2_404)
         // The old head was 2,467 triangles and the old middle car 1,592: a far car is no heavier.
-        let oldHead = Map3DTrainSet.multipleUnit("emu800", asset: "01_TRA_modern_3x2-04", body: 0xBBC6C9, band: 0x214F90, face: 0x214F90)
-            .build().head.triangleCount
-        XCTAssertEqual(oldHead, 2_467)
-        XCTAssertEqual(oldNearCar, 1_592)
+        let oldHead = 2_467, oldNearCar = 1_592
         // Decision 1106: the EMU800's far cars are the studio's, each under half
         // its near car (`testTheFarCarsAreTheSameCarsLighter`, decision 420's
         // rule; its EP is 1,600), and the whole far train under the bar below.

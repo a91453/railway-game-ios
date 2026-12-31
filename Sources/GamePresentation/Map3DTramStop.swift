@@ -3,13 +3,13 @@ import GameCore
 import Map3DMeshData
 
 /// Decision 1033: the local studio's unroofed street-tram stop
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tram-stop-unroofed-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tram-stop-unroofed.md`), a generic
 /// one, not any real stop: a low island 20 m long and 0.35 m high, a
 /// 3 m ramp at each end, the yellow strip along the rail side, a railing
 /// along the street side, a bench and a sign post; no roof. Written here
-/// by `tools/landmarks/glb_to_swift.py` (``encoded``): +X along the
+/// by `tools/landmarks/glb_to_swift.py` (``Map3DTramStopMesh``): +X along the
 /// track, +Y away from it (the rail side's edge at 0), z 0 the rails.
 ///
 /// It stands in place of the game's platform and canopy where a street
@@ -43,7 +43,7 @@ enum Map3DTramStop {
     /// decode (`Map3DTramStopTests` keeps that from happening).
     static func model(full: Bool) -> LandmarkMesh {
         let name = full ? "tram-stop-unroofed" : "tram-stop-unroofed-far"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DTramStopMesh.bytes(name),
               let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
         else { return LandmarkMesh(full: full) }
         return mesh
@@ -98,8 +98,4 @@ enum Map3DTramStop {
         }
         return back
     }
-}
-
-extension Map3DTramStop {
-    static var encoded: [String: String] { Map3DMeshData.Map3DTramStopMesh.encoded }
 }

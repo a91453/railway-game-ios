@@ -5,7 +5,8 @@
 extension GameWorld {
     /// Decision 816: the last resort of ``resolveDeadlock(memo:)``, after
     /// decision 808's. With nothing else to do in the deadlock `stuck`, a
-    /// train between runs of a line with runs and no depot, on track a
+    /// train between runs of a line with runs and no depot (decision 1911: or
+    /// none with room for it), on track a
     /// train of the deadlock waits for, runs empty to another stop of its
     /// line with a free berth (see ``runTrainToAnotherEnd(in:memo:)``),
     /// where its line sends it out on a run as from any stop. Returns its

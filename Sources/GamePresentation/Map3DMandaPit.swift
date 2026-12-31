@@ -4,12 +4,12 @@
 // mast, with its two winding wheels, and the red-brick winding house
 // beside it with its slate roofs. Modelled by the local studio from
 // photographs, the Agency for Cultural Affairs' record and OpenStreetMap
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/jp-manda-pit-2026-11/revision-2`, #655;
 // lessons in `docs/studio/lessons/jp-manda-pit.md`), its origin the
 // shaft (node 2517094468), its +x toward the winding house (19.9°), and
 // written here by `tools/landmarks/glb_to_swift.py --centre --turn 70.1
-// --raise 1.5` (``encoded``): raised by the 1.5 m its footings reach
+// --raise 1.5`: raised by the 1.5 m its footings reach
 // into the ground, which ``registration``'s `sink` lowers again.
 
 import Map3DMeshData
@@ -33,13 +33,10 @@ enum Map3DMandaPit {
         latitude: 33.0028177, longitude: 130.4493625,
         sink: 1.5,
         palette: palette,
-        encoded: encoded,
+        floodlit: [0],
+        source: .packed(Map3DMandaPitMesh.self),
         // Its outline (an L, 32.26 m by 21.33 m at most) turned 70.1°;
         // the headframe's mast 18.9 m up, its footings 1.5 m under the
         // ground.
         size: (23.52, 35.87, 20.40))
-}
-
-extension Map3DMandaPit {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMandaPitMesh.encoded }
 }

@@ -62,6 +62,8 @@ struct StationPanel: View {
     @State private var showsIslandList = false
     /// Decision 1076: the concourse live departure board ("TV mode").
     @State private var showsPIDSBoard = false
+    /// Decision 2516: the station cutaway, while it is open.
+    @State private var cutaway: StationCutawayOpening?
     @State private var highSpeedBoard: StationDepartureBoardAdvisor?
     /// Decision 1091: off-station feeder-bus intelligence card, computed off
     /// the main actor when the selected station or its bus routes change.
@@ -97,11 +99,189 @@ struct StationPanel: View {
                 // Decision 911: over the whole screen, in pages; beside
                 // the map (a lesson), the one folding list.
                 if session.stationPanelCoversScreen, let station = session.selectedStation {
-                    pagedBody(station)
+                    PagedBody(host: self, station: station)
                 } else {
-                    foldingList
+                    FoldingList(host: self)
                 }
             }
+            .modifier(PanelBars(host: self))
+        }
+        .modifier(PanelWatches(host: self))
+        .modifier(CutawayCover(screen: screen, language: session.language, cutaway: $cutaway))
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct PanelBars: ViewModifier {
+        let host: StationPanel
+        func body(content: Content) -> some View { host.panelBars(content) }
+    }
+
+    private struct PanelWatches: ViewModifier {
+        let host: StationPanel
+        func body(content: Content) -> some View { host.panelWatches(content) }
+    }
+
+    /// Decision 2516: the cutaway over the whole screen, the 3D map under it
+    /// standing still.
+    private struct CutawayCover: ViewModifier {
+        let screen: GameScreenState
+        let language: DisplayLanguage
+        @Binding var cutaway: StationCutawayOpening?
+
+        func body(content: Content) -> some View {
+            content
+                .fullScreenCover(item: $cutaway) { StationCutawayScreen(opening: $0, language: language) }
+                .onChange(of: cutaway != nil) { _, isOpen in screen.showsStationCutaway = isOpen }
+                .onDisappear { screen.showsStationCutaway = false }
+        }
+    }
+
+    private struct PagedBody: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.pagedBody(station) }
+    }
+
+    private struct FoldingList: View {
+        let host: StationPanel
+        var body: some View { host.foldingList }
+    }
+
+    private struct BuyLinePart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.buyLineSection(station) }
+    }
+
+    private struct DepartureBoardPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.departureBoardSection(station) }
+    }
+
+    private struct JourneyPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.journeySection(station) }
+    }
+
+    private struct RenamePart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.renameSection(station) }
+    }
+
+    private struct OperationPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.operationSection(station) }
+    }
+
+    private struct DepotPart: View {
+        let host: StationPanel
+        var body: some View { host.depotSection }
+    }
+
+    private struct TransferPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.transferSection(station) }
+    }
+
+    private struct BusTransferPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.busTransferSection(station) }
+    }
+
+    private struct PlatformsPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.platformsSection(station) }
+    }
+
+    private struct SoundsPart: View {
+        let host: StationPanel
+        var body: some View { host.soundsSection }
+    }
+
+    private struct TripsByHourPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.tripsByHourSection(station) }
+    }
+
+    private struct PassengersPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.passengersSection(station) }
+    }
+
+    private struct DemandPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.demandSection(station) }
+    }
+
+    private struct EventsPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.eventsSection(station) }
+    }
+
+    private struct TripsByStationPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.tripsByStationSection(station) }
+    }
+
+    private struct RealStationPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.realStationSection(station) }
+    }
+
+    private struct CatchmentPopulationPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.catchmentPopulationSection(station) }
+    }
+
+    private struct LandPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.landSection(station) }
+    }
+
+    private struct RoadPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.roadSection(station) }
+    }
+
+    private struct BusPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.busSection(station) }
+    }
+
+    private struct FreightPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.freightSection(station) }
+    }
+
+    private struct RemovalPart: View {
+        let host: StationPanel
+        let station: Station
+        var body: some View { host.removalSection(station) }
+    }
+
+    private func panelBars(_ content: some View) -> some View {
+        content
             .panelTitle(session.selectedStation?.name ?? session.language.text("Station", "車站"))
             .hardTopScrollEdge()
             .renameAlert(
@@ -139,39 +319,42 @@ struct StationPanel: View {
             .safeAreaInset(edge: .bottom) {
                 StatusBanner(session: session, announces: false)
             }
-        }
-        .fullScreenCover(isPresented: $showsPIDSBoard) {
-            if let station = session.selectedStation {
-                StationPIDSBoardView(session: session, stationID: station.id)
+    }
+
+    private func panelWatches(_ content: some View) -> some View {
+        content
+            .fullScreenCover(isPresented: $showsPIDSBoard) {
+                if let station = session.selectedStation {
+                    StationPIDSBoardView(session: session, stationID: station.id)
+                }
             }
-        }
-        .onAppear(perform: renameIfAsked)
-        .onChange(of: screen.renamesStationOnOpen) { _, _ in renameIfAsked() }
-        .task(id: RidershipKey(world: session.world, station: session.selectedStationID, active: !screen.showsMap3D)) {
-            await workOutRidership()
-        }
-        .task(id: departureBoardKey) {
-            guard let key = departureBoardKey else {
-                highSpeedBoard = nil
-                return
+            .onAppear(perform: renameIfAsked)
+            .onChange(of: screen.renamesStationOnOpen) { _, _ in renameIfAsked() }
+            .task(id: RidershipKey(world: session.world, station: session.selectedStationID, active: !screen.showsMap3D)) {
+                await workOutRidership()
             }
-            let board = await StationDepartureBoardAdvisor.snapshot(
-                world: session.world, station: key.station, region: key.region, language: key.language)
-            guard !Task.isCancelled, highSpeedBoard != board else { return }
-            highSpeedBoard = board
-        }
-        .task(id: journeyInputs) {
-            await workOutJourney()
-        }
-        .task(id: busTransferKey) {
-            await workOutBusTransfers()
-        }
-        .onChange(of: session.selectedStationID) { _, _ in
-            journeyDestination = nil
-            journey = nil
-            openJourneyOption = nil
-            expandedBusCategories = []
-        }
+            .task(id: departureBoardKey) {
+                guard let key = departureBoardKey else {
+                    highSpeedBoard = nil
+                    return
+                }
+                let board = await StationDepartureBoardAdvisor.snapshot(
+                    world: session.world, station: key.station, region: key.region, language: key.language)
+                guard !Task.isCancelled, highSpeedBoard != board else { return }
+                highSpeedBoard = board
+            }
+            .task(id: journeyInputs) {
+                await workOutJourney()
+            }
+            .task(id: busTransferKey) {
+                await workOutBusTransfers()
+            }
+            .onChange(of: session.selectedStationID) { _, _ in
+                journeyDestination = nil
+                journey = nil
+                openJourneyOption = nil
+                expandedBusCategories = []
+            }
     }
 
     /// Decisions 472 and 477: the one list, its groups folded by their
@@ -344,10 +527,12 @@ struct StationPanel: View {
     private func part(_ part: StationPanelPart, of station: Station) -> some View {
         switch part {
         // Decision 336: a real line on sale through here, above everything else.
-        case .buyLine: buyLineSection(station)
+        case .buyLine: BuyLinePart(host: self, station: station)
         // Decision 224: the platforms and the weather, first.
         case .operations:
             StationOperationsSection(session: session, station: station.id)
+            // Decision 2516: only the station that has a cutaway of its own.
+            StationCutawaySection(session: session, station: station) { cutaway = $0 }
             // Decision 1344: how long the busiest door holds a train, and
             // what a wider platform or two sides would save.
             if !station.isDepot {
@@ -355,35 +540,35 @@ struct StationPanel: View {
                     .id(station.id)
             }
         case .departureBoard:
-            departureBoardSection(station)
+            DepartureBoardPart(host: self, station: station)
             if let board = highSpeedBoard, board.station == station.id, station.operationMode != .closed {
                 StationHighSpeedBoard(board: board).id(station.id)
             }
-        case .journey: journeySection(station)
-        case .rename: renameSection(station)
-        case .operationMode: operationSection(station)
-        case .depot: depotSection
+        case .journey: JourneyPart(host: self, station: station)
+        case .rename: RenamePart(host: self, station: station)
+        case .operationMode: OperationPart(host: self, station: station)
+        case .depot: DepotPart(host: self)
         case .transfer:
-            transferSection(station)
-            busTransferSection(station)
-        case .platforms: platformsSection(station)
-        case .sounds: soundsSection
-        case .tripsByHour: tripsByHourSection(station)
-        case .passengers: passengersSection(station)
+            TransferPart(host: self, station: station)
+            BusTransferPart(host: self, station: station)
+        case .platforms: PlatformsPart(host: self, station: station)
+        case .sounds: SoundsPart(host: self)
+        case .tripsByHour: TripsByHourPart(host: self, station: station)
+        case .passengers: PassengersPart(host: self, station: station)
         // Decision 506: room for more to wait, once busy enough.
         case .expansion: StationExpansionSection(session: session, station: station.id)
-        case .demand: demandSection(station)
-        case .events: eventsSection(station)
-        case .tripsByStation: tripsByStationSection(station)
+        case .demand: DemandPart(host: self, station: station)
+        case .events: EventsPart(host: self, station: station)
+        case .tripsByStation: TripsByStationPart(host: self, station: station)
         // Decision 222: the station's shops.
         case .commerce: StationCommerceSection(session: session, station: station.id)
-        case .realStation: realStationSection(station)
-        case .catchment: catchmentPopulationSection(station)
-        case .land: landSection(station)
-        case .road: roadSection(station)
-        case .bus: busSection(station)
-        case .freight: freightSection(station)
-        case .removal: removalSection(station)
+        case .realStation: RealStationPart(host: self, station: station)
+        case .catchment: CatchmentPopulationPart(host: self, station: station)
+        case .land: LandPart(host: self, station: station)
+        case .road: RoadPart(host: self, station: station)
+        case .bus: BusPart(host: self, station: station)
+        case .freight: FreightPart(host: self, station: station)
+        case .removal: RemovalPart(host: self, station: station)
         }
     }
 
@@ -1654,6 +1839,24 @@ struct StationPanel: View {
                             .accessibilityIdentifier("station.freight.product")
                         }
                     }
+                    // Decision 2257: express cargo, with the deeper economy.
+                    if world.offersFreightExpress(at: station.id) {
+                        let isExpress = world.sendsExpress(at: station.id)
+                        TickStable(StableKey(isExpress, station.id, language)) {
+                            Toggle(isOn: Binding(
+                                get: { isExpress },
+                                set: { session.setFreightExpressAtSelectedStation($0) }
+                            )) {
+                                Text(verbatim: language.text("Express cargo", "快遞貨運"))
+                            }
+                            .accessibilityHint(Text(verbatim: GameWorld.freightExpressHelp(in: language)))
+                            .accessibilityIdentifier("station.freight.express")
+                        }
+                        Text(verbatim: GameWorld.freightExpressHelp(in: language))
+                            .font(.footnote)
+                            .foregroundStyle(Theme.textSecondary)
+                            .accessibilityHidden(true)
+                    }
                     Button(role: .destructive) {
                         confirmingPanelRemoval = .removeFreightYard
                     } label: {
@@ -1673,8 +1876,8 @@ struct StationPanel: View {
                     } label: {
                         Label {
                             Text(verbatim: language.text(
-                                "Build Freight Yard \(Freight.facilityCost.moneyText)",
-                                "蓋貨運場 \(Freight.facilityCost.moneyText)"
+                                "Build Freight Yard \(world.freightYardPrice.moneyText)",
+                                "蓋貨運場 \(world.freightYardPrice.moneyText)"
                             ))
                         } icon: {
                             Image(systemName: "shippingbox")
@@ -3196,7 +3399,7 @@ private struct StationPIDSBoardView: View {
         palette: BoardPalette,
         language: DisplayLanguage
     ) -> some View {
-        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor, among: session.world.lines)
         return HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(lineColor)
@@ -3259,7 +3462,7 @@ private struct StationPIDSBoardView: View {
         palette: BoardPalette,
         language: DisplayLanguage
     ) -> some View {
-        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor)
+        let lineColor = Palette.lineColor(entry.line, custom: entry.lineColor, among: session.world.lines)
         return HStack(alignment: .top, spacing: 12) {
             RoundedRectangle(cornerRadius: 3, style: .continuous)
                 .fill(lineColor)
@@ -3718,7 +3921,7 @@ private struct SplitFlapTile: View {
 }
 
 /// Decision 1094: gentle live pulse indicator for boarding/imminent departures.
-/// Stays static when Reduce Motion is enabled (Decision 253 / `.claude/skills/motion`).
+/// Stays static when Reduce Motion is enabled (Decision 253 / `.agents/skills/motion`).
 private struct PIDSPulseDot: View {
     let color: Color
     let reduceMotion: Bool

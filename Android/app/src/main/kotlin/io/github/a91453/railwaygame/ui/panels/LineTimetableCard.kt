@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -91,6 +92,8 @@ data class LineHeadwayPlan(
     val assignedTrains: Int,
     /** One for each [HeadwayPeriod], in its order. */
     val periods: List<HeadwayPeriodPlan>,
+    /** Decision 2518: which of the session's worlds this was read from, as [StationDetail.worldEpoch]; what is pressed on it is for that world. */
+    val worldEpoch: Long = 0L,
 ) {
     val canEdit: Boolean get() = !isRealTimetable && !isPaused
     operator fun get(period: HeadwayPeriod): HeadwayPeriodPlan = periods[period.ordinal]
@@ -142,6 +145,8 @@ data class LineHeadwayChange(
     val lineIndex: Int,
     val period: HeadwayPeriod,
     val minutes: Int,
+    /** [LineHeadwayPlan.worldEpoch] of the card tapped. */
+    val worldEpoch: Long = 0L,
 )
 
 data class LineHeadwaySnapshot(
@@ -165,18 +170,23 @@ class LineHeadwayDesk(
     private val write: (world: Long, lineIndex: Int, peak: Int, offPeak: Int, low: Int) -> Int = { world, lineIndex, peak, offPeak, low ->
         GameCoreNative.lineSetPeriodHeadways(world, lineIndex, peak, offPeak, low)
     },
+    /** Decision 2518: which of the session's worlds is open, for [LineHeadwayPlan.worldEpoch]. */
+    private val worldEpoch: () -> Long = { 0L },
 ) {
     private val _snapshot = MutableStateFlow(LineHeadwaySnapshot())
     val snapshot: StateFlow<LineHeadwaySnapshot> = _snapshot
 
     fun refresh(world: Long, lineIndex: Int?) {
-        _snapshot.value = _snapshot.value.copy(plan = lineIndex?.let { LineHeadwayJson.plan(read(world, it)) })
+        _snapshot.value = _snapshot.value.copy(plan = lineIndex?.let { plan(world, it) })
     }
+
+    private fun plan(world: Long, lineIndex: Int): LineHeadwayPlan? =
+        LineHeadwayJson.plan(read(world, lineIndex))?.copy(worldEpoch = worldEpoch())
 
     /** Whether the world took [change]. Another line under that index (another world was opened) is left alone. */
     fun apply(world: Long, change: LineHeadwayChange): Boolean {
         fun minutesFor(period: HeadwayPeriod) = if (change.period == period) change.minutes else GameCoreNative.HEADWAY_KEEP
-        val isSameLine = LineHeadwayJson.plan(read(world, change.lineIndex))?.lineId == change.lineId
+        val isSameLine = plan(world, change.lineIndex)?.lineId == change.lineId
         val taken = isSameLine && write(
             world,
             change.lineIndex,
@@ -184,7 +194,7 @@ class LineHeadwayDesk(
             minutesFor(HeadwayPeriod.OFF_PEAK),
             minutesFor(HeadwayPeriod.LOW),
         ) == GameCoreNative.STATUS_OK
-        val plan = if (isSameLine) LineHeadwayJson.plan(read(world, change.lineIndex)) else _snapshot.value.plan
+        val plan = if (isSameLine) plan(world, change.lineIndex) else _snapshot.value.plan
         _snapshot.value = LineHeadwaySnapshot(plan, answered = change.request, refused = !taken)
         return taken
     }
@@ -254,7 +264,7 @@ object HeadwayEditor {
         // Past every answer so far, also those to an earlier card's taps.
         val request = maxOf(state.lastRequest, snapshot.answered) + 1L
         return HeadwayEditState(state.pending + (period to PendingHeadway(request, minutes)), request) to
-            LineHeadwayChange(request, plan.lineId, plan.lineIndex, period, minutes)
+            LineHeadwayChange(request, plan.lineId, plan.lineIndex, period, minutes, plan.worldEpoch)
     }
 }
 
@@ -276,7 +286,8 @@ internal fun LineHeadwayEditorLeaf(line: LineSummary) {
     val snapshot by editing.snapshot.collectAsStateWithLifecycle()
     // The snapshot trails the selection by a moment.
     val plan = snapshot.plan?.takeIf { it.lineIndex == line.index && it.lineId == line.id } ?: return
-    var held by remember(line.id) { mutableStateOf(HeadwayEditState()) }
+    // Decision 2518: a tap another world left undone is not waited for on the line of that number there.
+    var held by remember(line.id, plan.worldEpoch) { mutableStateOf(HeadwayEditState()) }
     val state = HeadwayEditor.settle(held, snapshot)
     LineHeadwayEditorCard(plan = plan, state = state) { period, minutes ->
         val (next, change) = HeadwayEditor.request(plan, HeadwayEditor.settle(held, snapshot), snapshot, period, minutes)
@@ -379,7 +390,10 @@ private fun HeadwayPeriodRow(
                 HeadwayCaption(stringResource(R.string.timetable_edit_limit_fmt, row.headwayMinutes), c.statusOrange)
             }
             if (row.trainsNeeded != null && row.trainsNeeded > plan.assignedTrains) {
-                HeadwayCaption(stringResource(R.string.timetable_edit_trains_fmt, row.trainsNeeded, plan.assignedTrains), c.statusOrange)
+                HeadwayCaption(
+                    pluralStringResource(R.plurals.timetable_edit_trains_fmt, row.trainsNeeded, row.trainsNeeded, plan.assignedTrains),
+                    c.statusOrange,
+                )
             }
         }
         if (HeadwayEditor.canReset(plan, state, row.period)) {

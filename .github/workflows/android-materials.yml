@@ -1,0 +1,126 @@
+name: Android materials
+# Decision 2369: the Android 3D map's Filament materials (Android/materials/*.mat)
+# compiled into the packages the app loads (.filamat), by hand only. The packages
+# come out as an artifact; whoever asked for them checks and commits them, and
+# nothing here writes to the repository.
+#
+# macOS, because Filament 1.82.0's official Linux matc needs glibc 2.43 and
+# ubuntu-24.04 has 2.39; its macOS matc is arm64, as macos-15 is.
+#
+# The gate: before anything of the branch is built, main's own .mat has to come
+# out as main's committed .filamat, byte for byte. It is compared with main's
+# file, not with a hash written here, so it holds after main's material changes.
+#
+# matc writes its options into the package as they were given (all but -o), so
+# their order and spelling are part of the bytes: change MATC_OPTIONS or
+# VARIANTS only together with every committed package.
+on:
+  workflow_dispatch:
+    inputs:
+      verify_main_gate:
+        description: "First rebuild main's map3d_vertex and require the same bytes (leave on)"
+        type: boolean
+        required: false
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: android-materials-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FILAMENT_VERSION: 1.82.0
+  # The digest GitHub lists for filament-v1.82.0-mac.tgz in google/filament's release v1.82.0.
+  FILAMENT_TGZ_SHA256: 7e2b8e2994321b5d3b0bccdda72aec64851de95566cdb64409fc6288d79eaf61
+  # filament/bin/matc in that archive.
+  MATC_SHA256: 528e8d32b0972030366a7b5259a9aa122fb1753a19a5d47d25a63ae334af89b0
+  # The material version filament-android 1.82.0 loads (FilamentShaderContractTest).
+  MATERIAL_VERSION: 82
+  MATC_OPTIONS: -a opengl -a vulkan -p mobile -S
+  VARIANTS: skinning,ssr,vsm,stereo
+  SOURCES: Android/materials
+  PACKAGES: Android/app/src/main/assets/materials
+defaults:
+  run:
+    # bash with pipefail.
+    shell: bash
+jobs:
+  matc:
+    name: Compile the materials (matc, macOS)
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Filament's matc, pinned
+        run: |
+          mkdir "$RUNNER_TEMP/filament"
+          cd "$RUNNER_TEMP/filament"
+          curl -fsSL --retry 3 -o filament.tgz "https://github.com/google/filament/releases/download/v${FILAMENT_VERSION}/filament-v${FILAMENT_VERSION}-mac.tgz"
+          echo "$FILAMENT_TGZ_SHA256  filament.tgz" | shasum -a 256 -c -
+          tar -xzf filament.tgz filament/bin/matc
+          echo "$MATC_SHA256  filament/bin/matc" | shasum -a 256 -c -
+          version="$(filament/bin/matc --version 2>&1)"
+          echo "matc --version: $version"
+          # 82 as a number of its own, whatever else a build prints round it.
+          grep -Eq "(^|[^0-9.])${MATERIAL_VERSION}([^0-9.]|\$)" <<<"$version" ||
+            { echo "::error::matc is not of material version $MATERIAL_VERSION"; exit 1; }
+          echo "MATC=$PWD/filament/bin/matc" >> "$GITHUB_ENV"
+      - name: Gate, main's material comes out byte for byte
+        # A boolean input: compared with the string 'false' it would always differ.
+        if: ${{ inputs.verify_main_gate }}
+        run: |
+          # Only for the runner's own checkout: --depth in a full clone cuts its history short.
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          gate="$RUNNER_TEMP/gate"
+          mkdir "$gate"
+          git show "origin/main:$SOURCES/map3d_vertex.mat" > "$gate/map3d_vertex.mat"
+          git show "origin/main:$PACKAGES/map3d_vertex.filamat" > "$gate/committed.filamat"
+          # MATC_OPTIONS is several words.
+          read -r -a matc_opts <<< "$MATC_OPTIONS"
+          "$MATC" "${matc_opts[@]}" -V "$VARIANTS" -o "$gate/rebuilt.filamat" "$gate/map3d_vertex.mat"
+          shasum -a 256 "$gate/committed.filamat" "$gate/rebuilt.filamat"
+          cmp "$gate/committed.filamat" "$gate/rebuilt.filamat" ||
+            { echo "::error::main's map3d_vertex.mat does not come out as main's map3d_vertex.filamat: another matc, other options, or a .mat merged without its package"; exit 1; }
+      - name: Compile this branch's materials
+        env:
+          GATE: ${{ inputs.verify_main_gate && 'passed' || 'NOT RUN (verify_main_gate was off)' }}
+        run: |
+          out="$RUNNER_TEMP/filamat"
+          mkdir "$out"
+          read -r -a matc_opts <<< "$MATC_OPTIONS"
+          for material in map3d_vertex map3d_cutaway; do
+            "$MATC" "${matc_opts[@]}" -V "$VARIANTS" -o "$out/$material.filamat" "$SOURCES/$material.mat"
+          done
+          # The same source as a package without the view's fog, once the material has that part.
+          if grep -q MAP3D_OWN_AIR "$SOURCES/map3d_vertex.mat"; then
+            "$MATC" "${matc_opts[@]}" -V "$VARIANTS,fog" -DMAP3D_OWN_AIR -Pname=Map3DVertexAir \
+              -o "$out/map3d_vertex_air.filamat" "$SOURCES/map3d_vertex.mat"
+          else
+            echo "map3d_vertex.mat has no MAP3D_OWN_AIR: no map3d_vertex_air.filamat"
+          fi
+          {
+            echo "## Android materials (Filament $FILAMENT_VERSION, material version $MATERIAL_VERSION)"
+            echo ""
+            echo "Gate on main's map3d_vertex: $GATE"
+            echo ""
+            echo "| Package | Bytes | SHA-256 | Beside this branch's committed file |"
+            echo "| --- | ---: | --- | --- |"
+            for package in "$out"/*.filamat; do
+              name="$(basename "$package")"
+              if [ ! -f "$PACKAGES/$name" ]; then
+                beside=new
+              elif cmp -s "$package" "$PACKAGES/$name"; then
+                beside=same
+              else
+                beside=different
+              fi
+              echo "| \`$name\` | $(wc -c < "$package" | tr -d ' ') | \`$(shasum -a 256 "$package" | cut -d ' ' -f 1)\` | $beside |"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-materials-filamat
+          path: ${{ runner.temp }}/filamat/*.filamat
+          if-no-files-found: error
+          retention-days: 14

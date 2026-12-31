@@ -2,6 +2,9 @@ import Foundation
 import GameCore
 import GamePresentation
 
+// Decision 1967: Tests/GamePresentationStandaloneTests has its own `testCosts`
+// and `makeWorld`; keep both the same.
+
 /// Costs used across tests so expected balances are easy to read.
 let testCosts = ConstructionCosts(track: 100, station: 1_000, train: 5_000)
 

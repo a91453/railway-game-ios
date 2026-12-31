@@ -15,10 +15,10 @@ import Map3DMeshData
 /// span, and the wall that closes the space above it up to the girder.
 ///
 /// The owner's Meshy model rebuilt by the studio and passed by its review
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/viaduct-shops-2026-11/revision-2`; lessons
 /// in `docs/studio/lessons/viaduct-shops.md`). Written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``): 30 m along x (the
+/// `tools/train-models/glb_to_swift.py` (``Map3DViaductShopsMesh``): 30 m along x (the
 /// line), 9 m across y, 5 m tall, its foot's middle at the origin; the
 /// infill 1 m tall from 5 m, stretched to the girder.
 enum Map3DViaductShops: String, CaseIterable, Sendable {
@@ -42,7 +42,7 @@ enum Map3DViaductShops: String, CaseIterable, Sendable {
     var model: Map3DModelPack.Model? { Self.models[self] ?? nil }
 
     private static let models: [Map3DViaductShops: Map3DModelPack.Model?] = Dictionary(uniqueKeysWithValues: allCases.map { part in
-        guard let text = encoded[part.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return (part, nil) }
+        guard let data = Map3DViaductShopsMesh.bytes(part.rawValue) else { return (part, nil) }
         return (part, Map3DRedCommuter.decodedMesh([UInt8](data), named: part.rawValue, palette: palette))
     })
 }
@@ -299,8 +299,4 @@ extension Map3DScene.Builder {
             })
         }
     }
-}
-
-extension Map3DViaductShops {
-    static var encoded: [String: String] { Map3DMeshData.Map3DViaductShopsMesh.encoded }
 }

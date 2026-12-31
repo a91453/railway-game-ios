@@ -36,9 +36,16 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         }
     }
 
+    /// CRASH-182: the list's one-time initializer may keep a copy of every
+    /// element on the stack, so an element is a pointer, not the values.
+    func testAListedLandmarkIsAReference() {
+        XCTAssertEqual(MemoryLayout<Map3DLandmarkRegistration>.size, MemoryLayout<UnsafeRawPointer>.size)
+    }
+
     /// Every model decodes, near and far, as tall and wide as its
     /// registration says (half a metre either way), standing on its foot
-    /// with its footprint's middle at the origin; the far model has at most
+    /// with its footprint's middle at the origin (or, decision 2179, where
+    /// a station says it is, ``Map3DStationLandmark/middle``); the far model has at most
     /// half the near one's triangles and no colour it lacks; each stays
     /// within one model's budget, and the landmarks within the budgets of
     /// ``testTheBudgets``.
@@ -46,6 +53,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
         for landmark in Map3DLandmarkRegistry.landmarks {
             let id = landmark.id
             let near = landmark.model(full: true), far = landmark.model(full: false)
+            let middle = landmark.station?.middle ?? (x: 0, y: 0)
             for model in [near, far] {
                 XCTAssertFalse(model.vertices.isEmpty, "\(id)")
                 guard !model.vertices.isEmpty else { continue }
@@ -55,8 +63,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                 if model.full {
                     XCTAssertEqual(xs.max()! - xs.min()!, landmark.size.x, accuracy: 0.5, "\(id) east")
                     XCTAssertEqual(ys.max()! - ys.min()!, landmark.size.y, accuracy: 0.5, "\(id) north")
-                    XCTAssertEqual(abs(xs.max()! + xs.min()!) / 2, 0, accuracy: 0.5, "\(id) centred east")
-                    XCTAssertEqual(abs(ys.max()! + ys.min()!) / 2, 0, accuracy: 0.5, "\(id) centred north")
+                    XCTAssertEqual((xs.max()! + xs.min()!) / 2, middle.x, accuracy: 0.5, "\(id) centred east")
+                    XCTAssertEqual((ys.max()! + ys.min()!) / 2, middle.y, accuracy: 0.5, "\(id) centred north")
                 } else {
                     // Decision 927: the far model may leave out small
                     // parts at its edge (the posts of the Dragon and Tiger
@@ -65,7 +73,7 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
                     // be from the near one's is
                     // ``testTheFarModelStandsWhereTheNearOneDoes``.
                     let half = (x: landmark.size.x / 2 + 0.5, y: landmark.size.y / 2 + 0.5)
-                    XCTAssertTrue(xs.allSatisfy { abs($0) <= half.x } && ys.allSatisfy { abs($0) <= half.y }, "\(id) far within near")
+                    XCTAssertTrue(xs.allSatisfy { abs($0 - middle.x) <= half.x } && ys.allSatisfy { abs($0 - middle.y) <= half.y }, "\(id) far within near")
                 }
             }
             XCTAssertLessThanOrEqual(near.indices.count / 3, 15_000, "\(id)")
@@ -158,8 +166,8 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Taiwan's to 19.6 MB and 碧潭吊橋 to 20.2 MB.
     /// Decision 1018 (continued 8): 28 MB, still under a seventh of the
     /// 206 MB Taipei scene mesh baseline (13.6%), once Batch 8 C's Wenwu
-    /// Temple middle hall (`tw-wenwu-main-hall`, 3,024 near / 716 far
-    /// triangles) took Taiwan's whole-map landmark mesh total to
+    /// Temple middle hall (3,024 near / 716 far triangles; in one precinct
+    /// with the others since decision 2282) took Taiwan's whole-map landmark mesh total to
     /// 24,395,184 bytes (24.40 MB).
     /// Decision 1133: 32 MB, under a sixth of the 206 MB baseline (15.5%),
     /// once the Yamaguchi landmarks (Kintai Bridge, Rurikoji's pagoda,
@@ -196,42 +204,192 @@ final class Map3DLandmarkRegistryTests: XCTestCase {
     /// Miyazaki, and Beppu stations) took the Japan map's whole-map landmark
     /// GPU mesh total to 36.90 MB across eight prefectures and Yamaguchi
     /// (a game builds only the land tiles it owns, decision 969).
-    func testTheBudgets() {
-        let square = 8_192.0
+    /// Decision 1943: 60 MB, once Lugang Longshan Temple, the Eternal
+    /// Golden Castle and the British consul's residence at Takow took
+    /// Taiwan's to 43.49 MB, with room for the Taiwan landmarks that come
+    /// next. The square's 120,000 triangles, which bound what one screen
+    /// draws, stay.
+    /// Decision 1989: a mesh many landmarks share (the truss bridges'
+    /// pieces, Fo Guang Shan's pagodas; ``Map3DLandmarkPrototypes``) is
+    /// on the GPU once, near and far, and each that stands is a record
+    /// more (56 bytes), as the renderer keeps them. The cap stays.
+    /// Decision 2267: a vertex many triangles share is on the GPU once
+    /// (``Map3DPackedMesh``, what the renderer makes its buffers of), so
+    /// each mesh is counted so, turned as it stands. The cap stays.
+    /// Decision 2302: a landmark laid into its chunk's mesh takes 24 bytes
+    /// a vertex and 8 more for each with a place on a texture
+    /// (``Map3DCompactMesh``); a shared one's meshes, drawn as instances,
+    /// still 32. The cap stays.
+    /// Decision 2358: 90 MB (the owner), a landmark's own triangles and the
+    /// square's 120,000 unchanged; and the square is a square: every
+    /// landmark of a map is laid on one plan (``Plan``). Each had been laid
+    /// by its own latitude's metres a degree of longitude, counted from
+    /// Greenwich, which leaned the square over (Hong Kong's by 37 degrees, Kansai's by 53).
+    /// Decision 2390: 180,000 for the 8.192 km square (the owner), as much
+    /// more as the 90 MB is than the 60; and a square of half its side,
+    /// 4.096 km, holds 110,000: the camera draws near models within some
+    /// 2.2 km of its target, so what stands in one such square is what one
+    /// screen may draw in full. The fullest is Penny's Bay's 101,131.
+    /// Decision 2502: 300,000 for the 8.192 km square (the owner, 2026-12-31),
+    /// for Taichung's elevated stations; the 4.096 km square's 110,000 and
+    /// the 90 MB stay.
+    func testTheBudgets() throws {
         var placed: [String: [(x: Double, y: Double, triangles: Int)]] = [:]
-        var bytes: [String: Int] = [:]
+        var bytes: [String: Int] = [:], before: [String: Int] = [:]
+        var shared: Set<String> = []
+        func count(_ near: LandmarkMesh, _ far: LandmarkMesh, turned rotation: Float = 0, sharing name: String?, on map: String) {
+            var instanced = false
+            if let name, Map3DLandmarkPrototypes.useSharedMeshes, let prototype = Map3DLandmarkPrototypes.index(of: name),
+               Map3DLandmarkPrototypes.all[prototype].instanceable {
+                instanced = true
+                bytes[map, default: 0] += MemoryLayout<Map3DPackedInstance>.stride
+                before[map, default: 0] += MemoryLayout<Map3DPackedInstance>.stride
+                guard shared.insert(name).inserted else { return }
+            }
+            for model in [near, far] {
+                let mesh = model.placed(origin: .zero, ground: 0, rotation: rotation)
+                let packed = Map3DPackedMesh(mesh)
+                bytes[map, default: 0] += instanced ? packed.budgetBytes : Map3DCompactMesh(packed).budgetBytes
+                before[map, default: 0] += packed.budgetBytes
+            }
+        }
         for landmark in Map3DLandmarkRegistry.landmarks {
             let near = landmark.model(full: true), far = landmark.model(full: false)
-            let metresEast = 111_320 * cos(landmark.latitude * .pi / 180)
-            placed[landmark.map, default: []].append((landmark.longitude * metresEast, landmark.latitude * 110_574, near.indices.count / 3))
-            bytes[landmark.map, default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
-                + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
+            let at = try Plan(map: landmark.map).metres(latitude: landmark.latitude, longitude: landmark.longitude)
+            placed[landmark.map, default: []].append((at.east, at.north, near.indices.count / 3))
+            count(near, far, sharing: landmark.sharedMesh, on: landmark.map)
         }
         // Decision 1033: the truss bridges, laid span by span, count in
         // Taiwan's, all at their middle.
         for bridge in Map3DTrussBridge.allCases {
-            let line = bridge.line, metresEast = 111_320 * cos(line.latitude * .pi / 180)
-            placed["taiwan", default: []].append((line.longitude * metresEast, line.latitude * 110_574, bridge.nearTriangles))
+            let at = try Plan(map: "taiwan").metres(latitude: bridge.line.latitude, longitude: bridge.line.longitude)
+            placed["taiwan", default: []].append((at.east, at.north, bridge.nearTriangles))
             for piece in bridge.pieces {
-                let near = bridge.model(piece.model, full: true), far = bridge.model(piece.model, full: false)
-                bytes["taiwan", default: 0] += (near.vertices.count + far.vertices.count) * MemoryLayout<Map3DPackedVertex>.stride
-                    + (near.indices.count + far.indices.count) * MemoryLayout<UInt32>.stride
+                count(bridge.model(piece.model, full: true), bridge.model(piece.model, full: false), sharing: piece.model, on: "taiwan")
             }
+        }
+        // Decision 2236: and Sky Gate Bridge R in Kansai's, each span where it
+        // stands: the straight truss spans one shared mesh, the rest cut to
+        // their joints in their chunks.
+        let kansai = try Plan(map: "kansai")
+        let bridge = Map3DSkyGateBridge.placed { latitude, longitude in
+            let at = kansai.metres(latitude: latitude, longitude: longitude)
+            return Map3DPoint(Float(at.east), 0, Float(-at.north))
+        }
+        for span in bridge.spans {
+            let near = Map3DSkyGateBridge.model(span.model, full: true), far = Map3DSkyGateBridge.model(span.model, full: false)
+            placed["kansai", default: []].append((Double(span.middle.x), -Double(span.middle.z), near.indices.count / 3))
+            count(near, far, turned: span.turn, sharing: span.isStraight ? span.model : nil, on: "kansai")
         }
         for (map, landmarks) in placed {
-            // The fullest square has a landmark on its west edge and one on
-            // its south edge.
-            var most = 0
-            for west in landmarks {
-                for south in landmarks {
-                    most = max(most, landmarks.filter {
-                        $0.x >= west.x && $0.x <= west.x + square && $0.y >= south.y && $0.y <= south.y + square
-                    }.reduce(0) { $0 + $1.triangles })
-                }
-            }
-            XCTAssertLessThanOrEqual(most, 120_000, "\(map): the near triangles of one 8 km square")
-            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 42_000_000, "\(map): every landmark's meshes, near and far")
+            let most = Self.fullestSquare(landmarks), close = Self.fullestSquare(landmarks, side: 4_096)
+            XCTAssertLessThanOrEqual(most, 300_000, "\(map): the near triangles of one 8 km square")
+            XCTAssertLessThanOrEqual(close, 110_000, "\(map): the near triangles of one 4 km square")
+            XCTAssertLessThanOrEqual(bytes[map] ?? 0, 90_000_000, "\(map): every landmark's meshes, near and far")
+            print("LANDMARK-BUDGET \(map): \(bytes[map] ?? 0) bytes (\(before[map] ?? 0) before decision 2302), fullest square \(most) triangles, of 4.096 km \(close)")
         }
+        XCTAssertEqual(shared.count, Map3DLandmarkPrototypes.all.count, "every shared mesh counted, once")
+    }
+
+    /// The most triangles a square of `square` metres holds (8.192 km unless
+    /// asked otherwise), its sides running east and north: the fullest has a landmark on its west edge and one on its
+    /// south edge.
+    static func fullestSquare(_ landmarks: [(x: Double, y: Double, triangles: Int)], side square: Double = 8_192) -> Int {
+        var most = 0
+        for west in landmarks {
+            for south in landmarks {
+                most = max(most, landmarks.filter {
+                    $0.x >= west.x && $0.x <= west.x + square && $0.y >= south.y && $0.y <= south.y + square
+                }.reduce(0) { $0 + $1.triangles })
+            }
+        }
+        return most
+    }
+
+    /// Decision 2358: a map laid flat as the game's world is
+    /// (``RealWorldFrame``): metres east and north of one place, a degree of
+    /// longitude as long everywhere as it is there, so what lies due north
+    /// of a place on the Earth lies due north of it here.
+    struct Plan {
+        let latitude: Double
+        let longitude: Double
+
+        init(latitude: Double, longitude: Double) { (self.latitude, self.longitude) = (latitude, longitude) }
+
+        /// Round where the game opens `map`: Taiwan's whole island by its
+        /// middle, another map by its arrival.
+        init(map: String) throws {
+            if map == "taiwan" {
+                self.init(latitude: WholeTaiwan.anchor.latitudeDegrees, longitude: WholeTaiwan.anchor.longitudeDegrees)
+            } else {
+                let arrival = try XCTUnwrap(OverseasMap.allCases.first { $0.packFolder == map }, "no such map: \(map)").arrival
+                self.init(latitude: arrival.latitude, longitude: arrival.longitude)
+            }
+        }
+
+        func metres(latitude: Double, longitude: Double) -> (east: Double, north: Double) {
+            ((longitude - self.longitude) * 111_320 * cos(self.latitude * .pi / 180), (latitude - self.latitude) * 111_320)
+        }
+    }
+
+    /// Decision 2390: the smaller square holds what stands within its side
+    /// and no more, edges and all; the larger one all of it.
+    func testTheSmallerSquareCountsOnlyWhatIsClose() {
+        let row: [(x: Double, y: Double, triangles: Int)] = [(0, 0, 1), (4_096, 0, 2), (4_097, 4_096, 4), (8_192, 0, 8)]
+        XCTAssertEqual(Self.fullestSquare(row, side: 4_096), 14)
+        XCTAssertEqual(Self.fullestSquare(Array(row.prefix(2)), side: 4_096), 3)
+        XCTAssertEqual(Self.fullestSquare([row[0], row[2]], side: 4_096), 4)
+        XCTAssertEqual(Self.fullestSquare(row), 15)
+    }
+
+    /// Decision 2358: two landmarks 8 km apart due north are one above the
+    /// other on every map, and share a square; two farther apart east to
+    /// west than its side share none, however far apart they lie north to
+    /// south (what the leaning square took for one).
+    func testTheSquareDoesNotLean() throws {
+        for map in Set(Map3DLandmarkRegistry.landmarks.map(\.map)) {
+            let plan = try Plan(map: map), north = 8_000 / 111_320.0
+            let foot = plan.metres(latitude: plan.latitude + 0.2, longitude: plan.longitude + 0.3)
+            let head = plan.metres(latitude: plan.latitude + 0.2 + north, longitude: plan.longitude + 0.3)
+            XCTAssertEqual(head.east - foot.east, 0, accuracy: 1e-6, map)
+            XCTAssertEqual(head.north - foot.north, 8_000, accuracy: 1e-6, map)
+            XCTAssertEqual(Self.fullestSquare([(foot.east, foot.north, 1), (head.east, head.north, 2)]), 3, map)
+            let degree = 111_320 * cos(plan.latitude * .pi / 180)
+            for way in [1.0, -1.0] {
+                let beside = plan.metres(latitude: plan.latitude + 0.2 + north / 2, longitude: plan.longitude + 0.3 + way * 9_100 / degree)
+                XCTAssertEqual(abs(beside.east - foot.east), 9_100, accuracy: 1e-6, map)
+                XCTAssertEqual(Self.fullestSquare([(foot.east, foot.north, 1), (beside.east, beside.north, 2)]), 2, map)
+            }
+        }
+    }
+
+    /// Decision 1989: Taiwan's landmarks the budget above does not count
+    /// (made before the registry, ``Map3DTaipeiLandmark``; and 美麗島's four entrances), by the same
+    /// count. Their bytes are printed and may not grow; whether the 90 MB
+    /// takes them in waits for a measurement on a phone. One moved into the
+    /// registry leaves this list and counts there. Decision 2267: each
+    /// vertex counted once, and decision 2302: at 24 bytes, as the budget does.
+    func testTheLandmarksOutsideTheBudgetDoNotGrow() {
+        func bytes(_ meshes: [LandmarkMesh]) -> Int {
+            meshes.reduce(0) { $0 + Map3DCompactMesh(Map3DPackedMesh(vertices: $1.vertices, indices: $1.indices)).budgetBytes }
+        }
+        var measured: [(name: String, bytes: Int)] = Map3DTaipeiLandmark.allCases.map { landmark in
+            ("\(landmark)", bytes([landmark.model(full: true), landmark.model(full: false)]))
+        }
+        measured.append(("formosaEntrances", bytes(Map3DFormosaEntrances.models(full: true) + Map3DFormosaEntrances.models(full: false))))
+        let most: [String: Int] = [
+            "taipei101": 563_648, "taipeiMainStation": 629_488, "kaohsiungMainStation": 63_840, "kaohsiung85SkyTower": 500_992,
+            "shinKongLifeTower": 318_656, "kaohsiungMusicCenter": 650_504,
+            "chiangKaiShekMemorialHall": 315_504,
+            "libertySquareGate": 324_888, "nationalTheater": 353_752, "nationalConcertHall": 351_656, "presidentialOffice": 474_072,
+            "ximenRedHouse": 284_776, "sunYatSenMemorialHall": 304_848, "grandHotel": 491_440,
+            "formosaEntrances": 353_904,
+        ]
+        for (name, bytes) in measured {
+            print("LANDMARK-OUTSIDE \(name): \(bytes) bytes")
+            XCTAssertLessThanOrEqual(bytes, most[name] ?? 0, "\(name): grown, or a new landmark that belongs in the registry")
+        }
+        print("LANDMARK-OUTSIDE total: \(measured.reduce(0) { $0 + $1.bytes }) bytes")
     }
 
     /// The encoding is read whole or not at all.

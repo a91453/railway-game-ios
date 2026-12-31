@@ -5,7 +5,7 @@
 // drum towers at the two wings, the stone wall with its vermilion fence
 // before the arch and the steps up from the sea side to its left. Modelled
 // by the local studio from photographs, OSM way 382828684 and GSI's 5 m
-// DEM (`a91453/railway-assets-private-2`
+// DEM (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-akama-2026-12/revision-1`,
 // #996; lessons in `docs/studio/lessons/yamaguchi-landmarks-akama.md`).
 //
@@ -31,7 +31,7 @@
 // (the studio's +x) turned onto the outline's (53.7° east of north), so
 // the gate faces 143.7°, the strait, and written here by
 // `tools/landmarks/glb_to_swift.py --centre --turn 36.3 --raise 4.0`
-// (``encoded``, raised by the 4 m its stone base reaches down).
+// (raised by the 4 m its stone base reaches down).
 
 import Map3DMeshData
 
@@ -74,12 +74,9 @@ enum Map3DYamaguchiAkamaShrine {
         // the hillside of the precinct).
         sink: 4.0,
         palette: palette,
-        encoded: encoded,
+        floodlit: [5, 8],
+        source: .packed(Map3DYamaguchiAkamaShrineMesh.self),
         // 29.1 m by 14.8 m and the steps, wall and lanterns before it,
         // turned 36.3°; 14.5 m to the ridge ornaments over the 4 m base.
         size: (28.35, 27.77, 18.47))
-}
-
-extension Map3DYamaguchiAkamaShrine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiAkamaShrineMesh.encoded }
 }

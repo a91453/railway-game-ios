@@ -4,13 +4,13 @@
 // them, and its glass ball, the observatory, 23 m across at the top,
 // under the lightning rod. Modelled by the local studio from
 // photographs, OSM way 550189992 (`height` 153) and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kanmon-yume-2026-12/revision-2`,
 // #1009; lessons in `docs/studio/lessons/yamaguchi-landmarks-kanmon-yume.md`),
 // its four wings to the photographs' proportions rather than OSM's
 // simplified 13.8 m by 12.6 m outline. Its +x along the outline's long
 // side (39.9° east of north), written here by `tools/landmarks/glb_to_swift.py
-// --turn 50.1 --raise 1.5` (``encoded``, raised by the 1.5 m its base
+// --turn 50.1 --raise 1.5` (raised by the 1.5 m its base
 // reaches down).
 
 import Map3DMeshData
@@ -41,11 +41,8 @@ enum Map3DYamaguchiKaikyoYumeTower {
         // the reclaimed waterfront), 1.5 m down.
         sink: 1.5,
         palette: palette,
-        encoded: encoded,
+        glass: [4], floodlit: [6],
+        source: .packed(Map3DYamaguchiKaikyoYumeTowerMesh.self),
         // 23 m by 23 m turned 50.1°; 153 m to the rod over the 1.5 m base.
         size: (29.15, 29.19, 154.50))
-}
-
-extension Map3DYamaguchiKaikyoYumeTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKaikyoYumeTowerMesh.encoded }
 }

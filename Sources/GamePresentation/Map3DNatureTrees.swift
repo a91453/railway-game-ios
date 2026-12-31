@@ -17,6 +17,9 @@ import Map3DMeshData
 /// Decision 1393: the studio's old Taiwanese banyan (`prop-tree-banyan`,
 /// near and `-far`), appended after the 18 so none of their pack indices or
 /// palette slots moves; its bark is ``Map3DPalette/ballast``, the 16th slot.
+///
+/// Decision 2429: which species a street and a wood's broadleaf spot get is
+/// ``Map3DBiomeTrees``'s, by latitude and elevation.
 public enum Map3DNatureTrees {
     /// All 20 studio vegetation models (7 trees + 3 shrubs, near and `-far`)
     /// in ``Map3DModelPack/standard`` registration order.
@@ -165,78 +168,12 @@ public enum Map3DNatureTrees {
         return Map3DPoint(cosf(angle), 0, sinf(angle))
     }
 
-    /// Picks a street tree species for `region` (or `nil` to keep standard
-    /// ``Map3DProp/tree``). Snow maps (`snow == true`) always return `nil` so
-    /// ``Map3DSnowTrees`` keeps every northern street tree frosted under snow.
-    static func streetSpecies(region: Map3DStreetRegion, snow: Bool, random: Float) -> Unit? {
-        guard !snow else { return nil }
-        switch region {
-        case .japan:
-            if random < 0.26 { return .broadleaf }
-            if random < 0.48 { return .sakura }
-            if random < 0.66 { return .icho }
-            if random < 0.78 { return .cypress }
-            if random < 0.85 { return .palm }
-            if random < 0.92 { return .spruce }
-            return nil
-        case .taiwan:
-            // Preserve ~48% classic `prop-tree` coverage on Taiwan streets.
-            if random < 0.48 { return nil }
-            if random < 0.70 { return .broadleaf }
-            if random < 0.82 { return .palm }
-            if random < 0.90 { return .sakura }
-            if random < 0.96 { return .cypress }
-            return .icho
-        case .hongKong:
-            if random < 0.45 { return nil }
-            if random < 0.72 { return .broadleaf }
-            if random < 0.92 { return .palm }
-            return .cypress
-        case .finland:
-            if random < 0.45 { return nil }
-            if random < 0.75 { return .spruce }
-            if random < 0.90 { return .broadleaf }
-            return .cypress
-        }
-    }
-
     /// Picks a studio conifer species for mountain woodland (`random` in 0..<1),
     /// or `nil` to keep classic ``Map3DSceneryProp/conifers``.
     static func forestConiferSpecies(snow: Bool, random: Float) -> Unit? {
         guard !snow else { return nil }
         guard random >= 0.65 else { return nil }
         return random < 0.84 ? .spruce : .cypress
-    }
-
-    /// Picks a broadleaf woodland tree species for `region`, or `nil` to keep
-    /// standard ``Map3DProp/tree`` (maintaining > 50% `prop-tree` share in
-    /// Taiwan lowland land-cover forests).
-    static func forestBroadleafSpecies(region: Map3DStreetRegion, snow: Bool, random: Float) -> Unit? {
-        guard !snow else { return nil }
-        switch region {
-        case .japan:
-            if random < 0.30 { return .broadleaf }
-            if random < 0.48 { return .cypress }
-            if random < 0.60 { return .sakura }
-            if random < 0.70 { return .icho }
-            if random < 0.76 { return .spruce }
-            return nil
-        case .taiwan:
-            if random < 0.56 { return nil }
-            if random < 0.82 { return .broadleaf }
-            if random < 0.90 { return .palm }
-            if random < 0.95 { return .cypress }
-            return .sakura
-        case .hongKong:
-            if random < 0.50 { return nil }
-            if random < 0.82 { return .broadleaf }
-            if random < 0.94 { return .palm }
-            return .cypress
-        case .finland:
-            if random < 0.55 { return nil }
-            if random < 0.85 { return .spruce }
-            return .broadleaf
-        }
     }
 
     /// Picks a residential courtyard tree species for `region`, or `nil` to
@@ -317,5 +254,60 @@ extension Map3DNatureTrees {
     /// (its own generated file, so the 18's file is not rewritten).
     static var encoded: [String: String] {
         Map3DMeshData.Map3DNatureTreesMesh.encoded.merging(Map3DMeshData.Map3DBanyanTreeMesh.encoded) { first, _ in first }
+    }
+}
+
+// MARK: - Young, grown and old (decision 2000)
+
+extension Map3DNatureTrees {
+    /// Decision 2000: one size of a planting: how many of its plants, and
+    /// how large they stand against the model.
+    struct SizeClass: Equatable, Sendable {
+        let share: Float
+        let scale: ClosedRange<Float>
+    }
+
+    /// Young, grown and old trees. The sizes keep apart (nothing between
+    /// 0.62 and 0.85, or 1.05 and 1.25), so a street shows three heights
+    /// where one even run of sizes read as one. The shares are those of
+    /// hebe13579/slop-taipei (MIT, Copyright (c) 2026 Mr.doob, from
+    /// mrdoob/slop-newyork); the sizes are ours, its old trees being 1.75.
+    static let treeSizes = [
+        SizeClass(share: 0.12, scale: 0.50...0.62),
+        SizeClass(share: 0.63, scale: 0.85...1.05),
+        SizeClass(share: 0.25, scale: 1.25...1.42),
+    ]
+
+    /// Low, middling and full shrubs, likewise.
+    static let shrubSizes = [
+        SizeClass(share: 0.25, scale: 0.50...0.65),
+        SizeClass(share: 0.55, scale: 0.80...1.05),
+        SizeClass(share: 0.20, scale: 1.25...1.50),
+    ]
+
+    /// Whether a map's plants stand in three sizes: Taiwan's.
+    static func sizesTrees(_ look: Map3DRegionLook) -> Bool { look.streets == .taiwan && !look.snow }
+
+    /// The scale at `share` (0 up to 1) of `sizes`: which size it falls in,
+    /// and how far along that size's range. One number, already seeded where
+    /// the plant stands, so the plant is the same whenever it is built.
+    static func scale(_ share: Float, of sizes: [SizeClass]) -> Float {
+        var rest = min(max(share, 0), 1)
+        for size in sizes {
+            if rest < size.share { return size.scale.lowerBound + (size.scale.upperBound - size.scale.lowerBound) * (rest / size.share) }
+            rest -= size.share
+        }
+        return sizes.last?.scale.upperBound ?? 1
+    }
+
+    /// A tree's scale by its number `share`: of the three sizes, `times`
+    /// larger for a wood's, when `sized`; else `otherwise`.
+    static func treeScale(_ share: Float, sized: Bool, times: Float = 1, else otherwise: Float) -> Float {
+        sized ? scale(share, of: treeSizes) * times : otherwise
+    }
+
+    /// A shrub's scale, likewise.
+    static func shrubScale(_ share: Float, sized: Bool, else otherwise: Float) -> Float {
+        sized ? scale(share, of: shrubSizes) : otherwise
     }
 }

@@ -134,6 +134,11 @@ struct RealWorldPicker: View {
     /// The sheet's size, measured rather than read in a GeometryReader
     /// (CRASHSWEEP-3).
     @State private var size: CGSize = .zero
+    /// Decision 1942: whether the map and the list stand side by side, read
+    /// off the sheet without the keyboard; `nil` until measured.
+    @State private var isSideBySide: Bool?
+    /// Whether the search field is in use (``SearchLeaver`` tells).
+    @State private var isSearchOpen = false
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -152,29 +157,39 @@ struct RealWorldPicker: View {
             // asynchronous renderer may call off the main thread
             // (CRASH101). The halves wait for the first size.
             ZStack(alignment: .topLeading) {
-                if size != .zero {
-                    if size.width > size.height {
+                if size != .zero, let isSideBySide {
+                    if isSideBySide {
                         HStack(spacing: 0) {
-                            preview
+                            Preview(host: self)
                             Divider()
                             // At accessibility sizes the map summaries wrap
                             // over many screens in a 360 pt column. Give the
                             // list more width while keeping the map usable.
-                            places
+                            Places(host: self)
                                 .frame(width: dynamicTypeSize.isAccessibilitySize ? size.width * 0.6 : min(360, size.width / 2))
                         }
                     } else {
                         VStack(spacing: 0) {
-                            preview
-                                .frame(height: (size.height * 0.5).rounded())
+                            Preview(host: self)
+                                .frame(height: CGFloat(RealWorldPickerLayout.portraitPreviewHeight(
+                                    containerHeight: Double(size.height), isSearching: isSearchOpen
+                                )))
+                                .animation(MotionRule.change.layout(reduceMotion: reduceMotion), value: isSearchOpen)
                             Divider()
-                            places
+                            Places(host: self)
                         }
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+            .background {
+                Color.clear
+                    .onGeometryChange(for: Bool.self) {
+                        RealWorldPickerLayout.isSideBySide(width: Double($0.size.width), height: Double($0.size.height))
+                    } action: { isSideBySide = $0 }
+                    .ignoresSafeArea(.keyboard)
+            }
             .navigationTitle("Real-World Map")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search for a place")
@@ -227,6 +242,20 @@ struct RealWorldPicker: View {
             launcher.pendingUnlock = nil
             unlockPresentation = MapUnlockPresentation(region: region)
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct Preview: View {
+        let host: RealWorldPicker
+        var body: some View { host.preview }
+    }
+
+    private struct Places: View {
+        let host: RealWorldPicker
+        var body: some View { host.places }
     }
 
     /// Apple's map with the game's map drawn as a square round its middle.
@@ -383,8 +412,11 @@ struct RealWorldPicker: View {
                     .foregroundStyle(Theme.textSecondary)
                     .frame(width: 28, height: 28)
             }
-            .buttonStyle(.plain)
+            // Touched over 44 by 44: the 8 points more on each side are the
+            // note's own margins and the space before its text.
+            .buttonStyle(TouchTargetButtonStyle(size: CGSize(width: 28, height: 28), reach: 8))
             .accessibilityLabel(Text(verbatim: launcher.language.text("Close", "關閉")))
+            .accessibilityIdentifier("realWorld.locationMessage.close")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -713,7 +745,7 @@ struct RealWorldPicker: View {
         }
         .listStyle(.insetGrouped)
         .accessibilityIdentifier("realWorld.places")
-        .background(SearchLeaver(moves: mapMoves))
+        .background(SearchLeaver(moves: mapMoves, isOpen: $isSearchOpen))
         // Keep listening even when the overseas rows are folded.
         .onReceive(NotificationCenter.default.publisher(for: MapPackDownloads.statusChanged).receive(on: DispatchQueue.main)) { _ in
             mapPackAnswers += 1
@@ -882,10 +914,12 @@ extension Color {
 /// Leaves the picker's search each time the list moves the map, as its
 /// close button does: the field empties and the bar's Build Here comes
 /// back. Read inside the search's view, where the environment has its
-/// dismiss action.
+/// dismiss action and (decision 1942) whether it is open.
 private struct SearchLeaver: View {
     let moves: Int
+    @Binding var isOpen: Bool
     @Environment(\.dismissSearch) private var dismissSearch
+    @Environment(\.isSearching) private var isSearching
 
     var body: some View {
         Color.clear
@@ -893,6 +927,9 @@ private struct SearchLeaver: View {
             .accessibilityHidden(true)
             .onChange(of: moves) {
                 dismissSearch()
+            }
+            .onChange(of: isSearching, initial: true) {
+                isOpen = isSearching
             }
     }
 }

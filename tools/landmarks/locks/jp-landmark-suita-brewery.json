@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-suita-brewery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-suita-brewery" : {
+      "hash" : "f715fff02709587e",
+      "triangles" : 5544
+    },
+    "jp-landmark-suita-brewery-far" : {
+      "hash" : "3e17661bcb651d59",
+      "triangles" : 2448
+    }
+  }
+}

@@ -13,7 +13,7 @@ import Map3DMeshData
 /// Model space is right-handed metres (`+x` along track/stair descent, `+y` left,
 /// `+z` up; vertex coordinates encoded in centimetres with `perMetre = 100`).
 public enum Map3DOldUndergroundStation {
-    /// Every node key stored in ``Map3DOldUndergroundStationMesh/encoded``.
+    /// Every node key stored in ``Map3DOldUndergroundStationMesh``.
     public enum Node: String, CaseIterable, Sendable {
         case entranceTop = "entrance-top"
         case entranceMid = "entrance-mid"
@@ -131,10 +131,10 @@ public enum Map3DOldUndergroundStation {
     private static let decodedNodes: [Node: Map3DModelPack.Model] = {
         var result: [Node: Map3DModelPack.Model] = [:]
         for node in Node.allCases {
-            guard let text = Map3DOldUndergroundStationMesh.encoded[node.rawValue],
-                  let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+            guard let data = Map3DOldUndergroundStationMesh.bytes(node.rawValue),
                   let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: node.rawValue, palette: meshPalette,
-                                                           glass: shadedGlassIndex, lamps: [lampIndex], perMetre: 100) else { continue }
+                                                           glass: shadedGlassIndex, lamps: [lampIndex], perMetre: 100,
+                                                           smooth: false) else { continue }
             // Preserve glass tagging even on underside edges of the thin glass panes when desired,
             // while Map3DRedCommuter already marks all non-downward (`nz >= -0.3`) shadedGlass faces.
             result[node] = model

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-station-izumi-grounds: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-station-izumi-grounds" : {
+      "hash" : "7e720650327a8a36",
+      "triangles" : 2588
+    },
+    "jp-station-izumi-grounds-far" : {
+      "hash" : "17a611ebb92b9505",
+      "triangles" : 1264
+    }
+  }
+}

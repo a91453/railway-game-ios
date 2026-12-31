@@ -68,10 +68,12 @@ final class Map3DInterchangeStreetTests: XCTestCase {
         // Decision 1815 (Dec 2026 OSM basemap refresh): 274 trees within
         // 600 m (2 fewer after OSM road edits; front trees >= 29, bus stops
         // 2 / 8 and bus lanes >= 25,700 m unchanged).
+        // Decision 2288: 6 bus stops within 600 m; the 2 left out stood
+        // along roads on a bridge, which have none now.
         XCTAssertGreaterThanOrEqual(countAny(front, trees), 29, "the trees along the street across the picture")
         XCTAssertGreaterThanOrEqual(count(front, busStop), 2, "its bus stops")
         XCTAssertGreaterThanOrEqual(countAny(near, trees), 274)
-        XCTAssertGreaterThanOrEqual(count(near, busStop), 8)
+        XCTAssertGreaterThanOrEqual(count(near, busStop), 6)
         XCTAssertGreaterThanOrEqual(busLanes, 25_700, "the buses' lanes")
     }
 }

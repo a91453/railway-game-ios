@@ -5,7 +5,7 @@ description: 做或改機廠（車廠）之前先讀：收購真實路線時蓋�
 
 # 做機廠：公開的程式規則
 
-機廠選址經驗、歷次死結修法對照表、GameCore 入出庫踩坑紀錄、班次與股數判定細節，2026-12-06 搬至私有庫 `a91453/railway-assets-private-2`（`../railway-assets-private-2/docs/studio/skills/depot-work.md`）。**動機廠或相關調度規則之前先讀那一份**；這裡只留公開建置與報告測試入口。
+機廠選址經驗、歷次死結修法對照表、GameCore 入出庫踩坑紀錄、班次與股數判定細節，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/skills/depot-work.md`。**動機廠或相關調度規則之前先讀那一份**；這裡只留公開建置與報告測試入口。
 
 ## 公開程式規則與檢查
 

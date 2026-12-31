@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark hk-ocean-park-aquarium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "hk-ocean-park-aquarium" : {
-      "hash" : "ebd443bab1122456",
+      "hash" : "70780a3b4405c066",
       "triangles" : 1470
     },
     "hk-ocean-park-aquarium-far" : {
-      "hash" : "935b1c79bbfd3bf0",
+      "hash" : "22e74972329aa2e8",
       "triangles" : 486
     }
   }

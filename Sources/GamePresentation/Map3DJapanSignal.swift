@@ -4,11 +4,11 @@ import Map3DMeshData
 /// Decision 921: Japan's traffic signal on Fukuoka's map, in place of
 /// Taiwan's (``Map3DProp/signalGo``) that stood there with no model of its
 /// own. Modelled by the local studio from photographs
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/jp-street-signals-poles-2026-12/revision-1`),
 /// replacing the earlier version's 90-face 「三灯式信号」, and written here
 /// via `tools/train-models/glb_to_swift.py` (mirrored onto Japan's left-hand
-/// −y arm side by `to_game_swift.py --mirror-road`, ``encoded``) in the
+/// −y arm side by `to_game_swift.py --mirror-road`, ``Map3DJapanSignalMesh``) in the
 /// game's colours: a tapered galvanised post at the left kerb (Japan keeps
 /// left), a horizontal arm with a tie rod reaching right over the lanes, and
 /// a slim pale grey horizontal head with a dark face plate and three lights,
@@ -67,7 +67,7 @@ public enum Map3DJapanSignal {
     /// traffic's right; `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
         let name = unit.rawValue
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DJapanSignalMesh.bytes(name),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
         else { return nil }
         let vertices = model.vertices.map { vertex -> Map3DVertex in
@@ -77,8 +77,4 @@ public enum Map3DJapanSignal {
         }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
     }
-}
-
-extension Map3DJapanSignal {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJapanSignalMesh.encoded }
 }

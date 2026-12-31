@@ -13,7 +13,9 @@
     <string name="timetable_edit_shorter_a11y_fmt">%1$s：縮短班距</string>
     <string name="timetable_edit_longer_a11y_fmt">%1$s：拉長班距</string>
     <string name="timetable_edit_limit_fmt">這條路線最密只能每 %1$d 分一班。</string>
-    <string name="timetable_edit_trains_fmt">需要 %1$d 列車，現有 %2$d 列；增購後才跑得到這個班距。</string>
+    <plurals name="timetable_edit_trains_fmt">
+        <item quantity="other">需要 %1$d 列車，現有 %2$d 列；增購後才跑得到這個班距。</item>
+    </plurals>
     <string name="timetable_edit_paused">路線暫停營運中，恢復營運後才能調整班距。</string>
     <string name="timetable_edit_refused">班距沒有改成，請再試一次。</string>
 </resources>

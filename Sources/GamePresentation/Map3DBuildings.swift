@@ -502,10 +502,11 @@ extension Map3DScene.Builder {
         }
         addShadow(centre: base, forward: forward, length: size, width: size, spread: 4, darkness: 0.34)
         // Decision 352: the band's word over the atrium.
-        let board = Map3DColor.hex(sign)
+        guard let sheet = look.buildings.signs else { return }
+        let board = Map3DColor.hex(sign), word = sheet.mall
         addSign(Map3DSign(kind: .across, centre: base + forward * ((size + 0.3) / 2 + 0.02) + Map3DPoint(0, height - 2.2 + 0.8, 0), facing: forward,
-                          width: size * 0.4, height: 1.6 * 0.85, picture: Map3DSignAtlas.word("商場") ?? 0, seed: 0, board: board,
-                          letters: Self.letters(on: board), closes: Map3DSignAtlas.closes(Map3DSignAtlas.word("商場") ?? 0, share: r(6))))
+                          width: size * 0.4, height: 1.6 * 0.85, picture: word, seed: 0, board: board,
+                          letters: Self.letters(on: board), closes: sheet.closes(word, share: r(6))))
     }
 
     // MARK: Fronts (decision 238)
@@ -515,11 +516,11 @@ extension Map3DScene.Builder {
     /// under some windows of the rest, and a blade sign on a shop (the
     /// japan pack's balconies 0.95–1.05 m deep, its air conditioners
     /// 0.8 m, its blade signs). Decision 352: returns the blade sign's
-    /// words.
+    /// words, `sheet`'s (decision 2388).
     @discardableResult
     static func addFrontDetail(_ mesh: inout Map3DMesh, close: inout Map3DMesh, front: Map3DPoint, facing: Map3DPoint, width: Float, groundFloor: Float,
                                upper: Float, floors: Int, wall: UInt32, balconies: Bool, sign: Bool, arcade: Bool = false,
-                               r: (Int32) -> Float) -> [Map3DSign] {
+                               sheet: Map3DSignSheet? = .taiwan, r: (Int32) -> Float) -> [Map3DSign] {
         let across = Map3DPoint(-facing.z, 0, facing.x)
         // Decision 267: the arcade's pillars, and a shop's counter, crates
         // and low awning, in `close` (drawn only close up), as are the
@@ -551,13 +552,13 @@ extension Map3DScene.Builder {
                             length: 0.35, width: 0.8, height: 0.55, top: Map3DPalette.acUnit, side: Map3DPalette.acUnit)
             }
         }
-        guard sign, r(12) < 0.7 else { return [] }
+        guard sign, let sheet, r(12) < 0.7 else { return [] }
         // Decision 1392: one shop's projecting sign (upright, square or
         // round) and its fascia over the shopfront, its word and colours
         // on both.
-        let shop = Map3DShopNames.shop(r(14)), form = Map3DShopSignForm.pick(r(13))
+        let shop = sheet.shop(r(14)), form = Map3DShopSignForm.pick(r(13))
         let board = Map3DColor.rgb(shop.board), word = shop.picture
-        let closes = Map3DSignAtlas.closes(word, share: r(15))
+        let closes = sheet.closes(word, share: r(15))
         let wall = front + across * (width / 2 - 0.5) + Map3DPoint(0, groundFloor + 0.3, 0)
         var signs: [Map3DSign]
         if form == .vertical {

@@ -18,4 +18,4 @@
 - **SCOOTER-OLD**（2.65，`docs/research/MODEL_AGE_2026-11-17.md` 第 7 列）：遠處的方塊機車沒動。
 - 休旅車是 Kenney 的吉普改的：水箱罩比 Corolla Cross 方正，座艙後半是原件的軟頂形狀；在遊戲大小看得出是休旅，近看不像特定車款。
 - 計程車只有轎車一種；台灣的計程車也很多是 Wish、Sienta 這類 MPV。
-- 舊版 `~/SwiftRailMac/assets/分類/` 的車這次沒看（雲端沒連 Mac）。
+- 舊版 `<舊版資料夾>/assets/分類/` 的車這次沒看（雲端沒連 Mac）。

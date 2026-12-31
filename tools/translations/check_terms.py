@@ -70,6 +70,12 @@ CHINESE_LABEL = re.compile(
 )
 
 
+# Private assets repository skill path must never leak into public player-facing
+# text (decision 2465, P3-6). Assembled in pieces so this script never contains
+# the literal path itself.
+PRIVATE_STUDIO_SKILLS_PATH = "docs/" + "studio/" + "skills/"
+
+
 # Prohibited terms audited in App Store 1.0 l10n review (decisions 1641, 1645 & 1670).
 RULES: tuple[TermRule, ...] = (
     TermRule("台湾鉄道", re.compile(r"台湾鉄道"), "台鉄", "Unify TRA Japanese name with translation table"),
@@ -105,6 +111,13 @@ RULES: tuple[TermRule, ...] = (
             "中部國際空港",
             "空港管理狀況",  # the Japanese ministry's 空港管理狀況調書
         ),
+    ),
+    # Private assets repository skill path guardrail (decision 2465, P3-6).
+    TermRule(
+        PRIVATE_STUDIO_SKILLS_PATH,
+        re.compile(re.escape(PRIVATE_STUDIO_SKILLS_PATH), re.IGNORECASE),
+        "the private assets repository",
+        "Never expose private studio skill paths in public player-facing strings",
     ),
 )
 
@@ -533,6 +546,23 @@ let ok = "台鉄・台北MRT・桃園空港MRT・新北MRT・台中MRT・高雄M
     assert [(h.line, h.term) for h in hits] == [
         (1, "換乘"), (2, "發車間隔"), (3, "空港"), (4, "空港"), (5, "空港"), (7, "空港"),
     ], f"Bad Chinese wording hits: {hits}"
+
+    # 5d. Private studio skill path guardrail (decision 2465, P3-6): caught
+    # case-insensitively and never present literally in this script itself.
+    private_src = (
+        f'let leak1 = "See {PRIVATE_STUDIO_SKILLS_PATH}ui-review.md"\n'
+        f'let leak2 = "See {PRIVATE_STUDIO_SKILLS_PATH.upper()}model-look/"\n'
+        'let ok = "See the private assets repository"\n'
+    )
+    hits = []
+    for ln, chunk in extract_swift_string_segments(private_src):
+        hits.extend(scan_text_line("private_path.swift", ln, chunk))
+    assert [(h.line, h.term) for h in hits] == [
+        (1, PRIVATE_STUDIO_SKILLS_PATH),
+        (2, PRIVATE_STUDIO_SKILLS_PATH),
+    ], f"Bad private path hits: {hits}"
+    with open(os.path.abspath(__file__), encoding="utf-8") as self_file:
+        assert PRIVATE_STUDIO_SKILLS_PATH not in self_file.read(), "check_terms.py must not contain the literal path"
 
     # 6. Repo scan skips TrilingualRailGlossarySpec.swift and catches xcstrings violations.
     with tempfile.TemporaryDirectory() as tmp:

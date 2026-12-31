@@ -48,8 +48,8 @@
 
 ```sh
 # build 139 的存檔（約 20 分鐘，含編譯）
-git worktree add /home/user/old139 a67c823      # 把補丁裡的 BugHuntDumpTests.swift 放進它的 Tests/GamePresentationTests/
-(cd /home/user/old139 && swift build --build-tests && BUGHUNT_DUMP=<資料夾> .build/debug/GamePresentationTests-test-runner --testing-library xctest "GamePresentationTests.BugHuntDumpTests")
+git worktree add ../old139 a67c823      # 把補丁裡的 BugHuntDumpTests.swift 放進它的 Tests/GamePresentationTests/
+(cd ../old139 && swift build --build-tests && BUGHUNT_DUMP=<資料夾> .build/debug/GamePresentationTests-test-runner --testing-library xctest "GamePresentationTests.BugHuntDumpTests")
 
 # 新版讀舊存檔、補買剩下的
 BUGHUNT_DUMP=<資料夾> stdbuf -oL .build/debug/GamePresentationTests-test-runner --testing-library xctest "GamePresentationTests.BugHunt1118ScratchTests/testHongKong"

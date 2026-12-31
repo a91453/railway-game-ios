@@ -1,3 +1,8 @@
+// Decision 1986: this lint check comes with MapLibre's own Timber, and asks an app
+// that logs with Timber not to mix in Log. The app plants no Timber tree, so a
+// line sent there would be lost.
+@file:Suppress("LogNotTimber")
+
 package io.github.a91453.railwaygame
 
 import android.content.pm.ApplicationInfo
@@ -21,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import java.io.File
+import kotlin.concurrent.thread
 
 /**
  * Android Phase 2 & 3 3D-First Activity (decisions 1191 & 1193): boots directly into
@@ -47,12 +54,17 @@ class MainActivity : ComponentActivity() {
     private lateinit var audio: AudioEngine
     private val runtimeGuard = RuntimeMemoryThermalController()
 
+    /** Decision 2291: where Play put the overseas maps, asked for once a game on one of them looks for its real lines. */
+    private val mapPacks = lazy { PlayAssetDeliveryFactory.create(applicationContext) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyEdgeToEdgeCutoutWindow()
 
         val prefsStore = AppPreferencesStore(applicationContext)
-        audio = AudioEngine.create(applicationContext, prefsStore)
+        audio = AudioEngine.create(applicationContext, prefsStore) {
+            mapPacks.value.externalBasemapRoots()
+        }
         val saveRepository = SaveSlotRepository(applicationContext.filesDir)
         val assets = applicationContext.assets
         val requestedMode: ViewMode? = when {
@@ -76,6 +88,10 @@ class MainActivity : ComponentActivity() {
             "trains" -> HudPanel.TRAINS
             "finance" -> HudPanel.FINANCE
             "network" -> HudPanel.NETWORK
+            "records" -> HudPanel.RECORDS
+            "postcard" -> HudPanel.POSTCARD
+            "goals" -> HudPanel.GOALS
+            "passport" -> HudPanel.PASSPORT
             "settings" -> HudPanel.SETTINGS
             else -> HudPanel.NONE
         }
@@ -161,14 +177,36 @@ class MainActivity : ComponentActivity() {
             PlayStoreConfiguration.current
         }
 
+        val realRailwayFiles = RealRailwayFiles.onDevice(
+            asset = { name -> assets.open(name).use { it.readBytes() } },
+            managed = RegionalBasemapPackLocator.packRoot(applicationContext.filesDir),
+            packs = { mapPacks.value.externalBasemapRoots() },
+        )
         session = GameSession(
             save = { assets.open(SAVE).use { it.readBytes() } },
             initialSpeed = initialSpeed,
             initialAdvanceTicks = initialAdvanceTicks,
             saveRepository = saveRepository,
             continueSavedGame = continueSavedGame,
+            passportFile = File(applicationContext.filesDir, StationPassportJournalStore.FILE_NAME),
+            railPassportFile = File(applicationContext.filesDir, RailPassportStore.FILE_NAME),
+            stationStampFile = File(applicationContext.filesDir, StationStampRecordsStore.FILE_NAME),
+            realStations = RealStationReader(
+                files = realRailwayFiles,
+                background = { work -> thread(name = "RealStations", isDaemon = true) { work() } },
+                problem = { Log.w(TAG, "No real stations for the passport: $it") },
+            ),
+            trainAppearanceStore = SharedPreferencesTrainAppearancePreferenceStore(applicationContext),
             // Read when an autosave is written: the language may change while the game runs.
             autosaveName = { getString(R.string.saves_autosave_label) },
+            realLineSource = AndroidRealLineSource(
+                files = realRailwayFiles,
+                // Read at each purchase, as the autosave's name is.
+                language = { OperationalAdvisorLanguage.of(resources.configuration.locales[0]?.language) },
+                background = { work -> thread(name = "RealRailways", isDaemon = true) { work() } },
+                problem = { Log.w(TAG, "No real lines for sale: $it") },
+            ),
+            realRailwayFiles = realRailwayFiles,
         )
         setContent {
             var themePreference by rememberSaveable { mutableStateOf(initialThemePreference) }
@@ -271,6 +309,7 @@ class MainActivity : ComponentActivity() {
         runtimeGuard.stopThermalMonitoring(applicationContext)
         // The GameCore thread saves what changed since onStop before it ends.
         session.close(waitMillis = CLOSE_WAIT_MILLIS)
+        if (mapPacks.isInitialized()) mapPacks.value.close()
         super.onDestroy()
     }
 
@@ -278,6 +317,7 @@ class MainActivity : ComponentActivity() {
         super.onTrimMemory(level)
         Log.i(TAG, "onTrimMemory(level=$level)")
         runtimeGuard.onTrimMemory(level)
+        if (::session.isInitialized) session.memoryRunsShort(runtimeGuard.state.value.deviceMemoryTier)
     }
 
     @Suppress("DEPRECATION")

@@ -75,6 +75,17 @@ public enum Map3DBuildPreview {
     public static let sleeperSpacingMetres: Float = 10
     /// Spacing between elevated viaduct support pier lines, metres.
     public static let pierSpacingMetres: Float = 28
+    /// Decision 2454: how far apart the corners of track just built are at
+    /// least, metres: a curve of 100 m stays within 8 cm of its own line.
+    public static let pendingStep: Float = 8
+    /// The same past ``pendingNear`` from what the camera looks at.
+    public static let pendingFarStep: Float = 64
+    /// How far from what the camera looks at track just built is drawn with
+    /// its sleepers and piers, metres.
+    public static let pendingNear: Float = 3_000
+    /// The most triangles what was just built is drawn with, in both passes:
+    /// the network of a whole region bought at once.
+    public static let pendingMost = 60_000
 
     // MARK: - Colour helpers
 
@@ -613,11 +624,19 @@ public enum Map3DBuildPreview {
     /// platforms, or company buildings in `world` that are not yet baked into
     /// `renderedWorld`, so confirming construction in 3D gives 0 ms visual feedback
     /// while `Map3DSceneCache` incrementally rebuilds the full 3D chunks.
+    ///
+    /// Decision 2454: a line bought is hundreds of kilometres at once, whose
+    /// track has a point every 0.7 m: a corner every ``pendingStep`` of it
+    /// round `centre` (what the camera looks at), every ``pendingFarStep``
+    /// past ``pendingNear``, without sleepers and piers there, and at most
+    /// `most` triangles in all, the nearest first.
     public static func pendingBuilt(
         in world: GameWorld,
         comparedTo renderedWorld: GameWorld,
+        around centre: PlanPoint,
         space: Map3DPick.Space,
-        ground: Map3DPick.Ground
+        ground: Map3DPick.Ground,
+        most: Int = pendingMost
     ) -> Mesh {
         let renderedEdges = Set(renderedWorld.network.edges.map(\.id))
         let renderedPlatforms = Set(renderedWorld.network.platforms)
@@ -630,23 +649,55 @@ public enum Map3DBuildPreview {
         var meshes: [Mesh] = []
         meshes.reserveCapacity(newEdges.count + newPlatforms.count + newBuildings.count)
 
-        for edge in newEdges {
-            guard let coords = world.trackGeometry(of: edge.id)?.points, coords.count >= 2 else { continue }
+        // Decision 2454: the nearest first, while there is room.
+        let metre = Float(WorldCoordinate.unitsPerMetre)
+        func away(_ id: TrackEdgeID) -> Double? {
+            guard let edge = world.network.edge(id), let from = world.network.node(edge.from), let to = world.network.node(edge.to) else { return nil }
+            return distance(from: centre, toChordFrom: from.position, to: to.position)
+        }
+        struct Waiting { let index: Int, away: Double, isPlatform: Bool }
+        var waiting: [Waiting] = []
+        for (index, edge) in newEdges.enumerated() {
+            if let away = away(edge.id) { waiting.append(Waiting(index: index, away: away, isPlatform: false)) }
+        }
+        for (index, platform) in newPlatforms.enumerated() {
+            if let away = away(platform.edge) { waiting.append(Waiting(index: index, away: away, isPlatform: true)) }
+        }
+        waiting.sort { ($0.away, $0.isPlatform ? 1 : 0, $0.index) < ($1.away, $1.isPlatform ? 1 : 0, $1.index) }
+        var tracks: [(index: Int, points: [WorldCoordinate], isNear: Bool)] = [], platforms: [Int] = [], triangles = 0
+        for item in waiting {
+            let taken: Int
+            if item.isPlatform {
+                taken = (platformSamples(newPlatforms[item.index]) - 1) * 4
+                guard triangles + taken <= most else { break }
+                platforms.append(item.index)
+            } else {
+                guard let points = world.trackGeometry(of: newEdges[item.index].id)?.points, points.count >= 2 else { continue }
+                let isNear = item.away <= Double(pendingNear)
+                let corners = thinned(points, step: isNear ? pendingStep : pendingFarStep)
+                taken = (corners.count - 1) * 4
+                guard triangles + taken <= most else { break }
+                tracks.append((item.index, corners, isNear))
+            }
+            triangles += taken
+        }
+
+        for track in tracks.sorted(by: { $0.index < $1.index }) {
             meshes.append(trackRibbon(
-                coordinates: coords,
+                coordinates: track.points,
                 width: singleTrackWidth,
                 isValid: true,
                 space: space,
                 ground: ground,
-                drawsPiers: true,
+                drawsPiers: track.isNear,
+                drawsSleepers: track.isNear,
                 style: .justBuilt
             ))
         }
 
-        let metre = Float(WorldCoordinate.unitsPerMetre)
-        for platform in newPlatforms {
+        for platform in platforms.sorted().map({ newPlatforms[$0] }) {
             guard let geometry = world.trackGeometry(of: platform.edge) else { continue }
-            let samples = max(4, min(16, Int((platform.end - platform.start) / (12 * WorldCoordinate.unitsPerMetre)) + 2))
+            let samples = platformSamples(platform)
             var pts: [Map3DPoint] = []
             pts.reserveCapacity(samples)
             for i in 0..<samples {
@@ -705,6 +756,37 @@ public enum Map3DBuildPreview {
         }
 
         return .merging(meshes)
+    }
+
+    private static func platformSamples(_ platform: TrackPlatform) -> Int {
+        max(4, min(16, Int((platform.end - platform.start) / (12 * WorldCoordinate.unitsPerMetre)) + 2))
+    }
+
+    /// `points` without those nearer than `step` metres to the last one kept;
+    /// both ends stay.
+    static func thinned(_ points: [WorldCoordinate], step: Float) -> [WorldCoordinate] {
+        guard points.count > 2, var last = points.first, let end = points.last else { return points }
+        let step = Int64(step) * WorldCoordinate.unitsPerMetre
+        var kept = [last]
+        for point in points.dropFirst().dropLast() {
+            let dx = point.x - last.x, dy = point.y - last.y
+            guard dx * dx + dy * dy >= step * step else { continue }
+            kept.append(point)
+            last = point
+        }
+        kept.append(end)
+        return kept
+    }
+
+    /// How far `centre` is, seen from above in metres, from the straight
+    /// line between `from` and `to`.
+    static func distance(from centre: PlanPoint, toChordFrom from: WorldCoordinate, to: WorldCoordinate) -> Double {
+        let ax = Double(from.x - centre.x), ay = Double(from.y - centre.y)
+        let dx = Double(to.x - from.x), dy = Double(to.y - from.y)
+        let square = dx * dx + dy * dy
+        let share = square > 0 ? min(1, max(0, -(ax * dx + ay * dy) / square)) : 0
+        let x = ax + dx * share, y = ay + dy * share
+        return (x * x + y * y).squareRoot() / Double(WorldCoordinate.unitsPerMetre)
     }
 
     /// Lightweight connecting guide shown during the single frame while
@@ -866,6 +948,7 @@ public enum Map3DBuildPreview {
         space: Map3DPick.Space,
         ground: Map3DPick.Ground,
         drawsPiers: Bool,
+        drawsSleepers: Bool = true,
         style: RibbonStyle = .ghost
     ) -> Mesh {
         let metre = Float(WorldCoordinate.unitsPerMetre)
@@ -874,7 +957,7 @@ public enum Map3DBuildPreview {
             let railY = Float(coord.z) / metre + Map3DScene.railLift + 0.25
             return Map3DPoint(flat.x, railY, flat.z)
         }
-        return ribbon(points: pts, width: width, isValid: isValid, ground: ground, drawsPiers: drawsPiers, style: style)
+        return ribbon(points: pts, width: width, isValid: isValid, ground: ground, drawsPiers: drawsPiers, drawsSleepers: drawsSleepers, style: style)
     }
 
     /// The ribbon itself, through scene points: a track's, and since

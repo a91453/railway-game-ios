@@ -1,0 +1,12 @@
+0.9.0 (189) 的發版 commit，26 組全部（200 個獨立程序、198 格情境）
+HEAD=d2a2ffdbe1bb4fe278f2e4566d737882efe2ad0a
+BUILD_SECS=1698
+JOBS=4 CPUS=4 MEM_MB=16000
+Swift version 6.4.4 (swift-6.4.4-RELEASE)
+Target: x86_64-unknown-linux-gnu
+Container: ghcr.io/a91453/railway-game-swift:6.4-noble
+GP_RUNNER=GamePresentationTests-test-runner GC_RUNNER=GameCoreTests-test-runner (debug)
+
+鎖定 CI：
+- Main CI: 52967737089 (d2a2ffdbe, 100% PASS)
+- Full Lane 內層 ios-build.yml: 52967757287 (d2a2ffdbe, 4/4 PASS)

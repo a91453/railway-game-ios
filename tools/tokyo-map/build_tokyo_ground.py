@@ -85,7 +85,7 @@ def sources_of(name, prefecture=None):
     base = os.path.basename(name)
     if base not in GROUND_SOURCES:
         sys.exit(f"{name}: no source is written for it (the railways' files are their own tool's to name)")
-    return pack_manifest.with_prefecture(base, GROUND_SOURCES[base], prefecture)
+    return pack_manifest.with_prefecture(name, GROUND_SOURCES[base], prefecture)
 
 
 def write_manifest(pack):

@@ -12,6 +12,22 @@ name: Android probe
 #
 # Decision 1421: the Android app's own JVM unit tests (Android/app/src/test),
 # in a job of their own that waits for no Swift build: they load no GameCore.
+#
+# Decision 2265 (from 2050 / 2063): the Kotlin ports' JVM tests read the Swift
+# source of GamePresentation and Map3DTrackLayout, so an iOS-only change must
+# run them too. Such a change alone runs only the unit-tests job: `changes`
+# tells it from one the emulator probe or the APK needs. No JVM test reads the
+# two folders left out (next build's news, the announcer's audio clips).
+#
+# Decision 2307: of the package's tests, only GameCore's and the three
+# GamePresentation classes the emulator runs start the emulator probe. A pull
+# request that changes another test file no longer compiles it for Android.
+# The Swift SDK and the NDK are not cached: downloading both is some 6 s of
+# that step's 38, and a pull request's cache is read by no other pull request.
+#
+# Decision 2433 (draft-ci-guard.py): a draft pull request without the label
+# full-ci runs only the unit-tests job, and one put aside (WIP) not that
+# either. Marking it ready runs the rest.
 on:
   pull_request:
     paths:
@@ -20,19 +36,29 @@ on:
       - 'Sources/GameCoreC/**'
       - 'Sources/GameCoreJNI/**'
       - 'Android/**'
-      - 'Sources/GamePresentation/Map3DPortableMath.swift'
-      - 'Sources/GamePresentation/Map3DEMU3000.swift'
-      - 'Sources/GamePresentation/AndroidMath.swift'
-      - 'Sources/GamePresentation/AndroidScene3DPack.swift'
+      - 'Sources/GamePresentation/**'
+      - '!Sources/GamePresentation/WhatsNew.swift'
+      - '!Sources/GamePresentation/WhatsNewNext/**'
+      - '!Sources/GamePresentation/Resources/**'
+      - 'Sources/Map3DTrackLayout/**'
+      - 'Sources/Map3DMeshData/Map3DMeshPack.swift'
+      - 'Sources/Map3DMeshData/Map3DMinquanWestMesh.swift'
+      - 'Sources/Map3DMeshData/Packs/Map3DMinquanWestMesh.m3mp'
+      # Decision 2374: what the packing scripts of Android/ read the meshes with.
+      - 'tools/meshpack/meshpack.py'
       - 'GoldenScenarios/**'
       - 'SaveFixtures/**'
       - 'ReplayFixtures/**'
       - 'tools/train-models/hashes.lock.json'
       - 'tools/android-probe/**'
       - 'RailwayGameApp/Resources/BaseMap/**'
+      # Decision 2291: AndroidRealLineSourceTest buys real lines from these; the APK holds Taiwan's.
+      - 'RailwayGameApp/Resources/RealRailways/**'
+      - 'RailwayGameApp/Resources/MapPacks/**/*json'
       - 'tools/basemap/sea_box.py'
       - 'tools/basemap/slim_tiles.py'
       - '.github/workflows/android-probe.yml'
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
 permissions:
   contents: read
@@ -49,11 +75,18 @@ env:
   TRIPLE: x86_64-unknown-linux-android33
 jobs:
   changes:
-    name: Changes (does the Swift Android emulator probe need to run?)
+    name: Changes (do the emulator probe and the APK need to run?)
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      # The draft state, title and labels a pull request has now.
+      pull-requests: read
     outputs:
-      swift_probe: ${{ steps.detect.outputs.swift_probe }}
+      # A draft without full-ci runs neither (decision 2433).
+      swift_probe: ${{ steps.detect.outputs.swift_probe == 'true' && steps.draft.outputs.draft_fast != 'true' && steps.draft.outputs.wip_skip != 'true' }}
+      app_build: ${{ steps.detect.outputs.app_build == 'true' && steps.draft.outputs.draft_fast != 'true' && steps.draft.outputs.wip_skip != 'true' }}
+      wip_skip: ${{ steps.draft.outputs.wip_skip }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -64,22 +97,45 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
+          # Decision 2265. The emulator probe also runs for the tests it runs
+          # (the `run` job's filters; all of GameCoreTests, for its helpers;
+          # decision 2307, checked by swift-shards-selftest.sh); the C
+          # interface and the APK also for the app and its map tiles.
+          # Anything else that starts this workflow runs the JVM tests alone.
+          core='^(Package\.swift$|Sources/GameCore/|Sources/GameCoreC/|Sources/GameCoreJNI/|Sources/Map3DMeshData/Map3DMeshPack\.swift$|Sources/GamePresentation/(Map3DPortableMath|Map3DEMU3000|AndroidMath|AndroidScene3DPack)\.swift$|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json$|tools/android-probe/|\.github/workflows/android-probe\.yml$)'
+          tests='^Tests/(GameCoreTests/|GamePresentation(Standalone)?Tests/(Map3DPortableMath|Map3DEMU3000|Map3DModelPackLock)Tests\.swift$)'
+          app='^(Android/|RailwayGameApp/Resources/(BaseMap|RealRailways)/|tools/basemap/(sea_box|slim_tiles)\.py$)'
           swift_probe=true
+          app_build=true
           if [[ "$EVENT" == pull_request ]]; then
             if files="$(git diff --name-only HEAD^1 HEAD)"; then
               echo "Changed files:"
               echo "$files"
-              if grep -Eq '^(Package\.swift|Sources/GameCore/|Sources/GameCoreC/|Sources/GamePresentation/|Tests/|GoldenScenarios/|SaveFixtures/|ReplayFixtures/|tools/train-models/hashes\.lock\.json|tools/android-probe/|\.github/workflows/android-probe\.yml)' <<<"$files"; then
-                swift_probe=true
-              else
-                swift_probe=false
-              fi
+              grep -Eq -e "$core" -e "$tests" <<<"$files" || swift_probe=false
+              grep -Eq -e "$core" -e "$app" <<<"$files" || app_build=false
             else
-              echo "::warning::Could not list changed files; running the Swift Android emulator probe."
+              echo "::warning::Could not list changed files; running the emulator probe and the APK build."
             fi
           fi
           echo "swift_probe=$swift_probe" >> "$GITHUB_OUTPUT"
-          echo "Swift Android emulator probe: $swift_probe"
+          echo "app_build=$app_build" >> "$GITHUB_OUTPUT"
+          echo "Swift Android emulator probe: $swift_probe; C interface and APK: $app_build"
+
+      # Decision 2433. A failing step holds nothing back.
+      - name: Is it a draft?
+        id: draft
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          decision="$(python3 -I .github/scripts/draft-ci-guard.py --live)"
+          echo "$decision" | tee -a "$GITHUB_OUTPUT"
 
   build:
     name: Build for Android (x86_64, API 33)
@@ -115,12 +171,23 @@ jobs:
       - name: Build the package and its tests
         run: swift build --swift-sdk "$TRIPLE" --build-tests
       - name: Pack the test runners and their libraries
+        shell: bash
         run: |
           products=".build/out/Products/Debug-android-x86_64"
           mkdir -p android-libs
           cp "$BUNDLE"/swift-android/swift-resources/usr/lib/swift-x86_64/android/*.so android-libs/
           cp "$RUNNER_TEMP/$NDK"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so android-libs/
-          tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so
+          # Decision 2436: include SwiftPM resource bundles (*.bundle on Android /
+          # *.resources on Linux, e.g. RailwayGame_Map3DMeshData.bundle for M3MP
+          # packs read via Bundle.module).
+          if [ ! -d "$products/RailwayGame_Map3DMeshData.bundle" ] && [ ! -d "$products/RailwayGame_Map3DMeshData.resources" ]; then
+            echo "::error::Missing RailwayGame_Map3DMeshData resource bundle in $products:"
+            ls -la "$products"
+            exit 1
+          fi
+          shopt -s nullglob
+          resources=("$products"/*.bundle "$products"/*.resources)
+          tar -cf android-probe.tar android-libs "$products"/*-test-runner "$products"/*.so "${resources[@]}"
       - uses: actions/upload-artifact@v7
         with:
           name: android-probe-build
@@ -195,6 +262,9 @@ jobs:
 
   jnilibs:
     name: GameCore's C interface (arm64, x86_64)
+    needs: changes
+    # The apk job needs this one, so it is skipped with it.
+    if: needs.changes.outputs.app_build == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     # Decision 1665: pinned GHCR mirror aligned with SWIFT_VERSION Android SDK.
@@ -228,6 +298,10 @@ jobs:
 
   unit-tests:
     name: Android unit tests (JVM)
+    # Whatever the changes job found, and when it failed; not for a draft put
+    # aside (decision 2433).
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.wip_skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

@@ -1,7 +1,7 @@
 # One line a model of Map3DModelPack.standard the train registry does not own, sorted
 # (Map3DModelPackLockTests.testTheOrderAndTheLampsAreAsBefore): its name, then
-# "lamps <windows' model or -> <hash>" for a running car and "sign <sign>" for one with
-# a destination sign. merge=union (.gitattributes): add your models' lines, change no other.
+# "lamps <windows' model or -> <hash>" for a running car.
+# merge=union (.gitattributes): add your models' lines, change no other.
 aircraft-commuter19-single
 aircraft-commuter19-single-far
 aircraft-longHaulWide-single
@@ -77,7 +77,22 @@ coach-stop-roadside-far
 coach-stop-roadside-near
 commuter-cab lamps light-commuter-cab 67305cbe2a7667ba
 commuter-car lamps light-commuter-car cbf29ce484222325
-crossing-warning-arm
+crossing-boom
+crossing-boom-far
+crossing-boom-finland
+crossing-boom-finland-far
+crossing-boom-taiwan
+crossing-boom-taiwan-far
+crossing-post
+crossing-post-far
+crossing-post-finland
+crossing-post-finland-far
+crossing-post-taiwan
+crossing-post-taiwan-far
+crossing-relay-box
+crossing-relay-box-far
+crossing-sign-taiwan
+crossing-sign-taiwan-far
 duplex-formation
 duplex-locomotive
 duplex-tender
@@ -428,6 +443,12 @@ light-set-highSpeed-head
 light-set-highSpeed-panto
 light-set-highSpeed-pantoBack
 light-set-highSpeed-tail
+light-set-highSpeedFar-car
+light-set-highSpeedFar-carBack
+light-set-highSpeedFar-head
+light-set-highSpeedFar-panto
+light-set-highSpeedFar-pantoBack
+light-set-highSpeedFar-tail
 light-set-kaohsiung-car
 light-set-kaohsiung-head
 light-set-kaohsiung-tail
@@ -764,38 +785,38 @@ set-dieselRailcarFar-car lamps light-set-dieselRailcarFar-car d87ba3ef4d315fdd
 set-dieselRailcarFar-head lamps light-set-dieselRailcarFar-head 51b16ede41e60f55
 set-dieselRailcarFar-single lamps light-set-dieselRailcarFar-single 51b16ede41e60f55
 set-dieselRailcarFar-tail lamps light-set-dieselRailcarFar-tail 9639f982e552ffd
-set-emu3000-car lamps light-set-emu3000-car f349d57fa1990245
-set-emu3000-em6 lamps light-set-emu3000-em6 f349d57fa1990245
+set-emu3000-car lamps light-set-emu3000-car fd4dfca5091a4f95
+set-emu3000-em6 lamps light-set-emu3000-em6 fd4dfca5091a4f95
 set-emu3000-ep10 lamps light-set-emu3000-ep10 cbf29ce484222325
 set-emu3000-ep7 lamps light-set-emu3000-ep7 cbf29ce484222325
-set-emu3000-et lamps light-set-emu3000-et f349d57fa1990245
-set-emu3000-head lamps light-set-emu3000-head 3530ee76bafeb894 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.13, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000-et lamps light-set-emu3000-et fd4dfca5091a4f95
+set-emu3000-head lamps light-set-emu3000-head 3a83b5c4a1d153f9
 set-emu3000-panto lamps light-set-emu3000-panto cbf29ce484222325
-set-emu3000-tail lamps light-set-emu3000-tail de0d8c8dd86ed534 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.13, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-emu3000Far-car lamps light-set-emu3000Far-car f349d57fa1990245
-set-emu3000Far-em6 lamps light-set-emu3000Far-em6 f349d57fa1990245
+set-emu3000-tail lamps light-set-emu3000-tail 39515bb36d94ef3d
+set-emu3000Far-car lamps light-set-emu3000Far-car fd4dfca5091a4f95
+set-emu3000Far-em6 lamps light-set-emu3000Far-em6 fd4dfca5091a4f95
 set-emu3000Far-ep10 lamps light-set-emu3000Far-ep10 cbf29ce484222325
 set-emu3000Far-ep7 lamps light-set-emu3000Far-ep7 cbf29ce484222325
-set-emu3000Far-et lamps light-set-emu3000Far-et f349d57fa1990245
-set-emu3000Far-head lamps light-set-emu3000Far-head 9f45f2141a4da716 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.13, y: 0.0, z: 3.022), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000Far-et lamps light-set-emu3000Far-et fd4dfca5091a4f95
+set-emu3000Far-head lamps light-set-emu3000Far-head 7ebdcd82bf577a4b
 set-emu3000Far-panto lamps light-set-emu3000Far-panto cbf29ce484222325
-set-emu3000Far-tail lamps light-set-emu3000Far-tail abb0ada428127526 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.13, y: 0.0, z: 3.022), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-emu3000Far-tail lamps light-set-emu3000Far-tail 7f8c4724458b7e13
 set-emu500-car lamps light-set-emu500-car 1ba77e7a8d13379d
 set-emu500-carBack lamps light-set-emu500-carBack 595b38ffa683697d
 set-emu500-centre lamps light-set-emu500-centre a57a70a155fef955
 set-emu500-centreBack lamps light-set-emu500-centreBack a57a70a155fef955
-set-emu500-head lamps light-set-emu500-head 595b38ffa683697d sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 10.106999, y: 0.0, z: 3.22), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu500-head lamps light-set-emu500-head 595b38ffa683697d
 set-emu500-panto lamps light-set-emu500-panto cbf29ce484222325
 set-emu500-pantoBack lamps light-set-emu500-pantoBack cbf29ce484222325
-set-emu500-tail lamps light-set-emu500-tail 1ba77e7a8d13379d sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -10.106999, y: 0.0, z: 3.22), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu500-tail lamps light-set-emu500-tail 1ba77e7a8d13379d
 set-emu500Far-car lamps light-set-emu500Far-car f9d2d64a229e1381
 set-emu500Far-carBack lamps light-set-emu500Far-carBack 5bca967f4650c171
 set-emu500Far-centre lamps light-set-emu500Far-centre a57a70a155fef955
 set-emu500Far-centreBack lamps light-set-emu500Far-centreBack a57a70a155fef955
-set-emu500Far-head lamps light-set-emu500Far-head 5bca967f4650c171 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 10.069, y: 0.0, z: 3.22), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu500Far-head lamps light-set-emu500Far-head 5bca967f4650c171
 set-emu500Far-panto lamps light-set-emu500Far-panto cbf29ce484222325
 set-emu500Far-pantoBack lamps light-set-emu500Far-pantoBack cbf29ce484222325
-set-emu500Far-tail lamps light-set-emu500Far-tail f9d2d64a229e1381 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -10.069, y: 0.0, z: 3.22), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu500Far-tail lamps light-set-emu500Far-tail f9d2d64a229e1381
 set-emu700-car lamps light-set-emu700-car 9676636645de18f5
 set-emu700-carBack lamps light-set-emu700-carBack 9676636645de18f5
 set-emu700-centre lamps light-set-emu700-centre 9676636645de18f5
@@ -812,42 +833,42 @@ set-emu700Far-head lamps light-set-emu700Far-head 9378d8e9a1eec2dd
 set-emu700Far-panto lamps light-set-emu700Far-panto cbf29ce484222325
 set-emu700Far-pantoBack lamps light-set-emu700Far-pantoBack cbf29ce484222325
 set-emu700Far-tail lamps light-set-emu700Far-tail a4a2f01ea6c6cc9d
-set-emu800-car lamps light-set-emu800-car cbf29ce484222325
-set-emu800-carBack lamps light-set-emu800-carBack cbf29ce484222325
-set-emu800-centre lamps light-set-emu800-centre cbf29ce484222325
-set-emu800-centreBack lamps light-set-emu800-centreBack cbf29ce484222325
-set-emu800-head lamps light-set-emu800-head 4fdab81108138e49 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.476999, y: 0.0, z: 3.208), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu800-car lamps light-set-emu800-car 1581a1603404525
+set-emu800-carBack lamps light-set-emu800-carBack 1581a1603404525
+set-emu800-centre lamps light-set-emu800-centre 1581a1603404525
+set-emu800-centreBack lamps light-set-emu800-centreBack 1581a1603404525
+set-emu800-head lamps light-set-emu800-head 6b071f50a6926a89
 set-emu800-panto lamps light-set-emu800-panto cbf29ce484222325
 set-emu800-pantoBack lamps light-set-emu800-pantoBack cbf29ce484222325
-set-emu800-tail lamps light-set-emu800-tail 44520a6ff859ddd9 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.476999, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu800Far-car lamps light-set-emu800Far-car cbf29ce484222325
-set-emu800Far-carBack lamps light-set-emu800Far-carBack cbf29ce484222325
-set-emu800Far-centre lamps light-set-emu800Far-centre cbf29ce484222325
-set-emu800Far-centreBack lamps light-set-emu800Far-centreBack cbf29ce484222325
-set-emu800Far-head lamps light-set-emu800Far-head 8694f8d44aef6131 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.476999, y: 0.0, z: 3.208), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu800-tail lamps light-set-emu800-tail 2a2b777d04e2f759
+set-emu800Far-car lamps light-set-emu800Far-car 4984bb9295e24ab5
+set-emu800Far-carBack lamps light-set-emu800Far-carBack 4984bb9295e24ab5
+set-emu800Far-centre lamps light-set-emu800Far-centre 4984bb9295e24ab5
+set-emu800Far-centreBack lamps light-set-emu800Far-centreBack 4984bb9295e24ab5
+set-emu800Far-head lamps light-set-emu800Far-head e6793bceafc7cc63
 set-emu800Far-panto lamps light-set-emu800Far-panto cbf29ce484222325
 set-emu800Far-pantoBack lamps light-set-emu800Far-pantoBack cbf29ce484222325
-set-emu800Far-tail lamps light-set-emu800Far-tail e4f9d7d0c9307241 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.476999, y: 0.0, z: 3.208), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-car lamps light-set-emu900-car 5be871e181cbafd5
-set-emu900-carBack lamps light-set-emu900-carBack 5be871e181cbafd5
-set-emu900-centre lamps light-set-emu900-centre 5be871e181cbafd5
-set-emu900-centreBack lamps light-set-emu900-centreBack 5be871e181cbafd5
-set-emu900-fourth lamps light-set-emu900-fourth 5be871e181cbafd5
-set-emu900-fourthBack lamps light-set-emu900-fourthBack cea09353f2e521f5
-set-emu900-head lamps light-set-emu900-head f9e667afad4cb3c sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.679999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900-panto lamps light-set-emu900-panto cea09353f2e521f5
-set-emu900-pantoBack lamps light-set-emu900-pantoBack cea09353f2e521f5
-set-emu900-tail lamps light-set-emu900-tail c4631f67c7b21314 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.679999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
-set-emu900Far-car lamps light-set-emu900Far-car 5be871e181cbafd5
-set-emu900Far-carBack lamps light-set-emu900Far-carBack 5be871e181cbafd5
-set-emu900Far-centre lamps light-set-emu900Far-centre 5be871e181cbafd5
-set-emu900Far-centreBack lamps light-set-emu900Far-centreBack 5be871e181cbafd5
-set-emu900Far-fourth lamps light-set-emu900Far-fourth 5be871e181cbafd5
+set-emu800Far-tail lamps light-set-emu800Far-tail b0c49f0b6dffd6b3
+set-emu900-car lamps light-set-emu900-car 2f5174acbb68e1a5
+set-emu900-carBack lamps light-set-emu900-carBack 2f5174acbb68e1a5
+set-emu900-centre lamps light-set-emu900-centre 2f5174acbb68e1a5
+set-emu900-centreBack lamps light-set-emu900-centreBack 2f5174acbb68e1a5
+set-emu900-fourth lamps light-set-emu900-fourth 2f5174acbb68e1a5
+set-emu900-fourthBack lamps light-set-emu900-fourthBack cbf29ce484222325
+set-emu900-head lamps light-set-emu900-head 9cb7e1446350a00
+set-emu900-panto lamps light-set-emu900-panto cbf29ce484222325
+set-emu900-pantoBack lamps light-set-emu900-pantoBack cbf29ce484222325
+set-emu900-tail lamps light-set-emu900-tail c7cdfac7b9890498
+set-emu900Far-car lamps light-set-emu900Far-car ea46f3da06efc035
+set-emu900Far-carBack lamps light-set-emu900Far-carBack ea46f3da06efc035
+set-emu900Far-centre lamps light-set-emu900Far-centre ea46f3da06efc035
+set-emu900Far-centreBack lamps light-set-emu900Far-centreBack ea46f3da06efc035
+set-emu900Far-fourth lamps light-set-emu900Far-fourth ea46f3da06efc035
 set-emu900Far-fourthBack lamps light-set-emu900Far-fourthBack cbf29ce484222325
-set-emu900Far-head lamps light-set-emu900Far-head 649d3f809887a86e sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 9.679999, y: 0.0, z: 3.24), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900Far-head lamps light-set-emu900Far-head 1dfb85e08f0530c9
 set-emu900Far-panto lamps light-set-emu900Far-panto cbf29ce484222325
 set-emu900Far-pantoBack lamps light-set-emu900Far-pantoBack cbf29ce484222325
-set-emu900Far-tail lamps light-set-emu900Far-tail 68c36e4a227be46 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -9.679999, y: 0.0, z: 3.24), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.local)
+set-emu900Far-tail lamps light-set-emu900Far-tail 3330a82a3a14f279
 set-fiveSectionLRT-head lamps light-set-fiveSectionLRT-head f25d6fddb911a955
 set-fiveSectionLRT-tail lamps light-set-fiveSectionLRT-tail 7242a422a8842841
 set-fourCarMetro-car lamps light-set-fourCarMetro-car cbf29ce484222325
@@ -864,12 +885,18 @@ set-greenTramFar-car lamps light-set-greenTramFar-car cbf29ce484222325
 set-greenTramFar-head lamps light-set-greenTramFar-head 9e2b16156bb58525
 set-greenTramFar-single lamps light-set-greenTramFar-single 32076093a11a7b15
 set-greenTramFar-tail lamps light-set-greenTramFar-tail d3d1554d9e9a264d
-set-highSpeed-car lamps light-set-highSpeed-car 87d2b132e5326695
-set-highSpeed-carBack lamps light-set-highSpeed-carBack 87d2b132e5326695
-set-highSpeed-head lamps light-set-highSpeed-head ea927ef1d7080c09
+set-highSpeed-car lamps light-set-highSpeed-car cbf29ce484222325
+set-highSpeed-carBack lamps light-set-highSpeed-carBack cbf29ce484222325
+set-highSpeed-head lamps light-set-highSpeed-head fc98e4011fbd197
 set-highSpeed-panto lamps light-set-highSpeed-panto cbf29ce484222325
 set-highSpeed-pantoBack lamps light-set-highSpeed-pantoBack cbf29ce484222325
-set-highSpeed-tail lamps light-set-highSpeed-tail 5ec0849d33230d89
+set-highSpeed-tail lamps light-set-highSpeed-tail 61e0c90de2d1e337
+set-highSpeedFar-car lamps light-set-highSpeedFar-car cbf29ce484222325
+set-highSpeedFar-carBack lamps light-set-highSpeedFar-carBack cbf29ce484222325
+set-highSpeedFar-head lamps light-set-highSpeedFar-head e6dc2d4672be2048
+set-highSpeedFar-panto lamps light-set-highSpeedFar-panto cbf29ce484222325
+set-highSpeedFar-pantoBack lamps light-set-highSpeedFar-pantoBack cbf29ce484222325
+set-highSpeedFar-tail lamps light-set-highSpeedFar-tail e12c99cc15bf2790
 set-kaohsiung-car lamps light-set-kaohsiung-car 65507ba9710a09d5
 set-kaohsiung-head lamps light-set-kaohsiung-head a4faa34f4ae330d2
 set-kaohsiung-tail lamps light-set-kaohsiung-tail 885fe00b774a5b1a
@@ -900,14 +927,14 @@ set-metroC371Far-car lamps light-set-metroC371Far-car cbf29ce484222325
 set-metroC371Far-centre lamps light-set-metroC371Far-centre cbf29ce484222325
 set-metroC371Far-head lamps light-set-metroC371Far-head 7ce9b92ec2929d61
 set-metroC371Far-tail lamps light-set-metroC371Far-tail 15815b5f8635e655
-set-metroC381-car lamps light-set-metroC381-car cbf29ce484222325
-set-metroC381-centre lamps light-set-metroC381-centre cbf29ce484222325
-set-metroC381-head lamps light-set-metroC381-head 36becc723e791cc1
-set-metroC381-tail lamps light-set-metroC381-tail d49859a6d9aff6e1
-set-metroC381Far-car lamps light-set-metroC381Far-car cbf29ce484222325
-set-metroC381Far-centre lamps light-set-metroC381Far-centre cbf29ce484222325
-set-metroC381Far-head lamps light-set-metroC381Far-head 9704e68e2adf2dd
-set-metroC381Far-tail lamps light-set-metroC381Far-tail 86f91059592c46e1
+set-metroC381-car lamps light-set-metroC381-car f335835f54e87be5
+set-metroC381-centre lamps light-set-metroC381-centre f335835f54e87be5
+set-metroC381-head lamps light-set-metroC381-head 4b7b9e25e2443895
+set-metroC381-tail lamps light-set-metroC381-tail bcb9a3851b6c7a49
+set-metroC381Far-car lamps light-set-metroC381Far-car f335835f54e87be5
+set-metroC381Far-centre lamps light-set-metroC381Far-centre f335835f54e87be5
+set-metroC381Far-head lamps light-set-metroC381Far-head 797467b8594568c5
+set-metroC381Far-tail lamps light-set-metroC381Far-tail 603b4a644e3c8c6d
 set-metroGeneric-car lamps light-set-metroGeneric-car cbf29ce484222325
 set-metroGeneric-head lamps light-set-metroGeneric-head d38aa112f8f8b8d6
 set-metroGeneric-tail lamps light-set-metroGeneric-tail a8d9f4d24ca2f2ae
@@ -919,18 +946,18 @@ set-pushPullE1000Far-car lamps light-set-pushPullE1000Far-car 6ab440fe37740e75
 set-pushPullE1000Far-head lamps - fdfbb4f37954b07d
 set-pushPullFar-car lamps light-set-pushPullFar-car 6ab440fe37740e75
 set-pushPullFar-head lamps - 59479daef5176ac5
-set-puyuma-car lamps light-set-puyuma-car cbf29ce484222325
-set-puyuma-centre lamps light-set-puyuma-centre cbf29ce484222325
-set-puyuma-head lamps light-set-puyuma-head 422947fe0075e247 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.887, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-car lamps light-set-puyuma-car dd5b099b886b9e1d
+set-puyuma-centre lamps light-set-puyuma-centre dd5b099b886b9e1d
+set-puyuma-head lamps light-set-puyuma-head 5ce59cb014f69594
 set-puyuma-panto lamps light-set-puyuma-panto cbf29ce484222325
 set-puyuma-pantoBack lamps light-set-puyuma-pantoBack cbf29ce484222325
-set-puyuma-tail lamps light-set-puyuma-tail d43a18d2ddd87057 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.887, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-puyumaFar-car lamps light-set-puyumaFar-car cbf29ce484222325
-set-puyumaFar-centre lamps light-set-puyumaFar-centre cbf29ce484222325
-set-puyumaFar-head lamps light-set-puyumaFar-head b5eb6f9cd473d35a sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.639, y: 0.0, z: 3.242), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyuma-tail lamps light-set-puyuma-tail fcdd8ec47c9e596c
+set-puyumaFar-car lamps light-set-puyumaFar-car dd5b099b886b9e1d
+set-puyumaFar-centre lamps light-set-puyumaFar-centre dd5b099b886b9e1d
+set-puyumaFar-head lamps light-set-puyumaFar-head 8446a0a68ce1158
 set-puyumaFar-panto lamps light-set-puyumaFar-panto cbf29ce484222325
 set-puyumaFar-pantoBack lamps light-set-puyumaFar-pantoBack cbf29ce484222325
-set-puyumaFar-tail lamps light-set-puyumaFar-tail 9742dc8d3f86e52 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.639, y: 0.0, z: 3.242), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-puyumaFar-tail lamps light-set-puyumaFar-tail 44914c6a61b97a70
 set-redCommuter-car lamps light-set-redCommuter-car cbf29ce484222325
 set-redCommuter-head lamps light-set-redCommuter-head 89e3336873f37595
 set-redCommuter-tail lamps light-set-redCommuter-tail fe37b116c2bfa1d5
@@ -966,14 +993,14 @@ set-taoyuanAirport2000Far-centre lamps light-set-taoyuanAirport2000Far-centre d1
 set-taoyuanAirport2000Far-fourth lamps light-set-taoyuanAirport2000Far-fourth d1961000c1382a15
 set-taoyuanAirport2000Far-head lamps light-set-taoyuanAirport2000Far-head a7f153142b74ed29
 set-taoyuanAirport2000Far-tail lamps - 73f4328abef73269
-set-taroko-car lamps light-set-taroko-car 587758db87d2caf5
-set-taroko-head lamps light-set-taroko-head a7b218c297619e99 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.94, y: 0.0, z: 3.2800002), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-taroko-panto lamps light-set-taroko-panto 587758db87d2caf5
-set-taroko-tail lamps light-set-taroko-tail 61b034d8ec80519 sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.94, y: 0.0, z: 3.2800002), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-tarokoFar-car lamps light-set-tarokoFar-car 587758db87d2caf5
-set-tarokoFar-head lamps light-set-tarokoFar-head 9c5a500e07eee0df sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: 8.94, y: 0.0, z: 3.2800002), facing: 1.0, service: GamePresentation.Map3DHeadSign.Service.express)
-set-tarokoFar-panto lamps light-set-tarokoFar-panto 587758db87d2caf5
-set-tarokoFar-tail lamps light-set-tarokoFar-tail adf5c43f153b2b9f sign Map3DHeadSign(middle: GamePresentation.Map3DPoint(x: -8.94, y: 0.0, z: 3.2800002), facing: -1.0, service: GamePresentation.Map3DHeadSign.Service.express)
+set-taroko-car lamps light-set-taroko-car 3f5c40cfe6655375
+set-taroko-head lamps light-set-taroko-head 4334ba7c2048d27a
+set-taroko-panto lamps light-set-taroko-panto cbf29ce484222325
+set-taroko-tail lamps light-set-taroko-tail 2637ea46335b6692
+set-tarokoFar-car lamps light-set-tarokoFar-car cbf29ce484222325
+set-tarokoFar-head lamps light-set-tarokoFar-head 176f0639d88bad62
+set-tarokoFar-panto lamps light-set-tarokoFar-panto cbf29ce484222325
+set-tarokoFar-tail lamps light-set-tarokoFar-tail 997eb4d572587c8a
 set-threeCarUrban-car lamps light-set-threeCarUrban-car cbf29ce484222325
 set-threeCarUrban-head lamps light-set-threeCarUrban-head 90b3b7a183c1956d
 set-threeCarUrban-tail lamps light-set-threeCarUrban-tail e6d4a2bada855351

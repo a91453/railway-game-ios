@@ -40,7 +40,11 @@ public struct TrackEdgePair: Hashable, Comparable, Sendable {
 
 enum TrackSpacing {
     /// How far apart the checkpoints along an edge are: 64 units (1 m),
-    /// the most a curve's samples are apart (see ``TrackGeometry``).
+    /// the spacing a curve is sampled for (``TrackGeometry/sampleSpacing``).
+    /// Not the most its samples are apart: a curve has at most 1,024 pieces,
+    /// so those of one whose control polygon is over 65,536 units (1 km) are
+    /// longer. Checkpoints lie by distance along the edge and are looked at
+    /// against whole pieces, so no rule needs the two to agree.
     static let checkpointStep: Int64 = 64
 
     /// Whether edges `a` and `b` keep the spacing: no checkpoint of either

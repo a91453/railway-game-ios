@@ -130,31 +130,7 @@ public enum Map3DTrainDoors {
     }
 
     static func sides(at base: Map3DPoint, transform t: [Float], guides: [Map3DScene.PlatformGuide]) -> Sides {
-        let left = Map3DPoint(t[4], t[5], t[6])
-        var sides: Sides = []
-        for guide in guides {
-            // Project onto the closest stretch of this platform's track.
-            // A platform across a parallel track or on another storey
-            // must not open the doors on the far side.
-            var best: Float = 2.5 * 2.5
-            var lateral: Float = 0
-            for (a, b) in zip(guide.line, guide.line.dropFirst()) {
-                let span = b - a
-                let level = Map3DPoint(span.x, 0, span.z)
-                let squared = level.dot(level)
-                guard squared > 0 else { continue }
-                let fraction = min(1, max(0, (base - a).dot(level) / squared))
-                let delta = a + span * fraction - base
-                let distance = delta.x * delta.x + delta.z * delta.z
-                guard distance < best, abs(delta.y) < 1.5 else { continue }
-                let across = Map3DPoint(-span.z, 0, span.x) * (1 / squared.squareRoot())
-                guard abs(across.dot(left)) > 0.8 else { continue }
-                best = distance
-                lateral = (delta + across * guide.offset).dot(left)
-            }
-            if abs(lateral) > 0.3, abs(lateral) < 8 { sides.insert(lateral > 0 ? .left : .right) }
-        }
-        return sides
+        TrainDoorSideEngine.sides(at: base, transform: t, guides: guides)
     }
 
     /// TrainSet bakes a half turn into tails and the rear half of
@@ -204,13 +180,15 @@ public enum Map3DTrainDoors {
             panto: Map3DN700S.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DN700ST.key, Map3DN700ST.doors(.cab), car: Map3DN700ST.doors(.middle),
             panto: Map3DN700ST.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushuN700.key, Map3DKyushuN700.doors(.cab), car: Map3DKyushuN700.doors(.middle))
+        add(Map3DKyushuN700.key, Map3DKyushuN700.doors(.cab), car: Map3DKyushuN700.doors(.middle),
+            panto: Map3DKyushuN700.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DSeries700.key, Map3DSeries700.doors(.cab), tail: Map3DSeries700.doors(.tail),
             car: Map3DSeries700.doors(.middle), panto: Map3DSeries700.doors(.pantograph),
             centre: Map3DSeries700.doors(.green), reverseCars: true, reversePanto: true)
         add(Map3DTHSR700T.key, Map3DTHSR700T.doors(.cab), car: Map3DTHSR700T.doors(.middle),
             panto: Map3DTHSR700T.doors(.pantograph), reverseCars: true, reversePanto: true)
-        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle))
+        add(Map3DKyushu800.key, Map3DKyushu800.doors(.cab), car: Map3DKyushu800.doors(.middle),
+            panto: Map3DKyushu800.doors(.pantograph), reverseCars: true, reversePanto: true)
         add(Map3DKyushu787.key, Map3DKyushu787.doors(.cab), tail: Map3DKyushu787.doors(.cabPantograph),
             car: Map3DKyushu787.doors(.middle), panto: Map3DKyushu787.doors(.middlePantograph), reverseCars: true)
         add(Map3DKyushu815.key, Map3DKyushu815.doors(.motor), tail: Map3DKyushu815.doors(.trailer))
@@ -241,11 +219,20 @@ public enum Map3DTrainDoors {
         add("emu700", meshes: ["head": "tra-emu700-emc", "car": "tra-emu700-em", "panto": "tra-emu700-ep",
                                "centre": "tra-emu700-em", "tail": "tra-emu700-emc", "carBack": "tra-emu700-em",
                                "pantoBack": "tra-emu700-ep", "centreBack": "tra-emu700-em"], turning: back)
+        // Decision 2306: the TEMU1000's two plug doors a side on every car, which
+        // come out and slide along the wall; the tail turned round.
+        add(Map3DTEMU1000.key, meshes: ["head": "temu1000-leading", "car": "temu1000-middle", "panto": "temu1000-pantograph",
+                                        "tail": "temu1000-leading"], turning: back)
         // The EMU3000's own roles (``Map3DEMU3000/gameName(_:far:)``): its
         // tenth car and the tail turned round.
         add("emu3000", meshes: ["head": "tra-emu3000-ed", "car": "tra-emu3000-em", "panto": "tra-emu3000-ep",
                                 "et": "tra-emu3000-em", "em6": "tra-emu3000-em", "ep7": "tra-emu3000-ep",
                                 "ep10": "tra-emu3000-ep", "tail": "tra-emu3000-ed"], turning: ["ep10", "tail"])
+        // Decision 2301: the TEMU2000's two single-leaf doors a side on every
+        // car; the tail and the second pantograph car turned round.
+        add(Map3DTEMU2000.key, meshes: ["head": "temu2000-leading", "car": "temu2000-tem", "panto": "temu2000-tep",
+                                        "centre": "temu2000-tem", "pantoBack": "temu2000-tep",
+                                        "tail": "temu2000-leading"], turning: back)
         // The express's baggage car, its tail, keeps its doors shut.
         add(Map3DTrainSet.taoyuanAirport1000Key, meshes: ["head": "tymetro-1000-cab", "car": "tymetro-1000-mid",
                                                           "centre": "tymetro-1000-mid", "tail": "tymetro-1000-cab"],
@@ -256,6 +243,25 @@ public enum Map3DTrainDoors {
         add(Map3DMTRSouthIslandLine.key, meshes: ["head": "mtr-south-island-line-cab", "car": "mtr-south-island-line-pantograph",
                                                   "panto": "mtr-south-island-line-pantograph",
                                                   "tail": "mtr-south-island-line-cab"], turning: back)
+        // Decision 2292: Hong Kong's airport railway. The Airport Express's
+        // tail is its baggage car, whose doors stay shut.
+        add(Map3DMTRAirportLine.expressKey, meshes: ["head": "mtr-airport-express-cab", "car": "mtr-airport-express-car",
+                                                     "panto": "mtr-airport-express-pantograph"], turning: back)
+        add(Map3DMTRAirportLine.tungChungKey, meshes: ["head": "mtr-tung-chung-cab", "car": "mtr-tung-chung-car",
+                                                       "panto": "mtr-tung-chung-pantograph", "tail": "mtr-tung-chung-cab"],
+            turning: back)
+        // Decision 2239: Hong Kong's urban line train.
+        add(Map3DMTRUrbanLine.key, meshes: ["head": "mtr-urban-line-cab", "car": "mtr-urban-line-car",
+                                            "panto": "mtr-urban-line-pantograph", "tail": "mtr-urban-line-cab"], turning: back)
+        // Decision 2245: the Taipei Metro's C381.
+        add("metroC381", meshes: ["head": "c381-cab", "tail": "c381-cab", "car": "c381-car", "centre": "c381-centre"],
+            turning: ["tail"])
+        // Decision 2251: Hong Kong's East Rail line train, its last
+        // pantograph car turned round too.
+        add(Map3DMTREastRailLine.key, meshes: ["head": "mtr-east-rail-line-cab", "car": "mtr-east-rail-line-car",
+                                               "panto": "mtr-east-rail-line-pantograph", "centre": "mtr-east-rail-line-first",
+                                               "fourth": "mtr-east-rail-line-pantograph", "tail": "mtr-east-rail-line-cab"],
+            turning: ["fourth", "tail"])
         add(Map3DGuidedMonorail.key, meshes: ["head": Map3DGuidedMonorail.cab, "car": Map3DGuidedMonorail.middle,
                                               "tail": Map3DGuidedMonorail.cab], turning: back, lift: Map3DGuidedMonorail.lift)
         add(Map3DJRWest223.key, meshes: ["head": "jr-west-223-2000-cab", "car": "jr-west-223-2000-mid",
@@ -436,6 +442,17 @@ public enum Map3DTrainDoors {
         add(Map3DHanshin8000.key, meshes: ["head": "hanshin-8000-cab", "panto": "hanshin-8000-mid-panto",
                                            "pantoBack": "hanshin-8000-mid-panto", "tail": "hanshin-8000-cab"],
             turning: back)
+        // Decision 2310: the Finnish intercity behind the Sr2 or the Sr3,
+        // the control car turned round at the tail; a locomotive has no
+        // passenger door (``Map3DTrainSet/finlandIntercity(sr3:far:)``).
+        for key in [Map3DFinlandSr2.key, Map3DFinlandSr3.key] {
+            add(key, meshes: ["car": Map3DFinlandDoubleDeck.name, "tail": Map3DFinlandControlCar.name], turning: back)
+        }
+        // Decision 2347: the night train's sleeping cars, one door a
+        // side, behind the Sr2 or the Sr3; its other cars' doors stay shut.
+        for key in [Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key] {
+            add(key, meshes: ["car": Map3DFinlandSleeper.name], turning: back)
+        }
         // Decision 1475: the Osaka Metro 20 series (no pantograph car),
         // the tail turned round (``Map3DTrainSet/osakaMetro20(far:)``).
         add(Map3DOsakaMetro20.key, meshes: ["head": "osaka-metro-20-cab", "car": "osaka-metro-20-mid",
@@ -588,6 +605,9 @@ public enum Map3DTrainDoors {
             meshes: ["head": "jrkyushu-305-cab", "car": "jrkyushu-305-mid",
                      "panto": "jrkyushu-305-panto", "tail": "jrkyushu-305-cab"],
             turning: back)
+        // Decision 2450: Evi's coaches and its driving trailer, whose cab is
+        // its own back end: no car turned round, none for the locomotive.
+        add(Map3DAlishanEvi.key, meshes: ["car": "evi-middle", "tail": "evi-tail"], turning: [])
         return table
     }()
 
@@ -797,9 +817,11 @@ public enum Map3DTrainDoors {
         }
         let buffer = Map3DModelPack.Model(name: model.name, vertices: mesh, minimum: model.minimum, maximum: model.maximum)
         // All supported high-speed families use the pocket-door animation.
-        // Decision 1342: and the N700S Kamome; decision 1353: and the 500.
+        // Decision 1342: and the N700S Kamome; decision 1353: and the 500;
+        // decision 2301: and the TEMU2000, whose leaves sit 76 mm inside the wall.
         let highSpeed = [Map3DN700S.key, Map3DN700A.key, Map3DN700ST.key, Map3DKyushuN700.key, Map3DSeries700.key,
-                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key]
+                         Map3DTHSR700T.key, Map3DKyushu800.key, Map3DN700SKamome.key, Map3DShinkansen500.key,
+                         Map3DTEMU2000.key]
         let slidesInside = highSpeed.contains {
             model.name.hasPrefix("set-\($0)-")
         }
@@ -824,7 +846,7 @@ public enum Map3DTrainDoors {
             if start.x <= mid { rear.append(start) }
             guard min(start.x, end.x) < mid, max(start.x, end.x) > mid else { continue }
             // Always interpolate from low to high so shared edges meet
-            // exactly. Each triangle has one flat normal and material.
+            // exactly. Each triangle has one material.
             let lo = start.x < end.x ? start : end, hi = start.x < end.x ? end : start
             let t = (mid - lo.x) / (hi.x - lo.x)
             var cut = lo
@@ -833,6 +855,8 @@ public enum Map3DTrainDoors {
             cut.z += (hi.z - lo.z) * t
             cut.u += (hi.u - lo.u) * t
             cut.v += (hi.v - lo.v) * t
+            let normal = Map3DTrainNormals.between(lo, hi, at: t)
+            (cut.nx, cut.ny, cut.nz) = (normal.x, normal.y, normal.z)
             front.append(cut)
             rear.append(cut)
         }

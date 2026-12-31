@@ -6,7 +6,7 @@
 // the two shores, 1,068 m from anchorage to anchorage (a main span of
 // 712 m and side spans of 178 m). Modelled by the local studio from
 // photographs, OSM way 1116301427 and GSI's 5 m DEM
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/yamaguchi-landmarks-kanmon-yume-2026-12/revision-2`,
 // #1009; lessons in `docs/studio/lessons/yamaguchi-landmarks-kanmon-yume.md`).
 //
@@ -15,7 +15,7 @@
 // Shimonoseki anchorage to the middle of the main span, and the game
 // stands it twice: as it is on the Shimonoseki side, its +x along the
 // outline's long side (122.0° east of north), and turned round on the
-// Moji side, each `glb_to_swift.py --centre --raise 8.0` (``encoded``)
+// Moji side, each `glb_to_swift.py --centre --raise 8.0`
 // with `--turn -32.0` and `--turn 148.0`. The road, the studio's
 // `mtrCharcoal`, is drawn in `roofSlate`, the review's lighter grey
 // nearer the photographs (`compose_glb.py --rename mtrCharcoal=roofSlate`).
@@ -62,7 +62,8 @@ enum Map3DYamaguchiKanmonBridge {
         latitude: 33.9634264, longitude: 130.9553677,
         sink: 8.0, deck: deck,
         palette: palette,
-        encoded: Shimonoseki.encoded,
+        floodlit: [2],
+        source: .packed(Map3DYamaguchiKanmonBridgeShimonosekiMesh.self),
         size: size)
 
     /// The Moji half: the same, turned round, from the middle of the main
@@ -74,19 +75,7 @@ enum Map3DYamaguchiKanmonBridge {
         latitude: 33.9609081, longitude: 130.9602165,
         sink: 8.0, deck: deck,
         palette: palette,
-        encoded: Moji.encoded,
+        floodlit: [2],
+        source: .packed(Map3DYamaguchiKanmonBridgeMojiMesh.self),
         size: size)
-
-    /// The Shimonoseki half's meshes.
-    enum Shimonoseki {}
-    /// The Moji half's meshes.
-    enum Moji {}
-}
-
-extension Map3DYamaguchiKanmonBridge.Moji {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeMojiMesh.encoded }
-}
-
-extension Map3DYamaguchiKanmonBridge.Shimonoseki {
-    static var encoded: [String: String] { Map3DMeshData.Map3DYamaguchiKanmonBridgeShimonosekiMesh.encoded }
 }

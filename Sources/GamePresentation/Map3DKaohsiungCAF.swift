@@ -3,10 +3,10 @@ import Map3DMeshData
 
 /// Decision 1132: the Kaohsiung light rail's first fleet, CAF's Urbos 3
 /// (the first phase's nine trains), as the local studio modelled it from
-/// photographs (`a91453/railway-assets-private-2`,
+/// photographs (the private assets repository,
 /// `game-art-previews/docs/art/klrt-caf-citadis-2026-12/revision-2`, its
 /// `tools/build.py`; lessons in `docs/studio/lessons/klrt-caf-citadis.md`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``). It
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DKaohsiungCAFMesh``). It
 /// takes the place of decision 496's drawn modules (#1506's, some 20,600
 /// to 21,300 triangles a half train).
 ///
@@ -42,7 +42,7 @@ public enum Map3DKaohsiungCAF {
     /// drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = far ? "klrt-caf-urbos3-far" : "klrt-caf-urbos3"
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKaohsiungCAFMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -54,8 +54,4 @@ extension Map3DPalette {
     /// gym green, is ΔE 14.1 away); a real train colour, as the owner's rule
     /// of 2026-12-03 has it.
     public static let klrtGreen = Map3DColor.rgb(0x3D6F5E)
-}
-
-extension Map3DKaohsiungCAF {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKaohsiungCAFMesh.encoded }
 }

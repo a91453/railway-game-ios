@@ -2,7 +2,7 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 897: the Ngong Ping cable car's own cabins, made by the local
-/// studio (`a91453/railway-assets-private-2`
+/// studio (the private assets repository's
 /// `game-art-previews/docs/art/hongkong-ngong-ping-cabin-2026-11/revision-2`,
 /// #156; lessons in `docs/studio/lessons/hongkong-ngong-ping-cabin.md`) and
 /// written in with `tools/train-models/glb_to_swift.py`
@@ -29,7 +29,7 @@ public enum Map3DNgongPingCabin {
     /// (decision 897). `nil` if its mesh does not decode.
     public static func model(_ kind: Kind, far: Bool = false) -> Map3DModelPack.Model? {
         let name = "cablecar-cabin-ngongping-" + kind.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DNgongPingCabinMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette) else { return nil }
         // Every glass face is glass, the crystal floor's underside too (as
         // the Maokong crystal floor); the glass, benches and lamp lit.
@@ -50,8 +50,4 @@ public enum Map3DNgongPingCabin {
     /// The kind of Ngong Ping cabin `number`: crystal as the other lines'
     /// rule picks (``CablewayCabins/isCrystal(_:)``), standard otherwise.
     public static func kind(_ number: Int) -> Kind { CablewayCabins.isCrystal(number) ? .crystal : .standard }
-}
-
-extension Map3DNgongPingCabin {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNgongPingCabinMesh.encoded }
 }

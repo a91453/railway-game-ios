@@ -34,6 +34,7 @@ extension GameWorld {
     /// accrued or settled until the mode is `management` again. Free.
     public mutating func setEconomyMode(_ mode: EconomyMode) {
         if mode == .management, accounts.mode != .management {
+            forgetEarlierRequestCalls(lastOpened: accounts.openedAt)
             accounts.openedAt = clock.now
         }
         accounts.mode = mode
@@ -64,6 +65,26 @@ extension GameWorld {
         var copy = self
         copy.economy.fundForPricing()
         return copy
+    }
+
+    /// Decision 1919: this world, built up from a ``pricingCopy()`` of
+    /// `original`, as the same steps on `original` itself leave it: its
+    /// cash is `original`'s less what the steps cost. So a purchase that
+    /// was built once to be priced is not built again to be made.
+    ///
+    /// `nil` where `original` might refuse a step the pricing copy took:
+    /// its cash does not cover them all; or a building of the company's
+    /// came down on the way, which can pay some of its price back
+    /// (decision 1800), so that a step in between could find less than what
+    /// is left after the last. Only for steps that take nothing else down.
+    public func paid(from original: GameWorld) -> GameWorld? {
+        let cost = Self.pricingBalance - economy.balance
+        guard cost >= .zero, placedBuildings.count == original.placedBuildings.count else { return nil }
+        var purse = original.economy
+        guard (try? purse.spend(cost)) != nil else { return nil }
+        var world = self
+        world.economy = purse
+        return world
     }
 
     /// A ``pricingCopy()`` for previewing track while it is being laid
@@ -430,7 +451,9 @@ extension GameWorld {
         countDepotHour(assets: assets)
         // Decision 179: the lines' shares of the hour.
         settleLineHour(day: dayIndex(of: GameTime(seconds: now.seconds - GameTime.secondsPerMinute)), assets: assets, operating: operating, maintenance: maintenance)
-        guard pending.fareRevenue > .zero || operating > .zero || maintenance > .zero else { return }
+        // Decision 2194: trips count on their day even in an hour that
+        // neither earned nor cost anything.
+        guard pending.fareRevenue > .zero || operating > .zero || maintenance > .zero || pending.fareTrips > 0 else { return }
         let breakdown = [
             LedgerLine(item: .fareRevenue, amount: pending.fareRevenue),
             LedgerLine(item: .operatingCost, amount: .zero - operating),
@@ -500,8 +523,9 @@ extension GameWorld {
                 ]
             ), day: day)
         }
-        // Decision 209: the depots' sidings.
-        let depotFee = ruleModifiers.maintenanceCost(Money(Self.depotSidingDailyFee.amount * depotSidingCount()))
+        // Decision 209: the depots' sidings. Decision 2194: in whole dollars
+        // at the world's modifier, as the hour's maintenance is.
+        let depotFee = Self.wholeDollars(ruleModifiers.maintenanceCost(Money(Self.depotSidingDailyFee.amount * depotSidingCount())).amount)
         if depotFee > .zero {
             write(LedgerEntry(
                 kind: .dailyDepot, time: time, amount: .zero - depotFee,

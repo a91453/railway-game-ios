@@ -6,9 +6,9 @@ import Map3DMeshData
 /// local studio modelled it in Blender from photographs and the published
 /// dimensions (the cab car 20.435 m, the middle cars 20.000 m, 2.80 m
 /// wide, the 1,067 mm gauge), one palette colour a triangle
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/fukuoka-airport-line-2026-11/revision-3`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DFukuokaAirportLineMesh``).
 ///
 /// A white body with a pale sky-blue band through the windows and the
 /// doors' upper halves, a thin blue line along the roof's edge, a flat
@@ -57,7 +57,7 @@ public enum Map3DFukuokaAirportLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFukuokaAirportLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -109,8 +109,4 @@ extension Map3DTrainSet {
                         middleBack: model(.middle).turned, pantographBack: model(.pantograph).turned)
         }
     }
-}
-
-extension Map3DFukuokaAirportLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaAirportLineMesh.encoded }
 }

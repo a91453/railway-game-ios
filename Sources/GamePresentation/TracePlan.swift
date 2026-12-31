@@ -53,6 +53,10 @@ struct TracePlan {
 }
 
 extension GameSession {
+    /// Decision 2298: how far off the ground a platform laid on it may put
+    /// the end of its line, 1 m, about a platform's own height.
+    static let groundEndStep = WorldCoordinate.unitsPerMetre
+
     /// Decision 400 A.8: `onGround`, all of it on the ground, as the game's
     /// stations are (decision 132), whatever the tool's height and
     /// structure and the real line's tunnels and viaducts. Decision 856:
@@ -173,7 +177,7 @@ extension GameSession {
                     range = range.lowerBound...path.length + TrackRise.carriedInset
                     carriedEnds.end = true
                 }
-                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length)
+                carried[index] = TrackRise.Carried(range: range, kind: stretch.kind, length: stretch.length, rail: stretch.rail, stands: stretch.stands)
             }
         }
         // Decision 513: a new end elsewhere stands near where the tool puts
@@ -251,6 +255,21 @@ extension GameSession {
                 rise = levelled
             }
         }
+        // Decision 2298: on the ground too, a new end where a platform
+        // begins or ends (a terminal's, whose real line stops with its
+        // platform: Beitun Main Station) stands at the platform's height,
+        // not at the ground's right under the end: held to that, the last
+        // piece of track sloped and the platform on it was refused. Only
+        // where the two are close (``groundEndStep``): farther, the end
+        // would stand in the air or in a pit.
+        if onGround {
+            if case .point = start, levelSpans.contains(where: { $0.lowerBound <= 0 }) {
+                looseEnds.start = abs(rise.node(at: 0) - from.z) <= Self.groundEndStep
+            }
+            if case .point = end, levelSpans.contains(where: { $0.upperBound >= path.length }) {
+                looseEnds.end = abs(rise.node(at: path.length) - to.z) <= Self.groundEndStep
+            }
+        }
         if carriedEnds.start || looseEnds.start { from = WorldCoordinate(x: from.x, y: from.y, z: rise.node(at: 0)) }
         if carriedEnds.end || looseEnds.end { to = WorldCoordinate(x: to.x, y: to.y, z: rise.node(at: path.length)) }
 
@@ -280,7 +299,8 @@ extension GameSession {
         let bridges: [ClosedRange<Double>] = bridgesWater ? Self.flatWaterBridges(rise, along: path, water: water, forced: forced, keepOut: levelSpans) : []
         let bridgeEnds: [Double] = bridges.flatMap { bridge -> [Double] in [bridge.lowerBound, bridge.upperBound] }
         let plan = RealWorldDemo.TrackPlan(
-            path, forced: forced + bridgeEnds, avoiding: levelSpans,
+            path, forced: forced + bridgeEnds + RealLineAcquisition.railDeckNodes(carried, length: path.length, forced: forced + bridgeEnds, keepOut: levelSpans, rise: rise),
+            avoiding: levelSpans,
             start: (from.plan, startDirection), end: (to.plan, endDirection),
             rise: rise, structure: networkStructure
         )

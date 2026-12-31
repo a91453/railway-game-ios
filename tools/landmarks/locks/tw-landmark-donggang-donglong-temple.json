@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-donggang-donglong-temple: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-donggang-donglong-temple" : {
+      "hash" : "ea28487eb72856e1",
+      "triangles" : 5990
+    },
+    "tw-landmark-donggang-donglong-temple-far" : {
+      "hash" : "d51e568efdc012b9",
+      "triangles" : 2588
+    }
+  }
+}

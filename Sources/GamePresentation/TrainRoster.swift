@@ -397,8 +397,50 @@ public enum TrainRosterLayout {
     /// The row height with one line, the fare only.
     public static let compactRowHeight: Double = 26
 
+    /// The strip of hours above the rows.
+    public static let axisHeight: Double = 24
+
     /// Whether `rows` rows fit only as compact rows in `height` points.
+    /// Judged at the standard text size, so larger text makes the rows
+    /// scroll rather than drop their second line (decision 1956).
     public static func usesCompactRows(rows: Int, height: Double) -> Bool {
         Double(rows) * fullRowHeight > height
+    }
+
+    // Decision 1956: the rows grow with the text.
+
+    /// The largest the roster's text grows, against the standard size: the
+    /// first accessibility size's caption (28 points a line to 16). The
+    /// roster is a chart of 24 hours; past this a row's name and its boxes
+    /// no longer fit a phone together, and VoiceOver reads each row out.
+    public static let largestTextScale: Double = 1.75
+
+    /// `scale` between the standard text size and ``largestTextScale``.
+    public static func textScale(_ scale: Double) -> Double {
+        guard scale.isFinite else { return 1 }
+        return min(max(scale, 1), largestTextScale)
+    }
+
+    /// A row's height with the text `textScale` times the standard size:
+    /// its lines of text grow (a caption and a caption 2, or the caption
+    /// alone), the room round them does not. Never under the standard.
+    public static func rowHeight(compact: Bool, textScale: Double) -> Double {
+        compact ? grown(compactRowHeight, text: 16, by: textScale) : grown(fullRowHeight, text: 29, by: textScale)
+    }
+
+    /// The hours' strip, one caption 2 high.
+    public static func axisHeight(textScale: Double) -> Double {
+        grown(axisHeight, text: 13, by: textScale)
+    }
+
+    /// The names' column, `base` points wide at the standard size: wider
+    /// with larger text, but under half of a table `tableWidth` wide, so
+    /// the hours keep the larger part.
+    public static func nameWidth(base: Double, textScale scale: Double, tableWidth: Double) -> Double {
+        max(base, min(base * textScale(scale), tableWidth * 0.45).rounded(.down))
+    }
+
+    private static func grown(_ height: Double, text: Double, by scale: Double) -> Double {
+        (height + text * (textScale(scale) - 1)).rounded(.up)
     }
 }

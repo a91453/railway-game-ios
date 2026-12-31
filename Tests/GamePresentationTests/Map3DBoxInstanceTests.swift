@@ -229,16 +229,23 @@ final class Map3DBoxInstanceTests: XCTestCase {
             }
             XCTAssertEqual(instances.chunks.map(\.farBoxes), again.chunks.map(\.farBoxes), label)
             // Decision 1174 (later note): a station's exterior study that
-            // stands in the scene (Taichung's two stations, 7,180 vertices
-            // far, 324 KB) is a landmark's far model, drawn in the far mesh
-            // the same either way; it is no part of the simplified city
-            // whose memory this measures, so it is counted on neither side.
+            // stands in the scene (Taichung's 1917 station) is a landmark's
+            // far model, drawn in the far mesh the same either way; it is no
+            // part of the simplified city whose memory this measures, so it
+            // is counted on neither side. Decision 2293: nor is the station
+            // landmark beside it. Decision 2492: nor the shopping centre
+            // behind it.
             let studies = instances.stationExteriors.reduce(0) { $0 + $1.far.vertices.count * 40 + $1.far.indices.count * 4 }
             XCTAssertEqual(studies, vertices.stationExteriors.reduce(0) { $0 + $1.far.vertices.count * 40 + $1.far.indices.count * 4 }, label)
             XCTAssertLessThanOrEqual(studies, after, label)
-            before -= studies
-            after -= studies
-            print("\(label): \(instances.stationExteriors.count) station studies, \(studies / 1_000) KB far, left out")
+            let station = Map3DTaichungTRAStation.registration.model(full: false).placed(origin: Map3DPoint(0, 0, 0), ground: 0, rotation: 0)
+            XCTAssertTrue(instances.chunks.contains { $0.far.triangleCount >= station.triangleCount }, "\(label): the station landmark")
+            let mall = Map3DTaichungFuxingMall.registration.model(full: false).placed(origin: Map3DPoint(0, 0, 0), ground: 0, rotation: 0)
+            let landmarks = studies + [station, mall].reduce(0) { $0 + $1.vertices.count * 40 + $1.indices.count * 4 }
+            XCTAssertLessThan(landmarks, after, label)
+            before -= landmarks
+            after -= landmarks
+            print("\(label): \(instances.stationExteriors.count) station studies, with the station landmark \(landmarks / 1_000) KB far, left out")
             XCTAssertGreaterThan(boxes, least, label)
             print("\(label): \(boxes) boxes, the simplified city \(before / 1_000) KB as vertices, \(after / 1_000) KB with instances")
             if cityTiles.isEmpty { XCTAssertLessThan(after * 3, before, "the simplified city in a third of the memory or less") }

@@ -2,12 +2,12 @@
   "comment" : "Decision 895: the models of the registered landmark tw-lalu-island: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "tw-lalu-island" : {
-      "hash" : "07506c424f7b3a16",
-      "triangles" : 612
+      "hash" : "0230e728d04dbd69",
+      "triangles" : 2510
     },
     "tw-lalu-island-far" : {
-      "hash" : "543b0d58264e01cb",
-      "triangles" : 292
+      "hash" : "d1718d6ff6eca078",
+      "triangles" : 1010
     }
   }
 }

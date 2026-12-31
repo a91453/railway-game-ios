@@ -47,6 +47,10 @@ extension Map3DScene.Builder {
     /// rails under a station landmark must have for it to stand on them;
     /// lower ones are another storey's.
     static let stationRailsShare: Float = 0.5
+    /// Decision 2234: how far apart, metres, the middles of two tracks side
+    /// by side may be for the ground between them to be no platform's: the
+    /// Shinkansen's 5 m, and a little more.
+    static let tracksTogether: Float = 6
 
     /// Where a station landmark stands: its middle on its ground, its
     /// ground, its rails and the drawn ones over that, the room it is cut
@@ -65,7 +69,32 @@ extension Map3DScene.Builder {
         let intrusion: Float
         let share: Float
         let plan: LandmarkPlan
-        var stands: Bool { share <= Map3DScene.Builder.stationCutShare }
+        /// Decision 2290: how low over its foot the drawn rails may be
+        /// (``Map3DStationLandmark/minRailHeight``).
+        var lowest: Float = 0
+        /// Decision 2308: the part of it that goes with another station's
+        /// floor, where in the scene the seam between them is and
+        /// (decision 2312) how high the other's roof over it is; `nil`
+        /// with no such part, or with the other station not standing.
+        var joined: (part: Map3DStationLandmark.Connection, at: Map3DPoint, roof: Float?)?
+        /// Decision 2442: ``Map3DStationLandmark/hasSheetPlatforms``.
+        var hasSheets = false
+        var stands: Bool { share <= Map3DScene.Builder.stationCutShare && (rails?.drawn ?? .infinity) >= lowest }
+
+        /// Decision 2222: whether it stands for a station with the middle
+        /// of a platform at `point`: over it, or no further than `reach`
+        /// metres beside it (``Map3DStationLandmark/platformReach``).
+        func standsFor(_ point: Map3DPoint, reach: Float) -> Bool {
+            if plan.covers(point) { return true }
+            guard reach > 0 else { return false }
+            let steps = Int((reach / LandmarkPlan.cell).rounded(.up)), step = reach / Float(steps)
+            for east in -steps...steps {
+                for south in -steps...steps where east * east + south * south <= steps * steps {
+                    if plan.holds(point + Map3DPoint(Float(east) * step, 0, Float(south) * step)) { return true }
+                }
+            }
+            return false
+        }
 
         /// `model` stood here: its rails on the drawn ones, what is in the
         /// room cut away.
@@ -82,17 +111,68 @@ extension Map3DScene.Builder {
                 model.addPlinth(plinth.ring, top: plinth.top, bottom: plinth.bottom, colour: plinth.colour)
             }
             let mesh = model.placed(origin: centre, ground: ground, rotation: 0)
-            guard let rails, rails.drawn != rails.model else { return mesh }
-            let ground = ground, keeps = min(keeps, rails.model / 2)
-            let scale = (rails.drawn - keeps) / (rails.model - keeps)
-            return Map3DMesh(vertices: mesh.vertices.map { vertex in
-                var vertex = vertex
-                let up = vertex.y - ground
-                if up > keeps {
-                    vertex.y = ground + (up < rails.model ? keeps + (up - keeps) * scale : up + rails.drawn - rails.model)
+            var vertices = mesh.vertices
+            if let rails, rails.drawn != rails.model {
+                let keeps = min(keeps, rails.model / 2)
+                for i in vertices.indices where vertices[i].y - ground > keeps {
+                    vertices[i].y = height(of: vertices[i].y - ground)
                 }
-                return vertex
-            }, indices: mesh.indices)
+            }
+            // Decision 2308: the way across, as it was built, to the other
+            // station's floor.
+            if let (part, at, roof) = joined {
+                let move = Map3DPoint(at.x - centre.x - part.seam.x, at.y - part.seam.z, at.z - centre.z + part.seam.y)
+                for (i, vertex) in model.vertices.enumerated() where vertex.z <= part.top && part.holds(x: vertex.x, y: vertex.y) {
+                    let share = part.eased(x: vertex.x, y: vertex.y)
+                    vertices[i].x += move.x * share
+                    vertices[i].z += move.z * share
+                    guard vertex.z > part.above else { continue }
+                    if let own = part.roof?.seam, let roof {
+                        // Decision 2312: from floor to roof as at the other's.
+                        vertices[i].y = at.y + (vertex.z - part.seam.z) * (roof - at.y) / (own - part.seam.z)
+                    } else {
+                        // Decision 2446: or as much of the way up or down as across.
+                        let floor = vertex.z + move.y
+                        vertices[i].y = part.climbs ? vertices[i].y + (floor - vertices[i].y) * share : floor
+                    }
+                }
+            }
+            let stood = Map3DMesh(vertices: vertices, indices: mesh.indices)
+            return hasSheets ? Self.withoutUndersides(stood) : stood
+        }
+
+        /// Decision 2442: `mesh` without the level faces looking down that lie
+        /// wholly on faces looking up at the same height.
+        static func withoutUndersides(_ mesh: Map3DMesh) -> Map3DMesh {
+            func level(_ height: Float) -> Int { Int((height * 100).rounded()) }
+            func corners(_ at: Int) -> [Map3DVertex] { (0..<3).map { mesh.vertices[Int(mesh.indices[at + $0])] } }
+            let triangles = stride(from: 0, to: mesh.indices.count - 2, by: 3)
+            var tops: [Int: [Map3DDeckSurfaces.Face]] = [:]
+            for at in triangles {
+                let c = corners(at)
+                guard c[0].ny > 0.99 else { continue }
+                tops[level(c[0].y), default: []].append(.init(a: c[0].position, b: c[1].position, c: c[2].position, colour: c[0].color))
+            }
+            var indices: [UInt32] = []
+            for at in triangles {
+                let c = corners(at)
+                if c[0].ny < -0.99 {
+                    let near = (-1...1).flatMap { tops[level(c[0].y) + $0] ?? [] }
+                    let middle = (c[0].position + c[1].position + c[2].position) * (1 / Float(3))
+                    let places = [middle] + c.map { $0.position + (middle - $0.position) * 0.02 }
+                    if places.allSatisfy({ p in near.contains { $0.height(x: p.x, z: p.z).map { abs($0 - p.y) < 0.003 } ?? false } }) { continue }
+                }
+                indices += mesh.indices[at..<(at + 3)]
+            }
+            return Map3DMesh(vertices: mesh.vertices, indices: indices)
+        }
+
+        /// How high in the scene what is `up` over the model's foot stands:
+        /// its rails on the drawn ones.
+        func height(of up: Float) -> Float {
+            guard let rails, up > min(keeps, rails.model / 2) else { return ground + up }
+            let keeps = min(keeps, rails.model / 2), scale = (rails.drawn - keeps) / (rails.model - keeps)
+            return ground + (up < rails.model ? keeps + (up - keeps) * scale : up + rails.drawn - rails.model)
         }
     }
 
@@ -108,9 +188,14 @@ extension Map3DScene.Builder {
     /// ``Map3DStationLandmark/guideway``).
     /// Decision 1902: without `platforms`, the people's room over them is
     /// left out (``Map3DStationLandmark/ownsPlatforms``).
+    /// Decision 2234: with `between`, the room between two tracks side by
+    /// side is taken too (``Map3DStationLandmark/clearsBetweenTracks``).
+    /// Decision 2442: without `raised`, only the raised platforms' is left out
+    /// (``Map3DStationLandmark/clearsGroundPlatforms``).
     func stationRoom(_ snapshot: RailwaySnapshot?, within box: (min: Map3DPoint, max: Map3DPoint),
-                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true, platforms: Bool = true) -> Map3DTrainRoom {
-        var room = Map3DTrainRoom()
+                     above: Float = Map3DTrainRoom.trackAbove, guideways: Bool = true, platforms: Bool = true,
+                     raised: Bool = true, between: Bool = false) -> Map3DTrainRoom {
+        var room = Map3DTrainRoom(), tracks: [[Map3DPoint]] = []
         func reaches(_ a: Map3DPoint, _ b: Map3DPoint) -> Bool {
             max(a.x, b.x) > box.min.x - 20 && min(a.x, b.x) < box.max.x + 20 && max(a.z, b.z) > box.min.z - 20 && min(a.z, b.z) < box.max.z + 20
         }
@@ -139,12 +224,14 @@ extension Map3DScene.Builder {
                 for span in spans where span.end > span.start && span.kind != .tunnel && span.reaches(near, by: past) {
                     for run in runs(span.line.map { point($0) + Self.lifted }) {
                         room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3, guideway: guideway)
+                        if between { tracks.append(run) }
                     }
                 }
             }
             let island = Float(PlatformTrackLayout.island.spacing) / Float(WorldCoordinate.unitsPerMetre) / 2
             let platformHalf = max(Self.highSpeedPlatformEdge + Self.platformWidth, island)
             for platform in snapshot.platforms where platforms && platform.structure != .tunnel && platform.points.count > 1
+                && (raised || !Map3DStationLandmark.PlatformSuppression.elevated.suppresses(platform.structure))
                 && (guideways || !guided.contains(platform.platform.edge)) {
                 for run in runs(platform.points.map { point($0) + Self.lifted }) {
                     room.add(line: run, half: platformHalf, above: Self.stationPlatformAbove, ground: 0, below: 0.3)
@@ -152,16 +239,49 @@ extension Map3DScene.Builder {
             }
             // Decision 1352: include explicit quad-track island envelopes (including
             // closed faces without a GameCore TrackPlatform) in station room clearance.
-            if platforms, let quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot) {
+            if platforms, var quadIndex = Map3DQuadTrackGroups.index(in: world, snapshot: snapshot) {
+                if !raised {
+                    let ground = quadIndex.islands.filter { !Map3DStationLandmark.PlatformSuppression.elevated.suppresses($0.structure) }
+                    quadIndex = .init(groups: [Map3DQuadTrackGroup(id: "", tracks: [], auxiliaryEdges: [], islands: ground)])
+                }
                 addQuadStationRoomClearance(snapshot, quadIndex: quadIndex, within: box, into: &room)
             }
         }
         for line in state.realTrains.realTrackLines {
             for run in runs(line) {
                 room.add(line: run, half: Self.stationCarHalf, above: above, ground: 0, below: 0.3)
+                if between { tracks.append(run) }
+            }
+        }
+        for (index, track) in tracks.enumerated() {
+            for other in tracks.dropFirst(index + 1) {
+                var middles: [Map3DPoint] = [], gap: Float = 0
+                for point in track {
+                    guard let found = Self.beside(point, on: other) else { continue }
+                    middles.append((point + found) * 0.5)
+                    gap = max(gap, (found - point).length)
+                }
+                guard middles.count > 1, gap > 2 * Self.stationCarHalf else { continue }
+                room.add(line: middles, half: gap / 2 - Self.stationCarHalf, above: above, ground: 0, below: 0.3)
             }
         }
         return room
+    }
+
+    /// Decision 2234: the point of `line` straight across from `point` on
+    /// the ground, no further than ``tracksTogether`` and on its level;
+    /// `nil` where the line does not pass beside it.
+    static func beside(_ point: Map3DPoint, on line: [Map3DPoint]) -> Map3DPoint? {
+        var best: (distance: Float, point: Map3DPoint)?
+        for (a, b) in zip(line, line.dropFirst()) {
+            let ab = Map3DPoint(b.x - a.x, 0, b.z - a.z), ap = Map3DPoint(point.x - a.x, 0, point.z - a.z)
+            let share = ab.dot(ap) / max(ab.dot(ab), 1e-6), distance = (ap - ab * share).length
+            guard share >= 0, share <= 1, distance <= tracksTogether, distance < best?.distance ?? .greatestFiniteMagnitude else { continue }
+            let q = a + (b - a) * share
+            guard abs(q.y - point.y) < 1 else { continue }
+            best = (distance, q)
+        }
+        return best?.point
     }
 
     /// Decision 1272: the drawn lines of `snapshot`'s guideways
@@ -220,12 +340,19 @@ extension Map3DScene.Builder {
         var real = point(x: place.x, y: place.y, height: 0)
         let near = landmark.model(full: true), far = landmark.model(full: false)
         let half = Map3DHongKongLandmark.body(of: near)
-        let body = LandmarkMesh.corners(half, origin: real, rotation: 0)
+        // Decision 2179: its footprint's middle from its origin.
+        let middle = landmark.station.map { Map3DPoint($0.middle.x, 0, -$0.middle.y) } ?? .zero
+        let body = LandmarkMesh.corners(half, origin: real + middle, rotation: 0)
         let reach = landmark.station?.maxShift.map { max(0, min(Self.stationShift, $0)) } ?? Self.stationShift
         let box = (min: Map3DPoint(body.map(\.x).min()! - reach, 0, body.map(\.z).min()! - reach),
                    max: Map3DPoint(body.map(\.x).max()! + reach, 0, body.map(\.z).max()! + reach))
         let beam = landmark.station?.guideway
-        let room = stationRoom(snapshot, within: box, guideways: beam == nil, platforms: landmark.station?.ownsPlatforms != true)
+        let owned = landmark.station?.ownsPlatforms == true
+        let room = stationRoom(snapshot, within: box, guideways: beam == nil,
+                               platforms: !owned || landmark.station?.clearsGroundPlatforms == true, raised: !owned,
+                               between: landmark.station?.clearsBetweenTracks == true)
+        // Decision 2308: the other station's floor its way across comes out on.
+        let joined = connected(landmark, snapshot: snapshot, frame: frame)
         // Decision 1272: across onto the game's guideway where it runs
         // along the model's beam, and that guideway's height there.
         let guidewayLines = beam != nil ? snapshot.map { guidewayLines($0, within: box) } ?? [] : []
@@ -235,7 +362,7 @@ extension Map3DScene.Builder {
             snappedGuideway = true
         }
         func placed(at centre: Map3DPoint) -> StationLandmarkPlace {
-            let corners = LandmarkMesh.corners(half, origin: centre, rotation: 0)
+            let corners = LandmarkMesh.corners(half, origin: centre + middle, rotation: 0)
             var found = landmark.sink > 0 ? drawnGround(x: centre.x, z: centre.z) : corners.map { drawnGround(x: $0.x, z: $0.z) }.min() ?? 0
             var plinths: [(ring: [LandmarkMesh.P2], top: Float, bottom: Float, colour: UInt32)] = []
             if let colour = landmark.plinth, landmark.sink == 0, let foot = near.footConnectedParts() {
@@ -279,11 +406,13 @@ extension Map3DScene.Builder {
             }
             let keeps = landmark.station?.keepsBelow ?? 0
             let stood = StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, keeps: keeps, room: room,
-                                             intrusion: 0, share: 0, plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)))
+                                             intrusion: 0, share: 0, plan: LandmarkPlan(far.placed(origin: centre, ground: ground, rotation: 0)),
+                                             joined: joined, hasSheets: landmark.station?.hasSheetPlatforms == true)
             let mesh = stood.stood(near)
             let intrusion = room.intrusion(of: mesh)
             return StationLandmarkPlace(centre: centre, ground: ground, plinths: plinths, rails: rails, keeps: keeps, room: room, intrusion: intrusion,
-                                        share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan)
+                                        share: intrusion / max(Map3DTrainRoom.area(of: mesh), 1), plan: stood.plan,
+                                        lowest: landmark.station?.minRailHeight ?? 0, joined: joined, hasSheets: stood.hasSheets)
         }
         var made = placed(at: real)
         if made.intrusion > 0, reach >= Self.stationShiftStep, let across = room.across(near: real, within: max(half.x, half.y)) {
@@ -307,6 +436,21 @@ extension Map3DScene.Builder {
         }
         state.landmarks.stationPlaces[landmark.id] = made
         return made
+    }
+
+    /// Decision 2308: where `landmark`'s way across to another station
+    /// landmark (``Map3DStationLandmark/connection``) meets it, asked of the
+    /// other wherever it is in the list and whichever block draws it; `nil`
+    /// where the other does not stand.
+    private mutating func connected(_ landmark: Map3DLandmarkRegistration, snapshot: RailwaySnapshot?,
+                                    frame: RealWorldFrame) -> (part: Map3DStationLandmark.Connection, at: Map3DPoint, roof: Float?)? {
+        guard let part = landmark.station?.connection, let other = Map3DLandmarkRegistry.registration(part.landmark),
+              other.station != nil, other.station?.connection == nil else { return nil }
+        let place = stationLandmarkPlace(other, snapshot: snapshot, frame: frame)
+        guard place.stands else { return nil }
+        let seam = part.otherSeam
+        return (part, Map3DPoint(place.centre.x + seam.x, place.height(of: seam.z), place.centre.z - seam.y),
+                part.roof.map { place.height(of: $0.other) })
     }
 
     /// Each station's platform middles (from the whole network so every
@@ -334,7 +478,7 @@ extension Map3DScene.Builder {
         guard let frame else { return [:] }
         // Only those whose ground may reach into the scene.
         let margin = 400 * Self.metre
-        let stood = Map3DLandmarkRegistry.landmarks.compactMap { landmark -> (place: StationLandmarkPlace, suppression: Map3DStationLandmark.PlatformSuppression)? in
+        let stood = Map3DLandmarkRegistry.landmarks.compactMap { landmark -> (place: StationLandmarkPlace, reach: Float, suppression: Map3DStationLandmark.PlatformSuppression)? in
             guard let station = landmark.station else { return nil }
             if onlySuppressing && station.suppressesPlatforms == .none { return nil }
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
@@ -345,12 +489,12 @@ extension Map3DScene.Builder {
             // Decision 1284: one built round rails but standing on the
             // ground (the drawn rails under it another storey's, or none)
             // has no platforms of its own where the game's stop: theirs stay.
-            return (placed, station.railHeight != nil && placed.rails == nil ? .none : station.suppressesPlatforms)
+            return (placed, station.platformReach, station.railHeight != nil && placed.rails == nil ? .none : station.suppressesPlatforms)
         }
         guard !stood.isEmpty else { return [:] }
         var covered: [StationID: Map3DStationLandmark.PlatformSuppression] = [:]
         for (id, points) in anchors {
-            for item in stood where points.contains(where: { item.place.plan.covers($0) }) {
+            for item in stood where points.contains(where: { item.place.standsFor($0, reach: item.reach) }) {
                 covered[id] = max(covered[id] ?? .none, item.suppression)
             }
         }
@@ -359,7 +503,8 @@ extension Map3DScene.Builder {
 
     /// The stations of the game a standing station landmark stands for:
     /// those with any platform whose middle (from the whole network) it
-    /// stands over.
+    /// stands over, or as near beside as it asks
+    /// (``Map3DStationLandmark/platformReach``).
     mutating func stationsUnderLandmarks(_ snapshot: RailwaySnapshot, frame: RealWorldFrame?,
                                          anchors: [StationID: [Map3DPoint]]) -> Set<StationID> {
         Set(stationLandmarkSuppressions(snapshot, frame: frame, anchors: anchors).keys)

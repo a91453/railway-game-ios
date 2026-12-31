@@ -19,7 +19,9 @@ final class ThsrDemoPlatformsAndViaductDeckTests: XCTestCase {
         let snapshot = world.railwaySnapshot()
         let frame = Map3DScene.frame(world: world, focus: (x: Double(taichung.location.x), y: Double(taichung.location.y)))
         var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
-        builder.addPlatforms(snapshot)
+        // Decision 2244: the map draws the studio's platforms at Taichung;
+        // these are the game's own, as without its model.
+        builder.addPlatforms(snapshot, suppressed: [:])
 
         let laid = builder.state.platforms.laidPlatforms.filter { $0.station == taichung.id }
         let shape = laid.map { "\($0.island ? "island" : "side") \($0.width)" }
@@ -31,10 +33,12 @@ final class ThsrDemoPlatformsAndViaductDeckTests: XCTestCase {
         }
 
         // Four-track intermediate station (Hsinchu) still draws two outer side platforms and none on through tracks.
+        // Decision 2446: the map draws the studio's platforms at Hsinchu too;
+        // these are the game's own, as without its model.
         let hsinchu = try XCTUnwrap(world.stations.first { $0.name == "Hsinchu" || $0.name == "新竹" })
         let hsinchuFrame = Map3DScene.frame(world: world, focus: (x: Double(hsinchu.location.x), y: Double(hsinchu.location.y)))
         var hsinchuBuilder = Map3DScene.Builder(originX: hsinchuFrame.originX, originY: hsinchuFrame.originY, region: hsinchuFrame.region, world: world)
-        hsinchuBuilder.addPlatforms(snapshot)
+        hsinchuBuilder.addPlatforms(snapshot, suppressed: [:])
         let hsinchuLaid = hsinchuBuilder.state.platforms.laidPlatforms.filter { $0.station == hsinchu.id }
         XCTAssertEqual(hsinchuLaid.filter(\.island).count, 0)
         XCTAssertEqual(hsinchuLaid.filter { !$0.island && $0.width >= 3 }.count, 2)

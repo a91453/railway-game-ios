@@ -47,7 +47,7 @@ extension GameSession {
             }
         }
         if platformStationID.flatMap({ world.station(id: $0) }) == nil {
-            total = total + world.economy.costs.station + clearing
+            total = total + world.chargedCosts.station + clearing
         }
         return total > .zero ? total : nil
     }

@@ -867,35 +867,42 @@ extension Map3DScene.Builder {
         let offset = (gauges[0] + Self.railWidth) / 2
         for piece in Self.pieces(of: points) {
             let middle = piece[piece.count / 2]
+            // Decision 2349: where this track leans on a curve; the shared
+            // deck stays level under it.
+            let cant = trackCover.cant, leaning = track == .embedded ? nil : cant.leaning(piece)
+            let leaningBed = leaning == nil ? nil : cant.leaning(piece, tolerance: Map3DTrackCantField.bedToleranceMm)
+            let bed = leaningBed?.points ?? piece, bedLean = leaningBed?.lean.standing(.standing)
             mesh(at: middle) { mesh in
                 if track == .slab {
                     mesh.addRibbon(
-                        along: piece,
+                        along: bed,
                         width: Self.bedTop,
                         lift: Self.quadBallastLift,
                         depth: Self.quadBallastDepth,
                         top: Map3DTrackKind.slabColour,
                         side: Map3DTrackKind.slabColour,
                         topPaint: Self.concrete,
-                        sidePaint: Self.concrete
+                        sidePaint: Self.concrete,
+                        lean: bedLean
                     )
                 } else {
                     mesh.addRibbon(
-                        along: piece,
+                        along: bed,
                         width: Self.bedTop,
                         lift: Self.quadBallastLift,
                         depth: Self.quadBallastDepth,
                         top: Map3DPalette.ballast,
                         side: Map3DPalette.ballast,
                         topPaint: Self.ballast,
-                        sidePaint: Self.concrete
+                        sidePaint: Self.concrete,
+                        lean: bedLean
                     )
                 }
             }
             if track == .slab {
                 let saved = target
                 target = .near
-                mesh(at: middle) { Map3DTrackKind.addDetails(.slab, along: piece, railOffset: offset, into: &$0) }
+                mesh(at: middle) { Map3DTrackKind.addDetails(.slab, along: piece, railOffset: offset, leaning: leaning, into: &$0) }
                 target = saved
             } else if track == .embedded {
                 mesh(at: middle) { Map3DTrackKind.addEmbeddedSurface(along: piece, green: false, into: &$0) }
@@ -903,14 +910,16 @@ extension Map3DScene.Builder {
             let gaps = [Float(-1), 1].map { diamondGaps(piece, offset: $0 * offset) }
             mesh(at: middle) { mesh in
                 func rail(_ subpiece: [Map3DPoint], at railOffset: Float) {
+                    let leaned = leaning == nil ? nil : subpiece == piece ? leaning : cant.leaning(subpiece)
                     mesh.addRibbon(
-                        along: subpiece,
+                        along: leaned?.points ?? subpiece,
                         width: Self.railWidth,
                         offset: railOffset,
                         lift: 0,
                         depth: Self.railHeight,
                         top: Map3DPalette.railTop,
-                        side: Map3DPalette.rail
+                        side: Map3DPalette.rail,
+                        lean: leaned?.lean
                     )
                 }
                 for (number, side) in [Float(-1), 1].enumerated() {
@@ -1752,6 +1761,7 @@ extension Map3DScene.Builder {
             guard let maxFoot = feet.map(\.y).max(), topY - maxFoot > 0.5 else { continue }
 
             state.elevated.piers.append(contentsOf: feet)
+            state.elevated.pierTops += feet.map { _ in topY }
             // Decision 1400: a clear night lends the overhead map only near one.
             markRaisedDeck(along: feet)
             if portalUsed, feet.count == 2 {

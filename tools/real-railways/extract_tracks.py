@@ -48,8 +48,14 @@ import bisect
 import hashlib
 import json
 import math
+import os
 import re
 import sys
+
+# `-I` leaves the script's own folder out.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import duplicate_ways  # noqa: E402
+import osm_corrections  # noqa: E402
 
 SYSTEMS = ("tra_sched", "thsr_sched", "afr_sched")
 METRO_SYSTEMS = ("mrt", "tymc", "ntdlrt", "ntalrt", "sanying", "krtc", "tmrt")
@@ -147,7 +153,7 @@ def vertex_indices(way, entry):
     return [index for index, point in enumerate(points_of(way, entry, flags=True)) if point[3]]
 
 
-def write_dispatch(dispatch_path, dispatch_out, network, entries, kept_ids):
+def made_dispatch(dispatch_path, network, entries, kept_ids):
     """Decision 600: `rail_dispatch.json`, the site's track assignment."""
     with open(dispatch_path, "rb") as f:
         dispatch_bytes = f.read()
@@ -203,7 +209,7 @@ def write_dispatch(dispatch_path, dispatch_out, network, entries, kept_ids):
             continue
         seen.add(same)
         plans.append(made)
-    out = {
+    return {
         "_readme": "Decision 600: the owner's site's estimated track assignment (rail-3d/physical/dispatch.json) of every Taiwan Railway, High Speed Rail and forest railway train. "
         "paths: each path from a station to the next, as [way, from point, to point] of rail_tracks.json's ways, in the order it runs; "
         "plans: each train's system (s), number (n), first departure and last arrival seconds (k), stations (t, of stations), whether it calls at each (q), "
@@ -219,10 +225,6 @@ def write_dispatch(dispatch_path, dispatch_out, network, entries, kept_ids):
         "paths": paths,
         "plans": plans,
     }
-    with open(dispatch_out, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
-    print(f"{len(plans)} plans, {len(paths)} paths, {len(stations)} stations")
 
 
 def used_ways(dispatch_path, network):
@@ -235,6 +237,12 @@ def used_ways(dispatch_path, network):
             for wi, _, _ in network["paths"][str(pid)]["walk"]:
                 used.add(network["ways"][wi]["id"])
     return used
+
+
+def write(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
 
 
 def main(network_path, metro_path, profiles_path, out_path, dispatch_path=None, dispatch_out=None):
@@ -266,6 +274,12 @@ def main(network_path, metro_path, profiles_path, out_path, dispatch_path=None, 
             made["v"] = 1
         ways.append(made)
     ways.sort(key=lambda w: (w["system"], len(w["way"]), w["way"]))
+    ways = osm_corrections.correct_tracks(ways)
+    if dispatch_path:
+        dispatched_out = made_dispatch(dispatch_path, network, entries, {w["way"] for w in ways})
+        ways, dispatched_out["paths"], gone = duplicate_ways.remove(ways, dispatched_out["paths"])
+        for way, kept in gone.items():
+            print(f"{way} is {kept} drawn again: left out")
 
     out = {
         "_readme": "Every running track (no siding, yard, spur or crossover, but those a dispatched train runs on, marked v) of the TRA, the High Speed Rail, the Alishan Forest Railway and the metros and light rails, one way of the site's network each, "
@@ -291,14 +305,13 @@ def main(network_path, metro_path, profiles_path, out_path, dispatch_path=None, 
         "systems": list(systems),
         "ways": ways,
     }
-    with open(out_path, "w", encoding="utf-8") as f:
-        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
-        f.write("\n")
+    write(out_path, out)
     points = sum(len(w["points"]) // 3 for w in ways)
     counts = {system: sum(1 for w in ways if w["system"] == i) for i, system in enumerate(systems)}
     print(f"{len(ways)} ways, {points} points: {counts}")
     if dispatch_path:
-        write_dispatch(dispatch_path, dispatch_out, network, entries, {w["way"] for w in ways})
+        write(dispatch_out, dispatched_out)
+        print(f"{len(dispatched_out['plans'])} plans, {len(dispatched_out['paths'])} paths, {len(dispatched_out['stations'])} stations")
 
 
 if __name__ == "__main__":

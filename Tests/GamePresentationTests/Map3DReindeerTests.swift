@@ -86,6 +86,96 @@ final class Map3DReindeerTests: XCTestCase {
         XCTAssertEqual(drawn(from: Map3DPoint(0, 400, 4_000)), [])
     }
 
+    // MARK: - Decision 1954: walking
+
+    /// On Rovaniemi's map, its roads and surveyed buildings laid, the sled
+    /// goes round a closed loop at 2.5 m/s, on the ground all the way,
+    /// over no road, track, building or landmark and clear of the herd and
+    /// the plaza's tree; the grazing ones wander a step from where they
+    /// stood; the standing ones stand.
+    func testTheSledTrotsRoundAClearLoopByThePlaza() throws {
+        let ground = try RovaniemiRailwaysTests.ground()
+        let world = GameWorld.newOverseasGame(ground)
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let plaza = try XCTUnwrap(Map3DWinterLights.plazas.first { $0.name == "santa-claus-village" })
+        let place = frame.worldPosition(latitude: plaza.latitude, longitude: plaza.longitude)
+        let baseMap = try BaseMapTiles(data: Data(contentsOf: HongKongBaseMapTests.taiwan, options: .alwaysMapped),
+                                       cities: [XCTUnwrap(ground.baseMap, "the pack's base map")])
+        let scene = Map3DScene(world: world, focus: place, baseMap: baseMap, footprints: try RovaniemiBuildingsTests.tiles())
+        let herd = scene.reindeerHerd.placements
+        XCTAssertEqual(herd.map(\.unit), Map3DReindeerHerd.members.map(\.unit))
+        let sled = try XCTUnwrap(herd.first { $0.unit == .sledRide })
+        let loop = try XCTUnwrap(sled.loop, "a loop by the plaza has room")
+        XCTAssertEqual(loop.metresPerSecond, 2.5)
+        XCTAssertGreaterThan(loop.length, 25)
+        XCTAssertLessThan(loop.length, 60)
+        let buildings = try RovaniemiBuildingsTests.buildings(latitude: plaza.latitude, longitude: plaza.longitude, reach: 200)
+        XCTAssertFalse(buildings.isEmpty)
+        let metre = Double(WorldCoordinate.unitsPerMetre)
+        let rings = buildings.compactMap(\.rings.first).map { ring in
+            ring.map { Map3DPoint(Float(($0.x - scene.originX) / metre), 0, Float(($0.y - scene.originY) / metre)) }
+        }
+        let trees = scene.winterLights.placements.filter { $0.decor == .treeLarge }.map(\.point)
+        XCTAssertFalse(trees.isEmpty)
+        var last = loop.place(at: 0)
+        for step in 1...600 {
+            let now = sled.place(at: Double(step) / 10)
+            XCTAssertEqual((Map3DPoint(now.point.x, 0, now.point.z) - Map3DPoint(last.point.x, 0, last.point.z)).length, 0.25, accuracy: 0.02)
+            XCTAssertGreaterThan(now.forward.dot(last.forward), 0.99, "it turns evenly")
+            XCTAssertEqual(now.point.y, scene.drawnGround.height(x: now.point.x, z: now.point.z, world: world), accuracy: 0.15)
+            XCTAssertFalse(rings.contains { Map3DOceanParkRides.contains($0.map { (x: Double($0.x), y: Double($0.z)) }, x: Double(now.point.x), y: Double(now.point.z)) },
+                           "in a building at \(now.point)")
+            for tree in trees { XCTAssertGreaterThan((now.point - tree).length, 8) }
+            for other in herd where other.unit != .sledRide {
+                XCTAssertGreaterThan((now.point - other.place(at: Double(step) / 10).point).length, 2.2)
+            }
+            last = now
+        }
+        for placement in herd where placement.unit != .sledRide {
+            guard placement.unit == .grazing else {
+                XCTAssertNil(placement.loop)
+                continue
+            }
+            let loop = try XCTUnwrap(placement.loop)
+            XCTAssertLessThan(loop.metresPerSecond, 0.2)
+            for second in stride(from: 0.0, through: 60, by: 1) {
+                XCTAssertLessThan((placement.place(at: second).point - placement.point).length, 1.7)
+            }
+        }
+    }
+
+    /// The loop's places are clear by the builder's own reading too, and a
+    /// place under a road or in a building is not.
+    func testTheSledsRoomKeepsOffRoadsAndBuildings() throws {
+        var builder = try laid(GameWorld.newOverseasGame(try RovaniemiRailwaysTests.ground()), round: "santa-claus-village")
+        let sled = try XCTUnwrap(builder.state.reindeer.reindeerHerd.first { $0.unit == .sledRide })
+        let point = try XCTUnwrap(sled.loop).points[0]
+        XCTAssertTrue(builder.hasSledRoom(at: point, facing: Map3DPoint(1, 0, 0)))
+        var walled = builder
+        walled.state.roadBed.buildingGuard.add(ring: [(-3, -3), (3, -3), (3, 3), (-3, 3)].map { .init(x: Double(point.x) + $0.0, z: Double(point.z) + $0.1) })
+        XCTAssertFalse(walled.hasSledRoom(at: point, facing: Map3DPoint(1, 0, 0)))
+        builder.state.track.trackLines.append((points: [point + Map3DPoint(-20, 0, 3), point + Map3DPoint(0, 0, 3), point + Map3DPoint(20, 0, 3)], kind: .surface))
+        XCTAssertFalse(builder.hasSledRoom(at: point, facing: Map3DPoint(1, 0, 0)))
+    }
+
+    /// With Reduce Motion (no clock given) all are drawn where they stood
+    /// before; with one, the sled moves.
+    func testStillTheHerdStandsWhereItStood() throws {
+        let pack = Map3DModelPack.standard
+        let builder = try laid(GameWorld.newOverseasGame(try RovaniemiRailwaysTests.ground()), round: "santa-claus-village")
+        let herd = Map3DReindeerHerd(placements: builder.state.reindeer.reindeerHerd)
+        let eye = try XCTUnwrap(herd.placements.first).point + Map3DPoint(0, 30, 40)
+        func places(_ second: Double?) -> [[Float]] {
+            var frame = Map3DTrains.Frame()
+            herd.add(to: &frame, pack: pack, eye: eye, second: second)
+            return frame.instances.map { [$0.transform[12], $0.transform[13], $0.transform[14]] }
+        }
+        XCTAssertEqual(places(nil), herd.placements.map { [$0.point.x, $0.point.y, $0.point.z] })
+        XCTAssertNotEqual(places(100), places(nil))
+        XCTAssertNotEqual(places(100), places(101))
+        XCTAssertEqual(places(100), places(100))
+    }
+
     /// Decision 840's later amendment: every reindeer's antlers dark
     /// brown, as in the photographs; Santa's team brown, the farms' grey.
     func testTheColours() throws {

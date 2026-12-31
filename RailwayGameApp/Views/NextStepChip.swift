@@ -24,6 +24,9 @@ struct NextStepChip: View {
                 .glassBackground(cornerRadius: 14)
             }
             .buttonStyle(.plain)
+            // Decision 1945: grows with the player's text size, to the
+            // largest the row under the status pill has room for.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             // One button to VoiceOver and to a finger's test, as the quick
             // layers beside it are: an `.accessibilityElement(children:
             // .ignore)` here wrapped it in a plain element that carried the
@@ -38,7 +41,7 @@ struct NextStepChip: View {
     private func full(_ current: NextStepProgress) -> some View {
         HStack(spacing: 8) {
             Image(systemName: "flag.fill")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.primary)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: steps.chipText(in: language))
@@ -53,16 +56,19 @@ struct NextStepChip: View {
         .fixedSize()
     }
 
+    /// The narrowest: at a large text size, in a row with less room than it
+    /// wants, the count gets smaller rather than run past the row or be cut.
     private var compact: some View {
         HStack(spacing: 4) {
             Image(systemName: "flag.fill")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(Theme.primary)
             Text(verbatim: "\(steps.metCount)/\(steps.steps.count)")
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
         }
-        .fixedSize()
     }
 }
 

@@ -214,8 +214,22 @@ public enum Map3DTrains {
         public var steamLocomotives: [Map3DSteamRods.Locomotive] = []
         /// Decision 1189: cross-platform steam exhaust puffs drawn this frame.
         public var steamPuffs: [Map3DSteamExhaust.Puff] = []
+        /// Decision 1971: the marker posts ahead of the train followed
+        /// (``Map3DOpticalFlow``), drawn from its cab.
+        public var flowPosts: [Map3DSpeedSense.FlowPost] = []
+        /// Decision 2375: the cars near enough to the eye for their lit
+        /// destination signs to show, and whose they are
+        /// (``Map3DTrainBoardKeeper``).
+        public internal(set) var boardCars: [Map3DTrainBoardCar] = []
 
         public init() {}
+
+        /// Decision 2375: the instance just added is a car of `train`,
+        /// `distance` metres from the eye.
+        mutating func addBoardCar(of train: Map3DTrainBoardCar.Train, distance: Float) {
+            guard distance < Map3DTrainBoardCar.reach else { return }
+            boardCars.append(Map3DTrainBoardCar(train: train, instance: instances.count - 1))
+        }
 
         /// Decision 342 (續 2): the cars the city in front of is seen
         /// through while the camera follows `subject`: all of them when
@@ -285,10 +299,21 @@ public enum Map3DTrains {
         /// clockwise / right) estimated across the leading cars for smooth
         /// follow-camera curve lean.
         public var curvature: Float?
+        /// Decision 1966: the fastest it runs, metres a second, set for the
+        /// train the camera follows (``Map3DFollow/Pose/maxSpeed``).
+        public var maxSpeed: Float?
         /// Decision 1355: per-car 3D rail segments from ``QuadVehiclePose``
         /// when the train runs through the quad-pose pipeline; empty for all
         /// existing non-quad trains (D0 zero-diff).
         public var carSegments: [Segment] = []
+        /// Decision 2258: the cars of the train the camera follows, front to
+        /// back, for a seat in one of them (``Map3DFollow/windowSeat``);
+        /// empty for every other train. ``carSegments`` stays a quad-track
+        /// train's.
+        public var rideCars: [Map3DFollow.Pose.Car] = []
+        /// Decision 2258: the seats of that train, set by who reads the
+        /// world.
+        public var seats: Map3DWindowSeatConsist?
 
         public init(train: TrainID, point: Map3DPoint, forward: Map3DPoint = Map3DPoint(0, 0, -1), nose: Map3DPoint? = nil,
                     ground: Float? = nil, inTunnel: Bool = false, cabVariant: Map3DCabVariant = .standard) {
@@ -306,7 +331,8 @@ public enum Map3DTrains {
 
         /// What the follow camera reads of it (``Map3DFollow/Pose``).
         public var pose: Map3DFollow.Pose {
-            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature)
+            Map3DFollow.Pose(forward: forward, nose: nose, rail: rail, middle: middle, length: length, ground: ground, inTunnel: inTunnel, speed: speed, cabVariant: cabVariant, curvature: curvature,
+                             maxSpeed: maxSpeed, cars: rideCars, seats: seats)
         }
     }
 
@@ -385,10 +411,13 @@ public enum Map3DTrains {
     /// Decision 1864: with `sight`, a train the camera cannot show is left
     /// out whole, but never `ringed`, `headlamp` or one of `keeping`, which
     /// the camera may move to once it has read where they are.
+    /// Decision 2452: `lineColours` has the colour each line is drawn in
+    /// where the palette gives it another than its own
+    /// (``LinePalette/mapColours(for:)``), as the 2D map draws it.
     public static func frame(
         _ motion: TrainMotion, progress: Double, heights: Heights, in scene: Map3DScene,
-        models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, ringed: TrainID? = nil,
-        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, christmas: Set<LineID> = [],
+        models: Map3DModelPack?, eye: Map3DPoint?, palette: LinePalette = .standard, lineColours: [LineID: Int] = [:], ringed: TrainID? = nil,
+        reach: Map3DModelReach = .standard, buried: Bool = false, headlamp: TrainID? = nil, headlampOff: Bool = false, christmas: Set<LineID> = [], opening: Set<LineID> = [],
         paints: [LineID: [String: String]] = [:],
         second: Double = 0, lit: Bool = false, microAnim: Map3DMicroAnim.Budget? = nil,
         steamTravel: [Int: Double] = [:], streamedPlatforms: Map3DTrainDoors.StreamedPlatforms = .init(),
@@ -419,9 +448,11 @@ public enum Map3DTrains {
             // Decision 806: a line in the Christmas livery, its boxes'
             // roofs under snow, its models dressed.
             let liveried = if case .line(let id, _) = run.look { christmas.contains(id) } else { false }
+            // Decision 2173: or in the opening livery.
+            let opened = if case .line(let id, _) = run.look { opening.contains(id) && !liveried } else { false }
             // Decision 983: the paints its line's player chose, by family.
             let chosen: [String: String]? = if case .line(let id, _) = run.look { paints[id] } else { nil }
-            let (side, stripe) = colours(of: run.look, palette: palette)
+            let (side, stripe) = colours(of: run.look, palette: palette, lineColours: lineColours)
             let quadEvaluated: (type: String, hasModels: Bool, layout: [Map3DModelPack.LaidCar]?, pose: QuadVehiclePose.FormationPose)?
             let trainType: String
             let hasModels: Bool
@@ -449,13 +480,15 @@ public enum Map3DTrains {
             var bases: [Map3DPoint] = []
             // Decision 1355: per-car 3D segments for quad-pose picking/occlusion parity.
             var quadSegments: [Head.Segment] = []
+            // Decision 2258: the followed train's cars, for a seat in one.
+            var rideCars: [Map3DFollow.Pose.Car] = []
             let runSpeed: Float = motion.duration > 0 ? Float(run.lag / Double(WorldCoordinate.unitsPerMetre) / motion.duration) : 0
             let headIndex = frame.heads.count
             defer {
                 if run.train == ringed { frame.boxes.addRing(round: line) }
                 // Decision 672: the train followed lights the track ahead
                 // of it in a tunnel.
-                if run.train == headlamp, frame.heads.count > headIndex, frame.heads[headIndex].inTunnel {
+                if run.train == headlamp, !headlampOff, frame.heads.count > headIndex, frame.heads[headIndex].inTunnel {
                     let head = frame.heads[headIndex]
                     let ahead = run.track(at: progress).ahead.map { scene.point(worldX: $0.x, worldY: $0.y, height: 0) }
                     let path = Map3DHeadlamp.path(nose: head.nose, forward: head.forward, ahead: ahead, cover: scene.trackCover)
@@ -469,6 +502,7 @@ public enum Map3DTrains {
                     if !quadSegments.isEmpty {
                         frame.heads[headIndex].carSegments = quadSegments
                     }
+                    frame.heads[headIndex].rideCars = rideCars
                     if line.count >= 3 {
                         let v0 = Map3DPoint(line[0].x - line[1].x, 0, line[0].z - line[1].z)
                         let v1 = Map3DPoint(line[1].x - line[2].x, 0, line[1].z - line[2].z)
@@ -532,6 +566,11 @@ public enum Map3DTrains {
                 if quadEvaluated != nil {
                     quadSegments.append(Head.Segment(front: a, back: b, inTunnel: inTunnelAtMid))
                 }
+                // Decision 2349: how the track under its middle leans, by
+                // what laid the rails there. The points above stay on the
+                // track's level middle, which the cameras follow.
+                let lean = onFlushTram ? nil : scene.trackCover.cant.pose(at: base, along: a - b)
+                if run.train == headlamp { rideCars.append(.init(front: a, back: b, ground: under?.height, inTunnel: inTunnelAtMid, lean: lean)) }
                 if let under, under.inTunnel {
                     if buried, under.height - base.y <= Map3DXRay.deepest {
                         frame.buried.append(Map3DXRay.Car(back: b, front: a, colour: stripe ?? side))
@@ -542,9 +581,11 @@ public enum Map3DTrains {
                 }
                 // Decision 232 / 1196: a soft shadow on the bed (or road asphalt) under the car.
                 let bed = Map3DPoint(0, onFlushTram ? -0.008 : 0.05 - Map3DScene.Builder.bedDrop, 0)
+                let shadowStart = frame.shadows.vertices.count
                 frame.shadows.addShadow(
                     inner: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length, width: carWidth),
                     outer: Map3DMesh.footprint(centre: base + bed, forward: a - b, length: length + 1, width: carWidth + 1), darkness: 0.38)
+                if let lean { frame.shadows.leanShadow(from: shadowStart, about: base, facing: a - b, lean) }
                 // Decision 1159: a pushed train's cars last car first
                 // (``cars(of:progress:heights:models:)`` laid them so),
                 // each turned the other way: the locomotive at the back,
@@ -561,10 +602,11 @@ public enum Map3DTrains {
                     // push-pull set's back power car, its cab to the back).
                     let turned = models.isTurned(forType: trainType, carIndex: unit, count: cars.count) != run.pushed
                     var car = instance(of: models.models[model], index: model, from: turned ? a : b, to: turned ? b : a,
-                                       stripe: stripe ?? band)
-                    car.christmas = liveried && models.christmas[model] != nil
-                    if let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
-                    if let stop = run.doorStop, let microAnim, !car.christmas, car.paint == 0 {
+                                       stripe: stripe ?? band, lean: lean.map { turned ? $0.reversed : $0 })
+                    if liveried || opened, models.christmas[model] != nil { car.livery = liveried ? .christmas : .opening }
+                    // The opening livery is a paint of its own.
+                    if car.livery != .opening, let chosen, let family = models.paintFamily(of: model) { car.paint = family.slot(of: chosen[family.id]) }
+                    if let stop = run.doorStop, let microAnim, car.livery == .own, car.paint == 0 {
                         let amount = stop.openAmount(elapsed: second - motion.time, moving: run.lag > 0 && progress < 1,
                                                      distance: (base - eye).length, budget: microAnim)
                         if amount > 0.001, models.doorRigs[model] != nil,
@@ -585,6 +627,7 @@ public enum Map3DTrains {
                     )
                     frame.instances.append(car)
                     frame.addEnds(ofCar: index, count: cars.count, turned: turned)
+                    frame.addBoardCar(of: .player(run.train), distance: (base - eye).length)
                     if let steam = Map3DSteamRods.locomotiveKind(forModelName: models.models[model].name) {
                         let velocityHeading = Map3DPoint(a.x - b.x, 0, a.z - b.z).normalized ?? Map3DPoint(0, 0, -1)
                         frame.steamLocomotives.append(Map3DSteamRods.Locomotive(
@@ -600,9 +643,11 @@ public enum Map3DTrains {
                     }
                     continue
                 }
+                let boxStart = frame.boxes.vertices.count
+                defer { if let lean { frame.boxes.lean(from: boxStart, about: base, facing: a - b, lean) } }
                 frame.boxes.addBox(base: base + Map3DPoint(0, 0.3, 0), forward: a - b, length: length, width: carWidth,
-                                   height: carHeight - 0.3, top: liveried ? Map3DChristmasLivery.snow : roof, side: side)
-                if let stripe {
+                                   height: carHeight - 0.3, top: liveried ? Map3DChristmasLivery.snow : roof, side: opened ? Map3DOpeningLivery.navy : side)
+                if let stripe = opened ? Map3DOpeningLivery.gold : stripe {
                     // The band under the windows, a hand's breadth proud of the
                     // body so it never flickers into it.
                     frame.boxes.addBox(base: base + Map3DPoint(0, 1.0, 0), forward: a - b, length: length + 0.04,
@@ -841,15 +886,24 @@ public enum Map3DTrains {
 
     /// Model `model` stood on the rail from `back` to `front` (scene
     /// points at the rail's height), stretched along to fit, its front at
-    /// `front`.
-    static func instance(of model: Map3DModelPack.Model, index: Int, from back: Map3DPoint, to front: Map3DPoint, stripe: UInt32) -> Map3DInstance {
+    /// `front`. Decision 2349: stood as the track under it leans (`lean`,
+    /// looking to `front`): turned about the inner rail's head.
+    static func instance(of model: Map3DModelPack.Model, index: Int, from back: Map3DPoint, to front: Map3DPoint, stripe: UInt32,
+                         lean: Map3DTrackCant.Pose? = nil) -> Map3DInstance {
         let along = front - back
         let forward = along.normalized ?? Map3DPoint(0, 0, -1)
-        let left = Map3DPoint(forward.z, 0, -forward.x).normalized ?? Map3DPoint(-1, 0, 0)
-        let up = forward.cross(left)
+        var left = Map3DPoint(forward.z, 0, -forward.x).normalized ?? Map3DPoint(-1, 0, 0)
+        var up = forward.cross(left)
+        var shift = Map3DPoint.zero
+        if let lean {
+            shift = Map3DPoint(0, Float(lean.centreLiftMetres), 0) - left * Float(lean.lateralOffset)
+            let cosine = Float(lean.up.height), sine = -Float(lean.up.lateral)
+            (left, up) = (left * cosine - up * sine, up * cosine + left * sine)
+        }
         let stretch = model.length > 0 ? along.length / model.length : 1
         let middle = (model.minimum.x + model.maximum.x) / 2
-        let origin = (front + back) * 0.5 - forward * (middle * stretch)
+        var origin = (front + back) * 0.5 - forward * (middle * stretch)
+        if lean != nil { origin = origin + shift }
         let x = forward * stretch
         let transform: [Float] = [
             x.x, x.y, x.z, 0,
@@ -864,16 +918,16 @@ public enum Map3DTrains {
         return car
     }
 
-    /// A train's body colour and the band's, if any.
-    static func colours(of look: TrainLook, palette: LinePalette) -> (UInt32, UInt32?) {
+    /// A train's body colour and the band's, if any: its line's, the app's
+    /// own for a line the player gave none (decision 2452).
+    static func colours(of look: TrainLook, palette: LinePalette, lineColours: [LineID: Int] = [:]) -> (UInt32, UInt32?) {
         switch look {
         case .freight:
             return (freight, nil)
         case .plain:
             return (body, band)
-        case .line(_, let color):
-            guard let color else { return (body, band) }
-            return (body, Map3DColor.rgb(UInt32(palette.color(for: color.rgb))))
+        case .line(let id, let color):
+            return (body, Map3DColor.rgb(UInt32(lineColours[id] ?? palette.color(for: LineBadge.ownColor(of: id, custom: color)))))
         }
     }
 }

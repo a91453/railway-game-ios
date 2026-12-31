@@ -2,13 +2,13 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 989: the 700 series in its own paint, the owner's old cars
-/// (SwiftRailMac's 7a188937, the cab car, ede98f53, the cab car of the
+/// (model 7a188937, the cab car, ede98f53, the cab car of the
 /// other end, e33da7fa, the middle car, and 48634371, the car with one
 /// door and wide windows: a long nose, a white body, a broad blue band
 /// and a thin blue line under the windows, grey skirts, two bogies and
 /// eight wheels), painted by `tools/texture-palette/thsr_700t.py
 /// --train series700` and written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``).
+/// `tools/train-models/glb_to_swift.py` (``Map3DSeries700Mesh``).
 ///
 /// The same cars, at the same size, as the 700T's (``Map3DTHSR700T``,
 /// decision 988: 25 m from coupling to coupling, the cab cars 27 m,
@@ -124,7 +124,7 @@ public enum Map3DSeries700 {
     /// pantograph over its back half, the wide-windowed car's door at its
     /// back. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DSeries700Mesh.bytes(unit.rawValue) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: meshPalette, glass: glassIndex)
     }
 
@@ -162,8 +162,4 @@ extension Map3DTrainSet {
                         pantographBack: pantograph.turned)
         }
     }
-}
-
-extension Map3DSeries700 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSeries700Mesh.encoded }
 }

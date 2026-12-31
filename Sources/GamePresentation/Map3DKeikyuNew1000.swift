@@ -22,9 +22,9 @@ import Map3DMeshData
 /// up to 4 degrees to each other on a curve keep apart (the real
 /// commuter car has a narrow gangway, not a hood all round); and only the
 /// lamps a train shows at each end lit (``Map3DTrainSet/litEnd(_:leading:)``).
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-6`, written
-/// here by `tools/train-models/glb_to_swift.py`, ``encoded``.)
+/// here by `tools/train-models/glb_to_swift.py`, ``Map3DKeikyuNew1000Mesh``.)
 public enum Map3DKeikyuNew1000 {
     /// The key of its set (``Map3DTrainSet/keikyuNew1000(far:)``).
     public static let key = "keikyuNew1000"
@@ -48,7 +48,7 @@ public enum Map3DKeikyuNew1000 {
     /// here: the set lights the white ones at the front and the red ones
     /// at the back (``Map3DTrainSet/keikyuNew1000(far:)``).
     static func decoded(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKeikyuNew1000Mesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, glass: Map3DRedCommuter.glassIndex)
     }
 
@@ -111,8 +111,4 @@ extension TrainLivery {
     /// (``Map3DRedCommuter/meshPalette``), and the rounded front its cab's
     /// slanted windscreen gives it.
     public static let keikyuNew1000 = TrainLivery(body: 0x8C1C1C, stripe: 0xE9E7DF, cab: 0x8C1C1C, nose: .round)
-}
-
-extension Map3DKeikyuNew1000 {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKeikyuNew1000Mesh.encoded }
 }

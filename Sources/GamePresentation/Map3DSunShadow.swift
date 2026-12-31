@@ -196,13 +196,19 @@ public enum Map3DSunShadow {
     /// least a circle of its half side on the ground, whichever way the
     /// sun shines: across it the sun's way is level, and up it the ground
     /// is foreshortened, never stretched.
+    /// Decision 1913: leaned past 60° the ground in view runs on to the
+    /// horizon, so the square takes only the nearest of it
+    /// (``leanReach``) and is never more than ``leanSteps`` larger than
+    /// with no lean: the shadows round the target stay, the far ones fade.
     public static func region(camera: Map3DCamera, sun: Map3DPoint, size: Int) -> Region? {
         guard camera.lean > 0, camera.pitch == nil else {
             return region(target: camera.target, distance: camera.distance, sun: sun, size: size)
         }
         guard camera.distance <= farthestCamera, size > 0 else { return nil }
-        let (ahead, offset, reach) = fit(camera)
-        let extent = max(extent(distance: camera.distance), extent(reach: reach / fadeFrom))
+        let plain = extent(distance: camera.distance)
+        let most = min(plain * powf(step, leanSteps), extent(reach: farthest))
+        let (ahead, offset, reach) = fit(camera, holding: most * fadeFrom)
+        let extent = max(plain, extent(reach: reach / fadeFrom))
         let grid = extent * moveShare
         func snapped(_ value: Float) -> Float { (value / grid).rounded() * grid }
         let middle = camera.target + ahead * offset
@@ -210,10 +216,19 @@ public enum Map3DSunShadow {
         return Region(centre: centre, extent: extent, sun: sunWay(sun), size: size)
     }
 
+    /// Decision 1913: how far ahead of the target a leaned camera's square
+    /// looks, times its distance: a little more than the ground reaches at
+    /// 60° (1.39), so up to there the square holds all of it.
+    static let leanReach: Float = 1.4
+    /// How many steps (``step``) a lean makes the square larger at most.
+    static let leanSteps: Float = 2
+
     /// The level way `camera` faces, how far along it from the target the
     /// square's middle goes, and how far from there its farthest corner
-    /// on the ground is, in metres.
-    static func fit(_ camera: Map3DCamera) -> (ahead: Map3DPoint, offset: Float, reach: Float) {
+    /// on the ground is, in metres. Decision 1913: no ground past
+    /// ``leanReach`` is counted, and where the nearest and what is left of
+    /// the farthest do not both fit in `holding` metres, the nearest does.
+    static func fit(_ camera: Map3DCamera, holding: Float) -> (ahead: Map3DPoint, offset: Float, reach: Float) {
         let ahead = camera.forward, side = camera.right
         let corners = camera.groundCorners.map { corner -> (along: Float, across: Float) in
             let from = corner - camera.target
@@ -221,7 +236,15 @@ public enum Map3DSunShadow {
         }
         // The near pair and the far pair mirror each other across the view.
         let near = corners[0].along < corners[2].along ? corners[0] : corners[2]
-        let far = corners[0].along < corners[2].along ? corners[2] : corners[0]
+        var far = corners[0].along < corners[2].along ? corners[2] : corners[0]
+        let most = camera.distance * leanReach
+        let cut = far.along > most
+        if cut {
+            // The view's side runs out as wide as the ground is deep in it.
+            let sine = sinf(camera.tilt)
+            func depth(_ along: Float) -> Float { along * sine + camera.distance }
+            far = (most, near.across * depth(most) / max(depth(near.along), 1e-3))
+        }
         let span = far.along - near.along
         var offset = span > 1e-3
             ? (far.along * far.along - near.along * near.along + far.across * far.across - near.across * near.across) / (2 * span)
@@ -230,7 +253,9 @@ public enum Map3DSunShadow {
         func reach(_ c: (along: Float, across: Float)) -> Float {
             ((c.along - offset) * (c.along - offset) + c.across * c.across).squareRoot()
         }
-        return (ahead, offset, max(reach(near), reach(far)))
+        let widest = max(reach(near), reach(far))
+        guard cut, widest > holding else { return (ahead, offset, widest) }
+        return (ahead, max(offset - (widest - holding), near.along), holding)
     }
 
     /// How strong the sun's shadows are under `lighting`: by day, gone as

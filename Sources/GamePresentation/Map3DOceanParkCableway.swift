@@ -1,4 +1,5 @@
 import Foundation
+import Map3DMeshData
 
 /// Decision 1109: Ocean Park's cable car (海洋公園纜車), from the Waterfront
 /// station (``Map3DOceanParkCableStationLower``) up over Nam Long Shan to
@@ -231,9 +232,7 @@ public struct Map3DOceanParkCableway: Equatable, Sendable {
     }
 
     static func bytes(of name: String) -> [UInt8]? {
-        guard let text = Map3DOceanParkCableCar.encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters)
-        else { return nil }
-        return [UInt8](data)
+        Map3DOceanParkCableCarMesh.bytes(name).map { Array($0) }
     }
 
     // MARK: - Each frame

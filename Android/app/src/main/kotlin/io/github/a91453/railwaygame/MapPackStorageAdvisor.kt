@@ -84,7 +84,7 @@ data class CleanupResult(
 
 /**
  * Decision 1717 (Android counterpart of iOS decision 1619): the device's free
- * space, the six live regions' 3D packs and what a cleanup could free. Reading
+ * space, the live regions' 3D packs and what a cleanup could free. Reading
  * never changes a file; [cleanupRemnants] removes only `.part` files and
  * damaged `.m3da` files lying directly in the pack folder.
  */
@@ -94,7 +94,7 @@ object MapPackStorageAdvisor {
         bundledEstimateBytes: Long,
         probe: StorageSpaceProbe,
         externalRoots: Map<RegionalM3daPack, File> = emptyMap(),
-        bundledAssetSize: (assetPath: String) -> Long? = { bundledEstimateBytes },
+        bundledAssetSize: (assetPath: String) -> Long? = { path -> bundledEstimateBytes.takeIf { path == Scene3DAsset.TAIPEI_PACK_PATH } },
     ): MapPackStorageSnapshot {
         val inspections = RegionalM3daPackLocator.inspect(packRoot, externalRoots, bundledAssetSize)
         val entries = inspections.map { RegionalPackEntry(it.pack, it.status, it.bytes, it.remnantBytes) }
@@ -176,14 +176,15 @@ object MapPackStorageAdvisor {
 /**
  * Decision 1745: a launch map as the storage tab lists it, with its 2D base
  * map ([RegionalBasemapMap], decision 1744) and its 3D packs
- * ([RegionalM3daPack], decision 1717; Taiwan has two).
+ * ([RegionalM3daPack], decision 1717; Taiwan has three, all with the game: Taipei's
+ * in the APK, the others in an install-time pack, decision 2287).
  */
 enum class LaunchStorageRegion(
     val regionId: String,
     val basemap: RegionalBasemapMap,
     val scenePacks: List<RegionalM3daPack>,
 ) {
-    TAIWAN("taiwan", RegionalBasemapMap.TAIWAN, listOf(RegionalM3daPack.TAIPEI, RegionalM3daPack.TAIWAN_SOUTH)),
+    TAIWAN("taiwan", RegionalBasemapMap.TAIWAN, listOf(RegionalM3daPack.TAIPEI, RegionalM3daPack.TAIPEI_NORTH, RegionalM3daPack.TAIWAN_SOUTH)),
     HONG_KONG("hongKong", RegionalBasemapMap.HONG_KONG, listOf(RegionalM3daPack.HONG_KONG)),
     FUKUOKA("fukuoka", RegionalBasemapMap.KYUSHU, listOf(RegionalM3daPack.KYUSHU)),
     KANSAI("jp-kansai", RegionalBasemapMap.KANSAI, listOf(RegionalM3daPack.KANSAI)),
@@ -191,7 +192,9 @@ enum class LaunchStorageRegion(
     ;
 
     companion object {
-        fun of(regionId: String?): LaunchStorageRegion? = entries.firstOrNull { it.regionId == regionId }
+        /** Decision 2510: matches both the launch id and GameCore aliases (e.g. `kyushu`, `kansai`). */
+        fun of(regionId: String?): LaunchStorageRegion? =
+            regionId?.let { id -> entries.firstOrNull { it.regionId == id || id in it.basemap.regionIds } }
     }
 }
 
@@ -214,7 +217,7 @@ data class CombinedRegionStorageRow(
     val sceneRemnantBytes: Long,
     /** A pack in use lives in a Play Asset Delivery root: Play removes it, never a file delete. */
     val isExternallyManaged: Boolean,
-    /** Those packs' names, 2D first. */
+    /** Those packs' names as Play knows them (decision 2250), 2D first. */
     val externalPackNames: List<String>,
 ) {
     val totalBytes: Long get() = basemapBytes + sceneBytes
@@ -226,14 +229,19 @@ data class CombinedRegionStorageRow(
 /**
  * Decision 1745: what a cleanup would do. [localFilesToDelete] lie under the
  * app's own pack folders and may be deleted directly; [padPacksToRemove] are
- * Play Asset Delivery packs, to hand to Play's `removePack`, never deleted
- * file by file.
+ * Play Asset Delivery packs, by the names Play knows (decision 2250), to hand
+ * to Play's `removePack`, never deleted file by file.
  */
 data class CombinedCleanupPlan(
     val localFilesToDelete: List<File>,
     val localBytes: Long,
     val padPacksToRemove: List<String>,
-)
+    /** Decision 2510: on-disk bytes per pack in [padPacksToRemove] (from known external roots). */
+    val padBytesByPack: Map<String, Long> = emptyMap(),
+) {
+    /** Total on-disk bytes across [padPacksToRemove]. */
+    val padBytes: Long get() = padBytesByPack.values.sum()
+}
 
 /** Decision 1745: the storage tab's 2D and 3D figures of the five launch maps. */
 data class CombinedMapPackStorageReport(
@@ -276,7 +284,7 @@ fun MapPackStorageAdvisor.inspectCombined(
             sceneBytes = packs.sumOf { it.bytes },
             sceneRemnantBytes = packs.sumOf { it.remnantBytes },
             isExternallyManaged = basemapExternal.isNotEmpty() || sceneExternal.isNotEmpty(),
-            externalPackNames = basemapExternal + sceneExternal,
+            externalPackNames = (basemapExternal + sceneExternal).map(::playPackName).distinct(),
         )
     }
     val plan = planCombinedCleanup(sceneRoot, basemapRoot, sceneExternalRoots, basemapExternalRoots)
@@ -298,7 +306,9 @@ fun MapPackStorageAdvisor.inspectCombined(
  * damaged files under the app's own 3D and 2D pack folders, and the Play
  * packs whose 2D files are not whole. For each map of [removeRegions] too:
  * its own installed files (deleted directly) and its Play packs (removed by
- * Play); Taiwan's bundled maps are never listed. Nothing is removed here.
+ * Play), one with nothing usable in it too; Taiwan's bundled maps are never
+ * listed, nor is a pack installed with the game ([PlayInstallTimeAssetPack],
+ * decision 2287). Nothing is removed here.
  */
 fun MapPackStorageAdvisor.planCombinedCleanup(
     sceneRoot: File,
@@ -314,7 +324,14 @@ fun MapPackStorageAdvisor.planCombinedCleanup(
     local += RegionalBasemapStorage.strayRemnantFiles(basemapRoot, basemapExternalRoots)
     val pad = LinkedHashSet<String>()
     basemaps.forEach { pad += it.damagedExternalPackNames }
+    // Decision 2510: a Play pack holding a damaged 3D .m3da file is also queued for Play's removePack.
+    for (pack in RegionalM3daPack.entries) {
+        if (isSceneExternalDamaged(pack, sceneExternalRoots)) {
+            pad += pack.padPackName
+        }
+    }
     for (region in LaunchStorageRegion.entries.filter { it in removeRegions }) {
+        PlayRegionalAssetPack.ofLaunchRegion(region)?.packName?.takeIf { it in basemapExternalRoots }?.let { pad += it }
         basemaps.firstOrNull { it.map == region.basemap }?.let { inspection ->
             local += inspection.localInstalledFiles
             pad += inspection.externalPackNames
@@ -329,10 +346,18 @@ fun MapPackStorageAdvisor.planCombinedCleanup(
         }
     }
     val files = local.filter { file -> !RegionalBasemapStorage.isUnder(file, externalCanonicals(sceneExternalRoots, basemapExternalRoots)) }
+    val normalizedPadPacks = pad
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .filterNot(PlayInstallTimeAssetPack::holds)
+        .map(::playPackName)
+        .distinct()
+    val padBytesByPack = computePadBytesByPack(normalizedPadPacks, sceneExternalRoots, basemapExternalRoots)
     return CombinedCleanupPlan(
         localFilesToDelete = files,
         localBytes = files.sumOf { runCatching { it.length() }.getOrDefault(0L) },
-        padPacksToRemove = pad.toList(),
+        padPacksToRemove = normalizedPadPacks,
+        padBytesByPack = padBytesByPack,
     )
 }
 
@@ -368,8 +393,42 @@ fun MapPackStorageAdvisor.cleanupBasemapRemnants(
     return CleanupResult(deleted, freed, failed)
 }
 
+/** Decision 2250: [name] as Play knows the pack: a region's folders and 3D packs all come in its one. */
+private fun playPackName(name: String): String = PlayRegionalAssetPack.ofStoredName(name.trim())?.packName ?: name.trim()
+
 private fun isSceneExternal(pack: RegionalM3daPack, roots: Map<RegionalM3daPack, File>): Boolean =
     roots[pack]?.let { RegionalM3daPackLocator.resolveExternalPackFile(pack, it) } != null
+
+/** Decision 2510: an external root holds a `.m3da` candidate for [pack], none of which passes header validation. */
+private fun isSceneExternalDamaged(pack: RegionalM3daPack, roots: Map<RegionalM3daPack, File>): Boolean {
+    val root = roots[pack] ?: return false
+    if (RegionalM3daPackLocator.resolveExternalPackFile(pack, root) != null) return false
+    return RegionalM3daPackLocator.externalCandidates(pack, root).any { file ->
+        runCatching { file.isFile }.getOrDefault(false) &&
+            !runCatching { RegionalM3daPackLocator.validateM3daHeader(file).isValid }.getOrDefault(false)
+    }
+}
+
+/** Decision 2510: sums on-disk bytes per pack in [padPacks], deduplicating shared canonical roots. */
+private fun computePadBytesByPack(
+    padPacks: List<String>,
+    sceneExternalRoots: Map<RegionalM3daPack, File>,
+    basemapExternalRoots: Map<String, File>,
+): Map<String, Long> = buildMap {
+    for (packName in padPacks) {
+        val pack = PlayRegionalAssetPack.ofStoredName(packName) ?: continue
+        val roots = LinkedHashSet<File>()
+        sceneExternalRoots[pack.m3daPack]?.let { RegionalBasemapStorage.canonical(it) ?: it }?.let { roots += it }
+        basemapExternalRoots[pack.packName]?.let { RegionalBasemapStorage.canonical(it) ?: it }?.let { roots += it }
+        for (folder in pack.basemapFolders) {
+            basemapExternalRoots[folder.padPackName]?.let { RegionalBasemapStorage.canonical(it) ?: it }?.let { roots += it }
+        }
+        val bytes = roots.sumOf { dir ->
+            runCatching { dir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }.getOrDefault(0L)
+        }
+        put(packName, bytes)
+    }
+}
 
 private fun externalCanonicals(scene: Map<RegionalM3daPack, File>, basemap: Map<String, File>): List<File> =
     (scene.values + basemap.values).mapNotNull { RegionalBasemapStorage.canonical(it) }

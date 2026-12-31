@@ -85,7 +85,7 @@ final class SouthLinkLineSaleTests: XCTestCase {
 
     /// Its name in the three languages, as the sale list shows it.
     func testItsName() throws {
-        let session = try Self.game()
+        let session = try Self.roundIt()
         let line = try XCTUnwrap(session.buyableRealLines.first { $0.id == Self.id }, "on sale")
         XCTAssertFalse(line.isDoubleTrack, "single but for one stretch")
         XCTAssertTrue(line.isSouthLinkLine)
@@ -151,7 +151,7 @@ final class SouthLinkLineSaleTests: XCTestCase {
     /// each station its tracks, the Fangliao sidings, and runs 8-car
     /// trains.
     func testTheSouthLinkLineBuysCleanlyOnTheRealMap() throws {
-        let session = try Self.game()
+        let session = try Self.roundIt()
         let listing = try XCTUnwrap(session.realLineListings.first { $0.bundle.lines.map(\.id) == [Self.id] }, "sold by itself")
         let real = try XCTUnwrap(listing.bundle.lines.first)
         session.perform { (world: inout GameWorld) throws(GameError) -> String in
@@ -205,7 +205,7 @@ final class SouthLinkLineSaleTests: XCTestCase {
     /// level, no platform laid over another, and both run.
     func testTheTaitungLineAndTheSouthLinkLineShareTaitungInEitherOrder() throws {
         for order in [[RealBranchLine.taitungLine, Self.id], [Self.id, RealBranchLine.taitungLine]] {
-            let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+            let session = try Self.wholeTaiwan()
             let laidBy = try SharedStationLayoutTests.buy(order, on: session)
             let laid = SharedStationLayoutTests.platforms(of: session.world, laidBy: laidBy)
             XCTAssertEqual(session.world.stations.filter { $0.name == "臺東" }.count, 1, "\(order): one Taitung")
@@ -218,18 +218,88 @@ final class SouthLinkLineSaleTests: XCTestCase {
         }
     }
 
+    // MARK: - The line alone, bought once and its two days played once (decision 2457)
+
+    /// What the tests ask of a minute of the line's days.
+    private struct Look: Sendable {
+        /// The trains deadlocked.
+        let stuck: [TrainID]
+        /// The loops trains stood at to cross another (until 10:00 of the
+        /// first day, all that is asked of them).
+        let loops: Set<StationID>
+        /// The day each run was last sent out on.
+        let runDays: [Int64?]
+        /// Whether an empty train was on its way out of Taitung.
+        let emptyOutOfTaitung: Bool
+    }
+
+    /// The line bought alone in a game round it, only read, and its two days
+    /// from the purchase: played on past the hour one test asks for while
+    /// the next buy their lines.
+    private static var alone: GameWorld?
+    private static var days: PlayedApart<Look>?
+    /// The game round the line and the whole of Taiwan, nothing bought: only
+    /// copied once opened.
+    private static var round: GameSession?, whole: GameSession?
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            days?.callOff()
+            days = nil
+            alone = nil
+            round = nil
+            whole = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    private static func roundIt() throws -> GameSession {
+        let opened = try round ?? game().kept()
+        round = opened
+        return opened.copy()
+    }
+
+    private static func wholeTaiwan() throws -> GameSession {
+        let opened = try whole ?? TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic).kept()
+        whole = opened
+        return opened.copy()
+    }
+
+    private static func lineAlone() throws -> GameWorld {
+        if let alone { return alone }
+        let world = try TimetableCheckupWorlds.taiwan(id, rules: .realistic)
+        alone = world
+        return world
+    }
+
+    private static func twoDays() throws -> PlayedApart<Look> {
+        if let days { return days }
+        var world = try lineAlone()
+        world.setSpeed(.normal)
+        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let taitung = try XCTUnwrap(line.stops.first { world.station(id: $0)?.name == "臺東" })
+        let played = PlayedApart(world, until: 2 * GameTime.secondsPerDay) { world, before in
+            Look(stuck: world.deadlockedTrains(),
+                 loops: before < 10 * 3_600 ? Set(world.trains.compactMap { world.passingPlace(of: $0.id) }) : [],
+                 runDays: world.line(id: line.id)?.runDays ?? [],
+                 emptyOutOfTaitung: world.trains.contains { $0.isDeadheading && $0.timetable.first?.station == taitung })
+        }
+        days = played
+        return played
+    }
+
     /// Two whole days (48 hours) of the South-Link Line alone under the
     /// realistic rules: no train stands deadlocked for more than ten
     /// minutes, the single stretches' meets included.
     func testTwoDaysWithoutADeadlock() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
-        world.setSpeed(.normal)
+        let (minutes, world) = try Self.twoDays().all()
+        XCTAssertGreaterThanOrEqual(world.clock.now.seconds, 2 * GameTime.secondsPerDay)
         var since: [TrainID: Int64] = [:]
         var worst: (minutes: Int64, train: String, at: Int64) = (0, "", 0)
-        while world.clock.now.seconds < 2 * GameTime.secondsPerDay {
-            try world.advance(ticks: 1)
-            let now = world.clock.now.seconds
-            let stuck = Set(world.deadlockedTrains())
+        for minute in minutes {
+            let now = minute.now
+            let stuck = Set(minute.look.stuck)
             since = since.filter { stuck.contains($0.key) }
             for train in stuck {
                 let from = since[train] ?? now
@@ -249,20 +319,11 @@ final class SouthLinkLineSaleTests: XCTestCase {
     /// over the single line, and trains cross at the loops between. Before,
     /// it never found its 80 km free and was dropped at 09:00.
     func testTheMorningExpressOutOfFangliaoCrossesAtALoop() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
-        world.setSpeed(.normal)
-        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
+        let line = try XCTUnwrap(try Self.lineAlone().lines.first(where: \.hasRuns))
         let express = try XCTUnwrap(line.runs.firstIndex { $0.times.first?.departure == 8 * 3_600 + 30 * 60 + 47 })
-        var loops: Set<StationID> = []
-        while world.clock.now.seconds < 10 * 3_600 {
-            try world.advance(ticks: 1)
-            for train in world.trains {
-                if let place = world.passingPlace(of: train.id) { loops.insert(place) }
-            }
-        }
-        let played = try XCTUnwrap(world.line(id: line.id))
-        XCTAssertEqual(played.runDays[express], 0, "the 08:30 out of Fangliao was not sent out")
-        XCTAssertFalse(loops.isEmpty, "no train stood at a loop to cross another")
+        let morning = try Self.twoDays().minutes(before: 10 * 3_600)
+        XCTAssertEqual(try XCTUnwrap(morning.last).look.runDays[express], 0, "the 08:30 out of Fangliao was not sent out")
+        XCTAssertFalse(morning.allSatisfy(\.look.loops.isEmpty), "no train stood at a loop to cross another")
     }
 
     /// Decision 1752: the 10:14 out of Taitung, whose first call is Zhiben,
@@ -274,20 +335,15 @@ final class SouthLinkLineSaleTests: XCTestCase {
     /// empty train out of Taitung met face to face between Jinlun and
     /// Longxi at 12:34 and stood there for good.
     func testTheMidMorningOutOfTaitungTakesZhibensOtherTrack() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
-        world.setSpeed(.normal)
+        let world = try Self.lineAlone()
         let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
         let run = try XCTUnwrap(line.runs.firstIndex { $0.times.first?.departure == 10 * 3_600 + 14 * 60 })
-        var stuck: (train: String, at: Int64)?
-        while world.clock.now.seconds < 13 * 3_600 {
-            try world.advance(ticks: 1)
-            if stuck == nil, let train = world.deadlockedTrains().first {
-                stuck = (world.train(id: train)?.name ?? "", world.clock.now.seconds)
-            }
-        }
-        let played = try XCTUnwrap(world.line(id: line.id))
-        XCTAssertEqual(played.runDays[run], 0, "the 10:14 out of Taitung was not sent out")
-        XCTAssertNil(stuck.map { "\($0.train) at \($0.at / 3_600):\($0.at % 3_600 / 60)" }, "a train was deadlocked")
+        let played = try Self.twoDays().minutes(before: 13 * 3_600)
+        XCTAssertEqual(try XCTUnwrap(played.last).look.runDays[run], 0, "the 10:14 out of Taitung was not sent out")
+        let stuck = played.first { !$0.look.stuck.isEmpty }
+        XCTAssertNil(stuck.map { minute in
+            "\(minute.look.stuck.first.flatMap { world.train(id: $0)?.name } ?? "") at \(minute.now / 3_600):\(minute.now % 3_600 / 60)"
+        }, "a train was deadlocked")
     }
 
     /// Decision 1752: a train with no run to take is not sent the 98 km to
@@ -296,24 +352,16 @@ final class SouthLinkLineSaleTests: XCTestCase {
     /// 09:58, with the 10:14 and 10:18 due out before the 10:56 arrival,
     /// and stood on Zhiben's loop for 47 minutes on its way.
     func testATrainStaysAtAFullTaitungWhenARunLeavesFirst() throws {
-        var world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
-        world.setSpeed(.normal)
-        let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
-        let taitung = try XCTUnwrap(line.stops.first { world.station(id: $0)?.name == "臺東" })
-        var left: Int64?
-        while world.clock.now.seconds < GameTime.secondsPerDay + 10 * 3_600 + 10 * 60 {
-            try world.advance(ticks: 1)
-            let now = world.clock.now.seconds
-            guard left == nil, now > GameTime.secondsPerDay + 9 * 3_600 else { continue }
-            if world.trains.contains(where: { $0.isDeadheading && $0.timetable.first?.station == taitung }) { left = now }
-        }
+        let played = try Self.twoDays().minutes(before: GameTime.secondsPerDay + 10 * 3_600 + 10 * 60)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(played.last).now, GameTime.secondsPerDay + 10 * 3_600 + 10 * 60)
+        let left = played.first { $0.now > GameTime.secondsPerDay + 9 * 3_600 && $0.look.emptyOutOfTaitung }?.now
         XCTAssertNil(left.map { "\($0 % GameTime.secondsPerDay / 3_600):\($0 % 3_600 / 60)" }, "an empty train left a full Taitung on the second morning")
     }
 
     /// Decision 1674: the rule is for single lines, and this is one: more
     /// than half of its track is the only way between its ends.
     func testTheLineCountsAsASingleLine() throws {
-        let world = try TimetableCheckupWorlds.taiwan(Self.id, rules: .realistic)
+        let world = try Self.lineAlone()
         let line = try XCTUnwrap(world.lines.first(where: \.hasRuns))
         let train = try XCTUnwrap(line.assignedTrains.first.flatMap { world.train(id: $0) })
         var memo = GameWorld.PathMemo()

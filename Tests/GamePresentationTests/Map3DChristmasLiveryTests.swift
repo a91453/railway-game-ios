@@ -80,13 +80,15 @@ final class Map3DChristmasLiveryTests: XCTestCase {
             XCTAssertGreaterThan(all.count, model.vertices.count, name)
             XCTAssertEqual(all.count % 3, 0, name)
             var snowed = 0
-            for (old, new) in zip(model.vertices, all) {
+            for (index, (old, new)) in zip(model.vertices, all).enumerated() {
                 XCTAssertEqual(old.position, new.position)
                 guard old != new else { continue }
                 snowed += 1
                 XCTAssertFalse(old.glows, name)
                 XCTAssertNotEqual(old.layer, Map3DVertex.trainGlass, name)
-                XCTAssertGreaterThanOrEqual(old.nz, Map3DChristmasLivery.upward, "\(name): only what looks up")
+                // The triangle's own way: a curve's corners lean (decision 2268).
+                XCTAssertGreaterThanOrEqual(Map3DTrainNormals.faceNormal(model.vertices, index / 3 * 3).z, Map3DChristmasLivery.upward,
+                                            "\(name): only what looks up")
                 XCTAssertGreaterThan(old.z, wear.top - 1.2, name)
                 XCTAssertEqual(new.color >> 24, 0xFF)
                 XCTAssertTrue(isShade(new.color, of: Map3DChristmasLivery.snow), name)
@@ -151,6 +153,7 @@ final class Map3DChristmasLiveryTests: XCTestCase {
     func testALongNosesWreathLeavesTheWindscreenClear() throws {
         let pack = Map3DModelPack.standard
         for name in ["set-highSpeed-head", "set-highSpeed-tail", "set-puyuma-head", "set-puyuma-tail",
+                     "set-taroko-head", "set-taroko-tail",  // Decision 2306.
                      "set-emu3000-head", "set-emu3000-tail", "set-n700s-head", "highSpeed-cab"] {
             let index = try XCTUnwrap(pack.index(of: name), name)
             let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
@@ -194,11 +197,18 @@ final class Map3DChristmasLiveryTests: XCTestCase {
     func testAFlatFrontKeepsItsWreath() throws {
         let pack = Map3DModelPack.standard
         for name in ["commuter-cab", "set-emu500-head", "set-mtrUrbanLine-head", "set-wenhu370-head", "set-danhaiLRT-head",
-                     "set-pushPull-head", "set-ALISHAN-head", "set-emu800-head"] {
+                     "set-pushPull-head", "set-finlandIntercitySr3-head", "set-ALISHAN-head", "set-emu800-head"] {
             let index = try XCTUnwrap(pack.index(of: name), name)
             let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
             let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
             XCTAssertNil(dresser.longNose(1), name)
+        }
+        // Decision 2310: the Finnish control car, its cab facing back.
+        for name in ["set-finlandIntercity-tail", "set-finlandIntercitySr3-tail"] {
+            let index = try XCTUnwrap(pack.index(of: name), name)
+            let model = pack.models[index], wear = try XCTUnwrap(pack.christmas[index], name)
+            let dresser = Dresser(model.vertices, minimum: model.minimum, maximum: model.maximum, top: wear.top, nose: wear.nose)
+            XCTAssertNil(dresser.longNose(-1), name)
         }
     }
 

@@ -349,7 +349,10 @@ public struct TrackGeometry: Hashable, Sendable {
     /// The centre line from `start` to `end` along the edge, with the
     /// distance to each point: the point at `start`, every sample strictly
     /// between, and the point at `end`, leaving out a point that falls on
-    /// the one before it in plan.
+    /// the one before it in plan. No piece of it is without length in plan,
+    /// which ``TrackClearance/isClear(_:_:)`` divides by; so a stretch of a
+    /// unit or two on a slant, whose ends round to one place, is that one
+    /// point and has no piece (``points(from:to:)`` gives both its ends).
     ///
     /// - Precondition: `0 <= start < end <= length`.
     func stretch(from start: Int64, to end: Int64) -> (points: [WorldCoordinate], distances: [Int64]) {
@@ -371,11 +374,15 @@ public struct TrackGeometry: Hashable, Sendable {
 
     /// The centre line from `start` to `end` along the edge, in world
     /// coordinates: for renderers, a platform or part of an edge (see
-    /// ``stretch(from:to:)``).
+    /// ``stretch(from:to:)``). Always two points or more, from
+    /// where the edge is at `start` to where it is at `end`: the two of a
+    /// stretch too short to tell them apart are in one place in plan
+    /// (decision 2183).
     ///
     /// - Precondition: `0 <= start < end <= length`.
     public func points(from start: Int64, to end: Int64) -> [WorldCoordinate] {
-        stretch(from: start, to: end).points
+        let points = stretch(from: start, to: end).points
+        return points.count > 1 ? points : points + [location(at: end).position]
     }
 }
 

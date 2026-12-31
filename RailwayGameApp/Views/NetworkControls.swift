@@ -49,22 +49,57 @@ struct NetworkControls: View {
             }
             switch session.networkMode {
             case .build:
-                buildOptions
+                BuildOptions(host: self)
             case .platform:
-                platformOptions
+                PlatformOptions(host: self)
             case .remove:
                 platformRemovals(showsPlace: false)
             case .passingLoop:
-                passingLoopOptions
+                PassingLoopOptions(host: self)
             case .depot:
                 // DEPOT-SIDINGS-HIT: the sidings are chosen in the card's
                 // foot, over the button that lays them
                 // (``DepotSidingsChoice``).
                 EmptyView()
             case .cableway:
-                cablewayOptions
+                CablewayOptions(host: self)
             }
         }
+    }
+
+    // Decision 2271: a section or a group of modifiers is a type of its own,
+    // so this view's type stays shallow: the runtime works a type out by
+    // recursion on the main thread's 1 MB of stack.
+
+    private struct BuildOptions: View {
+        let host: NetworkControls
+        var body: some View { host.buildOptions }
+    }
+
+    private struct PlatformOptions: View {
+        let host: NetworkControls
+        var body: some View { host.platformOptions }
+    }
+
+    private struct PassingLoopOptions: View {
+        let host: NetworkControls
+        var body: some View { host.passingLoopOptions }
+    }
+
+    private struct CablewayOptions: View {
+        let host: NetworkControls
+        var body: some View { host.cablewayOptions }
+    }
+
+    private struct AdvancedOptions: View {
+        let host: NetworkControls
+        var body: some View { host.advancedOptions }
+    }
+
+    private struct PreviewFacts: View {
+        let host: NetworkControls
+        let preview: NetworkPreview
+        var body: some View { host.previewFacts(preview) }
     }
 
     // MARK: - Build
@@ -111,7 +146,7 @@ struct NetworkControls: View {
                     .accessibilityIdentifier("network.systemNote")
             }
             if showsAdvanced {
-                advancedOptions
+                AdvancedOptions(host: self)
             } else if !advancedSummary.isEmpty {
                 // Only what was changed from how a new stretch is laid.
                 Text(verbatim: advancedSummary)
@@ -129,103 +164,108 @@ struct NetworkControls: View {
                     .accessibilityIdentifier("network.scissors")
             }
             if let preview = session.networkPreview {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "ruler")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(Theme.primary)
-                        Text(preview.text(in: session.language))
-                            .font(.footnote.weight(.semibold))
-                            .monospacedDigit()
-                    }
-                    // Decision 1078 (FUSE-STRUCTURE-CARD): side-by-side
-                    // comparison of surface, elevated and tunnel costs,
-                    // annual running cost, and payback or advantage.
-                    if let comparison = session.networkStructureComparison {
-                        TrackStructureComparisonCard(
-                            comparison: comparison,
-                            language: session.language,
-                            onSelect: { session.selectNetworkStructure($0) }
-                        )
-                    }
-                    if let problem = preview.problem {
-                        HStack(spacing: 6) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(Theme.warning)
-                            Text(problem)
-                                .font(.footnote.weight(.medium))
-                                .foregroundStyle(Theme.warning)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Theme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    }
-                    // Decision 204: the double track's crossovers where it
-                    // joins the track there, or why there are none.
-                    // Decision 213: where a traced stretch stops, and why.
-                    if let note = preview.traceNote {
-                        Text(verbatim: note)
-                            .font(.footnote.weight(.medium))
-                            .foregroundStyle(Theme.warning)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("network.traceNote")
-                    }
-                    if session.networkFollowsTrack, let hint = preview.freeFirstHint(in: session.language) {
-                        Text(verbatim: hint)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("network.freeFirstHint")
-                    }
-                    if let note = preview.crossoverNote {
-                        Text(verbatim: note)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("network.crossoverNote")
-                    }
-                    // Decision 468, later: a trace along a real line for
-                    // sale, which can be bought as it is instead.
-                    if let sale = session.tracedSaleHint {
-                        TracedSaleRow(sale: sale, language: session.language) {
-                            session.offerTracedSaleLine()
-                        }
-                    }
-                    // Decision 124, H3: the stretch over the ground, and
-                    // what it costs part by part. Only where the world has
-                    // ground: without it the ground is flat at 0 m and the
-                    // cost is the track's, which the line above says.
-                    if session.world.ground.isMapped, preview.longSection != nil || preview.costParts != nil {
-                        let roomy = horizontalSizeClass == .regular && verticalSizeClass == .regular
-                        if !roomy {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) { showsSection.toggle() }
-                            } label: {
-                                Label {
-                                    Text(verbatim: session.language.text("Long section and costs", "縱斷面與費用"))
-                                } icon: {
-                                    Image(systemName: showsSection ? "chevron.down" : "chevron.right")
-                                }
-                            }
-                            .buttonStyle(.bordered)
-                            .font(.footnote)
-                            .accessibilityIdentifier("network.section")
-                        }
-                        if roomy || showsSection {
-                            if let section = preview.longSection {
-                                LongSectionView(chart: LongSectionChart(section), length: section.length, language: session.language)
-                            }
-                            if let parts = preview.costParts {
-                                CostPartsView(parts: parts, language: session.language)
-                            }
-                        }
-                    }
-                }
-                .padding(.top, 2)
+                PreviewFacts(host: self, preview: preview)
             }
         }
+    }
+
+    /// What the stretch drawn is, costs and runs into.
+    private func previewFacts(_ preview: NetworkPreview) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: "ruler")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.primary)
+                Text(preview.text(in: session.language))
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+            }
+            // Decision 1078 (FUSE-STRUCTURE-CARD): side-by-side
+            // comparison of surface, elevated and tunnel costs,
+            // annual running cost, and payback or advantage.
+            if let comparison = session.networkStructureComparison {
+                TrackStructureComparisonCard(
+                    comparison: comparison,
+                    language: session.language,
+                    onSelect: { session.selectNetworkStructure($0) }
+                )
+            }
+            if let problem = preview.problem {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.warning)
+                    Text(problem)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(Theme.warning.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            // Decision 204: the double track's crossovers where it
+            // joins the track there, or why there are none.
+            // Decision 213: where a traced stretch stops, and why.
+            if let note = preview.traceNote {
+                Text(verbatim: note)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Theme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("network.traceNote")
+            }
+            if session.networkFollowsTrack, let hint = preview.freeFirstHint(in: session.language) {
+                Text(verbatim: hint)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("network.freeFirstHint")
+            }
+            if let note = preview.crossoverNote {
+                Text(verbatim: note)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("network.crossoverNote")
+            }
+            // Decision 468, later: a trace along a real line for
+            // sale, which can be bought as it is instead.
+            if let sale = session.tracedSaleHint {
+                TracedSaleRow(sale: sale, language: session.language) {
+                    session.offerTracedSaleLine()
+                }
+            }
+            // Decision 124, H3: the stretch over the ground, and
+            // what it costs part by part. Only where the world has
+            // ground: without it the ground is flat at 0 m and the
+            // cost is the track's, which the line above says.
+            if session.world.ground.isMapped, preview.longSection != nil || preview.costParts != nil {
+                let roomy = horizontalSizeClass == .regular && verticalSizeClass == .regular
+                if !roomy {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { showsSection.toggle() }
+                    } label: {
+                        Label {
+                            Text(verbatim: session.language.text("Long section and costs", "縱斷面與費用"))
+                        } icon: {
+                            Image(systemName: showsSection ? "chevron.down" : "chevron.right")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .font(.footnote)
+                    .accessibilityIdentifier("network.section")
+                }
+                if roomy || showsSection {
+                    if let section = preview.longSection {
+                        LongSectionView(chart: LongSectionChart(section), length: section.length, language: session.language)
+                    }
+                    if let parts = preview.costParts {
+                        CostPartsView(parts: parts, language: session.language)
+                    }
+                }
+            }
+        }
+        .padding(.top, 2)
     }
 
     /// Decision 955: ordinary track or one of the guideways, chosen
@@ -1134,11 +1174,8 @@ struct NetworkModeRow: View {
     let session: GameSession
 
     /// The modes the row shows. Decision 266: in a lesson, only the modes
-    /// it has unlocked.
-    private var modes: [NetworkToolMode] {
-        let session = session
-        return NetworkToolMode.allCases.filter { session.allows($0) }
-    }
+    /// it has unlocked. Decision 2303: the cable car is the transit tool's.
+    private var modes: [NetworkToolMode] { session.trackModes }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -1161,6 +1198,79 @@ struct NetworkModeRow: View {
             }
         }
         .pickerStyle(.segmented)
+    }
+}
+
+/// The transit tool's modes (decision 2303): buses, cable cars, ferries and
+/// roads, chosen in one row where the network's stand. Segments where they
+/// fit, else chips that slide sideways.
+struct FeederModeRow: View {
+    let session: GameSession
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            FeederModePicker(session: session)
+                .accessibilityIdentifier("bus.mode")
+            ScrollView(.horizontal, showsIndicators: false) {
+                FeederModeChips(session: session)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .accessibilityIdentifier("bus.modeRow")
+        }
+    }
+}
+
+/// The transit tool's modes, one segment each. It stands in a ViewThatFits,
+/// so each segment is written out, with no row closure (CRASH101).
+private struct FeederModePicker: View {
+    let session: GameSession
+
+    var body: some View {
+        let language = session.language
+        Picker(selection: Binding(get: { session.feederMode ?? .buses }, set: { session.setFeederMode($0) })) {
+            Text(verbatim: FeederMode.buses.title(in: language)).tag(FeederMode.buses)
+            Text(verbatim: FeederMode.cableways.title(in: language)).tag(FeederMode.cableways)
+            Text(verbatim: FeederMode.ferries.title(in: language)).tag(FeederMode.ferries)
+            Text(verbatim: FeederMode.roads.title(in: language)).tag(FeederMode.roads)
+        } label: {
+            Text(verbatim: BuildToolbarButton.bus.title(in: language))
+        }
+        .pickerStyle(.segmented)
+    }
+}
+
+private struct FeederModeChips: View {
+    let session: GameSession
+
+    var body: some View {
+        HStack(spacing: 6) {
+            FeederModeChip(session: session, mode: .buses)
+            FeederModeChip(session: session, mode: .cableways)
+            FeederModeChip(session: session, mode: .ferries)
+            FeederModeChip(session: session, mode: .roads)
+        }
+    }
+}
+
+private struct FeederModeChip: View {
+    let session: GameSession
+    let mode: FeederMode
+
+    var body: some View {
+        let chosen = session.feederMode == mode
+        Button {
+            session.setFeederMode(mode)
+        } label: {
+            Text(verbatim: mode.title(in: session.language))
+                .font(.footnote.weight(.semibold))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 12)
+                .frame(minHeight: 36)
+        }
+        // The style's 4 points above and below make it 44 high.
+        .buttonStyle(ThemeSelectableButtonStyle(isActive: chosen))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

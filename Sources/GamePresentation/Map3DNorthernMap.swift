@@ -112,6 +112,8 @@ public enum Map3DSnowGround {
             if vertex.layer == Map3DVertex.water {
                 vertex.color = (ice & 0x00FF_FFFF) | (vertex.color & 0xFF00_0000)
                 vertex.layer = Map3DVertex.ice
+                // Decision 2259: no shallows and no foam under it.
+                vertex.u = 0
                 return
             }
             let from = vertex.color
@@ -170,7 +172,7 @@ public enum Map3DSnowTrees {
                                        stripe: (channel(prop.stripe.0, 0), channel(prop.stripe.1, 8), channel(prop.stripe.2, 16)))
             snowed.group = prop.group
             snowed.lit = prop.lit
-            snowed.christmas = prop.christmas
+            snowed.livery = prop.livery
             return snowed
         }
     }

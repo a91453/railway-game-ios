@@ -1,7 +1,7 @@
 import Foundation
 import Map3DMeshData
 
-/// Decision 979: the N700S, the owner's old cars (SwiftRailMac's c264b30b,
+/// Decision 979: the N700S, the owner's old cars (model c264b30b,
 /// the cab car, 2cf2255b, the middle car, and 8d903762, the car under the
 /// pantograph with its cover and shields: a long nose, a white body, two
 /// blue lines under the windows, grey skirts, two bogies and eight
@@ -149,7 +149,7 @@ public enum Map3DN700S {
     /// `unit`'s car, its cab (if it has one) at +x; the pantograph car's
     /// cover over its back half. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit) -> Map3DModelPack.Model? {
-        guard let text = encoded[unit.rawValue], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DN700SMesh.bytes(unit.rawValue) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: unit.rawValue, palette: meshPalette, glass: glassIndex)
     }
 }

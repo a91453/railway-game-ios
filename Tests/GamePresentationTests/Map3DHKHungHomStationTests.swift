@@ -19,7 +19,7 @@ final class Map3DHKHungHomStationTests: XCTestCase {
         XCTAssertEqual(landmark.latitude, 22.302946, accuracy: 1e-7)
         XCTAssertEqual(landmark.longitude, 114.181895, accuracy: 1e-7)
         XCTAssertEqual(Map3DLandmarkRegistry.registration(landmark.id)?.id, landmark.id)
-        XCTAssertTrue(landmark.glass.isEmpty)
+        XCTAssertEqual(landmark.glass, [5, 6], "its windows, lit at night (decision 2242)")
         XCTAssertTrue(landmark.bandedGlass.isEmpty)
         XCTAssertEqual(landmark.plinth, Map3DPalette.concrete)
         XCTAssertNil(landmark.station)
@@ -156,7 +156,12 @@ final class Map3DHKHungHomStationTests: XCTestCase {
         for other in Map3DLandmarkRegistry.landmarks where other.map == "hongkong" && other.id != landmark.id {
             let otherAt = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
             let dist = hypot(at.x - otherAt.x, at.y - otherAt.y) / Self.metre
-            let minClearance: Double = other.id == coliseum.id ? 165 : 1_000
+            // Decision 2492: St Andrew's Church is 970 m away over Tsim Sha Tsui.
+            let minClearance: Double = switch other.id {
+            case coliseum.id: 165
+            case Map3DHKStAndrewsChurch.registration.id: 900
+            default: 1_000
+            }
             XCTAssertGreaterThan(dist, minClearance, "hk-hung-hom-station clear of \(other.id) (dist=\(dist) m)")
         }
 

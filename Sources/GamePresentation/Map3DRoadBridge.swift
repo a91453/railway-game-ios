@@ -62,6 +62,23 @@ struct Map3DRoadBridges: Sendable {
         /// RAMP-GRADE: and the grade it comes down at, past `flat`.
         var dips: [(from: Double, drop: Float, flat: Double, grade: Float)] = []
 
+        /// Decision 2342 (LINK-ON-LINK): on a link road's bridge lying on
+        /// another road of its deck, every ``rampSample`` metres along it,
+        /// how high over the ground it stands to stay on that one's surface
+        /// (``Map3DScene/Builder/levelLinks(into:others:)``); empty when
+        /// nothing holds it.
+        var held: [(along: Double, rise: Float)] = []
+
+        /// Decision 2342: ``held`` at `along` metres from its first point.
+        func hold(at along: Double) -> Float {
+            guard held.count >= 2 else { return 0 }
+            var index = 1
+            while index < held.count - 1, held[index].along < along { index += 1 }
+            let before = held[index - 1], after = held[index]
+            let t = after.along > before.along ? Float(min(max((along - before.along) / (after.along - before.along), 0), 1)) : 0
+            return before.rise + (after.rise - before.rise) * t
+        }
+
         /// ROAD-LAYER-HEIGHT: ``lifted`` at `along` metres from its first
         /// point, at least ``ceiling``.
         func levelCap(at along: Double) -> Float {
@@ -75,12 +92,23 @@ struct Map3DRoadBridges: Sendable {
             return max(ceiling, before.rise + (after.rise - before.rise) * t)
         }
 
+        /// ELEVATED-ROAD-HEIGHT: how much lower ``dips`` stand it `along`
+        /// metres from its first point.
+        func dip(at along: Double) -> Float {
+            var dip: Float = 0
+            for mark in dips { dip = max(dip, min(mark.drop, mark.drop - mark.grade * Float(abs(along - mark.from) - mark.flat))) }
+            return dip
+        }
+
         /// ROAD-RAMP-HEIGHT: every ``Map3DRoadBridges/rampSample`` metres
         /// along a piece from its first point, and at its last: how far
         /// along it (`along`), and how far along the link roads from an
         /// open end (`down`) and from the main road (`up`), metres.
+        /// Decision 2384: and how much higher than its deck there it is
+        /// taken to come down from (`slack`,
+        /// ``Map3DRoadBridges/slackMost``), metres.
         struct Ramp: Sendable {
-            let samples: [(along: Double, down: Double, up: Double)]
+            let samples: [(along: Double, down: Double, up: Double, slack: Float)]
         }
 
         /// How far along it from its first point level point `p` lies
@@ -124,6 +152,11 @@ struct Map3DRoadBridges: Sendable {
         /// Decision 873: how far round its point it holds its height
         /// before giving way.
         var flat: Float = 0
+        /// Decision 2256: the levels it holds, `nil` for all: a floor, the
+        /// bridges of this level and higher (a lower one of the deck
+        /// passes under the viaduct the higher rides over); a ceiling,
+        /// those lower than this one (which rides over a viaduct itself).
+        var level: Int?
     }
 
     /// Bridges joined end to end, or end to side: one deck.
@@ -133,9 +166,26 @@ struct Map3DRoadBridges: Sendable {
         /// one, so high, then giving way at its grade. None on a culvert,
         /// over a cutting, or over nothing but water or a ditch: over
         /// water a ``Bound`` holds it up instead (RIVER-BRIDGE-CLEARANCE).
-        let lifts: [(point: Map3DBaseMap.Point, rise: Float)]
+        /// Decision 2384: `base` is the drawn ground at the point itself,
+        /// metres over the sea, which `rise` stands on, so the deck runs
+        /// level across a hillside.
+        let lifts: [(point: Map3DBaseMap.Point, rise: Float, base: Float)]
         let grade: Float
         let bounds: [Bound]
+        /// Decision 2256: where a reference says the road stands up on a
+        /// viaduct, and how far over the ground it is held there, metres:
+        /// within ``controlFlat`` of it, then giving way at its grade, so
+        /// it does not come down between two crossings. Never what lifts
+        /// it over its own level, nor over what it passes under.
+        /// Decision 2384: `base` as on ``lifts``.
+        var controls: [(point: Map3DBaseMap.Point, rise: Float, base: Float)] = []
+        /// Decision 2384: where it may stand no higher than `height`, metres
+        /// over the sea, going up from there at its grade, unless its height
+        /// over its own ground is more: where its bridges come down to the
+        /// ground, so an end does not stand out over a falling slope, and
+        /// where it would stand ``absoluteCap`` up, so it does not climb a
+        /// hillside with the ground at that height.
+        var limits: [(point: Map3DBaseMap.Point, height: Float)] = []
     }
 
     /// Where a deck ends with no bridge going on: a road running on from it
@@ -194,7 +244,19 @@ struct Map3DRoadBridges: Sendable {
     /// ``Map3DCrossings``.
     var meetings: [Meeting] = []
 
+    /// Decision 2384: the narrow water under the bridges
+    /// (``narrowWater(_:)``), by the ``cell`` squares each stretch reaches:
+    /// where no pier stands (``isOverNarrowWater(x:z:within:)``).
+    var channels: [Map3DScene.ChunkKey: [Channel]] = [:]
+
     var isEmpty: Bool { pieces.isEmpty && joins.isEmpty }
+
+    /// Decision 2384: narrow water along a bridge's line from `a` to `b`,
+    /// as far as ``channelSide`` each side of it.
+    struct Channel: Sendable {
+        let a: Map3DBaseMap.Point
+        let b: Map3DBaseMap.Point
+    }
 
     /// Decision 391 (續篇二): a road on the ground lifted over the track
     /// where it crosses: at `point`, running along `along` (level, a metre
@@ -316,6 +378,21 @@ struct Map3DRoadBridges: Sendable {
     /// (150 m and a first level's 9 m at 5 %, 330 m), so a chunk built
     /// apart raises it as the whole scene does.
     static let plateau: Float = 150
+    /// Decision 2384: how far over the ground a deck held level from a
+    /// crossing or a reference point uphill may stand, metres, unless it
+    /// stood higher by its height over its own ground; and the height over
+    /// the ground a deck that stood on its own ground keeps where it is
+    /// held level from downhill, metres (the least a parapet's street light
+    /// stands at, ``Map3DRoadParapetLamps/lowest``).
+    static let absoluteCap: Float = 40
+    static let absoluteKeep: Float = 5
+    /// Decision 2384: where a deck held level comes back to its height over
+    /// the ground, a link road leaving it there would come down by that and
+    /// by its own ramp at once (天神's, 10 %): of what it is held higher by,
+    /// as much as `slackMost` metres goes on along the link roads, giving
+    /// way by `slackGrade`.
+    static let slackMost: Float = 1.5
+    static let slackGrade: Double = 0.01
     /// The squares a deck's lifts are kept one to, metres.
     static let liftSpacing: Double = 50
     /// RIVER-BRIDGE-CLEARANCE: the squares a deck's holds over water are
@@ -341,6 +418,28 @@ struct Map3DRoadBridges: Sendable {
     /// the points in runs of ``wideWater`` or more, each point a
     /// ``Map3DBaseMap/wetSpacing`` metres of it.
     static func wideWater(_ wet: [Map3DBaseMap.Point]) -> [Map3DBaseMap.Point] {
+        waterRuns(wet).filter { Double($0.count) * Map3DBaseMap.wetSpacing >= wideWater }.flatMap { $0 }
+    }
+
+    /// Decision 2384: the longest run of water along a bridge, metres, its
+    /// piers stand clear of: a creek or a canal a span or two crosses. Over
+    /// a wider one (a river, a strait) they stand in the water, as real
+    /// ones do.
+    static let narrowWater: Double = 80
+    /// Decision 2384: how far each side of a bridge's line its narrow water
+    /// is taken to reach, metres: as far as the middle between two
+    /// carriageways that share their piers
+    /// (``Map3DRoadBridgePiers/twinMergeReach``).
+    static let channelSide = Double(Map3DRoadBridgePiers.twinMergeReach) / 2
+
+    /// Decision 2384: of `wet`, the points in runs of ``narrowWater`` or
+    /// less, as ``wideWater(_:)`` counts them.
+    static func narrowWater(_ wet: [Map3DBaseMap.Point]) -> [Map3DBaseMap.Point] {
+        waterRuns(wet).filter { Double($0.count) * Map3DBaseMap.wetSpacing <= narrowWater }.flatMap { $0 }
+    }
+
+    /// `wet` cut where two points lie more than a spacing and a half apart.
+    static func waterRuns(_ wet: [Map3DBaseMap.Point]) -> [[Map3DBaseMap.Point]] {
         let step = Map3DBaseMap.wetSpacing
         var runs: [[Map3DBaseMap.Point]] = []
         for p in wet {
@@ -350,13 +449,44 @@ struct Map3DRoadBridges: Sendable {
                 runs.append([p])
             }
         }
-        return runs.filter { Double($0.count) * step >= wideWater }.flatMap { $0 }
+        return runs
+    }
+
+    /// Decision 2384: whether level point (`x`, `z`) lies in narrow water
+    /// under a bridge, or within `within` metres of it.
+    func isOverNarrowWater(x: Float, z: Float, within: Float) -> Bool {
+        guard !channels.isEmpty else { return false }
+        let p = Map3DBaseMap.Point(x: Double(x), z: Double(z)), within = Double(within)
+        return (channels[Self.key(p.x, p.z)] ?? []).contains { channel in
+            let dx = channel.b.x - channel.a.x, dz = channel.b.z - channel.a.z, length = (dx * dx + dz * dz).squareRoot()
+            guard length > 1e-6 else { return false }
+            let along = ((p.x - channel.a.x) * dx + (p.z - channel.a.z) * dz) / length
+            let across = abs((p.x - channel.a.x) * dz - (p.z - channel.a.z) * dx) / length
+            return along >= -within && along <= length + within && across <= Self.channelSide + within
+        }
     }
     /// ELEVATED-ROAD-HEIGHT: how near what its deck crosses an end's way
     /// down stops (``Map3DScene/Builder/endDips(into:ends:others:)``),
     /// metres: the road crossed has a width, and the deck stands at its
     /// full height over all of it.
     static let dipClear: Double = 10
+    /// Decision 2256 (LINK-DECK-DIP): how much lower than its main road a
+    /// link road's bridge may stand while it lies on that road's surface,
+    /// metres: a road's crossfall, not a step.
+    static let linkStep: Float = 0.1
+    /// Decision 2256: how far past its open end a link road's bridge is
+    /// looked at for whether its road goes on beside the main road, and how
+    /// near the main road's own end it comes down with it, metres.
+    static let linkLands: Double = 20
+    /// Decision 2342 (LINK-ON-LINK): how far under another road a link
+    /// road's bridge lying on its lanes is lifted to it, metres: further is
+    /// a storey under it (its girder and what drives there), its own road.
+    static let linkStorey: Float = 4.8
+    /// Decision 2256: how near a bridge's line a reference point of
+    /// ``Map3DRoadOverpassControlPoints`` lies to be on it, and how far
+    /// round it the deck stays level, metres (they are some 45 m apart).
+    static let controlReach: Double = 8
+    static let controlFlat: Float = 35
     /// How far over the rails' bed a road's surface crosses the track
     /// (decision 375's bridge over a cutting: a train and its wires,
     /// ``Map3DTrenches/bridgeDepth``, under the bridge's own girder), and
@@ -408,7 +538,7 @@ struct Map3DRoadBridges: Sendable {
         let dx = b.x - a.x, dz = b.z - a.z
         let tx = Double(track.b.x - track.a.x), tz = Double(track.b.z - track.a.z)
         let lengths = (dx * dx + dz * dz).squareRoot() * (tx * tx + tz * tz).squareRoot()
-        guard lengths > 1e-9, abs(dx * tx + dz * tz) / lengths >= alongTrack else { return false }
+        guard lengths > 1e-9 else { return false }
         // Decision 375 (後來, ROAD-OVER-TRACK-CLEARANCE): a first-level
         // bridge with room under the girder passes under, kept under it
         // (nothing lies between the ground and the first level, and the
@@ -417,6 +547,15 @@ struct Map3DRoadBridges: Sendable {
         // under the Danhai light rail's viaduct, 8–9 m of room over them,
         // rode over it, 22 m up and through its trains.
         if level <= 1, room >= 0 { return false }
+        // Decision 2256 (ROAD-OVER-LOW-VIADUCT): one crossing the track
+        // goes the way nearer its own level: up over the trains or down
+        // under the girder. Every one crossing passed under, so 市民大道's
+        // viaduct, `layer` 2 and 3, came down from 23 m to 3.6 m under
+        // the Wenhu line's low viaduct, hundreds of metres each side.
+        guard abs(dx * tx + dz * tz) / lengths >= alongTrack else {
+            let over = room + track.underViaduct + overTrack
+            return level > 1 && rise(ofLevel: level) - room > over - rise(ofLevel: level)
+        }
         return rise(ofLevel: level) > room
     }
 

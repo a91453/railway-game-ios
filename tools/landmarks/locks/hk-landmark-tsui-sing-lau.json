@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-tsui-sing-lau: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-tsui-sing-lau" : {
+      "hash" : "92831ed1ff27550b",
+      "triangles" : 3108
+    },
+    "hk-landmark-tsui-sing-lau-far" : {
+      "hash" : "1bd41f3ea46e5082",
+      "triangles" : 1126
+    }
+  }
+}

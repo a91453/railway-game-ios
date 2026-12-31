@@ -26,6 +26,9 @@ the Kyushu Shinkansen's:
   runs found no train) and the game sends the rest into the depots.
 - A train has five minutes at either end to make a delay good, as the
   Kyushu Shinkansen's at Kumamoto.
+- Six of the positioning runs that take Nangang's trains back to Zuoying
+  leave through the evening, not after the last train (decision 2354,
+  `EVENING_RETURNS`): Nangang has room for seventeen.
 
 Every other line of `metro_runs.json` is kept as it is; the High Speed
 Rail's entry is replaced or appended.
@@ -52,6 +55,16 @@ ENDS_WITH_DEPOTS = ("南港", "左營")
 # positioning runs (33): `python3 -I tools/real-timetables/extract_thsr_runs.py --sets`
 # prints the others.
 OVERNIGHT = {"南港": 10, "左營": 30}
+# Decision 2354: when the first of Nangang's positioning runs back to
+# Zuoying leave. Placed after the day's last train, as the others are, they
+# let 22 trains gather at Nangang by 22:50, which has seven platform tracks
+# and ten sidings: from 19:50 the trains coming in stood behind one another
+# out to Banqiao, up to two hours late. The times keep at most
+# `MOST_AT_NANGANG` there, a track free for the next train in, and of the
+# minutes that do, are those furthest (three at least, at every station)
+# from the real trains the same way.
+EVENING_RETURNS = ("16:53", "18:53", "19:53", "20:31", "20:53", "22:40")
+MOST_AT_NANGANG = 16
 
 
 def metro_tool():
@@ -83,6 +96,35 @@ def trains(schedule):
         filled.append({"name": STATIONS[positions[-1]], "arrSec": last["arrSec"], "depSec": last["depSec"], "stop": True})
         out.append({"train": train["train"], "typeName": "高鐵", "stops": filled})
     return out
+
+
+def standing(runs, start, end):
+    """The most trains at `end` at once through a day that starts with
+    `start` there: one is there from its arrival to its departure."""
+    changes = [(r["calls"][-1][1], 0, 1) for r in runs if r["calls"][-1][0] == end]
+    changes += [(r["calls"][0][2], 1, -1) for r in runs if r["calls"][0][0] == end]
+    most = count = start
+    for _, _, change in sorted(changes):
+        count += change
+        most = max(most, count)
+    return most
+
+
+def sent_back_in_the_evening(runs):
+    """`runs` with the first of the positioning runs from Nangang to Zuoying
+    leaving at `EVENING_RETURNS`, each at its own pace, in the order of
+    their departures as before."""
+    def goes_back(run):
+        return run.get("positioning") and run["calls"][0][0] == STATIONS[0] and run["calls"][-1][0] == STATIONS[-1]
+
+    back = sorted((r for r in runs if goes_back(r)), key=lambda r: r["calls"][0][2])
+    if len(back) < len(EVENING_RETURNS):
+        sys.exit(f"{GAME_ID}: {len(back)} positioning runs from Nangang to Zuoying, not the {len(EVENING_RETURNS)} of the evening")
+    for run, at in zip(back, EVENING_RETURNS):
+        hour, minute = at.split(":")
+        earlier = run["calls"][0][2] - (int(hour) * 60 + int(minute)) * 60
+        run["calls"] = [[name, arrival - earlier, departure - earlier] for name, arrival, departure in run["calls"]]
+    return sorted(runs, key=lambda r: r["calls"][0][2])
 
 
 def sets(folder):
@@ -119,6 +161,10 @@ def main(folder):
     worst = {s: n for s, n in line["tracks"].items() if n > (tool.DEPOT_END_TRACKS if s in ENDS_WITH_DEPOTS else tool.BETWEEN_TRACKS)}
     if worst:
         sys.exit(f"{GAME_ID}: stations need more tracks than the game lays, with the depots: {worst}")
+    line["runs"] = sent_back_in_the_evening(line["runs"])
+    most = standing(line["runs"], line["overnight"][STATIONS[0]], STATIONS[0])
+    if most > MOST_AT_NANGANG:
+        sys.exit(f"{GAME_ID}: {most} trains at Nangang at once, more than {MOST_AT_NANGANG}")
     for run in line["runs"]:
         names = [c[0] for c in run["calls"] if c[0] in passed.get(run["train"], ())] if not run.get("positioning") else []
         if names:

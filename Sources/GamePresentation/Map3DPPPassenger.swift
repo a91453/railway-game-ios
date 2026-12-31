@@ -26,11 +26,11 @@ public enum Map3DPPPassenger {
     }
 
     /// Decision 1131: the PPT1000, the one coach the push-pull sets run,
-    /// is the local studio's (`a91453/railway-assets-private-2`
+    /// is the local studio's (the private assets repository's
     /// `game-art-previews/docs/art/tra-e1000-r100-2026-12/revision-1`,
     /// #999; decision 1302: its `revision-2`, #1339, door frames and
     /// bands through the doors; lessons in `docs/studio/lessons/tra-e1000-r100.md`), written
-    /// in with `tools/train-models/glb_to_swift.py` (``encoded``): the
+    /// in with `tools/train-models/glb_to_swift.py` (``Map3DPPPassengerMesh``): the
     /// orange round the windows only, two red lines under it, its four
     /// plug doors. The other three roles stay this file's recipe.
     /// The mesh's palette, in the order `glb_to_swift.py --materials` gave
@@ -45,7 +45,7 @@ public enum Map3DPPPassenger {
 
     static func studioPPT1000(far: Bool) -> Map3DModelPack.Model {
         let file = "tra-pp-coach" + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let data = Map3DPPPassengerMesh.bytes(file),
               let model = Map3DRedCommuter.decodedMesh([UInt8](data), named: "pp-ppt1000" + (far ? "-far" : ""),
                                                        palette: meshPalette, glass: glassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
@@ -274,8 +274,4 @@ extension StationKitBuilder {
             for dx: Float in [-0.65, 0.65] { box(x + dx, 0.90, side, 0.10, 0.38, 0.12, dark) }
         }
     }
-}
-
-extension Map3DPPPassenger {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPPPassengerMesh.encoded }
 }

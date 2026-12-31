@@ -51,6 +51,21 @@ public enum RGVertexSurface: UInt8, Sendable {
     case ice = 17
 }
 
+/// Decision 1982: what repeats along a track bed's top, in `RGVertex3D.meta`
+/// byte 2 (`custom0.z` in `map3d_vertex.mat`, `Map3DSpeedSense.TrackBeat` on
+/// iOS). Such a face's `u` is the metres along its track and its `v` the metres
+/// across; every other face is ``none`` and keeps its own.
+public enum RGTrackBeat: UInt8, Sendable {
+    case none = 0
+    /// Sleepers in ballast, every 0.6 m.
+    case sleepers = 1
+    /// The joints of a slab or a viaduct's deck, every 5 m.
+    case slabs = 2
+    /// The rings of a tunnel's lining, every 6 m. The lining is made round the followed
+    /// train (`Tunnels3D.kt`); the scene's mesh has the tunnels' mouths (``Scene3DTunnelMouths``).
+    case rings = 3
+}
+
 /// One Filament-ready vertex: 36 bytes, zero padding, matching `RGVertex3D`
 /// in `Sources/GameCoreJNI/include/GameCoreC.h`.
 /// - offset  0 (12 B): `x, y, z` (`FLOAT3`) — metres (x east, y up, z south)
@@ -194,6 +209,7 @@ enum Scene3DPalette {
     static let roadAsphalt = rgb(0xD5D8E2)
     static let noiseBarrier = rgb(0xC2BEB5)
     static let noiseBarrierRib = rgb(0xA19E96)
+    static let portal = rgb(0x8B9096)
 }
 
 /// Cached static 3D scene mesh built from a `GameWorld`.
@@ -264,6 +280,24 @@ public struct Scene3DMesh: Sendable {
         indices.append(base + 3)
     }
 
+    /// Decision 2512: a square of the ground, counter-clockwise from above, each
+    /// corner lit as facing its own `way`; laid out as ``addQuad`` lays one.
+    mutating func addGroundQuad(
+        _ ax: Float, _ ay: Float, _ az: Float,
+        _ bx: Float, _ by: Float, _ bz: Float,
+        _ cx: Float, _ cy: Float, _ cz: Float,
+        _ dx: Float, _ dy: Float, _ dz: Float,
+        ways: (Tangent, Tangent, Tangent, Tangent), color: UInt32, meta: UInt32
+    ) {
+        let base = UInt32(vertices.count)
+        for (x, y, z, q) in [(ax, ay, az, ways.0), (bx, by, bz, ways.1), (cx, cy, cz, ways.2), (dx, dy, dz, ways.3)] {
+            vertices.append(RGVertex3D(x: x, y: y, z: z, tx: q.tx, ty: q.ty, tz: q.tz, tw: q.tw, color: color, u: x, v: z, meta: meta))
+        }
+        indices += [base, base + 1, base + 2, base, base + 2, base + 3]
+    }
+
+    typealias Tangent = (tx: Int16, ty: Int16, tz: Int16, tw: Int16)
+
     /// Axis-aligned box from `y0` to `y1`, rotated by `yaw` (0 = axis-aligned),
     /// with separate roof and wall colours, procedural surface tags, and per-wall
     /// metre UVs (`u` along wall width, `v` height from `y0`).
@@ -308,12 +342,14 @@ public struct Scene3DMesh: Sendable {
     }
 
     /// Extruded beam along a 3D segment `(ax,ay,az) -> (bx,by,bz)` with flat
-    /// top at `yTop` and bottom at `yBot` and total width `width`.
+    /// top at `yTop` and bottom at `yBot` and total width `width`. With a
+    /// `topBeat`, `along` is how many metres along the track it starts.
     mutating func addBeam(
         ax: Float, az: Float, ayTop: Float, ayBot: Float,
         bx: Float, bz: Float, byTop: Float, byBot: Float,
         halfWidth: Float, topColor: UInt32, sideColor: UInt32,
-        topSurface: RGVertexSurface = .plain, sideSurface: RGVertexSurface = .plain
+        topSurface: RGVertexSurface = .plain, sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none, along: Float = 0
     ) {
         let dx = bx - ax, dz = bz - az
         let segLen = (dx * dx + dz * dz).squareRoot()
@@ -327,12 +363,18 @@ public struct Scene3DMesh: Sendable {
         let blx = bx - rx, blz = bz - rz
         let brx = bx + rx, brz = bz + rz
 
-        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let topMeta = RGVertex3D.packMeta(surface: topSurface, param: topBeat.rawValue)
         let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
 
         // Top (+Y): al -> ar -> br -> bl
-        addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
-                u0: alx, v0: alz, u1: arx, v1: arz, u2: brx, v2: brz, u3: blx, v3: blz, meta: topMeta)
+        if topBeat == .none {
+            addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
+                    u0: alx, v0: alz, u1: arx, v1: arz, u2: brx, v2: brz, u3: blx, v3: blz, meta: topMeta)
+        } else {
+            let end = along + segLen
+            addQuad(alx, ayTop, alz, arx, ayTop, arz, brx, byTop, brz, blx, byTop, blz, color: topColor,
+                    u0: along, v0: -halfWidth, u1: along, v1: halfWidth, u2: end, v2: halfWidth, u3: end, v3: -halfWidth, meta: topMeta)
+        }
         // Right side (+R): arBot -> brBot -> brTop -> arTop
         addQuad(arx, ayBot, arz, brx, byBot, brz, brx, byTop, brz, arx, ayTop, arz, color: sideColor,
                 u0: 0, v0: 0, u1: segLen, v1: 0, u2: segLen, v2: max(0, byTop - byBot), u3: 0, v3: max(0, ayTop - ayBot), meta: sideMeta)
@@ -343,20 +385,26 @@ public struct Scene3DMesh: Sendable {
 
     /// Decision 1366: variable-width ribbon along precomputed left/right
     /// cross-sections (used for co-structured quad decks, paired girders,
-    /// outer barriers, rails, and explicit island/side platform slabs).
+    /// outer barriers, rails, and explicit island/side platform slabs). With a
+    /// `topBeat`, the top's `u` is the metres along the middle from the first.
     mutating func addQuadRibbon(
         sections: [(lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)],
         topColor: UInt32,
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
     ) {
         guard sections.count >= 2 else { return }
-        let topMeta = RGVertex3D.packMeta(surface: topSurface)
+        let topMeta = RGVertex3D.packMeta(surface: topSurface, param: topBeat.rawValue)
         let sideMeta = RGVertex3D.packMeta(surface: sideSurface)
+        func halfWidth(_ s: (lx: Float, lz: Float, rx: Float, rz: Float, yTop: Float, yBot: Float)) -> Float {
+            0.5 * ((s.rx - s.lx) * (s.rx - s.lx) + (s.rz - s.lz) * (s.rz - s.lz)).squareRoot()
+        }
+        var along: Float = 0
         for idx in 0..<(sections.count - 1) {
             let a = sections[idx]
             let b = sections[idx + 1]
@@ -365,15 +413,29 @@ public struct Scene3DMesh: Sendable {
             let segLen = ((midBx - midAx) * (midBx - midAx) + (midBz - midAz) * (midBz - midAz)).squareRoot()
             guard segLen > 1e-4 else { continue }
             // Top (+Y): al -> ar -> br -> bl
-            addQuad(
-                a.lx, a.yTop, a.lz,
-                a.rx, a.yTop, a.rz,
-                b.rx, b.yTop, b.rz,
-                b.lx, b.yTop, b.lz,
-                color: topColor,
-                u0: a.lx, v0: a.lz, u1: a.rx, v1: a.rz, u2: b.rx, v2: b.rz, u3: b.lx, v3: b.lz,
-                meta: topMeta
-            )
+            if topBeat == .none {
+                addQuad(
+                    a.lx, a.yTop, a.lz,
+                    a.rx, a.yTop, a.rz,
+                    b.rx, b.yTop, b.rz,
+                    b.lx, b.yTop, b.lz,
+                    color: topColor,
+                    u0: a.lx, v0: a.lz, u1: a.rx, v1: a.rz, u2: b.rx, v2: b.rz, u3: b.lx, v3: b.lz,
+                    meta: topMeta
+                )
+            } else {
+                let start = along, halfA = halfWidth(a), halfB = halfWidth(b)
+                along += segLen
+                addQuad(
+                    a.lx, a.yTop, a.lz,
+                    a.rx, a.yTop, a.rz,
+                    b.rx, b.yTop, b.rz,
+                    b.lx, b.yTop, b.lz,
+                    color: topColor,
+                    u0: start, v0: -halfA, u1: start, v1: halfA, u2: along, v2: halfB, u3: along, v3: -halfB,
+                    meta: topMeta
+                )
+            }
             // Right side (+R): arBot -> brBot -> brTop -> arTop
             if a.yTop - a.yBot > 1e-4 || b.yTop - b.yBot > 1e-4 {
                 addQuad(
@@ -435,6 +497,7 @@ public struct Scene3DMesh: Sendable {
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
@@ -474,6 +537,7 @@ public struct Scene3DMesh: Sendable {
             sideColor: sideColor,
             topSurface: topSurface,
             sideSurface: sideSurface,
+            topBeat: topBeat,
             capStart: capStart,
             capEnd: capEnd,
             capColor: capColor
@@ -490,6 +554,7 @@ public struct Scene3DMesh: Sendable {
         sideColor: UInt32,
         topSurface: RGVertexSurface = .plain,
         sideSurface: RGVertexSurface = .plain,
+        topBeat: RGTrackBeat = .none,
         capStart: Bool = false,
         capEnd: Bool = false,
         capColor: UInt32? = nil
@@ -504,6 +569,7 @@ public struct Scene3DMesh: Sendable {
             sideColor: sideColor,
             topSurface: topSurface,
             sideSurface: sideSurface,
+            topBeat: topBeat,
             capStart: capStart,
             capEnd: capEnd,
             capColor: capColor
@@ -597,8 +663,14 @@ public enum Scene3DBuilder {
     }
 
     /// Builds the 3D scene mesh centred near `(centerX, centerZ)` with detail
-    /// within `radiusMetres` (clamped to `[500, 12000]`).
-    public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float) -> Scene3DMesh {
+    /// within `radiusMetres` (clamped to `[500, 12000]`). Decision 2289: the
+    /// stations under `stationLandmarks` keep what those leave them.
+    /// Decision 2349: its curves lean as `cant` says, worked out from
+    /// `world` without one. Decision 2461: its tunnels open as `tunnels` says,
+    /// likewise.
+    public static func build(world: GameWorld, centerX: Float, centerZ: Float, radiusMetres: Float,
+                             stationLandmarks: [StationLandmarkSite] = [], cant: Map3DTrackCantField? = nil,
+                             tunnels: Scene3DTunnelNetwork? = nil) -> Scene3DMesh {
         let origin = sceneOrigin(of: world)
         let radius = max(500.0, min(12_000.0, radiusMetres))
         var mesh = Scene3DMesh()
@@ -610,7 +682,7 @@ public enum Scene3DBuilder {
         let isTaipeiFocus = (centerX * centerX + centerZ * centerZ) < 7_000.0 * 7_000.0
 
         // 1. Terrain mesh: crisp 120 m grid over active region + wide horizon skirt.
-        addTerrain(
+        let terrain = addTerrain(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
             applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
         )
@@ -622,16 +694,21 @@ public enum Scene3DBuilder {
         }
 
         // 3. Real GameCore railway tracks, viaducts, piers, ballast & rails.
+        //    Decision 2461: and where their tunnels open, with the ground cut away there.
+        let network = tunnels ?? Scene3DTunnelNetwork(world: world)
+        var mouths = Scene3DTunnelMouths(network: network, terrain: terrain, origin: origin, centerX: centerX, centerZ: centerZ, reach: radius + 600)
         let trackBoxes = addTracks(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, mesh: &mesh
+            quadSpecs: quadSpecs, applyTaipeiDecor: applyTaipeiDecor, cant: cant ?? Map3DTrackCantField(world: world),
+            network: network, mouths: mouths, mesh: &mesh
         )
+        mouths.draw(into: &mesh, centerX: centerX, centerZ: centerZ, reach: radius + 600)
 
         // 4. Real GameCore stations (explicit quad-track platforms when covered,
         //    otherwise standard platforms, yellow safety edge, Taiwanese blue canopies).
         addStations(
             world: world, origin: origin, centerX: centerX, centerZ: centerZ, radius: radius,
-            quadSpecs: quadSpecs, mesh: &mesh
+            quadSpecs: quadSpecs, underLandmarks: stationsUnderLandmarks(stationLandmarks, in: world), mesh: &mesh
         )
 
         // 5. Taipei urban fabric & GameCore city buildings (strictly cleared of landmarks, river, parks & tracks).
@@ -643,11 +720,36 @@ public enum Scene3DBuilder {
         return mesh
     }
 
+    /// Decision 2512: the ground's smoothed way up at each corner of a grid of
+    /// `count` squares each way, `step` metres apart, `heights` by row (south) and
+    /// then column (east): from the corners either side of it (iOS's
+    /// `groundCornerNormal`, decision 965), so a slope is lit as one surface. The
+    /// land's edge has a corner on one side only, and that far to it.
+    static func groundCornerNormals(heights: [Float], count: Int, step: Float) -> [SIMD3<Float>] {
+        let stride = count + 1
+        guard count > 0, step > 0, heights.count == stride * stride else {
+            return [SIMD3<Float>](repeating: SIMD3(0, 1, 0), count: heights.count)
+        }
+        var normals: [SIMD3<Float>] = []
+        normals.reserveCapacity(heights.count)
+        for row in 0...count {
+            let north = max(row - 1, 0), south = min(row + 1, count)
+            for column in 0...count {
+                let west = max(column - 1, 0), east = min(column + 1, count)
+                let alongX = (heights[row * stride + east] - heights[row * stride + west]) / (Float(east - west) * step)
+                let alongZ = (heights[south * stride + column] - heights[north * stride + column]) / (Float(south - north) * step)
+                let length = (alongX * alongX + 1 + alongZ * alongZ).squareRoot()
+                normals.append(length.isFinite ? SIMD3(-alongX, 1, -alongZ) / length : SIMD3(0, 1, 0))
+            }
+        }
+        return normals
+    }
+
     private static func addTerrain(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
         applyTaipeiDecor: Bool, mesh: inout Scene3DMesh
-    ) {
+    ) -> Scene3DTerrain {
         // Detail grid around camera focus (step = 120 m, covering +/- 4.8 km = 80x80 cells = 6400 cells).
         let step: Float = 120.0
         let halfCells = 42
@@ -675,6 +777,10 @@ public enum Scene3DBuilder {
                 heights[iz * stride + ix] = h
             }
         }
+
+        // Decision 2512: land lit at each corner by the slope round it; water flat, as it lies.
+        let ways = groundCornerNormals(heights: heights, count: count, step: step).map { encodeTangentQuaternion(nx: $0.x, ny: $0.y, nz: $0.z) }
+        let up = encodeTangentQuaternion(nx: 0, ny: 1, nz: 0)
 
         for iz in 0..<count {
             let z0 = minZ + Float(iz) * step
@@ -711,16 +817,14 @@ public enum Scene3DBuilder {
                 }
 
                 // Counter-clockwise from +Y: (x0,z0) -> (x0,z1) -> (x1,z1) -> (x1,z0).
-                mesh.addQuad(
+                let northWest = iz * stride + ix, southWest = northWest + stride
+                mesh.addGroundQuad(
                     x0, h00, z0,
                     x0, h01, z1,
                     x1, h11, z1,
                     x1, h10, z0,
+                    ways: surface == .water ? (up, up, up, up) : (ways[northWest], ways[southWest], ways[southWest + 1], ways[northWest + 1]),
                     color: color,
-                    u0: x0, v0: z0,
-                    u1: x0, v1: z1,
-                    u2: x1, v2: z1,
-                    u3: x1, v3: z0,
                     meta: RGVertex3D.packMeta(surface: surface)
                 )
             }
@@ -736,6 +840,7 @@ public enum Scene3DBuilder {
         mesh.addQuad(baseX - outer, skirtY, innerMaxZ, baseX - outer, skirtY, baseZ + outer, baseX + outer, skirtY, baseZ + outer, baseX + outer, skirtY, innerMaxZ, color: c)
         mesh.addQuad(baseX - outer, skirtY, innerMinZ, baseX - outer, skirtY, innerMaxZ, innerMinX, skirtY, innerMaxZ, innerMinX, skirtY, innerMinZ, color: c)
         mesh.addQuad(innerMaxX, skirtY, innerMinZ, innerMaxX, skirtY, innerMaxZ, baseX + outer, skirtY, innerMaxZ, baseX + outer, skirtY, innerMinZ, color: c)
+        return Scene3DTerrain(minX: minX, minZ: minZ, step: step, count: count, heights: heights)
     }
 
     private static func addTaipeiAvenues(
@@ -769,6 +874,7 @@ public enum Scene3DBuilder {
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
         quadSpecs: [QuadSceneLayoutSpec], applyTaipeiDecor: Bool,
+        cant: Map3DTrackCantField, network: Scene3DTunnelNetwork, mouths: Scene3DTunnelMouths,
         mesh: inout Scene3DMesh
     ) -> [ClearBox] {
         var clearBoxes: [ClearBox] = []
@@ -794,6 +900,9 @@ public enum Scene3DBuilder {
         var quadSpans: [QuadSceneSpan] = []
         var lowerTracks: [[QuadSceneVec3]] = []
 
+        // Decision 2407: read once a viaduct asks for a pier.
+        lazy var pierTracks = pierTracks(world: world, origin: origin, centerX: centerX, centerZ: centerZ, reach: rLimit + 600)
+
         for edge in world.network.edges {
             guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
             // Quick bounding check against first & last points.
@@ -816,8 +925,10 @@ public enum Scene3DBuilder {
                     geometry: geom,
                     spec: member.spec,
                     slotIndex: member.slotIndex,
+                    stretches: network.stretches(of: edge),
                     world: world,
                     origin: origin,
+                    cant: cant,
                     quadSpans: &quadSpans,
                     lowerTracks: &lowerTracks,
                     clearBoxes: &clearBoxes,
@@ -831,8 +942,10 @@ public enum Scene3DBuilder {
                     geometry: geom,
                     spec: auxSpec,
                     slotIndex: nil,
+                    stretches: network.stretches(of: edge),
                     world: world,
                     origin: origin,
+                    cant: cant,
                     quadSpans: &quadSpans,
                     lowerTracks: &lowerTracks,
                     clearBoxes: &clearBoxes,
@@ -841,7 +954,7 @@ public enum Scene3DBuilder {
                 continue
             }
 
-            let spans = edge.sectionSpans
+            let spans = network.stretches(of: edge)
             func sectionKind(at distance: Int64) -> TrackSectionKind {
                 for span in spans where distance >= span.start && distance <= span.end {
                     return span.kind
@@ -850,15 +963,24 @@ public enum Scene3DBuilder {
             }
 
             // Subsample long curves to ~24 m segments to stay crisp & lean.
-            let pts = geom.points
-            let dists = geom.distances
+            var pts = geom.points
+            var dists = geom.distances
+            // Decision 2461: parted exactly where a tunnel opens and where its cutting ends.
+            let breaks = mouths.breaks(of: edge)
+            for distance in breaks {
+                guard let next = dists.firstIndex(where: { $0 >= distance }), dists[next] != distance else { continue }
+                pts.insert(geom.location(at: distance).position, at: next)
+                dists.insert(distance, at: next)
+            }
             var prevIdx = 0
             var pierAccum: Float = 18.0
             var nonQuadTrackLine: [QuadSceneVec3] = []
+            // Decision 1982: how far along the edge a segment ends, in metres.
+            var alongEnd: Float = 0
             for idx in 1..<pts.count {
                 let isEnd = idx == pts.count - 1
                 let dStep = Float(Double(dists[idx] - dists[prevIdx]) / unitsPerMetre)
-                if !isEnd && dStep < 22.0 { continue }
+                if !isEnd && dStep < 22.0 && !breaks.contains(dists[idx]) { continue }
 
                 let pA = pts[prevIdx], pB = pts[idx]
                 let ax = Float((Double(pA.x) - origin.x) / unitsPerMetre)
@@ -868,15 +990,21 @@ public enum Scene3DBuilder {
 
                 let midDist = (dists[prevIdx] + dists[idx]) / 2
                 let kind = sectionKind(at: midDist)
+                let firstIdx = prevIdx
                 prevIdx = idx
+                let along = alongEnd
+                alongEnd += ((bx - ax) * (bx - ax) + (bz - az) * (bz - az)).squareRoot()
 
-                // Skip underground tunnels so they do not poke through Taipei streets.
+                // The track in a tunnel is made with its bore, round the followed train.
                 if kind == .tunnel { continue }
+                // Decision 2461: in a cutting that is dug, where its trains run; else on the ground.
+                let isLowered = mouths.isLowered(edge.id, at: midDist)
 
                 let gA = groundHeightMetres(world: world, worldX: Double(pA.x), worldY: Double(pA.y))
                 let gB = groundHeightMetres(world: world, worldX: Double(pB.x), worldY: Double(pB.y))
-                let ay = max(Float(Double(pA.z) / unitsPerMetre) + railLift, gA + 0.45)
-                let by = max(Float(Double(pB.z) / unitsPerMetre) + railLift, gB + 0.45)
+                let railA = Float(Double(pA.z) / unitsPerMetre) + railLift, railB = Float(Double(pB.z) / unitsPerMetre) + railLift
+                let ay = isLowered ? railA : max(railA, gA + 0.45)
+                let by = isLowered ? railB : max(railB, gB + 0.45)
 
                 if !quadSpecs.isEmpty {
                     if nonQuadTrackLine.isEmpty {
@@ -895,7 +1023,8 @@ public enum Scene3DBuilder {
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: ay - 1.95,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: by - 1.95,
                         halfWidth: 2.8, topColor: Scene3DPalette.ballast, sideColor: deckColor,
-                        topSurface: .nightLit, sideSurface: kind == .bridge ? .plain : .concrete
+                        topSurface: .nightLit, sideSurface: kind == .bridge ? .plain : .concrete,
+                        topBeat: .slabs, along: along
                     )
                     // Left & right low parapet walls
                     let dx = bx - ax, dz = bz - az
@@ -914,13 +1043,18 @@ public enum Scene3DBuilder {
                         pierAccum += len
                         if pierAccum >= 38.0 {
                             pierAccum = 0
-                            let px = 0.5 * (ax + bx), pz = 0.5 * (az + bz)
-                            let pyTop = 0.5 * (ay + by) - 1.90
+                            // Decision 2407: off the track under it.
+                            let midX = 0.5 * (ax + bx), midZ = 0.5 * (az + bz), midTop = 0.5 * (ay + by) - 1.90
+                            let place = pierTracks.place(x: midX, z: midZ, top: midTop, forward: (dx / len, dz / len), room: len / 2)
+                            let px = midX + dx / len * place.moved, pz = midZ + dz / len * place.moved
+                            let pyTop = midTop + (by - ay) / len * place.moved
                             let pyBot = min(gA, gB) - 2.0
-                            if pyTop > pyBot + 1.0 {
-                                let yaw = atan2(dz, dx)
+                            let yaw = atan2(dz, dx)
+                            if pyTop > pyBot + 1.0, let legs = place.legs {
+                                mesh.addPierPortal(x: px, z: pz, top: pyTop, bottom: pyBot, forward: (dx / len, dz / len), yaw: yaw, legs: legs)
+                            } else if pyTop > pyBot + 1.0 {
                                 mesh.addBox(
-                                    cx: px, cz: pz, halfW: 0.9, halfD: 1.5,
+                                    cx: px, cz: pz, halfW: Scene3DPierTracks.pier.along, halfD: Scene3DPierTracks.pier.across,
                                     y0: pyBot, y1: pyTop, yaw: yaw,
                                     wallColor: Scene3DPalette.pier, roofColor: Scene3DPalette.concrete,
                                     wallSurface: .concrete, roofSurface: .concrete
@@ -930,15 +1064,23 @@ public enum Scene3DBuilder {
                     }
                 } else {
                     // Surface / embankment ballast bed
-                    let botA = max(gA - 0.3, ay - 2.2)
-                    let botB = max(gB - 0.3, by - 2.2)
+                    let floor = Scene3DTunnelMouths.floorDrop
+                    let botA = isLowered ? min(max(gA - 0.3, ay - 2.2), ay - floor) : max(gA - 0.3, ay - 2.2)
+                    let botB = isLowered ? min(max(gB - 0.3, by - 2.2), by - floor) : max(gB - 0.3, by - 2.2)
                     mesh.addBeam(
                         ax: ax, az: az, ayTop: ay - 0.15, ayBot: botA,
                         bx: bx, bz: bz, byTop: by - 0.15, byBot: botB,
                         halfWidth: 2.5, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.embankment,
-                        topSurface: .nightLit, sideSurface: .plain
+                        topSurface: .nightLit, sideSurface: .plain,
+                        topBeat: .sleepers, along: along
                     )
                 }
+
+                // Decision 2349: where the track leans, its rails along its
+                // own points and ballast banked up under the outer one, on
+                // the bed or the deck above as it is.
+                if addLeaningTrack(points: pts, distances: dists, from: firstIdx, to: idx, startY: ay, endY: by, along: along, alongEnd: alongEnd,
+                                   beat: elevated ? .slabs : .sleepers, origin: origin, cant: cant, mesh: &mesh) { continue }
 
                 // Twin steel rails (standard 1.435 m gauge)
                 let dx = bx - ax, dz = bz - az
@@ -997,7 +1139,8 @@ public enum Scene3DBuilder {
                     ax: ax, az: zLine, ayTop: yRail - 0.15, ayBot: yRail - 2.1,
                     bx: bx, bz: zLine, byTop: yRail - 0.15, byBot: yRail - 2.1,
                     halfWidth: 5.4, topColor: Scene3DPalette.ballast, sideColor: Scene3DPalette.concrete,
-                    topSurface: .nightLit, sideSurface: .concrete
+                    topSurface: .nightLit, sideSurface: .concrete,
+                    topBeat: .slabs, along: ax - xs[0]
                 )
                 for side: Float in [-5.1, 5.1] {
                     mesh.addBeam(
@@ -1034,6 +1177,46 @@ public enum Scene3DBuilder {
         return clearBoxes
     }
 
+    /// Decision 2349: the rails of an edge from its point `first` to `last`,
+    /// whose heads are `startY` and `endY` high there, and the ballast banked
+    /// up under them; `false`, and nothing laid, where all of it is level.
+    private static func addLeaningTrack(
+        points: [WorldCoordinate], distances: [Int64], from first: Int, to last: Int, startY: Float, endY: Float,
+        along: Float, alongEnd: Float, beat: RGTrackBeat, origin: (x: Double, y: Double),
+        cant: Map3DTrackCantField, mesh: inout Scene3DMesh
+    ) -> Bool {
+        guard !cant.isLevel else { return false }
+        let reach = Double(distances[last] - distances[first])
+        guard reach > 0 else { return false }
+        // Its own points, as many as keep the rails within 3 cm of the curve:
+        // a tight curve's are under a metre apart.
+        let ax = Double(points[first].x), ay = Double(points[first].y)
+        let wx = Double(points[last].x) - ax, wy = Double(points[last].y) - ay, chord = (wx * wx + wy * wy).squareRoot()
+        guard chord > 0 else { return false }
+        let bow = (first...last).map { abs((Double(points[$0].x) - ax) * wy - (Double(points[$0].y) - ay) * wx) / chord }.max() ?? 0
+        let spacing = reach / max(1, (bow / unitsPerMetre / 0.03).squareRoot().rounded(.up))
+        var kept = [first]
+        for index in first + 1..<last where Double(distances[index] - distances[kept[kept.count - 1]]) >= spacing - 0.01 { kept.append(index) }
+        kept.append(last)
+        func share(_ index: Int) -> Float { Float(Double(distances[index] - distances[first]) / reach) }
+        let scene = kept.map { index in
+            QuadSceneVec3(Float((Double(points[index].x) - origin.x) / unitsPerMetre), startY + (endY - startY) * share(index),
+                          Float((Double(points[index].y) - origin.y) / unitsPerMetre))
+        }
+        guard let line = Scene3DLeaningLine(scene, at: kept.map { (Double(points[$0].x), Double(points[$0].y), Double(points[$0].z)) }, in: cant) else { return false }
+        let metres = line.places.map { place -> Float in
+            let index = min(Int(place), kept.count - 1), next = min(index + 1, kept.count - 1), rest = Float(place - Double(index))
+            return along + (alongEnd - along) * (share(kept[index]) + (share(kept[next]) - share(kept[index])) * rest)
+        }
+        // The least over the bed, so the two never flicker.
+        mesh.addBankedBallast(along: line, lift: -0.145, beat: beat, metres: metres)
+        for side: Float in [-1, 1] {
+            mesh.addLeaningRibbon(along: line, width: 0.2, offset: side * 0.72, topLift: 0, bottomLift: -0.16, isTurnedWhole: true,
+                                  topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail, topSurface: .nightLit, sideSurface: .nightLit)
+        }
+        return true
+    }
+
     // MARK: - Shared Quad-Track Geometry Emission (Decision 1366)
 
     private static func addQuadTrackEdge(
@@ -1041,20 +1224,15 @@ public enum Scene3DBuilder {
         geometry: TrackGeometry,
         spec: QuadSceneLayoutSpec,
         slotIndex: Int?,
+        stretches: [Map3DTunnelLayout.Stretch],
         world: GameWorld,
         origin: (x: Double, y: Double),
+        cant: Map3DTrackCantField,
         quadSpans: inout [QuadSceneSpan],
         lowerTracks: inout [[QuadSceneVec3]],
         clearBoxes: inout [ClearBox],
         mesh: inout Scene3DMesh
     ) {
-        let spans = edge.sectionSpans
-        let activeSpans: [(start: Int64, end: Int64, kind: TrackSectionKind)] = if spans.isEmpty {
-            [(0, geometry.length, edge.structure == .elevated ? .viaduct : (edge.structure == .bridge ? .bridge : (edge.structure == .tunnel ? .tunnel : .surface)))]
-        } else {
-            spans.map { ($0.start, $0.end, $0.kind) }
-        }
-
         let gauges = edge.gauge.rails.sorted { $0.millimetres > $1.millimetres }
         let effectiveGauges = gauges.isEmpty ? [spec.gauge] : gauges
         let railWidth = Float(Map3DTrackLayout.railWidthMetres)
@@ -1063,8 +1241,9 @@ public enum Scene3DBuilder {
         let quadBallastTop = Float(Map3DTrackLayout.quadBallastLiftMetres)
         let quadBallastBot = Float(Map3DTrackLayout.quadBallastLiftMetres - Map3DTrackLayout.quadBallastDepthMetres)
         let isSlab = spec.isSlab(edge: edge.id)
+        let bedBeat: RGTrackBeat = isSlab ? .slabs : .sleepers
 
-        for span in activeSpans {
+        for span in stretches {
             guard span.kind != .tunnel else { continue }
             let pts = QuadSceneTrackSampler.sample(
                 geometry, from: span.start, to: span.end,
@@ -1072,6 +1251,10 @@ public enum Scene3DBuilder {
             )
             guard pts.count >= 2 else { continue }
             lowerTracks.append(pts)
+            // Decision 2349: where the track leans, its bed and rails with it.
+            let leaning = Scene3DLeaningLine(pts, at: pts.map {
+                (origin.x + Double($0.x) * unitsPerMetre, origin.y + Double($0.z) * unitsPerMetre, Double($0.y - railLift) * unitsPerMetre)
+            }, in: cant)
 
             var minX = Float.infinity, maxX = -Float.infinity
             var minZ = Float.infinity, maxZ = -Float.infinity
@@ -1087,16 +1270,22 @@ public enum Scene3DBuilder {
             if elevated {
                 let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
                 let bedSurface: RGVertexSurface = isSlab ? .concrete : .nightLit
-                mesh.addPolylineRibbon(
-                    along: pts,
-                    width: bedTopWidth,
-                    topLift: quadBallastTop,
-                    bottomLift: quadBallastBot,
-                    topColor: bedTopColor,
-                    sideColor: bedTopColor,
-                    topSurface: bedSurface,
-                    sideSurface: .concrete
-                )
+                if let leaning {
+                    mesh.addLeaningRibbon(along: leaning, width: bedTopWidth, topLift: quadBallastTop, bottomLift: quadBallastBot, isTurnedWhole: false,
+                                          topColor: bedTopColor, sideColor: bedTopColor, topSurface: bedSurface, sideSurface: .concrete, topBeat: bedBeat)
+                } else {
+                    mesh.addPolylineRibbon(
+                        along: pts,
+                        width: bedTopWidth,
+                        topLift: quadBallastTop,
+                        bottomLift: quadBallastBot,
+                        topColor: bedTopColor,
+                        sideColor: bedTopColor,
+                        topSurface: bedSurface,
+                        sideSurface: .concrete,
+                        topBeat: bedBeat
+                    )
+                }
                 if let slotIndex {
                     let grounds = pts.map { pt -> Float in
                         let wx = origin.x + Double(pt.x) * unitsPerMetre
@@ -1116,22 +1305,34 @@ public enum Scene3DBuilder {
             } else {
                 let bedTopColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.ballast
                 let bedSideColor = isSlab ? Scene3DPalette.concrete : Scene3DPalette.embankment
-                mesh.addPolylineRibbon(
-                    along: pts,
-                    width: bedTopWidth,
-                    topLift: -railHeight,
-                    bottomLift: -Float(Map3DTrackLayout.bedDropMetres),
-                    topColor: bedTopColor,
-                    sideColor: bedSideColor,
-                    topSurface: isSlab ? .concrete : .nightLit,
-                    sideSurface: .plain
-                )
+                let bedFoot = -Float(Map3DTrackLayout.bedDropMetres)
+                if let leaning {
+                    mesh.addLeaningRibbon(along: leaning, width: bedTopWidth, topLift: -railHeight, bottomLift: bedFoot, isTurnedWhole: false,
+                                          topColor: bedTopColor, sideColor: bedSideColor, topSurface: isSlab ? .concrete : .nightLit, topBeat: bedBeat)
+                } else {
+                    mesh.addPolylineRibbon(
+                        along: pts,
+                        width: bedTopWidth,
+                        topLift: -railHeight,
+                        bottomLift: bedFoot,
+                        topColor: bedTopColor,
+                        sideColor: bedSideColor,
+                        topSurface: isSlab ? .concrete : .nightLit,
+                        sideSurface: .plain,
+                        topBeat: bedBeat
+                    )
+                }
             }
 
             // Two steel rails per gauge at exact `Map3DTrackLayout.railHalfSpan(gauge:)`.
             for railGauge in effectiveGauges {
                 let halfSpan = Float(Map3DTrackLayout.railHalfSpan(gauge: railGauge))
                 for side: Float in [-1, 1] {
+                    if let leaning {
+                        mesh.addLeaningRibbon(along: leaning, width: railWidth, offset: side * halfSpan, topLift: 0, bottomLift: -railHeight, isTurnedWhole: true,
+                                              topColor: Scene3DPalette.railTop, sideColor: Scene3DPalette.rail, topSurface: .nightLit, sideSurface: .nightLit)
+                        continue
+                    }
                     mesh.addPolylineRibbon(
                         along: pts,
                         width: railWidth,
@@ -1321,7 +1522,8 @@ public enum Scene3DBuilder {
     private static func addStations(
         world: GameWorld, origin: (x: Double, y: Double),
         centerX: Float, centerZ: Float, radius: Float,
-        quadSpecs: [QuadSceneLayoutSpec], mesh: inout Scene3DMesh
+        quadSpecs: [QuadSceneLayoutSpec], underLandmarks: [StationID: StationLandmarkSite.Platforms],
+        mesh: inout Scene3DMesh
     ) {
         let coveredStations = Set(quadSpecs.flatMap(\.coveredStations))
         for station in world.stations where !station.isDepot {
@@ -1330,30 +1532,30 @@ public enum Scene3DBuilder {
             let sz = Float((Double(station.point.y) - origin.y) / unitsPerMetre)
             if abs(sx - centerX) > radius + 300 || abs(sz - centerZ) > radius + 300 { continue }
 
-            // Find nearest track elevation & orientation near the station.
             let groundY = groundHeightMetres(world: world, worldX: Double(station.point.x), worldY: Double(station.point.y))
             var bestElev = groundY
             var bestYaw: Float = 0
-            var bestDistSq: Float = 160.0 * 160.0
-            for edge in world.network.edges {
-                guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
-                for i in 0..<(geom.points.count - 1) {
-                    let p = geom.points[i]
-                    let px = Float((Double(p.x) - origin.x) / unitsPerMetre)
-                    let pz = Float((Double(p.y) - origin.y) / unitsPerMetre)
-                    let dSq = (px - sx) * (px - sx) + (pz - sz) * (pz - sz)
-                    if dSq < bestDistSq {
-                        bestDistSq = dSq
-                        bestElev = Float(Double(p.z) / unitsPerMetre) + railLift
-                        let q = geom.points[i + 1]
-                        let qx = Float((Double(q.x) - origin.x) / unitsPerMetre)
-                        let qz = Float((Double(q.y) - origin.y) / unitsPerMetre)
-                        bestYaw = atan2(qz - pz, qx - px)
-                    }
+            let platforms = platformPlaces(of: station.id, in: world)
+            if platforms.isEmpty {
+                // Find nearest track elevation & orientation near the station.
+                (bestElev, bestYaw) = nearestTrack(to: (sx, sz), world: world, origin: origin) ?? (groundY, 0)
+                if bestElev < groundY - 2.0 { continue }
+            } else {
+                // Decision 2289: its own platforms, not another line's track passing nearer. One
+                // whose platforms are all in tunnels has nothing on the ground, as no tunnel is
+                // drawn; nor has one all of whose others a station landmark takes the place of.
+                func away(_ platform: StationPlatformPlace) -> Double {
+                    let dx = Double(platform.middle.x - station.point.x), dy = Double(platform.middle.y - station.point.y)
+                    return dx * dx + dy * dy
                 }
+                let landmark = underLandmarks[station.id] ?? .none
+                guard let platform = platforms.filter({ $0.structure != .tunnel && !landmark.suppresses($0.structure) })
+                    .min(by: { away($0) < away($1) }) else { continue }
+                bestElev = Float(Double(platform.middle.z) / unitsPerMetre) + railLift
+                bestYaw = Float(atan2(Double(platform.direction.dy), Double(platform.direction.dx)))
             }
 
-            // Underground station (like A1 Taipei Main Station): draw sleek ground-level entry hall.
+            // In a cutting, on the ground's top like its track (the land is not cut).
             let platY = bestElev < groundY - 2.0 ? groundY : bestElev
             // Platform slab
             mesh.addBox(
@@ -1372,6 +1574,8 @@ public enum Scene3DBuilder {
                     wallSurface: .nightLit, roofSurface: .nightLit
                 )
             }
+            // Decision 2289: under a station landmark's own roof, no canopy.
+            if underLandmarks[station.id] != nil { continue }
             // Taiwanese blue station canopy roof
             mesh.addBox(
                 cx: sx, cz: sz, halfW: 42.0, halfD: 7.0,
@@ -1393,9 +1597,33 @@ public enum Scene3DBuilder {
         if !quadSpecs.isEmpty {
             addQuadPlatforms(
                 specs: quadSpecs, world: world, origin: origin,
-                centerX: centerX, centerZ: centerZ, radius: radius, mesh: &mesh
+                centerX: centerX, centerZ: centerZ, radius: radius, underLandmarks: underLandmarks, mesh: &mesh
             )
         }
+    }
+
+    /// The height of the rails and the way of the track nearest `place`
+    /// (scene metres), within 160 m.
+    private static func nearestTrack(to place: (x: Float, z: Float), world: GameWorld, origin: (x: Double, y: Double)) -> (height: Float, yaw: Float)? {
+        var best: (height: Float, yaw: Float)?
+        var bestDistSq: Float = 160.0 * 160.0
+        for edge in world.network.edges {
+            guard let geom = world.trackGeometry(of: edge.id), geom.points.count >= 2 else { continue }
+            for i in 0..<(geom.points.count - 1) {
+                let p = geom.points[i]
+                let px = Float((Double(p.x) - origin.x) / unitsPerMetre)
+                let pz = Float((Double(p.y) - origin.y) / unitsPerMetre)
+                let dSq = (px - place.x) * (px - place.x) + (pz - place.z) * (pz - place.z)
+                if dSq < bestDistSq {
+                    bestDistSq = dSq
+                    let q = geom.points[i + 1]
+                    let qx = Float((Double(q.x) - origin.x) / unitsPerMetre)
+                    let qz = Float((Double(q.y) - origin.y) / unitsPerMetre)
+                    best = (Float(Double(p.z) / unitsPerMetre) + railLift, atan2(qz - pz, qx - px))
+                }
+            }
+        }
+        return best
     }
 
     private static func addQuadPlatforms(
@@ -1405,6 +1633,7 @@ public enum Scene3DBuilder {
         centerX: Float,
         centerZ: Float,
         radius: Float,
+        underLandmarks: [StationID: StationLandmarkSite.Platforms],
         mesh: inout Scene3DMesh
     ) {
         let segments = QuadScenePlatformSolver.solvePlatforms(
@@ -1418,6 +1647,8 @@ public enum Scene3DBuilder {
         for seg in segments where seg.spine.count >= 2 {
             let mid = seg.spine[seg.spine.count / 2]
             if abs(mid.x - centerX) > rLimit || abs(mid.z - centerZ) > rLimit { continue }
+            // Decision 2289.
+            if underLandmarks[seg.station]?.suppresses(seg.structure) == true { continue }
 
             // 1. Single explicit platform slab with closed ends.
             mesh.addPolylineRibbon(
@@ -1746,13 +1977,17 @@ public func worldSceneMesh(
     guard let box = WorldBox.from(handle) else { return 0 }
     let quadSignature = QuadSceneLayoutRegistry.signature(in: box.world)
     let key = WorldBox.Scene3DCacheKey(
-        centerX: centerX, centerZ: centerZ, radius: radiusMetres, quadSignature: quadSignature
+        centerX: centerX, centerZ: centerZ, radius: radiusMetres, quadSignature: quadSignature,
+        cantSignature: Map3DTrackCantSignature(world: box.world)
     )
     let mesh: Scene3DMesh
     if let cached = box.cachedScene3D, box.cachedScene3DKey == key {
         mesh = cached
     } else {
-        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres)
+        // Decision 2349: kept, so the trains stand as these rails do.
+        box.drawnTrackCant = Map3DTrackCantField(world: box.world)
+        mesh = Scene3DBuilder.build(world: box.world, centerX: centerX, centerZ: centerZ, radiusMetres: radiusMetres,
+                                    stationLandmarks: box.stationLandmarks, cant: box.drawnTrackCant, tunnels: box.tunnels)
         box.cachedScene3D = mesh
         box.cachedScene3DKey = key
     }
@@ -1780,6 +2015,118 @@ public func worldSceneMesh(
 /// Total `Float` values written by ``rg_world_lighting_3d(_:_:)``, matching
 /// `RG_LIGHTING_3D_FLOATS` in `GameCoreC.h`.
 public let lighting3DFloats = 32
+
+/// Decision 2512: the place a world's sky is worked out for, and its clock
+/// (`Map3DSunPlace`, decision 813).
+public struct Scene3DSunPlace: Equatable, Sendable {
+    /// Degrees, north and east positive.
+    public let latitude: Double
+    public let longitude: Double
+    /// The clock's offset from UTC, minutes, out of and in summer time.
+    public let standardOffset: Int
+    public let summerOffset: Int
+
+    public init(latitude: Double, longitude: Double, standardOffset: Int, summerOffset: Int? = nil) {
+        self.latitude = latitude
+        self.longitude = longitude
+        self.standardOffset = standardOffset
+        self.summerOffset = summerOffset ?? standardOffset
+    }
+
+    /// Taipei Main Station, for a world that lies nowhere on the Earth.
+    public static let taipei = Scene3DSunPlace(latitude: 25.0478, longitude: 121.5170, standardOffset: 480)
+
+    /// The middle of `world`'s map.
+    public init(world: GameWorld) {
+        self = world.geoAnchor.map(Self.init(anchor:)) ?? .taipei
+    }
+
+    /// UTC+8 in Taiwan and Hong Kong, Finland's UTC+2 with summer time, and
+    /// elsewhere the nearest whole hour of the longitude.
+    public init(anchor: GeoAnchor) {
+        let latitude = Double(anchor.latitude) / 10_000_000, longitude = Double(anchor.longitude) / 10_000_000
+        let finland = 59.5...70.2 ~= latitude && 19.0...31.6 ~= longitude
+        let chinaCoast = 21.5...26.5 ~= latitude && 113.8...122.5 ~= longitude
+        let offset = chinaCoast ? 480 : finland ? 120 : Int((longitude / 15).rounded()) * 60
+        self.init(latitude: latitude, longitude: longitude, standardOffset: offset, summerOffset: finland ? 180 : nil)
+    }
+
+    /// The clock's offset on `day` (1 to 365): Europe's summer time runs from
+    /// 29 March to 25 October, 2026's dates.
+    public func utcOffsetMinutes(onDay day: Int) -> Int {
+        88..<298 ~= day ? summerOffset : standardOffset
+    }
+}
+
+/// Decision 2512: where the sun stands over a place on the game's day: the NOAA
+/// Solar Calculator's sums, as `Map3DSunPath` (decision 813) has them, without
+/// Foundation. `Scene3DSunPathTests` holds the two to each other.
+public enum Scene3DSunPath {
+    public struct Position: Equatable, Sendable {
+        /// Degrees above the horizon (no refraction), and round from the north through the east.
+        public let elevation: Double
+        public let azimuth: Double
+        /// Degrees from the true noon, negative in the morning.
+        public let hourAngle: Double
+        public let declination: Double
+
+        /// The true noon's elevation at `latitude`.
+        public func highest(atLatitude latitude: Double) -> Double { 90 - abs(latitude - declination) }
+    }
+
+    static let rad = Double.pi / 180
+    /// 1 January 2026, 00:00 UTC, as a Julian day: every game year's sun is 2026's.
+    static let yearStart = 2_461_041.5
+
+    /// The day of 2026 (1 to 365) with game day `day`'s month and date; 29 February is its 28th.
+    public static func realDayOfYear(gameDay day: Int64) -> Int {
+        let date = GameCalendar.date(ofDay: day)
+        let lengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        return lengths[..<(date.month - 1)].reduce(0, +) + min(date.day, lengths[date.month - 1])
+    }
+
+    /// Where the sun stands at `minute` of the place's clock on `day` (1 to 365).
+    public static func position(day: Int, minute: Double, at place: Scene3DSunPlace) -> Position {
+        let utcMinutes = minute - Double(place.utcOffsetMinutes(onDay: day))
+        let jd = yearStart + Double(day - 1) + utcMinutes / 1_440
+        let sun = Self.sun(julianDay: jd)
+        var ofDay = (jd + 0.5).truncatingRemainder(dividingBy: 1) * 1_440
+        if ofDay < 0 { ofDay += 1_440 }
+        var trueSolar = (ofDay + sun.equationOfTime + 4 * place.longitude + 1_440).truncatingRemainder(dividingBy: 1_440)
+        if trueSolar < 0 { trueSolar += 1_440 }
+        let hourAngle = trueSolar / 4 - 180
+        let lat = place.latitude * rad, dec = sun.declination * rad
+        let cosZenith = sin(lat) * sin(dec) + cos(lat) * cos(dec) * cos(hourAngle * rad)
+        // Held within ±1: rounding takes them past it at the poles, at noon and at midnight.
+        let zenith = acos(min(max(cosZenith, -1), 1))
+        let denominator = cos(lat) * sin(zenith)
+        var azimuth: Double = place.latitude > 0 ? 180 : 0
+        if abs(denominator) > 1e-9 {
+            let turn = acos(min(max((sin(lat) * cos(zenith) - sin(dec)) / denominator, -1), 1)) / rad
+            azimuth = (hourAngle > 0 ? turn + 180 : 540 - turn).truncatingRemainder(dividingBy: 360)
+        }
+        return Position(elevation: 90 - zenith / rad, azimuth: azimuth, hourAngle: hourAngle, declination: sun.declination)
+    }
+
+    /// The sun's declination (degrees) and the equation of time (minutes).
+    private static func sun(julianDay jd: Double) -> (declination: Double, equationOfTime: Double) {
+        let t = (jd - 2_451_545) / 36_525
+        let l0 = (280.46646 + t * (36_000.76983 + t * 0.0003032)).truncatingRemainder(dividingBy: 360)
+        let m = 357.52911 + t * (35_999.05029 - 0.0001537 * t)
+        let e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t)
+        let c = sin(m * rad) * (1.914602 - t * (0.004817 + 0.000014 * t))
+            + sin(2 * m * rad) * (0.019993 - 0.000101 * t) + sin(3 * m * rad) * 0.000289
+        let omega = 125.04 - 1_934.136 * t
+        let apparentLongitude = l0 + c - 0.00569 - 0.00478 * sin(omega * rad)
+        let seconds = 21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))
+        let obliquity = 23 + (26 + seconds / 60) / 60 + 0.00256 * cos(omega * rad)
+        let declination = asin(sin(obliquity * rad) * sin(apparentLongitude * rad)) / rad
+        let half = tan(obliquity / 2 * rad), y = half * half
+        let a = y * sin(2 * l0 * rad) - 2 * e * sin(m * rad) + 4 * e * y * sin(m * rad) * cos(2 * l0 * rad)
+        let b = 0.5 * y * y * sin(4 * l0 * rad) + 1.25 * e * e * sin(2 * m * rad)
+        return (declination, 4 * (a - b) / rad)
+    }
+}
 
 /// Pure-GameCore + C math port of `Map3DLighting` (`minute:`) and
 /// `Map3DNightGlow` (Decision 1083) so Android Filament receives the exact
@@ -1828,45 +2175,121 @@ public enum Scene3DLighting {
         (SIMD3<Float>(repeating: 1) + (colour - SIMD3<Float>(repeating: 1)) * share) * scale
     }
 
-    /// Computes the 32 lighting floats matching `Map3DLighting(minute:)` + `Map3DNightGlow`.
-    public static func computeFloats(secondsInDay: Double) -> [Float] {
-        let daySec = Double(GameTime.secondsPerDay)
-        var wrapped = secondsInDay.truncatingRemainder(dividingBy: daySec)
-        if wrapped < 0 { wrapped += daySec }
-        let hour = Float(wrapped / 3600.0)
+    /// The keyframes at an hour, or mixed of several.
+    private struct Keyed {
+        var zenith: SIMD3<Float>, sky: SIMD3<Float>, sun: SIMD3<Float>, ground: SIMD3<Float>
+        var ambient: Float, sunStrength: Float, night: Float
 
+        func mixed(with other: Keyed, _ share: Float) -> Keyed {
+            Keyed(
+                zenith: zenith + (other.zenith - zenith) * share, sky: sky + (other.sky - sky) * share,
+                sun: sun + (other.sun - sun) * share, ground: ground + (other.ground - ground) * share,
+                ambient: ambient + (other.ambient - ambient) * share,
+                sunStrength: sunStrength + (other.sunStrength - sunStrength) * share, night: night + (other.night - night) * share
+            )
+        }
+    }
+
+    private static func keyed(hour: Float) -> Keyed {
         var idx = 1
         while idx < keys.count - 1 && keys[idx].hour <= hour { idx += 1 }
         let a = keys[idx - 1], b = keys[idx]
-        let t = b.hour > a.hour ? min(max((hour - a.hour) / (b.hour - a.hour), 0), 1) : 0
-        let zenithRgb = rgb(a.zenith) + (rgb(b.zenith) - rgb(a.zenith)) * t
-        let skyRgb = rgb(a.sky) + (rgb(b.sky) - rgb(a.sky)) * t
-        let sunRgb = rgb(a.sun) + (rgb(b.sun) - rgb(a.sun)) * t
-        let groundRgb = rgb(a.ground) + (rgb(b.ground) - rgb(a.ground)) * t
-        let ambient = a.ambient + (b.ambient - a.ambient) * t
-        let sunStrength = a.sunStrength + (b.sunStrength - a.sunStrength) * t
-        let night = a.night + (b.night - a.night) * t
+        func alone(_ k: Key) -> Keyed {
+            Keyed(zenith: rgb(k.zenith), sky: rgb(k.sky), sun: rgb(k.sun), ground: rgb(k.ground),
+                  ambient: k.ambient, sunStrength: k.sunStrength, night: k.night)
+        }
+        return alone(a).mixed(with: alone(b), b.hour > a.hour ? min(max((hour - a.hour) / (b.hour - a.hour), 0), 1) : 0)
+    }
+
+    private static let moonLight = normalize(0.2, 1.0, 0.3)
+
+    /// The 32 lighting floats of `Map3DLighting(minute:)` + `Map3DNightGlow`: the sun
+    /// up at 06:00 and down at 18:00 whatever the day and the place.
+    public static func computeFloats(secondsInDay: Double) -> [Float] {
+        let hour = Float(wrapped(secondsInDay) / 3600.0)
 
         // Solar & moon light direction (matching Map3DLighting.init(minute:)).
         let dayShare = (hour - 6.0) / 12.0
         let angle = Float.pi * min(max(dayShare, 0), 1)
         let elevation = max(sinf(angle), 0.08) * 1.15
         let sunLightVec = normalize(cosf(angle), elevation, 0.45 * sinf(angle))
-        let moonLightVec = normalize(0.2, 1.0, 0.3)
         let fromEdge = min(abs(hour - 6.0), abs(hour - 18.0)) / 0.5
         let isDay = dayShare > 0 && dayShare < 1
         let sunShare = fromEdge >= 1 ? (isDay ? 1 : 0) : 0.5 + (isDay ? 0.5 : -0.5) * fromEdge
         let sunDir = normalize(
-            sunLightVec.x * sunShare + moonLightVec.x * (1 - sunShare),
-            sunLightVec.y * sunShare + moonLightVec.y * (1 - sunShare),
-            sunLightVec.z * sunShare + moonLightVec.z * (1 - sunShare)
+            sunLightVec.x * sunShare + moonLight.x * (1 - sunShare),
+            sunLightVec.y * sunShare + moonLight.y * (1 - sunShare),
+            sunLightVec.z * sunShare + moonLight.z * (1 - sunShare)
         )
 
         // Unclamped solar elevation on sky arc (Map3DSky.path(at: dayShare, rise: 1.15)).
         let skyAngle = Float.pi * dayShare
         let skySun = normalize(cosf(skyAngle), 1.15 * sinf(skyAngle), 0.45 * sinf(skyAngle))
-        let sunElevationDeg = asinf(min(max(skySun.y, -1), 1)) * (180.0 / Float.pi)
+        return floats(keyed(hour: hour), hour: hour, sunDir: sunDir, skySunY: skySun.y)
+    }
 
+    /// Decision 2512: the same 32 floats at `secondsInDay` of `place`'s clock on `day`
+    /// (1 to 365) of the year, the sun where it stands there then (`Map3DLighting(at:place:)`,
+    /// decision 813).
+    ///
+    /// The keyframes are the hours of a day at 25° N in March; the sun's height now is
+    /// read as the hour it stood that high on that day. The night's light stays the full
+    /// moon's: the moon's phase (decision 942) is not worked out here.
+    public static func computeFloats(secondsInDay: Double, day: Int, place: Scene3DSunPlace) -> [Float] {
+        let seconds = wrapped(secondsInDay)
+        let sun = Scene3DSunPath.position(day: day, minute: seconds / 60, at: place)
+        let share = min(max(sin(sun.elevation * Scene3DSunPath.rad) / cos(25 * Scene3DSunPath.rad), -1), 1)
+        let hours = Float(asin(share) / Scene3DSunPath.rad / 15)
+        let light = keyed(hour: 6 + hours).mixed(with: keyed(hour: 18 - hours), eveningShare(hourAngle: sun.hourAngle))
+            .mixed(with: polarNoon, polarNoonShare(elevation: sun.elevation, highest: sun.highest(atLatitude: place.latitude)))
+        // Never lower than about 5°, so no shadow lies across the whole map; within
+        // 6.8° of the horizon it turns from the sun to the moon.
+        let lit = direction(elevation: max(sun.elevation, 5.3), azimuth: sun.azimuth)
+        let sunShare = Float(min(max(0.5 + 0.5 * sun.elevation / 6.8, 0), 1))
+        let way = lit * sunShare + moonLight * (1 - sunShare)
+        return floats(light, hour: Float(seconds / 3600.0), sunDir: normalize(way.x, way.y, way.z),
+                      skySunY: direction(elevation: sun.elevation, azimuth: sun.azimuth).y)
+    }
+
+    private static func wrapped(_ secondsInDay: Double) -> Double {
+        let day = Double(GameTime.secondsPerDay), rest = secondsInDay.truncatingRemainder(dividingBy: day)
+        return rest < 0 ? rest + day : rest
+    }
+
+    /// The long blue twilight round noon of a day whose sun hardly rises (`Map3DLighting.polarNoon`).
+    private static let polarNoon = Keyed(
+        zenith: rgb(0x4F6E9E), sky: rgb(0xC4B4C8), sun: rgb(0xFFB8A0), ground: rgb(0x7082A6), ambient: 1.05, sunStrength: 0.45, night: 0.3
+    )
+
+    /// How much of ``polarNoon`` the light takes: all of it on a day whose sun climbs no
+    /// higher than 4°, none at 14°, while the sun is less than some 9° under the horizon.
+    private static func polarNoonShare(elevation: Double, highest: Double) -> Float {
+        Float((1 - smooth(4, 14, highest)) * smooth(-9, -3, elevation))
+    }
+
+    /// How much of the evening's keys the light takes: none in the morning, all of them in
+    /// the afternoon, turning over two hours either side of the true noon and midnight.
+    private static func eveningShare(hourAngle: Double) -> Float {
+        if hourAngle > 150 { return Float(1 - 0.5 * smooth(150, 180, hourAngle)) }
+        if hourAngle < -150 { return Float(0.5 * (1 - smooth(-180, -150, hourAngle))) }
+        return Float(smooth(-30, 30, hourAngle))
+    }
+
+    private static func smooth(_ low: Double, _ high: Double, _ x: Double) -> Double {
+        let t = min(max((x - low) / (high - low), 0), 1)
+        return t * t * (3 - 2 * t)
+    }
+
+    /// East is +x, south +z.
+    private static func direction(elevation: Double, azimuth: Double) -> SIMD3<Float> {
+        let e = elevation * Scene3DSunPath.rad, a = azimuth * Scene3DSunPath.rad
+        return SIMD3(Float(cos(e) * sin(a)), Float(sin(e)), Float(-cos(e) * cos(a)))
+    }
+
+    private static func floats(_ light: Keyed, hour: Float, sunDir: SIMD3<Float>, skySunY: Float) -> [Float] {
+        let zenithRgb = light.zenith, skyRgb = light.sky, sunRgb = light.sun, groundRgb = light.ground
+        let ambient = light.ambient, sunStrength = light.sunStrength, night = light.night
+        let sunElevationDeg = asinf(min(max(skySunY, -1), 1)) * (180.0 / Float.pi)
         let daylight = 1.0 - min(max(night, 0), 1)
         let dayBoost = 1.0 + 0.12 * daylight
         let sunLight = sunRgb * (sunStrength * 0.16 * dayBoost)
@@ -1884,7 +2307,7 @@ public enum Scene3DLighting {
         let nightDepth = 1.0 - smoothstep(-8.0, 4.0, sunElevationDeg)
         let warmGlow = lights * (0.35 + 0.65 * nightDepth)
 
-        let sunShown = smoothstep(-0.08, 0.04, skySun.y)
+        let sunShown = smoothstep(-0.08, 0.04, skySunY)
         let sunTint = sunRgb * sunShown
 
         return [
@@ -1913,11 +2336,16 @@ public func worldTimeOfDay(_ handle: UnsafeMutableRawPointer?) -> Double {
 
 /// Writes `RG_LIGHTING_3D_FLOATS` (32 floats) describing the sun, ambient
 /// hemisphere, sky/fog colours, night intensity, and colour-temperature grade
-/// for `world`'s simulation clock. Returns 1 on success, 0 on null handle.
+/// for `world`'s simulation clock, its date and where its map lies on the Earth
+/// (decision 2512). Returns 1 on success, 0 on null handle.
 @c(rg_world_lighting_3d)
 public func worldLighting3D(_ handle: UnsafeMutableRawPointer?, _ out: UnsafeMutablePointer<Float>?) -> Int32 {
-    guard WorldBox.from(handle) != nil, let out else { return 0 }
-    let vals = Scene3DLighting.computeFloats(secondsInDay: worldTimeOfDay(handle))
+    guard let world = WorldBox.from(handle)?.world, let out else { return 0 }
+    let now = world.clock.now.seconds, perDay = GameTime.secondsPerDay
+    let gameDay = now / perDay - (now % perDay < 0 ? 1 : 0)
+    let vals = Scene3DLighting.computeFloats(
+        secondsInDay: worldTimeOfDay(handle), day: Scene3DSunPath.realDayOfYear(gameDay: gameDay), place: Scene3DSunPlace(world: world)
+    )
     for i in 0..<vals.count {
         out[i] = vals[i]
     }

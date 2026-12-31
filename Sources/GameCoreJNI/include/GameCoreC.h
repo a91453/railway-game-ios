@@ -77,6 +77,35 @@ int32_t rg_world_scene_mesh(
     int32_t *out_vertex_count,
     int32_t *out_index_count
 );
+// Decision 2403: the tunnels within `radius_metres` of (center_x, center_z), which the
+// mesh leaves out: for each, its number of points, which ends open into the daylight
+// (1 its first point, 2 its last, 3 both), then x, y, z of each point at the rails.
+// Writes only when `capacity` (floats) suffices; returns how many floats there are.
+int64_t rg_world_tunnels_3d(void *world, float center_x, float center_z, float radius_metres, float *out, int64_t capacity);
+// Decision 2461: where every tunnel of the world opens into the daylight: x, y, z
+// of the rails there, in the metres and from the origin of rg_world_scene_mesh.
+// Writes only when `capacity` (floats) suffices; returns how many floats there are.
+int64_t rg_world_tunnel_openings(void *world, float *out, int64_t capacity);
+
+// Decision 2289: the station landmarks standing on the drawn land (Hakata's,
+// Kyoto's: the 3D packs' own buildings), whose stations rg_world_scene_mesh then
+// draws without the generic canopy, and without the generic platforms they
+// have of their own. `values` holds them one after another, each
+// RG_SUPPRESSED_STATION_HEAD doubles (latitude, longitude, base height, sink,
+// platforms RG_SUPPRESS_PLATFORMS_*, rail height or NaN, highest rail over the
+// foot or NaN, platform reach, corner count) and then each corner of its convex
+// outline, metres east and south of its place. In place of those told before;
+// count 0 for none. 1 when they are others than before, 0 when the same, -1 for
+// no world or numbers that are not that (nothing changes). Never saved.
+#define RG_SUPPRESSED_STATION_HEAD 9
+#define RG_SUPPRESS_PLATFORMS_NONE 0
+#define RG_SUPPRESS_PLATFORMS_ELEVATED 1
+#define RG_SUPPRESS_PLATFORMS_ALL 2
+int32_t rg_world_set_suppressed_stations(void *world, const double *values, int32_t count);
+// For each of them, in their order, the scene height of the drawn rails its own
+// go on, NaN where it stands on the ground. Writes at most `capacity`; gives how
+// many there are.
+int32_t rg_world_suppressed_station_rails(void *world, float *out, int32_t capacity);
 
 #define RG_ECONOMY_SUMMARY_STRIDE 16
 #define RG_LINE_INFO_STRIDE 20
@@ -136,6 +165,18 @@ int32_t rg_world_station_arrivals(
 #define RG_STATUS_INVALID_TARGET 3
 #define RG_STATUS_FAILED 4
 #define RG_STATUS_LOCKED 5
+// Decision 2441: only from the station commerce functions below.
+#define RG_STATUS_COMMERCE_MAXED_OUT 6
+#define RG_STATUS_NO_COMMERCE 7
+// Decision 2475: only from the economy functions below.
+#define RG_STATUS_STALE_QUOTE 8
+#define RG_STATUS_INVALID_AMOUNT 9
+#define RG_STATUS_NEEDS_MANAGEMENT 10
+#define RG_STATUS_NEEDS_LIMITED_FUNDS 11
+// Decision 2515: only from the station expansion functions below.
+#define RG_STATUS_EXPANSION_MAXED_OUT 12
+#define RG_STATUS_STATION_TOO_QUIET 13
+#define RG_STATUS_STATION_NOT_FULL 14
 
 int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
 void *rg_world_create_taiwan_new(int32_t management_mode);
@@ -177,6 +218,8 @@ int32_t rg_world_line_set_headway(void *world, int32_t line_index, int32_t headw
 #define RG_SUSPENDED_UNREADABLE (-1)
 #define RG_SUSPENDED_OTHER_SAVE (-2)
 #define RG_TRAIN_FOLLOW_STRIDE 16
+// Decision 1980: with the turnouts the followed train has crossed.
+#define RG_TRAIN_FOLLOW_COUNTED_STRIDE 17
 #define RG_REGION_INFO_STRIDE 9
 #define RG_REGION_PORTAL_STRIDE 8
 
@@ -191,11 +234,14 @@ int32_t rg_world_suspended_count(void *world);
 // 1 when the line keeps an earlier service it resumes to, else 0.
 int32_t rg_world_line_suspended(void *world, int32_t line_index);
 
-// Writes at most `count` of RG_TRAIN_FOLLOW_STRIDE doubles for train
+// Writes at most `count` of RG_TRAIN_FOLLOW_COUNTED_STRIDE doubles for train
 // `train_id`: id, x, y, z (scene metres), yaw radians, bearing degrees,
 // speed km/h, state, line index, current station index, next station index,
 // next arrival (game seconds), lateness seconds, cars, car pitch metres,
-// waiting. Gives how many it wrote; 0 for no such placed train.
+// waiting, turnouts crossed while followed. Gives how many it wrote; 0 for no
+// such placed train. Only a call with room for the last one follows the train
+// and moves its count (from 0 for another train; train -1 ends it); a call for
+// RG_TRAIN_FOLLOW_STRIDE of any train leaves the count alone.
 int32_t rg_world_train_follow(void *world, int64_t train_id, double *out, int32_t count);
 
 // The world's region: known, Japan, open, bounds width and height (world
@@ -249,6 +295,11 @@ int32_t rg_world_region_portal(
 #define RG_CAR_POSE_FLAG_MODEL_FLIPPED (1u << 0)
 #define RG_CAR_POSE_FLAG_REVERSED_TRAVEL (1u << 1)
 #define RG_CAR_POSE_FLAG_PROXY_MODEL (1u << 2)
+// Decision 2349: how the track under the car leans. Bits 3-4 are what the cant is
+// measured over (0 level, 1 1120 mm, 2 1500 mm, 3 1600 mm); bits 5-15, signed, the
+// cant in quarters of a millimetre, positive leaning left from the car's back to front.
+#define RG_CAR_POSE_CANT_SPAN_SHIFT 3u
+#define RG_CAR_POSE_CANT_SHIFT 5u
 
 // Fixed 48-byte snapshot header (matches Swift RGCarPoseHeaderV1).
 typedef struct rg_car_pose_header_v1 {
@@ -330,6 +381,94 @@ int32_t rg_world_line_timetable_json(void *world, int32_t line_index, char *out,
 // RG_STATUS_LOCKED for a line with a real timetable or a paused one. The world
 // changes only on RG_STATUS_OK.
 int32_t rg_world_line_set_period_headways(void *world, int32_t line_index, int32_t peak, int32_t off_peak, int32_t low);
+
+// Decision 2441: a station's shops (Sources/GameCoreC/StationCommerceBridge.swift).
+// `station_id` is the station's own number (rg_world_station_detail's first
+// metric), not its index.
+#define RG_STATION_COMMERCE_OFFER_STRIDE 4
+// Writes at most `count` of: level (0 none, 1 to 3), next level (0 at the
+// top), its price in cents under this world's rules, whether the company can
+// pay it. Gives how many; 0 for an unknown station, a depot or a signal.
+int32_t rg_world_station_commerce_offer(void *world, int64_t station_id, int64_t *out, int32_t count);
+// Each gives RG_STATUS_OK, RG_STATUS_INSUFFICIENT_FUNDS, RG_STATUS_INVALID_TARGET
+// (no such station, a depot or a signal), RG_STATUS_COMMERCE_MAXED_OUT (also for
+// building where there are shops) or RG_STATUS_NO_COMMERCE. The world changes, and
+// the price paid is written, only on RG_STATUS_OK. Demolishing gives nothing back.
+int32_t rg_world_build_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
+int32_t rg_world_upgrade_station_commerce(void *world, int64_t station_id, int64_t *out_price_cents);
+int32_t rg_world_demolish_station_commerce(void *world, int64_t station_id);
+
+// Decision 2515: a station's room to wait (Sources/GameCoreC/StationExpansionBridge.swift),
+// by the station's own number too.
+#define RG_STATION_EXPANSION_OFFER_STRIDE 12
+// Writes at most `count` of: level (0 none, 1, 2), capacity, next level (0 at
+// the top), its capacity, its price in cents under this world's rules, whether
+// the company can pay it, the status rg_world_expand_station would give now,
+// yesterday's people, the people it needs, the full days of late, the full days
+// it needs, of how many last days. Gives how many; 0 for an unknown station, a
+// depot or a signal.
+int32_t rg_world_station_expansion_offer(void *world, int64_t station_id, int64_t *out, int32_t count);
+// Gives RG_STATUS_OK, RG_STATUS_INVALID_TARGET (no such station, a depot or a
+// signal), RG_STATUS_EXPANSION_MAXED_OUT, RG_STATUS_STATION_TOO_QUIET,
+// RG_STATUS_STATION_NOT_FULL or RG_STATUS_INSUFFICIENT_FUNDS. The world changes,
+// and the new level and the price paid are written, only on RG_STATUS_OK.
+int32_t rg_world_expand_station(void *world, int64_t station_id, int64_t *out_level, int64_t *out_price_cents);
+
+// Decision 2451: driving a train by hand (Sources/GameCoreC/ManualDriveBridge.swift).
+// `train_id` is the train's own number. The JSON is of whole numbers (schema 1):
+// lengths in micrometres, speeds in micrometres a second.
+// 1 when the train is on the track and runs to a timetable, 0 otherwise.
+int32_t rg_can_manual_drive(void *world, int64_t train_id);
+// The run to the train's next stop, taken over now, under decision 1736's buffer
+// convention above; -1 while it stands at a stop, is under 300 m from its next
+// one, or is no train of this world.
+int32_t rg_manual_drive_take_over(void *world, int64_t train_id, int32_t assists, int32_t protects, char *out, int32_t capacity);
+// Metres from the take-over to where the track kept clear for the run last taken
+// over ends; NaN when it is clear to the stop, or that run was not this train's to
+// stop `stop` of trip `cycle`.
+double rg_manual_drive_clear_end(void *world, int64_t train_id, int32_t stop, int64_t cycle);
+// Settles a run driven by hand, `run_json` as a save writes one, and writes what
+// came of it. It may change the world, so it is called once, never first for the
+// length: `capacity` is at least RG_DRIVEN_RUN_SETTLEMENT_CAPACITY, or it gives -1
+// and does nothing. Gives the answer's length.
+#define RG_DRIVEN_RUN_SETTLEMENT_CAPACITY 1024
+int32_t rg_settle_driven_run(void *world, const uint8_t *run_json, int64_t length, char *out, int32_t capacity);
+// The driving display's figures, under decision 1736's buffer convention; -1 for
+// no such train. `language` is told back.
+int32_t rg_driver_hud(void *world, int64_t train_id, const char *language, char *out, int32_t capacity);
+
+// Decision 2475: the economy panel (Sources/GameCoreC/EconomyWriteBridge.swift).
+// Every amount is whole cents, as a save has it. The two snapshots are UTF-8 JSON
+// (schema 1) under decision 1736's buffer convention above.
+// The books: cash, loans, fares, day pass, reports and ledger. -1 for no world.
+int32_t rg_world_economy_detail_json(void *world, char *out, int32_t capacity);
+// What a term loan of `principal` would be if signed now, for each term of 1 to
+// 10 years the bank offers it for; no quote for an amount it does not lend.
+int32_t rg_world_term_loan_quotes_json(void *world, int64_t principal, char *out, int32_t capacity);
+// Each command below gives RG_STATUS_OK, or why the world is as it was:
+// RG_STATUS_INVALID_TARGET (no world), RG_STATUS_INVALID_AMOUNT (GameCore does not
+// take it, or the bank does not lend it), RG_STATUS_INSUFFICIENT_FUNDS,
+// RG_STATUS_NEEDS_MANAGEMENT, RG_STATUS_NEEDS_LIMITED_FUNDS, or
+// RG_STATUS_STALE_QUOTE when only the `shown_` terms are no longer so.
+int32_t rg_world_set_flat_fare(void *world, int64_t fare);
+// `count` steps of [from metres, to metres, fare], the last to RG_FARE_BAND_OPEN_END.
+#define RG_FARE_BAND_STRIDE 3
+#define RG_FARE_BAND_OPEN_END (-1)
+int32_t rg_world_set_distance_fares(void *world, const int64_t *bands, int32_t count);
+// None is sold with `on_sale` 0, whatever the price.
+int32_t rg_world_set_day_pass(void *world, int32_t on_sale, int64_t price);
+// The loan: what was owed when the player was asked, and the interest a day it was to add.
+int32_t rg_world_borrow(void *world, int64_t amount, int64_t shown_owed, int64_t shown_interest);
+int32_t rg_world_repay_loan(void *world, int64_t amount, int64_t shown_owed);
+// Term loans: the contract's number is the books' next, so a second tap signs no second one.
+int32_t rg_world_take_term_loan(void *world, int64_t principal, int64_t years, int64_t shown_id, int64_t shown_rate, int64_t shown_interest, int64_t shown_due_day);
+// RG_STATUS_INVALID_TARGET also when term loan `id` is no longer owed.
+int32_t rg_world_repay_term_loan(void *world, int64_t id, int64_t shown_elapsed_days, int64_t shown_interest);
+
+// Decision 2484: real-time signal waits, deadlocks and held departures
+// (Sources/GameCoreC/DeadlockBridge.swift). Read-only UTF-8 JSON (schema 1)
+// under decision 1736's buffer convention above; -1 for no world.
+int32_t rg_world_signal_alerts_json(void *world, char *out, int32_t capacity);
 
 #ifdef __cplusplus
 }

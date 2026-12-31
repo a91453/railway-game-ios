@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-kyocera-dome-osaka: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-kyocera-dome-osaka" : {
+      "hash" : "96a299fc19bf7d7e",
+      "triangles" : 3582
+    },
+    "jp-landmark-kyocera-dome-osaka-far" : {
+      "hash" : "e688dda81b9b2276",
+      "triangles" : 1496
+    }
+  }
+}

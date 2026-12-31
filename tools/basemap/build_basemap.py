@@ -84,7 +84,7 @@ SEA_MARGIN = 2.0
 TOLERANCE = 4.0
 TOLERANCE_MAX_ZOOM = 2.0
 
-NAME_KEYS = ('name', 'name:en', 'name:zh', 'name:zh-Hant')
+NAME_KEYS = ('name', 'name:en', 'name:zh', 'name:zh-Hant', 'name:ja')
 
 ROADS = {
     'motorway': ('motorway', 5), 'trunk': ('trunk', 6), 'primary': ('primary', 8),

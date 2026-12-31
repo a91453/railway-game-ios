@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Decision 2479: interactive finance panel (Japanese). -->
+    <string name="finance_tab_overview">概要・決算</string>
+    <string name="finance_tab_fares">運賃・フリー切符</string>
+    <string name="finance_tab_loans">融資・契約</string>
+
+    <string name="finance_detail_loading">会社の帳簿を読み込み中…</string>
+    <string name="finance_detail_retry">帳簿を再読込</string>
+
+    <!-- 負債と未精算時間 -->
+    <string name="finance_term_loans_label">定期借入</string>
+    <plurals name="finance_term_loans_summary_fmt">
+        <item quantity="other">%1$d件契約中 · 返済合計 %2$s</item>
+    </plurals>
+    <string name="finance_combined_debt_label">総負債</string>
+    <string name="finance_pending_hour_fmt">今時間未精算：%1$s · %2$s回</string>
+
+    <!-- 財務諸表と期間 -->
+    <string name="finance_reports_heading">財務諸表</string>
+    <string name="finance_period_day">本日</string>
+    <string name="finance_period_week">今週</string>
+    <string name="finance_period_month">今月</string>
+    <string name="finance_period_year">今年</string>
+    <string name="finance_statement_income">損益計算書</string>
+    <string name="finance_statement_cashflow">キャッシュフロー</string>
+    <string name="finance_col_item">項目</string>
+    <string name="finance_col_current">今期</string>
+    <string name="finance_col_previous">前期</string>
+
+    <string name="finance_row_fare_revenue">旅客運賃収入</string>
+    <string name="finance_row_freight_revenue">貨物収入</string>
+    <string name="finance_row_property_revenue">付帯・不動産収入</string>
+    <string name="finance_row_operating_cost">運行費</string>
+    <string name="finance_row_maintenance_cost">保守・維持費</string>
+    <string name="finance_row_energy_cost">動力費</string>
+    <string name="finance_row_staff_cost">人件費</string>
+    <string name="finance_row_property_cost">付帯・連携費</string>
+    <string name="finance_row_operating_profit">営業利益</string>
+    <string name="finance_row_interest_cost">支払利息</string>
+    <string name="finance_row_depreciation">減価償却・除却</string>
+    <string name="finance_row_realized_gain">資産売却損益</string>
+    <string name="finance_row_tax_cost">法人税等</string>
+    <string name="finance_row_net_profit">当期純利益</string>
+    <string name="finance_row_operating_cf">営業キャッシュフロー</string>
+    <string name="finance_row_investing_cf">投資キャッシュフロー</string>
+    <string name="finance_row_financing_cf">財務キャッシュフロー</string>
+    <string name="finance_row_net_cf">現金増減</string>
+
+    <!-- 最近の帳簿 -->
+    <string name="finance_ledger_heading">最近の帳簿</string>
+    <string name="finance_ledger_empty">まだ精算済みの記録はありません。</string>
+    <string name="finance_ledger_time_fmt">%1$d日目 · %2$02d:%3$02d</string>
+    <string name="finance_ledger_hourly_net">時間別鉄道精算</string>
+    <string name="finance_ledger_daily_energy">日次動力費</string>
+    <string name="finance_ledger_daily_staff">日次人件費</string>
+    <string name="finance_ledger_daily_interest">日次借入利息</string>
+    <string name="finance_ledger_daily_property">不動産収支</string>
+    <string name="finance_ledger_building_demolition">建物解体費</string>
+    <string name="finance_ledger_daily_tax">日次法人税</string>
+    <string name="finance_ledger_hourly_freight">貨物輸送精算</string>
+    <string name="finance_ledger_daily_subsidiary">子会社収支</string>
+    <string name="finance_ledger_daily_tourism">観光施設収支</string>
+    <string name="finance_ledger_monthly_subsidy">月次補助金</string>
+    <string name="finance_ledger_daily_depot">車両基地維持費</string>
+    <string name="finance_ledger_daily_station_commerce">駅商業施設収支</string>
+    <string name="finance_ledger_daily_day_pass">一日フリー切符精算</string>
+    <string name="finance_ledger_daily_buses">バス運行収支</string>
+    <string name="finance_ledger_daily_bus_subsidy">バス補助金</string>
+    <string name="finance_ledger_daily_cableways">ロープウェイ収支</string>
+    <string name="finance_ledger_daily_ferries">フェリー収支</string>
+    <string name="finance_ledger_daily_air_routes">航空路線収支</string>
+    <string name="finance_ledger_driven_run">手動運転ボーナス</string>
+    <string name="finance_ledger_annual_income_tax">年次法人税</string>
+    <string name="finance_ledger_annual_house_tax">年次家屋税</string>
+    <string name="finance_ledger_annual_land_tax">年次地価税</string>
+    <string name="finance_ledger_daily_station_upkeep">駅維持費</string>
+    <string name="finance_ledger_daily_line_fee">線路使用料</string>
+    <string name="finance_ledger_hourly_export">貨物輸出</string>
+    <string name="finance_ledger_daily_storage">倉庫賃料</string>
+    <string name="finance_ledger_daily_underground">地下街とエスカレーター</string>
+
+    <!-- 運賃設定 -->
+    <string name="finance_fares_heading">運賃設定</string>
+    <string name="finance_fares_current_flat_fmt">現在：均一運賃 %1$s</string>
+    <string name="finance_fares_current_distance_fmt">現在：距離制（%1$s〜）</string>
+    <string name="finance_fares_baseline_fmt">都市基準運賃：%1$s</string>
+    <string name="finance_fares_mode_flat">均一運賃</string>
+    <string name="finance_fares_mode_distance">距離制運賃</string>
+    <string name="finance_fares_flat_value_fmt">均一運賃：%1$s</string>
+    <string name="finance_fares_band_start_fmt">初乗り運賃：%1$s</string>
+    <string name="finance_fares_band_range_fmt">%1$s–%2$s km</string>
+    <string name="finance_fares_band_open_fmt">%1$s km以上</string>
+    <string name="finance_fares_demand_fmt">予測乗客維持率：%1$d%%</string>
+    <string name="finance_fares_apply_flat_fmt">均一 %1$s を適用</string>
+    <string name="finance_fares_apply_distance_fmt">距離制（%1$s〜）を適用</string>
+    <string name="finance_fares_reset_default">初期値に戻す</string>
+    <string name="finance_fares_decrease_a11y">運賃を下げる</string>
+    <string name="finance_fares_increase_a11y">運賃を上げる</string>
+    <string name="finance_fares_free_play_note">フリープレイでは運賃は徴収されません。</string>
+
+    <!-- 一日フリー切符 -->
+    <string name="finance_day_pass_heading">一日フリー切符</string>
+    <string name="finance_day_pass_on_sale_fmt">販売中 · %1$s</string>
+    <string name="finance_day_pass_off_sale">販売停止中</string>
+    <string name="finance_day_pass_desc">観光地の利用客が1日乗り放題の切符を購入し、周辺の観光スポットにも立ち寄ります。</string>
+    <string name="finance_day_pass_unavailable">経営モードかつ観光地のある地図で販売できます。</string>
+    <string name="finance_day_pass_price_fmt">切符価格：%1$s</string>
+    <string name="finance_day_pass_suggested_fmt">推奨価格：%1$s</string>
+    <string name="finance_day_pass_today_fmt">本日予測：%1$s枚販売 · 差額 %2$s · 追加 %3$s回</string>
+    <string name="finance_day_pass_today_none">本日の価格では購入予測がありません。</string>
+    <string name="finance_day_pass_sell_fmt">%1$s で販売</string>
+    <string name="finance_day_pass_stop">販売を停止</string>
+    <string name="finance_day_pass_decrease_a11y">フリー切符価格を下げる</string>
+    <string name="finance_day_pass_increase_a11y">フリー切符価格を上げる</string>
+
+    <!-- 当座借入 -->
+    <string name="finance_revolving_heading">当座借入</string>
+    <string name="finance_revolving_balance_label">現在の借入残高</string>
+    <string name="finance_revolving_limit_label">借入上限</string>
+    <string name="finance_revolving_rate_label">年利・日次利息</string>
+    <string name="finance_revolving_rate_value_fmt">年利 %1$s · 日額 %2$s</string>
+    <string name="finance_revolving_next_quote_fmt">次の借入 %1$s で1日あたり利息 %2$s 増</string>
+    <string name="finance_revolving_borrow_fmt">%1$s を借りる</string>
+    <string name="finance_revolving_repay_heading">クイック返済</string>
+    <string name="finance_revolving_repay_step_fmt">1口返済（%1$s）</string>
+    <string name="finance_revolving_repay_10_fmt">10%%返済（%1$s）</string>
+    <string name="finance_revolving_repay_half_fmt">半額返済（%1$s）</string>
+    <string name="finance_revolving_repay_full_fmt">全額返済（%1$s）</string>
+    <string name="finance_revolving_quote_drifted">借入条件が更新されました。最新の内容を確認してもう一度押してください。</string>
+    <string name="finance_unlimited_notice">資金無制限モード：借入・返済は無効です。</string>
+    <string name="finance_free_play_loan_notice">フリープレイモード：新規借入はできません。</string>
+    <string name="finance_revolving_maxed_notice">当座借入の上限に達しています。</string>
+
+    <!-- 定期借入 -->
+    <string name="finance_term_heading">定期借入</string>
+    <plurals name="finance_term_credit_fmt">
+        <item quantity="other">融資枠 最大 %1$s · 残り %2$d枠</item>
+    </plurals>
+    <string name="finance_term_blocked_free">フリープレイでは新規の定期借入を契約できません。</string>
+    <string name="finance_term_blocked_full">定期借入の同時契約上限に達しています。先に1件返済してください。</string>
+    <string name="finance_term_blocked_no_credit">現在利用できる融資枠がありません。純資産を増やすと枠が広がります。</string>
+    <string name="finance_term_principal_fmt">借入元本：%1$s</string>
+    <string name="finance_term_decrease_a11y">定期借入元本を減らす</string>
+    <string name="finance_term_increase_a11y">定期借入元本を増やす</string>
+    <string name="finance_term_loading_quotes">銀行の見積もりを取得中…</string>
+    <string name="finance_term_refresh_quotes">見積もりを更新</string>
+    <string name="finance_term_quotes_stale">日付または融資枠が変わっています。契約前に見積もりを更新してください。</string>
+    <plurals name="finance_term_years_fmt">
+        <item quantity="other">%1$d年</item>
+    </plurals>
+    <string name="finance_term_option_meta_fmt">年利 %1$s · 利息合計 %2$s（月換算 %3$s）</string>
+    <string name="finance_term_option_due_fmt">%2$sに一括返済 %1$s</string>
+    <string name="finance_term_sign_action">契約する</string>
+    <string name="finance_term_confirm_title_fmt">%1$s の定期借入を契約しますか？</string>
+    <string name="finance_term_confirm_body_fmt">今すぐ %1$s を受け取り、%3$s に一括で %2$s を返済します。繰上返済には手数料がかかります。</string>
+    <string name="finance_term_confirm_button">確定して借入</string>
+    <string name="finance_term_contracts_heading_fmt" tools:ignore="PluralsCandidate">契約中の定期借入（%1$d件）</string>
+    <string name="finance_term_contracts_empty">契約中の定期借入はありません。</string>
+    <string name="finance_term_contract_terms_fmt">年利 %1$s · %2$s満期 · 満期返済 %3$s</string>
+    <string name="finance_term_contract_early_fmt">本日繰上返済：%1$s（経過利息 %2$s＋手数料 %3$s）</string>
+    <string name="finance_term_contract_shortfall_fmt">現金が %1$s 不足しています</string>
+    <string name="finance_term_repay_action_fmt">%1$s で繰上返済</string>
+    <string name="finance_term_repay_confirm_title">この定期借入を繰上返済しますか？</string>
+    <string name="finance_term_repay_confirm_button_fmt">%1$s を支払う</string>
+    <string name="finance_action_cancel">キャンセル</string>
+
+    <!-- 操作フィードバック -->
+    <string name="finance_feedback_flat_fare_fmt">均一運賃を %1$s に変更しました</string>
+    <string name="finance_feedback_distance_fare_fmt">距離制運賃を %1$s〜 に変更しました</string>
+    <string name="finance_feedback_day_pass_on_fmt">一日フリー切符を %1$s で販売開始しました</string>
+    <string name="finance_feedback_day_pass_off">一日フリー切符の販売を停止しました</string>
+    <string name="finance_feedback_loan_borrowed_fmt">当座借入で %1$s を借り入れました</string>
+    <string name="finance_feedback_loan_repaid_fmt">当座借入を %1$s 返済しました</string>
+    <string name="finance_feedback_term_signed_fmt">%2$s の定期借入 %1$s を契約しました</string>
+    <string name="finance_feedback_term_repaid_fmt">定期借入を繰上返済しました（%1$s）</string>
+    <string name="finance_feedback_quote_stale">日付や融資状況が変わったため見積もりが失効しました。最新条件を更新したので再確認してください。</string>
+    <string name="finance_feedback_insufficient_funds">現金が不足しているため返済できません。</string>
+    <string name="finance_feedback_loan_settled">この定期借入はすでに完済されています。</string>
+    <string name="finance_feedback_invalid_amount">金額または運賃が許容範囲外のため変更できませんでした。</string>
+    <string name="finance_feedback_needs_management">この操作は経営モードのみ利用できます。</string>
+    <string name="finance_feedback_unlimited_funds">資金無制限モードでは借入・返済できません。</string>
+    <string name="finance_feedback_failed">財務操作を適用できませんでした。もう一度お試しください。</string>
+</resources>

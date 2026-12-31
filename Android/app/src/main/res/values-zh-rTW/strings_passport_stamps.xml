@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 2507: the passport's station stamps and exploration missions. What the pages count is worded by StationPassportPresenter. -->
+<resources>
+    <string name="passport_tab_stamps">紀念章</string>
+    <string name="passport_tab_missions">探索任務</string>
+    <string name="passport_open_stamps">查看車站紀念章</string>
+    <string name="passport_stamps_subtitle">紀念章、地區徽章與頭銜</string>
+    <string name="passport_missions_subtitle">走訪各地的特色路線</string>
+    <string name="passport_stamps_regions">地區徽章</string>
+    <string name="passport_stamps_next">快要升級的車站</string>
+    <string name="passport_stamps_collected">收集到的紀念章</string>
+    <string name="passport_stamps_empty">還沒有紀念章：在實景地圖上讓列車載客停靠真實車站。</string>
+    <string name="passport_stamps_more">顯示更多</string>
+    <string name="passport_stamps_footer">列車載客停靠過的真實車站，第二天蓋上它的紀念章；用「貼軌」視角搭到那一站，當場就蓋。記錄在這台裝置上，開新遊戲也還在。</string>
+    <string name="passport_missions_footer">走訪過的指定車站和完成的任務都會留著，開新遊戲也還在。</string>
+</resources>

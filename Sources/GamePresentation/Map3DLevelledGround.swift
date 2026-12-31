@@ -52,8 +52,15 @@ struct Map3DLevelledGround: Sendable {
     }
 
     /// The cells (64 m, as ``Map3DScene/ChunkKey``) whose corners stay the
-    /// world's: the player's track's, whole network.
+    /// world's: the player's track's, whole network, but where it is deep
+    /// in a tunnel (``holding(_:corner:)``).
     let held: Set<Map3DScene.ChunkKey>
+    /// Decision 1987: the cells under the terraced landmarks
+    /// (``Map3DLandmarkRegistration/terraces``). Track in the cells next to
+    /// them does not hold their corners, only track in them: a hillside
+    /// temple's ground does not move when the tram that ends below it is
+    /// bought.
+    let terraced: Set<Map3DScene.ChunkKey>
     /// The world's corners in rows `firstRow...`, columns `firstColumn...`,
     /// read once for the scene's region and round it; past them ``raw``.
     let firstRow: Int, firstColumn: Int, rows: Int, columns: Int
@@ -103,9 +110,10 @@ struct Map3DLevelledGround: Sendable {
 
     /// Reads the world's corners over rows `rowRange` and columns
     /// `columnRange` and ``radius`` round them.
-    init(held: Set<Map3DScene.ChunkKey>, rows rowRange: ClosedRange<Int>, columns columnRange: ClosedRange<Int>, lastRow: Int, lastColumn: Int,
+    init(held: Set<Map3DScene.ChunkKey>, terraced: Set<Map3DScene.ChunkKey> = [], rows rowRange: ClosedRange<Int>, columns columnRange: ClosedRange<Int>, lastRow: Int, lastColumn: Int,
          raw: @escaping @Sendable (Int, Int) -> Float, water: @escaping @Sendable (Int, Int) -> Bool) {
         self.held = held
+        self.terraced = terraced
         self.raw = raw
         self.water = water
         self.lastRow = lastRow
@@ -142,25 +150,50 @@ struct Map3DLevelledGround: Sendable {
         return wet[r * columns + c]
     }
 
+    /// Decision 2468: how far under the ground, in metres, track must lie
+    /// not to hold it: as deep as a cell is across, past any station's box
+    /// or cutting and far past ``reach``.
+    static let deep: Float = 64
+
+    /// Decision 2468: the cells of track, each with its highest rail in
+    /// world units (`highest`), whose corners stay the world's: all but
+    /// those where the track is a tunnel more than ``deep`` under every
+    /// corner it would hold (``holds(row:column:)``). Nothing on the ground
+    /// there is laid from the rails, and a tunnel moved by two metres under
+    /// Hong Kong's Mid-Levels let go of a corner 90 m above it, whose
+    /// streets then tipped.
+    static func holding(_ highest: [Map3DScene.ChunkKey: Int64], corner: (Int, Int) -> Float) -> Set<Map3DScene.ChunkKey> {
+        let metre = Float(WorldCoordinate.unitsPerMetre)
+        return Set(highest.filter { cell, rail in
+            let top = Float(rail) / metre + deep
+            return (-1...2).contains { dr in (-1...2).contains { dc in corner(cell.row + dr, cell.column + dc) <= top } }
+        }.keys)
+    }
+
     /// Whether corner (`row`, `column`) stays the world's: a cell round it
     /// is held track or next to it, it is water, or it is near the
     /// world's edge.
     func holds(row: Int, column: Int) -> Bool {
-        Self.holds(row: row, column: column, held: held, lastRow: lastRow, lastColumn: lastColumn, wet: isWet)
+        Self.holds(row: row, column: column, held: held, terraced: terraced, lastRow: lastRow, lastColumn: lastColumn, wet: isWet)
     }
 
     /// ``holds(row:column:)`` of the track's cells `held` in a world of
     /// `lastRow` by `lastColumn` cells whose water is `wet`: for what
     /// reads the ground past a scene's region (``Map3DGroundGrid``,
     /// decision 1054) as for the scene.
-    static func holds(row: Int, column: Int, held: Set<Map3DScene.ChunkKey>, lastRow: Int, lastColumn: Int, wet: (Int, Int) -> Bool) -> Bool {
+    static func holds(row: Int, column: Int, held: Set<Map3DScene.ChunkKey>, terraced: Set<Map3DScene.ChunkKey>, lastRow: Int, lastColumn: Int, wet: (Int, Int) -> Bool) -> Bool {
         let r = radius
         guard row >= r, column >= r, row <= lastRow - r, column <= lastColumn - r else { return true }
         // The track's cells and one round them: what stands beside the
         // track (a station's canopy shadows, its banks) is laid flat out
         // from the track's height.
-        for dr in -2...1 {
-            for dc in -2...1 where held.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) {
+        // Decision 1987: but only its own cells' corners under a terraced
+        // landmark.
+        let near = !terraced.isEmpty && (-1...0).contains { dr in
+            (-1...0).contains { dc in terraced.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) }
+        } ? -1...0 : -2...1
+        for dr in near {
+            for dc in near where held.contains(Map3DScene.ChunkKey(column: column + dc, row: row + dr)) {
                 return true
             }
         }

@@ -17,6 +17,9 @@ import GameCore
 ///   - `vertexCount: UInt32`, `indexCount: UInt32`
 ///   - `vertices`: `vertexCount × 36 B` (`Float x, y, z; Int16 tx, ty, tz, tw; UInt32 rgba; Float u, v; UInt32 meta`)
 ///   - `indices`: `indexCount × 4 B` (`UInt32`)
+///
+/// Decision 2481: vertices whose 36 bytes are the same are in it once
+/// (``PackedMesh``); its triangles are as many as before and in the same order.
 public enum AndroidScene3DPack {
     public static let magic: [UInt8] = [0x4D, 0x33, 0x44, 0x41] // "M3DA"
     public static let version: UInt32 = 2
@@ -137,16 +140,44 @@ public enum AndroidScene3DPack {
         return lit
     }
 
+    /// Decision 2481: `model` (its glass marked) with the soft shade iOS bakes
+    /// into its cars (``Map3DTrainOcclusion``), all but its lamps and what has
+    /// its glass's colour. iOS takes those from the car before it is shaded
+    /// (``Map3DTrainLights/split(_:recipes:)``, ``Map3DTrainBoardAnchors``);
+    /// Android has this one mesh, and finds a lamp and a windscreen in it by
+    /// their very colours (`TrainBoardAnchors.kt`), so no shaded paint may
+    /// turn into one of them either.
+    static func shaded(_ model: Map3DModelPack.Model) -> Map3DModelPack.Model {
+        guard Map3DTrainOcclusion.isTrain(model.name), !model.vertices.isEmpty else { return model }
+        let glass = Set(model.vertices.lazy.filter {
+            $0.layer == Map3DVertex.trainGlass || $0.layer == Map3DVertex.trainGlassLit
+        }.map(\.color))
+        let ownLamps = Map3DTrainLights.marksOwnLamps(model.name)
+        func isKept(_ colour: UInt32) -> Bool {
+            glass.contains(colour) || (!ownLamps && Map3DTrainLights.lensColours.contains(colour))
+        }
+        let shade = Map3DTrainOcclusion.shades(of: model)
+        var vertices = model.vertices
+        for index in vertices.indices where shade[index] > 0 && !vertices[index].glows && !isKept(vertices[index].color) {
+            let colour = Map3DColor.shaded(vertices[index].color, 1 - Map3DTrainOcclusion.strength * shade[index])
+            if !isKept(colour) { vertices[index].color = colour }
+        }
+        return Map3DModelPack.Model(name: model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+    }
+
     /// Converts a train car model (`x` forward, `y` left, `z` up) into
     /// Filament scene axes (`x` forward, `y` up, `z` right) with sequential
     /// triangle indices.
     /// Decision 1716: shared with the regional packs
     /// (``AndroidScene3DRegionalPacks``).
+    /// Decision 2481: its glass marked and its shade baked in, in iOS's order
+    /// (``Map3DModelPack``); the lit panes from the model as it came, as iOS's.
     static func trainEntry(named name: String, model: Map3DModelPack.Model) -> Entry {
         let lit = litPaneTriangles(of: model)
+        let drawn = shaded(Map3DTrainMaterial.marked(model))
         var verts: [Map3DVertex] = []
-        verts.reserveCapacity(model.vertices.count)
-        for (index, v) in model.vertices.enumerated() {
+        verts.reserveCapacity(drawn.vertices.count)
+        for (index, v) in drawn.vertices.enumerated() {
             let layer = v.layer == Map3DVertex.trainGlass && lit.contains(index / 3) ? Map3DVertex.trainGlassLit : v.layer
             verts.append(Map3DVertex(
                 Map3DPoint(v.x, v.z, -v.y),
@@ -161,8 +192,38 @@ public enum AndroidScene3DPack {
     /// Builds the Taipei landmarks + studio train models pack positioned in
     /// `world`'s 3D scene coordinates (origin at Station 0, Taipei Main Station).
     public static func encodeTaipeiPack(for world: GameWorld) -> Data {
-        taipeiEntries(for: world).map(encode) ?? Data()
+        taipeiEntries(for: world).map { encode($0) } ?? Data()
     }
+
+    /// A landmark the bundled Taipei pack carries: one of
+    /// ``Map3DTaipeiLandmark``'s, near or far model, or a registered one.
+    enum BundledLandmark {
+        case older(Map3DTaipeiLandmark, full: Bool)
+        case registered(Map3DLandmarkRegistration)
+    }
+
+    /// All central & eastern Taipei landmarks from Map3DTaipeiLandmark; the
+    /// North Gate, third, and the East, the South and the Small South Gate,
+    /// tenth to twelfth, are registered ones (decisions 1953, 2010, 2026 and
+    /// 2033). Decision 1983:
+    /// the northern Taiwan pack (``AndroidScene3DRegionPack/taipeiNorth``)
+    /// leaves out what is listed here.
+    static let bundledTaipeiLandmarks: [BundledLandmark] = [
+        .older(.taipeiMainStation, full: true),
+        .older(.shinKongLifeTower, full: true),
+        .registered(Map3DTaipeiNorthGate.registration),
+        .older(.presidentialOffice, full: false),
+        .older(.ximenRedHouse, full: false),
+        .older(.chiangKaiShekMemorialHall, full: false),
+        .older(.libertySquareGate, full: false),
+        .older(.nationalTheater, full: false),
+        .older(.nationalConcertHall, full: false),
+        .registered(Map3DTaipeiEastGate.registration),
+        .registered(Map3DTaipeiSouthGate.registration),
+        .registered(Map3DTaipeiSmallSouthGate.registration),
+        .older(.taipei101, full: true),
+        .older(.sunYatSenMemorialHall, full: false),
+    ]
 
     /// Decision 1716: the Taipei pack's meshes, in its order, before they
     /// are encoded; `nil` when `world` has no real-world frame.
@@ -172,28 +233,20 @@ public enum AndroidScene3DPack {
         let originY = Double(world.stations.first?.point.y ?? world.bounds.height / 2)
         let upm = Double(WorldCoordinate.unitsPerMetre)
 
-        // All central & eastern Taipei landmarks from Map3DTaipeiLandmark.
-        let taipeiLandmarks: [(Map3DTaipeiLandmark, Bool)] = [
-            (.taipeiMainStation, true),
-            (.shinKongLifeTower, true),
-            (.northGate, true),
-            (.presidentialOffice, false),
-            (.ximenRedHouse, false),
-            (.chiangKaiShekMemorialHall, false),
-            (.libertySquareGate, false),
-            (.nationalTheater, false),
-            (.nationalConcertHall, false),
-            (.eastGate, false),
-            (.southGate, false),
-            (.smallSouthGate, false),
-            (.taipei101, true),
-            (.sunYatSenMemorialHall, false),
-        ]
+        let stood = bundledTaipeiLandmarks.map {
+            entry -> (latitude: Double, longitude: Double, rotation: Float, sink: Float, model: LandmarkMesh) in
+            switch entry {
+            case .older(let landmark, let full):
+                (landmark.latitude, landmark.longitude, landmark.rotation, 0, landmark.model(full: full))
+            case .registered(let landmark):
+                (landmark.latitude, landmark.longitude, 0, landmark.sink, landmark.model(full: true))
+            }
+        }
 
         var combinedVerts: [Map3DVertex] = []
         var combinedIndices: [UInt32] = []
         var combinedSeeds: [UInt8] = []
-        for (idx, (landmark, full)) in taipeiLandmarks.enumerated() {
+        for (idx, landmark) in stood.enumerated() {
             let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
             let sx = Float((place.x - originX) / upm)
             let sz = Float((place.y - originY) / upm)
@@ -204,8 +257,7 @@ public enum AndroidScene3DPack {
             } else {
                 groundY = 6.0
             }
-            let model = landmark.model(full: full)
-            let placed = model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY, rotation: landmark.rotation)
+            let placed = landmark.model.placed(origin: Map3DPoint(sx, 0, sz), ground: groundY - landmark.sink, rotation: landmark.rotation)
             let base = UInt32(combinedVerts.count)
             combinedVerts.append(contentsOf: placed.vertices)
             combinedIndices.append(contentsOf: placed.indices.map { $0 + base })
@@ -237,64 +289,117 @@ public enum AndroidScene3DPack {
         return entries
     }
 
+    /// Decision 2481: a vertex as it is in the pack: its 36 bytes, in their
+    /// order, as nine little-endian words.
+    struct PackedVertex: Equatable, Sendable {
+        let x, y, z, tangentXY, tangentZW, color, u, v, meta: UInt32
+
+        init(_ vertex: Map3DVertex, seed: UInt8, defaultSurface: UInt8) {
+            func pair(_ low: Int16, _ high: Int16) -> UInt32 {
+                (UInt32(UInt16(bitPattern: low)) | UInt32(UInt16(bitPattern: high)) << 16).littleEndian
+            }
+            let tangent = tangentQuaternion(nx: vertex.nx, ny: vertex.ny, nz: vertex.nz)
+            x = vertex.x.bitPattern.littleEndian
+            y = vertex.y.bitPattern.littleEndian
+            z = vertex.z.bitPattern.littleEndian
+            tangentXY = pair(tangent.0, tangent.1)
+            tangentZW = pair(tangent.2, tangent.3)
+            color = vertex.color.littleEndian
+            u = vertex.u.bitPattern.littleEndian
+            v = vertex.v.bitPattern.littleEndian
+            meta = (UInt32(surfaceCode(for: vertex.layer, defaultSurface: defaultSurface)) | UInt32(seed) << 8).littleEndian
+        }
+
+        /// A number out of all its bits, not negative.
+        fileprivate var bitHash: Int {
+            var hash: UInt64 = 0x9e37_79b9_7f4a_7c15
+            func mix(_ low: UInt32, _ high: UInt32) {
+                hash = (hash ^ (UInt64(low) | UInt64(high) << 32)) &* 0xff51_afd7_ed55_8ccd
+                hash ^= hash >> 32
+            }
+            mix(x, y); mix(z, tangentXY); mix(tangentZW, color); mix(u, v); mix(meta, 0)
+            return Int(truncatingIfNeeded: hash >> 1)
+        }
+    }
+
+    /// Decision 2481: a mesh as it is in the pack, vertices whose 36 bytes
+    /// are the same kept once, as iOS's ``Map3DPackedMesh`` does (decision
+    /// 2267). The last step: what reads a mesh three vertices a face
+    /// (``litPaneTriangles(of:)``) has done so by then. The bytes are
+    /// compared, so two paints, two normals of a crease, two texture places,
+    /// two surfaces or two landmarks' seeds stay two vertices.
+    struct PackedMesh: Sendable {
+        let name: String
+        let low: (x: Float, y: Float, z: Float)
+        let high: (x: Float, y: Float, z: Float)
+        /// Each once, in the order the mesh first has them.
+        let vertices: [PackedVertex]
+        /// Three to a triangle, in the mesh's order.
+        let indices: [UInt32]
+
+        /// `welding: false` keeps every vertex, as before decision 2481.
+        init(_ entry: Entry, welding: Bool = true) {
+            name = entry.name
+            var low: (x: Float, y: Float, z: Float) = (.infinity, .infinity, .infinity)
+            var high: (x: Float, y: Float, z: Float) = (-.infinity, -.infinity, -.infinity)
+            var kept: [PackedVertex] = [], places: [UInt32] = []
+            kept.reserveCapacity(entry.vertices.count)
+            places.reserveCapacity(entry.vertices.count)
+            // Open addressing, at most half full: places in `kept`.
+            var size = 4
+            while size < entry.vertices.count * 2 { size *= 2 }
+            let mask = size - 1, empty = UInt32.max
+            var table = [UInt32](repeating: empty, count: welding ? size : 0)
+            for (index, v) in entry.vertices.enumerated() {
+                if v.x < low.x { low.x = v.x }; if v.y < low.y { low.y = v.y }; if v.z < low.z { low.z = v.z }
+                if v.x > high.x { high.x = v.x }; if v.y > high.y { high.y = v.y }; if v.z > high.z { high.z = v.z }
+                let vertex = PackedVertex(v, seed: index < entry.seeds.count ? entry.seeds[index] : 0, defaultSurface: entry.defaultSurface)
+                var place = UInt32(kept.count)
+                if welding {
+                    var slot = vertex.bitHash & mask
+                    while table[slot] != empty, kept[Int(table[slot])] != vertex { slot = (slot + 1) & mask }
+                    if table[slot] == empty { table[slot] = place } else { place = table[slot] }
+                }
+                if place == UInt32(kept.count) { kept.append(vertex) }
+                places.append(place)
+            }
+            let isEmpty = entry.vertices.isEmpty
+            self.low = isEmpty ? (0, 0, 0) : low
+            self.high = isEmpty ? (0, 0, 0) : high
+            vertices = kept
+            indices = entry.indices.map { places[Int($0)] }
+        }
+    }
+
+    /// `entries` as the pack holds them.
+    static func packed(_ entries: [Entry]) -> [PackedMesh] {
+        Map3DParallel.map(entries.count) { PackedMesh(entries[$0]) }
+    }
+
     public static func encode(_ entries: [Entry]) -> Data {
-        var bytes: [UInt8] = []
-        bytes.reserveCapacity(512 * 1024)
+        encode(meshes: packed(entries))
+    }
 
-        func putU32(_ v: UInt32) {
-            var le = v.littleEndian
-            withUnsafeBytes(of: &le) { bytes.append(contentsOf: $0) }
-        }
-        func putI16(_ v: Int16) {
-            var le = v.littleEndian
-            withUnsafeBytes(of: &le) { bytes.append(contentsOf: $0) }
-        }
-        func putF32(_ v: Float) {
-            putU32(v.bitPattern)
+    static func encode(meshes: [PackedMesh]) -> Data {
+        var data = Data()
+        data.reserveCapacity(16 + meshes.reduce(0) { $0 + 64 + $1.name.utf8.count + $1.vertices.count * vertexStrideBytes + $1.indices.count * 4 })
+        func put(_ words: [UInt32]) {
+            words.map(\.littleEndian).withUnsafeBytes { data.append(contentsOf: $0) }
         }
 
-        bytes.append(contentsOf: magic)
-        putU32(version)
-        putU32(UInt32(entries.count))
-        putU32(0)
-
-        for entry in entries {
-            let nameBytes = Array(entry.name.utf8)
-            putU32(UInt32(nameBytes.count))
-            bytes.append(contentsOf: nameBytes)
-            let pad = (4 - (nameBytes.count % 4)) % 4
-            if pad > 0 { bytes.append(contentsOf: repeatElement(UInt8(0), count: pad)) }
-
-            var minX: Float = .infinity, minY: Float = .infinity, minZ: Float = .infinity
-            var maxX: Float = -.infinity, maxY: Float = -.infinity, maxZ: Float = -.infinity
-            for v in entry.vertices {
-                if v.x < minX { minX = v.x }; if v.y < minY { minY = v.y }; if v.z < minZ { minZ = v.z }
-                if v.x > maxX { maxX = v.x }; if v.y > maxY { maxY = v.y }; if v.z > maxZ { maxZ = v.z }
-            }
-            if entry.vertices.isEmpty {
-                minX = 0; minY = 0; minZ = 0; maxX = 0; maxY = 0; maxZ = 0
-            }
-            putF32(minX); putF32(minY); putF32(minZ)
-            putF32(maxX); putF32(maxY); putF32(maxZ)
-
-            putU32(UInt32(entry.vertices.count))
-            putU32(UInt32(entry.indices.count))
-
-            for (vIdx, v) in entry.vertices.enumerated() {
-                putF32(v.x); putF32(v.y); putF32(v.z)
-                let (tx, ty, tz, tw) = tangentQuaternion(nx: v.nx, ny: v.ny, nz: v.nz)
-                putI16(tx); putI16(ty); putI16(tz); putI16(tw)
-                putU32(v.color)
-                putF32(v.u); putF32(v.v)
-                let surf = surfaceCode(for: v.layer, defaultSurface: entry.defaultSurface)
-                let seed = vIdx < entry.seeds.count ? entry.seeds[vIdx] : 0
-                putU32(UInt32(surf) | (UInt32(seed) << 8))
-            }
-            for idx in entry.indices {
-                putU32(idx)
-            }
+        data.append(contentsOf: magic)
+        put([version, UInt32(meshes.count), 0])
+        for mesh in meshes {
+            let nameBytes = Array(mesh.name.utf8)
+            put([UInt32(nameBytes.count)])
+            data.append(contentsOf: nameBytes)
+            data.append(contentsOf: repeatElement(UInt8(0), count: (4 - nameBytes.count % 4) % 4))
+            put([mesh.low.x, mesh.low.y, mesh.low.z, mesh.high.x, mesh.high.y, mesh.high.z].map(\.bitPattern))
+            put([UInt32(mesh.vertices.count), UInt32(mesh.indices.count)])
+            mesh.vertices.withUnsafeBytes { data.append(contentsOf: $0) }
+            put(mesh.indices)
         }
-        return Data(bytes)
+        return data
     }
 
     /// Parses and validates an encoded `M3DA` binary pack, returning per-mesh summaries.

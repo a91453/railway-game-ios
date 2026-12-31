@@ -116,15 +116,44 @@ public enum Map3DTrainLights {
     /// Decision 1843: and the Kagoshima 9500, Kumamoto 1200/1350 and
     /// Nagasaki 200/211/300 streetcars' short cabs plus the JR Kyushu 305
     /// series' cab cars.
+    /// Decision 2169: and the 500 series', past the crew doors behind its
+    /// 10.5 m nose (``Map3DShinkansen500/cabReach``).
+    /// Decision 2190: and the Nankai 50000's, past the crew doors behind
+    /// its 4.9 m nose (``Map3DNankai50000/cabReach``).
+    /// Decision 2228: and the Kintetsu 80000's, past the crew doors behind
+    /// its long nose (``Map3DKintetsu80000/cabReach``).
+    /// Decision 2239: and Hong Kong's urban line train's, past the crew
+    /// windows on both cab cars (``Map3DMTRUrbanLine/cabReach``).
+    /// Decision 2240: and the 281 series', past the whole of its crew
+    /// doors' windows (``Map3DJRWest281/cabReach``).
+    /// Decision 2245: and the Taipei Metro C381's, between its first door
+    /// and its crew windows (``Map3DC381/cabReach``).
+    /// Decision 2251: and Hong Kong's East Rail line train's, between its
+    /// first door and its crew windows (``Map3DMTREastRailLine/cabReach``).
+    /// Decision 2269: and the 800 series', past the crew doors behind its
+    /// 7.9 m nose (``Map3DKyushu800/cabReach``).
+    /// Decision 2276: and the Kyushu N700's, between its crew door and its
+    /// front passenger door (``Map3DKyushuN700/cabReach``).
+    /// Decision 2292: and Hong Kong's airport railway trains', between the first
+    /// saloon window and the cab's side windows (``Map3DMTRAirportLine/cabReach``).
     private static let customCabReach: [(prefix: String, reach: Float)] = [
         ("set-" + Map3DKyushuKiha185.key, 1.5),
         ("set-emu3000", Map3DEMU3000.cabReach),
+        // Decision 2337: past the EMU800's crew doors, near and far.
+        ("set-emu800", Map3DEMU800.cabReach),
+        // Decision 2319: past the EMU900's crew doors, near and far.
+        ("set-emu900", Map3DEMU900.cabReach),
+        // Decision 2301: past the Puyuma's crew doors, behind its long nose, near and far.
+        ("set-" + Map3DTEMU2000.key, Map3DTEMU2000.cabReach),
+        ("set-" + Map3DTHSR700T.key, Map3DTHSR700T.cabReach),
         ("set-" + Map3DKyushu787.key, Map3DKyushu787.cabReach),
         ("set-" + Map3DKyushu883.key, Map3DKyushu883.cabReach),
         ("set-" + Map3DKyushu885.key, Map3DKyushu885.cabReach),
         ("set-" + Map3DN700SKamome.key, Map3DN700SKamome.cabReach),
         ("set-" + Map3DKyushuAsoboy.key, Map3DKyushuAsoboy.cabReach),
         ("set-dieselRailcar", Map3DTRADiesel.railcarCabReach),
+        // Decision 2306: past the Taroko's cab side windows, behind its nose, near and far.
+        ("set-" + Map3DTEMU1000.key, Map3DTEMU1000.cabReach),
         ("set-" + Map3DKitaOsaka9000.key, Map3DKitaOsaka9000.cabReach),
         ("set-" + Map3DHanshin5700.key, Map3DHanshin5700.cabReach),
         ("set-" + Map3DNankai8300.key, Map3DNankai8300.cabReach),
@@ -175,6 +204,17 @@ public enum Map3DTrainLights {
         ("set-" + Map3DNagasakiTram300.key + "Far-", Map3DNagasakiTram300.cabReach),
         ("set-" + Map3DKyushu305.key + "-", Map3DKyushu305.cabReach),
         ("set-" + Map3DKyushu305.key + "Far-", Map3DKyushu305.cabReach),
+        ("set-" + Map3DShinkansen500.key, Map3DShinkansen500.cabReach),
+        ("set-" + Map3DNankai50000.key, Map3DNankai50000.cabReach),
+        ("set-" + Map3DKintetsu80000.key, Map3DKintetsu80000.cabReach),
+        ("set-" + Map3DMTRUrbanLine.key, Map3DMTRUrbanLine.cabReach),
+        ("set-" + Map3DJRWest281.key, Map3DJRWest281.cabReach),
+        ("set-metroC381", Map3DC381.cabReach),
+        ("set-" + Map3DMTREastRailLine.key, Map3DMTREastRailLine.cabReach),
+        ("set-" + Map3DMTRAirportLine.expressKey, Map3DMTRAirportLine.cabReach),
+        ("set-" + Map3DMTRAirportLine.tungChungKey, Map3DMTRAirportLine.cabReach),
+        ("set-" + Map3DKyushu800.key, Map3DKyushu800.cabReach),
+        ("set-" + Map3DKyushuN700.key, Map3DKyushuN700.cabReach),
     ]
 
     static func cabReach(for modelName: String) -> Float {
@@ -445,13 +485,14 @@ public enum Map3DTrainLights {
 
         // An end with lamps, lit or not, is a cab's.
         let ownLamps = marksOwnLamps(model.name)
+        let gangway = redLampsOnly(model.name)
         let lamps = model.vertices.filter { isLamp($0, ownLamps: ownLamps) }
-        let frontCab = lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
-        let backCab = !tailMarkersOnly && lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
+        let frontCab = !gangway.front && lamps.contains { $0.x > model.maximum.x - model.length * 0.3 }
+        let backCab = !tailMarkersOnly && !gangway.back && lamps.contains { $0.x < model.minimum.x + model.length * 0.3 }
         let middle = (model.minimum.x + model.maximum.x) / 2
         let reach = cabReach(for: model.name)
         var saloon = false
-        let bottom = model.maximum.z * 0.3, top = model.maximum.z * 0.92
+        let bottom = model.maximum.z * windowFloor(model.name), top = model.maximum.z * 0.92
         // A model that marks its glass face by face: those faces only.
         let ownGlass = Map3DTrainMaterial.marksOwnGlass(model)
         var vertices: [Map3DVertex] = []
@@ -480,6 +521,33 @@ public enum Map3DTrainLights {
         }
         guard saloon else { return nil }
         return Map3DModelPack.Model(name: prefix + model.name, vertices: vertices, minimum: model.minimum, maximum: model.maximum)
+    }
+
+    /// The least height of a lit window's middle, as a share of the car's.
+    /// Decision 2310: lower for the Finnish intercity's double-deck cars,
+    /// whose lower deck's windows begin 1.15 m up a 5.2 m car: the corners
+    /// of their panes stayed dark under 30 %. The night train's sleeping
+    /// car has the same two decks.
+    static func windowFloor(_ name: String) -> Float {
+        name.hasPrefix("set-" + Map3DFinlandSr2.key) || isFinnishSleeper(name) ? 0.2 : 0.3
+    }
+
+    /// Decision 2347: whether `name` is the night train's sleeping
+    /// car, near or far, behind either locomotive; none of the restaurant
+    /// car, the luggage car, the car carriers or the locomotive.
+    static func isFinnishSleeper(_ name: String) -> Bool {
+        name.hasPrefix("set-" + Map3DFinlandSleeper.key) && name.hasSuffix("-car")
+    }
+
+    /// Decision 2310: the ends of the Finnish intercity's double-deck cars
+    /// whose only lamps are the red ones beside a gangway: both of a coach's
+    /// and the front of the control car, turned round at the tail. No cab is
+    /// there, so the saloon's end windows, 2 m from it, light as the others.
+    /// The night train's sleeping car has them at both ends too.
+    static func redLampsOnly(_ name: String) -> (front: Bool, back: Bool) {
+        if isFinnishSleeper(name) { return (true, true) }
+        guard name.hasPrefix("set-" + Map3DFinlandSr2.key) else { return (false, false) }
+        return (name.hasSuffix("-car") || name.hasSuffix("-tail"), name.hasSuffix("-car"))
     }
 
     /// How far a lit window stands outside its glass, metres: under the

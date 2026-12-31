@@ -84,6 +84,21 @@ data class NetworkOverviewViewport(
         ).clamped()
     }
 
+    /**
+     * Decision 1970: as close as shows all of [bounds] with [FOCUS_MARGIN] of
+     * the view round it, in the middle; as it was for bounds that are not finite.
+     */
+    fun showing(bounds: MiniMapBounds): NetworkOverviewViewport {
+        if (!bounds.isFinite) return this
+        val across = size.width * (1 - 2 * FOCUS_MARGIN) / max(bounds.width, 1.0)
+        val down = size.height * (1 - 2 * FOCUS_MARGIN) / max(bounds.height, 1.0)
+        return copy(
+            zoom = (min(across, down) / fitScale).coerceIn(NETWORK_OVERVIEW_MIN_ZOOM, maxZoom),
+            centerX = (bounds.minX + bounds.maxX) / 2,
+            centerY = (bounds.minY + bounds.maxY) / 2,
+        ).clamped()
+    }
+
     /** The same place at the same zoom in a room of another size (half screen, full screen, a turned phone). */
     fun resized(newSize: MiniMapSize): NetworkOverviewViewport {
         if (newSize == size || !isUsable(newSize)) return this
@@ -103,6 +118,9 @@ data class NetworkOverviewViewport(
     }
 
     companion object {
+        /** How much of the view is left free on each side of what [showing] shows. */
+        const val FOCUS_MARGIN = 0.12
+
         private fun isUsable(size: MiniMapSize): Boolean =
             size.width.isFinite() && size.height.isFinite() && size.width > 0.0 && size.height > 0.0
 

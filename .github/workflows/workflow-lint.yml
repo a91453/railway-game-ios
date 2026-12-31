@@ -1,0 +1,59 @@
+name: Workflow lint
+
+# Every workflow with actionlint (which also runs shellcheck on each `run:`
+# block) and every CI script with shellcheck, on each pull request that
+# changes one (decision 2433). Until then only testflight-checks.yml linted
+# them, and only when a release file changed, so a slip in another workflow
+# was found on the day of a release. The same pinned actionlint as there.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflow-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint workflows and scripts (actionlint, shellcheck)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Self-test the draft guard
+        run: python3 -I .github/scripts/draft-ci-guard.py --selftest
+
+      - name: Lint the scripts
+        run: |
+          shellcheck --version | head -n 2
+          shellcheck .github/scripts/*.sh
+
+      - name: Install actionlint (pinned, checksum-verified)
+        env:
+          ACTIONLINT_VERSION: "1.7.12"
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          archive="$RUNNER_TEMP/actionlint.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "$ACTIONLINT_SHA256  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -version
+
+      - name: Lint the workflows and their run blocks
+        run: |
+          "$RUNNER_TEMP/actionlint"

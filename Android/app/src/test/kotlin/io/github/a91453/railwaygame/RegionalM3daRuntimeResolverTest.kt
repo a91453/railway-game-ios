@@ -13,7 +13,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * Decision 1721: the live world's region picks its 3D pack (the six live
+ * Decision 1721: the live world's region picks its 3D pack (the live
  * regions only, Taiwan split at 24.5° N), a downloaded pack's trains stand in
  * for the bundled ones only when the pack is whole, and the live line flows
  * reach the train models end to end.
@@ -68,11 +68,59 @@ class RegionalM3daRuntimeResolverTest {
         assertEquals(RegionalM3daPack.KYUSHU, RegionalM3daRuntimeResolver.packFor(region("kyushu", 335_900_000, 1_304_200_000)))
         assertEquals(RegionalM3daPack.HONG_KONG, RegionalM3daRuntimeResolver.packFor(region("hongKong", 223_000_000, 1_141_700_000)))
         assertEquals(RegionalM3daPack.ROVANIEMI, RegionalM3daRuntimeResolver.packFor(region("rovaniemi", 664_980_000, 257_190_000)))
-        // Every live pack is reachable from some region.
-        val reached = (north.map { region("taiwan", it.first, it.second) } + south.map { region("taiwan", it.first, it.second) } +
+        // Every live pack is some region's own or drawn beside it (decision 1983).
+        val regions = (north.map { region("taiwan", it.first, it.second) } + south.map { region("taiwan", it.first, it.second) } +
             listOf("jp-kansai", "fukuoka", "hongKong", "rovaniemi").map { region(it, 1, 1) })
-            .mapNotNull(RegionalM3daRuntimeResolver::packFor).toSet()
-        assertEquals(RegionalM3daPack.entries.toSet(), reached)
+        val own = regions.mapNotNull(RegionalM3daRuntimeResolver::packFor).toSet()
+        val beside = regions.mapNotNull(RegionalM3daRuntimeResolver::supplementaryPackFor).toSet()
+        assertEquals(setOf(RegionalM3daPack.TAIPEI_NORTH), beside)
+        assertEquals(RegionalM3daPack.entries.toSet() - beside, own)
+    }
+
+    @Test
+    fun northernTaiwan_drawsItsOtherLandmarksBesideTheBundledPack_neverInItsPlace() {
+        for ((lat, lon) in listOf(250_470_000L to 1_215_170_000L, 248_040_000L to 1_209_670_000L, 245_000_000L to 1_208_000_000L)) {
+            val north = region("taiwan", lat, lon)
+            assertEquals("$lat", RegionalM3daPack.TAIPEI, RegionalM3daRuntimeResolver.packFor(north))
+            assertEquals("$lat", RegionalM3daPack.TAIPEI_NORTH, RegionalM3daRuntimeResolver.supplementaryPackFor(north))
+        }
+        for (r in listOf(
+            null,
+            region(null, 250_470_000, 1_215_170_000),
+            region("taiwan", 0, 0), // a blank map
+            region("taiwan", 244_999_999, 1_208_000_000),
+            region("taiwan", 226_300_000, 1_203_000_000),
+            region("jp-kansai", 346_930_000, 1_355_020_000),
+            region("fukuoka", 335_900_000, 1_304_200_000),
+            region("hongKong", 223_000_000, 1_141_700_000),
+            region("rovaniemi", 664_980_000, 257_190_000),
+            region("tokyo", 356_800_000, 1_397_600_000),
+        )) {
+            assertNull("${r?.regionId}", RegionalM3daRuntimeResolver.supplementaryPackFor(r))
+            assertNull("${r?.regionId}", RegionalM3daRuntimeResolver.supplementarySourceFor(r, packRoot()))
+        }
+
+        // Read from the disk only when whole, the external root first; the bundled pack is the same throughout.
+        val taipei = region("taiwan", 250_470_000, 1_215_170_000)
+        val root = packRoot()
+        val bundled = RegionalPackSource.Bundled(RegionalM3daPack.TAIPEI, Scene3DAsset.TAIPEI_PACK_PATH)
+        val missing = RegionalPackSource.Unavailable(RegionalM3daPack.TAIPEI_NORTH)
+        assertEquals(missing, RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, null))
+        assertEquals(missing, RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root))
+        assertEquals(bundled, RegionalM3daRuntimeResolver.sourceFor(taipei, root))
+        val whole = M3daTestPacks.encode(listOf(mesh("grandHotel"), mesh("set-emu900Far-head"), mesh("set-emu900Far-car")))
+        val local = File(root, RegionalM3daPack.TAIPEI_NORTH.fileName).apply { writeBytes(whole) }
+        assertEquals(
+            RegionalPackSource.OnDisk(RegionalM3daPack.TAIPEI_NORTH, local),
+            RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root),
+        )
+        val pad = tempDir.newFolder("pad-taipei-north")
+        val external = File(pad, RegionalM3daPack.TAIPEI_NORTH.fileName).apply { writeBytes(whole) }
+        assertEquals(
+            RegionalPackSource.OnDisk(RegionalM3daPack.TAIPEI_NORTH, external),
+            RegionalM3daRuntimeResolver.supplementarySourceFor(taipei, root) { if (it == RegionalM3daPack.TAIPEI_NORTH) pad else null },
+        )
+        assertEquals(bundled, RegionalM3daRuntimeResolver.sourceFor(taipei, root))
     }
 
     @Test
@@ -122,7 +170,7 @@ class RegionalM3daRuntimeResolverTest {
         assertEquals(taipei, RegionalM3daRuntimeResolver.sourceFor(RegionalM3daPack.TAIPEI, root))
 
         val others = RegionalM3daPack.entries.filter { !it.isBundledInApk }
-        assertEquals(5, others.size)
+        assertEquals(6, others.size)
         for (pack in others) {
             // No pack root, nothing downloaded.
             assertEquals(RegionalPackSource.Unavailable(pack), RegionalM3daRuntimeResolver.sourceFor(pack, null))
@@ -183,27 +231,118 @@ class RegionalM3daRuntimeResolverTest {
     }
 
     @Test
-    fun everyDownloadablePack_offersEveryKind_fromDecision1716sTrains() {
+    fun everyDownloadablePack_offersEveryKind_fromAutoDerivedRegionalTrains() {
         val trainKeys = mapOf(
-            RegionalM3daPack.TAIWAN_SOUTH to setOf("highSpeed", "puyuma", "emu900", "kaohsiung", "taichungGreen", "klrtCAF"),
-            RegionalM3daPack.KANSAI to setOf("jrWest323", "osakaMetro30000", "n700s", "hankyu2300"),
-            RegionalM3daPack.KYUSHU to setOf("n700sKamome", "kyushu883", "kyushu885", "kyushu787", "fukuokaKaizukaLine"),
-            RegionalM3daPack.HONG_KONG to setOf("mtrUrbanLine", "mtrAirportExpress", "mtrEastRailLine", "mtrTuenMaLine"),
-            RegionalM3daPack.ROVANIEMI to setOf("finlandIntercity", "finlandIntercitySr3", "finlandNight"),
+            RegionalM3daPack.TAIPEI_NORTH to setOf(
+                "highSpeed", "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK",
+                "metroC341", "metroC371", "metroC381", "circular610", "wenhu370", "wenhuVAL256",
+                "sanying", "taoyuanAirport1000", "taoyuanAirport2000", "danhaiLRT", "ankengLRT",
+            ),
+            RegionalM3daPack.TAIWAN_SOUTH to setOf(
+                "highSpeed", "puyuma", "emu3000", "emu900", "emu800", "emu700", "emu500",
+                "taroko", "pushPull", "pushPullE1000", "dieselRailcar", "dieselExpress", "E200CK", "BLUE",
+                "kaohsiung", "taichungGreen", "klrtCAF", "klrtCitadis", "ALISHAN", "alishanEvi",
+            ),
+            RegionalM3daPack.KANSAI to setOf(
+                "jrWest323", "osakaMetro30000", "n700s", "hankyu2300",
+                "shinkansen500", "nankai50000", "n700a", "kyushuN700",
+                "jrWest223", "jrWest225", "jrWest281", "jrWest271",
+                "hankyu1300", "hanshin1000", "hanshin5700", "hanshin8000",
+                "kintetsu5820", "kintetsu9020", "kintetsu8A",
+                "keihan8000", "keihan3000", "keihan13000",
+                "nankai8300", "nankai12000", "kitaOsaka9000",
+            ),
+            RegionalM3daPack.KYUSHU to setOf(
+                "n700sKamome", "kyushu883", "kyushu885", "kyushu787", "fukuokaKaizukaLine",
+                "shinkansen500", "n700s", "n700a", "kyushuN700", "kyushu800",
+                "kyushu783", "kyushu305", "fukuokaAirportLine", "fukuokaNanakumaLine",
+                "kyushuKiha185", "kyushuAsoboy", "kyushuKawasemiYamasemi",
+                "kyushuKiha200", "kyushuKiha220", "kumamotoTram", "kumamotoTram1200",
+                "nagasakiTram3000", "nagasakiTram5000", "nagasakiTram6000", "nagasakiTram300",
+                "kagoshimaTram1000", "kagoshimaTram7000", "kagoshimaTram7500", "kagoshimaTram9500",
+                "MONORAIL",
+            ),
+            RegionalM3daPack.HONG_KONG to setOf(
+                "mtrUrbanLine", "mtrAirportExpress", "mtrTungChung", "mtrEastRailLine",
+                "mtrTuenMaLine", "mtrSouthIslandLine", "mtrDisneylandLine", "hkPeakTram",
+            ),
+            RegionalM3daPack.ROVANIEMI to setOf(
+                "finlandIntercity", "finlandIntercitySr3", "finlandNight", "finlandNightSr3",
+            ),
         )
         for ((pack, keys) in trainKeys) {
+            val allOffered = LinkedHashSet<String>()
             for (variant in TrainModelVariant.entries) {
                 val offered = RegionalM3daRuntimeResolver.trainSetKeys(pack, variant)
                 assertTrue("$pack $variant", offered.isNotEmpty())
                 assertTrue("$pack $variant: $offered", keys.containsAll(offered))
+                allOffered.addAll(offered)
             }
-            assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${keys.first()}-head"))
-            assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${keys.first()}Far-car"))
+            assertEquals("$pack covers every auto-derived regional train key", keys, allOffered)
+            for (key in keys) {
+                assertTrue("$pack recognizes near $key", RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-$key-head"))
+                assertTrue("$pack recognizes far $key", RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-${key}Far-car"))
+            }
             assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, keys.first()))
             assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(pack, "set-tymetro_2000-head"))
         }
         // Rovaniemi's Sr3 set is not taken for its Sr2 set, nor the other way.
         assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.ROVANIEMI, "set-finlandIntercitySr4-head"))
+        // Nankai 50000 Rapi:t is Kansai's only; Series 500 runs on both Kansai and Kyushu Sanyo Shinkansen sections.
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KANSAI, "set-shinkansen500Far-head"))
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KYUSHU, "set-shinkansen500Far-head"))
+        assertTrue(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KANSAI, "set-nankai50000Far-head"))
+        assertFalse(RegionalM3daRuntimeResolver.isTrainMeshOf(RegionalM3daPack.KYUSHU, "set-nankai50000Far-head"))
+    }
+
+    @Test
+    fun decision2227_resolvesShinkansen500Nankai50000AndArbitraryFutureTrainKeysDynamically() {
+        val kansaiNames = listOf(
+            "osaka-castle",
+            "set-shinkansen500Far-head", "set-shinkansen500Far-car", "set-shinkansen500Far-tail",
+            "set-shinkansen500Far-panto", "set-shinkansen500Far-centre", "set-shinkansen500Far-fourth",
+            "set-nankai50000Far-head", "set-nankai50000Far-car", "set-nankai50000Far-tail",
+            "set-kintetsu5820Far-head", "set-kintetsu5820Far-car",
+            "set-futureSeries999Far-head", "set-futureSeries999Far-panto",
+        )
+        assertEquals(
+            setOf("shinkansen500", "nankai50000", "kintetsu5820", "futureSeries999"),
+            RegionalM3daRuntimeResolver.availableTrainSetKeys(kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"),
+            RegionalM3daRuntimeResolver.trainMeshPair("shinkansen500", kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-nankai50000Far-head", "set-nankai50000Far-car"),
+            RegionalM3daRuntimeResolver.trainMeshPair("nankai50000", kansaiNames),
+        )
+        assertEquals(
+            RegionalTrainMeshPair("set-futureSeries999Far-head", "set-futureSeries999Far-panto"),
+            RegionalM3daRuntimeResolver.trainMeshPair("futureSeries999", kansaiNames),
+        )
+        assertNull(RegionalM3daRuntimeResolver.trainMeshPair("", kansaiNames))
+        assertNull(RegionalM3daRuntimeResolver.trainMeshPair("missingTrain", kansaiNames))
+
+        // Variant picks fall back cleanly onto Series 500, Nankai 50000 and Kintetsu 5820 when earlier keys are absent.
+        val picks = RegionalM3daRuntimeResolver.trainMeshes(RegionalM3daPack.KANSAI, kansaiNames)
+        assertEquals(RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"), picks[TrainModelVariant.INTERCITY])
+        assertEquals(RegionalTrainMeshPair("set-nankai50000Far-head", "set-nankai50000Far-car"), picks[TrainModelVariant.EXPRESS])
+        assertEquals(RegionalTrainMeshPair("set-kintetsu5820Far-head", "set-kintetsu5820Far-car"), picks[TrainModelVariant.COMMUTER])
+
+        // Kyushu also recognizes Series 500 on its Sanyo Shinkansen section.
+        val kyushuPicks = RegionalM3daRuntimeResolver.trainMeshes(
+            RegionalM3daPack.KYUSHU,
+            listOf("set-shinkansen500Far-head", "set-shinkansen500Far-car", "set-kyushu787Far-head", "set-kyushu787Far-car"),
+        )
+        assertEquals(RegionalTrainMeshPair("set-kyushu787Far-head", "set-kyushu787Far-car"), kyushuPicks[TrainModelVariant.INTERCITY])
+        assertEquals(RegionalTrainMeshPair("set-kyushu787Far-head", "set-kyushu787Far-car"), kyushuPicks[TrainModelVariant.EXPRESS])
+        val kyushuOnly500 = RegionalM3daRuntimeResolver.trainMeshes(
+            RegionalM3daPack.KYUSHU,
+            listOf("set-shinkansen500Far-head", "set-shinkansen500Far-car"),
+        )
+        assertEquals(RegionalTrainMeshPair("set-shinkansen500Far-head", "set-shinkansen500Far-car"), kyushuOnly500[TrainModelVariant.INTERCITY])
     }
 
     @Test

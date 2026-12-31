@@ -92,7 +92,7 @@ public enum Map3DLineEraStore {
 }
 
 /// Vintage line-era trackside accessories (`FUSE-LINE-ERA`, #821): the local
-/// studio's five palette-coloured models (`a91453/railway-assets-private-2`
+/// studio's five palette-coloured models (the private assets repository's
 /// `game-art-previews/docs/art/line-era-vintage-2026-11/revision-2`; lessons in
 /// `docs/studio/lessons/line-era-vintage.md`), each with a near and a far LOD:
 /// - ``Unit/catenaryWood``: tapered octagonal wooden single-track catenary mast
@@ -184,12 +184,12 @@ public enum Map3DVintageLineAccessories {
     /// (`+x` along track, `+y` transverse, `+z` up, ground at `z = 0`).
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = modelName(unit, far: far)
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DVintageLineAccessoriesMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
     /// Cached decoded meshes for all 10 near/far variants so chunk building
-    /// avoids repeated base64 decoding.
+    /// avoids decoding it again.
     private static let cached: [String: Map3DModelPack.Model] = {
         var table: [String: Map3DModelPack.Model] = [:]
         for unit in Unit.allCases {
@@ -390,8 +390,4 @@ extension GameSession {
             Map3DLineEraStore.save(eras, for: storageKey, in: defaults)
         }
     }
-}
-
-extension Map3DVintageLineAccessories {
-    static var encoded: [String: String] { Map3DMeshData.Map3DVintageLineAccessoriesMesh.encoded }
 }

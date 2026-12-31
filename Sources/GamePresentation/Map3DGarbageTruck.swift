@@ -233,8 +233,8 @@ public enum Map3DGarbageTruck {
 extension Map3DGarbageTruck {
     // MARK: The models
 
-    /// Their keys in ``encoded``. Decision 908: the local studio's rebuild
-    /// of the owner's Meshy models (`a91453/railway-assets-private-2`
+    /// Their keys in ``Map3DGarbageTruckMesh``. Decision 908: the local studio's rebuild
+    /// of the owner's Meshy models (the private assets repository's
     /// `game-art-previews/docs/art/tw-garbage-trucks-2026-11/revision-3`,
     /// #229; lessons in `docs/studio/lessons/tw-garbage-trucks.md`),
     /// stored as palette-indexed Swift meshes since decision 1084
@@ -252,14 +252,13 @@ extension Map3DGarbageTruck {
     /// The raw decoded mesh of `model`, before fitting and lamps
     /// (for geometry verification tests).
     static func rawMesh(_ model: Map3DStreetModel) -> Map3DModelPack.Model {
-        guard let name = meshNames[model], let text = encoded[name],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+        guard let name = meshNames[model], let data = Map3DGarbageTruckMesh.bytes(name),
               let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: model.modelName, palette: meshPalette)
         else { preconditionFailure("Map3DGarbageTruck: missing encoded mesh for \(model)") }
         return decoded
     }
 
-    /// Decision 1084: the truck `model` decoded from ``encoded``, fitted
+    /// Decision 1084: the truck `model` decoded from ``Map3DGarbageTruckMesh``, fitted
     /// to ``size``, its middle at the origin and its wheels on the ground,
     /// with the lamps that light at night and, on the garbage truck, its
     /// amber beacon. Named as `model`.
@@ -346,8 +345,4 @@ extension Map3DBuses.Frame {
         frame.clear += trucks.clear
         return frame
     }
-}
-
-extension Map3DGarbageTruck {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGarbageTruckMesh.encoded }
 }

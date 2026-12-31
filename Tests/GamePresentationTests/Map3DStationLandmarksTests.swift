@@ -13,6 +13,235 @@ import XCTest
 final class Map3DStationLandmarksTests: XCTestCase {
     private static let metre = Double(WorldCoordinate.unitsPerMetre)
 
+    // MARK: - Kyushu's games, each purchase made once (decision 2514)
+
+    /// A game on Kyushu's map as far as a test goes on with it: begun at the
+    /// `start`th place, the tiles round `covering` bought first, then
+    /// `bought` in that order, each as the lines are sold together
+    /// (`asSold`), with four times what every line costs, or one line by
+    /// itself, with that once.
+    private struct Game: Hashable, Sendable {
+        var start = 0
+        var covering: String?
+        var asSold = true
+        var bought: [[String]] = []
+
+        /// A game that buys `lines` one by one.
+        static func oneByOne(_ lines: String...) -> Game { Game(asSold: false, bought: lines.map { [$0] }) }
+
+        /// The same game after `count` of its purchases.
+        func after(_ count: Int) -> Game {
+            var game = self
+            game.bought = Array(bought.prefix(count))
+            return game
+        }
+
+        /// The game before its last purchase.
+        var before: Game { after(bought.count - 1) }
+
+        func comes(before later: Game) -> Bool {
+            bought.count <= later.bought.count && later.after(bought.count) == self
+        }
+    }
+
+    private enum Offer: Sendable {
+        case one(RealLineOffer), together(RealLineBundleOffer)
+    }
+
+    /// The games the tests go on with. Each purchase is laid out off the main
+    /// actor, as the app does it (decision 497), and made on it, on a copy of
+    /// the game before it, so that a prefix several tests share is bought
+    /// once and lines of different games are laid out side by side. A session
+    /// here is never handed out: a test gets a copy of its own.
+    @MainActor
+    private final class Games {
+        private struct Made {
+            let session: GameSession
+            /// Each purchase, for the test that asks for the game to check.
+            let purchases: [(lines: [String], bought: Bool, message: String)]
+        }
+
+        /// What the tests ask for last, one entry a test, in the order they
+        /// run: a game is kept while one it comes before is left here.
+        private var left: [Game]
+        private var made: [Game: Result<Made, any Error>] = [:]
+        private var underWay: Set<Game> = []
+        private let offers = TestBuildPool<Game, Offer>()
+        /// The first game asked for with a purchase in it: when one is that it
+        /// does not lead to, more than one test is run.
+        private var first: Game?, isAhead = false
+
+        /// The map's ground, read once, and a game on it without a line.
+        private let ground: OverseasGround, blank: GameSession
+
+        init(tests: [Game]) throws {
+            left = tests
+            ground = try FukuokaRailwaysTests.ground()
+            blank = try Map3DStationLandmarksTests.open(Game(), on: ground).kept()
+            // The real railways on the map, the same for every game on it.
+            _ = blank.realRailwayTraces
+        }
+
+        /// As ``GameSession/copy()``, but handed the ground's heights before
+        /// `session`'s world, not after: they are looked over all along the
+        /// world's track, which takes seconds once it has a Shinkansen.
+        private func copy(_ session: GameSession) -> GameSession {
+            let copy = blank.copy()
+            copy.world = session.world
+            copy.buyableRealLinesMemo = session.buyableRealLinesMemo
+            return copy
+        }
+
+        /// A copy of `game`, which a test goes on with from here.
+        func session(_ game: Game) throws -> GameSession {
+            want(game, ahead: false)
+            // More than one test is run: the rest are laid out ahead, on the
+            // threads left over.
+            if !game.bought.isEmpty, !isAhead {
+                if let first { isAhead = !first.comes(before: game) } else { first = game }
+                if isAhead { for later in left { want(later, ahead: true) } }
+            }
+            // Even where `game` is there, so that the threads are kept busy.
+            buyWhatIsLaidOut()
+            while made[game] == nil {
+                offers.wait(forAnyOf: underWay)
+                buyWhatIsLaidOut()
+            }
+            let found = try made[game]!.get()
+            for purchase in found.purchases { XCTAssertTrue(purchase.bought, "\(purchase.lines): \(purchase.message)") }
+            if let index = left.firstIndex(of: game) {
+                left.remove(at: index)
+                made = made.filter { kept, _ in underWay.contains { kept.comes(before: $0) } || left.contains { kept.comes(before: $0) } }
+            }
+            return copy(found.session)
+        }
+
+        /// Has `game`'s next purchase laid out: the first one not made yet.
+        private func want(_ game: Game, ahead: Bool) {
+            guard made[game] == nil else { return }
+            guard !game.bought.isEmpty else {
+                made[game] = Result { Made(session: copy(try Map3DStationLandmarksTests.open(game, on: ground).kept()), purchases: []) }
+                return
+            }
+            want(game.before, ahead: ahead)
+            wanted[game] = ahead && wanted[game] != false
+            layOut(game)
+        }
+
+        /// The games to be bought, and whether each is only ahead.
+        private var wanted: [Game: Bool] = [:]
+
+        private func layOut(_ game: Game) {
+            guard let ahead = wanted[game], let before = made[game.before], let lines = game.bought.last else { return }
+            do {
+                let session = try before.get().session, laying = session.realLineLaying
+                let work: TestBuildPool<Game, Offer>.Work
+                if game.asSold {
+                    let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.map(\.id) == lines }, "\(lines) sold together")
+                    work = { _ in .together(laying.offer(for: bundle)) }
+                } else {
+                    let line = try XCTUnwrap(session.buyableRealLines.first { [$0.id] == lines }, "missing \(lines)")
+                    work = { _ in .one(laying.offer(for: line)) }
+                }
+                underWay.insert(game)
+                offers.start(game, ahead: ahead, work)
+            } catch {
+                made[game] = .failure(error)
+                wanted[game] = nil
+            }
+        }
+
+        /// Makes every purchase whose offer is there, and has what comes
+        /// after each laid out.
+        private func buyWhatIsLaidOut() {
+            for game in underWay where offers.isMade(game) {
+                underWay.remove(game)
+                wanted[game] = nil
+                made[game] = Result {
+                    let before = try made[game.before]!.get(), session = copy(before.session)
+                    let bought: Bool, problem: String?
+                    switch try offers.take(game) {
+                    case .one(let offer): (bought, problem) = (session.acquireRealLine(offer), offer.problem)
+                    case .together(let offer): (bought, problem) = (session.acquireRealLines(offer), offer.problemText(in: .traditionalChinese))
+                    }
+                    let purchase = (lines: game.bought.last!, bought: bought, message: problem ?? session.message?.text ?? "")
+                    return Made(session: session.kept(), purchases: before.purchases + [purchase])
+                }
+            }
+            for game in Array(wanted.keys) where !underWay.contains(game) { layOut(game) }
+        }
+
+        func end() {
+            offers.end()
+            made = [:]
+            underWay = []
+            wanted = [:]
+        }
+    }
+
+    private static var opened: Games?
+
+    private static func session(_ game: Game) throws -> GameSession {
+        if let opened { return try opened.session(game) }
+        let made = try Games(tests: [
+            beppu, hakata, izumi, kagoshimaChuo, kokura, kurume, miyazaki, nagasaki, nobeoka, oita, saga, sendai, takeoOnsen, shinkansen,
+            tokuyama, tosu,
+        ])
+        opened = made
+        return try made.session(game)
+    }
+
+    private static let shinkansen = Game.oneByOne(KyushuShinkansenTests.id)
+    private static let kurume = shinkansen
+    private static let hakata = Game.oneByOne("jrkyushu:RK", "kyushushinkansen:KS", "sanyoshinkansen:SY", "fksubway:K", "fksubway:N")
+    private static let takeoOnsen = Game.oneByOne(RelayKamomeTests.id, NishiKyushuShinkansenTests.id)
+    private static let kokura = Game(covering: Map3DKokuraStation.registration.id,
+                                     bought: [[NippoLineTests.north, NippoLineTests.south], [KyushuShinkansenTests.id], [SanyoShinkansenTests.id]])
+    private static let tosu = Game(bought: [[RelayKamomeTests.id]])
+    private static let tokuyama = Game(bought: [[KyushuShinkansenTests.id], [SanyoShinkansenTests.id]])
+    private static let izumi = Game(bought: [[KyushuShinkansenTests.id]])
+    private static let sendai = izumi
+    private static let nobeoka = Game(start: 7, covering: Map3DNobeokaStation.registration.id, bought: [[NippoLineTests.north, NippoLineTests.south]])
+    private static let miyazaki = Game(start: 7, bought: [[NippoLineTests.north, NippoLineTests.south]])
+    private static let kagoshimaChuo = Game(start: KagoshimaTramTests.kagoshima,
+                                            bought: [[KagoshimaTramTests.one, KagoshimaTramTests.two], [KyushuShinkansenTests.id]])
+    private static let nagasaki = Game(start: 3, bought: [[NagasakiTramTests.one, NagasakiTramTests.three], [NishiKyushuShinkansenTests.id]])
+    private static let oita = Game(start: NippoLineTests.oita, bought: [[NippoLineTests.north, NippoLineTests.south], [HohiLineTests.id]])
+    private static let beppu = oita.after(1)
+    private static let saga = Game(start: 1, bought: [[RelayKamomeTests.id]])
+
+    /// `game` on `ground` as it begins, before it buys a line.
+    private static func open(_ game: Game, on ground: OverseasGround) throws -> GameSession {
+        let landmark = try game.covering.map { try XCTUnwrap(Map3DLandmarkRegistry.registration($0)) }
+        return try open(ground, start: game.start, balance: Money((game.asSold ? 4 : 1) * RelayKamomeTests.everyLine.amount), covering: landmark)
+    }
+
+    /// A game on Kyushu's map as the launcher starts it, with the tiles round
+    /// `landmark` bought where there is one.
+    private static func open(_ ground: OverseasGround, start: Int, balance: Money, covering landmark: Map3DLandmarkRegistration?) throws -> GameSession {
+        var world = GameWorld.newOverseasGame(ground, balance: balance, start: start)
+        try world.mapGround()
+        if let landmark {
+            let pos = try XCTUnwrap(RealWorldFrame(world: world)).worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+            try buyTiles(to: PlanPoint(x: Int64(pos.x.rounded()), y: Int64(pos.y.rounded())), in: &world)
+        }
+        let session = GameSession(world: world, language: .traditionalChinese)
+        session.railways = try FukuokaRailwaysTests.railways()
+        session.population = ground.population
+        session.water = ground.water
+        session.heights = ground.heights
+        return session
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            opened?.end()
+            opened = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
     /// The twelve station landmarks (Mojiko's, Penny's Bay's, Takeo-Onsen's,
     /// Kurume's, Kokura's and Kyushu batch 2's Tosu, Kagoshima-Chuo,
     /// Nagasaki and Oita) are registered as such, and Kumamoto's tower is
@@ -40,8 +269,70 @@ final class Map3DStationLandmarksTests: XCTestCase {
             "jp-station-shin-suizenji",
             // Decision 1808: JR Aso Station (Map3DAsoStationTests).
             "jp-station-aso",
+            // Decision 2226: JR Yufuin Station (Map3DYufuinStationTests).
+            "jp-station-yufuin",
+            // Decision 2121: Nankai's Wakayamashi (Map3DWakayamashiStationTests).
+            "jp-station-wakayamashi",
+            // Decision 2234: Izumi Station (Map3DIzumiStationTests).
+            "jp-station-izumi", "jp-station-izumi-grounds",
+            // Decision 2081: JR Maibara Station (Map3DMaibaraStationTests).
+            "jp-station-maibara",
+            // Decision 2129: JR Tokuyama Station (Map3DTokuyamaStationTests).
+            "jp-station-tokuyama", "jp-station-yufuin",
+            // Decision 2224: JR Nobeoka Station (Map3DNobeokaStationTests).
+            "jp-station-nobeoka-encross",
+            // Decision 2225: JR Sendai Station in Kagoshima (Map3DSendaiKyushuStationTests).
+            "jp-station-sendai", "jp-station-sendai-grounds",
             // Decision 1902: the Kaohsiung light rail's Love Pier (Map3DLovePierStationTests).
             "tw-station-kaohsiung-c11-love-pier",
+            // Decision 2003: Kaohsiung Main Station's canopy (Map3DKaohsiungNewStationTests).
+            "tw-landmark-kaohsiung-new-station",
+            // Decision 2080: Kobe Station's west front (Map3DKobeStationTests).
+            "jp-station-kobe",
+            // Decision 2222: Yilan Station and the forest across the street (Map3DYilanStationTests).
+            "tw-station-yilan",
+            // Decision 2247: Kemijärvi (Map3DDecision2247LandmarksTests).
+            "fi-station-kemijarvi",
+            // Decision 2235: Zuoying and Xinzuoying (Map3DZuoyingStationTests).
+            "tw-station-hsr-zuoying",
+            // Decision 2244: Taichung's high-speed station, Xinwuri and the metro's (Map3DTaichungHSRStationTests).
+            "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
+            // Decision 2298: the Taichung MRT's Beitun Main (Map3DBeitunMainStationTests).
+            "tw-station-tmrt-beitun-main",
+            // Decision 2308: TRA's and the Taichung MRT's Daqing (Map3DDaqingStationsTests).
+            "tw-station-tra-daqing", "tw-station-tmrt-daqing",
+            // Decision 2312: TRA's and the Taichung MRT's Songzhu (Map3DSongzhuStationsTests).
+            "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            // Decision 2399: TRA's Tanzi (Map3DDecision2399LandmarksTests).
+            "tw-station-tra-tanzi",
+            // Decision 2366: the Taichung MRT's Taichung City Hall (Map3DTaichungCityHallMRTStationTests).
+            "tw-station-tmrt-taichung-city-hall",
+            // Decision 2395: the Taichung MRT's Wenxin Zhongqing and Fengle Park (Map3DDecision2395LandmarksTests).
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
+            // Decision 2295: TRA's and the Taichung MRT's Wuri (Map3DWuriStationsTests).
+            "tw-station-tra-wuri", "tw-station-tmrt-wuri",
+            // Decision 2248: HSR Taoyuan and the Airport MRT's A18 (Map3DTaoyuanHSRStationTests).
+            "tw-station-hsr-taoyuan", "tw-station-a18-taoyuan-hsr",
+            // Decision 2273: high-speed Tainan and TRA's Shalun (Map3DTainanHSRStationTests).
+            "tw-station-hsr-tainan", "tw-station-shalun",
+            // Decision 2446: high-speed Hsinchu and TRA's Liujia (Map3DHsinchuHSRStationTests).
+            "tw-station-hsr-hsinchu", "tw-station-tra-liujia",
+            // Decision 2290: high-speed Miaoli (Map3DMiaoliHSRStationTests).
+            "tw-station-hsr-miaoli",
+            // Decision 2377: high-speed Changhua, Yunlin and Chiayi (Map3DDecision2377StationsTests).
+            "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
+            // Decision 2293: TRA Taichung's elevated station (Map3DTaichungTRAStationTests).
+            "tw-station-tra-taichung",
+            // Decision 2385: TRA's Taitung (Map3DDecision2385StationsTests).
+            "tw-station-tra-taitung",
+            // Decision 2482: TRA's Lilin and the Taichung MRT's Sihwei Elementary School and Nantun (Map3DDecision2482StationsTests).
+            "tw-station-tra-lilin", "tw-station-tmrt-siwei-elementary-school", "tw-station-tmrt-nantun",
+            // Decision 2498: the Taichung MRT's Jiushe, Wenxin Chongde and Jiuzhangli and TRA's Fengyuan (Map3DDecision2498StationsTests).
+            "tw-station-tmrt-jiushe", "tw-station-tmrt-wenxin-chongde", "tw-station-tmrt-jiuzhangli", "tw-station-tra-fengyuan",
+            // Decision 2502: the Taichung MRT's Wenhua Senior High School, Wenxin Yinghua, Shui-an Temple and Wenxin Forest Park and TRA's Wuquan (Map3DDecision2502StationsTests).
+            "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
+            "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan",
         ])
         XCTAssertNil(Map3DKumamotoStationTower.registration.station)
         XCTAssertEqual(Map3DDuoliangStation.registration.station?.railHeight, 2.5)
@@ -67,12 +358,145 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DLovePierStation.registration.station?.railHeight, 6.4)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DLovePierStation.registration.station?.maxShift, 0)
-        // Its own platforms stay; every other station's are cut for the game's.
+        // Its own platforms stay (decision 2442: 17 more); every other station's are cut for the game's.
+        // Yilan's and Kemijärvi's have none, and are clear of the game's as they are laid (decisions 2222 and 2247).
         XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.ownsPlatforms == true }.map(\.id),
-                       ["tw-station-kaohsiung-c11-love-pier"])
+                       ["jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
+                        "jp-station-nagasaki", "jp-station-oita", "jp-station-saga",
+                        "jp-station-miyazaki", "jp-station-sasebo", "jp-station-osaka",
+                        "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
+                        "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya",
+                        "jp-station-hyugashi", "jp-station-aso", "jp-station-maibara",
+                        "jp-station-tokuyama", "jp-station-nobeoka-encross", "jp-station-izumi",
+                        "jp-station-izumi-grounds", "tw-station-kaohsiung-c11-love-pier", "jp-station-sendai",
+                        "jp-station-sendai-grounds", "tw-station-yilan", "tw-station-hsr-tainan",
+                        "tw-station-shalun", "jp-station-yufuin", "tw-station-hsr-taoyuan",
+                        "tw-station-a18-taoyuan-hsr", "fi-station-kemijarvi",
+                        "tw-station-hsr-hsinchu", "tw-station-tra-liujia", "tw-station-hsr-miaoli",
+                        "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
+                        "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds", "tw-station-tra-wuri",
+                        "tw-station-tmrt-wuri", "tw-station-tmrt-beitun-main", "tw-station-tra-daqing",
+                        "tw-station-tmrt-daqing", "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+                        "tw-station-tra-tanzi", "tw-station-tmrt-taichung-city-hall", "tw-station-tmrt-wenxin-zhongqing",
+                        "tw-station-tmrt-fengle-park", "tw-station-tra-taichung", "tw-station-tra-taitung",
+                        "tw-station-hsr-zuoying", "tw-station-tra-lilin", "tw-station-tmrt-siwei-elementary-school",
+                        "tw-station-tmrt-nantun", "tw-station-tmrt-jiushe", "tw-station-tmrt-wenxin-chongde",
+                        "tw-station-tmrt-jiuzhangli", "tw-station-tra-fengyuan",
+                        "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
+                        "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan"])
         XCTAssertNil(Map3DAsoStation.registration.station?.railHeight)
         XCTAssertEqual(Map3DAsoStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DAsoStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DYufuinStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DYufuinStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DYufuinStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DZuoyingStation.registration.station?.railHeight, 4)
+        XCTAssertEqual(Map3DZuoyingStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DZuoyingStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTaichungHSRStation.registration.station?.railHeight, 22)
+        XCTAssertEqual(Map3DTaichungHSRStation.registration.station?.keepsBelow, 10.9)
+        XCTAssertEqual(Map3DTaichungHSRStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTaichungHSRStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DTaichungHSRStation.grounds.station?.railHeight, "Xinwuri and the MRT stay on the ground")
+        XCTAssertEqual(Map3DTaichungHSRStation.grounds.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTaichungHSRStation.grounds.station?.maxShift, 0)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.railHeight, 2.5)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.keepsBelow, 1.25)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DBeitunMainStation.registration.station?.maxShift, 0)
+        for (landmark, rails, shift) in [(Map3DDaqingTRAStation.registration, 10.75, 4.5),
+                                         (Map3DDaqingMRTStation.registration, 16.35, 0),
+                                         (Map3DSongzhuTRAStation.registration, 10.51, 4.5),
+                                         (Map3DSongzhuMRTStation.registration, 16.77, 0),
+                                         (Map3DTaichungCityHallMRTStation.registration, 11.8, 0)] as [(Map3DLandmarkRegistration, Float, Float)] {
+            XCTAssertEqual(landmark.station?.railHeight, rails)
+            XCTAssertEqual(landmark.station?.keepsBelow, 1.6)
+            XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
+            XCTAssertEqual(landmark.station?.maxShift, shift)
+        }
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.railHeight, 16.6)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.keepsBelow, 3)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTanziTRAStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.connection != nil }.map(\.id),
+                       ["tw-station-hsr-hsinchu", "tw-station-tmrt-daqing", "tw-station-tmrt-songzhu"])
+        for (landmark, rails, lowest) in [(Map3DHsinchuHSRStation.registration, 13.6, 11.2),
+                                          (Map3DLiujiaTRAStation.registration, 10, 7.2)] as [(Map3DLandmarkRegistration, Float, Float)] {
+            XCTAssertEqual(landmark.station?.railHeight, rails)
+            XCTAssertEqual(landmark.station?.minRailHeight, lowest)
+            XCTAssertEqual(landmark.station?.keepsBelow, 2.5)
+            XCTAssertEqual(landmark.station?.suppressesPlatforms, .all)
+            XCTAssertNil(landmark.station?.maxShift, "as far as its tracks ask, up to 6 m")
+        }
+        XCTAssertEqual(Map3DWuriTRAStation.registration.station?.railHeight, 2.36)
+        XCTAssertEqual(Map3DWuriTRAStation.registration.station?.maxRailAboveGround, 4, "not the MRT's viaduct")
+        XCTAssertEqual(Map3DWuriTRAStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DWuriTRAStation.registration.station?.maxShift, 1.5)
+        XCTAssertEqual(Map3DWuriMRTStation.registration.station?.railHeight, 12.74)
+        XCTAssertEqual(Map3DWuriMRTStation.registration.station?.keepsBelow, 2)
+        XCTAssertEqual(Map3DWuriMRTStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DWuriMRTStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DTaoyuanHSRStation.registration.station?.railHeight, "its platforms are under the ground")
+        XCTAssertEqual(Map3DTaoyuanHSRStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.airportMRT.station?.railHeight, 16.38)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.airportMRT.station?.keepsBelow, 5)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.airportMRT.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.airportMRT.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTaoyuanHSRStation.airportMRT.station?.clearsBetweenTracks, true)
+        XCTAssertEqual(Map3DTainanHSRStation.registration.station?.railHeight, 13.7)
+        XCTAssertEqual(Map3DTainanHSRStation.registration.station?.keepsBelow, 2.5)
+        XCTAssertNil(Map3DTainanHSRStation.registration.station?.maxRailAboveGround)
+        XCTAssertEqual(Map3DTainanHSRStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTainanHSRStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.railHeight, 9.2)
+        XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.keepsBelow, 1.2)
+        XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.maxRailAboveGround, 12.5, "not the high-speed line's")
+        XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTainanHSRStation.shalun.station?.maxShift, 0)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.railHeight, 16.5)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.keepsBelow, 4.5)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.minRailHeight, 9.9)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DMiaoliHSRStation.registration.station?.maxShift, 0.5)
+        XCTAssertEqual(Map3DTaichungTRAStation.registration.station?.railHeight, 15.9)
+        XCTAssertEqual(Map3DTaichungTRAStation.registration.station?.keepsBelow, 3.2)
+        XCTAssertEqual(Map3DTaichungTRAStation.registration.station?.minRailHeight, 10.2)
+        XCTAssertEqual(Map3DTaichungTRAStation.registration.station?.suppressesPlatforms, .elevated)
+        XCTAssertEqual(Map3DTaichungTRAStation.registration.station?.maxShift, 3)
+        XCTAssertNil(Map3DWakayamashiStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DWakayamashiStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
+        XCTAssertEqual(Map3DWakayamashiStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DYilanStation.registration.station?.railHeight)
+        XCTAssertEqual(Map3DYilanStation.registration.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none)
+        XCTAssertEqual(Map3DYilanStation.registration.station?.maxShift, 0)
+        // Decisions 2222 and 2247: the two that stand for platforms beside them.
+        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station.map { $0.platformReach > 0 } ?? false }.map(\.id),
+                       ["tw-station-yilan", "fi-station-kemijarvi"])
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.railHeight, 5.75)
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DMaibaraStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.railHeight, 18.5)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.keepsBelow, 6)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DTokuyamaStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.railHeight, 1.9)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DNobeokaStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DIzumiStation.registration.station?.railHeight, 13.8)
+        XCTAssertEqual(Map3DIzumiStation.registration.station?.keepsBelow, 6.9)
+        XCTAssertEqual(Map3DIzumiStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DIzumiStation.registration.station?.maxShift, 0)
+        XCTAssertEqual(Map3DLandmarkRegistry.landmarks.filter { $0.station?.clearsBetweenTracks == true }.map(\.id), ["jp-station-izumi", "tw-station-a18-taoyuan-hsr"])
+        XCTAssertNil(Map3DIzumiStation.grounds.station?.railHeight, "what stands on the ground stays there")
+        XCTAssertEqual(Map3DIzumiStation.grounds.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DIzumiStation.grounds.station?.maxShift, 0)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.railHeight, 5.3)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSendaiKyushuStation.registration.station?.maxShift, 0)
+        XCTAssertNil(Map3DSendaiKyushuStation.grounds.station?.railHeight, "its forecourts stay on the ground")
+        XCTAssertEqual(Map3DSendaiKyushuStation.grounds.station?.suppressesPlatforms, .all)
+        XCTAssertEqual(Map3DSendaiKyushuStation.grounds.station?.maxShift, 0)
         XCTAssertEqual(Map3DKokuraStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTosuStation.registration.station?.suppressesPlatforms, .all)
         XCTAssertEqual(Map3DKagoshimaChuoStation.registration.station?.suppressesPlatforms, .elevated)
@@ -101,13 +525,37 @@ final class Map3DStationLandmarksTests: XCTestCase {
         XCTAssertEqual(Map3DShinImamiyaStation.registration.station?.suppressesPlatforms, .elevated)
         XCTAssertEqual(Map3DTennojiStation.registration.station?.suppressesPlatforms, .elevated)
         let suppressing: Set<String> = [
+            "jp-station-izumi", "jp-station-izumi-grounds",
             "jp-station-kokura", "jp-station-tosu", "jp-station-kagoshima-chuo",
             "jp-station-nagasaki", "jp-station-oita",
             "jp-station-saga", "jp-station-miyazaki", "jp-station-beppu", "jp-station-sasebo",
             "jp-station-osaka", "jp-station-shin-osaka", "jp-station-kyoto", "jp-station-hankyu-osaka-umeda",
             "jp-station-kansai-airport", "jp-station-nankai-namba", "jp-station-shin-imamiya", "jp-station-tennoji",
-            "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso",
+            "jp-station-hyugashi", "jp-station-shin-suizenji", "jp-station-aso", "jp-station-maibara",
+            "jp-station-nobeoka-encross",
+            "jp-station-tokuyama", "jp-station-yufuin", "jp-station-sendai", "jp-station-sendai-grounds",
             "tw-station-kaohsiung-c11-love-pier",
+            "tw-station-hsr-zuoying",
+            "tw-station-hsr-taichung", "tw-station-hsr-taichung-grounds",
+            "tw-station-tmrt-beitun-main",
+            "tw-station-tra-daqing", "tw-station-tmrt-daqing",
+            "tw-station-tra-songzhu", "tw-station-tmrt-songzhu",
+            "tw-station-tra-tanzi",
+            "tw-station-tmrt-taichung-city-hall",
+            "tw-station-tmrt-wenxin-zhongqing",
+            "tw-station-tmrt-fengle-park",
+            "tw-station-tra-wuri", "tw-station-tmrt-wuri",
+            "tw-station-a18-taoyuan-hsr",
+            "tw-station-hsr-tainan", "tw-station-shalun",
+            "tw-station-hsr-hsinchu", "tw-station-tra-liujia",
+            "tw-station-hsr-miaoli",
+            "tw-station-hsr-changhua", "tw-station-hsr-yunlin", "tw-station-hsr-chiayi",
+            "tw-station-tra-taichung",
+            "tw-station-tra-taitung",
+            "tw-station-tra-lilin", "tw-station-tmrt-siwei-elementary-school", "tw-station-tmrt-nantun",
+            "tw-station-tmrt-jiushe", "tw-station-tmrt-wenxin-chongde", "tw-station-tmrt-jiuzhangli", "tw-station-tra-fengyuan",
+            "tw-station-tmrt-wenhua-senior-high", "tw-station-tmrt-wenxin-yinghua", "tw-station-tmrt-shuian-temple",
+            "tw-station-tmrt-wenxin-forest-park", "tw-station-tra-wuquan",
         ]
         for landmark in Map3DLandmarkRegistry.landmarks where landmark.station != nil && !suppressing.contains(landmark.id) {
             XCTAssertEqual(landmark.station?.suppressesPlatforms, Map3DStationLandmark.PlatformSuppression.none, landmark.id)
@@ -143,13 +591,12 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// its own, and no footprint of the game's own building is under
     /// either. Before the line is bought both stand as scenery.
     func testTheyStandOverTheBoughtShinkansen() throws {
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
+        let opened = try Self.session(Self.shinkansen.after(0))
         for landmark in [Map3DHakataStation.registration, Map3DKumamotoStation.registration, Map3DKumamotoStationTower.registration] {
-            let (_, built) = try Self.built(round: landmark, world: session.world, heights: session.heights)
+            let (_, built) = try Self.built(round: landmark, world: opened.world, heights: opened.heights)
             XCTAssertTrue(built.contains(landmark.id), "\(landmark.id) before the line is bought")
         }
-        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == KyushuShinkansenTests.id })
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let session = try Self.session(Self.shinkansen)
         let world = session.world
         let line = try XCTUnwrap(world.line(id: try XCTUnwrap(world.acquisition(of: KyushuShinkansenTests.id)?.line)))
         for (landmark, name) in [(Map3DHakataStation.registration, "博多"), (Map3DKumamotoStation.registration, "熊本")] {
@@ -229,19 +676,10 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// to lower conventional track or disappearing over `stationCutShare`.
     func testHakataStandsAcrossMultipleAcquiredLines() throws {
         let landmark = Map3DHakataStation.registration
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        let milestones: [[String]] = [
-            ["jrkyushu:RK"],
-            ["kyushushinkansen:KS", "sanyoshinkansen:SY"],
-            ["fksubway:K", "fksubway:N"]
-        ]
-        var acquired: [String] = []
-        for batch in milestones {
-            for id in batch {
-                let buyable = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "missing \(id)")
-                XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: buyable)), "\(id): \(session.message?.text ?? "")")
-                acquired.append(id)
-            }
+        // After the Relay Kamome, both Shinkansen and both subway lines.
+        for milestone in [1, 3, 5] {
+            let game = Self.hakata.after(milestone), acquired = game.bought.flatMap { $0 }
+            let session = try Self.session(game)
             let (builder, built) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
             let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
             var probe = builder
@@ -316,14 +754,11 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// crediting Project PLATEAU Takeo City (2022) (PDL 1.0) in Data Sources.
     func testTakeoOnsenStandsOverTheShinkansenAndRelayKamome() throws {
         let landmark = Map3DTakeoOnsenStation.registration
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        let (_, before) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+        let opened = try Self.session(Self.takeoOnsen.after(0))
+        let (_, before) = try Self.built(round: landmark, world: opened.world, heights: opened.heights, railways: opened.railways)
         XCTAssertTrue(before.contains(landmark.id), "jp-station-takeo-onsen before RK/NK are bought")
 
-        for id in [RelayKamomeTests.id, NishiKyushuShinkansenTests.id] {
-            let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == id }, "missing \(id)")
-            XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), "\(id): \(session.message?.text ?? "")")
-        }
+        let session = try Self.session(Self.takeoOnsen)
         let world = session.world
         let stop = try XCTUnwrap(world.stations.first { $0.name == "武雄溫泉" }?.id, "武雄溫泉 station")
 
@@ -366,12 +801,11 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// Kurume City (2020) (PDL 1.0) in Data Sources.
     func testKurumeStandsOverTheKyushuShinkansen() throws {
         let landmark = Map3DKurumeStation.registration
-        let session = try FukuokaRailwaysTests.fukuoka(balance: RelayKamomeTests.everyLine)
-        let (_, before) = try Self.built(round: landmark, world: session.world, heights: session.heights, railways: session.railways)
+        let opened = try Self.session(Self.kurume.after(0))
+        let (_, before) = try Self.built(round: landmark, world: opened.world, heights: opened.heights, railways: opened.railways)
         XCTAssertTrue(before.contains(landmark.id), "jp-station-kurume before KS is bought")
 
-        let real = try XCTUnwrap(session.buyableRealLines.first { $0.id == KyushuShinkansenTests.id }, "missing \(KyushuShinkansenTests.id)")
-        XCTAssertTrue(session.acquireRealLine(session.realLineOffer(for: real)), session.message?.text ?? "")
+        let session = try Self.session(Self.kurume)
         let world = session.world
         let stop = try XCTUnwrap(world.stations.first { $0.name == "久留米" }?.id, "久留米 station")
 
@@ -407,31 +841,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
     }
 
     static func fukuokaSessionBuyingKokuraLines() throws -> GameSession {
-        let ground = try FukuokaRailwaysTests.ground()
-        var world = GameWorld.newOverseasGame(ground, balance: Money(4 * RelayKamomeTests.everyLine.amount), start: 0)
-        try world.mapGround()
-        let frame = try XCTUnwrap(RealWorldFrame(world: world))
-        let kokura = frame.worldPosition(latitude: Map3DKokuraStation.registration.latitude,
-                                         longitude: Map3DKokuraStation.registration.longitude)
-        let target = PlanPoint(x: Int64(kokura.x.rounded()), y: Int64(kokura.y.rounded()))
-        while !world.ownsGround(at: target) {
-            let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
-                let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
-                let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
-                let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
-                return adx * adx + ady * ady < bdx * bdx + bdy * bdy
-            })
-            try world.buyMapTile(tile, passingMilestone: true)
-        }
-        let session = GameSession(world: world, language: .traditionalChinese)
-        session.railways = try FukuokaRailwaysTests.railways()
-        session.population = ground.population
-        session.water = ground.water
-        session.heights = ground.heights
-        try TimetableCheckupAllBoughtTests.buyTogether([NippoLineTests.north, NippoLineTests.south], in: session)
-        try TimetableCheckupAllBoughtTests.buyTogether([KyushuShinkansenTests.id], in: session)
-        try TimetableCheckupAllBoughtTests.buyTogether([SanyoShinkansenTests.id], in: session)
-        return session
+        try fukuokaSessionBuying(round: Map3DKokuraStation.registration, coverTiles: true, bundles: kokura.bought)
     }
 
     /// Decision 1200: Kokura Station (`jp-station-kokura`) stands on
@@ -447,11 +857,11 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// Project PLATEAU Kitakyushu City (2020) (PDL 1.0) in Data Sources.
     func testKokuraStandsOverTheShinkansenAndNippoLine() throws {
         let landmark = Map3DKokuraStation.registration
-        let initial = try FukuokaRailwaysTests.fukuoka(balance: Money(4 * RelayKamomeTests.everyLine.amount))
+        let initial = try Self.session(Game())
         let (_, before) = try Self.built(round: landmark, world: initial.world, heights: initial.heights, railways: initial.railways)
         XCTAssertTrue(before.contains(landmark.id), "jp-station-kokura before SY/NP are bought")
 
-        let session = try Self.fukuokaSessionBuyingKokuraLines()
+        let session = try Self.session(Self.kokura)
         let world = session.world
         let stop = try XCTUnwrap(world.stations.first { $0.name == "小倉" }?.id, "小倉 station")
         let snapshot = world.railwaySnapshot()
@@ -597,47 +1007,39 @@ final class Map3DStationLandmarksTests: XCTestCase {
         )
     }
 
+    /// Buys the map's tiles nearest `target` until the company owns it.
+    private static func buyTiles(to target: PlanPoint, in world: inout GameWorld) throws {
+        while !world.ownsGround(at: target) {
+            let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
+                let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
+                let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
+                let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
+                return adx * adx + ady * ady < bdx * bdx + bdy * bdy
+            })
+            try world.buyMapTile(tile, passingMilestone: true)
+        }
+    }
+
     /// Starts on Kyushu (`start`), acquires the real-line bundles in order
     /// (acquiring map tiles around `landmark` first if `coverTiles` is set).
     static func fukuokaSessionBuying(start: Int = 0, round landmark: Map3DLandmarkRegistration,
                                      coverTiles: Bool = false, bundles: [[String]]) throws -> GameSession {
-        let ground = try FukuokaRailwaysTests.ground()
-        var world = GameWorld.newOverseasGame(ground, balance: Money(4 * RelayKamomeTests.everyLine.amount), start: start)
-        try world.mapGround()
-        if coverTiles {
-            let frame = try XCTUnwrap(RealWorldFrame(world: world))
-            let pos = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
-            let target = PlanPoint(x: Int64(pos.x.rounded()), y: Int64(pos.y.rounded()))
-            while !world.ownsGround(at: target) {
-                let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
-                    let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
-                    let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
-                    let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
-                    return adx * adx + ady * ady < bdx * bdx + bdy * bdy
-                })
-                try world.buyMapTile(tile, passingMilestone: true)
-            }
-        }
-        let session = GameSession(world: world, language: .traditionalChinese)
-        session.railways = try FukuokaRailwaysTests.railways()
-        session.population = ground.population
-        session.water = ground.water
-        session.heights = ground.heights
+        let session = try open(FukuokaRailwaysTests.ground(), start: start, balance: Money(4 * RelayKamomeTests.everyLine.amount),
+                               covering: coverTiles ? landmark : nil)
         for bundle in bundles {
             try TimetableCheckupAllBoughtTests.buyTogether(bundle, in: session)
         }
         return session
     }
 
-    private func verifyStationLandmark(_ landmark: Map3DLandmarkRegistration, stationName: String,
-                                       start: Int = 0, coverTiles: Bool = false,
-                                       bundles: [[String]],
+    private func verifyStationLandmark(_ landmark: Map3DLandmarkRegistration, stationName: String, game: Game,
                                        extra: ((GameSession, Map3DScene.Builder, Map3DScene.Builder.StationLandmarkPlace) throws -> Void)? = nil) throws {
-        let initial = try FukuokaRailwaysTests.fukuoka(start: start, balance: Money(4 * RelayKamomeTests.everyLine.amount))
+        // As the launcher starts it, no tile bought.
+        let initial = try Self.session(Game(start: game.start))
         let (_, before) = try Self.built(round: landmark, world: initial.world, heights: initial.heights, railways: initial.railways)
         XCTAssertTrue(before.contains(landmark.id), "\(landmark.id) before buying lines")
 
-        let session = try Self.fukuokaSessionBuying(start: start, round: landmark, coverTiles: coverTiles, bundles: bundles)
+        let session = try Self.session(game)
         let world = session.world
         let stop = try XCTUnwrap(world.stations.first { $0.name == stationName }?.id, "\(stationName) station")
         let snapshot = world.railwaySnapshot()
@@ -713,12 +1115,172 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// `platformLines` street exclusion and `stationRoom` clearance cutting,
     /// and credits Project PLATEAU Tosu City (2025) (PDL 1.0) in Data Sources.
     func testTosuStandsOverTheRelayKamome() throws {
-        try verifyStationLandmark(Map3DTosuStation.registration, stationName: "鳥栖",
-                                  bundles: [[RelayKamomeTests.id]]) { _, _, _ in
+        try verifyStationLandmark(Map3DTosuStation.registration, stationName: "鳥栖", game: Self.tosu) { _, _, _ in
             for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
                 let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
                 XCTAssertTrue(buildings.notice.contains("plateau-41203-tosu-shi-2025"), "\(language): PLATEAU Tosu 2025 credit")
                 XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-41203-tosu-shi-2025" })
+            }
+        }
+    }
+
+    /// Decision 2129: Tokuyama Station (`jp-station-tokuyama`) over the
+    /// Sanyo Shinkansen (`sanyoshinkansen:SY`): not moved, none of it cut
+    /// away, its own platforms in the place of the game's, and what is
+    /// below the JR lines' platforms at the height it was built, though
+    /// the game lays the rails lower than the real ones; and Project
+    /// PLATEAU Shunan City (2024) in Data Sources.
+    func testTokuyamaStandsOverTheSanyoShinkansen() throws {
+        let landmark = Map3DTokuyamaStation.registration
+        try verifyStationLandmark(landmark, stationName: "德山", game: Self.tokuyama) { _, _, place in
+            XCTAssertLessThan(hypot(place.centre.x, place.centre.z), 0.05, "moved off its tracks")
+            XCTAssertEqual(place.intrusion, 0, "both tracks between its platforms")
+            let rails = try XCTUnwrap(place.rails)
+            XCTAssertEqual(rails.drawn, 15.33, accuracy: 0.1)
+            let model = landmark.model(full: true), stood = place.stood(model)
+            for (built, drawn) in zip(model.vertices, stood.vertices) where built.z <= 6 {
+                XCTAssertEqual(drawn.y - place.ground, built.z, accuracy: 0.001)
+            }
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+                XCTAssertTrue(buildings.notice.contains("plateau-35215-shunan-shi-2024"), "\(language): PLATEAU Shunan 2024 credit")
+                XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-35215-shunan-shi-2024" })
+            }
+        }
+    }
+
+    /// Decision 2224: Nobeoka Station (`jp-station-nobeoka-encross`) round
+    /// the Nippo Line (`jrkyushu:NP` and `NS`): not moved, the game's six
+    /// tracks where the real ones lie, track 1 along the building's
+    /// platform, 2 and 3 either side of the island and the sidings in the
+    /// yard east of it, so no more than the first platform's edge and south
+    /// end is cut away for them; and Project PLATEAU Nobeoka City (2023) in Data
+    /// Sources.
+    func testNobeokaStandsRoundTheNippoLine() throws {
+        let landmark = Map3DNobeokaStation.registration
+        try verifyStationLandmark(landmark, stationName: "延岡", game: Self.nobeoka) { _, _, place in
+            XCTAssertLessThan(hypot(place.centre.x, place.centre.z), 0.05, "moved off its tracks")
+            XCTAssertLessThan(place.share, 0.035, "more than the first platform's edge and south end")
+            // The tracks where they pass its origin, metres east of it.
+            var tracks = Set<Int>()
+            for stretch in place.room.stretches where stretch.half == Map3DScene.Builder.stationCarHalf {
+                let (a, b) = (stretch.a, stretch.b)
+                guard (a.z < place.centre.z) != (b.z < place.centre.z) else { continue }
+                let share = (place.centre.z - a.z) / (b.z - a.z)
+                tracks.insert(Int(((a.x + (b.x - a.x) * share - place.centre.x) * 10).rounded()))
+            }
+            let across = tracks.sorted().map { Float($0) / 10 }
+            print("DECISION-2224 tracks \(across) m east")
+            // The building's platform ends 4.4 m east, the island stands
+            // from 12.5 to 18.3 m.
+            XCTAssertEqual(across.count, 6)
+            for (track, wanted) in zip(across, [4.6, 9.6, 20.6, 26.6, 33.1, 38.6] as [Float]) {
+                XCTAssertEqual(track, wanted, accuracy: 0.3)
+            }
+            for language in [DisplayLanguage.english, .traditionalChinese, .japanese] {
+                let buildings = try XCTUnwrap(DataSourceCredits.sections(in: language).flatMap(\.credits).first { $0.id == "fukuokaBuildings" })
+                XCTAssertTrue(buildings.notice.contains("plateau-45203-nobeoka-shi-2023"), "\(language): PLATEAU Nobeoka 2023 credit")
+                XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-45203-nobeoka-shi-2023" })
+            }
+        }
+    }
+
+    /// Decision 2234: Izumi Station on the Kyushu Shinkansen, whose rails
+    /// the game lays 4.05 m higher than the model's: its hall goes up with
+    /// them; what stands on the ground stays as it was built, and the way
+    /// over the tracks still ends inside the hall. The game's tracks are
+    /// some 4 m east of the real ones: its platforms are cut for the
+    /// trains, and none of them is left between the two tracks.
+    func testIzumiStandsOverTheKyushuShinkansen() throws {
+        let landmark = Map3DIzumiStation.registration, grounds = Map3DIzumiStation.grounds
+        try verifyStationLandmark(landmark, stationName: "出水", game: Self.izumi) { session, builder, place in
+            let rails = try XCTUnwrap(place.rails)
+            XCTAssertEqual(rails.drawn, 17.85, accuracy: 0.1)
+            XCTAssertLessThan(place.share, 0.06, "its platforms' edges and the roofs' over them")
+            let up = rails.drawn - rails.model
+            for full in [true, false] {
+                let model = landmark.model(full: full)
+                for (built, drawn) in zip(model.vertices, place.stood(model).vertices) {
+                    if built.z >= rails.model { XCTAssertEqual(drawn.y - place.ground, built.z + up, accuracy: 0.001) }
+                    if built.z <= rails.model / 2 { XCTAssertEqual(drawn.y - place.ground, built.z, accuracy: 0.001) }
+                }
+            }
+            var probe = builder
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world)), snapshot = session.world.railwaySnapshot()
+            let low = probe.stationLandmarkPlace(grounds, snapshot: snapshot, frame: frame)
+            print("DECISION-2234 cut: the hall \(place.intrusion) m² (\(place.share * 100) %), the ground \(low.intrusion) m²")
+            XCTAssertTrue(low.stands)
+            XCTAssertNil(low.rails)
+            XCTAssertEqual(low.intrusion, 0)
+            XCTAssertEqual(low.ground, place.ground, accuracy: 0.001, "one ground under both")
+            XCTAssertLessThan(hypot(low.centre.x - place.centre.x, low.centre.z - place.centre.z), 0.01)
+            // Only the cars' own room in the way before; now what was left
+            // of the eastern platform between the two tracks too.
+            let half = Map3DHongKongLandmark.body(of: landmark.model(full: true)), reach = max(half.x, half.y) + 20
+            let box = (min: place.centre - Map3DPoint(reach, 0, reach), max: place.centre + Map3DPoint(reach, 0, reach))
+            let cars = probe.stationRoom(snapshot, within: box, platforms: false)
+            let tracks = cars.stretches.filter { $0.half == Map3DScene.Builder.stationCarHalf }
+            func beside(_ point: Map3DPoint) -> Int {
+                tracks.filter { stretch in
+                    let ab = Map3DPoint(stretch.b.x - stretch.a.x, 0, stretch.b.z - stretch.a.z)
+                    let ap = Map3DPoint(point.x - stretch.a.x, 0, point.z - stretch.a.z), share = ab.dot(ap) / max(ab.dot(ab), 1e-6)
+                    return share >= 0 && share <= 1 && (ap - ab * share).length < 3
+                }.count
+            }
+            for full in [true, false] {
+                let model = place.mesh(landmark.model(full: full))
+                let between = stride(from: 0, to: model.indices.count - 2, by: 3).filter { at in
+                    let corners = (0..<3).map { model.vertices[Int(model.indices[at + $0])].position }
+                    let middle = (corners[0] + corners[1] + corners[2]) * (1 / Float(3))
+                    return abs(middle.y - place.ground - rails.drawn - 0.6) < 0.7 && beside(middle) > 1
+                }
+                XCTAssertTrue(between.isEmpty, "\(full): \(between.count) pieces of a platform between the tracks")
+            }
+            // The game's own platforms neither float nor sink where they are
+            // laid without it (the placement audit's R1 and R2).
+            let stop = try XCTUnwrap(session.world.stations.first { $0.name == "出水" })
+            let audit = Map3DPlacementAuditTests.platforms(of: stop.id, at: stop.point, world: session.world, session: session, snapshot: snapshot)
+            XCTAssertFalse(audit.floating || audit.buried, "\(audit)")
+        }
+    }
+
+    /// Decision 2225: JR Sendai Station in Kagoshima on the Kyushu
+    /// Shinkansen, whose rails the game lays 8.33 m over the ground, not
+    /// 3.80 m: its building goes up with them, its Shinkansen platforms at
+    /// the trains' doors; its forecourts and the platforms on the ground
+    /// stay as they were built, and what stands on those still reaches them.
+    func testSendaiStandsOverTheKyushuShinkansen() throws {
+        let landmark = Map3DSendaiKyushuStation.registration, grounds = Map3DSendaiKyushuStation.grounds
+        try verifyStationLandmark(landmark, stationName: "川內", game: Self.sendai) { session, builder, place in
+            XCTAssertLessThan(place.share, 0.02, "its platforms' edges only")
+            let rails = try XCTUnwrap(place.rails)
+            XCTAssertEqual(rails.drawn, 9.83, accuracy: 0.1)
+            let up = rails.drawn - rails.model
+            for full in [true, false] {
+                let model = landmark.model(full: full)
+                for (built, drawn) in zip(model.vertices, place.stood(model).vertices) {
+                    if built.z >= rails.model { XCTAssertEqual(drawn.y - place.ground, built.z + up, accuracy: 0.001) }
+                    if built.z <= rails.model / 2 { XCTAssertEqual(drawn.y - place.ground, built.z, accuracy: 0.001) }
+                }
+            }
+            var probe = builder
+            let frame = try XCTUnwrap(RealWorldFrame(world: session.world))
+            let low = probe.stationLandmarkPlace(grounds, snapshot: session.world.railwaySnapshot(), frame: frame)
+            print("DECISION-2225 grounds: ground \(low.ground) m, cut \(low.intrusion) m² (\(low.share * 100) %), building cut \(place.intrusion) m² (\(place.share * 100) %)")
+            XCTAssertTrue(low.stands)
+            XCTAssertNil(low.rails)
+            XCTAssertEqual(low.ground + grounds.sink, place.ground + landmark.sink, accuracy: 0.001, "one ground under both")
+            XCTAssertLessThan(hypot(low.centre.x - place.centre.x, low.centre.z - place.centre.z), 0.01)
+            XCTAssertLessThan(low.share, 0.01)
+            // The game's own platforms neither float nor sink where they are
+            // laid without it (the placement audit's R1 and R2).
+            let stop = try XCTUnwrap(session.world.stations.first { $0.name == "川內" })
+            let audit = Map3DPlacementAuditTests.platforms(of: stop.id, at: stop.point, world: session.world, session: session,
+                                                           snapshot: session.world.railwaySnapshot())
+            XCTAssertFalse(audit.floating || audit.buried, "\(audit)")
+            let model = grounds.model(full: true)
+            for (built, drawn) in zip(model.vertices, low.stood(model).vertices) {
+                XCTAssertEqual(drawn.y - low.ground, built.z, accuracy: 0.001)
             }
         }
     }
@@ -754,9 +1316,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// suppressing generic elevated Shinkansen platforms while keeping
     /// ground-level tram stop platforms and East Exit tram tracks intact.
     func testKagoshimaChuoStandsOverTheShinkansenAndTram() throws {
-        try verifyStationLandmark(Map3DKagoshimaChuoStation.registration, stationName: "鹿兒島中央",
-                                  start: KagoshimaTramTests.kagoshima,
-                                  bundles: [[KagoshimaTramTests.one, KagoshimaTramTests.two], [KyushuShinkansenTests.id]]) { session, builder, place in
+        try verifyStationLandmark(Map3DKagoshimaChuoStation.registration, stationName: "鹿兒島中央", game: Self.kagoshimaChuo) { session, builder, place in
             Self.verifyTramStops(prefix: "鹿兒島中央", landmarkID: "jp-station-kagoshima-chuo", session: session, builder: builder,
                                  place: place, requireClearFootprint: false)
         }
@@ -767,9 +1327,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// `railHeight: 9.5`) alongside Nagasaki Electric Tramway Routes 1 & 3,
     /// suppressing generic platforms at `長崎` while checking tram clearance.
     func testNagasakiStandsOverTheShinkansenAndTram() throws {
-        try verifyStationLandmark(Map3DNagasakiStation.registration, stationName: "長崎",
-                                  start: 3,
-                                  bundles: [[NagasakiTramTests.one, NagasakiTramTests.three], [NishiKyushuShinkansenTests.id]]) { session, builder, place in
+        try verifyStationLandmark(Map3DNagasakiStation.registration, stationName: "長崎", game: Self.nagasaki) { session, builder, place in
             Self.verifyTramStops(prefix: "長崎", landmarkID: "jp-station-nagasaki", session: session, builder: builder,
                                  place: place, requireClearFootprint: true)
         }
@@ -780,36 +1338,28 @@ final class Map3DStationLandmarksTests: XCTestCase {
     /// `jrkyushu:NS`) and Hohi (`jrkyushu:HH`) lines (`railHeight: 9.5`),
     /// suppressing all generic platforms (`suppressesPlatforms: .all`).
     func testOitaStandsOverTheNippoAndHohiLines() throws {
-        try verifyStationLandmark(Map3DOitaStation.registration, stationName: "大分",
-                                  start: NippoLineTests.oita,
-                                  bundles: [[NippoLineTests.north, NippoLineTests.south], [HohiLineTests.id]])
+        try verifyStationLandmark(Map3DOitaStation.registration, stationName: "大分", game: Self.oita)
     }
 
     /// Decision 1227: Saga Station (`jp-station-saga`) stands over the
     /// elevated JR Kyushu Relay Kamome (`jrkyushu:RK`, `railHeight: 9.5`),
     /// suppressing all generic platforms (`suppressesPlatforms: .all`).
     func testSagaStandsOverTheRelayKamome() throws {
-        try verifyStationLandmark(Map3DSagaStation.registration, stationName: "佐賀",
-                                  start: 1,
-                                  bundles: [[RelayKamomeTests.id]])
+        try verifyStationLandmark(Map3DSagaStation.registration, stationName: "佐賀", game: Self.saga)
     }
 
     /// Decision 1227: Miyazaki Station (`jp-station-miyazaki`) stands over the
     /// elevated JR Kyushu Nippo Main Line south (`jrkyushu:NS`,
     /// `railHeight: 9.5`), suppressing all generic platforms (`suppressesPlatforms: .all`).
     func testMiyazakiStandsOverTheNippoLine() throws {
-        try verifyStationLandmark(Map3DMiyazakiStation.registration, stationName: "宮崎",
-                                  start: 7,
-                                  bundles: [[NippoLineTests.north, NippoLineTests.south]])
+        try verifyStationLandmark(Map3DMiyazakiStation.registration, stationName: "宮崎", game: Self.miyazaki)
     }
 
     /// Decision 1227: Beppu Station (`jp-station-beppu`) stands over the
     /// elevated JR Kyushu Nippo Main Line north (`jrkyushu:NP`,
     /// `railHeight: 9.5`), suppressing all generic platforms (`suppressesPlatforms: .all`).
     func testBeppuStandsOverTheNippoLine() throws {
-        try verifyStationLandmark(Map3DBeppuStation.registration, stationName: "別府",
-                                  start: NippoLineTests.oita,
-                                  bundles: [[NippoLineTests.north, NippoLineTests.south]])
+        try verifyStationLandmark(Map3DBeppuStation.registration, stationName: "別府", game: Self.beppu)
     }
 
     /// Decision 1230: Sasebo Station (`jp-station-sasebo`) stands on Kyushu's
@@ -850,17 +1400,7 @@ final class Map3DStationLandmarksTests: XCTestCase {
                                 y: Int64((anchor.y + 9.19 * Self.metre).rounded()))
         let bPlan = PlanPoint(x: Int64((anchor.x + 99.09 * Self.metre).rounded()),
                               y: Int64((anchor.y + 96.38 * Self.metre).rounded()))
-        for target in [aPlan, midPlan, bPlan] {
-            while !world.ownsGround(at: target) {
-                let tile = try XCTUnwrap(world.mapTilesForSale().min { a, b in
-                    let aa = world.mapArea(of: a), ba = world.mapArea(of: b)
-                    let adx = Double((aa.minX + aa.maxX) / 2 - target.x), ady = Double((aa.minY + aa.maxY) / 2 - target.y)
-                    let bdx = Double((ba.minX + ba.maxX) / 2 - target.x), bdy = Double((ba.minY + ba.maxY) / 2 - target.y)
-                    return adx * adx + ady * ady < bdx * bdx + bdy * bdy
-                })
-                try world.buyMapTile(tile, passingMilestone: true)
-            }
-        }
+        for target in [aPlan, midPlan, bPlan] { try Self.buyTiles(to: target, in: &world) }
         if let heights = session.heights {
             try world.setGround(heights.ground(of: world.missingGroundBlocks(under: [aPlan, midPlan, bPlan]), frame: frame))
         }
@@ -932,5 +1472,97 @@ final class Map3DStationLandmarksTests: XCTestCase {
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022" })
             XCTAssertTrue(buildings.links.contains { $0.url == "https://www.mlit.go.jp/plateau/site-policy/" })
         }
+    }
+}
+
+/// Decision 2514: what a class's tests build off their own thread, each
+/// thing once by its key, on at most ``most`` threads, each with the 16 MiB
+/// of stack a debug build of a scene or of a line's offer needs. What a test
+/// waits for goes before what is built ahead for the tests after it, which
+/// leaves one thread free. A result is kept until it is taken, once.
+final class TestBuildPool<Key: Hashable & Sendable, Value>: @unchecked Sendable {
+    typealias Work = @Sendable (_ isCancelled: @escaping @Sendable () -> Bool) throws -> Value
+
+    private let state = NSCondition()
+    private let most = 4
+    private var waiting: [(key: Key, ahead: Bool, work: Work)] = []
+    private var running: [Key: Bool] = [:]
+    private var made: [Key: Result<Value, any Error>] = [:]
+    private var threads = 0, calledOff = false
+
+    /// Has `key` built, unless it is or was already and nobody took it.
+    func start(_ key: Key, ahead: Bool = false, _ work: @escaping Work) {
+        state.withLock {
+            if let at = waiting.firstIndex(where: { $0.key == key }) {
+                if !ahead { waiting[at].ahead = false }
+            } else if running[key] == nil, made[key] == nil {
+                waiting.append((key, ahead, work))
+            }
+            guard threads < most, nextIndex() != nil else { return }
+            threads += 1
+            let thread = Thread { [self] in run() }
+            thread.stackSize = 16 << 20
+            #if os(macOS)
+            thread.qualityOfService = .userInitiated
+            #endif
+            thread.start()
+        }
+    }
+
+    func isMade(_ key: Key) -> Bool { state.withLock { made[key] != nil } }
+
+    /// Waits for one of `keys`, each started and not taken, to be built; not
+    /// at all where there are none.
+    func wait(forAnyOf keys: some Collection<Key>) {
+        state.lock()
+        defer { state.unlock() }
+        while !keys.isEmpty, !keys.contains(where: { made[$0] != nil }) { state.wait() }
+    }
+
+    /// What was built for `key`, waited for and let go of here.
+    func take(_ key: Key) throws -> Value {
+        state.lock()
+        defer { state.unlock() }
+        while made[key] == nil {
+            guard running[key] != nil || waiting.contains(where: { $0.key == key }) else { throw NeverStarted(key: key) }
+            state.wait()
+        }
+        return try made.removeValue(forKey: key)!.get()
+    }
+
+    /// Calls off what waits and what runs, waits for every thread to end
+    /// and lets go of what was built.
+    func end() {
+        state.lock()
+        defer { state.unlock() }
+        calledOff = true
+        waiting = []
+        while threads > 0 { state.wait() }
+        made = [:]
+        calledOff = false
+    }
+
+    struct NeverStarted: Error { let key: Key }
+
+    /// The next to build: with the lock held.
+    private func nextIndex() -> Int? {
+        waiting.firstIndex { !$0.ahead } ?? (running.values.filter { $0 }.count < most - 1 ? waiting.indices.first : nil)
+    }
+
+    private func run() {
+        state.lock()
+        while let index = nextIndex() {
+            let (key, ahead, build) = waiting.remove(at: index)
+            running[key] = ahead
+            state.unlock()
+            let result = Result { try build { [self] in state.withLock { calledOff } } }
+            state.lock()
+            running[key] = nil
+            if !calledOff { made[key] = result }
+            state.broadcast()
+        }
+        threads -= 1
+        state.broadcast()
+        state.unlock()
     }
 }

@@ -11,8 +11,16 @@ import GameCore
 /// the app's own: the letters of its colour's name (``automaticCode(rgb:)``,
 /// as the Taipei Metro names its lines BL, R, G, O, BR and Y), with a number
 /// after it for the second line of that colour and on (R, R2, R3), so that
-/// no two lines share a code unless the player gives them one.
+/// no two lines share a code unless the player gives them one. Taiwan High
+/// Speed Rail's is its own (``taiwanHighSpeedCode``).
 public enum LineBadge {
+    /// Decision 1903: the code of Taiwan High Speed Rail, told by its
+    /// operator's colour on a high-speed line: "THSR" is longer than a badge
+    /// holds (``LineCode/maximumLength``). A second such line, and one the
+    /// player coloured otherwise, has its colour's letters as any line.
+    static let taiwanHighSpeedCode = "HSR"
+    static let taiwanHighSpeedColor = 0xDB5009
+
     /// The code of each line of `lines`: its own, or the app's from its
     /// colour (`automaticColors` for a line with none, keyed by line), each
     /// automatic code the first of `letters`, `letters2`, `letters3`… that
@@ -26,6 +34,10 @@ public enum LineBadge {
         for line in lines {
             if let code = line.code {
                 codes[line.id] = code.text
+                continue
+            }
+            if line.color?.rgb == taiwanHighSpeedColor, line.isHighSpeed, taken.insert(taiwanHighSpeedCode).inserted {
+                codes[line.id] = taiwanHighSpeedCode
                 continue
             }
             let letters = automaticCode(rgb: line.color?.rgb ?? automaticColor(line.id))
@@ -87,6 +99,8 @@ public enum LineBadge {
     /// A colour's letters from its hue, lightness and saturation (HSL):
     /// W, GY or K when it has little colour; else R, O (BR when dark), Y,
     /// G, T, LB, BL, P or PK by hue (the Taipei Metro's blue, hue 205, is BL).
+    /// Decision 1903: dark is told by the brightest channel too, as a deep
+    /// orange (Taiwan High Speed Rail's) is no brown.
     static func hueCode(rgb: Int) -> String {
         let r = Double((rgb >> 16) & 0xFF) / 255, g = Double((rgb >> 8) & 0xFF) / 255, b = Double(rgb & 0xFF) / 255
         let high = max(r, g, b), low = min(r, g, b)
@@ -105,7 +119,7 @@ public enum LineBadge {
         if hue < 0 { hue += 360 }
         switch hue {
         case ..<15: return "R"
-        case ..<45: return lightness < 0.45 ? "BR" : "O"
+        case ..<45: return lightness < 0.45 && high < 0.8 ? "BR" : "O"
         case ..<70: return "Y"
         case ..<160: return "G"
         case ..<185: return "T"
@@ -210,14 +224,14 @@ extension LinePalette {
     }
 
     /// The colour each of `lines` (in this order) is drawn in on one map.
-    /// ``standard``: each line's own. ``colourBlindSafe``: first each line
-    /// whose nearest safe colour (``safeColor(for:)``) no line before it
-    /// took keeps it; then each of the rest takes the safe colour no line
-    /// has yet that is nearest its own (CIEDE2000), so up to eight lines
-    /// are eight colours (Kaohsiung's red line and the Western Line's
-    /// south, both vermillion before); past eight, the safe colour fewest
-    /// lines have, the nearest of those. The same lines in the same order
-    /// always give the same colours.
+    /// ``standard``: each line's own. ``colourBlindSafe``: each line in turn
+    /// its nearest safe colour (``safeColor(for:)``) when no line before it
+    /// has it, else the one no line before it has that is nearest its own
+    /// (CIEDE2000), so up to eight lines are eight colours (Kaohsiung's red
+    /// line and the Western Line's south, both vermillion before); past
+    /// eight, the safe colour fewest lines have, the nearest of those. The
+    /// same lines in the same order always give the same colours, and a line
+    /// more at the end changes none (decision 2452).
     public func distinctSafeColors(for lines: [(id: String, rgb: Int)]) -> [Int] {
         switch self {
         case .standard: lines.map(\.rgb)
@@ -252,28 +266,25 @@ extension LinePalette {
         return Dictionary(uniqueKeysWithValues: zip(ordered.map(\.key), colours))
     }
 
-    static func allocateSafeColors(_ rgbs: [Int]) -> [Int] {
-        var assigned = [Int?](repeating: nil, count: rgbs.count)
+    /// Decision 2452: `keeping` has the safe colour a line already has, by
+    /// place, which stays its own; the others are given theirs one after
+    /// another, so a line added after them changes none before it.
+    static func allocateSafeColors(_ rgbs: [Int], keeping: [Int?] = []) -> [Int] {
+        var assigned = keeping.isEmpty ? [Int?](repeating: nil, count: rgbs.count) : keeping
         var uses = [Int: Int]()
-        // Each line keeps its nearest safe colour when no line before it
-        // took it.
-        for (index, rgb) in rgbs.enumerated() {
-            let preferred = safeColor(for: rgb)
-            if uses[preferred, default: 0] == 0 {
-                assigned[index] = preferred
-                uses[preferred] = 1
-            }
-        }
-        // The rest take the nearest of the colours fewest lines have.
+        for case let colour? in assigned { uses[colour, default: 0] += 1 }
         for (index, rgb) in rgbs.enumerated() where assigned[index] == nil {
-            let fewest = safeColors.map { uses[$0, default: 0] }.min() ?? 0
-            let candidates = safeColors.filter { uses[$0, default: 0] == fewest }
-            var best = candidates[0], bestDistance = Double.infinity
-            for candidate in candidates {
-                let distance = ciede2000(rgbA: rgb, rgbB: candidate)
-                if distance < bestDistance {
-                    best = candidate
-                    bestDistance = distance
+            var best = safeColor(for: rgb)
+            if uses[best, default: 0] > 0 {
+                // The nearest of the colours fewest lines have.
+                let fewest = safeColors.map { uses[$0, default: 0] }.min() ?? 0
+                var bestDistance = Double.infinity
+                for candidate in safeColors where uses[candidate, default: 0] == fewest {
+                    let distance = ciede2000(rgbA: rgb, rgbB: candidate)
+                    if distance < bestDistance {
+                        best = candidate
+                        bestDistance = distance
+                    }
                 }
             }
             assigned[index] = best

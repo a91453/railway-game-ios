@@ -144,6 +144,16 @@ python3 -I tools/fukuoka-map/split_prefectures.py /tmp/fk/osm/admin4.pbf Railway
 整包 209.6 MB 不變（福岡 71.9、佐賀 19.5、熊本 24.3、長崎 18.5、鹿兒島 21.8、山口 23.4、大分 15.9、宮崎 14.4 MB）；佐賀、長崎兩包一個位元組都沒變，
 其他四包只把大分、宮崎的圖磚交出去。細節在 `docs/decisions/1128.md` §2。
 
+## 遠看用的底圖放進基礎包（決策 2186，2026-12-26）
+
+`basemap.pmtiles` 第 0–8 級的圖磚一律放城市自己那一包（`fukuoka`、`kansai`），第 9 級起照縣界分；每塊圖磚仍然只在一包裡，建物不變。
+上面的切法與 `--recut` 都已經這樣做。在那之前切好的包用這一行搬，只讀現有的包，不用 extract；再跑一次不會有變化：
+
+```sh
+python3 -I tools/fukuoka-map/split_prefectures.py --promote-overview 8 RailwayGameApp/Resources/MapPacks kansai fukuoka   # 約 6 秒
+python3 -B -m unittest discover -s tools/kansai-map -p test_split_overview.py
+```
+
 ## 建物補齊（決策 1001，2026-11-26）
 
 OSM 在北九州（八幡、戶畑、門司、若松）、飯塚、直方、田川、宗像、古賀一帶建物很少，空地多到看得出來。

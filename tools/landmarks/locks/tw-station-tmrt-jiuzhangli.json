@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-station-tmrt-jiuzhangli: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-station-tmrt-jiuzhangli" : {
+      "hash" : "22e6a2c53709f04e",
+      "triangles" : 5500
+    },
+    "tw-station-tmrt-jiuzhangli-far" : {
+      "hash" : "e60b4396d679a9f3",
+      "triangles" : 2396
+    }
+  }
+}

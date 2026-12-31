@@ -81,10 +81,68 @@ final class Map3DKansaiModelsTests: XCTestCase {
             XCTAssertEqual(model.minimum.z, 0, accuracy: 0.01, "\(car.name) on the rail")
             XCTAssertTrue(car.registration.triangles.contains(model.triangleCount), "\(car.name): \(model.triangleCount)")
             XCTAssertTrue(car.registration.length.contains(model.length), "\(car.name): \(model.length)")
-            let wheels = model.vertices.filter { $0.z < 0.05 }.map { abs($0.y) }
+            let wheels = try Self.railFaces(of: model, car.name).filter { $0.z < 0.05 }.map { abs($0.y) }
             XCTAssertGreaterThan(wheels.max() ?? 0, car.gauge / 2, "\(car.name): wheels outside the rails' gauge")
             XCTAssertLessThan(wheels.max() ?? 0, car.gauge / 2 + 0.15, "\(car.name): wheels on the gauge")
         }
+    }
+
+    /// The vertices the gauge is measured on: the whole car's, but for the
+    /// 500 series its eight wheels' alone. Decision 2169: its cab car's
+    /// solid pilot and the two guards behind it reach the rail too, 1.29 m
+    /// out, so the car is taken apart into its joined pieces: a wheel is one
+    /// 0.86 m high on an axle, and whatever else is within 5 cm of the rail
+    /// must be the cab's, ahead of its front bogie's back wheels, low, and
+    /// inside the body's sides.
+    static func railFaces(of model: Map3DModelPack.Model, _ name: String) throws -> [Map3DVertex] {
+        guard name.hasPrefix("shinkansen-500-") else { return model.vertices }
+        let isCab = name.hasPrefix(Map3DShinkansen500.Unit.cab.rawValue)
+        let axles: [Float] = isCab ? [-11.25, -8.75, 6.25, 8.75] : [-10, -7.5, 7.5, 10]
+        var wheels: [Map3DVertex] = [], sides: [String] = [], others = 0
+        for piece in pieces(of: model) where piece.contains(where: { $0.z < 0.05 }) {
+            let x = piece.map(\.x), y = piece.map(\.y), top = piece.map(\.z).max()!
+            let centre = (x.min()! + x.max()!) / 2
+            if abs(top - 0.86) < 0.002, x.max()! - x.min()! < 0.87,
+               let axle = axles.first(where: { abs($0 - centre) < 0.002 }), y.min()! * y.max()! > 0 {
+                wheels += piece
+                sides.append("\(axle) \(y.min()! > 0 ? "left" : "right")")
+            } else {
+                others += 1
+                XCTAssertTrue(isCab, "\(name): only wheels reach the rail")
+                XCTAssertGreaterThan(x.min()!, 5.69, "\(name): the pilot and its guards at the front")
+                XCTAssertLessThan(top, 0.38, "\(name): the pilot and its guards low")
+                XCTAssertLessThan(y.map { abs($0) }.max()!, 3.38 / 2, "\(name): the pilot and its guards inside the sides")
+            }
+        }
+        XCTAssertEqual(sides.sorted(), axles.flatMap { ["\($0) left", "\($0) right"] }.sorted(), "\(name): a wheel at each end of each axle")
+        XCTAssertEqual(others, isCab ? 3 : 0, "\(name): the pilot and its two guards")
+        return wheels
+    }
+
+    /// The model's pieces, each the triangles joined by a shared corner.
+    static func pieces(of model: Map3DModelPack.Model) -> [[Map3DVertex]] {
+        var ids: [Map3DPoint: Int] = [:]
+        var parent: [Int] = []
+        let corners = model.vertices.map { v -> Int in
+            let p = Map3DPoint(v.x, v.y, v.z)
+            if let id = ids[p] { return id }
+            ids[p] = parent.count
+            parent.append(parent.count)
+            return parent.count - 1
+        }
+        func root(_ i: Int) -> Int {
+            var i = i
+            while parent[i] != i {
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            }
+            return i
+        }
+        for t in stride(from: 0, to: corners.count, by: 3) {
+            parent[root(corners[t])] = root(corners[t + 1])
+            parent[root(corners[t + 1])] = root(corners[t + 2])
+        }
+        return Array(Dictionary(grouping: model.vertices.indices) { root(corners[$0]) }.values).map { $0.map { model.vertices[$0] } }
     }
 
     /// Decision 420: a far car has fewer than half its near car's
@@ -311,30 +369,29 @@ final class Map3DKansaiModelsTests: XCTestCase {
     ]
 
     /// They are the Kansai map's, and each model faces the way its
-    /// OpenStreetMap outline does: the Fushimi Inari gate's torii run east
-    /// up the hill behind it, Kiyomizu's stage reaches out south of its
+    /// OpenStreetMap outline does: Fushimi Inari's torii tunnels climb the
+    /// hill east of its gate, Kiyomizu's stage reaches out south of its
     /// hall, Osaka Castle's base is longer north to south.
-    func testTheyFaceTheirOutlines() {
+    func testTheyFaceTheirOutlines() throws {
         for landmark in Self.landmarks {
             XCTAssertEqual(landmark.map, "kansai", landmark.id)
             XCTAssertTrue(landmark.id.hasPrefix("kansai-"), landmark.id)
         }
-        // The torii (their vermilion) run from the gate's foot some 36 m
-        // east; the gate, its red and its bark roof, the tallest part, is
-        // at the west end.
+        // The first great torii at the west end, its black feet the lowest
+        // of all; the halls stand the higher the farther east, the last 20 m
+        // over the gate.
         let fushimi = Map3DKyotoFushimiInari.registration.model(full: true).vertices
-        let torii = fushimi.filter { $0.color == Map3DPalette.terracottaTile }.map(\.x)
-        XCTAssertGreaterThan(torii.max()! - torii.min()!, 33)
-        XCTAssertGreaterThan(torii.max()!, 15, "the torii east of the middle")
-        let gate = fushimi.filter { $0.z > 10 }.map(\.x)
-        XCTAssertLessThan(gate.max()!, -5, "the gate west of the middle")
-        // Kiyomizu's stage (its deck) and the stone footings of its posts
-        // south of the hall's middle.
-        let kiyomizu = Map3DKyotoKiyomizuDera.registration.model(full: true).vertices
-        for colour in [Map3DPalette.trackSlab, Map3DPalette.granite] {
-            let ys = kiyomizu.filter { $0.color == colour }.map(\.y)
-            XCTAssertLessThan(ys.reduce(0, +) / Float(ys.count), -5, "the stage south of the hall")
-        }
+        let torii = fushimi.filter { $0.x < -200 }
+        XCTAssertEqual(torii.map(\.z).min()!, 0, accuracy: 0.011)
+        XCTAssertTrue(torii.contains { $0.color == Map3DPalette.terracottaTile })
+        let roofs = fushimi.filter { $0.color == Map3DPalette.timber && $0.z > 20 }
+        XCTAssertLessThan(roofs.map(\.x).min()!, -70, "the gate's roof west of the middle")
+        XCTAssertGreaterThan(roofs.map(\.x).max()!, 200, "the last hall at the east end")
+        XCTAssertGreaterThan(roofs.filter { $0.x > 190 }.map(\.z).max()!, roofs.filter { $0.x < -50 }.map(\.z).max()! + 12)
+        // Kiyomizu's stage (its deck) south of the main hall's middle, which
+        // is 18.7 m south of the whole temple's (decision 2069).
+        let stage = Map3DKyotoKiyomizuDera.registration.model(full: true).vertices.filter { $0.color == Map3DPalette.ballast && $0.z < 16.6 }.map { $0.y + 18.73 }
+        XCTAssertLessThan(try XCTUnwrap(stage.max()), -10, "the stage south of the hall")
         // Osaka Castle's stone base longer north to south than east to
         // west (41.55 m along 5.3°, 37.42 m across).
         let castle = Map3DOsakaCastleKeep.registration.model(full: true).vertices.filter { $0.color == Map3DPalette.trackPaving }
@@ -355,7 +412,10 @@ final class Map3DKansaiModelsTests: XCTestCase {
             let region = WorldRegion(minX: at.x - half, minY: at.y - half, maxX: at.x + half, maxY: at.y + half)
             var builder = Map3DScene.Builder(originX: at.x, originY: at.y, region: region, world: world, heights: ground.heights)
             XCTAssertTrue(builder.addHongKongLandmarks(frame: frame).contains(landmark.id), landmark.id)
-            let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < 25 }.map(\.y)
+            // Kiyomizu's and Fushimi Inari's highest and lowest parts stand far
+            // out from their middles.
+            let reach = max(25, landmark.size.x / 2 + 1)
+            let near = builder.nearMeshes.values.flatMap(\.vertices).filter { hypot($0.x, $0.z) < reach }.map(\.y)
             XCTAssertGreaterThan((near.max() ?? 0) - (near.min() ?? 0), landmark.size.z - 6, "\(landmark.id) stands up")
         }
     }

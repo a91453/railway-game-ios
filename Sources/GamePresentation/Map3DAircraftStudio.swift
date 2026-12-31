@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 1209 (upgrading Batch 8 D): the six civil aircraft models
 /// (19-seat commuter turboprop, 70-seat regional turboprop, 100-seat regional
 /// jet, narrow-body jet, wide-body jet and long-haul wide-body jet, near and
-/// far) built or rebuilt by the local studio (`a91453/railway-assets-private-2`):
+/// far) built or rebuilt by the local studio (the private assets repository):
 /// - `game-art-previews/docs/art/aircraft-civil-4types-2026-12/revision-3`
 ///   (lessons in `docs/studio/lessons/aircraft-civil-4types.md`; CDT smooth nose
 ///   and 6 recessed windshield panes),
@@ -53,12 +53,7 @@ enum Map3DAircraftStudio {
     /// `paint`, named `name`; `nil` if the encoded payload is missing or invalid.
     static func model(_ kind: Map3DAircraftStudies.Kind, far: Bool, paint: UInt32, named name: String) -> Map3DModelPack.Model? {
         let key = "aircraft-\(kind.rawValue)" + (far ? "-far" : "")
-        guard let text = encoded[key],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DAircraftStudioMesh.bytes(key) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: palette(paint: paint), lamps: lamps, perMetre: 100)
     }
-}
-
-extension Map3DAircraftStudio {
-    static var encoded: [String: String] { Map3DMeshData.Map3DAircraftStudioMesh.encoded }
 }

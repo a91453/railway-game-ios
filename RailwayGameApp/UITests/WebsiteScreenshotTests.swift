@@ -211,9 +211,9 @@ final class WebsiteScreenshotTests: XCTestCase {
         // Debug app (the workflow allows up to 30 minutes a test).
         executionTimeAllowance = 1_500
         // Each study's OSM origin, but the HSR Taichung one: its platforms'
-        // middle, 180 m north-east (the origin is by the high-rises).
+        // middle (the origin is by the high-rises).
         let places = ["exteriorTaichung": "24.13732601,120.68671829", "exteriorHsinchu": "24.80160443,120.97165154", "exteriorBanqiao": "25.0144511,121.4640451",
-                      "exteriorTaoyuanHSR": "25.01347985,121.214539", "exteriorTaichungHSR": "24.11248,120.61598", "exteriorZuoying": "22.68726485,120.3074864",
+                      "exteriorTaoyuanHSR": "25.01347985,121.214539", "exteriorTaichungHSR": "24.11162,120.61592", "exteriorZuoying": "22.68726485,120.3074864",
                       "exteriorKeelung": "25.131799,121.738397", "exteriorChiayi": "23.479163,120.441188", "exteriorTainan": "22.997320,120.211290",
                       "exteriorBeimen": "23.487621,120.454664", "exteriorFenqihu": "23.505259,120.695189", "exteriorAlishan": "23.510045,120.804389",
                       "exteriorWushulin": "23.328660,120.373780", "exteriorXihu": "23.952050,120.481765", "exteriorQiaotou": "22.753344,120.314875"]
@@ -705,7 +705,7 @@ final class WebsiteScreenshotTests: XCTestCase {
         for (shot, view) in [("game", "800,0,40"), ("high", "2600,0,25")] {
             for (name, extra) in [("with", [String]()), ("without", ["-map3D.noAirfields"])] {
                 let app = launch(extra: ["-screenshot-scene", "airportTaoyuan", "-screenshot-3d-view", view, "-screenshot-3d-at", "25.0790,121.2360",
-                                         "-map3D.quality", "high"] + extra)
+                                         "-map3D.quality", "high", "-map.showsFrameRate", "YES"] + extra)
                 XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
                 let open3D = app.buttons["map.open3D"]
                 XCTAssertTrue(open3D.appears(within: 10))
@@ -843,6 +843,158 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 1954 (SANTA-DRONE): Santa's sleigh called up by its button
+    /// among the 3D map's camera buttons and flown over Taipei: its three views, a turn, and
+    /// back to the map. Decision 2016: it waits while the game is paused, as
+    /// the scene opens. The button is there during the winter event only
+    /// (1 December to 6 January by the device's own clock).
+    func testSantaDrone() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "900,0,45",
+                                 "-screenshot-3d-at", "25.0478,121.5170", "-map3D.quality", "high", "-screenshot-device-tier", "1"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        waitForPicture(timeout: 90)
+        // A company's 3D map keeps it with the camera's buttons.
+        let camera = app.buttons["map3D.manage.camera"]
+        XCTAssertTrue(camera.becomesHittable(within: 20), "The camera's tool is on the map")
+        camera.tap()
+        let launchButton = app.buttons["map3D.santaDrone.launch"]
+        XCTAssertTrue(launchButton.becomesHittable(within: 20), "The sleigh's button is with the camera's")
+        keep("santa-drone-00-map", app)
+        launchButton.tap()
+        let end = app.buttons["map3D.santaDrone.end"]
+        XCTAssertTrue(end.appears(within: 20), "The sleigh is flown")
+        let pause = app.descendants(matching: .any)["map3D.speed"].buttons.element(boundBy: 0)
+        XCTAssertTrue(pause.becomesHittable(within: 10), "The game's pause is in reach as it flies")
+        let height = app.descendants(matching: .any)["map3D.santaDrone.height"].firstMatch
+        let paused = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertEqual(height.label, paused, "Paused, it waits")
+        pause.tap()
+        settle(seconds: 6)
+        keep("santa-drone-01-chase", app)
+        XCTAssertNotEqual(height.label, paused, "The game runs, and it rises")
+        let risen = height.label
+        app.descendants(matching: .any)["map3D.santaDrone.up"].firstMatch.press(forDuration: 2)
+        XCTAssertNotEqual(height.label, risen, "Up takes it higher")
+        app.descendants(matching: .any)["map3D.santaDrone.right"].firstMatch.press(forDuration: 2)
+        keep("santa-drone-02-turn", app)
+        for view in ["sleighSeat", "side"] {
+            let choice = app.buttons["map3D.santaDrone.view.\(view)"]
+            XCTAssertTrue(choice.becomesHittable(within: 10), "The view \(view) can be chosen")
+            choice.tap()
+            settle(seconds: 4)
+            keep("santa-drone-\(view)", app)
+        }
+        end.tap()
+        XCTAssertTrue(end.disappears(within: 20), "Back at the map")
+        settle(seconds: 3)
+        keep("santa-drone-09-back", app)
+    }
+
+    /// Decision 2013: the New Year's fireworks over Taipei 101 by night, the
+    /// clock put on New Year's Eve (`-screenshot-new-year`): six pictures a few
+    /// seconds apart, a salvo coming every 8 to 12.
+    func testNewYearFireworks() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "1500,0,76",
+                                 "-screenshot-3d-at", "25.03367,121.56481", "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-new-year"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 20))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        waitForPicture(timeout: 90)
+        for shot in 1...6 {
+            keep("new-year-fireworks-\(shot)", app)
+            settle(seconds: 2)
+        }
+    }
+
+    /// Decision 2173: the opening festival by night, the clock put on
+    /// 15 January (`-screenshot-opening-event`): the station master's news,
+    /// the card in Goals with its three missions, then its button's
+    /// fireworks over Taipei 101 in the 3D map.
+    func testOpeningFestival() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "airportSongshanLandingNight", "-screenshot-3d-view", "1500,0,70",
+                                 "-screenshot-3d-at", "25.03367,121.56481", "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-opening-event"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        keep("opening-festival-01-map", app)
+        // The status bar's City requests opens Goals too: on a phone the
+        // game menu's Goals is below what the menu shows at first.
+        tapButton("hud.requests", in: app)
+        let greeting = app.descendants(matching: .any)["goals.opening.greeting"].firstMatch
+        XCTAssertTrue(greeting.appears(within: 20), "The festival's card is in Goals")
+        settle(seconds: 2)
+        keep("opening-festival-02-card", app)
+        let button = app.buttons["goals.opening.fireworks"]
+        XCTAssertTrue(scrollScreen(to: button, in: app, drags: 6), "The fireworks' button is on the card")
+        settle(seconds: 1)
+        keep("opening-festival-03-card-below", app)
+        button.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        for shot in 1...5 {
+            settle(seconds: 1)
+            keep("opening-festival-fireworks-\(shot)", app)
+        }
+    }
+
+    /// Decision 2173: the opening livery, its badges earned
+    /// (`-screenshot-opening-badges`): the switch on the line's Settings
+    /// page, then the line's train in it on the 3D map, from beside it and
+    /// from in front.
+    func testOpeningLivery() {
+        executionTimeAllowance = 600
+        let app = launch(extra: ["-screenshot-scene", "platformStop", "-screenshot-follow-train", "-screenshot-3d-view", "90,60,60",
+                                 "-map3D.quality", "high", "-screenshot-device-tier", "1",
+                                 "-screenshot-opening-event", "-screenshot-opening-badges"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 3)
+        tapButton("entry.lines", in: app)
+        app.openLinePage()
+        let page = app.showLinePage("Settings", "設定", trailing: true)
+        let livery = app.switches["line.openingLivery"].firstMatch
+        XCTAssertTrue(app.dragUntilWhollyOnScreen(livery, in: page, below: app.navigationBars.firstMatch.frame.maxY), "The livery's switch shows")
+        livery.waitUntilSettled()
+        // The labelled row holds the control itself (MapInteractionTests).
+        let control = livery.switches.firstMatch
+        (control.exists ? control : livery).tap()
+        settle(seconds: 1)
+        XCTAssertEqual(livery.value as? String, "1", "The line wears the livery")
+        keep("opening-livery-01-switch", app)
+        let done = app.buttons[Self.shown("完成", "Done")].firstMatch
+        if done.exists, done.isHittable { done.tap() }
+        settle(seconds: 1)
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.trainsLoading"].firstMatch.disappears(within: 240), "The trains are drawn")
+        settle(seconds: 8)
+        keep("opening-livery-02-3d", app)
+        for view in ["side", "back"] {
+            let choice = app.buttons["map3D.follow.\(view)"]
+            guard choice.exists, choice.becomesHittable(within: 5) else { continue }
+            choice.tap()
+            settle(seconds: 5)
+            keep("opening-livery-03-\(view)", app)
+        }
+    }
+
     /// Decision 771 (AIR-A4): a company route's aircraft. Songshan's route
     /// to Penghu bought, its jet lined up 20 seconds before its roll: the
     /// camera follows it as it takes off, climbs and turns towards
@@ -949,7 +1101,8 @@ final class WebsiteScreenshotTests: XCTestCase {
         executionTimeAllowance = 1_500
         for (name, extra) in [("following", ["-screenshot-3d-follow-aircraft"]), ("free", [String]())] {
             let app = launch(extra: ["-screenshot-scene", "airportSongshanLanding", "-screenshot-3d-view", "600,0,45", "-screenshot-3d-at",
-                                     "25.0701,121.5386", "-map3D.quality", "high", "-map3DFollowView", "back"] + extra)
+                                     "25.0701,121.5386", "-map3D.quality", "high", "-map3DFollowView", "back",
+                                     "-map.showsFrameRate", "YES"] + extra)
             XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
             let open3D = app.buttons["map.open3D"]
             XCTAssertTrue(open3D.appears(within: 10))
@@ -1267,14 +1420,13 @@ final class WebsiteScreenshotTests: XCTestCase {
             if !english { keep("cableway-map", app) }
             let build = app.buttons["dock.build"]
             if build.appears(within: 10) { build.tap() }
-            let network = app.buttons["tool.network"]
-            XCTAssertTrue(network.appears(within: 10))
-            network.waitUntilSettled()
-            if !network.isSelected { network.tap() }
-            // The row slides sideways when the modes do not fit.
-            let mode = app.networkMode(english ? "Cable car" : "纜車")
-            XCTAssertTrue(mode.exists, "The mode is in the row, not under More")
-            XCTAssertTrue(mode.becomesHittable(within: 10))
+            // Decision 2303: with the buses and the ferries.
+            let transit = app.buttons["tool.bus"]
+            XCTAssertTrue(transit.appears(within: 10))
+            transit.waitUntilSettled()
+            if !transit.isSelected { transit.tap() }
+            let mode = app.feederMode(english ? "Cable car" : "纜車")
+            XCTAssertTrue(mode.becomesHittable(within: 10), "The mode is in the row, not under More")
             mode.tap()
             let card = app.descendants(matching: .any)["network.cablewayCard"].firstMatch
             XCTAssertTrue(card.appears(within: 10), "The gondola's card")
@@ -1297,10 +1449,10 @@ final class WebsiteScreenshotTests: XCTestCase {
             if done.becomesHittable(within: 10) {
                 done.tap()
                 if build.appears(within: 10) { build.tap() }
-                XCTAssertTrue(network.appears(within: 10))
-                network.waitUntilSettled()
-                if !network.isSelected { network.tap() }
-                XCTAssertTrue(app.networkModeElement(english ? "Cable car" : "纜車").appears(within: 10))
+                XCTAssertTrue(transit.appears(within: 10))
+                transit.waitUntilSettled()
+                if !transit.isSelected { transit.tap() }
+                XCTAssertTrue(app.feederMode(english ? "Cable car" : "纜車").appears(within: 10))
                 settle()
                 keep(english ? "cableway-mode-reopened-english" : "cableway-mode-reopened", app)
             }
@@ -1740,6 +1892,46 @@ final class WebsiteScreenshotTests: XCTestCase {
         }
     }
 
+    /// Decision 2258: the window view's seat button, the picker with the sea
+    /// and the evening sun on their sides, the best free seat taken with the
+    /// new view over the half sheet, and the view with the sheet away.
+    func testFollowWindowSeat() {
+        let app = launch(extra: ["-screenshot-scene", "seatCoast", "-screenshot-follow-train", "-map3D.quality", "high"])
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle(seconds: 5)
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.appears(within: 10))
+        XCTAssertTrue(open3D.becomesHittable(within: 10))
+        open3D.tap()
+        XCTAssertTrue(app.buttons["map3D.close"].appears(within: 60), "The 3D map opens")
+        XCTAssertTrue(app.descendants(matching: .any)["map3D.loading"].firstMatch.disappears(within: 300), "The 3D map is drawn")
+        let window = app.buttons["map3D.follow.window"]
+        XCTAssertTrue(window.becomesHittable(within: 10))
+        window.tap()
+        if !window.isSelectedWithin(5) {
+            XCTAssertTrue(window.becomesHittable(within: 10))
+            window.tap()
+        }
+        XCTAssertTrue(window.isSelectedWithin(5), "The window view is chosen")
+        settle(seconds: 6)
+        keep("follow-seat-button", app)
+        let seat = app.buttons["map3D.follow.seat"]
+        XCTAssertTrue(seat.becomesHittable(within: 10), "The seat button is reachable")
+        seat.tap()
+        let recommend = app.buttons["map3D.seats.recommend"]
+        XCTAssertTrue(app.buttons["map3D.seats.done"].appears(within: 10), "The picker opens")
+        settle(seconds: 4)
+        keep("follow-seat-picker", app)
+        XCTAssertTrue(scrollScreen(to: recommend, in: app), "The best free seat's button is reachable")
+        recommend.tap()
+        settle(seconds: 4)
+        keep("follow-seat-picked", app)
+        app.buttons["map3D.seats.done"].tap()
+        XCTAssertTrue(app.buttons["map3D.seats.done"].disappears(within: 10), "The picker closes")
+        settle(seconds: 4)
+        keep("follow-seat-view", app)
+    }
+
     /// The 3D map following the far-stops scene's train from its cab, for
     /// the looks at driving it by hand.
     private func open3DInCab(extra: [String] = []) -> XCUIApplication {
@@ -1890,13 +2082,14 @@ final class WebsiteScreenshotTests: XCTestCase {
             for _ in 0..<3 { brake.tap() }
             settle(seconds: 1)
             XCTAssertFalse(brake.isEnabled, "A tap never puts the emergency brake on")
-            // Decision 704: the lever is dragged too: up from the brake
-            // to power, and it stays where it is let go.
+            // Decision 704: the lever is dragged too: from the brake
+            // towards power (decision 1964: down, on a map of Taiwan),
+            // and it stays where it is let go.
             let notch = app.descendants(matching: .any)["map3D.drive.notch"].firstMatch
             XCTAssertTrue(notch.appears(within: 5), "The notch the handle stands on is written beside it")
             let braking = notch.label
-            let grip = brake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
-            grip.press(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: -90)))
+            let grip = brake.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            grip.press(forDuration: 0.2, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: 90)))
             settle(seconds: 2)
             let dragged = notch.label
             XCTAssertNotEqual(dragged, braking, "Dragging the lever moves the handle")
@@ -2333,6 +2526,12 @@ final class WebsiteScreenshotTests: XCTestCase {
         tap("map3D.manage.build")
         XCTAssertTrue(app.buttons["map3D.manage.track"].appears(within: 5), "Build unfolds its tools")
         keep("map3d-company-build", app)
+        // Decision 2303: buses, cable cars and ferries, two taps in.
+        tap("map3D.manage.transit")
+        keep("map3d-transit-buses", app)
+        tap("map3D.buildBar.transit.ferries")
+        keep("map3d-transit-ferries", app)
+        tap("map3D.buildBar.done")
         tap("map3D.manage.camera")
         XCTAssertTrue(app.buttons["map3D.photoMode.open"].appears(within: 5), "The camera unfolds its controls")
         keep("map3d-company-camera", app)
@@ -2389,6 +2588,42 @@ final class WebsiteScreenshotTests: XCTestCase {
         settle(seconds: 1)
         keep("map3d-company-saved", app)
         XCTAssertTrue(close.exists, "Still on the 3D map")
+    }
+
+    /// Decision 1999: the network overview of the whole of Taiwan over its
+    /// coast, water, roads and place names: all of it, closer up, under the
+    /// population layer, and both again in the light appearance. For the
+    /// screenshot review of the pull request that drew them.
+    func testNetworkOverviewGeography() {
+        defer { XCUIDevice.shared.appearance = .dark }
+        let app = launch(extra: ["-screenshot-scene", "cijinShore", "-map3D.quality", "saving"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 180), "The scene opens")
+        let open3D = app.buttons["map.open3D"]
+        XCTAssertTrue(open3D.becomesHittable(within: 30))
+        open3D.tap()
+        let overview = app.buttons["networkOverview.open"]
+        XCTAssertTrue(overview.becomesHittable(within: 120), "The 3D map opens, with the corner map")
+        overview.tap()
+        let map = app.descendants(matching: .any)["networkOverview.map"].firstMatch
+        XCTAssertTrue(map.appears(within: 20), "The overview opens")
+        XCTAssertTrue(app.staticTexts["networkOverview.credit"].appears(within: 20), "The real place is under it")
+        settle(seconds: 5)
+        keep("network-overview-geography", app)
+        XCUIDevice.shared.appearance = .light
+        settle(seconds: 3)
+        keep("network-overview-geography-light", app)
+        map.pinch(withScale: 5, velocity: 3)
+        settle(seconds: 5)
+        keep("network-overview-geography-close-light", app)
+        XCUIDevice.shared.appearance = .dark
+        settle(seconds: 3)
+        keep("network-overview-geography-close", app)
+        let population = app.buttons["networkOverview.layer.population"]
+        XCTAssertTrue(population.becomesHittable(within: 10))
+        population.tap()
+        settle(seconds: 5)
+        keep("network-overview-geography-population", app)
     }
 
     /// Decision 987 (PHOTO-MODE): the 3D map's photo mode: its bar with
@@ -4688,6 +4923,14 @@ final class WebsiteScreenshotTests: XCTestCase {
         now.waitUntilSettled()
         settle(seconds: 2)
         keep("dispatch-line-page", app)
+        // Decision 2303: longer trains, seen before they are paid for.
+        let longer = app.buttons["line.cars.more"].firstMatch
+        XCTAssertTrue(longer.becomesHittable(within: 10), "One car more is in reach")
+        longer.tap()
+        longer.tap()
+        XCTAssertTrue(app.staticTexts["line.cars.plan"].firstMatch.appears(within: 5), "What it makes of the trains")
+        settle(seconds: 1)
+        keep("dispatch-line-cars", app)
         let done = app.navigationBars.firstMatch.buttons["完成"]
         if done.exists, done.isHittable {
             done.tap()
@@ -5503,6 +5746,32 @@ final class WebsiteScreenshotTests: XCTestCase {
         keep("settings-rules", app)
     }
 
+    /// Decision 2011: the network's records on the freight scene's second
+    /// morning, when a day has been: opened from the postcard sheet's bar,
+    /// from the top and scrolled to the end. For the screenshot review of
+    /// the pull request that added them, not the website.
+    func testNetworkRecords() {
+        let app = launch(extra: ["-screenshot-scene", "freight"])
+        defer { app.terminate() }
+        XCTAssertTrue(app.descendants(matching: .any)["map"].firstMatch.appears(within: 120), "The scene opens")
+        settle()
+        openFromGameMenu("menu.postcard", in: app)
+        let records = app.buttons["postcard.records"]
+        XCTAssertTrue(records.appears(within: 30), "The postcard opens")
+        records.waitUntilSettled()
+        settle(seconds: 2)
+        keep("network-records-entry", app)
+        records.tap()
+        XCTAssertTrue(app.buttons["records.done"].appears(within: 10), "The records open")
+        settle(seconds: 4)
+        keep("network-records-top", app)
+        for part in ["middle", "end"] {
+            app.swipeUp()
+            settle(seconds: 1)
+            keep("network-records-\(part)", app)
+        }
+    }
+
     /// Decision 573: a depot laid near two lines with none offers each on
     /// the banner, and the game menu's Report a Problem says where to
     /// send it. For the screenshot review of the pull request that added
@@ -5835,6 +6104,98 @@ final class WebsiteScreenshotTests: XCTestCase {
         XCTAssertTrue(page.disappears(within: 10), "Show me closes the line's page")
         settle(seconds: 4)
         keep("line-block-show-me", app)
+    }
+
+    /// Decision 2261: the station stamp passport's district and local food
+    /// pages: as a player with no stamp finds them (the passport opens on
+    /// them, each card locked and saying what to do next), then with
+    /// stations served and food unlocked (`-sample-passport`): a station
+    /// complete, one only served, and the first line folded away. For the
+    /// screenshot review of the pull request that made them.
+    func testPassportDistricts() {
+        for sample in [false, true] {
+            // Decision 2304: the page points at the districts until they
+            // are seen, which the first round has done.
+            let app = launch(extra: sample ? ["-sample-passport", "-stampPassportDistrictsSeen", "NO"] : [])
+            defer { app.terminate() }
+            let achievements = app.buttons["start.achievements"]
+            app.bringStartButtonIntoView(achievements)
+            achievements.tap()
+            if sample {
+                XCTAssertTrue(app.buttons["achievements.stamps"].appears(within: 10), "The link to the passport shows")
+                settle()
+                keep("passport-link", app)
+            }
+            tapButton("achievements.stamps", in: app)
+            let pages = app.segmentedControls["stamps.arrangement"].firstMatch
+            XCTAssertTrue(pages.appears(within: 10), "The passport opens")
+            pages.waitUntilSettled()
+            let districts = pages.buttons.element(boundBy: 2)
+            if sample {
+                settle()
+                keep("passport-districts-pointer", app)
+                tapButton("stamps.districts.pointer", in: app)
+            }
+            XCTAssertTrue(districts.isSelectedWithin(5), sample ? "The districts are chosen" : "With no stamp the passport opens on the districts")
+            let summary = app.staticTexts["stamps.districts.summary"].firstMatch
+            XCTAssertTrue(summary.appears(within: 10), "The region's progress shows")
+            let name = sample ? "passport-districts-unlocked" : "passport-districts-new"
+            settle()
+            keep(name, app)
+
+            // A whole card: the phone on its side shows the top of the
+            // first one only.
+            let line = "stamps.districts.line.tw:line:west-coast"
+            let list = app.scrollViews.containing(.button, identifier: line).firstMatch
+            let westCoast = app.buttons[line]
+            if sample {
+                westCoast.tap()
+                let keelung = app.descendants(matching: .any)["stamps.districts.station.tw:station:keelung"].firstMatch
+                XCTAssertTrue(keelung.disappears(within: 5), "A tap on the line folds its cards away")
+                settle()
+                keep("passport-districts-folded", app)
+                westCoast.tap()
+                XCTAssertTrue(keelung.appears(within: 5), "Another tap opens it again")
+            }
+            for station in sample ? ["keelung", "banqiao"] : ["keelung"] {
+                let card = app.descendants(matching: .any)["stamps.districts.station.tw:station:\(station)"].firstMatch
+                XCTAssertTrue(app.dragUntilWhollyOnScreen(card, in: list, clearOf: .segmentedControl), "The whole card of \(station) shows")
+                settle(seconds: 1)
+                keep("\(name)-\(station)", app)
+            }
+        }
+    }
+
+    /// Decision 2322: the railway passport's page of the station passport, as
+    /// a new player finds it and with a city stamp unlocked
+    /// (`-sample-passport`), and its first postcards. For the screenshot
+    /// review.
+    func testRailPassport() {
+        for sample in [false, true] {
+            let app = launch(extra: sample ? ["-sample-passport"] : [])
+            defer { app.terminate() }
+            let achievements = app.buttons["start.achievements"]
+            app.bringStartButtonIntoView(achievements)
+            achievements.tap()
+            tapButton("achievements.stamps", in: app)
+            let pages = app.segmentedControls["stamps.arrangement"].firstMatch
+            XCTAssertTrue(pages.appears(within: 10), "The passport opens")
+            pages.waitUntilSettled()
+            pages.buttons.element(boundBy: 3).tap()
+            let list = app.scrollViews["stamps.passport"].firstMatch
+            XCTAssertTrue(list.appears(within: 10), "The railway passport's page shows")
+            let name = sample ? "rail-passport-unlocked" : "rail-passport-new"
+            settle()
+            keep(name, app)
+            list.swipeUp()
+            settle(seconds: 1)
+            keep("\(name)-stamps", app)
+            guard sample else { continue }
+            let postcard = app.descendants(matching: .any)["stamps.passport.postcard.taipei-101"].firstMatch
+            XCTAssertTrue(app.dragUntilWhollyOnScreen(postcard, in: list, clearOf: .segmentedControl), "A postcard's whole row shows")
+            settle(seconds: 1)
+            keep("\(name)-postcards", app)
+        }
     }
 
     private func launch(extra: [String] = [], english: Bool = false) -> XCUIApplication {

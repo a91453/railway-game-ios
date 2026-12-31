@@ -1,0 +1,6 @@
+HEAD=a3ac8ff45ff68356fc1ed8dfe1a50a7e9c9980b2
+BUILD_SECS=521
+UNAME=Linux 991d778037e5 7.0.0-1022-gcp #24~24.04.1-Ubuntu SMP PREEMPT Fri Dec 11 00:48:40 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+Swift version 6.4.4 (swift-6.4.4-RELEASE)
+Target: x86_64-unknown-linux-gnu
+GP_RUNNER=.build/debug/GamePresentationTests-test-runner GC_RUNNER=.build/debug/GameCoreTests-test-runner

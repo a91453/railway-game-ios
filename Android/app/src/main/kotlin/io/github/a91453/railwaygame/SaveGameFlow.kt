@@ -228,6 +228,8 @@ internal fun writeSlot(
     name: String,
     isAutosave: Boolean,
     stats: SlotStats,
+    /** Decision 2464: [SaveSlotSummary.gameRow]. */
+    gameRow: String? = null,
 ): SaveSlotSummary? {
     val bytes = bridge.saveWorld(world)?.takeIf { it.isNotEmpty() } ?: return null
     val suspendedLines = bridge.suspendedExport(world)
@@ -242,6 +244,7 @@ internal fun writeSlot(
             stationCount = stats.stationCount,
             trainCount = stats.trainCount,
             suspendedLines = suspendedLines,
+            gameRow = gameRow,
         )
     }.getOrNull()
 }
@@ -351,6 +354,14 @@ enum class WorldSwitchOutcome {
     /** The other world could not be opened: the game on the screen stays. */
     OPEN_FAILED,
 }
+
+/**
+ * Decision 2518: [command] as it waits for the GameCore thread, for the world counted [from]
+ * alone. Once another one is [open] it is left undone, all of it: that game is not changed, not
+ * charged, not marked as changed, and its screen is told nothing.
+ */
+internal fun <C> forWorldOnly(from: Long, open: () -> Long, command: (C) -> Unit): (C) -> Unit =
+    { context -> if (open() == from) command(context) }
 
 /**
  * Decision 1421: puts another world on the screen. With [saveFirst] (the

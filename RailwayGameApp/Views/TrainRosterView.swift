@@ -34,6 +34,11 @@ struct TrainRosterView: View {
     var focus: TrainID? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// A caption's line, 16 points at the standard text size: what the
+    /// rows grow with (decision 1956).
+    @ScaledMetric(relativeTo: .caption) private var captionLine: CGFloat = 16
     @State private var day: TrainRoster.Day = .today
     @State private var roster: TrainRoster?
     /// Counts up to ask the hours to scroll to now.
@@ -94,7 +99,6 @@ struct TrainRosterView: View {
 
     /// How often the roster is built again, in real seconds.
     private static let refresh: Duration = .seconds(1)
-    private static let axisHeight = TrainRosterChart.axisHeight
     private static let table = "trainRoster.table"
     nonisolated private static let pageSpace = "trainRoster.page"
 
@@ -106,13 +110,29 @@ struct TrainRosterView: View {
     /// rows, the hours and the waiting trains stop scrolling until it
     /// lets go, so what is dragged stays under the finger.
     private var holding: Bool { lineDrag != nil || shiftDrag != nil || waitingDrag != nil }
+    /// Decision 1956: how much larger than the standard the text is, as far
+    /// as the roster follows it (``TrainRosterLayout/largestTextScale``).
+    private var textScale: Double { TrainRosterLayout.textScale(Double(captionLine) / 16) }
+    /// Text of the largest standard size or an accessibility size.
+    private var largeText: Bool { dynamicTypeSize >= .xxxLarge }
+    private var axisHeight: CGFloat { CGFloat(TrainRosterLayout.axisHeight(textScale: textScale)) }
+    /// A phone held upright: no room beside the rows for wider columns.
+    private var narrow: Bool { compactWidth && verticalSizeClass != .compact }
+    /// Whether the waiting trains stand under the rows rather than beside
+    /// them: with large text on a phone held upright.
+    private var waitingBelow: Bool { narrow && largeText }
     /// The waiting trains' column on the Arrange page.
-    private var waitingWidth: CGFloat { compactWidth ? 132 : 188 }
+    private var waitingWidth: CGFloat { (compactWidth ? 132 : 188) * (narrow ? 1 : textScale) }
+    /// The most the waiting trains take when they stand under the rows:
+    /// their title and two and a half of them.
+    private static let waitingHeight: CGFloat = 190
     /// Points an hour takes across.
     private var hourWidth: CGFloat { compactWidth ? 90 : 120 }
     /// The names' column; arranging adds the grip before the name, so the
     /// name keeps its room (decision 512).
-    private var nameWidth: CGFloat { (compactWidth ? 104 : 150) + (arranging ? 24 : 0) }
+    private func nameWidth(in tableWidth: CGFloat) -> CGFloat {
+        TrainRosterLayout.nameWidth(base: compactWidth ? 104 : 150, textScale: textScale, tableWidth: tableWidth) + (arranging ? 24 : 0)
+    }
 
     var body: some View {
         NavigationStack {
@@ -121,7 +141,10 @@ struct TrainRosterView: View {
                     let roster = built.only(line: allLines ? nil : line)
                     VStack(spacing: 0) {
                         header(roster)
-                        HStack(alignment: .top, spacing: 0) {
+                        let columns = waitingBelow
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                            : AnyLayout(HStackLayout(alignment: .top, spacing: 0))
+                        columns {
                             if roster.rows.isEmpty {
                                 Text(verbatim: language.text("No trains ran on this day.", "這一天沒有列車行駛。"))
                                     .font(.subheadline)
@@ -138,6 +161,8 @@ struct TrainRosterView: View {
                     }
                     .coordinateSpace(.named(Self.pageSpace))
                     .overlay(alignment: .topLeading) { waitingDragMark }
+                    // As far as the rows grow (decision 1956).
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 } else {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -236,22 +261,17 @@ struct TrainRosterView: View {
 
     private func header(_ roster: TrainRoster) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Text(verbatim: roster.summaryText(in: language))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .accessibilityIdentifier("trainRoster.summary")
-                Spacer(minLength: 8)
-                Picker(selection: $day) {
-                    Text(verbatim: TrainRoster.Day.today.title(in: language)).tag(TrainRoster.Day.today)
-                    Text(verbatim: TrainRoster.Day.yesterday.title(in: language)).tag(TrainRoster.Day.yesterday)
-                } label: {
-                    Text(verbatim: language.text("Day", "日期"))
+            // Large text on a phone held upright: the day under the
+            // summary, which keeps the whole width (decision 1956).
+            if narrow && largeText {
+                summary(roster)
+                dayPicker
+            } else {
+                HStack(spacing: 12) {
+                    summary(roster)
+                    Spacer(minLength: 8)
+                    dayPicker
                 }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .disabled(arranging)
-                .accessibilityIdentifier("trainRoster.day")
             }
             if let line, let name = session.world.line(id: line)?.name {
                 Picker(selection: $allLines) {
@@ -268,6 +288,26 @@ struct TrainRosterView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
+    }
+
+    private func summary(_ roster: TrainRoster) -> some View {
+        Text(verbatim: roster.summaryText(in: language))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .accessibilityIdentifier("trainRoster.summary")
+    }
+
+    private var dayPicker: some View {
+        Picker(selection: $day) {
+            Text(verbatim: TrainRoster.Day.today.title(in: language)).tag(TrainRoster.Day.today)
+            Text(verbatim: TrainRoster.Day.yesterday.title(in: language)).tag(TrainRoster.Day.yesterday)
+        } label: {
+            Text(verbatim: language.text("Day", "日期"))
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .disabled(arranging)
+        .accessibilityIdentifier("trainRoster.day")
     }
 
     /// Under the header: what the drag under the finger would do, what
@@ -320,9 +360,19 @@ struct TrainRosterView: View {
     }
 
     private var legend: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) { legendItems }
-            VStack(alignment: .leading, spacing: 4) { legendItems }
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                // One line to swipe along: six lines of large text would
+                // leave the rows no height (decision 1956).
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 14) { legendItems }
+                }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 14) { legendItems }
+                    VStack(alignment: .leading, spacing: 4) { legendItems }
+                }
+            }
         }
         .font(.caption)
         .foregroundStyle(Theme.textSecondary)
@@ -372,7 +422,7 @@ struct TrainRosterView: View {
                         path.addLine(to: CGPoint(x: 6, y: 6))
                         path.closeSubpath()
                     }
-                    .fill(Palette.ink)
+                    .fill(Theme.onAccent)
                     .frame(width: 6, height: 6)
                 }
             }
@@ -413,13 +463,14 @@ struct TrainRosterView: View {
         // Decision 512: arranging keeps the full rows, so a name to
         // hold is at least 44 points high.
         let compact = !arranging
-            && TrainRosterLayout.usesCompactRows(rows: roster.rows.count, height: Double(size.height - Self.axisHeight))
-        let rowHeight = CGFloat(compact ? TrainRosterLayout.compactRowHeight : TrainRosterLayout.fullRowHeight)
+            && TrainRosterLayout.usesCompactRows(rows: roster.rows.count, height: Double(size.height - axisHeight))
+        let rowHeight = CGFloat(TrainRosterLayout.rowHeight(compact: compact, textScale: textScale))
+        let nameWidth = self.nameWidth(in: size.width)
         ScrollViewReader { reader in
             ScrollView(.vertical) {
                 HStack(alignment: .top, spacing: 0) {
                     VStack(spacing: 0) {
-                        Color.clear.frame(height: Self.axisHeight)
+                        Color.clear.frame(height: axisHeight)
                         // Built here, in `body`, not in a closure the
                         // ForEach keeps: arranging turns short rows into
                         // full ones, and SwiftUI may build the new rows off
@@ -523,13 +574,13 @@ struct TrainRosterView: View {
 
     private func hours(_ roster: TrainRoster, rowHeight: CGFloat, compact: Bool) -> some View {
         let width = hourWidth * 24
-        let height = Self.axisHeight + rowHeight * CGFloat(roster.rows.count)
+        let height = axisHeight + rowHeight * CGFloat(roster.rows.count)
         let nowX = x(roster.now, in: roster)
         // The drawing is a sendable value's, not this view's main-actor
         // code: the rows' height, and so the canvas, changes as arranging
         // starts and ends (ROSTERCRASH, as CRASH101).
         let chart = TrainRosterChart(
-            roster: roster, rowHeight: rowHeight, compact: compact, language: language, hourWidth: hourWidth,
+            roster: roster, axisHeight: axisHeight, rowHeight: rowHeight, compact: compact, language: language, hourWidth: hourWidth,
             moved: shiftDrag.map { TrainRosterChart.Moved(row: $0.row, seconds: $0.seconds, drops: $0.shift?.drops == true) }
         )
         return ScrollViewReader { reader in
@@ -572,7 +623,7 @@ struct TrainRosterView: View {
     private func nameHold(_ row: TrainRoster.Row, roster: TrainRoster, rowHeight: CGFloat) -> TrainRosterHold<NamedCoordinateSpace> {
         let rows = roster.rows
         func target(_ y: CGFloat) -> Int? {
-            TrainRosterDrag.row(atY: Double(y), axisHeight: Double(Self.axisHeight), rowHeight: Double(rowHeight), rows: rows.count)
+            TrainRosterDrag.row(atY: Double(y), axisHeight: Double(axisHeight), rowHeight: Double(rowHeight), rows: rows.count)
         }
         return TrainRosterHold(enabled: arranging, space: .named(Self.table)) { phase, _, location in
             switch phase {
@@ -613,7 +664,7 @@ struct TrainRosterView: View {
                         .fill((ok ? Theme.primary : Theme.warning).opacity(0.18))
                         .overlay(Rectangle().strokeBorder(ok ? Palette.ink : Theme.warning, lineWidth: 2))
                         .frame(width: width, height: rowHeight)
-                        .offset(y: Self.axisHeight + rowHeight * CGFloat(row))
+                        .offset(y: axisHeight + rowHeight * CGFloat(row))
                 }
                 // The name under the finger; one from the waiting column
                 // is drawn over the whole page instead.
@@ -667,8 +718,11 @@ struct TrainRosterView: View {
                 .scrollDisabled(holding)
             }
         }
-        .frame(width: waitingWidth, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(width: waitingBelow ? nil : waitingWidth, alignment: .topLeading)
+        .frame(maxWidth: waitingBelow ? .infinity : nil,
+               maxHeight: !waitingBelow ? .infinity : roster.waiting.isEmpty ? nil : Self.waitingHeight,
+               alignment: .topLeading)
+        .padding(.leading, waitingBelow ? 8 : 0)
         .padding(.trailing, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("trainRoster.waiting")
@@ -718,10 +772,10 @@ struct TrainRosterView: View {
     private func waitingHold(_ waiting: TrainRoster.Waiting, rows: [TrainRoster.Row]) -> TrainRosterHold<NamedCoordinateSpace> {
         let frame = tableFrame
         let top = rowsTop
-        let rowHeight = Double(TrainRosterLayout.fullRowHeight)
+        let rowHeight = TrainRosterLayout.rowHeight(compact: false, textScale: textScale)
         func target(_ point: CGPoint) -> Int? {
             guard frame.contains(point) else { return nil }
-            return TrainRosterDrag.row(atY: Double(point.y - top), axisHeight: Double(Self.axisHeight), rowHeight: rowHeight, rows: rows.count)
+            return TrainRosterDrag.row(atY: Double(point.y - top), axisHeight: Double(axisHeight), rowHeight: rowHeight, rows: rows.count)
         }
         return TrainRosterHold(enabled: true, space: .named(Self.pageSpace)) { phase, _, location in
             switch phase {
@@ -765,7 +819,7 @@ struct TrainRosterView: View {
         let perHour = Double(hourWidth)
         // The row and train of the planned box at `point`, if any.
         func box(_ point: CGPoint) -> (row: Int, train: TrainID)? {
-            guard let index = TrainRosterDrag.row(atY: Double(point.y), axisHeight: Double(Self.axisHeight), rowHeight: Double(rowHeight), rows: rows.count)
+            guard let index = TrainRosterDrag.row(atY: Double(point.y), axisHeight: Double(axisHeight), rowHeight: Double(rowHeight), rows: rows.count)
             else { return nil }
             let second = roster.dayStart + Int64(Double(point.x) / perHour * Double(GameTime.secondsPerHour))
             return TrainRosterDrag.plannedCell(of: rows[index], at: second).map { _ in (index, rows[index].train) }
@@ -850,10 +904,11 @@ private struct TrainRosterChart: Sendable {
         let drops: Bool
     }
 
-    static let axisHeight: CGFloat = 24
     static let rowGap: CGFloat = 4
 
     let roster: TrainRoster
+    /// The strip of hours above the rows.
+    let axisHeight: CGFloat
     let rowHeight: CGFloat
     let compact: Bool
     let language: DisplayLanguage
@@ -871,11 +926,11 @@ private struct TrainRosterChart: Sendable {
 
     func draw(in context: inout GraphicsContext) {
         let width = hourWidth * 24
-        let height = Self.axisHeight + rowHeight * CGFloat(roster.rows.count)
+        let height = axisHeight + rowHeight * CGFloat(roster.rows.count)
 
         // Every other row on the faint chip, as the names beside them.
         for index in roster.rows.indices where index.isMultiple(of: 2) {
-            let band = CGRect(x: 0, y: Self.axisHeight + rowHeight * CGFloat(index), width: width, height: rowHeight)
+            let band = CGRect(x: 0, y: axisHeight + rowHeight * CGFloat(index), width: width, height: rowHeight)
             context.fill(Path(band), with: .color(Theme.chip))
         }
 
@@ -883,18 +938,18 @@ private struct TrainRosterChart: Sendable {
         for hour in 0..<24 {
             let hourX = hourWidth * CGFloat(hour)
             var rule = Path()
-            rule.move(to: CGPoint(x: hourX, y: Self.axisHeight))
+            rule.move(to: CGPoint(x: hourX, y: axisHeight))
             rule.addLine(to: CGPoint(x: hourX, y: height))
             context.stroke(rule, with: .color(Theme.panelBorder), lineWidth: 1)
             let label = Text(verbatim: GameTime(seconds: roster.dayStart + Int64(hour) * GameTime.secondsPerHour).clockText)
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(Theme.textSecondary)
-            context.draw(label, at: CGPoint(x: hourX + 3, y: Self.axisHeight / 2), anchor: .leading)
+            context.draw(label, at: CGPoint(x: hourX + 3, y: axisHeight / 2), anchor: .leading)
         }
 
         // The trips, and the waits between them (decision 777).
         for (index, row) in roster.rows.enumerated() {
-            let top = Self.axisHeight + rowHeight * CGFloat(index) + Self.rowGap
+            let top = axisHeight + rowHeight * CGFloat(index) + Self.rowGap
             let boxHeight = rowHeight - 2 * Self.rowGap
             for gap in row.gaps {
                 draw(gap, in: CGRect(x: x(gap.start), y: top, width: x(gap.end) - x(gap.start), height: boxHeight),
@@ -913,14 +968,14 @@ private struct TrainRosterChart: Sendable {
         if roster.day == .today {
             let nowX = x(roster.now)
             var line = Path()
-            line.move(to: CGPoint(x: nowX, y: Self.axisHeight - 4))
+            line.move(to: CGPoint(x: nowX, y: axisHeight - 4))
             line.addLine(to: CGPoint(x: nowX, y: height))
             context.stroke(line, with: .color(Palette.ink), lineWidth: 2)
             let tag = context.resolve(Text(verbatim: GameTime(seconds: roster.now).clockText)
                 .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(Palette.markerFill))
-            let size = tag.measure(in: CGSize(width: 80, height: Self.axisHeight))
-            let tagRect = CGRect(x: nowX - size.width / 2 - 4, y: 2, width: size.width + 8, height: Self.axisHeight - 6)
+                .foregroundStyle(Theme.panel))
+            let size = tag.measure(in: CGSize(width: 80, height: axisHeight))
+            let tagRect = CGRect(x: nowX - size.width / 2 - 4, y: 2, width: size.width + 8, height: axisHeight - 6)
             context.fill(Path(roundedRect: tagRect, cornerRadius: 4), with: .color(Palette.ink))
             context.draw(tag, at: CGPoint(x: tagRect.midX, y: tagRect.midY), anchor: .center)
         }
@@ -981,14 +1036,15 @@ private struct TrainRosterChart: Sendable {
             if cell.isEmptyRun { context.stroke(shape, with: .color(Theme.textSecondary), lineWidth: 1) }
         }
         // A late trip's navy corner: grey alone cannot tell late from on
-        // time (decision 223, point 4).
+        // time (decision 223, point 4). Navy in the dark too, where the
+        // pale ink did not show on the pale warning (decision 1956).
         if cell.isLate {
             var corner = Path()
             corner.move(to: CGPoint(x: box.maxX - 8, y: box.minY))
             corner.addLine(to: CGPoint(x: box.maxX, y: box.minY))
             corner.addLine(to: CGPoint(x: box.maxX, y: box.minY + 8))
             corner.closeSubpath()
-            context.fill(corner, with: .color(Palette.ink))
+            context.fill(corner, with: .color(Theme.onAccent))
         }
 
         // The words, where the box is wide enough.
@@ -1013,7 +1069,7 @@ private struct TrainRosterChart: Sendable {
     /// see-through, outlined in ink (no shadows in the art style).
     private func draw(_ moved: Moved, context: inout GraphicsContext) {
         guard roster.rows.indices.contains(moved.row) else { return }
-        let top = Self.axisHeight + rowHeight * CGFloat(moved.row) + Self.rowGap
+        let top = axisHeight + rowHeight * CGFloat(moved.row) + Self.rowGap
         let dx = CGFloat(Double(moved.seconds) / Double(GameTime.secondsPerHour)) * hourWidth
         for cell in roster.rows[moved.row].cells where cell.state == .planned {
             let left = x(cell.start) + dx

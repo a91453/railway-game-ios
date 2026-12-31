@@ -4,10 +4,10 @@ import Map3DMeshData
 /// Decision 1041 (continued): the Kumamoto City Tram's two-section
 /// low-floor tram (the 0800 type's, from 2009), its two sections and the
 /// short articulation between them as one model, as the local studio
-/// modelled it in Blender from photographs (`a91453/railway-assets-private-2`,
+/// modelled it in Blender from photographs (the private assets repository,
 /// `game-art-previews/docs/art/kumamoto-tram-lowfloor-2026-11/revision-6`,
 /// its `tools/build.py`), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``).
+/// `tools/train-models/glb_to_swift.py` (``Map3DKumamotoTramMesh``).
 ///
 /// The real tram: 18.40 m over both sections, 2.40 m wide, its roof 3.407 m
 /// up and its single-arm pantograph raised to 5.10 m (as it always is on
@@ -43,7 +43,7 @@ public enum Map3DKumamotoTram {
     /// 500 m out. `nil` if its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKumamotoTramMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -78,8 +78,4 @@ extension Map3DTrainSet {
             return Cars(head: car, middle: nil, tail: nil, single: litLenses(car, front: false))
         }
     }
-}
-
-extension Map3DKumamotoTram {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoTramMesh.encoded }
 }

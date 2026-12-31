@@ -169,6 +169,9 @@ final class LineEditingCommandTests: XCTestCase {
         try world.setLineRoutePreferences(line, to: [LineRoutePreferenceTests.loop(world)])
         try world.setLineColor(line, to: LineColor.presets[2])
         try world.setLineTargetHeadways(line, to: TargetHeadways(peak: 6, offPeak: nil, low: nil))
+        let code = try XCTUnwrap(LineCode("BL"))
+        try world.setLineCode(line, to: code)
+        try world.setLineDwell(line, seconds: 45)
         let index = try XCTUnwrap(world.lines.firstIndex { $0.id == line })
         if world.lines[index].lastDispatch == nil {
             world.setSpeed(.normal)
@@ -190,6 +193,8 @@ final class LineEditingCommandTests: XCTestCase {
         XCTAssertEqual(copy.trainsInService, original.trainsInService)
         XCTAssertEqual(copy.targetHeadways, original.targetHeadways)
         XCTAssertEqual(copy.color, original.color)
+        XCTAssertEqual(copy.code, code)
+        XCTAssertEqual(copy.dwellSeconds, 45)
         XCTAssertEqual(copy.isRing, original.isRing)
         XCTAssertEqual(copy.patterns.map(\.calls), original.patterns.map(\.calls))
         XCTAssertEqual(copy.patterns.map(\.routePreferences), original.patterns.map(\.routePreferences))

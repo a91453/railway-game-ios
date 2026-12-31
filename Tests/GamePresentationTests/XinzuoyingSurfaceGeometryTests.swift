@@ -137,7 +137,9 @@ final class XinzuoyingSurfaceGeometryTests: XCTestCase {
         let sceneFrame = Map3DScene.frame(world: world, focus: (x: Double(xinzuoying.location.x), y: Double(xinzuoying.location.y)))
         var builder = Map3DScene.Builder(originX: sceneFrame.originX, originY: sceneFrame.originY, region: sceneFrame.region, world: world)
         _ = builder.addTrack(snapshot)
-        builder.addPlatforms(snapshot)
+        // Decision 2235: the map draws the studio's platforms there; these
+        // are the game's own, as without its model.
+        builder.addPlatforms(snapshot, suppressed: [:])
         let laid = builder.state.platforms.laidPlatforms.filter { $0.station == xinzuoying.id }
         XCTAssertEqual(laid.filter(\.island).count, 4, "Xinzuoying must draw 2 island platforms (4 halves)")
         XCTAssertEqual(laid.filter { !$0.island }.count, 0, "centre through track must draw no extra side platform")

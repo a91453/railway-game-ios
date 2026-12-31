@@ -6,9 +6,9 @@ import Map3DMeshData
 /// into one line in 2021), as the local studio modelled them in Blender
 /// from photographs and the published dimensions (cab cars 25.28 m, the
 /// others 24.136 m, 3.1 m wide), one palette colour a triangle, the doors,
-/// windows and blue band faces of their own (`a91453/railway-assets-private`,
+/// windows and blue band faces of their own (the private assets repository,
 /// `game-art-previews/docs/art/mtr-tuen-ma-line-2026-11/revision-4`), and
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DMTRTuenMaLineMesh``).
 ///
 /// A round bullet nose with a wide wrap-round windscreen, a stainless
 /// silver body with a navy band along the windows, red doors, five pairs
@@ -49,7 +49,7 @@ public enum Map3DMTRTuenMaLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DMTRTuenMaLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -90,8 +90,4 @@ extension Map3DTrainSet {
                         middleBack: model(.car).turned, pantographBack: model(.pantograph).turned, centreBack: model(.car).turned)
         }
     }
-}
-
-extension Map3DMTRTuenMaLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMTRTuenMaLineMesh.encoded }
 }

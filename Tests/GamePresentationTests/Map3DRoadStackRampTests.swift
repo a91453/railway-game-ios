@@ -4,7 +4,7 @@ import Foundation
 import XCTest
 
 /// ROAD-STACK-RAMP (decision 391, later): the road audit of 2026-11-29
-/// (`railway-assets-private-2` `docs/audits/road-height-placement-2026-11-29/`,
+/// (the private assets repository's `docs/audits/road-height-placement-2026-11-29/`,
 /// its P0-1): a road on a stacked viaduct took the height of whichever
 /// deck over the same spot stood highest (五楊高架 at 泰山林口雙層橋 P328
 /// rose 30 m in 12 m), and a road running on from a bridge's end lost

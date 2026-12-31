@@ -4,7 +4,7 @@ import Map3DMeshData
 
 /// Decision 922's later note (2026-12-02): beside the wooden station, a
 /// small station in Japan may be a modern one of JR Kyushu's Fukuoka
-/// suburbs, modelled by the local studio (`a91453/railway-assets-private-2`
+/// suburbs, modelled by the local studio (the private assets repository's
 /// `game-art-previews/docs/art/jp-modern-small-station-2026-12/revision-1`,
 /// #851; lessons in `docs/studio/lessons/jp-modern-small-station.md`) and
 /// written in with `tools/train-models/glb_to_swift.py`
@@ -32,7 +32,7 @@ enum Map3DJapanModernStation {
     /// The model, near or `far`; `nil` if its mesh does not decode.
     static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = "japan-modern-station" + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DJapanModernStationMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -57,8 +57,4 @@ extension StationKitBuilder {
         guard let model = Map3DJapanModernStation.model(far: far) else { return }
         add(model, at: Map3DPoint(back + model.maximum.y, 0.25, 0), angle: -Float.pi / 2)
     }
-}
-
-extension Map3DJapanModernStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJapanModernStationMesh.encoded }
 }

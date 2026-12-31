@@ -20,19 +20,19 @@
       "triangles" : 84
     },
     "set-nagasakiTram300-head" : {
-      "hash" : "e0fc27c6b460e6f6",
+      "hash" : "bb15f23219d9ed0",
       "triangles" : 3600
     },
     "set-nagasakiTram300-single" : {
-      "hash" : "e0fc27c6b460e6f6",
+      "hash" : "bb15f23219d9ed0",
       "triangles" : 3600
     },
     "set-nagasakiTram300Far-head" : {
-      "hash" : "f60553ab2520200d",
+      "hash" : "c4e0440a26369da3",
       "triangles" : 1796
     },
     "set-nagasakiTram300Far-single" : {
-      "hash" : "f60553ab2520200d",
+      "hash" : "c4e0440a26369da3",
       "triangles" : 1796
     }
   }

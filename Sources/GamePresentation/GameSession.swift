@@ -740,6 +740,13 @@ public final class GameSession {
         DisplayCurrency.forMap(of: storedWorld)
     }
 
+    /// Decision 1964: the region of this session's map, for the driving
+    /// lever's direction. Read without observing the world: a map never
+    /// moves to another region.
+    public var mapRegion: Map3DStreetRegion {
+        Map3DStreetRegion(world: storedWorld)
+    }
+
     /// Applies `mode` to both this session and the active display currency
     /// state so every formatted money string updates immediately.
     public func applyCurrencyDisplayMode(_ mode: CurrencyDisplayMode, persist: Bool = false) {
@@ -817,7 +824,9 @@ public final class GameSession {
 
     /// The real line just bought (decision 315), for the card that says
     /// so; the card clears it when closed.
-    public var lastLineAcquired: RealLineAcquired?
+    public var lastLineAcquired: RealLineAcquired? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
     /// Decision 566: the new-train cards waiting, the first one shown
     /// (``noteTrainArrivals()``).
     public internal(set) var trainArrivals: [NewTrainArrival] = []
@@ -829,20 +838,30 @@ public final class GameSession {
     /// Decision 1044: the opening ceremony showing, the banner over the
     /// map (``noteLineOpenings()``); `nil` for none. Never saved.
     public internal(set) var lineOpening: LineOpening?
+    /// Decision 1890: whether this session has held an opening ceremony.
+    @ObservationIgnored var hasHeldCeremony = false
     /// Decision 1044: the lines bought in this session whose first train
     /// has not run yet, in the order bought. Never saved.
     @ObservationIgnored var awaitingOpenings: [LineID] = []
 
     /// The real line offered on the purchase card (decision 315), while
     /// the card is open. Decision 862: with the lines sold with it.
-    public var shownRealLineOffer: RealLineBundleOffer?
+    public var shownRealLineOffer: RealLineBundleOffer? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
 
     /// The real line whose purchase card is being prepared (decision 497,
     /// ``offerRealLine(_:)``): the card is open and says so until its offer
     /// is laid out. Decision 862: with the lines sold with it.
-    public internal(set) var preparingRealLine: RealLineBundle?
+    public internal(set) var preparingRealLine: RealLineBundle? {
+        didSet { endPauseForClosedRealLineCard() }
+    }
     /// Lays out the offer of ``preparingRealLine`` off the main actor.
     @ObservationIgnored var realLineOfferTask: Task<Void, Never>?
+    /// Decision 2171: how often the worlds built for offers were let go of
+    /// (``memoryRunsShort(on:)``), so that an offer being laid out then is
+    /// shown without its own.
+    @ObservationIgnored var trialReleases = 0
     /// Decision 649: why each real line for sale cannot be bought from the
     /// land owned (by its id), worked out off the main actor
     /// (``refreshRealLineAvailability()``); a line not here is buyable or
@@ -926,6 +945,10 @@ public final class GameSession {
     /// Decision 438: what the bus tool draws, routes or roads, and the road
     /// being drawn or the player's road picked to take up (RoadDraft.swift).
     public internal(set) var busMode = BusToolMode.routes
+    /// Decision 2356: what the Transit tool put down last, so reopening it
+    /// returns to cable cars even after the build bar switched through track
+    /// (decision 2303). Not saved.
+    @ObservationIgnored var lastFeederMode: FeederMode = .buses
     public internal(set) var roadDraft = RoadDraft()
     public internal(set) var roadPreview: RoadPreview?
     public internal(set) var roadRemoval: RoadRemoval?
@@ -1045,7 +1068,10 @@ public final class GameSession {
 
     /// How far the demo mode's real lines have got while they are laid
     /// (decision 351, ``layDemoRealLines(in:)``); `nil` otherwise.
-    public internal(set) var demoRealLinesProgress: DemoRealLines.Progress?
+    public internal(set) var demoRealLinesProgress: DemoRealLines.Progress? {
+        // Decision 1932: a purchase card closed meanwhile.
+        didSet { if demoRealLinesProgress == nil { endPauseForClosedRealLineCard() } }
+    }
 
     /// Whether the demo is laying the real lines now: the speed, pause,
     /// the night skip, Undo and Redo wait until it is done (review E's
@@ -1234,7 +1260,7 @@ public final class GameSession {
     /// and bought again (decision 1289: the line whose track the other
     /// runs on stays while it does, and the track the other leaves is
     /// taken up though it is joined to that line's).
-    @ObservationIgnored var sharesCorridors = true
+    @ObservationIgnored var sharesCorridors = RealLineLaying.gameSharesCorridors
 
     /// Decision 1694 (REAL-OSM-DEPOT-TRACKS-ENGINE): whether a depot that
     /// has a site on its real tracks (``RealLineDepotSite/onRealTracks``)
@@ -1246,7 +1272,7 @@ public final class GameSession {
     /// do yet. With it on, the Pingtung Line's trains from Fangliao could
     /// not reach the depot and stood at Fangliao until the single line
     /// south of Chaozhou locked up (decision 1694's measurements).
-    @ObservationIgnored var depotsOnRealTracks = false
+    @ObservationIgnored var depotsOnRealTracks = RealLineLaying.gameDepotsOnRealTracks
 
     /// Taiwan's real railways (stations and lines) for real-world maps.
     /// Handed to each session by the launcher; never saved. Once they are
@@ -1441,6 +1467,18 @@ public final class GameSession {
     /// just ended, for the result card; `nil` until it is settled, and
     /// when the world refused it.
     public internal(set) var manualDriveSettlement: DrivenRunSettlement?
+    /// Decision 2503: the driver's sides the doors open on at the stop the
+    /// run driven by hand nears or stands at
+    /// (``readManualDriveDoorSides(in:motion:heights:models:streamedPlatforms:)``);
+    /// empty when none is near or no platform is laid there.
+    public internal(set) var manualDriveDoorSides: Map3DTrainDoors.Sides = []
+    /// Where ``manualDriveDoorSides`` were last read.
+    @ObservationIgnored var manualDriveDoorPlace: ManualDriveDoorSides.Place?
+    /// Decision 1915: the trip challenge being chosen, driven or read;
+    /// `nil` when none. Its figures on the way are apart, as they change
+    /// with the train.
+    public internal(set) var manualDriveChallenge: ManualDriveChallengeUIState?
+    public internal(set) var manualDriveChallengeHUD: ManualDriveChallengeHUD?
     /// The sound last told to ``runningSound``.
     @ObservationIgnored var lastRunningSound: RunningSound?
     /// Decision 346: the sound of the weather the map shows
@@ -1555,6 +1593,20 @@ public final class GameSession {
     /// Decision 795: told of the lines chosen each time the player changes
     /// them, for the launcher to keep.
     @ObservationIgnored var christmasLiveryChanged: ((Set<LineID>) -> Void)?
+    /// Decision 2173: the opening livery's, as the three above: the lines
+    /// chosen (``LauncherPreferences/openingLiveries``), whether it is
+    /// unlocked (``OpeningEventRecords/hasLivery``), and who keeps them.
+    public internal(set) var openingLiveryChosen: Set<LineID> = []
+    public internal(set) var openingLiveryAvailable = false
+    @ObservationIgnored var openingLiveryChanged: ((Set<LineID>) -> Void)?
+    /// Decision 2173: whether the player's postcards carry the opening's
+    /// mark (``OpeningEventRecords/hasPostcardMark``), from the launcher.
+    public internal(set) var hasOpeningPostcardMark = false
+    /// Decision 2173: looks whether the opening festival's missions are
+    /// done, with what the player just did, if anything; the launcher's.
+    @ObservationIgnored var openingEventCheck: ((OpeningDeed?) -> Void)?
+    /// Decision 2173: the opening's fireworks wait for the 3D map.
+    @ObservationIgnored var openingShowWaits = false
     /// Decision 983: the paint the player chose for each line's trains, by
     /// the model's family (``TrainPaintFamily/id``) and the paint's name
     /// (``TrainPaint/id``); a line or a family not here wears its own. From
@@ -1651,13 +1703,26 @@ public final class GameSession {
     /// Whether ``speedLagHint`` has come on screen.
     @ObservationIgnored var speedLagHintSeen = false
 
-    /// Whether the session paused the game itself when a building tool was
-    /// chosen (decision 99), or a tile of the map to buy (decision 160,
-    /// later), so leaving the building tools, or the tiles, resumes it.
+    /// What the session holds the game paused for by itself.
+    enum BuildingPause {
+        /// A building tool (decision 99), or choosing a tile of the map to
+        /// buy (decision 160, later).
+        case tool
+        /// A real line's purchase card (decision 1932).
+        case realLineCard
+    }
+
+    /// What the session paused the game itself for, so leaving it (the
+    /// building tools, the tiles, the purchase card) resumes the game.
     /// Any speed change by the player, pausing and resuming included,
     /// lets go of it: the speed is then the player's.
-    public internal(set) var isPausedForBuilding = false {
+    var buildingPause: BuildingPause? {
         didSet { refreshNightSkipOfferOffTheMainActor() }
+    }
+
+    /// Whether the session holds the game paused itself (``buildingPause``).
+    public var isPausedForBuilding: Bool {
+        buildingPause != nil
     }
 
     @ObservationIgnored var isMap3DOpen = false
@@ -1815,9 +1880,13 @@ public struct StatusMessage: Hashable, Sendable {
     /// banner offers to go to it.
     public let goToTrain: TrainID?
 
+    /// Decision 2303: a refusal for want of cash whose banner leads to the
+    /// finances.
+    public let opensFinances: Bool
+
     public init(
         kind: Kind, text: String, fundsNeeded: Money? = nil, sellableTrain: TrainID? = nil, depotOffer: DepotLinkOffer? = nil,
-        goToTrain: TrainID? = nil
+        goToTrain: TrainID? = nil, opensFinances: Bool = false
     ) {
         self.kind = kind
         self.text = text
@@ -1825,6 +1894,7 @@ public struct StatusMessage: Hashable, Sendable {
         self.sellableTrain = sellableTrain
         self.depotOffer = depotOffer
         self.goToTrain = goToTrain
+        self.opensFinances = opensFinances
     }
 
     /// How long the banner shows the message before clearing it: a success

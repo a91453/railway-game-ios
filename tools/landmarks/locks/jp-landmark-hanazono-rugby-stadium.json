@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-hanazono-rugby-stadium: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-hanazono-rugby-stadium" : {
+      "hash" : "175efb8d4d86d258",
+      "triangles" : 3598
+    },
+    "jp-landmark-hanazono-rugby-stadium-far" : {
+      "hash" : "9df209d078f01b31",
+      "triangles" : 1548
+    }
+  }
+}

@@ -5,7 +5,7 @@ import Map3DMeshData
 /// Decision 899: the station the player builds, and every small station
 /// with no model of its own (``Map3DStationKit/Profile/regional`` and
 /// ``Map3DStationKit/Profile/halt``), from the local studio's models
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/player-station-basic-2026-11/revision-2`,
 /// #182, and `player-station-generic-2026-11/extras/revision-2`, #186;
 /// decision 940: both revision-4, a dark edge along the roofs and no
@@ -57,7 +57,7 @@ enum Map3DGenericStation {
     /// no far version); `nil` if its mesh does not decode.
     static func model(_ model: Model, far: Bool = false) -> Map3DModelPack.Model? {
         let name = "station-generic-" + model.rawValue + (far && model.hasFar ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DGenericStationMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
@@ -147,8 +147,4 @@ extension StationKitBuilder {
         let end = first + Float(units - 1) * 12 + 6
         box(back + depth + 6.8, 0.25, -end, 0.2, 0.2, 6.2, Map3DPalette.steel)
     }
-}
-
-extension Map3DGenericStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGenericStationMesh.encoded }
 }

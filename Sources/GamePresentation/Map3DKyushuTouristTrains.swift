@@ -2,14 +2,14 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1116: three of JR Kyushu's sightseeing trains, as the local
-/// studio modelled them from photographs (`a91453/railway-assets-private-2`,
+/// studio modelled them from photographs (the private assets repository,
 /// `game-art-previews/docs/art/`: `kyushu-ibusuki-tamatebako-2026-12/revision-1`,
 /// `kyushu-yufuin-no-mori-2026-12/revision-2` (decision 1689: its
 /// `revision-3` in its place) and `kyushu-asoboy-2026-12/revision-1`
 /// (decision 1328: its `revision-2` in its place),
 /// each its `tools/build.py`; lessons in `docs/studio/lessons/` under the
 /// same names), written here by `tools/train-models/glb_to_swift.py`
-/// (each enum's ``encoded``). The lines they run on (the Ibusuki
+/// (each enum's own mesh pack). The lines they run on (the Ibusuki
 /// Makurazaki, Kyudai and Hohi lines) are not on the game's Japan map, so
 /// they stand in the garage only. No company mark, lettering or number is
 /// drawn. Each car is drawn with its own lamps lit at the train's ends
@@ -46,7 +46,7 @@ public enum Map3DKyushuTamatebako {
     /// `unit`'s car, near or `far`. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuTamatebakoMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -100,7 +100,7 @@ public enum Map3DKyushuYufuinNoMori {
     /// `unit`'s car, near or `far`. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuYufuinNoMoriMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -169,7 +169,7 @@ public enum Map3DKyushuAsoboy {
     /// `unit`'s car, near or `far`. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DKyushuAsoboyMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 
@@ -246,14 +246,6 @@ extension Map3DTrainSet {
                         centre: car(.third))
         }
     }
-}
-
-extension Map3DKyushuAsoboy {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuAsoboyMesh.encoded }
-}
-
-extension Map3DKyushuTamatebako {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKyushuTamatebakoMesh.encoded }
 }
 
 extension Map3DKyushuYufuinNoMori {

@@ -25,6 +25,12 @@ class PlayComplianceGuardTest {
     private val allowed = setOf(
         "android.permission.INTERNET",
         "android.permission.ACCESS_NETWORK_STATE",
+        // Decision 2232: normal (non-dangerous, non-Data-safety) permissions merged by
+        // com.google.android.play:asset-delivery:2.3.0 (ExtractionForegroundService + WorkManager).
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+        "android.permission.WAKE_LOCK",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
         "io.github.a91453.railwaygame.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
     )
 
@@ -90,9 +96,71 @@ class PlayComplianceGuardTest {
         assertTrue(gradle.contains("dependsOn(verifyManifestPermissionGuard)"))
         val release = gradle.substringAfter("getByName(\"release\") {").substringBefore("\n        }\n")
         assertTrue(Regex("""ndk\s*\{\s*debugSymbolLevel\s*=\s*"SYMBOL_TABLE"\s*}""").containsMatchIn(release))
-        // No Play library came in with it.
-        for (library in listOf("com.android.billingclient", "com.google.android.play:asset-delivery", "play-services-ads")) {
+        // Decision 2232: official Play Asset Delivery is allowlisted; Play Billing (1.0 paywall off)
+        // and Play Services Ads remain strictly forbidden.
+        assertTrue("Play Asset Delivery KTX dependency missing", gradle.contains("\"com.google.android.play:asset-delivery-ktx:"))
+        for (library in listOf("com.android.billingclient", "play-services-ads")) {
             assertFalse(library, gradle.contains(library))
         }
+    }
+
+    @Test
+    fun playAssetDeliveryModules_registerFourOnDemandRegionalPacks_andTaiwansInstallTimeOne_withinQuota() {
+        val androidDir = appDir.parentFile!!.canonicalFile
+        val settings = File(androidDir, "settings.gradle.kts").readText()
+        val appGradle = File(appDir, "build.gradle.kts").readText()
+        val expectedModules = listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")
+        assertEquals(expectedModules, PlayRegionalAssetPack.GRADLE_MODULE_PATHS)
+        val installTimeModules = listOf(":pack_taiwan_3d")
+        assertEquals(installTimeModules, PlayInstallTimeAssetPack.GRADLE_MODULE_PATHS)
+        assertTrue("PAD module count must not exceed Play quota", expectedModules.size <= PlayRegionalAssetPack.PLAY_ASSET_PACK_QUOTA)
+
+        for (module in expectedModules + installTimeModules) {
+            assertTrue("settings.gradle.kts missing $module", settings.contains("""include("$module")"""))
+            assertTrue("app/build.gradle.kts missing $module in assetPacks", appGradle.contains("\"$module\""))
+        }
+        assertTrue(
+            "app/build.gradle.kts must register all 4 assetPacks",
+            appGradle.contains("""assetPacks += listOf(":pack_hongkong", ":pack_kyushu", ":pack_kansai", ":pack_rovaniemi")"""),
+        )
+        assertTrue("app/build.gradle.kts must register Taiwan's pack", appGradle.contains("""assetPacks += listOf(":pack_taiwan_3d")"""))
+
+        val declaredPacks = Regex("""include\("(:pack_[^"]+)"\)""").findAll(settings).map { it.groupValues[1] }.toList()
+        assertEquals(expectedModules + installTimeModules, declaredPacks)
+        assertTrue(declaredPacks.size <= PlayRegionalAssetPack.PLAY_ASSET_PACK_QUOTA)
+
+        val seenAssetPaths = HashMap<String, String>()
+        // Decision 2287: Taiwan's comes with the game, the others when the player asks.
+        val deliveries = PlayRegionalAssetPack.entries.map { it.packName to "on-demand" } +
+            PlayInstallTimeAssetPack.entries.map { it.packName to "install-time" }
+        for ((packName, delivery) in deliveries) {
+            val moduleDir = File(androidDir, packName)
+            val buildFile = File(moduleDir, "build.gradle.kts")
+            assertTrue("${buildFile.path} missing", buildFile.isFile)
+            val text = buildFile.readText()
+            assertTrue("$packName must apply com.android.asset-pack", text.contains("""id("com.android.asset-pack")"""))
+            assertTrue("$packName packName mismatch", text.contains("""packName.set("$packName")"""))
+            assertTrue("$packName must use $delivery delivery", text.contains("""deliveryType.set("$delivery")"""))
+            val assetsDir = File(moduleDir, "src/main/assets")
+            assertTrue("$packName metadata file missing", File(assetsDir, "${packName}_meta.json").isFile)
+            // bundletool forbids different content at the same relative asset path across modules.
+            for (file in assetsDir.walkTopDown().filter { it.isFile }) {
+                val rel = file.relativeTo(assetsDir).invariantSeparatorsPath
+                val previous = seenAssetPaths.put(rel, packName)
+                assertTrue("Duplicate asset path $rel in $packName and $previous", previous == null)
+            }
+        }
+
+        // Pure-Kotlin PAD abstraction stays free of Android/Play imports and public CDN URLs.
+        val padContract = StringsAndWiringTestSources.source("PlayAssetPackDeliverySource.kt")
+        assertFalse(Regex("""^import (android|com\.)""", RegexOption.MULTILINE).containsMatchIn(padContract))
+        assertFalse(padContract.contains("http://"))
+        assertFalse(padContract.contains("https://"))
+
+        // GameScreen uses Play Asset Delivery with zero hardcoded public CDN manifest URLs.
+        val screen = StringsAndWiringTestSources.source("GameScreen.kt")
+        assertTrue(screen.contains("PlayAssetDeliveryFactory.create(context)"))
+        assertTrue(screen.contains("playAssetDelivery = playAssetDelivery,"))
+        assertTrue(screen.contains("sceneManifestUrl = null,") && screen.contains("basemapManifestUrl = null,"))
     }
 }

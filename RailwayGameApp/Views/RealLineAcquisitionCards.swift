@@ -20,9 +20,12 @@ struct RealLineOfferCard: View {
 
     var body: some View {
         let language = session.language
+        let loanPlan = offer?.problem == nil ? offer?.loanPlan(in: session.world) : nil
+        // Decision 1942: with the borrow button right under it, only how
+        // much is missing; without one, the loan's limit too.
         let shortfall: String? = if session.world.economy.unlimitedFunds {
             nil
-        } else if session.world.accounts.mode == .management {
+        } else if session.world.accounts.mode == .management, loanPlan == nil {
             offer?.shortfallText(
                 balance: session.world.economy.balance,
                 availableLoan: session.world.availableLoan,
@@ -31,7 +34,6 @@ struct RealLineOfferCard: View {
         } else {
             offer?.shortfallText(balance: session.world.economy.balance, in: language)
         }
-        let loanPlan = offer?.loanPlan(in: session.world)
         NavigationStack {
             Form {
                 if let together = bundle.togetherText(in: language) {
@@ -142,28 +144,20 @@ struct RealLineOfferCard: View {
             }
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 6) {
-                    // Decision 862: of lines sold together, the price of
-                    // them all beside Buy; its rows are down the card.
-                    if let total = offer?.totalText(in: language) {
-                        Text(verbatim: total)
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Theme.textPrimary)
-                            .accessibilityIdentifier("acquire.total")
+                    // Decision 1942: the figures on one line where they fit
+                    // (a phone on its side), under one another otherwise.
+                    let total = offer?.totalText(in: language)
+                    let short = offer?.problem == nil ? shortfall : nil
+                    if total != nil || short != nil {
+                        let figures = purchaseFigures(total: total, shortfall: short, interest: loanPlan?.interestNote(in: language))
+                        ViewThatFits(in: .horizontal) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) { figures }
+                            VStack(alignment: .leading, spacing: 4) { figures }
+                        }
                     }
-                    if let shortfall, offer?.problem == nil {
-                        Text(verbatim: shortfall)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.warning)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("acquire.shortfall")
-                    }
-                    if let loanPlan, offer?.problem == nil {
-                        Text(verbatim: loanPlan.interestNote(in: language))
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("acquire.loanInterest")
+                    // Decision 1942: one main action. Buy would only stand
+                    // there switched off under the one that works.
+                    if let loanPlan {
                         Button {
                             if let offer, session.borrowAndAcquireRealLines(offer) { bought() }
                         } label: {
@@ -174,18 +168,19 @@ struct RealLineOfferCard: View {
                         }
                         .buttonStyle(ThemeProminentButtonStyle())
                         .accessibilityIdentifier("acquire.borrowAndBuy")
+                    } else {
+                        Button {
+                            if let offer, session.acquireRealLines(offer) { bought() }
+                        } label: {
+                            Text(verbatim: language.text("Buy \(bundle.title(in: language))", "收購\(bundle.title(in: language))"))
+                                .font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                        }
+                        // Decision 110: the card's main action, as the theme draws one.
+                        .buttonStyle(ThemeProminentButtonStyle())
+                        .disabled(offer?.acquisitions == nil || shortfall != nil)
+                        .accessibilityIdentifier("acquire.buy")
                     }
-                    Button {
-                        if let offer, session.acquireRealLines(offer) { bought() }
-                    } label: {
-                        Text(verbatim: language.text("Buy \(bundle.title(in: language))", "收購\(bundle.title(in: language))"))
-                            .font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    // Decision 110: the card's main action, as the theme draws one.
-                    .buttonStyle(ThemeProminentButtonStyle())
-                    .disabled(offer?.acquisitions == nil || shortfall != nil)
-                    .accessibilityIdentifier("acquire.buy")
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -208,21 +203,73 @@ struct RealLineOfferCard: View {
             }
         }
     }
+
+    /// Over the card's main action: of lines sold together, the price of
+    /// them all (decision 862; its rows are down the card), what is short
+    /// of it, and a loan's interest.
+    @ViewBuilder
+    private func purchaseFigures(total: String?, shortfall: String?, interest: String?) -> some View {
+        if let total {
+            Text(verbatim: total)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityIdentifier("acquire.total")
+        }
+        if let shortfall {
+            Text(verbatim: shortfall)
+                .font(.footnote)
+                .foregroundStyle(Theme.warning)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("acquire.shortfall")
+        }
+        if let interest {
+            Text(verbatim: interest)
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(Theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("acquire.loanInterest")
+        }
+    }
 }
 
 /// Decision 315 §8: the card a purchase ends on, laid out as a lesson's
 /// result card. The line's colour band with its name, a navy round seal
 /// "Bought" holding the junction's and the terminal's names, and what the
 /// company now runs. The seal comes down once (`MotionRule.pop`); with
-/// Reduce Motion it is simply there.
+/// Reduce Motion it is simply there. Decision 1942: it scrolls where it is
+/// taller than the sheet (a phone on its side, the largest text), so OK is
+/// always in reach, and stands in the middle where it is not.
 struct AcquisitionCompleteCard: View {
     let acquired: RealLineAcquired
     let language: DisplayLanguage
     let done: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stamped = false
+    /// The seal has come to rest: its tap of the phone comes then, clear of
+    /// the purchase's own (`GameAudio`'s for ``SoundCue/lineAcquired``).
+    /// With Reduce Motion nothing lands, and the purchase's is the only one.
+    @State private var landed = false
 
     var body: some View {
+        ScrollView {
+            card.frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .defaultScrollAnchor(.center, for: .alignment)
+        .sensoryFeedback(.success, trigger: landed)
+        .task {
+            guard !reduceMotion else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            withAnimation(MotionRule.pop.animation) {
+                stamped = true
+            } completion: {
+                landed = true
+            }
+        }
+    }
+
+    private var card: some View {
         VStack(spacing: 16) {
             band
             seal
@@ -255,11 +302,6 @@ struct AcquisitionCompleteCard: View {
         }
         .padding(24)
         .frame(maxWidth: 360)
-        .task {
-            guard !reduceMotion else { return }
-            try? await Task.sleep(for: .milliseconds(150))
-            withAnimation(MotionRule.pop.animation) { stamped = true }
-        }
     }
 
     /// The line's colour, its name on a panel-coloured capsule so it reads

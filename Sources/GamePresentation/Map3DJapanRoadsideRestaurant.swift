@@ -2,11 +2,11 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 1108: a family restaurant by a suburban road of Japan (ファミレス,
-/// ドライブイン), the local studio's (`a91453/railway-assets-private-2`,
+/// ドライブイン), the local studio's (the private assets repository,
 /// `game-art-previews/docs/art/jp-roadside-restaurant-2026-11/revision-2`,
 /// drawn anew for the game; the author's old blue-roofed レストラン only
 /// showed what to avoid), written here by `tools/train-models/glb_to_swift.py`
-/// (``encoded``): a single-storey hall of warm sand walls on a stone plinth
+/// (``Map3DJapanRoadsideRestaurantMesh``): a single-storey hall of warm sand walls on a stone plinth
 /// with a timber band round it, a 15 m band of glass along its front, under
 /// an irimoya roof of terracotta tiles with dark ridges and pale eaves 0.9 m
 /// out; a gabled porch over its glass doors; a sign tower 11.6 m tall at its
@@ -25,7 +25,7 @@ import Map3DMeshData
 ///
 /// No word, number or mark is drawn.
 enum Map3DJapanRoadsideRestaurant {
-    /// The model's name in ``encoded``.
+    /// The model's name in ``Map3DJapanRoadsideRestaurantMesh``.
     static let name = "jp-roadside-restaurant"
 
     /// Its body's size, metres: along x (its front) and y.
@@ -64,7 +64,7 @@ enum Map3DJapanRoadsideRestaurant {
     /// ``meshPalette`` (laid by `appendNordic`, which gives the colours);
     /// `nil` if its mesh does not decode.
     static let model: Map3DModelPack.Model? = {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DJapanRoadsideRestaurantMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette.indices.map { UInt32($0) })
     }()
 
@@ -76,8 +76,4 @@ enum Map3DJapanRoadsideRestaurant {
         guard kind == .shophouse, storeys == 1, single, length > 0, width > 0 else { return false }
         return area >= fill * length * width && stretch.contains(length / body.length) && stretch.contains(width / body.width)
     }
-}
-
-extension Map3DJapanRoadsideRestaurant {
-    static var encoded: [String: String] { Map3DMeshData.Map3DJapanRoadsideRestaurantMesh.encoded }
 }

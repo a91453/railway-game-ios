@@ -100,6 +100,105 @@ final class AssetAccountsTests: XCTestCase {
         XCTAssertEqual(record.days, 3_600)
     }
 
+    // MARK: - Track lengthened (decision 2172)
+
+    /// `nights` nights of `record`, and what each charged.
+    private func charges(_ record: inout AssetRecord, nights: Int) -> [Money] {
+        (0..<nights).map { _ in record.depreciateOneDay() }
+    }
+
+    /// Half written down, then lengthened for as much again: each night
+    /// charges the old part's 100 and the new part's 100, not half of the
+    /// new part at once.
+    func testTrackLengthenedHalfwayIsWrittenDownEvenly() {
+        var record = AssetRecord(kind: .track, owner: 1, acquired: .zero, cost: 720_000)
+        XCTAssertEqual(charges(&record, nights: 3_600), Array(repeating: 100, count: 3_600))
+        record.extend(by: 720_000)
+        XCTAssertEqual(record.cost, 1_440_000)
+        XCTAssertEqual(record.depreciation, 360_000, "nothing is charged for lengthening")
+        XCTAssertEqual(record.days, 1_800, "half of it 3,600 days old, half new")
+        XCTAssertEqual(charges(&record, nights: 5_400), Array(repeating: 200, count: 5_400))
+        XCTAssertEqual(record.bookValue, .zero)
+        XCTAssertEqual(record.days, AssetClass.track.lifeDays)
+        XCTAssertEqual(record.depreciateOneDay(), .zero)
+    }
+
+    /// Written down to nothing, then lengthened: what the new part cost is
+    /// written down, no night charging more than the whole's straight line.
+    func testTrackLengthenedAfterItsLifeIsWrittenDownAgain() {
+        var record = AssetRecord(kind: .track, owner: 1, acquired: .zero, cost: 720_000)
+        _ = charges(&record, nights: 7_200)
+        XCTAssertEqual(record.bookValue, .zero)
+        record.extend(by: 720_000)
+        XCTAssertEqual(record.days, 3_600)
+        XCTAssertEqual(charges(&record, nights: 3_600), Array(repeating: 200, count: 3_600))
+        XCTAssertEqual(record.bookValue, .zero)
+
+        // A tenth more: 7,200 × 1,440,000 ÷ 1,584,000 is 6,545.45 days, so
+        // the first night finishes the part day (120 of 220).
+        record.extend(by: 144_000)
+        XCTAssertEqual(record.days, 6_545)
+        let nights = charges(&record, nights: 655)
+        XCTAssertEqual(nights.first, 120)
+        XCTAssertEqual(Set(nights.dropFirst()), [220])
+        XCTAssertEqual(record.bookValue, .zero)
+    }
+
+    /// Whatever it cost, however old and however often lengthened: no night
+    /// charges more than a day of the whole's straight line (rounded up),
+    /// no cent is lost, and it is all written down within a life.
+    func testNoLengtheningEverChargesALumpOrLeavesARest() {
+        for first in [Money(1), 99, 7_201, 9_000_100, 1_234_567_800] {
+            for age in [0, 1, 1_799, 3_600, 7_199, 7_200] {
+                for added in [Money(1), 100, 9_000, 9_000_100, 98_765_400] {
+                    var record = AssetRecord(kind: .track, owner: 1, acquired: .zero, cost: first)
+                    var charged = charges(&record, nights: age).reduce(.zero, +)
+                    for _ in 0..<3 {
+                        record.extend(by: added)
+                        XCTAssertEqual(record.depreciation, charged)
+                        let most = Money(record.cost.amount / 7_200 + 1)
+                        let nights = charges(&record, nights: 5)
+                        XCTAssertLessThanOrEqual(nights.max()!, most, "\(first) \(age) \(added)")
+                        charged = charged + nights.reduce(.zero, +)
+                    }
+                    charged = charged + charges(&record, nights: Int(7_200 - record.days)).reduce(.zero, +)
+                    XCTAssertEqual(charged, first + added + added + added)
+                    XCTAssertEqual(record.bookValue, .zero)
+                }
+            }
+        }
+    }
+
+    /// The same on a world's books: one record, the cash booked as capital
+    /// spending, an even charge at midnight, and a save that reads back.
+    func testLengthenedTrackKeepsOneRecordOnTheBooks() throws {
+        var world = try world()
+        let (edge, _, _) = try build(&world)
+        let owner = edge.networkNumber!
+        // As old as half a life and as a whole one.
+        for (days, depreciation, younger) in [(Int64(3_600), Money(36_000), Int64(1_800)), (7_200, 72_000, 3_600)] {
+            var old = world
+            old.accounts.assets[0].days = days
+            old.accounts.assets[0].depreciation = depreciation
+            let before = old.balanceSheet()
+            old.extendTrackAsset(owner, cost: 72_000)
+            XCTAssertEqual(old.accounts.assets.count, 4)
+            XCTAssertEqual(old.accounts.assets[0].days, younger)
+            XCTAssertEqual(old.balanceSheet().track.bookValue, before.track.bookValue + 72_000)
+            XCTAssertEqual(old.financeReport(.day).current.capitalSpending, 1_224_000 + 72_000)
+            XCTAssertNil(old.accountsProblem())
+            let loaded = try JSONDecoder().decode(SavedGame.self, from: JSONEncoder().encode(SavedGame(world: old))).world
+            XCTAssertEqual(loaded, old)
+            try old.advance(ticks: 1_441)
+            XCTAssertEqual(old.accounts.assets[0].depreciation, depreciation + 20, "10 for the old part, 10 for the new")
+        }
+        // Free play keeps no accounts.
+        world.setEconomyMode(.free)
+        let kept = world.accounts
+        world.extendTrackAsset(owner, cost: 72_000)
+        XCTAssertEqual(world.accounts, kept)
+    }
+
     func testFreePlayRecordsNothingAndCountsWhatIsUnrecorded() throws {
         var world = try world(managed: false)
         _ = try build(&world)

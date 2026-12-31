@@ -7,11 +7,11 @@ import Map3DMeshData
 /// photographs and the published width (3.12 m; the cab car about 23.0 m
 /// and the middle car 22.0 m, measured from the photographs), one palette
 /// colour a triangle, the doors, windows and red lines faces of their own
-/// (`a91453/railway-assets-private`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/mtr-south-island-line-2026-11/revision-4`),
-/// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// and written here by `tools/train-models/glb_to_swift.py` (``Map3DMTRSouthIslandLineMesh``).
 /// Decision 917: rebuilt from the photographs in the next assets
-/// repository (`a91453/railway-assets-private-2`, the same path's
+/// repository (the same path's
 /// `revision-1`): one pantograph on each cab car and none on the middle
 /// car (A B A, 1 0 1), darker doors with a lighter strip behind each, and
 /// a rounded top to the front mask. Decision 1327: the studio's next
@@ -64,7 +64,7 @@ public enum Map3DMTRSouthIslandLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DMTRSouthIslandLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -103,8 +103,4 @@ extension Map3DTrainSet {
                         tail: litLenses(model(.cab).turned, front: false), single: nil, pantograph: model(.pantograph))
         }
     }
-}
-
-extension Map3DMTRSouthIslandLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMTRSouthIslandLineMesh.encoded }
 }

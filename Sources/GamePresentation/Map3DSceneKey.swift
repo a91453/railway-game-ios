@@ -42,6 +42,10 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// Decision 506, later: an expanded station's bigger building shows
     /// at once.
     public let expansions: Int
+    /// Decision 2388: each station's commerce, which the real buildings
+    /// round it and the shops under its viaduct show, so a store built or
+    /// made an arcade shows at once.
+    public let commerce: [StationID: StationCommerceLevel]
     /// Decision 610 續 (review L12-1): whether the street fronts are built,
     /// so a scene is built again when the 3D look starts or stops drawing
     /// them.
@@ -59,6 +63,9 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// third rail, rubber-tyred pads, an embedded track), which the
     /// track is drawn as.
     public let trackKinds: Map3DTrackKindSignature
+    /// Decision 2349: the lines and how fast they run, which their curves'
+    /// cant is worked out from.
+    public let trackCants: Map3DTrackCantSignature
     /// Decision 847 續: the screen doors the player chose for their own
     /// metro stations (``Map3DScreenDoors/PlayerDoors``).
     public let playerDoors: [StationID: Map3DScreenDoors.Doors]
@@ -69,13 +76,17 @@ public struct Map3DSceneKey: Hashable, Sendable {
     /// on geo-anchored maps, so arriving or removed prefecture parts trigger a
     /// full 3D scene rebuild with updated base tiles, footprints, and road levels.
     public let mapPackChanges: Int
+    /// Decision 2074: ``TaiwanOverlayPackStore/changes`` on geo-anchored
+    /// maps, so the Taiwan extra pack coming, or its switch turned, builds
+    /// the whole scene again; always 0 without a pack.
+    public let taiwanOverlayChanges: Int
     /// Decision 1346 (QUAD-TRACK-PHASE2B-D2-3D-RENDERING): active explicit
     /// quad-track render groups; empty on every non-quad world.
     public let quadTracks: Map3DQuadTrackSignature
 
     public init(world: GameWorld, hasHeights: Bool, hasRailways: Bool = false, focus: (x: Double, y: Double)? = nil, palette: LinePalette? = nil,
                 facades: Bool = true, vintageLines: Set<LineID> = [],
-                playerDoorsChosen: String? = nil, mapPackChanges: Int = 0) {
+                playerDoorsChosen: String? = nil, mapPackChanges: Int = 0, taiwanOverlayChanges: Int = 0) {
         self.facades = facades
         self.hasHeights = hasHeights
         self.hasRailways = hasRailways && world.geoAnchor != nil
@@ -104,14 +115,19 @@ public struct Map3DSceneKey: Hashable, Sendable {
         roads = world.geoAnchor == nil ? (world.roads?.roadCellCount ?? 0) : 0
         ownRoads = world.roads?.built ?? []
         expansions = Map3DStationKit.expansionSignature(of: world)
+        commerce = world.stations.reduce(into: [:]) { levels, station in
+            if !station.isDepot, let level = station.commerce { levels[station.id] = level }
+        }
         exhibits = Map3DRailwayMuseum.shown(in: world)
         freightYards = Map3DFreightYard.signature(of: world)
         guideways = Map3DGuidewaySignature(world: world)
         trackKinds = Map3DTrackKindSignature(world: world)
+        trackCants = Map3DTrackCantSignature(world: world)
         let savedDoors = playerDoorsChosen ?? Map3DScreenDoors.PlayerDoors.saved()
         playerDoors = Map3DScreenDoors.PlayerDoors.signature(world: world, chosen: savedDoors)
         self.vintageLines = vintageLines
         self.mapPackChanges = world.geoAnchor != nil ? mapPackChanges : 0
+        self.taiwanOverlayChanges = world.geoAnchor != nil ? taiwanOverlayChanges : 0
         quadTracks = Map3DQuadTrackSignature(world: world)
     }
 
@@ -142,7 +158,8 @@ public struct Map3DSceneKey: Hashable, Sendable {
     }
 
     /// Decision 1232: whether any player-editable incremental field (track,
-    /// guideways, platforms, placed buildings, or railway museum exhibits)
+    /// guideways, platforms, placed buildings, railway museum exhibits or
+    /// the stations' commerce)
     /// differs from `other`.
     public func hasIncrementalChange(comparedTo other: Map3DSceneKey) -> Bool {
         edges != other.edges || lastEdge != other.lastEdge
@@ -151,6 +168,7 @@ public struct Map3DSceneKey: Hashable, Sendable {
             || buildingsSignature != other.buildingsSignature
             || exhibits != other.exhibits
             || guideways != other.guideways
+            || commerce != other.commerce
     }
 
     /// Decision 1232: whether `other` differs from this solely in the game
@@ -165,8 +183,9 @@ public struct Map3DSceneKey: Hashable, Sendable {
             && lines == other.lines && palette == other.palette
             && bought == other.bought && roads == other.roads && ownRoads == other.ownRoads && expansions == other.expansions
             && facades == other.facades && freightYards == other.freightYards
-            && trackKinds == other.trackKinds && playerDoors == other.playerDoors
+            && trackKinds == other.trackKinds && trackCants == other.trackCants && playerDoors == other.playerDoors
             && vintageLines == other.vintageLines && mapPackChanges == other.mapPackChanges
+            && taiwanOverlayChanges == other.taiwanOverlayChanges
             && quadTracks == other.quadTracks
     }
 }
@@ -278,6 +297,11 @@ public enum Map3DWeeklyRebuild {
     /// How many chunks a build may make the buffers of ahead whatever the
     /// memory: a change to the track's or a quiet week's handful.
     public static let smallUpload = 32
+    /// Decision 2454: how many chunks a build may make the buffers of ahead
+    /// beside those they replace on any device, memory short or not: a line
+    /// bought builds some 400 to 600 again, whose new buffers, old buffers
+    /// and meshes stood together.
+    public static let mostBesideShown = 128
     /// How many chunks a frame takes of a scene shown a part at a time.
     public static let stagedBatch = 16
 
@@ -295,14 +319,22 @@ public enum Map3DWeeklyRebuild {
                                     pressure: Map3DStreaming.MemoryPressure) -> Bool {
         guard chunks > smallUpload else { return true }
         guard replacing else { return tier != .tight }
-        return tier != .tight && pressure == .normal
+        return chunks <= mostBesideShown && tier != .tight && pressure == .normal
     }
 
     /// Decision 1863: whether a scene lets go of its meshes once they are
     /// on the GPU (``Map3DScene/setMeshesAside()``): on the devices whose
     /// memory they weigh on. The others keep them, so a scene kept while
     /// the 3D map is closed opens again at once.
-    public static func letsGoOfMeshes(tier: DeviceMemoryTier) -> Bool { tier != .ample }
+    /// Decision 2454: but not meshes of more than ``mostMeshBytesKept``
+    /// (``Map3DScene/meshBytes``): Kyushu's cities have 760 to 1,370 MB.
+    public static func letsGoOfMeshes(tier: DeviceMemoryTier, meshBytes: Int) -> Bool {
+        tier != .ample || meshBytes > mostMeshBytesKept
+    }
+
+    /// The most bytes of meshes a device of much memory keeps beside their
+    /// buffers.
+    public static let mostMeshBytesKept = 400 << 20
 
     /// Decision 1863: the order chunks at `keys` go to a view looking at
     /// `target`: the nearest first, and of two as near as they were.

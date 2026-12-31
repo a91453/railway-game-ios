@@ -101,6 +101,37 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         return session
     }
 
+    /// Decision 2435: Chiayi with its line laid, its study's model in it:
+    /// what two tests look at, made once and only read, and let go with
+    /// the class.
+    private static var chiayi: (scene: Scene, stood: Stood)?
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            chiayi = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// ``Map3DPlacementAuditTests/game(_:start:buying:owned:)``'s Taiwan
+    /// with `wanted` bought, which only prints a line it was refused.
+    private static func game(buying wanted: Set<String>) throws -> GameSession {
+        let session = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: wanted, owned: []).session
+        for line in wanted.sorted() { XCTAssertNotNil(session.world.acquisition(of: line), "\(line) is bought") }
+        return session
+    }
+
+    private static func chiayi(laid: Bool) async throws -> (scene: Scene, stood: Stood) {
+        if laid, let chiayi { return chiayi }
+        let session = try await demo(at: "嘉義", in: "tra_sched", laid: laid)
+        let origin = Map3DExteriorStudy.batch2(.chiayi).origin
+        let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
+        let made = (scene: scene, stood: try stood(.chiayi, real: "w286891391", in: scene))
+        if laid { chiayi = made }
+        return made
+    }
+
     // MARK: - Geometry, across the ground
 
     /// A rectangle's middle, its two sides' directions and half lengths.
@@ -227,10 +258,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
     /// line through Chiayi laid as without.
     func testChiayisStationStandsOnItsRealOutline() async throws {
         for laid in [false, true] {
-            let session = try await Self.demo(at: "嘉義", in: "tra_sched", laid: laid)
-            let origin = Map3DExteriorStudy.batch2(.chiayi).origin
-            let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
-            let stood = try Self.stood(.chiayi, real: "w286891391", in: scene)
+            let (scene, stood) = try await Self.chiayi(laid: laid)
             let label = laid ? "laid" : "not laid"
             // Whole: nothing of it cut away for the track.
             XCTAssertEqual(stood.exterior.kept.near, 1, accuracy: 0.001, label)
@@ -259,10 +287,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
     /// kit's (it would stand beside the platforms' middle, up the line);
     /// and no real building the scene draws overlaps it.
     func testChiayisStationIsClearOfTheTrackAndItsNeighbours() async throws {
-        let session = try await Self.demo(at: "嘉義", in: "tra_sched", laid: true)
-        let origin = Map3DExteriorStudy.batch2(.chiayi).origin
-        let scene = try Self.scene(latitude: origin.latitude, longitude: origin.longitude, in: session)
-        let stood = try Self.stood(.chiayi, real: "w286891391", in: scene)
+        let (scene, stood) = try await Self.chiayi(laid: true)
         let track = scene.openTrack
         XCTAssertFalse(track.isEmpty)
         let nearest = stood.body.map { corner in track.map { Self.distance(from: corner, to: $0) }.min() ?? .infinity }.min() ?? .infinity
@@ -376,7 +401,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
     /// with the real station building suppressed by `underRailway`.
     func testSevenTaiwanStudioStationsStandOnTheirRealBuildingSideClearOfTrack() throws {
         let lines: Set<String> = ["tra:JIJI", RealBranchLine.taitungLine, RealBranchLine.southLinkLine]
-        let (session, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: lines, owned: [])
+        let session = try Self.game(buying: lines)
         let tiles = try FootprintTiles(
             data: Data(contentsOf: Map3DRealTrainsTests.resources.appendingPathComponent("BaseMap/taiwan_buildings.pmtiles"),
                        options: .alwaysMapped)
@@ -443,7 +468,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
     /// freight yard stands on the opposite side of the tracks from the
     /// real-side station house and does not overlap the house's footprint.
     func testChishangFreightYardStandsOppositeTheRealSideStationHouse() throws {
-        let (session, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: [RealBranchLine.taitungLine], owned: [])
+        let session = try Self.game(buying: [RealBranchLine.taitungLine])
         let chishang = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.chishang.rawValue })
         let chishangGame = try XCTUnwrap(session.world.stations.first { $0.name == "池上" }, "Chishang station on Taitung Line")
         try session.world.buildFreightFacility(at: chishangGame.id)
@@ -494,8 +519,8 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         realSideAlignedStations + groupBRealSideAlignedStations
     }
 
-    /// Scene builder including real base-map roads (`taiwan.pmtiles`), station
-    /// shop streets, forecourt bushes and forecourt animals so overlap checks
+    /// Scene builder including real base-map roads (`taiwan.pmtiles`),
+    /// forecourt bushes and forecourt animals so overlap checks
     /// against drawn real buildings match the live 3D map.
     static func sceneWithForecourt(latitude: Double, longitude: Double, in session: GameSession,
                                    baseMapTiles: BaseMapTiles) throws -> Scene {
@@ -520,7 +545,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         cleared.formUnion(stationCells)
         let realClear = stationCells.subtracting(builder.state.stations.outlineOnlyCells)
         builder.indexTrackOutline()
-        builder.addShopStreets()
         builder.addStationBushes()
         builder.addStationAnimals()
         return Scene(builder: builder, frame: frame, world: world, cleared: cleared, realClear: realClear)
@@ -580,7 +604,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
                        options: .alwaysMapped)
         )
         let initialLines: Set<String> = ["tra:NEIWAN", "tra:JIJI", RealBranchLine.southLinkLine, RealBranchLine.yilanLine]
-        let (session, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0, buying: initialLines, owned: [])
+        let session = try Self.game(buying: initialLines)
 
         func verify(_ own: Map3DStudioStation, osmIDs: [String], checkForecourtClearOfBuildings: Bool,
                     maxAlongDiff: Float? = nil, restoredRearOSMID: String? = nil,
@@ -645,16 +669,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
             }
 
             if checkForecourtClearOfBuildings {
-                if own.suppressesShopStreet {
-                    XCTAssertTrue(scene.builder.state.shops.shopFootprints.isEmpty,
-                                  "\(label): shop street must be suppressed beside mapped residential houses")
-                }
-                for shop in scene.builder.state.shops.shopFootprints {
-                    let flatShop = shop.map(Self.flat)
-                    for ring in drawn {
-                        XCTAssertFalse(Self.overlap(ring, flatShop), "\(label): shop footprint overlaps drawn real building")
-                    }
-                }
                 let bushes = Self.placedStationBushFootprints(for: (front.centre, front.forward, front.depth, front.wide),
                                                               in: scene.builder)
                 for bush in bushes {
@@ -686,6 +700,8 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
             if let bundle = session.realLineBundles.first(where: { b in b.lines.contains { $0.id == lineID } }) {
                 XCTAssertTrue(session.acquireRealLines(session.realLineBundleOffer(for: bundle)), "acquire \(lineID)")
             }
+            // Sold with a line bought before it or just now: owned either way.
+            XCTAssertNotNil(session.world.acquisition(of: lineID), "\(lineID) is bought")
             try verify(.ruifang, osmIDs: ["w193622251"], checkForecourtClearOfBuildings: false,
                        maxAlongDiff: 15, restoredRearOSMID: "w256116915", label: "ruifang+\(lineID)")
         }
@@ -693,9 +709,7 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
         // Canonical bundle purchase order for all three Ruifang lines
         // (Pingxi/Shen'ao + Yilan): front station aligns within 15 m and rear
         // station is completely restored as a drawn base-map building.
-        let (rfAll3, _) = try Map3DPlacementAuditTests.game(.taiwan, start: 0,
-                                                           buying: [RealBranchLine.yilanLine, "tra:PINGXI", "tra:SHENAO"],
-                                                           owned: [])
+        let rfAll3 = try Self.game(buying: [RealBranchLine.yilanLine, "tra:PINGXI", "tra:SHENAO"])
         let rfReal = try XCTUnwrap(Map3DStationKit.stations.first { $0.id == Map3DStudioStation.ruifang.rawValue })
         let rfScene = try Self.sceneWithForecourt(latitude: rfReal.latitude, longitude: rfReal.longitude,
                                                   in: rfAll3, baseMapTiles: baseTiles)
@@ -782,7 +796,6 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
             XCTAssertFalse(Self.overlap(ring, placed.corners), "drawn real building overlaps Bao'an forecourt")
             XCTAssertFalse(Self.overlap(ring, realOutline), "drawn real building overlaps OSM Bao'an station")
         }
-        XCTAssertTrue(scene.builder.state.shops.shopFootprints.isEmpty, "Bao'an is a landmark and places no shop street")
         for bush in Self.placedStationBushFootprints(for: (front.centre, front.forward, front.depth, front.wide), in: scene.builder) {
             for ring in drawn {
                 XCTAssertFalse(Self.overlap(ring, bush), "Bao'an station bush overlaps drawn real building")
@@ -933,8 +946,8 @@ final class Map3DStudioStationPlacementTests: XCTestCase {
 
     /// Where the tool's data has no outline of the real building: which
     /// of the study's own outlines is it (old Taichung's: way 223056023,
-    /// the second of the study's).
-    static let studyOutline: [Map3DStudioStation: Int] = [.taichungOld: 1]
+    /// the study's only one).
+    static let studyOutline: [Map3DStudioStation: Int] = [.taichungOld: 0]
 
     func testReport() async throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["STUDIO_STATION_PLACEMENT_REPORT"] != nil, "STUDIO_STATION_PLACEMENT_REPORT=1 prints the table")

@@ -66,6 +66,34 @@ final class PlatformListRulesTests: XCTestCase {
         XCTAssertNil(listed.offListPlatform(of: train), "only under traffic control")
     }
 
+    /// Decision 2194: a platform of the list as far from the edge's other
+    /// end as the train's own is from this one does not stand for it: only
+    /// the end the train runs to is its platform, whichever way it runs.
+    func testAMirroredPlatformOfTheListIsNotTheTrainsOwn() throws {
+        var (world, line, train) = try PlatformListTests.world(list: false)
+        let (loop, _, near) = PlatformListTests.platforms(world)
+        let length = try XCTUnwrap(world.trackEdge(.edge(2))?.length)
+        try world.addTrackPlatform(SingleTrackMeet.middle, on: .edge(2), from: length - 4_096, to: length - 2_048)
+        let bound = try XCTUnwrap(try PlatformListTests.setOff(&world, train))
+        XCTAssertEqual(bound.end, 4_096, "the near platform")
+        let mirrored = try XCTUnwrap(world.trackPlatforms(of: SingleTrackMeet.middle).first { $0.edge == .edge(2) && $0.start == length - 4_096 })
+        func off(list: TrackPlatform, in world: GameWorld) throws -> TrackPlatform? {
+            var listed = world
+            try listed.setLineRoutePreferences(line, to: [LineRoutePreference(from: 0, to: 1, platform: loop, alternates: [list])])
+            return listed.offListPlatform(of: train)?.platform
+        }
+        XCTAssertEqual(try off(list: mirrored, in: world), near)
+        XCTAssertNil(try off(list: near, in: world))
+        // The other way along the edge, the same end is the mirrored one's.
+        let index = try XCTUnwrap(world.trains.firstIndex { $0.id == train })
+        world.trains[index].position = .onEdge(SingleTrackMeet.backward(3), offset: 3_072)
+        world.trains[index].movement.edges = [.edge(2)]
+        world.trains[index].movement.cursor = 0
+        world.trains[index].movement.end = 4_096
+        XCTAssertEqual(try off(list: near, in: world), mirrored)
+        XCTAssertNil(try off(list: mirrored, in: world))
+    }
+
     /// The most trains of a line its timetables have at a station at once:
     /// none before the train runs, one once it does.
     func testTheMostTrainsAtAStationAtOnceCountsTheLinesTimetables() throws {

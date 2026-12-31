@@ -9,7 +9,7 @@ import Foundation
 //
 // The shapes are this project's own, flat-shaded side profiles and boxes,
 // their proportions after the owner's TW3D pack
-// (`railway-reference-private: Railway/tw3d-reference-clean/source/js/`
+// (the private reference repository: `Railway/tw3d-reference-clean/source/js/`
 // `scooter-models.js` `SCOOTER_SPECS`, `stepParts`, `electricParts`: the
 // wheels, the shield, the floorboard, the two-level seat, the top case,
 // the box; `storefront-props.js`: the rows 0.74–0.81 m apart, nose in, a

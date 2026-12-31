@@ -2,10 +2,10 @@ import Foundation
 import Map3DMeshData
 
 /// The local studio's day and work company buildings
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/company-buildings-day-work-2026-11/revision-1`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
-/// (``encoded``):
+/// (``Map3DEstateDayWorkMesh``):
 ///
 /// - `estate-morning-market`: traditional morning market with three green
 ///   gabled bays, brick dado wall, arched gate and red/gold awnings
@@ -21,7 +21,7 @@ import Map3DMeshData
 /// z 0; ready to wire into `Map3DScene.Builder.placedKitLayouts` once
 /// `FUSE-BUILDING-KINDS` adds their `PlacedBuildingKind` cases in GameCore.
 enum Map3DEstateDayWork {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DEstateDayWorkMesh``.
     static let morningMarketName = "estate-morning-market"
     static let morningMarketFarName = "estate-morning-market-far"
     static let glassOfficeName = "estate-glass-office"
@@ -54,11 +54,7 @@ enum Map3DEstateDayWork {
     /// The model called `name` in the palette's colours; `nil` if it does
     /// not decode.
     static func model(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEstateDayWorkMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: 100)
     }
-}
-
-extension Map3DEstateDayWork {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEstateDayWorkMesh.encoded }
 }

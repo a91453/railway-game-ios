@@ -14,6 +14,7 @@ extension Map3DScene.Builder {
         var trackKinds = TrackKindState()
         var platforms = PlatformState()
         var underground = UndergroundState()
+        var terraces = LandmarkTerraceState()
         var stations = StationState()
         var nameBoards = NameBoardState()
         var stationCrossings = StationCrossingState()
@@ -28,7 +29,6 @@ extension Map3DScene.Builder {
         var roadside = RoadsideState()
         var lowRise = LowRiseState()
         var realCover = RealCoverState()
-        var shops = ShopState()
         var exteriors = ExteriorState()
         var freight = FreightState()
         var landmarks = LandmarkState()
@@ -46,5 +46,12 @@ extension Map3DScene.Builder {
         var cityKits = CityKitState()
         var farCanopy = FarCanopyState()
         var hongKongWalkways = HongKongWalkwayState()
+        /// Decision 1989: the repeated landmarks laid as instances (``SharedLandmarkState``).
+        var sharedLandmarks = SharedLandmarkState()
+        /// Decision 2348: the simple ground drawn from afar (``FarGroundState``).
+        var farGround = FarGroundState()
+        /// Decision 2388: the stations whose commerce lights the real
+        /// buildings round them (``StationQuarterState``).
+        var quarters = StationQuarterState()
     }
 }

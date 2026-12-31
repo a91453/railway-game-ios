@@ -7,9 +7,9 @@ import Map3DMeshData
 /// in Blender from photographs and the dispatch's lengths (the cab car
 /// 22.85 m, the middle car 22.00 m, 3.11 m wide), one palette colour a
 /// triangle, the doors, windows and lines faces of their own
-/// (`a91453/railway-assets-private-2`,
+/// (the author's studio asset library,
 /// `game-art-previews/docs/art/mtr-disneyland-line-2026-11/revision-5`),
-/// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// and written here by `tools/train-models/glb_to_swift.py` (``Map3DMTRDisneylandLineMesh``).
 ///
 /// A white body with a dark blue lower band and roof, a thin gold line in
 /// the band, a blue mask framed by a gold U and a red band on the front,
@@ -54,7 +54,7 @@ public enum Map3DMTRDisneylandLine {
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DMTRDisneylandLineMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
 }
@@ -68,7 +68,8 @@ extension Map3DMTRDisneylandLine {
         sets: [Map3DTrainSet.mtrDisneylandLine(), .mtrDisneylandLine(far: true)],
         showcase: [
             // Decision 1783: Hong Kong MTR's Disneyland Resort line runs on 1,432 mm gauge.
-            Map3DShowcase.Entry(key, "Hong Kong Disneyland Resort line train", "香港迪士尼綫列車", .hongKong, cars: 4, fixed: true, gauge: 1.432),
+            // Decision 2065: named by what it is, as ``RealLineStock`` names it.
+            Map3DShowcase.Entry(key, "Hong Kong bay resort shuttle train", "香港海灣樂園接駁列車", .hongKong, cars: 4, fixed: true, gauge: 1.432),
         ],
         triangles: 3_400...11_900, length: 21.9...22.9)
 }
@@ -94,8 +95,4 @@ extension Map3DTrainSet {
                         tail: litLenses(model(.cab).turned, front: false), single: nil, pantograph: model(.pantograph))
         }
     }
-}
-
-extension Map3DMTRDisneylandLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMTRDisneylandLineMesh.encoded }
 }

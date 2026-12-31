@@ -8,8 +8,8 @@ import Map3DMeshData
 /// down to 128.16 m), the mast on its platform and the round-roofed
 /// entrance hall at its foot. Made on OpenStreetMap's outline (way
 /// 772670439, ODbL), its shape and colours read from photographs, and
-/// written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`
-/// (``encoded``). Decision 895: a registered landmark.
+/// written here by `tools/landmarks/glb_to_swift.py --turn 0 --centre`.
+/// Decision 895: a registered landmark.
 enum Map3DFukuokaTower {
     static let registration = Map3DLandmarkRegistration(
         id: "fukuoka-tower", map: "fukuoka",
@@ -30,12 +30,8 @@ enum Map3DFukuokaTower {
         // its mullions (``Map3DVertex/floorLines``), as its bands of
         // mirror panes; lit at night as the rest.
         bandedGlass: [0, 2, 3, 4, 14],
-        encoded: encoded,
+        source: .packed(Map3DFukuokaTowerMesh.self),
         // The shaft (23.2 m by 22.4 m) and the entrance hall south-east
         // of it.
         size: (44.35, 26.04, 234.0))
-}
-
-extension Map3DFukuokaTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFukuokaTowerMesh.encoded }
 }

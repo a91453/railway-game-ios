@@ -120,7 +120,7 @@ public enum Map3DSceneryProp: String, CaseIterable, Sendable {
     ]
 
     /// Decision 1084: studio Taiwan single-pole bus stop sign
-    /// (`a91453/railway-assets-private-2`
+    /// (the private assets repository's
     /// `game-art-previews/docs/art/tw-bus-stop-pole-2026-11/revision-1`;
     /// lessons in `docs/studio/lessons/tw-bus-stop-pole.md`), converted by
     /// `tools/train-models/glb_to_swift.py`.
@@ -182,13 +182,12 @@ extension Map3DScene.Builder {
         Map3DModelCatalog.standard.index(of: prop.modelName).map { (prop, $0) }
     })
 
-    /// Decision 458: how many of the base map's woods' spots have a
-    /// conifer at ground `height` metres: none up to 400 m (the broadleaf
-    /// and bamboo of Taiwan's foothills), more higher up, most from
-    /// 1,400 m (the cedar plantations and the pines of the high
-    /// mountains).
+    /// Decision 458: how many of the woods' trees are conifers at ground
+    /// `height` metres in the middle of Taiwan (24° N). Decision 2429: the
+    /// scene asks ``Map3DBiomeTrees/coniferShare(latitude:elevation:)`` with
+    /// the spot's own latitude; this is that rule at Taiwan's.
     static func coniferShare(atHeight height: Float) -> Float {
-        min(max((height - 400) / 1000, 0), 1) * 0.85
+        Map3DBiomeTrees.coniferShare(latitude: Map3DBiomeTrees.defaultLatitude(for: .taiwan), elevation: height)
     }
 
     /// Whether scene point (`x`, `z`) is within `margin` metres of a road's
@@ -205,7 +204,7 @@ extension Map3DScene.Builder {
     /// Decision 458: conifers in the base map's woods, two by two on each
     /// 64 m cell (a hashed spot in each quarter: about 220 on a wooded
     /// 512 m chunk high up, some 25,000 triangles), more of them the
-    /// higher the ground (``coniferShare(atHeight:)``); none on water,
+    /// higher and further north (``Map3DBiomeTrees``); none on water,
     /// within 2 m of a road or on the cells in `cleared`. The same every
     /// time, seeded by the world's cells. Decision 811: the spots below
     /// the conifers' share a broadleaf tree, so the woods of the foothills
@@ -242,18 +241,19 @@ extension Map3DScene.Builder {
     /// studio shrubs on non-snow maps (decision 1204).
     private mutating func addBushClump(at foot: Map3DPoint, turn: Float, size: Float, large: Bool, bank: Bool = false, mix: Float = 0) {
         let angle = turn * 2 * Float.pi
-        let forward = Map3DPoint(cosf(angle), 0, sinf(angle))
+        let forward = Map3DPoint(cosf(angle), 0, sinf(angle)), sized = Map3DNatureTrees.sizesTrees(look)
         if let shrub = Map3DNatureTrees.shrubSpecies(bank: bank, snow: look.snow, random: mix),
            let model = Self.natureTreeModels[shrub] {
             let y = bank ? naturePlantFootY(x: foot.x, z: foot.z, radius: 1.0, maxTuck: 0.20) : drawnGround(x: foot.x, z: foot.z)
             let grounded = Map3DPoint(foot.x, y, foot.z)
             props[key(of: grounded), default: []].append(
-                .prop(model, at: grounded, forward: forward, scale: 0.85 + 0.30 * size, tint: Map3DNatureTrees.neutralTint)
+                .prop(model, at: grounded, forward: forward, scale: Map3DNatureTrees.shrubScale(size, sized: sized, else: 0.85 + 0.30 * size), tint: Map3DNatureTrees.neutralTint)
             )
             return
         }
         guard let model = Self.sceneryModels[large ? .bushesLarge : .bushes] else { return }
-        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward, scale: 0.85 + 0.35 * size,
+        props[key(of: foot), default: []].append(.prop(model, at: foot, forward: forward,
+                                                    scale: Map3DNatureTrees.shrubScale(size, sized: sized, else: 0.85 + 0.35 * size),
                                                     tint: Self.pick(Map3DSceneryProp.bushGreens, size)))
     }
 

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-ntmofa: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-ntmofa" : {
+      "hash" : "0204ef79f487afb8",
+      "triangles" : 5984
+    },
+    "tw-landmark-ntmofa-far" : {
+      "hash" : "6488b3402b826e35",
+      "triangles" : 2600
+    }
+  }
+}

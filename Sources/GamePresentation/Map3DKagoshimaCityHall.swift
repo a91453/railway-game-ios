@@ -2,11 +2,11 @@
 // sand-tiled historic city hall facing the tramway with its Art Deco vertical
 // ribs, triple-arch porte-cochere and stepped central tower (28.5 m with mast)
 // on the Fukuoka map. Modelled by the local studio from photographs and OSM
-// relation 19676112 (`a91453/railway-assets-private-2`
+// relation 19676112 (the private assets repository's
 // `game-art-previews/docs/art/kagoshima-harbor-civic-landmarks-2026-12/revision-2`;
 // lessons in `docs/studio/lessons/kagoshima-harbor-civic-landmarks.md`), turned
 // 27.6° clockwise (+x along 117.6° facing the tramway) and written by
-// `tools/landmarks/glb_to_swift.py --centre --turn -27.6` (``encoded``).
+// `tools/landmarks/glb_to_swift.py --centre --turn -27.6`.
 
 import Map3DMeshData
 
@@ -31,10 +31,7 @@ enum Map3DKagoshimaCityHall {
         // 130.5571932) plus `--centre` shift (+4.34 m east, -2.53 m north).
         latitude: 31.5967691, longitude: 130.5572390,
         palette: palette,
-        encoded: encoded,
+        glass: [7], floodlit: [3],
+        source: .packed(Map3DKagoshimaCityHallMesh.self),
         size: (74.32, 79.55, 28.50))
-}
-
-extension Map3DKagoshimaCityHall {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKagoshimaCityHallMesh.encoded }
 }

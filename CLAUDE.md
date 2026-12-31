@@ -133,7 +133,10 @@ OpenStreetMap data is read from a whole extract, never asked of Overpass
 - `Sources/GameCore/` — the simulation core (Swift package). **Authoritative
   source of truth** for all game state. Tests: `Tests/GameCoreTests/`.
 - `Sources/GamePresentation/` — what the screens show and decide, testable on
-  Linux. Tests: `Tests/GamePresentationTests/`.
+  Linux. Tests: `Tests/GamePresentationStandaloneTests/` for a test file that
+  uses no other test file's helpers (only `makeWorld` and `testCosts`),
+  `Tests/GamePresentationTests/` for the rest. Keep each under 1,000 test
+  classes, or Linux runs out of memory building it (decision 1967).
 - `RailwayGameApp/` — minimal SwiftUI app. Its `RailwayGame.xcodeproj` is
   generated from `RailwayGameApp/project.yml` by XcodeGen and **committed**
   (Xcode Cloud needs it). Change `project.yml`, regenerate (below), commit

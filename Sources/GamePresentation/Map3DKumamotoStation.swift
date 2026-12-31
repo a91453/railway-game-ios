@@ -4,10 +4,10 @@
 // canopy over the Shirakawa exit's square, and the station tower south of
 // it, dark-framed glass under a white box. Modelled by the local studio
 // from photographs and OpenStreetMap's outlines
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/kumamoto-station-2026-11/revision-2`;
 // lessons in `docs/studio/lessons/kumamoto-station.md`) and written here
-// by `tools/landmarks/glb_to_swift.py --centre` (``encoded``). The station
+// by `tools/landmarks/glb_to_swift.py --centre`. The station
 // is a station landmark (``Map3DStationLandmark``): the Shinkansen's
 // viaduct and platforms run through the room the model leaves for the
 // real platforms (rails 10 m up, its roof 16.5 m up).
@@ -27,7 +27,7 @@ enum Map3DKumamotoStation {
         palette: [Map3DPalette.arcade, Map3DPalette.cityRoofs[1].color, Map3DPalette.cityConcreteWalls[4],
                   Map3DPalette.dark, Map3DPalette.cityOfficeWalls[5]],
         glass: [4],
-        encoded: encoded,
+        source: .packed(Map3DKumamotoStationMesh.self),
         // Decision 1020: a station landmark, its shed built round rails
         // 10 m over its foot (the open ends' room from 10 to 16.5 m,
         // revision 2's README).
@@ -49,14 +49,6 @@ enum Map3DKumamotoStationTower {
         palette: [Map3DPalette.dark, Map3DPalette.cityRoofs[1].color, Map3DPalette.cityConcreteWalls[4],
                   Map3DPalette.cityOfficeWalls[5], Map3DPalette.timber, Map3DPalette.tileWhite],
         glass: [3],
-        encoded: encoded,
+        source: .packed(Map3DKumamotoStationTowerMesh.self),
         size: (118.70, 151.49, 59.40))
-}
-
-extension Map3DKumamotoStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoStationMesh.encoded }
-}
-
-extension Map3DKumamotoStationTower {
-    static var encoded: [String: String] { Map3DMeshData.Map3DKumamotoStationTowerMesh.encoded }
 }

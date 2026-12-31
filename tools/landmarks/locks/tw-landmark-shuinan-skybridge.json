@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-shuinan-skybridge: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-shuinan-skybridge" : {
+      "hash" : "3e0f5705e002b43c",
+      "triangles" : 8000
+    },
+    "tw-landmark-shuinan-skybridge-far" : {
+      "hash" : "173f9bd0f6af0cb3",
+      "triangles" : 3514
+    }
+  }
+}

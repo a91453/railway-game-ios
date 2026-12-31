@@ -3,7 +3,7 @@ import GameCore
 /// Decision 1082 (KYUSHU-SHINKANSEN-KAGOSHIMA): the Kyushu Shinkansen's
 /// operating distances (營業キロ, 288.9 km Hakata–Kagoshima-Chuo; JR Kyushu)
 /// and adult single unreserved fares (普通運賃＋自由席特急料金, effective
-/// 2025-04-01, from `railway-assets-private-2`
+/// 2025-04-01, from the private assets repository's
 /// `docs/research/kyushu-shinkansen-2026-11-30/data/fares.csv` and
 /// `stations_km.csv`).
 ///

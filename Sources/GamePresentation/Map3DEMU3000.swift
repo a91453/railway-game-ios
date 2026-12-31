@@ -6,7 +6,9 @@ import Map3DMeshData
 /// another family, written in with `tools/train-models/glb_to_swift.py`
 /// (``encoded``), in place of the drawn recipe; decision 1305: the
 /// studio's second round (the cab's crown, nose and lower lamps after the
-/// real train, its red shoulder band). Metres, x/front, y/left, z/up,
+/// real train, its red shoulder band); decision 2286: all three cars made
+/// again (a round black crown up to the roof's height, cut-in windows and
+/// lamps, a steel grey roof under white coolers, a wider red band). Metres, x/front, y/left, z/up,
 /// wheel tread at z=0. Coupler pitches are sourced (21.35 m a cab car,
 /// 20.3 m the others).
 public enum Map3DEMU3000 {
@@ -49,17 +51,21 @@ public enum Map3DEMU3000 {
 
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: body, mask, accent,
-    /// hardware, glass, steel, headlamp, taillamp (decision 1140: the
-    /// studio's photo-matched colours are the recipe's, the glass the
-    /// studio trains').
+    /// hardware, glass, steel, headlamp, taillamp, cab_glass (decision 1140:
+    /// the studio's photo-matched colours are the recipe's, the glass the
+    /// studio trains'; decision 2286: the cab's glass, the same colour, is
+    /// a slot of its own, and the roof is `steel`, no longer `body`).
     static let meshPalette: [UInt32] = [
-        bodyColor, maskColor, accentColor, hardwareColor, glassColor, steelColor, lampColor, Map3DPalette.lantern,
+        bodyColor, maskColor, accentColor, hardwareColor, glassColor, steelColor, lampColor, Map3DPalette.lantern, glassColor,
     ]
     static let glassIndex = 4
+    /// Decision 2286: the cab's own glass and the lamp recesses' floors.
+    static let cabGlassIndex = 8
     /// Decision 1305: the cab cars' glass from 6.2 m before their middle
-    /// on is the cab's (its windscreen, the driver's teardrop side windows
-    /// and the cab doors' glass), dark at night as the studio's night view
-    /// draws it; the saloon's and its doors' windows end 5.48 m out.
+    /// on is the cab's (its windscreen, the driver's teardrop side windows,
+    /// the cab doors' glass and the lamp recesses' floors), dark at night
+    /// as the studio's night view draws it; the saloon's and its doors'
+    /// windows end before it.
     static let cabGlassFrom: Float = 6.2
     /// How far from a lamp end the night's lit windows stop
     /// (``Map3DTrainLights/cabReach(for:)``): the cab car's half length
@@ -94,8 +100,8 @@ public enum Map3DEMU3000 {
         let (car, turned) = unit.studioCar
         let file = "tra-emu3000-" + car + (far ? "-far" : "")
         let name = unit.id + (far ? "-far" : "")
-        guard let text = encoded[file], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        guard let data = Map3DEMU3000Mesh.bytes(file),
+              let decoded = Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
         else { preconditionFailure("\(file): its mesh does not decode") }
         let m = turned ? Self.turned(decoded) : decoded
         return Map3DTRADiesel.litEnds(m, front: unit == .ed, back: unit == .tail)

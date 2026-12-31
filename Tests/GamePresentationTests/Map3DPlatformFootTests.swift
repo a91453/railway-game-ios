@@ -3,7 +3,7 @@ import Foundation
 @testable import GamePresentation
 import XCTest
 
-/// The height plan's phase 3 (`a91453/railway-assets-private-2`
+/// The height plan's phase 3 (the private assets repository's
 /// `docs/audits/height-placement-2026-11-29/`, rules R1 and R2): a
 /// platform stands on something and nothing lies over it. Its body was
 /// 1.5 m deep whatever lay under it, so it hung 0.5 m over level ground

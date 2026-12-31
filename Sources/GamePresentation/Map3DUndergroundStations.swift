@@ -876,7 +876,7 @@ extension Map3DScene.Builder {
 
 // MARK: The old version's island module
 
-/// Decision 860: the owner's old version (SwiftRailMac) has an underground
+/// Decision 860: the owner's old version has an underground
 /// island platform module, `assets/models/item_0c73a21f9828496928f986a3.glb`
 /// (and its plain side-platform twin `item_0832d01a…`, which is no more
 /// than this box's slab, wall and ceiling): 40 m of a 6 m island under a

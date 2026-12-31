@@ -569,15 +569,22 @@ public struct SaveLibrary: Sendable {
     /// when that row is still there, as the row's newest version (nothing,
     /// when the row already holds that very game); only a game with no
     /// row is a new one.
-    public func archiveAutosave() throws(SaveError) {
+    ///
+    /// Decision 1890: returns the newest as it is kept, for
+    /// ``load(_:)`` to read back just as it was left: a save of its own, or
+    /// the row's version that holds it (the row itself, when that does);
+    /// `nil` when there was none to keep.
+    @discardableResult
+    public func archiveAutosave() throws(SaveError) -> Entry? {
         let candidates = newestCandidates()
         let newest = candidates.first { $0.problem == nil }
         let kept = Set(candidates.filter { $0 == newest || $0.problem != nil }.map(\.id))
         let files = autosaveFiles()
+        var keptIn: String?
         // Kept first: one that fails to move stops here, with none deleted.
         for entry in candidates where kept.contains(entry.id) {
             if entry == newest, let row = entry.row, FileManager.default.fileExists(atPath: url(of: row).path) {
-                try keepInRow(entry, row: row)
+                keptIn = try keepInRow(entry, row: row)
                 continue
             }
             let name = freeName(for: entry.savedAt ?? Date())
@@ -586,6 +593,7 @@ public struct SaveLibrary: Sendable {
             } catch {
                 throw .fileSystem
             }
+            if entry == newest { keptIn = name }
             // Its news log goes with it.
             try? FileManager.default.moveItem(at: url(of: Self.newsFile(of: entry.id)), to: url(of: Self.newsFile(of: name)))
         }
@@ -596,6 +604,8 @@ public struct SaveLibrary: Sendable {
             try? FileManager.default.removeItem(at: url(of: name))
             try? FileManager.default.removeItem(at: url(of: Self.newsFile(of: name)))
         }
+        guard let newest, let keptIn else { return nil }
+        return Entry(id: keptIn, kind: .manual, savedAt: newest.savedAt, summary: newest.summary, problem: nil)
     }
 
     /// The news log kept beside `entry` (decision 175), or an empty one
@@ -947,7 +957,8 @@ public struct SaveLibrary: Sendable {
     /// the game as left before is written over, so the player's own
     /// earlier saves are never pushed out. Nothing when the row, or one of
     /// its versions, is that game already.
-    private func keepInRow(_ entry: Entry, row: String) throws(SaveError) {
+    @discardableResult
+    private func keepInRow(_ entry: Entry, row: String) throws(SaveError) -> String {
         let source = url(of: entry.id)
         guard let probe = try? FileHandle(forReadingFrom: source) else {
             throw .fileSystem
@@ -961,7 +972,7 @@ public struct SaveLibrary: Sendable {
             let heldFile = url(of: name)
             guard FileManager.default.fileExists(atPath: heldFile.path) else { continue }
             var kept = HeldSave(heldFile)
-            if Self.holdSameGame(&held, &kept) { return }
+            if Self.holdSameGame(&held, &kept) { return name }
         }
         let data: Data
         do {
@@ -984,6 +995,7 @@ public struct SaveLibrary: Sendable {
         } catch {
             throw .fileSystem
         }
+        return name
     }
 
     /// Whether save files `urlA` and `urlB` hold the same world

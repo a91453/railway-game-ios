@@ -3,9 +3,9 @@ import Map3DMeshData
 
 /// Decision 902: the player's shop and office block, as the local studio
 /// modelled them in Blender from photographs of Taiwan's streets
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/player-shop-office-2026-11/revision-2`),
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``):
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DPlayerShopOfficeMesh``):
 ///
 /// - `player-shop`: a row of four arcaded shophouses, each its own wall
 ///   colour and sign, a water tank and sheds on the roofs
@@ -17,7 +17,7 @@ import Map3DMeshData
 /// ground at z 0; drawn close up in place of the yellow box, and from
 /// farther as the box round it (``Map3DScene/Builder/PlacedKitLayout``).
 enum Map3DPlayerShopOffice {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DPlayerShopOfficeMesh``.
     static let shopName = "player-shop"
     static let officeName = "player-office"
 
@@ -44,15 +44,11 @@ enum Map3DPlayerShopOffice {
 
     /// The model called `name`, in its colours; `nil` if it does not decode.
     static func model(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DPlayerShopOfficeMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
 
     /// The angle (``Map3DScene/Builder/PlacedKitLayout``'s) that turns a
     /// model's front, −y, to a layout's front, +x.
     static let frontTurn: Float = -.pi / 2
-}
-
-extension Map3DPlayerShopOffice {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPlayerShopOfficeMesh.encoded }
 }

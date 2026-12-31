@@ -77,7 +77,8 @@ public enum Map3DAircraft {
     public static let liveries: [UInt32] = [0x5F8BC0, 0x5E8F86, 0xC65A4E, 0x2F4470, 0xE28A3A, 0x8A6FA8, 0x3F9DB5].map(Map3DColor.rgb)
 
     /// Within this of the eye an aircraft is drawn whole, metres; within
-    /// ``farReach``, its far model; and the most drawn whole.
+    /// ``farReach``, its far model; and the most drawn whole. Decision 1954:
+    /// the one the camera follows is drawn whole at any distance.
     public static let nearReach: Float = 900
     public static let farReach: Float = 3_600
     /// Within this of the eye an aircraft casts its shadow, metres.
@@ -107,8 +108,9 @@ public enum Map3DAircraft {
     /// The glide path, 3°, and the climb, 9°.
     static let glide = tan(3.0 * Double.pi / 180)
     static let climb = tan(9.0 * Double.pi / 180)
-    /// How far out a landing aircraft is first drawn and a leaving one
-    /// last, metres from the runway.
+    /// How far out a landing aircraft is first drawn, metres from the
+    /// runway; a leaving one is drawn until its cruise's start
+    /// (``cruiseHeight``, decision 1954).
     static let seenFrom = 7_000.0
     /// Braking after touchdown and gathering speed on the roll, m/s².
     static let braking = 1.9
@@ -177,6 +179,9 @@ public enum Map3DAircraft {
         /// Decision 1210: normalized landing-gear deployment (`1` extended on
         /// the ground/approach, smoothly retracting to `0` during climb).
         public var gearDeployment: Float = 1
+        /// Decision 1954: how far it leans into its turn (radians, its right
+        /// side down positive); only Santa's sleigh flown by the player does.
+        public var bank: Float = 0
     }
 
     /// Decision 1210: pure landing flare, nose-wheel derotation, take-off
@@ -1203,7 +1208,9 @@ public enum Map3DAircraft {
                 let gear = Map3DAircraft.Kinematics.gearDeployment(phase: .climb, secondsAfterLiftOff: climbTime)
                 let lifted = plan.start + Map3DAircraft.thrust * plan.roll * plan.roll / 2
                 guard flight.id.leg != nil else {
-                    guard up < Map3DAircraft.seenFrom else { return nil }
+                    // Decision 1954: up to the cruise's start, as a route's:
+                    // one followed was gone 1,080 m up, 7 km out.
+                    guard climbHeight < Map3DAircraft.cruiseHeight else { return nil }
                     var drawn = plan.onRunway(lifted + up, height: climbHeight, pitch: climbPitch)
                     drawn.gearDeployment = gear
                     return doing(.climb, drawn)
@@ -1590,7 +1597,8 @@ public enum Map3DAircraft {
             var seen: [(distance: Float, aircraft: Drawn)] = []
             for aircraft in aircraft(second: second, traffic: traffic, still: still) {
                 let distance = (aircraft.ground + Map3DPoint(0, aircraft.height, 0) - eye).length
-                if distance < Map3DAircraft.farReach { seen.append((distance, aircraft)) }
+                let isFollowed = following != nil && aircraft.flight == following
+                if isFollowed || distance < Map3DAircraft.farReach { seen.append((distance, aircraft)) }
             }
             seen.sort { $0.distance < $1.distance }
             let vehicles = Dictionary(uniqueKeysWithValues: Vehicle.allCases.compactMap { vehicle in
@@ -1657,7 +1665,9 @@ public enum Map3DAircraft {
     static func axes(of aircraft: Drawn) -> (origin: Map3DPoint, x: Map3DPoint, y: Map3DPoint, z: Map3DPoint) {
         let level = aircraft.forward, cosine = cosf(aircraft.pitch), sine = sinf(aircraft.pitch)
         let x = Map3DPoint(level.x * cosine, sine, level.z * cosine)
-        let y = Map3DPoint(level.z, 0, -level.x)
+        var y = Map3DPoint(level.z, 0, -level.x)
+        // Decision 1954: leaning right brings its left side up.
+        if aircraft.bank != 0 { y = y * cosf(aircraft.bank) + x.cross(y) * sinf(aircraft.bank) }
         return (aircraft.ground + Map3DPoint(0, aircraft.height + Map3DScene.Builder.Airfield.apronLift, 0), x, y, x.cross(y))
     }
 

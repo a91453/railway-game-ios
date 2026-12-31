@@ -5,11 +5,12 @@ import Map3DMeshData
 /// 2010 green and white livery), as the local studio modelled it in
 /// Blender from photographs and the published dimensions (26.40 m between
 /// couplers, 3.20 m wide, 5.20 m tall, on the 1,524 mm gauge), one palette
-/// colour a triangle, the window bays one by one, the doors white with a
-/// narrow window, the green band and the green blocks round the doors
-/// faces of their own (`a91453/railway-assets-private-2`,
-/// `game-art-previews/docs/art/finland-ic-double-deck-2026-11/revision-6`),
-/// and written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// colour a triangle. Decision 2310: its second model, every window
+/// set into the wall, the two low doors a side nodes of their own that
+/// open at a platform (``Map3DTrainDoorTable``), the green band and the
+/// green blocks round the doors faces of their own, a gangway all round
+/// at both ends (kept in the private assets repository),
+/// and written here by `tools/train-models/glb_to_swift.py` (``Map3DFinlandDoubleDeckMesh``).
 /// The coaches the Sr2 hauls (``Map3DFinlandSr2``). No company mark,
 /// lettering or the doors' pictures is drawn.
 public enum Map3DFinlandDoubleDeck {
@@ -35,11 +36,7 @@ public enum Map3DFinlandDoubleDeck {
     /// its mesh does not decode.
     public static func model(far: Bool = false) -> Map3DModelPack.Model? {
         let name = Self.name + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DFinlandDoubleDeckMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
     }
-}
-
-extension Map3DFinlandDoubleDeck {
-    static var encoded: [String: String] { Map3DMeshData.Map3DFinlandDoubleDeckMesh.encoded }
 }

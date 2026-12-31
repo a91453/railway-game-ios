@@ -9,7 +9,7 @@ import Map3DMeshData
 /// down to a further island with the corridor to it (`overtrack-stair`).
 /// The local studio turned them into the game's palette at half their old
 /// size, the halls' underside 6.50 m over the rails, the deck of the
-/// game's footbridges (decision 936; `a91453/railway-assets-private-2`
+/// game's footbridges (decision 936; the private assets repository's
 /// `game-art-previews/docs/art/old-port-station-ground-2026-11/revision-1`,
 /// #662), and then, the owner having seen them in the game (2026-11-28:
 /// the shape should differ from the old one's, not only its colours),
@@ -49,8 +49,8 @@ enum Map3DOldOvertrack {
 
     static let models: [String: Map3DModelPack.Model] = {
         var models: [String: Map3DModelPack.Model] = [:]
-        for (name, text) in encoded {
-            guard let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { continue }
+        for name in Map3DMeshPack.named("Map3DOldOvertrackMesh")?.names ?? [] {
+            guard let data = Map3DOldOvertrackMesh.bytes(name) else { continue }
             models[name] = Map3DRedCommuter.decodedMesh([UInt8](data), named: "old-port-station-ground-" + name,
                                                         palette: meshPalette)
         }
@@ -345,8 +345,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
-}
-
-extension Map3DOldOvertrack {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldOvertrackMesh.encoded }
 }

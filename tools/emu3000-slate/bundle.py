@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(sys.argv[1]).resolve();producer=sys.argv[2]
 sha=lambda b:hashlib.sha256(b).hexdigest()
 assert subprocess.check_output(['git','rev-parse',producer],text=True).strip()==producer
-paths=sorted(str(p) for p in Path('Sources/GamePresentation').glob('*.swift'))
+paths=sorted(str(p) for folder in ('Sources/GamePresentation','Sources/GamePresentation/Map3DKit') for p in Path(folder).glob('*.swift'))
 paths+=sorted(str(p) for p in Path('tools/emu3000-slate').glob('*') if p.is_file())
 paths+=['tools/station-kit/package.mjs','tools/station-kit/renderer.js','Tests/GamePresentationTests/Map3DEMU3000Tests.swift']
 paths+=sorted(str(p) for p in Path('docs/art/emu3000-slate-2026-10-27').glob('*') if p.is_file())

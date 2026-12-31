@@ -36,35 +36,35 @@
       "triangles" : 84
     },
     "set-kyushuAsoboy-car" : {
-      "hash" : "e651596c52116e7f",
+      "hash" : "ec38b8c3237f781d",
       "triangles" : 3716
     },
     "set-kyushuAsoboy-centre" : {
-      "hash" : "25948a9ac5813016",
+      "hash" : "e8288d76c19fa26b",
       "triangles" : 4032
     },
     "set-kyushuAsoboy-head" : {
-      "hash" : "710714814c9e3def",
+      "hash" : "14b837ae6eaacb9c",
       "triangles" : 4516
     },
     "set-kyushuAsoboy-tail" : {
-      "hash" : "b68a26f198c5dcf6",
+      "hash" : "cd0e37f58f307a3b",
       "triangles" : 4516
     },
     "set-kyushuAsoboyFar-car" : {
-      "hash" : "97076f212cd64278",
+      "hash" : "d95d540681ff8912",
       "triangles" : 1268
     },
     "set-kyushuAsoboyFar-centre" : {
-      "hash" : "79bacc1c969e34a8",
+      "hash" : "f7ce279d9f8c02",
       "triangles" : 1356
     },
     "set-kyushuAsoboyFar-head" : {
-      "hash" : "a11d9a88f73c7ad4",
+      "hash" : "526fda34e529adb9",
       "triangles" : 2106
     },
     "set-kyushuAsoboyFar-tail" : {
-      "hash" : "f1efbed4ca6e3426",
+      "hash" : "b9dde02c117003e6",
       "triangles" : 2106
     }
   }

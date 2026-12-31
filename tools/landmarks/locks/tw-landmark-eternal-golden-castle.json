@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-eternal-golden-castle: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-eternal-golden-castle" : {
+      "hash" : "5810c7c773c15c5b",
+      "triangles" : 5560
+    },
+    "tw-landmark-eternal-golden-castle-far" : {
+      "hash" : "99f894da2b10aab2",
+      "triangles" : 1924
+    }
+  }
+}

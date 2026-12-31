@@ -198,31 +198,41 @@ public func worldLineSuspended(_ handle: UnsafeMutableRawPointer?, _ lineIndex: 
 
 // MARK: - Following a train
 
-/// How many doubles ``rg_world_train_follow`` writes.
+/// How many doubles ``rg_world_train_follow`` writes for any train.
 public let trainFollowStride = 16
+/// How many it writes for the followed train, whose turnouts it counts
+/// (decision 1980).
+public let trainFollowCountedStride = 17
 
-/// A train's speed in km/h: GamePresentation's `trainSpeedKMH(of:)` again
-/// (this target has GameCore only; `GameCoreCTests` holds the two equal).
-/// From the running curve of the run it is on, over the second round now;
-/// a waiting, held or unplaced train is at rest; a train with no service
-/// runs at its movement's rate.
-func trainSpeedKMH(_ train: Train, in world: GameWorld) -> Double {
-    guard train.movement.rate > 0,
-          case .onEdge(let traversal, let offset)? = train.position,
-          let edge = world.network.edge(traversal.edge) else { return 0 }
-    if train.movement.remainingEdges.isEmpty, offset >= (train.movement.end ?? edge.length) { return 0 }
-    if let execution = train.execution {
-        let now = world.clock.now
-        guard case .travellingToStop = execution,
-              let run = train.times?.run, now > run.start, now < run.end,
-              let curve = world.runCurve(of: run, for: train.performance) else { return 0 }
-        let elapsed = (now.seconds - run.start.seconds) * 1000
-        let first = max(0, elapsed - 500), last = min(curve.duration, elapsed + 500)
-        guard last > first else { return 0 }
-        return Double(curve.distance(at: last) - curve.distance(at: first)) * 3600
-            / Double(WorldCoordinate.unitsPerMetre * (last - first))
+/// Decision 1980: how many turnouts the followed train has crossed since it
+/// was first looked at, by the rule of GamePresentation's
+/// `RailEventDetector` (this target has GameCore only; `GameCoreCTests`
+/// holds the two equal): when the train is on another edge than at the last
+/// look, the node it left the earlier edge by is a turnout if three edges or
+/// more end there, or a train may leave it by more than one. One look counts
+/// one at most, however many edges the train ran over since the last.
+struct FollowedTurnoutCounter {
+    private var train: TrainID?
+    private var last: TrackTraversal?
+    private(set) var crossed: Int32 = 0
+
+    /// Looks at `train`, now on `traversal`, and gives its count. The first
+    /// look at a train, or at another than the last, starts at 0.
+    mutating func look(at train: TrainID, on traversal: TrackTraversal, in network: RailwayNetwork) -> Int32 {
+        if self.train != train {
+            self = FollowedTurnoutCounter()
+            self.train = train
+        } else if let last, last.edge != traversal.edge, let left = network.edge(last.edge),
+                  let node = network.node(left.end(of: last.direction)), Self.isTurnout(node), crossed < .max {
+            crossed += 1
+        }
+        last = traversal
+        return crossed
     }
-    return Double(train.movement.rate) * 60 / Double(WorldCoordinate.unitsPerMetre * 1000)
+
+    static func isTurnout(_ node: TrackNode) -> Bool {
+        node.ends.count >= 3 || node.ends.contains { $0.exits.count >= 2 }
+    }
 }
 
 /// The timetable calls of `train`'s service round where it is: the station
@@ -253,8 +263,8 @@ func trainCalls(_ train: Train, in world: GameWorld) -> (current: StationID?, ne
 }
 
 /// Writes train `trainID`'s state for a camera that follows it, at most
-/// `count` of ``trainFollowStride`` doubles, and gives how many it wrote;
-/// 0 for no world, no such train or one off the track. In order:
+/// `count` of ``trainFollowCountedStride`` doubles, and gives how many it
+/// wrote; 0 for no world, no such train or one off the track. In order:
 ///
 /// 0. its number;
 /// 1–3. x (east), y (up), z (south) in scene metres from
@@ -272,7 +282,13 @@ func trainCalls(_ train: Train, in world: GameWorld) -> (current: StationID?, ne
 ///     lateness counted; -1 for none;
 /// 12. how late it runs, in seconds, 0 or more; -1 without a service;
 /// 13. its cars; 14. how far apart they stand, in metres;
-/// 15. 1 while it waits at a station of its timetable, else 0.
+/// 15. 1 while it waits at a station of its timetable, else 0;
+/// 16. how many turnouts it has crossed while followed (decision 1980).
+///
+/// Only a call with room for the last one follows the train: it counts from
+/// 0 when the train is another than in the last such call, and a train that
+/// is not there (-1 to stop following) ends the count. A shorter call, for
+/// any train, leaves the count alone.
 @c(rg_world_train_follow)
 public func worldTrainFollow(
     _ handle: UnsafeMutableRawPointer?,
@@ -280,9 +296,13 @@ public func worldTrainFollow(
     _ out: UnsafeMutablePointer<Double>?,
     _ count: Int32
 ) -> Int32 {
-    guard let box = WorldBox.from(handle), let out, count > 0,
-          let train = box.world.train(id: TrainID(rawValue: Int(trainID))),
-          let position = train.position, let location = box.world.location(of: position) else { return 0 }
+    guard let box = WorldBox.from(handle), let out, count > 0 else { return 0 }
+    let counts = Int(count) >= trainFollowCountedStride
+    guard let train = box.world.train(id: TrainID(rawValue: Int(trainID))),
+          let position = train.position, let location = box.world.location(of: position) else {
+        if counts { box.followedTurnouts = FollowedTurnoutCounter() }
+        return 0
+    }
     let world = box.world
     let upm = Double(WorldCoordinate.unitsPerMetre)
     let calls = trainCalls(train, in: world)
@@ -293,14 +313,14 @@ public func worldTrainFollow(
     let lineIndex = world.assignedLine(of: train.id).flatMap { id in world.lines.firstIndex { $0.id == id } }
     var waiting = 0.0
     if case .waitingAtStop? = train.execution { waiting = 1 }
-    let values: [Double] = [
+    var values: [Double] = [
         Double(train.id.rawValue),
         (Double(location.position.x) - box.sceneOrigin.x) / upm,
         Double(Float(Double(location.position.z) / upm) + Scene3DBuilder.railLift),
         (Double(location.position.y) - box.sceneOrigin.y) / upm,
         atan2(Double(location.direction.dy), Double(location.direction.dx)),
         WorldFrame.bearing(of: location.direction),
-        trainSpeedKMH(train, in: world),
+        world.trainSpeedKMH(of: train.id),
         trainState(train),
         lineIndex.map(Double.init) ?? -1,
         stationIndex(calls.current),
@@ -311,6 +331,9 @@ public func worldTrainFollow(
         Double(train.carPitch) / upm,
         waiting,
     ]
+    if counts, case .onEdge(let traversal, _) = position {
+        values.append(Double(box.followedTurnouts.look(at: train.id, on: traversal, in: world.network)))
+    }
     let written = min(Int(count), values.count)
     for index in 0..<written { out[index] = values[index] }
     return Int32(written)

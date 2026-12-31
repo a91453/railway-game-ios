@@ -123,6 +123,7 @@ public enum TractionPowerNeutralSectionAdvisor {
              Map3DFinlandSr2.key, Map3DFinlandSr3.key, Map3DFinlandSleeper.key, Map3DFinlandSleeper.sr3Key:
             return .ac25k50Hz
         case "dieselRailcar", "dieselExpress", "R100CK", "R200CK", "BLUE", "SUMMER", "STEAM", "ALISHAN",
+             Map3DAlishanEvi.key,
              Map3DKyushuKiha185.key, Map3DKyushuKiha200.key220, Map3DKyushuAsoboy.key,
              Map3DKyushuTamatebako.key, Map3DKyushuYufuinNoMori.key, Map3DKyushuKawasemiYamasemi.key:
             return .nonElectrified

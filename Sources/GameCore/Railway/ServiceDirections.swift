@@ -450,6 +450,12 @@ extension GameWorld {
         /// ``ServiceLine/lane(calling:index:)``), each checked against
         /// going through every run.
         var lanesFromTheIndex = 0
+        /// Decision 2171: how often a depot asked for the trains in a
+        /// deadlock and was given those last searched for (see
+        /// ``GameWorld/deadlockedTrains(memo:)``), and how often they were
+        /// searched for, each checked against a search of its own.
+        var deadlocksKept = 0
+        var deadlocksSearched = 0
     }
 
     @TaskLocal static var answerAudit: AnswerAudit?

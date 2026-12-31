@@ -32,6 +32,9 @@ extension Map3DScene.Builder {
         /// the conifers and the bushes beside the line.
         var woodCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         var grassCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
+        /// Decision 2428: and its parks (no nature reserve's), which the
+        /// game's own city keeps off (``reachesPark(_:)``).
+        var parkCells: [ChunkKey: [[[Map3DBaseMap.Point]]]] = [:]
         /// Decision 941 (later, LEVEL-CROSSING-REAL-MAP): the roads laid on
         /// the ground (no bridge, link road or motorway), for where the real
         /// lines' track crosses them on the level
@@ -62,6 +65,12 @@ extension Map3DScene.Builder {
     /// how high, under every cover (``lift(of:)``'s least).
     static let islandCover = Map3DBaseMap.Cover.grass
     static let islandLift: Float = 0.0175
+
+    /// Decision 2259: how far under the water areas a river's line lies,
+    /// metres. The tiles draw a wide river both ways, its line down the
+    /// middle of its area: at one height and in one colour that never
+    /// showed, but the area's depth and shores would flicker with it.
+    static let waterwaySink: Float = 0.008
 
     /// Decision 1299: paired with Reversed-Z clip-space depth bias in
     /// `Map3DShaders.metal`, carriageway and marking layers sit tightly above
@@ -128,6 +137,10 @@ extension Map3DScene.Builder {
         // Decision 822: a river's or a lake's islands (its holes) under
         // every cover, so one the tiles give no cover of its own is no
         // bare ground in the water (IMG_5324's grey strips).
+        // Decision 2259: the shorelines, before the water is laid.
+        state.water.shore = Map3DWaterShore(outlines: map.waterOutlines, round: Map3DBaseMap.Bounds(
+            minX: (region.minX - originX) / Self.metre, minZ: (region.minY - originY) / Self.metre,
+            maxX: (region.maxX - originX) / Self.metre, maxZ: (region.maxY - originY) / Self.metre))
         for area in map.areas where area.cover == .water && !area.isSea {
             for island in area.rings.dropFirst() where island.count >= 3 {
                 addArea(Map3DBaseMap.Area(cover: Self.islandCover, rings: [island], bounds: area.bounds), lift: Self.islandLift,
@@ -142,7 +155,7 @@ extension Map3DScene.Builder {
         mark("land cover and water")
         for waterway in map.waterways {
             addStrip(waterway.points, bounds: waterway.bounds, width: waterway.kind.width,
-                     lift: Self.lift(of: .water), color: Map3DPalette.water, paint: nil, water: true, taking: &taken.whole)
+                     lift: Self.lift(of: .water) - Self.waterwaySink, color: Map3DPalette.water, paint: nil, water: true, taking: &taken.whole)
         }
         mark("land cover and water")
         addRoads(map.roads, taking: &taken.byRoads)
@@ -305,7 +318,7 @@ extension Map3DScene.Builder {
                 // Decision 920's later note: a one-way road has no centre
                 // line, its lanes white broken lines.
                 if road.oneway {
-                    for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets) {
+                    for dash in Map3DRoadMarkings.laneLines(along: piece, width: Double(road.kind.width(ramp: road.isRamp)), region: streets, kind: road.kind) {
                         addStrip(dash, bounds: road.bounds, width: Float(Map3DRoadMarkings.laneLineWidth), lift: Self.centreLineLift, color: Self.paint,
                                  paint: nil, roadMarking: true, raised: true, onDeck: road.bridgeLevel > 0, deckLevel: road.bridgeLevel, taking: &lines)
                     }
@@ -467,11 +480,13 @@ extension Map3DScene.Builder {
                     // under it (the woods on a valley's side were the
                     // squares' triangles, light and dark); water flat.
                     let normals = area.cover == .water ? nil : points.map { groundNormal(x: $0.x, z: $0.z) }
+                    let shore = state.water.shore
                     mesh(at: middle) {
                         let start = $0.vertices.count
                         $0.addFlat(points, triangles: triangles, color: color, paint: paint, normals: normals)
-                        // Decision 356: water mirrors the sky.
-                        if area.cover == .water { $0.makeWater(from: start) }
+                        // Decision 356: water mirrors the sky. Decision
+                        // 2259: and shows how near the shore it is.
+                        if area.cover == .water { $0.makeWater(from: start, proximity: shore.proximity) }
                     }
                 }
                 if takes && covered > cellArea / 2 {
@@ -494,6 +509,10 @@ extension Map3DScene.Builder {
                 }
                 if area.cover == .grass && covered > 0 {
                     state.baseMap.grassCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
+                }
+                // Decision 2428: where none of the game's own houses may.
+                if area.cover == .park && !area.isReserve && covered > 0 {
+                    state.baseMap.parkCells[Map3DScene.ChunkKey(column: column, row: row), default: []].append(cellRings)
                 }
             }
         }
@@ -860,7 +879,7 @@ extension Map3DScene.Builder {
                 mesh(at: middle) {
                     let start = $0.vertices.count
                     $0.addFlat(corners, triangles: triangles, color: color, paint: paint)
-                    if water { $0.makeWater(from: start) }
+                    if water { $0.makeWater(from: start) { _, _ in Map3DWaterAtmosphereOptical.channelProximity } }
                     if roadMarking { $0.makeRoadMarking(from: start) }
                 }
                 take(from: a, to: b, half: half, into: &taken)
@@ -992,7 +1011,7 @@ extension Map3DScene.Builder {
         mesh(at: Map3DPoint(Float(joint.x), 0, Float(joint.z))) {
             let start = $0.vertices.count
             $0.addFlat(points, triangles: triangles, color: color, paint: paint)
-            if water { $0.makeWater(from: start) }
+            if water { $0.makeWater(from: start) { _, _ in Map3DWaterAtmosphereOptical.channelProximity } }
             if roadMarking { $0.makeRoadMarking(from: start) }
         }
     }
@@ -1294,8 +1313,10 @@ extension Map3DScene.Builder {
             for instance in props[key] ?? [] {
                 if lamps.contains(instance.model) {
                     addLampPool(instance)
+                    addLampLens(instance, Map3DLampLens.street)
                 } else if instance.model == japanese {
                     addLampPool(instance, reach: Map3DJapanStreet.lampReach)
+                    addLampLens(instance, Map3DLampLens.japanesePole)
                 } else if instance.model == double {
                     addLampPool(instance, reach: Self.doubleLampReach)
                     addLampPool(instance, reach: -Self.doubleLampReach)
@@ -1308,6 +1329,22 @@ extension Map3DScene.Builder {
     /// light's heads are from its pole, metres (each arm 1.5–2.0 m, the
     /// studio's model 2.46 m to each head's end).
     static let doubleLampReach: Float = 2.25
+
+    /// Decision 2313: the lit face under the head of a street light whose
+    /// light is not the warm white its model has.
+    private mutating func addLampLens(_ instance: Map3DInstance, _ lens: Map3DLampLens?) {
+        let light = Map3DLampLight(of: instance)
+        guard light != .warmLED, let lens else { return }
+        let corners = lens.corners(of: instance)
+        let kept = target
+        target = .near
+        defer { target = kept }
+        mesh(at: Map3DPoint(instance.transform[12], instance.transform[13], instance.transform[14])) {
+            let first = $0.vertices.count
+            $0.addFacet(corners.reversed(), color: light.head)
+            $0.makeGlowing(from: first)
+        }
+    }
 
     private mutating func addLampPool(_ instance: Map3DInstance, reach: Float = Map3DProp.lampReach) {
         let t = instance.transform
@@ -1330,7 +1367,7 @@ extension Map3DScene.Builder {
         }
         let centre = poolPoint(under), onGroundRing = ring.map(poolPoint)
         shadow(at: key(of: foot), size: 4 * Self.lampPoolRadius) {
-            $0.addPool(centre: centre, ring: onGroundRing, colour: Map3DProp.lampLight, strength: Self.lampPoolStrength)
+            $0.addPool(centre: centre, ring: onGroundRing, colour: Map3DLampLight(of: instance).colour, strength: Self.lampPoolStrength)
         }
     }
 
@@ -1366,7 +1403,8 @@ extension Map3DScene.Builder {
         // Decision 846's fourth later note: on a divided road in Finland,
         // the double street light in the middle, not a light on each
         // carriageway's inner kerb.
-        let divided = look.streets.hasFinnishFurniture ? Self.finlandModels[.lampDouble].map { ($0, Self.carriageways(roads)) } : nil
+        let ways = Self.carriageways(roads)
+        let divided = look.streets.hasFinnishFurniture ? Self.finlandModels[.lampDouble].map { ($0, ways) } : nil
         let inner = Double(look.streets.trafficSide)
         for road in roads where !road.isRamp && road.points.count >= 2 {
             let rules = Self.propRules(road.kind)
@@ -1399,6 +1437,19 @@ extension Map3DScene.Builder {
                         guard centre.x >= road.bounds.minX, centre.x < road.bounds.maxX, centre.z >= road.bounds.minZ, centre.z < road.bounds.maxZ
                         else { continue }
                         let number = Int((place / rule.spacing).rounded())
+                        // Decision 2429: one species for a whole stretch of
+                        // avenue, drawn at the middle of the road, or of the
+                        // median, so both its sides draw the same.
+                        var avenue: Float = 0
+                        if rule.prop == .tree {
+                            var middle = centre
+                            if road.oneway, let gap = ways.gap(from: Map3DBaseMap.Point(x: centre.x, z: centre.z), along: Map3DBaseMap.Point(x: along.x, z: along.z),
+                                                               toward: Map3DBaseMap.Point(x: left.x * inner, z: left.z * inner), half: 0) {
+                                middle = (x: centre.x + left.x * inner * gap / 2, z: centre.z + left.z * inner * gap / 2)
+                            }
+                            avenue = Map3DBiomeTrees.streetAvenueRandom(worldX: middle.x + east, worldZ: middle.z + south, alongX: along.x, alongZ: along.z,
+                                                                        kindRaw: road.kind.rawValue, roadName: road.name)
+                        }
                         for side: Double in rule.bothSides ? [1, -1] : [number % 2 == 0 ? 1 : -1] {
                             // Decision 846's fourth later note: a light on a
                             // one-way carriageway's inner side with the
@@ -1417,7 +1468,7 @@ extension Map3DScene.Builder {
                                 // STREET-FURNITURE-FOOT: on what is drawn in the middle.
                                 guard let foot = furnitureFoot(at: Map3DBaseMap.Point(x: x, z: z), onDeck: road.bridgeLevel > 0) else { continue }
                                 props[key(of: foot), default: []].append(.prop(double, at: foot, forward: Map3DPoint(Float(along.x), 0, Float(along.z)),
-                                                                               scale: 1, tint: Map3DColor.rgb(0xFFFFFF)))
+                                                                               scale: 1, tint: look.streets.lampLight(road.kind, at: seed).head))
                                 continue
                             }
                             let out = rule.offset(width) * side
@@ -1446,16 +1497,19 @@ extension Map3DScene.Builder {
                             var drawnModel = model
                             var scale: Float = 1
                             var tint = Map3DColor.rgb(0xFFFFFF)
+                            // Decision 2313: the light it gives, by the region
+                            // and the stretch of road.
+                            if rule.prop == .lamp || japanese != nil { tint = look.streets.lampLight(road.kind, at: seed).head }
                             if rule.prop == .tree {
-                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72)
-                                if let species = Map3DNatureTrees.streetSpecies(region: look.streets, snow: look.snow,
-                                                                                random: map3DRandom(seed.0, seed.1, salt: 75)),
+                                let sizeRandom = map3DRandom(seed.0, seed.1, salt: 72), sized = Map3DNatureTrees.sizesTrees(look)
+                                if let species = Map3DBiomeTrees.streetSpecies(region: look.streets, latitude: sceneLatitude(atZ: foot.z), elevation: foot.y,
+                                                                               snow: look.snow, random: avenue),
                                    let speciesModel = Self.natureTreeModels[species] {
                                     drawnModel = speciesModel
-                                    scale = 0.85 + 0.30 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.85 + 0.30 * sizeRandom)
                                     tint = Map3DNatureTrees.neutralTint
                                 } else {
-                                    scale = 0.8 + 0.45 * sizeRandom
+                                    scale = Map3DNatureTrees.treeScale(sizeRandom, sized: sized, else: 0.8 + 0.45 * sizeRandom)
                                     tint = Self.pick(Map3DProp.greens, map3DRandom(seed.0, seed.1, salt: 73))
                                 }
                             }
@@ -1490,13 +1544,29 @@ extension Map3DScene.Builder {
         Int64(column) << 32 ^ (Int64(row) & 0xFFFF_FFFF)
     }
 
-    /// No street furniture on the 64 m cells in `cleared` (the track's).
+    /// No street furniture on the 64 m cells in `cleared` (the track's),
+    /// but what belongs beside the track (``standsByTheTrack``).
     mutating func removeProps(on cleared: Set<Map3DScene.ChunkKey>) {
         guard !cleared.isEmpty else { return }
         for (key, instances) in props {
             props[key] = instances.filter { instance in
+                if Self.standsByTheTrack.contains(instance.model) { return true }
                 let x = Double(instance.transform[12]), z = Double(instance.transform[14])
                 return !cleared.contains(Map3DScene.ChunkKey(column: gridCell(x, origin: originX), row: gridCell(z, origin: originY)))
+            }
+        }
+    }
+
+    /// Decision 2033: no tree or street furniture on the landmarks that
+    /// keep them off (``Map3DLandmarkRegistration/clearsProps``), on the
+    /// ground of their own model alone.
+    mutating func removePropsOnLandmarks() {
+        let plans = state.landmarks.propFreePlans
+        guard !plans.isEmpty else { return }
+        for (key, instances) in props {
+            props[key] = instances.filter { instance in
+                let foot = Map3DPoint(instance.transform[12], 0, instance.transform[14])
+                return !plans.contains { $0.holds(foot) }
             }
         }
     }
@@ -1511,7 +1581,7 @@ extension Map3DScene.Builder {
     }
 
     /// Decision 458: whether scene point `p` is inside one of `cells`'
-    /// areas (``waterCells``, ``woodCells``, ``grassCells``).
+    /// areas (``waterCells``, ``woodCells``, ``grassCells``, ``parkCells``).
     func isInside(_ p: Map3DPoint, _ cells: [Map3DScene.ChunkKey: [[[Map3DBaseMap.Point]]]]) -> Bool {
         guard let areas = cells[Map3DScene.ChunkKey(column: gridCell(Double(p.x), origin: originX), row: gridCell(Double(p.z), origin: originY))]
         else { return false }

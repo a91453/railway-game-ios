@@ -47,7 +47,7 @@ internal object M3daTestPacks {
     fun valid(): ByteArray = encode(listOf(Mesh("landmark-a", 4, 6), Mesh("set-x-head", 3, 3)))
 }
 
-/** Decision 1717: the six live regions' packs, and telling a whole pack from a damaged or unfinished one. */
+/** Decision 1717: the live regions' packs (seven since decision 1983), and telling a whole pack from a damaged or unfinished one. */
 class RegionalM3daPackLocatorTest {
     @get:Rule
     val tempDir = TemporaryFolder()
@@ -57,11 +57,11 @@ class RegionalM3daPackLocatorTest {
     private fun write(root: File, name: String, bytes: ByteArray): File = File(root, name).apply { writeBytes(bytes) }
 
     @Test
-    fun entries_areExactlyTheSixLiveRegions_andNoUnreleasedOne() {
+    fun entries_areExactlyTheLiveRegions_andNoUnreleasedOne() {
         val entries = RegionalM3daPack.entries
-        assertEquals(6, entries.size)
+        assertEquals(7, entries.size)
         assertEquals(
-            listOf("taipei", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi"),
+            listOf("taipei", "taipeiNorth", "taiwanSouth", "kansai", "kyushu", "hongKong", "rovaniemi"),
             entries.map { it.regionKey },
         )
         val names = entries.flatMap { listOf(it.regionKey, it.fileName, it.mapRegionId, it.name) }.map { it.lowercase() }
@@ -70,12 +70,12 @@ class RegionalM3daPackLocatorTest {
         }
         assertEquals(
             listOf(
-                "taipei_pack.m3da", "taiwanSouth_pack.m3da", "kansai_pack.m3da",
+                "taipei_pack.m3da", "taipeiNorth_pack.m3da", "taiwanSouth_pack.m3da", "kansai_pack.m3da",
                 "kyushu_pack.m3da", "hongKong_pack.m3da", "rovaniemi_pack.m3da",
             ),
             entries.map { it.fileName },
         )
-        assertEquals(listOf("taiwan", "taiwan", "kansai", "kyushu", "hongKong", "rovaniemi"), entries.map { it.mapRegionId })
+        assertEquals(listOf("taiwan", "taiwan", "taiwan", "kansai", "kyushu", "hongKong", "rovaniemi"), entries.map { it.mapRegionId })
         assertEquals(listOf(RegionalM3daPack.TAIPEI), entries.filter { it.isBundledInApk })
         assertEquals(Scene3DAsset.TAIPEI_PACK_PATH, RegionalM3daPack.TAIPEI.bundledAssetPath)
         assertTrue(entries.drop(1).all { it.bundledAssetPath == null })
@@ -170,6 +170,7 @@ class RegionalM3daPackLocatorTest {
 
         assertEquals(RegionalPackStatus.BUNDLED, byPack.getValue(RegionalM3daPack.TAIPEI).status)
         assertEquals(3_000_000L, byPack.getValue(RegionalM3daPack.TAIPEI).bytes)
+        assertEquals(RegionalPackStatus.NOT_INSTALLED, byPack.getValue(RegionalM3daPack.TAIPEI_NORTH).status)
         assertEquals(RegionalPackStatus.NOT_INSTALLED, byPack.getValue(RegionalM3daPack.TAIWAN_SOUTH).status)
         assertEquals(RegionalPackStatus.INSTALLED, byPack.getValue(RegionalM3daPack.KANSAI).status)
         assertEquals(valid.size.toLong(), byPack.getValue(RegionalM3daPack.KANSAI).bytes)

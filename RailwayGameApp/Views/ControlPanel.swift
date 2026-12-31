@@ -156,6 +156,29 @@ extension View {
     }
 }
 
+extension View {
+    /// Decision 1946: a text or icon button's label, over at least 44 by 44
+    /// points (Apple's smallest target) all of which take a finger. Set as
+    /// the label's last modifier: the room is laid out, so two buttons side
+    /// by side never share a touch.
+    func touchSized() -> some View {
+        frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+    }
+
+    /// The same for a label in the system's `.bordered` style, which adds
+    /// ``BorderedButtonPadding/vertical`` above and below: the button is
+    /// drawn 44 points high.
+    func borderedTouchSized() -> some View {
+        frame(minHeight: 44 - 2 * BorderedButtonPadding.vertical)
+    }
+}
+
+/// What the system's `.bordered` style adds round a label.
+private enum BorderedButtonPadding {
+    static let vertical: CGFloat = 7
+}
+
 /// An icon over a short name, for the tools and the entries beside them
 /// (decision 104), and the tools at the map's edge (decision 114).
 struct TabLabel: View {
@@ -293,9 +316,10 @@ enum EditButtonSize {
 }
 
 /// A status message's button, as drawn (a caption and 5 points above and
-/// below), touched over 44 points high.
+/// below: 24 high, 23 at the smallest text size), touched over 44 points
+/// high.
 private enum BannerChip {
-    static let size = CGSize(width: 44, height: 26)
+    static let size = CGSize(width: 44, height: 23)
 }
 
 /// Takes back the last edit (ARCHITECTURE decision 82, MapBuilder's undo
@@ -351,8 +375,6 @@ private struct RedoButton: View {
 /// and, since decision 1859, over the 3D map's building bar.
 struct ToolOptions: View {
     @Bindable var session: GameSession
-    /// Decision 1859: the 3D map's bar chooses what the transit tool draws.
-    @Environment(\.onMap3D) private var onMap3D
 
     var body: some View {
         switch session.tool {
@@ -369,18 +391,9 @@ struct ToolOptions: View {
         case .bus:
             VStack(alignment: .leading, spacing: 8) {
                 // Decision 438: routes, or the player's own roads;
-                // decision 585: or ferries, which need no roads.
-                if session.allowsFerryMode, !onMap3D {
-                    Picker(selection: Binding(get: { session.busMode }, set: { session.setBusMode($0) })) {
-                        ForEach([BusToolMode.routes, .roads, .ferries], id: \.self) { mode in
-                            Text(verbatim: mode.title(in: session.language)).tag(mode)
-                        }
-                    } label: {
-                        Text(verbatim: session.language.text("Draw", "畫"))
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("bus.mode")
-                }
+                // decision 585: or ferries, which need no roads. Decision
+                // 2303: chosen in the row over the card (``FeederModeRow``)
+                // or on the 3D map's bar.
                 if session.busMode == .ferries, session.allowsFerryMode {
                     FerryControls(session: session)
                 } else if let offer = session.roadsOffer {
@@ -464,6 +477,7 @@ private struct FerryControls: View {
                     } icon: {
                         Image(systemName: "arrow.uturn.backward")
                     }
+                    .borderedTouchSized()
                 }
                 .disabled(session.ferryDraft.isEmpty)
                 .accessibilityIdentifier("ferry.undo")
@@ -476,6 +490,7 @@ private struct FerryControls: View {
                         } icon: {
                             Image(systemName: "ferry")
                         }
+                        .borderedTouchSized()
                     }
                     .accessibilityIdentifier(real == session.realFerryOffers.first ? "ferry.real" : "ferry.real.\(real.englishName)")
                 }
@@ -522,6 +537,7 @@ private struct FerryControls: View {
                         screen.showsMap3D = true
                     } label: {
                         Text(verbatim: language.text("Follow", "跟隨"))
+                            .touchSized()
                     }
                     .buttonStyle(.borderless)
                     .font(.footnote)
@@ -533,6 +549,7 @@ private struct FerryControls: View {
                     removing = card.id
                 } label: {
                     Text(verbatim: language.text("Close", "撤掉"))
+                        .touchSized()
                 }
                 .buttonStyle(.borderless)
                 .font(.footnote)
@@ -595,6 +612,7 @@ private struct RoadsOfferControls: View {
                 } label: {
                     Text(verbatim: RoadsOffer.buttonTitle(in: language))
                         .font(.subheadline.weight(.semibold))
+                        .touchSized()
                 }
                 .accessibilityIdentifier("bus.turnOnRoads")
                 .confirmationDialog(
@@ -701,6 +719,7 @@ private struct BusControls: View {
                         Image(systemName: "arrow.uturn.backward")
                     }
                     .font(.footnote)
+                    .touchSized()
                 }
                 .disabled(draft.stops.isEmpty && draft.route != nil)
                 .accessibilityIdentifier("bus.undoStop")
@@ -776,6 +795,7 @@ private struct RoadControls: View {
                             Image(systemName: "arrow.uturn.backward")
                         }
                         .font(.footnote)
+                        .touchSized()
                     }
                     .accessibilityIdentifier("road.undoCell")
                     Spacer()
@@ -784,6 +804,7 @@ private struct RoadControls: View {
                     } label: {
                         Text(verbatim: language.text("Clear", "清除"))
                             .font(.footnote)
+                            .touchSized()
                     }
                     .accessibilityIdentifier("road.clear")
                 }
@@ -839,6 +860,7 @@ private struct CityBusRouteList: View {
                                 session.editBusRoute(card.id)
                             } label: {
                                 Text(verbatim: language.text("Change Route", "改路線"))
+                                    .touchSized()
                             }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("bus.city.edit")
@@ -852,6 +874,7 @@ private struct CityBusRouteList: View {
                                     screen.showsMap3D = true
                                 } label: {
                                     Text(verbatim: language.text("Follow a Bus", "跟隨公車"))
+                                        .touchSized()
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityIdentifier("bus.city.follow")
@@ -862,6 +885,7 @@ private struct CityBusRouteList: View {
                                 closing = card.id
                             } label: {
                                 Text(verbatim: language.text("Close Route", "停駛"))
+                                    .touchSized()
                             }
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("bus.city.close")
@@ -1191,7 +1215,8 @@ private struct ZoneChoiceButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
-            .frame(maxWidth: .infinity, minHeight: 34)
+            // And the style's 4 above and below.
+            .frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(ThemeSelectableButtonStyle(isActive: isActive))
         .accessibilityIdentifier("building.zone.\(zone?.rawValue ?? "clear")")
@@ -1438,6 +1463,7 @@ struct StatusBanner: View {
     /// banner does; a panel's beside it shows the same message and stays
     /// quiet, so VoiceOver reads it once (decision 184, later).
     var announces = true
+    @Environment(GameScreenState.self) private var screen: GameScreenState?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -1470,7 +1496,7 @@ struct StatusBanner: View {
     }
 
     /// Decision 573: a button for each line `offer` names.
-    private func depotChips(_ offer: DepotLinkOffer, reach: CGFloat) -> some View {
+    private func depotChips(_ offer: DepotLinkOffer) -> some View {
         ForEach(offer.lines, id: \.self) { line in
             Button {
                 session.linkDepot(offer.depot, to: line)
@@ -1482,7 +1508,7 @@ struct StatusBanner: View {
                     .padding(.vertical, 5)
                     .background(Theme.chip, in: Capsule())
             }
-            .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size, reach: reach))
+            .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size))
             .foregroundStyle(Theme.textPrimary)
             .accessibilityLabel(Text(verbatim: session.depotOfferTitle(line: line)))
             .accessibilityIdentifier("banner.depotLine")
@@ -1501,7 +1527,9 @@ struct StatusBanner: View {
         // so each is touched over 44 and no two touch areas meet. One
         // row, not a ViewThatFits (CRASH101: its rows would be built off
         // the main thread); a long name is cut short.
-        return VStack(alignment: .leading, spacing: 10) {
+        // Decision 1946: 20 above that row, for the 10.5 its touch areas
+        // reach up and the 9 the ✕'s reaches down.
+        return VStack(alignment: .leading, spacing: 20) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Image(systemName: isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.bold))
@@ -1527,7 +1555,7 @@ struct StatusBanner: View {
                         .padding(.vertical, 5)
                         .background(Theme.chip, in: Capsule())
                     }
-                    // About 26 points high, touched over 44: the message may
+                    // About 24 points high, touched over 44: the message may
                     // go away before a finger finds a smaller one.
                     .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size))
                     .foregroundStyle(Theme.textPrimary)
@@ -1581,8 +1609,23 @@ struct StatusBanner: View {
                 .foregroundStyle(Theme.textPrimary)
                 .accessibilityIdentifier("banner.goToTrain")
             }
+            // Decision 2303: too little cash for the cars asked for.
+            if message.opensFinances, let screen, screen.panel != .economy {
+                Button {
+                    screen.panel = .economy
+                } label: {
+                    Text(verbatim: session.language.text("Open Finances", "前往財務"))
+                        .font(.caption.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.chip, in: Capsule())
+                }
+                .buttonStyle(TouchTargetButtonStyle(size: BannerChip.size))
+                .foregroundStyle(Theme.textPrimary)
+                .accessibilityIdentifier("banner.finances")
+            }
             if let offer = message.depotOffer {
-                HStack(spacing: 8) { depotChips(offer, reach: 4) }
+                HStack(spacing: 8) { depotChips(offer) }
             }
         }
         .padding(.horizontal, 14)

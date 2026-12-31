@@ -589,7 +589,8 @@ extension GameWorld {
                 holds = network.fouls(claim.waiting, route)
             }
             guard holds else { continue }
-            guard isLeading(other, onto: envelopeCover(of: candidate), for: candidate) else { return nil }
+            var paths = PathMemo()
+            guard isLeading(other, onto: envelopeCover(of: candidate), for: candidate, memo: &paths) else { return nil }
         }
         let blocked = longBlockedTrack(except: candidate.id)
         let envelopes = authorityEnvelopes(of: candidate)

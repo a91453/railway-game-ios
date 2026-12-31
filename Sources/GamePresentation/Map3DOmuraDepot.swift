@@ -2,10 +2,10 @@ import Map3DMeshData
 
 /// Decision 1033: JR Kyushu's Ōmura depot (大村車両基地) of the Nishi
 /// Kyushu Shinkansen, between Ureshino-Onsen and Shin-Ōmura, the local
-/// studio's models (`a91453/railway-assets-private-2`
+/// studio's models (the private assets repository's
 /// `game-art-previews/docs/art/omura-depot-2026-11/revision-3`; lessons in
 /// `docs/studio/lessons/omura-depot.md`), written here by
-/// `tools/landmarks/glb_to_swift.py` (``encoded``). Only its buildings:
+/// `tools/landmarks/glb_to_swift.py`. Only its buildings:
 /// the three maintenance sheds on OpenStreetMap's outlines (ways
 /// 951579151, 951579150 and 951579149), their eleven doors on the real
 /// stabling tracks, and the office building on the clear ground east of
@@ -24,7 +24,7 @@ enum Map3DOmuraDepotSheds {
         latitude: 32.9565411, longitude: 129.9453379,
         palette: Map3DOmuraDepotOffice.palette,
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DOmuraDepotShedsMesh.self),
         // The model's own rectangle (X −193.11…137.48 m, Y −42.22…46.68 m)
         // turned: the main line runs 6 m clear of it, inside its box east
         // and north.
@@ -58,7 +58,7 @@ enum Map3DOmuraDepotOffice {
         latitude: 32.9541549, longitude: 129.9464962,
         palette: palette,
         glass: [5],
-        encoded: encoded,
+        source: .packed(Map3DOmuraDepotOfficeMesh.self),
         // Its own rectangle with the canopies, turned.
         body: [(-14.18, 22.85), (-3.94, -26.6), (14.47, -22.79), (4.23, 26.66)],
         // LANDMARK-PLINTH: on level ground; the map's ground under it
@@ -67,12 +67,4 @@ enum Map3DOmuraDepotOffice {
         // 50.5 × 18.8 m with its canopies, 11.8 m to its plant room,
         // turned to east and north.
         size: (25.84, 52.68, 11.8))
-}
-
-extension Map3DOmuraDepotOffice {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOmuraDepotOfficeMesh.encoded }
-}
-
-extension Map3DOmuraDepotSheds {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOmuraDepotShedsMesh.encoded }
 }

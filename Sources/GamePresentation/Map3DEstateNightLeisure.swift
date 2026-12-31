@@ -2,10 +2,10 @@ import Foundation
 import Map3DMeshData
 
 /// The local studio's night and leisure company buildings
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/company-buildings-night-leisure-2026-11/revision-1`),
 /// written here by `tools/train-models/glb_to_swift.py --centimetres`
-/// (``encoded``):
+/// (``Map3DEstateNightLeisureMesh``):
 ///
 /// - `estate-night-theater`: evening theatre with four-column canopy porch,
 ///   curved auditorium roof and tall rear fly tower
@@ -23,7 +23,7 @@ import Map3DMeshData
 /// to wire once `FUSE-BUILDING-KINDS` adds their `PlacedBuildingKind`
 /// cases in GameCore.
 enum Map3DEstateNightLeisure {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DEstateNightLeisureMesh``.
     static let nightTheaterName = "estate-night-theater"
     static let nightTheaterFarName = "estate-night-theater-far"
     static let sportsArenaName = "estate-sports-arena"
@@ -55,12 +55,8 @@ enum Map3DEstateNightLeisure {
     /// inset) so 90° Float rotation never exceeds the 32 m hotel plot's ±16 m
     /// boundary by floating-point ulp (-16.000002).
     static func model(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DEstateNightLeisureMesh.bytes(name) else { return nil }
         let scale: Float = (name == onsenRyokanName || name == onsenRyokanFarName) ? 100.1 : 100
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, perMetre: scale)
     }
-}
-
-extension Map3DEstateNightLeisure {
-    static var encoded: [String: String] { Map3DMeshData.Map3DEstateNightLeisureMesh.encoded }
 }

@@ -48,6 +48,8 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
     /// of the saves their game is kept in (``GameLauncher/gameRow``); `nil`
     /// before any. Only how trains look: not in any save.
     public var christmasLiveries: [String: [Int]]?
+    /// Decision 2173: the lines that wear the opening livery, the same way.
+    public var openingLiveries: [String: [Int]]?
     /// Decision 983: the paint each line's trains wear, by the row of the
     /// saves their game is kept in, the line's number, and the model's
     /// family (``TrainPaintFamily/id``): the paint's name
@@ -89,6 +91,7 @@ public struct LauncherPreferences: Codable, Equatable, Sendable {
         airRouteBest = optional([String: Int64].self, forKey: .airRouteBest)
         airMapsChosen = optional(Bool.self, forKey: .airMapsChosen)
         christmasLiveries = optional([String: [Int]].self, forKey: .christmasLiveries)
+        openingLiveries = optional([String: [Int]].self, forKey: .openingLiveries)
         trainPaints = optional([String: [String: [String: String]]].self, forKey: .trainPaints)
         taiwanPlusEnabled = optional(Bool.self, forKey: .taiwanPlusEnabled)
     }

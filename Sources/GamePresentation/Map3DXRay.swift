@@ -175,8 +175,8 @@ public struct Map3DXRay: Sendable {
     /// platform's height with its yellow edge.
     ///
     /// The place for decision 670's underground station parts (the
-    /// station kit's platform, its screen doors, stairs and lights, Codex
-    /// `codex/underground-platform-kit`): once they are merged, this lays
+    /// station kit's platform, its screen doors, stairs and lights, the
+    /// underground platform kit): once they are merged, this lays
     /// those along `platform.line` instead, as the surface stations lay
     /// the kit's parts (``Map3DStationKit``). Its callers stay as they
     /// are.

@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-huashan-1914: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-huashan-1914" : {
+      "hash" : "746f30134df7b1c1",
+      "triangles" : 9286
+    },
+    "tw-landmark-huashan-1914-far" : {
+      "hash" : "86d4bfc73121963f",
+      "triangles" : 3976
+    }
+  }
+}

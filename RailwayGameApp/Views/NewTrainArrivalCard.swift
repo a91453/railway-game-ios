@@ -1,3 +1,4 @@
+import GameCore
 import GamePresentation
 import SwiftUI
 
@@ -129,34 +130,55 @@ private nonisolated struct ArrivalScene: View, Animatable {
 /// bugle call with it (the session does, when the ceremony starts).
 struct LineOpeningBanner: View {
     let opening: LineOpening
+    /// The world's lines, which the ribbon's colour is taken among.
+    let lines: [ServiceLine]
     let language: DisplayLanguage
     let go: () -> Void
     let close: () -> Void
+    /// Decision 1890: watches the first train on the 3D map; `nil` where
+    /// that is not offered.
+    var view3D: (() -> Void)?
 
     var body: some View {
-        let ribbon = Palette.lineColor(opening.line, custom: opening.color)
+        let ribbon = Palette.lineColor(opening.line, custom: opening.color, among: lines)
         HStack(spacing: 12) {
             Image(systemName: "flag.2.crossed.fill")
                 .font(.title2)
                 .foregroundStyle(ribbon)
                 .accessibilityHidden(true)
-            Button(action: go) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: opening.title(in: language))
-                        .font(.headline)
-                        .foregroundStyle(Theme.textPrimary)
-                        .accessibilityIdentifier("lineOpening.title")
-                    Text(verbatim: opening.detail(in: language))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                Button(action: go) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: opening.title(in: language))
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                            .accessibilityIdentifier("lineOpening.title")
+                        Text(verbatim: opening.detail(in: language))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityHint(Text(verbatim: language.text("Opens the line.", "打開這條線。")))
+                .accessibilityIdentifier("lineOpening.go")
+                if let view3D {
+                    Button(action: view3D) {
+                        Label {
+                            Text(verbatim: LineOpening.view3DText(in: language))
+                        } icon: {
+                            Image(systemName: "view.3d")
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityHint(Text(verbatim: LineOpening.view3DHint(in: language)))
+                    .accessibilityIdentifier("lineOpening.view3D")
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text(verbatim: language.text("Opens the line.", "打開這條線。")))
-            .accessibilityIdentifier("lineOpening.go")
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.headline)

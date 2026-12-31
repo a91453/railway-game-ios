@@ -59,7 +59,9 @@ final class ThsrEndPlatformsTests: XCTestCase {
             let frame = Map3DScene.frame(world: world, focus: (x: Double(station.location.x), y: Double(station.location.y)))
             var builder = Map3DScene.Builder(originX: frame.originX, originY: frame.originY, region: frame.region, world: world)
             _ = builder.addTrack(snapshot)
-            builder.addPlatforms(snapshot)
+            // Decision 2235: the map draws the studio's platforms at Zuoying;
+            // these are the game's own, as without its model.
+            builder.addPlatforms(snapshot, suppressed: [:])
             // Each island is laid as two halves, one from each of its tracks.
             let widths: [(island: Bool, width: Float)]
             if station.name == "左營" {

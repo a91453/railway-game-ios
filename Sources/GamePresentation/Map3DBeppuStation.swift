@@ -9,10 +9,10 @@
 // built-in elevated island platforms.
 //
 // Original low-poly architectural model by the local studio from
-// OpenStreetMap outlines (ODbL 1.0) and site photographs (`a91453/
-// railway-assets-private-2` `game-art-previews/docs/art/
+// OpenStreetMap outlines (ODbL 1.0) and site photographs (the
+// private assets repository's `game-art-previews/docs/art/
 // jp-station-beppu-2026-12/revision-1`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (``encoded``, origin
+// `tools/landmarks/glb_to_swift.py --turn 0 --centre` (origin
 // 33.280006, 131.500312 shifted +5.41 m east and -30.96 m north in
 // ``RealWorldFrame`` metres). Decision 1227.
 
@@ -50,7 +50,7 @@ enum Map3DBeppuStation {
         // `windowPane` faces are strictly vertical (|n.z| = 0.000) and draw
         // as night-lit curtain glazing on the 1F storefronts, south annex, and stairwells.
         glass: [11],
-        encoded: encoded,
+        source: .packed(Map3DBeppuStationMesh.self),
         // Decision 1020 & 1200: a fully elevated station whose two built-in
         // island platforms (10.60 m over 9.50 m rails) replace all generic
         // non-tunnel platform slabs (`suppressesPlatforms: .all`).
@@ -63,8 +63,4 @@ enum Map3DBeppuStation {
         plinth: Map3DPalette.concrete,
         // 163.73 m east–west by 329.21 m north–south, 16.40 m tall.
         size: (163.73, 329.21, 16.40))
-}
-
-extension Map3DBeppuStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DBeppuStationMesh.encoded }
 }

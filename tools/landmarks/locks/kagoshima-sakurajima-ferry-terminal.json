@@ -2,11 +2,11 @@
   "comment" : "Decision 895: the models of the registered landmark kagoshima-sakurajima-ferry-terminal: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
   "models" : {
     "kagoshima-sakurajima-ferry-terminal" : {
-      "hash" : "8abeaeea9e747c21",
+      "hash" : "428b569158fe655b",
       "triangles" : 2542
     },
     "kagoshima-sakurajima-ferry-terminal-far" : {
-      "hash" : "eecbc3751847401f",
+      "hash" : "e43a84fa6e808371",
       "triangles" : 982
     }
   }

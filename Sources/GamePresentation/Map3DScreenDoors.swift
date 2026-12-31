@@ -23,9 +23,12 @@ import GameCore
 /// Taoyuan's and Taichung's raised stations gates and underground ones
 /// full-height; Decision 1776: Fukuoka City Subway's Kūkō, Hakozaki and
 /// Nanakuma lines (`fksubway`) half-height gates (`otherGate`, 1.5 m) at
-/// every station, surface and underground. TRA, the high-speed railway,
-/// Finland, the light rails, other Japanese lines not yet listed and the
-/// player's own lines none.
+/// every station, surface and underground; Decision 1959: Osaka Metro's
+/// 1.3 m gates at every station, the Taiwan High Speed Rail's 1.2 m ones
+/// at Taipei only, and the Osaka Loop Line's at the five stations whose
+/// platforms both have them (``osakaLoopGates``). TRA, the high-speed
+/// railway's other stations, Finland, the light rails, other Japanese
+/// lines not yet listed and the player's own lines none.
 public enum Map3DScreenDoors {
     /// The doors along one platform's edge.
     public struct Doors: Hashable, Sendable {
@@ -47,6 +50,30 @@ public enum Map3DScreenDoors {
     static let taipeiGate = Doors.gate(1.45)
     /// A gate whose height the sources did not give.
     static let otherGate = Doors.gate(1.5)
+    /// Decision 1959: Osaka Metro's, about 1.3 m (Osaka Prefecture's
+    /// platform-gate plan, revised April 2026, gives Tennoji's), at every
+    /// station since March 2026.
+    static let osakaMetroGate = Doors.gate(1.3)
+    /// Decision 1959: the Taiwan High Speed Rail's, about 120 cm.
+    static let highSpeedGate = Doors.gate(1.2)
+
+    /// Decision 1959: the high-speed railway's stations with gates. Only
+    /// Taipei for now: the rest follow once the whole line has them (due
+    /// in the first quarter of 2028). A bought station is named in the
+    /// language the game was in, so each is here in all three.
+    static let highSpeedGateStations: Set<String> = ["台北", "Taipei"]
+
+    /// Decision 1959: the Osaka Loop Line's stations whose two Loop Line
+    /// platforms both have gates in use, and how high, metres; each in
+    /// all three languages, as ``highSpeedGateStations``. Not Tennoji: the
+    /// day its platform 14's came into use is not confirmed.
+    static let osakaLoopGates: [String: Float] = [
+        "大阪": 1.3, "Osaka": 1.3,
+        "京橋": 1.3, "Kyobashi": 1.3,
+        "鶴橋": 1.3, "Tsuruhashi": 1.3,
+        "新今宮": 1.3, "Shin-Imamiya": 1.3,
+        "西九條": 1.1, "西九条": 1.1, "Nishikujo": 1.1,
+    ]
 
     /// The doors of the platform of a line bought as `realLine`
     /// (``LineAcquisition/realLine``, `trtc:BL`) at the station called
@@ -82,6 +109,15 @@ public enum Map3DScreenDoors {
             return underground ? .full : otherGate
         case "fksubway":
             return otherGate
+        case "osakametro":
+            return osakaMetroGate
+        case "thsr_sched":
+            return highSpeedGateStations.contains(station) ? highSpeedGate : nil
+        case "jrwest":
+            // The Loop Line's own platforms only: at Osaka the Kyoto and
+            // Kobe Lines' have rope gates on some and none on others.
+            guard line == "O" else { return nil }
+            return osakaLoopGates[station].map(Doors.gate)
         default:
             return nil
         }

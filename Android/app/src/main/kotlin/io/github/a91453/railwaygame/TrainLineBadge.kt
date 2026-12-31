@@ -1,5 +1,7 @@
 package io.github.a91453.railwaygame
 
+import kotlin.math.abs
+
 /**
  * Decision 1421: a train's badge names the line it really runs on. What
  * GameCore says of a train's line comes from [GameCoreNative.trainFollow]
@@ -23,6 +25,13 @@ internal object LineBadge {
 
     /** The operator's orange, which a high-speed line laid as Taiwan High Speed Rail has. */
     const val TAIWAN_HIGH_SPEED_RGB = 0xDB5009
+
+    /** The app's own colours of the lines the player gave none, as iOS's `LineBadge.automaticColors`. */
+    val AUTOMATIC_COLORS = listOf(0x1273E0, 0x219E5C, 0xE08514, 0x7A47D1, 0x0D99B8, 0xD93D3D)
+
+    /** [rgb] where it is a colour, else the app's own for the line of ID [id]. */
+    fun colorOf(id: Long, rgb: Int): Int =
+        if (rgb in 0..0xFFFFFF) rgb else AUTOMATIC_COLORS[abs(id % AUTOMATIC_COLORS.size).toInt()]
 
     /**
      * [lines] with [LineSummary.automaticCode] set: the first high-speed line

@@ -5,7 +5,7 @@ description: 這個遊戲的畫風與畫圖流程。畫或改任何圖時先讀�
 
 # 畫圖：公開的程式規則
 
-畫風、色票、角色、畫圖流程、素材組合與授權的規矩是獨門做法，2026-11-18 搬到私有素材庫 `a91453/railway-assets-private-2` 的 `docs/studio/art-style.md`。**畫或改任何圖之前先讀那一份**；這裡只留 Xcode 與程式要的格式。
+畫風、色票、角色、畫圖流程、素材組合與授權細則，置於內部素材庫（見 `docs/ASSET_REPOSITORIES.md`）的 `docs/studio/art-style.md`。**畫或改任何圖之前先讀那一份**；這裡只留 Xcode 與程式要的格式。
 
 ## 1. 兩種圖的格式
 

@@ -1,5 +1,6 @@
 import Foundation
 @testable import GamePresentation
+@testable import Map3DKit
 let output = URL(fileURLWithPath: CommandLine.arguments.last!)
 func opaqueBaseline(_ raw: Map3DModelPack.Model) -> Map3DModelPack.Model {
     let vertices = raw.vertices.map { v -> Map3DVertex in

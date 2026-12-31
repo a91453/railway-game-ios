@@ -136,7 +136,7 @@ final class Map3DTrainModels {
 /// Decision 608: the 3D map's train and street models on the GPU, one
 /// buffer each, made once off the main thread and never changed, so any
 /// thread may read them; the CPU keeps the pack without its vertices
-/// (names, vertex counts, bounds, lamps, destination signs) and the glass
+/// (names, vertex counts, bounds, lamps) and the glass
 /// the transparent-glass pass sorts each frame, taken before the
 /// vertices are let go of.
 /// Decision 750: each model's buffer made the first time it is drawn
@@ -322,6 +322,8 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// Christmas livery, made once per model as they are first drawn (train
     /// and pedestrian liveries are applied dynamically on the GPU via `paintLUT`).
     private var liveried: [Int: MTLBuffer] = [:]
+    /// Decision 2173: and those in the opening livery, the same way.
+    private var openingLiveried: [Int: MTLBuffer] = [:]
     /// Decision 1759: every buffer that can be made again, with its bytes
     /// and the frame it was last drawn in.
     private var ledger = Map3DModelBufferLedger()
@@ -441,6 +443,7 @@ final class Map3DModelBuffers: @unchecked Sendable {
         switch key {
         case .base(let index): if file != nil { buffers[index] = nil }
         case .liveried(let index): liveried[index] = nil
+        case .opening(let index): openingLiveried[index] = nil
         case .door(let index): doorBuffers[index] = nil
         }
     }
@@ -459,13 +462,16 @@ final class Map3DModelBuffers: @unchecked Sendable {
     /// per `model` from its base vertex buffer and reused across all paints via
     /// the GPU Paint LUT (`paintLUT` buffer(3)). Returns `nil` when `wear` is
     /// `nil` or the base buffer is not yet ready.
-    func dressed(_ index: Int, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
+    ///
+    /// Decision 2173: or in the opening livery (``Map3DOpeningLivery``).
+    func dressed(_ index: Int, in livery: Map3DCarLivery, wear: Map3DChristmasLivery.Wear?, model: Map3DModelPack.Model) -> MTLBuffer? {
         let stride = MemoryLayout<Map3DPackedVertex>.stride
-        guard let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
+        guard livery != .own, let wear, let plain = self[index], plain.length == model.vertexCount * stride else { return nil }
         lock.lock()
         defer { lock.unlock() }
-        if let buffer = liveried[index] {
-            ledger.touch(.liveried(index))
+        let key: Map3DModelBufferKey = livery == .opening ? .opening(index) : .liveried(index)
+        if let buffer = livery == .opening ? openingLiveried[index] : liveried[index] {
+            ledger.touch(key)
             return buffer
         }
         let packedPlain = UnsafeBufferPointer(
@@ -473,13 +479,16 @@ final class Map3DModelBuffers: @unchecked Sendable {
             count: model.vertexCount
         )
         let baseVertices = packedPlain.map(\.unpacked)
-        let dressedVertices = Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
+        let dressedVertices = livery == .opening
+            ? Map3DOpeningLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear,
+                                         keepsPaint: Map3DOpeningLivery.keepsPaint(model.name))
+            : Map3DChristmasLivery.dressed(baseVertices, minimum: model.minimum, maximum: model.maximum, wear: wear)
         let packed = Map3DPackedVertex.pack(dressedVertices)
         let buffer = packed.withUnsafeBytes { bytes in
             bytes.baseAddress.flatMap { device.makeBuffer(bytes: $0, length: bytes.count, options: .storageModeShared) }
         }
-        liveried[index] = buffer
-        if let buffer { ledger.recordUpload(.liveried(index), bytes: buffer.length) }
+        if livery == .opening { openingLiveried[index] = buffer } else { liveried[index] = buffer }
+        if let buffer { ledger.recordUpload(key, bytes: buffer.length) }
         return buffer
     }
 }
@@ -543,6 +552,11 @@ final class Map3DSceneCache {
         Map3DTrainModels.shared.uploaded?.buffers.releaseDoorBuffers()
         // Decision 1759: and the models' buffers the map no longer draws.
         Map3DTrainModels.shared.uploaded?.buffers.releaseColdBuffers()
+        // Decision 2361: and the shared meshes read for the GPU, which has
+        // those it draws; another is read again when it is first drawn.
+        Map3DLandmarkPrototypes.evictCachedPrototypes()
+        Map3DCityKitPrototypes.evictCachedPrototypes()
+        Map3DCabModels.evictCachedModels()
         // Decision 1678: a build under way only for the week's growth is
         // cancelled, not held until it ends: until then the scene shown
         // and the one being built stand together, and the city's growth
@@ -623,9 +637,20 @@ final class Map3DSceneCache {
             return nil
         }
         let skyline = old.source.skyline
-        let changed = await Task.detached(priority: .utility) {
-            Map3DWeeklyRebuild.cityChanged(from: skyline, to: CitySkyline(world: world))
-        }.value
+        // Decision 1941: the screen's key changing, or the map closing,
+        // stops the comparison too; cut short it says unchanged, and the
+        // caller, cancelled itself, drops the old scene it is given.
+        let comparison = Task.detached(priority: .utility) { () -> Bool in
+            guard !Task.isCancelled else { return false }
+            let now = CitySkyline(world: world)
+            guard !Task.isCancelled else { return false }
+            return Map3DWeeklyRebuild.cityChanged(from: skyline, to: now)
+        }
+        let changed = await withTaskCancellationHandler {
+            await comparison.value
+        } onCancel: {
+            comparison.cancel()
+        }
         guard changed else { return old }
         // Nothing on screen to keep in its place: built now.
         guard base != nil else { return nil }
@@ -643,7 +668,8 @@ final class Map3DSceneCache {
     /// The key of `session`'s scene round `focus` as its world is now.
     private func sceneKey(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette) -> Map3DSceneKey {
         Map3DSceneKey(world: session.map3DWorld, hasHeights: session.heights != nil, hasRailways: session.railways != nil, focus: focus, palette: palette,
-                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes)
+                      facades: Map3DQuality.scenesKeepFacades, vintageLines: session.vintageLineIDs, mapPackChanges: MapPackDownloads.changes,
+                      taiwanOverlayChanges: TaiwanOverlayPackStore.changes)
     }
 
     /// Decision 1863: whether `made` has the meshes of every chunk that a
@@ -672,11 +698,29 @@ final class Map3DSceneCache {
         }
     }
 
+    /// Decision 2427: in the four functions below, a step each: in one, the
+    /// frame was 57 KB on the main thread (Debug, arm64; decision 590),
+    /// a copy of the world for each question asked about it.
     private func task(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool = false,
                       base: Map3DBuiltScene? = nil, pinWeek: Bool = false) -> Task<Map3DBuiltScene?, Never> {
-        let vintageLines = session.vintageLineIDs
         let rawKey = sceneKey(for: session, focus: focus, palette: palette)
         let key = pinWeek ? rawKey.pinningWeek(to: base?.key) : rawKey
+        if let ready = readyTask(for: session, focus: focus, key: key, base: base) { return ready }
+        // Decision 1759: another game, and so maybe another map: the last
+        // one's model buffers go, and the next frames make only what the
+        // new map draws.
+        if let previous = game, previous !== session {
+            Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
+        }
+        let partOf = incrementalSource(for: session, focus: focus, key: key, base: base)
+        return startTask(for: session, focus: focus, palette: palette, prebuildBuffers: prebuildBuffers, base: base, key: key, partOf: partOf)
+    }
+
+    /// The build under way or done that `session`'s scene of `key` is, or
+    /// is to wait for; `nil` when one is to be started.
+    @inline(never)
+    private func readyTask(for session: GameSession, focus: (x: Double, y: Double)?, key: Map3DSceneKey,
+                           base: Map3DBuiltScene?) -> Task<Map3DBuiltScene?, Never>? {
         let world = session.map3DWorld
         // Decision 1863: the 3D map opened again, or about to be: the scene
         // kept from last time has no meshes left to show, so it is not
@@ -717,18 +761,21 @@ final class Map3DSceneCache {
             hold.reuse()
             return building
         }
-        // Decision 1759: another game, and so maybe another map: the last
-        // one's model buffers go, and the next frames make only what the
-        // new map draws.
-        if let previous = game, previous !== session {
-            Map3DTrainModels.shared.uploaded?.buffers.releaseAllBuffers()
-        }
-        // Decision 517 續 (PR 3b's measurement): why this one is built.
-        let why: Map3DSceneBuildTime.Why = if let previous = self.key, game === session {
-            previous.edges != key.edges || previous.lastEdge != key.lastEdge ? .track : .other
-        } else {
-            .first
-        }
+        return nil
+    }
+
+    /// Decision 517 續 (PR 3b), Decision 1183, & Decision 1232: on a
+    /// streaming real-world map, every track, guideway, platform, or
+    /// building edit rebuilds incrementally from an already-completed scene
+    /// (`self.building` if done and newer, otherwise `base` currently shown
+    /// on screen) — keeping `old.scene.region` fixed while
+    /// `Map3DChunkStreamer` streams any chunks beyond it, never serializing
+    /// behind discarded in-flight edits or a 600-chunk weekly rollover, and
+    /// recovering cleanly after memory warnings or with `focus == nil`.
+    @inline(never)
+    private func incrementalSource(for session: GameSession, focus: (x: Double, y: Double)?, key: Map3DSceneKey,
+                                   base: Map3DBuiltScene?) -> IncrementalSource? {
+        let world = session.map3DWorld
         func canBranch(from candidate: Map3DBuiltScene) -> Bool {
             guard Map3DSceneRebuild.fits(candidate.scene, world: world, focus: focus),
                   let candidateKey = candidate.key else {
@@ -737,43 +784,47 @@ final class Map3DSceneCache {
             return candidateKey.differsOnlyInTrackOrWeek(from: key)
                 && candidateKey.hasIncrementalChange(comparedTo: key)
         }
-        // Decision 517 續 (PR 3b), Decision 1183, & Decision 1232: on a
-        // streaming real-world map, every track, guideway, platform, or
-        // building edit rebuilds incrementally from an already-completed scene
-        // (`self.building` if done and newer, otherwise `base` currently shown
-        // on screen) — keeping `old.scene.region` fixed while
-        // `Map3DChunkStreamer` streams any chunks beyond it, never serializing
-        // behind discarded in-flight edits or a 600-chunk weekly rollover, and
-        // recovering cleanly after memory warnings or with `focus == nil`.
-        let partOf: IncrementalSource? = {
-            if let base, canBranch(from: base) {
-                if buildingDone, let previous = self.key, game === session,
-                   previous.differsOnlyInTrack(from: key), let building, let region,
-                   Map3DStreaming.streams(world), Map3DScene.holds(focus, in: region, world: world) {
-                    return .task(building, focus: builtFocus)
-                }
-                return .ready(base, focus: base.focus)
-            }
-            if let previous = self.key, game === session, previous.differsOnlyInTrack(from: key),
-               let building, let region, Map3DStreaming.streams(world),
-               Map3DScene.holds(focus, in: region, world: world) {
+        if let base, canBranch(from: base) {
+            if buildingDone, let previous = self.key, game === session,
+               previous.differsOnlyInTrack(from: key), let building, let region,
+               Map3DStreaming.streams(world), Map3DScene.holds(focus, in: region, world: world) {
                 return .task(building, focus: builtFocus)
             }
-            // Decision 1678: a week went by and nothing else changed: from
-            // the scene shown (or the one kept built, when no 3D map shows
-            // one), with only the chunks round the lots the city changed
-            // built again (``Map3DWeeklyRebuild``), not the whole scene.
-            if let base, let baseKey = base.key, baseKey.differsOnlyInWeek(from: key),
-               Map3DSceneRebuild.fits(base.scene, world: world, focus: focus) {
-                return .ready(base, focus: base.focus)
-            }
-            if base == nil, buildingDone, let previous = self.key, game === session, previous.differsOnlyInWeek(from: key),
-               let building, let region, Map3DStreaming.streams(world),
-               Map3DScene.holds(focus, in: region, world: world) {
-                return .task(building, focus: builtFocus)
-            }
-            return nil
-        }()
+            return .ready(base, focus: base.focus)
+        }
+        if let previous = self.key, game === session, previous.differsOnlyInTrack(from: key),
+           let building, let region, Map3DStreaming.streams(world),
+           Map3DScene.holds(focus, in: region, world: world) {
+            return .task(building, focus: builtFocus)
+        }
+        // Decision 1678: a week went by and nothing else changed: from
+        // the scene shown (or the one kept built, when no 3D map shows
+        // one), with only the chunks round the lots the city changed
+        // built again (``Map3DWeeklyRebuild``), not the whole scene.
+        if let base, let baseKey = base.key, baseKey.differsOnlyInWeek(from: key),
+           Map3DSceneRebuild.fits(base.scene, world: world, focus: focus) {
+            return .ready(base, focus: base.focus)
+        }
+        if base == nil, buildingDone, let previous = self.key, game === session, previous.differsOnlyInWeek(from: key),
+           let building, let region, Map3DStreaming.streams(world),
+           Map3DScene.holds(focus, in: region, world: world) {
+            return .task(building, focus: builtFocus)
+        }
+        return nil
+    }
+
+    /// Starts building the scene of `key`, from `partOf` where it may.
+    @inline(never)
+    private func startTask(for session: GameSession, focus: (x: Double, y: Double)?, palette: LinePalette, prebuildBuffers: Bool,
+                           base: Map3DBuiltScene?, key: Map3DSceneKey, partOf: IncrementalSource?) -> Task<Map3DBuiltScene?, Never> {
+        let world = session.map3DWorld
+        let vintageLines = session.vintageLineIDs
+        // Decision 517 續 (PR 3b's measurement): why this one is built.
+        let why: Map3DSceneBuildTime.Why = if let previous = self.key, game === session {
+            previous.edges != key.edges || previous.lastEdge != key.lastEdge ? .track : .other
+        } else {
+            .first
+        }
         let centre: (x: Double, y: Double)? = switch partOf {
         case .task(_, let f), .ready(_, let f): f ?? focus
         case nil: focus
@@ -783,25 +834,26 @@ final class Map3DSceneCache {
         let heights = session.heights
         // Decision 1057: the whole map's water, for its level.
         let water = session.water
+        let isBlankMap = world.geoAnchor == nil
         // Decision 811: the land cover, for the countryside and its forests.
-        let landCover = world.geoAnchor == nil ? nil : session.landCover
+        let landCover = isBlankMap ? nil : session.landCover
         // Decision 326: the real railways, for where the real track has no
         // overhead line.
-        let railways = world.geoAnchor == nil ? nil : session.railways
+        let railways = isBlankMap ? nil : session.railways
         // Decision 234: on a real-world map, the base map's roads, rivers
         // and cover, read from the file the 2D map draws.
-        let tiles = world.geoAnchor == nil ? nil : BaseMapFiles.tiles
+        let tiles = isBlankMap ? nil : BaseMapFiles.tiles
         // Decision 239: and the real buildings round Kaohsiung and
         // Taichung Stations.
-        let city = world.geoAnchor == nil ? nil : BaseMapFiles.city
+        let city = isBlankMap ? nil : BaseMapFiles.city
         // Decision 331: and Taiwan's temples.
-        let temples = world.geoAnchor == nil ? nil : BaseMapFiles.temples
+        let temples = isBlankMap ? nil : BaseMapFiles.temples
         // Decision 389: and Taiwan's buildings.
-        let footprints = world.geoAnchor == nil ? nil : BaseMapFiles.footprints
+        let footprints = isBlankMap ? nil : BaseMapFiles.footprints
         // Snapshot the installed packs with this build's mapPackChanges.
-        let packs = world.geoAnchor == nil ? [] : BaseMapFiles.cityPacks
+        let packs = isBlankMap ? [] : BaseMapFiles.cityPacks
         // Decision 385: and the land with no town on it.
-        let noBuild = world.geoAnchor == nil ? nil : BaseMapFiles.noBuild
+        let noBuild = isBlankMap ? nil : BaseMapFiles.noBuild
         // Decision 699: and its airports' airfields.
         let airfields = BaseMapFiles.airfields
         let facades = key.facades
@@ -818,10 +870,12 @@ final class Map3DSceneCache {
         let cancelledFallback = base
         // Decision 1678: what decides whether the buffers are made ahead.
         let memoryTier = FrameTimeRecorder.memoryTier
-        // Decision 1863: and whether the scene lets go of its meshes.
-        let letsGoOfMeshes = Map3DWeeklyRebuild.letsGoOfMeshes(tier: memoryTier)
         let chainsPrevious: Bool
         if case .task = partOf { chainsPrevious = true } else { chainsPrevious = false }
+        // Decision 2454: lines bought one after another each build the whole
+        // scene again; one cancelled goes on until its layer is done, some
+        // seconds with its meshes beside the next one's, so the next waits.
+        let superseded = !chainsPrevious && !buildingDone && buildingIsFull ? building : nil
         if !chainsPrevious, !buildingDone {
             building?.cancel()
         }
@@ -878,6 +932,9 @@ final class Map3DSceneCache {
                         && old.source.world.stations == world.stations
                     var scene = onlyStreamedBuildings ? old.scene : source.scene(rebuilding: keys, of: old.scene)
                     if Task.isCancelled { return old }
+                    // Decision 1863: and whether the scene lets go of its meshes.
+                    let letsGoOfMeshes = old.scene.hasMeshesAside
+                        || Map3DWeeklyRebuild.letsGoOfMeshes(tier: memoryTier, meshBytes: scene.meshBytes)
                     if letsGoOfMeshes { scene.setMeshesAside() }
                     var history = old.rebuiltFrom.mapValues { $0.union(keys) }
                     if let oldNumber = old.buildNumber {
@@ -928,6 +985,7 @@ final class Map3DSceneCache {
             // (cancelled with nothing to show, or one it does not fit), so
             // decision 1232's guard stacks no second whole build on it.
             whole.withLock { $0 = true }
+            if let superseded { _ = await superseded.value }
             // Decision 1451: cancelled, it stops here even with no scene
             // before it to fall back to (a first build), and at each step
             // below, before the chunks' buffers are made and the build is
@@ -968,7 +1026,13 @@ final class Map3DSceneCache {
             // Decision 1863: its meshes in one place, that the view empties
             // once it has them on the GPU, the ferries' and coach stops'
             // water worked out first.
+            let letsGoOfMeshes = Map3DWeeklyRebuild.letsGoOfMeshes(tier: memoryTier, meshBytes: scene.meshBytes)
             if letsGoOfMeshes { scene.setMeshesAside() }
+            // Decision 2454: and what the player changed since the scene shown.
+            let edited: Map3DBuiltScene.Edited? = cancelledFallback.map { shown in
+                let points = Map3DSceneRebuild.edits(from: shown.source.world, to: world, snapshot: source.snapshot)
+                return .init(from: shown.buildNumber, keys: Map3DSceneRebuild.streamedKeys(round: points, of: scene, in: world))
+            }
             // Decision 1678: a scene that takes the place of one on screen
             // on a device of little memory, or with memory short, does not
             // have all its buffers made here beside the ones drawn: the
@@ -984,7 +1048,7 @@ final class Map3DSceneCache {
                 why: why, realWorld: world.geoAnchor != nil, edges: world.network.edges.count, chunks: scene.chunks.count,
                 triangles: scene.triangleCount, readSeconds: seconds(read - started), buildSeconds: seconds(clock.now - read),
                 wall: Date().timeIntervalSince1970, slowest: scene.slowestSteps(3)))
-            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number, upload: upload, stagedUpload: !ahead,
+            return Map3DBuiltScene(scene: scene, source: source, buildNumber: number, edited: edited, upload: upload, stagedUpload: !ahead,
                                    key: key, focus: centre)
         }
         self.key = key
@@ -1011,8 +1075,13 @@ final class Map3DSceneCache {
 
 /// Decision 358: a scene built, and what it was built from, from which
 /// the chunks ahead of the camera are built as it moves.
+///
+/// CRASH-182: the screen keeps it (`@State`), SwiftUI and the cache hand it
+/// on by value, on the main thread's stack: so its two large parts are
+/// references, the scene in a box and ``Map3DChunkSource`` a class.
 struct Map3DBuiltScene: Sendable {
-    let scene: Map3DScene
+    private let held: Held
+    var scene: Map3DScene { held.scene }
     let source: Map3DChunkSource
     /// Decision 517 續: its number in ``Map3DSceneBuildLog``, for the time
     /// it takes to show.
@@ -1041,6 +1110,38 @@ struct Map3DBuiltScene: Sendable {
     var stagedUpload = false
     /// Decision 1892: when it was built (`CACurrentMediaTime`).
     var builtAt: CFTimeInterval = CACurrentMediaTime()
+
+    /// Decision 2454: for a scene built whole in place of build `from`, the
+    /// chunks round what the player changed since; `nil` for a first scene.
+    let edited: Edited?
+
+    struct Edited: Sendable {
+        let from: Int?
+        let keys: Set<Map3DStreaming.Key>
+    }
+
+    private final class Held: Sendable {
+        let scene: Map3DScene
+        init(_ scene: Map3DScene) { self.scene = scene }
+    }
+
+    init(scene: Map3DScene, source: Map3DChunkSource, buildNumber: Int?, rebuilt: (from: Int, keys: Set<Map3DStreaming.Key>)? = nil,
+         rebuiltFrom: [Int: Set<Map3DStreaming.Key>] = [:], rebuiltPoints: [(x: Double, y: Double)] = [],
+         rebuiltPointsFrom: [Int: [(x: Double, y: Double)]] = [:], edited: Edited? = nil, upload: Upload?, stagedUpload: Bool, key: Map3DSceneKey?,
+         focus: (x: Double, y: Double)?) {
+        held = Held(scene)
+        self.source = source
+        self.buildNumber = buildNumber
+        self.rebuilt = rebuilt
+        self.rebuiltFrom = rebuiltFrom
+        self.rebuiltPoints = rebuiltPoints
+        self.rebuiltPointsFrom = rebuiltPointsFrom
+        self.edited = edited
+        self.upload = upload
+        self.stagedUpload = stagedUpload
+        self.key = key
+        self.focus = focus
+    }
 
     @MainActor
     final class Upload {
@@ -1081,8 +1182,9 @@ struct Map3DBuiltScene: Sendable {
 
 /// Decision 358: what a scene is built from, read once (the files) and
 /// worked out once (the snapshot, the skyline), so the chunks built later
-/// are the scene's own.
-struct Map3DChunkSource: Sendable {
+/// are the scene's own. CRASH-182: a class of constants, not a struct: it
+/// holds a whole ``GameWorld`` and is handed on by value.
+final class Map3DChunkSource: Sendable {
     let world: GameWorld
     let snapshot: RailwaySnapshot
     let skyline: CitySkyline
@@ -1103,6 +1205,26 @@ struct Map3DChunkSource: Sendable {
     let facades: Bool
     /// Decision 1095 (FUSE-LINE-ERA): track edges rendered in vintage era style.
     let vintageEdges: Set<TrackEdgeID>
+
+    init(world: GameWorld, snapshot: RailwaySnapshot, skyline: CitySkyline, baseMap: BaseMapTiles?, cityTiles: [CityTileArea],
+         footprints: FootprintTiles?, heights: HeightGrid?, landCover: LandCoverGrid?, lineBands: Map3DLineBands, railways: RealRailways?,
+         temples: RealTemples?, noBuild: RealNoBuildLand?, water: WaterGrid?, facades: Bool, vintageEdges: Set<TrackEdgeID>) {
+        self.world = world
+        self.snapshot = snapshot
+        self.skyline = skyline
+        self.baseMap = baseMap
+        self.cityTiles = cityTiles
+        self.footprints = footprints
+        self.heights = heights
+        self.landCover = landCover
+        self.lineBands = lineBands
+        self.railways = railways
+        self.temples = temples
+        self.noBuild = noBuild
+        self.water = water
+        self.facades = facades
+        self.vintageEdges = vintageEdges
+    }
 
     /// Decision 1597 (REVIEW-L55 P2-4): `nil` when `isCancelled` said so
     /// between the scene's layers (``Map3DSceneCancelled``).
@@ -1196,7 +1318,7 @@ final class Map3DChunkStreamer {
     /// when only some of its chunks were handed to the view (decision 517
     /// 續, PR 3b), which then still lacks those let go.
     func start(_ built: Map3DBuiltScene?, kept: Set<Map3DStreaming.Key>, inPart: Bool = false,
-               rebuiltPoints: [(x: Double, y: Double)] = []) {
+               rebuiltPoints: [(x: Double, y: Double)] = [], dirtyKeys: Set<Map3DStreaming.Key>? = nil) {
         generation += 1
         wholeBuild?.cancel()
         wholeBuild = nil
@@ -1228,13 +1350,8 @@ final class Map3DChunkStreamer {
         // in, avoiding any flash or 90 s stale wait).
         var cleanKept = kept
         let pointsToRebuild = rebuiltPoints.isEmpty ? built.rebuiltPoints : rebuiltPoints
-        if !pointsToRebuild.isEmpty {
-            let grid = Map3DStreaming(scene: built.scene, map: WorldRegion(bounds: built.source.world.bounds))
-            var dirty = Set<Map3DStreaming.Key>()
-            for point in pointsToRebuild {
-                let at = built.scene.point(worldX: point.x, worldY: point.y, height: 0)
-                dirty.formUnion(grid.area(round: at, radius: Map3DSceneRebuild.reach))
-            }
+        let dirty = dirtyKeys ?? Map3DSceneRebuild.streamedKeys(round: pointsToRebuild, of: built.scene, in: built.source.world)
+        if !dirty.isEmpty {
             cleanKept.subtract(dirty)
             editedDirty.formUnion(dirty)
         }
@@ -1273,8 +1390,15 @@ final class Map3DChunkStreamer {
         guard let maker = view?.chunkMaker else { return }
         let generation = generation, source = built.source, focus = built.focus
         wholeBuild = Task.detached(priority: .userInitiated) { [weak self] in
-            guard let scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
-            let ready = maker.make(scene.chunks)
+            guard var scene = source.scene(focus: focus, isCancelled: { Task.isCancelled }), !Task.isCancelled else { return }
+            // Decision 2311: each chunk's vertices let go as its buffers
+            // are made, as a streamed block's are (decision 1408): only a
+            // device of little memory builds here, and the whole scene
+            // stood twice over until the main thread took it.
+            scene.setMeshesAside()
+            var chunks = scene.chunksWithMeshes()
+            scene.letGoOfMeshesOnTheGPU()
+            let ready = maker.make(consuming: &chunks)
             await self?.showWhole(scene, ready: ready, generation: generation)
         }
     }

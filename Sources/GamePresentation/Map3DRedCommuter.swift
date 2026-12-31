@@ -2,13 +2,13 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 956 (decision 891, later): the Keikyu New 1000 (京急新1000形),
-/// the owner's old detailed cars (SwiftRailMac's 54af03fa, the cab car, and
+/// the owner's old detailed cars (model 54af03fa, the cab car, and
 /// a78b3de8, the middle car: a red body, a white band round the windows,
 /// three doors a side, two bogies and eight wheels), which the local studio
 /// cut from their texture into faces of the game's palette colours
-/// (`a91453/railway-assets-private-2`,
+/// (the private assets repository,
 /// `game-art-previews/docs/art/keikyu-new1000-2026-11/revision-3`), written
-/// here by `tools/train-models/glb_to_swift.py` (``encoded``). Each car is
+/// here by `tools/train-models/glb_to_swift.py` (``Map3DRedCommuterMesh``). Each car is
 /// 20.00 m from coupler to coupler (its gangways), its floor 1.00 m and its
 /// roof 3.904 m above the rail, on the 1,435 mm gauge. No number or
 /// lettering is drawn.
@@ -54,7 +54,7 @@ public enum Map3DRedCommuter {
     }
 
     static func decoded(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DRedCommuterMesh.bytes(name) else { return nil }
         return decodedMesh([UInt8](data), named: name, glass: glassIndex, lamps: lampIndices)
     }
 
@@ -79,8 +79,14 @@ public enum Map3DRedCommuter {
     /// lenses share their colour with its paint (the Kaizuka line's red
     /// band and tail lamps), so the lamps are its materials', not its
     /// colours' (``Map3DTrainLights/marksOwnLamps(_:)``).
+    ///
+    /// Decision 2268: `smooth`, whether its painted curves are lit as curves
+    /// (``Map3DTrainNormals``); left out, a mesh that names its glass, as
+    /// the trains' do. A train with no glass (a wagon) says so itself;
+    /// stations, buses, people and props keep their flat faces.
     static func decodedMesh(_ bytes: [UInt8], named name: String, palette: [UInt32] = meshPalette, glass: Int? = nil,
-                            cabGlass: Int? = nil, lamps: Set<Int> = [], perMetre: Float = 1000) -> Map3DModelPack.Model? {
+                            cabGlass: Int? = nil, lamps: Set<Int> = [], perMetre: Float = 1000,
+                            smooth: Bool? = nil) -> Map3DModelPack.Model? {
         var at = 0
         func u16() -> Int? {
             guard at + 2 <= bytes.count else { return nil }
@@ -98,31 +104,43 @@ public enum Map3DRedCommuter {
             points.append(Map3DPoint(metres(x), metres(y), metres(z)))
         }
         guard let triangleCount = u16() else { return nil }
-        var vertices: [Map3DVertex] = []
-        vertices.reserveCapacity(triangleCount * 3)
+        // The paints the light runs on across: not glass nor a lamp, by its
+        // index or, where the mesh names none, by its colour.
+        let smooth = smooth ?? (glass != nil)
+        let runsOn = palette.indices.map { paint in
+            smooth && paint != glass && paint != cabGlass && !lamps.contains(paint)
+                && !(glass == nil && (Map3DTrainMaterial.isGlassColour(palette[paint]) || Map3DTrainLights.isGlass(palette[paint])))
+                && !(lamps.isEmpty && Map3DTrainLights.lensColours.contains(palette[paint]))
+        }
+        var faces: [Map3DTrainNormals.Face] = [], layers: [Float] = []
+        faces.reserveCapacity(triangleCount)
+        layers.reserveCapacity(triangleCount)
         var low = Map3DPoint(.infinity, .infinity, .infinity), high = Map3DPoint(-.infinity, -.infinity, -.infinity)
         for _ in 0..<triangleCount {
             guard let a = u16(), let b = u16(), let c = u16(), at < bytes.count else { return nil }
             let paint = Int(bytes[at])
             at += 1
             guard [a, b, c].allSatisfy(points.indices.contains), palette.indices.contains(paint) else { return nil }
-            let corners = [points[a], points[b], points[c]]
-            guard let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized else { continue }
+            let weight = (points[b] - points[a]).cross(points[c] - points[a])
+            guard let normal = weight.normalized else { continue }
             // A face looking down is not glass (the pack's rule,
             // ``Map3DTrainMaterial/lowestNormal``): not seen against the sky.
-            let layer = lamps.contains(paint) ? Map3DVertex.glowing
-                : (paint == glass || paint == cabGlass) && normal.z >= Map3DTrainMaterial.lowestNormal ? Map3DVertex.trainGlass : Map3DVertex.plain
-            for p in corners {
-                vertices.append(Map3DVertex(p, normal: normal, color: palette[paint], layer: layer))
+            layers.append(lamps.contains(paint) ? Map3DVertex.glowing
+                : (paint == glass || paint == cabGlass) && normal.z >= Map3DTrainMaterial.lowestNormal ? Map3DVertex.trainGlass : Map3DVertex.plain)
+            faces.append(.init(corners: (a, b, c), color: palette[paint], normal: normal, weight: weight, smooths: runsOn[paint]))
+        }
+        guard at == bytes.count, !faces.isEmpty else { return nil }
+        let normals = smooth ? Map3DTrainNormals.smoothed(faces, pointCount: points.count) : []
+        var vertices: [Map3DVertex] = []
+        vertices.reserveCapacity(faces.count * 3)
+        for (index, face) in faces.enumerated() {
+            for (corner, point) in [face.corners.0, face.corners.1, face.corners.2].enumerated() {
+                let p = points[point]
+                vertices.append(Map3DVertex(p, normal: smooth ? normals[index * 3 + corner] : face.normal, color: face.color, layer: layers[index]))
                 low = Map3DPoint(min(low.x, p.x), min(low.y, p.y), min(low.z, p.z))
                 high = Map3DPoint(max(high.x, p.x), max(high.y, p.y), max(high.z, p.z))
             }
         }
-        guard at == bytes.count, !vertices.isEmpty else { return nil }
         return Map3DModelPack.Model(name: name, vertices: vertices, minimum: low, maximum: high)
     }
-}
-
-extension Map3DRedCommuter {
-    static var encoded: [String: String] { Map3DMeshData.Map3DRedCommuterMesh.encoded }
 }

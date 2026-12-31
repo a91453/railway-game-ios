@@ -5,10 +5,13 @@ import java.io.IOException
 import java.io.RandomAccessFile
 
 /**
- * Decision 1717: the 3D packs of the six regions open to play, as decision
+ * Decision 1717: the 3D packs of the regions open to play, as decision
  * 1716's encoder names them (`<regionKey>_pack.m3da`). Only Taipei's is in the
- * APK; the others are to come as downloads into [RegionalM3daPackLocator.packRoot].
- * [mapRegionId] is the map the pack belongs to (both Taiwan packs are the Taiwan map).
+ * APK; Taiwan's other two are installed with it ([installTimeAssetPath], decision
+ * 2287), and the rest come as downloads.
+ * [mapRegionId] is the map the pack belongs to (all three Taiwan packs are the
+ * Taiwan map: decision 1983's [TAIPEI_NORTH] adds northern Taiwan's other
+ * landmarks to the bundled [TAIPEI]).
  */
 enum class RegionalM3daPack(
     val regionKey: String,
@@ -16,6 +19,7 @@ enum class RegionalM3daPack(
     val isBundledInApk: Boolean,
 ) {
     TAIPEI("taipei", "taiwan", isBundledInApk = true),
+    TAIPEI_NORTH("taipeiNorth", "taiwan", isBundledInApk = false),
     TAIWAN_SOUTH("taiwanSouth", "taiwan", isBundledInApk = false),
     KANSAI("kansai", "kansai", isBundledInApk = false),
     KYUSHU("kyushu", "kyushu", isBundledInApk = false),
@@ -30,6 +34,9 @@ enum class RegionalM3daPack(
 
     /** Its path among the APK's assets, `null` for a pack the APK does not carry. */
     val bundledAssetPath: String? get() = if (isBundledInApk) "scene3d/$fileName" else null
+
+    /** Decision 2287: its path among the assets of the install-time pack it comes in ([PlayInstallTimeAssetPack]), `null` for one in none. */
+    val installTimeAssetPath: String? get() = if (PlayInstallTimeAssetPack.ofM3daPack(this) != null) "scene3d/$fileName" else null
 }
 
 /** What a pack on the disk is. */
@@ -73,8 +80,8 @@ object RegionalM3daPackLocator {
     private const val SCENE3D_DIRECTORY = "scene3d"
     private const val ASSETS_DIRECTORY = "assets"
 
-    /** Taipei's bundled pack as decision 1902 measured it (decision 1716: 3,456,732), for an APK whose asset size cannot be read. */
-    const val TAIPEI_BUNDLED_ESTIMATE_BYTES = 4_401_852L
+    /** Taipei's bundled pack as decision 2033 measured it, for an APK whose asset size cannot be read. */
+    const val TAIPEI_BUNDLED_ESTIMATE_BYTES = 6_454_452L
 
     /** More than any pack holds: a count past it is a damaged header, not a pack to walk. */
     private const val MAX_MESHES = 1_000_000
@@ -152,8 +159,8 @@ object RegionalM3daPackLocator {
     }
 
     /**
-     * Each live region's pack: [RegionalPackStatus.BUNDLED] when the APK carries
-     * it ([bundledAssetSize] answers its size; `null` for an asset that is not
+     * Each live region's pack: [RegionalPackStatus.BUNDLED] when the APK or an
+     * install-time pack beside it (decision 2287) carries it ([bundledAssetSize] answers its size; `null` for an asset that is not
      * there), otherwise what lies in [packRoot]: a whole pack, a damaged one, a
      * `.part` of one, or nothing.
      */
@@ -183,7 +190,7 @@ object RegionalM3daPackLocator {
         val remnantBytes = partBytes + damagedBytes
         val external = externalRoots[pack]?.let { resolveExternalPackFile(pack, it) }
 
-        val bundledBytes = pack.bundledAssetPath?.let { path -> runCatching { bundledAssetSize(path) }.getOrNull() }
+        val bundledBytes = (pack.bundledAssetPath ?: pack.installTimeAssetPath)?.let { path -> runCatching { bundledAssetSize(path) }.getOrNull() }
         val (status, bytes) = when {
             bundledBytes != null -> RegionalPackStatus.BUNDLED to bundledBytes.coerceAtLeast(0L)
             external != null -> RegionalPackStatus.INSTALLED to external.length()
@@ -227,5 +234,17 @@ object RegionalM3daPackLocator {
     fun resolveExternalPackFile(pack: RegionalM3daPack, externalRoot: File): File? =
         runCatching {
             externalCandidates(pack, externalRoot).firstOrNull { validateM3daHeader(it).isValid }
+        }.getOrNull()
+
+    /**
+     * Decision 2232: the `<regionKey>_anchors.json` beside [pack]'s whole `.m3da`
+     * under [externalRoot] (Play Asset Delivery `assetsPath()`), or `null` when
+     * missing, empty, or over [MAX_ANCHORS_FILE_BYTES]. Never throws, never writes.
+     */
+    fun resolveExternalAnchorsFile(pack: RegionalM3daPack, externalRoot: File): File? =
+        runCatching {
+            val packFile = resolveExternalPackFile(pack, externalRoot) ?: return@runCatching null
+            val anchors = File(packFile.parentFile, anchorsFileName(pack.regionKey))
+            anchors.takeIf { it.isFile && it.length() in 1L..MAX_ANCHORS_FILE_BYTES }
         }.getOrNull()
 }

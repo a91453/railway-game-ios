@@ -3,7 +3,7 @@
 // cliff over the sea: two platforms on their retaining walls with red
 // railings all along, the small white station house with red pilasters
 // and its roof terrace. Modelled by the local studio from photographs and
-// OpenStreetMap's outlines (`a91453/railway-assets-private-2`
+// OpenStreetMap's outlines (the private assets repository's
 // `game-art-previews/docs/art/duoliang-station-2026-11/revision-1`;
 // lessons in `docs/studio/lessons/duoliang-station.md`) and written here
 // by `tools/landmarks/glb_to_swift.py --centre --raise 2.5` (its retaining
@@ -25,13 +25,9 @@ enum Map3DDuoliangStation {
         // glass (lit at night).
         palette: [Map3DPalette.templeRidge, Map3DPalette.dark, Map3DPalette.cityConcreteWalls[4], Map3DPalette.gold,
                   Map3DPalette.platform, Map3DPalette.platformEdge, Map3DPalette.cityConcreteWalls[3], Map3DPalette.glazing],
-        glass: [7],
-        encoded: encoded,
+        glass: [7], floodlit: [0, 2],
+        source: .packed(Map3DDuoliangStationMesh.self),
         // Its rails 2.5 m over its foot (the retaining walls' foot).
         station: Map3DStationLandmark(railHeight: 2.5),
         size: (48.99, 103.70, 8.55))
-}
-
-extension Map3DDuoliangStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDuoliangStationMesh.encoded }
 }

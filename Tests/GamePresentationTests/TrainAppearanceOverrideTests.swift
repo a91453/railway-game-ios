@@ -86,9 +86,9 @@ final class TrainAppearanceOverrideTests: XCTestCase {
         XCTAssertEqual(Registry.storeProductKind, .allRegionsBundle)
         XCTAssertTrue(Registry.userDefaultsKey().hasPrefix(Registry.userDefaultsKeyPrefix))
 
-        // Exact 55-entry catalog counts across the four launch regions: 16 / 7 / 17 / 15.
-        XCTAssertEqual(Registry.catalog.count, 55)
-        XCTAssertEqual(Registry.options(in: .taiwan).count, 16)
+        // Exact 56-entry catalog counts across the four launch regions: 17 / 7 / 17 / 15.
+        XCTAssertEqual(Registry.catalog.count, 56)
+        XCTAssertEqual(Registry.options(in: .taiwan).count, 17)
         XCTAssertEqual(Registry.options(in: .hongKong).count, 7)
         XCTAssertEqual(Registry.options(in: .kyushuYamaguchi).count, 17)
         XCTAssertEqual(Registry.options(in: .kansai).count, 15)
@@ -594,6 +594,19 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             acquiredRealLineIDs: acquired
         )
         XCTAssertEqual(onAcquiredRealLine.verdict, .lockedIncompatibleLineOrTrainType)
+
+        // Decision 2450: but the forest railway's two trains, on its bought line
+        // as on one laid by hand.
+        for id in ["tw.mountain.narrow762", "tw.mountain.evi762"] {
+            let onBoughtForestRailway = Engine.applyOverride(
+                appearanceID: id,
+                to: target(line: 35, region: .taiwan, isCustom: false, isFreight: false, trainType: .alishan),
+                in: .empty,
+                entitlement: entitlement,
+                acquiredRealLineIDs: acquired
+            )
+            XCTAssertTrue(onBoughtForestRailway.didApply, id)
+        }
     }
 
     // MARK: - 6. Non-Destructive Revocation, Family Sharing Exit & Pruning
@@ -1384,7 +1397,8 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             "Airport Rail Link 8-Car Set",
             "Series 2300 Interurban Express",
             "Bay Resort Shuttle 4-Car Set",
-            "762 mm Forest Mountain Train",
+            "Classic Alishan (DL-38)",
+            "Alishan Evi (Senli)",
         ]
         for sample in safeSamples {
             XCTAssertEqual(
@@ -1538,7 +1552,7 @@ final class TrainAppearanceOverrideTests: XCTestCase {
             XCTAssertEqual(option.cabVariant, Map3DCabModels.variant(forModelKey: key))
             mapped += 1
         }
-        XCTAssertEqual(mapped, 55)
+        XCTAssertEqual(mapped, 56)
     }
 
     /// The frame draws a chosen train as that very set, its cab too, and

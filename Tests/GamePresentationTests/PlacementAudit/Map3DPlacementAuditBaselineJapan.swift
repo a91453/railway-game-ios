@@ -78,6 +78,14 @@
 /// onto Line A past Karashimacho, with no end of its own there: the
 /// sample's D5 3 → 1 and D6 13 → 12 (CI, `Swift 6.4 (Linux) / selected-3`);
 /// whole Japan not measured again.
+///
+/// Decision 2288 (2026-12-27), no signals under a viaduct's fork and no bus
+/// stops along a bridge: D7 2 → 0 in the sample and 9 → 3 in the whole audit.
+///
+/// Decision 2384 (2026-12-29), a viaduct on a hillside runs level rather than
+/// with the ground: D1 5 → 1 and D11 24 → 23 in the sample, D1 12 → 3 and
+/// D11 103 → 99 in the whole audit. D7 0 → 1 and 3 → 4: one prop at 天神
+/// stands 0.21 m under a road that now starts at its bridge's height.
 extension Map3DPlacementAuditBaseline {
     static let sampleJapan = CountryCounts(
         // R1: Japan's 4 are on Kumamoto's city tram.
@@ -85,17 +93,17 @@ extension Map3DPlacementAuditBaseline {
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 5,
+        d1: 1,
         d2: 1,
         d3: 0,
         d4: 2,
         d5: 1,
         d6: 12,
-        d7: 2,
+        d7: 1,
         d8: 0,
         d9: 7,
         d10: 35,
-        d11: 27
+        d11: 23
     )
 
     /// Nightly `48492641199` on 2026-12-10 (`main`): D5 10 → 8, D6 20 → 19.
@@ -139,21 +147,36 @@ extension Map3DPlacementAuditBaseline {
     /// second track (28 ‰ on the line's 25 ‰, 2.2 km from the yard); a
     /// wye that far keeps the line's grade now. Measured on Linux with
     /// ``overGrade(world:snapshot:grades:)`` over the four starts' games.
+    ///
+    /// Decision 2256 (2026-12-26): D4 13 → 12 (博多站 7 → 6): a high road
+    /// crosses over a low viaduct instead of being pressed under it. The
+    /// other road and track counts hold (macOS, Swift 6.4.3).
+    ///
+    /// Decision 2255 (2026-12-27), roads held to their class's grade: D2 16 → 14,
+    /// D5 12 → 10, D7 10 → 9, D10 75 → 68 and D11 123 → 103; the sample's D11
+    /// 27 → 24.
+    ///
+    /// Decision 2468 (2026-12-30): D2 14 → 10, D5 10 → 8 and D11 99 → 95,
+    /// Nagasaki's (長崎站 8 → 4, 4 → 2 and 31 → 27): since decision 2445
+    /// Route 3's sidings lie in the street at 長崎站前. D6 19 → 18: its
+    /// islands, which that brought down to the road (21), stop short of
+    /// the side street they lay over (長崎站 9 → 6). R1 stays 54: the
+    /// Urakami depot's sidings are no tram stops (55).
     static let wholeJapan = CountryCounts(
         r1: 54,
         r2: 0,
         r3: 0,
         r4: 0,
-        d1: 12,
-        d2: 16,
+        d1: 3,
+        d2: 10,
         d3: 0,
-        d4: 13,
-        d5: 12,
-        d6: 19,
-        d7: 10,
+        d4: 12,
+        d5: 8,
+        d6: 18,
+        d7: 4,
         d8: 0,
         d9: 23,
-        d10: 75,
-        d11: 123
+        d10: 68,
+        d11: 95
     )
 }

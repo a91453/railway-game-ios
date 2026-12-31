@@ -2,11 +2,11 @@ import Foundation
 import Map3DMeshData
 
 /// Decision 963: the player's primary school and hospital, the local
-/// studio's (`a91453/railway-assets-private-2`,
+/// studio's (the private assets repository,
 /// `game-art-previews/docs/art/civic-school-hospital-2026-11/revision-7`;
 /// decision 963's r7 note: the school and its gym drawn anew a second
 /// time, the hospital r6's as it was), written here by
-/// `tools/train-models/glb_to_swift.py` (``encoded``):
+/// `tools/train-models/glb_to_swift.py` (``Map3DPlayerSchoolHospitalMesh``):
 ///
 /// - `civic-school-main`: a three-storey classroom bar under a terracotta
 ///   tiled pitched roof, a cross-gabled entrance and stair tower in its
@@ -26,7 +26,7 @@ import Map3DMeshData
 /// ground at z 0; drawn close up, and from farther as the box round it
 /// (``Map3DScene/Builder/PlacedKitLayout``), as decision 902's shop.
 enum Map3DPlayerSchoolHospital {
-    /// The models' names in ``encoded``.
+    /// The models' names in ``Map3DPlayerSchoolHospitalMesh``.
     static let schoolName = "civic-school-main"
     static let gymName = "civic-school-gym"
     static let hospitalName = "civic-hospital"
@@ -63,11 +63,7 @@ enum Map3DPlayerSchoolHospital {
 
     /// The model called `name`, in its colours; `nil` if it does not decode.
     static func model(_ name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DPlayerSchoolHospitalMesh.bytes(name) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette)
     }
-}
-
-extension Map3DPlayerSchoolHospital {
-    static var encoded: [String: String] { Map3DMeshData.Map3DPlayerSchoolHospitalMesh.encoded }
 }

@@ -96,7 +96,23 @@ final class Map3DNightAndGroundTests: XCTestCase {
         // A pool's middle: a coloured shadow vertex that is not clear.
         let pools = scene.chunks.flatMap(\.shadows.vertices).filter { $0.color & 0x00FF_FFFF != 0 && $0.color >> 24 > 0 }
         XCTAssertGreaterThan(lamps.count, 100)
-        XCTAssertEqual(pools.count, lamps.count, "one pool a light")
+        // Decision 2342: an elevated road's lights are not instances: each of
+        // the other pools lies under a glowing head some 8 m over its deck.
+        func cell(_ x: Float, _ z: Float) -> SIMD2<Int32> { SIMD2(Int32((x * 10).rounded()), Int32((z * 10).rounded())) }
+        let heads = Set(lamps.map { cell($0.transform[12] + $0.transform[4] * 2.25, $0.transform[14] + $0.transform[6] * 2.25) })
+        let onDecks = pools.filter { pool in !(-1...1).contains { dx in (-1...1).contains { heads.contains(cell(pool.x, pool.z) &+ SIMD2(dx, $0)) } } }
+        XCTAssertEqual(pools.count - onDecks.count, lamps.count, "one pool a light")
+        let glowing = Dictionary(grouping: scene.chunks.flatMap(\.mesh.vertices).filter(\.glows)) { SIMD2(Int32($0.x.rounded()), Int32($0.z.rounded())) }
+        XCTAssertGreaterThan(onDecks.count, 50, "Civic Boulevard's lights")
+        XCTAssertTrue(onDecks.allSatisfy { pool in
+            (-1...1).contains { dx in
+                (-1...1).contains { dz in
+                    (glowing[SIMD2(Int32(pool.x.rounded()) + dx, Int32(pool.z.rounded()) + dz)] ?? []).contains {
+                        abs($0.x - pool.x) < 0.5 && abs($0.z - pool.z) < 0.5 && (7.9...8.4).contains($0.y - pool.y)
+                    }
+                }
+            }
+        }, "a pool on a deck with no light over it")
         // Each under its own head: 2.25 m out from its foot, toward the road.
         for instance in lamps.prefix(50) {
             let t = instance.transform
@@ -104,7 +120,9 @@ final class Map3DNightAndGroundTests: XCTestCase {
             XCTAssertTrue(pools.contains { abs($0.x - head.x) < 0.01 && abs($0.z - head.z) < 0.01 }, "a pool under \(head)")
         }
         // Shadows stay black: only the pools carry a colour.
-        XCTAssertTrue(scene.chunks.flatMap(\.shadows.vertices).allSatisfy { $0.color & 0x00FF_FFFF == 0 || $0.color & 0x00FF_FFFF == Map3DProp.lampLight & 0x00FF_FFFF })
+        // Decision 2313: Taiwan's warm white, or an old stretch's sodium.
+        let lights = Set([0, Map3DLampLight.warmLED.colour & 0x00FF_FFFF, Map3DLampLight.sodium.colour & 0x00FF_FFFF])
+        XCTAssertTrue(scene.chunks.flatMap(\.shadows.vertices).allSatisfy { lights.contains($0.color & 0x00FF_FFFF) })
     }
 
     /// The light on a roof turns from the sun to the moon without a step at

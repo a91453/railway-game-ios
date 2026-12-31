@@ -8,10 +8,10 @@
 // Government Lands Department 3D Visualisation Map non-textured individualised
 // model (`10-NW-25B`, `BUILDING/B219831875701063C2`, CSDI Terms and Conditions
 // of Use: https://portal.csdi.gov.hk/csdi-webpage/doc/TNC) and checked against
-// OpenStreetMap footprints (ODbL 1.0) (`a91453/railway-assets-private-2`
+// OpenStreetMap footprints (ODbL 1.0) (the private assets repository's
 // `game-art-previews/docs/art/hk-resort-hotels-2026-12/revision-4`, #1149;
 // lessons in `docs/studio/lessons/hk-resort-hotels.md`). Written here by
-// `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``, without `--centre`)
+// `tools/landmarks/glb_to_swift.py --turn 0` (M3MP, without `--centre`)
 // so the model stays aligned to the Lands Department anchor
 // (22.3074309, 114.0382341). Decision 1198 (decision 1110 §7: neutral
 // geographic/architectural naming only).
@@ -42,7 +42,7 @@ enum Map3DHKResortHotelLodge {
         palette: palette,
         // `paneSkyGlass` faces are strictly vertical window strips, lit at night.
         glass: [2],
-        encoded: encoded,
+        source: .packed(Map3DHKResortHotelLodgeMesh.self),
         // LANDMARK-PLINTH (decision 1162): Hong Kong's 64 m drawnGround slopes
         // 1.20 m across the 206.00 m × 195.94 m courtyard footprint (6.43–7.63 m;
         // 2.79 m below the highest point from the body's lowest corner). Stand
@@ -51,8 +51,4 @@ enum Map3DHKResortHotelLodge {
         plinth: Map3DPalette.limestoneWarm,
         // 206.00 m east–west by 195.94 m north–south, 27.51 m tall.
         size: (206.00, 195.94, 27.51))
-}
-
-extension Map3DHKResortHotelLodge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHKResortHotelLodgeMesh.encoded }
 }

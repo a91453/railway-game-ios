@@ -18,10 +18,10 @@
 // （国土交通省／佐世保市）
 // （https://www.geospatial.jp/ckan/dataset/plateau-42202-sasebo-shi-2022）
 // を加工して作成`), checked against OpenStreetMap footprints and all 23
-// elevated railway corridors (`a91453/railway-assets-private-2`
+// elevated railway corridors (the private assets repository's
 // `game-art-previews/docs/art/jp-station-sasebo-2026-12/revision-1`).
-// Written here by `tools/landmarks/glb_to_swift.py --turn 0` (``encoded``,
-// without `--centre`) so the model stays aligned to the PLATEAU origin
+// Written here by `tools/landmarks/glb_to_swift.py --turn 0`
+// (without `--centre`) so the model stays aligned to the PLATEAU origin
 // (33.1640068, 129.7258043). Decision 1230.
 
 import Map3DMeshData
@@ -63,11 +63,11 @@ enum Map3DSaseboStation {
         // and draw as night-lit elevated glazing on the east-wing band windows,
         // west-gate semicircular clerestories, and west-wing windbreak screens.
         glass: [14],
-        encoded: encoded,
+        source: .packed(Map3DSaseboStationMesh.self),
         // Decision 1020 & 1200: a fully elevated terminal station whose four
         // built-in island platforms (JR 8.08 m, MR 8.05 m over 7.00 m rails)
         // replace all generic non-tunnel platform slabs (`suppressesPlatforms: .all`).
-        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all),
+        station: Map3DStationLandmark(railHeight: 7.0, suppressesPlatforms: .all, ownsPlatforms: true),
         // LANDMARK-PLINTH (decision 1162 & 1227): Sasebo's harbour-side coastal
         // terrain slopes ~1.00 m across the station (3.00 m harbour side to
         // 4.00 m inland side). Stand the 1F concourse and east portico on the
@@ -76,8 +76,4 @@ enum Map3DSaseboStation {
         plinth: Map3DPalette.concrete,
         // 175.86 m east–west by 152.62 m north–south, 18.89 m tall.
         size: (175.86, 152.62, 18.89))
-}
-
-extension Map3DSaseboStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DSaseboStationMesh.encoded }
 }

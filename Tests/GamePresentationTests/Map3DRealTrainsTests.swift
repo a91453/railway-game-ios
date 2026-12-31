@@ -66,9 +66,11 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertEqual(try formation("ntdlrt", "V"), .init(key: "danhaiLRT", cars: 2))
         XCTAssertEqual(try formation("ntalrt", "K"), .init(key: "ankengLRT", cars: 2))
         XCTAssertEqual(try formation("krtc", "C"), .init(key: "klrtCitadis", cars: 2))
-        // Decision 531: the forest railway its DL-38 and five coaches.
+        // Decision 531: the forest railway its DL-38 and five coaches;
+        // decision 2450: and Evi, the main line's odd-numbered trains.
         for line in try XCTUnwrap(Self.railways?.operations?.system(id: "afr")).lines {
-            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line), .init(key: "ALISHAN", cars: 6), line.id)
+            XCTAssertEqual(Map3DRealTrains.formation(system: "afr", line: line),
+                           .init(key: "ALISHAN", cars: 6, alternate: line.id == "AFR_MAIN" ? Map3DAlishanEvi.key : nil), line.id)
         }
         // Every set is one the game has.
         for system in try XCTUnwrap(Self.railways?.operations).orderedSystems {
@@ -229,6 +231,130 @@ final class Map3DRealTrainsTests: XCTestCase {
         XCTAssertGreaterThan(real.tracks[wenhu].flatMap { $0.shown[0] }.filter { $0 }.count, 100)
     }
 
+    // MARK: - Decision 2275: a straight stretch past the scene
+
+    private static let metre = Double(WorldCoordinate.unitsPerMetre)
+
+    /// A line due north through `latitudes`, and the frame of a map there.
+    private func northward(_ latitudes: [Double]) throws -> (line: RealTrainTraffic.Line, frame: RealWorldFrame) {
+        let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: latitudes[0], longitudeDegrees: 120.65)))
+        let points = latitudes.map { RealRailways.Coordinate(latitude: $0, longitude: 120.65) }
+        let shape = try XCTUnwrap(RealLineShape(points))
+        let line = RealTrainTraffic.Line(system: "thsr", line: RealOperationLine(id: "T", name: "T", shape: points), color: .init(red: 0, green: 0, blue: 0),
+                                         shape: shape, stationKm: [], ringKm: nil, schedule: .daily(.init([])))
+        return (line, try XCTUnwrap(RealWorldFrame(world: world)))
+    }
+
+    /// The square `half` metres either side of a place.
+    private func region(_ frame: RealWorldFrame, _ latitude: Double, _ longitude: Double, half: Double = 700) -> WorldRegion {
+        let at = frame.worldPosition(latitude: latitude, longitude: longitude), half = half * Self.metre
+        return WorldRegion(minX: at.x - half, minY: at.y - half, maxX: at.x + half, maxY: at.y + half)
+    }
+
+    private func windows(_ line: RealTrainTraffic.Line, _ frame: RealWorldFrame, _ region: WorldRegion) -> [Int] {
+        Map3DRealTrains.stretches(of: line, frame: frame, region: region).map { Int(($0.core.lowerBound / Map3DRealTrains.window).rounded()) }
+    }
+
+    /// Kilometres along a meridian, as the shape's own are.
+    private static let kmPerDegree = 6_371 * Double.pi / 180
+
+    /// Two points far either side of the scene, in windows next to each
+    /// other, in one, and (decision 2244) further apart: what crosses it is
+    /// laid; what passes it by is not.
+    func testAStraightStretchBetweenFarPointsIsLaid() throws {
+        func at(_ km: Double) -> Double { 24 + km / Self.kmPerDegree }
+        let (next, frame) = try northward([at(0), at(1), at(6.5)])
+        XCTAssertEqual(windows(next, frame, region(frame, at(3.5), 120.65)), [0, 1], "windows 0 and 1")
+        XCTAssertEqual(windows(next, frame, region(frame, at(2.5), 120.65)), [0], "only the window it crosses in")
+        let (one, _) = try northward([at(0), at(0.2), at(3.8)])
+        XCTAssertEqual(windows(one, frame, region(frame, at(2), 120.65)), [0], "one window")
+        let (far, _) = try northward([at(0), at(1), at(21)])
+        XCTAssertEqual(windows(far, frame, region(frame, at(14), 120.65)), [3], "three windows apart or more")
+        XCTAssertEqual(windows(next, frame, region(frame, at(3.5), 120.68)), [], "3 km to the side")
+    }
+
+    /// The real shapes have points twice in the same place (the Airport
+    /// MRT's 35 times): no length to share out, and no crash.
+    func testAPointTwiceInOnePlace() throws {
+        func at(_ km: Double) -> Double { 24 + km / Self.kmPerDegree }
+        let (line, frame) = try northward([at(0), at(2), at(2), at(6.5)])
+        XCTAssertEqual(windows(line, frame, region(frame, at(2), 120.65)), [0, 1])
+        XCTAssertEqual(windows(line, frame, region(frame, at(4), 120.65)), [0, 1], "past them")
+    }
+
+    /// Every window the rules before decision 2275 laid is laid still, at
+    /// 50 places along the High Speed Rail, and at some of them more.
+    func testWindowsAreOnlyAdded() throws {
+        let operations = try XCTUnwrap(Self.railways?.operations)
+        let line = try XCTUnwrap(RealTrainTraffic(operations: operations) { _ in true }.lines.first { $0.system == "thsr" })
+        let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: 24.1, longitudeDegrees: 120.6)))
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let points = line.shape.points.map { frame.worldPosition(latitude: $0.latitude, longitude: $0.longitude) }
+        let window = line.shape.cumulativeKm.map { Int(($0 / Map3DRealTrains.window).rounded(.down)) }
+        let margin = Map3DRealTrains.margin * Self.metre
+        var added = 0
+        for step in 0..<50 {
+            let middle = line.shape.coordinate(atKm: line.shape.lengthKm * (Double(step) + 0.5) / 50)
+            let region = region(frame, middle.latitude, middle.longitude)
+            var before = Set<Int>()
+            for index in points.indices where points[index].x >= region.minX - margin && points[index].x <= region.maxX + margin
+                && points[index].y >= region.minY - margin && points[index].y <= region.maxY + margin {
+                before.formUnion(window[max(0, index - 1)...min(points.count - 1, index + 1)])
+            }
+            let now = Set(windows(line, frame, region))
+            XCTAssertTrue(before.isSubset(of: now), "\(step): \(before) not all in \(now)")
+            XCTAssertFalse(now.isEmpty, "\(step): the line runs through its middle")
+            added += now.subtracting(before).count
+        }
+        XCTAssertGreaterThan(added, 0)
+    }
+
+    /// A line with neither a point nor a station near is kept when a
+    /// straight stretch of it crosses there, and only when asked to be.
+    func testALineCrossingWithNoPointNear() throws {
+        let operations = try XCTUnwrap(Self.railways?.operations)
+        // Xinshi's TRA station, the High Speed Rail 209 m from it.
+        func near(_ c: RealRailways.Coordinate) -> Bool { abs(c.latitude - 23.068223) < 0.01 && abs(c.longitude - 120.289721) < 0.01 }
+        func systems(_ crosses: ((RealRailways.Coordinate, RealRailways.Coordinate) -> Bool)?) -> Set<String> {
+            Set(RealTrainTraffic(operations: operations, bought: [], mayBeNear: { _, _ in true },
+                                 made: { RealTrainTraffic.line($0, of: $1, in: operations) }, isNear: near, crossesNear: crosses).lines.map(\.system))
+        }
+        let box = Map3DBaseMap.Bounds(minX: 120.279721, minZ: 23.058223, maxX: 120.299721, maxZ: 23.078223)
+        XCTAssertEqual(systems(nil), ["tra"])
+        XCTAssertEqual(systems { a, b in
+            Map3DScene.Builder.clipSegment(.init(x: a.longitude, z: a.latitude), .init(x: b.longitude, z: b.latitude), to: box) != nil
+        }, ["tra", "thsr"])
+        XCTAssertEqual(systems { _, _ in false }, ["tra"])
+    }
+
+    /// Nothing bought: the High Speed Rail's track is laid through the
+    /// scene 700 m round each of its stations its shape has no point near,
+    /// and round the two stations of other lines it passes.
+    func testTheHighSpeedLineAtStationsItsShapeHasNoPointNear() throws {
+        let railways = try XCTUnwrap(Self.railways)
+        let places: [(name: String, latitude: Double, longitude: Double, away: Float, underground: Bool)] = [
+            ("桃園", 25.012861, 121.214729, 60, true), ("新竹", 24.808441, 121.040260, 60, false),
+            ("苗栗", 24.605448, 120.825272, 60, false), ("彰化", 23.874327, 120.574608, 100, false),
+            ("雲林", 23.736231, 120.416512, 100, false), ("台南", 22.925077, 120.286201, 60, false),
+            ("新市", 23.068223, 120.289721, 260, false), ("A19", 25.001990, 121.203490, 100, true),
+        ]
+        for place in places {
+            let world = GameWorld.newGame(anchor: try XCTUnwrap(GeoAnchor(latitudeDegrees: place.latitude, longitudeDegrees: place.longitude)))
+            let frame = try XCTUnwrap(RealWorldFrame(world: world)), at = frame.worldPosition(latitude: place.latitude, longitude: place.longitude)
+            var builder = Map3DScene.Builder(originX: at.x.rounded(), originY: at.y.rounded(), region: region(frame, place.latitude, place.longitude), world: world)
+            let trains = try XCTUnwrap(Map3DScene.realTrains(world: world, railways: railways, snapshot: world.railwaySnapshot(), builder: &builder))
+            let index = trains.traffic.lines.firstIndex { $0.system == "thsr" }
+            XCTAssertNotNil(index, "\(place.name): the line")
+            guard let index else { continue }
+            let samples = trains.tracks[index].flatMap { zip($0.lanes, $0.shown) }.flatMap { zip($0, $1) }.filter { hypot($0.0.x, $0.0.z) < place.away }
+            XCTAssertFalse(samples.isEmpty, "\(place.name): its track")
+            // Underground at Taoyuan's, so no car shows and no lane is.
+            XCTAssertEqual(samples.contains { $0.1 }, !place.underground, "\(place.name): seen")
+            let shown = Set(trains.shownLanes.joined().map { SIMD3($0.x, $0.y, $0.z) })
+            XCTAssertTrue(samples.allSatisfy { !$0.1 || shown.contains(SIMD3($0.0.x, $0.0.y, $0.0.z)) }, "\(place.name): in the lanes shown")
+        }
+    }
+
     /// Without the real railways, or off the real world, none.
     func testNoneWithoutTheRealWorld() throws {
         XCTAssertNil(Map3DScene(world: GameWorld.newGame(), railways: Self.railways).realTrains)
@@ -284,5 +410,38 @@ final class Map3DRealTrainsTests: XCTestCase {
                       + " \(String(format: "%.2f", worst.cost * 1_000)) ms; \(String(format: "%.2f", total / Double(frames) * 1_000)) ms a frame on average")
             }
         }
+    }
+
+    /// Decision 2418 & 2460: round Qiaohe the Circular Line's two tracks lie
+    /// one over the other. There a train up the line's km (to New Taipei
+    /// Industrial Park) runs on the lower and one down it on the upper,
+    /// keeping at least 5.5 m vertical clearance and no > 3 m jump between
+    /// adjacent samples along the stacked corridor.
+    func testTheCircularLinesTrainsKeepToTheirDecks() throws {
+        let (_, scene) = try scene(latitude: 25.0046, longitude: 121.4902)
+        let real = try XCTUnwrap(scene.realTrains)
+        let index = try XCTUnwrap(real.traffic.lines.firstIndex { $0.system == "trtc" && $0.line.id == "Y" })
+        var stacked = 0
+        for track in real.tracks[index] {
+            var prev: (up: Map3DPoint, down: Map3DPoint)?
+            for sample in track.km.indices {
+                let up = track.lanes[0][sample], down = track.lanes[1][sample]
+                let inRange = up.x * up.x + up.z * up.z < 1_500 * 1_500
+                guard inRange, track.shown[0][sample], track.shown[1][sample] else {
+                    prev = nil
+                    continue
+                }
+                if let last = prev {
+                    XCTAssertLessThanOrEqual(abs(up.y - last.up.y), 3.0, "lower deck jump at \(track.km[sample]) km")
+                    XCTAssertLessThanOrEqual(abs(down.y - last.down.y), 3.0, "upper deck jump at \(track.km[sample]) km")
+                }
+                prev = (up, down)
+                guard Map3DRealTrains.Laid.across(up, down) <= Map3DRealTrains.stackAcross,
+                      abs(up.y - down.y) > Map3DRealTrains.stackRise else { continue }
+                XCTAssertGreaterThanOrEqual(down.y - up.y, 5.5, "\(track.km[sample]) km")
+                stacked += 1
+            }
+        }
+        XCTAssertGreaterThan(stacked, 15)
     }
 }

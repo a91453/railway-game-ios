@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark jp-landmark-miyazaki-jingu: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "jp-landmark-miyazaki-jingu" : {
+      "hash" : "7ea10250c24e0675",
+      "triangles" : 4998
+    },
+    "jp-landmark-miyazaki-jingu-far" : {
+      "hash" : "1a02b6c9d2396db9",
+      "triangles" : 2178
+    }
+  }
+}

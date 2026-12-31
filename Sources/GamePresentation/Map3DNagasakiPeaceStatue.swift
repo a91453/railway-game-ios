@@ -4,12 +4,12 @@
 // out level, on its 3.9 m stepped granite pedestal, facing down the park's
 // axis (207°) toward the Fountain of Peace. Modelled by the local studio
 // from photographs and OSM node 1950091467
-// (`a91453/railway-assets-private-2`
+// (the private assets repository's
 // `game-art-previews/docs/art/nagasaki-landmarks-peace-inasa-2026-12/revision-2`,
 // #943; lessons in `docs/studio/lessons/nagasaki-landmarks-peace-inasa.md`),
 // its front (the studio's -y, south) turned 27° clockwise and written here
-// by `tools/landmarks/glb_to_swift.py --turn -27 --raise 1.5` (``encoded``,
-// raised so the pedestal's foot down the slope is its 0).
+// by `tools/landmarks/glb_to_swift.py --turn -27 --raise 1.5`
+// (raised so the pedestal's foot down the slope is its 0).
 
 import Map3DMeshData
 
@@ -27,12 +27,9 @@ enum Map3DNagasakiPeaceStatue {
         // it where the park slopes.
         sink: 1.5,
         palette: palette,
-        encoded: encoded,
+        floodlit: [2],
+        source: .packed(Map3DNagasakiPeaceStatueMesh.self),
         // The 9 m square pedestal turned 27°; 13.6 m to the raised hand
         // over the 1.5 m foot.
         size: (11.72, 11.72, 15.10))
-}
-
-extension Map3DNagasakiPeaceStatue {
-    static var encoded: [String: String] { Map3DMeshData.Map3DNagasakiPeaceStatueMesh.encoded }
 }

@@ -1,6 +1,7 @@
 import Foundation
 @testable import GameCore
 @testable import GamePresentation
+@testable import GameText
 import XCTest
 
 /// Decision 1332: every sentence of the tutorial, the lessons and the first

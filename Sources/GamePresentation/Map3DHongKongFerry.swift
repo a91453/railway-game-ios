@@ -4,7 +4,7 @@ import Map3DMeshData
 /// Decision 909: Hong Kong's green and white double-ended harbour ferry
 /// (``Map3DFerry/Boat/hongKong``) and its two piers, the long finger pier
 /// and the hall pier with its colonnade (``Map3DFerry/PierKind``), from the
-/// local studio's models (`a91453/railway-assets-private-2`
+/// local studio's models (the private assets repository's
 /// `game-art-previews/docs/art/hk-harbour-ferry-2026-11/revision-3`, #228;
 /// lessons in `docs/studio/lessons/hk-harbour-ferry.md`), written in with
 /// `tools/train-models/glb_to_swift.py --centimetres`
@@ -34,12 +34,7 @@ enum Map3DHongKongFerry {
     /// `model` near or `far`, named `name`; `nil` if its mesh does not
     /// decode.
     static func model(_ model: Model, far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[model.rawValue + (far ? "-far" : "")],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DHongKongFerryMesh.bytes(model.rawValue + (far ? "-far" : "")) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps, perMetre: 100)
     }
-}
-
-extension Map3DHongKongFerry {
-    static var encoded: [String: String] { Map3DMeshData.Map3DHongKongFerryMesh.encoded }
 }

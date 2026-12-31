@@ -346,6 +346,23 @@ final class LineAcquisitionTests: XCTestCase {
 
     // MARK: - Saving
 
+    /// Decision 2194: lines and bus routes are numbered from 1, so a purchase
+    /// of number 0 or below is a problem, as one not handed out is. A save
+    /// with one is still read, without it (decision 528).
+    func testAPurchaseNumberedBelowOneIsAProblem() throws {
+        var world = try world()
+        XCTAssertNil(world.acquisitionsProblem())
+        for number in [0, -1] {
+            for (kind, key) in [("railway", "line"), ("bus", "busRoute")] {
+                let bought: [String: Any] = ["kind": kind, "realLine": pingxi, key: number, "day": 0, "value": 0]
+                world.acquisitions = [try JSONDecoder().decode(LineAcquisition.self, from: JSONSerialization.data(withJSONObject: bought))]
+                XCTAssertNotNil(world.acquisitionsProblem(), "\(kind) \(number)")
+                let read = try JSONDecoder().decode(GameWorld.self, from: JSONEncoder().encode(world))
+                XCTAssertEqual(read.acquisitions, [], "\(kind) \(number)")
+            }
+        }
+    }
+
     /// A world without purchases writes no key; one with them round-trips,
     /// and a hand-made save with a bad purchase is refused.
     func testPurchasesAreSavedAndChecked() throws {

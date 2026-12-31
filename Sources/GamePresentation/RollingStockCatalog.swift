@@ -218,6 +218,15 @@ public struct RollingStockCatalog: Equatable, Sendable {
         Money((max(0, daily.amount) + 1_200) / 2_400 * 100)
     }
 
+    /// Decision 1956: how many of the type's figures stand side by side
+    /// with the text `textScale` times the standard size: four, two once
+    /// "A day, one car" no longer fits a quarter of a phone, and one at the
+    /// largest accessibility sizes.
+    public static func figureColumns(textScale: Double) -> Int {
+        guard textScale.isFinite, textScale >= 1.1 else { return 4 }
+        return textScale < 2.2 ? 2 : 1
+    }
+
     /// How many windows the showroom draws along a car `width` long and
     /// `height` tall: as many as fit at 0.7 of its height each, one at
     /// least. A car with no size yet (a layout pass that gives it none, as

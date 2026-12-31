@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Decision 2479: interactive finance panel (reports, fares, day pass, revolving & term loans). -->
+    <string name="finance_tab_overview">Overview</string>
+    <string name="finance_tab_fares">Fares &amp; Pass</string>
+    <string name="finance_tab_loans">Loans</string>
+
+    <string name="finance_detail_loading">Loading company books…</string>
+    <string name="finance_detail_retry">Reload books</string>
+
+    <!-- Debt & unsettled hour summary -->
+    <string name="finance_term_loans_label">Term loans</string>
+    <plurals name="finance_term_loans_summary_fmt">
+        <item quantity="one">%1$d contract · %2$s due</item>
+        <item quantity="other">%1$d contracts · %2$s due</item>
+    </plurals>
+    <string name="finance_combined_debt_label">Total debt</string>
+    <string name="finance_pending_hour_fmt">Unsettled hour: %1$s · %2$s trips</string>
+
+    <!-- Financial statements & periods -->
+    <string name="finance_reports_heading">Financial statements</string>
+    <string name="finance_period_day">Day</string>
+    <string name="finance_period_week">Week</string>
+    <string name="finance_period_month">Month</string>
+    <string name="finance_period_year">Year</string>
+    <string name="finance_statement_income">Income</string>
+    <string name="finance_statement_cashflow">Cash flow</string>
+    <string name="finance_col_item">Item</string>
+    <string name="finance_col_current">This</string>
+    <string name="finance_col_previous">Last</string>
+
+    <string name="finance_row_fare_revenue">Fare revenue</string>
+    <string name="finance_row_freight_revenue">Freight revenue</string>
+    <string name="finance_row_property_revenue">Other revenue</string>
+    <string name="finance_row_operating_cost">Operating cost</string>
+    <string name="finance_row_maintenance_cost">Maintenance</string>
+    <string name="finance_row_energy_cost">Energy</string>
+    <string name="finance_row_staff_cost">Staff</string>
+    <string name="finance_row_property_cost">Other costs</string>
+    <string name="finance_row_operating_profit">Operating profit</string>
+    <string name="finance_row_interest_cost">Loan interest</string>
+    <string name="finance_row_depreciation">Depreciation &amp; write-offs</string>
+    <string name="finance_row_realized_gain">Asset sale gain</string>
+    <string name="finance_row_tax_cost">Profit tax</string>
+    <string name="finance_row_net_profit">Net profit</string>
+    <string name="finance_row_operating_cf">Operating cash flow</string>
+    <string name="finance_row_investing_cf">Investing cash flow</string>
+    <string name="finance_row_financing_cf">Financing cash flow</string>
+    <string name="finance_row_net_cf">Net cash change</string>
+
+    <!-- Recent ledger -->
+    <string name="finance_ledger_heading">Recent ledger</string>
+    <string name="finance_ledger_empty">No settled entries yet.</string>
+    <string name="finance_ledger_time_fmt">Day %1$d · %2$02d:%3$02d</string>
+    <string name="finance_ledger_hourly_net">Hourly rail settlement</string>
+    <string name="finance_ledger_daily_energy">Daily energy</string>
+    <string name="finance_ledger_daily_staff">Daily staff</string>
+    <string name="finance_ledger_daily_interest">Daily loan interest</string>
+    <string name="finance_ledger_daily_property">Property rent &amp; upkeep</string>
+    <string name="finance_ledger_building_demolition">Building demolition</string>
+    <string name="finance_ledger_daily_tax">Daily profit tax</string>
+    <string name="finance_ledger_hourly_freight">Freight delivery</string>
+    <string name="finance_ledger_daily_subsidiary">Subsidiaries</string>
+    <string name="finance_ledger_daily_tourism">Tourism venues</string>
+    <string name="finance_ledger_monthly_subsidy">Monthly subsidy</string>
+    <string name="finance_ledger_daily_depot">Depot upkeep</string>
+    <string name="finance_ledger_daily_station_commerce">Station shops</string>
+    <string name="finance_ledger_daily_day_pass">Day pass settlement</string>
+    <string name="finance_ledger_daily_buses">Bus operations</string>
+    <string name="finance_ledger_daily_bus_subsidy">Bus subsidy</string>
+    <string name="finance_ledger_daily_cableways">Cableways</string>
+    <string name="finance_ledger_daily_ferries">Ferries</string>
+    <string name="finance_ledger_daily_air_routes">Air routes</string>
+    <string name="finance_ledger_driven_run">Manual drive bonus</string>
+    <string name="finance_ledger_annual_income_tax">Annual income tax</string>
+    <string name="finance_ledger_annual_house_tax">Annual house tax</string>
+    <string name="finance_ledger_annual_land_tax">Annual land tax</string>
+    <string name="finance_ledger_daily_station_upkeep">Station upkeep</string>
+    <string name="finance_ledger_daily_line_fee">Track access fee</string>
+    <string name="finance_ledger_hourly_export">Cargo export</string>
+    <string name="finance_ledger_daily_storage">Storage rent</string>
+    <string name="finance_ledger_daily_underground">Underground malls and escalators</string>
+
+    <!-- Fare rules -->
+    <string name="finance_fares_heading">Fare rules</string>
+    <string name="finance_fares_current_flat_fmt">Active: flat %1$s</string>
+    <string name="finance_fares_current_distance_fmt">Active: by distance from %1$s</string>
+    <string name="finance_fares_baseline_fmt">City fair baseline: %1$s</string>
+    <string name="finance_fares_mode_flat">Flat fare</string>
+    <string name="finance_fares_mode_distance">By distance</string>
+    <string name="finance_fares_flat_value_fmt">Flat fare: %1$s</string>
+    <string name="finance_fares_band_start_fmt">Starting fare: %1$s</string>
+    <string name="finance_fares_band_range_fmt">%1$s–%2$s km</string>
+    <string name="finance_fares_band_open_fmt">%1$s km and more</string>
+    <string name="finance_fares_demand_fmt">Estimated ridership retention: %1$d%%</string>
+    <string name="finance_fares_apply_flat_fmt">Apply flat %1$s</string>
+    <string name="finance_fares_apply_distance_fmt">Apply distance from %1$s</string>
+    <string name="finance_fares_reset_default">Restore default</string>
+    <string name="finance_fares_decrease_a11y">Decrease fare</string>
+    <string name="finance_fares_increase_a11y">Increase fare</string>
+    <string name="finance_fares_free_play_note">Free play collects no fares; rules are kept for reference.</string>
+
+    <!-- Day pass -->
+    <string name="finance_day_pass_heading">Day pass</string>
+    <string name="finance_day_pass_on_sale_fmt">On sale · %1$s</string>
+    <string name="finance_day_pass_off_sale">Not on sale</string>
+    <string name="finance_day_pass_desc">Sightseeing visitors can buy one ticket for a day of rides and drop in at nearby attractions.</string>
+    <string name="finance_day_pass_unavailable">Available in management mode on maps with sights.</string>
+    <string name="finance_day_pass_price_fmt">Pass price: %1$s</string>
+    <string name="finance_day_pass_suggested_fmt">Suggested price: %1$s</string>
+    <string name="finance_day_pass_today_fmt">Today: %1$s sold · net %2$s · +%3$s extra rides</string>
+    <string name="finance_day_pass_today_none">Nobody buys at this price today.</string>
+    <string name="finance_day_pass_sell_fmt">Sell at %1$s</string>
+    <string name="finance_day_pass_stop">Stop selling</string>
+    <string name="finance_day_pass_decrease_a11y">Decrease day pass price</string>
+    <string name="finance_day_pass_increase_a11y">Increase day pass price</string>
+
+    <!-- Revolving loan -->
+    <string name="finance_revolving_heading">Revolving credit</string>
+    <string name="finance_revolving_balance_label">Current balance</string>
+    <string name="finance_revolving_limit_label">Credit limit</string>
+    <string name="finance_revolving_rate_label">Interest</string>
+    <string name="finance_revolving_rate_value_fmt">%1$s/yr · %2$s/day</string>
+    <string name="finance_revolving_next_quote_fmt">Next step %1$s adds %2$s/day in interest</string>
+    <string name="finance_revolving_borrow_fmt">Borrow %1$s</string>
+    <string name="finance_revolving_repay_heading">Quick repay</string>
+    <string name="finance_revolving_repay_step_fmt">1 step (%1$s)</string>
+    <string name="finance_revolving_repay_10_fmt">10%% (%1$s)</string>
+    <string name="finance_revolving_repay_half_fmt">Half (%1$s)</string>
+    <string name="finance_revolving_repay_full_fmt">Pay off (%1$s)</string>
+    <string name="finance_revolving_quote_drifted">Loan terms updated. Review the refreshed quote and tap again to borrow.</string>
+    <string name="finance_unlimited_notice">Unlimited funds active: borrowing and repaying are disabled.</string>
+    <string name="finance_free_play_loan_notice">Free play mode: borrowing is disabled.</string>
+    <string name="finance_revolving_maxed_notice">Revolving credit limit reached.</string>
+
+    <!-- Term loans -->
+    <string name="finance_term_heading">Term loans</string>
+    <plurals name="finance_term_credit_fmt">
+        <item quantity="one">Up to %1$s more · %2$d slot left</item>
+        <item quantity="other">Up to %1$s more · %2$d slots left</item>
+    </plurals>
+    <string name="finance_term_blocked_free">Free play cannot sign new term loans.</string>
+    <string name="finance_term_blocked_full">Maximum active term loans reached. Repay one first.</string>
+    <string name="finance_term_blocked_no_credit">No credit available now. Grow company equity to unlock more.</string>
+    <string name="finance_term_principal_fmt">Principal: %1$s</string>
+    <string name="finance_term_decrease_a11y">Decrease term loan principal</string>
+    <string name="finance_term_increase_a11y">Increase term loan principal</string>
+    <string name="finance_term_loading_quotes">Fetching bank quotes…</string>
+    <string name="finance_term_refresh_quotes">Refresh quotes</string>
+    <string name="finance_term_quotes_stale">Date or credit changed. Refresh quotes before signing.</string>
+    <plurals name="finance_term_years_fmt">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
+    <string name="finance_term_option_meta_fmt">Rate %1$s · Interest %2$s (~%3$s/mo)</string>
+    <string name="finance_term_option_due_fmt">Lump sum %1$s due %2$s</string>
+    <string name="finance_term_sign_action">Sign</string>
+    <string name="finance_term_confirm_title_fmt">Sign %1$s term loan?</string>
+    <string name="finance_term_confirm_body_fmt">Receive %1$s now and repay %2$s in one sum on %3$s. Early payoff adds a fee.</string>
+    <string name="finance_term_confirm_button">Confirm &amp; borrow</string>
+    <string name="finance_term_contracts_heading_fmt" tools:ignore="PluralsCandidate">Active contracts (%1$d)</string>
+    <string name="finance_term_contracts_empty">No active term loan contracts.</string>
+    <string name="finance_term_contract_terms_fmt">Rate %1$s · Due %2$s · Maturity %3$s</string>
+    <string name="finance_term_contract_early_fmt">Pay off today: %1$s (accrued %2$s + fee %3$s)</string>
+    <string name="finance_term_contract_shortfall_fmt">Cash short by %1$s to repay today</string>
+    <string name="finance_term_repay_action_fmt">Pay off %1$s</string>
+    <string name="finance_term_repay_confirm_title">Repay this term loan today?</string>
+    <string name="finance_term_repay_confirm_button_fmt">Pay %1$s</string>
+    <string name="finance_action_cancel">Cancel</string>
+
+    <!-- Action feedback -->
+    <string name="finance_feedback_flat_fare_fmt">Flat fare updated to %1$s</string>
+    <string name="finance_feedback_distance_fare_fmt">Distance fares updated (from %1$s)</string>
+    <string name="finance_feedback_day_pass_on_fmt">Day pass on sale at %1$s</string>
+    <string name="finance_feedback_day_pass_off">Day pass sales stopped</string>
+    <string name="finance_feedback_loan_borrowed_fmt">Borrowed %1$s from revolving credit</string>
+    <string name="finance_feedback_loan_repaid_fmt">Repaid %1$s of revolving credit</string>
+    <string name="finance_feedback_term_signed_fmt">Signed %2$s term loan for %1$s</string>
+    <string name="finance_feedback_term_repaid_fmt">Term loan repaid early (%1$s)</string>
+    <string name="finance_feedback_quote_stale">Quote expired as date or loan terms changed. Latest terms refreshed — please confirm again.</string>
+    <string name="finance_feedback_insufficient_funds">Not enough cash to complete repayment.</string>
+    <string name="finance_feedback_loan_settled">This term loan has already been settled.</string>
+    <string name="finance_feedback_invalid_amount">Amount or fare is outside the allowed range.</string>
+    <string name="finance_feedback_needs_management">Only available in management mode.</string>
+    <string name="finance_feedback_unlimited_funds">Disabled while unlimited funds are active.</string>
+    <string name="finance_feedback_failed">Could not apply finance change. Please try again.</string>
+</resources>

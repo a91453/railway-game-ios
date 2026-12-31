@@ -1,0 +1,2354 @@
+V TAIPEI 9.0 4.0 true true 1 0 saloon car ffb66f3b - - 0.44607 -
+V TAIPEI 9.0 4.0 true true 1 1 taxi yellowTaxi ff30c2f2 - - 0.89761 -
+V TAIPEI 9.0 4.0 true true 1 2 scooter deliveryScooter ff50413a - - 0.66095 -
+V TAIPEI 9.0 4.0 true true 1 3 suv suv ffb66f3b - - 0.64848 -
+V TAIPEI 9.0 4.0 true true 1 4 taxi yellowTaxi ff30c2f2 - - 0.30486 -
+V TAIPEI 9.0 4.0 true true 1 5 taxi yellowTaxi ff30c2f2 - - 0.84303 -
+V TAIPEI 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V TAIPEI 9.0 4.0 true true 1 7 saloon car ffb66f3b - - 0.08675 -
+V TAIPEI 9.0 4.0 true true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V TAIPEI 9.0 4.0 true true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V TAIPEI 9.0 4.0 true true 1 10 scooter stepScooter fff1f3f2 - - 0.18524 -
+V TAIPEI 9.0 4.0 true true 1 11 saloon car ffb66f3b - - 0.41199 -
+V TAIPEI 9.0 4.0 true true 1 12 scooter stepScooter ffcfc8c3 - - 0.24113 -
+V TAIPEI 9.0 4.0 true true 1 13 saloon car ff3f47d9 - - 0.84270 -
+V TAIPEI 9.0 4.0 true true 1 14 scooter deliveryScooter ff30c2f2 - - 0.65421 -
+V TAIPEI 9.0 4.0 true true 1 15 van van ff50413a - - 0.00858 -
+V TAIPEI 9.0 4.0 true true 1 16 suv suv ffcfc8c3 - - 0.95500 -
+V TAIPEI 9.0 4.0 true true 1 17 suv suv ffb66f3b - - 0.21814 -
+V TAIPEI 9.0 4.0 true true 1 18 van van ffcfc8c3 - - 0.95405 -
+V TAIPEI 9.0 4.0 true true 1 19 van van ff3f47d9 - - 0.70969 -
+V TAIPEI 9.0 4.0 true true 1 20 scooter electricScooter ff50413a stepScooter ffd87d3b 0.72849 -
+V TAIPEI 9.0 4.0 true true 1 21 suv suv ffb66f3b - - 0.13796 -
+V TAIPEI 9.0 4.0 true true 1 22 saloon car ff50413a - - 0.06204 -
+V TAIPEI 9.0 4.0 true true 1 23 scooter stepScooter ffd87d3b - - 0.30626 -
+V TAIPEI 9.0 4.0 true true 1 24 saloon car fff1f3f2 - - 0.42402 -
+V TAIPEI 9.0 4.0 true true 1 25 suv suv ff3f47d9 - - 0.08211 -
+V TAIPEI 9.0 4.0 true true 1 26 scooter stepScooterPair ff50413a - - 0.37472 -
+V TAIPEI 9.0 4.0 true true 1 27 suv suv ffb66f3b - - 0.66659 -
+V TAIPEI 9.0 4.0 true true 1 28 saloon car ffcfc8c3 - - 0.07297 -
+V TAIPEI 9.0 4.0 true true 1 29 saloon car ff3f47d9 - - 0.17030 -
+V TAIPEI 9.0 4.0 true true 1 30 saloon car ffcfc8c3 - - 0.73405 -
+V TAIPEI 9.0 4.0 true true 1 31 scooter electricScooter ff50413a electricScooter fff1f3f2 0.87027 -
+V TAIPEI 9.0 4.0 true true 1 32 suv suv fff1f3f2 - - 0.54353 -
+V TAIPEI 9.0 4.0 true true 1 33 saloon car ffcfc8c3 - - 0.11003 -
+V TAIPEI 9.0 4.0 true true 1 34 saloon car ffcfc8c3 - - 0.80884 -
+V TAIPEI 9.0 4.0 true true 1 35 saloon car ffcfc8c3 - - 0.42030 -
+V TAIPEI 9.0 4.0 true true 1 36 scooter stepScooter fff1f3f2 - - 0.77245 -
+V TAIPEI 9.0 4.0 true true 1 37 scooter electricScooter ff50413a - - 0.08553 -
+V TAIPEI 9.0 4.0 true true 1 38 scooter stepScooterPair ffcfc8c3 - - 0.90398 -
+V TAIPEI 9.0 4.0 true true 1 39 scooter stepScooter ffcfc8c3 - - 0.99081 -
+V TAIPEI 9.0 4.0 true true -1 0 saloon car ff50413a - - 0.77125 -
+V TAIPEI 9.0 4.0 true true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V TAIPEI 9.0 4.0 true true -1 2 scooter deliveryScooter ff50413a - - 0.37252 -
+V TAIPEI 9.0 4.0 true true -1 3 scooter stepScooter ffcfc8c3 - - 0.63044 -
+V TAIPEI 9.0 4.0 true true -1 4 scooter deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 -
+V TAIPEI 9.0 4.0 true true -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V TAIPEI 9.0 4.0 true true -1 6 saloon car ffb66f3b - - 0.90783 -
+V TAIPEI 9.0 4.0 true true -1 7 suv suv fff1f3f2 - - 0.89250 -
+V TAIPEI 9.0 4.0 true true -1 8 saloon car ffcfc8c3 - - 0.88931 -
+V TAIPEI 9.0 4.0 true true -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V TAIPEI 9.0 4.0 true true -1 10 saloon car fff1f3f2 - - 0.47807 -
+V TAIPEI 9.0 4.0 true true -1 11 saloon car ffcfc8c3 - - 0.36692 -
+V TAIPEI 9.0 4.0 true true -1 12 scooter stepScooter ffd87d3b - - 0.14918 -
+V TAIPEI 9.0 4.0 true true -1 13 scooter stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 -
+V TAIPEI 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-taiwan
+V TAIPEI 9.0 4.0 true true -1 15 van van ff3f47d9 - - 0.63244 -
+V TAIPEI 9.0 4.0 true true -1 16 suv suv ff3f47d9 - - 0.59496 -
+V TAIPEI 9.0 4.0 true true -1 17 scooter electricScooter fff1f3f2 stepScooter ffcfc8c3 0.64453 -
+V TAIPEI 9.0 4.0 true true -1 18 scooter stepScooter ff50413a stepScooter ffcfc8c3 0.70693 -
+V TAIPEI 9.0 4.0 true true -1 19 saloon car ffcfc8c3 - - 0.85182 -
+V TAIPEI 9.0 4.0 true true -1 20 scooter stepScooter ffcfc8c3 stepScooter ffd87d3b 0.72507 -
+V TAIPEI 9.0 4.0 true true -1 21 van van fff1f3f2 - - 0.74999 -
+V TAIPEI 9.0 4.0 true true -1 22 van van fff1f3f2 - - 0.12809 -
+V TAIPEI 9.0 4.0 true true -1 23 scooter deliveryScooter ff50413a stepScooter ffcfc8c3 0.46666 -
+V TAIPEI 9.0 4.0 true true -1 24 scooter stepScooter ffcfc8c3 deliveryScooter fff1f3f2 0.17997 -
+V TAIPEI 9.0 4.0 true true -1 25 scooter stepScooterPair ffcfc8c3 - - 0.62227 -
+V TAIPEI 9.0 4.0 true true -1 26 saloon car ff50413a - - 0.34356 -
+V TAIPEI 9.0 4.0 true true -1 27 van van ff50413a - - 0.80280 -
+V TAIPEI 9.0 4.0 true true -1 28 suv suv ff3f47d9 - - 0.61602 -
+V TAIPEI 9.0 4.0 true true -1 29 scooter stepScooter ffcfc8c3 - - 0.45250 -
+V TAIPEI 9.0 4.0 true true -1 30 saloon car ff3f47d9 - - 0.22564 -
+V TAIPEI 9.0 4.0 true true -1 31 saloon car fff1f3f2 - - 0.84742 -
+V TAIPEI 9.0 4.0 true true -1 32 saloon car ff50413a - - 0.93419 -
+V TAIPEI 9.0 4.0 true true -1 33 saloon car fff1f3f2 - - 0.48455 -
+V TAIPEI 9.0 4.0 true true -1 34 suv suv ffcfc8c3 - - 0.93873 -
+V TAIPEI 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V TAIPEI 9.0 4.0 true true -1 36 scooter electricScooter fff1f3f2 - - 0.57898 -
+V TAIPEI 9.0 4.0 true true -1 37 scooter electricScooter ff50413a - - 0.36157 -
+V TAIPEI 9.0 4.0 true true -1 38 suv suv ff3f47d9 - - 0.74880 -
+V TAIPEI 9.0 4.0 true true -1 39 suv suv ffb66f3b - - 0.38143 -
+V TAIPEI 2.5 4.0 true false 1 0 saloon car ffb66f3b - - 0.44607 -
+V TAIPEI 2.5 4.0 true false 1 1 taxi yellowTaxi ff30c2f2 - - 0.89761 -
+V TAIPEI 2.5 4.0 true false 1 2 scooter deliveryScooter ff50413a - - 0.66095 -
+V TAIPEI 2.5 4.0 true false 1 3 suv suv ffb66f3b - - 0.64848 -
+V TAIPEI 2.5 4.0 true false 1 4 taxi yellowTaxi ff30c2f2 - - 0.30486 -
+V TAIPEI 2.5 4.0 true false 1 5 taxi yellowTaxi ff30c2f2 - - 0.84303 -
+V TAIPEI 2.5 4.0 true false 1 6 suv suv fff1f3f2 - - 0.57908 -
+V TAIPEI 2.5 4.0 true false 1 7 saloon car ffb66f3b - - 0.08675 -
+V TAIPEI 2.5 4.0 true false 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V TAIPEI 2.5 4.0 true false 1 9 saloon car ff3f47d9 - - 0.96633 -
+V TAIPEI 2.5 4.0 true false 1 10 scooter stepScooter fff1f3f2 - - 0.18524 -
+V TAIPEI 2.5 4.0 true false 1 11 saloon car ffb66f3b - - 0.41199 -
+V TAIPEI 2.5 4.0 true false 1 12 scooter stepScooter ffcfc8c3 - - 0.24113 -
+V TAIPEI 2.5 4.0 true false 1 13 saloon car ff3f47d9 - - 0.84270 -
+V TAIPEI 2.5 4.0 true false 1 14 scooter deliveryScooter ff30c2f2 - - 0.65421 -
+V TAIPEI 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V TAIPEI 2.5 4.0 true false -1 0 saloon car ff50413a - - 0.77125 -
+V TAIPEI 2.5 4.0 true false -1 1 suv suv ff3f47d9 - - 0.03430 -
+V TAIPEI 2.5 4.0 true false -1 2 scooter deliveryScooter ff50413a - - 0.37252 -
+V TAIPEI 2.5 4.0 true false -1 3 scooter stepScooter ffcfc8c3 - - 0.63044 -
+V TAIPEI 2.5 4.0 true false -1 4 scooter deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 -
+V TAIPEI 2.5 4.0 true false -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V TAIPEI 2.5 4.0 true false -1 6 saloon car ffb66f3b - - 0.90783 -
+V TAIPEI 2.5 4.0 true false -1 7 suv suv fff1f3f2 - - 0.89250 -
+V TAIPEI 2.5 4.0 true false -1 8 saloon car ffcfc8c3 - - 0.88931 -
+V TAIPEI 2.5 4.0 true false -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V TAIPEI 2.5 4.0 true false -1 10 saloon car fff1f3f2 - - 0.47807 -
+V TAIPEI 2.5 4.0 true false -1 11 saloon car ffcfc8c3 - - 0.36692 -
+V TAIPEI 2.5 4.0 true false -1 12 scooter stepScooter ffd87d3b - - 0.14918 -
+V TAIPEI 2.5 4.0 true false -1 13 scooter stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 -
+V TAIPEI 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V TAIPEI 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V TAIPEI 4.5 6.5 false true 1 0 saloon car ffb66f3b - - 0.44607 -
+V TAIPEI 4.5 6.5 false true 1 1 saloon car ffb66f3b - - 0.89761 -
+V TAIPEI 4.5 6.5 false true 1 2 taxi yellowTaxi ff30c2f2 - - 0.66095 -
+V TAIPEI 4.5 6.5 false true 1 3 van van ffb66f3b - - 0.64848 -
+V TAIPEI 4.5 6.5 false true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V TAIPEI 4.5 6.5 false true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V TAIPEI 4.5 6.5 false true 1 6 van van fff1f3f2 - - 0.57908 -
+V TAIPEI 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V TAIPEI 4.5 6.5 false true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V TAIPEI 4.5 6.5 false true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V TAIPEI 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V TAIPEI 4.5 6.5 false true 1 11 saloon car ffb66f3b - - 0.41199 -
+V TAIPEI 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V TAIPEI 4.5 6.5 false true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V TAIPEI 4.5 6.5 false true 1 14 taxi yellowTaxi ff30c2f2 - - 0.65421 -
+V TAIPEI 4.5 6.5 false true 1 15 van van ff50413a - - 0.00858 -
+V TAIPEI 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V TAIPEI 4.5 6.5 false true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V TAIPEI 4.5 6.5 false true -1 2 taxi yellowTaxi ff30c2f2 - - 0.37252 -
+V TAIPEI 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V TAIPEI 4.5 6.5 false true -1 4 taxi yellowTaxi ff30c2f2 - - 0.18231 -
+V TAIPEI 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V TAIPEI 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V TAIPEI 4.5 6.5 false true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V TAIPEI 4.5 6.5 false true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V TAIPEI 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V TAIPEI 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V TAIPEI 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V TAIPEI 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V TAIPEI 4.5 6.5 false true -1 13 taxi yellowTaxi ff30c2f2 - - 0.50380 -
+V TAIPEI 4.5 6.5 false true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-taiwan
+V TAIPEI 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V TAIWAN 9.0 4.0 true true 1 0 taxi yellowTaxi ff30c2f2 - - 0.44607 -
+V TAIWAN 9.0 4.0 true true 1 1 scooter stepScooterPair fff1f3f2 - - 0.89761 -
+V TAIWAN 9.0 4.0 true true 1 2 scooter deliveryScooter ff50413a - - 0.66095 -
+V TAIWAN 9.0 4.0 true true 1 3 suv suv ffb66f3b - - 0.64848 -
+V TAIWAN 9.0 4.0 true true 1 4 scooter stepScooterPair ff50413a - - 0.30486 -
+V TAIWAN 9.0 4.0 true true 1 5 scooter stepScooter ff50413a - - 0.84303 -
+V TAIWAN 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V TAIWAN 9.0 4.0 true true 1 7 saloon car ffb66f3b - - 0.08675 -
+V TAIWAN 9.0 4.0 true true 1 8 saloon car ffcfc8c3 - - 0.77090 -
+V TAIWAN 9.0 4.0 true true 1 9 taxi yellowTaxi ff30c2f2 - - 0.96633 -
+V TAIWAN 9.0 4.0 true true 1 10 scooter stepScooter fff1f3f2 - - 0.18524 -
+V TAIWAN 9.0 4.0 true true 1 11 scooter stepScooterPair ffc4d38f - - 0.41199 -
+V TAIWAN 9.0 4.0 true true 1 12 scooter stepScooter ffcfc8c3 - - 0.24113 -
+V TAIWAN 9.0 4.0 true true 1 13 saloon car ff3f47d9 - - 0.84270 -
+V TAIWAN 9.0 4.0 true true 1 14 scooter deliveryScooter ff30c2f2 - - 0.65421 -
+V TAIWAN 9.0 4.0 true true 1 15 van van ff50413a - - 0.00858 -
+V TAIWAN 9.0 4.0 true true 1 16 suv suv ffcfc8c3 - - 0.95500 -
+V TAIWAN 9.0 4.0 true true 1 17 suv suv ffb66f3b - - 0.21814 -
+V TAIWAN 9.0 4.0 true true 1 18 van van ffcfc8c3 - - 0.95405 -
+V TAIWAN 9.0 4.0 true true 1 19 van van ff3f47d9 - - 0.70969 -
+V TAIWAN 9.0 4.0 true true 1 20 scooter electricScooter ff50413a stepScooter ffd87d3b 0.72849 -
+V TAIWAN 9.0 4.0 true true 1 21 suv suv ffb66f3b - - 0.13796 -
+V TAIWAN 9.0 4.0 true true 1 22 saloon car ff50413a - - 0.06204 -
+V TAIWAN 9.0 4.0 true true 1 23 scooter stepScooter ffd87d3b - - 0.30626 -
+V TAIWAN 9.0 4.0 true true 1 24 saloon car fff1f3f2 - - 0.42402 -
+V TAIWAN 9.0 4.0 true true 1 25 suv suv ff3f47d9 - - 0.08211 -
+V TAIWAN 9.0 4.0 true true 1 26 scooter electricScooter ff50413a electricScooter fff1f3f2 0.37472 -
+V TAIWAN 9.0 4.0 true true 1 27 suv suv ffb66f3b - - 0.66659 -
+V TAIWAN 9.0 4.0 true true 1 28 saloon car ffcfc8c3 - - 0.07297 -
+V TAIWAN 9.0 4.0 true true 1 29 saloon car ff3f47d9 - - 0.17030 -
+V TAIWAN 9.0 4.0 true true 1 30 saloon car ffcfc8c3 - - 0.73405 -
+V TAIWAN 9.0 4.0 true true 1 31 scooter electricScooter ff50413a electricScooter fff1f3f2 0.87027 -
+V TAIWAN 9.0 4.0 true true 1 32 suv suv fff1f3f2 - - 0.54353 -
+V TAIWAN 9.0 4.0 true true 1 33 saloon car ffcfc8c3 - - 0.11003 -
+V TAIWAN 9.0 4.0 true true 1 34 saloon car ffcfc8c3 - - 0.80884 -
+V TAIWAN 9.0 4.0 true true 1 35 saloon car ffcfc8c3 - - 0.42030 -
+V TAIWAN 9.0 4.0 true true 1 36 scooter stepScooter fff1f3f2 - - 0.77245 -
+V TAIWAN 9.0 4.0 true true 1 37 scooter electricScooter ff50413a - - 0.08553 -
+V TAIWAN 9.0 4.0 true true 1 38 scooter deliveryScooter ffcfc8c3 electricScooter fff1f3f2 0.90398 -
+V TAIWAN 9.0 4.0 true true 1 39 scooter stepScooter ffcfc8c3 - - 0.99081 -
+V TAIWAN 9.0 4.0 true true -1 0 saloon car ff50413a - - 0.77125 -
+V TAIWAN 9.0 4.0 true true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V TAIWAN 9.0 4.0 true true -1 2 scooter deliveryScooter ff50413a - - 0.37252 -
+V TAIWAN 9.0 4.0 true true -1 3 scooter stepScooter ffcfc8c3 - - 0.63044 -
+V TAIWAN 9.0 4.0 true true -1 4 scooter deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 -
+V TAIWAN 9.0 4.0 true true -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V TAIWAN 9.0 4.0 true true -1 6 saloon car ffb66f3b - - 0.90783 -
+V TAIWAN 9.0 4.0 true true -1 7 suv suv fff1f3f2 - - 0.89250 -
+V TAIWAN 9.0 4.0 true true -1 8 saloon car ffcfc8c3 - - 0.88931 -
+V TAIWAN 9.0 4.0 true true -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V TAIWAN 9.0 4.0 true true -1 10 saloon car fff1f3f2 - - 0.47807 -
+V TAIWAN 9.0 4.0 true true -1 11 saloon car ffcfc8c3 - - 0.36692 -
+V TAIWAN 9.0 4.0 true true -1 12 scooter stepScooter ffd87d3b - - 0.14918 -
+V TAIWAN 9.0 4.0 true true -1 13 scooter stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 -
+V TAIWAN 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-taiwan
+V TAIWAN 9.0 4.0 true true -1 15 van van ff3f47d9 - - 0.63244 -
+V TAIWAN 9.0 4.0 true true -1 16 suv suv ff3f47d9 - - 0.59496 -
+V TAIWAN 9.0 4.0 true true -1 17 scooter electricScooter fff1f3f2 stepScooter ffcfc8c3 0.64453 -
+V TAIWAN 9.0 4.0 true true -1 18 scooter stepScooter ff50413a stepScooter ffcfc8c3 0.70693 -
+V TAIWAN 9.0 4.0 true true -1 19 saloon car ffcfc8c3 - - 0.85182 -
+V TAIWAN 9.0 4.0 true true -1 20 scooter stepScooter ffcfc8c3 stepScooter ffd87d3b 0.72507 -
+V TAIWAN 9.0 4.0 true true -1 21 van van fff1f3f2 - - 0.74999 -
+V TAIWAN 9.0 4.0 true true -1 22 van van fff1f3f2 - - 0.12809 -
+V TAIWAN 9.0 4.0 true true -1 23 scooter deliveryScooter ff50413a stepScooter ffcfc8c3 0.46666 -
+V TAIWAN 9.0 4.0 true true -1 24 scooter stepScooter ffcfc8c3 deliveryScooter fff1f3f2 0.17997 -
+V TAIWAN 9.0 4.0 true true -1 25 scooter electricScooter ffcfc8c3 - - 0.62227 -
+V TAIWAN 9.0 4.0 true true -1 26 scooter stepScooterPair ff3f47d9 - - 0.34356 -
+V TAIWAN 9.0 4.0 true true -1 27 van van ff50413a - - 0.80280 -
+V TAIWAN 9.0 4.0 true true -1 28 suv suv ff3f47d9 - - 0.61602 -
+V TAIWAN 9.0 4.0 true true -1 29 scooter stepScooter ffcfc8c3 - - 0.45250 -
+V TAIWAN 9.0 4.0 true true -1 30 saloon car ff3f47d9 - - 0.22564 -
+V TAIWAN 9.0 4.0 true true -1 31 saloon car fff1f3f2 - - 0.84742 -
+V TAIWAN 9.0 4.0 true true -1 32 saloon car ff50413a - - 0.93419 -
+V TAIWAN 9.0 4.0 true true -1 33 scooter stepScooterPair fff1f3f2 - - 0.48455 -
+V TAIWAN 9.0 4.0 true true -1 34 suv suv ffcfc8c3 - - 0.93873 -
+V TAIWAN 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V TAIWAN 9.0 4.0 true true -1 36 scooter electricScooter fff1f3f2 - - 0.57898 -
+V TAIWAN 9.0 4.0 true true -1 37 scooter electricScooter ff50413a - - 0.36157 -
+V TAIWAN 9.0 4.0 true true -1 38 suv suv ff3f47d9 - - 0.74880 -
+V TAIWAN 9.0 4.0 true true -1 39 suv suv ffb66f3b - - 0.38143 -
+V TAIWAN 2.5 4.0 true false 1 0 taxi yellowTaxi ff30c2f2 - - 0.44607 -
+V TAIWAN 2.5 4.0 true false 1 1 scooter stepScooterPair fff1f3f2 - - 0.89761 -
+V TAIWAN 2.5 4.0 true false 1 2 scooter deliveryScooter ff50413a - - 0.66095 -
+V TAIWAN 2.5 4.0 true false 1 3 suv suv ffb66f3b - - 0.64848 -
+V TAIWAN 2.5 4.0 true false 1 4 scooter stepScooterPair ff50413a - - 0.30486 -
+V TAIWAN 2.5 4.0 true false 1 5 scooter stepScooter ff50413a - - 0.84303 -
+V TAIWAN 2.5 4.0 true false 1 6 suv suv fff1f3f2 - - 0.57908 -
+V TAIWAN 2.5 4.0 true false 1 7 saloon car ffb66f3b - - 0.08675 -
+V TAIWAN 2.5 4.0 true false 1 8 saloon car ffcfc8c3 - - 0.77090 -
+V TAIWAN 2.5 4.0 true false 1 9 taxi yellowTaxi ff30c2f2 - - 0.96633 -
+V TAIWAN 2.5 4.0 true false 1 10 scooter stepScooter fff1f3f2 - - 0.18524 -
+V TAIWAN 2.5 4.0 true false 1 11 scooter stepScooterPair ffc4d38f - - 0.41199 -
+V TAIWAN 2.5 4.0 true false 1 12 scooter stepScooter ffcfc8c3 - - 0.24113 -
+V TAIWAN 2.5 4.0 true false 1 13 saloon car ff3f47d9 - - 0.84270 -
+V TAIWAN 2.5 4.0 true false 1 14 scooter deliveryScooter ff30c2f2 - - 0.65421 -
+V TAIWAN 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V TAIWAN 2.5 4.0 true false -1 0 saloon car ff50413a - - 0.77125 -
+V TAIWAN 2.5 4.0 true false -1 1 suv suv ff3f47d9 - - 0.03430 -
+V TAIWAN 2.5 4.0 true false -1 2 scooter deliveryScooter ff50413a - - 0.37252 -
+V TAIWAN 2.5 4.0 true false -1 3 scooter stepScooter ffcfc8c3 - - 0.63044 -
+V TAIWAN 2.5 4.0 true false -1 4 scooter deliveryScooter fff1f3f2 electricScooter ff50413a 0.18231 -
+V TAIWAN 2.5 4.0 true false -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V TAIWAN 2.5 4.0 true false -1 6 saloon car ffb66f3b - - 0.90783 -
+V TAIWAN 2.5 4.0 true false -1 7 suv suv fff1f3f2 - - 0.89250 -
+V TAIWAN 2.5 4.0 true false -1 8 saloon car ffcfc8c3 - - 0.88931 -
+V TAIWAN 2.5 4.0 true false -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V TAIWAN 2.5 4.0 true false -1 10 saloon car fff1f3f2 - - 0.47807 -
+V TAIWAN 2.5 4.0 true false -1 11 saloon car ffcfc8c3 - - 0.36692 -
+V TAIWAN 2.5 4.0 true false -1 12 scooter stepScooter ffd87d3b - - 0.14918 -
+V TAIWAN 2.5 4.0 true false -1 13 scooter stepScooter ffd87d3b electricScooter ffcfc8c3 0.50380 -
+V TAIWAN 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V TAIWAN 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V TAIWAN 4.5 6.5 false true 1 0 suv suv ffb66f3b - - 0.44607 -
+V TAIWAN 4.5 6.5 false true 1 1 saloon car ffb66f3b - - 0.89761 -
+V TAIWAN 4.5 6.5 false true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V TAIWAN 4.5 6.5 false true 1 3 van van ffb66f3b - - 0.64848 -
+V TAIWAN 4.5 6.5 false true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V TAIWAN 4.5 6.5 false true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V TAIWAN 4.5 6.5 false true 1 6 van van fff1f3f2 - - 0.57908 -
+V TAIWAN 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V TAIWAN 4.5 6.5 false true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V TAIWAN 4.5 6.5 false true 1 9 suv suv ff3f47d9 - - 0.96633 -
+V TAIWAN 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V TAIWAN 4.5 6.5 false true 1 11 suv suv ffb66f3b - - 0.41199 -
+V TAIWAN 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V TAIWAN 4.5 6.5 false true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V TAIWAN 4.5 6.5 false true 1 14 saloon car ffb66f3b - - 0.65421 -
+V TAIWAN 4.5 6.5 false true 1 15 van van ff50413a - - 0.00858 -
+V TAIWAN 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V TAIWAN 4.5 6.5 false true -1 1 van van fff1f3f2 - - 0.03430 veh-logistics-van
+V TAIWAN 4.5 6.5 false true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V TAIWAN 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V TAIWAN 4.5 6.5 false true -1 4 saloon car ffb66f3b - - 0.18231 -
+V TAIWAN 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V TAIWAN 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V TAIWAN 4.5 6.5 false true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V TAIWAN 4.5 6.5 false true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V TAIWAN 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V TAIWAN 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V TAIWAN 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V TAIWAN 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V TAIWAN 4.5 6.5 false true -1 13 saloon car ff50413a - - 0.50380 -
+V TAIWAN 4.5 6.5 false true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-taiwan
+V TAIWAN 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V KANSAI 9.0 4.0 true true 1 0 keiWagon keiWagon ffb66f3b - - 0.44607 -
+V KANSAI 9.0 4.0 true true 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KANSAI 9.0 4.0 true true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KANSAI 9.0 4.0 true true 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KANSAI 9.0 4.0 true true 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KANSAI 9.0 4.0 true true 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KANSAI 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V KANSAI 9.0 4.0 true true 1 7 suv suv ffb66f3b - - 0.08675 -
+V KANSAI 9.0 4.0 true true 1 8 van van ffcfc8c3 - - 0.77090 -
+V KANSAI 9.0 4.0 true true 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KANSAI 9.0 4.0 true true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V KANSAI 9.0 4.0 true true 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KANSAI 9.0 4.0 true true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KANSAI 9.0 4.0 true true 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KANSAI 9.0 4.0 true true 1 14 saloon car ffb66f3b - - 0.65421 -
+V KANSAI 9.0 4.0 true true 1 15 heavyTruck van ffb66f3b - - 0.00858 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true 1 16 keiTruck keiTruck fff1f3f2 - - 0.95500 -
+V KANSAI 9.0 4.0 true true 1 17 van van ffcfc8c3 - - 0.21814 veh-logistics-van
+V KANSAI 9.0 4.0 true true 1 18 heavyTruck van fff1f3f2 - - 0.95405 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true 1 19 heavyTruck van ffcfc8c3 - - 0.70969 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true 1 20 saloon car ff3f47d9 - - 0.72849 -
+V KANSAI 9.0 4.0 true true 1 21 keiTruck keiTruck ffcfc8c3 - - 0.13796 -
+V KANSAI 9.0 4.0 true true 1 22 suv suv ff50413a - - 0.06204 -
+V KANSAI 9.0 4.0 true true 1 23 saloon car ff50413a - - 0.30626 -
+V KANSAI 9.0 4.0 true true 1 24 suv suv fff1f3f2 - - 0.42402 -
+V KANSAI 9.0 4.0 true true 1 25 keiTruck keiTruck fff1f3f2 - - 0.08211 -
+V KANSAI 9.0 4.0 true true 1 26 saloon car ffcfc8c3 - - 0.37472 -
+V KANSAI 9.0 4.0 true true 1 27 van van ffb66f3b - - 0.66659 -
+V KANSAI 9.0 4.0 true true 1 28 van van ffcfc8c3 - - 0.07297 -
+V KANSAI 9.0 4.0 true true 1 29 suv suv ff3f47d9 - - 0.17030 -
+V KANSAI 9.0 4.0 true true 1 30 suv suv ffcfc8c3 - - 0.73405 -
+V KANSAI 9.0 4.0 true true 1 31 saloon car ffcfc8c3 - - 0.87027 -
+V KANSAI 9.0 4.0 true true 1 32 keiTruck keiTruck fff1f3f2 - - 0.54353 -
+V KANSAI 9.0 4.0 true true 1 33 suv suv ffcfc8c3 - - 0.11003 -
+V KANSAI 9.0 4.0 true true 1 34 suv suv ffcfc8c3 - - 0.80884 -
+V KANSAI 9.0 4.0 true true 1 35 suv suv ffcfc8c3 - - 0.42030 -
+V KANSAI 9.0 4.0 true true 1 36 saloon car ffb66f3b - - 0.77245 -
+V KANSAI 9.0 4.0 true true 1 37 taxi yellowTaxi ff5c3526 - - 0.08553 car-taxi-japan
+V KANSAI 9.0 4.0 true true 1 38 saloon car fff1f3f2 - - 0.90398 -
+V KANSAI 9.0 4.0 true true 1 39 taxi yellowTaxi ff2d2623 - - 0.99081 car-taxi-japan
+V KANSAI 9.0 4.0 true true -1 0 suv suv ff50413a - - 0.77125 -
+V KANSAI 9.0 4.0 true true -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KANSAI 9.0 4.0 true true -1 2 taxi yellowTaxi ff5c3526 - - 0.37252 car-taxi-japan
+V KANSAI 9.0 4.0 true true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V KANSAI 9.0 4.0 true true -1 4 taxi yellowTaxi ff5b7d2f - - 0.18231 car-taxi-japan
+V KANSAI 9.0 4.0 true true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KANSAI 9.0 4.0 true true -1 6 suv suv ffb66f3b - - 0.90783 -
+V KANSAI 9.0 4.0 true true -1 7 keiTruck keiTruck fff1f3f2 - - 0.89250 -
+V KANSAI 9.0 4.0 true true -1 8 van van ffcfc8c3 - - 0.88931 -
+V KANSAI 9.0 4.0 true true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KANSAI 9.0 4.0 true true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KANSAI 9.0 4.0 true true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KANSAI 9.0 4.0 true true -1 12 saloon car ff50413a - - 0.14918 -
+V KANSAI 9.0 4.0 true true -1 13 saloon car ff50413a - - 0.50380 -
+V KANSAI 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true -1 15 heavyTruck van ffcfc8c3 - - 0.63244 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true -1 16 keiTruck keiTruck fff1f3f2 - - 0.59496 -
+V KANSAI 9.0 4.0 true true -1 17 saloon car fff1f3f2 - - 0.64453 -
+V KANSAI 9.0 4.0 true true -1 18 saloon car ff3f47d9 - - 0.70693 -
+V KANSAI 9.0 4.0 true true -1 19 suv suv ffcfc8c3 - - 0.85182 -
+V KANSAI 9.0 4.0 true true -1 20 saloon car ffcfc8c3 - - 0.72507 -
+V KANSAI 9.0 4.0 true true -1 21 heavyTruck van fff1f3f2 - - 0.74999 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true -1 22 heavyTruck van fff1f3f2 - - 0.12809 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true -1 23 taxi yellowTaxi ff5c3526 - - 0.46666 car-taxi-japan
+V KANSAI 9.0 4.0 true true -1 24 saloon car ffcfc8c3 - - 0.17997 -
+V KANSAI 9.0 4.0 true true -1 25 saloon car ffcfc8c3 - - 0.62227 -
+V KANSAI 9.0 4.0 true true -1 26 keiWagon keiWagon ff50413a - - 0.34356 -
+V KANSAI 9.0 4.0 true true -1 27 heavyTruck van ff50413a - - 0.80280 veh-heavy-truck-japan
+V KANSAI 9.0 4.0 true true -1 28 keiTruck keiTruck fff1f3f2 - - 0.61602 -
+V KANSAI 9.0 4.0 true true -1 29 saloon car fff1f3f2 - - 0.45250 -
+V KANSAI 9.0 4.0 true true -1 30 van van ff3f47d9 - - 0.22564 -
+V KANSAI 9.0 4.0 true true -1 31 suv suv fff1f3f2 - - 0.84742 -
+V KANSAI 9.0 4.0 true true -1 32 suv suv ff50413a - - 0.93419 -
+V KANSAI 9.0 4.0 true true -1 33 keiWagon keiWagon fff1f3f2 - - 0.48455 -
+V KANSAI 9.0 4.0 true true -1 34 keiTruck keiTruck fff1f3f2 - - 0.93873 -
+V KANSAI 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V KANSAI 9.0 4.0 true true -1 36 saloon car fff1f3f2 - - 0.57898 -
+V KANSAI 9.0 4.0 true true -1 37 taxi yellowTaxi ff5c3526 - - 0.36157 car-taxi-japan
+V KANSAI 9.0 4.0 true true -1 38 keiTruck keiTruck fff1f3f2 - - 0.74880 -
+V KANSAI 9.0 4.0 true true -1 39 keiTruck keiTruck ffcfc8c3 - - 0.38143 -
+V KANSAI 2.5 4.0 true false 1 0 keiWagon keiWagon ffb66f3b - - 0.44607 -
+V KANSAI 2.5 4.0 true false 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KANSAI 2.5 4.0 true false 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KANSAI 2.5 4.0 true false 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KANSAI 2.5 4.0 true false 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KANSAI 2.5 4.0 true false 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KANSAI 2.5 4.0 true false 1 6 van van fff1f3f2 - - 0.57908 -
+V KANSAI 2.5 4.0 true false 1 7 suv suv ffb66f3b - - 0.08675 -
+V KANSAI 2.5 4.0 true false 1 8 van van ffcfc8c3 - - 0.77090 -
+V KANSAI 2.5 4.0 true false 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KANSAI 2.5 4.0 true false 1 10 saloon car fff1f3f2 - - 0.18524 -
+V KANSAI 2.5 4.0 true false 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KANSAI 2.5 4.0 true false 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KANSAI 2.5 4.0 true false 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KANSAI 2.5 4.0 true false 1 14 saloon car ffb66f3b - - 0.65421 -
+V KANSAI 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V KANSAI 2.5 4.0 true false -1 0 suv suv ff50413a - - 0.77125 -
+V KANSAI 2.5 4.0 true false -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KANSAI 2.5 4.0 true false -1 2 taxi yellowTaxi ff5c3526 - - 0.37252 car-taxi-japan
+V KANSAI 2.5 4.0 true false -1 3 saloon car fff1f3f2 - - 0.63044 -
+V KANSAI 2.5 4.0 true false -1 4 taxi yellowTaxi ff5b7d2f - - 0.18231 car-taxi-japan
+V KANSAI 2.5 4.0 true false -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KANSAI 2.5 4.0 true false -1 6 suv suv ffb66f3b - - 0.90783 -
+V KANSAI 2.5 4.0 true false -1 7 keiTruck keiTruck fff1f3f2 - - 0.89250 -
+V KANSAI 2.5 4.0 true false -1 8 van van ffcfc8c3 - - 0.88931 -
+V KANSAI 2.5 4.0 true false -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KANSAI 2.5 4.0 true false -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KANSAI 2.5 4.0 true false -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KANSAI 2.5 4.0 true false -1 12 saloon car ff50413a - - 0.14918 -
+V KANSAI 2.5 4.0 true false -1 13 saloon car ff50413a - - 0.50380 -
+V KANSAI 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V KANSAI 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V KANSAI 4.5 6.5 false true 1 0 keiWagon keiWagon ffb66f3b - - 0.44607 -
+V KANSAI 4.5 6.5 false true 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KANSAI 4.5 6.5 false true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KANSAI 4.5 6.5 false true 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KANSAI 4.5 6.5 false true 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KANSAI 4.5 6.5 false true 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KANSAI 4.5 6.5 false true 1 6 heavyTruck van fff1f3f2 - - 0.57908 veh-heavy-truck-japan
+V KANSAI 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V KANSAI 4.5 6.5 false true 1 8 van van ffcfc8c3 - - 0.77090 -
+V KANSAI 4.5 6.5 false true 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KANSAI 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V KANSAI 4.5 6.5 false true 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KANSAI 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KANSAI 4.5 6.5 false true 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KANSAI 4.5 6.5 false true 1 14 saloon car ffb66f3b - - 0.65421 -
+V KANSAI 4.5 6.5 false true 1 15 heavyTruck van ffb66f3b - - 0.00858 veh-heavy-truck-japan
+V KANSAI 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V KANSAI 4.5 6.5 false true -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KANSAI 4.5 6.5 false true -1 2 taxi yellowTaxi ff5c3526 - - 0.37252 car-taxi-japan
+V KANSAI 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V KANSAI 4.5 6.5 false true -1 4 taxi yellowTaxi ff5b7d2f - - 0.18231 car-taxi-japan
+V KANSAI 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KANSAI 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V KANSAI 4.5 6.5 false true -1 7 heavyTruck van fff0efed - - 0.89250 veh-tow-truck
+V KANSAI 4.5 6.5 false true -1 8 van van ffcfc8c3 - - 0.88931 -
+V KANSAI 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KANSAI 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KANSAI 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KANSAI 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V KANSAI 4.5 6.5 false true -1 13 saloon car ff50413a - - 0.50380 -
+V KANSAI 4.5 6.5 false true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-japan
+V KANSAI 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V KYUSHU 9.0 4.0 true true 1 0 keiWagon keiWagon ffb66f3b - - 0.44607 -
+V KYUSHU 9.0 4.0 true true 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KYUSHU 9.0 4.0 true true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KYUSHU 9.0 4.0 true true 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KYUSHU 9.0 4.0 true true 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KYUSHU 9.0 4.0 true true 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KYUSHU 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V KYUSHU 9.0 4.0 true true 1 7 suv suv ffb66f3b - - 0.08675 -
+V KYUSHU 9.0 4.0 true true 1 8 van van ffcfc8c3 - - 0.77090 -
+V KYUSHU 9.0 4.0 true true 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KYUSHU 9.0 4.0 true true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V KYUSHU 9.0 4.0 true true 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KYUSHU 9.0 4.0 true true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KYUSHU 9.0 4.0 true true 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KYUSHU 9.0 4.0 true true 1 14 saloon car ffb66f3b - - 0.65421 -
+V KYUSHU 9.0 4.0 true true 1 15 heavyTruck van ffb66f3b - - 0.00858 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true 1 16 keiTruck keiTruck fff1f3f2 - - 0.95500 -
+V KYUSHU 9.0 4.0 true true 1 17 keiTruck keiTruck ffcfc8c3 - - 0.21814 -
+V KYUSHU 9.0 4.0 true true 1 18 heavyTruck van fff1f3f2 - - 0.95405 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true 1 19 heavyTruck van ffcfc8c3 - - 0.70969 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true 1 20 saloon car ff3f47d9 - - 0.72849 -
+V KYUSHU 9.0 4.0 true true 1 21 keiTruck keiTruck ffcfc8c3 - - 0.13796 -
+V KYUSHU 9.0 4.0 true true 1 22 suv suv ff50413a - - 0.06204 -
+V KYUSHU 9.0 4.0 true true 1 23 saloon car ff50413a - - 0.30626 -
+V KYUSHU 9.0 4.0 true true 1 24 suv suv fff1f3f2 - - 0.42402 -
+V KYUSHU 9.0 4.0 true true 1 25 keiTruck keiTruck fff1f3f2 - - 0.08211 -
+V KYUSHU 9.0 4.0 true true 1 26 keiWagon keiWagon ffcfc8c3 - - 0.37472 -
+V KYUSHU 9.0 4.0 true true 1 27 keiTruck keiTruck ffcfc8c3 - - 0.66659 -
+V KYUSHU 9.0 4.0 true true 1 28 van van ffcfc8c3 - - 0.07297 -
+V KYUSHU 9.0 4.0 true true 1 29 suv suv ff3f47d9 - - 0.17030 -
+V KYUSHU 9.0 4.0 true true 1 30 suv suv ffcfc8c3 - - 0.73405 -
+V KYUSHU 9.0 4.0 true true 1 31 saloon car ffcfc8c3 - - 0.87027 -
+V KYUSHU 9.0 4.0 true true 1 32 heavyTruck van fff1f3f2 - - 0.54353 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true 1 33 suv suv ffcfc8c3 - - 0.11003 -
+V KYUSHU 9.0 4.0 true true 1 34 suv suv ffcfc8c3 - - 0.80884 -
+V KYUSHU 9.0 4.0 true true 1 35 suv suv ffcfc8c3 - - 0.42030 -
+V KYUSHU 9.0 4.0 true true 1 36 keiWagon keiWagon ffb66f3b - - 0.77245 -
+V KYUSHU 9.0 4.0 true true 1 37 taxi yellowTaxi ff5c3526 - - 0.08553 car-taxi-japan
+V KYUSHU 9.0 4.0 true true 1 38 keiWagon keiWagon fff1f3f2 - - 0.90398 -
+V KYUSHU 9.0 4.0 true true 1 39 taxi yellowTaxi ff2d2623 - - 0.99081 car-taxi-japan
+V KYUSHU 9.0 4.0 true true -1 0 suv suv ff50413a - - 0.77125 -
+V KYUSHU 9.0 4.0 true true -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KYUSHU 9.0 4.0 true true -1 2 taxi yellowTaxi ff5c3526 - - 0.37252 car-taxi-japan
+V KYUSHU 9.0 4.0 true true -1 3 keiWagon keiWagon fff1f3f2 - - 0.63044 -
+V KYUSHU 9.0 4.0 true true -1 4 taxi yellowTaxi ff5b7d2f - - 0.18231 car-taxi-japan
+V KYUSHU 9.0 4.0 true true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KYUSHU 9.0 4.0 true true -1 6 suv suv ffb66f3b - - 0.90783 -
+V KYUSHU 9.0 4.0 true true -1 7 heavyTruck van fff0efed - - 0.89250 veh-tow-truck
+V KYUSHU 9.0 4.0 true true -1 8 van van ffcfc8c3 - - 0.88931 -
+V KYUSHU 9.0 4.0 true true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KYUSHU 9.0 4.0 true true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KYUSHU 9.0 4.0 true true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KYUSHU 9.0 4.0 true true -1 12 saloon car ff50413a - - 0.14918 -
+V KYUSHU 9.0 4.0 true true -1 13 saloon car ff50413a - - 0.50380 -
+V KYUSHU 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true -1 15 heavyTruck van ffcfc8c3 - - 0.63244 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true -1 16 keiTruck keiTruck fff1f3f2 - - 0.59496 -
+V KYUSHU 9.0 4.0 true true -1 17 saloon car fff1f3f2 - - 0.64453 -
+V KYUSHU 9.0 4.0 true true -1 18 saloon car ff3f47d9 - - 0.70693 -
+V KYUSHU 9.0 4.0 true true -1 19 van van ffcfc8c3 - - 0.85182 -
+V KYUSHU 9.0 4.0 true true -1 20 saloon car ffcfc8c3 - - 0.72507 -
+V KYUSHU 9.0 4.0 true true -1 21 heavyTruck van fff1f3f2 - - 0.74999 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true -1 22 heavyTruck van fff1f3f2 - - 0.12809 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true -1 23 saloon car ffcfc8c3 - - 0.46666 -
+V KYUSHU 9.0 4.0 true true -1 24 saloon car ffcfc8c3 - - 0.17997 -
+V KYUSHU 9.0 4.0 true true -1 25 keiWagon keiWagon ffcfc8c3 - - 0.62227 -
+V KYUSHU 9.0 4.0 true true -1 26 keiWagon keiWagon ff50413a - - 0.34356 -
+V KYUSHU 9.0 4.0 true true -1 27 heavyTruck van ff50413a - - 0.80280 veh-heavy-truck-japan
+V KYUSHU 9.0 4.0 true true -1 28 keiTruck keiTruck fff1f3f2 - - 0.61602 -
+V KYUSHU 9.0 4.0 true true -1 29 saloon car fff1f3f2 - - 0.45250 -
+V KYUSHU 9.0 4.0 true true -1 30 van van ff3f47d9 - - 0.22564 -
+V KYUSHU 9.0 4.0 true true -1 31 suv suv fff1f3f2 - - 0.84742 -
+V KYUSHU 9.0 4.0 true true -1 32 suv suv ff50413a - - 0.93419 -
+V KYUSHU 9.0 4.0 true true -1 33 keiWagon keiWagon fff1f3f2 - - 0.48455 -
+V KYUSHU 9.0 4.0 true true -1 34 keiTruck keiTruck fff1f3f2 - - 0.93873 -
+V KYUSHU 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V KYUSHU 9.0 4.0 true true -1 36 saloon car fff1f3f2 - - 0.57898 -
+V KYUSHU 9.0 4.0 true true -1 37 taxi yellowTaxi ff5c3526 - - 0.36157 car-taxi-japan
+V KYUSHU 9.0 4.0 true true -1 38 keiTruck keiTruck fff1f3f2 - - 0.74880 -
+V KYUSHU 9.0 4.0 true true -1 39 keiTruck keiTruck ffcfc8c3 - - 0.38143 -
+V KYUSHU 2.5 4.0 true false 1 0 keiWagon keiWagon ffb66f3b - - 0.44607 -
+V KYUSHU 2.5 4.0 true false 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KYUSHU 2.5 4.0 true false 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KYUSHU 2.5 4.0 true false 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KYUSHU 2.5 4.0 true false 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KYUSHU 2.5 4.0 true false 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KYUSHU 2.5 4.0 true false 1 6 van van fff1f3f2 - - 0.57908 -
+V KYUSHU 2.5 4.0 true false 1 7 suv suv ffb66f3b - - 0.08675 -
+V KYUSHU 2.5 4.0 true false 1 8 van van ffcfc8c3 - - 0.77090 -
+V KYUSHU 2.5 4.0 true false 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KYUSHU 2.5 4.0 true false 1 10 saloon car fff1f3f2 - - 0.18524 -
+V KYUSHU 2.5 4.0 true false 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KYUSHU 2.5 4.0 true false 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KYUSHU 2.5 4.0 true false 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KYUSHU 2.5 4.0 true false 1 14 saloon car ffb66f3b - - 0.65421 -
+V KYUSHU 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V KYUSHU 2.5 4.0 true false -1 0 suv suv ff50413a - - 0.77125 -
+V KYUSHU 2.5 4.0 true false -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KYUSHU 2.5 4.0 true false -1 2 taxi yellowTaxi ff5c3526 - - 0.37252 car-taxi-japan
+V KYUSHU 2.5 4.0 true false -1 3 keiWagon keiWagon fff1f3f2 - - 0.63044 -
+V KYUSHU 2.5 4.0 true false -1 4 taxi yellowTaxi ff5b7d2f - - 0.18231 car-taxi-japan
+V KYUSHU 2.5 4.0 true false -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KYUSHU 2.5 4.0 true false -1 6 suv suv ffb66f3b - - 0.90783 -
+V KYUSHU 2.5 4.0 true false -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V KYUSHU 2.5 4.0 true false -1 8 van van ffcfc8c3 - - 0.88931 -
+V KYUSHU 2.5 4.0 true false -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KYUSHU 2.5 4.0 true false -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KYUSHU 2.5 4.0 true false -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KYUSHU 2.5 4.0 true false -1 12 saloon car ff50413a - - 0.14918 -
+V KYUSHU 2.5 4.0 true false -1 13 saloon car ff50413a - - 0.50380 -
+V KYUSHU 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V KYUSHU 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V KYUSHU 4.5 6.5 false true 1 0 suv suv ffb66f3b - - 0.44607 -
+V KYUSHU 4.5 6.5 false true 1 1 keiWagon keiWagon ffb66f3b - - 0.89761 -
+V KYUSHU 4.5 6.5 false true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V KYUSHU 4.5 6.5 false true 1 3 keiTruck keiTruck ffcfc8c3 - - 0.64848 -
+V KYUSHU 4.5 6.5 false true 1 4 keiWagon keiWagon ff3f47d9 - - 0.30486 -
+V KYUSHU 4.5 6.5 false true 1 5 keiWagon keiWagon ffcfc8c3 - - 0.84303 -
+V KYUSHU 4.5 6.5 false true 1 6 heavyTruck van fff1f3f2 - - 0.57908 veh-heavy-truck-japan
+V KYUSHU 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V KYUSHU 4.5 6.5 false true 1 8 van van ffcfc8c3 - - 0.77090 -
+V KYUSHU 4.5 6.5 false true 1 9 keiWagon keiWagon ff3f47d9 - - 0.96633 -
+V KYUSHU 4.5 6.5 false true 1 10 keiWagon keiWagon fff1f3f2 - - 0.18524 -
+V KYUSHU 4.5 6.5 false true 1 11 keiWagon keiWagon ffb66f3b - - 0.41199 -
+V KYUSHU 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V KYUSHU 4.5 6.5 false true 1 13 van van fff0efed - - 0.84270 veh-ambulance
+V KYUSHU 4.5 6.5 false true 1 14 saloon car ffb66f3b - - 0.65421 -
+V KYUSHU 4.5 6.5 false true 1 15 heavyTruck van ffb66f3b - - 0.00858 veh-heavy-truck-japan
+V KYUSHU 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V KYUSHU 4.5 6.5 false true -1 1 keiTruck keiTruck fff1f3f2 - - 0.03430 -
+V KYUSHU 4.5 6.5 false true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V KYUSHU 4.5 6.5 false true -1 3 keiWagon keiWagon fff1f3f2 - - 0.63044 -
+V KYUSHU 4.5 6.5 false true -1 4 saloon car ffb66f3b - - 0.18231 -
+V KYUSHU 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V KYUSHU 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V KYUSHU 4.5 6.5 false true -1 7 heavyTruck van fff0efed - - 0.89250 veh-tow-truck
+V KYUSHU 4.5 6.5 false true -1 8 van van ffcfc8c3 - - 0.88931 -
+V KYUSHU 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V KYUSHU 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V KYUSHU 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V KYUSHU 4.5 6.5 false true -1 12 keiWagon keiWagon ff50413a - - 0.14918 -
+V KYUSHU 4.5 6.5 false true -1 13 saloon car ff50413a - - 0.50380 -
+V KYUSHU 4.5 6.5 false true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-japan
+V KYUSHU 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V HONG_KONG 9.0 4.0 true true 1 0 saloon car ffb66f3b - - 0.44607 -
+V HONG_KONG 9.0 4.0 true true 1 1 saloon car ffb66f3b - - 0.89761 -
+V HONG_KONG 9.0 4.0 true true 1 2 taxi taxi ff2c30c8 - - 0.66095 -
+V HONG_KONG 9.0 4.0 true true 1 3 van van ffb66f3b - - 0.64848 -
+V HONG_KONG 9.0 4.0 true true 1 4 bus doubleDecker ff333ac6 - - 0.30486 -
+V HONG_KONG 9.0 4.0 true true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V HONG_KONG 9.0 4.0 true true 1 6 bus doubleDecker ffdcd9d7 - - 0.57908 -
+V HONG_KONG 9.0 4.0 true true 1 7 suv suv ffb66f3b - - 0.08675 -
+V HONG_KONG 9.0 4.0 true true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V HONG_KONG 9.0 4.0 true true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V HONG_KONG 9.0 4.0 true true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V HONG_KONG 9.0 4.0 true true 1 11 bus doubleDecker ff30b2f2 - - 0.41199 -
+V HONG_KONG 9.0 4.0 true true 1 12 taxi taxi ff2c30c8 - - 0.24113 -
+V HONG_KONG 9.0 4.0 true true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V HONG_KONG 9.0 4.0 true true 1 14 taxi taxi ff4a9a3e - - 0.65421 -
+V HONG_KONG 9.0 4.0 true true 1 15 van van ff50413a - - 0.00858 -
+V HONG_KONG 9.0 4.0 true true 1 16 suv suv ffcfc8c3 - - 0.95500 -
+V HONG_KONG 9.0 4.0 true true 1 17 suv suv ffb66f3b - - 0.21814 -
+V HONG_KONG 9.0 4.0 true true 1 18 van van ffcfc8c3 - - 0.95405 -
+V HONG_KONG 9.0 4.0 true true 1 19 van van ff3f47d9 - - 0.70969 -
+V HONG_KONG 9.0 4.0 true true 1 20 taxi taxi ff2c30c8 - - 0.72849 -
+V HONG_KONG 9.0 4.0 true true 1 21 van van ffb66f3b - - 0.13796 -
+V HONG_KONG 9.0 4.0 true true 1 22 saloon car ff50413a - - 0.06204 -
+V HONG_KONG 9.0 4.0 true true 1 23 taxi taxi ff2c30c8 - - 0.30626 -
+V HONG_KONG 9.0 4.0 true true 1 24 saloon car fff1f3f2 - - 0.42402 -
+V HONG_KONG 9.0 4.0 true true 1 25 bus doubleDecker ff333ac6 - - 0.08211 -
+V HONG_KONG 9.0 4.0 true true 1 26 saloon car ffcfc8c3 - - 0.37472 -
+V HONG_KONG 9.0 4.0 true true 1 27 suv suv ffb66f3b - - 0.66659 -
+V HONG_KONG 9.0 4.0 true true 1 28 suv suv ffcfc8c3 - - 0.07297 -
+V HONG_KONG 9.0 4.0 true true 1 29 saloon car ff3f47d9 - - 0.17030 -
+V HONG_KONG 9.0 4.0 true true 1 30 saloon car ffcfc8c3 - - 0.73405 -
+V HONG_KONG 9.0 4.0 true true 1 31 taxi taxi ff2c30c8 - - 0.87027 -
+V HONG_KONG 9.0 4.0 true true 1 32 van van fff1f3f2 - - 0.54353 -
+V HONG_KONG 9.0 4.0 true true 1 33 saloon car ffcfc8c3 - - 0.11003 -
+V HONG_KONG 9.0 4.0 true true 1 34 saloon car ffcfc8c3 - - 0.80884 -
+V HONG_KONG 9.0 4.0 true true 1 35 saloon car ffcfc8c3 - - 0.42030 -
+V HONG_KONG 9.0 4.0 true true 1 36 bus doubleDecker ff30b2f2 - - 0.77245 -
+V HONG_KONG 9.0 4.0 true true 1 37 scooter stepScooter ff50413a - - 0.08553 -
+V HONG_KONG 9.0 4.0 true true 1 38 saloon car fff1f3f2 - - 0.90398 -
+V HONG_KONG 9.0 4.0 true true 1 39 taxi taxi ff2c30c8 - - 0.99081 -
+V HONG_KONG 9.0 4.0 true true -1 0 saloon car ff50413a - - 0.77125 -
+V HONG_KONG 9.0 4.0 true true -1 1 van van fff1f3f2 - - 0.03430 veh-logistics-van
+V HONG_KONG 9.0 4.0 true true -1 2 taxi taxi ff2c30c8 - - 0.37252 -
+V HONG_KONG 9.0 4.0 true true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V HONG_KONG 9.0 4.0 true true -1 4 taxi taxi ff4a9a3e - - 0.18231 -
+V HONG_KONG 9.0 4.0 true true -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V HONG_KONG 9.0 4.0 true true -1 6 suv suv ffb66f3b - - 0.90783 -
+V HONG_KONG 9.0 4.0 true true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V HONG_KONG 9.0 4.0 true true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V HONG_KONG 9.0 4.0 true true -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V HONG_KONG 9.0 4.0 true true -1 10 saloon car fff1f3f2 - - 0.47807 -
+V HONG_KONG 9.0 4.0 true true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V HONG_KONG 9.0 4.0 true true -1 12 saloon car ff50413a - - 0.14918 -
+V HONG_KONG 9.0 4.0 true true -1 13 taxi taxi ff2c30c8 - - 0.50380 -
+V HONG_KONG 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-hong-kong
+V HONG_KONG 9.0 4.0 true true -1 15 van van ff3f47d9 - - 0.63244 -
+V HONG_KONG 9.0 4.0 true true -1 16 van van fff1f3f2 - - 0.59496 veh-logistics-van
+V HONG_KONG 9.0 4.0 true true -1 17 saloon car fff1f3f2 - - 0.64453 -
+V HONG_KONG 9.0 4.0 true true -1 18 saloon car ff3f47d9 - - 0.70693 -
+V HONG_KONG 9.0 4.0 true true -1 19 suv suv ffcfc8c3 - - 0.85182 -
+V HONG_KONG 9.0 4.0 true true -1 20 taxi taxi ff2c30c8 - - 0.72507 -
+V HONG_KONG 9.0 4.0 true true -1 21 van van fff1f3f2 - - 0.74999 -
+V HONG_KONG 9.0 4.0 true true -1 22 heavyTruck van fff1f3f2 - - 0.12809 veh-heavy-truck-hong-kong
+V HONG_KONG 9.0 4.0 true true -1 23 taxi taxi ff2c30c8 - - 0.46666 -
+V HONG_KONG 9.0 4.0 true true -1 24 taxi taxi ff2c30c8 - - 0.17997 -
+V HONG_KONG 9.0 4.0 true true -1 25 saloon car ffcfc8c3 - - 0.62227 -
+V HONG_KONG 9.0 4.0 true true -1 26 saloon car ff50413a - - 0.34356 -
+V HONG_KONG 9.0 4.0 true true -1 27 van van ff50413a - - 0.80280 -
+V HONG_KONG 9.0 4.0 true true -1 28 van van ff3f47d9 - - 0.61602 -
+V HONG_KONG 9.0 4.0 true true -1 29 saloon car fff1f3f2 - - 0.45250 -
+V HONG_KONG 9.0 4.0 true true -1 30 suv suv ff3f47d9 - - 0.22564 -
+V HONG_KONG 9.0 4.0 true true -1 31 saloon car fff1f3f2 - - 0.84742 -
+V HONG_KONG 9.0 4.0 true true -1 32 saloon car ff50413a - - 0.93419 -
+V HONG_KONG 9.0 4.0 true true -1 33 saloon car fff1f3f2 - - 0.48455 -
+V HONG_KONG 9.0 4.0 true true -1 34 van van ffcfc8c3 - - 0.93873 -
+V HONG_KONG 9.0 4.0 true true -1 35 bus doubleDecker ff333ac6 - - 0.22889 -
+V HONG_KONG 9.0 4.0 true true -1 36 saloon car fff1f3f2 - - 0.57898 -
+V HONG_KONG 9.0 4.0 true true -1 37 taxi taxi ff2c30c8 - - 0.36157 -
+V HONG_KONG 9.0 4.0 true true -1 38 van van ff3f47d9 - - 0.74880 -
+V HONG_KONG 9.0 4.0 true true -1 39 van van ffb66f3b - - 0.38143 -
+V HONG_KONG 2.5 4.0 true false 1 0 saloon car ffb66f3b - - 0.44607 -
+V HONG_KONG 2.5 4.0 true false 1 1 saloon car ffb66f3b - - 0.89761 -
+V HONG_KONG 2.5 4.0 true false 1 2 taxi taxi ff2c30c8 - - 0.66095 -
+V HONG_KONG 2.5 4.0 true false 1 3 van van ffb66f3b - - 0.64848 -
+V HONG_KONG 2.5 4.0 true false 1 4 saloon car ff3f47d9 - - 0.30486 -
+V HONG_KONG 2.5 4.0 true false 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V HONG_KONG 2.5 4.0 true false 1 6 van van fff1f3f2 - - 0.57908 -
+V HONG_KONG 2.5 4.0 true false 1 7 suv suv ffb66f3b - - 0.08675 -
+V HONG_KONG 2.5 4.0 true false 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V HONG_KONG 2.5 4.0 true false 1 9 saloon car ff3f47d9 - - 0.96633 -
+V HONG_KONG 2.5 4.0 true false 1 10 saloon car fff1f3f2 - - 0.18524 -
+V HONG_KONG 2.5 4.0 true false 1 11 saloon car ffb66f3b - - 0.41199 -
+V HONG_KONG 2.5 4.0 true false 1 12 taxi taxi ff2c30c8 - - 0.24113 -
+V HONG_KONG 2.5 4.0 true false 1 13 suv suv ff3f47d9 - - 0.84270 -
+V HONG_KONG 2.5 4.0 true false 1 14 taxi taxi ff4a9a3e - - 0.65421 -
+V HONG_KONG 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V HONG_KONG 2.5 4.0 true false -1 0 saloon car ff50413a - - 0.77125 -
+V HONG_KONG 2.5 4.0 true false -1 1 van van fff1f3f2 - - 0.03430 veh-logistics-van
+V HONG_KONG 2.5 4.0 true false -1 2 taxi taxi ff2c30c8 - - 0.37252 -
+V HONG_KONG 2.5 4.0 true false -1 3 saloon car fff1f3f2 - - 0.63044 -
+V HONG_KONG 2.5 4.0 true false -1 4 taxi taxi ff4a9a3e - - 0.18231 -
+V HONG_KONG 2.5 4.0 true false -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V HONG_KONG 2.5 4.0 true false -1 6 suv suv ffb66f3b - - 0.90783 -
+V HONG_KONG 2.5 4.0 true false -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V HONG_KONG 2.5 4.0 true false -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V HONG_KONG 2.5 4.0 true false -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V HONG_KONG 2.5 4.0 true false -1 10 saloon car fff1f3f2 - - 0.47807 -
+V HONG_KONG 2.5 4.0 true false -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V HONG_KONG 2.5 4.0 true false -1 12 saloon car ff50413a - - 0.14918 -
+V HONG_KONG 2.5 4.0 true false -1 13 taxi taxi ff2c30c8 - - 0.50380 -
+V HONG_KONG 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V HONG_KONG 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V HONG_KONG 4.5 6.5 false true 1 0 saloon car ffb66f3b - - 0.44607 -
+V HONG_KONG 4.5 6.5 false true 1 1 saloon car ffb66f3b - - 0.89761 -
+V HONG_KONG 4.5 6.5 false true 1 2 taxi taxi ff2c30c8 - - 0.66095 -
+V HONG_KONG 4.5 6.5 false true 1 3 van van ffb66f3b - - 0.64848 -
+V HONG_KONG 4.5 6.5 false true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V HONG_KONG 4.5 6.5 false true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V HONG_KONG 4.5 6.5 false true 1 6 van van fff1f3f2 - - 0.57908 -
+V HONG_KONG 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V HONG_KONG 4.5 6.5 false true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V HONG_KONG 4.5 6.5 false true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V HONG_KONG 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V HONG_KONG 4.5 6.5 false true 1 11 saloon car ffb66f3b - - 0.41199 -
+V HONG_KONG 4.5 6.5 false true 1 12 taxi taxi ff2c30c8 - - 0.24113 -
+V HONG_KONG 4.5 6.5 false true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V HONG_KONG 4.5 6.5 false true 1 14 taxi taxi ff4a9a3e - - 0.65421 -
+V HONG_KONG 4.5 6.5 false true 1 15 van van ff50413a - - 0.00858 -
+V HONG_KONG 4.5 6.5 false true -1 0 saloon car ff50413a - - 0.77125 -
+V HONG_KONG 4.5 6.5 false true -1 1 van van fff1f3f2 - - 0.03430 veh-logistics-van
+V HONG_KONG 4.5 6.5 false true -1 2 taxi taxi ff2c30c8 - - 0.37252 -
+V HONG_KONG 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V HONG_KONG 4.5 6.5 false true -1 4 taxi taxi ff4a9a3e - - 0.18231 -
+V HONG_KONG 4.5 6.5 false true -1 5 saloon car ffcfc8c3 - - 0.66199 -
+V HONG_KONG 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V HONG_KONG 4.5 6.5 false true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V HONG_KONG 4.5 6.5 false true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V HONG_KONG 4.5 6.5 false true -1 9 saloon car ffcfc8c3 - - 0.40025 -
+V HONG_KONG 4.5 6.5 false true -1 10 saloon car fff1f3f2 - - 0.47807 -
+V HONG_KONG 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V HONG_KONG 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V HONG_KONG 4.5 6.5 false true -1 13 taxi taxi ff2c30c8 - - 0.50380 -
+V HONG_KONG 4.5 6.5 false true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-hong-kong
+V HONG_KONG 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND 9.0 4.0 true true 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND 9.0 4.0 true true 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND 9.0 4.0 true true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND 9.0 4.0 true true 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND 9.0 4.0 true true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND 9.0 4.0 true true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V FINLAND 9.0 4.0 true true 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND 9.0 4.0 true true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND 9.0 4.0 true true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND 9.0 4.0 true true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND 9.0 4.0 true true 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND 9.0 4.0 true true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND 9.0 4.0 true true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND 9.0 4.0 true true 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND 9.0 4.0 true true 1 15 van van ff50413a - - 0.00858 -
+V FINLAND 9.0 4.0 true true 1 16 suv suv ffcfc8c3 - - 0.95500 -
+V FINLAND 9.0 4.0 true true 1 17 suv suv ffb66f3b - - 0.21814 -
+V FINLAND 9.0 4.0 true true 1 18 van van ffcfc8c3 - - 0.95405 -
+V FINLAND 9.0 4.0 true true 1 19 van van ff3f47d9 - - 0.70969 -
+V FINLAND 9.0 4.0 true true 1 20 saloon car ff3f47d9 - - 0.72849 -
+V FINLAND 9.0 4.0 true true 1 21 van van ffb66f3b - - 0.13796 -
+V FINLAND 9.0 4.0 true true 1 22 suv suv ff50413a - - 0.06204 -
+V FINLAND 9.0 4.0 true true 1 23 saloon car ff50413a - - 0.30626 -
+V FINLAND 9.0 4.0 true true 1 24 suv suv fff1f3f2 - - 0.42402 -
+V FINLAND 9.0 4.0 true true 1 25 suv suv ff3f47d9 - - 0.08211 -
+V FINLAND 9.0 4.0 true true 1 26 saloon car ffcfc8c3 - - 0.37472 -
+V FINLAND 9.0 4.0 true true 1 27 suv suv ffb66f3b - - 0.66659 -
+V FINLAND 9.0 4.0 true true 1 28 suv suv ffcfc8c3 - - 0.07297 -
+V FINLAND 9.0 4.0 true true 1 29 suv suv ff3f47d9 - - 0.17030 -
+V FINLAND 9.0 4.0 true true 1 30 suv suv ffcfc8c3 - - 0.73405 -
+V FINLAND 9.0 4.0 true true 1 31 saloon car ffcfc8c3 - - 0.87027 -
+V FINLAND 9.0 4.0 true true 1 32 van van fff1f3f2 - - 0.54353 -
+V FINLAND 9.0 4.0 true true 1 33 suv suv ffcfc8c3 - - 0.11003 -
+V FINLAND 9.0 4.0 true true 1 34 suv suv ffcfc8c3 - - 0.80884 -
+V FINLAND 9.0 4.0 true true 1 35 suv suv ffcfc8c3 - - 0.42030 -
+V FINLAND 9.0 4.0 true true 1 36 saloon car ffb66f3b - - 0.77245 -
+V FINLAND 9.0 4.0 true true 1 37 saloon car ff3f47d9 - - 0.08553 -
+V FINLAND 9.0 4.0 true true 1 38 saloon car fff1f3f2 - - 0.90398 -
+V FINLAND 9.0 4.0 true true 1 39 saloon car ffcfc8c3 - - 0.99081 -
+V FINLAND 9.0 4.0 true true -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND 9.0 4.0 true true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND 9.0 4.0 true true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND 9.0 4.0 true true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND 9.0 4.0 true true -1 4 saloon car ffb66f3b - - 0.18231 -
+V FINLAND 9.0 4.0 true true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND 9.0 4.0 true true -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND 9.0 4.0 true true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND 9.0 4.0 true true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND 9.0 4.0 true true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND 9.0 4.0 true true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND 9.0 4.0 true true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND 9.0 4.0 true true -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND 9.0 4.0 true true -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-finland
+V FINLAND 9.0 4.0 true true -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND 9.0 4.0 true true -1 16 van van fff1f3f2 - - 0.59496 veh-logistics-van
+V FINLAND 9.0 4.0 true true -1 17 saloon car fff1f3f2 - - 0.64453 -
+V FINLAND 9.0 4.0 true true -1 18 saloon car ff3f47d9 - - 0.70693 -
+V FINLAND 9.0 4.0 true true -1 19 suv suv ffcfc8c3 - - 0.85182 -
+V FINLAND 9.0 4.0 true true -1 20 saloon car ffcfc8c3 - - 0.72507 -
+V FINLAND 9.0 4.0 true true -1 21 van van fff1f3f2 - - 0.74999 -
+V FINLAND 9.0 4.0 true true -1 22 heavyTruck van fff1f3f2 - - 0.12809 veh-heavy-truck-finland
+V FINLAND 9.0 4.0 true true -1 23 saloon car ffcfc8c3 - - 0.46666 -
+V FINLAND 9.0 4.0 true true -1 24 saloon car ffcfc8c3 - - 0.17997 -
+V FINLAND 9.0 4.0 true true -1 25 saloon car ffcfc8c3 - - 0.62227 -
+V FINLAND 9.0 4.0 true true -1 26 saloon car ff50413a - - 0.34356 -
+V FINLAND 9.0 4.0 true true -1 27 van van ff50413a - - 0.80280 -
+V FINLAND 9.0 4.0 true true -1 28 suv suv ff3f47d9 - - 0.61602 -
+V FINLAND 9.0 4.0 true true -1 29 saloon car fff1f3f2 - - 0.45250 -
+V FINLAND 9.0 4.0 true true -1 30 suv suv ff3f47d9 - - 0.22564 -
+V FINLAND 9.0 4.0 true true -1 31 suv suv fff1f3f2 - - 0.84742 -
+V FINLAND 9.0 4.0 true true -1 32 suv suv ff50413a - - 0.93419 -
+V FINLAND 9.0 4.0 true true -1 33 saloon car fff1f3f2 - - 0.48455 -
+V FINLAND 9.0 4.0 true true -1 34 suv suv ffcfc8c3 - - 0.93873 -
+V FINLAND 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V FINLAND 9.0 4.0 true true -1 36 saloon car fff1f3f2 - - 0.57898 -
+V FINLAND 9.0 4.0 true true -1 37 saloon car ffcfc8c3 - - 0.36157 -
+V FINLAND 9.0 4.0 true true -1 38 van van ff3f47d9 - - 0.74880 -
+V FINLAND 9.0 4.0 true true -1 39 suv suv ffb66f3b - - 0.38143 -
+V FINLAND 2.5 4.0 true false 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND 2.5 4.0 true false 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND 2.5 4.0 true false 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND 2.5 4.0 true false 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND 2.5 4.0 true false 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND 2.5 4.0 true false 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND 2.5 4.0 true false 1 6 van van fff1f3f2 - - 0.57908 -
+V FINLAND 2.5 4.0 true false 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND 2.5 4.0 true false 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND 2.5 4.0 true false 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND 2.5 4.0 true false 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND 2.5 4.0 true false 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND 2.5 4.0 true false 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND 2.5 4.0 true false 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND 2.5 4.0 true false 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V FINLAND 2.5 4.0 true false -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND 2.5 4.0 true false -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND 2.5 4.0 true false -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND 2.5 4.0 true false -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND 2.5 4.0 true false -1 4 saloon car ffb66f3b - - 0.18231 -
+V FINLAND 2.5 4.0 true false -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND 2.5 4.0 true false -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND 2.5 4.0 true false -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND 2.5 4.0 true false -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND 2.5 4.0 true false -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND 2.5 4.0 true false -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND 2.5 4.0 true false -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND 2.5 4.0 true false -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND 2.5 4.0 true false -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V FINLAND 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND 4.5 6.5 false true 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND 4.5 6.5 false true 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND 4.5 6.5 false true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND 4.5 6.5 false true 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND 4.5 6.5 false true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND 4.5 6.5 false true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND 4.5 6.5 false true 1 6 van van fff1f3f2 - - 0.57908 -
+V FINLAND 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND 4.5 6.5 false true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND 4.5 6.5 false true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND 4.5 6.5 false true 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND 4.5 6.5 false true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND 4.5 6.5 false true 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND 4.5 6.5 false true 1 15 van van ff50413a - - 0.00858 -
+V FINLAND 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND 4.5 6.5 false true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND 4.5 6.5 false true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND 4.5 6.5 false true -1 4 saloon car ffb66f3b - - 0.18231 -
+V FINLAND 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND 4.5 6.5 false true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND 4.5 6.5 false true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND 4.5 6.5 false true -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND 4.5 6.5 false true -1 14 van van ffcfc8c3 - - 0.72842 -
+V FINLAND 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 6 bus midiBus ff8c8c3e - - 0.57908 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 15 van van ff50413a - - 0.00858 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 16 suv suv ffcfc8c3 - - 0.95500 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 17 suv suv ffb66f3b - - 0.21814 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 18 van van ffcfc8c3 - - 0.95405 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 19 van van ff3f47d9 - - 0.70969 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 20 saloon car ff3f47d9 - - 0.72849 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 21 van van ffb66f3b - - 0.13796 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 22 suv suv ff50413a - - 0.06204 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 23 saloon car ff50413a - - 0.30626 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 24 suv suv fff1f3f2 - - 0.42402 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 25 suv suv ff3f47d9 - - 0.08211 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 26 saloon car ffcfc8c3 - - 0.37472 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 27 suv suv ffb66f3b - - 0.66659 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 28 suv suv ffcfc8c3 - - 0.07297 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 29 suv suv ff3f47d9 - - 0.17030 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 30 suv suv ffcfc8c3 - - 0.73405 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 31 saloon car ffcfc8c3 - - 0.87027 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 32 van van fff1f3f2 - - 0.54353 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 33 suv suv ffcfc8c3 - - 0.11003 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 34 suv suv ffcfc8c3 - - 0.80884 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 35 suv suv ffcfc8c3 - - 0.42030 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 36 saloon car ffb66f3b - - 0.77245 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 37 taxi yellowTaxi ffcfc8c3 - - 0.08553 car-taxi-finland
+V FINLAND_SUMMER 9.0 4.0 true true 1 38 saloon car fff1f3f2 - - 0.90398 -
+V FINLAND_SUMMER 9.0 4.0 true true 1 39 saloon car ffcfc8c3 - - 0.99081 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 4 taxi yellowTaxi fff1f3f2 - - 0.18231 car-taxi-finland
+V FINLAND_SUMMER 9.0 4.0 true true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND_SUMMER 9.0 4.0 true true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 14 heavyTruck van fff1f3f2 - - 0.72842 veh-heavy-truck-finland
+V FINLAND_SUMMER 9.0 4.0 true true -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 16 van van fff1f3f2 - - 0.59496 veh-logistics-van
+V FINLAND_SUMMER 9.0 4.0 true true -1 17 saloon car fff1f3f2 - - 0.64453 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 18 saloon car ff3f47d9 - - 0.70693 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 19 suv suv ffcfc8c3 - - 0.85182 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 20 saloon car ffcfc8c3 - - 0.72507 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 21 van van fff1f3f2 - - 0.74999 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 22 heavyTruck van fff1f3f2 - - 0.12809 veh-heavy-truck-finland
+V FINLAND_SUMMER 9.0 4.0 true true -1 23 saloon car ffcfc8c3 - - 0.46666 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 24 saloon car ffcfc8c3 - - 0.17997 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 25 saloon car ffcfc8c3 - - 0.62227 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 26 saloon car ff50413a - - 0.34356 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 27 van van ff50413a - - 0.80280 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 28 suv suv ff3f47d9 - - 0.61602 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 29 saloon car fff1f3f2 - - 0.45250 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 30 suv suv ff3f47d9 - - 0.22564 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 31 suv suv fff1f3f2 - - 0.84742 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 32 suv suv ff50413a - - 0.93419 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 33 saloon car fff1f3f2 - - 0.48455 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 34 suv suv ffcfc8c3 - - 0.93873 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 35 bus coachBus fff0f2f2 - - 0.22889 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 36 saloon car fff1f3f2 - - 0.57898 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 37 saloon car ffcfc8c3 - - 0.36157 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 38 van van ff3f47d9 - - 0.74880 -
+V FINLAND_SUMMER 9.0 4.0 true true -1 39 suv suv ffb66f3b - - 0.38143 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 6 van van fff1f3f2 - - 0.57908 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND_SUMMER 2.5 4.0 true false 1 15 van van ff50413a - - 0.00858 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 4 taxi yellowTaxi fff1f3f2 - - 0.18231 car-taxi-finland
+V FINLAND_SUMMER 2.5 4.0 true false -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND_SUMMER 2.5 4.0 true false -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 14 van van ffcfc8c3 - - 0.72842 -
+V FINLAND_SUMMER 2.5 4.0 true false -1 15 van van ff3f47d9 - - 0.63244 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 0 suv suv ffb66f3b - - 0.44607 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 1 saloon car ffb66f3b - - 0.89761 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 2 saloon car ffcfc8c3 - - 0.66095 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 3 van van ffb66f3b - - 0.64848 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 4 saloon car ff3f47d9 - - 0.30486 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 5 saloon car ffcfc8c3 - - 0.84303 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 6 van van fff1f3f2 - - 0.57908 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 7 suv suv ffb66f3b - - 0.08675 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 8 suv suv ffcfc8c3 - - 0.77090 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 9 saloon car ff3f47d9 - - 0.96633 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 10 saloon car fff1f3f2 - - 0.18524 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 11 saloon car ffb66f3b - - 0.41199 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 12 saloon car ffcfc8c3 - - 0.24113 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 13 suv suv ff3f47d9 - - 0.84270 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 14 saloon car ffb66f3b - - 0.65421 -
+V FINLAND_SUMMER 4.5 6.5 false true 1 15 van van ff50413a - - 0.00858 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 0 suv suv ff50413a - - 0.77125 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 1 suv suv ff3f47d9 - - 0.03430 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 2 saloon car ff3f47d9 - - 0.37252 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 3 saloon car fff1f3f2 - - 0.63044 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 4 saloon car ffb66f3b - - 0.18231 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 5 suv suv ffcfc8c3 - - 0.66199 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 6 suv suv ffb66f3b - - 0.90783 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 7 van van ffcfc8c3 - - 0.89250 veh-logistics-van
+V FINLAND_SUMMER 4.5 6.5 false true -1 8 suv suv ffcfc8c3 - - 0.88931 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 9 suv suv ffcfc8c3 - - 0.40025 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 10 suv suv fff1f3f2 - - 0.47807 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 11 suv suv ffcfc8c3 - - 0.36692 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 12 saloon car ff50413a - - 0.14918 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 13 saloon car ff50413a - - 0.50380 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 14 van van ffcfc8c3 - - 0.72842 -
+V FINLAND_SUMMER 4.5 6.5 false true -1 15 van van ff3f47d9 - - 0.63244 -
+S TAIPEI sparse 1 61 350.0 0 0.0 11.2614
+S TAIPEI sparse 1 61 350.0 0 33.5 379.7614
+S TAIPEI sparse 1 61 350.0 0 91.25 971.5500
+S TAIPEI sparse 1 61 350.0 0 100000.75 -
+S TAIPEI sparse 1 61 350.0 7 0.0 443.9935
+S TAIPEI sparse 1 61 350.0 7 33.5 698.0000
+S TAIPEI sparse 1 61 350.0 7 91.25 1073.6500
+S TAIPEI sparse 1 61 350.0 7 100000.75 -
+S TAIPEI sparse 1 61 350.0 14 0.0 771.1800
+S TAIPEI sparse 1 61 350.0 14 33.5 1139.6800
+S TAIPEI sparse 1 61 350.0 14 91.25 1774.9300
+S TAIPEI sparse 1 61 350.0 14 100000.75 -
+S TAIPEI sparse 1 61 350.0 21 0.0 853.7000
+S TAIPEI sparse 1 61 350.0 21 33.5 1222.2000
+S TAIPEI sparse 1 61 350.0 21 91.25 1857.4500
+S TAIPEI sparse 1 61 350.0 21 100000.75 186.6364
+S TAIPEI sparse 1 61 350.0 28 0.0 1549.0100
+S TAIPEI sparse 1 61 350.0 28 33.5 1917.5100
+S TAIPEI sparse 1 61 350.0 28 91.25 -
+S TAIPEI sparse 1 61 350.0 28 100000.75 629.1771
+S TAIPEI sparse 1 61 350.0 35 0.0 1635.5000
+S TAIPEI sparse 1 61 350.0 35 33.5 2004.0000
+S TAIPEI sparse 1 61 350.0 35 91.25 -
+S TAIPEI sparse 1 61 350.0 35 100000.75 993.8146
+S TAIPEI sparse 1 61 350.0 42 0.0 -
+S TAIPEI sparse 1 61 350.0 42 33.5 -
+S TAIPEI sparse 1 61 350.0 42 91.25 -
+S TAIPEI sparse 1 61 350.0 42 100000.75 1242.2000
+S TAIPEI sparse 1 61 350.0 49 0.0 -
+S TAIPEI sparse 1 61 350.0 49 33.5 -
+S TAIPEI sparse 1 61 350.0 49 91.25 132.6233
+S TAIPEI sparse 1 61 350.0 49 100000.75 1887.1233
+S TAIPEI sparse 1 61 350.0 56 0.0 -
+S TAIPEI sparse 1 61 350.0 56 33.5 -
+S TAIPEI sparse 1 61 350.0 56 91.25 585.8145
+S TAIPEI sparse 1 61 350.0 56 100000.75 -
+S TAIPEI sparse -1 61 350.0 0 0.0 19.4710
+S TAIPEI sparse -1 61 350.0 0 33.5 387.9710
+S TAIPEI sparse -1 61 350.0 0 91.25 808.1528
+S TAIPEI sparse -1 61 350.0 0 100000.75 -
+S TAIPEI sparse -1 61 350.0 8 0.0 464.3352
+S TAIPEI sparse -1 61 350.0 8 33.5 832.8352
+S TAIPEI sparse -1 61 350.0 8 91.25 1468.0852
+S TAIPEI sparse -1 61 350.0 8 100000.75 -
+S TAIPEI sparse -1 61 350.0 16 0.0 551.3028
+S TAIPEI sparse -1 61 350.0 16 33.5 919.8028
+S TAIPEI sparse -1 61 350.0 16 91.25 1555.0528
+S TAIPEI sparse -1 61 350.0 16 100000.75 -
+S TAIPEI sparse -1 61 350.0 24 0.0 1280.6001
+S TAIPEI sparse -1 61 350.0 24 33.5 1649.1001
+S TAIPEI sparse -1 61 350.0 24 91.25 -
+S TAIPEI sparse -1 61 350.0 24 100000.75 188.8501
+S TAIPEI sparse -1 61 350.0 32 0.0 1379.1628
+S TAIPEI sparse -1 61 350.0 32 33.5 1747.6628
+S TAIPEI sparse -1 61 350.0 32 91.25 -
+S TAIPEI sparse -1 61 350.0 32 100000.75 469.7628
+S TAIPEI sparse -1 61 350.0 40 0.0 -
+S TAIPEI sparse -1 61 350.0 40 33.5 -
+S TAIPEI sparse -1 61 350.0 40 91.25 -
+S TAIPEI sparse -1 61 350.0 40 100000.75 962.7428
+S TAIPEI sparse -1 61 350.0 48 0.0 -
+S TAIPEI sparse -1 61 350.0 48 33.5 -
+S TAIPEI sparse -1 61 350.0 48 91.25 -
+S TAIPEI sparse -1 61 350.0 48 100000.75 1059.9128
+S TAIPEI sparse -1 61 350.0 56 0.0 -
+S TAIPEI sparse -1 61 350.0 56 33.5 -
+S TAIPEI sparse -1 61 350.0 56 91.25 251.3821
+S TAIPEI sparse -1 61 350.0 56 100000.75 1767.8928
+S TAIPEI sparse -1 61 350.0 64 0.0 -
+S TAIPEI sparse -1 61 350.0 64 33.5 71.1318
+S TAIPEI sparse -1 61 350.0 64 91.25 706.3818
+S TAIPEI sparse -1 61 350.0 64 100000.75 -
+S TAIPEI normal 1 85 350.0 0 0.0 8.0817
+S TAIPEI normal 1 85 350.0 0 33.5 376.5817
+S TAIPEI normal 1 85 350.0 0 91.25 919.9900
+S TAIPEI normal 1 85 350.0 0 100000.75 -
+S TAIPEI normal 1 85 350.0 11 0.0 505.6997
+S TAIPEI normal 1 85 350.0 11 33.5 698.0000
+S TAIPEI normal 1 85 350.0 11 91.25 1073.6500
+S TAIPEI normal 1 85 350.0 11 100000.75 -
+S TAIPEI normal 1 85 350.0 22 0.0 758.0500
+S TAIPEI normal 1 85 350.0 22 33.5 1126.5500
+S TAIPEI normal 1 85 350.0 22 91.25 1761.8000
+S TAIPEI normal 1 85 350.0 22 100000.75 -
+S TAIPEI normal 1 85 350.0 33 0.0 1417.5848
+S TAIPEI normal 1 85 350.0 33 33.5 1786.0848
+S TAIPEI normal 1 85 350.0 33 91.25 -
+S TAIPEI normal 1 85 350.0 33 100000.75 325.8348
+S TAIPEI normal 1 85 350.0 44 0.0 1558.1350
+S TAIPEI normal 1 85 350.0 44 33.5 1926.6350
+S TAIPEI normal 1 85 350.0 44 91.25 -
+S TAIPEI normal 1 85 350.0 44 100000.75 675.9350
+S TAIPEI normal 1 85 350.0 55 0.0 -
+S TAIPEI normal 1 85 350.0 55 33.5 -
+S TAIPEI normal 1 85 350.0 55 91.25 -
+S TAIPEI normal 1 85 350.0 55 100000.75 1166.0600
+S TAIPEI normal 1 85 350.0 66 0.0 -
+S TAIPEI normal 1 85 350.0 66 33.5 -
+S TAIPEI normal 1 85 350.0 66 91.25 67.5137
+S TAIPEI normal 1 85 350.0 66 100000.75 1822.0137
+S TAIPEI normal 1 85 350.0 77 0.0 -
+S TAIPEI normal 1 85 350.0 77 33.5 -
+S TAIPEI normal 1 85 350.0 77 91.25 476.6305
+S TAIPEI normal 1 85 350.0 77 100000.75 -
+S TAIPEI normal 1 85 350.0 88 0.0 -
+S TAIPEI normal 1 85 350.0 88 33.5 278.8002
+S TAIPEI normal 1 85 350.0 88 91.25 889.5900
+S TAIPEI normal 1 85 350.0 88 100000.75 -
+S TAIPEI normal -1 93 350.0 0 0.0 12.7713
+S TAIPEI normal -1 93 350.0 0 33.5 381.2713
+S TAIPEI normal -1 93 350.0 0 91.25 762.4928
+S TAIPEI normal -1 93 350.0 0 100000.75 -
+S TAIPEI normal -1 93 350.0 13 0.0 439.3028
+S TAIPEI normal -1 93 350.0 13 33.5 807.8028
+S TAIPEI normal -1 93 350.0 13 91.25 1443.0528
+S TAIPEI normal -1 93 350.0 13 100000.75 -
+S TAIPEI normal -1 93 350.0 26 0.0 558.9628
+S TAIPEI normal -1 93 350.0 26 33.5 927.4628
+S TAIPEI normal -1 93 350.0 26 91.25 1562.7128
+S TAIPEI normal -1 93 350.0 26 100000.75 -
+S TAIPEI normal -1 93 350.0 39 0.0 1228.8928
+S TAIPEI normal -1 93 350.0 39 33.5 1597.3928
+S TAIPEI normal -1 93 350.0 39 91.25 -
+S TAIPEI normal -1 93 350.0 39 100000.75 248.4505
+S TAIPEI normal -1 93 350.0 52 0.0 1872.9334
+S TAIPEI normal -1 93 350.0 52 33.5 -
+S TAIPEI normal -1 93 350.0 52 91.25 -
+S TAIPEI normal -1 93 350.0 52 100000.75 781.1834
+S TAIPEI normal -1 93 350.0 65 0.0 -
+S TAIPEI normal -1 93 350.0 65 33.5 -
+S TAIPEI normal -1 93 350.0 65 91.25 -
+S TAIPEI normal -1 93 350.0 65 100000.75 976.1328
+S TAIPEI normal -1 93 350.0 78 0.0 -
+S TAIPEI normal -1 93 350.0 78 33.5 -
+S TAIPEI normal -1 93 350.0 78 91.25 -
+S TAIPEI normal -1 93 350.0 78 100000.75 1703.1228
+S TAIPEI normal -1 93 350.0 91 0.0 -
+S TAIPEI normal -1 93 350.0 91 33.5 -
+S TAIPEI normal -1 93 350.0 91 91.25 437.2449
+S TAIPEI normal -1 93 350.0 91 100000.75 1807.9128
+S TAIPEI normal -1 93 350.0 104 0.0 -
+S TAIPEI normal -1 93 350.0 104 33.5 343.0434
+S TAIPEI normal -1 93 350.0 104 91.25 747.2628
+S TAIPEI normal -1 93 350.0 104 100000.75 -
+S TAIPEI busy 1 88 350.0 0 0.0 7.8062
+S TAIPEI busy 1 88 350.0 0 33.5 376.3062
+S TAIPEI busy 1 88 350.0 0 91.25 919.9900
+S TAIPEI busy 1 88 350.0 0 100000.75 -
+S TAIPEI busy 1 88 350.0 11 0.0 488.4599
+S TAIPEI busy 1 88 350.0 11 33.5 698.0000
+S TAIPEI busy 1 88 350.0 11 91.25 1073.6500
+S TAIPEI busy 1 88 350.0 11 100000.75 -
+S TAIPEI busy 1 88 350.0 22 0.0 748.5500
+S TAIPEI busy 1 88 350.0 22 33.5 1117.0500
+S TAIPEI busy 1 88 350.0 22 91.25 1752.3000
+S TAIPEI busy 1 88 350.0 22 100000.75 -
+S TAIPEI busy 1 88 350.0 33 0.0 1369.1797
+S TAIPEI busy 1 88 350.0 33 33.5 1737.6797
+S TAIPEI busy 1 88 350.0 33 91.25 -
+S TAIPEI busy 1 88 350.0 33 100000.75 277.4297
+S TAIPEI busy 1 88 350.0 44 0.0 1534.4750
+S TAIPEI busy 1 88 350.0 44 33.5 1902.9750
+S TAIPEI busy 1 88 350.0 44 91.25 -
+S TAIPEI busy 1 88 350.0 44 100000.75 671.8750
+S TAIPEI busy 1 88 350.0 55 0.0 -
+S TAIPEI busy 1 88 350.0 55 33.5 -
+S TAIPEI busy 1 88 350.0 55 91.25 -
+S TAIPEI busy 1 88 350.0 55 100000.75 1135.6000
+S TAIPEI busy 1 88 350.0 66 0.0 -
+S TAIPEI busy 1 88 350.0 66 33.5 -
+S TAIPEI busy 1 88 350.0 66 91.25 -
+S TAIPEI busy 1 88 350.0 66 100000.75 1288.1500
+S TAIPEI busy 1 88 350.0 77 0.0 -
+S TAIPEI busy 1 88 350.0 77 33.5 -
+S TAIPEI busy 1 88 350.0 77 91.25 363.3505
+S TAIPEI busy 1 88 350.0 77 100000.75 -
+S TAIPEI busy 1 88 350.0 88 0.0 -
+S TAIPEI busy 1 88 350.0 88 33.5 150.6082
+S TAIPEI busy 1 88 350.0 88 91.25 785.8582
+S TAIPEI busy 1 88 350.0 88 100000.75 -
+S TAIPEI busy -1 93 350.0 0 0.0 12.7713
+S TAIPEI busy -1 93 350.0 0 33.5 381.2713
+S TAIPEI busy -1 93 350.0 0 91.25 762.4928
+S TAIPEI busy -1 93 350.0 0 100000.75 -
+S TAIPEI busy -1 93 350.0 13 0.0 439.3028
+S TAIPEI busy -1 93 350.0 13 33.5 807.8028
+S TAIPEI busy -1 93 350.0 13 91.25 1443.0528
+S TAIPEI busy -1 93 350.0 13 100000.75 -
+S TAIPEI busy -1 93 350.0 26 0.0 558.9628
+S TAIPEI busy -1 93 350.0 26 33.5 927.4628
+S TAIPEI busy -1 93 350.0 26 91.25 1562.7128
+S TAIPEI busy -1 93 350.0 26 100000.75 -
+S TAIPEI busy -1 93 350.0 39 0.0 1228.8928
+S TAIPEI busy -1 93 350.0 39 33.5 1597.3928
+S TAIPEI busy -1 93 350.0 39 91.25 -
+S TAIPEI busy -1 93 350.0 39 100000.75 248.4505
+S TAIPEI busy -1 93 350.0 52 0.0 1872.9334
+S TAIPEI busy -1 93 350.0 52 33.5 -
+S TAIPEI busy -1 93 350.0 52 91.25 -
+S TAIPEI busy -1 93 350.0 52 100000.75 781.1834
+S TAIPEI busy -1 93 350.0 65 0.0 -
+S TAIPEI busy -1 93 350.0 65 33.5 -
+S TAIPEI busy -1 93 350.0 65 91.25 -
+S TAIPEI busy -1 93 350.0 65 100000.75 976.1328
+S TAIPEI busy -1 93 350.0 78 0.0 -
+S TAIPEI busy -1 93 350.0 78 33.5 -
+S TAIPEI busy -1 93 350.0 78 91.25 -
+S TAIPEI busy -1 93 350.0 78 100000.75 1703.1228
+S TAIPEI busy -1 93 350.0 91 0.0 -
+S TAIPEI busy -1 93 350.0 91 33.5 -
+S TAIPEI busy -1 93 350.0 91 91.25 437.2449
+S TAIPEI busy -1 93 350.0 91 100000.75 1807.9128
+S TAIPEI busy -1 93 350.0 104 0.0 -
+S TAIPEI busy -1 93 350.0 104 33.5 343.0434
+S TAIPEI busy -1 93 350.0 104 91.25 747.2628
+S TAIPEI busy -1 93 350.0 104 100000.75 -
+S KYUSHU sparse 1 61 350.0 0 0.0 11.2614
+S KYUSHU sparse 1 61 350.0 0 33.5 379.7614
+S KYUSHU sparse 1 61 350.0 0 91.25 968.1500
+S KYUSHU sparse 1 61 350.0 0 100000.75 -
+S KYUSHU sparse 1 61 350.0 7 0.0 443.9935
+S KYUSHU sparse 1 61 350.0 7 33.5 697.9700
+S KYUSHU sparse 1 61 350.0 7 91.25 1080.2200
+S KYUSHU sparse 1 61 350.0 7 100000.75 -
+S KYUSHU sparse 1 61 350.0 14 0.0 729.7200
+S KYUSHU sparse 1 61 350.0 14 33.5 1098.2200
+S KYUSHU sparse 1 61 350.0 14 91.25 1733.4700
+S KYUSHU sparse 1 61 350.0 14 100000.75 -
+S KYUSHU sparse 1 61 350.0 21 0.0 1328.8928
+S KYUSHU sparse 1 61 350.0 21 33.5 1498.5050
+S KYUSHU sparse 1 61 350.0 21 91.25 1869.7550
+S KYUSHU sparse 1 61 350.0 21 100000.75 237.1428
+S KYUSHU sparse 1 61 350.0 28 0.0 1547.2800
+S KYUSHU sparse 1 61 350.0 28 33.5 1915.7800
+S KYUSHU sparse 1 61 350.0 28 91.25 -
+S KYUSHU sparse 1 61 350.0 28 100000.75 666.8134
+S KYUSHU sparse 1 61 350.0 35 0.0 -
+S KYUSHU sparse 1 61 350.0 35 33.5 -
+S KYUSHU sparse 1 61 350.0 35 91.25 -
+S KYUSHU sparse 1 61 350.0 35 100000.75 1127.8772
+S KYUSHU sparse 1 61 350.0 42 0.0 -
+S KYUSHU sparse 1 61 350.0 42 33.5 -
+S KYUSHU sparse 1 61 350.0 42 91.25 -
+S KYUSHU sparse 1 61 350.0 42 100000.75 1266.8700
+S KYUSHU sparse 1 61 350.0 49 0.0 -
+S KYUSHU sparse 1 61 350.0 49 33.5 -
+S KYUSHU sparse 1 61 350.0 49 91.25 268.0983
+S KYUSHU sparse 1 61 350.0 49 100000.75 1941.6100
+S KYUSHU sparse 1 61 350.0 56 0.0 -
+S KYUSHU sparse 1 61 350.0 56 33.5 57.3840
+S KYUSHU sparse 1 61 350.0 56 91.25 689.1764
+S KYUSHU sparse 1 61 350.0 56 100000.75 -
+S KYUSHU sparse -1 61 350.0 0 0.0 19.4710
+S KYUSHU sparse -1 61 350.0 0 33.5 387.9710
+S KYUSHU sparse -1 61 350.0 0 91.25 776.4128
+S KYUSHU sparse -1 61 350.0 0 100000.75 -
+S KYUSHU sparse -1 61 350.0 7 0.0 440.2928
+S KYUSHU sparse -1 61 350.0 7 33.5 808.7928
+S KYUSHU sparse -1 61 350.0 7 91.25 1444.0428
+S KYUSHU sparse -1 61 350.0 7 100000.75 -
+S KYUSHU sparse -1 61 350.0 14 0.0 556.0728
+S KYUSHU sparse -1 61 350.0 14 33.5 924.5728
+S KYUSHU sparse -1 61 350.0 14 91.25 1559.8228
+S KYUSHU sparse -1 61 350.0 14 100000.75 -
+S KYUSHU sparse -1 61 350.0 21 0.0 1227.6728
+S KYUSHU sparse -1 61 350.0 21 33.5 1596.1728
+S KYUSHU sparse -1 61 350.0 21 91.25 -
+S KYUSHU sparse -1 61 350.0 21 100000.75 252.5941
+S KYUSHU sparse -1 61 350.0 28 0.0 1357.2678
+S KYUSHU sparse -1 61 350.0 28 33.5 1725.7678
+S KYUSHU sparse -1 61 350.0 28 91.25 -
+S KYUSHU sparse -1 61 350.0 28 100000.75 458.5678
+S KYUSHU sparse -1 61 350.0 35 0.0 -
+S KYUSHU sparse -1 61 350.0 35 33.5 -
+S KYUSHU sparse -1 61 350.0 35 91.25 -
+S KYUSHU sparse -1 61 350.0 35 100000.75 950.9978
+S KYUSHU sparse -1 61 350.0 42 0.0 -
+S KYUSHU sparse -1 61 350.0 42 33.5 -
+S KYUSHU sparse -1 61 350.0 42 91.25 -
+S KYUSHU sparse -1 61 350.0 42 100000.75 1571.6708
+S KYUSHU sparse -1 61 350.0 49 0.0 -
+S KYUSHU sparse -1 61 350.0 49 33.5 -
+S KYUSHU sparse -1 61 350.0 49 91.25 251.3821
+S KYUSHU sparse -1 61 350.0 49 100000.75 1752.1328
+S KYUSHU sparse -1 61 350.0 56 0.0 -
+S KYUSHU sparse -1 61 350.0 56 33.5 73.4318
+S KYUSHU sparse -1 61 350.0 56 91.25 701.2028
+S KYUSHU sparse -1 61 350.0 56 100000.75 -
+S KYUSHU normal 1 70 350.0 0 0.0 9.8135
+S KYUSHU normal 1 70 350.0 0 33.5 378.3135
+S KYUSHU normal 1 70 350.0 0 91.25 952.7500
+S KYUSHU normal 1 70 350.0 0 100000.75 -
+S KYUSHU normal 1 70 350.0 8 0.0 456.9597
+S KYUSHU normal 1 70 350.0 8 33.5 697.9000
+S KYUSHU normal 1 70 350.0 8 91.25 1080.1500
+S KYUSHU normal 1 70 350.0 8 100000.75 -
+S KYUSHU normal 1 70 350.0 16 0.0 724.1650
+S KYUSHU normal 1 70 350.0 16 33.5 1092.6650
+S KYUSHU normal 1 70 350.0 16 91.25 1727.9150
+S KYUSHU normal 1 70 350.0 16 100000.75 -
+S KYUSHU normal 1 70 350.0 24 0.0 1329.3283
+S KYUSHU normal 1 70 350.0 24 33.5 1497.9700
+S KYUSHU normal 1 70 350.0 24 91.25 1869.2200
+S KYUSHU normal 1 70 350.0 24 100000.75 237.5783
+S KYUSHU normal 1 70 350.0 32 0.0 1533.7800
+S KYUSHU normal 1 70 350.0 32 33.5 1902.2800
+S KYUSHU normal 1 70 350.0 32 91.25 -
+S KYUSHU normal 1 70 350.0 32 100000.75 663.5158
+S KYUSHU normal 1 70 350.0 40 0.0 -
+S KYUSHU normal 1 70 350.0 40 33.5 -
+S KYUSHU normal 1 70 350.0 40 91.25 -
+S KYUSHU normal 1 70 350.0 40 100000.75 1115.1367
+S KYUSHU normal 1 70 350.0 48 0.0 -
+S KYUSHU normal 1 70 350.0 48 33.5 -
+S KYUSHU normal 1 70 350.0 48 91.25 -
+S KYUSHU normal 1 70 350.0 48 100000.75 1264.5900
+S KYUSHU normal 1 70 350.0 56 0.0 -
+S KYUSHU normal 1 70 350.0 56 33.5 -
+S KYUSHU normal 1 70 350.0 56 91.25 237.6346
+S KYUSHU normal 1 70 350.0 56 100000.75 1913.0900
+S KYUSHU normal 1 70 350.0 64 0.0 -
+S KYUSHU normal 1 70 350.0 64 33.5 56.6417
+S KYUSHU normal 1 70 350.0 64 91.25 686.6879
+S KYUSHU normal 1 70 350.0 64 100000.75 -
+S KYUSHU normal -1 71 350.0 0 0.0 16.7286
+S KYUSHU normal -1 71 350.0 0 33.5 385.2286
+S KYUSHU normal -1 71 350.0 0 91.25 761.1528
+S KYUSHU normal -1 71 350.0 0 100000.75 -
+S KYUSHU normal -1 71 350.0 8 0.0 416.8928
+S KYUSHU normal -1 71 350.0 8 33.5 785.3928
+S KYUSHU normal -1 71 350.0 8 91.25 1420.6428
+S KYUSHU normal -1 71 350.0 8 100000.75 -
+S KYUSHU normal -1 71 350.0 16 0.0 556.6678
+S KYUSHU normal -1 71 350.0 16 33.5 925.1678
+S KYUSHU normal -1 71 350.0 16 91.25 1560.4178
+S KYUSHU normal -1 71 350.0 16 100000.75 -
+S KYUSHU normal -1 71 350.0 24 0.0 1229.6528
+S KYUSHU normal -1 71 350.0 24 33.5 1598.1528
+S KYUSHU normal -1 71 350.0 24 91.25 -
+S KYUSHU normal -1 71 350.0 24 100000.75 213.5620
+S KYUSHU normal -1 71 350.0 32 0.0 1357.7328
+S KYUSHU normal -1 71 350.0 32 33.5 1726.2328
+S KYUSHU normal -1 71 350.0 32 91.25 -
+S KYUSHU normal -1 71 350.0 32 100000.75 459.0328
+S KYUSHU normal -1 71 350.0 40 0.0 2014.0528
+S KYUSHU normal -1 71 350.0 40 33.5 -
+S KYUSHU normal -1 71 350.0 40 91.25 -
+S KYUSHU normal -1 71 350.0 40 100000.75 922.3028
+S KYUSHU normal -1 71 350.0 48 0.0 -
+S KYUSHU normal -1 71 350.0 48 33.5 -
+S KYUSHU normal -1 71 350.0 48 91.25 -
+S KYUSHU normal -1 71 350.0 48 100000.75 1050.7128
+S KYUSHU normal -1 71 350.0 56 0.0 -
+S KYUSHU normal -1 71 350.0 56 33.5 -
+S KYUSHU normal -1 71 350.0 56 91.25 207.9872
+S KYUSHU normal -1 71 350.0 56 100000.75 1724.4328
+S KYUSHU normal -1 71 350.0 64 0.0 -
+S KYUSHU normal -1 71 350.0 64 33.5 9.7520
+S KYUSHU normal -1 71 350.0 64 91.25 645.0020
+S KYUSHU normal -1 71 350.0 64 100000.75 -
+S KYUSHU busy 1 73 350.0 0 0.0 9.4102
+S KYUSHU busy 1 73 350.0 0 33.5 377.9102
+S KYUSHU busy 1 73 350.0 0 91.25 938.5500
+S KYUSHU busy 1 73 350.0 0 100000.75 -
+S KYUSHU busy 1 73 350.0 9 0.0 495.0432
+S KYUSHU busy 1 73 350.0 9 33.5 698.5000
+S KYUSHU busy 1 73 350.0 9 91.25 1080.7500
+S KYUSHU busy 1 73 350.0 9 100000.75 -
+S KYUSHU busy 1 73 350.0 18 0.0 748.6900
+S KYUSHU busy 1 73 350.0 18 33.5 1117.1900
+S KYUSHU busy 1 73 350.0 18 91.25 1752.4400
+S KYUSHU busy 1 73 350.0 18 100000.75 -
+S KYUSHU busy 1 73 350.0 27 0.0 1438.0350
+S KYUSHU busy 1 73 350.0 27 33.5 1806.5350
+S KYUSHU busy 1 73 350.0 27 91.25 -
+S KYUSHU busy 1 73 350.0 27 100000.75 346.2850
+S KYUSHU busy 1 73 350.0 36 0.0 1587.3600
+S KYUSHU busy 1 73 350.0 36 33.5 1955.8600
+S KYUSHU busy 1 73 350.0 36 91.25 -
+S KYUSHU busy 1 73 350.0 36 100000.75 686.4600
+S KYUSHU busy 1 73 350.0 45 0.0 -
+S KYUSHU busy 1 73 350.0 45 33.5 -
+S KYUSHU busy 1 73 350.0 45 91.25 -
+S KYUSHU busy 1 73 350.0 45 100000.75 1159.0100
+S KYUSHU busy 1 73 350.0 54 0.0 -
+S KYUSHU busy 1 73 350.0 54 33.5 -
+S KYUSHU busy 1 73 350.0 54 91.25 21.6395
+S KYUSHU busy 1 73 350.0 54 100000.75 1497.9700
+S KYUSHU busy 1 73 350.0 63 0.0 -
+S KYUSHU busy 1 73 350.0 63 33.5 -
+S KYUSHU busy 1 73 350.0 63 91.25 493.3109
+S KYUSHU busy 1 73 350.0 63 100000.75 1993.8850
+S KYUSHU busy 1 73 350.0 72 0.0 -
+S KYUSHU busy 1 73 350.0 72 33.5 321.0284
+S KYUSHU busy 1 73 350.0 72 91.25 923.8500
+S KYUSHU busy 1 73 350.0 72 100000.75 -
+S KYUSHU busy -1 72 350.0 0 0.0 16.4962
+S KYUSHU busy -1 72 350.0 0 33.5 384.9962
+S KYUSHU busy -1 72 350.0 0 91.25 761.1528
+S KYUSHU busy -1 72 350.0 0 100000.75 -
+S KYUSHU busy -1 72 350.0 9 0.0 441.2228
+S KYUSHU busy -1 72 350.0 9 33.5 809.7228
+S KYUSHU busy -1 72 350.0 9 91.25 1444.9728
+S KYUSHU busy -1 72 350.0 9 100000.75 -
+S KYUSHU busy -1 72 350.0 18 0.0 586.5628
+S KYUSHU busy -1 72 350.0 18 33.5 955.0628
+S KYUSHU busy -1 72 350.0 18 91.25 1590.3128
+S KYUSHU busy -1 72 350.0 18 100000.75 -
+S KYUSHU busy -1 72 350.0 27 0.0 1260.9628
+S KYUSHU busy -1 72 350.0 27 33.5 1629.4628
+S KYUSHU busy -1 72 350.0 27 91.25 -
+S KYUSHU busy -1 72 350.0 27 100000.75 369.1710
+S KYUSHU busy -1 72 350.0 36 0.0 1937.3838
+S KYUSHU busy -1 72 350.0 36 33.5 -
+S KYUSHU busy -1 72 350.0 36 91.25 -
+S KYUSHU busy -1 72 350.0 36 100000.75 845.6338
+S KYUSHU busy -1 72 350.0 45 0.0 -
+S KYUSHU busy -1 72 350.0 45 33.5 -
+S KYUSHU busy -1 72 350.0 45 91.25 -
+S KYUSHU busy -1 72 350.0 45 100000.75 1006.5928
+S KYUSHU busy -1 72 350.0 54 0.0 -
+S KYUSHU busy -1 72 350.0 54 33.5 -
+S KYUSHU busy -1 72 350.0 54 91.25 41.4832
+S KYUSHU busy -1 72 350.0 54 100000.75 1669.6328
+S KYUSHU busy -1 72 350.0 63 0.0 -
+S KYUSHU busy -1 72 350.0 63 33.5 -
+S KYUSHU busy -1 72 350.0 63 91.25 464.4628
+S KYUSHU busy -1 72 350.0 63 100000.75 1820.2128
+F TAIPEI false sparse yellowTaxi 927.010 2.319 128.141 0.991 0.132 f2c230
+F TAIPEI false sparse scooter 983.694 2.461 136.809 0.991 0.132 3a4150
+F TAIPEI false sparse suv 1046.298 2.617 144.046 0.991 0.132 3b6fb6
+F TAIPEI false sparse yellowTaxi 1100.442 2.753 151.265 0.991 0.132 f2c230
+F TAIPEI false sparse yellowTaxi 1176.726 2.943 161.437 0.991 0.132 f2c230
+F TAIPEI false sparse midiBus 1233.988 2.876 157.792 0.981 -0.196 3e8c8c
+F TAIPEI false sparse scooterPair 474.336 1.188 68.894 0.198 0.026 3a4150
+F TAIPEI false sparse suv 544.581 1.363 77.151 0.991 0.132 3b6fb6
+F TAIPEI false sparse scooter 800.635 2.003 112.401 0.991 0.132 3a4150
+F TAIPEI false sparse scooter 798.448 1.998 111.403 0.991 0.132 f2f3f1
+F TAIPEI false sparse suv 1103.353 2.757 142.574 -0.991 -0.132 d9473f
+F TAIPEI false sparse scooter 1032.234 2.579 131.982 -0.991 -0.132 3a4150
+F TAIPEI false sparse scooter 962.987 2.406 122.749 -0.991 -0.132 c3c8cf
+F TAIPEI false sparse scooter 911.467 2.277 115.879 -0.991 -0.132 f2f3f1
+F TAIPEI false sparse scooter 913.655 2.283 116.877 -0.991 -0.132 3a4150
+F TAIPEI false sparse suv 705.176 1.761 89.484 -0.991 -0.132 f2f3f1
+F TAIPEI false sparse car-sedan-far 852.901 2.134 118.260 0.991 0.132 3b6fb6
+F TAIPEI false sparse car-sedan-far 1283.856 2.689 147.818 0.790 -0.158 3b6fb6
+F TAIPEI false sparse car-sedan-far 592.447 1.483 83.533 0.991 0.132 c3c8cf
+F TAIPEI false sparse car-sedan-far 657.663 1.646 92.228 0.991 0.132 d9473f
+F TAIPEI false sparse car-sedan-far 734.589 1.838 102.485 0.991 0.132 c3c8cf
+F TAIPEI false sparse car-sedan-far 1147.620 2.868 148.476 -0.991 -0.132 3a4150
+F TAIPEI false sparse car-sedan-far 836.507 2.090 106.994 -0.991 -0.132 c3c8cf
+F TAIPEI false sparse car-sedan-far 767.562 1.917 97.802 -0.991 -0.132 3b6fb6
+F TAIPEI false sparse car-sedan-far 642.484 1.605 81.125 -0.991 -0.132 c3c8cf
+F TAIPEI false sparse car-sedan-far 591.993 1.478 74.393 -0.991 -0.132 c3c8cf
+F TAIPEI false sparse car-sedan-far 527.267 1.317 65.762 -0.987 -0.132 f2f3f1
+F TAIPEI false sparse car-sedan-far 467.286 1.167 57.765 -0.079 -0.010 c3c8cf
+F TAIPEI false sparse car-sedan-far 1284.459 2.680 138.519 -0.797 0.159 d9473f
+F TAIPEI false sparse car-sedan-far 1206.917 2.971 154.027 -0.981 0.196 f2f3f1
+F TAIPEI true sparse yellowTaxi 1078.471 2.698 148.336 0.991 0.132 f2c230
+F TAIPEI true sparse scooter 1180.433 2.953 163.596 0.991 0.132 3a4150
+F TAIPEI true sparse suv 1093.681 2.736 150.364 0.991 0.132 3b6fb6
+F TAIPEI true sparse yellowTaxi 1108.892 2.774 152.392 0.991 0.132 f2c230
+F TAIPEI true sparse yellowTaxi 1124.186 2.812 154.431 0.991 0.132 f2c230
+F TAIPEI true sparse midiBus 1141.721 2.856 156.769 0.991 0.132 3e8c8c
+F TAIPEI true sparse suv 494.074 1.237 70.416 0.496 0.066 f2f3f1
+F TAIPEI true sparse scooter 547.419 1.371 79.194 0.991 0.132 3a4150
+F TAIPEI true sparse suv 601.624 1.506 84.756 0.991 0.132 3b6fb6
+F TAIPEI true sparse van 691.183 1.729 96.698 0.991 0.132 3a4150
+F TAIPEI true sparse van 929.089 2.324 128.418 0.991 0.132 3a4150
+F TAIPEI true sparse scooter 1038.650 2.599 144.691 0.991 0.132 f2f3f1
+F TAIPEI true sparse suv 1092.264 2.729 141.095 -0.991 -0.132 d9473f
+F TAIPEI true sparse scooter 1078.079 2.693 137.539 -0.991 -0.132 3a4150
+F TAIPEI true sparse scooter 1075.601 2.687 137.209 -0.991 -0.132 c3c8cf
+F TAIPEI true sparse scooter 1070.645 2.675 136.548 -0.991 -0.132 f2f3f1
+F TAIPEI true sparse scooter 1073.123 2.681 136.879 -0.991 -0.132 3a4150
+F TAIPEI true sparse scooter 1204.100 2.980 152.908 -0.981 0.196 3a4150
+F TAIPEI true sparse scooter 1206.356 2.972 152.457 -0.981 0.196 3a4150
+F TAIPEI true sparse yellowTaxi 1122.541 2.805 145.132 -0.991 -0.132 f2c230
+F TAIPEI true sparse car-sedan-far 1063.290 2.660 146.312 0.991 0.132 3b6fb6
+F TAIPEI true sparse car-sedan-far 1164.495 2.913 159.806 0.991 0.132 3b6fb6
+F TAIPEI true sparse car-sedan-far 674.589 1.688 94.485 0.991 0.132 3b6fb6
+F TAIPEI true sparse car-sedan-far 684.740 1.713 95.839 0.991 0.132 f2f3f1
+F TAIPEI true sparse car-sedan-far 854.860 2.139 118.521 0.991 0.132 f2f3f1
+F TAIPEI true sparse car-sedan-far 989.611 2.476 136.488 0.991 0.132 c3c8cf
+F TAIPEI true sparse car-sedan-far 1107.360 2.767 143.108 -0.991 -0.132 3a4150
+F TAIPEI true sparse car-sedan-far 584.107 1.459 73.341 -0.991 -0.132 c3c8cf
+F TAIPEI true sparse car-sedan-far 515.394 1.287 64.179 -0.807 -0.108 3b6fb6
+F TAIPEI true sparse veh-logistics-van-far 1277.598 2.706 139.891 -0.896 0.179 3a4150
+F TAIPEI true sparse car-sedan-far 1167.855 2.918 151.174 -0.991 -0.132 f2f3f1
+F TAIPEI true sparse car-sedan-far 1152.788 2.880 149.165 -0.991 -0.132 c3c8cf
+F TAIPEI true sparse car-sedan-far 1137.721 2.843 147.156 -0.991 -0.132 d9473f
+F TAIPEI false normal yellowTaxi 875.404 2.190 121.260 0.991 0.132 f2c230
+F TAIPEI false normal scooter 897.709 2.246 125.344 0.991 0.132 3a4150
+F TAIPEI false normal suv 922.530 2.308 127.544 0.991 0.132 3b6fb6
+F TAIPEI false normal yellowTaxi 943.920 2.361 130.396 0.991 0.132 f2c230
+F TAIPEI false normal yellowTaxi 974.057 2.437 134.414 0.991 0.132 f2c230
+F TAIPEI false normal midiBus 996.237 2.492 137.371 0.991 0.132 3e8c8c
+F TAIPEI false normal suv 1047.737 2.621 144.238 0.991 0.132 c3c8cf
+F TAIPEI false normal scooter 1091.379 2.730 151.167 0.991 0.132 f2f3f1
+F TAIPEI false normal scooter 1141.531 2.856 157.854 0.991 0.132 c3c8cf
+F TAIPEI false normal scooter 1195.226 2.990 165.013 0.991 0.132 f2c230
+F TAIPEI false normal van 1215.088 2.947 161.571 0.981 -0.196 3a4150
+F TAIPEI false normal suv 1248.908 2.820 154.808 0.981 -0.196 c3c8cf
+F TAIPEI false normal suv 1266.209 2.755 151.347 0.981 -0.196 3b6fb6
+F TAIPEI false normal van 1297.963 2.636 144.997 0.587 -0.117 c3c8cf
+F TAIPEI false normal van 1320.097 2.553 140.570 0.267 -0.053 d9473f
+F TAIPEI false normal suv 497.872 1.246 70.923 0.553 0.074 c3c8cf
+F TAIPEI false normal scooter 528.666 1.324 76.138 0.991 0.132 3a4150
+F TAIPEI false normal scooter 526.479 1.318 75.141 0.986 0.131 f2f3f1
+F TAIPEI false normal scooter 573.301 1.435 82.090 0.991 0.132 c3c8cf
+F TAIPEI false normal scooter 620.846 1.554 88.429 0.991 0.132 d9473f
+F TAIPEI false normal scooter 652.151 1.632 92.603 0.991 0.132 f2f3f1
+F TAIPEI false normal suv 725.073 1.814 101.216 0.991 0.132 d9473f
+F TAIPEI false normal suv 745.452 1.865 103.933 0.991 0.132 c3c8cf
+F TAIPEI false normal scooter 771.236 1.930 108.481 0.991 0.132 f2f3f1
+F TAIPEI false normal scooter 769.049 1.924 107.483 0.991 0.132 f2c230
+F TAIPEI false normal scooter 793.813 1.986 111.491 0.991 0.132 3b7dd8
+F TAIPEI false normal yellowTaxi 820.274 2.052 113.910 0.991 0.132 f2c230
+F TAIPEI false normal suv 1141.846 2.853 147.706 -0.991 -0.132 d9473f
+F TAIPEI false normal scooter 1113.838 2.783 142.862 -0.991 -0.132 3a4150
+F TAIPEI false normal scooter 1086.481 2.714 139.215 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 1066.128 2.663 136.501 -0.991 -0.132 f2f3f1
+F TAIPEI false normal scooter 1068.315 2.669 137.499 -0.991 -0.132 3a4150
+F TAIPEI false normal suv 984.542 2.460 126.732 -0.991 -0.132 f2f3f1
+F TAIPEI false normal scooter 868.068 2.168 110.093 -0.991 -0.132 3b7dd8
+F TAIPEI false normal scooter 839.752 2.098 106.317 -0.991 -0.132 3b7dd8
+F TAIPEI false normal scooter 841.939 2.103 107.315 -0.991 -0.132 c3c8cf
+F TAIPEI false normal van 788.733 1.970 100.625 -0.991 -0.132 d9473f
+F TAIPEI false normal suv 764.306 1.909 97.368 -0.991 -0.132 d9473f
+F TAIPEI false normal scooter 739.161 1.846 92.905 -0.991 -0.132 f2f3f1
+F TAIPEI false normal scooter 741.348 1.852 93.903 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 713.744 1.783 89.516 -0.991 -0.132 3a4150
+F TAIPEI false normal scooter 715.931 1.788 90.514 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 663.966 1.658 82.879 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 666.154 1.664 83.877 -0.991 -0.132 3b7dd8
+F TAIPEI false normal van 638.775 1.595 80.630 -0.991 -0.132 f2f3f1
+F TAIPEI false normal van 620.146 1.549 78.146 -0.991 -0.132 f2f3f1
+F TAIPEI false normal scooter 592.134 1.478 73.302 -0.991 -0.132 3a4150
+F TAIPEI false normal scooter 594.321 1.484 74.299 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 570.179 1.424 70.374 -0.991 -0.132 c3c8cf
+F TAIPEI false normal scooter 572.366 1.429 71.372 -0.991 -0.132 f2f3f1
+F TAIPEI false normal scooterPair 540.993 1.351 66.483 -0.991 -0.132 c3c8cf
+F TAIPEI false normal van 489.460 1.222 60.721 -0.414 -0.055 3a4150
+F TAIPEI false normal suv 466.514 1.165 57.662 -0.067 -0.009 d9473f
+F TAIPEI false normal scooterPair 1331.196 2.504 128.050 -0.117 0.023 3b7dd8
+F TAIPEI false normal scooter 1305.457 2.600 133.198 -0.493 0.099 3a4150
+F TAIPEI false normal scooter 1286.834 2.670 136.922 -0.764 0.153 3a4150
+F TAIPEI false normal scooter 1289.227 2.662 137.158 -0.728 0.146 f2f3f1
+F TAIPEI false normal yellowTaxi 1238.555 2.852 147.700 -0.981 0.196 f2c230
+F TAIPEI false normal scooterPair 1189.902 2.973 153.004 -0.991 -0.132 f2f3f1
+F TAIPEI false normal car-sedan-far 846.126 2.117 117.357 0.991 0.132 3b6fb6
+F TAIPEI false normal car-sedan-far 1016.152 2.542 140.027 0.991 0.132 3b6fb6
+F TAIPEI false normal car-sedan-far 1074.474 2.688 147.803 0.991 0.132 d9473f
+F TAIPEI false normal car-sedan-far 1118.573 2.798 153.683 0.991 0.132 3b6fb6
+F TAIPEI false normal car-sedan-far 1172.442 2.933 160.865 0.991 0.132 d9473f
+F TAIPEI false normal car-sedan-far 476.345 1.192 68.052 0.227 0.030 f2f3f1
+F TAIPEI false normal car-sedan-far 551.831 1.381 78.117 0.991 0.132 f2f3f1
+F TAIPEI false normal car-sedan-far 596.567 1.493 84.082 0.991 0.132 c3c8cf
+F TAIPEI false normal car-sedan-far 673.329 1.685 94.317 0.991 0.132 3b6fb6
+F TAIPEI false normal veh-logistics-van-far 702.224 1.757 98.170 0.991 0.132 3a4150
+F TAIPEI false normal car-sedan-far 1159.335 2.897 150.038 -0.991 -0.132 3a4150
+F TAIPEI false normal car-sedan-far 1036.426 2.590 133.650 -0.991 -0.132 c3c8cf
+F TAIPEI false normal car-sedan-far 1009.189 2.521 130.019 -0.991 -0.132 3b6fb6
+F TAIPEI false normal car-sedan-far 959.775 2.398 123.430 -0.991 -0.132 c3c8cf
+F TAIPEI false normal car-sedan-far 939.828 2.348 120.771 -0.991 -0.132 c3c8cf
+F TAIPEI false normal car-sedan-far 914.257 2.284 117.361 -0.991 -0.132 f2f3f1
+F TAIPEI false normal car-sedan-far 890.561 2.225 114.202 -0.991 -0.132 c3c8cf
+F TAIPEI false normal veh-heavy-truck-taiwan-far 812.579 2.030 103.804 -0.991 -0.132 f2f3f1
+F TAIPEI false normal car-sedan-far 687.362 1.717 87.108 -0.991 -0.132 c3c8cf
+F TAIPEI false normal car-sedan-far 518.814 1.296 64.635 -0.859 -0.114 3a4150
+F TAIPEI false normal car-sedan-far 1262.313 2.763 142.948 -0.981 0.196 f2f3f1
+F TAIPEI false normal car-sedan-far 1207.191 2.970 153.973 -0.981 0.196 d9473f
+F TAIPEI true normal yellowTaxi 1027.363 2.570 141.522 0.991 0.132 f2c230
+F TAIPEI true normal scooter 1041.037 2.605 145.009 0.991 0.132 3a4150
+F TAIPEI true normal suv 1048.422 2.623 144.329 0.991 0.132 3b6fb6
+F TAIPEI true normal yellowTaxi 1063.632 2.661 146.357 0.991 0.132 f2c230
+F TAIPEI true normal yellowTaxi 1078.927 2.699 148.397 0.991 0.132 f2c230
+F TAIPEI true normal midiBus 1096.462 2.743 150.735 0.991 0.132 3e8c8c
+F TAIPEI true normal suv 1134.332 2.837 155.784 0.991 0.132 c3c8cf
+F TAIPEI true normal scooter 1180.433 2.953 163.596 0.991 0.132 f2f3f1
+F TAIPEI true normal scooter 515.816 1.292 74.980 0.826 0.110 d9473f
+F TAIPEI true normal scooter 572.494 1.433 82.537 0.991 0.132 f2f3f1
+F TAIPEI true normal suv 682.470 1.708 95.536 0.991 0.132 d9473f
+F TAIPEI true normal suv 688.874 1.724 96.390 0.991 0.132 c3c8cf
+F TAIPEI true normal scooter 696.536 1.743 97.411 0.991 0.132 f2f3f1
+F TAIPEI true normal scooter 696.393 1.743 98.485 0.991 0.132 f2c230
+F TAIPEI true normal scooter 696.679 1.743 96.337 0.991 0.132 3b7dd8
+F TAIPEI true normal yellowTaxi 876.827 2.194 121.450 0.991 0.132 f2c230
+F TAIPEI true normal suv 921.534 2.305 127.411 0.991 0.132 c3c8cf
+F TAIPEI true normal lowFloorBus 957.824 2.396 132.250 0.991 0.132 3e8c8c
+F TAIPEI true normal suv 1137.523 2.842 147.130 -0.991 -0.132 d9473f
+F TAIPEI true normal scooter 1078.079 2.693 137.539 -0.991 -0.132 3a4150
+F TAIPEI true normal scooter 1075.601 2.687 137.209 -0.991 -0.132 c3c8cf
+F TAIPEI true normal scooter 1070.645 2.675 136.548 -0.991 -0.132 f2f3f1
+F TAIPEI true normal scooter 1073.123 2.681 136.879 -0.991 -0.132 3a4150
+F TAIPEI true normal suv 1092.264 2.729 141.095 -0.991 -0.132 f2f3f1
+F TAIPEI true normal scooter 478.248 1.194 57.562 -0.242 -0.032 3b7dd8
+F TAIPEI true normal scooter 466.551 1.164 56.002 -0.065 -0.009 3b7dd8
+F TAIPEI true normal scooter 472.399 1.179 56.782 -0.154 -0.020 c3c8cf
+F TAIPEI true normal scooter 1305.456 2.600 132.637 -0.494 0.099 f2f3f1
+F TAIPEI true normal scooter 1274.640 2.716 138.800 -0.941 0.188 c3c8cf
+F TAIPEI true normal scooterPair 1236.880 2.857 146.352 -0.981 0.196 c3c8cf
+F TAIPEI true normal scooter 1216.190 2.935 150.490 -0.981 0.196 f2f3f1
+F TAIPEI true normal lowFloorBus 1205.688 2.975 154.273 -0.981 0.196 5e9a78
+F TAIPEI true normal van 1182.912 2.956 153.182 -0.991 -0.132 c3c8cf
+F TAIPEI true normal suv 1167.716 2.918 151.156 -0.991 -0.132 c3c8cf
+F TAIPEI true normal car-sedan-far 1012.182 2.532 139.497 0.991 0.132 3b6fb6
+F TAIPEI true normal car-sedan-far 1119.235 2.800 153.771 0.991 0.132 3b6fb6
+F TAIPEI true normal car-sedan-far 1149.428 2.875 157.797 0.991 0.132 d9473f
+F TAIPEI true normal car-sedan-far 1164.495 2.913 159.806 0.991 0.132 3b6fb6
+F TAIPEI true normal car-sedan-far 471.816 1.181 67.449 0.159 0.021 c3c8cf
+F TAIPEI true normal car-sedan-far 610.791 1.528 85.979 0.991 0.132 3b6fb6
+F TAIPEI true normal veh-logistics-van-far 662.425 1.658 92.863 0.991 0.132 3a4150
+F TAIPEI true normal car-sedan-far 982.049 2.457 135.480 0.991 0.132 3a4150
+F TAIPEI true normal car-sedan-far 997.116 2.494 137.489 0.991 0.132 c3c8cf
+F TAIPEI true normal car-sedan-far 1152.620 2.880 149.143 -0.991 -0.132 3a4150
+F TAIPEI true normal car-sedan-far 1122.427 2.805 145.117 -0.991 -0.132 c3c8cf
+F TAIPEI true normal car-sedan-far 1107.360 2.767 143.108 -0.991 -0.132 3b6fb6
+F TAIPEI true normal car-sedan-far 570.604 1.425 71.541 -0.991 -0.132 c3c8cf
+F TAIPEI true normal car-sedan-far 537.597 1.343 67.140 -0.991 -0.132 c3c8cf
+F TAIPEI true normal car-sedan-far 506.874 1.266 63.043 -0.678 -0.090 f2f3f1
+F TAIPEI true normal car-sedan-far 491.808 1.228 61.035 -0.450 -0.060 c3c8cf
+F TAIPEI true normal car-sedan-far 1265.739 2.750 142.263 -0.981 0.196 f2f3f1
+F TAIPEI true normal car-sedan-far 1250.834 2.806 145.244 -0.981 0.196 3a4150
+F TAIPEI true normal car-sedan-far 1230.143 2.884 149.382 -0.981 0.196 f2f3f1
+F TAIPEI false busy yellowTaxi 864.641 2.163 119.825 0.991 0.132 f2c230
+F TAIPEI false busy scooter 879.778 2.201 122.953 0.991 0.132 3a4150
+F TAIPEI false busy suv 896.719 2.243 124.102 0.991 0.132 3b6fb6
+F TAIPEI false busy yellowTaxi 911.278 2.280 126.044 0.991 0.132 f2c230
+F TAIPEI false busy yellowTaxi 931.792 2.331 128.779 0.991 0.132 f2c230
+F TAIPEI false busy midiBus 946.889 2.369 130.792 0.991 0.132 3e8c8c
+F TAIPEI false busy suv 981.944 2.456 135.466 0.991 0.132 c3c8cf
+F TAIPEI false busy scooter 1011.604 2.531 140.530 0.991 0.132 f2f3f1
+F TAIPEI false busy scooter 1045.741 2.616 145.082 0.991 0.132 c3c8cf
+F TAIPEI false busy scooter 1082.289 2.708 149.955 0.991 0.132 f2c230
+F TAIPEI false busy van 1094.955 2.739 150.534 0.991 0.132 3a4150
+F TAIPEI false busy suv 1118.225 2.797 153.636 0.991 0.132 c3c8cf
+F TAIPEI false busy suv 1130.129 2.827 155.224 0.991 0.132 3b6fb6
+F TAIPEI false busy van 1151.978 2.881 158.137 0.991 0.132 c3c8cf
+F TAIPEI false busy van 1167.208 2.920 160.167 0.991 0.132 d9473f
+F TAIPEI false busy scooter 1184.069 2.962 163.525 0.991 0.132 3a4150
+F TAIPEI false busy scooter 1181.881 2.956 162.528 0.991 0.132 3b7dd8
+F TAIPEI false busy suv 1197.107 2.994 164.154 0.991 0.132 3b6fb6
+F TAIPEI false busy scooter 1233.345 2.879 159.042 0.981 -0.196 3b7dd8
+F TAIPEI false busy suv 1265.029 2.759 151.583 0.981 -0.196 d9473f
+F TAIPEI false busy scooterPair 1283.898 2.690 148.931 0.787 -0.157 3a4150
+F TAIPEI false busy suv 1302.330 2.620 144.123 0.524 -0.105 3b6fb6
+F TAIPEI false busy van 476.033 1.192 68.011 0.223 0.030 d9473f
+F TAIPEI false busy scooter 488.304 1.223 70.757 0.410 0.055 f2f3f1
+F TAIPEI false busy yellowTaxi 505.848 1.266 71.986 0.674 0.090 f2c230
+F TAIPEI false busy scooter 524.682 1.314 75.607 0.960 0.128 c3c8cf
+F TAIPEI false busy bus 558.677 1.398 79.030 0.991 0.132 3e8c8c
+F TAIPEI false busy suv 571.735 1.431 80.771 0.991 0.132 f2f3f1
+F TAIPEI false busy midiBus 591.515 1.480 83.409 0.991 0.132 3e8c8c
+F TAIPEI false busy van 605.708 1.516 85.301 0.991 0.132 c3c8cf
+F TAIPEI false busy yellowTaxi 643.982 1.611 90.404 0.991 0.132 f2c230
+F TAIPEI false busy midiBus 656.607 1.643 92.087 0.991 0.132 5e9a78
+F TAIPEI false busy yellowTaxi 678.046 1.697 94.946 0.991 0.132 f2c230
+F TAIPEI false busy scooterPair 691.712 1.731 97.878 0.991 0.132 f2c230
+F TAIPEI false busy scooter 746.665 1.869 105.205 0.991 0.132 3a4150
+F TAIPEI false busy scooterPair 776.811 1.944 109.224 0.991 0.132 c3c8cf
+F TAIPEI false busy scooter 794.292 1.988 111.555 0.991 0.132 3a4150
+F TAIPEI false busy scooter 792.105 1.982 110.557 0.991 0.132 c3c8cf
+F TAIPEI false busy lowFloorBus 809.469 2.025 112.469 0.991 0.132 3e8c8c
+F TAIPEI false busy suv 1149.874 2.873 148.777 -0.991 -0.132 d9473f
+F TAIPEI false busy scooter 1130.856 2.825 145.131 -0.991 -0.132 3a4150
+F TAIPEI false busy scooter 1112.235 2.779 142.648 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 1098.381 2.744 140.801 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooter 1100.568 2.750 141.799 -0.991 -0.132 3a4150
+F TAIPEI false busy suv 1042.801 2.606 134.500 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooter 963.567 2.407 122.826 -0.991 -0.132 3b7dd8
+F TAIPEI false busy scooter 944.293 2.359 120.256 -0.991 -0.132 3b7dd8
+F TAIPEI false busy scooter 946.480 2.365 121.254 -0.991 -0.132 c3c8cf
+F TAIPEI false busy van 909.519 2.272 116.729 -0.991 -0.132 d9473f
+F TAIPEI false busy suv 892.893 2.231 114.513 -0.991 -0.132 d9473f
+F TAIPEI false busy scooter 875.824 2.188 111.127 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooter 878.011 2.193 112.125 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 858.523 2.144 108.820 -0.991 -0.132 3a4150
+F TAIPEI false busy scooter 860.710 2.150 109.818 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 824.641 2.060 104.303 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 826.828 2.065 105.300 -0.991 -0.132 3b7dd8
+F TAIPEI false busy van 807.447 2.017 103.120 -0.991 -0.132 f2f3f1
+F TAIPEI false busy van 794.767 1.985 101.429 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooter 775.746 1.938 97.783 -0.991 -0.132 3a4150
+F TAIPEI false busy scooter 777.934 1.943 98.781 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 760.802 1.900 95.791 -0.991 -0.132 c3c8cf
+F TAIPEI false busy scooter 762.990 1.906 96.789 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooterPair 740.936 1.850 93.142 -0.991 -0.132 c3c8cf
+F TAIPEI false busy van 705.812 1.763 89.569 -0.991 -0.132 3a4150
+F TAIPEI false busy suv 690.194 1.724 87.486 -0.991 -0.132 d9473f
+F TAIPEI false busy scooter 674.564 1.685 84.292 -0.991 -0.132 c3c8cf
+F TAIPEI false busy suv 586.737 1.465 73.692 -0.991 -0.132 c3c8cf
+F TAIPEI false busy coachBus 574.650 1.435 72.080 -0.991 -0.132 f2f2f0
+F TAIPEI false busy scooter 555.552 1.387 68.424 -0.991 -0.132 f2f3f1
+F TAIPEI false busy scooter 540.140 1.348 66.369 -0.991 -0.132 3a4150
+F TAIPEI false busy suv 520.500 1.300 64.860 -0.884 -0.118 d9473f
+F TAIPEI false busy suv 506.101 1.264 62.940 -0.666 -0.089 3b6fb6
+F TAIPEI false busy scooter 490.613 1.225 59.765 -0.430 -0.057 c3c8cf
+F TAIPEI false busy scooter 470.276 1.174 57.054 -0.122 -0.016 3a4150
+F TAIPEI false busy scooter 1327.444 2.518 128.800 -0.172 0.034 d9473f
+F TAIPEI false busy midiBus 1315.092 2.565 132.392 -0.351 0.070 f2f2f0
+F TAIPEI false busy scooterPair 1295.222 2.639 135.245 -0.642 0.128 c3c8cf
+F TAIPEI false busy yellowTaxi 1277.944 2.704 139.822 -0.891 0.178 f2c230
+F TAIPEI false busy scooter 1264.077 2.756 141.474 -0.981 0.196 3a4150
+F TAIPEI false busy midiBus 1227.529 2.893 149.905 -0.981 0.196 5e9a78
+F TAIPEI false busy coachBus 1195.234 2.987 154.825 -0.991 -0.132 f2f2f0
+F TAIPEI false busy car-sedan-far 844.713 2.113 117.168 0.991 0.132 3b6fb6
+F TAIPEI false busy car-sedan-far 960.445 2.403 132.599 0.991 0.132 3b6fb6
+F TAIPEI false busy car-sedan-far 1000.143 2.502 137.892 0.991 0.132 d9473f
+F TAIPEI false busy car-sedan-far 1030.160 2.577 141.894 0.991 0.132 3b6fb6
+F TAIPEI false busy car-sedan-far 1066.827 2.669 146.783 0.991 0.132 d9473f
+F TAIPEI false busy car-sedan-far 1214.800 2.948 161.629 0.981 -0.196 3a4150
+F TAIPEI false busy car-sedan-far 1250.615 2.814 154.466 0.981 -0.196 f2f3f1
+F TAIPEI false busy car-sedan-far 1315.063 2.572 141.576 0.340 -0.068 c3c8cf
+F TAIPEI false busy car-sedan-far 1332.412 2.507 138.107 0.088 -0.018 d9473f
+F TAIPEI false busy car-sedan-far 543.112 1.359 76.955 0.991 0.132 c3c8cf
+F TAIPEI false busy car-sedan-far 624.888 1.564 87.858 0.991 0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 709.038 1.774 99.078 0.991 0.132 3a4150
+F TAIPEI false busy car-sedan-far 726.296 1.817 101.379 0.991 0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 760.575 1.903 105.950 0.991 0.132 3a4150
+F TAIPEI false busy car-sedan-far 829.486 2.075 115.138 0.991 0.132 3b6fb6
+F TAIPEI false busy car-sedan-far 1161.778 2.903 150.364 -0.991 -0.132 3a4150
+F TAIPEI false busy car-sedan-far 1078.117 2.694 139.209 -0.991 -0.132 c3c8cf
+F TAIPEI false busy car-sedan-far 1059.577 2.647 136.737 -0.991 -0.132 3b6fb6
+F TAIPEI false busy car-sedan-far 1025.943 2.563 132.253 -0.991 -0.132 c3c8cf
+F TAIPEI false busy car-sedan-far 1012.365 2.529 130.442 -0.991 -0.132 c3c8cf
+F TAIPEI false busy car-sedan-far 994.960 2.486 128.122 -0.991 -0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 978.831 2.446 125.971 -0.991 -0.132 c3c8cf
+F TAIPEI false busy veh-heavy-truck-taiwan-far 925.751 2.313 118.894 -0.991 -0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 840.519 2.100 107.529 -0.991 -0.132 c3c8cf
+F TAIPEI false busy car-sedan-far 725.793 1.813 92.233 -0.991 -0.132 3a4150
+F TAIPEI false busy car-sedan-far 659.070 1.646 83.336 -0.991 -0.132 d9473f
+F TAIPEI false busy car-sedan-far 637.992 1.593 80.526 -0.991 -0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 620.527 1.550 78.197 -0.991 -0.132 3a4150
+F TAIPEI false busy car-sedan-far 606.683 1.515 76.351 -0.991 -0.132 f2f3f1
+F TAIPEI false busy car-sedan-far 1246.114 2.824 146.188 -0.981 0.196 c3c8cf
+F TAIPEI false busy car-sedan-far 1210.320 2.958 153.347 -0.981 0.196 d9473f
+F TAIPEI false busy car-sedan-far 1178.071 2.944 152.536 -0.991 -0.132 c3c8cf
+F TAIPEI true busy yellowTaxi 1027.363 2.570 141.522 0.991 0.132 f2c230
+F TAIPEI true busy scooter 1041.037 2.605 145.009 0.991 0.132 3a4150
+F TAIPEI true busy suv 1048.422 2.623 144.329 0.991 0.132 3b6fb6
+F TAIPEI true busy yellowTaxi 1063.632 2.661 146.357 0.991 0.132 f2c230
+F TAIPEI true busy yellowTaxi 1078.927 2.699 148.397 0.991 0.132 f2c230
+F TAIPEI true busy midiBus 1096.462 2.743 150.735 0.991 0.132 3e8c8c
+F TAIPEI true busy suv 1134.332 2.837 155.784 0.991 0.132 c3c8cf
+F TAIPEI true busy scooter 1180.433 2.953 163.596 0.991 0.132 f2f3f1
+F TAIPEI true busy suv 587.691 1.471 82.899 0.991 0.132 d9473f
+F TAIPEI true busy suv 623.330 1.560 87.650 0.991 0.132 c3c8cf
+F TAIPEI true busy scooter 668.455 1.673 95.332 0.991 0.132 f2f3f1
+F TAIPEI true busy scooter 666.176 1.667 95.028 0.991 0.132 f2c230
+F TAIPEI true busy scooter 695.778 1.741 96.408 0.969 -0.247 3b7dd8
+F TAIPEI true busy yellowTaxi 682.386 1.707 95.525 0.991 0.132 f2c230
+F TAIPEI true busy suv 688.874 1.724 96.390 0.991 0.132 c3c8cf
+F TAIPEI true busy lowFloorBus 848.279 2.122 117.644 0.991 0.132 3e8c8c
+F TAIPEI true busy scooter 989.701 2.476 138.165 0.991 0.132 3a4150
+F TAIPEI true busy suv 997.086 2.494 137.485 0.991 0.132 f2f3f1
+F TAIPEI true busy suv 1137.523 2.842 147.130 -0.991 -0.132 d9473f
+F TAIPEI true busy scooter 1078.079 2.693 137.539 -0.991 -0.132 3a4150
+F TAIPEI true busy scooter 1075.601 2.687 137.209 -0.991 -0.132 c3c8cf
+F TAIPEI true busy scooter 1070.645 2.675 136.548 -0.991 -0.132 f2f3f1
+F TAIPEI true busy scooter 1073.123 2.681 136.879 -0.991 -0.132 3a4150
+F TAIPEI true busy suv 1092.264 2.729 141.095 -0.991 -0.132 f2f3f1
+F TAIPEI true busy scooter 478.248 1.194 57.562 -0.242 -0.032 3b7dd8
+F TAIPEI true busy scooter 466.551 1.164 56.002 -0.065 -0.009 3b7dd8
+F TAIPEI true busy scooter 472.399 1.179 56.782 -0.154 -0.020 c3c8cf
+F TAIPEI true busy scooter 1305.456 2.600 132.637 -0.494 0.099 f2f3f1
+F TAIPEI true busy scooter 1274.640 2.716 138.800 -0.941 0.188 c3c8cf
+F TAIPEI true busy scooterPair 1236.880 2.857 146.352 -0.981 0.196 c3c8cf
+F TAIPEI true busy scooter 1216.190 2.935 150.490 -0.981 0.196 f2f3f1
+F TAIPEI true busy lowFloorBus 1205.688 2.975 154.273 -0.981 0.196 5e9a78
+F TAIPEI true busy van 1182.912 2.956 153.182 -0.991 -0.132 c3c8cf
+F TAIPEI true busy suv 1167.716 2.918 151.156 -0.991 -0.132 c3c8cf
+F TAIPEI true busy car-sedan-far 1012.182 2.532 139.497 0.991 0.132 3b6fb6
+F TAIPEI true busy car-sedan-far 1119.235 2.800 153.771 0.991 0.132 3b6fb6
+F TAIPEI true busy car-sedan-far 1149.428 2.875 157.797 0.991 0.132 d9473f
+F TAIPEI true busy car-sedan-far 1164.495 2.913 159.806 0.991 0.132 3b6fb6
+F TAIPEI true busy car-sedan-far 497.206 1.245 70.834 0.543 0.072 3b6fb6
+F TAIPEI true busy veh-logistics-van-far 547.736 1.371 77.571 0.991 0.132 3a4150
+F TAIPEI true busy car-sedan-far 879.227 2.200 121.770 0.991 0.132 3a4150
+F TAIPEI true busy car-sedan-far 927.783 2.321 128.244 0.991 0.132 c3c8cf
+F TAIPEI true busy car-sedan-far 971.674 2.431 134.096 0.991 0.132 f2f3f1
+F TAIPEI true busy car-sedan-far 1152.620 2.880 149.143 -0.991 -0.132 3a4150
+F TAIPEI true busy car-sedan-far 1122.427 2.805 145.117 -0.991 -0.132 c3c8cf
+F TAIPEI true busy car-sedan-far 1107.360 2.767 143.108 -0.991 -0.132 3b6fb6
+F TAIPEI true busy car-sedan-far 570.604 1.425 71.541 -0.991 -0.132 c3c8cf
+F TAIPEI true busy car-sedan-far 537.597 1.343 67.140 -0.991 -0.132 c3c8cf
+F TAIPEI true busy car-sedan-far 506.874 1.266 63.043 -0.678 -0.090 f2f3f1
+F TAIPEI true busy car-sedan-far 491.808 1.228 61.035 -0.450 -0.060 c3c8cf
+F TAIPEI true busy car-sedan-far 1265.739 2.750 142.263 -0.981 0.196 f2f3f1
+F TAIPEI true busy car-sedan-far 1250.834 2.806 145.244 -0.981 0.196 3a4150
+F TAIPEI true busy car-sedan-far 1230.143 2.884 149.382 -0.981 0.196 f2f3f1
+F KANSAI false normal keiTruck 923.719 2.308 118.623 0.991 0.132 c3c8cf
+F KANSAI false normal midiBus 997.426 2.492 128.450 0.991 0.132 3e8c8c
+F KANSAI false normal suv 1017.341 2.542 131.106 0.991 0.132 3b6fb6
+F KANSAI false normal van 1048.926 2.621 135.317 0.991 0.132 c3c8cf
+F KANSAI false normal keiTruck 1247.143 2.820 145.982 0.981 -0.196 f2f3f1
+F KANSAI false normal suv 477.534 1.192 59.131 0.234 0.031 f2f3f1
+F KANSAI false normal keiTruck 499.062 1.246 62.002 0.560 0.075 f2f3f1
+F KANSAI false normal suv 553.021 1.381 69.196 0.991 0.132 f2f3f1
+F KANSAI false normal suv 674.519 1.685 85.396 0.991 0.132 3b6fb6
+F KANSAI false normal keiTruck 726.262 1.814 92.295 0.991 0.132 f2f3f1
+F KANSAI false normal van 746.641 1.865 95.012 0.991 0.132 c3c8cf
+F KANSAI false normal suv 1158.145 2.897 158.959 -0.991 -0.132 3a4150
+F KANSAI false normal keiTruck 1140.657 2.853 156.627 -0.991 -0.132 f2f3f1
+F KANSAI false normal suv 1035.236 2.590 142.571 -0.991 -0.132 c3c8cf
+F KANSAI false normal suv 1007.999 2.521 138.940 -0.991 -0.132 3b6fb6
+F KANSAI false normal keiTruck 983.353 2.460 135.653 -0.991 -0.132 f2f3f1
+F KANSAI false normal van 958.586 2.398 132.351 -0.991 -0.132 c3c8cf
+F KANSAI false normal suv 938.638 2.348 129.692 -0.991 -0.132 c3c8cf
+F KANSAI false normal suv 913.068 2.284 126.282 -0.991 -0.132 f2f3f1
+F KANSAI false normal suv 889.372 2.225 123.123 -0.991 -0.132 c3c8cf
+F KANSAI false normal keiTruck 763.117 1.909 106.289 -0.991 -0.132 f2f3f1
+F KANSAI false normal suv 686.173 1.717 96.030 -0.991 -0.132 c3c8cf
+F KANSAI false normal keiTruck 465.324 1.165 66.583 -0.061 -0.008 f2f3f1
+F KANSAI false normal suv 1264.078 2.763 151.774 -0.981 0.196 f2f3f1
+F KANSAI false normal suv 1208.956 2.970 162.798 -0.981 0.196 d9473f
+F KANSAI false normal car-compact-far 847.315 2.117 108.436 0.991 0.132 3b6fb6
+F KANSAI false normal car-compact-far 876.593 2.190 112.339 0.991 0.132 3b6fb6
+F KANSAI false normal car-sedan-far 899.044 2.246 115.333 0.991 0.132 c3c8cf
+F KANSAI false normal car-compact-far 945.109 2.361 121.475 0.991 0.132 d9473f
+F KANSAI false normal car-compact-far 975.246 2.437 125.493 0.991 0.132 c3c8cf
+F KANSAI false normal car-compact-far 1075.663 2.688 138.882 0.991 0.132 d9473f
+F KANSAI false normal car-sedan-far 1092.714 2.730 141.155 0.991 0.132 f2f3f1
+F KANSAI false normal car-compact-far 1119.762 2.798 144.762 0.991 0.132 3b6fb6
+F KANSAI false normal car-sedan-far 1142.866 2.856 147.842 0.991 0.132 c3c8cf
+F KANSAI false normal veh-ambulance-far 1173.632 2.933 151.944 0.991 0.132 edeff0
+F KANSAI false normal car-sedan-far 1196.560 2.990 155.002 0.991 0.132 3b6fb6
+F KANSAI false normal veh-heavy-truck-japan-far 1213.323 2.947 152.746 0.981 -0.196 3b6fb6
+F KANSAI false normal veh-logistics-van-far 1264.444 2.755 142.522 0.981 -0.196 c3c8cf
+F KANSAI false normal veh-heavy-truck-japan-far 1296.198 2.636 136.171 0.626 -0.125 f2f3f1
+F KANSAI false normal veh-heavy-truck-japan-far 1318.332 2.553 131.744 0.304 -0.061 c3c8cf
+F KANSAI false normal car-sedan-far 530.001 1.324 66.127 0.991 0.132 c3c8cf
+F KANSAI false normal car-sedan-far 574.636 1.435 72.078 0.991 0.132 c3c8cf
+F KANSAI false normal car-compact-far 597.757 1.493 75.161 0.991 0.132 c3c8cf
+F KANSAI false normal car-sedan-far 622.180 1.554 78.418 0.991 0.132 d9473f
+F KANSAI false normal car-sedan-far 653.486 1.632 82.592 0.991 0.132 f2f3f1
+F KANSAI false normal veh-tow-truck-far 703.414 1.757 89.249 0.991 0.132 edeff0
+F KANSAI false normal car-sedan-far 772.571 1.930 98.470 0.991 0.132 3b6fb6
+F KANSAI false normal car-taxi-japan-far 795.148 1.986 101.480 0.991 0.132 f2f3f1
+F KANSAI false normal car-compact-far 821.463 2.052 104.989 0.991 0.132 c3c8cf
+F KANSAI false normal car-taxi-japan-far 1112.503 2.783 152.874 -0.991 -0.132 26355c
+F KANSAI false normal car-sedan-far 1085.146 2.714 149.226 -0.991 -0.132 f2f3f1
+F KANSAI false normal car-taxi-japan-far 1064.793 2.663 146.512 -0.991 -0.132 2f7d5b
+F KANSAI false normal car-sedan-far 866.733 2.168 120.104 -0.991 -0.132 3a4150
+F KANSAI false normal car-sedan-far 838.417 2.098 116.329 -0.991 -0.132 3a4150
+F KANSAI false normal veh-heavy-truck-japan-far 811.390 2.030 112.725 -0.991 -0.132 f2f3f1
+F KANSAI false normal veh-heavy-truck-japan-far 787.543 1.970 109.546 -0.991 -0.132 c3c8cf
+F KANSAI false normal car-sedan-far 737.826 1.846 102.917 -0.991 -0.132 f2f3f1
+F KANSAI false normal car-sedan-far 712.409 1.783 99.528 -0.991 -0.132 d9473f
+F KANSAI false normal car-sedan-far 662.632 1.658 92.891 -0.991 -0.132 c3c8cf
+F KANSAI false normal veh-heavy-truck-japan-far 637.586 1.595 89.551 -0.991 -0.132 f2f3f1
+F KANSAI false normal veh-heavy-truck-japan-far 618.956 1.549 87.067 -0.991 -0.132 f2f3f1
+F KANSAI false normal car-taxi-japan-far 590.799 1.478 83.313 -0.991 -0.132 26355c
+F KANSAI false normal car-sedan-far 568.844 1.424 80.386 -0.991 -0.132 c3c8cf
+F KANSAI false normal car-sedan-far 539.658 1.351 76.494 -0.991 -0.132 c3c8cf
+F KANSAI false normal car-compact-far 517.624 1.296 73.556 -0.852 -0.114 3a4150
+F KANSAI false normal veh-heavy-truck-japan-far 488.270 1.222 69.643 -0.408 -0.054 3a4150
+F KANSAI false normal car-compact-far 1333.177 2.504 137.954 -0.077 0.015 3a4150
+F KANSAI false normal car-taxi-japan-far 1307.438 2.600 143.102 -0.450 0.090 26355c
+F KANSAI false normal car-taxi-japan-far 1288.815 2.670 146.826 -0.719 0.144 26355c
+F KANSAI false normal car-compact-far 1240.320 2.852 156.525 -0.981 0.196 f2f3f1
+F KANSAI false normal car-sedan-far 1188.568 2.973 163.016 -0.991 -0.132 f2f3f1
+F KANSAI true normal keiTruck 1089.057 2.721 140.668 0.991 0.132 c3c8cf
+F KANSAI true normal midiBus 1134.128 2.834 146.677 0.991 0.132 3e8c8c
+F KANSAI true normal suv 1156.931 2.891 149.718 0.991 0.132 3b6fb6
+F KANSAI true normal van 1172.127 2.929 151.744 0.991 0.132 c3c8cf
+F KANSAI true normal suv 513.719 1.283 63.956 0.782 0.104 c3c8cf
+F KANSAI true normal keiTruck 621.836 1.553 78.372 0.991 0.132 f2f3f1
+F KANSAI true normal suv 663.202 1.657 83.887 0.991 0.132 c3c8cf
+F KANSAI true normal van 679.625 1.698 86.077 0.991 0.132 3a4150
+F KANSAI true normal suv 686.098 1.714 86.940 0.991 0.132 d9473f
+F KANSAI true normal suv 892.886 2.231 114.512 0.991 0.132 f2f3f1
+F KANSAI true normal keiTruck 940.212 2.349 120.822 0.991 0.132 f2f3f1
+F KANSAI true normal suv 1031.244 2.577 132.959 0.991 0.132 f2f3f1
+F KANSAI true normal suv 1153.750 2.886 158.373 -0.991 -0.132 3a4150
+F KANSAI true normal keiTruck 1139.154 2.849 156.427 -0.991 -0.132 f2f3f1
+F KANSAI true normal suv 1078.882 2.699 148.391 -0.991 -0.132 c3c8cf
+F KANSAI true normal suv 570.273 1.427 80.576 -0.991 -0.132 3b6fb6
+F KANSAI true normal keiTruck 516.853 1.294 73.454 -0.840 -0.112 f2f3f1
+F KANSAI true normal van 498.915 1.249 71.062 -0.569 -0.076 c3c8cf
+F KANSAI true normal suv 483.719 1.211 69.036 -0.339 -0.045 c3c8cf
+F KANSAI true normal suv 468.593 1.173 67.019 -0.110 -0.015 f2f3f1
+F KANSAI true normal suv 1244.480 2.837 155.693 -0.981 0.196 d9473f
+F KANSAI true normal suv 1184.141 2.962 162.425 -0.991 -0.132 c3c8cf
+F KANSAI true normal van 1168.945 2.924 160.399 -0.991 -0.132 f2f3f1
+F KANSAI true normal car-compact-far 1045.845 2.613 134.906 0.991 0.132 3b6fb6
+F KANSAI true normal car-compact-far 1059.920 2.648 136.783 0.991 0.132 3b6fb6
+F KANSAI true normal car-sedan-far 1074.491 2.685 138.726 0.991 0.132 c3c8cf
+F KANSAI true normal car-compact-far 1103.128 2.756 142.544 0.991 0.132 d9473f
+F KANSAI true normal car-compact-far 1117.203 2.792 144.421 0.991 0.132 c3c8cf
+F KANSAI true normal car-sedan-far 556.644 1.390 69.679 0.991 0.132 f2f3f1
+F KANSAI true normal car-sedan-far 692.472 1.730 87.790 0.991 0.132 f2f3f1
+F KANSAI true normal car-sedan-far 1008.230 2.519 129.891 0.991 0.132 c3c8cf
+F KANSAI true normal car-taxi-japan-far 1124.469 2.813 154.469 -0.991 -0.132 26355c
+F KANSAI true normal car-sedan-far 1109.283 2.775 152.444 -0.991 -0.132 f2f3f1
+F KANSAI true normal car-taxi-japan-far 1094.098 2.737 150.420 -0.991 -0.132 2f7d5b
+F KANSAI true normal car-sedan-far 1336.094 2.493 137.370 -0.034 0.007 f2f3f1
+F KANSAI true normal car-sedan-far 1268.632 2.746 150.863 -0.981 0.196 c3c8cf
+F KANSAI true normal car-compact-far 1230.036 2.891 158.582 -0.981 0.196 3b6fb6
+F KANSAI true normal car-sedan-far 1215.621 2.945 161.465 -0.981 0.196 3a4150
+F KANSAI true normal car-sedan-far 1199.237 3.000 164.438 -0.991 -0.132 c3c8cf
+F KYUSHU false normal keiTruck 923.719 2.308 118.623 0.991 0.132 c3c8cf
+F KYUSHU false normal midiBus 997.426 2.492 128.450 0.991 0.132 3e8c8c
+F KYUSHU false normal suv 1017.341 2.542 131.106 0.991 0.132 3b6fb6
+F KYUSHU false normal van 1048.926 2.621 135.317 0.991 0.132 c3c8cf
+F KYUSHU false normal keiTruck 1247.143 2.820 145.982 0.981 -0.196 f2f3f1
+F KYUSHU false normal keiTruck 1264.444 2.755 142.522 0.981 -0.196 c3c8cf
+F KYUSHU false normal suv 477.534 1.192 59.131 0.234 0.031 f2f3f1
+F KYUSHU false normal keiTruck 499.062 1.246 62.002 0.560 0.075 f2f3f1
+F KYUSHU false normal suv 553.021 1.381 69.196 0.991 0.132 f2f3f1
+F KYUSHU false normal van 674.519 1.685 85.396 0.991 0.132 3b6fb6
+F KYUSHU false normal keiTruck 746.641 1.865 95.012 0.991 0.132 f2f3f1
+F KYUSHU false normal suv 1158.145 2.897 158.959 -0.991 -0.132 3a4150
+F KYUSHU false normal keiTruck 1140.657 2.853 156.627 -0.991 -0.132 f2f3f1
+F KYUSHU false normal suv 1035.236 2.590 142.571 -0.991 -0.132 c3c8cf
+F KYUSHU false normal suv 1007.999 2.521 138.940 -0.991 -0.132 3b6fb6
+F KYUSHU false normal van 958.586 2.398 132.351 -0.991 -0.132 c3c8cf
+F KYUSHU false normal suv 938.638 2.348 129.692 -0.991 -0.132 c3c8cf
+F KYUSHU false normal suv 913.068 2.284 126.282 -0.991 -0.132 f2f3f1
+F KYUSHU false normal suv 889.372 2.225 123.123 -0.991 -0.132 c3c8cf
+F KYUSHU false normal keiTruck 763.117 1.909 106.289 -0.991 -0.132 f2f3f1
+F KYUSHU false normal van 686.173 1.717 96.030 -0.991 -0.132 c3c8cf
+F KYUSHU false normal keiTruck 465.324 1.165 66.583 -0.061 -0.008 f2f3f1
+F KYUSHU false normal suv 1264.078 2.763 151.774 -0.981 0.196 f2f3f1
+F KYUSHU false normal suv 1208.956 2.970 162.798 -0.981 0.196 d9473f
+F KYUSHU false normal car-compact-far 847.315 2.117 108.436 0.991 0.132 3b6fb6
+F KYUSHU false normal car-compact-far 876.593 2.190 112.339 0.991 0.132 3b6fb6
+F KYUSHU false normal car-sedan-far 899.044 2.246 115.333 0.991 0.132 c3c8cf
+F KYUSHU false normal car-compact-far 945.109 2.361 121.475 0.991 0.132 d9473f
+F KYUSHU false normal car-compact-far 975.246 2.437 125.493 0.991 0.132 c3c8cf
+F KYUSHU false normal car-compact-far 1075.663 2.688 138.882 0.991 0.132 d9473f
+F KYUSHU false normal car-sedan-far 1092.714 2.730 141.155 0.991 0.132 f2f3f1
+F KYUSHU false normal car-compact-far 1119.762 2.798 144.762 0.991 0.132 3b6fb6
+F KYUSHU false normal car-sedan-far 1142.866 2.856 147.842 0.991 0.132 c3c8cf
+F KYUSHU false normal veh-ambulance-far 1173.632 2.933 151.944 0.991 0.132 edeff0
+F KYUSHU false normal car-sedan-far 1196.560 2.990 155.002 0.991 0.132 3b6fb6
+F KYUSHU false normal veh-heavy-truck-japan-far 1213.323 2.947 152.746 0.981 -0.196 3b6fb6
+F KYUSHU false normal veh-heavy-truck-japan-far 1296.198 2.636 136.171 0.626 -0.125 f2f3f1
+F KYUSHU false normal veh-heavy-truck-japan-far 1318.332 2.553 131.744 0.304 -0.061 c3c8cf
+F KYUSHU false normal car-sedan-far 530.001 1.324 66.127 0.991 0.132 c3c8cf
+F KYUSHU false normal car-sedan-far 574.636 1.435 72.078 0.991 0.132 c3c8cf
+F KYUSHU false normal car-compact-far 597.757 1.493 75.161 0.991 0.132 c3c8cf
+F KYUSHU false normal car-sedan-far 622.180 1.554 78.418 0.991 0.132 d9473f
+F KYUSHU false normal car-sedan-far 653.486 1.632 82.592 0.991 0.132 f2f3f1
+F KYUSHU false normal veh-tow-truck-far 703.414 1.757 89.249 0.991 0.132 edeff0
+F KYUSHU false normal veh-heavy-truck-japan-far 726.262 1.814 92.295 0.991 0.132 3b6fb6
+F KYUSHU false normal car-sedan-far 772.571 1.930 98.470 0.991 0.132 3b6fb6
+F KYUSHU false normal car-taxi-japan-far 795.148 1.986 101.480 0.991 0.132 f2f3f1
+F KYUSHU false normal car-compact-far 821.463 2.052 104.989 0.991 0.132 c3c8cf
+F KYUSHU false normal car-taxi-japan-far 1112.503 2.783 152.874 -0.991 -0.132 26355c
+F KYUSHU false normal car-compact-far 1085.146 2.714 149.226 -0.991 -0.132 f2f3f1
+F KYUSHU false normal car-taxi-japan-far 1064.793 2.663 146.512 -0.991 -0.132 2f7d5b
+F KYUSHU false normal veh-tow-truck-far 983.353 2.460 135.653 -0.991 -0.132 edeff0
+F KYUSHU false normal car-sedan-far 866.733 2.168 120.104 -0.991 -0.132 3a4150
+F KYUSHU false normal car-sedan-far 838.417 2.098 116.329 -0.991 -0.132 3a4150
+F KYUSHU false normal veh-heavy-truck-japan-far 811.390 2.030 112.725 -0.991 -0.132 f2f3f1
+F KYUSHU false normal veh-heavy-truck-japan-far 787.543 1.970 109.546 -0.991 -0.132 c3c8cf
+F KYUSHU false normal car-sedan-far 737.826 1.846 102.917 -0.991 -0.132 f2f3f1
+F KYUSHU false normal car-sedan-far 712.409 1.783 99.528 -0.991 -0.132 d9473f
+F KYUSHU false normal car-sedan-far 662.632 1.658 92.891 -0.991 -0.132 c3c8cf
+F KYUSHU false normal veh-heavy-truck-japan-far 637.586 1.595 89.551 -0.991 -0.132 f2f3f1
+F KYUSHU false normal veh-heavy-truck-japan-far 618.956 1.549 87.067 -0.991 -0.132 f2f3f1
+F KYUSHU false normal car-sedan-far 590.799 1.478 83.313 -0.991 -0.132 c3c8cf
+F KYUSHU false normal car-sedan-far 568.844 1.424 80.386 -0.991 -0.132 c3c8cf
+F KYUSHU false normal car-compact-far 539.658 1.351 76.494 -0.991 -0.132 c3c8cf
+F KYUSHU false normal car-compact-far 517.624 1.296 73.556 -0.852 -0.114 3a4150
+F KYUSHU false normal veh-heavy-truck-japan-far 488.270 1.222 69.643 -0.408 -0.054 3a4150
+F KYUSHU false normal car-compact-far 1333.177 2.504 137.954 -0.077 0.015 3a4150
+F KYUSHU false normal car-sedan-far 1307.438 2.600 143.102 -0.450 0.090 c3c8cf
+F KYUSHU false normal car-sedan-far 1288.815 2.670 146.826 -0.719 0.144 d9473f
+F KYUSHU false normal car-compact-far 1240.320 2.852 156.525 -0.981 0.196 f2f3f1
+F KYUSHU false normal car-compact-far 1188.568 2.973 163.016 -0.991 -0.132 f2f3f1
+F KYUSHU true normal keiTruck 1089.057 2.721 140.668 0.991 0.132 c3c8cf
+F KYUSHU true normal midiBus 1134.128 2.834 146.677 0.991 0.132 3e8c8c
+F KYUSHU true normal suv 1156.931 2.891 149.718 0.991 0.132 3b6fb6
+F KYUSHU true normal van 1172.127 2.929 151.744 0.991 0.132 c3c8cf
+F KYUSHU true normal suv 513.719 1.283 63.956 0.782 0.104 c3c8cf
+F KYUSHU true normal keiTruck 621.836 1.553 78.372 0.991 0.132 f2f3f1
+F KYUSHU true normal suv 663.537 1.657 83.932 0.991 0.132 c3c8cf
+F KYUSHU true normal keiTruck 680.225 1.699 86.157 0.991 0.132 c3c8cf
+F KYUSHU true normal suv 686.098 1.714 86.940 0.991 0.132 d9473f
+F KYUSHU true normal suv 892.886 2.231 114.512 0.991 0.132 f2f3f1
+F KYUSHU true normal keiTruck 940.212 2.349 120.822 0.991 0.132 f2f3f1
+F KYUSHU true normal suv 1031.244 2.577 132.959 0.991 0.132 f2f3f1
+F KYUSHU true normal suv 1152.759 2.883 158.241 -0.991 -0.132 3a4150
+F KYUSHU true normal keiTruck 1138.163 2.847 156.295 -0.991 -0.132 f2f3f1
+F KYUSHU true normal suv 1078.882 2.699 148.391 -0.991 -0.132 c3c8cf
+F KYUSHU true normal suv 570.273 1.427 80.576 -0.991 -0.132 3b6fb6
+F KYUSHU true normal van 499.053 1.249 71.080 -0.571 -0.076 c3c8cf
+F KYUSHU true normal suv 483.858 1.211 69.054 -0.341 -0.045 c3c8cf
+F KYUSHU true normal suv 468.732 1.173 67.037 -0.112 -0.015 f2f3f1
+F KYUSHU true normal suv 1243.352 2.841 155.919 -0.981 0.196 d9473f
+F KYUSHU true normal suv 1228.388 2.897 158.911 -0.981 0.196 3b6fb6
+F KYUSHU true normal suv 1181.950 2.956 162.133 -0.991 -0.132 c3c8cf
+F KYUSHU true normal keiTruck 1167.354 2.920 160.187 -0.991 -0.132 f2f3f1
+F KYUSHU true normal car-compact-far 1045.845 2.613 134.906 0.991 0.132 3b6fb6
+F KYUSHU true normal car-compact-far 1059.920 2.648 136.783 0.991 0.132 3b6fb6
+F KYUSHU true normal car-sedan-far 1074.491 2.685 138.726 0.991 0.132 c3c8cf
+F KYUSHU true normal car-compact-far 1103.128 2.756 142.544 0.991 0.132 d9473f
+F KYUSHU true normal car-compact-far 1117.203 2.792 144.421 0.991 0.132 c3c8cf
+F KYUSHU true normal car-sedan-far 556.644 1.390 69.679 0.991 0.132 f2f3f1
+F KYUSHU true normal car-sedan-far 692.472 1.730 87.790 0.991 0.132 f2f3f1
+F KYUSHU true normal car-sedan-far 1008.230 2.519 129.891 0.991 0.132 c3c8cf
+F KYUSHU true normal car-taxi-japan-far 1123.478 2.810 154.337 -0.991 -0.132 26355c
+F KYUSHU true normal car-compact-far 1108.787 2.773 152.378 -0.991 -0.132 f2f3f1
+F KYUSHU true normal car-taxi-japan-far 1094.098 2.737 150.420 -0.991 -0.132 2f7d5b
+F KYUSHU true normal veh-tow-truck-far 521.257 1.305 74.041 -0.907 -0.121 edeff0
+F KYUSHU true normal car-sedan-far 1336.094 2.493 137.370 -0.034 0.007 f2f3f1
+F KYUSHU true normal car-sedan-far 1268.632 2.746 150.863 -0.981 0.196 c3c8cf
+F KYUSHU true normal car-sedan-far 1213.454 2.953 161.898 -0.981 0.196 3a4150
+F KYUSHU true normal car-sedan-far 1197.047 2.994 164.146 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal taxi 899.044 2.246 115.333 0.991 0.132 c8302c
+F HONG_KONG false normal van 923.719 2.308 118.623 0.991 0.132 3b6fb6
+F HONG_KONG false normal doubleDecker 945.109 2.361 121.475 0.991 0.132 c63a33
+F HONG_KONG false normal doubleDecker 997.426 2.492 128.450 0.991 0.132 d7d9dc
+F HONG_KONG false normal suv 1017.341 2.542 131.106 0.991 0.132 3b6fb6
+F HONG_KONG false normal suv 1048.926 2.621 135.317 0.991 0.132 c3c8cf
+F HONG_KONG false normal doubleDecker 1119.762 2.798 144.762 0.991 0.132 f2b230
+F HONG_KONG false normal taxi 1142.866 2.856 147.842 0.991 0.132 c8302c
+F HONG_KONG false normal suv 1173.632 2.933 151.944 0.991 0.132 d9473f
+F HONG_KONG false normal taxi 1196.560 2.990 155.002 0.991 0.132 3e9a4a
+F HONG_KONG false normal van 1213.323 2.947 152.746 0.981 -0.196 3a4150
+F HONG_KONG false normal suv 1247.143 2.820 145.982 0.981 -0.196 c3c8cf
+F HONG_KONG false normal suv 1264.444 2.755 142.522 0.981 -0.196 3b6fb6
+F HONG_KONG false normal van 1296.198 2.636 136.171 0.626 -0.125 c3c8cf
+F HONG_KONG false normal van 1318.332 2.553 131.744 0.304 -0.061 d9473f
+F HONG_KONG false normal suv 477.534 1.192 59.131 0.234 0.031 f2f3f1
+F HONG_KONG false normal taxi 530.001 1.324 66.127 0.991 0.132 c8302c
+F HONG_KONG false normal taxi 574.636 1.435 72.078 0.991 0.132 c8302c
+F HONG_KONG false normal doubleDecker 597.757 1.493 75.161 0.991 0.132 c63a33
+F HONG_KONG false normal taxi 622.180 1.554 78.418 0.991 0.132 c8302c
+F HONG_KONG false normal taxi 653.486 1.632 82.592 0.991 0.132 c8302c
+F HONG_KONG false normal suv 674.519 1.685 85.396 0.991 0.132 3b6fb6
+F HONG_KONG false normal van 726.262 1.814 92.295 0.991 0.132 d9473f
+F HONG_KONG false normal suv 746.641 1.865 95.012 0.991 0.132 c3c8cf
+F HONG_KONG false normal taxi 772.571 1.930 98.470 0.991 0.132 3e9a4a
+F HONG_KONG false normal scooter 795.293 1.986 100.390 0.991 0.132 3b7dd8
+F HONG_KONG false normal taxi 1112.503 2.783 152.874 -0.991 -0.132 c8302c
+F HONG_KONG false normal taxi 1064.793 2.663 146.512 -0.991 -0.132 3e9a4a
+F HONG_KONG false normal suv 1007.999 2.521 138.940 -0.991 -0.132 3b6fb6
+F HONG_KONG false normal suv 958.586 2.398 132.351 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal suv 889.372 2.225 123.123 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal taxi 838.417 2.098 116.329 -0.991 -0.132 c8302c
+F HONG_KONG false normal van 787.543 1.970 109.546 -0.991 -0.132 d9473f
+F HONG_KONG false normal suv 686.173 1.717 96.030 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal taxi 662.632 1.658 92.891 -0.991 -0.132 c8302c
+F HONG_KONG false normal van 637.586 1.595 89.551 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal taxi 590.799 1.478 83.313 -0.991 -0.132 c8302c
+F HONG_KONG false normal taxi 568.844 1.424 80.386 -0.991 -0.132 c8302c
+F HONG_KONG false normal van 488.270 1.222 69.643 -0.408 -0.054 3a4150
+F HONG_KONG false normal van 465.324 1.165 66.583 -0.061 -0.008 d9473f
+F HONG_KONG false normal doubleDecker 1307.438 2.600 143.102 -0.450 0.090 c63a33
+F HONG_KONG false normal taxi 1288.815 2.670 146.826 -0.719 0.144 c8302c
+F HONG_KONG false normal suv 1264.078 2.763 151.774 -0.981 0.196 f2f3f1
+F HONG_KONG false normal suv 1208.956 2.970 162.798 -0.981 0.196 d9473f
+F HONG_KONG false normal car-sedan-far 847.315 2.117 108.436 0.991 0.132 3b6fb6
+F HONG_KONG false normal car-sedan-far 876.593 2.190 112.339 0.991 0.132 3b6fb6
+F HONG_KONG false normal car-sedan-far 975.246 2.437 125.493 0.991 0.132 c3c8cf
+F HONG_KONG false normal car-sedan-far 1075.663 2.688 138.882 0.991 0.132 d9473f
+F HONG_KONG false normal car-sedan-far 1092.714 2.730 141.155 0.991 0.132 f2f3f1
+F HONG_KONG false normal veh-logistics-van-far 499.062 1.246 62.002 0.560 0.075 d9473f
+F HONG_KONG false normal car-sedan-far 553.021 1.381 69.196 0.991 0.132 f2f3f1
+F HONG_KONG false normal veh-logistics-van-far 703.414 1.757 89.249 0.991 0.132 3a4150
+F HONG_KONG false normal car-sedan-far 821.463 2.052 104.989 0.991 0.132 c3c8cf
+F HONG_KONG false normal car-sedan-far 1158.145 2.897 158.959 -0.991 -0.132 3a4150
+F HONG_KONG false normal veh-logistics-van-far 1140.657 2.853 156.627 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 1085.146 2.714 149.226 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 1035.236 2.590 142.571 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal veh-logistics-van-far 983.353 2.460 135.653 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal car-sedan-far 938.638 2.348 129.692 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal car-sedan-far 913.068 2.284 126.282 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 866.733 2.168 120.104 -0.991 -0.132 3a4150
+F HONG_KONG false normal veh-heavy-truck-hong-kong-far 811.390 2.030 112.725 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal veh-logistics-van-far 763.117 1.909 106.289 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 737.826 1.846 102.917 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 712.409 1.783 99.528 -0.991 -0.132 d9473f
+F HONG_KONG false normal veh-heavy-truck-hong-kong-far 618.956 1.549 87.067 -0.991 -0.132 f2f3f1
+F HONG_KONG false normal car-sedan-far 539.658 1.351 76.494 -0.991 -0.132 c3c8cf
+F HONG_KONG false normal car-sedan-far 517.624 1.296 73.556 -0.852 -0.114 3a4150
+F HONG_KONG false normal car-sedan-far 1333.177 2.504 137.954 -0.077 0.015 3a4150
+F HONG_KONG false normal car-sedan-far 1240.320 2.852 156.525 -0.981 0.196 f2f3f1
+F HONG_KONG false normal car-sedan-far 1188.568 2.973 163.016 -0.991 -0.132 f2f3f1
+F HONG_KONG true normal taxi 1040.472 2.600 134.190 0.991 0.132 c8302c
+F HONG_KONG true normal van 1055.638 2.638 136.212 0.991 0.132 3b6fb6
+F HONG_KONG true normal doubleDecker 1074.620 2.685 138.743 0.991 0.132 c63a33
+F HONG_KONG true normal doubleDecker 1117.738 2.793 144.492 0.991 0.132 d7d9dc
+F HONG_KONG true normal suv 1142.004 2.854 147.727 0.991 0.132 3b6fb6
+F HONG_KONG true normal suv 1157.130 2.891 149.744 0.991 0.132 c3c8cf
+F HONG_KONG true normal suv 484.507 1.210 60.061 0.339 0.045 c3c8cf
+F HONG_KONG true normal midiBus 525.835 1.313 65.572 0.965 0.129 f2f2f0
+F HONG_KONG true normal suv 590.436 1.475 74.185 0.991 0.132 3a4150
+F HONG_KONG true normal suv 685.355 1.712 86.841 0.991 0.132 f2f3f1
+F HONG_KONG true normal taxi 855.022 2.136 109.463 0.991 0.132 c8302c
+F HONG_KONG true normal taxi 949.115 2.371 122.009 0.991 0.132 c8302c
+F HONG_KONG true normal doubleDecker 971.037 2.426 124.932 0.991 0.132 c63a33
+F HONG_KONG true normal taxi 995.272 2.487 128.163 0.991 0.132 c8302c
+F HONG_KONG true normal taxi 1124.052 2.812 154.413 -0.991 -0.132 c8302c
+F HONG_KONG true normal taxi 1093.919 2.736 150.396 -0.991 -0.132 3e9a4a
+F HONG_KONG true normal suv 584.139 1.462 82.425 -0.991 -0.132 3b6fb6
+F HONG_KONG true normal suv 508.401 1.272 72.327 -0.712 -0.095 c3c8cf
+F HONG_KONG true normal suv 463.141 1.159 66.292 -0.028 -0.004 c3c8cf
+F HONG_KONG true normal taxi 1257.217 2.789 153.146 -0.981 0.196 c8302c
+F HONG_KONG true normal suv 1227.378 2.901 159.113 -0.981 0.196 f2f3f1
+F HONG_KONG true normal taxi 1212.444 2.957 162.100 -0.981 0.196 3e9a4a
+F HONG_KONG true normal suv 1170.026 2.927 160.543 -0.991 -0.132 c3c8cf
+F HONG_KONG true normal car-sedan-far 1010.339 2.524 130.172 0.991 0.132 3b6fb6
+F HONG_KONG true normal car-sedan-far 1025.406 2.562 132.181 0.991 0.132 3b6fb6
+F HONG_KONG true normal car-sedan-far 1098.855 2.746 141.974 0.991 0.132 c3c8cf
+F HONG_KONG true normal car-sedan-far 1172.226 2.929 151.757 0.991 0.132 d9473f
+F HONG_KONG true normal car-sedan-far 643.147 1.606 81.213 0.991 0.132 d9473f
+F HONG_KONG true normal car-sedan-far 678.741 1.695 85.959 0.991 0.132 f2f3f1
+F HONG_KONG true normal veh-logistics-van-far 692.100 1.729 87.740 0.991 0.132 d9473f
+F HONG_KONG true normal car-sedan-far 903.548 2.257 115.933 0.991 0.132 f2f3f1
+F HONG_KONG true normal car-sedan-far 1154.929 2.889 158.530 -0.991 -0.132 3a4150
+F HONG_KONG true normal veh-logistics-van-far 1139.491 2.850 156.472 -0.991 -0.132 f2f3f1
+F HONG_KONG true normal car-sedan-far 1108.986 2.774 152.405 -0.991 -0.132 f2f3f1
+F HONG_KONG true normal car-sedan-far 1078.853 2.699 148.387 -0.991 -0.132 c3c8cf
+F HONG_KONG true normal veh-logistics-van-far 532.884 1.334 75.591 -0.991 -0.132 c3c8cf
+F HONG_KONG true normal car-sedan-far 493.304 1.235 70.314 -0.484 -0.065 c3c8cf
+F HONG_KONG true normal car-sedan-far 478.238 1.197 68.305 -0.256 -0.034 f2f3f1
+F HONG_KONG true normal car-sedan-far 1308.693 2.596 142.850 -0.432 0.086 3b6fb6
+F HONG_KONG true normal car-sedan-far 1273.297 2.728 149.930 -0.942 0.188 3a4150
+F HONG_KONG true normal car-sedan-far 1242.312 2.845 156.127 -0.981 0.196 c3c8cf
+F HONG_KONG true normal veh-heavy-truck-hong-kong-far 1193.250 2.985 163.640 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal suv 846.126 2.117 117.357 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal van 922.530 2.308 127.544 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal midiBus 996.237 2.492 137.371 0.991 0.132 3e8c8c
+F FINLAND_SUMMER false normal suv 1016.152 2.542 140.027 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal suv 1047.737 2.621 144.238 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 1172.442 2.933 160.865 0.991 0.132 d9473f
+F FINLAND_SUMMER false normal van 1215.088 2.947 161.571 0.981 -0.196 3a4150
+F FINLAND_SUMMER false normal suv 1248.908 2.820 154.808 0.981 -0.196 c3c8cf
+F FINLAND_SUMMER false normal suv 1266.209 2.755 151.347 0.981 -0.196 3b6fb6
+F FINLAND_SUMMER false normal van 1297.963 2.636 144.997 0.587 -0.117 c3c8cf
+F FINLAND_SUMMER false normal van 1320.097 2.553 140.570 0.267 -0.053 d9473f
+F FINLAND_SUMMER false normal suv 476.345 1.192 68.052 0.227 0.030 f2f3f1
+F FINLAND_SUMMER false normal suv 497.872 1.246 70.923 0.553 0.074 c3c8cf
+F FINLAND_SUMMER false normal suv 551.831 1.381 78.117 0.991 0.132 f2f3f1
+F FINLAND_SUMMER false normal suv 596.567 1.493 84.082 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 673.329 1.685 94.317 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal van 725.073 1.814 101.216 0.991 0.132 d9473f
+F FINLAND_SUMMER false normal suv 745.452 1.865 103.933 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 1159.335 2.897 150.038 -0.991 -0.132 3a4150
+F FINLAND_SUMMER false normal suv 1141.846 2.853 147.706 -0.991 -0.132 d9473f
+F FINLAND_SUMMER false normal suv 1036.426 2.590 133.650 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 1009.189 2.521 130.019 -0.991 -0.132 3b6fb6
+F FINLAND_SUMMER false normal suv 959.775 2.398 123.430 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 939.828 2.348 120.771 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal suv 914.257 2.284 117.361 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal suv 890.561 2.225 114.202 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal van 788.733 1.970 100.625 -0.991 -0.132 d9473f
+F FINLAND_SUMMER false normal suv 687.362 1.717 87.108 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal van 638.775 1.595 80.630 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal van 489.460 1.222 60.721 -0.414 -0.055 3a4150
+F FINLAND_SUMMER false normal suv 466.514 1.165 57.662 -0.067 -0.009 d9473f
+F FINLAND_SUMMER false normal suv 1262.313 2.763 142.948 -0.981 0.196 f2f3f1
+F FINLAND_SUMMER false normal suv 1207.191 2.970 153.973 -0.981 0.196 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 875.404 2.190 121.260 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal car-sedan-far 897.855 2.246 124.254 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 943.920 2.361 130.396 0.991 0.132 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 974.057 2.437 134.414 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 1074.474 2.688 147.803 0.991 0.132 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 1091.525 2.730 150.076 0.991 0.132 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 1118.573 2.798 153.683 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal car-sedan-far 1141.676 2.856 156.763 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 1195.371 2.990 163.923 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal car-sedan-far 528.812 1.324 75.048 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 573.446 1.435 80.999 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 620.991 1.554 87.339 0.991 0.132 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 652.297 1.632 91.513 0.991 0.132 f2f3f1
+F FINLAND_SUMMER false normal veh-logistics-van-far 702.224 1.757 98.170 0.991 0.132 3a4150
+F FINLAND_SUMMER false normal car-sedan-far 771.382 1.930 107.391 0.991 0.132 3b6fb6
+F FINLAND_SUMMER false normal car-taxi-finland-far 793.958 1.986 110.401 0.991 0.132 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 820.274 2.052 113.910 0.991 0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 1113.693 2.783 143.953 -0.991 -0.132 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 1086.336 2.714 140.305 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal car-taxi-finland-far 1065.983 2.663 137.591 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal veh-logistics-van-far 984.542 2.460 126.732 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 867.922 2.168 111.183 -0.991 -0.132 3a4150
+F FINLAND_SUMMER false normal car-sedan-far 839.606 2.098 107.408 -0.991 -0.132 3a4150
+F FINLAND_SUMMER false normal veh-heavy-truck-finland-far 812.579 2.030 103.804 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal veh-logistics-van-far 764.306 1.909 97.368 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 739.016 1.846 93.996 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 713.598 1.783 90.607 -0.991 -0.132 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 663.821 1.658 83.970 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal veh-heavy-truck-finland-far 620.146 1.549 78.146 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 591.989 1.478 74.392 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 570.034 1.424 71.465 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 540.848 1.351 67.573 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 518.814 1.296 64.635 -0.859 -0.114 3a4150
+F FINLAND_SUMMER false normal car-sedan-far 1331.412 2.504 129.129 -0.113 0.023 3a4150
+F FINLAND_SUMMER false normal car-sedan-far 1305.673 2.600 134.276 -0.489 0.098 c3c8cf
+F FINLAND_SUMMER false normal car-sedan-far 1287.050 2.670 138.001 -0.759 0.152 d9473f
+F FINLAND_SUMMER false normal car-sedan-far 1238.555 2.852 147.700 -0.981 0.196 f2f3f1
+F FINLAND_SUMMER false normal car-sedan-far 1189.757 2.973 154.094 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER true normal suv 1025.029 2.564 141.210 0.991 0.132 3b6fb6
+F FINLAND_SUMMER true normal van 1070.358 2.677 147.254 0.991 0.132 3b6fb6
+F FINLAND_SUMMER true normal midiBus 1118.011 2.797 153.608 0.991 0.132 3e8c8c
+F FINLAND_SUMMER true normal suv 1140.814 2.854 156.648 0.991 0.132 3b6fb6
+F FINLAND_SUMMER true normal suv 1155.940 2.891 158.665 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal suv 500.973 1.254 71.336 0.600 0.080 3a4150
+F FINLAND_SUMMER true normal suv 552.278 1.382 78.177 0.991 0.132 d9473f
+F FINLAND_SUMMER true normal suv 650.849 1.629 91.320 0.991 0.132 f2f3f1
+F FINLAND_SUMMER true normal suv 678.354 1.697 94.987 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal suv 691.253 1.730 96.707 0.991 0.132 f2f3f1
+F FINLAND_SUMMER true normal suv 897.528 2.245 124.210 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal suv 1009.903 2.526 139.194 0.991 0.132 3b6fb6
+F FINLAND_SUMMER true normal suv 1155.752 2.888 149.560 -0.991 -0.132 3a4150
+F FINLAND_SUMMER true normal suv 1140.626 2.850 147.544 -0.991 -0.132 d9473f
+F FINLAND_SUMMER true normal suv 1080.072 2.699 139.470 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER true normal suv 585.328 1.462 73.504 -0.991 -0.132 3b6fb6
+F FINLAND_SUMMER true normal suv 511.692 1.278 63.686 -0.751 -0.100 c3c8cf
+F FINLAND_SUMMER true normal suv 496.566 1.240 61.669 -0.522 -0.070 c3c8cf
+F FINLAND_SUMMER true normal suv 481.439 1.202 59.652 -0.293 -0.039 f2f3f1
+F FINLAND_SUMMER true normal suv 466.313 1.164 57.635 -0.064 -0.009 c3c8cf
+F FINLAND_SUMMER true normal suv 1306.928 2.596 134.025 -0.470 0.094 3b6fb6
+F FINLAND_SUMMER true normal suv 1242.205 2.838 146.970 -0.981 0.196 c3c8cf
+F FINLAND_SUMMER true normal suv 1227.241 2.895 149.963 -0.981 0.196 f2f3f1
+F FINLAND_SUMMER true normal suv 1170.878 2.926 151.577 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 1040.125 2.602 143.223 0.991 0.132 3b6fb6
+F FINLAND_SUMMER true normal car-sedan-far 1055.192 2.639 145.232 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 1085.523 2.715 149.276 0.991 0.132 d9473f
+F FINLAND_SUMMER true normal car-sedan-far 1100.590 2.753 151.285 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 1171.037 2.929 160.678 0.991 0.132 d9473f
+F FINLAND_SUMMER true normal car-sedan-far 602.351 1.507 84.853 0.991 0.132 f2f3f1
+F FINLAND_SUMMER true normal car-sedan-far 684.879 1.714 95.857 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 850.087 2.127 117.885 0.991 0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 947.641 2.371 130.892 0.991 0.132 d9473f
+F FINLAND_SUMMER true normal car-sedan-far 994.806 2.489 137.181 0.991 0.132 f2f3f1
+F FINLAND_SUMMER true normal car-sedan-far 1125.529 2.812 145.531 -0.991 -0.132 d9473f
+F FINLAND_SUMMER true normal car-sedan-far 1110.463 2.775 143.522 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER true normal car-taxi-finland-far 1095.282 2.737 141.498 -0.991 -0.132 f2f3f1
+F FINLAND_SUMMER true normal veh-logistics-van-far 534.074 1.334 66.670 -0.991 -0.132 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 1272.044 2.727 141.002 -0.976 0.195 3a4150
+F FINLAND_SUMMER true normal car-sedan-far 1257.139 2.782 143.983 -0.981 0.196 c3c8cf
+F FINLAND_SUMMER true normal car-sedan-far 1212.307 2.951 152.950 -0.981 0.196 3b6fb6
+F FINLAND_SUMMER true normal veh-heavy-truck-finland-far 1195.094 2.986 154.806 -0.991 -0.132 f2f3f1
+M car-taxi-japan 1046 -2.3150 -0.8900 0.0000 2.3275 0.8900 1.5800
+P car-taxi-japan ff2f40e0 true 4 0.0726 -0.1614 0.0000 0.0511
+P car-taxi-japan ff342e2b false 308 9.5254 0.4320 0.0000 3.5007
+P car-taxi-japan ff3d3126 false 24 3.1888 -0.3338 -0.0000 3.5589
+P car-taxi-japan ff4f4641 false 366 10.7023 -0.1647 0.0000 3.3655
+P car-taxi-japan ff5a8a3c false 24 0.2772 0.0126 0.0000 0.1254
+P car-taxi-japan ffa8a09a false 160 1.3008 0.0818 0.0000 0.4271
+P car-taxi-japan ffd6f4ff true 8 0.1162 0.2438 0.0000 0.0820
+P car-taxi-japan ffe6f1f4 true 12 0.5886 -0.0059 0.0000 0.8685
+P car-taxi-japan fff0efed false 24 0.0879 0.0040 0.0000 0.0391
+P car-taxi-japan own false 116 7.2728 -0.6343 -0.0002 6.7403
+M car-taxi-japan-far 112 -2.3150 -0.8900 0.0000 2.3150 0.8900 1.5800
+P car-taxi-japan-far ff514b46 false 34 10.2753 0.0407 0.0000 3.0374
+P car-taxi-japan-far ff60564f false 2 0.2420 0.5602 0.0000 0.1525
+P car-taxi-japan-far ff6675d3 true 4 0.1496 -0.3463 0.0000 0.0942
+P car-taxi-japan-far ff99908a false 16 1.3318 0.0266 0.0000 0.4128
+P car-taxi-japan-far ffa6937a false 8 4.7375 -0.9818 -0.0000 5.3120
+P car-taxi-japan-far ffa6e2ff true 4 0.1496 0.3463 0.0000 0.0942
+P car-taxi-japan-far ffe6f1f4 true 12 0.5886 -0.0059 0.0000 0.8685
+P car-taxi-japan-far own false 32 11.4095 -0.3562 0.0000 8.7411
+M car-taxi-finland 1334 -2.3150 -0.8900 0.0000 2.3150 0.8900 1.6300
+P car-taxi-finland ff2f40e0 true 4 0.0726 -0.1614 0.0000 0.0511
+P car-taxi-finland ff342e2b false 308 9.5254 0.4320 0.0000 3.5007
+P car-taxi-finland ff362f2b false 336 0.2148 -0.0000 -0.0000 0.3270
+P car-taxi-finland ff3d3126 false 24 3.1888 -0.3338 -0.0000 3.5589
+P car-taxi-finland ff4cc9f2 true 12 0.6507 0.0000 0.0000 0.9839
+P car-taxi-finland ff4f4641 false 366 10.7023 -0.1647 0.0000 3.3655
+P car-taxi-finland ffa8a09a false 160 1.3008 0.0818 0.0000 0.4271
+P car-taxi-finland ffd6f4ff true 8 0.1162 0.2438 0.0000 0.0820
+P car-taxi-finland own false 116 7.2728 -0.6343 -0.0002 6.7403
+M car-taxi-finland-far 112 -2.3150 -0.8900 0.0000 2.3150 0.8900 1.6300
+P car-taxi-finland-far ff4cc9f2 true 12 0.6507 0.0000 0.0000 0.9839
+P car-taxi-finland-far ff514b46 false 34 10.2753 0.0407 0.0000 3.0374
+P car-taxi-finland-far ff60564f false 2 0.2420 0.5602 0.0000 0.1525
+P car-taxi-finland-far ff6675d3 true 4 0.1496 -0.3463 0.0000 0.0942
+P car-taxi-finland-far ff99908a false 16 1.3318 0.0266 0.0000 0.4128
+P car-taxi-finland-far ffa6937a false 8 4.7375 -0.9818 -0.0000 5.3120
+P car-taxi-finland-far ffa6e2ff true 4 0.1496 0.3463 0.0000 0.0942
+P car-taxi-finland-far own false 32 11.4095 -0.3562 0.0000 8.7411
+M veh-heavy-truck-taiwan 332 -4.5000 -1.2500 0.0000 4.5000 1.2500 3.3000
+P veh-heavy-truck-taiwan ff514b46 false 112 10.6777 1.0020 0.0000 4.9324
+P veh-heavy-truck-taiwan ff60564f false 60 45.6049 -17.9962 0.0000 67.3011
+P veh-heavy-truck-taiwan ff6675d3 true 24 0.3392 -1.5128 0.0000 0.2917
+P veh-heavy-truck-taiwan ff828e6d false 20 59.0327 -64.0504 0.0000 141.0317
+P veh-heavy-truck-taiwan ff99908a false 48 61.7944 -25.6625 0.0000 83.3263
+P veh-heavy-truck-taiwan ffa6937a false 24 14.5417 55.4292 0.0000 30.4138
+P veh-heavy-truck-taiwan ffa6e2ff true 24 0.4352 1.9366 0.0000 0.2459
+P veh-heavy-truck-taiwan own false 20 28.1686 95.7698 0.0000 47.7865
+M veh-heavy-truck-taiwan-far 120 -4.5000 -1.2500 0.0000 4.5000 1.2500 3.3000
+P veh-heavy-truck-taiwan-far ff514b46 false 40 17.2381 7.3262 0.0000 7.4643
+P veh-heavy-truck-taiwan-far ff6675d3 true 12 1.6912 -7.4413 0.0000 1.4544
+P veh-heavy-truck-taiwan-far ff828e6d false 20 59.0327 -64.0504 0.0000 141.0317
+P veh-heavy-truck-taiwan-far ff99908a false 12 48.6820 -52.3332 0.0000 64.2602
+P veh-heavy-truck-taiwan-far ffa6937a false 12 12.2452 45.9807 0.0000 25.2251
+P veh-heavy-truck-taiwan-far ffa6e2ff true 12 1.7108 7.5275 0.0000 0.9666
+P veh-heavy-truck-taiwan-far own false 12 29.6531 100.2878 0.0000 47.3247
+M veh-heavy-truck-japan 300 -4.1000 -1.1750 0.0000 4.1000 1.1750 3.3500
+P veh-heavy-truck-japan ff514b46 false 112 10.6777 1.4061 0.0000 4.9324
+P veh-heavy-truck-japan ff60564f false 24 21.5465 5.5911 0.0000 17.8444
+P veh-heavy-truck-japan ff6675d3 true 24 0.3392 -1.3772 0.0000 0.2917
+P veh-heavy-truck-japan ff99908a false 60 60.9960 -50.7733 0.0000 86.4253
+P veh-heavy-truck-japan ffa6937a false 24 11.3190 38.5378 0.0000 22.2569
+P veh-heavy-truck-japan ffa6e2ff true 24 0.4352 1.7626 0.0000 0.2459
+P veh-heavy-truck-japan fff0efed false 20 24.8887 74.6943 0.0000 39.1670
+P veh-heavy-truck-japan own false 12 65.9080 -70.5215 0.0000 142.3613
+M veh-heavy-truck-japan-far 112 -4.1000 -1.1750 0.0000 4.1000 1.1750 3.3500
+P veh-heavy-truck-japan-far ff514b46 false 40 16.3381 6.9437 0.0000 7.0746
+P veh-heavy-truck-japan-far ff6675d3 true 12 1.5832 -6.3328 0.0000 1.3616
+P veh-heavy-truck-japan-far ff99908a false 12 31.0390 -33.2117 0.0000 30.8838
+P veh-heavy-truck-japan-far ffa6937a false 12 9.8782 33.1414 0.0000 19.1143
+P veh-heavy-truck-japan-far ffa6e2ff true 12 1.5998 6.3992 0.0000 0.9039
+P veh-heavy-truck-japan-far fff0efed false 12 26.3161 78.4805 0.0000 38.7570
+P veh-heavy-truck-japan-far own false 12 66.4042 -71.0525 0.0000 144.4291
+M veh-heavy-truck-hong-kong 344 -5.0000 -1.2500 0.0000 5.0000 1.2500 3.7500
+P veh-heavy-truck-hong-kong ff514b46 false 168 16.6900 -12.8987 0.0000 7.7098
+P veh-heavy-truck-hong-kong ff60564f false 24 26.0465 6.8660 0.0000 21.4219
+P veh-heavy-truck-hong-kong ff6675d3 true 24 0.3392 -1.6824 0.0000 0.2917
+P veh-heavy-truck-hong-kong ff99908a false 36 13.9092 -27.8181 0.0000 17.0266
+P veh-heavy-truck-hong-kong ffa6937a false 24 15.5497 67.0684 0.0000 33.2974
+P veh-heavy-truck-hong-kong ffa6e2ff true 24 0.4352 2.1542 0.0000 0.2459
+P veh-heavy-truck-hong-kong ffb56d2f false 12 44.7678 -45.4393 0.0000 47.6777
+P veh-heavy-truck-hong-kong fff0efed false 12 93.2430 -94.6417 0.0000 221.4521
+P veh-heavy-truck-hong-kong own false 20 29.0182 113.1569 0.0000 50.6564
+M veh-heavy-truck-hong-kong-far 144 -5.0000 -1.2500 0.0000 5.0000 1.2500 3.7500
+P veh-heavy-truck-hong-kong-far ff514b46 false 60 25.8571 -11.6357 0.0000 11.1965
+P veh-heavy-truck-hong-kong-far ff6675d3 true 12 1.6912 -8.2869 0.0000 1.4544
+P veh-heavy-truck-hong-kong-far ff99908a false 12 7.9672 -39.1986 0.0000 13.6637
+P veh-heavy-truck-hong-kong-far ffa6937a false 12 12.9712 55.1925 0.0000 27.3692
+P veh-heavy-truck-hong-kong-far ffa6e2ff true 12 1.7108 8.3829 0.0000 0.9666
+P veh-heavy-truck-hong-kong-far ffb56d2f false 12 44.7678 -45.4393 0.0000 47.6777
+P veh-heavy-truck-hong-kong-far fff0efed false 12 93.2430 -94.6417 0.0000 221.4521
+P veh-heavy-truck-hong-kong-far own false 12 30.5001 118.4006 0.0000 50.1817
+M veh-heavy-truck-finland 420 -6.0000 -1.2750 0.0000 6.0000 1.2750 4.1000
+P veh-heavy-truck-finland ff514b46 false 224 22.7024 -31.0803 0.0000 10.4871
+P veh-heavy-truck-finland ff60564f false 36 86.2135 -50.7462 0.0000 81.3914
+P veh-heavy-truck-finland ff6675d3 true 24 0.3392 -2.0216 0.0000 0.2917
+P veh-heavy-truck-finland ff99908a false 24 6.0570 14.0188 0.0000 3.4280
+P veh-heavy-truck-finland ffa6937a false 24 17.3884 92.4356 0.0000 38.5366
+P veh-heavy-truck-finland ffa6e2ff true 36 1.3432 7.6288 0.0000 3.1106
+P veh-heavy-truck-finland fff0efed false 12 125.0692 -133.8240 0.0000 318.9265
+P veh-heavy-truck-finland own false 40 97.5471 137.6159 0.0000 221.7072
+M veh-heavy-truck-finland-far 160 -6.0000 -1.2750 0.0000 6.0000 1.2750 4.1000
+P veh-heavy-truck-finland-far ff514b46 false 80 35.0762 -36.3915 0.0000 15.1884
+P veh-heavy-truck-finland-far ff60564f false 12 55.1670 -59.0287 0.0000 55.9945
+P veh-heavy-truck-finland-far ff6675d3 true 12 1.7272 -10.1905 0.0000 1.4854
+P veh-heavy-truck-finland-far ffa6937a false 12 14.2942 75.1160 0.0000 31.2328
+P veh-heavy-truck-finland-far ffa6e2ff true 12 1.7478 10.3120 0.0000 0.9875
+P veh-heavy-truck-finland-far fff0efed false 12 125.0692 -133.8240 0.0000 318.9265
+P veh-heavy-truck-finland-far own false 20 42.3965 203.6035 0.0000 89.4946

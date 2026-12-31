@@ -268,10 +268,13 @@ extension GameWorld {
             if isTrafficControlEnabled, let leaving = entry.leaving, case .held = reservingDeparture(leaving, memo: &memo.directions) {
                 continue
             }
+            // Decision 1911: nor ahead of a run it would hold back.
+            if let leaving = entry.leaving, let run = entry.trip.deadhead,
+               emptyRunWaits(leaving, of: line, lead: Self.lead(of: run), memo: &memo.directions) { continue }
             return (index, entry.trip)
         }
         guard !line.depots.isEmpty, line.hasRuns, clock.now.seconds >= 0 else { return nil }
-        return makingWay(of: line)
+        return makingWay(of: line, paths: &memo.directions.paths)
     }
 
     /// The empty run ``runTrainEnteringDepot(of:memo:)`` would send
@@ -299,7 +302,7 @@ extension GameWorld {
         // for the depot it reaches soonest, as long empty runs across
         // the line to the other one jammed the evening under the
         // realistic rules.
-        if let depot = trip.deadhead?.to, !depotHasRoom(depot, for: trains[index]) {
+        if let depot = trip.deadhead?.to, !depotHasRoom(depot, for: trains[index], paths: &memo.directions.paths) {
             guard let other = otherDepotRun(of: line, for: trains[index], besides: depot, memo: &memo.directions) else { return nil }
             trip = other
         }
@@ -523,12 +526,23 @@ extension GameWorld {
     /// Taoyuan Airport MRT a train kept at Airport Terminal 1 nine
     /// minutes for its run stood in the way of the trains due out of
     /// Airport Terminal 2 before it.)
+    ///
+    /// Decision 1911: of the services on their way, only one due there
+    /// before `start`, as late as it runs now: one due after finds the
+    /// track free. Of a line whose trains do not run far apart
+    /// (``isSpreadOut(_:memo:)``) any counts, as before. Pingtung Line
+    /// train 3266 lost its set so to a train for Fangliao due once 3266 had
+    /// left: the set was sent the way to the depot at Chaozhou 11 minutes
+    /// before it was to leave, and 3266 ran half an hour late.
     func trackWanted(of train: Train, before start: Int64, memo: inout DirectionMemo) -> Bool {
         let edges = Set(bodyStretches(of: train).map(\.traversal.edge))
+        let anyTime = !isOnASpreadOutLine(train, memo: &memo)
         for other in trains where other.id != train.id {
             switch other.execution {
-            case .travellingToStop?:
-                if let last = other.movement.edges.last, edges.contains(last) { return true }
+            case .travellingToStop(let stop, let cycle)?:
+                guard let last = other.movement.edges.last, edges.contains(last) else { continue }
+                let arrival = other.scheduledArrival(of: stop, cycle: cycle).seconds + max(0, lateness(of: other.id) ?? 0)
+                if anyTime || arrival < start { return true }
             case .waitingAtStop(let stop, let cycle)?:
                 guard other.timetable.indices.contains(stop), other.scheduledDeparture(of: stop, cycle: cycle).seconds < start,
                       let waited = awaitedRoute(of: other.id, memo: &memo) else { continue }
@@ -546,7 +560,7 @@ extension GameWorld {
     /// when it would still stand there as that one arrives (see
     /// ``runLeaving(of:at:readyAt:)``): it makes way for it, and comes out
     /// again in time for its run. The first such train in ID order.
-    private func makingWay(of line: ServiceLine) -> (index: Int, trip: LineTrip)? {
+    private func makingWay(of line: ServiceLine, paths: inout PathMemo) -> (index: Int, trip: LineTrip)? {
         guard !isTrafficControlEnabled else { return nil }
         let now = clock.now.seconds
         // Where the trains on their way to a call stop, and when the first
@@ -571,7 +585,7 @@ extension GameWorld {
                   (runLeaving(of: train, at: station, readyAt: now) ?? .max) > arrival - Self.platformClearance,
                   let trip = emptyRun(of: line, for: train, to: line.depots),
                   // Decision 547: only with a siding for it (decision 280).
-                  trip.deadhead.map({ depotHasRoom($0.to, for: train) }) ?? true else { continue }
+                  trip.deadhead.map({ depotHasRoom($0.to, for: train, paths: &paths) }) ?? true else { continue }
             return (index, trip)
         }
         return nil
@@ -586,14 +600,27 @@ extension GameWorld {
     /// Decision 1725: the first, that is, that no other train boxes in on
     /// its siding (``isBoxedIn(_:at:turned:)``).
     /// With `way` (decision 535) for a run going that way round a ring.
-    private func runPullOut(of line: ServiceLine, to station: StationID, way: RingDirection? = nil, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
+    ///
+    /// Decision 1994: of a depot whose trains all stand inside it
+    /// (``standsInside(_:depot:paths:)``), the way of the first by the
+    /// headshunt it comes forward to (``pullOutFromInside(of:for:in:to:way:paths:)``):
+    /// such a depot is as far as that, and it is not sent a train for from
+    /// one further away.
+    func runPullOut(of line: ServiceLine, to station: StationID, way: RingDirection? = nil, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
         var best: (index: Int, trip: LineTrip, seconds: Int64)?
         for depot in line.depots {
             var first: (index: Int, trip: LineTrip?)?
-            for id in line.trains {
+            // Decision 1994: the first that has to come forward inside the
+            // depot before it leaves, for a depot with no other.
+            var inside: Int?
+            for id in trainsByWayOut(of: line, from: depot, paths: &memo.directions.paths) {
                 guard let index = trainIndexFast(of: id) else { continue }
                 let train = trains[index]
                 guard train.execution == nil, train.movement.rate > 0, isStopped(train, at: depot), let placement = train.placement else { continue }
+                if standsInside(train, depot: depot, paths: &memo.directions.paths) {
+                    if inside == nil { inside = index }
+                    continue
+                }
                 var trip: LineTrip?
                 // Decision 1398: on a line with lanes, kept by the lane of
                 // the run it would be sent for too, which names the platforms
@@ -620,8 +647,11 @@ extension GameWorld {
                 first = (index, trip)
                 break
             }
-            guard let index = first?.index, let trip = first?.trip, let run = trip.deadhead, best.map({ run.seconds < $0.seconds }) ?? true else { continue }
-            best = (index, trip, run.seconds)
+            if first == nil, let inside {
+                first = (inside, pullOutFromInside(of: line, for: trains[inside], in: depot, to: station, way: way, paths: &memo.directions.paths))
+            }
+            guard let index = first?.index, let trip = first?.trip, let run = trip.deadhead, best.map({ run.seconds + run.onward < $0.seconds }) ?? true else { continue }
+            best = (index, trip, run.seconds + run.onward)
         }
         return best.map { ($0.index, $0.trip) }
     }
@@ -662,7 +692,9 @@ extension GameWorld {
                 guard Self.runsWithoutTrains(soon, ready: ready) > 0,
                       let (index, trip) = runPullOut(of: line, to: station, way: way, memo: &memo)
                         ?? (way == nil ? turnBackPullOut(of: line, to: station, soon: soon, ready: ready, memo: &memo) : nil),
-                      let run = trip.deadhead
+                      // Decision 1994: one inside a depot comes forward in
+                      // its own time (``trainComingForward(of:memo:)``).
+                      let run = trip.deadhead, run.from != run.to
                 else { continue }
                 let lead = Self.lead(of: run) * GameTime.secondsPerMinute
                 // Decision 296: under traffic control, only the runs it can
@@ -740,7 +772,7 @@ extension GameWorld {
     /// berth, while it is sent to a free one (decision 290). The nearest
     /// may hold a train standing there overnight, or be the one the last
     /// train out is bound for, which it may not follow onto (see
-    /// ``isLeading(_:onto:for:)``); the way round to another berth is only
+    /// ``isLeading(_:onto:for:memo:)``); the way round to another berth is only
     /// taken whole (decision 57), and the last train out, still on its way
     /// along the line, held that. On the Hanwa Line under the simple rules
     /// (traffic control on, block sections off) each train out of Hineno's
@@ -928,7 +960,7 @@ extension GameWorld {
     /// ``trainsInTheWay(memo:)``); `nil` otherwise.
     func otherDepotRun(of line: ServiceLine, for train: Train, besides full: StationID, memo: inout DirectionMemo) -> LineTrip? {
         guard isTrafficControlEnabled, line.hasRuns else { return nil }
-        let others = line.depots.filter { $0 != full && depotHasRoom($0, for: train) }
+        let others = line.depots.filter { $0 != full && depotHasRoom($0, for: train, paths: &memo.paths) }
         guard !others.isEmpty, trainsInTheWay(memo: &memo).contains(train.id) else { return nil }
         return emptyRun(of: line, for: train, to: others, paths: &memo.paths)
     }
@@ -954,8 +986,8 @@ extension GameWorld {
         for line in lines where line.hasRuns && line.depots.count > 1 {
             for index in runDepotEntryCandidates(of: line, memo: &memo) {
                 let train = trains[index]
-                guard let nearest = emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead?.to, !depotHasRoom(nearest, for: train) else { continue }
-                let others = line.depots.filter { $0 != nearest && depotHasRoom($0, for: train) }
+                guard let nearest = emptyRun(of: line, for: train, to: line.depots, paths: &memo.directions.paths)?.deadhead?.to, !depotHasRoom(nearest, for: train, paths: &memo.directions.paths) else { continue }
+                let others = line.depots.filter { $0 != nearest && depotHasRoom($0, for: train, paths: &memo.directions.paths) }
                 guard !others.isEmpty else { continue }
                 if inTheWay == nil { inTheWay = trainsInTheWay(memo: &memo.directions) }
                 guard !inTheWay!.contains(train.id), holdsDepotRun(train, ofAny: inTheWay!, memo: &memo.directions),
@@ -980,7 +1012,7 @@ extension GameWorld {
             guard let line = lines.first(where: { $0.hasRuns && !$0.depots.isEmpty && $0.trains.contains(other.id) }),
                   !isInDepot(other, of: line)
             else { continue }
-            let depots = line.depots.filter { depotHasRoom($0, for: other) }
+            let depots = line.depots.filter { depotHasRoom($0, for: other, paths: &memo.paths) }
             guard !depots.isEmpty, let trip = emptyRun(of: line, for: other, to: depots),
                   let leaving = firstDeparture(of: other, on: trip, calling: line.stops),
                   case .held = reservingDeparture(leaving, memo: &memo),
@@ -1212,7 +1244,7 @@ extension GameWorld {
     /// pull-out's run must leave for the pull-out not to hold it.
     static let pullOutClearsFollower: Int64 = 10 * GameTime.secondsPerMinute
 
-    // MARK: - Lines without a depot
+    // MARK: - Lines without a depot, or without room in one
 
     /// Decision 816: a last resort of the deadlock's ways out, for a line
     /// with runs and no depot, whose trains stand between runs at its
@@ -1228,15 +1260,21 @@ extension GameWorld {
     /// trains ended the night bound for Admiralty's five tracks: the last
     /// two waited at Ocean Park and Wong Chuk Hang until the first runs of
     /// the morning, while two of South Horizons' five tracks stood empty.
+    ///
+    /// Decision 1911: and of a line with depots, while none of them has a
+    /// siding for the train and it is not in one: on the Pingtung Line
+    /// the 12 sidings at Chaozhou were full at midnight and four sets stood
+    /// on Pingtung's four tracks, with no way on for the last trains.
     func runTrainToAnotherEnd(in stuck: [TrainID: (candidate: Train, departs: Bool)], memo: inout DispatchMemo) -> (index: Int, line: ServiceLine, trip: LineTrip)? {
         guard isTrafficControlEnabled, !stuck.isEmpty else { return nil }
         var needs: [Set<TrackResource>]?
-        for line in lines where line.hasRuns && line.depots.isEmpty {
+        for line in lines where line.hasRuns {
             for id in line.trains {
                 guard stuck[id] == nil, let index = trains.firstIndex(where: { $0.id == id }) else { continue }
                 var train = trains[index]
                 guard train.execution == nil, train.placement != nil, train.movement.rate > 0,
-                      let here = stationsStoppedAt(by: id).first, dueRunDeparture(of: train, on: line, memo: &memo.directions) == nil
+                      let here = stationsStoppedAt(by: id).first, dueRunDeparture(of: train, on: line, memo: &memo.directions) == nil,
+                      line.depots.isEmpty || isSpreadOut(line, memo: &memo.directions.paths) && !isInDepot(train, of: line) && !line.depots.contains(where: { depotHasRoom($0, for: train, paths: &memo.directions.paths) })
                 else { continue }
                 if needs == nil { needs = stuck.keys.sorted().map { routeEnvelope(of: stuck[$0]!.candidate).resources } }
                 let own = held(train)
@@ -1308,7 +1346,7 @@ extension GameWorld {
         guard !line.depots.isEmpty, line.hasRuns else { return nil }
         let now = clock.now
         guard now.seconds >= 0 else { return Self.minutes(from: now, until: .zero) }
-        if runTrainEnteringDepot(of: line, memo: &memo) != nil || runTrainLeavingDepot(of: line, memo: &memo) != nil { return 0 }
+        if runDepotMove(of: line, memo: &memo) != nil { return 0 }
         var soonest: Int64?
         func wake(at seconds: Int64) {
             guard seconds > now.seconds else { return }
@@ -1337,6 +1375,20 @@ extension GameWorld {
                 }
             }
         }
+        // Decision 1994: when a train inside a depot is to come forward.
+        // One that waits on a headshunt for a run is asked again every
+        // minute.
+        for move in trainsToComeForward(of: line, memo: &memo) { wake(at: move.at) }
+        if soonest != 1, hasTrainOnAHeadshunt(of: line, paths: &memo.directions.paths) { return 1 }
         return soonest
+    }
+
+    /// The train of `line`, a line with runs, to send out of a depot or,
+    /// with none, into one now, with its empty run (decision 221).
+    /// Decision 1994: or, between the two, forward inside a depot to leave
+    /// it, and last, back inside one from where it ran in.
+    func runDepotMove(of line: ServiceLine, memo: inout DispatchMemo) -> (index: Int, trip: LineTrip)? {
+        runTrainLeavingDepot(of: line, memo: &memo) ?? trainComingForward(of: line, memo: &memo)
+            ?? runTrainEnteringDepot(of: line, memo: &memo) ?? trainPuttingAway(of: line, memo: &memo)
     }
 }

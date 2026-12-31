@@ -14,7 +14,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.toColorInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -46,7 +48,7 @@ import java.io.File
 /**
  * The base map in the game's own style (`BaseMapStyle`, the JSON in
  * `assets/basemap/`, Taiwan's bundled tiles), with the world's track and
- * stations over it and a dot for every train, moved each tick.
+ * stations over it and a dot for every train, moved each tick that moves one.
  *
  * Decision 1708: [onViewportChanged] hears where the camera is and how much it
  * shows each time it moves (for the corner small map), and [cameraRequests]
@@ -58,39 +60,56 @@ import java.io.File
  * then [basemapPackRoot]); Taiwan, a blank map or a pack not yet installed
  * draws Taiwan's bundled tiles. Another region or another pack reloads the
  * style, the game's track, stations and trains added over it again.
+ *
+ * Decision 2012: a change of [basemapReloadToken] looks at the region's files
+ * again. Only when they are others (downloaded, replaced or gone) is the style
+ * set anew, the camera staying where the player has it ([TrainMapFraming]).
  */
 @Composable
-fun TrainMap(
+internal fun TrainMap(
     map: WorldMap,
     frameFlow: StateFlow<WorldFrame?>,
     dark: Boolean,
-    onStationTap: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onStationTap: ((Int) -> Unit)? = null,
     onViewportChanged: ((MiniMap2DViewport) -> Unit)? = null,
     cameraRequests: Flow<MiniMap2DCameraRequest>? = null,
     regionId: String? = null,
     basemapPackRoot: File? = null,
     basemapExternalRoots: Map<String, File> = emptyMap(),
+    /** Decision 2012: goes up when 2D base maps came to the disk or left it ([MapPackDownloadHub.basemapReloadToken]). */
+    basemapReloadToken: Int = 0,
     /** Decision 1769: forwards memory pressure trim signals to [MapView.onLowMemory] safely. */
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    /** Decision 2491: live unbought ambient real trains; `null` or empty renders nothing with zero overhead. */
+    unboughtMarkersFlow: StateFlow<List<UnboughtTrain2DMarker>>? = null,
+    /** Decision 2504: live deadlock, signal-wait, and held-departure markers; `null` or empty renders nothing with zero overhead. */
+    signalAlertMarkersFlow: StateFlow<List<SignalAlertMapMarker>>? = null,
+    /** Decision 2504: invoked when the player taps a signal alert marker on the 2D map. */
+    onSignalAlertTap: ((SignalAlertFocusTarget) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
+    var unboughtTrains by remember { mutableStateOf<GeoJsonSource?>(null) }
+    var signalAlertSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     var trackSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     var stationSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     val latestOnStationTap by rememberUpdatedState(onStationTap)
+    val latestOnSignalAlertTap by rememberUpdatedState(onSignalAlertTap)
+    val latestSignalMarkersFlow by rememberUpdatedState(signalAlertMarkersFlow)
     val latestMap by rememberUpdatedState(map)
+    // Decision 1986: read at each tap, so a display size changed while the map is open counts.
+    val latestDensity by rememberUpdatedState(LocalDensity.current.density)
     val latestOnViewport by rememberUpdatedState(onViewportChanged)
     var cameraMap by remember { mutableStateOf<MapLibreMap?>(null) }
     var clickListener by remember { mutableStateOf<MapLibreMap.OnMapClickListener?>(null) }
     // Decision 1744: the sources resolved off the main thread (a few header
     // reads); `null` until then, so the style is set once, with the right tiles.
-    val basemapSources by produceState<ResolvedBasemapSources?>(null, regionId, basemapPackRoot, basemapExternalRoots) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { RegionalBasemapPackLocator.resolve(regionId, basemapPackRoot, basemapExternalRoots) }
-                .getOrElse { ResolvedBasemapSources(regionId) }
-        }
+    // Decision 2012: read again with the token; the old answer stands until the new
+    // one, and an equal one changes nothing below.
+    val basemapSources by produceState<ResolvedBasemapSources?>(null, regionId, basemapPackRoot, basemapExternalRoots, basemapReloadToken) {
+        value = withContext(Dispatchers.IO) { RegionalBasemapPackLocator.resolveLive(regionId, basemapPackRoot, basemapExternalRoots) }
     }
 
     val view = remember {
@@ -98,6 +117,10 @@ fun TrainMap(
         MapView(context).apply { onCreate(null) }
     }
     val viewDestroyed = remember(view) { booleanArrayOf(false) }
+    val framing = remember(view) { TrainMapFraming() }
+    val trainDots = remember(view) { TrainDotsGate() }
+    val unboughtTrainDots = remember(view) { UnboughtTrainDotsGate() }
+    val signalAlertMarkersGate = remember(view) { SignalAlertMarkersGate() }
 
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -138,6 +161,8 @@ fun TrainMap(
     LaunchedEffect(view, dark, basemapSources) {
         val styleKey = basemapSources ?: return@LaunchedEffect
         trains = null
+        unboughtTrains = null
+        signalAlertSource = null
         trackSource = null
         stationSource = null
         view.getMapAsync { mapLibre ->
@@ -147,8 +172,12 @@ fun TrainMap(
                 val stnSrc = GeoJsonSource(STATIONS, stationFeatures(latestMap))
                 style.addSource(trkSrc)
                 style.addSource(stnSrc)
+                val unboughtSrc = GeoJsonSource(UNBOUGHT_TRAINS, FeatureCollection.fromFeatures(emptyList()))
+                style.addSource(unboughtSrc)
                 val source = GeoJsonSource(TRAINS, FeatureCollection.fromFeatures(emptyList()))
                 style.addSource(source)
+                val alertSrc = GeoJsonSource(SIGNAL_ALERTS, FeatureCollection.fromFeatures(emptyList()))
+                style.addSource(alertSrc)
 
                 style.addLayer(
                     LineLayer("track-casing", TRACK).withProperties(
@@ -179,6 +208,16 @@ fun TrainMap(
                     ).apply { minZoom = 10.5f },
                 )
                 style.addLayer(
+                    CircleLayer("unbought-trains", UNBOUGHT_TRAINS).withProperties(
+                        PropertyFactory.circleRadius(4.2f),
+                        PropertyFactory.circleOpacity(0.65f),
+                        PropertyFactory.circleColor(Expression.get("color")),
+                        PropertyFactory.circleStrokeColor(Color.WHITE),
+                        PropertyFactory.circleStrokeWidth(1.2f),
+                        PropertyFactory.circleStrokeOpacity(0.75f),
+                    ),
+                )
+                style.addLayer(
                     CircleLayer("trains", TRAINS).withProperties(
                         PropertyFactory.circleRadius(6.5f),
                         // Moving, standing, and running empty.
@@ -194,15 +233,98 @@ fun TrainMap(
                         PropertyFactory.circleStrokeColor(Color.WHITE), PropertyFactory.circleStrokeWidth(2f),
                     ),
                 )
+                // Decision 2504: deadlock & signal-wait alert markers over trains (red critical / amber warning).
+                style.addLayer(
+                    CircleLayer("signal-alerts-halo", SIGNAL_ALERTS).withProperties(
+                        PropertyFactory.circleRadius(
+                            Expression.match(
+                                Expression.get("severity"),
+                                Expression.literal(0), Expression.literal(14.5f),
+                                Expression.literal(11.5f),
+                            ),
+                        ),
+                        PropertyFactory.circleColor(
+                            Expression.match(
+                                Expression.get("severity"),
+                                Expression.literal(0), Expression.color(colors.alertCritical),
+                                Expression.color(colors.alertWarning),
+                            ),
+                        ),
+                        PropertyFactory.circleOpacity(
+                            Expression.match(
+                                Expression.get("severity"),
+                                Expression.literal(0), Expression.literal(0.30f),
+                                Expression.literal(0.22f),
+                            ),
+                        ),
+                    ),
+                )
+                style.addLayer(
+                    CircleLayer("signal-alerts-ring", SIGNAL_ALERTS).withProperties(
+                        PropertyFactory.circleRadius(
+                            Expression.match(
+                                Expression.get("severity"),
+                                Expression.literal(0), Expression.literal(9.5f),
+                                Expression.literal(8.0f),
+                            ),
+                        ),
+                        PropertyFactory.circleColor(
+                            Expression.match(
+                                Expression.get("severity"),
+                                Expression.literal(0), Expression.color(colors.alertCritical),
+                                Expression.color(colors.alertWarning),
+                            ),
+                        ),
+                        PropertyFactory.circleStrokeColor(Color.WHITE),
+                        PropertyFactory.circleStrokeWidth(2.4f),
+                    ),
+                )
+                style.addLayer(
+                    SymbolLayer("signal-alerts-symbol", SIGNAL_ALERTS).withProperties(
+                        PropertyFactory.textField(Expression.get("symbol")),
+                        PropertyFactory.textFont(arrayOf("Noto Sans Regular")),
+                        PropertyFactory.textSize(11.5f),
+                        PropertyFactory.textColor(Color.WHITE),
+                        PropertyFactory.textAllowOverlap(true),
+                        PropertyFactory.textIgnorePlacement(true),
+                    ),
+                )
 
-                bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
-                val tapRadiusPx = 44f * context.resources.displayMetrics.density.coerceAtLeast(1f)
+                if (framing.isDue(styleKey.regionId)) {
+                    bounds(latestMap)?.let { mapLibre.moveCamera(CameraUpdateFactory.newLatLngBounds(it, 96)) }
+                }
                 // Decision 1744: one tap listener per map, however often the style is set.
                 clickListener?.let { mapLibre.removeOnMapClickListener(it) }
                 val onClick = MapLibreMap.OnMapClickListener { clickedLatLng ->
-                    val tapHandler = latestOnStationTap ?: return@OnMapClickListener false
+                    val tapRadiusPx = 44f * latestDensity.coerceAtLeast(1f)
                     val projection = mapLibre.projection
                     val tapScreen = projection.toScreenLocation(clickedLatLng)
+                    // Decision 2504: signal alert markers win over underlying station pins (matches iOS MapClutter).
+                    val alertHandler = latestOnSignalAlertTap
+                    val alertMarkers = latestSignalMarkersFlow?.value.orEmpty()
+                    if (alertHandler != null && alertMarkers.isNotEmpty()) {
+                        var bestAlert: SignalAlertMapMarker? = null
+                        var bestAlertDist = tapRadiusPx
+                        for (marker in alertMarkers) {
+                            val pt = projection.toScreenLocation(LatLng(marker.latitude, marker.longitude))
+                            val d = hypot(pt.x - tapScreen.x, pt.y - tapScreen.y)
+                            if (d <= tapRadiusPx) {
+                                val currentBest = bestAlert
+                                val takesPriority = currentBest == null ||
+                                    (marker.category.rank < currentBest.category.rank && d <= bestAlertDist + tapRadiusPx * 0.25f) ||
+                                    (marker.category.rank == currentBest.category.rank && d < bestAlertDist)
+                                if (takesPriority) {
+                                    bestAlert = marker
+                                    bestAlertDist = d
+                                }
+                            }
+                        }
+                        if (bestAlert != null) {
+                            alertHandler(bestAlert.focusTarget)
+                            return@OnMapClickListener true
+                        }
+                    }
+                    val tapHandler = latestOnStationTap ?: return@OnMapClickListener false
                     var bestIdx: Int? = null
                     var bestDist = tapRadiusPx
                     var bestDepot = true
@@ -230,7 +352,9 @@ fun TrainMap(
                 clickListener = onClick
                 trackSource = trkSrc
                 stationSource = stnSrc
+                unboughtTrains = unboughtSrc
                 trains = source
+                signalAlertSource = alertSrc
             }
         }
     }
@@ -282,14 +406,148 @@ fun TrainMap(
         stationSource?.setGeoJson(stationFeatures(map))
     }
 
+    LaunchedEffect(unboughtTrains, unboughtMarkersFlow) {
+        val source = unboughtTrains ?: return@LaunchedEffect
+        val flow = unboughtMarkersFlow ?: return@LaunchedEffect
+        flow.collect { markers ->
+            // Decision 2491: zero-overhead no-op when no unbought ambient train data exists.
+            if (unboughtTrainDots.isDue(source, markers)) {
+                source.setGeoJson(unboughtTrainFeatures(markers))
+            }
+        }
+    }
+
     LaunchedEffect(trains, frameFlow) {
         val source = trains ?: return@LaunchedEffect
         frameFlow.collect { current ->
-            if (current != null) source.setGeoJson(trainFeatures(current))
+            // Decision 2437: a paused game still gives a frame each tick, with the same trains.
+            if (current != null && trainDots.isDue(source, latestMap.revision, current.trainCount, current.trains)) {
+                source.setGeoJson(trainFeatures(current))
+            }
+        }
+    }
+
+    LaunchedEffect(signalAlertSource, signalAlertMarkersFlow) {
+        val source = signalAlertSource ?: return@LaunchedEffect
+        val flow = signalAlertMarkersFlow ?: return@LaunchedEffect
+        flow.collect { markers ->
+            // Decision 2504: strict zero-overhead no-op when there are no active signal alerts.
+            if (signalAlertMarkersGate.isDue(source, markers)) {
+                source.setGeoJson(signalAlertFeatures(markers))
+            }
         }
     }
 
     AndroidView({ view }, modifier)
+}
+
+/**
+ * Decision 2012: when the 2D map is framed on the whole network: once for each
+ * region it opens on. A style set again for the same one (new tiles, light or
+ * dark) leaves the camera alone.
+ */
+internal class TrainMapFraming {
+    private var isFramed = false
+    private var framedRegion: String? = null
+
+    fun isDue(regionId: String?): Boolean {
+        if (isFramed && framedRegion == regionId) return false
+        isFramed = true
+        framedRegion = regionId
+        return true
+    }
+}
+
+/**
+ * Decision 2437: whether the 2D map's trains are to be handed to MapLibre again.
+ * Making their GeoJSON and passing it over is main-thread work, ten times a
+ * second, and a paused game (or one whose trains all stand) has nothing new to
+ * show. They are due when any train, or what is drawn of it, is another; when
+ * the style was set again, whose new source is empty; and when the map is
+ * another ([WorldMap.revision]: a save opened, a line built).
+ *
+ * It looks at the trains and never at the speed, so a change the player makes
+ * during a pause is shown at once. Main thread only. It keeps the array it was
+ * given: a [WorldFrame]'s is new each tick and nobody writes to it after.
+ */
+internal class TrainDotsGate {
+    private var source: Any? = null
+    private var revision = 0L
+    private var count = 0
+    private var trains: DoubleArray? = null
+
+    fun isDue(source: Any, revision: Long, count: Int, trains: DoubleArray): Boolean {
+        if (this.source === source && this.revision == revision && this.count == count && trains.contentEquals(this.trains)) return false
+        this.source = source
+        this.revision = revision
+        this.count = count
+        this.trains = trains
+        return true
+    }
+}
+
+/**
+ * Decision 2491: gates MapLibre GeoJSON updates for unbought ambient real trains.
+ * Returns `false` with zero allocations when the marker list is empty on a fresh
+ * or already-empty source, returns `true` once on non-empty -> empty transition
+ * to clear stale dots, and skips redundant identical emissions.
+ */
+internal class UnboughtTrainDotsGate {
+    private var source: Any? = null
+    private var hasDrawnMarkers = false
+    private var lastMarkers: List<UnboughtTrain2DMarker>? = null
+
+    fun isDue(source: Any, markers: List<UnboughtTrain2DMarker>): Boolean {
+        if (markers.isEmpty()) {
+            if (this.source === source && !hasDrawnMarkers) return false
+            if (this.source !== source) {
+                this.source = source
+                hasDrawnMarkers = false
+                lastMarkers = null
+                return false
+            }
+            hasDrawnMarkers = false
+            lastMarkers = null
+            return true
+        }
+        if (this.source === source && hasDrawnMarkers && lastMarkers == markers) return false
+        this.source = source
+        hasDrawnMarkers = true
+        lastMarkers = markers
+        return true
+    }
+}
+
+/**
+ * Decision 2504: gates MapLibre GeoJSON updates for signal-alert map markers.
+ * Returns `false` with zero allocations when [markers] is empty on a fresh or
+ * already-empty source, returns `true` once on non-empty -> empty transition
+ * to clear stale pins, and skips redundant identical emissions.
+ */
+internal class SignalAlertMarkersGate {
+    private var source: Any? = null
+    private var hasDrawnMarkers = false
+    private var lastMarkers: List<SignalAlertMapMarker>? = null
+
+    fun isDue(source: Any, markers: List<SignalAlertMapMarker>): Boolean {
+        if (markers.isEmpty()) {
+            if (this.source === source && !hasDrawnMarkers) return false
+            if (this.source !== source) {
+                this.source = source
+                hasDrawnMarkers = false
+                lastMarkers = null
+                return false
+            }
+            hasDrawnMarkers = false
+            lastMarkers = null
+            return true
+        }
+        if (this.source === source && hasDrawnMarkers && lastMarkers == markers) return false
+        this.source = source
+        hasDrawnMarkers = true
+        lastMarkers = markers
+        return true
+    }
 }
 
 /** How long a tap on the small map flies the 2D camera there (as the 3D one, decision 1672). */
@@ -308,23 +566,28 @@ private fun viewportOf(mapLibre: MapLibreMap): MiniMap2DViewport? {
 
 private const val TRACK = "game-track"
 private const val STATIONS = "game-stations"
+private const val UNBOUGHT_TRAINS = "game-unbought-trains"
 private const val TRAINS = "game-trains"
+private const val SIGNAL_ALERTS = "game-signal-alerts"
 
 /** The colours of what the game draws over the base map (`docs/UI_THEME.md`'s indigo and cream). */
 private class MapColors(
     val track: Int, val trackCasing: Int, val station: Int, val text: Int, val halo: Int,
     val trainMoving: Int, val trainStanding: Int, val trainEmpty: Int,
+    val alertCritical: Int, val alertWarning: Int,
 ) {
     companion object {
         val light = MapColors(
-            track = Color.parseColor("#262C57"), trackCasing = Color.parseColor("#ECEEF6"), station = Color.WHITE,
-            text = Color.parseColor("#262C57"), halo = Color.parseColor("#ECEEF6"),
-            trainMoving = Color.parseColor("#E8503A"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+            track = "#262C57".toColorInt(), trackCasing = "#ECEEF6".toColorInt(), station = Color.WHITE,
+            text = "#262C57".toColorInt(), halo = "#ECEEF6".toColorInt(),
+            trainMoving = "#E8503A".toColorInt(), trainStanding = "#F2A93B".toColorInt(), trainEmpty = "#8D95BA".toColorInt(),
+            alertCritical = "#C62828".toColorInt(), alertWarning = "#D97706".toColorInt(),
         )
         val dark = MapColors(
-            track = Color.parseColor("#ECEEF6"), trackCasing = Color.parseColor("#171B3D"), station = Color.parseColor("#262C57"),
-            text = Color.parseColor("#ECEEF6"), halo = Color.parseColor("#262C57"),
-            trainMoving = Color.parseColor("#FF7A62"), trainStanding = Color.parseColor("#F2A93B"), trainEmpty = Color.parseColor("#8D95BA"),
+            track = "#ECEEF6".toColorInt(), trackCasing = "#171B3D".toColorInt(), station = "#262C57".toColorInt(),
+            text = "#ECEEF6".toColorInt(), halo = "#262C57".toColorInt(),
+            trainMoving = "#FF7A62".toColorInt(), trainStanding = "#F2A93B".toColorInt(), trainEmpty = "#8D95BA".toColorInt(),
+            alertCritical = "#FF6B6B".toColorInt(), alertWarning = "#F59E0B".toColorInt(),
         )
     }
 }
@@ -380,6 +643,56 @@ private fun trainFeatures(frame: WorldFrame): FeatureCollection {
         features.add(feature)
     }
     return FeatureCollection.fromFeatures(features)
+}
+
+/** Decision 2491: encodes live [UnboughtTrain2DMarker] items as MapLibre GeoJSON features. */
+internal fun unboughtTrainFeatures(markers: List<UnboughtTrain2DMarker>): FeatureCollection {
+    if (markers.isEmpty()) return FeatureCollection.fromFeatures(emptyList())
+    val features = ArrayList<Feature>(markers.size)
+    for (marker in markers) {
+        if (!marker.latitude.isFinite() || !marker.longitude.isFinite()) continue
+        val feature = Feature.fromGeometry(Point.fromLngLat(marker.longitude, marker.latitude))
+        feature.addStringProperty("key", marker.trainKey)
+        feature.addStringProperty("line", marker.lineKey)
+        feature.addStringProperty("color", formatRgbHex(marker.colorRgb))
+        feature.addNumberProperty("bearing", marker.bearingDegrees)
+        feature.addBooleanProperty("dwelling", marker.isDwelling)
+        features.add(feature)
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+/**
+ * Decision 2504: encodes live [SignalAlertMapMarker] items as MapLibre GeoJSON
+ * features (`Point.fromLngLat(longitude, latitude)`, Y-axis south-positive
+ * verified against `WorldFrame`). Invalid or out-of-range coordinates are
+ * skipped defensively.
+ */
+internal fun signalAlertFeatures(markers: List<SignalAlertMapMarker>): FeatureCollection {
+    if (markers.isEmpty()) return FeatureCollection.fromFeatures(emptyList())
+    val features = ArrayList<Feature>(markers.size)
+    for (marker in markers) {
+        if (!marker.latitude.isFinite() || !marker.longitude.isFinite()) continue
+        if (marker.latitude !in -85.05112878..85.05112878 || marker.longitude !in -180.0..180.0) continue
+        val feature = Feature.fromGeometry(Point.fromLngLat(marker.longitude, marker.latitude))
+        feature.addStringProperty("id", marker.id)
+        feature.addNumberProperty("trainId", marker.trainId)
+        feature.addNumberProperty("severity", if (marker.tone == SignalAlertTone.CRITICAL) 0 else 1)
+        feature.addStringProperty("symbol", marker.symbolText)
+        features.add(feature)
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+internal fun formatRgbHex(rgb: Int): String {
+    val hex = "0123456789ABCDEF"
+    val value = rgb and 0xFFFFFF
+    val chars = CharArray(7)
+    chars[0] = '#'
+    for (i in 0 until 6) {
+        chars[6 - i] = hex[(value shr (i * 4)) and 0xF]
+    }
+    return String(chars)
 }
 
 /** The track's extent, or the stations', to open the map on. */

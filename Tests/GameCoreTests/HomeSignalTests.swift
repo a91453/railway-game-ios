@@ -307,7 +307,8 @@ final class HomeSignalTests: XCTestCase {
             if let td = single.train(id: dead), td.isDeadheading, case .travellingToStop? = td.execution,
                let auth = single.authority(of: td),
                single.routeLength(of: td) > GameWorld.homeReach + GameWorld.throatReach {
-                let claim = single.claimCover(of: td, auth) { single.envelopeCover(of: td) }
+                var paths = GameWorld.PathMemo()
+                let claim: GameWorld.TrackCover? = single.claimCover(of: td, auth, memo: &paths) ?? single.envelopeCover(of: td)
                 XCTAssertFalse(claim?.contains(.node(j)) == true, "following deadhead must not claim depot throat J while far off")
                 sawDeadTrimmedClaim = true
             }
@@ -398,7 +399,8 @@ final class HomeSignalTests: XCTestCase {
             if let td = single.train(id: dead), td.isDeadheading, case .travellingToStop? = td.execution,
                let auth = single.authority(of: td),
                single.routeLength(of: td) > GameWorld.homeReach + GameWorld.throatReach {
-                let claim = single.claimCover(of: td, auth) { single.envelopeCover(of: td) }
+                var paths = GameWorld.PathMemo()
+                let claim: GameWorld.TrackCover? = single.claimCover(of: td, auth, memo: &paths) ?? single.envelopeCover(of: td)
                 XCTAssertTrue(claim?.contains(.node(j)) == true, "on a line with a passing run the deadhead claims depot throat J from far off")
                 sawDeadWholeClaim = true
             }

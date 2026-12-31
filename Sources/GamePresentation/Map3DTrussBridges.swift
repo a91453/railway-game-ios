@@ -4,13 +4,13 @@ import Map3DMeshData
 
 /// Decision 1033: 西螺大橋 over the Zhuoshui River and 大樹舊鐵橋 over
 /// the Gaoping River, the local studio's two long truss bridges
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-truss-bridges-2026-11/revision-2`,
 /// #622; lessons in `docs/studio/lessons/tw-truss-bridges.md`). Each is
 /// 1.5 to 2 km long, more than `glb_to_swift.py`'s ±327 m, so the studio
 /// made one span (with the pier at its −X end), an end span and a pier
-/// on their own (``Map3DXiluoBridge/encoded``,
-/// ``Map3DDashuIronBridge/encoded``: +X along the bridge, the span's
+/// on their own (`Map3DXiluoBridgeMesh`,
+/// `Map3DDashuIronBridgeMesh`: +X along the bridge, the span's
 /// middle at the origin, z 0 on the water), and the game lays them one
 /// after another at their pitch along OpenStreetMap's line.
 ///
@@ -94,18 +94,24 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
         }
     }
 
-    var encoded: [String: String] {
+    /// The parts lit at night (decision 2242): the steel, both `palette[0]`,
+    /// not the deck or the piers. It glows in its own colour, not floodlit
+    /// as the other bridges' is: the pieces are drawn as instances, whose
+    /// stage has no floodlit layer (`Map3DCityKitPrototypes.Prototype`).
+    var glowing: Set<Int> { [0] }
+
+    var meshes: any Map3DPackedMeshes.Type {
         switch self {
-        case .xiluo: Map3DXiluoBridge.encoded
-        case .dashu: Map3DDashuIronBridge.encoded
+        case .xiluo: Map3DXiluoBridgeMesh.self
+        case .dashu: Map3DDashuIronBridgeMesh.self
         }
     }
 
     /// The model `name` in full close by, or its far model; empty if it
     /// does not decode (`Map3DTrussBridgesTests` keeps that from happening).
     func model(_ name: String, full: Bool) -> LandmarkMesh {
-        guard let text = encoded[full ? name : name + "-far"], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
-              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [])
+        guard let data = meshes.bytes(full ? name : name + "-far"),
+              let mesh = LandmarkMesh.decodedLandmark(Array(data), full: full, palette: palette, glass: [], glowing: glowing)
         else { return LandmarkMesh(full: full) }
         return mesh
     }
@@ -117,16 +123,12 @@ enum Map3DTrussBridge: CaseIterable, Sendable {
     }
 }
 
-/// The two models' meshes (``encoded``, `Map3DXiluoBridgeMesh.swift`).
-enum Map3DXiluoBridge {}
-/// The two models' meshes (``encoded``, `Map3DDashuIronBridgeMesh.swift`).
-enum Map3DDashuIronBridge {}
-
 extension Map3DScene.Builder {
     /// Decision 1033: the foot every piece of a landmark bridge stands on,
     /// and its road's deck is held over: the lowest drawn ground under its
     /// piers, or, with none given, the water at its middle (decision 944).
     mutating func foot(of bridge: Map3DArchBridgeDeck.Placed) -> Float {
+        if let foot = bridge.deck.foot { return foot }
         guard !bridge.deck.piers.isEmpty else { return drawnGround(x: bridge.middle.x, z: bridge.middle.z) }
         return bridge.deck.piers.map { at -> Float in
             let p = bridge.point(along: at)
@@ -137,6 +139,8 @@ extension Map3DScene.Builder {
     /// Decision 1033: the truss bridges' pieces the scene holds, each
     /// where no track or platform but a tunnel's runs within it; in full
     /// close by, the far model from afar. Returns how many were built.
+    /// Decision 1989: each drawn as an instance of its model's shared
+    /// mesh (``addSharedLandmark(_:foot:turn:at:)``).
     @discardableResult
     mutating func addTrussBridges(frame: RealWorldFrame) -> Int {
         var built = 0
@@ -162,13 +166,14 @@ extension Map3DScene.Builder {
                     ground = foot
                 }
                 let anchor = Map3DPoint(centre.x, 0, centre.z)
+                let shared = addSharedLandmark(piece.model, foot: Map3DPoint(centre.x, foot, centre.z), turn: turn, at: anchor)
                 let saved = target
                 var far: Map3DMesh?
                 for (level, full) in [(Target.near, true), (.far, false)] {
                     target = level
                     let mesh = model[full]!.placed(origin: centre, ground: foot, rotation: turn)
-                    keptColours.formUnion(mesh.vertices.map(\.color))
-                    self.mesh(at: anchor) { $0.append(mesh) }
+                    keepLandmarkColours(mesh.vertices.lazy.map(\.color), at: anchor)
+                    if !shared { self.mesh(at: anchor) { $0.append(mesh) } }
                     if !full { far = mesh }
                 }
                 target = saved
@@ -178,12 +183,4 @@ extension Map3DScene.Builder {
         }
         return built
     }
-}
-
-extension Map3DDashuIronBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DDashuIronBridgeMesh.encoded }
-}
-
-extension Map3DXiluoBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DXiluoBridgeMesh.encoded }
 }

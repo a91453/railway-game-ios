@@ -103,8 +103,8 @@ enum Map3DOldElevatedStation {
 
     static let models: [String: Map3DModelPack.Model] = {
         var out: [String: Map3DModelPack.Model] = [:]
-        for (name, text) in encoded {
-            guard let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { continue }
+        for name in Map3DMeshPack.named("Map3DOldElevatedStationMesh")?.names ?? [] {
+            guard let data = Map3DOldElevatedStationMesh.bytes(name) else { continue }
             out[name] = Map3DRedCommuter.decodedMesh([UInt8](data), named: "old-port-station-elevated-" + name,
                                                      palette: meshPalette)
         }
@@ -406,8 +406,4 @@ extension Map3DScene.Builder {
         state.stations.houseFootprints.append(corners)
         return cells
     }
-}
-
-extension Map3DOldElevatedStation {
-    static var encoded: [String: String] { Map3DMeshData.Map3DOldElevatedStationMesh.encoded }
 }

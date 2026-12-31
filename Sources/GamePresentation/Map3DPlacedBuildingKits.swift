@@ -1,7 +1,7 @@
 import Foundation
 import GameCore
 
-// Decision 361: the company's parks and temples, drawn from the Codex model
+// Decision 361: the company's parks and temples, drawn from the native model
 // kits as they are (#946's park and civic kits, the temples of decision
 // 331): each look its own model, facing south. Close up only; from
 // farther, a park is its lawn and a temple the box of its hall.

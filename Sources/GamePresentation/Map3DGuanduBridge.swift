@@ -6,11 +6,11 @@ import Map3DMeshData
 /// steel arches (143, 165 and 143 m, the middle one highest) with their
 /// hangers, the deck between them and the V-shaped piers under it, the
 /// 539 m of steel between the concrete approaches. Modelled by the local
-/// studio from photographs (`a91453/railway-assets-private-2`
+/// studio from photographs (the private assets repository's
 /// `game-art-previews/docs/art/tw-landmark-guandu-bridge-2026-11/revision-2`,
 /// #299; lessons in `docs/studio/lessons/tw-guandu-bridge.md`) and written
 /// here by `tools/landmarks/glb_to_swift.py --turn 32.2 --raise 1`
-/// (``encoded``): turned onto OpenStreetMap's way, and raised by the metre
+/// (`Map3DGuanduBridgeMesh`): turned onto OpenStreetMap's way, and raised by the metre
 /// its pier footings reach under the water, which ``registration``'s
 /// `sink` lowers again, so the water at its middle is the river's.
 ///
@@ -27,7 +27,8 @@ enum Map3DGuanduBridge {
         sink: 1,
         // archRed, hanger, deck, pier.
         palette: [Map3DPalette.mtrRed, Map3DPalette.tankSteel, Map3DPalette.portal, Map3DPalette.concrete],
-        encoded: encoded,
+        floodlit: [0],
+        source: .packed(Map3DGuanduBridgeMesh.self),
         // 539 m by 20.6 m turned 32.2°: its footprint's box east and
         // north; the arches' crown 36.1 m over the water, with the footing
         // a metre under it.
@@ -63,8 +64,12 @@ struct Map3DArchBridgeDeck: Sendable {
     /// its middle; its foot is the lowest drawn ground under them
     /// (``Map3DScene/Builder/foot(of:)``). None: the water at its middle.
     var piers: [Float] = []
+    /// Decision 2236: its foot where it was surveyed, metres over the sea, and
+    /// not read from the drawn ground.
+    var foot: Float?
 
-    static let all = [Map3DGuanduBridge.deck, Map3DTrussBridge.xiluo.line, Map3DPengwanBridge.deck]
+    static let all = [Map3DGuanduBridge.deck, Map3DTrussBridge.xiluo.line, Map3DPengwanBridge.deck,
+                      Map3DHKCrossBayLink.deck]
 
     /// How far the road's top stands over the model's deck, metres: as
     /// decision 873's deck between 淡江大橋's carriageways keeps under it.
@@ -126,6 +131,9 @@ extension Map3DScene.Builder {
                       ys.max()! >= region.minY - reach, ys.min()! <= region.maxY + reach else { continue }
                 found.append(placed)
             }
+            // Decision 2236: Sky Gate Bridge R, stretch by stretch, where it
+            // stands (``railDecks(_:frame:)``, asked before the map's roads).
+            if let deck = skyGateDeck { found += Map3DSkyGateBridge.roadDecks(deck.line) }
         }
         state.archBridges.placedArchBridges = found
         return found
@@ -136,8 +144,4 @@ extension Map3DScene.Builder {
     mutating func standsOnArchBridge(x: Float, z: Float) -> Bool {
         archBridges().contains { $0.covers(x: x, z: z) }
     }
-}
-
-extension Map3DGuanduBridge {
-    static var encoded: [String: String] { Map3DMeshData.Map3DGuanduBridgeMesh.encoded }
 }

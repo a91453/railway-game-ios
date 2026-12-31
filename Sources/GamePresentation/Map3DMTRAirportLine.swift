@@ -5,17 +5,18 @@ import Map3DMeshData
 /// 1996–97 for both of its lines, as the local studio modelled them in
 /// Blender from photographs and the published dimensions (cab cars 24.6 m,
 /// the others 22.5 m, 3.096 m wide, 3.7 m tall), one palette colour a
-/// triangle, the windows, doors and bands faces of their own
-/// (`a91453/railway-assets-private`,
-/// `game-art-previews/docs/art/mtr-airport-line-2026-11/revision-5`), and
-/// written here by `tools/train-models/glb_to_swift.py` (``encoded``).
+/// triangle, the windows, doors and bands faces of their own, and
+/// written here by `tools/train-models/glb_to_swift.py` (``Map3DMTRAirportLineMesh``).
+/// Decision 2292: every car made again, near and far, with a rounded nose,
+/// windows set into the sides, whole bogies and a real pantograph.
 ///
 /// Two liveries on one shell: the Airport Express (royal blue, a teal
 /// stripe over a pearl lower body behind the first bogie, a dark ribbon of
-/// windows, two doors a side, and a baggage cab car at the airport end
-/// with five container doors and no windows) and the Tung Chung line
-/// (silver-grey, a cream lower body under a red line, five pairs of doors
-/// a side). No company mark is drawn.
+/// windows, two double doors a side, and a baggage cab car at the airport
+/// end with five shut container doors a side and no saloon windows) and the
+/// Tung Chung line (silver-grey, a cream lower body under a red line, five
+/// double doors a side). The passengers' doors open at a platform
+/// (``Map3DTrainDoorTable``). No company mark is drawn.
 public enum Map3DMTRAirportLine {
     /// The cars the game draws: each line's cab car, its car without a
     /// pantograph (the Airport Express's F, G and J, the Tung Chung line's
@@ -41,15 +42,15 @@ public enum Map3DMTRAirportLine {
     /// The colours of the mesh's palette indices, in the order
     /// `glb_to_swift.py --materials` gave them: the studio's material
     /// names aelBlue, teal, pearl, silver, cream, mtrRed, roof, mask, glass,
-    /// headlamp, taillamp, steel, hardware, dark; the roof, light grey as in
-    /// the photographs, is the silver (studio revision 5). The glass and lamp lenses
+    /// headlamp, taillamp, steel, hardware, dark, cab_glass; the roof, light
+    /// grey as in the photographs, is the silver. The glass and lamp lenses
     /// are the colours the game lights at night and the glass catches the
     /// sky in (``Map3DTrainLights``, ``Map3DTrainMaterial``).
     static let meshPalette: [UInt32] = [
         Map3DPalette.mtrAirportBlue, Map3DPalette.mtrTeal, Map3DPalette.mtrPearl, Map3DPalette.mtrSilver,
         Map3DPalette.mtrCream, Map3DPalette.mtrRed, Map3DPalette.mtrSilver, Map3DColor.rgb(0x1D2125),
         Map3DTrainStyle.glass, Map3DTrainStyle.headlamp, Map3DPalette.lantern, Map3DColor.rgb(0x7A858E),
-        Map3DColor.rgb(0x4B535C), Map3DColor.rgb(0x30363D),
+        Map3DColor.rgb(0x4B535C), Map3DColor.rgb(0x30363D), Map3DTrainStyle.glass,
     ]
 
     /// The palette index of the studio's glass material: its faces, and
@@ -58,12 +59,23 @@ public enum Map3DMTRAirportLine {
     /// to the glass in colour and stay dark (decision 450's later note).
     static let glassIndex = 8
 
+    /// The palette index of the windscreen's and the cab side windows'
+    /// glass: it mirrors the sky by day as the saloon's does and stays
+    /// dark at night (``cabReach``).
+    static let cabGlassIndex = 14
+
+    /// How far back from the front (12.30 m) the cab goes at night
+    /// (``Map3DTrainLights/cabReach(for:)``), to 9.74 m ahead of the car's
+    /// middle: the cab's side windows end at 10.24 m, the first saloon
+    /// window begins at 9.23 m.
+    static let cabReach: Float = 2.56
+
     /// `unit`'s car, its cab (if it has one) at +x; `far`, the light
     /// version drawn from 500 m out. `nil` if its mesh does not decode.
     public static func model(_ unit: Unit, far: Bool = false) -> Map3DModelPack.Model? {
         let name = unit.rawValue + (far ? "-far" : "")
-        guard let text = encoded[name], let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
-        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex)
+        guard let data = Map3DMTRAirportLineMesh.bytes(name) else { return nil }
+        return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, glass: glassIndex, cabGlass: cabGlassIndex)
     }
 }
 
@@ -71,7 +83,7 @@ public enum Map3DMTRAirportLine {
 /// (``Map3DMTRAirportLine``), from photographs: the Airport Express's
 /// royal blue, teal stripe and pearl lower body; the Tung Chung line's
 /// silver-grey, cream lower body and red line, the red lamp band both
-/// share. The roofs take the silver (studio revision 5). Decision 782: kept with the train.
+/// share. The roofs take the silver. Decision 782: kept with the train.
 extension Map3DPalette {
     public static let mtrAirportBlue = Map3DColor.rgb(0x2457C0)
     public static let mtrTeal = Map3DColor.rgb(0x1C9C93)
@@ -83,8 +95,8 @@ extension Map3DPalette {
 
 extension Map3DMTRAirportLine {
     /// Decision 782: the two lines' sets, near and far, their showcase
-    /// rows (eight cars each) and their cars' triangles (4,446 to 7,701
-    /// near and 1,019 to 1,794 far) and lengths (the cab cars 24.6 m).
+    /// rows (eight cars each) and their cars' triangles (3,420 to 6,448
+    /// near and 1,288 to 2,882 far) and lengths (the cab cars 24.6 m).
     static let registration = Map3DTrainRegistration(
         id: "mtrAirportLine",
         sets: [Map3DTrainSet.mtrAirportExpress(), .mtrAirportExpress(far: true), .mtrTungChung(), .mtrTungChung(far: true)],
@@ -131,8 +143,4 @@ extension Map3DTrainSet {
         mtrAirportLine(Map3DMTRAirportLine.tungChungKey, far: far, head: .localCab, tail: .localCab,
                        car: .localCar, pantograph: .localPantograph)
     }
-}
-
-extension Map3DMTRAirportLine {
-    static var encoded: [String: String] { Map3DMeshData.Map3DMTRAirportLineMesh.encoded }
 }

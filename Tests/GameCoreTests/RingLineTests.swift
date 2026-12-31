@@ -236,6 +236,19 @@ final class RingLineTests: XCTestCase {
     /// is 9 (17 / 2 rounded up), with one each way 17. A target of 5 runs
     /// four each way (17 / 5 rounded up) at 5 minutes. Every segment,
     /// Delta to Alpha included, carries a day's trains at the headway.
+    /// Decision 1908: the lap each way round, for the map: the line's own
+    /// journey is the inner one; a line that is no ring has neither.
+    func testEachWaysLapIsAsked() throws {
+        var world = try makeRingWorld(trains: 1, running: pairs(4))
+        XCTAssertEqual(world.ringJourney(ring, way: .inner), world.lineJourney(ring))
+        let outer = try XCTUnwrap(world.ringJourney(ring, way: .outer))
+        XCTAssertEqual(outer.legs.map { [$0.from, $0.to] }, [[0, 3], [3, 2], [2, 1], [1, 0]])
+        XCTAssertNil(world.ringJourney(unknownLine, way: .outer))
+        let line = try world.createLine(named: "Line", stops: [alpha, beta]).id
+        XCTAssertNil(world.ringJourney(line, way: .inner))
+        XCTAssertNil(world.ringJourney(line, way: .outer))
+    }
+
     func testTheLapPlansTheRing() throws {
         let world = try makeRingWorld(trains: 1, running: pairs(4))
         let journey = try XCTUnwrap(world.lineJourney(ring))
@@ -505,5 +518,18 @@ final class RingLineTests: XCTestCase {
         XCTAssertNil(load { $0["ring"] = false }, "false is never written")
         XCTAssertNil(load { $0["ring"] = nil }, "an outer dispatch on a line")
         XCTAssertNotNil(load { $0["ring"] = nil; $0["outerLastDispatch"] = nil }, "a line")
+    }
+
+    /// Decision 2194: a ring's lap knows its line's own dwell at an end too,
+    /// as a line out and back does, though no train of a ring stands one.
+    func testALapKeepsTheLinesTerminalDwell() throws {
+        var world = try makeRingWorld(trains: 1, running: pairs(1))
+        XCTAssertEqual(world.lineJourney(ring)?.terminalDwellSeconds, 120)
+        try world.setLineDwell(ring, seconds: 300)
+        let journey = try XCTUnwrap(world.lineJourney(ring))
+        XCTAssertTrue(journey.isRing)
+        XCTAssertEqual(journey.dwellSeconds, 300)
+        XCTAssertEqual(journey.terminalDwellSeconds, 300)
+        XCTAssertEqual(journey.roundTripSeconds, 4 * leg + 4 * 300, "the lap itself has no terminal")
     }
 }

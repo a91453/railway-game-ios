@@ -3,7 +3,7 @@ import Map3DMeshData
 
 /// Decision 1033: Taiwan's fast ferry between Donggang and Xiaoliuqiu
 /// (``Map3DFerry/Boat/liuqiu``), from the local studio's model
-/// (`a91453/railway-assets-private-2`
+/// (the private assets repository's
 /// `game-art-previews/docs/art/tw-liuqiu-ferry-2026-11/revision-2`;
 /// lessons in `docs/studio/lessons/tw-liuqiu-ferry.md`), written in with
 /// `tools/train-models/glb_to_swift.py` (``Map3DLiuqiuFerryMesh``): one
@@ -33,12 +33,7 @@ enum Map3DLiuqiuFerry {
     /// The boat near or `far`, named `name`; `nil` if its mesh does not
     /// decode.
     static func model(far: Bool, named name: String) -> Map3DModelPack.Model? {
-        guard let text = encoded[Self.name + (far ? "-far" : "")],
-              let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters) else { return nil }
+        guard let data = Map3DLiuqiuFerryMesh.bytes(Self.name + (far ? "-far" : "")) else { return nil }
         return Map3DRedCommuter.decodedMesh([UInt8](data), named: name, palette: meshPalette, lamps: lamps)
     }
-}
-
-extension Map3DLiuqiuFerry {
-    static var encoded: [String: String] { Map3DMeshData.Map3DLiuqiuFerryMesh.encoded }
 }

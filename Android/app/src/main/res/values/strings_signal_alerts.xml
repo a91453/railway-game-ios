@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Decision 2504: signal waits, deadlocks and held departures UI copy (100% verbatim iOS sources). -->
+    <string name="signal_alert_deadlock">Deadlock</string>
+    <string name="signal_alert_meet">Meet</string>
+    <string name="signal_alert_stand_aside">Stand aside</string>
+    <string name="signal_alert_following">Following</string>
+    <string name="signal_alert_route">Route</string>
+    <string name="signal_alert_waiting_to_leave">Waiting to leave</string>
+    <string name="signal_alert_deadlocked_count_fmt" tools:ignore="PluralsCandidate">%1$d deadlocked</string>
+    <string name="signal_alert_train_stuck_fmt">%1$s: stuck</string>
+    <plurals name="signal_alert_trains_waiting_fmt">
+        <item quantity="one">%1$d train waiting</item>
+        <item quantity="other">%1$d trains waiting</item>
+    </plurals>
+    <plurals name="signal_alert_badge_count_fmt">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+
+    <string name="signal_wait_deadlocked_with_fmt">Deadlocked with %1$s</string>
+    <string name="signal_wait_meet_at_fmt">Waiting at %1$s to meet %2$s</string>
+    <string name="signal_wait_stand_aside_for_fmt">Standing aside at %1$s for %2$s</string>
+    <string name="signal_wait_stand_aside_clear_fmt">Standing aside at %1$s until %2$s clears the route</string>
+    <string name="signal_wait_following_fmt">Following %1$s</string>
+    <string name="signal_wait_clear_route_fmt">Waiting for %1$s to clear the route</string>
+    <string name="signal_wait_platform_queue_fmt">Queued behind %1$s for a platform at %2$s</string>
+    <string name="signal_wait_yield_turn_fmt">Letting %1$s go first</string>
+    <string name="signal_held_no_route_fmt">No way on to %1$s: check the track to it</string>
+    <string name="signal_held_depot_full_fmt">No free siding at %1$s: waiting here</string>
+
+    <string name="signal_holder_stopped_by_player">stopped by you</string>
+    <string name="signal_holder_on_no_line">on no line</string>
+    <string name="signal_holder_out_of_hours">parked until its line opens</string>
+    <string name="signal_holder_no_route_fmt">no way on to %1$s</string>
+    <string name="signal_holder_depot_full_fmt">%1$s has no free siding</string>
+    <string name="signal_wait_with_holder_still_fmt">%1$s (%2$s: %3$s)</string>
+
+    <string name="signal_alert_go_to_train">Go to Train</string>
+    <string name="signal_alert_a11y_go">Goes to it.</string>
+    <string name="signal_alert_a11y_expand">Lists what needs you.</string>
+    <string name="signal_alert_a11y_collapse">Hides the list.</string>
+</resources>
