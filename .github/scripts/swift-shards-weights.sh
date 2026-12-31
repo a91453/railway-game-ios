@@ -111,12 +111,12 @@ GarageDioramaTests:20
 GoldenScenarioTests:138
 GradedVerticalClearancePresentationTests:7
 GradedVerticalClearanceTests:1
-HKFootbridgesAndSlopesTests:97
+HKFootbridgesAndSlopesTests:137
 HakozakiThroughTests:7
 HeightGridZeroCopyTests:1
 HeldDepartureMemoTests:11
 HighSpeedDemoBatchTests:15
-HighSpeedDemoDayTests:29
+HighSpeedDemoDayTests:59
 HighSpeedDemoIsTheBoughtLineTests:66
 HighSpeedDemoTests:169
 HighSpeedStationRailsTests:32
@@ -127,10 +127,10 @@ HongKongBaseMapTests:54
 HongKongBoughtAgainTests:10
 HongKongBuildingsTests:83
 HongKongCorridorBoughtAgainTests:68
-HongKongDepotTests:102
+HongKongDepotTests:71
 HongKongEveryLineFlatTests:13
 HongKongEveryLineTests:27
-HongKongHarbourFerryTests:126
+HongKongHarbourFerryTests:180
 HongKongLandCoverTests:13
 HongKongLevelCrossingTests:68
 HongKongMapTests:39
@@ -145,18 +145,18 @@ JourneyTraceReuseTests:3
 KagoshimaTramTests:36
 KansaiAirportsTests:8
 KansaiCorridorChainTests:115
-KansaiEveryLineFlatPart2Tests:305
+KansaiEveryLineFlatPart2Tests:335
 KansaiEveryLineFlatTests:109
 KansaiEveryLinePart2Tests:317
-KansaiEveryLineTests:117
-KansaiHanwaKankuClearanceTests:141
+KansaiEveryLineTests:74
+KansaiHanwaKankuClearanceTests:81
 KansaiHanwaKankuDayTests:248
-KansaiHanwaKankuTests:165
-KansaiRailwaysDayTests:690
+KansaiHanwaKankuTests:104
+KansaiRailwaysDayTests:719
 KansaiRailwaysTests:6
 KansaiShinOsakaTests:354
-KansaiShinkansenThroughTests:359
-KansaiSkyGateSharedTrackTests:158
+KansaiShinkansenThroughTests:192
+KansaiSkyGateSharedTrackTests:223
 KansaiStationAlignmentKyotoTests:139
 KansaiStationAlignmentOsakaTests:86
 KansaiStationAlignmentShinOsakaTests:36
@@ -169,7 +169,7 @@ KansaiWave2BInterchangeTests:152
 KansaiWave2BKeihanNankaiTests:74
 KaohsiungLightRailDayTests:69
 KaohsiungOrangeLineTests:46
-KaohsiungRedLineTests:235
+KaohsiungRedLineTests:84
 KernelDifferentialTests:17
 KitakyushuMonorailSaleTests:100
 KumamotoTramCrossingTests:41
@@ -220,14 +220,15 @@ Map3DBeitunMainStationTests:94
 Map3DBicycleTests:9
 Map3DBikeParkingSceneTests:2
 Map3DBikeParkingTests:7
+Map3DBiomeTreesTests:53
 Map3DBlockMemoTests:4
 Map3DBoxInstanceTests:32
 Map3DBreezyBlueIntegrationTests:4
 Map3DBuildReturnTests:85
-Map3DBuildingsTests:27
-Map3DBusLayerTests:125
+Map3DBuildingsTests:50
+Map3DBusLayerTests:197
 Map3DBusRegistryTests:1
-Map3DBusesTests:183
+Map3DBusesTests:74
 Map3DByodoinPhoenixHallTests:8
 Map3DC341IntegrationTests:36
 Map3DC341Tests:27
@@ -252,7 +253,7 @@ Map3DClassicStationsTests:17
 Map3DClosedMeshCCWTests:13
 Map3DCoachLiveryTests:20
 Map3DCoachesTests:75
-Map3DCoarseChunkTests:65
+Map3DCoarseChunkTests:84
 Map3DCoastalKitTests:17
 Map3DCompactMeshTests:19
 Map3DCrossingGateTests:9
@@ -265,21 +266,27 @@ Map3DDecision2247LandmarksTests:46
 Map3DDecision2300LandmarksTests:55
 Map3DDecision2317LandmarksTests:56
 Map3DDecision2321LandmarksTests:84
-Map3DDecision2324LandmarksTests:272
+Map3DDecision2324LandmarksTests:135
 Map3DDecision2328LandmarksTests:69
 Map3DDecision2332LandmarksTests:51
-Map3DDecision2340LandmarksTests:233
+Map3DDecision2340LandmarksTests:85
 Map3DDecision2366LandmarksTests:80
-Map3DDecision2377StationsTests:195
-Map3DDecision2385StationsTests:115
+Map3DDecision2377StationsTests:155
+Map3DDecision2385StationsTests:140
 Map3DDecision2390LandmarksTests:140
 Map3DDecision2394LandmarksTests:130
-Map3DDecision2395LandmarksTests:260
+Map3DDecision2395LandmarksTests:63
 Map3DDecision2396LandmarksTests:120
 Map3DDecision2399LandmarksTests:65
-Map3DDecision2400LandmarksTests:150
-Map3DDecision2404LandmarksTests:90
+Map3DDecision2400LandmarksTests:78
+Map3DDecision2402LandmarksTests:104
+Map3DDecision2404LandmarksTests:113
 Map3DDecision2420LandmarksTests:60
+Map3DDecision2473LandmarksTests:65
+Map3DDecision2477LandmarksTests:64
+Map3DDecision2492LandmarksTests:206
+Map3DDecision2497LandmarksTests:97
+Map3DDecision2498StationsTests:132
 Map3DDepotShedHeightTests:2
 Map3DDetailTests:62
 Map3DDragonTigerPagodasTests:5
@@ -297,7 +304,7 @@ Map3DEternalGoldenCastleTests:6
 Map3DFarGroundTests:51
 Map3DFarSets420Tests:4
 Map3DFarSightTests:4
-Map3DFarViewTests:720
+Map3DFarViewTests:866
 Map3DFerriesTests:12
 Map3DFerryTerminalsAndHuisTenBoschTests:10
 Map3DFieldEdgesSceneWiringTests:72
@@ -308,7 +315,7 @@ Map3DFiveTrainsPack1843Tests:9
 Map3DFoGuangShanTests:31
 Map3DFollowCostGateTests:22
 Map3DFreightTrainTests:32
-Map3DFrontageLandmarkAvoidanceTests:132
+Map3DFrontageLandmarkAvoidanceTests:181
 Map3DFrontageTests:46
 Map3DFukuokaLandmarksTests:2
 Map3DFukuokaTanksTests:2
@@ -341,7 +348,7 @@ Map3DHanshinKoshienStadiumTests:38
 Map3DHeijoDaigokudenTests:5
 Map3DHeijoSuzakumonTests:11
 Map3DHepFiveFerrisWheelTests:42
-Map3DHighSpeedPlatformBarriersTests:260
+Map3DHighSpeedPlatformBarriersTests:166
 Map3DHighSpeedSetsTests:9
 Map3DHirakataParkFerrisWheelTests:13
 Map3DHongKongCableStayedBridgeTests:47
@@ -350,6 +357,7 @@ Map3DHongKongScienceParkGoldenEggTests:6
 Map3DHongKongTowerVillagesPortTests:48
 Map3DHongKongVehiclesTests:1
 Map3DHoryujiSaiinTests:2
+Map3DHsinchuHSRStationTests:206
 Map3DHyugashiStationTests:32
 Map3DIkutaShrineTests:4
 Map3DInterchangeStreetTests:51
@@ -398,20 +406,20 @@ Map3DLandmarkGroundTests:24
 Map3DLandmarkInstancesTests:5
 Map3DLandmarkNightLightingTests:9
 Map3DLandmarkPlinthTests:46
-Map3DLandmarkRegistryTests:65
+Map3DLandmarkRegistryTests:82
 Map3DLandmarksTests:3
 Map3DLanyangMuseumTests:3
 Map3DLeanTests:7
 Map3DLevel1Batch4LandmarksTests:59
 Map3DLevelCrossingDeckTests:7
-Map3DLightRailCrossingTests:16
+Map3DLightRailCrossingTests:56
 Map3DLightRailStationTests:34
 Map3DLotGroundTests:7
 Map3DLovePierStationTests:3
 Map3DMaibaraStationTests:12
 Map3DMemoryAndVertexManifestTests:1
 Map3DMeshSimplifierTests:7
-Map3DMiaoliHSRStationTests:99
+Map3DMiaoliHSRStationTests:142
 Map3DMinquanWestStationTests:3
 Map3DMiyazakiAirportStationTests:29
 Map3DModelBufferBudgetTests:1
@@ -420,7 +428,7 @@ Map3DModelPackBatchedTests:112
 Map3DModelPackLockTests:6
 Map3DModelPackSizeTests:4
 Map3DModelPackSlimTests:4
-Map3DModelTests:55
+Map3DModelTests:90
 Map3DModelVertexFileTests:10
 Map3DNagasakiTemplesTests:24
 Map3DNakatsuCastleTests:9
@@ -444,7 +452,7 @@ Map3DOunaskoskenSiltaTests:16
 Map3DPPIntegrationTests:9
 Map3DPackedMeshTests:18
 Map3DPaintLUTTests:7
-Map3DParksTests:46
+Map3DParksTests:66
 Map3DPengwanBridgeTests:2
 Map3DPlacementAuditAirfieldTests:60
 Map3DPlacementAuditBuildingsTests:2
@@ -458,18 +466,18 @@ Map3DPlatformClearanceTests:105
 Map3DPlatformFootTests:5
 Map3DPlayableStep1Tests:8
 Map3DPlayerScreenDoorsTests:2
-Map3DPropsTests:118
+Map3DPropsTests:143
 Map3DPushPullTests:11
-Map3DQuadZeroDiffHarnessTests:57
+Map3DQuadZeroDiffHarnessTests:80
 Map3DR100IntegrationTests:5
-Map3DRealBuildingsTests:158
+Map3DRealBuildingsTests:210
 Map3DRealDispatchTests:9
-Map3DRealGroundTests:89
+Map3DRealGroundTests:138
 Map3DRealPOIBuildingsTests:1
 Map3DRealPOIsPlacementTests:1
 Map3DRealTracksTests:9
 Map3DRealTrainsJapanStockTests:1
-Map3DRealTrainsTests:13
+Map3DRealTrainsTests:49
 Map3DRegionLookTests:20
 Map3DReindeerTests:6
 Map3DRingTrackKindsTests:2
@@ -496,10 +504,10 @@ Map3DSanjusangendoTests:4
 Map3DSanying466Tests:5
 Map3DSceneKitTests:15
 Map3DSceneLayerRegistryTests:23
-Map3DSceneMemoryTests:205
+Map3DSceneMemoryTests:243
 Map3DSceneMeshReleaseTests:75
 Map3DSceneRebuildTests:420
-Map3DSceneryPropsTests:85
+Map3DSceneryPropsTests:156
 Map3DScreenDoorsTests:90
 Map3DSeeThroughTests:7
 Map3DSendaiKyushuStationTests:53
@@ -510,16 +518,16 @@ Map3DShinSuizenjiStationTests:25
 Map3DShinTosuStationTests:82
 Map3DSignTests:42
 Map3DSimplifiedCacheTests:10
-Map3DSkyGateBridgeTests:100
+Map3DSkyGateBridgeTests:70
 Map3DSkylineBeaconsGroundTests:3
 Map3DSkylineBeaconsTests:5
 Map3DSnowSceneTests:8
-Map3DSongzhuStationsTests:220
+Map3DSongzhuStationsTests:81
 Map3DStationDecksTests:90
 Map3DStationExteriorBatch1Tests:4
 Map3DStationExteriorBatch2MapTests:6
 Map3DStationExteriorFootprintsTests:4
-Map3DStationExteriorsTests:53
+Map3DStationExteriorsTests:71
 Map3DStationHubKitTests:3
 Map3DStationKitTests:7
 Map3DStationLandmarksTests:587
@@ -527,23 +535,23 @@ Map3DStationsTests:10
 Map3DStreamingMemoryGuardTests:6
 Map3DStreamingMemoryThresholdTests:1
 Map3DStreamingPaceTests:33
-Map3DStreamingTests:67
-Map3DStreetLifeTests:240
+Map3DStreamingTests:88
+Map3DStreetLifeTests:102
 Map3DStreetQueueTests:47
-Map3DStreetRegionalTrafficTests:68
+Map3DStreetRegionalTrafficTests:85
 Map3DStreetScootersTests:50
-Map3DStreetsTests:130
+Map3DStreetsTests:57
 Map3DStudioStationPlacementTests:293
 Map3DStudioStationsTests:3
 Map3DSuizenjiGardenTests:14
 Map3DSumiyoshiTaishaTests:3
 Map3DSunMoonCabinTests:2
 Map3DSunMoonLandmarksTests:25
-Map3DSurfaceTests:140
+Map3DSurfaceTests:74
 Map3DSuspensionBridgeTests:22
 Map3DTEMU2000Tests:6
 Map3DTaichungGreenTests:25
-Map3DTaichungHSRStationTests:230
+Map3DTaichungHSRStationTests:105
 Map3DTaichungMuseumStadiumHuashanTests:113
 Map3DTaichungPrefecturalHallTests:3
 Map3DTaichungTRAStationTests:89
@@ -560,7 +568,7 @@ Map3DTaipeiSouthGateTests:4
 Map3DTaipeiStudioTemplesTests:4
 Map3DTaoyuanHSRStationTests:97
 Map3DTaoyuanMainLibraryTests:4
-Map3DTests:135
+Map3DTests:71
 Map3DTianTanBuddhaTests:19
 Map3DTofukujiTests:4
 Map3DTokuyamaStationTests:24
@@ -590,7 +598,7 @@ Map3DWakayamashiStationTests:44
 Map3DWenwuTempleTests:88
 Map3DWinterLightsTests:85
 Map3DWongTaiSinTests:24
-Map3DWuriStationsTests:104
+Map3DWuriStationsTests:74
 Map3DXRayRealTests:11
 Map3DYamazakiDistilleryTests:13
 Map3DYasakaShrineTests:3
@@ -631,7 +639,7 @@ NewsSessionTests:3
 NightSkipTests:6
 NippoLineTests:128
 NishiKyushuShinkansenTests:17
-NorthLinkLineSaleTests:190
+NorthLinkLineSaleTests:118
 OccupiedRoutingPropertyTests:7
 OldStationCrossoverTests:15
 OnboardingPolish1782Tests:1
@@ -639,8 +647,9 @@ OnboardingTests:12
 OneRowPerGameTests:3
 OsakaLoopLineTests:64
 OverlayMemoryAndAppearanceCacheTests:4
-OverseasGradeSeparationTests:150
+OverseasGradeSeparationTests:192
 OverseasLineCatalogTests:113
+OverseasLineCrossingTests:66
 OverseasMapStationTests:2
 OverseasPlaceNamesTests:2
 OverseasSightsTests:4
@@ -767,7 +776,7 @@ ServiceRepeatingSecondHalfPropertyTests:48
 SharedNetworkTests:4
 SharedStationLayoutAirportLinesTests:11
 SharedStationLayoutHongKongTests:22
-SharedStationLayoutKansaiTests:184
+SharedStationLayoutKansaiTests:135
 SharedStationLayoutKyushuTests:206
 SharedStationLayoutSanyoTests:163
 SharedStationLayoutShinkansenTests:79
@@ -789,7 +798,7 @@ StationSecondNameTests:3
 TRADemoDayTests:9
 TRADemoTests:13
 TaichungGreenLineTests:32
-TaitungLineSaleTests:175
+TaitungLineSaleTests:137
 TaiwanOverlayPackLoaderTests:2
 TaiwanOverlayRoadLODTests:1
 TaiwanStreetLevelsTests:2
@@ -1062,3 +1071,26 @@ CLASS_WEIGHT_PREFIXES="RealDepot:200 Map3DDecision:130"
 # Map3DKansaiStationsTests 478->260, RealDepotOSMAlignmentTests 327->277,
 # Map3DDecision2385StationsTests 220->115), and raised CLASS_WEIGHT_PREFIXES
 # Map3DDecision 60->130. The table: docs/decisions/2465.md.
+# Decision 2505 (2026-12-31, Build 0.9.0 (189)): calibrated from the 48
+# presentation shard jobs of full runs 52950816190 (PR #4605, selected-5
+# reached 2,637 s / 44.0 m) and 52960847477 (main 27c097d7d), dividing out
+# each job's runner speed (0.69-1.37x). Added all 9 unweighted classes that
+# warned (>= 60 s: Map3DHsinchuHSRStationTests 206,
+# Map3DDecision2492LandmarksTests 206, Map3DDecision2498StationsTests 132,
+# Map3DDecision2402LandmarksTests 104, Map3DDecision2497LandmarksTests 97,
+# OverseasLineCrossingTests 66, Map3DDecision2473LandmarksTests 65,
+# Map3DDecision2477LandmarksTests 64, Map3DBiomeTreesTests 53; 832 -> 841
+# entries), raised 29 underestimated classes (clearing all 6 >2x warnings:
+# Map3DRealGroundTests 89->138, Map3DModelTests 55->90,
+# HighSpeedDemoDayTests 29->59, Map3DLightRailCrossingTests 16->56,
+# Map3DBuildingsTests 27->50, Map3DRealTrainsTests 13->49; plus
+# Map3DFarViewTests 720->866, KansaiSkyGateSharedTrackTests 158->223,
+# Map3DRealBuildingsTests 158->210, Map3DBusLayerTests 125->197,
+# OverseasGradeSeparationTests 150->192, HongKongHarbourFerryTests 126->180,
+# Map3DSceneryPropsTests 85->156, etc.), and lowered 24 classes sped up by
+# decisions 2467/2469/2472/2476 or running below weight (17 directly measured
+# plus 7 Batch 3-5 classes capped at their runner-normalized 5th-place upper
+# bound across both runs). HighSpeedDemoTests keeps 169 for the self-test;
+# Map3DDecision2324LandmarksTests lowers to 135 (still > prefix 130). All 16
+# campaigns stay within 1.15x of average without editing swift-shards.sh.
+# The table: docs/decisions/2505.md.
