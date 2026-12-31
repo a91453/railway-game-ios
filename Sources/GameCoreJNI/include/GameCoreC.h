@@ -177,6 +177,10 @@ int32_t rg_world_station_arrivals(
 #define RG_STATUS_EXPANSION_MAXED_OUT 12
 #define RG_STATUS_STATION_TOO_QUIET 13
 #define RG_STATUS_STATION_NOT_FULL 14
+// Decision 2520: only from the contract and freight functions below.
+#define RG_STATUS_CONTRACTS_FULL 15
+#define RG_STATUS_NOT_ENABLED 16
+#define RG_STATUS_TRAIN_ON_LINE 17
 
 int64_t rg_world_save(void *world, uint8_t *out, int64_t capacity);
 void *rg_world_create_taiwan_new(int32_t management_mode);
@@ -469,6 +473,28 @@ int32_t rg_world_repay_term_loan(void *world, int64_t id, int64_t shown_elapsed_
 // (Sources/GameCoreC/DeadlockBridge.swift). Read-only UTF-8 JSON (schema 1)
 // under decision 1736's buffer convention above; -1 for no world.
 int32_t rg_world_signal_alerts_json(void *world, char *out, int32_t capacity);
+
+// Decision 2520: the world's rules, the government's contracts and freight
+// (Sources/GameCoreC/ContractsFreightBridge.swift). Read-only UTF-8 JSON
+// (schema 1, whole cents) under decision 1736's buffer convention above; -1 for
+// no world.
+int32_t rg_world_contracts_freight_json(void *world, char *out, int32_t capacity);
+// Each command below gives RG_STATUS_OK, or why the world is as it was;
+// RG_STATUS_INVALID_TARGET for no world, contract, line or freight yard of that ID.
+// Every value is brought into its range. RG_STATUS_LOCKED in a scenario.
+int32_t rg_world_set_rule_modifiers(
+    void *world, int32_t no_costs, int32_t no_vehicle_retirement,
+    int64_t revenue_permille, int64_t construction_permille, int64_t maintenance_permille,
+    int64_t refund_window_seconds, int64_t refund_permille);
+// Of a contract on offer. RG_STATUS_CONTRACTS_FULL with two in hand;
+// RG_STATUS_NOT_ENABLED without the deeper economy.
+int32_t rg_world_accept_government_contract(void *world, int64_t contract_id);
+// Turns down a contract on offer, or gives up one in hand.
+int32_t rg_world_decline_government_contract(void *world, int64_t contract_id);
+// RG_STATUS_NOT_ENABLED without freight or the deeper economy.
+int32_t rg_world_set_station_freight_express(void *world, int64_t station_id, int32_t enabled);
+// RG_STATUS_NOT_ENABLED without freight; RG_STATUS_TRAIN_ON_LINE while a train is assigned to it.
+int32_t rg_world_set_line_freight(void *world, int64_t line_id, int32_t is_freight);
 
 #ifdef __cplusplus
 }

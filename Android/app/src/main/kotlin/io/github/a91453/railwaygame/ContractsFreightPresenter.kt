@@ -603,6 +603,11 @@ internal data class ContractsFreightInput(
     val industryCampaignRecords: List<IndustryFreightCampaignRecord> = emptyList(),
     val industryActiveRegions: Set<IndustryFreightRegion> = IndustryFreightRegion.entries.toSet(),
     val consistAdvisors: List<FreightConsistAdvisorInput> = emptyList(),
+    /**
+     * The tons a day GameCore says each station's yard is made. A yard not in it
+     * is worked out from [freightWorld]'s land, which a bridge snapshot has none of.
+     */
+    val yardSupplyTons: Map<Long, Long> = emptyMap(),
 )
 
 /** Top-level immutable view-model snapshot consumed by `ContractsFreightSection.kt`. */
@@ -660,6 +665,7 @@ internal object ContractsFreightPresenter {
             industryCampaignRecords = input.industryCampaignRecords,
             industryActiveRegions = input.industryActiveRegions,
             consistAdvisors = input.consistAdvisors,
+            yardSupplyTons = input.yardSupplyTons,
             language = language,
         ),
     )
@@ -1506,6 +1512,7 @@ internal object ContractsFreightPresenter {
         industryCampaignRecords: List<IndustryFreightCampaignRecord> = emptyList(),
         industryActiveRegions: Set<IndustryFreightRegion> = IndustryFreightRegion.entries.toSet(),
         consistAdvisors: List<FreightConsistAdvisorInput> = emptyList(),
+        yardSupplyTons: Map<Long, Long> = emptyMap(),
         language: AdvisorLanguage,
     ): FreightExpressCardModel {
         val sectionTitle = language.pick("Freight", "貨運", "貨物")
@@ -1527,7 +1534,9 @@ internal object ContractsFreightPresenter {
                 val waiting = ContractsFreightFormatting.safeNonNegative(yard.stock)
                 val limit = FreightEngine.STOCK_LIMIT
                 val supply = try {
-                    ContractsFreightFormatting.safeNonNegative(FreightEngine.freightSupply(freightWorld, yard.station))
+                    ContractsFreightFormatting.safeNonNegative(
+                        yardSupplyTons[yard.station] ?: FreightEngine.freightSupply(freightWorld, yard.station),
+                    )
                 } catch (_: ArithmeticException) {
                     0L
                 }
