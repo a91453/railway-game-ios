@@ -246,6 +246,7 @@ E	東
 E-DA World	義大世界
 E1000 look for push-pull Tze-Chiang	プッシュプル自強号をE1000の外観に
 E500 and Chu-Kuang coaches	E500と莒光号客車
+Elevated Track	高架の線路
 EMU100 Tze-Chiang	EMU100 自強号
 EMU3000	EMU3000
 EMU3000 Tze-Chiang	EMU3000 新自強号
@@ -538,6 +539,7 @@ Follow a Bus	バスに追従
 Follow an electric train or metro as it pulls away and its motor now rises in one smooth note from 30 to 55 km/h.	電車や地下鉄の発進を追いかけると、時速30〜55 kmでモーター音がなめらかに上がっていきます。
 Follow any train from inside a 3D cab with six train-matched interiors, raindrops and wipers on the glass, and a clean-view toggle.	3D運転台ビューを追加。車種に合わせた6種類の運転台、雨の日の雨粒とワイパーを備え、ワンタップでクリア視界にも切り替えられます。
 Follow in 3D	3Dで追従
+Follow Next Train	次の列車を追う
 Following	追従中
 Following a High Speed Rail train at ten times speed no longer shows a wide blank ahead, and newly loaded city blocks on the 3D map fade in instead of popping up.	高鉄を10倍速で追いかけても前方に大きな空白が出なくなり、3D地図で新しく読み込んだ街区は突然現れずにゆっくり浮かび上がります。
 Following a departing plane in 3D, the camera now stays with it as it climbs away instead of stopping partway up.	3Dマップで離陸する飛行機を追従した際、途中で止まらず上昇に合わせてカメラが追い続けるようになりました。
@@ -761,6 +763,7 @@ Gukeng Huashan	古坑華山
 Gunkanjima	軍艦島
 Gushan–Cijin	鼓山〜旗津
 Gushan–Cijin ferry	鼓山〜旗津フェリー
+Headlights On or Off	前照灯の点灯・消灯
 HSR	高速鉄道
 HSR Hsinchu Station and Taiwan Railway's Liujia Station beside it have their own 3D models: two great curving wings of roof, and the curved white footbridge that joins the two.	高鉄新竹駅と隣の台鉄六家駅が専用の3Dモデルになりました。弧を描く2枚の大屋根と、2つの駅を結ぶ白い曲線の連絡橋が見られます。
 Hachimanbori Moat	近江八幡・八幡堀

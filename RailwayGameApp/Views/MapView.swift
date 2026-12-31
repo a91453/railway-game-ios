@@ -4542,8 +4542,9 @@ private struct MapGestures: UIViewRepresentable {
             }
             // The centroid after a finger lifts is no longer the pinch's
             // centroid. Keep the last two-finger frame instead of jumping.
+            // Decision 2500: a trackpad's pinch has no touches at all.
             if gesture.state == .began || gesture.state == .changed,
-               gesture.numberOfTouches >= 2, let start = pinchStart {
+               gesture.numberOfTouches != 1, let start = pinchStart {
                 let point = gesture.location(in: gesture.view)
                 let anchor = ScreenPoint(x: pinchAnchor.x, y: pinchAnchor.y)
                 setCamera(start.zoomed(by: gesture.scale, around: anchor)

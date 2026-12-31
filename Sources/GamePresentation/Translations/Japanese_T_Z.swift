@@ -1033,6 +1033,7 @@ Track is already here	すでに線路があります
 Track is already laid all along here.	この区間にはすでに線路があります。
 Track joins {0} and {1}, but trains would have to reverse on the way: a junction faces the other way. Lay a connecting curve that faces this way.	{0}と{1}の間の線路はつながっていますが、途中で後退しないと進めません：分岐の向きが逆です。分岐点にこの向きの連絡線を敷いてください。
 Track length	線路延長
+Track on the Ground	地上の線路
 Track on the ground	地上の線路
 Track open again.	線路を再開しました。
 Track still ends there. Remove that track first.	まだ線路がつながっています。先にその線路を撤去してください。
@@ -1171,6 +1172,8 @@ Turn on Advanced	「詳細設定」をオンにする
 Turn on Festive Decorations in Settings to see the fireworks.	設定で「季節の飾り」をオンにすると花火を見られます。
 Turn on Freight line on the card.	カードで「貨物路線」をオンにしてください。
 Turn to north	北を上に
+Turn View Left	視点を左へ回す
+Turn View Right	視点を右へ回す
 Turned back early at {0}	{0}で途中折り返し
 Turnouts and crossovers	分岐器と渡り線
 Turns the camera slowly round the aircraft.	カメラが飛行機の周りをゆっくり回ります。
@@ -1210,6 +1213,8 @@ Typhoon warning: it arrives in {0} day{1}, over {2} of our stations, about {3}% 
 Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報：{0}日後に到来しますが、当社の駅には影響しません。
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
+Underground	地下
+Underground Track	地下の線路
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Udo Jingu	鵜戸神宮
 Ultra-Wide	超広角
