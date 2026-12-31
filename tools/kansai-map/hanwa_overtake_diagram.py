@@ -65,7 +65,13 @@ FIRST = 5 * 3600
 # four comes from Wakayama, whose four trains last till the first are back
 # from Tennoji. Nineteen start there.
 HALF_HOURLY = 6 * 3600 + 30 * 60
-FROM_DEPOT = 5 * 3600 + 5 * 60, 8 * 3600 + 30 * 60
+FROM_DEPOT = 4 * 3600 + 55 * 60, 8 * 3600 + 30 * 60
+# Two of the trains left out that run after all: with the first from Hineno
+# before five, Tennoji has one for the first, Wakayama then for the second.
+# Without them the last from Hineno left at 08:28; standing at its platform
+# while the trains into Wakayama ran a few minutes late, it was sent there
+# empty, its run never left, and Tennoji was a train short all day.
+NOT_LEFT_OUT = {"south": ("06:10",), "north": ("07:59",)}
 # From `EVENING_FROM` on only these run, those of `THROUGH` all the way, those
 # of `TO_DEPOT` as far as Hineno and into the depot, nineteen of them: every
 # train ends the day where the next begins and none ever runs empty. The game
@@ -289,6 +295,7 @@ def hanwa(line, plan):
                     runs = sent % 2 == 1
                 if way == "north" and FIRST <= start < HALF_HOURLY:
                     runs = number == 0
+                runs = runs or clock(start) in NOT_LEFT_OUT[way]
                 if runs:
                     out.append(run)
                 elif way == "north" and start < THIN_UNTIL[way] and FROM_DEPOT[0] <= run[at][2] <= FROM_DEPOT[1]:
@@ -414,7 +421,7 @@ def document(plan, slow_runs, fast_runs):
     return {
         "note": "Decision 2416, estimated times, not the operator's timetable; the runs are in the map pack.",
         "halfHour": {way: [{"leaves": s, "standsLonger": extra} for s, extra in four] for way, four in plan.items()},
-        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrainUntil": THIN_UNTIL, "fromTheDepot": FROM_DEPOT,
+        "harukaLeg": HARUKA_LEG, "trimmed": TRIM, "everyOtherTrainUntil": THIN_UNTIL, "notLeftOut": NOT_LEFT_OUT, "fromTheDepot": FROM_DEPOT,
         "evening": {"from": EVENING_FROM, "through": THROUGH, "toTheDepot": TO_DEPOT, "depotFull": DEPOT_FULL}, "overnight": OVERNIGHT,
         "runs": {"jrwest:R": len(slow_runs), "jrwest:HRK": len(fast_runs)},
         "standAside": dict(sorted(passed(slow_runs, fast_runs).items())),

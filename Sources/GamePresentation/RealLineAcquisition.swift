@@ -3161,7 +3161,7 @@ extension RealLineLaying {
         var own = lanes[id] ?? []
         let specs = SharedCorridorSpec.declared(of: id)
         for (index, spec) in specs.enumerated() {
-            let isOn = sharesCorridors && Self.corridorSpecs(of: id).contains(spec) && isOwned(spec.host)
+            let isOn = sharesCorridors && Self.corridorSpecs(of: id).contains(spec) && isOwned(spec.host) && Self.standsAside(on: spec.host, in: given.world)
             guard let approach = isOn ? spec.approach : spec.besideHost, spec.approach != nil, !own.contains(where: { $0.beside == approach.beside }) else { continue }
             let later = Set(specs[(index + 1)...].map(\.host))
             own.insert(approach, at: own.firstIndex { later.contains($0.beside) } ?? own.count)

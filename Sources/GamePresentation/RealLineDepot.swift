@@ -1091,9 +1091,12 @@ struct RealLineDepotSite: Sendable {
     /// the Red Line's two, the light rail's and Shisizhang run worse under
     /// either rules; the High Speed Rail's three run fewer trains late, but
     /// one more waits for another at once (docs/decisions/1985.md).
+    /// Decision 2416: and Hineno's, whose line's timetable now starts and
+    /// ends its trains at Hineno station: its real lead opens that way only.
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
+        hinenoOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the

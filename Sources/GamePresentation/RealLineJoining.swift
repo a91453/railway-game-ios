@@ -1248,6 +1248,25 @@ extension RealLineLaying {
         SharedCorridorSpec.declared(of: line).filter { QuadTrackSpec.declared(of: $0.host) == nil }
     }
 
+    /// Decision 2416: whether the company's line `host` has the passing loops
+    /// its trains stand aside in for those that run through on its track. A
+    /// Hanwa Line bought before them has none: Haruka bought after it keeps
+    /// its own two tracks beside. True for every other line.
+    static func standsAside(on host: String, in world: GameWorld) -> Bool {
+        guard host == "jrwest:R", let line = world.acquisition(of: host)?.line.flatMap({ world.line(id: $0) }) else { return true }
+        return line.stops.allSatisfy { stop in
+            guard let name = world.station(id: stop)?.name, RealBranchLine.hanwaPassingStations.contains(name) else { return true }
+            return world.network.platforms(of: stop).count >= 4
+        }
+    }
+
+    /// Decision 2416: whether the company's line `realLine` is a Haruka with
+    /// platforms of its own at Hineno, not on the Hanwa Line's track.
+    static func hasItsOwnHineno(_ realLine: String, in world: GameWorld) -> Bool {
+        guard realLine == "jrwest:HRK", let track = world.acquisition(of: realLine)?.track.map(Set.init) else { return false }
+        return world.network.platforms.contains { track.contains($0.edge) && world.station(id: $0.station)?.name == "日根野" }
+    }
+
     /// Decision 2386: `specs` as they are run over one after another without
     /// leaving the shared track between: where one leaves its host past a
     /// station it calls at on that host's platforms and the next begins past
@@ -1295,7 +1314,7 @@ extension RealLineLaying {
     ) -> [CorridorPlan] {
         guard sharesCorridors, line.isDoubleTrack else { return [] }
         let owned = Self.corridorSpecs(of: line.id).filter { spec in
-            (world.blockSections || spec.sharesUnderSimpleRules) && spec.tracks == 2
+            (world.blockSections || spec.sharesUnderSimpleRules) && spec.tracks == 2 && Self.standsAside(on: spec.host, in: world)
                 && RealBranchLine.keepsRight(realLine: spec.host) == line.keepsRight && world.acquisition(of: spec.host)?.track?.isEmpty == false
         }
         guard !owned.isEmpty else { return [] }

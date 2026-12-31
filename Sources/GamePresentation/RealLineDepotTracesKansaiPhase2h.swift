@@ -273,9 +273,10 @@ extension RealLineDepotSite {
     /// (among ways 157351412 to 157351441), one more than the line's
     /// eighteen intermediate overnight eight-car sets (decision 2416: all
     /// there is room for).
-    /// Decision 1990: still behind the switch under either rules: its lead
-    /// opens toward Hineno station only, so a set off Wakayama turns back
-    /// there, one after another (docs/decisions/1990.md).
+    /// Its lead opens toward Hineno station only, so a set off Wakayama
+    /// turned back there, one after another (decision 1990). Decision 2416:
+    /// what every purchase lays (``boughtOnRealTracks``), as no set of the
+    /// line's timetable runs empty any more.
     static let hinenoOnRealTracks = RealLineDepotSite(
         line: "jrwest:R", english: "Hineno Depot", chinese: "日根野支所",
         junction: (34.388790, 135.329775),

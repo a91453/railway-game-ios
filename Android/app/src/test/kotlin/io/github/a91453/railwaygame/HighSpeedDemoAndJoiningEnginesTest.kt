@@ -701,11 +701,14 @@ class HighSpeedDemoAndJoiningEnginesTest {
         fun say(key: String, text: String?) {
             out += "$key ${text ?: "nil"}"
         }
-        for (spec in SharedCorridorSpec.DECLARED) {
+        // Decision 2416: Haruka on the Hanwa Line's track, declared after the sweep was taken.
+        val swept = SharedCorridorSpec.DECLARED.filterNot { it.line == "jrwest:HRK" && it.host == "jrwest:R" }
+        assertEquals(listOf("jrwest:R"), (SharedCorridorSpec.DECLARED - swept).map { it.host })
+        for (spec in swept) {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
         }
-        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpecs(line).singleOrNull()?.host)
+        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", swept.singleOrNull { it.line == line }?.host)
         repeat(300) {
             val host = WorldPath(smooth(rng, 20, 9_000, 12))
             val a = rng.real(10_000, 40_000)

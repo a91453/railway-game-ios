@@ -81,7 +81,9 @@ final class KansaiCorridorChainTests: XCTestCase {
             let world = try Self.bought(order).world, label = "\(order)"
             let hineno = try Self.platforms("日根野", in: world)
             XCTAssertEqual(hineno.stations, 1, label)
-            XCTAssertNil(hineno.own["jrwest:HRK"], "\(label): \(hineno.own)")
+            // Without the Kansai Airport Line its own track to the airport
+            // begins at Hineno, with two platforms of its own there.
+            XCTAssertEqual(hineno.own["jrwest:HRK"], order.contains("jrwest:S") ? nil : 2, "\(label): \(hineno.own)")
             let ends = [try Self.real("天王寺", "jrwest:R", in: world), try Self.real("日根野", "jrwest:R", in: world)]
             XCTAssertEqual(try Self.beside("jrwest:HRK", "jrwest:R", in: world, outside: ends, clear: 1_600), 0, label)
             for id in order { try Self.checkRuns(id, in: world, label) }

@@ -48,7 +48,8 @@ final class RealDepotOSMAlignmentTests: XCTestCase {
         // either rules, named here (docs/decisions/1730.md).
         // Decision 1754: the Wenhu Line's two and Danhai's.
         // Decision 1990: Kumamoto General's at Tomiai.
-        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所"])
+        // Decision 2416: Hineno's.
+        XCTAssertEqual(RealLineDepotSite.boughtOnRealTracks.map(\.chinese), ["安坑機廠", "大寮機廠", "北屯機廠", "博多綜合車輛所", "內湖機廠", "木柵機廠", "淡海機廠", "熊本綜合車輛所", "日根野支所"])
         XCTAssertTrue(RealLineDepotSite.boughtOnRealTracks.allSatisfy { $0.traced != nil })
         let bought = Set(RealLineDepotSite.boughtOnRealTracks.map(\.english))
         for site in RealLineDepotSite.onRealTracks {
