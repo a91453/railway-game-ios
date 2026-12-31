@@ -174,7 +174,9 @@ internal class AndroidPlayAssetPackDeliverySource(
         val isRemoved = try {
             suspendCancellableCoroutine { waiting ->
                 manager.removePack(pack.packName)
-                    .addOnCompleteListener(Executor { it.run() }) { task -> waiting.resume(task.isSuccessful) }
+                    .addOnCompleteListener(Executor { it.run() }) { task ->
+                        if (waiting.isActive) waiting.resume(task.isSuccessful)
+                    }
             }
         } catch (e: CancellationException) {
             throw e

@@ -73,6 +73,7 @@ import io.github.a91453.railwaygame.FESTIVE_DECORATIONS_DEFAULT
 import io.github.a91453.railwaygame.DeviceMemoryTier
 import io.github.a91453.railwaygame.FeedbackKind
 import io.github.a91453.railwaygame.FeedbackTone
+import io.github.a91453.railwaygame.GlobalCleanupSummary
 import io.github.a91453.railwaygame.GuardSnapshot
 import io.github.a91453.railwaygame.AdvisorText
 import io.github.a91453.railwaygame.InteractiveActionFeedback
@@ -82,6 +83,7 @@ import io.github.a91453.railwaygame.StationCommerceLevel
 import io.github.a91453.railwaygame.nameInSentence
 import io.github.a91453.railwaygame.OverseasCatalogLines
 import io.github.a91453.railwaygame.PackDownloadErrorKind
+import io.github.a91453.railwaygame.PlayRegionalAssetPack
 import io.github.a91453.railwaygame.RegionDownloadUiState
 import io.github.a91453.railwaygame.RegionDownloads
 import io.github.a91453.railwaygame.RegionPickStatus
@@ -942,6 +944,8 @@ fun SettingsSavesPanelContent(
     packDownloads: MapPackDownloadControls? = null,
     /** The bytes the last cleanup freed, `null` before any. */
     lastCleanupFreedBytes: Long? = null,
+    /** Decision 2510: full local + Play Asset Delivery summary of the last cleanup. */
+    lastCleanupSummary: GlobalCleanupSummary? = null,
     onCleanupStorageRemnants: () -> Unit = {},
     /** Decision 1734: the train looks chosen (decision 1732); since decision 1842 chosen on each line's page, which [onOpenLines] leads to. */
     liveryLines: List<LineSummary> = emptyList(),
@@ -1340,6 +1344,7 @@ fun SettingsSavesPanelContent(
                 combined = storageCombined,
                 saveBytes = saveHealth?.totalBytes,
                 lastCleanupFreedBytes = lastCleanupFreedBytes,
+                lastCleanupSummary = lastCleanupSummary,
                 onCleanup = onCleanupStorageRemnants,
                 downloads = packDownloads,
                 activeRegionId = activeRegionId,
@@ -1676,6 +1681,7 @@ private fun StorageTabContent(
     combined: CombinedMapPackStorageReport? = null,
     downloads: MapPackDownloadControls? = null,
     activeRegionId: String? = null,
+    lastCleanupSummary: GlobalCleanupSummary? = null,
 ) {
     val c = AlongTheme.colors
     val policy = rememberPanelLayoutPolicy()
@@ -1746,7 +1752,14 @@ private fun StorageTabContent(
 
     // Decision 1745: the five launch maps' 2D and 3D packs together, with the space warning.
     if (combined != null) {
-        CombinedStorageSection(combined = combined, lastCleanupFreedBytes = lastCleanupFreedBytes, onCleanup = onCleanup, downloads = downloads, activeRegionId = activeRegionId)
+        CombinedStorageSection(
+            combined = combined,
+            lastCleanupFreedBytes = lastCleanupFreedBytes,
+            onCleanup = onCleanup,
+            downloads = downloads,
+            activeRegionId = activeRegionId,
+            lastCleanupSummary = lastCleanupSummary,
+        )
         return
     }
 
@@ -1795,13 +1808,7 @@ private fun StorageTabContent(
             style = AlongTheme.typography.microLabel,
         )
     }
-    if (lastCleanupFreedBytes != null) {
-        Text(
-            text = stringResource(R.string.storage_cleanup_done_fmt, formatStorageBytes(lastCleanupFreedBytes)),
-            color = c.statusGreen,
-            style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
-        )
-    }
+    CleanupResultNotice(lastCleanupFreedBytes = lastCleanupFreedBytes, lastCleanupSummary = lastCleanupSummary)
 }
 
 @Composable
@@ -1830,6 +1837,7 @@ private fun CombinedStorageSection(
     onCleanup: () -> Unit,
     downloads: MapPackDownloadControls? = null,
     activeRegionId: String? = null,
+    lastCleanupSummary: GlobalCleanupSummary? = null,
 ) {
     val c = AlongTheme.colors
     val downloadStates = downloads?.states?.collectAsStateWithLifecycle()?.value.orEmpty()
@@ -1891,11 +1899,25 @@ private fun CombinedStorageSection(
             style = AlongTheme.typography.microLabel,
         )
     }
-    if (combined.totalRemnantBytes > 0L) {
+    val activeRegion = LaunchStorageRegion.of(activeRegionId)
+    val plannedPadPacks = combined.cleanup.padPacksToRemove
+        .mapNotNull(PlayRegionalAssetPack::ofStoredName)
+        .distinct()
+    val cleanablePadPacks = plannedPadPacks.filter { pack ->
+        val region = pack.launchRegion
+        val state = downloadStates[region]
+        region != activeRegion &&
+            state?.basemap?.isUnderWay != true &&
+            state?.scene?.isUnderWay != true &&
+            removals[region] != RegionRemovalUiState.Removing
+    }
+    val cleanablePadBytes = cleanablePadPacks.sumOf { combined.cleanup.padBytesByPack[it.packName] ?: 0L }
+    val cleanupBytes = combined.totalRemnantBytes + cleanablePadBytes
+    if (combined.totalRemnantBytes > 0L || cleanablePadPacks.isNotEmpty()) {
         // What is still arriving looks unfinished too: nothing to clean until it is over.
         if (!isDownloading) {
             AlongActionButton(
-                text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(combined.totalRemnantBytes)),
+                text = stringResource(R.string.storage_cleanup_action_fmt, formatStorageBytes(cleanupBytes)),
                 style = CtaStyle.SECONDARY,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onCleanup,
@@ -1906,8 +1928,58 @@ private fun CombinedStorageSection(
                 style = AlongTheme.typography.microLabel,
             )
         }
+    } else if (plannedPadPacks.isNotEmpty() && !isDownloading) {
+        Text(
+            text = stringResource(R.string.storage_cleanup_skipped_in_use),
+            color = c.textTertiary,
+            style = AlongTheme.typography.microLabel,
+        )
     }
-    if (lastCleanupFreedBytes != null) {
+    CleanupResultNotice(lastCleanupFreedBytes = lastCleanupFreedBytes, lastCleanupSummary = lastCleanupSummary)
+}
+
+/** Decision 2510: shows the result of the last global storage cleanup (success, partial, failure, or skipped). */
+@Composable
+private fun CleanupResultNotice(
+    lastCleanupFreedBytes: Long?,
+    lastCleanupSummary: GlobalCleanupSummary?,
+) {
+    val c = AlongTheme.colors
+    if (lastCleanupSummary != null) {
+        when {
+            lastCleanupSummary.hasFailures && lastCleanupSummary.cleanedCount > 0 -> Text(
+                text = stringResource(
+                    R.string.storage_cleanup_partial_fmt,
+                    formatStorageBytes(lastCleanupSummary.freedBytes),
+                    lastCleanupSummary.failedCount,
+                ),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+            )
+            lastCleanupSummary.hasFailures -> Text(
+                text = stringResource(R.string.storage_cleanup_failed),
+                color = c.statusRed,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+            )
+            lastCleanupSummary.hasSkippedOnly -> Text(
+                text = stringResource(R.string.storage_cleanup_skipped_in_use),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+            )
+            else -> Text(
+                text = stringResource(R.string.storage_cleanup_done_fmt, formatStorageBytes(lastCleanupSummary.freedBytes)),
+                color = c.statusGreen,
+                style = AlongTheme.typography.microLabel.copy(fontWeight = FontWeight.Bold),
+            )
+        }
+        if (lastCleanupSummary.skippedPadCount > 0 && !lastCleanupSummary.hasSkippedOnly) {
+            Text(
+                text = stringResource(R.string.storage_cleanup_skipped_in_use),
+                color = c.statusOrange,
+                style = AlongTheme.typography.microLabel,
+            )
+        }
+    } else if (lastCleanupFreedBytes != null) {
         Text(
             text = stringResource(R.string.storage_cleanup_done_fmt, formatStorageBytes(lastCleanupFreedBytes)),
             color = c.statusGreen,

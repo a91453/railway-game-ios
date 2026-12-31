@@ -4663,6 +4663,7 @@ private fun PanelBody(
             saveSlotsFlow = ops.saveSlotsFlow,
             runtimeGuard = ops.runtimeGuard,
             packDownloadHub = ops.packDownloadHub,
+            activeRegionId = ops.activeRegionId,
         ) { storage ->
             SettingsSavesPanelContent(
                 themePreference = themePreference,
@@ -4696,6 +4697,7 @@ private fun PanelBody(
                 storageCombined = storage.combined,
                 packDownloads = storage.packDownloads,
                 lastCleanupFreedBytes = storage.lastCleanupFreedBytes,
+                lastCleanupSummary = storage.lastCleanupSummary,
                 onCleanupStorageRemnants = storage.onCleanup,
                 liveryLines = ops.linesFlow.collectAsStateWithLifecycle().value,
                 liveryChoices = ops.trainLiveryChoices,
@@ -4730,6 +4732,8 @@ private class SettingsStorageState(
     val runtimeDiagnostics: GuardSnapshot? = null,
     /** Decision 2007: the maps' downloads; `null` where there are none to offer. */
     val packDownloads: MapPackDownloadControls? = null,
+    /** Decision 2510: combined local + Play Asset Delivery summary of the last cleanup. */
+    val lastCleanupSummary: GlobalCleanupSummary? = null,
 )
 
 /**
@@ -4744,6 +4748,7 @@ private fun SettingsPanelLeaf(
     saveSlotsFlow: StateFlow<List<SaveSlotSummary>>,
     runtimeGuard: RuntimeMemoryThermalController? = null,
     packDownloadHub: MapPackDownloadHub? = null,
+    activeRegionId: String? = null,
     content: @Composable (SettingsStorageState) -> Unit,
 ) {
     val context = LocalContext.current
@@ -4767,7 +4772,10 @@ private fun SettingsPanelLeaf(
     var snapshot by remember { mutableStateOf<MapPackStorageSnapshot?>(null) }
     var combined by remember { mutableStateOf<CombinedMapPackStorageReport?>(null) }
     var lastFreed by remember { mutableStateOf<Long?>(null) }
+    var lastCleanupSummary by remember { mutableStateOf<GlobalCleanupSummary?>(null) }
+    var isCleaning by remember { mutableStateOf(false) }
     var storageRevision by remember { mutableIntStateOf(0) }
+    val latestActiveRegionId by rememberUpdatedState(activeRegionId)
 
     LaunchedEffect(saveSlots, storageRevision) {
         saveHealth = withContext(Dispatchers.IO) {
@@ -4826,23 +4834,53 @@ private fun SettingsPanelLeaf(
     }
     val onCleanup: () -> Unit = remember(filesDir, downloadHub, packDownloadHub) {
         {
-            scope.launch {
-                // Decision 2007: what a download is writing looks unfinished, and is not to be taken away.
-                downloadHub?.awaitWritten()
-                val result = withContext(Dispatchers.IO) {
-                    runCatching { MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir)) }.getOrNull()
+            if (!isCleaning) {
+                scope.launch {
+                    isCleaning = true
+                    try {
+                        // Decision 2007: what a download is writing looks unfinished, and is not to be taken away.
+                        downloadHub?.awaitWritten()
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching { MapPackStorageAdvisor.cleanupRemnants(RegionalM3daPackLocator.packRoot(filesDir)) }.getOrNull()
+                        }
+                        val basemapResult = withContext(Dispatchers.IO) {
+                            runCatching { MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir)) }.getOrNull()
+                        }
+                        // Decision 2510: also ask Play to remove damaged/pending PAD packs (honoring active-region and download locks).
+                        val padResult = withContext(Dispatchers.IO) {
+                            runCatching {
+                                packDownloadHub?.cleanupPadPacks(activeRegionId = latestActiveRegionId)
+                            }.getOrNull()
+                        }
+                        // Decision 2012 & 2510: refresh 2D, 3D and New Game region list when local remnants were removed
+                        // (cleanupPadPacks refreshes all three tokens whenever any PAD removal was attempted).
+                        if (basemapResult != null && basemapResult.deletedCount > 0) packDownloadHub?.basemapFilesRemoved()
+                        if (result != null && result.deletedCount > 0) packDownloadHub?.sceneFilesRemoved()
+                        val totalFreed = if (result == null && basemapResult == null && padResult == null) {
+                            null
+                        } else {
+                            (result?.freedBytes ?: 0L) + (basemapResult?.freedBytes ?: 0L) + (padResult?.freedBytes ?: 0L)
+                        }
+                        lastFreed = totalFreed
+                        lastCleanupSummary = totalFreed?.let { freed ->
+                            GlobalCleanupSummary(
+                                freedBytes = freed,
+                                cleanedLocalCount = (result?.deletedCount ?: 0) + (basemapResult?.deletedCount ?: 0),
+                                failedLocalCount = (result?.failedCount ?: 0) + (basemapResult?.failedCount ?: 0),
+                                removedPadCount = padResult?.removedCount ?: 0,
+                                failedPadCount = padResult?.failedCount ?: 0,
+                                skippedPadCount = padResult?.skippedCount ?: 0,
+                            )
+                        }
+                        storageRevision += 1
+                    } finally {
+                        isCleaning = false
+                    }
                 }
-                val basemapResult = withContext(Dispatchers.IO) {
-                    runCatching { MapPackStorageAdvisor.cleanupBasemapRemnants(RegionalBasemapPackLocator.packRoot(filesDir)) }.getOrNull()
-                }
-                // Decision 2012: a map drawn from a file that is gone goes back to one that is there.
-                if (basemapResult != null && basemapResult.deletedCount > 0) packDownloadHub?.basemapFilesRemoved()
-                lastFreed = if (result == null && basemapResult == null) null else (result?.freedBytes ?: 0L) + (basemapResult?.freedBytes ?: 0L)
-                storageRevision += 1
             }
         }
     }
-    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined, runtimeDiagnostics, packDownloads))
+    content(SettingsStorageState(saveHealth, snapshot, lastFreed, onCleanup, combined, runtimeDiagnostics, packDownloads, lastCleanupSummary))
 }
 
 /**

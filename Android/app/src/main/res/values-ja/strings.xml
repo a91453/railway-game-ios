@@ -438,6 +438,9 @@
     <string name="storage_cleanup_action_fmt">破損ファイルを削除（%1$s）</string>
     <string name="storage_cleanup_hint">破損した地図ファイルや途中までのファイルだけを削除します。セーブデータには触れません。</string>
     <string name="storage_cleanup_done_fmt">%1$s を解放しました。</string>
+    <string name="storage_cleanup_partial_fmt">%1$s を解放しましたが、%2$d件は削除できませんでした。しばらくしてからお試しください。</string>
+    <string name="storage_cleanup_failed">破損ファイルを削除できませんでした。しばらくしてからお試しください。</string>
+    <string name="storage_cleanup_skipped_in_use">プレイ中またはダウンロード中の破損した地図データは残しました。別の地図に切り替えるか、ダウンロードが終わってからもう一度お試しください。</string>
     <!-- Decision 1745: the launch maps' 2D and 3D storage rows. -->
     <string name="storage_maps_heading">地図ごとのデータ</string>
     <string name="storage_region_taiwan">台湾</string>
