@@ -115,6 +115,8 @@ enum Map3DSurveyedGrounds {
         Map3DTaichungSugarFactory.ground,
         Map3DRovaniemiHeritageMuseum.ground,
         Map3DHKStAndrewsChurch.ground,
+        Map3DTaichungConventionCenter.ground,
+        Map3DTaichungDistillery.ground,
     ]
 }
 
@@ -122,7 +124,7 @@ extension Map3DScene.Builder {
     /// Decision 2061: the grid's corners `ground` lists on this map, by row
     /// and column; none when the place is off the map.
     func surveyedCorners(of ground: Map3DSurveyedGround, frame: RealWorldFrame) -> [(row: Int, column: Int, height: Float)] {
-        let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
+        let place = frame.worldPosition(ofLandmark: ground.id, latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
         guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
         if let level = ground.level {
             return levelCorners(inside: level.outline, round: place).map { ($0.row, $0.column, level.height) }
@@ -140,7 +142,7 @@ extension Map3DScene.Builder {
     /// Decision 2155: the cells `ground` keeps as land (``Map3DSurveyedGround/land``)
     /// on this map; none when the place is off the map.
     func surveyedLand(of ground: Map3DSurveyedGround, frame: RealWorldFrame) -> [Map3DScene.ChunkKey] {
-        let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
+        let place = frame.worldPosition(ofLandmark: ground.id, latitude: ground.latitude, longitude: ground.longitude), bounds = world.bounds
         guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
         if let level = ground.level {
             // Every cell round a corner it fixes, or a pond's beside it would
@@ -223,7 +225,7 @@ extension Map3DScene.Builder {
         let bounds = world.bounds
         return Map3DSurveyedGrounds.grounds.flatMap { ground -> [Map3DBaseMap.Bounds] in
             guard !ground.paths.isEmpty else { return [] }
-            let place = frame.worldPosition(latitude: ground.latitude, longitude: ground.longitude)
+            let place = frame.worldPosition(ofLandmark: ground.id, latitude: ground.latitude, longitude: ground.longitude)
             guard place.x >= 0, place.y >= 0, place.x < Double(bounds.width), place.y < Double(bounds.height) else { return [] }
             let middle = point(x: place.x, y: place.y, height: 0)
             // The scene's z runs south.

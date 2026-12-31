@@ -150,7 +150,7 @@ extension Map3DScene.Builder {
     /// (LANDMARK-PLINTH) is left out: no landmark that long has one.
     mutating func coverGround(ofLandmarkBeyond landmark: Map3DLandmarkRegistration, snapshot: RailwaySnapshot?, frame: RealWorldFrame) {
         guard state.roadside.streetFrontage else { return }
-        let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude)
+        let place = frame.worldPosition(ofLandmark: landmark.id, latitude: landmark.latitude, longitude: landmark.longitude)
         let past = landmark.station == nil ? RealCover.margin : RealCover.margin + Self.stationShift
         let reach = (x: Double(landmark.size.x / 2 + past) * Self.metre, y: Double(landmark.size.y / 2 + past) * Self.metre)
         // Decision 2179: its footprint's middle, off a station's origin.

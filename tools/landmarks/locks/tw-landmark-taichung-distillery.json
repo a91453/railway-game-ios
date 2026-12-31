@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark tw-landmark-taichung-distillery: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "tw-landmark-taichung-distillery" : {
+      "hash" : "7461699e44f28d40",
+      "triangles" : 10000
+    },
+    "tw-landmark-taichung-distillery-far" : {
+      "hash" : "ef5e06060051785d",
+      "triangles" : 4396
+    }
+  }
+}
