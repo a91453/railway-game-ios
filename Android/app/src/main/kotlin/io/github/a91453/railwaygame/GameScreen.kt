@@ -1315,6 +1315,7 @@ fun GameScreen(
                         onStationTap = { index -> if (manualDrive.state.value == null) openStationFromMapOrLine(index) },
                         onRequestCorridor = { cx, cz -> session.requestScene3D(cx, cz) },
                         onLandmarksDrawn = { landmarks -> session.setDrawnLandmarks(landmarks) },
+                        onScreenDoors = { sites -> manualDrive.setPlatforms(ManualDriveDoorSides.guides(sites)) },
                         onStats = { stats3dFlow.value = it },
                         onResolvedTrackedTrain = { trainId -> setFollowedTrain(trainId) },
                         onCameraOrbit = { orbit -> cameraOrbitFlow.value = orbit },

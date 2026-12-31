@@ -1467,6 +1467,13 @@ public final class GameSession {
     /// just ended, for the result card; `nil` until it is settled, and
     /// when the world refused it.
     public internal(set) var manualDriveSettlement: DrivenRunSettlement?
+    /// Decision 2503: the driver's sides the doors open on at the stop the
+    /// run driven by hand nears or stands at
+    /// (``readManualDriveDoorSides(in:motion:heights:models:streamedPlatforms:)``);
+    /// empty when none is near or no platform is laid there.
+    public internal(set) var manualDriveDoorSides: Map3DTrainDoors.Sides = []
+    /// Where ``manualDriveDoorSides`` were last read.
+    @ObservationIgnored var manualDriveDoorPlace: ManualDriveDoorSides.Place?
     /// Decision 1915: the trip challenge being chosen, driven or read;
     /// `nil` when none. Its figures on the way are apart, as they change
     /// with the train.

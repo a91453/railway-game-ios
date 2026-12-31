@@ -353,6 +353,11 @@ final class Map3DTrainFeed {
             lastSteamTravel = steamTravelTracker.step(locomotives: frame.steamLocomotives, at: now)
         }
         readFollowedSpeed(into: &frame, driven: driven)
+        // Decision 2503: the side the doors open on at the stop the player
+        // drives to, by the platforms this frame opens the drawn doors to.
+        if let session = cutawaySession, session.manualDrivePhase != nil {
+            session.readManualDriveDoorSides(in: scene, motion: motion, heights: heights, models: models, streamedPlatforms: streamedPlatforms)
+        }
         addTrackMarks(to: &frame, in: scene, streamedPlatforms: streamedPlatforms, markerPosts: markerPosts, driven: driven)
         addRealTrains(to: &frame, in: scene, models: models, eye: eye, reach: reach, sight: sight, now: now)
         hearPassingTrains(in: frame, isDriven: driven != nil, now: now)

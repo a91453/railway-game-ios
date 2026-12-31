@@ -1,0 +1,2 @@
+en: When you drive by hand, the screen now shows which side the doors open on as you near a stop and while you stand there: left, right or both, to match the platforms on the 3D map. On Android, at some stations with platform screen doors.
+zh: 手動駕駛進站與停站時，會顯示左側、右側或雙側開門，與 3D 月台一致；Android 版先在部分有月台門的車站顯示。
