@@ -71,11 +71,46 @@ final class KansaiCorridorChainTests: XCTestCase {
         return (stations.count, own)
     }
 
-    /// Haruka keeps its own two tracks beside the Hanwa Line and platforms
-    /// at the one Hineno, and past it comes onto the Kansai Airport Line's
-    /// track, whose trains go out of Hineno over the very track it cuts
-    /// there: the airport has that line's two platforms alone, and that
-    /// line's trains the same way out of Hineno's loops as before.
+    /// Decision 2416: with the Hanwa Line owned Haruka runs on it, a
+    /// station's straight tracks between the loops: one Hineno, no platforms
+    /// of its own there, no track of its own beside the Hanwa Line between
+    /// Tennoji and Hineno but the way up at Tennoji, and its leg between the
+    /// two named past every loop a Hanwa train stops on.
+    func testHarukaRunsOnTheHanwaLine() throws {
+        for order in [["jrwest:R", "jrwest:HRK"], ["jrwest:R", "jrwest:S", "jrwest:HRK"], ["nankai:NK", "jrwest:R", "jrwest:S", "jrwest:HRK"]] {
+            let world = try Self.bought(order).world, label = "\(order)"
+            let hineno = try Self.platforms("日根野", in: world)
+            XCTAssertEqual(hineno.stations, 1, label)
+            // Without the Kansai Airport Line its own track to the airport
+            // begins at Hineno, with two platforms of its own there.
+            XCTAssertEqual(hineno.own["jrwest:HRK"], order.contains("jrwest:S") ? nil : 2, "\(label): \(hineno.own)")
+            let ends = [try Self.real("天王寺", "jrwest:R", in: world), try Self.real("日根野", "jrwest:R", in: world)]
+            XCTAssertEqual(try Self.beside("jrwest:HRK", "jrwest:R", in: world, outside: ends, clear: 1_600), 0, label)
+            for id in order { try Self.checkRuns(id, in: world, label) }
+            func line(_ id: String) throws -> ServiceLine { try XCTUnwrap(world.acquisition(of: id)?.line.flatMap { world.line(id: $0) }) }
+            let hanwa = try line("jrwest:R"), haruka = try line("jrwest:HRK")
+            func stop(_ name: String, _ line: ServiceLine) throws -> Int { try XCTUnwrap(line.stops.firstIndex { world.station(id: $0)?.name == name }) }
+            let a = try stop("天王寺", haruka), b = try stop("日根野", haruka)
+            let passing = Set(world.stations.filter { RealBranchLine.hanwaPassingStations.contains($0.name) }.map(\.id))
+            XCTAssertEqual(passing.count, 8, label)
+            let stopsOn = Set(hanwa.routePreferences.filter { passing.contains(hanwa.stops[$0.to]) }.map(\.platform))
+            XCTAssertEqual(stopsOn.count, 16, "\(label): a loop each way at each")
+            for station in passing { XCTAssertEqual(world.network.platforms(of: station).count, 4, label) }
+            for (from, to) in [(a, b), (b, a)] {
+                let way = try XCTUnwrap(haruka.routePreferences.first { $0.from == from && $0.to == to }).tracks.map(\.edge)
+                XCTAssertGreaterThan(way.count, 50, label)
+                XCTAssertTrue(Set(way).isDisjoint(with: stopsOn.map(\.edge)), label)
+                let through = world.network.platforms.filter { passing.contains($0.station) && way.contains($0.edge) }
+                XCTAssertEqual(Set(through.map(\.station)), passing, "\(label): on the straight track through each")
+            }
+        }
+    }
+
+    /// Haruka comes past Hineno onto the Kansai Airport Line's track over
+    /// the junction that line left the Hanwa Line by: on the Hanwa Line's
+    /// track already (decision 2416), it cuts none there. The airport has
+    /// that line's two platforms alone, and that line's trains the very same
+    /// way out of Hineno's loops as before.
     func testHarukaJoinsTheAirportLineThatLeavesTheHanwaLine() throws {
         let order = ["jrwest:R", "jrwest:S", "jrwest:HRK"]
         let session = try Self.bought(Array(order.prefix(2)))
@@ -90,16 +125,7 @@ final class KansaiCorridorChainTests: XCTestCase {
             }
             return (route, try XCTUnwrap(paths.min { $0.distance < $1.distance }, "a way out of the loop").traversals)
         }
-        // Where the way runs, not how long the game says it is: an edge's
-        // length is its samples' whole-unit pieces added up, some 0.6 m each,
-        // so the parts of a cut edge measured 0.6 % shorter along the same curve.
-        func points(_ tracks: [TrackTraversal]) -> [WorldVector] {
-            tracks.flatMap { track -> [WorldVector] in
-                let points = session.world.trackGeometry(of: track.edge)?.points.map { WorldVector($0.plan) } ?? []
-                return track.direction == .forward ? points : points.reversed()
-            }
-        }
-        let before = try wayOut(), ran = points(before.tracks)
+        let before = try wayOut()
         // A leg that names the way over a track keeps it when that is cut.
         do {
             var world = session.world
@@ -119,15 +145,11 @@ final class KansaiCorridorChainTests: XCTestCase {
         _ = try SharedStationLayoutTests.buy(["jrwest:HRK"], on: session)
         let after = try wayOut()
         XCTAssertEqual(after.route, before.route)
-        XCTAssertGreaterThan(after.tracks.count, before.tracks.count, "cut where Haruka comes onto it")
-        let runs = points(after.tracks), way = WorldPath(ran), again = WorldPath(runs)
-        XCTAssertEqual([runs.first, runs.last], [ran.first, ran.last], "from the same platform to the same one")
-        XCTAssertLessThan(try XCTUnwrap(runs.map { way.nearest($0).away }.max()), 0.1 * Self.metre, "the same way")
-        XCTAssertLessThan(try XCTUnwrap(ran.map { again.nearest($0).away }.max()), 0.1 * Self.metre, "all of it")
+        XCTAssertEqual(after.tracks, before.tracks, "the same tracks, none of them cut")
         let world = session.world
         let hineno = try Self.platforms("日根野", in: world)
         XCTAssertEqual(hineno.stations, 1)
-        XCTAssertEqual(hineno.own, ["jrwest:R": 4, "jrwest:HRK": 2])
+        XCTAssertEqual(hineno.own, ["jrwest:R": 4])
         XCTAssertEqual(try Self.platforms("關西機場", in: world).own, ["jrwest:S": 2])
         for id in order { try Self.checkRuns(id, in: world, "\(order)") }
     }
@@ -239,13 +261,8 @@ final class KansaiCorridorChainTests: XCTestCase {
                 rows.append("\(id) \(name) \(loops.isEmpty ? "-" : loops.map { "\(Int(($0.0 / RealLineAcquisition.metre * 100).rounded()))/\($0.1)/\($0.2)" }.joined(separator: " "))")
             }
         }
-        // Haruka on the Hanwa Line, which no purchase asks yet.
-        let waiting = SharedCorridorSpec.harukaOnHanwa, next = SharedCorridorSpec.harukaOnKanku
-        rows.append("not asked \(waiting.line) on \(say(waiting))")
-        rows += [waiting.leavingBeforeItsLastCall].compactMap { $0 }.map { "or \(say($0))" }
-        for joined in [true, false] {
-            rows.append("chains \(joined) \(RealLineLaying.corridorChains([waiting, next]) { _, _, _ in joined }.map { $0.map(\.host).joined(separator: "+") }.joined(separator: " "))")
-        }
+        let aside = RealBranchLine.realLoops(system: "jrwest", network: "R", name: "鶴之丘", end: false) ?? []
+        rows.append("where Haruka passes 鶴之丘 \(aside.map { "\(Int(($0.0 / RealLineAcquisition.metre * 100).rounded()))/\($0.1)/\($0.2)" }.joined(separator: " "))")
         XCTAssertEqual(rows.joined(separator: "\n"), Self.rules)
     }
 
@@ -261,9 +278,11 @@ final class KansaiCorridorChainTests: XCTestCase {
         jrwest:S leaves 日根野 right true lane true
         jrwest:S 日根野 -
         jrwest:S 泉佐野 -
+        jrwest:HRK on jrwest:R [meet 天王寺 美章園] [past 日根野] calls 日根野 below true beside jrwest:R 35 92 approach jrwest:R 15 92
         jrwest:HRK on jrwest:S [past 日根野] [end] calls - below false beside - approach -
-        jrwest:HRK chains true jrwest:S
-        jrwest:HRK chains false jrwest:S
+        jrwest:HRK or jrwest:R [meet 天王寺 美章園] [before 日根野] calls - below true beside jrwest:R 35 92 approach jrwest:R 15 92
+        jrwest:HRK chains true jrwest:R+jrwest:S
+        jrwest:HRK chains false jrwest:R jrwest:S
         jrwest:HRK leaves - right false lane true
         jrwest:HRK 日根野 -
         jrwest:HRK 泉佐野 -
@@ -285,9 +304,6 @@ final class KansaiCorridorChainTests: XCTestCase {
         nagasakitram:5 leaves - right false lane false
         nagasakitram:5 日根野 -
         nagasakitram:5 泉佐野 -
-        not asked jrwest:HRK on jrwest:R [meet 天王寺 美章園] [past 日根野] calls 日根野 below true beside jrwest:R 35 92 approach jrwest:R 15 92
-        or jrwest:R [meet 天王寺 美章園] [before 日根野] calls - below true beside jrwest:R 35 92 approach jrwest:R 15 92
-        chains true jrwest:R+jrwest:S
-        chains false jrwest:R jrwest:S
+        where Haruka passes 鶴之丘 1100/1/false -1100/1/true
         """
 }

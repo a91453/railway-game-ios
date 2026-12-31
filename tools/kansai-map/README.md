@@ -119,6 +119,7 @@ python3 -I tools/kansai-map/kansai_contracts.py                                 
 |---|---|---|
 | `extract_kansai_runs.py` | 把 `staged/` 五個系統併成一個地圖包：各系統的 `<系統>.json` 原樣，`track_lines.geojson`、`track_stations.geojson`、`station_names.json`、`rail_structures.json` 照 `kansai_lines.json` 的順序接起來；每條線一天的班次 `<系統>_times.json`；收購用的 `metro_runs.json`（共用 `tools/real-timetables/extract_metro_runs.py`）；`pack.json` | 只用標準庫 |
 | `build_kansai_ground.py` | 地面：底圖、建物、人口、水域、地形、高度、不可建地、機場（關西、伊丹、神戶；八尾無 IATA 碼僅入不可建地），照 `kansai_packs.json` 切成大阪府的底包與五個府縣包。共用 `tools/overseas-map/`、`tools/census-grid/`、`tools/fukuoka-map/` 的工具；`plan` 先印出要讀、要抓、要寫什麼。地名（`place_names.json`）與街道高度（`road_levels.dat`，`build_kansai_road_levels.py`，決策 1280）是另外的工具。**決策 1271 已首次完整實跑九步並交付 6 個府縣包** | `osmium`、`numpy`、`pillow`、`imagecodecs`、`shapely`、`osmium-tool`（`osmium` 指令） |
+| `hanwa_overtake_diagram.py` | 試排（決策 2416）：阪和線與遙在天王寺—日根野共用一對軌道時，把超車排進時刻表的一天班次，並用另一套算法檢查。只寫 `hanwa_overtake_plan.json`，不寫地圖包，遊戲不讀 | 無 |
 
 ### 每月換新的 OSM（每月 28 日）
 

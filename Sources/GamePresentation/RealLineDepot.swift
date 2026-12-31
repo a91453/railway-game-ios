@@ -127,6 +127,14 @@ struct RealLineDepotSite: Sendable {
     /// (``RealLineDepotLayout/throatCrossover(at:way:onFirst:ramp:isDouble:isClear:)``).
     /// `false`: as the depots of before.
     var throatTurnout = false
+    /// Decision 2416: how much further from its switch than others', in
+    /// metres, the crossover past it stands on its real tracks beside a
+    /// double track, where another line leaves the line at its usual place:
+    /// Hineno's, past the Kansai Airport Line's turnouts, which had no room
+    /// there. Between the switch and it the line's own crossovers may stand:
+    /// there the airport line's trains cross to their own side of the line.
+    /// 0: at its usual place, as the depots of before.
+    var farCrossoverFurther = 0.0
 
     /// Decision 602: where a fanned yard's lead runs and how its sidings
     /// split. The lead goes on from the line's end through `leads` (the
@@ -1083,9 +1091,12 @@ struct RealLineDepotSite: Sendable {
     /// the Red Line's two, the light rail's and Shisizhang run worse under
     /// either rules; the High Speed Rail's three run fewer trains late, but
     /// one more waits for another at once (docs/decisions/1985.md).
+    /// Decision 2416: and Hineno's, whose line's timetable now starts and
+    /// ends its trains at Hineno station: its real lead opens that way only.
     static let boughtOnRealTracks: [RealLineDepotSite] = [
         ankengOnRealTracks, daliaoOnRealTracks, beitunOnRealTracks, hakataGeneralOnRealTracks,
         neihuOnRealTracks, muzhaOnRealTracks, danhaiOnRealTracks, tomiaiOnRealTracks,
+        hinenoOnRealTracks,
     ]
 
     /// Decision 1858: those of ``boughtOnRealTracks`` laid only where the
@@ -1248,8 +1259,15 @@ enum RealLineDepotLayout {
     /// laid) only its platforms are, with a whole edge between the marks and
     /// where a loop joins the line. An end of a crossover nearer than that is
     /// moved onto the loop's own, away from the switch, and shares its node.
-    static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength, side: Double, clearOf stations: [Throat]) -> [Double]? {
+    /// With `further` (``RealLineDepotSite/farCrossoverFurther``) the
+    /// crossover past the switch that much further from it.
+    static func marks(at j: Double, ramp: Double = HighSpeedDemo.rampLength, side: Double, clearOf stations: [Throat], further: Double = 0) -> [Double]? {
         var marks = marks(at: j, ramp: ramp)
+        if further > 0 {
+            for index in [4, 5] { marks[index] += further }
+            // Nothing of a real lead is past its switch: next to the crossover.
+            marks[3] = marks[4] - gap
+        }
         for station in stations where station.span.overlaps(marks[0]...marks[marks.count - 1]) {
             guard !station.loops.isEmpty, station.loops.allSatisfy({ $0.onSecond == (side > 0) && $0.offset * side < 0 }) else { return nil }
             let joins = station.loops.flatMap { [$0.a, $0.b] }

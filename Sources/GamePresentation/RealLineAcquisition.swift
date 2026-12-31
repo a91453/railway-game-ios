@@ -608,6 +608,21 @@ public struct RealBranchLine: Hashable, Sendable {
         system == "jrwest" && network == "R" && name == "日根野" ? -1 : 0
     }
 
+    /// Decision 2416: the Hanwa Line's stations between Tennoji and Hineno
+    /// where the real one's stopping trains wait for faster ones (Japanese
+    /// Wikipedia's 阪和線, facts only): there a loop outside each main track,
+    /// on which its trains, which all call everywhere, stop, and Haruka
+    /// passes between them.
+    static let hanwaPassingStations: Set<String> = ["鶴之丘", "杉本町", "上野芝", "鳳", "和泉府中", "東岸和田", "東貝塚", "熊取"]
+
+    /// Decision 2416: whether the set that stands overnight at station
+    /// `name`, before the middle of the line, starts the day toward the
+    /// line's last stop: Haruka's at Osaka, the airport's way. Facing Kyoto
+    /// it turned back across the line's other trains each morning.
+    func startsTowardItsLastStop(from name: String) -> Bool {
+        system == "jrwest" && network == "HRK" && name == "大阪"
+    }
+
     /// Decision 995: the loops of each of its stations laid as the real
     /// one's platforms stand, by the station's name in the timetable:
     /// each its offset (positive on the right going up the line), its
@@ -685,6 +700,11 @@ public struct RealBranchLine: Hashable, Sendable {
         // own beside the station's.
         if !end, system == "nankai" && network == "NK" && name == "泉佐野" || system == "jrwest" && network == "R" && name == "日根野" {
             return [(island, 1, false), (island + between + 2 * RealLineAcquisition.metre, 2, false)]
+        }
+        // Decision 2416: where a Hanwa Line train stands aside for Haruka on
+        // the one pair of tracks: a loop outside each main track.
+        if system == "jrwest", network == "R", !end, hanwaPassingStations.contains(name) {
+            return [(island, 1, false), (-island, 1, true)]
         }
         // Decision 1385: the Haruka's bay at Kyoto (track 30) has the
         // station building on its north side (on its right going up the
@@ -3141,7 +3161,7 @@ extension RealLineLaying {
         var own = lanes[id] ?? []
         let specs = SharedCorridorSpec.declared(of: id)
         for (index, spec) in specs.enumerated() {
-            let isOn = sharesCorridors && Self.corridorSpecs(of: id).contains(spec) && isOwned(spec.host)
+            let isOn = sharesCorridors && Self.corridorSpecs(of: id).contains(spec) && isOwned(spec.host) && Self.standsAside(on: spec.host, in: given.world)
             guard let approach = isOn ? spec.approach : spec.besideHost, spec.approach != nil, !own.contains(where: { $0.beside == approach.beside }) else { continue }
             let later = Set(specs[(index + 1)...].map(\.host))
             own.insert(approach, at: own.firstIndex { later.contains($0.beside) } ?? own.count)
@@ -5121,13 +5141,13 @@ extension RealLineLaying {
                     let stations = spans.indices.map { stop in
                         RealLineDepotLayout.Throat(span: spans[stop], platforms: zones[stop], loops: loopSpans.filter { $0.stop == stop }.map { ($0.a, $0.b, $0.offset, $0.onSecond) })
                     }
-                    guard let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength, side: bearing.side, clearOf: stations) else { continue }
+                    guard let marks = RealLineDepotLayout.marks(at: j, ramp: site.rampLength, side: bearing.side, clearOf: stations, further: site.farCrossoverFurther * RealLineAcquisition.metre) else { continue }
                     let reach = marks[0]...marks[marks.count - 1]
                     guard seconds.contains(where: { reach.lowerBound > $0.a + ramp + gap && reach.upperBound < $0.b - ramp - gap }),
                           !taken.contains(where: { $0.overlaps(reach) }) else { continue }
                     forced += marks
                     depotsAt.append((site, worldPoints(site), j, bearing.side > 0, marks))
-                    taken.append(reach)
+                    taken += site.farCrossoverFurther > 0 ? [marks[0]...j, marks[3]...marks[5]] : [reach]
                 }
             }
         }
@@ -5219,7 +5239,11 @@ extension RealLineLaying {
                         (span.lowerBound - 2 * gap - crossover, span.lowerBound - 2 * gap, false),
                         (span.upperBound + 2 * gap, span.upperBound + 2 * gap + crossover, facingStops.contains(stop))
                     ]
-                    for (low, high, isFacing) in sides {
+                    for (first, last, isFacing) in sides {
+                        // Decision 2416: a whole edge past a depot's switch
+                        // that others' crossovers may stand beside.
+                        let past = depotsAt.first { $0.site.farCrossoverFurther > 0 && abs(first - $0.j) < gap }.map { $0.j + gap + 1 - first } ?? 0
+                        let (low, high) = (first + past, last + past)
                         let reach = (low - gap)...(high + gap)
                         guard withinSecond(low, high),
                               !spans.contains(where: { $0.overlaps(reach) }), !taken.contains(where: { $0.overlaps(reach) }) else {
@@ -6527,7 +6551,7 @@ extension RealLineLaying {
                 var tracks = platformsAt.filter { $0.stop == stop }
                 var forward = stop < lastStop
                 if hasSecond(stop) {
-                    forward = 2 * stop > lastStop
+                    forward = 2 * stop > lastStop || line.startsTowardItsLastStop(from: name)
                     // Facing up the line, on the second track; decision 564,
                     // on the first where the trains keep right.
                     tracks = forward != line.keepsRight ? tracks.filter { $0.piece != 0 } + tracks.filter { $0.piece == 0 } : tracks
@@ -7072,13 +7096,16 @@ extension RealLineLaying {
     /// for the trains that pass. With the stopping trains on the main
     /// tracks, under simple rules (no block sections) a train passing one
     /// standing there waited for it to leave, and the line queued.
-    static func routePreferences(_ platformsOf: [Int: [TrackPlatform]], stops: Int, keepingRight: Bool = false, onLoops: Bool = false) -> [LineRoutePreference] {
+    /// Decision 2416: or those of `loopStops` only.
+    static func routePreferences(
+        _ platformsOf: [Int: [TrackPlatform]], stops: Int, keepingRight: Bool = false, onLoops: Bool = false, loopStops: Set<Int> = []
+    ) -> [LineRoutePreference] {
         var routes: [LineRoutePreference] = []
         for (stop, platforms) in platformsOf.sorted(by: { $0.key < $1.key }) where platforms.count > 1 {
             let between = stop > 0 && stop < stops - 1
             // Decision 1060: of a station's four loops (Taichung's), the
             // first two, the inner ones.
-            let loops = onLoops && between && platforms.count >= 4 ? 2 : 0
+            let loops = (onLoops || loopStops.contains(stop)) && between && platforms.count >= 4 ? 2 : 0
             let (down, up) = between && keepingRight ? (1 + loops, loops) : (loops, stop == 0 ? 0 : 1 + loops)
             if stop > 0 { routes.append(LineRoutePreference(from: stop - 1, to: stop, platform: platforms[down])) }
             if stop < stops - 1 { routes.append(LineRoutePreference(from: stop + 1, to: stop, platform: platforms[up])) }
@@ -7477,7 +7504,10 @@ extension RealLineLaying {
             : Self.legs(own: Self.routePreferences(
                 ownPlatformsOf, stops: stations.count, keepingRight: keepsRight,
                 onLoops: acquisition.realLine == RealBranchLine.taiwanHighSpeedRail || acquisition.realLine == RealBranchLine.yilanLine
-                    || acquisition.realLine == RealBranchLine.northLinkLine
+                    || acquisition.realLine == RealBranchLine.northLinkLine,
+                loopStops: acquisition.realLine != "jrwest:R" ? [] : Set(stations.indices.filter {
+                    RealBranchLine.hanwaPassingStations.contains(world.station(id: stations[last - $0])?.name ?? "")
+                })
             ), onTrack: onTrack)
         @inline(never) func preferStationTracks() {
             if RealBranchLine.singleTrackUrban.contains(acquisition.realLine), let runs = world.line(id: line.id)?.runs {
@@ -7713,6 +7743,9 @@ extension RealLineLaying {
             }
         }
         try buyTrains()
+        if acquisition.pieces.contains(where: { $0.gaps != nil }) {
+            try world.setLineRoutePreferences(line.id, to: Self.straightPastTheHost(line.id, of: acquisition.realLine, in: world))
+        }
         // Decision 1066 (SHINKANSEN-THROUGH) & decision 1301: build the
         // Shinkansen through service line (Mizuho/Sakura at Hakata, or
         // Nozomi/Hikari at Shin-Osaka) when planned.

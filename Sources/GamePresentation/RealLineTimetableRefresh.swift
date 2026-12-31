@@ -409,7 +409,8 @@ extension RealLineTimetableRefresh {
         let last = real.stops.count - 1
         for rail in RealBranchLine.urbanLines + RealBranchLine.overseasLines where rail.shares == realLine {
             let id = "\(RealBranchLine.dataSystem(of: rail.system)):\(rail.network)"
-            guard RealBranchLine.leavesToTheRight(realLine: id), world.acquisition(of: id)?.line != nil,
+            // The Kansai Airport Line takes none off (decision 2386).
+            guard RealBranchLine.leavesToTheRight(realLine: id), id != "jrwest:S", world.acquisition(of: id)?.line != nil,
                   let name = RealBranchLine.leavesAt(system: rail.system, network: rail.network), let index = real.stops.firstIndex(of: name) else { continue }
             let junction = last - index
             func turns(_ run: LineRun) -> Bool { run.from != run.to && (run.from == junction || run.to == junction) }
@@ -485,6 +486,11 @@ extension RealLineTimetableRefresh {
               let bought = world.acquisitions.first(where: { $0.line == id }), bought.kind == .railway,
               let site = site(ofRealLine: bought.realLine), !hasRunsTakenOverUntold(bought.realLine, in: world) else { return nil }
         let realLine = bought.realLine
+        // Decision 2416: a Hanwa Line bought before its passing loops keeps
+        // the timetable it has, and so does a Haruka on its own track: given
+        // the one for that line's, five of its trains stood in each other's
+        // way from six in the morning all day.
+        guard RealLineLaying.standsAside(on: realLine, in: world), !RealLineLaying.hasItsOwnHineno(realLine, in: world) else { return nil }
         let standing = entries(of: realLine, in: railways).filter {
             stands(line, on: $0.real, system: site.system, network: site.network, in: world, railways: railways, frame: frame)
         }

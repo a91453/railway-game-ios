@@ -297,6 +297,13 @@ REVERSE_STOP = 30
 METROS = {"trtc", "tymc", "krtc", "tmrt", "sanying"}
 
 
+# Decision 2416: the trains a line has and where they stand overnight, by
+# station, where its timetable's own count is not what it is bought with
+# (the Hanwa Line's and the Haruka's on shared track, a train more each
+# than their runs need at the least, `tools/kansai-map/extract_kansai_runs.py`).
+OVERNIGHT_AT = {}
+
+
 def composed_names(network, line_id):
     """The stations of `line_id` in `network` (`<system>.json`), or of the
     lines `COMPOSED` makes it of, joined where each begins."""
@@ -347,11 +354,15 @@ def trains(timetable, names, kind="輕軌", passing=False):
     With `passing` (decision 605, `PASSING_LINES`) a station an express
     trip skips (kind `2` in the set's `kinds`, 直達車) is one it passes
     (`"stop": False`, arriving and leaving at the second it passes), not a
-    call; a stopping trip's gap (two of the weekday's) is still called at."""
+    call; a stopping trip's gap (two of the weekday's) is still called at.
+    A trip with `stands` (decision 2416: by set, the trip's number, a
+    station's index and seconds) stands that long at that station, not
+    `DWELL`: aside for a faster train."""
     by_calls = collections.OrderedDict()
     for set_name in dict.fromkeys(timetable["days"]):
         days = {day for day, name in enumerate(timetable["days"]) if name == set_name}
         kinds = timetable.get("kinds", {}).get(set_name, "") if passing else ""
+        stands = {(number, index): seconds for number, index, seconds in timetable.get("stands", {}).get(set_name, ())}
         for number, trip in enumerate(timetable["sets"][set_name]):
             express = kinds[number:number + 1] == "2"
             calls = [(trip[i], trip[i + 1]) for i in range(0, len(trip), 2)]
@@ -363,7 +374,7 @@ def trains(timetable, names, kind="輕軌", passing=False):
                 for k, index in enumerate(gap, 1):
                     filled.append((index, at + (bt - at) * k // (len(gap) + 1), express))
             filled.append(calls[-1])
-            filled = [c if len(c) == 3 else (c[0], c[1], False) for c in filled]
+            filled = [(c[0], c[1], len(c) == 3 and c[2], stands.get((number, c[0]), DWELL)) for c in filled]
             key = tuple(filled)
             if key in by_calls:
                 by_calls[key] |= days
@@ -372,10 +383,10 @@ def trains(timetable, names, kind="輕軌", passing=False):
     out, days = [], {}
     for number, (calls, running) in enumerate(by_calls.items()):
         stops = []
-        for position, (index, second, passes) in enumerate(calls):
+        for position, (index, second, passes, dwell) in enumerate(calls):
             last = position == len(calls) - 1
             first = position == 0
-            arrives = second if last or first or passes else second - DWELL
+            arrives = second if last or first or passes else second - dwell
             stops.append({"name": names[index], "arrSec": arrives, "depSec": second, "stop": not passes})
         out.append({"train": str(number + 1), "typeName": kind, "stops": stops})
         days[number] = running
@@ -492,20 +503,20 @@ def ring_line(timetable, names, home_name=None, train_type="輕軌"):
     return {"stops": names, "loop": True, "overnight": {home: most}, "tracks": {s: 2 for s in names}, "runs": runs}, None
 
 
-def parked(tool, found, days, stops, line, prompt=True, max_end={}, depot=False):
+def parked(tool, found, days, stops, line, prompt=True, max_end={}, depot=False, at=None):
     """`line` with the trains an end station has no track for overnight
     standing instead at the stations next to it, one at each, a
     positioning run bringing each to the end for its first run and taking
     it back after the day's last (Danhai's Kanding stables nine of the
     Green Mountain Line's thirteen at its depot); or why no such layout
-    fits."""
+    fits. With `at` (decision 2416, `OVERNIGHT_AT`) they stand there."""
     ends = (stops[0], stops[-1])
-    start = collections.Counter(line["overnight"])
-    if all(start[end] <= min(END_TRACKS, max_end.get(end, END_TRACKS)) for end in ends):
+    start = collections.Counter(at or line["overnight"])
+    if at is None and all(start[end] <= min(END_TRACKS, max_end.get(end, END_TRACKS)) for end in ends):
         if all(line["tracks"][end] <= END_TRACKS for end in ends):
             return line, None
         return None, f"an end station needs {max(line['tracks'][e] for e in ends)} tracks"
-    for end in ends:
+    for end in () if at else ends:
         inner = stops[1:-1] if end == stops[0] else stops[-2:0:-1]
         limit = min(END_TRACKS - 1, max_end.get(end, END_TRACKS - 1))
         while start[end] > limit:
@@ -525,6 +536,9 @@ def parked(tool, found, days, stops, line, prompt=True, max_end={}, depot=False)
         counted = depot_tracks(tool, real, line["overnight"], stops, tuple(s for s in line["overnight"] if s not in ends))
         for end in ends:
             line["tracks"][end] = max(counted[end], line["overnight"].get(end, 0))
+        # Decision 2416: and where runs begin between the ends, off the depot.
+        for name in {r["calls"][0][0] for r in real if at} - set(ends):
+            line["tracks"][name] = min(line["tracks"][name], max(2, counted[name]))
     worst = {s: n for s, n in line["tracks"].items() if n > (END_TRACKS if s in ends else 3)}
     if worst:
         return None, f"stations need more tracks than the game lays: {worst}"
@@ -811,7 +825,7 @@ def main(folder, out):
                 print(f"{label}: laid with fewer tracks than the timetable would stand at once: {capped}")
         elif not problem:
             line, problem = parked(tool, found, days, stops, line, "spare" if metro else True, max_end=MAX_END_OVERNIGHT.get(game_id, {}),
-                                   depot=game_id in DEPOT_BESIDE)
+                                   depot=game_id in DEPOT_BESIDE, at=OVERNIGHT_AT.get(game_id))
         tool.LATE_PER_CALL, tool.RECOVERY = 0, {}
         if problem:
             print(f"{label}: left out: {problem}")

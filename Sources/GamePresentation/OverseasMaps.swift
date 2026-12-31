@@ -1297,10 +1297,9 @@ extension RealBranchLine {
         "jrwest:HRK": [
             RealLineLane(beside: "jrwest:A", offset: -20),
             RealLineLane(beside: "jrwest:O", offset: 25),
-            // Decision 1781: 35 m (was 30 m) keeps Haruka's 117 m platform
-            // clear of the Kansai Airport Line's diverging 156 m platform at
-            // Hineno (> 4 m horizontal separation instead of 3.24 m).
-            RealLineLane(beside: "jrwest:R", offset: 35, turnCosine: 0.92),
+            // Decision 2416: along the Hanwa Line it runs on that line's
+            // track; its lane there, 35 m off (decision 1781), is for a map
+            // without it (``SharedCorridorSpec/harukaOnHanwa``).
             RealLineLane(beside: "jrwest:S", offset: 30, turnCosine: 0.5),
         ],
         // Decision 1349: Nankai's Airport Line, drawn on JR's Kansai
@@ -1342,6 +1341,7 @@ extension RealBranchLine {
         !Self.lanes(of: id).isEmpty
             || Self.overseasLanes.values.contains { $0.beside == id }
             || Self.overseasCorridors.values.contains { $0.contains { $0.beside == id } }
+            || SharedCorridorSpec.declared.contains { $0.approach != nil && $0.host == id }
     }
 }
 

@@ -28,7 +28,12 @@ internal object RealLineDepotEngine {
         val strip: Strip? = null, val stablesFor: String? = null, val crossoverRamp: Double? = null,
         val sidedAtTheYard: Boolean = false, val sidingCars: Int? = null,
         val standsClearOfItsCrossover: Boolean = false, val endsCountedWithIt: Boolean = false,
-        val traced: RealLineDepotTraceEngine.Trace? = null, val tandem: Boolean = false, val throatTurnout: Boolean = false
+        val traced: RealLineDepotTraceEngine.Trace? = null, val tandem: Boolean = false, val throatTurnout: Boolean = false,
+        /**
+         * Decision 2416: how much further from its switch than others', in metres, the crossover past it stands on its
+         * real tracks beside a double track, where another line leaves the line at its usual place (iOS the same).
+         */
+        val farCrossoverFurther: Double = 0.0,
     ) {
         val rampLength get() = crossoverRamp ?: 100 * metre
         val fansAwayFromLine get() = line in setOf("tra:屏東線", "tymc:A", "tokaidoshinkansen:TK", "sanyoshinkansen:SYK",
@@ -369,7 +374,7 @@ internal object RealLineDepotEngine {
     )
     val boughtOnRealTracks = listOf(
         "ankengOnRealTracks", "daliaoOnRealTracks", "beitunOnRealTracks", "hakataGeneralOnRealTracks",
-        "neihuOnRealTracks", "muzhaOnRealTracks", "danhaiOnRealTracks", "tomiaiOnRealTracks",
+        "neihuOnRealTracks", "muzhaOnRealTracks", "danhaiOnRealTracks", "tomiaiOnRealTracks", "hinenoOnRealTracks",
     )
     val onRealTracksWithBlockSectionsOnly = setOf("內湖機廠", "木柵機廠", "淡海機廠")
 
@@ -518,10 +523,17 @@ internal object RealLineDepotEngine {
      * Decision 2386: those marks for a lead leaving the line at [j] on its [side] (above 0 the first track's), clear of
      * [stations]; null where they are not. At a station whose loops all lie on the other side of the line only the
      * platforms are kept clear, with a whole edge between the marks and where a loop joins the line; an end of a
-     * crossover nearer than that is moved onto the loop's own, away from the switch (`marks(at:ramp:side:clearOf:)`).
+     * crossover nearer than that is moved onto the loop's own, away from the switch. With [further]
+     * ([Site.farCrossoverFurther]) the crossover past the switch that much further from it
+     * (`marks(at:ramp:side:clearOf:further:)`).
      */
-    fun marks(j: Double, ramp: Double, side: Double, stations: List<Throat>): List<Double>? {
+    fun marks(j: Double, ramp: Double, side: Double, stations: List<Throat>, further: Double = 0.0): List<Double>? {
         val marks = marks(j, ramp).toMutableList()
+        if (further > 0) {
+            for (index in 4..5) marks[index] += further
+            // Nothing of a real lead is past its switch: next to the crossover.
+            marks[3] = marks[4] - gap
+        }
         fun meets(range: ClosedRange<Double>) = range.start <= marks.last() && marks.first() <= range.endInclusive
         for (station in stations) {
             if (!meets(station.span)) continue

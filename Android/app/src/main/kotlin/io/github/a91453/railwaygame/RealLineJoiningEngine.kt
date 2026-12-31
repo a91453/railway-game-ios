@@ -1312,7 +1312,7 @@ internal object RealLineJoiningEngine {
             val DECLARED: List<SharedCorridorSpec> =
                 listOf(
                     AIRPORT_EXPRESS_ON_TUNG_CHUNG, NAGASAKI_ROUTE_5_ON_ROUTE_3, NAGASAKI_ROUTE_5_ON_ROUTE_1,
-                    HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
+                    HARUKA_ON_HANWA, HARUKA_ON_KANKU, NANKAI_ON_KANKU, KANKU_ON_NANKAI,
                 )
 
             /** The stretches [line] runs on another's track, in its order (`declared(of:)`). */
@@ -1632,6 +1632,20 @@ internal object RealLineJoiningEngine {
         SharedCorridorSpec.declaredOf(line).filterNot { isQuadTrack(it.host) }
 
     /**
+     * Decision 2416: whether the company's line [host] has the passing loops
+     * its trains stand aside in for those that run through on its track
+     * (`standsAside(on:in:)`): not a Hanwa Line bought before them.
+     */
+    fun standsAside(world: GameWorldEngine.GameWorld, host: String): Boolean {
+        if (host != "jrwest:R") return true
+        val line = acquisition(world, host)?.line?.let { GameWorldEngine.line(world, GameWorldEngine.LineID(it)) } ?: return true
+        return line.stops.all { stop ->
+            GameWorldEngine.station(world, stop)?.name !in RealLineAcquisitionEngine.hanwaPassingStations ||
+                platforms(world, stop).size >= 4
+        }
+    }
+
+    /**
      * Decision 2386: [specs] as they are run over one after another without
      * leaving the shared track between, where [isJoined] says the two hosts'
      * tracks meet at the station (`corridorChains(_:isJoined:)`).
@@ -1707,7 +1721,7 @@ internal object RealLineJoiningEngine {
         if (!sharesCorridors || !line.isDoubleTrack) return emptyList()
         val owned = corridorSpecs(line.id).filter {
             (world.blockSections || it.sharesUnderSimpleRules) && it.tracks == 2 && hostKeepsRight(it.host) == line.keepsRight &&
-                acquisition(world, it.host)?.track?.isNotEmpty() == true
+                standsAside(world, it.host) && acquisition(world, it.host)?.track?.isNotEmpty() == true
         }
         fun plan(chain: List<SharedCorridorSpec>) = corridorPlan(line, chain, path, spans, busy, second, ramp, world, drawn, spread, lanesShared)
         val plans = ArrayList<CorridorPlan>()

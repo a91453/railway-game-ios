@@ -95,7 +95,8 @@ internal object RealLineAcquisitionPlanning {
             var tracks = platforms.filter { it.stop == stop }
             var forward = stop < last
             if (positions[stop].second) {
-                forward = 2 * stop > last
+                // Decision 2416: Haruka's set at Osaka starts the day toward the airport.
+                forward = 2 * stop > last || line.id == "jrwest:HRK" && station == "大阪"
                 if (forward != line.keepsRight) tracks = tracks.filter { it.at.piece != 0 } + tracks.filter { it.at.piece == 0 }
             }
             if (count > tracks.size) return null
@@ -138,7 +139,8 @@ internal object RealLineAcquisitionPlanning {
             }
             val side = bearing?.side ?: (points[1] - path.point(j)).dot(path.tangent(j).normal)
             val ramp = site.crossoverRamp ?: (if (ring) 40 else 100) * Engine.METRE
-            return Laying.Site(site.english, j, side, ramp, bearing?.way, site.throatTurnout, if (ring) site.strip == null else site.mayLeaveTheFirstTrack)
+            return Laying.Site(site.english, j, side, ramp, bearing?.way, site.throatTurnout,
+                if (ring) site.strip == null else site.mayLeaveTheFirstTrack, farCrossoverFurther = site.farCrossoverFurther * Engine.METRE)
         }
     }
 

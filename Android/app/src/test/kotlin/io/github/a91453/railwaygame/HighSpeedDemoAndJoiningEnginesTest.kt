@@ -139,7 +139,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
     fun `the two Swift sources are those that were ported`() {
         val locks = mapOf(
             "HighSpeedDemo.swift" to ("e5f852eb8d36fe68ad6070389d44a797082bbe5ee7c5b0587acee5d7ea5b2afd" to "20f6527eb2ed6b0e586cf14e3ab475a40d248b48466118b6da50a32f2ce664be"),
-            "RealLineJoining.swift" to ("6602cd86bdb575cfe77832279ed79fe599639a51da226f6a3995aabe95a899cd" to "8b22917c0b7509a3416b7d0945d6f21fe26f4871e6638fca29f8f7a765077fcd"),
+            "RealLineJoining.swift" to ("a465309f78921e0e5d7d85a17915b815726b256ed04a0f4f523dec3047c2f03c" to "9208cf788ca0cebda34ad163f3cc1baad66be7ab4e373b7481fff5b1eaaea73a"),
         )
         for ((file, lock) in locks) {
             assertEquals("$file changed: compare it with its Kotlin engine again", lock.first, sha256(swift(file)))
@@ -148,7 +148,7 @@ class HighSpeedDemoAndJoiningEnginesTest {
         // The files both read that are ported beside them, without their comments.
         assertEquals("HighSpeedTimetable.swift", "b61d4142cb82c7538980afb3af7c09b05fd88118a732b43142894bcd9f5600a0", sha256(bare(swift("HighSpeedTimetable.swift"))))
         assertEquals("HighSpeedStationTracks.swift", "34952985968f6c26a02d30f298fba0c37e496fbe447a5ffaab9ebb92f4abb20a", sha256(bare(swift("HighSpeedStationTracks.swift"))))
-        assertEquals("RealLineSharedCorridor.swift", "2045e3fd1d69d6621485d5899faa4cfb6f1779f43537c9ff9df2d5464fd63b88", sha256(bare(swift("RealLineSharedCorridor.swift"))))
+        assertEquals("RealLineSharedCorridor.swift", "92bc58ef18a1ebeaa9f2c266cc30d841cda2a3e471899d473eacf2957af0ca16", sha256(bare(swift("RealLineSharedCorridor.swift"))))
     }
 
     @Test
@@ -701,11 +701,14 @@ class HighSpeedDemoAndJoiningEnginesTest {
         fun say(key: String, text: String?) {
             out += "$key ${text ?: "nil"}"
         }
-        for (spec in SharedCorridorSpec.DECLARED) {
+        // Decision 2416: Haruka on the Hanwa Line's track, declared after the sweep was taken.
+        val swept = SharedCorridorSpec.DECLARED.filterNot { it.line == "jrwest:HRK" && it.host == "jrwest:R" }
+        assertEquals(listOf("jrwest:R"), (SharedCorridorSpec.DECLARED - swept).map { it.host })
+        for (spec in swept) {
             val overtaking = spec.overtaking.map { "${it.station} ${it.through} ${it.stopping}" }
             say("spec", "${spec.line} ${spec.host} ${spec.tracks} ${quoted(spec.calls)} ${quoted(spec.junctionStops)} ${quoted(overtaking)}")
         }
-        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", RealLineJoiningEngine.corridorSpecs(line).singleOrNull()?.host)
+        for (line in listOf("hkmtr:AEL", "nagasakitram:5", "jrwest:HRK", "x:Y")) say("one", swept.singleOrNull { it.line == line }?.host)
         repeat(300) {
             val host = WorldPath(smooth(rng, 20, 9_000, 12))
             val a = rng.real(10_000, 40_000)
