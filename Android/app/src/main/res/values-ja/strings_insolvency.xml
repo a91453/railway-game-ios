@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Decision 2485: 破産カウントダウン・高速減速・フリープレイ切替ガード（iOS 既定日本語訳に逐語一致）。 -->
+    <plurals name="insolvency_countdown_fmt">
+        <item quantity="other">破産まであと%1$d日</item>
+    </plurals>
+    <string name="insolvency_cash_crisis_title">資金危機</string>
+    <plurals name="insolvency_cash_crisis_detail_fmt">
+        <item quantity="other">資金が赤字です。あと%1$d日で破産します。</item>
+    </plurals>
+    <string name="insolvency_slowdown_headline_fmt">%1$s → %2$s · 資金危機</string>
+    <string name="insolvency_open_finance">財務を開く</string>
+    <string name="insolvency_resume_speed_fmt">%1$sへ戻る</string>
+    <string name="insolvency_dismiss_slowdown">減速通知を閉じる</string>
+    <string name="insolvency_goals_suffix">：深夜0時に現金がマイナスでした</string>
+
+    <string name="free_play_switch_title">フリープレイに切り替え</string>
+    <string name="free_play_switch_confirm">フリープレイでは運賃も運行費用もなく、各駅の利用者を設定できます。以後の建設と購入は無料になり、実績も数えられなくなります。経営モードには戻せません。</string>
+    <string name="free_play_refuse_not_free">フリープレイから経営モードには戻せません。会社を経営するにはニューゲームを始めてください。</string>
+    <string name="free_play_refuse_challenge_locked">チャレンジ中です：目標は経営モードでのみ判定されます。チャレンジを終えるか、ニューゲームでフリープレイを始めてください。</string>
+    <string name="free_play_refuse_in_the_red">会社は赤字です。フリープレイに切り替える前に残高を0以上に戻すか、ニューゲームを始めてください。</string>
+    <string name="free_play_refuse_revolving_loan_fmt">会社にはまだ%1$sの借入金があります。フリープレイでは利息を払わないため、切り替える前に返済してください。</string>
+    <string name="free_play_refuse_term_loans_fmt">会社にはまだ利息込みで%1$sの定期借入があります。フリープレイでは返済されないため、切り替える前に返済してください。</string>
+    <string name="free_play_switched_success">フリープレイ：運賃も運行費用もなく、建設は無料で、各駅の利用者を設定できます。</string>
+</resources>
