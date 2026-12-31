@@ -163,6 +163,26 @@ val gameSfx = tasks.register<Copy>("gameSfx") {
     }
 }
 
+// Decision 2491: five-language common cabin PA phrases (87 .m4a clips, ~1.40 MiB),
+// copied from the single repository source without duplicating audio in Android/app/src.
+// Station-name clips (~18.6 MB across 5 regions) stay out of the base APK for PAD packs;
+// missing station files skip safely at runtime without stalling announcements.
+val cabAnnouncerAssets = layout.buildDirectory.dir("generated/gameCabAnnouncer").get().asFile
+val gameCabAnnouncer = tasks.register<Copy>("gameCabAnnouncer") {
+    val sourceDir = repository.resolve("Sources/GamePresentation/Resources/CabAnnouncer")
+    val targetDir = cabAnnouncerAssets.resolve("CabAnnouncer")
+    from(sourceDir) {
+        include("*/*.m4a")
+    }
+    into(targetDir)
+    doLast {
+        val copied = targetDir.walkTopDown().filter { it.isFile && it.extension == "m4a" }.toList()
+        check(copied.size == 87) {
+            "gameCabAnnouncer expected 87 common PA .m4a files, found ${copied.size} (decision 2491)."
+        }
+    }
+}
+
 // Decision 1907: Taiwan's townships and districts, from the iOS app's one copy
 // of the place names, without its villages and wards. Needs python3, nothing else.
 val placeAssets = layout.buildDirectory.dir("generated/placeNames").get().asFile
@@ -355,6 +375,7 @@ android {
             assets.directories.add(streetAssets.path)
             assets.directories.add(musicAssets.path)
             assets.directories.add(sfxAssets.path)
+            assets.directories.add(cabAnnouncerAssets.path)
             assets.directories.add(placeAssets.path)
             assets.directories.add(populationAssets.path)
             assets.directories.add(horizonAssets.path)
@@ -367,6 +388,9 @@ android {
         // Decision 2287: so are the 3D packs, mapped where they lie (InstalledSceneAssets.kt);
         // the bundle's settings carry this to the asset packs' APKs.
         noCompress += "m3da"
+        // Decision 2491: common cabin PA phrases are already AAC-compressed; keep stored
+        // so MediaPlayer opens AssetFileDescriptor directly without copying to cacheDir.
+        noCompress += "m4a"
     }
     // Decision 1986: an error stops the build, here and in a release's lintVital.
     // AGP always writes the text, XML and HTML reports that list every warning
@@ -655,7 +679,7 @@ val verifyReleaseVersionGuard = tasks.register("verifyReleaseVersionGuard") {
 }
 
 tasks.named("preBuild") {
-    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, gameSfx, taiwanTownships, populationGrids, horizonHeights, boardGlyphs, checkJniLibs)
+    dependsOn(copyGameAssets, taiwanTiles, stationCutawayMesh, santaSleighMesh, streetVehicleMeshes, gameMusic, gameSfx, gameCabAnnouncer, taiwanTownships, populationGrids, horizonHeights, boardGlyphs, checkJniLibs)
 }
 
 // The JVM tests read the three languages' strings and the manifest as files
@@ -718,6 +742,11 @@ tasks.withType<Test>().configureEach {
         fileTree(repository.resolve("RailwayGameApp/Resources/Audio")) {
             include(sfxFiles)
         },
+        // Decision 2491: AndroidRuntimeWiringTest verifies all 87 bundled common PA phrases.
+        fileTree(cabAnnouncerAssets) { include("CabAnnouncer/*/*.m4a") },
+        fileTree(repository.resolve("Sources/GamePresentation/Resources/CabAnnouncer")) {
+            include("*/*.m4a")
+        },
         // Decision 1907: CurrentPlaceNameTest reads this.
         placeAssets.resolve("places/taiwan_townships.txt"),
         // Decision 1950: PopulationGridTest reads these.
@@ -742,6 +771,8 @@ tasks.withType<Test>().configureEach {
         .withPathSensitivity(PathSensitivity.RELATIVE)
     // Decision 2478: SfxCueRouterTest verifies the packaged gameSfx output.
     dependsOn(gameSfx)
+    // Decision 2491: AndroidRuntimeWiringTest verifies the packaged 87 common PA phrases.
+    dependsOn(gameCabAnnouncer)
     // Decision 1737 & 1799: PlayComplianceGuardTest reads every variant's merged
     // manifest permissions and verifies the allowlist guard self-test runs first.
     dependsOn(verifyManifestTasks)

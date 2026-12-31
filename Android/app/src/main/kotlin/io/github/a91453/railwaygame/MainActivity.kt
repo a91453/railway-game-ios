@@ -62,7 +62,9 @@ class MainActivity : ComponentActivity() {
         applyEdgeToEdgeCutoutWindow()
 
         val prefsStore = AppPreferencesStore(applicationContext)
-        audio = AudioEngine.create(applicationContext, prefsStore)
+        audio = AudioEngine.create(applicationContext, prefsStore) {
+            mapPacks.value.externalBasemapRoots()
+        }
         val saveRepository = SaveSlotRepository(applicationContext.filesDir)
         val assets = applicationContext.assets
         val requestedMode: ViewMode? = when {
@@ -203,6 +205,7 @@ class MainActivity : ComponentActivity() {
                 background = { work -> thread(name = "RealRailways", isDaemon = true) { work() } },
                 problem = { Log.w(TAG, "No real lines for sale: $it") },
             ),
+            realRailwayFiles = realRailwayFiles,
         )
         setContent {
             var themePreference by rememberSaveable { mutableStateOf(initialThemePreference) }

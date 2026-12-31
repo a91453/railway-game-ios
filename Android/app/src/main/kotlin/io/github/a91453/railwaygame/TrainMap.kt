@@ -66,7 +66,7 @@ import java.io.File
  * set anew, the camera staying where the player has it ([TrainMapFraming]).
  */
 @Composable
-fun TrainMap(
+internal fun TrainMap(
     map: WorldMap,
     frameFlow: StateFlow<WorldFrame?>,
     dark: Boolean,
@@ -81,10 +81,13 @@ fun TrainMap(
     basemapReloadToken: Int = 0,
     /** Decision 1769: forwards memory pressure trim signals to [MapView.onLowMemory] safely. */
     runtimeGuard: RuntimeMemoryThermalController? = null,
+    /** Decision 2491: live unbought ambient real trains; `null` or empty renders nothing with zero overhead. */
+    unboughtMarkersFlow: StateFlow<List<UnboughtTrain2DMarker>>? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var trains by remember { mutableStateOf<GeoJsonSource?>(null) }
+    var unboughtTrains by remember { mutableStateOf<GeoJsonSource?>(null) }
     var trackSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     var stationSource by remember { mutableStateOf<GeoJsonSource?>(null) }
     val latestOnStationTap by rememberUpdatedState(onStationTap)
@@ -109,6 +112,7 @@ fun TrainMap(
     val viewDestroyed = remember(view) { booleanArrayOf(false) }
     val framing = remember(view) { TrainMapFraming() }
     val trainDots = remember(view) { TrainDotsGate() }
+    val unboughtTrainDots = remember(view) { UnboughtTrainDotsGate() }
 
     DisposableEffect(lifecycle, view) {
         val observer = LifecycleEventObserver { _, event ->
@@ -149,6 +153,7 @@ fun TrainMap(
     LaunchedEffect(view, dark, basemapSources) {
         val styleKey = basemapSources ?: return@LaunchedEffect
         trains = null
+        unboughtTrains = null
         trackSource = null
         stationSource = null
         view.getMapAsync { mapLibre ->
@@ -158,6 +163,8 @@ fun TrainMap(
                 val stnSrc = GeoJsonSource(STATIONS, stationFeatures(latestMap))
                 style.addSource(trkSrc)
                 style.addSource(stnSrc)
+                val unboughtSrc = GeoJsonSource(UNBOUGHT_TRAINS, FeatureCollection.fromFeatures(emptyList()))
+                style.addSource(unboughtSrc)
                 val source = GeoJsonSource(TRAINS, FeatureCollection.fromFeatures(emptyList()))
                 style.addSource(source)
 
@@ -188,6 +195,16 @@ fun TrainMap(
                         PropertyFactory.textColor(colors.text), PropertyFactory.textHaloColor(colors.halo),
                         PropertyFactory.textHaloWidth(1.4f),
                     ).apply { minZoom = 10.5f },
+                )
+                style.addLayer(
+                    CircleLayer("unbought-trains", UNBOUGHT_TRAINS).withProperties(
+                        PropertyFactory.circleRadius(4.2f),
+                        PropertyFactory.circleOpacity(0.65f),
+                        PropertyFactory.circleColor(Expression.get("color")),
+                        PropertyFactory.circleStrokeColor(Color.WHITE),
+                        PropertyFactory.circleStrokeWidth(1.2f),
+                        PropertyFactory.circleStrokeOpacity(0.75f),
+                    ),
                 )
                 style.addLayer(
                     CircleLayer("trains", TRAINS).withProperties(
@@ -243,6 +260,7 @@ fun TrainMap(
                 clickListener = onClick
                 trackSource = trkSrc
                 stationSource = stnSrc
+                unboughtTrains = unboughtSrc
                 trains = source
             }
         }
@@ -293,6 +311,17 @@ fun TrainMap(
     LaunchedEffect(trackSource, stationSource, map.revision) {
         trackSource?.setGeoJson(trackFeatures(map))
         stationSource?.setGeoJson(stationFeatures(map))
+    }
+
+    LaunchedEffect(unboughtTrains, unboughtMarkersFlow) {
+        val source = unboughtTrains ?: return@LaunchedEffect
+        val flow = unboughtMarkersFlow ?: return@LaunchedEffect
+        flow.collect { markers ->
+            // Decision 2491: zero-overhead no-op when no unbought ambient train data exists.
+            if (unboughtTrainDots.isDue(source, markers)) {
+                source.setGeoJson(unboughtTrainFeatures(markers))
+            }
+        }
     }
 
     LaunchedEffect(trains, frameFlow) {
@@ -353,6 +382,38 @@ internal class TrainDotsGate {
     }
 }
 
+/**
+ * Decision 2491: gates MapLibre GeoJSON updates for unbought ambient real trains.
+ * Returns `false` with zero allocations when the marker list is empty on a fresh
+ * or already-empty source, returns `true` once on non-empty -> empty transition
+ * to clear stale dots, and skips redundant identical emissions.
+ */
+internal class UnboughtTrainDotsGate {
+    private var source: Any? = null
+    private var hasDrawnMarkers = false
+    private var lastMarkers: List<UnboughtTrain2DMarker>? = null
+
+    fun isDue(source: Any, markers: List<UnboughtTrain2DMarker>): Boolean {
+        if (markers.isEmpty()) {
+            if (this.source === source && !hasDrawnMarkers) return false
+            if (this.source !== source) {
+                this.source = source
+                hasDrawnMarkers = false
+                lastMarkers = null
+                return false
+            }
+            hasDrawnMarkers = false
+            lastMarkers = null
+            return true
+        }
+        if (this.source === source && hasDrawnMarkers && lastMarkers == markers) return false
+        this.source = source
+        hasDrawnMarkers = true
+        lastMarkers = markers
+        return true
+    }
+}
+
 /** How long a tap on the small map flies the 2D camera there (as the 3D one, decision 1672). */
 private const val MINI_MAP_2D_EASE_MILLIS = 380
 
@@ -369,6 +430,7 @@ private fun viewportOf(mapLibre: MapLibreMap): MiniMap2DViewport? {
 
 private const val TRACK = "game-track"
 private const val STATIONS = "game-stations"
+private const val UNBOUGHT_TRAINS = "game-unbought-trains"
 private const val TRAINS = "game-trains"
 
 /** The colours of what the game draws over the base map (`docs/UI_THEME.md`'s indigo and cream). */
@@ -441,6 +503,34 @@ private fun trainFeatures(frame: WorldFrame): FeatureCollection {
         features.add(feature)
     }
     return FeatureCollection.fromFeatures(features)
+}
+
+/** Decision 2491: encodes live [UnboughtTrain2DMarker] items as MapLibre GeoJSON features. */
+internal fun unboughtTrainFeatures(markers: List<UnboughtTrain2DMarker>): FeatureCollection {
+    if (markers.isEmpty()) return FeatureCollection.fromFeatures(emptyList())
+    val features = ArrayList<Feature>(markers.size)
+    for (marker in markers) {
+        if (!marker.latitude.isFinite() || !marker.longitude.isFinite()) continue
+        val feature = Feature.fromGeometry(Point.fromLngLat(marker.longitude, marker.latitude))
+        feature.addStringProperty("key", marker.trainKey)
+        feature.addStringProperty("line", marker.lineKey)
+        feature.addStringProperty("color", formatRgbHex(marker.colorRgb))
+        feature.addNumberProperty("bearing", marker.bearingDegrees)
+        feature.addBooleanProperty("dwelling", marker.isDwelling)
+        features.add(feature)
+    }
+    return FeatureCollection.fromFeatures(features)
+}
+
+internal fun formatRgbHex(rgb: Int): String {
+    val hex = "0123456789ABCDEF"
+    val value = rgb and 0xFFFFFF
+    val chars = CharArray(7)
+    chars[0] = '#'
+    for (i in 0 until 6) {
+        chars[6 - i] = hex[(value shr (i * 4)) and 0xF]
+    }
+    return String(chars)
 }
 
 /** The track's extent, or the stations', to open the map on. */

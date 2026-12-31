@@ -318,6 +318,8 @@ class GameSession internal constructor(
     trainAppearanceStore: TrainAppearancePreferenceStore = InMemoryTrainAppearancePreferenceStore(),
     /** Decision 2479: company books and financial write commands (injectable for JVM tests). */
     economyCore: EconomyCore = EconomyBridge,
+    /** Decision 2491: optional real-railway files for ambient unbought real trains (`null`: zero-overhead no-op). */
+    private val realRailwayFiles: RealRailwayFiles? = null,
 ) {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
@@ -332,6 +334,20 @@ class GameSession internal constructor(
 
     /** Decision 2035: told with each [scene3d], a moment after it. Read anew only when a line is built or a world opens. */
     private val screenDoors = MutableStateFlow(ScreenDoorPlan.EMPTY)
+    /** Decision 2491: canonical + alias-expanded acquired real line IDs (prevents ambient unbought overlap). */
+    private val _acquiredRealLineIds = MutableStateFlow<Set<String>>(emptySet())
+    val acquiredRealLineIds: StateFlow<Set<String>> = _acquiredRealLineIds
+    /** Decision 2491: unbought real-train 2D/3D frame projector and sticky idle-follow selector. */
+    private val unboughtTrainsRuntime = UnboughtRealTrainsRuntime()
+    internal val unboughtTrainMarkers2D: StateFlow<List<UnboughtTrain2DMarker>> = unboughtTrainsRuntime.markers2D
+    internal val unboughtTrainConsists3D: StateFlow<List<UnboughtTrain3DConsist>> = unboughtTrainsRuntime.consists3D
+    internal val idleFollowSelection: StateFlow<IdleFollowSelection?> = unboughtTrainsRuntime.idleFollowSelection
+    internal val idleFollowConsist: StateFlow<UnboughtTrain3DConsist?> = unboughtTrainsRuntime.idleFollowConsist
+    @Volatile private var idleFollowActive: Boolean = false
+    @Volatile private var idleFollowFocusX: Double = 0.0
+    @Volatile private var idleFollowFocusZ: Double = 0.0
+    /** Map whose ambient unbought real-train traffic is loaded or loading. GameCore thread's own. */
+    private var unboughtTrafficMapLoaded: RealRailwayMap? = null
     /** Decision 2331: the world's rainy days, read once a world; `null` until then. The GameCore thread's alone. */
     private var mapRain: MapRain? = null
     private val _economy = MutableStateFlow<WorldEconomySummary?>(null)
@@ -1289,8 +1305,35 @@ class GameSession internal constructor(
      * following with `null`. Read-only: the world does not change.
      */
     fun followTrain(trainId: Long?) {
+        if (trainId != null) {
+            idleFollowActive = false
+            unboughtTrainsRuntime.clearIdleFollow()
+        }
         followTracker.followTrain(trainId)
         wakeLoop()
+    }
+
+    /**
+     * Decision 2491: enables or disables sticky idle follow on unbought ambient real trains
+     * when no player train is currently selected/on track, anchored around `(focusSceneX, focusSceneZ)`.
+     */
+    fun setIdleFollowUnbought(
+        active: Boolean,
+        focusSceneX: Double = idleFollowFocusX,
+        focusSceneZ: Double = idleFollowFocusZ,
+    ) {
+        idleFollowActive = active
+        if (focusSceneX.isFinite()) idleFollowFocusX = focusSceneX
+        if (focusSceneZ.isFinite()) idleFollowFocusZ = focusSceneZ
+        if (!active) {
+            unboughtTrainsRuntime.clearIdleFollow()
+        } else if (followTracker.followedTrainId == null && unboughtTrainsRuntime.hasTraffic) {
+            unboughtTrainsRuntime.updateIdleFollow(
+                enabled = true,
+                focusSceneX = idleFollowFocusX,
+                focusSceneZ = idleFollowFocusZ,
+            )
+        }
     }
 
     /**
@@ -1378,10 +1421,14 @@ class GameSession internal constructor(
         _selectedStationDetail.value = null
         ctx.lastSceneRequest = Scene3DRequest(0f, 0f, 6500f)
         screenDoors.value = ScreenDoorPlan.EMPTY
+        _acquiredRealLineIds.value = emptySet()
+        unboughtTrafficMapLoaded = null
+        unboughtTrainsRuntime.resetForWorldSwap()
         mapRain = null
         rebuildWorldGeometry(ctx)
         refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
         readScreenDoors(ctx.world)
+        ensureUnboughtTrafficLoaded(_region.value)
     }
 
     private fun run() {
@@ -1444,6 +1491,7 @@ class GameSession internal constructor(
 
             refreshOperationalTelemetry(ctx.world, ctx.stations, includeCatalog = true)
             readScreenDoors(ctx.world)
+            ensureUnboughtTrafficLoaded(_region.value)
             operationalDirty = false
 
             var passportDay = -1L
@@ -1541,6 +1589,22 @@ class GameSession internal constructor(
                     carPoses = carPoses,
                     rains = mapRain?.falls(seconds) == true,
                 )
+
+                // Decision 2491: project unbought ambient real trains (strict zero-overhead no-op when absent).
+                if (unboughtTrainsRuntime.hasTraffic) {
+                    val wantIdleFollow = idleFollowActive && followTracker.followedTrainId == null && safe3d == 0
+                    val pace = if (foreground && speed != Speed.PAUSED) speed.tenthsPerTick.toDouble() else 0.0
+                    unboughtTrainsRuntime.step(
+                        gameSeconds = seconds,
+                        timeOfDaySeconds = tod,
+                        region = _region.value,
+                        stations = ctx.stations,
+                        idleFollowEnabled = wantIdleFollow,
+                        focusSceneX = idleFollowFocusX,
+                        focusSceneZ = idleFollowFocusZ,
+                        pace = pace,
+                    )
+                }
 
                 val followedId = followTracker.followedTrainId
                 if (followedId == null && countsTurnouts) {
@@ -1687,6 +1751,39 @@ class GameSession internal constructor(
             save,
             _buyableLines.value.map { CatalogLineName(it.key, it.defaultName, it.code) },
         )
+        // Decision 2491: keep acquired real line IDs synchronized with GameCore acquisitions & owned catalog lines.
+        val acquired = AcquiredRealLineIdsReader.read(save, _buyableLines.value)
+        _acquiredRealLineIds.value = acquired
+        unboughtTrainsRuntime.setAcquiredRealLineIds(acquired)
+    }
+
+    /** Decision 2491: loads the active region's bundled/PAD real-railway timetables off the GameCore thread. */
+    private fun ensureUnboughtTrafficLoaded(region: WorldRegionInfo?) {
+        val files = realRailwayFiles ?: return
+        val map = UnboughtRealTrainsDataLoader.mapFor(region)
+        if (map == null || region == null) {
+            unboughtTrafficMapLoaded = null
+            unboughtTrainsRuntime.setTraffic(null)
+            return
+        }
+        if (map == unboughtTrafficMapLoaded) return
+        unboughtTrafficMapLoaded = map
+        val targetRegion = region
+        thread(name = "UnboughtRealTrains", isDaemon = true) {
+            val built = runCatching {
+                val data = RealRailwayData.read(
+                    taiwan = map == RealRailwayMap.TAIWAN,
+                    own = { name -> files.read(map, name) },
+                    installed = { name -> files.read(RealRailwayMap.TAIWAN, name) },
+                )
+                UnboughtRealTrainsDataLoader.buildTraffic(data, targetRegion)
+            }.getOrNull()
+            enqueueCommand { _ ->
+                if (unboughtTrafficMapLoaded == map) {
+                    unboughtTrainsRuntime.setTraffic(built)
+                }
+            }
+        }
     }
 
     private fun stations(world: Long): List<StationPlace> {
