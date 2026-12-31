@@ -55,6 +55,7 @@ public enum Map3DSkylineBeacons {
         Beacon("shinKongLifeTower", "taiwan", 25.04598631427511, 121.51531117744537, height: 244.15, floor: 4),
         Beacon("tw-landmark-chung-tai-chan-monastery", "taiwan", 24.00931769, 120.94442356, height: 137.16, floor: 482),
         Beacon("tw-landmark-heping-power-plant", "taiwan", 24.30619654, 121.7658898, height: 250, floor: 10),
+        Beacon("tw-landmark-taichung-diamond-tower", "taiwan", 24.16128813895535, 120.63614550493072, height: 225, floor: 74.3),
         Beacon("international-commerce-centre", "hongkong", 22.303338, 114.1602056, height: 463.17, floor: 29),
         Beacon("hk-landmark-central-plaza", "hongkong", 22.2801147, 114.1735806, height: 374.5, floor: 5),
         Beacon("cheung-kong-center", "hongkong", 22.279541, 114.1605384, height: 284.94, floor: 15.3),

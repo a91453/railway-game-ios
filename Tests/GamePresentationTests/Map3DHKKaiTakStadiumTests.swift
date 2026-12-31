@@ -150,7 +150,10 @@ final class Map3DHKKaiTakStadiumTests: XCTestCase {
         for other in Map3DLandmarkRegistry.landmarks where other.map == "hongkong" && other.id != landmark.id {
             let otherAt = frame.worldPosition(latitude: other.latitude, longitude: other.longitude)
             let dist = hypot(at.x - otherAt.x, at.y - otherAt.y) / Self.metre
-            XCTAssertGreaterThan(dist, 2_000, "hk-kai-tak-stadium clear of \(other.id) (dist=\(dist) m)")
+            // Decision 2519: the Walled City's Yamen is 1.3 km off, so the
+            // two circles round them, as over the legacy ones.
+            let clearance = Double(hypot(halfSelf.x, halfSelf.y) + hypot(other.size.x, other.size.y) / 2)
+            XCTAssertGreaterThan(dist, other.id == Map3DHKWalledCityYamen.registration.id ? clearance : 2_000, "hk-kai-tak-stadium clear of \(other.id) (dist=\(dist) m)")
         }
 
         // Verify no ground-level road centreline enters the stadium footprint.

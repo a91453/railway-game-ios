@@ -575,6 +575,7 @@ Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Four more landmarks in Taichung on Taiwan's 3D map: the International Convention and Exhibition Center at Shuinan, the Shuinan Transit Hub, the skybridge that joins the two, and the old Taichung Distillery.	台中にさらに4つのランドマークが3Dで登場しました。水湳の台中国際会議展示センター、水湳バスターミナル、二つをつなぐ空中歩道、そして旧台中酒廠です。
+Four more landmarks stand in 3D: Murray House, the Hong Kong Museum of Medical Sciences and the Kowloon Walled City Yamen in Hong Kong, and the Taichung Seventh District Diamond Tower in Taiwan.	さらに4つのランドマークが3Dで登場しました。香港のマレー・ハウス、香港医学博物館、九龍寨城の衙門、そして台湾の台中七期ダイヤモンド・ツインタワーです。
 Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.	3D地図に4つのランドマークが加わりました。五重塔と御堂が並ぶ京都の仁和寺と奈良の興福寺、台湾の宜蘭設治紀念館、香港・上環の西港城です。
 Four new landmarks in Taichung on Taiwan's 3D map: the National Library of Public Information, the Imperial Sugar Company's lakeside office, the Green Museumbrary, and the shopping centre beside the Intercontinental Baseball Stadium.	台中に4つのランドマークが3Dで登場しました。国立公共資訊図書館、湖畔の旧帝国製糖台中営業所、美術館と図書館が一つになった台中緑美図、台中洲際野球場の隣のショッピングセンターです。
 Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。

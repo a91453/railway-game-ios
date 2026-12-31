@@ -1,0 +1,13 @@
+{
+  "comment" : "Decision 895: the models of the registered landmark hk-landmark-medical-museum: FNV-1a of every vertex field and index (Map3DLandmarkRegistryTests). A changed value is a deliberate model change the PR must justify.",
+  "models" : {
+    "hk-landmark-medical-museum" : {
+      "hash" : "c956d1f5075d080c",
+      "triangles" : 5490
+    },
+    "hk-landmark-medical-museum-far" : {
+      "hash" : "d1ff7791e582708e",
+      "triangles" : 2396
+    }
+  }
+}
