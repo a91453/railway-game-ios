@@ -179,6 +179,9 @@ Dongshan River Water Park	冬山河親水公園
 Dongshi Fisherman's Wharf	東石漁人埠頭
 Doors a car	1両のドア数
 Doors closing	閉扉中
+Doors on both sides	両側開扉
+Doors on the left	左側開扉
+Doors on the right	右側開扉
 Doors open	停車中（ドア開）
 Doors opening	開扉中
 Dotonbori	道頓堀

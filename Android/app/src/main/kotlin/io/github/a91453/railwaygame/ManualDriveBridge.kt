@@ -107,11 +107,8 @@ internal class ManualDriveTakeOver private constructor(
      * out: it is the track's where the world's own train is.
      */
     fun stand(cars: List<CarPose3DV1>, head: Double): List<CarPose3DV1> {
-        val pitch = carPitchMetres * ManualDriveTrack.UNITS
-        val trim = min(CAR_GAP, pitch / 2) / 2
         return cars.map { car ->
-            val front = head + pitch / 2 - car.carIndex * pitch - trim
-            val back = front + 2 * trim - pitch
+            val (front, back) = ends(car.carIndex, head)
             val a = track.at(front)
             val b = track.at(back)
             val hidden = listOf(front, back).count(track::isInTunnel)
@@ -126,6 +123,14 @@ internal class ManualDriveTakeOver private constructor(
                 backX = scene.x(b).toFloat(), backY = scene.y(b).toFloat(), backZ = scene.z(b).toFloat(),
             )
         }
+    }
+
+    /** Where car [index]'s two ends are along [track] with the head at [head], the one ahead first. */
+    fun ends(index: Int, head: Double): Pair<Double, Double> {
+        val pitch = carPitchMetres * ManualDriveTrack.UNITS
+        val trim = min(CAR_GAP, pitch / 2) / 2
+        val front = head + pitch / 2 - index * pitch - trim
+        return front to front + 2 * trim - pitch
     }
 
     companion object {

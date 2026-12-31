@@ -90,6 +90,7 @@ import io.github.a91453.railwaygame.ManualDriveCaution
 import io.github.a91453.railwaygame.ManualDriveChallengeHud
 import io.github.a91453.railwaygame.ManualDriveController
 import io.github.a91453.railwaygame.ManualDriveController.Doors
+import io.github.a91453.railwaygame.ManualDriveDoorPrompt
 import io.github.a91453.railwaygame.ManualDriveEngine
 import io.github.a91453.railwaygame.ManualDriveEngine.Lever
 import io.github.a91453.railwaygame.ManualDriveEngine.LeverDirection
@@ -464,6 +465,10 @@ private fun Alerts(state: ManualDriveController.State, language: AdvisorLanguage
             // The heading says it to a screen reader.
             reading.stopAheadText(language)?.let { Notice(it, c.statusOrange, c.statusOrangeBg, Modifier.testTag("manualDriveStopAhead").clearAndSetSemantics {}) }
         }
+        // Decision 2503: the side the doors open on, by the platforms drawn.
+        ManualDriveDoorPrompt.of(state.doorSides, language)?.let { prompt ->
+            Notice(prompt.shown, c.accentTealOnTint, c.surfaceInset, Modifier.testTag("manualDriveDoorSide").clearAndSetSemantics { contentDescription = prompt.text })
+        }
         for (caution in ManualDriveCaution.of(reading, language)) {
             val isBraking = caution.kind == ManualDriveCaution.Kind.BRAKING
             Notice(
@@ -758,7 +763,7 @@ private fun ResultCard(state: ManualDriveController.State, controller: ManualDri
                     if (report != null) Text(words.title, color = c.textSecondary, style = AlongTheme.typography.chipLabel)
                     if (card.showsProgress) state.shift.progressText(language)?.let { Text(it, color = c.accentTealOnTint, style = AlongTheme.typography.chipLabel) }
                     if (card.offersDoors) {
-                        Text(ManualDriveWords.doors(state.doors == Doors.OPEN, language), color = c.textSecondary, style = AlongTheme.typography.chipLabel)
+                        Text(ManualDriveWords.doors(state.doors == Doors.OPEN, state.doorSides, language), color = c.textSecondary, style = AlongTheme.typography.chipLabel)
                     }
                 }
             }
