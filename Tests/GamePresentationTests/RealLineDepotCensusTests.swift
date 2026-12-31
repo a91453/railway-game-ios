@@ -55,8 +55,15 @@ final class RealLineDepotCensusTests: XCTestCase {
     /// The middle of a line without a yard uses its own platforms.
     /// Rings have no termini. End yards cannot be borrowed by another
     /// end. Check both ends before pooling the remaining mid-line rooms.
+    /// Decision 2416: a yard bought on its real tracks counts those where
+    /// they are more than the game's own shape has (Hineno's 19, not 18).
+    /// Fewer stand their trains one behind another (the Wenhu Line's two):
+    /// what those hold is counted in the worlds bought below.
     private func checkCapacity(_ id: String, runs: RealLineRuns) throws {
-        let sites = RealLineDepotSite.sites(of: id)
+        let laid = RealLineDepotSite.bought(with: id, onRealTracks: false)
+        let sites = RealLineDepotSite.sites(of: id).map { site in
+            laid.first { $0.chinese == site.chinese && $0.sidings > site.sidings } ?? site
+        }
         let ends = runs.ring ? [] : [try XCTUnwrap(runs.stops.first), try XCTUnwrap(runs.stops.last)]
         for site in sites {
             if let end = site.beyond ?? site.stablesFor { XCTAssertTrue(ends.contains(end), site.english) }
@@ -166,7 +173,8 @@ final class RealLineDepotCensusTests: XCTestCase {
         // 245 since decision 1711: JR Kyoto–Kobe takes 26 sets (24), the
         // Keihan Main Line 32 (28) and the Nankai Main Line 28 (24).
         // 244 since decision 1746: the Haruka takes 5 sets (6).
-        case .kansai: expected = (16, 7, 244)
+        // 247 since decision 2416: the Hanwa Line 28 (26), the Haruka 6.
+        case .kansai: expected = (16, 7, 247)
         case .rovaniemi: return XCTFail("outside this census")
         }
         XCTAssertEqual(ids.count, expected.lines, label)
