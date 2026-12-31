@@ -20,10 +20,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -32,6 +36,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.a91453.railwaygame.AchievementCategory
+import io.github.a91453.railwaygame.AchievementDefinition
+import io.github.a91453.railwaygame.AchievementFacts
+import io.github.a91453.railwaygame.AchievementUnlockFilter
+import io.github.a91453.railwaygame.AchievementsEngine
+import io.github.a91453.railwaygame.AchievementsStore
+import io.github.a91453.railwaygame.GoalsAchievementsPresenter
+import io.github.a91453.railwaygame.GoalsPanelTab
 import io.github.a91453.railwaygame.LineSummary
 import io.github.a91453.railwaygame.MiniMapLineStops
 import io.github.a91453.railwaygame.NextStep
@@ -50,10 +62,14 @@ import io.github.a91453.railwaygame.ui.components.AlongFloatingCard
 import io.github.a91453.railwaygame.ui.components.AlongGlyph
 import io.github.a91453.railwaygame.ui.components.AlongGlyphIcon
 import io.github.a91453.railwaygame.ui.components.AlongMeterBar
+import io.github.a91453.railwaygame.ui.components.AlongUnderlineTabs
 import io.github.a91453.railwaygame.ui.components.CtaStyle
 import io.github.a91453.railwaygame.ui.theme.AlongTheme
+import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 
 // Decision 2223: the goals: the opening festival's card while it is on by the
 // device's date, and a managed game's next steps.
@@ -118,8 +134,49 @@ internal fun GoalsPanelLeaf(props: GoalsPanelProps, onClose: () -> Unit) {
     val lines by props.linesFlow.collectAsStateWithLifecycle()
     val stops by props.lineStopsFlow.collectAsStateWithLifecycle()
     val latestOnRequest by rememberUpdatedState(props.onRequestLineStops)
-    LaunchedEffect(lines.size) { latestOnRequest() }
+    val lineStopsKey = remember(lines) { lines.map { it.id to it.stopCount } }
+    LaunchedEffect(lineStopsKey) { latestOnRequest() }
+
+    val filesDir = LocalContext.current.applicationContext.filesDir
+    val achievementsStore = remember(filesDir) { AchievementsStore(File(filesDir, AchievementsStore.FILE_NAME)) }
+    val facts = remember(economy, lines, stops) {
+        economy?.let { AchievementFacts.fromAndroidLive(it, lines, stops) }
+    }
+    var unlockedMap by remember(filesDir) { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var storeNotice by remember(filesDir) { mutableStateOf<AchievementsStore.Notice?>(null) }
+    var recentlyUnlocked by remember(filesDir) { mutableStateOf<List<AchievementDefinition>>(emptyList()) }
+
+    LaunchedEffect(achievementsStore, facts) {
+        if (facts == null) {
+            val loaded = withContext(Dispatchers.IO) { achievementsStore.load() }
+            unlockedMap = loaded.snapshot.unlocked
+            storeNotice = loaded.notice
+        } else {
+            val nowSec = System.currentTimeMillis() / 1_000L
+            val result = withContext(Dispatchers.IO) { achievementsStore.evaluateAndRecord(facts, nowSec) }
+            unlockedMap = result.evaluation.mergedUnlocked
+            storeNotice = result.notice
+            if (result.evaluation.newlyUnlocked.isNotEmpty()) {
+                recentlyUnlocked = result.evaluation.newlyUnlocked
+            }
+        }
+    }
+
+    var selectedTab by rememberSaveable { mutableStateOf(GoalsPanelTab.OVERVIEW) }
+    var selectedCategory by rememberSaveable { mutableStateOf<AchievementCategory?>(null) }
+    var unlockFilter by rememberSaveable { mutableStateOf(AchievementUnlockFilter.ALL) }
+
     val steps = remember(economy, lines, stops) { NextStepsEngine.steps(economy, lines, stops) }
+    val careerSnapshot = remember(economy, lines) { GoalsAchievementsPresenter.buildCareerMilestones(economy, lines) }
+    val achievementsView = remember(facts, unlockedMap, selectedCategory, unlockFilter) {
+        GoalsAchievementsPresenter.buildAchievementsView(
+            facts = facts,
+            unlocked = unlockedMap,
+            selectedCategory = selectedCategory,
+            unlockFilter = unlockFilter,
+        )
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PanelHeader(
             glyph = AlongGlyph.Target,
@@ -127,6 +184,38 @@ internal fun GoalsPanelLeaf(props: GoalsPanelProps, onClose: () -> Unit) {
             subtitle = stringResource(R.string.panel_goals_subtitle),
             onClose = onClose,
         )
+        AlongUnderlineTabs(
+            tabs = listOf(
+                stringResource(R.string.goals_tab_overview),
+                stringResource(R.string.goals_tab_career),
+                stringResource(R.string.goals_tab_achievements_fmt, achievementsView.unlockedCount, AchievementsEngine.TOTAL_COUNT),
+            ),
+            selectedIndex = selectedTab.ordinal,
+            onSelect = { index ->
+                GoalsPanelTab.entries.getOrNull(index)?.let { selectedTab = it }
+            },
+        )
+        when (selectedTab) {
+            GoalsPanelTab.OVERVIEW -> OverviewGoalsTab(props = props, economy = economy, steps = steps)
+            GoalsPanelTab.CAREER -> CareerMilestonesSection(snapshot = careerSnapshot)
+            GoalsPanelTab.ACHIEVEMENTS -> AchievementsCatalogSection(
+                viewState = achievementsView,
+                storeNotice = storeNotice,
+                recentlyUnlocked = recentlyUnlocked,
+                onSelectCategory = { selectedCategory = it },
+                onSelectFilter = { unlockFilter = it },
+            )
+        }
+    }
+}
+
+@Composable
+private fun OverviewGoalsTab(
+    props: GoalsPanelProps,
+    economy: WorldEconomySummary?,
+    steps: List<NextStepProgress>?,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Outside the festival there is no card, whatever was earned in it.
         if (props.festival.isOn) {
             OpeningEventCard(
