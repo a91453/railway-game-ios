@@ -183,6 +183,8 @@ internal object RealLineAcquisitionLaying {
         val name: String, val root: Double, val side: Double, val ramp: Double,
         val tracedWay: Double? = null, val throat: Boolean = false, val mayLeaveFirst: Boolean = false,
         val clearAtFirst: Boolean? = null,
+        /** Decision 2416: [RealLineDepotEngine.Site.farCrossoverFurther], in the plan's units. */
+        val farCrossoverFurther: Double = 0.0,
     )
     enum class Exit { DOUBLE, THROAT, SINGLE }
     data class Turnout(
@@ -234,7 +236,7 @@ internal object RealLineAcquisitionLaying {
             // lead (iOS `RealLineDepotLayout.marks(at:ramp:side:clearOf:)`).
             val stations = throats.ifEmpty { spans.map { RealLineDepotEngine.Throat(it, it, emptyList()) } }
             val marks = if (site.tracedWay == null) RealLineDepotEngine.marks(j, site.ramp)
-            else RealLineDepotEngine.marks(j, site.ramp, site.side, stations) ?: continue
+            else RealLineDepotEngine.marks(j, site.ramp, site.side, stations, site.farCrossoverFurther) ?: continue
             val reach = marks.first()..marks.last()
             val second = seconds.firstOrNull { reach.start > it.a + ramp + GAP && reach.endInclusive < it.b - ramp - GAP } ?: continue
             val busy = if (site.tracedWay == null) spans + taken else taken
@@ -246,7 +248,7 @@ internal object RealLineAcquisitionLaying {
                 if (at > second.a + ramp + GAP && at < second.b - ramp - GAP && spans.none { at in it }) forced.add(at)
             }
             result.add(Turnout(site, j, if (site.tracedWay == null) site.side >= 0 else site.side > 0, Exit.DOUBLE, marks))
-            taken.add(reach)
+            taken += if (site.farCrossoverFurther > 0) listOf(marks[0]..j, marks[3]..marks[5]) else listOf(reach)
         }
         for (throat in listOf(true, false)) for (site in sites.list) {
             val way = site.tracedWay ?: continue
@@ -314,7 +316,11 @@ internal object RealLineAcquisitionLaying {
                 val facing = line.isTaoyuanAirport && line.stops[i] == "機場第一航廈站"
                 val before = span.start - 2 * GAP
                 val after = span.endInclusive + 2 * GAP
-                for (c in listOf(Crossover(before - crossover, before, false), Crossover(after, after + crossover, facing))) {
+                for (side in listOf(Crossover(before - crossover, before, false), Crossover(after, after + crossover, facing))) {
+                    // Decision 2416: a whole edge past a depot's switch that others' crossovers may stand beside.
+                    val past = yards.firstOrNull { it.site.farCrossoverFurther > 0 && kotlin.math.abs(side.low - it.at) < GAP }
+                        ?.let { it.at + GAP + 1 - side.low } ?: 0.0
+                    val c = side.copy(low = side.low + past, high = side.high + past)
                     val low = c.low - GAP
                     val high = c.high + GAP
                     if (seconds.none { it.contains(c.low, c.high) } || !free(low, high)) {

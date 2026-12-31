@@ -139,7 +139,8 @@ internal object RealLineAcquisitionPlanning {
             }
             val side = bearing?.side ?: (points[1] - path.point(j)).dot(path.tangent(j).normal)
             val ramp = site.crossoverRamp ?: (if (ring) 40 else 100) * Engine.METRE
-            return Laying.Site(site.english, j, side, ramp, bearing?.way, site.throatTurnout, if (ring) site.strip == null else site.mayLeaveTheFirstTrack)
+            return Laying.Site(site.english, j, side, ramp, bearing?.way, site.throatTurnout,
+                if (ring) site.strip == null else site.mayLeaveTheFirstTrack, farCrossoverFurther = site.farCrossoverFurther * Engine.METRE)
         }
     }
 
