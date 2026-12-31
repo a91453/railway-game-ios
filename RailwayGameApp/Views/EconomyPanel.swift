@@ -896,7 +896,9 @@ struct EconomyPanel: View {
             }
             .pickerStyle(.segmented)
             Picker(selection: $statement) {
-                Text(verbatim: session.language.text("Income", "損益表")).tag(Statement.income)
+                // Its own key, not "Income": alone that word is the money
+                // earned (the rings, the money rules; decision 2496).
+                Text(verbatim: session.language.text("Income statement", "損益表")).tag(Statement.income)
                 Text(verbatim: session.language.text("Cash flows", "現金流量表")).tag(Statement.cashFlow)
             } label: {
                 Text(verbatim: session.language.text("Statement", "報表類型"))
