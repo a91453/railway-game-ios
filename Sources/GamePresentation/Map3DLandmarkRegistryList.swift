@@ -474,5 +474,9 @@ extension Map3DLandmarkRegistry {
         Map3DTaiwanLiteratureMuseum.registration,
         Map3DHKShaTinRacecourse.registration,
         Map3DHKUMainBuilding.registration,
+        Map3DTaichungPublicLibrary.registration,
+        Map3DTaichungSugarFactory.registration,
+        Map3DTaichungGreenMuseumbrary.registration,
+        Map3DTaichungIntercontinentalMall.registration,
     ]
 }

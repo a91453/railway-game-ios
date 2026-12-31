@@ -567,6 +567,7 @@ Formosan Aboriginal Culture Village	九族文化村
 Fort San Domingo	紅毛城
 Found ±{0} m, {1} s old	取得 ±{0} m、{1}秒前
 Four more landmarks stand in 3D: Ninnaji in Kyoto and Kohfukuji in Nara, each with its five-storey pagoda, the Memorial Hall of Founding of Yilan Administration, and Hong Kong's Western Market.	3D地図に4つのランドマークが加わりました。五重塔と御堂が並ぶ京都の仁和寺と奈良の興福寺、台湾の宜蘭設治紀念館、香港・上環の西港城です。
+Four new landmarks in Taichung on Taiwan's 3D map: the National Library of Public Information, the Imperial Sugar Company's lakeside office, the Green Museumbrary, and the shopping centre beside the Intercontinental Baseball Stadium.	台中に4つのランドマークが3Dで登場しました。国立公共資訊図書館、湖畔の旧帝国製糖台中営業所、美術館と図書館が一つになった台中緑美図、台中洲際野球場の隣のショッピングセンターです。
 Four new landmarks on Hong Kong's 3D map: Nina Tower in Tsuen Wan, Tsang Tai Uk in Sha Tin, the Kwai Tsing Container Terminals, and Kat Hing Wai in Kam Tin.	香港の3D地図に4つのランドマークが加わりました。荃湾の如心広場（ニーナタワー）、沙田の曾大屋、葵青コンテナターミナル、錦田の吉慶囲です。
 Four new landmarks on Japan's 3D maps: Nagai's athletics stadium in Osaka, the Hyogo Prefectural Museum of Art in Kobe, Usuki Castle's walls and turrets in Oita, and the Shin-Aso Bridge high over its gorge in Kumamoto.	日本の3D地図に4つのランドマークが加わりました。大阪の長居陸上競技場、神戸の兵庫県立美術館、大分の臼杵城跡の石垣と3つの櫓、熊本の峡谷を高くまたぐ新阿蘇大橋です。
 Four new landmarks on the 3D maps: Qingxiu Temple and Heping Power Plant in Hualien, the Botanical Garden's rainforest conservatory in Taichung, and Sojiji temple in Ibaraki, Osaka.	3D地図に4つのランドマークが加わりました。花蓮の吉安慶修院と和平火力発電所、台中の植物園にある熱帯雨林温室、大阪・茨木の総持寺です。
