@@ -477,6 +477,47 @@ class RoadLand3DTest {
 
     // endregion
 
+    /** Decision 2512: GameCoreC's ground faces its own way at each corner; what is left of a cut square faces as the whole did there. */
+    @Test
+    fun theCutGroundIsLitAsTheWholeSquaresWere() {
+        val land = Land(avenues, height = ::hills)
+        // The way up at a corner, by the slope there.
+        fun way(x: Float, z: Float): Point {
+            val east = (hills(x + 1, z) - hills(x - 1, z)) / 2
+            val south = (hills(x, z + 1) - hills(x, z - 1)) / 2
+            return Point(-east, 1f, -south).normalized!!
+        }
+        for (corner in 0 until TerrainHeights3D.VERTEX_COUNT) {
+            val at = corner * 36
+            val up = way(land.vertices.getFloat(at), land.vertices.getFloat(at + 8))
+            SantaSleighMesh.tangent(up.x, up.y, up.z).forEachIndexed { part, value -> land.vertices.putShort(at + 12 + part * 2, value) }
+        }
+        val step = TerrainHeights3D.CELL_METRES
+        var looked = 0
+        for (ground in land.laid()!!.grounds) {
+            val data = ground.near.vertices.duplicate().order(ByteOrder.nativeOrder())
+            for (vertex in 0 until ground.near.vertexCount) {
+                val at = vertex * 36
+                val x = data.getFloat(at)
+                val z = data.getFloat(at + 8)
+                val west = kotlin.math.floor(x / step) * step
+                val north = kotlin.math.floor(z / step) * step
+                val u = (x - west) / step
+                val v = (z - north) / step
+                if (listOf(u, v).any { it < 1e-3f || it > 0.999f } || abs(u - v) < 1e-3f) continue
+                val a = way(west, north)
+                val c = way(west + step, north + step)
+                val b = if (v > u) way(west, north + step) else way(west + step, north)
+                val wanted = (if (v > u) a + (b - a) * v + (c - b) * u else a + (b - a) * u + (c - b) * v).normalized!!
+                val (qx, qy, qz, qw) = List(4) { data.getShort(at + 12 + it * 2) / 32767f }
+                val drawn = Point(2 * (qx * qz + qw * qy), 2 * (qy * qz - qw * qx), 1 - 2 * (qx * qx + qy * qy))
+                assertTrue("$x, $z: $drawn, not $wanted", (drawn - wanted).let { it.dot(it) } < 4e-6f)
+                looked += 1
+            }
+        }
+        assertTrue("$looked", looked > 400)
+    }
+
     /** What the roads are read by, against `Scene3D.swift`; `Scene3DRoadLayoutTests` holds how it lays them. */
     @Test
     fun theSurfacesAndTheDeepestUncutGroundAreSwifts() {

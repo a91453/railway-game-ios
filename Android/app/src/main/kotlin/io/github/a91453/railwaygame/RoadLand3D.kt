@@ -556,11 +556,22 @@ internal class RoadLand3D private constructor(
         private inner class Face(at: IntArray) {
             val corners = at.map { Map3DRoadBedEngine.Point(data.getFloat(it * BYTES).toDouble(), data.getFloat(it * BYTES + 8).toDouble()) }
             private val heights = at.map { data.getFloat(it * BYTES + 4).toDouble() }
-            private val tangent = ShortArray(4) { data.getShort(at[0] * BYTES + 12 + it * 2) }
+            private val tangents = at.map { corner -> ShortArray(4) { data.getShort(corner * BYTES + 12 + it * 2) } }
+            private val isFlat = tangents.all { it.contentEquals(tangents[0]) }
+            private val ways = tangents.map(::wayUp)
             private val colour = data.getInt(at[0] * BYTES + 20)
             private val meta = data.getInt(at[0] * BYTES + 32)
             val isWater = meta and 0xFF == 1
             private val denominator = cross(corners[0], corners[1], corners[2])
+
+            /** Decision 2512: the ground's corners face each their own way; a piece's face as the whole triangle does there. */
+            private fun tangent(p: Map3DRoadBedEngine.Point): ShortArray {
+                if (isFlat) return tangents[0]
+                val b = (cross(corners[0], p, corners[2]) / denominator).toFloat()
+                val c = (cross(corners[0], corners[1], p) / denominator).toFloat()
+                val way = (ways[0] + (ways[1] - ways[0]) * b + (ways[2] - ways[0]) * c).normalized ?: return tangents[0]
+                return SantaSleighMesh.tangent(way.x, way.y, way.z)
+            }
 
             private fun height(p: Map3DRoadBedEngine.Point): Float {
                 val b = cross(corners[0], p, corners[2]) / denominator
@@ -570,7 +581,7 @@ internal class RoadLand3D private constructor(
 
             fun draw(polygon: List<Map3DRoadBedEngine.Point>, to: Scene3DMeshWriter) {
                 if (Polygons.area(polygon) < LEAST_AREA) return
-                val first = polygon.map { to.vertex(it.x.toFloat(), height(it), it.z.toFloat(), tangent, colour, it.x.toFloat(), it.z.toFloat(), meta) }.first()
+                val first = polygon.map { to.vertex(it.x.toFloat(), height(it), it.z.toFloat(), tangent(it), colour, it.x.toFloat(), it.z.toFloat(), meta) }.first()
                 for (next in 1 until polygon.size - 1) {
                     // One as good as a line may turn over as its corners are rounded.
                     if (abs(cross(polygon[0], polygon[next], polygon[next + 1])) > LEAST_AREA) to.triangle(first, first + next, first + next + 1)
@@ -587,6 +598,12 @@ internal class RoadLand3D private constructor(
             /** Farther than any land goes, metres and world units. */
             val EVERYWHERE = Bounds(-1e6, -1e6, 1e6, 1e6)
             val WORLD = WorldRegion(-6.4e7, -6.4e7, 6.4e7, 6.4e7)
+
+            /** The unit normal of a vertex's [tangent] (GameCoreC's `decodeTangentNormal`). */
+            fun wayUp(tangent: ShortArray): Point {
+                val (x, y, z, w) = tangent.map { it / 32_767f }
+                return Point(2f * (x * z + w * y), 2f * (y * z - w * x), 1f - 2f * (x * x + y * y))
+            }
 
             fun square(key: ChunkKey): List<Map3DRoadBedEngine.Point> {
                 val x = key.column * CHUNK_SIZE.toDouble()

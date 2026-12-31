@@ -1130,6 +1130,7 @@ private class FilamentTaipeiController(
     private var lastLightingFrameNanos: Long = 0L
     private var shaderTimeSec: Float = 0f
     private var lastIblHour: Float = Float.NaN
+    private var lastIblSunHeight: Float = Float.NaN
 
     private val loadedMeshes = ArrayList<GpuMesh>()
     private var landmarkEntity: Int = 0
@@ -4402,8 +4403,10 @@ private class FilamentTaipeiController(
         }
         // Decision 2331: the ground throws the street lights' colour back up, snow the most of it.
         val nextAmbientKey = nightStreets.ambientKey(lights)
-        if (hourDelta >= 0.20f || nextAmbientKey != ambientKey) {
+        // Decision 2512: the same hour of another day or place has another sun; it climbs at most 3° in those 0.2 hours.
+        if (hourDelta >= 0.20f || abs(l[23] - lastIblSunHeight) > 3f || nextAmbientKey != ambientKey) {
             lastIblHour = hour
+            lastIblSunHeight = l[23]
             ambientKey = nextAmbientKey
             val bounce = nightStreets.bounced(Map3DStreetLightEngine.Rgb(groundLightR, groundLightG, groundLightB), lights, warmGlow)
             val upLin = floatArrayOf(

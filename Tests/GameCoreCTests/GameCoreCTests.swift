@@ -1,6 +1,6 @@
 import Foundation
 import GameCore
-import GameCoreC
+@testable import GameCoreC
 import GamePresentation
 import XCTest
 
@@ -270,7 +270,12 @@ final class GameCoreCTests: XCTestCase {
         XCTAssertEqual(initialTod, 16.0 * 3600.0 + 40.0 * 60.0, accuracy: 1.0)
         var lightDay = [Float](repeating: 0, count: lighting3DFloats)
         XCTAssertEqual(worldLighting3D(handle, &lightDay), 1)
-        XCTAssertEqual(lightDay[3], 0.098, accuracy: 0.005) // dusk lights warming up at 16:40
+        // Decision 2512: as iOS lights the save's place on its date.
+        let world = try XCTUnwrap(WorldBox.from(handle)?.world)
+        let shown = Map3DLighting(at: world.clock.now, place: Map3DSunPlace(world: world))
+        XCTAssertEqual(lightDay[3], shown.lights, accuracy: 1e-3)
+        XCTAssertEqual(lightDay[7], shown.night, accuracy: 1e-3)
+        XCTAssertGreaterThan(lightDay[3], 0) // dusk lights warming up at 16:40
 
         // Advance at x6000 by 1 tick (+10 game minutes -> 16:50) and verify clock & dusk ramp advance.
         XCTAssertEqual(worldSetSpeed(handle, 6000), 1)

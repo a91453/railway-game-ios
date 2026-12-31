@@ -289,6 +289,34 @@ final class Scene3DTunnelMouthsTests: XCTestCase {
         }
     }
 
+    /// Decision 2512: what is left of a cut square is lit as the whole square was there, not by one corner of it.
+    func testTheGroundRoundACutIsLitAsTheSquaresWere() throws {
+        let mesh = mesh(try ridgeWorld())
+        func way(_ v: RGVertex3D) -> SIMD3<Float> {
+            let n = decodeTangentNormal(tx: v.tx, ty: v.ty, tz: v.tz, tw: v.tw)
+            return SIMD3(n.nx, n.ny, n.nz)
+        }
+        let first = mesh.vertices[0], tail = mesh.indices.drop { Int($0) < Self.groundVertices }
+        var looked = 0, turning = 0
+        for index in Set(tail) {
+            // Only the ground's pieces have where they lie as their surface's place.
+            let v = mesh.vertices[Int(index)]
+            guard v.u == v.x, v.v == v.z, v.meta == 0, v.x != 0 || v.z != 0 else { continue }
+            let across = (v.x - first.x) / 120, down = (v.z - first.z) / 120
+            let square = Int(down) * 84 + Int(across), u = across - across.rounded(.down), w = down - down.rounded(.down)
+            // On a square's side it may be the next one's; the walls and portals have colours of their own.
+            guard u > 1e-3, u < 0.999, w > 1e-3, w < 0.999, abs(u - w) > 1e-3, v.color == mesh.vertices[square * 4].color else { continue }
+            let c = (0..<4).map { way(mesh.vertices[square * 4 + $0]) }
+            let wanted = w > u ? c[0] + (c[1] - c[0]) * w + (c[2] - c[1]) * u : c[0] + (c[3] - c[0]) * u + (c[2] - c[3]) * w
+            let gap = way(v) - wanted / (wanted * wanted).sum().squareRoot()
+            XCTAssertLessThan((gap * gap).sum().squareRoot(), 2e-3)
+            looked += 1
+            if abs(c[0].x - c[2].x) > 0.02 { turning += 1 }
+        }
+        XCTAssertGreaterThan(looked, 20)
+        XCTAssertGreaterThan(turning, 5)
+    }
+
     /// Only a mouth, and a bore the ground does not cover, open the ground.
     func testADeepTunnelWithNoMouthLeavesTheGroundWhole() throws {
         var world = try makeWorld { _ in 20 }
