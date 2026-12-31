@@ -13,8 +13,225 @@ import XCTest
 /// (`Map3DLandmarkRegistryTests` holds their hashes, sizes and budgets.)
 @MainActor
 final class Map3DHsinchuHSRStationTests: XCTestCase {
-    private static let hsr = Map3DHsinchuHSRStation.registration
-    private static let tra = Map3DLiujiaTRAStation.registration
+    private nonisolated static let hsr = Map3DHsinchuHSRStation.registration
+    private nonisolated static let tra = Map3DLiujiaTRAStation.registration
+
+    // MARK: - Read-only maps, built once for the class (decision 2513)
+
+    private typealias Crew = Map3DFarViewTests.Crew
+
+    /// A map laid round one of the two, as
+    /// ``Map3DStationLandmarksTests/built(round:world:heights:railways:reach:)``
+    /// lays it. Only read: a test that goes on from it takes ``own``.
+    private struct Laid: @unchecked Sendable {
+        let snapshot: RailwaySnapshot
+        let frame: RealWorldFrame
+        let builder: Map3DScene.Builder
+        let built: Set<String>
+
+        /// The builder as it was laid, for a test to change.
+        var own: Map3DScene.Builder {
+            var own = builder
+            own.shared = Map3DSharedBuild()
+            return own
+        }
+    }
+
+    /// How one of the two stands from one beginning.
+    private struct Standing: Sendable {
+        let id: String, isBuilt: Bool, share: Float, intrusion: Float, floors: Int
+        /// The least any foot is in the ground, and the most the ground is
+        /// over a floor.
+        let least: Float, covered: Float
+        let rails: (drawn: Float, model: Float)?
+    }
+
+    /// What every test here is laid from.
+    private struct Files: Sendable {
+        let railways: RealRailways, heights: HeightGrid
+    }
+
+    @MainActor
+    private final class Shared {
+        let files: Files
+        let crew = Crew()
+        private var beginnings: [Int: Crew.Job<(laid: Laid, standings: [Standing])>] = [:]
+        private var lone: [String: Crew.Job<Laid>] = [:]
+        private var opened: Crew.Job<Laid>?
+        private var games: [Purchase: GameSession] = [:]
+        private var bought: [Purchase: Crew.Job<Laid>] = [:]
+
+        init() throws {
+            files = Files(railways: try BundledRealData.railways(), heights: try Map3DPlacementAuditLandmarksTests.taiwanHeights.get())
+        }
+
+        /// With nothing bought, from the beginning `step`.
+        func beginning(_ step: Int) -> Crew.Job<(laid: Laid, standings: [Standing])> {
+            if let job = beginnings[step] { return job }
+            let files = self.files
+            let job = crew.job { isCancelled in
+                let map = try laid(round: hsr, world: world(east: Double(step % 4) * 16, north: Double(step / 4) * 16), files.heights, files.railways,
+                                   isCancelled)
+                return (laid: map, standings: standings(map))
+            }
+            beginnings[step] = job
+            return job
+        }
+
+        /// The beginning `step` is let go, looked at for the last time.
+        func letGo(ofBeginning step: Int) { beginnings[step] = nil }
+
+        /// The high-speed demo's, as the game opens it.
+        func demo() -> Crew.Job<Laid> {
+            if let opened { return opened }
+            let files = self.files
+            let job = crew.job { try laid(round: hsr, world: HighSpeedDemoTests.opened.get(), files.heights, files.railways, $0) }
+            opened = job
+            return job
+        }
+
+        /// With `purchase` made.
+        func bought(_ purchase: Purchase) throws -> Crew.Job<Laid> {
+            if let job = bought[purchase] { return job }
+            let files = self.files, world = try game(purchase).world
+            // Buying it may have begun it.
+            if let job = bought[purchase] { return job }
+            let job = crew.job { try laid(round: hsr, world: world, files.heights, files.railways, $0) }
+            bought[purchase] = job
+            return job
+        }
+
+        /// Round `landmark` alone, with none of the real lines' trains.
+        func lone(_ landmark: Map3DLandmarkRegistration) -> Crew.Job<Laid> {
+            if let job = lone[landmark.id] { return job }
+            let files = self.files
+            let job = crew.job { try laid(round: landmark, world: world(east: 0, north: 0), files.heights, nil, $0) }
+            lone[landmark.id] = job
+            return job
+        }
+
+        /// The whole-Taiwan game with `purchase` made, on from the game with
+        /// all but the last of it: each is opened or bought once. Only for
+        /// its world and to copy.
+        private func game(_ purchase: Purchase) throws -> GameSession {
+            if let game = games[purchase] { return game }
+            let game: GameSession
+            if let before = purchase.before {
+                // Buying the high-speed line takes as long as opening the
+                // demo and laying every beginning together, which are done
+                // meanwhile. Not for the other tests: one run alone would
+                // wait for them.
+                let isHighSpeed = purchase.lines.last == RealBranchLine.taiwanHighSpeedRail && purchase.alone.isEmpty
+                if isHighSpeed {
+                    _ = demo()
+                    for step in 0..<Map3DHsinchuHSRStationTests.beginnings { _ = beginning(step) }
+                }
+                game = try self.game(before).copy()
+                try purchase.make(in: game)
+                games[purchase] = game.kept()
+                // And its own map while more is bought on from it.
+                if isHighSpeed { _ = try bought(purchase) }
+            } else {
+                game = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
+                games[purchase] = game.kept()
+            }
+            return game
+        }
+
+        func end() {
+            crew.end()
+            beginnings = [:]
+            lone = [:]
+            opened = nil
+            bought = [:]
+            games = [:]
+        }
+    }
+
+    /// Lines and then stations bought in that order.
+    private struct Purchase: Hashable {
+        var lines: [String] = []
+        var alone: [Station] = []
+
+        struct Station: Hashable {
+            let name: String, system: String
+        }
+
+        /// All but the last of it; `nil` for nothing bought.
+        var before: Purchase? {
+            var before = self
+            if before.alone.popLast() != nil { return before }
+            return before.lines.popLast() == nil ? nil : before
+        }
+
+        /// The last of it bought in `session`, which has the rest.
+        @MainActor
+        func make(in session: GameSession) throws {
+            if let station = alone.last { return try Map3DStationDecksTests.buyAlone(station.name, station.system, in: session) }
+            guard let line = lines.last else { return }
+            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == line } }, line)
+            try TimetableCheckupAllBoughtTests.buyTogether(bundle.lines.map(\.id), in: session)
+        }
+    }
+
+    /// Every 16 m of the 64 m between the ground's points, each way.
+    private nonisolated static let beginnings = 16
+    private static var kept: Shared?
+
+    private static func shared() throws -> Shared {
+        if let kept { return kept }
+        let made = try Shared()
+        kept = made
+        return made
+    }
+
+    override class func tearDown() {
+        MainActor.assumeIsolated {
+            kept?.end()
+            kept = nil
+            GameSession.letWaitingRunsAheadEnd()
+        }
+        super.tearDown()
+    }
+
+    /// ``Map3DStationLandmarksTests/built(round:world:heights:railways:reach:)``
+    /// step for step, off the main actor.
+    private nonisolated static func laid(round landmark: Map3DLandmarkRegistration, world: GameWorld, _ heights: HeightGrid, _ railways: RealRailways?,
+                                         _ isCancelled: () -> Bool) throws -> Laid {
+        func check() throws { if isCancelled() { throw CancellationError() } }
+        try check()
+        let frame = try XCTUnwrap(RealWorldFrame(world: world))
+        let place = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude), reach = 500 * Double(WorldCoordinate.unitsPerMetre)
+        let region = WorldRegion(minX: place.x - reach, minY: place.y - reach, maxX: place.x + reach, maxY: place.y + reach)
+        var builder = Map3DScene.Builder(originX: place.x.rounded(), originY: place.y.rounded(), region: region, world: world, heights: heights)
+        let snapshot = world.railwaySnapshot()
+        builder.trackCover = Map3DTrackCover(snapshot, builder: &builder)
+        builder.addGround(water: true)
+        try check()
+        _ = builder.addTrack(snapshot)
+        let realTrains = Map3DScene.realTrains(world: world, railways: railways, snapshot: snapshot, builder: &builder)
+        builder.state.realTrains.realTrackLines = realTrains?.shownLanes ?? []
+        builder.addPlatforms(snapshot, frame: frame)
+        builder.addViaducts()
+        try check()
+        let built = builder.addHongKongLandmarks(frame: frame, snapshot: snapshot)
+        try check()
+        _ = builder.addStations(snapshot, frame: frame, shops: false)
+        return Laid(snapshot: snapshot, frame: frame, builder: builder, built: built)
+    }
+
+    private nonisolated static func standings(_ laid: Laid) -> [Standing] {
+        var builder = laid.own
+        return [hsr, tra].map { landmark in
+            let place = builder.stationLandmarkPlace(landmark, snapshot: laid.snapshot, frame: laid.frame)
+            func ground(_ vertex: Map3DVertex) -> Float { builder.drawnGround(x: place.centre.x + vertex.x, z: place.centre.z - vertex.y) - place.ground }
+            let feet = [true, false].flatMap { landmark.model(full: $0).vertices.filter { $0.z < 0.01 } }
+            let floors = landmark.model(full: true).vertices.filter { $0.nz > 0.9 && $0.z > 2.5 && $0.z < 6 }
+            return Standing(id: landmark.id, isBuilt: laid.built.contains(landmark.id), share: place.share, intrusion: place.intrusion, floors: floors.count,
+                            least: feet.map(ground).min() ?? -.infinity, covered: floors.map { ground($0) - $0.z }.max() ?? .infinity,
+                            rails: place.rails.map { ($0.drawn, $0.model) })
+        }
+    }
 
     /// Every near triangle the studio passed, 8,404 in the two, and of its
     /// 3,416 far ones all but 272 of Liujia's that nothing shows (buried in
@@ -83,34 +300,32 @@ final class Map3DHsinchuHSRStationTests: XCTestCase {
     /// each stands on its own line's rails with nothing in the trains' way,
     /// and the bridge meets both.
     func testTheyStandOnTheGroundWhereverTheGameBegan() throws {
-        let railways = try BundledRealData.railways(), heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
-        for step in 0..<16 {
-            let world = try Self.world(east: Double(step % 4) * 16, north: Double(step / 4) * 16)
-            let frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
-            var (builder, built) = try Map3DStationLandmarksTests.built(round: Self.hsr, world: world, heights: heights, railways: railways)
-            for landmark in [Self.hsr, Self.tra] {
-                XCTAssertTrue(built.contains(landmark.id), landmark.id)
-                let place = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
-                let rails = try XCTUnwrap(place.rails, landmark.id)
-                func ground(_ vertex: Map3DVertex) -> Float { builder.drawnGround(x: place.centre.x + vertex.x, z: place.centre.z - vertex.y) - place.ground }
-                let feet = [true, false].flatMap { landmark.model(full: $0).vertices.filter { $0.z < 0.01 } }
-                let floors = landmark.model(full: true).vertices.filter { $0.nz > 0.9 && $0.z > 2.5 && $0.z < 6 }
-                XCTAssertFalse(floors.isEmpty)
-                let least = feet.map(ground).min()!, covered = floors.map { ground($0) - $0.z }.max()!
-                print("DECISION-2446 beginning \(step) \(landmark.id): feet \(least) m in the ground, the ground \(covered) m over a floor, \(place.share) cut away, rails \(rails.drawn)")
-                XCTAssertGreaterThan(least, 0.3, "\(landmark.id) in the air")
-                XCTAssertLessThan(covered, 0.15, "\(landmark.id) under the ground")
-                XCTAssertEqual(place.intrusion, 0, "\(landmark.id) in the trains' room")
-                XCTAssertEqual(rails.drawn, rails.model, accuracy: 0.75, landmark.id)
+        let shared = try Self.shared()
+        for step in 0..<Self.beginnings { _ = shared.beginning(step) }
+        for step in 0..<Self.beginnings {
+            let (laid, standings) = try shared.beginning(step).get()
+            // The first is other tests' too.
+            if step > 0 { shared.letGo(ofBeginning: step) }
+            XCTAssertEqual(standings.map(\.id), [Self.hsr.id, Self.tra.id])
+            for standing in standings {
+                XCTAssertTrue(standing.isBuilt, standing.id)
+                let rails = try XCTUnwrap(standing.rails, standing.id)
+                XCTAssertGreaterThan(standing.floors, 0)
+                print("DECISION-2446 beginning \(step) \(standing.id): feet \(standing.least) m in the ground, the ground \(standing.covered) m over a floor, \(standing.share) cut away, rails \(rails.drawn)")
+                XCTAssertGreaterThan(standing.least, 0.3, "\(standing.id) in the air")
+                XCTAssertLessThan(standing.covered, 0.15, "\(standing.id) under the ground")
+                XCTAssertEqual(standing.intrusion, 0, "\(standing.id) in the trains' room")
+                XCTAssertEqual(rails.drawn, rails.model, accuracy: 0.75, standing.id)
             }
-            try checkBridge(&builder, snapshot, frame, "beginning \(step)")
+            var builder = laid.own
+            try checkBridge(&builder, laid.snapshot, laid.frame, "beginning \(step)")
         }
     }
 
     // With nothing bought, with each line and each station by itself, with
     // both, and in the high-speed demo.
-    func testNothingBought() throws { try check("nothing", Self.world(east: 0, north: 0), hsr: false, tra: false) }
-    func testInTheDemo() throws { try check("the demo", HighSpeedDemoTests.opened.get(), hsr: true, tra: false, crowds: (2, 0)) }
+    func testNothingBought() throws { try check("nothing", Self.shared().beginning(0).get().laid, hsr: false, tra: false) }
+    func testInTheDemo() throws { try check("the demo", Self.shared().demo().get(), hsr: true, tra: false, crowds: (2, 0)) }
     func testTheHighSpeedLine() throws { try bought("the high-speed line", lines: [RealBranchLine.taiwanHighSpeedRail], crowds: (2, 0)) }
     func testTheLiujiaLine() throws { try bought("the Liujia line", lines: ["tra:LIUJIA"], crowds: (0, 1)) }
     func testBothLines() throws { try bought("both lines", lines: [RealBranchLine.taiwanHighSpeedRail, "tra:LIUJIA"], crowds: (2, 1)) }
@@ -122,13 +337,13 @@ final class Map3DHsinchuHSRStationTests: XCTestCase {
     /// than 4.5 m it is not drawn; as low as it is, they have that; and rails
     /// under half its own height are another storey's.
     func testNotOnLowRails() throws {
-        let world = try Self.world(east: 0, north: 0), frame = try XCTUnwrap(RealWorldFrame(world: world))
-        let heights = try Map3DPlacementAuditLandmarksTests.taiwanHeights.get()
-        for (landmark, across, way) in [(Self.hsr, 17.8, Map3DPoint(0.2249, 0, -0.9744)), (Self.tra, 5.5, Map3DPoint(0, 0, -1))]
-            as [(Map3DLandmarkRegistration, Float, Map3DPoint)] {
+        let shared = try Self.shared(), maps = [Self.hsr, Self.tra].map(shared.lone)
+        for (map, (landmark, across, way)) in zip(maps, [(Self.hsr, 17.8, Map3DPoint(0.2249, 0, -0.9744)), (Self.tra, 5.5, Map3DPoint(0, 0, -1))]
+            as [(Map3DLandmarkRegistration, Float, Map3DPoint)]) {
+            let laid = try map.get(), frame = laid.frame
             let station = try XCTUnwrap(landmark.station), model = try XCTUnwrap(station.railHeight), lowest = station.minRailHeight
             for height in [model, lowest + 0.05, lowest - 0.05, model / 2 - 0.2] {
-                var (builder, _) = try Map3DStationLandmarksTests.built(round: landmark, world: world, heights: heights)
+                var builder = laid.own
                 let ground = builder.stationLandmarkPlace(landmark, snapshot: nil, frame: frame), what = "\(landmark.id) \(height)"
                 XCTAssertNil(ground.rails)
                 builder.state.realTrains.realTrackLines = [([-300, 300] as [Float]).map {
@@ -152,9 +367,8 @@ final class Map3DHsinchuHSRStationTests: XCTestCase {
     /// With Liujia not standing the high-speed station stands all the same,
     /// its bridge at its own floors.
     func testTheHighSpeedStationStandsWithoutTheOther() throws {
-        let world = try Self.world(east: 0, north: 0), frame = try XCTUnwrap(RealWorldFrame(world: world)), snapshot = world.railwaySnapshot()
-        var (builder, _) = try Map3DStationLandmarksTests.built(round: Self.hsr, world: world, heights: try Map3DPlacementAuditLandmarksTests.taiwanHeights.get(),
-                                                               railways: try BundledRealData.railways())
+        let laid = try Self.shared().beginning(0).get().laid, frame = laid.frame, snapshot = laid.snapshot
+        var builder = laid.own
         XCTAssertNotNil(builder.stationLandmarkPlace(Self.hsr, snapshot: snapshot, frame: frame).joined)
         let other = builder.stationLandmarkPlace(Self.tra, snapshot: snapshot, frame: frame)
         builder.state.landmarks.stationPlaces[Self.hsr.id] = nil
@@ -174,21 +388,14 @@ final class Map3DHsinchuHSRStationTests: XCTestCase {
     // MARK: -
 
     private func bought(_ name: String, lines: [String] = [], alone: [(name: String, system: String)] = [], crowds: (hsr: Int, tra: Int) = (0, 0)) throws {
-        let session = try TimetableCheckupAllBoughtTests.wholeTaiwan(rules: .realistic)
-        for line in lines {
-            let bundle = try XCTUnwrap(session.realLineBundles.first { $0.lines.contains { $0.id == line } }, line)
-            try TimetableCheckupAllBoughtTests.buyTogether(bundle.lines.map(\.id), in: session)
-        }
-        for station in alone { try Map3DStationDecksTests.buyAlone(station.name, station.system, in: session) }
-        try check(name, session.world, hsr: lines.contains(RealBranchLine.taiwanHighSpeedRail) || alone.contains { $0.name == "新竹" },
+        let purchase = Purchase(lines: lines, alone: alone.map { Purchase.Station(name: $0.name, system: $0.system) })
+        try check(name, Self.shared().bought(purchase).get(), hsr: lines.contains(RealBranchLine.taiwanHighSpeedRail) || alone.contains { $0.name == "新竹" },
                   tra: lines.contains("tra:LIUJIA") || alone.contains { $0.name == "六家" }, crowds: crowds)
     }
 
-    private func check(_ name: String, _ world: GameWorld, hsr: Bool, tra: Bool, crowds: (hsr: Int, tra: Int) = (0, 0)) throws {
-        let snapshot = world.railwaySnapshot(), frame = try XCTUnwrap(RealWorldFrame(world: world))
-        var (builder, built) = try Map3DStationLandmarksTests.built(round: Self.hsr, world: world,
-                                                                   heights: try Map3DPlacementAuditLandmarksTests.taiwanHeights.get(),
-                                                                   railways: try BundledRealData.railways())
+    private func check(_ name: String, _ laid: Laid, hsr: Bool, tra: Bool, crowds: (hsr: Int, tra: Int) = (0, 0)) throws {
+        let snapshot = laid.snapshot, frame = laid.frame, built = laid.built, world = laid.builder.world
+        var builder = laid.own
         for (landmark, bought) in [(Self.hsr, hsr), (Self.tra, tra)] {
             let what = "\(name): \(landmark.id)", place = builder.stationLandmarkPlace(landmark, snapshot: snapshot, frame: frame)
             let spot = frame.worldPosition(latitude: landmark.latitude, longitude: landmark.longitude), origin = builder.point(x: spot.x, y: spot.y, height: 0)
@@ -281,7 +488,7 @@ final class Map3DHsinchuHSRStationTests: XCTestCase {
     }
 
     /// A new game begun `east` and `north` metres from it.
-    private static func world(east: Double, north: Double) throws -> GameWorld {
+    private nonisolated static func world(east: Double, north: Double) throws -> GameWorld {
         let degree = 111_319.49
         let anchor = try XCTUnwrap(GeoAnchor(latitudeDegrees: hsr.latitude + north / degree,
                                              longitudeDegrees: hsr.longitude + east / (degree * cos(hsr.latitude * .pi / 180))))
