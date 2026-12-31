@@ -130,6 +130,7 @@ Lets the game run again.	ゲームを再開します。
 Letting {0} go first	{0}を先に行かせています
 Level	水平
 Level crossings, viaduct noise barriers, Taiwan concrete poles and platform screen doors now match each region, with no heavy-rail gates in Hong Kong.	踏切や高架の防音壁、台湾のコンクリート電柱、ホームドアが各地の実物に準拠し、香港の重量鉄道踏切の遮断機は表示されなくなりました。
+Level, from the top	上から水平に切る
 Level-crossing lamps flash, freight-yard gantry cranes move, and the snowy Finland music has new harmonies.	踏切の警報灯が点滅し、貨物ヤードの門形クレーンが動きます。雪のフィンランドの音楽は和声を書き直しました。
 Lever Direction	マスコンの操作方向
 Liabilities and equity	負債・純資産
@@ -241,8 +242,8 @@ Low-emission grant	低排出車両の助成金
 Low-rise	低層
 Lower	下げる
 Lower 1 m	1 m下げる
-Lower track 8 m	線路を8 m下げる
 Lower View	視点を低くする
+Lower track 8 m	線路を8 m下げる
 Lower {0} {1}	{0}を{1}下げる
 Lowest build cost	建設費が最安
 Luce Memorial Chapel	ルース記念教会
@@ -258,10 +259,6 @@ MLIT: airport figures	国土交通省：空港管理状況
 MOI DTM	内政部 DTM
 MOTC TDX	交通部 TDX
 MOTC Transport Data eXchange (TDX)	MOTC Transport Data eXchange（TDX）
-Move Back	後ろへ移動
-Move Forward	前へ移動
-Move Left	左へ移動
-Move Right	右へ移動
 MTR	MTR
 Made by processing the 2020 Population Census and the 2021 Economic Census for Business Activity, 500 m grids (Statistics Bureau, Ministry of Internal Affairs and Communications), from e-Stat, the portal site of official statistics of Japan (「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成). Each 500 m cell’s people and workers are spread evenly over it.	「令和2年国勢調査」「令和3年経済センサス‐活動調査」（総務省統計局）（政府統計の総合窓口（e-Stat））を加工して作成（500mメッシュ）。各500mメッシュの人口と従業者はメッシュ内に均等に配置しています。
 Made by processing the Geospatial Information Authority of Japan’s elevation tiles (国土地理院の標高タイルを加工して作成) along streets from © OpenStreetMap contributors, under the Open Database License (ODbL) 1.0; smoothed along each street.	国土地理院の標高タイルを加工して作成。© OpenStreetMap contributors（Open Database License (ODbL) 1.0）の道路中心線に沿って取得し、各道路ごとに平滑化しています。
@@ -433,6 +430,10 @@ Mount Kaimon	開聞岳
 Mount Sarakura	皿倉山
 Mountain	山岳
 Move	移動
+Move Back	後ろへ移動
+Move Forward	前へ移動
+Move Left	左へ移動
+Move Right	右へ移動
 Move Stops	停留所を変更
 Move down	後ろへ移動
 Move near a depot to look inside.	車両基地の近くへ移動すると内部を見られます。
@@ -955,8 +956,6 @@ On Hong Kong’s 3D map, where each building stands, its outline and how tall it
 On Hong Kong’s map, how many passengers and flights the airport has in a day, and its flights to Taiwan.	香港の地図で、空港の1日の旅客数と便数、および台湾行きの路線。
 On Hong Kong’s map, how many people live and work round each station, which sets how many ride from it and where they go.	香港の地図で各駅の周りに住む人と働く人の数。駅の利用者数と行き先を決めます。
 On Hong Kong’s map, the land and the sea, roads, parks, woods and place names, on the flat map and the 3D map.	香港の地図の陸と海、道路、公園、森林、地名。平面地図と3D地図の両方で使います。
-On iPad, the 3D map now takes both hands: press H, G or U to change the level while the Pencil draws track. Driving by hand, twist an Apple Pencil Pro to work the handle notch by notch, and hold Space to keep the horn sounding.	iPadの3D地図が両手で使えるようになりました。左手でH・G・Uを押して高架・地上・地下を切り替えながら、右手のPencilで線路を引けます。手動運転では、Apple Pencil Proの軸を回すとハンドルが1段ずつ動き、スペースキーを長押しすると警笛が鳴り続けます。
-On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.	iPadの3D地図が、キーボード、トラックパッド、Apple Pencilに対応しました。⌘を長押しするとショートカット一覧が出ます。Pencilのダブルタップで道具を持ち替え、列車の運転もキーボードでできます。
 On Kansai’s 3D map, how the roads rise and fall along the hills.	京阪神の3Dマップで、坂道に沿った道路の起伏を表すデータです。
 On Kansai’s 3D map, the shape and heights of Hanshin Koshien Stadium.	京阪神の3Dマップにある阪神甲子園球場の形と高さです。
 On Kansai’s 3D map, the shape of Abeno Harukas and the ground it stands on.	京阪神の3Dマップで、あべのハルカスの形と建つ地面。
@@ -981,6 +980,8 @@ On a sideways 3D map, the buttons, the photo row and building hints no longer co
 On a trip: try again when it finishes	運行中：便が終わってから再試行
 On approach	進入中
 On double-track lines with block sections, following trains now advance to the last clear block outside a station instead of waiting at the previous stop.	複線閉塞区間では、先行列車が駅に停車中でも後続列車が手前の安全閉塞境界まで前進して待機できるようになりました。
+On iPad, the 3D map now takes both hands: press H, G or U to change the level while the Pencil draws track. Driving by hand, twist an Apple Pencil Pro to work the handle notch by notch, and hold Space to keep the horn sounding.	iPadの3D地図が両手で使えるようになりました。左手でH・G・Uを押して高架・地上・地下を切り替えながら、右手のPencilで線路を引けます。手動運転では、Apple Pencil Proの軸を回すとハンドルが1段ずつ動き、スペースキーを長押しすると警笛が鳴り続けます。
+On iPad, the 3D map now works with a keyboard, a trackpad and Apple Pencil. Hold ⌘ to see the keys, double-tap the Pencil to switch tools, or drive a train from the keyboard.	iPadの3D地図が、キーボード、トラックパッド、Apple Pencilに対応しました。⌘を長押しするとショートカット一覧が出ます。Pencilのダブルタップで道具を持ち替え、列車の運転もキーボードでできます。
 On narrow windows, Split View and the largest text sizes, the photo menus, map alerts, the delay choice and the next station while driving are no longer cut off.	狭いウィンドウやSplit View、最大の文字サイズでも、撮影メニュー、地図の通知、遅延の選択、運転中の次の駅名が切れなくなりました。
 On offer	募集中
 On older iPhones the 3D map runs more smoothly and uses less battery.	古いiPhoneでも3D地図がなめらかに動き、電池も長持ちします。
@@ -1079,6 +1080,7 @@ One more train: the same trains an hour, {0} min less between trains.	1編成増
 One platform beside a single track.	単線の脇にホーム1面。
 One purchase opens every region, including regions added later.	1回の購入ですべての地域が開放されます。今後追加される地域も含まれます。
 One station. A line needs a second one along the track.	駅が1つできました。路線には線路沿いにもう1駅必要です。
+One storey	1つの階だけ
 One to three letters A–Z or digits, such as BL or R2. Leave it empty for a code from the line's colour.	A～Zの英字または数字1～3文字（例：BL、R2）。空欄にすると路線色から付けます。
 One token allows up to {0} trains in one direction. Reverse only after all trains clear and the token returns.	通票は一区間に1つ。同じ方向に最大{0}本まで続行できます。全列車が区間を出て通票を返却してから方向を切り替えます。
 One track remains open	片線のみ通行可
@@ -1148,6 +1150,7 @@ Opening financing of {0} ({1}-year term) has been approved to help acquire your 
 Opening livery	開業記念塗装
 Opening the 3D map no longer rewrites the train models to storage at every launch.	3D地図を開くたび、列車モデルをストレージへ書き直さなくなりました。
 Opening the network	路線網を開いています
+Opening the station…	駅を開いています…
 Opens in lesson {0}	レッスン{0}で解放
 Opens it in 3D.	3Dで開きます。
 Opens it right here in 3D.	3Dのまま、ここで開きます。
@@ -1176,6 +1179,8 @@ Operations Section Chief	運輸区長
 Optional, with no deadline and no failure. Reaching it plays the credits once and lets you keep playing.	任意選択で、期限や失敗はありません。達成すると一度だけクレジットが表示され、その後も続けて遊べます。
 Options	オプション
 Orange	オレンジ
+Orange Line	オレンジライン
+Orange Line platforms	オレンジラインのホーム
 Ordinary track	普通の線路
 Original 3/4 white-key motifs you can preview, share, or customize in Compose.	試聴・共有コードのコピー・作曲でのアレンジがそのままできる3/4拍子の白鍵オリジナル旋律です。
 Original Presets	オリジナルプリセット

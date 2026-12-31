@@ -254,6 +254,7 @@ extension TranslationTable {
 3D map and photo mode add a building cutaway view, Meitetsu 2200 joins the showcase, and five Kansai and Nagoya trains receive bogie refinements.	3Dマップと写真モードに建物の断面ビューを追加。展示に名鉄2200系が加わり、関西・名古屋の5形式の台車も精密化しました。
 3D map panning compensates for oblique tilt, train cameras gently bank into curves, aircraft land with a smooth flare and tight take-off tracking, and station crowds stay clear of tracks.	3Dマップの斜め移動に遠近補正を加え、列車カメラのカーブ傾斜や航空機の自然なフレア着陸、ホーム上の線路離隔を強化しました。
 3D map: {0}	3D地図：{0}
+3D model of the station. Choose storeys, cuts and walks with the controls that follow.	駅の3Dモデル。続く操作項目で、階・断面・道のりを選べます。
 3D now builds model packs in batches with an LRU GPU buffer budget for 4–6 GB devices, and reports include MetricKit memory stats.	3Dは初回モデルパック分割生成とGPUバッファLRU回収で4〜6 GB端末のメモリ消費を抑え、不具合報告にMetricKit指標を添付します。
 3D photos, network postcards and the map's corner now credit the data sources of the map you are playing.	3D写真・路線網ポストカード・地図の隅の出典表記を、現在プレイ中のマップに合わせて表示するよう修正しました。
 3D roads across Taiwan, Kyushu, Hong Kong and Rovaniemi now follow surveyed ground elevations for smoother hillsides and fewer floating roads.	台湾・九州・香港・ロヴァニエミの3D道路が実測標高に沿うようになり、坂道がなめらかで浮きや埋まりが減りました。
@@ -457,6 +458,8 @@ extension TranslationTable {
 {0} m	{0} m
 {0} m long · {1} m wingspan	全長{0} m · 翼幅{1} m
 {0} m of track and a platform, the station named {1} as the real one, to extend both ways from here.	線路{0} mとホーム1面。駅名は実際どおり{1}で、ここから両方向へ延ばせます。
+{0} m on the level, {1} m by lift, no stairs	水平に{0}m、エレベーターで{1}m、階段なし
+{0} m on the level, {1} m up and down	水平に{0}m、上下に{1}m
 {0} m up	地上{0} m
 {0} m · ~{1} min walk	{0} m・徒歩約 {1} 分
 {0} main tracks, {1} side tracks, platform track {2} m	本線 {0} 本、側線 {1} 本、ホーム線の有効長 {2} m

@@ -62,6 +62,8 @@ struct StationPanel: View {
     @State private var showsIslandList = false
     /// Decision 1076: the concourse live departure board ("TV mode").
     @State private var showsPIDSBoard = false
+    /// Decision 2516: the station cutaway, while it is open.
+    @State private var cutaway: StationCutawayOpening?
     @State private var highSpeedBoard: StationDepartureBoardAdvisor?
     /// Decision 1091: off-station feeder-bus intelligence card, computed off
     /// the main actor when the selected station or its bus routes change.
@@ -105,6 +107,7 @@ struct StationPanel: View {
             .modifier(PanelBars(host: self))
         }
         .modifier(PanelWatches(host: self))
+        .modifier(CutawayCover(screen: screen, language: session.language, cutaway: $cutaway))
     }
 
     // Decision 2271: a section or a group of modifiers is a type of its own,
@@ -119,6 +122,21 @@ struct StationPanel: View {
     private struct PanelWatches: ViewModifier {
         let host: StationPanel
         func body(content: Content) -> some View { host.panelWatches(content) }
+    }
+
+    /// Decision 2516: the cutaway over the whole screen, the 3D map under it
+    /// standing still.
+    private struct CutawayCover: ViewModifier {
+        let screen: GameScreenState
+        let language: DisplayLanguage
+        @Binding var cutaway: StationCutawayOpening?
+
+        func body(content: Content) -> some View {
+            content
+                .fullScreenCover(item: $cutaway) { StationCutawayScreen(opening: $0, language: language) }
+                .onChange(of: cutaway != nil) { _, isOpen in screen.showsStationCutaway = isOpen }
+                .onDisappear { screen.showsStationCutaway = false }
+        }
     }
 
     private struct PagedBody: View {
@@ -513,6 +531,8 @@ struct StationPanel: View {
         // Decision 224: the platforms and the weather, first.
         case .operations:
             StationOperationsSection(session: session, station: station.id)
+            // Decision 2516: only the station that has a cutaway of its own.
+            StationCutawaySection(session: session, station: station) { cutaway = $0 }
             // Decision 1344: how long the busiest door holds a train, and
             // what a wider platform or two sides would save.
             if !station.isDepot {

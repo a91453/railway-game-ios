@@ -369,6 +369,7 @@ All years	全期間
 All {0} melody slots are full. Delete one before importing.	マイメロディは上限の{0}曲に達しています。1曲削除してから読み込んでください。
 All {0} steps done	{0}ステップすべて完了
 Along	経路
+Along a line’s platform	ホームに沿って縦に切る
 Along {0} of road already there, free	既存の道路沿い{0}、無料
 Already every {0} min	すでに{0}分間隔
 Already on this track: {0}’s platform, {1} m along	既設：{0}のホーム、{1} m地点
@@ -746,8 +747,6 @@ By the clock it takes {0} more.	実時間では{0}多くかかります。
 By the clock they take the same time.	実時間では同じです。
 By the water + {0}	水辺 + {0}
 Byodoin Temple	平等院
-Cancel or Close	取り消す・閉じる
-Change View	視点を切り替える
 CONCOURSE DEPARTURES	コンコース発車案内
 CPU encode by stage ({0} frames), median / p95: 	段階別CPUエンコード（{0}フレーム）、中央値 / p95：
 CSDI Portal Terms and Conditions of Use	CSDI Portal 利用規約
@@ -794,6 +793,7 @@ Cancel	キャンセル
 Cancel Download	ダウンロードをキャンセル
 Cancel building site	建設予定地を取り消す
 Cancel closing	閉鎖を取り消す
+Cancel or Close	取り消す・閉じる
 Cancel station placement	駅の配置を取り消す
 Cancel track draft	線路の下書きを取り消す
 Cannot build here	ここには建設できません
@@ -836,6 +836,7 @@ Cash restored	取り消し後の現金
 Cash {0}	資金 {0}
 Catchment & Demographics	駅勢圏と人口
 Catchment coverage	駅勢圏のカバー
+Ceilings and roofs	天井と屋根
 Cell of land	土地のマス
 Cement freight, R200 diesel	セメント列車（R200ディーゼル機関車）
 Central Weather Administration open data: daily rainfall at 19 stations, 2017–2025, counted as days with 1 mm or more (edited; Open Government Data License, version 1.0). Thunder: airport weather reports of 2015–2024 from the Iowa Environmental Mesonet, Iowa State University, and the Global Summary of the Day of NOAA National Centers for Environmental Information (edited). Station positions: NOAA NCEI.	中央気象署オープンデータ：19観測所の日降水量（2017〜2025年）、1mm以上の日数として集計（加工して作成、Open Government Data License, version 1.0）。雷：Iowa State University の Iowa Environmental Mesonet による空港気象通報（2015〜2024年）と、NOAA National Centers for Environmental Information の Global Summary of the Day（加工して作成）。観測所の位置：NOAA NCEI。
@@ -848,6 +849,7 @@ Challenge complete: {0}! The line runs on: keep it going.	チャレンジ達成�
 Challenges	チャレンジ
 Change	改造
 Change Route	路線を変更
+Change View	視点を切り替える
 Change between {0} lines	{0}路線を乗り換え可能
 Change how many cars a line's trains have right on its page, with the cost and capacity shown first. Buses, cable cars and ferries are together under Transit, on the 3D map too, which now has the ★ for sights.	路線のページで1編成の両数を増減でき、費用と輸送力を先に確かめられます。バス・ロープウェイ・フェリーは「交通」にまとまり、3Dマップからもすぐ開けます。3Dマップの上部には観光スポットの★も加わりました。
 Change the aircraft?	機材を変更しますか？
@@ -1005,6 +1007,7 @@ Collapsed	折りたたみ中
 Collect {0} station stamps, or take a photo of a landmark on the 3D map.	駅スタンプを{0}個集めるか、3Dマップで名所の写真を撮りましょう。
 Collection	図鑑
 Colour	色
+Columns	柱
 Commercial	商業
 Commercial Building	商業ビル
 Company	自社
@@ -1109,6 +1112,7 @@ Custom blueprint	独自の建設計画
 Custom performance	カスタム性能
 Custom: {0}	カスタム: {0}
 Cut the Ribbon	出発式のテープカット
+Cut through	断面
 Cut-and-cover tunnel (−2)	開削トンネル（−2）
 Cutting (−1)	切り通し（−1）
 a few more riders	やや多い

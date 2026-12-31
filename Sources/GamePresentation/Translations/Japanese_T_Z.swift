@@ -814,6 +814,7 @@ This challenge was saved with holidays and events on: they stay as they are, and
 This choice does not join the track the train comes from; it would take: {0}	この選択は列車が来る線路とつながっていません。経路は次のようになります：{0}
 This curve is too short or too sharp for a platform: lay it longer and gentler, or tap a straighter place.	このカーブはホームには短すぎるか急すぎます：長くゆるやかに敷くか、もっとまっすぐな場所をタップしてください。
 This depot is already one of the line's.	この車両基地はすでにこの路線のものです。
+This device could not show the station.	この端末では駅立体断面図を表示できません。
 This fare, {0} end to end, is above the {1} riders will pay: expect fewer riders.	この運賃は全区間 {0} で、乗客が払える {1} を超えています。利用者が減る見込みです。
 This game	このゲーム
 This game has no IDs left for anything more of this kind.	このゲームでは、この種類の項目に使える番号が残っていません。
@@ -1125,6 +1126,7 @@ Trains waiting for their next trip change type and keep their cars; the refit is
 Trains waiting on single track	単線で列車が待機中
 Trains would have to turn back at {0} to reach {1}, which they do at a stop only with traffic control on: turn on Traffic control under Whole network in the lines list, or lay track that goes on without turning back.	{1}へ行くには{0}で折り返す必要がありますが、運行管理がオフのとき列車は途中駅で折り返しません：路線一覧の「路線網全体」で「運行管理」をオンにするか、折り返さずに進める線路を敷いてください。
 Transfer Hub	乗換拠点
+Transfer level	乗り換え階
 Transfer: {0}	乗り換え：{0}
 Transfers	乗り換え
 Transfers from real railways	実在の鉄道からの乗り換え
@@ -1162,6 +1164,8 @@ Tunnels	トンネル
 Turn Left	左に曲がる
 Turn On Roads and Buses	道路とバスをオンにする
 Turn Right	右に曲がる
+Turn View Left	視点を左へ回す
+Turn View Right	視点を右へ回す
 Turn a small railway into a great company: {0} of profit in a year, and a company worth {1}.	小さな鉄道を大企業に育てましょう。目標は年間利益{0}、会社の価値{1}です。
 Turn back at {0} · {1} of {2} trainsets · {3} round trips per hour	{0}で折り返し・{2}編成のうち{1}編成を配分・毎時{3}往復
 Turn down	断る
@@ -1173,8 +1177,6 @@ Turn on Advanced	「詳細設定」をオンにする
 Turn on Festive Decorations in Settings to see the fireworks.	設定で「季節の飾り」をオンにすると花火を見られます。
 Turn on Freight line on the card.	カードで「貨物路線」をオンにしてください。
 Turn to north	北を上に
-Turn View Left	視点を左へ回す
-Turn View Right	視点を右へ回す
 Turned back early at {0}	{0}で途中折り返し
 Turnouts and crossovers	分岐器と渡り線
 Turns the camera slowly round the aircraft.	カメラが飛行機の周りをゆっくり回ります。
@@ -1214,8 +1216,6 @@ Typhoon warning: it arrives in {0} day{1}, over {2} of our stations, about {3}% 
 Typhoon warning: it arrives in {0} day{1}; it misses our stations.	台風警報：{0}日後に到来しますが、当社の駅には影響しません。
 Typhoon: −{0}% demand here, comes in {1} day{2}, lasts {3} day{4}	台風：この駅の需要−{0}%、{1}日後に接近、{3}日間
 Typhoon: −{0}% demand here, {1} more day{2}	台風：この駅の需要−{0}%、残り{1}日
-Underground	地下
-Underground Track	地下の線路
 UNSTEADY: the runs differ too much to compare; look for heat, downloads or a first load first.	不安定：回ごとの差が大きく比較できません。先に発熱、ダウンロード、初回読み込みを確認してください。
 Udo Jingu	鵜戸神宮
 Ultra-Wide	超広角
@@ -1232,6 +1232,8 @@ Under realistic rules, Kyushu Shinkansen trains no longer get stuck at Kagoshima
 Under realistic rules, a non-stop train far down the line no longer holds up trains leaving a depot ahead of it, so Kyushu Shinkansen, High Speed Rail and Yilan Line trains run closer to time.	リアルルールで、遠くの直通列車が、その先の車両基地から出庫する列車を止めなくなりました。九州新幹線、高鉄、宜蘭線の列車が定刻に近づきます。
 Under realistic signalling, if you own the Tung Chung Line, trains west of Tsing Yi share its tracks across the Tsing Ma Bridge.	リアル信号ルールで東涌線を所有している場合、青衣より西は東涌線と線路を共用して青馬大橋を渡ります。
 Under simple rules, the Airport Express stays on its own tracks and does not share track with the Tung Chung Line.	簡易ルールでは、エアポート・エクスプレスは東涌線と線路を共用せず専用線路を走ります。
+Underground	地下
+Underground Track	地下の線路
 Underground stations now feature vaulted concourses, B1/B2 escalators and glass street exits fitted cleanly to sloped terrain.	地下駅にドーム天井コンコースとB1/B2エスカレーターを備え、地上出入口は斜面に沿って収まるガラス庇へと刷新しました。
 Underwater shield tunnel	水底シールドトンネル
 Undid the last edit.	直前の編集を取り消しました。
@@ -1357,6 +1359,7 @@ Walk to {0}	{0}まで徒歩
 Walk to {0}, {1} min	{0}まで徒歩 {1}分
 Walking at the airport	空港での乗り換え徒歩
 Walking to change	乗り換え徒歩
+Walls	壁
 Wan Chai–Tsim Sha Tsui	湾仔〜尖沙咀
 Wanggaoliao	望高寮
 Wanggong Fishing Port	王功漁港
@@ -1371,6 +1374,7 @@ Watch the next train in 3D	次の列車を3Dで見る
 Watches the train arrive from the platform of its next stop.	次の停車駅のホームから列車の到着を見ます。
 Water	水域
 Water crossing	水域の横断
+Ways through	駅の中の道のり
 We are open for service! Until 31 January, three opening missions wait for you in Goals, with badges and a commemorative livery.	全線開業しました！1月31日まで、「目標」に3つの開業ミッションがあります。達成するとバッジと記念塗装がもらえます。
 We grew too fast and the money's gone, and if this goes on we'll go bankrupt! Stop the new projects and close the lines that lose money.	急に大きくなりすぎて金が尽きた。このままでは倒産だ！新しい事業を止めて、赤字の路線を閉じてくれ。
 We turned a profit today for the first time! I'm framing today's ledger and hanging it on the office wall.	今日、初めて黒字になった！今日の帳簿を額に入れて、事務所の壁に飾るぞ。
