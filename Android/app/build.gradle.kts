@@ -344,10 +344,12 @@ android {
         // Decision 1704: the release build, unsigned, so that it builds with
         // no key here. Signing for Google Play is given from outside at release
         // time (environment, CI secrets), never written into the repository.
-        // R8 stays off for now; proguard-rules.pro already keeps GameCoreNative,
-        // which GameCore's JNI library binds by name, for when it is turned on.
+        // Decision 2509: R8 code shrinking/obfuscation and resource shrinking
+        // are enabled for Play releases, guarded by proguard-rules.pro and
+        // ProguardRulesGuardTest (mapping.txt is produced and bundled in AAB).
         getByName("release") {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Decision 1737: the native libraries' symbol table goes into the
             // bundle, so Play Console can read a native crash's stack.
